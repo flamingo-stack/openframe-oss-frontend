@@ -98,6 +98,8 @@ describe('useQueryPage', () => {
     await show({ cursor: 'c-3', fetchPage: () => Promise.reject(new CursorError('Invalid cursor')) });
     expect(dropCursor).toHaveBeenCalled();
     expect(latest().error).toBeNull();
+    // Not an empty table while the drop lands: the list's loading state.
+    expect(latest().isLoading).toBe(true);
   });
 
   it('keeps the cursor on a failed read (offline): the error shows, Retry reads the same page', async () => {

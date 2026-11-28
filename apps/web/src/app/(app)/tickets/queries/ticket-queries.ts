@@ -211,86 +211,10 @@ export const GET_TICKET_QUERY = `
  */
 export const TICKETS_DEFAULT_SORT = { field: 'order', direction: 'ASC' } as const;
 
-export const GET_TICKETS_QUERY = `
-  query GetTickets($filter: TicketFilterInput, $first: Int, $after: String, $search: String, $sort: SortInput!) {
-    tickets(filter: $filter, first: $first, after: $after, search: $search, sort: $sort) {
-      edges {
-        cursor
-        node {
-          id
-          ticketId
-          ticketNumber
-          title
-          statusDefinition {
-            id
-            name
-            color
-            kind
-          }
-          owner {
-            ... on ClientTicketOwner {
-              type
-              machineId
-              machine {
-                id
-                machineId
-                hostname
-                nickname
-                organizationId
-              }
-            }
-            ... on AdminTicketOwner {
-              type
-              userId
-              user {
-                id
-                firstName
-                lastName
-              }
-            }
-          }
-          deviceId
-          deviceHostname
-          organizationId
-          organizationName
-          organizationImage {
-            imageUrl
-            hash
-          }
-          assignedTo
-          assignedName
-          assigneeImage {
-            imageUrl
-            hash
-          }
-          tags {
-            id
-            key
-            color
-          }
-          # Must not outrun the backend — see BOARD_CARD_TICKET_FRAGMENT.
-          unreadMessageCount
-          createdAt
-          updatedAt
-          resolvedAt
-          order
-        }
-      }
-      pageInfo {
-        hasNextPage
-        hasPreviousPage
-        startCursor
-        endCursor
-      }
-      filteredCount
-    }
-  }
-`;
-
 /**
- * A row of a paged ticket list: the same fields `GET_TICKETS_QUERY` selects for the ticket picker and the assignment
- * search, which keep their own document (they page forward through `first` / `after` only). Change both together; the
- * deploy-ordering note below holds for this selection too.
+ * A row of a ticket list: the fields every list reads (the paged lists, the ticket picker and the assignment search),
+ * in one place so the two documents below cannot drift. `unreadMessageCount` must not outrun the backend: see
+ * BOARD_CARD_TICKET_FRAGMENT.
  */
 const TICKET_LIST_ROW_FRAGMENT = `
   fragment TicketListRow on Ticket {
@@ -351,6 +275,27 @@ const TICKET_LIST_ROW_FRAGMENT = `
     resolvedAt
     order
   }
+`;
+
+export const GET_TICKETS_QUERY = `
+  query GetTickets($filter: TicketFilterInput, $first: Int, $after: String, $search: String, $sort: SortInput!) {
+    tickets(filter: $filter, first: $first, after: $after, search: $search, sort: $sort) {
+      edges {
+        cursor
+        node {
+          ...TicketListRow
+        }
+      }
+      pageInfo {
+        hasNextPage
+        hasPreviousPage
+        startCursor
+        endCursor
+      }
+      filteredCount
+    }
+  }
+  ${TICKET_LIST_ROW_FRAGMENT}
 `;
 
 /**

@@ -101,7 +101,9 @@ export function useQueryPage<TPage>({
   const data = query.data;
   return {
     data,
-    isLoading: data === undefined && (query.isPending || query.isFetching) && !query.isError,
+    // A refused cursor is on its way out (the drop runs after this render): the list draws its loading state, not an
+    // empty table, until page 1 answers.
+    isLoading: refused || (data === undefined && (query.isPending || query.isFetching) && !query.isError),
     isPending: query.isPlaceholderData && query.isFetching,
     error: refused ? null : query.error,
     refetch: () => refetch({ throwOnError: false }),
