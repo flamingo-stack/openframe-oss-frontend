@@ -1,11 +1,16 @@
 'use client';
 
 import { MailboxIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { useDataTable, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import {
+  type AutoRefreshControlProps,
+  useDataTable,
+  useLoadingScope,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
+import type { CursorPagerFooterProps } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useEffect } from 'react';
 import type { mailboxesTableQuery$variables } from '@/__generated__/mailboxesTableQuery.graphql';
 import { singleColumnFilter } from '@/app/(app)/software/components/shared/column-filters';
-import { EmptyState, type InfiniteScroll, oneLineEmptyState } from '@/app/components/shared';
+import { EmptyState, oneLineEmptyState } from '@/app/components/shared';
 import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-table';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { routes } from '@/lib/routes';
@@ -32,8 +37,16 @@ interface MailboxesRowsProps {
   /** No mailbox at all (not a search or funnel miss): the view drops its toolbar. */
   onEmptyChange: (isEmpty: boolean) => void;
   stickyHeaderOffset: string;
-  /** The query's answer: the rows so far, the total that matches, and the next page. */
-  page: { rows: readonly MailboxRow[]; totalCount: number; infiniteScroll: InfiniteScroll };
+  /**
+   * The query's answer: the page's rows, the total that matches, the pager (`null` while the first page is read) and
+   * the auto-refresh picker.
+   */
+  page: {
+    rows: readonly MailboxRow[];
+    totalCount: number;
+    pager: CursorPagerFooterProps | null;
+    refresh: AutoRefreshControlProps | null;
+  };
 }
 
 /** Why a search or a funnel found nothing: names what is set, both when both are. */
@@ -46,7 +59,7 @@ function noMatchMessage(search: string, filtered: boolean): string {
 
 /** The Mailboxes table, or the page's empty state when there is no mailbox at all. */
 export function MailboxesRows({
-  page: { rows, totalCount, infiniteScroll },
+  page: { rows, totalCount, pager, refresh },
   filter,
   debouncedSearch,
   statusSelection,
@@ -73,8 +86,10 @@ export function MailboxesRows({
     onColumnFiltersChange,
   });
 
-  // A search or a funnel that finds nothing keeps the table; no mailbox at all gets the page's empty state.
-  const showEmptyState = !loading && !debouncedSearch && !filter && !isPending && rows.length === 0;
+  // A search or a funnel that finds nothing keeps the table; no mailbox at all gets the page's empty state. An empty
+  // LATER page (a cursor about to be dropped) keeps the table and its pager, so First stays reachable.
+  const showEmptyState =
+    !loading && !debouncedSearch && !filter && !isPending && (pager?.isFirstPage ?? true) && rows.length === 0;
   useEffect(() => {
     onEmptyChange(showEmptyState);
   }, [showEmptyState, onEmptyChange]);
@@ -104,7 +119,8 @@ export function MailboxesRows({
       onSortChange={onToggleTicketsSort}
       emptyState={oneLineEmptyState(noMatchMessage(debouncedSearch, !!filter))}
       rowHref={mailboxRowHref}
-      footer={rows.length > 0 ? infiniteScroll : null}
+      pager={pager}
+      refresh={refresh}
     />
   );
 }

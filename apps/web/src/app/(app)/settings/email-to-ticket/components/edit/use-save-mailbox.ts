@@ -7,6 +7,7 @@ import { useState } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import { graphql, useMutation } from 'react-relay';
 import type { useSaveMailboxUpdateMutation as UpdateMutationType } from '@/__generated__/useSaveMailboxUpdateMutation.graphql';
+import { markListChanged } from '@/lib/list-refresh';
 import { routes } from '@/lib/routes';
 import type { StoredBlockListEntry } from '../../utils/block-list-rows';
 import { mailboxRequestErrorMessage, mailboxUserErrorMessage } from '../../utils/mailbox-errors';
@@ -59,6 +60,8 @@ export function useSaveMailbox({ mailboxId, form, storedEntries }: UseSaveMailbo
     setSavingBlockList(true);
     const result = await saveBlockList(stored, input.blockList, blockList);
     setSavingBlockList(false);
+    // The details page reads one page of the list: whatever this save added or removed, it reads that page again.
+    markListChanged('emailBlockList');
     setStored(result.stored);
     form.setValue('blockList', result.rows);
     if (result.error) {

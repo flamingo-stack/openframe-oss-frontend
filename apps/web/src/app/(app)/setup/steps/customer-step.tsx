@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { type CreateCustomerRequest, useCreateCustomer } from '@/app/(app)/customers/hooks/use-create-customer';
 import { dashboardQueryKeys } from '@/app/(app)/dashboard/utils/query-keys';
 import { usePendingLogo } from '@/app/(app)/onboarding/hooks/use-pending-logo';
+import { markListChanged } from '@/lib/list-refresh';
 import { uploadWithAuth } from '@/lib/upload-with-auth';
 import { SetupHeading } from '../components/setup-heading';
 
@@ -72,6 +73,7 @@ export function CustomerStep({
         }
       }
 
+      markListChanged('customers');
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['organizations'] }),
         queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all }),

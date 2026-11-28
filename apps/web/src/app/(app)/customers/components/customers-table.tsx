@@ -1,13 +1,6 @@
 'use client';
 
-import {
-  BuildingsIcon,
-  Filter02Icon,
-  GraphMixSquareIcon,
-  IdCardIcon,
-  PlusCircleIcon,
-  ShieldCheckIcon,
-} from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { Filter02Icon, PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
   Button,
   type DateFilterResult,
@@ -15,65 +8,93 @@ import {
   FilterModal,
   PageLayout,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { CURSOR_PAGER_KEYS, useApiParams, useCursorPager } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  EmptyState,
-  NO_ITEMS,
-  noop,
-  onboardingGuideButton,
-  oneLineEmptyState,
-  SectionLoadError,
-} from '@/app/components/shared';
+import { useCallback, useMemo, useState } from 'react';
+import { NO_ITEMS, noop } from '@/app/components/shared';
+import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
+import { OrganizationSortField, SortDirection } from '@/generated/schema-enums';
 import { dateRangeFromParams, dateRangeToInstantBounds, toDayParam } from '@/lib/date-filter-params';
-import { loadErrorProps } from '@/lib/query-state';
+import { PAGED_LISTS } from '@/lib/paged-lists';
 import { routes } from '@/lib/routes';
-import { type CustomersDateQuery, ORGANIZATIONS_PAGE_SIZE, useCustomers } from '../hooks/use-customers';
-import { type CustomersDateFilter, CustomersSearchInput, CustomersTableBody } from './customers-table-columns';
+import { type CustomersDateFilter, CustomersSearchInput } from './customers-table-columns';
+import { CUSTOMERS_PAGE_SIZE, type CustomersQuery, CustomersTableList } from './customers-table-list';
 
 interface CustomersTableProps {
+  /** The tab's customers: `ACTIVE` or `ARCHIVED` (the API's default is ACTIVE). */
   status?: string;
 }
 
-// One literal for both the strip above the table and the table's own empty
-// slot — they say the same thing and must not drift apart.
-const LOAD_ERROR_MESSAGE = "Couldn't load customers.";
-
+/**
+ * `/customers` (one tab each for active and archived customers): owns the URL state (search, the last-activity range
+ * and sort, the pager's cursor) and the sticky toolbar; the rows suspend below it (`CustomersTableList`, which runs
+ * the page's query). A top-level page, so no prefix. A
+ * change to the search or the date filter drops the cursor in the SAME URL write (one history entry on page 2+, so
+ * Back returns to the old view); the page's tab switch drops it too (a remount does not trip `resetOn`).
+ */
 export function CustomersTable({ status }: CustomersTableProps) {
   const router = useRouter();
 
-  const { params, setParam, setParams } = useApiParams({
-    search: { type: 'string', default: '' },
-    dateFrom: { type: 'string', default: '' },
-    dateTo: { type: 'string', default: '' },
-    sortDirection: { type: 'string', default: 'desc' },
+  const { params, setParam, setParams } = useApiParams(
+    {
+      search: { type: 'string', default: '' },
+      dateFrom: { type: 'string', default: '' },
+      dateTo: { type: 'string', default: '' },
+      sortDirection: { type: 'string', default: 'desc' },
+    },
+    { resetKeys: CURSOR_PAGER_KEYS, resetHistory: 'push' },
+  );
+  const pager = useCursorPager({
+    pageSize: CUSTOMERS_PAGE_SIZE,
+    ...PAGED_LISTS.organizations,
+    resetOn: JSON.stringify(params),
   });
 
-  // Local search keeps typing responsive; the shared hook debounces it to the
-  // URL param and guards the back/forward sync-down against clobbering typing.
-  const {
-    search: localSearch,
-    setSearch: setLocalSearch,
-    debouncedSearch,
-  } = useSearchParam(params.search, value => setParam('search', value), 500);
+  // Local search keeps typing responsive; the shared hook debounces it to the URL param and guards the back/forward
+  // sync-down against clobbering typing.
+  const { search: localSearch, setSearch: setLocalSearch } = useSearchParam(
+    params.search,
+    value => setParam('search', value),
+    500,
+  );
   const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const [isEmpty, setIsEmpty] = useState(false);
 
   // Applied last-activity filter restored from the URL
   const dateRange: DateRange | undefined = useMemo(
     () => dateRangeFromParams(params.dateFrom, params.dateTo),
     [params.dateFrom, params.dateTo],
   );
-  const sortDirection: CustomersDateQuery['sortDirection'] = params.sortDirection === 'asc' ? 'asc' : 'desc';
+  const sortDirection: 'asc' | 'desc' = params.sortDirection === 'asc' ? 'asc' : 'desc';
 
-  const dateQuery: CustomersDateQuery = useMemo(() => {
+  // Memoized for its identity, not for speed: `useDeferredQuery` tells a pending refetch by comparing references.
+  const query: CustomersQuery = useMemo(() => {
     const bounds = dateRangeToInstantBounds(dateRange);
-    return { lastActivityFrom: bounds.from, lastActivityTo: bounds.to, sortDirection };
-  }, [dateRange, sortDirection]);
+    return {
+      filter: {
+        ...(status ? { status } : {}),
+        ...(bounds.from ? { lastActivityFrom: bounds.from } : {}),
+        ...(bounds.to ? { lastActivityTo: bounds.to } : {}),
+      },
+      orderBy: {
+        field: OrganizationSortField.LAST_ACTIVITY,
+        direction: sortDirection === 'asc' ? SortDirection.ASC : SortDirection.DESC,
+      },
+    };
+  }, [status, dateRange, sortDirection]);
+
+  // Deferred query variables: on a search, date or page interaction the table keeps the current rows on screen (dimmed)
+  // while the next answer is read. The query reads the search from the URL, not the box's debounced value: the URL
+  // write that carries a new search drops the cursor in the same navigation, so the two never meet in one request.
+  const { deferredFilters, deferredSearch, deferredPage, isPending } = useDeferredQuery(
+    query,
+    params.search,
+    pager.variables,
+  );
 
   const handleDateFilterApply = useCallback(
     (result: DateFilterResult) => {
@@ -93,56 +114,21 @@ export function CustomersTable({ status }: CustomersTableProps) {
     [sortDirection, dateRange, handleDateFilterApply],
   );
 
-  const {
-    customers,
-    isLoading,
-    isOffline,
-    canClaimEmpty,
-    isFetchingNextPage,
-    hasNextPage,
-    fetchNextPage,
-    error,
-    refetch,
-  } = useCustomers(debouncedSearch, status, dateQuery);
-
-  const isInitialMountRef = useRef(true);
-  useEffect(() => {
-    if (isInitialMountRef.current) {
-      isInitialMountRef.current = false;
-      return;
-    }
-    document.querySelector('main')?.scrollTo({ top: 0, behavior: 'instant' });
-  }, []);
-
-  const handleLoadMore = useCallback(() => fetchNextPage(), [fetchNextPage]);
-
   const handleAddCustomer = useCallback(() => {
     router.push(routes.customers.new);
   }, [router]);
-
-  // `canClaimEmpty`, not `!isLoading`: the query must have answered WITH data
-  // before an empty list may be reported as "no customers" — offline and on a
-  // failure it has not, and this also drives the Add Customer button's variant.
-  const showEmptyState = canClaimEmpty && !debouncedSearch && !dateRange && customers.length === 0;
 
   const actions = useMemo(
     () => [
       {
         label: 'Add Customer',
-        icon: (
-          <PlusCircleIcon
-            size={24}
-            className={showEmptyState ? 'text-ods-text-on-accent' : 'text-ods-text-secondary'}
-          />
-        ),
+        icon: <PlusCircleIcon size={24} className={isEmpty ? 'text-ods-text-on-accent' : 'text-ods-text-secondary'} />,
         onClick: handleAddCustomer,
-        variant: (showEmptyState ? 'accent' : 'outline') as 'accent' | 'outline',
+        variant: (isEmpty ? 'accent' : 'outline') as 'accent' | 'outline',
       },
     ],
-    [handleAddCustomer, showEmptyState],
+    [handleAddCustomer, isEmpty],
   );
-
-  const guideButton = onboardingGuideButton('customers');
 
   return (
     <PageLayout
@@ -152,21 +138,8 @@ export function CustomersTable({ status }: CustomersTableProps) {
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
       contentClassName="flex flex-col"
     >
-      {(error || isOffline) && <SectionLoadError {...loadErrorProps(isOffline, LOAD_ERROR_MESSAGE, () => refetch())} />}
-      {showEmptyState ? (
-        <EmptyState
-          icon={<IdCardIcon />}
-          title="No Customers yet"
-          description="Companies whose devices, tickets, and users you manage will be displayed here."
-          actions={[
-            { icon: <BuildingsIcon />, label: 'Group devices and users by client' },
-            { icon: <GraphMixSquareIcon />, label: 'Track tickets, SLAs, and activity per Customer' },
-            { icon: <ShieldCheckIcon />, label: 'Monitor security posture per Customer' },
-          ]}
-          {...guideButton}
-        />
-      ) : (
-        <div style={containerStyle}>
+      <div style={containerStyle}>
+        {!isEmpty && (
           <div
             ref={toolbarRef}
             className={cn(
@@ -186,24 +159,20 @@ export function CustomersTable({ status }: CustomersTableProps) {
               leftIcon={<Filter02Icon className="text-ods-text-primary" />}
             />
           </div>
+        )}
 
-          <CustomersTableBody
-            customers={customers}
-            isLoading={isLoading}
-            // Same rule as `showEmptyState`, one component down: zero rows after a
-            // failed or offline load must not read as "you have no customers".
-            emptyState={oneLineEmptyState(
-              canClaimEmpty
-                ? 'No customers found. Try adjusting your search or filters.'
-                : loadErrorProps(isOffline, LOAD_ERROR_MESSAGE).message,
-            )}
-            pageSize={ORGANIZATIONS_PAGE_SIZE}
-            stickyHeaderOffset={stickyHeaderOffset}
-            dateFilter={dateFilter}
-            footer={{ hasNextPage, isFetchingNextPage, onLoadMore: handleLoadMore }}
-          />
-        </div>
-      )}
+        <CustomersTableList
+          query={deferredFilters}
+          search={deferredSearch}
+          hasDateRange={!!deferredFilters.filter.lastActivityFrom || !!deferredFilters.filter.lastActivityTo}
+          isPending={isPending}
+          pager={pager}
+          pageVariables={deferredPage}
+          stickyHeaderOffset={stickyHeaderOffset}
+          dateFilter={dateFilter}
+          onEmptyChange={setIsEmpty}
+        />
+      </div>
 
       <FilterModal
         isOpen={mobileFilterOpen}
