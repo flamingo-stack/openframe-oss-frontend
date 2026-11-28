@@ -12,10 +12,14 @@
  *
  * The pager pages back through browser history everywhere; these only decide Prev on a shared link.
  *
- * Backend task CU-17tkuw68auf (backward paging and an `INVALID_CURSOR` error on the list APIs) is not deployed yet.
- * Once saas-tenant ships it, a row flips to `serverPrev` here, list by list, after the deployed schema shows `last` /
- * `before` on that list and a page back returns the rows before the cursor.
+ * Backend task CU-17tkuw68auf (backward paging and an `INVALID_CURSOR` error on the list APIs) runs on SaaS (qa,
+ * stage and prod since 2026-11-26). The OSS tenant pins an older oss-lib, where `before` on devices still returns the
+ * NEXT page, so an oss-lib list it fixed pages back on the server only in SaaS mode (`saasOnly`). A row flips to
+ * `serverPrev` here, list by list, after the deployed schema shows `last` / `before` on that list and a page back
+ * returns the rows before the cursor.
  */
+
+import { isSaasTenantMode } from './app-mode';
 
 export interface PagedListCaps {
   serverPrev: boolean;
@@ -31,6 +35,14 @@ const SERVER_PREV: PagedListCaps = { serverPrev: true, reliableHasPrev: false };
  */
 const PAGE_INDEX: PagedListCaps = { serverPrev: false, reliableHasPrev: true };
 
+/**
+ * A list CU-17tkuw68auf fixed in oss-lib: back on the server in SaaS mode only (the OSS tenant's older oss-lib
+ * answers `before` with the next page). Read when a table mounts, so the mode is known by then.
+ */
+function saasOnly(caps: PagedListCaps): PagedListCaps {
+  return isSaasTenantMode() ? caps : FORWARD_ONLY;
+}
+
 export const PAGED_LISTS = {
   // Group A: last/before works.
   scriptExecutions: SERVER_PREV,
@@ -39,6 +51,12 @@ export const PAGED_LISTS = {
   // The scripts table sends no sort, so its cursor always follows the default order `before` pages back on.
   scripts: SERVER_PREV,
   scriptSchedules: SERVER_PREV,
+  // Customers: `organizations` pages back on every backend (oss-lib since 2026-03); a refused cursor is an error.
+  organizations: SERVER_PREV,
+  // A cursor the server cannot read decodes to none: page 1, with `hasPreviousPage` false (`NotificationService`).
+  notifications: { serverPrev: true, reliableHasPrev: true },
+  // `/chat/graphql` (SaaS only): keyset cursors carry the sort, and one from another sort is `INVALID_CURSOR`.
+  tickets: SERVER_PREV,
   // Group B: page-index cursors; `before: startCursor` reloads the same page until the backend fix.
   softwares: PAGE_INDEX,
   vulnerabilities: PAGE_INDEX,
@@ -48,7 +66,10 @@ export const PAGED_LISTS = {
   vulnerabilityDevices: PAGE_INDEX,
   deviceSoftware: PAGE_INDEX,
   deviceVulnerabilities: PAGE_INDEX,
-  // Group C: `before` returns the NEXT page. Never send it.
+  // Group C: `before` returns the NEXT page on the OSS tenant's oss-lib. Never send it there.
+  get devices(): PagedListCaps {
+    return saasOnly(SERVER_PREV);
+  },
   assignedDevices: FORWARD_ONLY,
   logs: FORWARD_ONLY,
   // Group D: forward only in the schema.
@@ -65,6 +86,10 @@ export const PAGED_LISTS = {
   directoryGroups: FORWARD_ONLY,
   groupMembers: FORWARD_ONLY,
   accountGroups: FORWARD_ONLY,
+  mailboxes: FORWARD_ONLY,
+  emailBlockList: FORWARD_ONLY,
+  // The Mingo archive: the lib's dialog reader asks forward only and returns no start cursor.
+  archivedDialogs: FORWARD_ONLY,
 } as const satisfies Record<string, PagedListCaps>;
 
 export type PagedListId = keyof typeof PAGED_LISTS;
