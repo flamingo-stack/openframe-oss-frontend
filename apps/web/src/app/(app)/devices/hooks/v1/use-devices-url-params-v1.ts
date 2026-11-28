@@ -10,11 +10,26 @@ import {
   useDeviceStatusDisplay,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
 import type { TagSearchOption } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { CURSOR_PAGER_KEYS, useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { defineParamSchema } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useCallback, useMemo } from 'react';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { type DeviceListSort, parseDeviceListSort, splitOutdatedStatus } from '../../utils/outdated-client-list';
-import { translateLegacyDeviceStatuses } from '../use-devices-url-params';
+import { translateLegacyDeviceStatuses, useDevicesViewParam } from '../use-devices-url-params';
+
+/**
+ * The list's narrowing in the URL: everything the page's cursor depends on. A change to any of them drops the pager's
+ * cursor in the SAME URL write (`resetKeys`; one history entry on page 2+, so Back returns to the old view).
+ */
+const DEVICES_LIST_SCHEMA = defineParamSchema({
+  search: { type: 'string', default: '' },
+  statuses: { type: 'array', default: [] },
+  connectivity: { type: 'array', default: [] },
+  osTypes: { type: 'array', default: [] },
+  organizationIds: { type: 'array', default: [] },
+  tags: { type: 'array', default: [] },
+  sort: { type: 'string', default: '' },
+});
 
 interface UseDevicesUrlParamsOptions {
   /**
@@ -26,22 +41,24 @@ interface UseDevicesUrlParamsOptions {
    *   pair with `lockedFilters` to scope the query (e.g. the archive page).
    */
   defaultStatuses?: string[];
+  /**
+   * The URL prefix of a list inside another page's tab (the customer's Devices tab: `devices` → `devicesSearch`,
+   * `devicesCursor`, ...). The Devices page and the archive have none, so the links into them keep working.
+   */
+  prefix?: string;
 }
 
 export function useDevicesUrlParamsV1(options: UseDevicesUrlParamsOptions = {}) {
   const defaultStatuses = options.defaultStatuses ?? DEFAULT_DEVICES_LIST_STATUSES;
   const statusDisplay = useDeviceStatusDisplay();
 
-  const { params, setParam, setParams } = useApiParams({
-    search: { type: 'string', default: '' },
-    statuses: { type: 'array', default: [] },
-    connectivity: { type: 'array', default: [] },
-    osTypes: { type: 'array', default: [] },
-    organizationIds: { type: 'array', default: [] },
-    tags: { type: 'array', default: [] },
-    viewMode: { type: 'string', default: 'table' },
-    sort: { type: 'string', default: '' },
+  const { params, setParam, setParams } = useApiParams(DEVICES_LIST_SCHEMA, {
+    prefix: options.prefix,
+    resetKeys: CURSOR_PAGER_KEYS,
+    resetHistory: 'push',
   });
+  // Table or tiles shows the same page: a switch keeps the cursor.
+  const { viewMode, setViewMode } = useDevicesViewParam(options.prefix);
 
   // Local search keeps typing responsive; the shared hook debounces it to the
   // URL param and guards the back/forward sync-down against clobbering typing.
@@ -79,8 +96,13 @@ export function useDevicesUrlParamsV1(options: UseDevicesUrlParamsOptions = {}) 
   const selectedConnectivity = legacy.connectivity;
 
   const normalizedParams = useMemo(
-    () => ({ ...params, statuses: selectedStatuses, connectivity: selectedConnectivity }),
-    [params, selectedStatuses, selectedConnectivity],
+    () => ({
+      ...params,
+      viewMode,
+      statuses: selectedStatuses,
+      connectivity: selectedConnectivity,
+    }),
+    [params, viewMode, selectedStatuses, selectedConnectivity],
   );
 
   const setParamsNormalized = useCallback(
@@ -168,6 +190,9 @@ export function useDevicesUrlParamsV1(options: UseDevicesUrlParamsOptions = {}) 
     params: normalizedParams,
     setParam,
     setParams: setParamsNormalized,
+    setViewMode,
+    // The pager's `resetOn`: the address's own narrowing (filters, search, sort), never the view mode.
+    resetOn: JSON.stringify(params),
     localSearch,
     setLocalSearch,
     debouncedSearch,

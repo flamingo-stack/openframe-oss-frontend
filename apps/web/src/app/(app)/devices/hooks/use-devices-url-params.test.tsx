@@ -38,6 +38,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/features', () => ({
   DEVICE_FILTER_OUTDATED: 'OUTDATED',
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({
+  CURSOR_PAGER_KEYS: ['cursor', 'page', 'dir'],
   useApiParams: () => ({ params: url.params, setParam: vi.fn(), setParams: vi.fn() }),
 }));
 vi.mock('@/app/hooks/use-search-param', () => ({

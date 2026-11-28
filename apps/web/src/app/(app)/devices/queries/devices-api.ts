@@ -30,10 +30,9 @@ import {
 } from './devices-queries';
 
 /**
- * Page size of the scrolled list. Lives here rather than in the hook because the
- * hook and this module are the two places that need it, and the data layer is
- * the one both can import without a cycle. Mirrored as `defaultValue: 20` in
- * `devicesListRelay_query` — relay-compiler needs a literal in a static document.
+ * Page size of the Devices list (one page per read, First · Prev · Next). Lives here rather than in the panel because
+ * the panel and this module are the two places that need it, and the data layer is the one both can import without a
+ * cycle.
  */
 export const DEVICES_PAGE_SIZE = 20;
 
