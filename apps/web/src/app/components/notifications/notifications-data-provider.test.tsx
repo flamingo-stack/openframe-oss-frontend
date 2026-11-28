@@ -80,7 +80,11 @@ vi.mock('./use-approve-request', () => ({ useApproveRequest: () => vi.fn() }));
 vi.mock('./open-mingo-dialog', () => ({ canOpenMingoDialogOverPage: () => false, openMingoDialog: vi.fn() }));
 
 import { createConnection, makeOfflineEnvironment, nodeIds } from '@/graphql/notifications/__tests__/store-fixtures';
-import { UNFILTERED_NOTIFICATION_PAIR } from '@/graphql/notifications/notifications-helpers';
+import {
+  type NotificationsPageSignal,
+  subscribeNotificationsPage,
+} from '@/graphql/notifications/live-connection-pairs';
+import { isReadStatus, UNFILTERED_NOTIFICATION_PAIR } from '@/graphql/notifications/notifications-helpers';
 import { refreshUnreadCounts } from '@/graphql/notifications/unread-counts-relay';
 import { registerActiveDialogView } from '@/lib/active-dialog-views';
 import { notificationGlobalId } from '@/lib/relay-id';
@@ -93,16 +97,27 @@ const PAST_ATTENTION = ATTENTION_IDLE_MS + 20_000;
 const ON_SCREEN = 'on-screen';
 const MARK_READ = 'markNotificationReadMutation';
 const CANCEL_PUSH = 'cancelPendingPushMutation';
-const READ_ON_ARRIVAL = { unread: false, read: true, markedRead: true };
-const ALERT = { unread: true, read: false, markedRead: false };
+// `read`: the store holds it read. `pageTold`: what the `/notifications` page heard (a new unread row is `created`,
+// shown on page 1 of its New tab; a row read on arrival is left to the READ event its mark-read publishes).
+const READ_ON_ARRIVAL = { unread: false, read: true, markedRead: true, pageTold: [] };
+const ALERT = { unread: true, read: false, markedRead: false, pageTold: ['created'] };
 
+/** The drawer's unread list, the one connection left: the page reads one page per request. */
 function makeEnvironment(): Environment {
   const environment = makeOfflineEnvironment();
   commitLocalUpdate(environment, store => {
     createConnection(store, UNFILTERED_NOTIFICATION_PAIR.unread);
-    createConnection(store, UNFILTERED_NOTIFICATION_PAIR.read);
   });
   return environment;
+}
+
+/** Whether the store holds the notification read (no list keeps read rows any more). */
+function storeHoldsRead(environment: Environment, id: string): boolean {
+  let status: unknown;
+  commitLocalUpdate(environment, store => {
+    status = store.get(id)?.getValue('status');
+  });
+  return isReadStatus(status);
 }
 
 describe('a notification for a dialog on screen', () => {
@@ -112,6 +127,8 @@ describe('a notification for a dialog on screen', () => {
   let container: HTMLElement;
   let environment: Environment;
   let unregister: () => void;
+  let pageSignals: NotificationsPageSignal[];
+  let unsubscribePage: () => void;
 
   const arrive = (type: string, idleMs: number, dialogId = ON_SCREEN) => {
     vi.setSystemTime(T0 + idleMs);
@@ -121,8 +138,9 @@ describe('a notification for a dialog on screen', () => {
   };
   const outcome = () => ({
     unread: nodeIds(environment, UNFILTERED_NOTIFICATION_PAIR.unread).includes(RELAY_ID),
-    read: nodeIds(environment, UNFILTERED_NOTIFICATION_PAIR.read).includes(RELAY_ID),
+    read: storeHoldsRead(environment, RELAY_ID),
     markedRead: h.mutations.includes(MARK_READ),
+    pageTold: pageSignals,
   });
 
   beforeEach(async () => {
@@ -135,6 +153,8 @@ describe('a notification for a dialog on screen', () => {
     vi.mocked(refreshUnreadCounts).mockClear();
     environment = makeEnvironment();
     unregister = registerActiveDialogView(ON_SCREEN);
+    pageSignals = [];
+    unsubscribePage = subscribeNotificationsPage(signal => pageSignals.push(signal));
     container = document.createElement('div');
     document.body.append(container);
     root = createRoot(container);
@@ -156,6 +176,7 @@ describe('a notification for a dialog on screen', () => {
     act(() => root.unmount());
     container.remove();
     unregister();
+    unsubscribePage();
     vi.useRealTimers();
     vi.restoreAllMocks();
   });
@@ -210,6 +231,15 @@ describe('a notification for a dialog on screen', () => {
 
       expect(outcome()).toEqual(ALERT);
     });
+  });
+
+  it('tells the page to read its page again on a read made elsewhere', async () => {
+    await arrive('ADMIN_AI_MESSAGE', PRESENCE_IDLE_MS + 1_000);
+    await act(async () => {
+      h.nats?.({ eventType: 'READ', notificationIds: [RAW_ID] });
+    });
+
+    expect(outcome()).toEqual({ unread: false, read: true, markedRead: false, pageTold: ['created', 'changed'] });
   });
 
   describe.each(['MINGO_APPROVAL_REQUEST', 'CLIENT_AI_MESSAGE', 'CUSTOMER_MESSAGE_PUBLISHED'])('a %s', type => {

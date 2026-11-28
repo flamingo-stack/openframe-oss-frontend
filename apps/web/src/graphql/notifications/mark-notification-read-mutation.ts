@@ -17,15 +17,20 @@ export const markNotificationReadMutation = graphql`
 /**
  * Mark one notification read: at once in the lists `pairs` names (read when the store
  * update runs, so a list mounted meanwhile is reached too), then the unread counts re-read,
- * its entity's included. The way a read the user caused is committed: a click, a shell's
- * tap, arriving at its entity. The live bridge's reads on arrival commit the bare mutation
+ * its entity's included, and `onCompleted` (the `/notifications` page re-reads its page). The
+ * way a read the user caused is committed: a click, a shell's tap, arriving at its entity.
+ * The live bridge's reads on arrival commit the bare mutation
  * instead (`notifications-data-provider.tsx`), since the arrival's own update already holds
  * the read.
  */
 export function commitMarkNotificationRead(
   environment: IEnvironment,
   id: string,
-  { pairs, onError }: { pairs: () => NotificationConnectionPair[]; onError: (error: Error) => void },
+  {
+    pairs,
+    onError,
+    onCompleted,
+  }: { pairs: () => NotificationConnectionPair[]; onError: (error: Error) => void; onCompleted?: () => void },
 ): void {
   const updater = (store: RecordSourceSelectorProxy) => makeMarkReadUpdater(id, pairs())(store);
   const entityRefs = entityRefsOfNotifications(environment, [id]);
@@ -37,6 +42,7 @@ export function commitMarkNotificationRead(
     onCompleted: () => {
       refreshUnreadCounts(environment);
       refreshEntityUnreadCounts(environment, entityRefs);
+      onCompleted?.();
     },
     onError,
   });
@@ -44,7 +50,7 @@ export function commitMarkNotificationRead(
 
 /**
  * Mark read, from outside React, the notification a shell's tap opened, by its stored id:
- * into every live list (`getLiveConnectionPairs`), the drawer's and any mounted page's. A
+ * into every live list (`getLiveConnectionPairs`: the drawer's). A
  * failure is only logged, as an automatic read's is: the tap has already opened what the
  * user asked for.
  */
