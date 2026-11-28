@@ -2,9 +2,11 @@
 
 import { TableCellIcon, TableColIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { TabSelector } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { CURSOR_PAGER_KEYS, useApiParams, useCursorPager } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useCallback, useMemo } from 'react';
 import { useSearchParam } from '@/app/hooks/use-search-param';
+import { PAGED_LISTS } from '@/lib/paged-lists';
+import { TICKETS_PAGE_SIZE } from '../hooks/use-tickets-query';
 import type { TicketListSort } from '../services/ticket-service.types';
 import type { TicketActivityFilter } from '../types/dialog.types';
 import { resolveTicketsViewMode, type TicketsViewMode } from '../utils/resolve-view-mode';
@@ -27,24 +29,37 @@ function sanitizeActivityParam(raw: readonly string[]): TicketActivityFilter[] {
 }
 
 export function TicketsView() {
-  const { params, setParam, setParams } = useApiParams({
-    status: { type: 'array', default: [] },
-    organizationIds: { type: 'array', default: [] },
-    assigneeIds: { type: 'array', default: [] },
-    tagIds: { type: 'array', default: [] },
-    // Written as `unread=true` or dropped: a boolean param serializes `false`
-    // literally, and the URL should carry the filter only while it is on.
-    unread: { type: 'boolean', default: false },
-    // Board activity filter; values mirror the server's TicketActivityFilter
-    // enum (ACTIVE / STALE / AWAITING_EXTERNAL), OR-ed together.
-    activity: { type: 'array', default: [] },
-    search: { type: 'string', default: '' },
-    // No default: an absent param stays distinguishable from an explicit
-    // `viewMode=table`, so clearing the param returns to the board default.
-    viewMode: { type: 'string', default: '' },
-    // Table-only sort by ticket number (the TICKET header / the filter modal's
-    // Sort section): absent = newest first, `asc` = oldest first. Inert on the board.
-    sortDir: { type: 'string', default: '' },
+  // The board and the table share these params. Any write to them (a filter, the search, the table's sort, the
+  // board / table switch) drops the table's page in the SAME URL write, one history entry on page 2+ so Back returns
+  // to the old view; the board never reads the pager's keys.
+  const { params, setParam, setParams } = useApiParams(
+    {
+      status: { type: 'array', default: [] },
+      organizationIds: { type: 'array', default: [] },
+      assigneeIds: { type: 'array', default: [] },
+      tagIds: { type: 'array', default: [] },
+      // Written as `unread=true` or dropped: a boolean param serializes `false`
+      // literally, and the URL should carry the filter only while it is on.
+      unread: { type: 'boolean', default: false },
+      // Board activity filter; values mirror the server's TicketActivityFilter
+      // enum (ACTIVE / STALE / AWAITING_EXTERNAL), OR-ed together.
+      activity: { type: 'array', default: [] },
+      search: { type: 'string', default: '' },
+      // No default: an absent param stays distinguishable from an explicit
+      // `viewMode=table`, so clearing the param returns to the board default.
+      viewMode: { type: 'string', default: '' },
+      // Table-only sort by ticket number (the TICKET header / the filter modal's
+      // Sort section): absent = newest first, `asc` = oldest first. Inert on the board.
+      sortDir: { type: 'string', default: '' },
+    },
+    { resetKeys: CURSOR_PAGER_KEYS, resetHistory: 'push' },
+  );
+  // The table's page. Unprefixed, as the page's other params. The keyset cursor carries the sort it was issued for,
+  // so `resetOn` holds the sort with the filters and the search: a cursor left under another one is never sent.
+  const pager = useCursorPager({
+    pageSize: TICKETS_PAGE_SIZE,
+    ...PAGED_LISTS.tickets,
+    resetOn: JSON.stringify(params),
   });
 
   const viewMode = resolveTicketsViewMode(params.viewMode);
@@ -151,6 +166,8 @@ export function TicketsView() {
       onTagIdsChange={handleTagIdsChange}
       search={search}
       onSearchChange={setSearch}
+      querySearch={params.search}
+      pager={pager}
       sort={sort}
       onSortChange={handleSortChange}
     />

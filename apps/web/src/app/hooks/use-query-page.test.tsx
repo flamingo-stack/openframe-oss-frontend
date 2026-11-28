@@ -123,11 +123,9 @@ describe('useQueryPage', () => {
     expect(latest().data?.rows).toEqual(['first']);
     expect(latest().isPending).toBe(true);
     expect(dropCursor).not.toHaveBeenCalled();
-    await act(async () => {
-      resolve(page(['second']));
-      await new Promise(r => setTimeout(r, 0));
-    });
-    expect(latest().data?.rows).toEqual(['second']);
+    await act(async () => resolve(page(['second'])));
+    // Under a loaded test run the answer can take more than one tick to reach the hook.
+    await vi.waitFor(() => expect(latest().data?.rows).toEqual(['second']));
     expect(latest().isPending).toBe(false);
   });
 });

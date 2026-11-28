@@ -13,11 +13,14 @@ import { sessionPollMeta, sessionRetry } from '@/lib/session-poll';
 import { useAutoRefresh, type UseAutoRefreshReturn } from './use-auto-refresh';
 
 interface UseQueryPageOptions<TPage> {
-  /**
-   * The list's key WITHOUT the page: everything a cursor depends on (filters, search, sort, scope). The page's
-   * variables are appended, and the previous page stays on screen only while this part is the same.
-   */
+  /** The list's key WITHOUT the page: everything a cursor depends on (filters, search, sort, scope). */
   queryKey: QueryKey;
+  /**
+   * What the rows on screen belong to (an entity, the archive): while it stays the same, the previous rows stay on
+   * screen, dimmed, until the next page, filter or search answers, as a Relay table keeps its rows. A new scope shows
+   * the list's loading state instead. Default: the whole `queryKey` (only a page move keeps the rows).
+   */
+  scope?: unknown;
   /** The URL's pager (`useCursorPager`): its variables say which page to read, its checks drop a stale cursor. */
   pager: UseCursorPagerReturn;
   /** Read one page with the pager's variables (`first/after`, or `last/before` on a list that pages back). */
@@ -65,24 +68,23 @@ export function useQueryPage<TPage>({
   fetchPage,
   pageInfo,
   rowCount,
+  scope: scopeGiven,
   enabled = true,
   prefix,
   staleTime = 60_000,
   retry = 2,
 }: UseQueryPageOptions<TPage>): UseQueryPageReturn<TPage> {
   const page = pager.variables;
-  const scope = JSON.stringify(queryKey);
+  const scope = JSON.stringify(scopeGiven === undefined ? queryKey : scopeGiven);
   const query = useQuery({
     queryKey: [...queryKey, page],
     queryFn: ({ signal }) => fetchPage(page, signal),
     enabled,
     staleTime,
-    // The page on screen stays while the next one of the SAME list is read; a new filter, search or scope shows the
-    // list's loading state instead of the old rows under the new filter.
-    placeholderData: (previous, previousQuery) =>
-      previousQuery && JSON.stringify(previousQuery.queryKey.slice(0, -1)) === scope ? previous : undefined,
+    // The rows on screen stay (dimmed) while the next read of the SAME scope runs; a new scope shows the loading state.
+    placeholderData: (previous, previousQuery) => (previousQuery?.meta?.pageScope === scope ? previous : undefined),
     retry: sessionRetry((failureCount, error) => !isCursorRefusalError(error) && failureCount < retry),
-    meta: sessionPollMeta,
+    meta: { ...sessionPollMeta, pageScope: scope },
   });
 
   const answered = query.isSuccess && !query.isPlaceholderData ? query.data : undefined;

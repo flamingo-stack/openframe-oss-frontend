@@ -9,9 +9,8 @@ import {
   useDataTable,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useDebounce } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { oneLineEmptyState } from '@/app/components/shared/empty-state';
 import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-table';
 import { ResponsiveActionButton } from '@/app/components/shared/responsive-action-button';
@@ -25,6 +24,7 @@ import {
   ticketRowHref,
 } from '../../../tickets/components/ticket-table-columns';
 import { TICKETS_PAGE_SIZE, useTicketsQuery } from '../../../tickets/hooks/use-tickets-query';
+import { useTicketsTabParams } from '../../../tickets/hooks/use-tickets-tab-params';
 import type { Dialog } from '../../../tickets/types/dialog.types';
 import { CustomerTabHeader } from './customer-tab-header';
 
@@ -36,29 +36,32 @@ export function CustomerTicketsTab({ organizationId }: CustomerTicketsTabProps) 
   const router = useRouter();
   // While the customer loads the tab is drawn in the page's loading scope (no id, nothing fetched).
   const scoped = useLoadingScope();
-  const [search, setSearch] = useState('');
-  const debouncedSearch = useDebounce(search, 300);
+  // The search and the page live in the URL under the tab's prefix (`ticketsSearch`, `ticketsCursor`, …).
+  const { search, setSearch, querySearch, pager, prefix } = useTicketsTabParams();
   const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
   // The layout the customer's page asks for.
   const tableGrid = useTableGrid('customer-tickets');
 
   // Scoped on the server (`TicketFilterInput.organizationIds`): a ticket counts as the customer's
-  // only through its own `organizationId`, not through the owning machine's current organization.
+  // only through its own `organizationId`, not through the owning machine's current organization. No sort: the list
+  // keeps the board order (`order ASC`), the order its cursors are issued under.
   const {
     dialogs: tickets,
     filteredCount,
     isLoading,
     isPending,
-    isFetchingNextPage,
-    hasNextPage,
-    fetchNextPage,
     error,
+    refetch,
+    pager: pagerFooter,
+    refresh,
   } = useTicketsQuery({
     archived: false,
-    search: debouncedSearch,
+    search: querySearch,
     organizationIds: [organizationId],
     // While the customer loads the tab draws itself in a loading scope with no id: nothing is fetched then.
     enabled: !!organizationId,
+    pager,
+    prefix,
   });
 
   const { isUserDeleted } = useUserStatusMap(tickets.map(ticket => ticket.assignedTo));
@@ -81,10 +84,9 @@ export function CustomerTicketsTab({ organizationId }: CustomerTicketsTabProps) 
     enableSorting: false,
   });
 
-  const handleLoadMore = useCallback(() => fetchNextPage(), [fetchNextPage]);
-
   if (error) {
-    return <PageError message={error} />;
+    // Retry reads the same page: a failed read (offline, a 5xx) keeps the cursor.
+    return <PageError message={error} onRetry={() => void refetch()} />;
   }
 
   return (
@@ -123,7 +125,9 @@ export function CustomerTicketsTab({ organizationId }: CustomerTicketsTabProps) 
           totalCount={filteredCount}
           emptyState={oneLineEmptyState('No tickets found for this customer.')}
           rowHref={ticketRowHref}
-          footer={{ hasNextPage, isFetchingNextPage, onLoadMore: handleLoadMore }}
+          // While the customer or the first page is read the pager waits.
+          pager={loading ? null : pagerFooter}
+          refresh={refresh}
           loadingCells={loading}
         />
       </LoadingWhen>

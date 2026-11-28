@@ -1,16 +1,14 @@
 'use client';
 
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { type InfiniteData, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
 import { API_ENDPOINTS } from '../constants';
 import { ARCHIVE_RESOLVED_TICKETS_MUTATION } from '../queries/ticket-queries';
-import type { TicketsPage } from '../services/ticket-service.types';
-import type { Dialog, TicketActivityFilter } from '../types/dialog.types';
+import type { TicketActivityFilter } from '../types/dialog.types';
 import type { GraphQlResponse } from '../utils/graphql';
 import { extractGraphQlData } from '../utils/graphql';
-import { dialogsQueryKeys, invalidateAllDialogs, ticketsQueryKeys } from '../utils/query-keys';
-import { TICKET_STATUS_KIND } from '../utils/ticket-statistics';
+import { invalidateAllDialogs, ticketsQueryKeys } from '../utils/query-keys';
 
 interface ArchiveResolvedPayload {
   archiveResolvedTickets: {
@@ -59,39 +57,7 @@ export function useArchiveResolvedMutation() {
       return { count: payload.count };
     },
 
-    onMutate: async () => {
-      await queryClient.cancelQueries({ queryKey: dialogsQueryKeys.lists() });
-
-      const previousQueries = queryClient.getQueriesData({ queryKey: dialogsQueryKeys.lists() });
-
-      // Every dialogs list is an infinite query over `TicketsPage`s. Typed loosely
-      // on the outside because `setQueriesData` runs against every matching key,
-      // including one that has not loaded a page yet.
-      queryClient.setQueriesData<InfiniteData<TicketsPage> | undefined>(
-        { queryKey: dialogsQueryKeys.lists() },
-        oldData => {
-          if (!oldData?.pages) return oldData;
-
-          return {
-            ...oldData,
-            pages: oldData.pages.map(page => ({
-              ...page,
-              dialogs: page.dialogs.filter((dialog: Dialog) => dialog.statusKind !== TICKET_STATUS_KIND.RESOLVED),
-            })),
-          };
-        },
-      );
-
-      return { previousQueries };
-    },
-
-    onError: (error, _variables, context) => {
-      if (context?.previousQueries) {
-        for (const [queryKey, previousData] of context.previousQueries) {
-          queryClient.setQueryData(queryKey, previousData);
-        }
-      }
-
+    onError: error => {
       const errorMessage = error instanceof Error ? error.message : 'Failed to archive resolved tickets';
       console.error('Failed to archive resolved tickets:', error);
 
@@ -112,6 +78,9 @@ export function useArchiveResolvedMutation() {
       });
     },
 
+    // No edit in place: a ticket list is one page per cursor, and removing rows from a page would leave it short and
+    // its range wrong. The lists read their page on screen again (a page 2+ the archive emptied drops to page 1, the
+    // pager's stale check), the board its columns.
     onSettled: () => {
       invalidateAllDialogs(queryClient);
       queryClient.invalidateQueries({ queryKey: ticketsQueryKeys.statistics() });

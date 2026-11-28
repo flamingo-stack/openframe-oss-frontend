@@ -287,6 +287,108 @@ export const GET_TICKETS_QUERY = `
   }
 `;
 
+/**
+ * A row of a paged ticket list: the same fields `GET_TICKETS_QUERY` selects for the ticket picker and the assignment
+ * search, which keep their own document (they page forward through `first` / `after` only). Change both together; the
+ * deploy-ordering note below holds for this selection too.
+ */
+const TICKET_LIST_ROW_FRAGMENT = `
+  fragment TicketListRow on Ticket {
+    id
+    ticketId
+    ticketNumber
+    title
+    statusDefinition {
+      id
+      name
+      color
+      kind
+    }
+    owner {
+      ... on ClientTicketOwner {
+        type
+        machineId
+        machine {
+          id
+          machineId
+          hostname
+          nickname
+          organizationId
+        }
+      }
+      ... on AdminTicketOwner {
+        type
+        userId
+        user {
+          id
+          firstName
+          lastName
+        }
+      }
+    }
+    deviceId
+    deviceHostname
+    organizationId
+    organizationName
+    organizationImage {
+      imageUrl
+      hash
+    }
+    assignedTo
+    assignedName
+    assigneeImage {
+      imageUrl
+      hash
+    }
+    tags {
+      id
+      key
+      color
+    }
+    unreadMessageCount
+    createdAt
+    updatedAt
+    resolvedAt
+    order
+  }
+`;
+
+/**
+ * One page of a ticket list (the /tickets table, its archive, a device's and a customer's Tickets tab): `first` /
+ * `after` read forward, `last` / `before` the page before a cursor (CU-17tkuw68auf; when both are sent, `last` /
+ * `before` wins, so the unused pair goes as null). A cursor is valid only under the sort it was issued for: one from
+ * another sort, or one the server cannot read, is refused with `INVALID_CURSOR`. `filteredCount` counts the filter and
+ * the search across every page.
+ */
+export const GET_TICKETS_PAGE_QUERY = `
+  query GetTicketsPage(
+    $filter: TicketFilterInput
+    $first: Int
+    $after: String
+    $last: Int
+    $before: String
+    $search: String
+    $sort: SortInput!
+  ) {
+    tickets(filter: $filter, first: $first, after: $after, last: $last, before: $before, search: $search, sort: $sort) {
+      edges {
+        cursor
+        node {
+          ...TicketListRow
+        }
+      }
+      pageInfo {
+        hasNextPage
+        hasPreviousPage
+        startCursor
+        endCursor
+      }
+      filteredCount
+    }
+  }
+  ${TICKET_LIST_ROW_FRAGMENT}
+`;
+
 // ===== Lifecycle board (custom statuses) =====
 
 /**
