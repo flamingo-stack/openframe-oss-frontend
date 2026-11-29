@@ -45,6 +45,7 @@ export const FEATURE_FLAG_NAMES = [
   'remote-session-watch',
   // The Incidents module (`/incidents`) over saas-api's `insights` API.
   'insights',
+  'insight-check-settings',
   // Cloud Tenant Management (`/cloud-tenant-management/*`, the sidebar's
   // "Integrations" item): connects Microsoft 365 / Google Workspace directories
   // over the directory API. Registered on dev and qa; absent elsewhere, which
@@ -92,6 +93,12 @@ export const FEATURE_FLAG_NAMES = [
   // tokens and this chat's context. The backend reads the same key. Off = the
   // counter keeps its hover card. On for dev / qa, false elsewhere.
   'mingo-chat-usage',
+  // File attachments in the Mingo composer and thread: "Upload File" in the
+  // `+` menu, drag-and-drop, paste, the attachment tray and the files on sent
+  // messages. Off = the composer and the thread as before, and no chat query
+  // asks for an attachment field the backend may not have yet. On for dev /
+  // qa, absent elsewhere, which reads as off.
+  'mingo-chat-attachments',
   // Per-chat model in Mingo: picked in the chat's and the composer's ⋯ menus, the
   // footer name only shows it, and AI Settings stops offering the Mingo model.
   // Off = one model for every chat, chosen in AI Settings. Needs saas-tenant #4610.
@@ -136,6 +143,11 @@ export const FEATURE_FLAG_NAMES = [
   // (`graphql-router.ts`). On where the router runs (dev), absent elsewhere,
   // which reads as off: the router path fails there.
   'graphql-router',
+  // Email to ticket (Settings → Email to ticket): the support mailboxes whose forwarded mail becomes tickets, over the
+  // mailbox API that the backend serves only under its own `openframe.features.email-to-ticket.enabled`. Off = no
+  // Settings card and every `/settings/email-to-ticket` route 404s. Turn it on only where that backend flag is on: the
+  // frontend would otherwise ask for a schema that is not there.
+  'email-to-ticket',
 ] as const;
 
 export type FeatureFlagName = (typeof FEATURE_FLAG_NAMES)[number];

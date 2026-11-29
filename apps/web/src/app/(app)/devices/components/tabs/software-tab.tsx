@@ -3,6 +3,7 @@
 import { WebDesignIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { SoftwareListFrame } from '@/app/(app)/software/components/shared/software-list-frame';
+import { SOFTWARE_LIST_PAGE_SIZE } from '@/app/(app)/software/components/software-list/software-list-columns';
 import { ContentErrorBoundary } from '@/app/components/shared';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import type { TableLayout } from '@/app/hooks/use-table-layout';
@@ -11,6 +12,7 @@ import { getVulnerabilitiesEmptyReason } from '../../utils/vulnerabilities-empty
 import { DeviceSoftwareTable } from './device-software-table';
 import { FleetSoftwareTab } from './fleet-software-tab';
 import { TabDeployingEmptyState, TabEmptyState } from './tab-empty-state';
+import { TabUnsupportedEmptyState } from './tab-unsupported-empty-state';
 
 interface SoftwareTabProps {
   device: Device | null;
@@ -40,6 +42,10 @@ const NO_SOFTWARE = (
  */
 function softwareEmptyState(device: Device) {
   const reason = getVulnerabilitiesEmptyReason(device);
+
+  if (reason === 'unsupported') {
+    return <TabUnsupportedEmptyState icon={<WebDesignIcon />} />;
+  }
 
   if (reason === 'disconnected') {
     return (
@@ -87,7 +93,12 @@ function ModuleSoftwareTab({ device, loading }: SoftwareTabProps & { loading: bo
   }
 
   return (
-    <SoftwareListFrame paramPrefix="software" placeholder={SEARCH_PLACEHOLDER} loading={scoped}>
+    <SoftwareListFrame
+      paramPrefix="software"
+      paging={{ pageSize: SOFTWARE_LIST_PAGE_SIZE, list: 'deviceSoftware' }}
+      placeholder={SEARCH_PLACEHOLDER}
+      loading={scoped}
+    >
       {list => (
         <ContentErrorBoundary label="SoftwareTab" message="Couldn't load this device's software.">
           <DeviceSoftwareTable

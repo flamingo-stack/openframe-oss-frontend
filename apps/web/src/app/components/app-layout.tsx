@@ -1,7 +1,6 @@
 'use client';
 
 import { useOptionalNotifications } from '@flamingo-stack/openframe-frontend-core';
-import { LoadingFallback } from '@flamingo-stack/openframe-frontend-core/components';
 import { ErrorBoundary } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { AppLayout as CoreAppLayout } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { TicketLiveProvider } from '@flamingo-stack/openframe-frontend-core/components/tickets';
@@ -10,21 +9,20 @@ import { useMdUp } from '@flamingo-stack/openframe-frontend-core/hooks';
 import type { NavigationSidebarConfig } from '@flamingo-stack/openframe-frontend-core/types/navigation';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { DashboardOverviews } from '@/app/(app)/dashboard/components/dashboard-content';
-import { ManhattanStartWork } from '@/app/(app)/mingo/home/manhattan-start-work';
-import { MingoDashboard } from '@/app/(app)/mingo/home/mingo-dashboard';
-import { MingoNewChat } from '@/app/(app)/mingo/home/mingo-new-chat';
 import { MingoChatProvider } from '@/app/(app)/mingo/providers/mingo-chat-provider';
 import { countCompleted, USER_ONBOARDING_STEPS } from '@/app/(app)/onboarding/onboarding-steps';
 import { useSetupPending } from '@/app/(app)/setup/hooks/use-setup-pending';
 import { useAuthSession } from '@/app/(auth)/auth/hooks/use-auth-session';
+import { useSessionNeverResolved } from '@/app/(auth)/auth/hooks/use-session-never-resolved';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
 import { useLogoutConfirmStore } from '@/app/(auth)/auth/stores/logout-confirm-store';
 import { DesktopUpdateModal } from '@/app/components/desktop-update-modal';
 import { HydratorBoundary } from '@/app/components/shared/hydrator-boundary';
 import { LogoutConfirmModal } from '@/app/components/shared/logout-confirm-modal';
 import { SidebarUpdateButton } from '@/app/components/sidebar-update-button';
+import { FAIL_OPEN_AFTER_MS, useFailOpen } from '@/app/hooks/use-fail-open';
 import { useFeatureFlag, useFeatureFlagGate, useFeatureFlagsReady } from '@/app/hooks/use-feature-flag';
+import { useNavigationFlags } from '@/app/hooks/use-navigation-flags';
 import { BillingNoticeType } from '@/generated/schema-enums';
 import { isBillingHidden, isBillingReadOnly } from '@/lib/billing-visibility';
 import { getFullImageUrl } from '@/lib/image-url';
@@ -39,7 +37,6 @@ import {
   getNavigationItems,
   getSectionedNavigationItems,
   NAVIGATION_LOADING_ROWS,
-  type NavigationFlags,
   sectionedNavigationLoadingRows,
 } from '../../lib/navigation-config';
 import {
@@ -49,13 +46,15 @@ import {
   MANHATTAN_END_SIDEBAR_CLASS,
   SIDEBAR_RESIZE,
 } from '../../lib/navigation-sidebar-state';
-import { AnnouncementTopBar } from './announcement-top-bar';
+import { AnnouncementBarSeed } from './announcement-bar-seed';
+import { AnnouncementSlot } from './announcement-slot';
 import {
   APP_MAIN_CLASS_NAME,
   headerLoadingCells,
   holdsDashboard,
   isBareChromeRoute,
   mingoHeaderLoadingCells,
+  sessionRootFor,
 } from './app-shell-chrome';
 import {
   AiBalanceBar,
@@ -107,6 +106,7 @@ import { OnboardingCoachMark } from './onboarding-coach-mark';
 import { OnboardingProgressHydrator } from './onboarding-progress-hydrator';
 import { OnboardingV2Redirect } from './onboarding-v2-redirect';
 import { OUTDATED_CLIENT_DEVICES_HREF, OutdatedClientBar, useOutdatedClientCount } from './outdated-client-bar';
+import { PageSlot } from './page-slot';
 import { PresenceHeartbeat } from './presence-heartbeat';
 import { SessionHealthWatcher } from './session-health-watcher';
 import { SessionUnavailableScreen } from './session-unavailable-screen';
@@ -117,54 +117,6 @@ import { SuperUserBanner, SuperUserBannerSeed } from './super-user-banner';
 import { TimeTrackerHostProvider } from './time-tracker-host-provider';
 import { UnauthorizedOverlay } from './unauthorized-overlay';
 import { WalkthroughVideo } from './walkthrough-video';
-
-/**
- * How long the chrome may wait for the answers it renders from before giving up
- * and drawing itself anyway. Sized like the session latch's own fail-open in
- * `lib/session-ready.ts`: longer than any healthy pair of round trips, shorter
- * than a user's patience.
- */
-const CHROME_LOADING_FAIL_OPEN_MS = 10_000;
-
-/**
- * `loading`, but never forever.
- *
- * The chrome's loading state is a latch over two async answers, and a latch with
- * no way out is one missing terminal outcome away from a permanent skeleton —
- * which is exactly what shipped: a store reset that arrived after hydration left
- * the sidebar and header loading for the rest of the session while the page
- * content worked normally. That specific cause is fixed at its source, but the
- * SHAPE of the bug is what this closes. `lib/session-ready.ts` spells out the
- * same rule for the request gate ("THIS GATE IS AN OPTIMIZATION AND MUST FAIL
- * OPEN"); the chrome's gate is the same kind of optimization and earns the same
- * predicate.
- *
- * Failing open degrades rather than breaks: the nav renders from whatever the
- * flags currently read (their env defaults, if nothing answered) and without the
- * onboarding entry. That is a nav that may be missing a row, against a rail of
- * grey placeholders that never resolves — and unlike the skeleton, it recovers
- * on its own the moment a real answer lands.
- */
-function useFailOpen(loading: boolean, afterMs: number): boolean {
-  const [failedOpen, setFailedOpen] = useState(false);
-
-  // Re-arm during render: a later load gets its own full window rather than
-  // inheriting a previous timeout's verdict, and doing it here means the chrome
-  // is never drawn once in the failed-open state after a fresh load begins.
-  const [wasLoading, setWasLoading] = useState(loading);
-  if (loading !== wasLoading) {
-    setWasLoading(loading);
-    if (!loading) setFailedOpen(false);
-  }
-
-  useEffect(() => {
-    if (!loading) return undefined;
-    const timer = setTimeout(() => setFailedOpen(true), afterMs);
-    return () => clearTimeout(timer);
-  }, [loading, afterMs]);
-
-  return loading && !failedOpen;
-}
 
 /**
  * The `/setup` wizard's shell: the page alone, full screen. Carries the same
@@ -303,7 +255,7 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
   const setupPending = useSetupPending();
   const dashboardHeld = useFailOpen(
     holdsDashboard(pathname, onboardingV2, setupPending, showLockContent),
-    CHROME_LOADING_FAIL_OPEN_MS,
+    FAIL_OPEN_AFTER_MS,
   );
   // Every flag this shell's CHROME depends on, read reactively in one place:
   // the sidebar memo below and the header props both consume these, and a
@@ -314,10 +266,7 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
   // — what `chromeLoading` below covers is how it LOOKS, not whether it mounts.
   // Anything whose wrong value would redirect or change which surface renders needs
   // `useFeatureFlagGate` instead (see the drawer's URL sync).
-  const insightsEnabled = useFeatureFlag('insights');
-  const softwareManagementEnabled = useFeatureFlag('software-management');
-  const tenantManagementEnabled = useFeatureFlag('tenant-management');
-  const tenantManagementV2Enabled = useFeatureFlag('tenant-management-v2');
+  const navigationFlags = useNavigationFlags();
   const billingsEnabled = useFeatureFlag('billings');
   /**
    * What the app-wide billing banners have to say, reported by the hydrator
@@ -345,7 +294,6 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
    * slot only after the hub announcement: it is reported here whether the announcement shows.
    */
   const outdatedClientCount = useOutdatedClientCount(sessionReady && !isLocked);
-  const [announcementShown, setAnnouncementShown] = useState(false);
 
   // Mingo — the composer dock, the chat history, the Mingo rows — is meaningful only
   // inside the full, unlocked app shell (it hits authed endpoints), so the
@@ -408,7 +356,7 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
   const loadsOnboardingProgress = withOnboarding || onboardingV2 === 'on';
   const flagsReady = useFeatureFlagsReady();
   const chromeIncomplete = !flagsReady || (withOnboarding && sessionReady && !isLocked && !onboardingLoaded);
-  const chromeLoading = useFailOpen(chromeIncomplete, CHROME_LOADING_FAIL_OPEN_MS);
+  const chromeLoading = useFailOpen(chromeIncomplete, FAIL_OPEN_AFTER_MS);
 
   const userDone = countCompleted(USER_ONBOARDING_STEPS, userProgress?.completedSteps ?? []);
   const userRemaining = USER_ONBOARDING_STEPS.length - userDone;
@@ -422,16 +370,6 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
   // tenant Initial Setup is complete — until then the user is kept on Initial Setup.
   // Onboarding v2 has no such entry: its tour lives in Mingo.
   const userOnboardingActive = showOnboardingChrome && initialSetupComplete && userInProgress && onboardingV2 === 'off';
-
-  const navigationFlags = useMemo<NavigationFlags>(
-    () => ({
-      insights: insightsEnabled,
-      softwareManagement: softwareManagementEnabled,
-      tenantManagement: tenantManagementEnabled,
-      tenantManagementV2: tenantManagementV2Enabled,
-    }),
-    [insightsEnabled, softwareManagementEnabled, tenantManagementEnabled, tenantManagementV2Enabled],
-  );
 
   const grouped = mingoShell;
   const navigationItems = useMemo(() => {
@@ -778,13 +716,21 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
     // it only runs with one, and the announcement fetches on mount. The
     // Mingo-first shell loads no progress and asks the session directly.
     topBar = (
-      <>
-        <AnnouncementTopBar onExpandedChange={setAnnouncementShown} />
-        {!announcementShown && outdatedClientCount > 0 && (
-          <OutdatedClientBar onManage={() => router.push(OUTDATED_CLIENT_DEVICES_HREF)} />
-        )}
-      </>
+      <AnnouncementSlot
+        whileHidden={
+          outdatedClientCount > 0 ? (
+            <OutdatedClientBar onManage={() => router.push(OUTDATED_CLIENT_DEVICES_HREF)} />
+          ) : undefined
+        }
+      />
     );
+  } else if (!sessionResolved || (sessionReady && !isLocked && withOnboarding && chromeLoading)) {
+    // The slot is not open YET (`/me`, or the dashboard shell's onboarding progress, has not answered): the
+    // announcement's room, for a stored one that would draw a bar here (`announcement-cache.ts` marks `<html>`
+    // before paint; hidden otherwise), so the page does not move down when the bar arrives (CU-17tkuw69v1p). Only
+    // while the slot can still open: never on a locked workspace (the lock screen answers first above), and the
+    // progress wait is bounded by `chromeLoading`'s fail-open, so the room never outlives the wait.
+    topBar = <AnnouncementBarSeed />;
   }
 
   const displayName = useMemo(
@@ -931,32 +877,12 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
   };
 
   // The page segment's boundary - what the chrome, bare or not, puts in its content
-  // slot. Its placement rules are on the core layout below. Every page draws its own
-  // loading state (its components in a loading scope, behind its own boundaries), so
-  // this one only keeps a read that escapes a page from suspending the chrome around
-  // it: it has no page of its own to draw.
+  // slot (`PageSlot`: the landing skeleton while held and until the page can draw
+  // itself). Its placement rules are on the core layout below.
   const pageContent = (
-    <Suspense fallback={null /* loading-standard-ok(SUSPENSE_FALLBACK): a backstop under the pages' own boundaries */}>
-      {showLockContent ? (
-        <SubscriptionLockContent />
-      ) : dashboardHeld ? (
-        composerRouteOf(pathname) === 'home' ? (
-          // A new chat: its greeting, nothing that loads.
-          manhattan ? (
-            // Manhattan v2: Start Work, its "Needs you" in its loading form.
-            <ManhattanStartWork live={false} />
-          ) : (
-            <MingoNewChat />
-          )
-        ) : (
-          <LoadingFallback label="Loading dashboard">
-            {isSaasTenantMode() ? <MingoDashboard live={false} /> : <DashboardOverviews />}
-          </LoadingFallback>
-        )
-      ) : (
-        children
-      )}
-    </Suspense>
+    <PageSlot pathname={pathname} manhattan={manhattan} held={dashboardHeld && !showLockContent}>
+      {showLockContent ? <SubscriptionLockContent /> : children}
+    </PageSlot>
   );
 
   return (
@@ -1186,7 +1112,11 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
 
 function AppLayoutInner({ children, mainClassName }: { children: React.ReactNode; mainClassName?: string }) {
   const { isReady, isAuthenticated } = useAuthSession();
-  const sessionUnavailable = useSessionHealthStore(s => s.health === 'paused' && s.pauseReason === 'transient');
+  // A session paused mid-way (`session-health.ts`), or a first `/me` that never answered: the same state, the same
+  // screen, which retries on its own and leaves once `/me` answers.
+  const sessionPaused = useSessionHealthStore(s => s.health === 'paused' && s.pauseReason === 'transient');
+  const sessionNeverResolved = useSessionNeverResolved();
+  const sessionUnavailable = sessionPaused || sessionNeverResolved;
   const router = useRouter();
   const pathname = usePathname();
 
@@ -1197,30 +1127,20 @@ function AppLayoutInner({ children, mainClassName }: { children: React.ReactNode
     }
   }, [isReady, isAuthenticated, pathname, router]);
 
-  // Auth-only mode (saas-shared): render children directly
-  if (isAuthOnlyMode()) {
-    return <>{children}</>;
-  }
-
-  // Resolved as signed out on a SaaS tenant: the overlay replaces the app.
-  if (isReady && !isAuthenticated) {
-    if (isSaasTenantMode()) {
-      return <UnauthorizedOverlay />;
-    }
-    // OSS mode: the effect above is redirecting to /auth. Fall through so the
-    // shell stays mounted with the page's own loading state in its content area
-    // rather than swapping the whole chrome for a placeholder on the way out.
-  }
-
-  // Auth could not be re-established and the credential is not known to be
-  // dead (`session-health.ts`): without this the page sat in its skeletons
-  // behind the refresh loop, with no way out but closing the tab. The screen
-  // owns the paced retry and the exit, and replaces the tree so a recovery
-  // remounts every query fresh. After the signed-out check on purpose: a
-  // session that has resolved as signed out is answered, not unavailable.
-  if (sessionUnavailable) {
-    return <SessionUnavailableScreen />;
-  }
+  // The order is `sessionRootFor`'s: an auth-only surface draws the page alone; signed out on a SaaS tenant gets the
+  // overlay (an OSS tenant is being redirected to /auth by the effect above and keeps the shell with the page's own
+  // loading state on the way out); a session that could not be re-established or never answered gets the session
+  // screen, which owns the paced retry and the exit and replaces the tree so a recovery remounts every query fresh.
+  const root = sessionRootFor({
+    authOnly: isAuthOnlyMode(),
+    saasTenant: isSaasTenantMode(),
+    isReady,
+    isAuthenticated,
+    sessionUnavailable,
+  });
+  if (root === 'page-only') return <>{children}</>;
+  if (root === 'signed-out') return <UnauthorizedOverlay />;
+  if (root === 'session-unavailable') return <SessionUnavailableScreen />;
 
   // The guard wraps EVERYTHING, and that placement is the rule, not a detail.
   // Anything mounted beside it instead of under it cannot read the subscription
