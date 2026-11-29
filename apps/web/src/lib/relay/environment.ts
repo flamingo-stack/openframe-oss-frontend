@@ -516,6 +516,8 @@ const fetchRelay: FetchFunction = async (request, variables, cacheConfig, upload
  * - `DirectoryLicense` — the `id` is the provider's SKU id, which every customer
  *   tenant on that provider shares. Merged, one tenant's seat counts would show
  *   on another's licence row.
+ * - `MingoAppliedRule` / `MingoChatRule` — the `id` identifies the saved rule.
+ *   Each snapshot must keep its own revision and wording in the message or chat context.
  *
  * Returning `undefined` stores each list entry under a parent-scoped client id
  * (by field + index) instead, so colliding backend ids no longer merge. Safe
@@ -532,6 +534,8 @@ const UNNORMALIZED_TYPES = new Set([
   'DirectoryRuleValue',
   'DirectoryGroupRef',
   'DirectoryLicense',
+  'MingoAppliedRule',
+  'MingoChatRule',
 ]);
 
 function resolveDataId(value: { readonly id?: unknown }, typeName: string): string | undefined {
