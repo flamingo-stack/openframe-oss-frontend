@@ -21,7 +21,7 @@ const createMutation = graphql`
   }
 `;
 
-/** Generate: creates the Pending mailbox (or returns the one this address already has) and moves to its `?id=`. */
+/** Generate: creates the mailbox (or returns the unsaved one this address already has) and moves to its `?id=`. */
 export function useGenerateMailbox() {
   const { toast } = useToast();
   const router = useRouter();

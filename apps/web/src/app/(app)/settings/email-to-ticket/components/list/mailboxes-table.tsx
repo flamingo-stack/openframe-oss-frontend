@@ -17,8 +17,8 @@ import { MAILBOXES_PAGE_SIZE, MailboxesRows } from './mailboxes-rows';
 /**
  * One page of mailboxes per request, its cursor in the URL (`cursor`; no `@connection`: a cursor from a link must read
  * exactly its page). `mailboxes` pages forward only (`first` / `after`; its cursor is a mailbox id, and one it cannot
- * find answers an empty page, which the pager drops). Active mailboxes only: the API never lists a Pending or a
- * disconnected one (contract part A, `mailboxes`).
+ * find answers an empty page, which the pager drops). Every mailbox but a disconnected one, those not saved yet
+ * last (contract part A, `mailboxes`, D52).
  */
 const mailboxesTableQuery = graphql`
   query mailboxesTableQuery(

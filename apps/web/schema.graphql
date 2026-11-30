@@ -8536,16 +8536,15 @@ enum MailboxProvider {
 }
 
 enum MailboxReceivingState {
-  PENDING
-  RECEIVING
-  QUIET
+  WAITING_FOR_TEST_EMAIL
   NOT_RECEIVING
+  RECEIVING
 }
 
 enum MailboxReplyState {
-  AS_MAILBOX
-  NOT_SIGNED_IN
-  CANNOT_SEND_AS_MAILBOX
+  CONNECTED
+  NOT_CONNECTED
+  CANNOT_SEND
 }
 
 type MailboxStats {

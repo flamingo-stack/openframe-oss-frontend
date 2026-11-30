@@ -8,7 +8,7 @@ import { PendingMailboxSetup } from '../components/new/pending-mailbox-setup';
 import { EmailToTicketPageShell } from '../components/shared/email-to-ticket-page-shell';
 
 export default function NewMailboxPage() {
-  // Set once Generate has created the Pending mailbox: the page is then its setup step, and a reload or Back resumes it.
+  // Set once Generate has created the mailbox: the page is then its setup step, and a reload or Back resumes it.
   const mailboxId = useSearchParams().get('id');
   return (
     <EmailToTicketPageShell
