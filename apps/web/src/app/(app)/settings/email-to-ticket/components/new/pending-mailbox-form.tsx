@@ -1,6 +1,7 @@
 'use client';
 'use no memo';
 
+import { Link01BreakIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -11,11 +12,12 @@ import { graphql, useFragment, useMutation } from 'react-relay';
 import type { pendingMailboxForm_mailbox$key } from '@/__generated__/pendingMailboxForm_mailbox.graphql';
 import type { pendingMailboxFormActivateMutation as ActivateMutationType } from '@/__generated__/pendingMailboxFormActivateMutation.graphql';
 import type { pendingMailboxFormProviderMutation as ProviderMutationType } from '@/__generated__/pendingMailboxFormProviderMutation.graphql';
-import { ForwardingTestState, MailboxProvider } from '@/generated/schema-enums';
+import { MailboxProvider } from '@/generated/schema-enums';
 import { knownValue } from '@/lib/exhaustive-map';
 import { routes } from '@/lib/routes';
 import { blockListRowOfField, blockListValues } from '../../utils/block-list-rows';
 import { mailboxRequestErrorMessage, mailboxUserErrorField, mailboxUserErrorMessage } from '../../utils/mailbox-errors';
+import { DisconnectMailboxDialog } from '../details/disconnect-mailbox-dialog';
 import { BlockListFields } from '../form/block-list-fields';
 import {
   EMPTY_MAILBOX_SETTINGS,
@@ -35,10 +37,8 @@ const pendingMailboxFormFragment = graphql`
     id
     supportAddress
     provider
-    lastTest {
-      state
-    }
     ...forwardingCard_mailbox
+    ...disconnectMailboxDialog_mailbox
   }
 `;
 
@@ -61,7 +61,7 @@ const activateMutation = graphql`
     activateMailbox(input: $input) {
       mailbox {
         id
-        receivingState
+        setUpAt
       }
       userErrors {
         ...mailboxErrors_userError
@@ -70,11 +70,18 @@ const activateMutation = graphql`
   }
 `;
 
+interface PendingMailboxFormProps {
+  mailbox: pendingMailboxForm_mailbox$key;
+  /** True from Disconnect's confirm until its answer: the record leaves the store before the page does. */
+  onLeavingChange: (leaving: boolean) => void;
+}
+
 /**
- * The Pending mailbox's setup: provider, its forwarding address, steps and test, the routing defaults, the Block list,
- * Save Mailbox (once the test has passed).
+ * The setup of a mailbox not saved yet: provider, its forwarding address, steps and test, the routing defaults, the
+ * Block list, Save Mailbox and Disconnect. Save takes no passed test and leaves the receiving state as the test left it
+ * (D52): a mailbox saved untested stays NOT RECEIVING until Check Forwarding on its details page passes.
  */
-export function PendingMailboxForm({ mailbox }: { mailbox: pendingMailboxForm_mailbox$key }) {
+export function PendingMailboxForm({ mailbox, onLeavingChange }: PendingMailboxFormProps) {
   const data = useFragment(pendingMailboxFormFragment, mailbox);
   const { toast } = useToast();
   const router = useRouter();
@@ -83,6 +90,7 @@ export function PendingMailboxForm({ mailbox }: { mailbox: pendingMailboxForm_ma
   const { generate, isGenerating } = useGenerateMailbox();
   const [commitProvider, isChangingProvider] = useMutation<ProviderMutationType>(providerMutation);
   const [commitActivate, isSaving] = useMutation<ActivateMutationType>(activateMutation);
+  const [disconnectOpen, setDisconnectOpen] = useState(false);
   const form = useForm<MailboxSettingsFormData>({
     resolver: zodResolver(mailboxSettingsSchema),
     defaultValues: EMPTY_MAILBOX_SETTINGS,
@@ -140,9 +148,16 @@ export function PendingMailboxForm({ mailbox }: { mailbox: pendingMailboxForm_ma
     <NewMailboxFrame
       actions={[
         {
+          label: 'Disconnect',
+          variant: 'outline',
+          icon: <Link01BreakIcon className="h-5 w-5 text-ods-text-secondary" />,
+          onClick: () => setDisconnectOpen(true),
+          disabled: busy,
+        },
+        {
           ...SAVE_MAILBOX_ACTION,
-          // Save takes a passed forwarding test (contract part A, `activateMailbox`).
-          disabled: data.lastTest.state !== ForwardingTestState.PASSED || addressChanged || busy,
+          // The forwarding address belongs to the address it was generated for: a changed one is generated again first.
+          disabled: addressChanged || busy,
           loading: isSaving,
           onClick: save,
         },
@@ -172,6 +187,12 @@ export function PendingMailboxForm({ mailbox }: { mailbox: pendingMailboxForm_ma
       )}
       <MailboxDefaultsFields control={form.control} setValue={form.setValue} disabled={busy} />
       <BlockListFields control={form.control} disabled={busy} />
+      <DisconnectMailboxDialog
+        mailbox={data}
+        open={disconnectOpen}
+        onOpenChange={setDisconnectOpen}
+        onLeavingChange={onLeavingChange}
+      />
     </NewMailboxFrame>
   );
 }

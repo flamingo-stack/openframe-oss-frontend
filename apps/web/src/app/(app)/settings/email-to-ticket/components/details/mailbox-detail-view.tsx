@@ -18,7 +18,7 @@ import { graphql, useFragment, useLazyLoadQuery } from 'react-relay';
 import type { mailboxDetailView_forwarding$key } from '@/__generated__/mailboxDetailView_forwarding.graphql';
 import type { mailboxDetailViewQuery as MailboxDetailViewQueryType } from '@/__generated__/mailboxDetailViewQuery.graphql';
 import { noop, useRetryKey } from '@/app/components/shared';
-import { MailboxAction, MailboxReceivingState } from '@/generated/schema-enums';
+import { MailboxAction } from '@/generated/schema-enums';
 import { routes } from '@/lib/routes';
 import { useForwardingTest } from '../forwarding/use-forwarding-test';
 import { MailboxPageFrame } from '../shared/mailbox-page-frame';
@@ -35,7 +35,7 @@ const mailboxDetailViewQuery = graphql`
     mailbox(id: $id) {
       id
       supportAddress
-      receivingState
+      setUpAt
       ...mailboxDetailView_forwarding
       ...mailboxSummaryCard_mailbox
       ...mailboxStats_mailbox
@@ -143,13 +143,13 @@ function MailboxDetailQuery({ id }: { id: string }) {
     state: forwarding?.lastTest.state,
     deadlineAt: forwarding?.lastTest.deadlineAt,
   });
-  const pending = mailbox?.receivingState === MailboxReceivingState.PENDING;
-  // A Pending mailbox has no details yet: its page is the setup it still owes.
+  // A mailbox not saved yet (D52: `setUpAt` is null) has no details yet: its page is the setup it still owes.
+  const pending = mailbox != null && mailbox.setUpAt == null;
   useEffect(() => {
     if (pending) router.replace(routes.settings.emailToTicket.new({ id }));
   }, [pending, id, router]);
 
-  // On its way out: to the setup page (Pending), or to the list once a disconnect has removed the record.
+  // On its way out: to the setup page (not saved yet), or to the list once a disconnect has removed the record.
   if (pending || (!mailbox && leaving)) return <MailboxDetailLoading id={id} />;
   if (!mailbox) {
     return (

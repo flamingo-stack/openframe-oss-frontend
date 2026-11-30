@@ -87,6 +87,7 @@ const mailbox = (index: number) => ({
   receivingState: 'RECEIVING',
   lastEmailAt: '2026-11-20T10:00:00Z',
   lastFinishedTestAt: null,
+  setUpAt: '2026-11-19T10:00:00Z',
   stats: { ticketsCreated: index },
 });
 

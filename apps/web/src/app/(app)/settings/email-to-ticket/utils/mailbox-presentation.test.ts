@@ -35,13 +35,14 @@ describe('receiving state', () => {
   it('tags every state, an unknown one as itself in grey', () => {
     expect(receivingStateTag(MailboxReceivingState.RECEIVING).variant).toBe('success');
     expect(receivingStateTag(MailboxReceivingState.NOT_RECEIVING).variant).toBe('error');
+    expect(receivingStateTag(MailboxReceivingState.WAITING_FOR_TEST_EMAIL).label).toBe('Waiting for the test email');
     expect(receivingStateTag('SOMETHING_NEW')).toEqual({ label: 'SOMETHING_NEW', variant: 'grey' });
   });
 
-  it('offers the listed states only: the API never lists a Pending mailbox', () => {
+  it('offers every state in the funnel', () => {
     expect(RECEIVING_FILTER_OPTIONS.map(option => option.value)).toEqual([
       MailboxReceivingState.RECEIVING,
-      MailboxReceivingState.QUIET,
+      MailboxReceivingState.WAITING_FOR_TEST_EMAIL,
       MailboxReceivingState.NOT_RECEIVING,
     ]);
   });
@@ -58,17 +59,27 @@ describe('receiving state', () => {
     expect(receivingStateDetailLine(mailbox)).toMatch(/^Last test failed: /);
   });
 
-  it('reads QUIET as a quiet mailbox whose test passed', () => {
-    expect(receivingStateDetailLine({ receivingState: MailboxReceivingState.QUIET, lastFinishedTestAt: AT })).toMatch(
-      /^Nothing for 3 days · Test passed /,
-    );
+  it('says a mailbox not receiving has not been tested yet when no test has finished', () => {
+    const mailbox = {
+      receivingState: MailboxReceivingState.NOT_RECEIVING,
+      lastEmailAt: null,
+      lastFinishedTestAt: null,
+    };
+    expect(receivingStateLine(mailbox)).toBe('Not tested yet');
+    expect(receivingStateDetailLine(mailbox)).toBe('Not tested yet');
+  });
+
+  it('gives a receiving mailbox the time of its last test', () => {
+    expect(
+      receivingStateDetailLine({ receivingState: MailboxReceivingState.RECEIVING, lastFinishedTestAt: AT }),
+    ).toMatch(/^Last Test: /);
   });
 });
 
 describe('replyStateLine', () => {
-  it('has no line while replies leave as the mailbox, and says why they are off otherwise', () => {
-    expect(replyStateLine(MailboxReplyState.AS_MAILBOX)).toBeNull();
-    expect(replyStateLine(MailboxReplyState.NOT_SIGNED_IN)).toMatch(/off/);
-    expect(replyStateLine(MailboxReplyState.CANNOT_SEND_AS_MAILBOX)).toMatch(/off/);
+  it('has no line while connected, and says why replies are off otherwise', () => {
+    expect(replyStateLine(MailboxReplyState.CONNECTED)).toBeNull();
+    expect(replyStateLine(MailboxReplyState.NOT_CONNECTED)).toMatch(/off/);
+    expect(replyStateLine(MailboxReplyState.CANNOT_SEND)).toMatch(/off/);
   });
 });

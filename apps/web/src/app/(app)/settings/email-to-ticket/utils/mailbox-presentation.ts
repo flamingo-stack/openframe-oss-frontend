@@ -69,13 +69,13 @@ interface ReceivingPresentation {
   variant: TagVariant;
 }
 
-// Status tags of the receiving state (contract part A, S1, D26). PENDING never reaches a list or the details page:
-// the setup page is where a Pending mailbox lives.
+// Status tags of the receiving state (contract part A, S1, D52): whether forwarding works, nothing else. A new mailbox
+// is NOT RECEIVING until a test passes or an email arrives, saved or not; WAITING FOR THE TEST EMAIL is read while a test
+// runs. The labels are the PM's (D52).
 const RECEIVING_PRESENTATION = {
-  [MailboxReceivingState.PENDING]: { label: 'Pending', variant: 'grey' },
-  [MailboxReceivingState.RECEIVING]: { label: 'Receiving', variant: 'success' },
-  [MailboxReceivingState.QUIET]: { label: 'Quiet', variant: 'warning' },
+  [MailboxReceivingState.WAITING_FOR_TEST_EMAIL]: { label: 'Waiting for the test email', variant: 'warning' },
   [MailboxReceivingState.NOT_RECEIVING]: { label: 'Not receiving', variant: 'error' },
+  [MailboxReceivingState.RECEIVING]: { label: 'Receiving', variant: 'success' },
 } satisfies Record<MailboxReceivingState, ReceivingPresentation>;
 
 export function receivingStateTag(state: string | null | undefined): ReceivingPresentation {
@@ -85,9 +85,12 @@ export function receivingStateTag(state: string | null | undefined): ReceivingPr
 /** The receiving filter's options, in the order the states read (the funnel of the STATUS column). */
 export const RECEIVING_FILTER_OPTIONS = [
   MailboxReceivingState.RECEIVING,
-  MailboxReceivingState.QUIET,
+  MailboxReceivingState.WAITING_FOR_TEST_EMAIL,
   MailboxReceivingState.NOT_RECEIVING,
 ].map(state => ({ id: state, label: RECEIVING_PRESENTATION[state].label, value: state }));
+
+/** NOT RECEIVING before any test has finished (D52: `lastFinishedTestAt` is null). The copy is the contract's working text. */
+const NOT_TESTED_YET = 'Not tested yet';
 
 /**
  * The line under the receiving tag in the list (Figma 4527-132165): when the last email came, or, NOT RECEIVING, when
@@ -97,39 +100,36 @@ export function receivingStateLine(
   mailbox: Pick<mailboxRow_mailbox$data, 'receivingState' | 'lastEmailAt' | 'lastFinishedTestAt'>,
 ): string {
   if (mailbox.receivingState === MailboxReceivingState.NOT_RECEIVING) {
-    return mailbox.lastFinishedTestAt ? `Last test failed ${formatRelativeTime(mailbox.lastFinishedTestAt)}` : '';
+    return mailbox.lastFinishedTestAt
+      ? `Last test failed ${formatRelativeTime(mailbox.lastFinishedTestAt)}`
+      : NOT_TESTED_YET;
   }
   return mailbox.lastEmailAt ? `Last email ${formatRelativeTime(mailbox.lastEmailAt)}` : 'No email yet';
 }
 
 /**
- * The line under the receiving tag on the details page (Figma 4527-132198, 4631-6716, 4631-6900; contract part A,
- * Fields): the last test's time, with what QUIET and NOT RECEIVING mean beside it.
+ * The line under the receiving tag on the details page (Figma 4527-132198, 4631-6900; contract part A, Fields): the last
+ * test's time, and for NOT RECEIVING that it failed, or that the mailbox has not been tested yet.
  */
 export function receivingStateDetailLine(
   mailbox: Pick<mailboxSummaryCard_mailbox$data, 'receivingState' | 'lastFinishedTestAt'>,
 ): string {
   const tested = mailbox.lastFinishedTestAt ? formatDateTime(mailbox.lastFinishedTestAt) : null;
-  switch (mailbox.receivingState) {
-    case MailboxReceivingState.QUIET:
-      return tested ? `Nothing for 3 days · Test passed ${tested}` : 'Nothing for 3 days';
-    case MailboxReceivingState.NOT_RECEIVING:
-      return tested ? `Last test failed: ${tested}` : 'Last test failed';
-    default:
-      return tested ? `Last Test: ${tested}` : 'No test yet';
+  if (mailbox.receivingState === MailboxReceivingState.NOT_RECEIVING) {
+    return tested ? `Last test failed: ${tested}` : NOT_TESTED_YET;
   }
+  return tested ? `Last Test: ${tested}` : 'No test yet';
 }
 
 /**
- * Whether replies by email can leave through the mailbox, and what to say when they cannot (contract part A, S2, D45).
- * AS_MAILBOX has no status line of its own. The copy is the contract's working text (Q18), not Figma's: Figma still
- * draws "REPLIES FROM OPENFRAME", which D45 removed (the pack's I43).
+ * Whether replies by email can leave through the mailbox, and what to say when they cannot (contract part A, S2, D45,
+ * D52). CONNECTED has no status line of its own. The copy is the contract's working text (Q18), not Figma's: Figma
+ * still draws "REPLIES FROM OPENFRAME", which D45 removed (the pack's I43).
  */
 const REPLY_STATE_LINE = {
-  [MailboxReplyState.AS_MAILBOX]: null,
-  [MailboxReplyState.NOT_SIGNED_IN]: 'Replies by email are off: sign in to reply from this mailbox',
-  [MailboxReplyState.CANNOT_SEND_AS_MAILBOX]:
-    'Sign-in stopped working: replies by email are off until someone signs in again',
+  [MailboxReplyState.CONNECTED]: null,
+  [MailboxReplyState.NOT_CONNECTED]: 'Replies by email are off: sign in to reply from this mailbox',
+  [MailboxReplyState.CANNOT_SEND]: 'Sign-in stopped working: replies by email are off until someone signs in again',
 } satisfies Record<MailboxReplyState, string | null>;
 
 export function replyStateLine(state: string | null | undefined): string | null {

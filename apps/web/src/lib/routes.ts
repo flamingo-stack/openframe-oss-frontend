@@ -541,7 +541,7 @@ export const routes = {
     /** Email to ticket: the support mailboxes whose forwarded mail becomes tickets. `id` is the Relay id. */
     emailToTicket: {
       list: '/settings/email-to-ticket',
-      // `id`: the Pending mailbox Generate already created, so a reload or Back resumes its setup.
+      // `id`: the mailbox Generate already created and nobody has saved yet, so a reload or Back resumes its setup.
       new: (o?: { id?: string | number }) => withQuery('/settings/email-to-ticket/new', { id: o?.id }),
       details: (id: string | number, o?: { tab?: MailboxDetailTab }) =>
         withQuery('/settings/email-to-ticket/details', { id, tab: o?.tab }),
