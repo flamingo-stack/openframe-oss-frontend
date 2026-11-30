@@ -28,10 +28,11 @@ describe('toRelayDeviceFilter', () => {
     expect(filter?.userLinks).toEqual([]);
   });
 
-  it('sends clientOutdated only when it is true, so a query that does not ask for it never carries the key', () => {
+  it('sends clientOutdated only when it is set, so a query that does not ask for it never carries the key', () => {
     expect(toRelayDeviceFilter({ statuses: ['ONLINE'], clientOutdated: true })?.clientOutdated).toBe(true);
+    // Up to date: supported or unknown versions only.
+    expect(toRelayDeviceFilter({ statuses: ['ONLINE'], clientOutdated: false })?.clientOutdated).toBe(false);
     expect(toRelayDeviceFilter({ statuses: ['ONLINE'] })).not.toHaveProperty('clientOutdated');
-    expect(toRelayDeviceFilter({ statuses: ['ONLINE'], clientOutdated: false })).not.toHaveProperty('clientOutdated');
   });
 
   it('drops OUTDATED if it ever reaches statuses: it is not a DeviceStatus', () => {

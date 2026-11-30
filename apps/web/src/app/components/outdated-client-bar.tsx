@@ -1,26 +1,41 @@
 'use client';
 
-import { DEFAULT_DEVICES_LIST_STATUSES } from '@flamingo-stack/openframe-frontend-core/components/features';
+import {
+  agentVersionStatuses,
+  DEFAULT_DEVICES_LIST_STATUSES,
+  type DeviceStatusDisplay,
+  useDeviceStatusDisplay,
+} from '@flamingo-stack/openframe-frontend-core/components/features';
 import { AlertTriangleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { AnnouncementBarView, Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { usePathname } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { fetchQuery, useRelayEnvironment } from 'react-relay';
 import type { outdatedClientCountRelayQuery } from '@/__generated__/outdatedClientCountRelayQuery.graphql';
 import { useNonSuspendingQuery } from '@/app/hooks/use-non-suspending-query';
 import { outdatedClientCountRelayQuery as query } from '@/graphql/devices/outdated-client-count-relay';
 import { toRelayDeviceFilter } from '@/graphql/devices/to-relay-device-filter';
 import { routes } from '@/lib/routes';
+import { useDeviceStatusReady } from './device-status-support-gate';
 import { useSubscriptionOpen } from './subscription-lock/subscription-guard';
 
+/** What the bar reads before it asks: `list: false` reads nothing and sends nothing. */
+const IDLE_VARIABLES = { filter: null, list: false } as const;
+
 /**
- * The base the bar counts under: the default Devices list's statuses, so the number agrees with the list Manage
- * Devices opens and archived or deleted devices are never counted.
+ * The base the bar counts under: the default Devices list's statuses less those whose devices never show the
+ * outdated mark (`agentVersionStatuses`), so the number agrees with the list's Outdated filter. In the lifecycle
+ * display no pending-deletion device asks for a reinstall; the legacy display tags one OUTDATED, so there the bar
+ * counts it as its list does. Built when the bar asks, never when the module loads: only then does the tab know
+ * whether the backend's status enum has MANAGED (`DeviceStatusSupportGate`), and a base built before it left MANAGED
+ * out, counting none of the migrated devices.
  */
-const VARIABLES = {
-  filter: toRelayDeviceFilter({ statuses: [...DEFAULT_DEVICES_LIST_STATUSES] }),
-  list: true,
-} as const;
+function outdatedClientCountVariables(display: DeviceStatusDisplay) {
+  return {
+    filter: toRelayDeviceFilter({ statuses: agentVersionStatuses(DEFAULT_DEVICES_LIST_STATUSES, display) }),
+    list: true,
+  };
+}
 
 /**
  * How many devices run an OpenFrame client below the server's supported version; 0 while the answer is out, when it
@@ -29,23 +44,31 @@ const VARIABLES = {
  * Asked once the subscription is open (`useSubscriptionOpen`: this is automatic traffic, so it waits below the guard
  * like the heartbeat), on app load and again each time the user enters the Devices section, where a reinstall is most
  * likely to have changed it. No polling. Never suspends or throws: a failure costs the bar, never the shell.
+ *
+ * The bar sits above `DeviceStatusSupportGate`, so it also waits for what the base is built from, as the gate does
+ * (`useDeviceStatusReady`). Like a page's, its base keeps the answer it was built with: a probe that answers after the
+ * gate stopped waiting is taken up on the next load of the tab.
  */
 export function useOutdatedClientCount(enabled: boolean): number {
   const environment = useRelayEnvironment();
   const open = useSubscriptionOpen();
-  const asking = enabled && open;
+  const statusesReady = useDeviceStatusReady('outdated client bar');
+  const display = useDeviceStatusDisplay();
+  const asking = enabled && open && statusesReady;
   const inDevices = usePathname()?.startsWith(routes.devices.list) ?? false;
+  // A memo the effect below needs: it asks again whenever `variables` changes identity.
+  const variables = useMemo(() => (asking ? outdatedClientCountVariables(display) : IDLE_VARIABLES), [asking, display]);
 
-  const { data } = useNonSuspendingQuery<outdatedClientCountRelayQuery>(query, VARIABLES, asking);
+  const { data } = useNonSuspendingQuery<outdatedClientCountRelayQuery>(query, variables, asking);
 
   // Entering the Devices section asks again; the store-only read above shows the answer when it lands.
   useEffect(() => {
     if (!asking || !inDevices) return undefined;
-    const subscription = fetchQuery<outdatedClientCountRelayQuery>(environment, query, VARIABLES, {
+    const subscription = fetchQuery<outdatedClientCountRelayQuery>(environment, query, variables, {
       fetchPolicy: 'network-only',
     }).subscribe({ error: () => undefined });
     return () => subscription.unsubscribe();
-  }, [asking, inDevices, environment]);
+  }, [asking, inDevices, environment, variables]);
 
   if (!asking) return 0;
   return data.deviceFilters?.clientOutdated.find(option => option.value === 'true')?.count ?? 0;

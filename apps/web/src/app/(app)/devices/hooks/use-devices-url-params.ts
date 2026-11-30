@@ -2,6 +2,7 @@
 
 import {
   DEFAULT_DEVICES_LIST_STATUSES,
+  DEVICE_AGENT_VERSION_FILTER_SECTION,
   DEVICE_CONNECTIVITY_FILTER_SECTION,
   deviceStatusFilterGroups,
   type DeviceFilterInput,
@@ -13,7 +14,13 @@ import { CURSOR_PAGER_KEYS, useApiParams } from '@flamingo-stack/openframe-front
 import { defineParamSchema } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useCallback, useMemo } from 'react';
 import { useSearchParam } from '@/app/hooks/use-search-param';
-import { type DeviceListSort, parseDeviceListSort, splitOutdatedStatus } from '../utils/outdated-client-list';
+import {
+  agentVersionNarrowing,
+  type AgentVersionNarrowing,
+  type DeviceListSort,
+  parseDeviceListSort,
+  readAgentVersionParams,
+} from '../utils/outdated-client-list';
 
 interface UseDevicesUrlParamsOptions {
   /**
@@ -47,6 +54,7 @@ const DEVICES_LIST_SCHEMA = defineParamSchema({
   search: { type: 'string', default: '' },
   statuses: { type: 'array', default: [] },
   connectivity: { type: 'array', default: [] },
+  agentVersion: { type: 'array', default: [] },
   osTypes: { type: 'array', default: [] },
   organizationIds: { type: 'array', default: [] },
   userLinks: { type: 'array', default: [] },
@@ -82,6 +90,30 @@ export function translateLegacyDeviceStatuses(
     statuses: rest.includes('MANAGED') ? rest : [...rest, 'MANAGED'],
     connectivity: connectivity.length > 0 || legacy.length === 2 ? [...connectivity] : legacy,
   };
+}
+
+/**
+ * The list's query filters, and what its Outdated / Up to date counts are taken under: the same narrowing without the
+ * list's own agent version pick, over the statuses either pick would list, so a count says what ticking that side
+ * lists. Shared by both panels' URL hooks.
+ */
+export function useNarrowedDeviceFilters(narrowing: AgentVersionNarrowing, otherFilters: DeviceFilterInput) {
+  const filters: DeviceFilterInput = useMemo(
+    () => ({
+      ...(narrowing.statuses.length > 0 && { statuses: narrowing.statuses }),
+      ...(narrowing.clientOutdated !== undefined && { clientOutdated: narrowing.clientOutdated }),
+      ...otherFilters,
+    }),
+    [narrowing, otherFilters],
+  );
+  const outdatedFacetFilters: DeviceFilterInput = useMemo(
+    () => ({
+      ...(narrowing.facetStatuses.length > 0 && { statuses: narrowing.facetStatuses }),
+      ...otherFilters,
+    }),
+    [narrowing, otherFilters],
+  );
+  return { filters, outdatedFacetFilters };
 }
 
 export function useDevicesUrlParams(options: UseDevicesUrlParamsOptions = {}) {
@@ -127,8 +159,13 @@ export function useDevicesUrlParams(options: UseDevicesUrlParamsOptions = {}) {
     () => translateLegacyDeviceStatuses(params.statuses, params.connectivity ?? []),
     [params.statuses, params.connectivity],
   );
-  const selectedStatuses = useMemo(() => normalizeStatuses(legacy.statuses), [legacy.statuses, normalizeStatuses]);
+  const linked = useMemo(
+    () => readAgentVersionParams(legacy.statuses, params.agentVersion),
+    [legacy.statuses, params.agentVersion],
+  );
+  const selectedStatuses = useMemo(() => normalizeStatuses(linked.statuses), [linked.statuses, normalizeStatuses]);
   const selectedConnectivity = legacy.connectivity;
+  const selectedAgentVersion = linked.agentVersion;
 
   const userLinks = options.directoryColumns ? params.userLinks : NOT_APPLIED;
   const directorySources = options.directoryColumns ? params.directorySources : NOT_APPLIED;
@@ -139,10 +176,11 @@ export function useDevicesUrlParams(options: UseDevicesUrlParamsOptions = {}) {
       viewMode,
       statuses: selectedStatuses,
       connectivity: selectedConnectivity,
+      agentVersion: selectedAgentVersion,
       userLinks,
       directorySources,
     }),
-    [params, viewMode, selectedStatuses, selectedConnectivity, userLinks, directorySources],
+    [params, viewMode, selectedStatuses, selectedConnectivity, selectedAgentVersion, userLinks, directorySources],
   );
 
   const setParamsNormalized = useCallback(
@@ -154,51 +192,36 @@ export function useDevicesUrlParams(options: UseDevicesUrlParamsOptions = {}) {
   // When the user hasn't explicitly picked statuses, the QUERY falls back to the
   // defaults (online/offline). This is query-only: the filter UI shows just the
   // explicit selection (`selectedStatuses`), so nothing looks checked in the
-  // default state.
-  //
-  // OUTDATED is the outdated-client flag, not a status: it leaves `statuses` and goes out as
-  // `clientOutdated: true`. With nothing else ticked the defaults still apply, so OUTDATED alone
-  // lists the outdated devices of the default view, never archived or deleted ones.
-  const { statuses: selectedDeviceStatuses, clientOutdated } = useMemo(
-    () => splitOutdatedStatus(selectedStatuses),
-    [selectedStatuses],
-  );
-  const effectiveStatuses = useMemo(
-    () => (selectedDeviceStatuses.length > 0 ? selectedDeviceStatuses : defaultStatuses),
-    [selectedDeviceStatuses, defaultStatuses],
+  // default state. An agent version pick goes out as `clientOutdated` and leaves out the statuses whose devices never
+  // show the outdated mark (`agentVersionNarrowing`).
+  const narrowing = useMemo(
+    () => agentVersionNarrowing(selectedStatuses, selectedAgentVersion, defaultStatuses, statusDisplay),
+    [selectedStatuses, selectedAgentVersion, defaultStatuses, statusDisplay],
   );
 
   // Outdated first only when the address asks for it (the outdated-client bar's Manage Devices).
   const sort: DeviceListSort = useMemo(() => parseDeviceListSort(params.sort), [params.sort]);
 
-  const filters: DeviceFilterInput = useMemo(
+  // Everything but the statuses and the agent version: the list and its outdated-client counts share it.
+  const otherFilters: DeviceFilterInput = useMemo(
     () => ({
-      ...(effectiveStatuses.length > 0 && { statuses: effectiveStatuses }),
       ...(selectedConnectivity.length > 0 && { connectivity: selectedConnectivity }),
-      ...(clientOutdated && { clientOutdated: true }),
       osTypes: params.osTypes,
       organizationIds: params.organizationIds,
       ...(userLinks.length > 0 && { userLinks }),
       ...(directorySources.length > 0 && { directorySources }),
       ...(tagValues.length > 0 && { tagValues }),
     }),
-    [
-      effectiveStatuses,
-      selectedConnectivity,
-      clientOutdated,
-      params.osTypes,
-      params.organizationIds,
-      userLinks,
-      directorySources,
-      tagValues,
-    ],
+    [selectedConnectivity, params.osTypes, params.organizationIds, userLinks, directorySources, tagValues],
   );
 
-  // Keyed by filter: the grid's dropdowns and the filter window have a CONNECTIVITY group of their own; the table
-  // header carries it inside the STATUS funnel (the panel joins the two for the table).
+  const { filters, outdatedFacetFilters } = useNarrowedDeviceFilters(narrowing, otherFilters);
+
+  // Keyed by filter: the grid's dropdowns and the filter window have CONNECTIVITY and AGENT VERSION groups of their
+  // own; the table header carries them inside the status funnel (the panel joins them for the table).
   const tableFilters = useMemo(
     () => ({
-      ...deviceStatusFilterGroups(selectedStatuses, selectedConnectivity, statusDisplay),
+      ...deviceStatusFilterGroups(selectedStatuses, selectedConnectivity, statusDisplay, selectedAgentVersion),
       os: params.osTypes,
       organization: params.organizationIds,
       user: userLinks,
@@ -207,6 +230,7 @@ export function useDevicesUrlParams(options: UseDevicesUrlParamsOptions = {}) {
     [
       selectedStatuses,
       selectedConnectivity,
+      selectedAgentVersion,
       params.osTypes,
       params.organizationIds,
       userLinks,
@@ -222,12 +246,13 @@ export function useDevicesUrlParams(options: UseDevicesUrlParamsOptions = {}) {
 
   const handleFilterChange = useCallback(
     (columnFilters: Record<string, string[]>) => {
-      // The table's STATUS funnel holds its Connectivity picks as `connectivity:ONLINE`; the grid and the filter
-      // window hand them over under their own key.
+      // The table's status funnel holds its Connectivity and Agent version picks as `connectivity:ONLINE` and
+      // `agentVersion:OUTDATED`; the grid and the filter window hand them over under their own keys.
       const status = splitStatusFilterValue(columnFilters.status);
       setParamsNormalized({
         statuses: status.statuses,
         connectivity: [...status.connectivity, ...(columnFilters[DEVICE_CONNECTIVITY_FILTER_SECTION] ?? [])],
+        agentVersion: [...status.agentVersion, ...(columnFilters[DEVICE_AGENT_VERSION_FILTER_SECTION] ?? [])],
         osTypes: columnFilters.os || [],
         organizationIds: columnFilters.organization || [],
         userLinks: columnFilters.user || [],
@@ -265,6 +290,7 @@ export function useDevicesUrlParams(options: UseDevicesUrlParamsOptions = {}) {
     setLocalSearch,
     debouncedSearch,
     filters,
+    outdatedFacetFilters,
     sort,
     tableFilters,
     tagOptions,

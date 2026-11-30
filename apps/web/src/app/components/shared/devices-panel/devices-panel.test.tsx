@@ -134,7 +134,7 @@ const gridTable = () => ({
 const GRID_TABLE = { drawn: true, settings: true, ownScroll: true };
 const CARD_ROWS = { drawn: false, settings: false, ownScroll: false };
 const countAsked = () => fetchFn.mock.calls.filter(call => call[0].name === 'useDirectoryGateQuery').length;
-/** What the panel asked of the directory: every request but the Status funnel's OUTDATED count, which is not about it. */
+/** What the panel asked of the directory: every request but the Agent version counts, which are not about it. */
 const directoryCalls = () => fetchFn.mock.calls.filter(call => call[0].name !== 'outdatedClientCountRelayQuery');
 const flagsOn = () =>
   useFeatureFlagsStore.getState().setFlags([
@@ -307,7 +307,7 @@ describe('DevicesPanel and the directory gate', () => {
     render();
     await settle();
     expect(text()).toContain('host-1');
-    expect(funnels()).toEqual(expect.arrayContaining(['Filter by Status', 'Filter by OS', 'Filter by CUSTOMER']));
+    expect(funnels()).toEqual(expect.arrayContaining(['Filter by Management', 'Filter by OS', 'Filter by CUSTOMER']));
     expect(funnels()).not.toContain('Filter by USER');
   });
 
@@ -315,7 +315,7 @@ describe('DevicesPanel and the directory gate', () => {
     flagsOn();
     render();
     await settle();
-    expect(funnels()).toEqual(expect.arrayContaining(['Filter by USER', 'Filter by SOURCES', 'Filter by Status']));
+    expect(funnels()).toEqual(expect.arrayContaining(['Filter by USER', 'Filter by SOURCES', 'Filter by Management']));
   });
 
   it('keeps a funnel for a USER filter in the address, even with the facets failing', async () => {
@@ -431,7 +431,7 @@ describe('DevicesPanel and the directory gate', () => {
       expect(env.listsAsked.every(list => list === 'main')).toBe(true);
       expect(text()).not.toContain('USER');
       expect(text()).not.toContain('SOURCES');
-      expect(funnels()).toEqual(expect.arrayContaining(['Filter by Status', 'Filter by OS', 'Filter by CUSTOMER']));
+      expect(funnels()).toEqual(expect.arrayContaining(['Filter by Management', 'Filter by OS', 'Filter by CUSTOMER']));
       expect(funnels()).not.toContain('Filter by USER');
       expect(funnels()).not.toContain('Filter by SOURCES');
       expect(directoryCalls()).toEqual([]);
@@ -456,7 +456,7 @@ describe('DevicesPanel and the directory gate', () => {
       render({ emptyState: <div>No devices yet</div> });
       await settle();
       expect(text()).not.toContain('No devices yet');
-      expect(funnels()).toContain('Filter by Status');
+      expect(funnels()).toContain('Filter by Management');
     });
 
     it('is the panel when the flags fail, as they then read off', async () => {
