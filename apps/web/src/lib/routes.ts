@@ -81,6 +81,8 @@ export const TAB_IDS = {
   incidents: ['current', 'snoozed', 'archived'],
   /** A directory user's page (`/users/details`). */
   userDetails: ['details', 'devices', 'user-groups', 'licences'],
+  /** An email-to-ticket mailbox's page (`/settings/email-to-ticket/details`): its held emails, its Block list. */
+  mailboxDetails: ['held', 'block-list'],
 } as const;
 
 export type CustomerListTab = (typeof TAB_IDS.customersList)[number];
@@ -106,6 +108,7 @@ export const MANAGE_AI_BALANCE_ACTION = 'manageAiBalance';
 export type BillingUsageAction = typeof MANAGE_AI_BALANCE_ACTION;
 export type NotificationsTab = (typeof TAB_IDS.notifications)[number];
 export type UserDetailTab = (typeof TAB_IDS.userDetails)[number];
+export type MailboxDetailTab = (typeof TAB_IDS.mailboxDetails)[number];
 
 // --------------------------------------------------------------------------
 // Ticket prefill keys (shared with the ticket form and its page)
@@ -540,8 +543,11 @@ export const routes = {
       list: '/settings/email-to-ticket',
       // `id`: the Pending mailbox Generate already created, so a reload or Back resumes its setup.
       new: (o?: { id?: string | number }) => withQuery('/settings/email-to-ticket/new', { id: o?.id }),
-      details: (id: string | number) => withQuery('/settings/email-to-ticket/details', { id }),
+      details: (id: string | number, o?: { tab?: MailboxDetailTab }) =>
+        withQuery('/settings/email-to-ticket/details', { id, tab: o?.tab }),
       edit: (id: string | number) => withQuery('/settings/email-to-ticket/edit', { id }),
+      /** Tickets on Hold: the held emails of every mailbox, waiting for a technician (contract part D). */
+      held: '/settings/email-to-ticket/held',
     },
   },
 

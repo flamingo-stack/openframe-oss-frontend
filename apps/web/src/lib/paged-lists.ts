@@ -88,6 +88,7 @@ export const PAGED_LISTS = {
   accountGroups: FORWARD_ONLY,
   mailboxes: FORWARD_ONLY,
   emailBlockList: FORWARD_ONLY,
+  heldEmails: FORWARD_ONLY,
   // The Mingo archive: the lib's dialog reader asks forward only and returns no start cursor.
   archivedDialogs: FORWARD_ONLY,
 } as const satisfies Record<string, PagedListCaps>;

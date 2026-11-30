@@ -24,6 +24,11 @@ const probe = vi.hoisted(() => ({
   modalStatus: undefined as { value: string[] } | undefined,
 }));
 
+// The held-emails notice reads its count through Relay, which vitest does not transform; the board's own tests draw
+// without it.
+vi.mock('@/app/(app)/settings/email-to-ticket/components/held/held-emails-notice', () => ({
+  HeldEmailsNotice: () => null,
+}));
 vi.mock('@flamingo-stack/openframe-frontend-core/components/features', async importOriginal => ({
   ...(await importOriginal<object>()),
   Board: ({ columns }: { columns: Array<{ id: string; label: string }> }) => (

@@ -19,6 +19,7 @@ import { useDebounce, useToast } from '@flamingo-stack/openframe-frontend-core/h
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { type InfiniteData, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { HeldEmailsNotice } from '@/app/(app)/settings/email-to-ticket/components/held/held-emails-notice';
 import { NO_ITEMS } from '@/app/components/shared';
 import { useNow } from '@/app/hooks/use-now';
 import { useUserStatusMap } from '@/app/hooks/use-user-status-map';
@@ -739,6 +740,7 @@ export function TicketsBoard({
         className="-mb-[var(--composer-dock-inset,0px)] h-[calc(100%+var(--composer-dock-inset,0px))] px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
         contentClassName="flex min-h-0 flex-col"
       >
+        <HeldEmailsNotice className="shrink-0 pb-[var(--spacing-system-l)]" />
         {/* Default rich empty state (no data, no query): search + filters are hidden per the
             Figma data-placeholder-onboarding pattern — only the title bar chrome stays. */}
         {!showEmptyState && (

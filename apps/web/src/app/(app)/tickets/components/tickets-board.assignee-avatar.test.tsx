@@ -17,6 +17,11 @@ const STATUSES = [
 const probe = vi.hoisted(() => ({ columns: [] as BoardColumnDef[] }));
 
 vi.mock('@/lib/runtime-config', () => ({ runtimeEnv: { tenantHostUrl: () => 'https://acme.example' } }));
+// The held-emails notice reads its count through Relay, which vitest does not transform; the board's own tests draw
+// without it.
+vi.mock('@/app/(app)/settings/email-to-ticket/components/held/held-emails-notice', () => ({
+  HeldEmailsNotice: () => null,
+}));
 vi.mock('@flamingo-stack/openframe-frontend-core/components/features', async importOriginal => ({
   ...(await importOriginal<object>()),
   Board: ({ columns }: { columns: BoardColumnDef[] }) => {
