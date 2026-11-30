@@ -68,6 +68,16 @@ export const runtimeEnv = {
   gtmContainerId(): string | undefined {
     return getEnvVar('NEXT_PUBLIC_GTM_CONTAINER_ID');
   },
+  /**
+   * The desktop app's PostHog project key and ingestion host. Only the desktop shell injects them, and
+   * only on the shared host its binary was built for (`analytics_setting` in `apps/desktop`).
+   */
+  posthogKey(): string | undefined {
+    return getEnvVar('NEXT_PUBLIC_POSTHOG_KEY');
+  },
+  posthogHost(): string | undefined {
+    return getEnvVar('NEXT_PUBLIC_POSTHOG_HOST');
+  },
   /** reCAPTCHA Enterprise site key of the edge firewall's signup check (public, per environment). */
   recaptchaSiteKey(): string | undefined {
     return getEnvVar('NEXT_PUBLIC_RECAPTCHA_SITE_KEY');

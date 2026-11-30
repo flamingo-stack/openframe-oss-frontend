@@ -49,19 +49,32 @@ Every window hosting bundle content gets a Tauri initialization script
 (`env_init_script`), which runs before any page script and supplies what the SSR
 server would have:
 
-- `window.__ENV` — `NEXT_PUBLIC_SHARED_HOST_URL`, `NEXT_PUBLIC_APP_MODE` and the
-  dev-ticket observer flag. This is what
+- `window.__ENV` — `NEXT_PUBLIC_SHARED_HOST_URL`, `NEXT_PUBLIC_APP_MODE`, the
+  dev-ticket observer flag, and `NEXT_PUBLIC_POSTHOG_KEY` / `NEXT_PUBLIC_POSTHOG_HOST`. This is what
   `next-runtime-env` reads; export builds omit `<PublicEnvScript />`.
   `release.yml` and `scripts/build-web.sh` prerender the export in the same
   `NEXT_PUBLIC_APP_MODE` (`saas-tenant`), so a change of mode changes all three.
   `NEXT_PUBLIC_TENANT_HOST_URL` is deliberately **absent**, so the frontend falls
   through to the tenant host learned at login.
 
-  No GTM id, and no analytics (CU-17tkuw6abhg). The web app's container loads GA4,
-  PostHog with session recording, surveys and dead-click capture, and a pixel tag on
-  every page view, all held in the app's one long-lived page, and any inline tag added
-  to the container could call the shell's commands. `GoogleTagManager` in
-  `apps/web` renders nothing in the desktop shell as well.
+  No GTM id (CU-17tkuw6abhg). The web app's container loads GA4, PostHog with session
+  recording, surveys and dead-click capture, and a pixel tag on every page view, all
+  held in the app's one long-lived page, and any inline tag added to the container
+  could call the shell's commands. `GoogleTagManager` in `apps/web` renders nothing in
+  the desktop shell as well.
+
+  Analytics is a bundled PostHog client that sends events only (CU-17tkuw6ax32,
+  `desktop-posthog.ts` in `apps/web`): PostHog's slim build that never loads a script,
+  with no recorder, surveys, heatmaps, autocapture or feature flags, and no remote
+  config. It sends a `$pageview` per page (a new path, or a new `?id=` on a detail
+  page), with `app_platform: desktop` and `app_version`, and identifies the person by
+  email as the web's GTM tag does. Page URLs report the tenant's origin rather than
+  `tauri://localhost`, or the shared host when not signed in (`desktop-tenant-urls.ts`,
+  PostHog's `before_send`). The key and host are baked in from `OPENFRAME_POSTHOG_KEY`
+  and `OPENFRAME_POSTHOG_HOST`; only release builds carry the key, and the shell
+  injects both only on the shared host the build was made for (`analytics_setting`):
+  one release serves every environment, and an install pointed at stage or QA must
+  stay out of production analytics. Without them the client never loads.
 - **`window.__OPENFRAME_SHELL__.nativeAuth`** — the auth bridge, backed by the
   `native_auth_*` Tauri commands. Its method names match openframe-mobile's
   `NativeAuthPlugin`, so the frontend keeps one interface with two

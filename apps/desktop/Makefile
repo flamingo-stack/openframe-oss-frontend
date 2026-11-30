@@ -29,6 +29,13 @@ NPM ?= npm
 OPENFRAME_SHARED_HOST_URL ?=
 export OPENFRAME_SHARED_HOST_URL
 
+# PostHog project key and ingestion host baked into the binary. Unset (local
+# builds) means no analytics; see analytics_setting in src-tauri/src/lib.rs.
+OPENFRAME_POSTHOG_KEY ?=
+export OPENFRAME_POSTHOG_KEY
+OPENFRAME_POSTHOG_HOST ?=
+export OPENFRAME_POSTHOG_HOST
+
 # Checked at parse time so a shippable build fails before the minutes-long
 # frontend export or Rust build, not after. Same guard as openframe-mobile's
 # inject-env.mjs: without it the bundle renders and then 401s every call.
