@@ -43,7 +43,7 @@ vi.mock('@/app/components/shared/live-table', async importOriginal => {
 vi.mock('react-relay', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   graphql: () => ({}),
-  usePreloadedQuery: () => {
+  useLazyLoadQuery: () => {
     seen.reads += 1;
     throw new Error('the list was read');
   },
@@ -63,8 +63,10 @@ vi.mock('@/app/components/notifications/open-mingo-dialog', () => ({
 }));
 
 import { resolveNotificationAction } from '@/app/components/notifications/notification-navigation';
+import { firstPagePager, firstPageVariables } from '@/app/hooks/cursor-pager.fixtures';
 import type { NotificationRow } from './notifications-columns';
-import { NotificationsSection, SectionTableView } from './notifications-section';
+import { NotificationsSection } from './notifications-section';
+import { SectionTableView } from './notifications-table-view';
 
 const NOTIFICATION = {
   id: 'n-1',
@@ -189,7 +191,12 @@ describe('the notifications list', () => {
     const mounted = mount(
       <NotificationsSection
         title="Notifications"
-        queryRef={{} as never}
+        list={{
+          variables: { filter: { read: false }, search: null, ...firstPageVariables(50) },
+          pager: firstPagePager(50),
+          isPending: false,
+          refetch: () => Promise.resolve(),
+        }}
         searchValue=""
         onSearchChange={() => undefined}
         rowVariant="unread"

@@ -14,6 +14,7 @@ import {
   useTagFilterModal,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
 import {
+  AutoRefreshControl,
   type ColumnDef,
   type ColumnFiltersState,
   type DataTableSettings,
@@ -22,12 +23,18 @@ import {
   type PageActionButton,
   PageError,
   PageLayout,
+  type TableMetaRow,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useContentMdUp } from '@flamingo-stack/openframe-frontend-core/hooks';
+import {
+  type CursorPagerVariables,
+  useContentMdUp,
+  useCursorPager,
+  type UseCursorPagerReturn,
+} from '@flamingo-stack/openframe-frontend-core/hooks';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { type ReactNode, useCallback, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useDeferredValue, useMemo, useState } from 'react';
 import {
   useTenantManagementGate,
   useTenantManagementV2Gate,
@@ -38,25 +45,30 @@ import { type UseDevicesResult, useDevices } from '@/app/(app)/devices/hooks/use
 import { useDevicesUrlParams } from '@/app/(app)/devices/hooks/use-devices-url-params';
 import { useDirectoryFacets } from '@/app/(app)/devices/hooks/use-directory-facets';
 import { useDirectoryGate } from '@/app/(app)/devices/hooks/use-directory-gate';
-import { useGridInfiniteScroll } from '@/app/(app)/devices/hooks/use-grid-infinite-scroll';
 import { useOutdatedClientFacet } from '@/app/(app)/devices/hooks/use-outdated-client-facet';
 import { useRowRemoteAccessPolicies } from '@/app/(app)/devices/hooks/use-remote-access-policy';
 import { DEVICES_PAGE_SIZE } from '@/app/(app)/devices/queries/devices-api';
 import type { Device } from '@/app/(app)/devices/types/device.types';
 import { bumpDeviceEpoch, useDeviceEpoch } from '@/app/(app)/devices/utils/device-refresh';
+import type { DeviceListSort } from '@/app/(app)/devices/utils/outdated-client-list';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
+import { usePagedTable } from '@/app/hooks/use-paged-table';
 import type { TableLayout } from '@/app/hooks/use-table-layout';
+import { PAGED_LISTS } from '@/lib/paged-lists';
 import { loadErrorProps } from '@/lib/query-state';
 import { routes } from '@/lib/routes';
 import { ContentErrorBoundary } from '../content-error-boundary';
 import { EMBEDDED_PAGE_OFFSET } from '../embedded-page';
 import { NO_ITEMS } from '../no-next-page';
+import { readCursor, StaleCursorBoundary } from '../stale-cursor-boundary';
 import { devicesTableGridProps } from './devices-table-settings';
 import { devicesViewMode } from './devices-view-mode';
 import { DevicesPanelV1 } from './v1/devices-panel-v1';
 
 /** The loaded table's actions column, minus the actions: the loading panel's columns take the same widths. */
 const PENDING_ACTIONS_COLUMN = getDeviceActionsColumn<Device>();
+/** The row above the rows while the first page is read: the pager drawn, waiting. */
+const LOADING_META_ROW: TableMetaRow = { pager: null };
 
 interface DirectoryPanelState {
   /** USER and SOURCES are drawn (Figma 865:55733, 187:61663), and those filters in the address apply. */
@@ -157,32 +169,36 @@ export interface DevicesPanelProps {
    * table draws other columns passes its own, so the saved layouts do not mix.
    */
   tableSettings?: DataTableSettings;
+  /**
+   * The URL prefix of the list's params, its pager's and auto-refresh's among them, where the panel sits in another
+   * page's tab: the customer's Devices tab passes `devices` (`devicesSearch`, `devicesCursor`, `devicesViewMode`, ...).
+   * None on the Devices page and the archive, so the links into them (`routes.devices.filtered`) keep working.
+   */
+  paramPrefix?: string;
 }
 
 function DevicesPanelContent(body: DevicesPanelBodyProps) {
-  const { panel: props, directory } = body;
-  const { lockedFilters, defaultStatuses } = props;
+  const { panel: props, directory, urlParams, pager, query } = body;
   const directoryColumns = directory.columns;
-  const urlParams = useDevicesUrlParams({ defaultStatuses, directoryColumns });
-  const { filters: urlFilters, debouncedSearch } = urlParams;
 
-  const filters = useMemo<DeviceFilterInput>(() => ({ ...urlFilters, ...lockedFilters }), [urlFilters, lockedFilters]);
-
-  // The device queries suspend, and re-suspend whenever their variables change.
-  // Deferring the variables makes a filter or search change a TRANSITION: React
-  // keeps the current rows on screen while the next set loads, instead of
-  // dropping the whole panel to its skeleton mid-interaction. The controls
-  // themselves still read the live `params`, so a checkbox ticks immediately.
-  const { deferredFilters, deferredSearch, isPending: isNarrowing } = useDeferredQuery(filters, debouncedSearch);
-
-  const directoryFacets = useDirectoryFacets(deferredFilters, directoryColumns);
+  const directoryFacets = useDirectoryFacets(query.filters, directoryColumns);
   const outdatedFacet = useOutdatedClientFacet(
-    deferredFilters,
+    query.filters,
     urlParams.tableFilters.status,
     !props.hideFilters?.includes('status'),
   );
-  const list = useDevices(deferredFilters, deferredSearch, urlParams.sort);
+  const list = useDevices(query.filters, query.search, query.sort, query.page);
   const epoch = useDeviceEpoch();
+  // One page per read: the pager row, the auto-refresh picker and its timer, and the drop of a cursor the server
+  // ignored (an empty page 2+, e.g. after an edit emptied it).
+  const paged = usePagedTable({
+    pager,
+    pageInfo: list.pageInfo,
+    rowCount: list.rowCount,
+    prefix: props.paramPrefix,
+    refetch: list.refetch,
+    isPending: query.isPending,
+  });
 
   // Only a synced-connection count that is out when the list first answers holds the rows, so the USER and SOURCES
   // columns arrive with them. Read on the render that commits, as the ones that suspended on the list are thrown away. A
@@ -199,7 +215,8 @@ function DevicesPanelContent(body: DevicesPanelBodyProps) {
         panel={props}
         urlParams={urlParams}
         list={list}
-        isNarrowing={isNarrowing}
+        paged={paged}
+        isNarrowing={query.isPending}
         directoryColumns={directoryColumns}
         fleetFacets={fleetFacets}
         directoryFacets={directoryFacets}
@@ -213,10 +230,10 @@ function DevicesPanelContent(body: DevicesPanelBodyProps) {
   return (
     <ContentErrorBoundary
       label="DeviceFilters"
-      resetKey={JSON.stringify([deferredFilters, epoch])}
+      resetKey={JSON.stringify([query.filters, epoch])}
       fallback={() => renderPanel(null)}
     >
-      <DeviceFacets filters={deferredFilters}>{renderPanel}</DeviceFacets>
+      <DeviceFacets filters={query.filters}>{renderPanel}</DeviceFacets>
     </ContentErrorBoundary>
   );
 }
@@ -225,6 +242,9 @@ interface DevicesPanelLoadedProps {
   panel: DevicesPanelProps;
   urlParams: ReturnType<typeof useDevicesUrlParams>;
   list: UseDevicesResult;
+  /** The page's pager row and auto-refresh picker (`usePagedTable`). */
+  paged: ReturnType<typeof usePagedTable>;
+  /** The rows on screen are the previous variables' (a narrowing or a page move is being read): they dim. */
   isNarrowing: boolean;
   directoryColumns: boolean;
   /** `null` when the facet query failed: no options, so no funnels, no grid filter row, an empty filter modal. */
@@ -238,6 +258,7 @@ function DevicesPanelLoaded({
   panel,
   urlParams,
   list,
+  paged,
   isNarrowing,
   directoryColumns,
   fleetFacets,
@@ -269,11 +290,10 @@ function DevicesPanelLoaded({
 
   const {
     params,
-    setParam,
     setParams,
+    setViewMode,
     localSearch,
     setLocalSearch,
-    debouncedSearch,
     tableFilters,
     tagOptions,
     handleFilterChange,
@@ -281,7 +301,7 @@ function DevicesPanelLoaded({
     handleClearAll,
   } = urlParams;
 
-  const { devices, isFetchingNextPage, hasNextPage, fetchNextPage, filteredCount } = list;
+  const { devices, filteredCount } = list;
   // The grid where its switch is drawn, the table on a narrower page (`devicesViewMode`).
   const viewMode = devicesViewMode(params.viewMode, useContentMdUp());
   const statusDisplay = useDeviceStatusDisplay();
@@ -307,8 +327,14 @@ function DevicesPanelLoaded({
   // during a transition `devices` still answers the PREVIOUS query. Without it,
   // clearing a filter that matched nothing flashes the marketing empty state —
   // pulling the toolbar out from under the user — before the rows arrive.
+  // "No devices yet" is page 1's to say: an empty LATER page is a cursor about to be dropped.
   const showEmptyState =
-    !!emptyState && !isNarrowing && !debouncedSearch && !hasActiveDeviceFilters && devices.length === 0;
+    !!emptyState &&
+    !isNarrowing &&
+    paged.pager.isFirstPage &&
+    !params.search &&
+    !hasActiveDeviceFilters &&
+    devices.length === 0;
 
   const filterColumns = useMemo(() => {
     const hidden = new Set(hideFilters ?? []);
@@ -371,15 +397,6 @@ function DevicesPanelLoaded({
     [archiveHref, showAddDevice, showEmptyState, noOrganizations, isCheckingOrganizations, router, addDeviceHref],
   );
 
-  const handleLoadMore = useCallback(() => fetchNextPage(), [fetchNextPage]);
-
-  const gridSentinelRef = useGridInfiniteScroll({
-    enabled: viewMode === 'grid',
-    hasNextPage,
-    isFetchingNextPage,
-    fetchNextPage,
-  });
-
   return (
     <DevicesPanelView<Device>
       pageSize={DEVICES_PAGE_SIZE}
@@ -387,7 +404,8 @@ function DevicesPanelLoaded({
       backButton={backButton}
       className={cn(embedded && EMBEDDED_PAGE_OFFSET, className)}
       viewMode={viewMode}
-      onViewModeChange={mode => setParam('viewMode', mode)}
+      // Table or tiles shows the same page: the switch keeps the cursor.
+      onViewModeChange={setViewMode}
       actions={actions}
       noOrganizations={noOrganizations}
       emptyState={showEmptyState ? emptyState : undefined}
@@ -427,10 +445,8 @@ function DevicesPanelLoaded({
       hideFilters={hideFilters}
       directoryColumns={directoryColumns}
       emptyMessage={emptyMessage}
-      hasNextPage={hasNextPage}
-      isFetchingNextPage={isFetchingNextPage}
-      onLoadMore={handleLoadMore}
-      gridSentinelRef={gridSentinelRef}
+      // First · Previous · Next and "21–40 of N devices" above the rows, in the table and the tiles alike.
+      metaRow={{ pager: paged.pager, actions: <AutoRefreshControl {...paged.refresh} /> }}
     />
   );
 }
@@ -474,11 +490,6 @@ function DevicesPanelV2(props: DevicesPanelProps) {
     offsetClassName: props.embedded ? EMBEDDED_PAGE_OFFSET : undefined,
   };
 
-  // Read straight off the URL rather than through `useDevicesUrlParams`: this
-  // component sits OUTSIDE the boundary, and the fallback only needs to know
-  // which of the two shapes to draw, by the rule the loaded list follows.
-  const viewMode = devicesViewMode(searchParams.get('viewMode'), useContentMdUp());
-
   return (
     <ContentErrorBoundary
       resetKey={resetKey}
@@ -504,7 +515,7 @@ function DevicesPanelV2(props: DevicesPanelProps) {
         </PageLayout>
       )}
     >
-      <DevicesPanelBody panel={props} chrome={chrome} viewMode={viewMode} />
+      <DevicesPanelBody panel={props} chrome={chrome} />
     </ContentErrorBoundary>
   );
 }
@@ -516,22 +527,93 @@ interface DevicesPanelChrome {
   offsetClassName: string | undefined;
 }
 
+/** What the list is read with: DEFERRED (`useDeferredQuery`), so it lags the URL while the next page is read. */
+interface DevicesPanelQuery {
+  filters: DeviceFilterInput;
+  search: string;
+  sort: DeviceListSort;
+  page: CursorPagerVariables;
+  /** The rows on screen are the previous variables' (a narrowing or a page move is being read). */
+  isPending: boolean;
+}
+
 interface DevicesPanelBodyProps {
   panel: DevicesPanelProps;
   chrome: DevicesPanelChrome;
   viewMode: 'table' | 'grid';
   directory: DirectoryPanelState;
+  urlParams: ReturnType<typeof useDevicesUrlParams>;
+  /** The list's position in the URL: the footer props, the stale check, the cursor drop. */
+  pager: UseCursorPagerReturn;
+  query: DevicesPanelQuery;
 }
 
 /**
- * The panel's content, with its own boundary: in its scope the reader draws the panel's loading state. The gate is read
- * above the boundary, so the count goes out with the list rather than after it.
+ * The list's URL state and its pager, above the rows' boundaries, so they outlive a read. The gate is read here too, so
+ * the count goes out with the list rather than after it. A cursor the server refuses drops to the first page
+ * (`StaleCursorBoundary`); any other error goes up to the panel's own boundary unchanged.
  */
-function DevicesPanelBody(props: Omit<DevicesPanelBodyProps, 'directory'>) {
-  const directory = useDirectoryPanelState(props.panel);
+function DevicesPanelBody({ panel, chrome }: Pick<DevicesPanelBodyProps, 'panel' | 'chrome'>) {
+  const directory = useDirectoryPanelState(panel);
+  const prefix = panel.paramPrefix;
+  const urlParams = useDevicesUrlParams({
+    defaultStatuses: panel.defaultStatuses,
+    directoryColumns: directory.columns,
+    prefix,
+  });
+  // Back on the server in SaaS mode only: the OSS tenant's list answers `before` with the next page.
+  const pager = useCursorPager({
+    prefix,
+    pageSize: DEVICES_PAGE_SIZE,
+    ...PAGED_LISTS.devices,
+    resetOn: urlParams.resetOn,
+  });
+  const { lockedFilters } = panel;
+  const filters = useMemo<DeviceFilterInput>(
+    () => ({ ...urlParams.filters, ...lockedFilters }),
+    [urlParams.filters, lockedFilters],
+  );
+
+  // The device queries suspend, and re-suspend whenever their variables change.
+  // Deferring the variables makes a filter, search or page change a TRANSITION: React
+  // keeps the current rows on screen (dimmed) while the next set loads, instead of
+  // dropping the whole panel to its skeleton mid-interaction. The controls
+  // themselves still read the live `params`, so a checkbox ticks immediately.
+  // The query reads the search from the URL, not the box's debounced value: the URL
+  // write that carries a new search drops the cursor in the same navigation, so the
+  // two never meet in one request. The sort is deferred with them for the same reason.
+  const deferred = useDeferredQuery(filters, urlParams.params.search, pager.variables);
+  const sort = useDeferredValue(urlParams.sort);
+  const query: DevicesPanelQuery = {
+    filters: deferred.deferredFilters,
+    search: deferred.deferredSearch,
+    sort,
+    page: deferred.deferredPage,
+    isPending: deferred.isPending || sort !== urlParams.sort,
+  };
+  // The grid where its switch is drawn, the table on a narrower page (`devicesViewMode`).
+  const viewMode = devicesViewMode(urlParams.params.viewMode, useContentMdUp());
+
+  return (
+    <StaleCursorBoundary cursor={readCursor(query.page)} onStaleCursor={pager.dropCursor}>
+      <DevicesPanelRowsBoundary
+        panel={panel}
+        chrome={chrome}
+        viewMode={viewMode}
+        directory={directory}
+        urlParams={urlParams}
+        pager={pager}
+        query={query}
+      />
+    </StaleCursorBoundary>
+  );
+}
+
+/** The panel's content, with its own boundary: in its scope the reader draws the panel's loading state. */
+function DevicesPanelRowsBoundary(props: DevicesPanelBodyProps) {
   return (
     <LoadingSuspense bare label="Loading devices">
-      <DevicesPanelBodyReader {...props} directory={directory} />
+      <DevicesPanelBodyReader {...props} />
     </LoadingSuspense>
   );
 }
@@ -576,6 +658,7 @@ function DevicesPanelPending({ panel: props, chrome, viewMode, directory }: Devi
       {...devicesTableGridProps(props)}
       hideFilters={props.hideFilters}
       directoryColumns={directoryColumns}
+      metaRow={LOADING_META_ROW}
     />
   );
 }

@@ -16,7 +16,9 @@ export type RefreshableList =
   | 'assignedItems'
   | 'insights'
   | 'directoryUsers'
-  | 'directoryGroups';
+  | 'directoryGroups'
+  | 'customers'
+  | 'emailBlockList';
 
 interface ListRefreshStore {
   /** Bumped once per change; a paged list adds its own to its query's `fetchKey`. */

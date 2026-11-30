@@ -10,8 +10,7 @@ import {
   useDataTable,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useDebounce } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-table';
 import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import type { TableLayout } from '@/app/hooks/use-table-layout';
@@ -23,6 +22,7 @@ import {
 } from '../../../tickets/components/ticket-table-columns';
 import { DEVICE_TICKET_COLUMNS } from '../../../tickets/components/ticket-table-layout';
 import { TICKETS_PAGE_SIZE, useTicketsQuery } from '../../../tickets/hooks/use-tickets-query';
+import { useTicketsTabParams } from '../../../tickets/hooks/use-tickets-tab-params';
 import type { Dialog } from '../../../tickets/types/dialog.types';
 import type { Device } from '../../types/device.types';
 import { TabEmptyState } from './tab-empty-state';
@@ -46,28 +46,31 @@ interface TicketsTabProps {
 export function TicketsTab({ device, tableLayout = 'cards' }: TicketsTabProps) {
   // The device has not answered (the page's loading scope), or the first page has not.
   const scoped = useLoadingScope();
-  const [search, setSearch] = useState('');
-  const debouncedSearch = useDebounce(search, 300);
+  // The search and the page live in the URL under the tab's prefix (`ticketsSearch`, `ticketsCursor`, …).
+  const { search, setSearch, querySearch, pager, prefix } = useTicketsTabParams();
   const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
 
   // Scoped on the server by machine id (`TicketFilterInput.deviceIds`, the id the detail route
   // carries and the one `Ticket.deviceId` stores). A ticket whose device was unlinked is not the
   // device's any more, so the old owner-machine fallback is gone with the client-side matcher.
   const machineId = device?.machineId;
+  // No sort: the list keeps the board order (`order ASC`), the order its cursors are issued under.
   const {
     dialogs: tickets,
     filteredCount,
     isLoading,
     isPending,
-    isFetchingNextPage,
-    hasNextPage,
-    fetchNextPage,
     error,
+    refetch,
+    pager: pagerFooter,
+    refresh,
   } = useTicketsQuery({
     archived: false,
-    search: debouncedSearch,
+    search: querySearch,
     deviceIds: machineId ? [machineId] : [],
     enabled: Boolean(machineId),
+    pager,
+    prefix,
   });
 
   // Reuse the shared ticket columns, but drop the device/source column — it's redundant on a
@@ -113,25 +116,25 @@ export function TicketsTab({ device, tableLayout = 'cards' }: TicketsTabProps) {
     enableSorting: false,
   });
 
-  const handleLoadMore = useCallback(() => fetchNextPage(), [fetchNextPage]);
-
   if (!loading && error) {
-    return <PageError message={error} />;
+    // Retry reads the same page: a failed read (offline, a 5xx) keeps the cursor.
+    return <PageError message={error} onRetry={() => void refetch()} />;
   }
 
   // Empty table → show only the centered empty state: hide the column header always, and
   // hide the search too (unless a search is active or still loading).
-  const hasSearch = debouncedSearch.trim().length > 0;
+  const hasSearch = querySearch.trim().length > 0;
   const isEmpty = tickets.length === 0;
-  const showChrome = loading || !isEmpty || hasSearch;
+  // An empty later page (its cursor is being dropped) keeps the table and its pager.
+  const showChrome = loading || !isEmpty || hasSearch || !pager.isFirstPage;
 
   // Genuinely no tickets (no data before any search manipulation) → the plain
   // design empty state: icon + title + description only — the rich
   // onboarding version stays on the Tickets page. A search with zero matches
-  // keeps the table chrome and its compact empty state below. Only once the
-  // server has nothing further to page in — an empty first page with a next
-  // page is still "loading", not "empty".
-  if (!loading && isEmpty && !hasNextPage && !hasSearch) {
+  // keeps the table chrome and its compact empty state below. Only an answered
+  // empty FIRST page: an empty later page is a cursor the server ran past, and
+  // the pager drops it.
+  if (!loading && isEmpty && !isPending && pager.isFirstPage && !hasSearch) {
     return (
       <TabEmptyState
         icon={<TagIcon />}
@@ -165,12 +168,14 @@ export function TicketsTab({ device, tableLayout = 'cards' }: TicketsTabProps) {
           emptyState={{
             icon: <TagIcon />,
             title: 'No tickets found',
-            description: debouncedSearch
-              ? `No results for "${debouncedSearch}".`
+            description: querySearch
+              ? `No results for "${querySearch}".`
               : 'Tickets linked to this device will appear here.',
           }}
           rowHref={ticketRowHref}
-          footer={{ hasNextPage, isFetchingNextPage, onLoadMore: handleLoadMore }}
+          // While the device or the first page is read the pager waits.
+          pager={loading ? null : pagerFooter}
+          refresh={refresh}
           loadingCells={loading}
           // The grid table keeps the tab's natural height (the page scrolls); the card rows take neither option.
           layout={tableLayout}

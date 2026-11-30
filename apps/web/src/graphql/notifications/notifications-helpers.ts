@@ -33,7 +33,6 @@ export {
 } from './notification-attributes';
 
 export const NOTIFICATIONS_CONNECTION_KEY = 'NotificationsList_notifications';
-const NOTIFICATION_EDGE_TYPENAME = 'NotificationEdge';
 
 /**
  * One entity's notifications (a device, an incident). `id` is the RAW stored id the backend keys the read states
@@ -67,8 +66,8 @@ export function notificationsConnectionFilters(
   entity?: NotificationEntityScope | null,
 ): NotificationsConnectionFilters {
   const trimmed = search.trim();
-  // Without a scope the key is left out, not set to undefined: the drawer's and the page's connections keep the
-  // identity they always had.
+  // Without a scope the key is left out, not set to undefined: the drawer's connection keeps the identity it always
+  // had, and the `/notifications` page sends the same filter and search as its query variables.
   const filter = entity ? { read, entity: { type: entity.type, id: entity.id } } : { read };
   return { filter, search: trimmed || null };
 }
@@ -134,33 +133,14 @@ export function isUnreadRecord(node: RecordProxy | null | undefined): boolean {
   return node?.getValue('status') === NotificationReadStatus.UNREAD;
 }
 
-function createdAtMs(record: RecordProxy | null | undefined): number {
-  const value = record?.getValue('createdAt');
-  return value == null ? Number.POSITIVE_INFINITY : parseCreatedAt(value);
-}
-
-/**
- * Put a node into a newest-first connection at its `createdAt` position, not at the top: a
- * card read or archived elsewhere is usually older than what the list has loaded, and on top
- * it would sit out of order until the next refetch moved it. One older than every loaded row
- * is left out while more pages remain — it belongs to a page not fetched yet.
- */
-function insertEdgeByCreatedAt(store: RecordSourceSelectorProxy, conn: RecordProxy, node: RecordProxy): void {
-  if (connectionHasNode(conn, node.getDataID())) return;
-  const edges = conn.getLinkedRecords('edges') ?? [];
-  const createdAt = createdAtMs(node);
-  const index = edges.findIndex(edge => createdAtMs(edge?.getLinkedRecord('node')) < createdAt);
-  if (index === -1 && conn.getLinkedRecord('pageInfo')?.getValue('hasNextPage') === true) return;
-  const edge = ConnectionHandler.createEdge(store, conn, node, NOTIFICATION_EDGE_TYPENAME);
-  const at = index === -1 ? edges.length : index;
-  conn.setLinkedRecords([...edges.slice(0, at), edge, ...edges.slice(at)], 'edges');
-}
-
 /**
  * Every updater below is idempotent: it may run for the same notification twice — the user's
  * own mutation, then the read-state event the backend publishes for it, in either order
  * and around the optimistic revert in between. A second pass finds nothing left to flip,
- * remove or count, and inserts no duplicate edge.
+ * remove or count.
+ *
+ * They edit the unread connections the pairs name (the drawer's) and the per-category buckets. No list keeps a read
+ * connection: the `/notifications` page reads one page per request and re-reads it on the live signal instead.
  */
 export function makeMarkReadUpdater(
   id: string,
@@ -171,8 +151,8 @@ export function makeMarkReadUpdater(
     const node = store.get(id);
     if (!node) return;
     // Decrement the category bucket only when the node was actually unread, and only when the
-    // caller owns the count change (the NATS auto-read path lands straight in the read connection
-    // without ever incrementing, so it must not decrement here).
+    // caller owns the count change (the NATS auto-read path marks it read without ever
+    // incrementing, so it must not decrement here).
     if (options.adjustCount !== false && isUnreadRecord(node)) {
       adjustUnreadCount(store, node.getValue('category'), -1);
     }
@@ -185,11 +165,6 @@ export function makeMarkReadUpdater(
       if (unreadConn && !seen.has(unreadConn.getDataID())) {
         seen.add(unreadConn.getDataID());
         ConnectionHandler.deleteNode(unreadConn, id);
-      }
-      const readConn = ConnectionHandler.getConnection(root, NOTIFICATIONS_CONNECTION_KEY, pair.read);
-      if (readConn && !seen.has(readConn.getDataID())) {
-        seen.add(readConn.getDataID());
-        insertEdgeByCreatedAt(store, readConn, node);
       }
     }
   };
@@ -207,22 +182,9 @@ export function makeMarkAllReadUpdater(pairs: NotificationConnectionPair[]) {
       if (seen.has(unreadId)) continue;
       seen.add(unreadId);
 
-      const readConn = ConnectionHandler.getConnection(root, NOTIFICATIONS_CONNECTION_KEY, pair.read);
-      let readConnForInsert = readConn;
-      if (readConn) {
-        if (seen.has(readConn.getDataID())) {
-          readConnForInsert = null;
-        } else {
-          seen.add(readConn.getDataID());
-        }
-      }
-
-      const edges = unreadConn.getLinkedRecords('edges') ?? [];
-      for (const edge of edges) {
+      for (const edge of unreadConn.getLinkedRecords('edges') ?? []) {
         const node = edge.getLinkedRecord('node');
-        if (!node) continue;
-        setReadStatus(node, NotificationReadStatus.READ);
-        if (readConnForInsert) insertEdgeByCreatedAt(store, readConnForInsert, node);
+        if (node) setReadStatus(node, NotificationReadStatus.READ);
       }
       unreadConn.setLinkedRecords([], 'edges');
       const pageInfo = unreadConn.getLinkedRecord('pageInfo');
@@ -231,68 +193,8 @@ export function makeMarkAllReadUpdater(pairs: NotificationConnectionPair[]) {
         pageInfo.setValue(null, 'endCursor');
       }
     }
-    // The backend's mark-all also turns ARCHIVED into READ, and those rows already sit in history.
-    for (const pair of pairs) {
-      const readConn = ConnectionHandler.getConnection(root, NOTIFICATIONS_CONNECTION_KEY, pair.read);
-      for (const edge of readConn?.getLinkedRecords('edges') ?? []) {
-        const node = edge?.getLinkedRecord('node');
-        if (node?.getValue('status') === NotificationReadStatus.ARCHIVED) {
-          setReadStatus(node, NotificationReadStatus.READ);
-        }
-      }
-    }
     // Backend marks every notification read (not just the loaded ones), so clear all buckets.
     clearUnreadCounts(store);
-  };
-}
-
-/**
- * Mark All Complete on a page scoped to one entity: the server reads every notification of that entity, loaded or
- * not. The loaded ones are the scoped unread list's rows; each moves through the single-read updater, so its copy in
- * every other list (the drawer's included) moves with it, and nothing about another entity does. The scoped list is
- * then complete: any page of it not loaded yet was read too.
- */
-export function makeMarkEntityReadUpdater(entity: NotificationEntityScope, pairs: NotificationConnectionPair[]) {
-  return (store: RecordSourceSelectorProxy) => {
-    const root = store.getRoot();
-    const scoped = pairs.filter(
-      pair => pair.unread.filter.entity?.type === entity.type && pair.unread.filter.entity.id === entity.id,
-    );
-    const ids = new Set<string>();
-    for (const pair of scoped) {
-      const unreadConn = ConnectionHandler.getConnection(root, NOTIFICATIONS_CONNECTION_KEY, pair.unread);
-      for (const edge of unreadConn?.getLinkedRecords('edges') ?? []) {
-        const node = edge?.getLinkedRecord('node');
-        if (node) ids.add(node.getDataID());
-      }
-      const pageInfo = unreadConn?.getLinkedRecord('pageInfo');
-      if (pageInfo) {
-        pageInfo.setValue(false, 'hasNextPage');
-        pageInfo.setValue(null, 'endCursor');
-      }
-    }
-    for (const id of ids) makeMarkReadUpdater(id, pairs)(store);
-  };
-}
-
-export function makeDeleteAllReadUpdater(pairs: NotificationConnectionPair[]) {
-  return (store: RecordSourceSelectorProxy) => {
-    const root = store.getRoot();
-    const seen = new Set<string>();
-    for (const pair of pairs) {
-      const readConn = ConnectionHandler.getConnection(root, NOTIFICATIONS_CONNECTION_KEY, pair.read);
-      if (!readConn) continue;
-      const connId = readConn.getDataID();
-      if (seen.has(connId)) continue;
-      seen.add(connId);
-
-      readConn.setLinkedRecords([], 'edges');
-      const pageInfo = readConn.getLinkedRecord('pageInfo');
-      if (pageInfo) {
-        pageInfo.setValue(false, 'hasNextPage');
-        pageInfo.setValue(null, 'endCursor');
-      }
-    }
   };
 }
 
@@ -309,16 +211,14 @@ export function makeDeleteNotificationUpdater(id: string, pairs: NotificationCon
     // connection: it moves only when an unread edge actually goes.
     let removedUnreadEdge = false;
     for (const pair of pairs) {
-      for (const filters of [pair.unread, pair.read]) {
-        const conn = ConnectionHandler.getConnection(root, NOTIFICATIONS_CONNECTION_KEY, filters);
-        if (!conn) continue;
-        const connId = conn.getDataID();
-        if (seen.has(connId)) continue;
-        seen.add(connId);
-        if (!connectionHasNode(conn, id)) continue;
-        ConnectionHandler.deleteNode(conn, id);
-        if (filters === pair.unread) removedUnreadEdge = true;
-      }
+      const conn = ConnectionHandler.getConnection(root, NOTIFICATIONS_CONNECTION_KEY, pair.unread);
+      if (!conn) continue;
+      const connId = conn.getDataID();
+      if (seen.has(connId)) continue;
+      seen.add(connId);
+      if (!connectionHasNode(conn, id)) continue;
+      ConnectionHandler.deleteNode(conn, id);
+      removedUnreadEdge = true;
     }
     if (wasUnread && removedUnreadEdge) adjustUnreadCount(store, category, -1);
   };

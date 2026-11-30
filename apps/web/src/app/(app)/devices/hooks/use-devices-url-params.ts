@@ -9,7 +9,8 @@ import {
   useDeviceStatusDisplay,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
 import type { TagSearchOption } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { CURSOR_PAGER_KEYS, useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { defineParamSchema } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useCallback, useMemo } from 'react';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { type DeviceListSort, parseDeviceListSort, splitOutdatedStatus } from '../utils/outdated-client-list';
@@ -29,9 +30,41 @@ interface UseDevicesUrlParamsOptions {
    * nothing: no funnel could show them or clear them, so the rows would just go missing.
    */
   directoryColumns?: boolean;
+  /**
+   * The URL prefix of a list inside another page's tab (the customer's Devices tab: `devices` → `devicesSearch`,
+   * `devicesCursor`, ...). The Devices page and the archive have none, so the links into them keep working.
+   */
+  prefix?: string;
 }
 
 const NOT_APPLIED: string[] = [];
+
+/**
+ * The list's narrowing in the URL: everything the page's cursor depends on. A change to any of them drops the pager's
+ * cursor in the SAME URL write (`resetKeys`; one history entry on page 2+, so Back returns to the old view).
+ */
+const DEVICES_LIST_SCHEMA = defineParamSchema({
+  search: { type: 'string', default: '' },
+  statuses: { type: 'array', default: [] },
+  connectivity: { type: 'array', default: [] },
+  osTypes: { type: 'array', default: [] },
+  organizationIds: { type: 'array', default: [] },
+  userLinks: { type: 'array', default: [] },
+  directorySources: { type: 'array', default: [] },
+  tags: { type: 'array', default: [] },
+  sort: { type: 'string', default: '' },
+});
+
+const DEVICES_VIEW_SCHEMA = defineParamSchema({ viewMode: { type: 'string', default: 'table' } });
+
+/**
+ * The list's view, table or tiles (`?viewMode`, prefixed like the rest). Both show the same page, so it is written
+ * apart from the narrowing and a switch keeps the cursor. Shared by both panels' URL hooks.
+ */
+export function useDevicesViewParam(prefix: string | undefined) {
+  const { params, setParam } = useApiParams(DEVICES_VIEW_SCHEMA, { prefix });
+  return { viewMode: params.viewMode, setViewMode: (mode: string) => setParam('viewMode', mode) };
+}
 
 /**
  * A link from before the lifecycle / connectivity split (`?statuses=ONLINE`, from a bookmark, a dashboard card or a
@@ -55,18 +88,12 @@ export function useDevicesUrlParams(options: UseDevicesUrlParamsOptions = {}) {
   const defaultStatuses = options.defaultStatuses ?? DEFAULT_DEVICES_LIST_STATUSES;
   const statusDisplay = useDeviceStatusDisplay();
 
-  const { params, setParam, setParams } = useApiParams({
-    search: { type: 'string', default: '' },
-    statuses: { type: 'array', default: [] },
-    connectivity: { type: 'array', default: [] },
-    osTypes: { type: 'array', default: [] },
-    organizationIds: { type: 'array', default: [] },
-    userLinks: { type: 'array', default: [] },
-    directorySources: { type: 'array', default: [] },
-    tags: { type: 'array', default: [] },
-    viewMode: { type: 'string', default: 'table' },
-    sort: { type: 'string', default: '' },
+  const { params, setParam, setParams } = useApiParams(DEVICES_LIST_SCHEMA, {
+    prefix: options.prefix,
+    resetKeys: CURSOR_PAGER_KEYS,
+    resetHistory: 'push',
   });
+  const { viewMode, setViewMode } = useDevicesViewParam(options.prefix);
 
   // Local search keeps typing responsive; the shared hook debounces it to the
   // URL param and guards the back/forward sync-down against clobbering typing.
@@ -107,8 +134,15 @@ export function useDevicesUrlParams(options: UseDevicesUrlParamsOptions = {}) {
   const directorySources = options.directoryColumns ? params.directorySources : NOT_APPLIED;
 
   const normalizedParams = useMemo(
-    () => ({ ...params, statuses: selectedStatuses, connectivity: selectedConnectivity, userLinks, directorySources }),
-    [params, selectedStatuses, selectedConnectivity, userLinks, directorySources],
+    () => ({
+      ...params,
+      viewMode,
+      statuses: selectedStatuses,
+      connectivity: selectedConnectivity,
+      userLinks,
+      directorySources,
+    }),
+    [params, viewMode, selectedStatuses, selectedConnectivity, userLinks, directorySources],
   );
 
   const setParamsNormalized = useCallback(
@@ -223,6 +257,10 @@ export function useDevicesUrlParams(options: UseDevicesUrlParamsOptions = {}) {
     params: normalizedParams,
     setParam,
     setParams: setParamsNormalized,
+    setViewMode,
+    // The pager's `resetOn`: the address's own narrowing (filters, search, sort), not what the list makes of it, so a
+    // gate that answers later (the USER and SOURCES columns) never reads as a new narrowing; never the view mode.
+    resetOn: JSON.stringify(params),
     localSearch,
     setLocalSearch,
     debouncedSearch,

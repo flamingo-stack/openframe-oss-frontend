@@ -1,22 +1,41 @@
 'use client';
 
-import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { keepPreviousData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo } from 'react';
+import { type UseCursorPagerReturn, useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { useIsFetching } from '@tanstack/react-query';
+import { useEffect, useMemo } from 'react';
+import { useQueryPage } from '@/app/hooks/use-query-page';
 import { ticketService } from '../services';
 import type { TicketsPage } from '../services/ticket-service.types';
 import { useTicketStatusesQuery } from '../statuses/hooks/use-ticket-statuses-query';
+import type { Dialog } from '../types/dialog.types';
 import { type DialogsQueryParams, dialogsQueryKeys } from '../utils/query-keys';
 
 /** One page of a ticket list; a ticket table's loading state draws this many rows. */
 export const TICKETS_PAGE_SIZE = 20;
 
-/** The list a key belongs to: what it is scoped to, apart from search, filters and sort. */
-function scopeOf(params: unknown): string {
-  const { archived, deviceIds, organizationIds } = (params ?? {}) as DialogsQueryParams;
-  return JSON.stringify([Boolean(archived), deviceIds ?? [], organizationIds ?? []]);
+const NO_TICKETS: Dialog[] = [];
+
+interface UseTicketsQueryOptions extends Omit<DialogsQueryParams, 'statusIds' | 'pageSize'> {
+  /**
+   * The list's page in the URL (`useCursorPager` over `PAGED_LISTS.tickets`, `TICKETS_PAGE_SIZE`): which page is read,
+   * and the drop of a cursor the server refused or answered empty.
+   */
+  pager: UseCursorPagerReturn;
+  /** The list's URL prefix (a detail page's tab): its auto-refresh interval sits beside its other params. */
+  prefix?: string;
+  /**
+   * `false` holds the request — a scoped list must not fall back to the whole tenant while its scope id is unknown.
+   * A held list keeps its cursor: the page in the URL is read once the scope is known.
+   */
+  enabled?: boolean;
 }
 
+/**
+ * A page of a ticket list (the /tickets table, its archive, a device's and a customer's Tickets tab), read through
+ * `/chat/graphql` one page per cursor (`useQueryPage`): the page the URL's pager names, the previous page kept on
+ * screen while the next is read, a refused or emptied cursor dropped to page 1, and the auto-refresh timer. The board
+ * keeps its own infinite columns (`use-tickets-board-query.ts`).
+ */
 export function useTicketsQuery({
   archived,
   search,
@@ -27,14 +46,11 @@ export function useTicketsQuery({
   tagIds,
   unreadOnly,
   sort,
-  pageSize = TICKETS_PAGE_SIZE,
+  pager,
+  prefix,
   enabled = true,
-}: DialogsQueryParams & {
-  /** `false` holds the request — a scoped list must not fall back to the whole tenant while its scope id is unknown. */
-  enabled?: boolean;
-}) {
+}: UseTicketsQueryOptions) {
   const { toast } = useToast();
-  const queryClient = useQueryClient();
 
   const statusesQuery = useTicketStatusesQuery({ enabled: true });
   // The table filters by status id (selected ids, the archived id, or all
@@ -51,56 +67,64 @@ export function useTicketsQuery({
 
   // There is no enum fallback anymore: until the snapshot resolves ids the
   // query stays disabled, so a missing snapshot can't send an empty filter
-  // that would leak archived tickets into the list.
+  // that would leak archived tickets into the list. The wait keeps the URL's
+  // cursor: a reload on page 3 reads page 3 once the ids are in.
   const waitingForStatusIds = !statusIds?.length;
 
-  const query = useInfiniteQuery<TicketsPage, Error>({
-    queryKey: dialogsQueryKeys.list({
-      archived,
-      search,
-      statusFilters,
-      statusIds,
-      organizationIds,
-      deviceIds,
-      assigneeIds,
-      tagIds,
-      unreadOnly,
-      sort,
-      pageSize,
-    }),
-    enabled: enabled && !waitingForStatusIds,
-    queryFn: async ({ pageParam }) => {
-      return ticketService.fetchDialogs({
-        statusIds: statusIds ?? [],
-        search: search || undefined,
-        organizationIds: organizationIds?.length ? organizationIds : undefined,
-        deviceIds: deviceIds?.length ? deviceIds : undefined,
-        assigneeIds: assigneeIds?.length ? assigneeIds : undefined,
-        tagIds: tagIds?.length ? tagIds : undefined,
-        unreadOnly: unreadOnly || undefined,
-        sort: sort ?? undefined,
-        cursor: pageParam as string | undefined,
-        limit: pageSize,
-      });
-    },
-    getNextPageParam: lastPage => (lastPage.pageInfo.hasNextPage ? lastPage.pageInfo.endCursor : undefined),
-    initialPageParam: undefined as string | undefined,
-    // A new search, filter or sort keeps the rows on screen, dimmed (`isPending`), until it answers: only the first page
-    // ever draws the loading state. A different scope (another device or organization, the archive) is another list,
-    // so it never shows the previous one's tickets.
-    placeholderData: (previous, previousQuery) =>
-      previousQuery && scopeOf(previousQuery.queryKey.at(-1)) === scopeOf({ archived, deviceIds, organizationIds })
-        ? keepPreviousData(previous)
-        : undefined,
-    staleTime: 60_000,
-    gcTime: 5 * 60_000,
-    retry: 2,
-    retryDelay: 1000,
+  // Everything a cursor depends on; the page's variables are appended per page.
+  const queryKey = dialogsQueryKeys.list({
+    archived,
+    search,
+    statusFilters,
+    statusIds,
+    organizationIds,
+    deviceIds,
+    assigneeIds,
+    tagIds,
+    unreadOnly,
+    sort,
+    pageSize: TICKETS_PAGE_SIZE,
   });
 
+  const list = useQueryPage<TicketsPage>({
+    queryKey,
+    // The list's place (open or archived, one device's, one customer's): a filter, search or page move inside it keeps
+    // the rows on screen, dimmed, until the answer lands.
+    scope: { archived: !!archived, deviceIds, organizationIds },
+    pager,
+    prefix,
+    enabled: enabled && !waitingForStatusIds,
+    fetchPage: (page, signal) =>
+      ticketService.fetchTicketsPage(
+        {
+          statusIds: statusIds ?? [],
+          search: search || undefined,
+          organizationIds: organizationIds?.length ? organizationIds : undefined,
+          deviceIds: deviceIds?.length ? deviceIds : undefined,
+          assigneeIds: assigneeIds?.length ? assigneeIds : undefined,
+          tagIds: tagIds?.length ? tagIds : undefined,
+          unreadOnly: unreadOnly || undefined,
+          sort: sort ?? undefined,
+          page,
+        },
+        signal,
+      ),
+    pageInfo: page => page.pageInfo,
+    rowCount: page => page.dialogs.length,
+  });
+  // A read of this list is out (a Retry after a failure among them): the list draws its loading state, not the error.
+  const fetching = useIsFetching({ queryKey }) > 0;
+
   // A failed snapshot fetch keeps the tickets query disabled, so surface that
-  // error the same way — otherwise the list would just spin forever.
-  const error = query.error ?? statusesQuery.error;
+  // error the same way — otherwise the list would just spin forever. A failed
+  // refresh of a page on screen keeps that page: only a list with nothing to
+  // show fails.
+  const statusesFailed = waitingForStatusIds && statusesQuery.isError;
+  const failure = list.data === undefined ? (list.error ?? (statusesFailed ? statusesQuery.error : null)) : null;
+  const retrying = failure !== null && (fetching || statusesQuery.isFetching);
+  const error = retrying ? null : failure;
+  // Retry reads what failed: the status ids (the list waits for them, it must never run without), else the page.
+  const refetch = () => (statusesFailed ? statusesQuery.refetch() : list.refetch());
 
   useEffect(() => {
     if (error) {
@@ -112,52 +136,21 @@ export function useTicketsQuery({
     }
   }, [error, toast]);
 
-  const dialogs = useMemo(() => query.data?.pages.flatMap(page => page.dialogs) ?? [], [query.data?.pages]);
-  // The server's count of everything the filter matches, not what has been paged in so far.
-  const filteredCount = query.data?.pages[0]?.filteredCount ?? 0;
-
-  const resetToFirstPage = useCallback(() => {
-    queryClient.resetQueries({
-      queryKey: dialogsQueryKeys.list({
-        archived,
-        search,
-        statusFilters,
-        statusIds,
-        organizationIds,
-        deviceIds,
-        assigneeIds,
-        tagIds,
-        unreadOnly,
-        sort,
-        pageSize,
-      }),
-    });
-  }, [
-    queryClient,
-    archived,
-    search,
-    statusFilters,
-    statusIds,
-    organizationIds,
-    deviceIds,
-    assigneeIds,
-    tagIds,
-    unreadOnly,
-    sort,
-    pageSize,
-  ]);
-
   return {
-    dialogs,
-    filteredCount,
-    /** The first page has not answered: the list draws its loading state. */
-    isLoading: query.isLoading || (waitingForStatusIds && !statusesQuery.isError),
-    /** A new key is being read and the rows on screen are the previous key's: the list dims them. */
-    isPending: query.isPlaceholderData && query.isFetching,
-    isFetchingNextPage: query.isFetchingNextPage,
-    hasNextPage: query.hasNextPage ?? false,
-    fetchNextPage: query.fetchNextPage,
+    /** The rows on screen: the page asked for, or the previous one while it is read. */
+    dialogs: list.data?.dialogs ?? NO_TICKETS,
+    /** The server's count of everything the filter and search match, across every page. */
+    filteredCount: list.data?.filteredCount ?? 0,
+    /** No page to show yet (the first read, a new filter, the status ids, a Retry): the list draws its loading state. */
+    isLoading: error === null && (list.isLoading || retrying || waitingForStatusIds),
+    /** The next page is read and the rows on screen are the previous page's: the list dims them, the pager waits. */
+    isPending: list.isPending,
     error: error?.message ?? null,
-    resetToFirstPage,
+    /** The error state's Retry: the page again (the same cursor), or the status ids the list waits for. */
+    refetch,
+    /** `LiveTable`'s `pager`; `null` while there is no page yet. */
+    pager: list.pager,
+    /** `LiveTable`'s `refresh`. */
+    refresh: list.refresh,
   };
 }

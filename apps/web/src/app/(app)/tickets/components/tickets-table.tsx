@@ -9,7 +9,7 @@ import {
   PageError,
   PageLayout,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useDebounce } from '@flamingo-stack/openframe-frontend-core/hooks';
+import type { UseCursorPagerReturn } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
 import { scrollListToTop } from '@/app/components/shared/scroll-list-to-top';
 import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
@@ -56,8 +56,19 @@ interface TicketsTableProps {
   }) => void;
   backButton?: { label?: string; onClick: () => void };
   selector?: ReactNode;
+  /** The search box's value: it runs ahead of the URL by the debounce. */
   search: string;
   onSearchChange: (value: string) => void;
+  /**
+   * The search the list is read with: the URL's value, written together with the cursor drop, so a new search and an
+   * old cursor never meet in one request.
+   */
+  querySearch: string;
+  /**
+   * The list's page in the URL (`useCursorPager` over `PAGED_LISTS.tickets`), owned by the view beside the filters:
+   * their writes drop its cursor (`resetKeys`), and its `resetOn` carries them and the sort.
+   */
+  pager: UseCursorPagerReturn;
   tagIds: string[];
   onTagIdsChange: (ids: string[]) => void;
   /**
@@ -80,12 +91,13 @@ export function TicketsTable({
   selector,
   search,
   onSearchChange,
+  querySearch,
+  pager,
   tagIds,
   onTagIdsChange,
   sort,
   onSortChange,
 }: TicketsTableProps) {
-  const debouncedSearch = useDebounce(search, 300);
   const [filterModalOpen, setFilterModalOpen] = useState(false);
   const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
   // The new grid table, behind the app's one table flag; card rows while it is off. The list is the page's main
@@ -96,21 +108,23 @@ export function TicketsTable({
 
   const {
     dialogs: tickets,
+    filteredCount,
     isLoading,
     isPending,
-    isFetchingNextPage,
-    hasNextPage,
-    fetchNextPage,
     error,
+    refetch,
+    pager: pagerFooter,
+    refresh,
   } = useTicketsQuery({
     archived: isArchived,
-    search: debouncedSearch,
+    search: querySearch,
     statusFilters,
     organizationIds,
     assigneeIds,
     tagIds,
     unreadOnly,
     sort,
+    pager,
   });
 
   // The header only draws the arrow; the sort state itself lives with the URL owner.
@@ -163,8 +177,6 @@ export function TicketsTable({
       label: option.label,
     }));
   }, [isArchived, assigneeOptionsQuery.options]);
-
-  const handleFetchNextPage = useCallback(() => fetchNextPage(), [fetchNextPage]);
 
   const columnFilters = useMemo<ColumnFiltersState>(() => {
     const filters: ColumnFiltersState = [];
@@ -220,9 +232,12 @@ export function TicketsTable({
   // The archive has no status/assignee/customer/new-messages filters at all.
   const hasFilterModal = !isArchived;
 
+  // Only an answered empty FIRST page: an empty later page keeps the table while its cursor is dropped.
   const showEmptyState =
     !isLoading &&
-    !debouncedSearch &&
+    !isPending &&
+    pager.isFirstPage &&
+    !querySearch &&
     (statusFilters?.length ?? 0) === 0 &&
     (organizationIds?.length ?? 0) === 0 &&
     (assigneeIds?.length ?? 0) === 0 &&
@@ -233,7 +248,8 @@ export function TicketsTable({
   const actions = useMemo(() => emphasizeNewTicketAction(baseActions, showEmptyState), [baseActions, showEmptyState]);
 
   if (error) {
-    return <PageError message={error} />;
+    // Retry reads the same page: a failed read (offline, a 5xx) keeps the cursor.
+    return <PageError message={error} onRetry={() => void refetch()} />;
   }
 
   return (
@@ -314,7 +330,11 @@ export function TicketsTable({
               getUnreadCount={getUnreadCount}
               sort={sortState}
               onSortChange={handleSortChange}
-              infiniteScroll={{ hasNextPage, isFetchingNextPage, onLoadMore: handleFetchNextPage }}
+              // While the flag is read the table draws its loading rows, with the pager waiting.
+              pager={tableGrid.loading ? null : pagerFooter}
+              refresh={refresh}
+              totalCount={filteredCount}
+              itemName="ticket"
             />
           )}
         </div>

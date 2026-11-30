@@ -209,6 +209,12 @@ function gridColumns(markup: string): string[] {
 const columnWidth = (markup: string, index: number) =>
   Number(new RegExp(`--dtc${index}-w: (\\d+)px`).exec(markup)?.[1]);
 
+/**
+ * The markup draws a grid table. The row above a paged table splits its pager from the refresh picker with a divider
+ * whose name starts like the grid's attributes (`data-grid-meta-divider`), on card rows too: it is not the grid's.
+ */
+const drawsGrid = (markup: string) => markup.replaceAll('data-grid-meta-divider', '').includes('data-grid-');
+
 /** How many loading rows the table draws. */
 const loadingRows = (markup: string) => markup.split('data-loading-item').length - 1;
 
@@ -255,10 +261,16 @@ describe('the monitoring tables and the table flag', () => {
       expect(policiesTable().rows.map(row => row.name)).toEqual(['Disk encryption']);
     });
 
-    it('hands the table the auto-refresh picker for the row above it', () => {
+    it('hands the table its pager and the auto-refresh picker for the row above it', () => {
       flag(false);
       render(<Policies />);
-      expect(policiesTable().actions).toBeTruthy();
+      // The list in hand fits on its first page: the pager is drawn with nowhere to go.
+      expect(policiesTable().metaRow?.pager).toMatchObject({ isFirstPage: true, hasNextPage: false, rangeStart: 1 });
+      expect(policiesTable().metaRow?.actions).toBeTruthy();
+      // The range counts the whole list, not the page.
+      expect(policiesTable().totalCount).toBe(1);
+      // A paged table has no "load more" footer.
+      expect(policiesTable().onLoadMore).toBeUndefined();
     });
 
     it('keeps card rows where the flag is off, and where the server serves no value for it', () => {
@@ -348,17 +360,17 @@ describe('the monitoring tables and the table flag', () => {
 
     it('keeps card rows where the flag is off, and where the server serves no value for it', () => {
       flag(false);
-      expect(render(table())).not.toContain('data-grid-');
+      expect(drawsGrid(render(table()))).toBe(false);
       expect(container.textContent).toContain('Chrome installs');
       expect(button('Open Chrome installs').className).toContain('bg-ods-card');
 
       act(() => flagUnknown());
-      expect(container.innerHTML).not.toContain('data-grid-');
+      expect(drawsGrid(container.innerHTML)).toBe(false);
     });
 
     it('is loading card rows while the flags are out, then the grid with its rows', () => {
       const out = render(table());
-      expect(out).not.toContain('data-grid-');
+      expect(drawsGrid(out)).toBe(false);
       expect(loadingRows(out)).toBeGreaterThan(0);
       expect(container.textContent).not.toContain('Chrome installs');
 

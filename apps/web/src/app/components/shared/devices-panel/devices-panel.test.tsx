@@ -73,6 +73,8 @@ vi.mock('@/app/(app)/devices/hooks/v1/use-devices-v1', () => ({
 vi.mock('@/app/(app)/devices/hooks/use-device-filters', () => ({
   useDeviceFilters: () => env.fleetFacets,
 }));
+// The pager row's auto-refresh is off by default and waits for the subscription's answer: no guard is mounted here.
+vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
 vi.mock('@/app/(app)/devices/components/device-actions-dropdown', () => ({ DeviceActionsDropdown: () => null }));
 vi.mock('@/app/(app)/devices/hooks/use-remote-access-policy', () => ({ useRowRemoteAccessPolicies: () => undefined }));
 
@@ -82,12 +84,14 @@ function fakeList(list: 'main' | 'tm2', filters: Record<string, unknown>) {
   env.listsAsked.push(list);
   env.listFilters.push(filters);
   if (env.listOut) throw env.listOut;
+  const devices = env.noDevices ? [] : [{ id: 'd1', machineId: 'm1', status: 'ONLINE', hostname: 'host-1' }];
+  // One page, the only one (`useDevices` / `useDevicesV1` read a page per request).
   return {
-    devices: env.noDevices ? [] : [{ id: 'd1', machineId: 'm1', status: 'ONLINE', hostname: 'host-1' }],
-    filteredCount: env.noDevices ? 0 : 1,
-    hasNextPage: false,
-    isFetchingNextPage: false,
-    fetchNextPage: () => undefined,
+    devices,
+    filteredCount: devices.length,
+    pageInfo: { hasNextPage: false, hasPreviousPage: false, startCursor: null, endCursor: null },
+    rowCount: devices.length,
+    refetch: async () => undefined,
   };
 }
 

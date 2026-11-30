@@ -3,14 +3,23 @@
 import { getTabComponent } from '@flamingo-stack/openframe-frontend-core';
 import { useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { MONITORING_TABS, MonitoringTabNavigation } from './components/tabs/monitoring-tabs';
+import { POLICIES_PAGER_PARAMS } from './components/tabs/policies';
+import { QUERIES_PAGER_PARAMS } from './components/tabs/queries';
+
+/** Both tabs' pager keys: a tab switch drops them, so each tab starts on its first page. */
+const TAB_PAGER_PARAMS = [...POLICIES_PAGER_PARAMS, ...QUERIES_PAGER_PARAMS];
 
 export default function Monitoring() {
-  // `search` is declared here too (owned by the tabs) so we can clear it on
-  // a tab switch — each tab starts with a fresh search.
-  const { params, setParams } = useApiParams({
-    tab: { type: 'string', default: 'policies' },
-    search: { type: 'string', default: '' },
-  });
+  // `search` is declared here too (owned by the tabs) so we can clear it on a tab switch: each tab starts with a fresh
+  // search. The switch drops both tabs' cursors in the same URL write (the tab remounts, which its pager's `resetOn`
+  // does not catch).
+  const { params, setParams } = useApiParams(
+    {
+      tab: { type: 'string', default: 'policies' },
+      search: { type: 'string', default: '' },
+    },
+    { resetKeys: TAB_PAGER_PARAMS, resetHistory: 'push' },
+  );
 
   const TabComponent = getTabComponent(MONITORING_TABS, params.tab);
 

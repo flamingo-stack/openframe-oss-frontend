@@ -69,4 +69,9 @@ describe("a customer's Devices tab", () => {
   it('offers no archive while the flags are out', () => {
     expect(render().archiveHref).toBeUndefined();
   });
+
+  it("keeps its params under the devices prefix, apart from the page's and the other tabs' keys", () => {
+    flags(true);
+    expect(render().paramPrefix).toBe('devices');
+  });
 });

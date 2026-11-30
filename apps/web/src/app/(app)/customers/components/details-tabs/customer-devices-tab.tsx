@@ -8,6 +8,9 @@ import { CUSTOMER_DEVICES_TABLE_SETTINGS } from '@/app/components/shared/devices
 import { tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { routes } from '@/lib/routes';
 
+/** The tab's URL prefix: `devicesSearch`, `devicesStatuses`, `devicesViewMode`, `devicesCursor`, `devicesRefresh`, ... */
+export const CUSTOMER_DEVICES_PARAM_PREFIX = 'devices';
+
 interface CustomerDevicesTabProps {
   organizationId: string;
 }
@@ -34,6 +37,9 @@ export function CustomerDevicesTab({ organizationId }: CustomerDevicesTabProps) 
         lockedFilters={lockedFilters}
         hideColumns={['organization']}
         hideFilters={['organization']}
+        // A tab of the customer's page: its params (search, filters, view, pager, auto-refresh) live under their own
+        // prefix (`devicesSearch`, `devicesCursor`, ...), apart from the page's and the other tabs' keys.
+        paramPrefix={CUSTOMER_DEVICES_PARAM_PREFIX}
       />
     </LoadingWhen>
   );

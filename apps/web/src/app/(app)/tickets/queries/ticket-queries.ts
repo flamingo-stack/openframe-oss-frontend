@@ -211,69 +211,79 @@ export const GET_TICKET_QUERY = `
  */
 export const TICKETS_DEFAULT_SORT = { field: 'order', direction: 'ASC' } as const;
 
+/**
+ * A row of a ticket list: the fields every list reads (the paged lists, the ticket picker and the assignment search),
+ * in one place so the two documents below cannot drift. `unreadMessageCount` must not outrun the backend: see
+ * BOARD_CARD_TICKET_FRAGMENT.
+ */
+const TICKET_LIST_ROW_FRAGMENT = `
+  fragment TicketListRow on Ticket {
+    id
+    ticketId
+    ticketNumber
+    title
+    statusDefinition {
+      id
+      name
+      color
+      kind
+    }
+    owner {
+      ... on ClientTicketOwner {
+        type
+        machineId
+        machine {
+          id
+          machineId
+          hostname
+          nickname
+          organizationId
+        }
+      }
+      ... on AdminTicketOwner {
+        type
+        userId
+        user {
+          id
+          firstName
+          lastName
+        }
+      }
+    }
+    deviceId
+    deviceHostname
+    organizationId
+    organizationName
+    organizationImage {
+      imageUrl
+      hash
+    }
+    assignedTo
+    assignedName
+    assigneeImage {
+      imageUrl
+      hash
+    }
+    tags {
+      id
+      key
+      color
+    }
+    unreadMessageCount
+    createdAt
+    updatedAt
+    resolvedAt
+    order
+  }
+`;
+
 export const GET_TICKETS_QUERY = `
   query GetTickets($filter: TicketFilterInput, $first: Int, $after: String, $search: String, $sort: SortInput!) {
     tickets(filter: $filter, first: $first, after: $after, search: $search, sort: $sort) {
       edges {
         cursor
         node {
-          id
-          ticketId
-          ticketNumber
-          title
-          statusDefinition {
-            id
-            name
-            color
-            kind
-          }
-          owner {
-            ... on ClientTicketOwner {
-              type
-              machineId
-              machine {
-                id
-                machineId
-                hostname
-                nickname
-                organizationId
-              }
-            }
-            ... on AdminTicketOwner {
-              type
-              userId
-              user {
-                id
-                firstName
-                lastName
-              }
-            }
-          }
-          deviceId
-          deviceHostname
-          organizationId
-          organizationName
-          organizationImage {
-            imageUrl
-            hash
-          }
-          assignedTo
-          assignedName
-          assigneeImage {
-            imageUrl
-            hash
-          }
-          tags {
-            id
-            key
-            color
-          }
-          # Must not outrun the backend — see BOARD_CARD_TICKET_FRAGMENT.
-          unreadMessageCount
-          createdAt
-          updatedAt
-          resolvedAt
-          order
+          ...TicketListRow
         }
       }
       pageInfo {
@@ -285,6 +295,43 @@ export const GET_TICKETS_QUERY = `
       filteredCount
     }
   }
+  ${TICKET_LIST_ROW_FRAGMENT}
+`;
+
+/**
+ * One page of a ticket list (the /tickets table, its archive, a device's and a customer's Tickets tab): `first` /
+ * `after` read forward, `last` / `before` the page before a cursor (CU-17tkuw68auf; when both are sent, `last` /
+ * `before` wins, so the unused pair goes as null). A cursor is valid only under the sort it was issued for: one from
+ * another sort, or one the server cannot read, is refused with `INVALID_CURSOR`. `filteredCount` counts the filter and
+ * the search across every page.
+ */
+export const GET_TICKETS_PAGE_QUERY = `
+  query GetTicketsPage(
+    $filter: TicketFilterInput
+    $first: Int
+    $after: String
+    $last: Int
+    $before: String
+    $search: String
+    $sort: SortInput!
+  ) {
+    tickets(filter: $filter, first: $first, after: $after, last: $last, before: $before, search: $search, sort: $sort) {
+      edges {
+        cursor
+        node {
+          ...TicketListRow
+        }
+      }
+      pageInfo {
+        hasNextPage
+        hasPreviousPage
+        startCursor
+        endCursor
+      }
+      filteredCount
+    }
+  }
+  ${TICKET_LIST_ROW_FRAGMENT}
 `;
 
 // ===== Lifecycle board (custom statuses) =====

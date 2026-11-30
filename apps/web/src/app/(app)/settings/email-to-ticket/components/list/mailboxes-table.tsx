@@ -2,15 +2,24 @@
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import type { CursorPagerVariables, UseCursorPagerReturn } from '@flamingo-stack/openframe-frontend-core/hooks';
 import type { ComponentProps } from 'react';
-import { graphql, useLazyLoadQuery, usePaginationFragment } from 'react-relay';
-import type { mailboxesTable_query$key } from '@/__generated__/mailboxesTable_query.graphql';
-import type { mailboxesTablePaginationQuery as MailboxesTablePaginationQueryType } from '@/__generated__/mailboxesTablePaginationQuery.graphql';
+import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { mailboxesTableQuery as MailboxesTableQueryType } from '@/__generated__/mailboxesTableQuery.graphql';
-import { NO_ITEMS, NO_NEXT_PAGE, useRetryKey } from '@/app/components/shared';
+import { NO_ITEMS, useRetryKey } from '@/app/components/shared';
+import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
+import { forwardPage } from '@/app/hooks/forward-page';
+import { usePagedTable } from '@/app/hooks/use-paged-table';
+import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { toMailboxRow } from './mailbox-row';
 import { MAILBOXES_PAGE_SIZE, MailboxesRows } from './mailboxes-rows';
 
+/**
+ * One page of mailboxes per request, its cursor in the URL (`cursor`; no `@connection`: a cursor from a link must read
+ * exactly its page). `mailboxes` pages forward only (`first` / `after`; its cursor is a mailbox id, and one it cannot
+ * find answers an empty page, which the pager drops). Active mailboxes only: the API never lists a Pending or a
+ * disconnected one (contract part A, `mailboxes`).
+ */
 const mailboxesTableQuery = graphql`
   query mailboxesTableQuery(
     $search: String
@@ -19,23 +28,7 @@ const mailboxesTableQuery = graphql`
     $first: Int!
     $after: String
   ) {
-    ...mailboxesTable_query @arguments(search: $search, filter: $filter, sort: $sort, first: $first, after: $after)
-  }
-`;
-
-// Active mailboxes only: the API never lists a Pending or a disconnected one (contract part A, `mailboxes`).
-const mailboxesTableFragment = graphql`
-  fragment mailboxesTable_query on Query
-  @refetchable(queryName: "mailboxesTablePaginationQuery")
-  @argumentDefinitions(
-    search: { type: "String" }
-    filter: { type: "MailboxFilterInput" }
-    sort: { type: "SortInput" }
-    first: { type: "Int", defaultValue: 20 }
-    after: { type: "String" }
-  ) {
-    mailboxes(search: $search, filter: $filter, sort: $sort, first: $first, after: $after)
-      @connection(key: "mailboxesTable_mailboxes") {
+    mailboxes(search: $search, filter: $filter, sort: $sort, first: $first, after: $after) {
       filteredCount
       edges {
         node {
@@ -44,16 +37,36 @@ const mailboxesTableFragment = graphql`
       }
       pageInfo {
         hasNextPage
+        hasPreviousPage
+        startCursor
         endCursor
       }
     }
   }
 `;
 
-type MailboxesTableProps = Omit<ComponentProps<typeof MailboxesRows>, 'page'>;
+type MailboxesTableProps = Omit<ComponentProps<typeof MailboxesRows>, 'page'> & {
+  /** The list's position in the URL: footer props, the stale check, the cursor drop. */
+  pager: UseCursorPagerReturn;
+  /** Deferred: the page variables to spread into the query (they lag the URL while the next page is read). */
+  pageVariables: CursorPagerVariables;
+};
 
-/** The Mailboxes rows, with their own boundary: in its scope the reader draws placeholder rows and does not fetch. */
+/**
+ * The Mailboxes rows, with their own boundary: in its scope the reader draws placeholder rows and does not fetch. A
+ * cursor the server refuses drops to the first page (`StaleCursorBoundary`); any other error goes up to the page's
+ * `ContentErrorBoundary` unchanged.
+ */
 export function MailboxesTable(props: MailboxesTableProps) {
+  return (
+    <StaleCursorBoundary cursor={readCursor(props.pageVariables)} onStaleCursor={props.pager.dropCursor}>
+      <MailboxesTableLoading {...props} />
+    </StaleCursorBoundary>
+  );
+}
+
+/** The rows' loading boundary, the whole output of its own component (the loading standard). */
+function MailboxesTableLoading(props: MailboxesTableProps) {
   return (
     <LoadingSuspense label="Loading mailboxes">
       <MailboxesTableReader {...props} />
@@ -61,39 +74,44 @@ export function MailboxesTable(props: MailboxesTableProps) {
   );
 }
 
-function MailboxesTableReader(props: MailboxesTableProps) {
+function MailboxesTableReader({ pager, pageVariables, ...props }: MailboxesTableProps) {
   if (useLoadingScope()) {
-    return <MailboxesRows {...props} page={{ rows: NO_ITEMS, totalCount: 0, infiniteScroll: NO_NEXT_PAGE }} />;
+    return <MailboxesRows {...props} page={{ rows: NO_ITEMS, totalCount: 0, pager: null, refresh: null }} />;
   }
-  return <MailboxesTableQuery {...props} />;
+  return <MailboxesTableQuery {...props} pager={pager} pageVariables={pageVariables} />;
 }
 
-function MailboxesTableQuery(props: MailboxesTableProps) {
-  const { filter, sort, debouncedSearch } = props;
+/**
+ * The page the URL names, its footer and the auto-refresh. The list is read again each time it mounts
+ * (`store-and-network`): a mailbox connected, edited or disconnected elsewhere is on its page when the viewer comes
+ * back.
+ */
+function MailboxesTableQuery({ pager, pageVariables, ...props }: MailboxesTableProps) {
+  const { filter, sort, debouncedSearch, isPending } = props;
   const retryKey = useRetryKey();
-  const queryData = useLazyLoadQuery<MailboxesTableQueryType>(
-    mailboxesTableQuery,
-    { search: debouncedSearch || null, filter, sort, first: MAILBOXES_PAGE_SIZE, after: null },
-    { fetchPolicy: 'store-and-network', fetchKey: retryKey },
-  );
-  const { data, loadNext, hasNext, isLoadingNext } = usePaginationFragment<
-    MailboxesTablePaginationQueryType,
-    mailboxesTable_query$key
-  >(mailboxesTableFragment, queryData);
-
-  const { edges, filteredCount } = data.mailboxes;
-  const rows = edges.map(({ node }) => toMailboxRow(node));
-
-  const fetchNextPage = () => {
-    if (hasNext && !isLoadingNext) loadNext(MAILBOXES_PAGE_SIZE);
+  const variables = {
+    search: debouncedSearch || null,
+    filter,
+    sort,
+    ...forwardPage(pageVariables, MAILBOXES_PAGE_SIZE),
   };
+  const queryData = useLazyLoadQuery<MailboxesTableQueryType>(mailboxesTableQuery, variables, {
+    fetchPolicy: 'store-and-network',
+    fetchKey: retryKey,
+  });
+  const refetch = useRefetchPage<MailboxesTableQueryType>(mailboxesTableQuery, variables);
+  const { edges, pageInfo, filteredCount } = queryData.mailboxes;
+  // A top-level page: its auto-refresh interval has no prefix, as its other params.
+  const paged = usePagedTable({ pager, pageInfo, rowCount: edges.length, refetch, isPending });
+
   return (
     <MailboxesRows
       {...props}
       page={{
-        rows,
+        rows: edges.map(({ node }) => toMailboxRow(node)),
         totalCount: filteredCount,
-        infiniteScroll: { hasNextPage: hasNext, isFetchingNextPage: isLoadingNext, onLoadMore: fetchNextPage },
+        pager: paged.pager,
+        refresh: paged.refresh,
       }}
     />
   );

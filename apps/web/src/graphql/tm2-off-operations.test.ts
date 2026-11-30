@@ -163,8 +163,6 @@ const REQUIRED_WHEN_OFF = new Set([
 /** Operations only a phase-2 surface sends: each sits behind `useTenantManagementV2Gate` being 'on'. */
 const PHASE2_OPERATIONS = new Set<string>([
   'connectTenantContentQuery',
-  'devicesListRelayPaginationQuery',
-  'devicesListRelayQuery',
   'directoryTabQuery',
   'directoryUsersTabQuery',
   'directoryUsersTableQuery',
@@ -183,6 +181,7 @@ const PHASE2_OPERATIONS = new Set<string>([
   'tenantLicensesSectionQuery',
   'tenantRecordLoaderQuery',
   'tenantsTableQuery',
+  'useDevicesQuery',
   'useDirectoryFacetsQuery',
   'useEditUserFormMutation',
   'useEndConnectionDisconnectMutation',

@@ -1,79 +1,108 @@
 'use client';
 
 import type { DeviceFilterInput } from '@flamingo-stack/openframe-frontend-core/components/features';
-import { useCallback, useMemo } from 'react';
-import { useLazyLoadQuery, usePaginationFragment } from 'react-relay';
-import type { devicesListRelay_query$key } from '@/__generated__/devicesListRelay_query.graphql';
-import type { devicesListRelayPaginationQuery as DevicesListRelayPaginationQueryType } from '@/__generated__/devicesListRelayPaginationQuery.graphql';
-import type { devicesListRelayQuery as DevicesListRelayQueryType } from '@/__generated__/devicesListRelayQuery.graphql';
-import { devicesListRelayFragment, devicesListRelayQuery } from '@/graphql/devices/devices-list-relay';
+import type { CursorPageInfo, CursorPagerVariables } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { useMemo } from 'react';
+import { graphql, useLazyLoadQuery } from 'react-relay';
+import type { useDevicesQuery as UseDevicesQueryType } from '@/__generated__/useDevicesQuery.graphql';
+import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { toRelayDeviceFilter } from '@/graphql/devices/to-relay-device-filter';
-import { DEVICES_PAGE_SIZE } from '../queries/devices-api';
 import type { Device } from '../types/device.types';
-import { readDirectoryListedMachineEdges } from '../utils/device-directory-transform';
+import { directoryListedMachineToDevice } from '../utils/device-directory-transform';
 import { useDeviceEpoch } from '../utils/device-refresh';
-import { DEFAULT_DEVICE_LIST_SORT, type DeviceListSort } from '../utils/outdated-client-list';
+import type { DeviceListSort } from '../utils/outdated-client-list';
 
+/**
+ * One page of the Devices list — the Devices page, the customer devices tab and the archive page — with its USER and
+ * SOURCES cells, so only while `tenant-management-v2` is on: off, the panel reads `useDevicesV1`.
+ *
+ * One page per request, its cursor in the URL (no `@connection`: a cursor from a link must read exactly its page). It
+ * declares all four page arguments: in SaaS mode the list pages back on the server (`last` / `before`); on the OSS
+ * tenant the pager never sets them (`PAGED_LISTS.devices`).
+ *
+ * Ordering is connectivity DESC (online first) unless the address asks for outdated clients first
+ * (`?sort=clientOutdated`, see `parseDeviceListSort`): the cursor belongs to its order, so a sort change drops it.
+ *
+ * `unreadNotificationCount` and `clientOutdated` are selected beside the shared fragment, not in it: only this list
+ * draws a row's unread count and OUTDATED tag, and the pickers on the same fragment should not pay for them.
+ * `deviceDirectoryFields_machine` sits beside it for a harder reason: its fields exist only in the
+ * `tenant-management-v2` schema, so this list runs only while that flag is on.
+ */
+export const useDevicesQuery = graphql`
+  query useDevicesQuery(
+    $filter: DeviceFilterInput
+    $search: String
+    $sort: SortInput!
+    $first: Int
+    $after: String
+    $last: Int
+    $before: String
+  ) {
+    devices(filter: $filter, search: $search, sort: $sort, first: $first, after: $after, last: $last, before: $before) {
+      filteredCount
+      edges {
+        node {
+          ...deviceFields_machine
+          ...deviceDirectoryFields_machine
+          unreadNotificationCount
+          clientOutdated
+        }
+      }
+      pageInfo {
+        hasNextPage
+        hasPreviousPage
+        startCursor
+        endCursor
+      }
+    }
+  }
+`;
+
+/** One page of the list, as it came back. */
 export interface UseDevicesResult {
   devices: Device[];
+  /** The server's total for the current narrowing: "21–40 of N". */
   filteredCount: number;
-  hasNextPage: boolean;
-  isFetchingNextPage: boolean;
-  fetchNextPage: () => void;
+  pageInfo: CursorPageInfo;
+  /** Edges on the page as it came back (the pager's stale check: an empty page 2+ drops the cursor). */
+  rowCount: number;
+  /** Read the page on screen again from the network, silently: the auto-refresh tick. */
+  refetch: () => Promise<void>;
 }
 
 /**
- * The scrolled device list — the Devices page, the customer devices tab and the
- * archive page — with its USER and SOURCES cells, so only while
- * `tenant-management-v2` is on: off, the panel reads `useDevicesV1`.
+ * **Suspends** on first load and on any change of its variables. The panel passes DEFERRED filters, search, sort and
+ * page, so a change is a transition: the page on screen stays (dimmed) while the next one loads.
  *
- * **Suspends** on first load and on any filter/search change. Callers render it
- * inside a `<Suspense>`; to keep the previous page visible while a new filter
- * loads (rather than dropping to the fallback), pass DEFERRED filter/search —
- * see `DevicesPanel`, which defers them so a filter change is a transition.
- *
- * Relay owns the cursors and page merging that the previous `useInfiniteQuery`
- * did by hand, and the rows are normalized `Machine` records shared with every
- * device picker and schedule table in the app.
+ * A device mutation bumps the device epoch (`device-refresh.ts`), this query's `fetchKey`: the page on screen is read
+ * again, never patched in place. A page 2+ an edit emptied drops to page 1 (the pager's stale check).
  */
 export function useDevices(
-  filters?: DeviceFilterInput,
-  search = '',
-  sort: DeviceListSort = DEFAULT_DEVICE_LIST_SORT,
+  filters: DeviceFilterInput,
+  search: string,
+  sort: DeviceListSort,
+  page: CursorPagerVariables,
 ): UseDevicesResult {
-  // Refetches this query when a device mutation bumps the epoch — the only way
-  // to refresh a Relay query that is already mounted. See `device-refresh.ts`.
   const fetchKey = useDeviceEpoch();
+  const variables = { filter: toRelayDeviceFilter(filters), search: search || null, sort, ...page };
+  const data = useLazyLoadQuery<UseDevicesQueryType>(useDevicesQuery, variables, {
+    fetchPolicy: 'store-and-network',
+    fetchKey,
+  });
+  const refetch = useRefetchPage<UseDevicesQueryType>(useDevicesQuery, variables);
 
-  const root = useLazyLoadQuery<DevicesListRelayQueryType>(
-    devicesListRelayQuery,
-    { filter: toRelayDeviceFilter(filters), search: search || null, first: DEVICES_PAGE_SIZE, sort },
-    { fetchPolicy: 'store-and-network', fetchKey },
+  const { edges, pageInfo, filteredCount } = data.devices;
+  // The list's own fields are read here, beside the query that selects them, and handed to the row's mapper.
+  const devices = useMemo(
+    () =>
+      edges.map(({ node }) =>
+        directoryListedMachineToDevice(node, {
+          unreadNotificationCount: node.unreadNotificationCount,
+          clientOutdated: node.clientOutdated,
+        }),
+      ),
+    [edges],
   );
 
-  const { data, loadNext, hasNext, isLoadingNext } = usePaginationFragment<
-    DevicesListRelayPaginationQueryType,
-    devicesListRelay_query$key
-  >(devicesListRelayFragment, root);
-
-  const devices = useMemo(() => readDirectoryListedMachineEdges(data.devices?.edges), [data.devices?.edges]);
-
-  // KNOWN LIMITATION: this refetches from the head (`after: null`), and
-  // `ConnectionHandler` REPLACES rather than merges on a head fetch, so a user
-  // who has scrolled past page 1 is snapped back to the first 20 rows after a
-  // device mutation. Refetching via `usePaginationFragment`'s `refetch` at the
-  // loaded size was tried and dropped `filteredCount` (the row counter
-  // disappeared), so it is not a straight swap. The correct fix is a
-  // `ConnectionHandler` updater applied from the mutation — but the delete call
-  // is REST (`apiClient.post`), not a Relay mutation, so that needs the
-  // mutation moved to Relay first.
-  const fetchNextPage = useCallback(() => loadNext(DEVICES_PAGE_SIZE), [loadNext]);
-
-  return {
-    devices,
-    filteredCount: data.devices?.filteredCount ?? 0,
-    hasNextPage: hasNext,
-    isFetchingNextPage: isLoadingNext,
-    fetchNextPage,
-  };
+  return { devices, filteredCount, pageInfo, rowCount: edges.length, refetch };
 }

@@ -48,7 +48,6 @@ vi.mock('./unread-counts-relay', () => ({ refreshUnreadCounts: h.refreshCounts }
 import { NotificationReadStatus } from '@/generated/schema-enums';
 import { notificationGlobalId } from '@/lib/relay-id';
 import { createConnection } from './__tests__/store-fixtures';
-import { registerLiveConnectionPairs } from './live-connection-pairs';
 import { commitMarkNotificationRead, markNotificationReadById } from './mark-notification-read-mutation';
 import {
   type NotificationConnectionPair,
@@ -62,7 +61,7 @@ import {
 const RAW_ID = '6729a1f0c3b4d5e6f7a8b912';
 const ID = notificationGlobalId(RAW_ID);
 const CATEGORY = 'GENERIC';
-/** The `/notifications` page's lists for a search: what a live list beside the drawer looks like. */
+/** A second list beside the drawer's, keyed by a search: what a caller may hand `commitMarkNotificationRead`. */
 const SEARCH_PAIR: NotificationConnectionPair = {
   unread: notificationsConnectionFilters(false, 'release'),
   read: notificationsConnectionFilters(true, 'release'),
@@ -131,8 +130,6 @@ function listed(filters: NotificationsConnectionFilters): string[] {
 /** Lets the network's promise settle and Relay publish what follows from it. */
 const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 
-let unregister: () => void = () => {};
-
 beforeEach(() => {
   h.environment = makeEnvironment();
   h.sent = [];
@@ -141,14 +138,13 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  unregister();
   vi.restoreAllMocks();
 });
 
 describe('markNotificationReadById', () => {
-  it('reads the tapped notification by its Relay id, in the drawer and every mounted list, at once', async () => {
+  // The `/notifications` page keeps no connection: it reads its page again on the READ event the server publishes.
+  it('reads the tapped notification by its Relay id, in the drawer, at once', async () => {
     seedUnread([UNFILTERED_NOTIFICATION_PAIR.unread, SEARCH_PAIR.unread]);
-    unregister = registerLiveConnectionPairs([SEARCH_PAIR]);
 
     markNotificationReadById(RAW_ID);
 
@@ -156,13 +152,14 @@ describe('markNotificationReadById', () => {
     // Before the server answers: the tap has to show as read already.
     expect(readState()).toEqual({ status: NotificationReadStatus.READ, unreadCount: 1 });
     expect(listed(UNFILTERED_NOTIFICATION_PAIR.unread)).toEqual([]);
-    expect(listed(SEARCH_PAIR.unread)).toEqual([]);
+    // A list beside the drawer is no live list: the tap leaves it to its own re-read.
+    expect(listed(SEARCH_PAIR.unread)).toEqual([ID]);
 
     h.answer?.(true);
     await flush();
 
     expect(readState()).toEqual({ status: NotificationReadStatus.READ, unreadCount: 1 });
-    expect(listed(SEARCH_PAIR.unread)).toEqual([]);
+    expect(listed(UNFILTERED_NOTIFICATION_PAIR.unread)).toEqual([]);
     expect(h.refreshCounts).toHaveBeenCalledWith(h.environment);
   });
 
@@ -200,15 +197,38 @@ describe('commitMarkNotificationRead', () => {
     expect(onError).not.toHaveBeenCalled();
   });
 
+  it('tells the caller once the server has the read (the page reads its page again then)', async () => {
+    seedUnread([UNFILTERED_NOTIFICATION_PAIR.unread]);
+    const onCompleted = vi.fn();
+
+    commitMarkNotificationRead(h.environment, ID, {
+      pairs: () => [UNFILTERED_NOTIFICATION_PAIR],
+      onError: vi.fn(),
+      onCompleted,
+    });
+    expect(onCompleted).not.toHaveBeenCalled();
+
+    h.answer?.(true);
+    await flush();
+
+    expect(onCompleted).toHaveBeenCalledOnce();
+  });
+
   it("hands the server's refusal to the caller", async () => {
     seedUnread([UNFILTERED_NOTIFICATION_PAIR.unread]);
     const onError = vi.fn();
 
-    commitMarkNotificationRead(h.environment, ID, { pairs: () => [UNFILTERED_NOTIFICATION_PAIR], onError });
+    const onCompleted = vi.fn();
+    commitMarkNotificationRead(h.environment, ID, {
+      pairs: () => [UNFILTERED_NOTIFICATION_PAIR],
+      onError,
+      onCompleted,
+    });
     h.answer?.(false);
     await flush();
 
     expect(onError).toHaveBeenCalledWith(expect.any(Error));
+    expect(onCompleted).not.toHaveBeenCalled();
     expect(readState().status).toBe(NotificationReadStatus.UNREAD);
   });
 });

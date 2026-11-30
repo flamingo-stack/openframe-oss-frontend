@@ -15,13 +15,14 @@ import {
   LoadingWhen,
   PageLayout,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { CURSOR_PAGER_KEYS, prefixedParamName, useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
 import { useGenerateWithAiAction } from '@/app/(app)/mingo/hooks/use-generate-with-ai-action';
 import { DIALOG_INTENT } from '@/app/(app)/tickets/constants';
 import { oneLineEmptyState, SectionLoadError } from '@/app/components/shared';
 import { useAutoRefresh } from '@/app/hooks/use-auto-refresh';
+import { useClientPager } from '@/app/hooks/use-client-pager';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
@@ -34,6 +35,13 @@ import { POLICIES_TABLE_SETTINGS } from '../monitoring-table-settings';
 import { PoliciesEmptyState } from '../policies-empty-state';
 
 const PAGE_SIZE = 20;
+
+/**
+ * The tab's pager keys (`policiesCursor`, `policiesPage`, `policiesDir`), beside its refresh key: the Queries tab
+ * shares the page's URL. The page's tab switch clears them (`POLICIES_PAGER_PARAMS`).
+ */
+const PAGER_PREFIX = 'policies';
+export const POLICIES_PAGER_PARAMS = CURSOR_PAGER_KEYS.map(key => prefixedParamName(PAGER_PREFIX, key));
 
 // Temporarily hidden along with the Platform column. Restore to re-enable.
 // An empty platform string means the policy applies to every OS, so we render
@@ -55,55 +63,53 @@ const LOAD_ERROR_MESSAGE = "Couldn't load policies.";
 export function Policies() {
   const router = useRouter();
 
-  const { params, setParams } = useApiParams({
-    search: { type: 'string', default: '' },
-  });
+  // A search drops the tab's cursor in the same URL write (one history entry on page 2+, so Back returns to it).
+  const { params, setParams } = useApiParams(
+    { search: { type: 'string', default: '' } },
+    { resetKeys: POLICIES_PAGER_PARAMS, resetHistory: 'push' },
+  );
 
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
   // Which table the page draws (`data-table-grid`). Until the flag answers the table is in a loading scope.
   const tableGate = useTableGridGate();
 
   // Local search keeps typing responsive; the shared hook debounces the write to
   // the URL param so we don't navigate the router (and re-filter) on every keystroke.
-  const { search, setSearch, debouncedSearch } = useSearchParam(
-    params.search,
-    value => setParams({ search: value }),
-    300,
-  );
-
-  const handleSearchChange = useCallback(
-    (value: string) => {
-      setSearch(value);
-      setVisibleCount(PAGE_SIZE);
-    },
-    [setSearch],
-  );
+  const { search, setSearch } = useSearchParam(params.search, value => setParams({ search: value }), 300);
+  // The rows are narrowed by the URL's search, not the box's debounced value: the write that carries a new search
+  // drops the cursor, so the narrowed list and the page it shows change in one navigation.
+  const term = params.search.trim();
 
   const { policies, isLoading, isOffline, hasData, canClaimEmpty, error, refetch, deletePolicy } = usePolicies();
   // The list is read whole: a tick reads it again silently, under the tab's own key (`policiesRefresh`) beside the
   // Queries tab's.
-  const { control: refresh } = useAutoRefresh({ prefix: 'policies', refetch: () => refetch() });
+  const { control: refresh } = useAutoRefresh({ prefix: PAGER_PREFIX, refetch: () => refetch() });
   const summary = useMemo(() => computePolicySummary(policies), [policies]);
 
   // `canClaimEmpty` is the shared precondition (see `lib/query-state.ts`): data
   // arrived and nothing is obscuring it. Without it a failed or offline load —
   // both of which leave the list at length zero — renders "no policies yet"
   // underneath the error strip.
-  const showEmptyState = canClaimEmpty && !debouncedSearch.trim() && policies.length === 0;
+  const showEmptyState = canClaimEmpty && !term && policies.length === 0;
   const [policyToDelete, setPolicyToDelete] = useState<Policy | null>(null);
 
   const filteredPolicies = useMemo(() => {
-    if (!debouncedSearch || debouncedSearch.trim() === '') return policies;
+    if (!term) return policies;
 
-    const searchLower = debouncedSearch.toLowerCase().trim();
+    const searchLower = term.toLowerCase();
     return policies.filter(
       policy =>
         policy.name.toLowerCase().includes(searchLower) || policy.description.toLowerCase().includes(searchLower),
     );
-  }, [policies, debouncedSearch]);
+  }, [policies, term]);
 
-  const visiblePolicies = useMemo(() => filteredPolicies.slice(0, visibleCount), [filteredPolicies, visibleCount]);
+  // First · Prev · Next over the list in hand, the page's offset in the URL. Until the list has answered (or after it
+  // failed) there is nothing to page: the cursor is kept, so a reload or Retry lands on the same page.
+  const { pageRows, pager } = useClientPager(canClaimEmpty ? filteredPolicies : undefined, {
+    prefix: PAGER_PREFIX,
+    pageSize: PAGE_SIZE,
+    resetOn: params.search,
+  });
 
   const rowActions = useCallback(
     (policy: Policy) => [
@@ -122,7 +128,7 @@ export function Policies() {
   // Map the fleet-wide Policy model into the shared table's normalized view-model.
   const rows = useMemo<PolicyTableRow[]>(
     () =>
-      visiblePolicies.map(policy => ({
+      pageRows.map(policy => ({
         id: String(policy.id),
         name: policy.name,
         description: policy.description,
@@ -134,10 +140,8 @@ export function Policies() {
         actions: rowActions(policy),
         href: routes.monitoring.policy(policy.id),
       })),
-    [visiblePolicies, rowActions],
+    [pageRows, rowActions],
   );
-
-  const handleLoadMore = useCallback(() => setVisibleCount(prev => prev + PAGE_SIZE), []);
 
   const handleAddPolicy = useCallback(() => {
     router.push(routes.monitoring.policyNew);
@@ -188,7 +192,7 @@ export function Policies() {
               userValue
               placeholder="Search for Policies"
               value={search}
-              onChange={e => handleSearchChange(e.target.value)}
+              onChange={e => setSearch(e.target.value)}
               startAdornment={<SearchIcon />}
             />
           </div>
@@ -203,7 +207,11 @@ export function Policies() {
               stickyHeader
               stickyHeaderOffset={stickyHeaderOffset}
               rightSlot={<DataTable.RowCount loading={isLoading} />}
-              actions={<AutoRefreshControl {...refresh} />}
+              // The page's range and First · Prev · Next, the auto-refresh picker at the row's end. A failed read has
+              // no page to show: the row keeps the picker alone, under the error strip.
+              metaRow={{ pager: error || isOffline ? undefined : pager, actions: <AutoRefreshControl {...refresh} /> }}
+              // The range counts the whole narrowed list ("21–40 of 57 results"), not the page.
+              totalCount={filteredPolicies.length}
               skeletonRows={PAGE_SIZE}
               // The grid table is the page's main content: it takes the height the page leaves and scrolls inside
               // itself. A cards table reads neither the height nor the settings.
@@ -215,13 +223,11 @@ export function Policies() {
               // above. Same rule, one component down.
               emptyState={oneLineEmptyState(
                 canClaimEmpty
-                  ? debouncedSearch
-                    ? `No policies found matching "${debouncedSearch}". Try adjusting your search.`
+                  ? term
+                    ? `No policies found matching "${term}". Try adjusting your search.`
                     : 'No policies found.'
                   : loadErrorProps(isOffline, LOAD_ERROR_MESSAGE).message,
               )}
-              hasMore={visibleCount < filteredPolicies.length}
-              onLoadMore={handleLoadMore}
             />
           </LoadingWhen>
         </div>

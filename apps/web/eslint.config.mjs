@@ -216,6 +216,9 @@ export default defineConfig([
     //  - `incidents-table` spreads that row step for `toIncidentRow` and the status
     //    transitions for `toTransitionTable` (both `@inline`, read in
     //    `incidents/utils/incident-transform.ts`), and reads neither itself.
+    //  - `use-devices` / `use-devices-v1` (the Devices list, both panels) spread the
+    //    ladder's full step and the directory cells for `readListedMachineEdges` /
+    //    `readDirectoryListedMachineEdges` (`devices/utils/`), and read neither itself.
     //
     // Everywhere else the rule stays on, which is where it earns its place: a
     // component-owned fragment spread far from the component that reads it is how
@@ -228,6 +231,8 @@ export default defineConfig([
       'src/app/(app)/software/components/adopt/adopt-device-picker.tsx',
       'src/app/(app)/mingo/home/needs-you/needs-you-insights-source.tsx',
       'src/app/(app)/incidents/components/incidents-table.tsx',
+      'src/app/(app)/devices/hooks/use-devices.ts',
+      'src/app/(app)/devices/hooks/v1/use-devices-v1.ts',
     ],
     rules: { 'relay/must-colocate-fragment-spreads': 'off' },
   },
