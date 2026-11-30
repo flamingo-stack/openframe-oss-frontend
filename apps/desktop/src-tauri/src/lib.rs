@@ -126,6 +126,13 @@ const LOGIN_INCOMPLETE_ERROR: &str = "LOGIN_INCOMPLETE";
 /// gateway without a rebuild.
 const DEFAULT_SHARED_HOST: Option<&str> = option_env!("OPENFRAME_SHARED_HOST_URL");
 
+/// PostHog project key and ingestion host, set at compile time like the shared host.
+/// The page bundles a slim PostHog client that sends events only (no recorder,
+/// surveys or remote scripts) and starts it only when both arrive in `window.__ENV`.
+/// [`analytics_setting`] decides whether an install gets them.
+const POSTHOG_KEY: Option<&str> = option_env!("OPENFRAME_POSTHOG_KEY");
+const POSTHOG_HOST: Option<&str> = option_env!("OPENFRAME_POSTHOG_HOST");
+
 static WINDOW_COUNTER: AtomicUsize = AtomicUsize::new(0);
 
 /// Emitted to the main window each time it comes back in front of the user
@@ -403,6 +410,25 @@ pub(crate) fn tenant_host(cfg: &AppConfig) -> Option<String> {
         .map(str::to_string)
 }
 
+/// An analytics value this install may use: none unless it is on the shared host
+/// the binary was built for. One release serves every environment, and an install
+/// reaches stage or QA through `shared_host` in config.json, so the build cannot tell
+/// them apart and their test traffic would land in production analytics.
+fn analytics_setting<'a>(
+    shared_host: Option<&str>,
+    built_for: Option<&str>,
+    value: Option<&'a str>,
+) -> &'a str {
+    let origin = |host: Option<&str>| {
+        host.and_then(|host| url::Url::parse(host).ok())
+            .map(|url| url.origin())
+    };
+    match (origin(shared_host), origin(built_for), value) {
+        (Some(host), Some(built_for), Some(value)) if host == built_for => value,
+        _ => "",
+    }
+}
+
 /// RFC 3986 unreserved set. Anything the shell interpolates into a URL — an id
 /// into a path, a bearer into a query — is escaped against this, so a value can
 /// never smuggle in a path or a parameter of its own.
@@ -595,6 +621,10 @@ fn env_init_script(app: &AppHandle) -> String {
         "NEXT_PUBLIC_SHARED_HOST_URL": shared.as_deref().unwrap_or_default(),
         "NEXT_PUBLIC_APP_MODE": "saas-tenant",
         "NEXT_PUBLIC_ENABLE_DEV_TICKET_OBSERVER": "true",
+        "NEXT_PUBLIC_POSTHOG_KEY":
+            analytics_setting(shared.as_deref(), DEFAULT_SHARED_HOST, POSTHOG_KEY),
+        "NEXT_PUBLIC_POSTHOG_HOST":
+            analytics_setting(shared.as_deref(), DEFAULT_SHARED_HOST, POSTHOG_HOST),
     });
     format!(
         r#"window.__ENV = {env};
@@ -2265,5 +2295,42 @@ mod tests {
         assert!(!on_read_only_mount(&std::env::temp_dir()));
         assert!(!on_read_only_mount(std::path::Path::new("/Applications")));
         assert!(!on_read_only_mount(std::path::Path::new("/no/such/path")));
+    }
+
+    const BUILT_FOR: Option<&str> = Some("https://openframe.ai");
+    const KEY: Option<&str> = Some("phc_test");
+
+    #[test]
+    fn an_install_on_the_host_it_was_built_for_gets_the_analytics_key() {
+        assert_eq!(analytics_setting(BUILT_FOR, BUILT_FOR, KEY), "phc_test");
+        for spelling in ["https://openframe.ai/", "HTTPS://OpenFrame.AI:443"] {
+            assert_eq!(
+                analytics_setting(Some(spelling), BUILT_FOR, KEY),
+                "phc_test",
+                "{spelling}"
+            );
+        }
+    }
+
+    #[test]
+    fn an_install_pointed_at_another_environment_gets_no_analytics_key() {
+        for host in [
+            "https://openframe.miami",
+            "https://qa.openframe.build",
+            "https://dev.openframe.build",
+            "https://openframe.ai.example.com",
+        ] {
+            assert_eq!(analytics_setting(Some(host), BUILT_FOR, KEY), "", "{host}");
+        }
+    }
+
+    // A push build (0.0.0-dev.N) is compiled without the key: release.yml passes
+    // it to releases only, so this is the case those builds take.
+    #[test]
+    fn a_build_without_a_key_or_a_host_injects_nothing() {
+        assert_eq!(analytics_setting(BUILT_FOR, BUILT_FOR, None), "");
+        assert_eq!(analytics_setting(BUILT_FOR, BUILT_FOR, Some("")), "");
+        assert_eq!(analytics_setting(BUILT_FOR, None, KEY), "");
+        assert_eq!(analytics_setting(None, BUILT_FOR, KEY), "");
     }
 }
