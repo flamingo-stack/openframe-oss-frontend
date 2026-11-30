@@ -14,6 +14,7 @@ import { MailboxReceivingState, SortDirection } from '@/generated/schema-enums';
 import { knownValues } from '@/lib/exhaustive-map';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { routes } from '@/lib/routes';
+import { HeldEmailsNotice } from '../held/held-emails-notice';
 import { MAILBOXES_PAGE_SIZE, type MailboxesFilter, type MailboxesSort } from './mailboxes-rows';
 import { MailboxesTable } from './mailboxes-table';
 
@@ -38,9 +39,7 @@ function toSort(direction: 'asc' | 'desc' | null): MailboxesSort {
  * request with First · Prev · Next (forward only on the server: Prev pages back through history). A top-level page,
  * so no prefix; a change to the search, the funnel or the sort drops the cursor in the SAME URL write (one history
  * entry on page 2+, so Back returns to the old view).
- *
- * Not drawn yet, waiting on the backend: the "emails are waiting for review" banner and its Review page (held emails,
- * contract part D).
+ * Over the list, while any email is held: "{n} emails are waiting for review" with Review (`HeldEmailsNotice`).
  */
 export function MailboxesView({ loading = false }: { loading?: boolean }) {
   const handleBack = useSafeBack(routes.settings.root());
@@ -94,6 +93,7 @@ export function MailboxesView({ loading = false }: { loading?: boolean }) {
       ]}
       actionsVariant="icon-buttons"
     >
+      <HeldEmailsNotice className="pb-[var(--spacing-system-l)]" />
       <TableLayoutScope fill>
         <div className="flex flex-col" style={containerStyle}>
           {!isEmpty && (

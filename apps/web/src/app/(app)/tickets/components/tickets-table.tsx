@@ -11,6 +11,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { UseCursorPagerReturn } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
+import { HeldEmailsNotice } from '@/app/(app)/settings/email-to-ticket/components/held/held-emails-notice';
 import { scrollListToTop } from '@/app/components/shared/scroll-list-to-top';
 import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { useGridTableProps } from '@/app/hooks/use-table-layout';
@@ -264,6 +265,7 @@ export function TicketsTable({
         className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
         contentClassName="flex flex-col"
       >
+        <HeldEmailsNotice className="pb-[var(--spacing-system-l)]" />
         <div ref={listRef} style={containerStyle}>
           {/* Default rich empty state (no data, no query): search + filters are hidden per the
               Figma data-placeholder-onboarding pattern — only the title bar chrome stays. */}
