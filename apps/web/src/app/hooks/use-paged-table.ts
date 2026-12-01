@@ -33,6 +33,12 @@ interface UsePagedTableOptions {
   /** Refetch the page on screen silently (`useRefetchPage`): the auto-refresh tick. */
   refetch: () => Promise<unknown>;
   /**
+   * Run the auto-refresh timer (the default). Off for a list that draws no picker because it re-reads itself (the
+   * notifications page's live bridge): the timer runs at 30 s with no `refresh` in the URL, and with no picker on
+   * screen nothing could turn it off.
+   */
+  autoRefresh?: boolean;
+  /**
    * The rows on screen are the previous variables' (a deferred refetch is in flight): they say nothing about the
    * URL's cursor yet, so the stale check waits.
    */
@@ -58,6 +64,7 @@ export function usePagedTable({
   rowCount,
   prefix,
   refetch,
+  autoRefresh = true,
   isPending = false,
 }: UsePagedTableOptions): UsePagedTableReturn {
   const stale = !isPending && pager.isStale(pageInfo, rowCount);
@@ -66,7 +73,8 @@ export function usePagedTable({
     if (stale) dropCursor();
   }, [stale, dropCursor]);
 
-  const { control } = useAutoRefresh({ prefix, refetch });
+  // With no refetch the hook starts no timer.
+  const { control } = useAutoRefresh({ prefix, refetch: autoRefresh ? refetch : undefined });
 
   return { pager: pager.footerProps(pageInfo), refresh: control };
 }

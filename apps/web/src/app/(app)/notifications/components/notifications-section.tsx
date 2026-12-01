@@ -239,12 +239,13 @@ function SectionTableLive({
     fetchKey: retryKey,
   });
   const { edges, pageInfo, filteredCount } = queryData.notifications;
-  // No auto-refresh picker on this page: the live bridge re-reads it (`useNotificationsPageRefresh`).
+  // No auto-refresh on this page: the live bridge re-reads it (`useNotificationsPageRefresh`).
   const paged = usePagedTable({
     pager: list.pager,
     pageInfo,
     rowCount: edges.length,
     refetch: list.refetch,
+    autoRefresh: false,
     isPending: list.isPending,
   });
 
