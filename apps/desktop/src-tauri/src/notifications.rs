@@ -31,6 +31,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Mutex as StdMutex, MutexGuard};
 
 use futures::StreamExt;
+use openframe_common::notify;
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::{show_primary_window, tokens, MAIN_LABEL};
@@ -38,11 +39,6 @@ use crate::{show_primary_window, tokens, MAIN_LABEL};
 /// Consumed by `onNativeNotificationClick` in the frontend's native-shell.ts —
 /// a rename here silently stops routing there.
 const CLICK_EVENT: &str = "notification:click";
-/// Length limit for text the shell did not write: an incoming envelope's
-/// `description` and the gateway's error text. A body the shell composes itself
-/// is deliberately exempt — a failed reply's banner carries the user's own
-/// words, and trimming those would discard the only copy left.
-pub(crate) const BODY_CHARS: usize = 140;
 /// The envelope `eventType` that supersedes an earlier push rather than being a
 /// new thing to tell the user about. See [`delivery_of`].
 const UPDATED_EVENT: &str = "UPDATED";
@@ -230,7 +226,8 @@ fn maybe_notify(app: &AppHandle, envelope: &serde_json::Value, user_id: &str) {
         return;
     }
     let body = string_field(envelope, "description")
-        .map(|d| truncate_for_notification(&d, BODY_CHARS))
+        // Only text the shell did not write is cut: a failed reply keeps the user's own words.
+        .map(|d| notify::truncate(&d, notify::BODY_CHARS))
         .unwrap_or_default();
 
     let plane = app.state::<NotificationsPlane>();
@@ -599,15 +596,6 @@ pub(crate) fn string_field(value: &serde_json::Value, key: &str) -> Option<Strin
         .and_then(|v| v.as_str())
         .filter(|s| !s.is_empty())
         .map(str::to_string)
-}
-
-pub(crate) fn truncate_for_notification(text: &str, max: usize) -> String {
-    if text.chars().count() <= max {
-        return text.to_string();
-    }
-    let mut out: String = text.chars().take(max.saturating_sub(1)).collect();
-    out.push('…');
-    out
 }
 
 /// A poisoned lock is not a reason to take the process down: every mutex behind
