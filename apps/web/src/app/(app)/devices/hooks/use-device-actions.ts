@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 import { useMutation } from 'react-relay';
 import type { updateDeviceNicknameMutation as UpdateDeviceNicknameMutationType } from '@/__generated__/updateDeviceNicknameMutation.graphql';
+import { DeviceStatus } from '@/generated/schema-enums';
 import { updateDeviceNicknameMutation } from '@/graphql/devices/update-device-nickname-mutation';
 import { apiClient } from '@/lib/api-client';
 import { invalidateDeviceQueries } from '../utils/query-keys';
@@ -64,6 +65,38 @@ export function useDeviceActions(options?: UseDeviceActionsOptions) {
     [toast, options, invalidateDevices],
   );
 
+  // Marks the device DELETED now, without waiting for the uninstall a Delete scheduled. The backend stops delivering
+  // that uninstall to a DELETED device, so the agent may stay installed on the machine (the dialog says so).
+  const [isForceDeleting, setIsForceDeleting] = useState(false);
+  const forceDeleteDevice = async (deviceId: string, deviceName?: string): Promise<boolean> => {
+    setIsForceDeleting(true);
+    try {
+      const response = await apiClient.patch(`/api/devices/${deviceId}`, { status: DeviceStatus.DELETED });
+
+      if (!response.ok) {
+        throw new Error(response.error || 'Failed to force delete device');
+      }
+
+      toast({
+        title: 'Device deleted',
+        description: `${deviceName || deviceId} was force deleted. Its record stays in the archive, read-only.`,
+      });
+
+      invalidateDevices();
+      options?.onSuccess?.();
+      return true;
+    } catch (error) {
+      toast({
+        title: 'Force delete failed',
+        description: error instanceof Error ? error.message : 'Failed to force delete device',
+        variant: 'destructive',
+      });
+      return false;
+    } finally {
+      setIsForceDeleting(false);
+    }
+  };
+
   const [commitUpdateNickname, isSavingNickname] =
     useMutation<UpdateDeviceNicknameMutationType>(updateDeviceNicknameMutation);
 
@@ -101,9 +134,11 @@ export function useDeviceActions(options?: UseDeviceActionsOptions) {
 
   return {
     deleteDevice,
+    forceDeleteDevice,
     updateNickname,
     isDeleting,
+    isForceDeleting,
     isSavingNickname,
-    isProcessing: isDeleting || isSavingNickname,
+    isProcessing: isDeleting || isForceDeleting || isSavingNickname,
   };
 }

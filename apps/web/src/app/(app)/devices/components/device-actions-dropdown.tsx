@@ -41,6 +41,7 @@ export function DeviceActionsDropdown({ device, context, onActionComplete, onRun
 
     const destructiveItems: ActionsMenuItem[] = [];
     if (items.delete) destructiveItems.push(items.delete);
+    if (items.forceDelete) destructiveItems.push(items.forceDelete);
 
     if (destructiveItems.length > 0) {
       groups.push({ items: destructiveItems });

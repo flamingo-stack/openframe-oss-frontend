@@ -18,6 +18,7 @@ import {
   useDeviceStatusDisplay,
   WarningBlock,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
+import { TrashIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { formatRelativeTime } from '@flamingo-stack/openframe-frontend-core/utils';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -224,6 +225,11 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
   const actions: PageActionButton[] = [
     ...(deviceMenuItems.remoteControl ? [{ ...deviceMenuItems.remoteControl, variant: 'outline' as const }] : []),
     { ...deviceMenuItems.remoteShell, variant: 'outline' },
+    // A device pending deletion: its remote actions are disabled, and Force Delete is the one thing left to do.
+    // The menu's red glyph would vanish on the red button, so the button draws its own in its text color.
+    ...(deviceMenuItems.forceDelete
+      ? [{ ...deviceMenuItems.forceDelete, icon: <TrashIcon />, variant: 'destructive' as const }]
+      : []),
   ];
 
   // While the device is read the title and the subtitle are empty: the header draws their bars in the scope.
