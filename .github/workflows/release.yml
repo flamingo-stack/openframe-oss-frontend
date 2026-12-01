@@ -232,6 +232,12 @@ jobs:
           BUNDLES: ${{ matrix.bundles }}
           RELEASE_VERSION: ${{ needs.version.outputs.version }}
           OPENFRAME_SHARED_HOST_URL: ${{ secrets.OPENFRAME_SHARED_HOST_URL }}
+          # The PostHog project of the web app's GTM tag, so a desktop user's events join their web
+          # activity. Only a release gets the key, so the 0.0.0-dev builds from a push stay out of
+          # production analytics. The shell drops both on an install pointed at another environment
+          # (analytics_setting).
+          OPENFRAME_POSTHOG_KEY: ${{ needs.version.outputs.version && secrets.OPENFRAME_POSTHOG_KEY || '' }}
+          OPENFRAME_POSTHOG_HOST: https://us.i.posthog.com
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           # macOS signing + notarization, performed by tauri during the build.

@@ -99,7 +99,7 @@ export function DisconnectMailboxDialog({
             </p>
           </div>
           {/* Only while signed in to reply as the mailbox: otherwise there is nothing to sign out of. */}
-          {replyState === MailboxReplyState.AS_MAILBOX && (
+          {replyState === MailboxReplyState.CONNECTED && (
             <p className="text-ods-text-primary text-h4">
               OpenFrame also signs out of the mailbox and can no longer send replies as it.
             </p>

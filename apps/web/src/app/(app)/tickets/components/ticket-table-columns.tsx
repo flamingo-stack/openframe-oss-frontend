@@ -1,6 +1,7 @@
 import { TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
 import { ArrowRightUpIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
+  type AutoRefreshControlProps,
   Button,
   type ColumnDef,
   type ColumnFiltersState,
@@ -21,12 +22,12 @@ import {
   useDataTable,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import type { CursorPagerFooterProps } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { formatTicketFullTimestamp } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useMemo } from 'react';
 import { DeletedUserAvatar } from '@/app/components/shared/deleted-user';
 import { oneLineEmptyState } from '@/app/components/shared/empty-state';
 import { LiveTable, type LiveTableRows, loadingPlaceholderRows } from '@/app/components/shared/live-table';
-import type { InfiniteScroll } from '@/app/components/shared/no-next-page';
 import { OpenRowButton } from '@/app/components/shared/open-row-button';
 import { liveColumnMeta } from '@/app/components/shared/table-column-layout';
 import type { TableLayout } from '@/app/hooks/use-table-layout';
@@ -431,8 +432,17 @@ interface TicketTableBodyOptions {
   emptyState?: NoDataProps;
   /** Pins the column header below the page's sticky toolbar; without it the header scrolls with the rows. */
   stickyHeaderOffset?: string;
-  /** The next page's infinite scroll. */
-  infiniteScroll?: InfiniteScroll;
+  /**
+   * A paged list's pager (`useTicketsQuery`'s `pager`): First · Previous · Next above the table, with the page's range
+   * over `totalCount`. `null` while the first page is read. Omitted: a list read whole (no footer).
+   */
+  pager?: CursorPagerFooterProps | null;
+  /** The auto-refresh picker in the row above the table (`useTicketsQuery`'s `refresh`). */
+  refresh?: AutoRefreshControlProps | null;
+  /** The server's count of every ticket the list's filter and search match (the range's "of N"). */
+  totalCount?: number;
+  /** What the range counts ("21–40 of 340 tickets"). */
+  itemName?: string;
   isArchived?: boolean;
   actionsColumn?: ColumnDef<Dialog>;
   columnFilters?: ColumnFiltersState;
@@ -465,7 +475,10 @@ export function TicketTableBody(props: TicketTableBodyProps) {
     isPending,
     emptyState = DEFAULT_EMPTY_STATE,
     stickyHeaderOffset,
-    infiniteScroll,
+    pager,
+    refresh,
+    totalCount,
+    itemName,
     isArchived,
     actionsColumn,
     columnFilters,
@@ -525,7 +538,10 @@ export function TicketTableBody(props: TicketTableBodyProps) {
         onSortChange={onSortChange}
         emptyState={emptyState}
         rowHref={ticketRowHref}
-        footer={infiniteScroll}
+        pager={pager}
+        refresh={refresh}
+        totalCount={totalCount}
+        itemName={itemName}
         loadingCells={!!isLoading}
         layout={layout}
         maxHeight={maxHeight}

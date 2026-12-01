@@ -2,11 +2,13 @@
  * The device tab asks the server for this device's tickets. It used to page through the
  * whole tenant (100 a page) and match in the browser, which both over-fetched and declared
  * "Ticket history empty" off the first page alone — so what matters here is the request's
- * scope and that the empty state waits for the server to have nothing further to page in.
+ * scope, its keys under the tab's prefix, and that the empty state is only an answered empty
+ * first page. The paging itself is `tickets-tables-paging.test.tsx`'s.
  */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FIRST_PAGE_FOOTER } from '@/app/hooks/cursor-pager.fixtures';
 import type { Device } from '../../types/device.types';
 import { TicketsTab } from './tickets-tab';
 
@@ -52,11 +54,11 @@ const idle = {
   dialogs: [],
   filteredCount: 0,
   isLoading: false,
-  isFetchingNextPage: false,
-  hasNextPage: false,
-  fetchNextPage: vi.fn(),
+  isPending: false,
   error: null,
-  resetToFirstPage: vi.fn(),
+  refetch: vi.fn(),
+  pager: FIRST_PAGE_FOOTER,
+  refresh: undefined,
 };
 
 let container: HTMLDivElement;
@@ -73,6 +75,7 @@ function lastQueryArgs(): Record<string, unknown> {
 }
 
 beforeEach(() => {
+  window.history.replaceState(null, '', '/devices/details?id=mongo-1&tab=tickets');
   hooks.useTicketsQuery.mockReset();
   hooks.useTicketsQuery.mockReturnValue(idle);
   container = document.createElement('div');
@@ -86,11 +89,36 @@ afterEach(() => {
 });
 
 describe('TicketsTab', () => {
-  it('scopes the list to the device by machine id, at the default page size', () => {
+  it('scopes the list to the device by machine id, under the tab’s prefix, in the board order', () => {
     render(DEVICE);
 
-    expect(lastQueryArgs()).toMatchObject({ archived: false, deviceIds: ['machine-1'], enabled: true });
+    expect(lastQueryArgs()).toMatchObject({
+      archived: false,
+      deviceIds: ['machine-1'],
+      enabled: true,
+      prefix: 'tickets',
+      search: '',
+    });
     expect(lastQueryArgs()).not.toHaveProperty('pageSize');
+    // No sort: the board position (`order ASC`), the order the tab's cursors are issued under.
+    expect(lastQueryArgs().sort).toBeUndefined();
+  });
+
+  it('reads its search and page from its own keys, never the page’s', () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/devices/details?id=mongo-1&search=other&cursor=c-other&ticketsSearch=printer&ticketsCursor=c-40&ticketsPage=3',
+    );
+    render(DEVICE);
+
+    expect(lastQueryArgs()).toMatchObject({ search: 'printer' });
+    expect((lastQueryArgs().pager as { variables: unknown }).variables).toEqual({
+      first: 20,
+      after: 'c-40',
+      last: null,
+      before: null,
+    });
   });
 
   it('holds the request while the device is unknown rather than listing the tenant', () => {
@@ -99,12 +127,15 @@ describe('TicketsTab', () => {
     expect(lastQueryArgs()).toMatchObject({ deviceIds: [], enabled: false });
   });
 
-  it('shows the empty state only once the server has no further page', () => {
-    hooks.useTicketsQuery.mockReturnValue({ ...idle, hasNextPage: true });
+  it('shows the empty state only for an answered empty first page', () => {
+    // An empty later page is a cursor the server ran past: the table and its pager stay while the cursor is dropped.
+    window.history.replaceState(null, '', '/devices/details?id=mongo-1&ticketsCursor=c-40&ticketsPage=3');
     render(DEVICE);
     expect(container.textContent).not.toContain('Ticket history empty');
 
-    hooks.useTicketsQuery.mockReturnValue({ ...idle, hasNextPage: false });
+    act(() => root.unmount());
+    root = createRoot(container);
+    window.history.replaceState(null, '', '/devices/details?id=mongo-1');
     render(DEVICE);
     expect(container.textContent).toContain('Ticket history empty');
   });

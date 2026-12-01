@@ -1,43 +1,48 @@
 'use client';
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import { useDataTable, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { ConnectionHandler, graphql, useLazyLoadQuery, usePaginationFragment } from 'react-relay';
-import type { blockListTable_query$key } from '@/__generated__/blockListTable_query.graphql';
-import type { blockListTablePaginationQuery as BlockListTablePaginationQueryType } from '@/__generated__/blockListTablePaginationQuery.graphql';
+import {
+  type AutoRefreshControlProps,
+  useDataTable,
+  useLoadingScope,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
+import {
+  type CursorPagerFooterProps,
+  type CursorPagerVariables,
+  useCursorPager,
+  type UseCursorPagerReturn,
+} from '@flamingo-stack/openframe-frontend-core/hooks';
+import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { blockListTableQuery as BlockListTableQueryType } from '@/__generated__/blockListTableQuery.graphql';
-import { type InfiniteScroll, NO_ITEMS, NO_NEXT_PAGE, oneLineEmptyState, useRetryKey } from '@/app/components/shared';
+import { NO_ITEMS, oneLineEmptyState, useRetryKey } from '@/app/components/shared';
 import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-table';
+import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
+import { forwardPage } from '@/app/hooks/forward-page';
+import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
+import { usePagedTable } from '@/app/hooks/use-paged-table';
+import { useRefetchPage } from '@/app/hooks/use-refetch-page';
+import { useListRefreshEpoch } from '@/lib/list-refresh';
+import { PAGED_LISTS } from '@/lib/paged-lists';
 import { BLOCK_LIST_TABLE_COLUMNS } from './block-list-columns';
 import { type BlockListEntryRow, getBlockListEntryRowId, toBlockListEntryRow } from './block-list-entry-row';
 
 export const BLOCK_LIST_PAGE_SIZE = 20;
 
-const BLOCK_LIST_CONNECTION_KEY = 'blockListTable_emailBlockList';
+/**
+ * The block list's URL prefix: a section of the mailbox's details page (`?id=`), so its pager keys are its own
+ * (`blockCursor`, `blockPage`, `blockRefresh`).
+ */
+const BLOCK_LIST_PREFIX = 'block';
 
-/** The table's connection for a mailbox: Edit Mailbox's additions and removals land in it. */
-export function blockListConnectionId(mailboxId: string): string {
-  return ConnectionHandler.getConnectionID('client:root', BLOCK_LIST_CONNECTION_KEY, { mailboxId });
-}
-
+/**
+ * One page of a mailbox's Block list per request, newest first (contract part D, `emailBlockList`), its cursor in the
+ * URL (no `@connection`: a cursor from a link must read exactly its page). The list pages forward only (`first` /
+ * `after`; its cursor is an entry id, and one it cannot read answers an empty page, which the pager drops).
+ */
 const blockListTableQuery = graphql`
   query blockListTableQuery($mailboxId: ID!, $first: Int!, $after: String) {
-    ...blockListTable_query @arguments(mailboxId: $mailboxId, first: $first, after: $after)
-  }
-`;
-
-// Newest first (contract part D, `emailBlockList`).
-const blockListTableFragment = graphql`
-  fragment blockListTable_query on Query
-  @refetchable(queryName: "blockListTablePaginationQuery")
-  @argumentDefinitions(
-    mailboxId: { type: "ID!" }
-    first: { type: "Int", defaultValue: 20 }
-    after: { type: "String" }
-  ) {
-    emailBlockList(mailboxId: $mailboxId, first: $first, after: $after)
-      @connection(key: "blockListTable_emailBlockList", filters: ["mailboxId"]) {
+    emailBlockList(mailboxId: $mailboxId, first: $first, after: $after) {
       filteredCount
       edges {
         node {
@@ -46,46 +51,94 @@ const blockListTableFragment = graphql`
       }
       pageInfo {
         hasNextPage
+        hasPreviousPage
+        startCursor
         endCursor
       }
     }
   }
 `;
 
-/** A mailbox's Block list, read-only, with its own boundary: in its scope it draws placeholder rows and does not fetch. */
+interface BlockListPageProps {
+  mailboxId: string;
+  /** The list's position in the URL: footer props, the stale check, the cursor drop. */
+  pager: UseCursorPagerReturn;
+  /** Deferred: the page variables to spread into the query (they lag the URL while the next page is read). */
+  pageVariables: CursorPagerVariables;
+  /** The next page is being read: the rows on screen are the last page's. */
+  isPending: boolean;
+}
+
+/**
+ * A mailbox's Block list, read-only, one page at a time (First · Prev · Next; Prev pages back through history). Its
+ * entries are added and removed in Edit Mailbox, whose save marks the list changed: the page is read again here.
+ */
 export function BlockListTable({ mailboxId }: { mailboxId: string }) {
+  const pager = useCursorPager({
+    prefix: BLOCK_LIST_PREFIX,
+    pageSize: BLOCK_LIST_PAGE_SIZE,
+    ...PAGED_LISTS.emailBlockList,
+    resetOn: mailboxId,
+  });
+  const { deferredFilters, deferredPage, isPending } = useDeferredQuery(mailboxId, '', pager.variables);
+  return (
+    <BlockListTableList mailboxId={deferredFilters} pager={pager} pageVariables={deferredPage} isPending={isPending} />
+  );
+}
+
+/**
+ * The rows, with their own boundary: in its scope the reader draws placeholder rows and does not fetch. A cursor the
+ * server refuses drops to the first page (`StaleCursorBoundary`); any other error goes up to the page's
+ * `ContentErrorBoundary` unchanged.
+ */
+function BlockListTableList(props: BlockListPageProps) {
+  return (
+    <StaleCursorBoundary cursor={readCursor(props.pageVariables)} onStaleCursor={props.pager.dropCursor}>
+      <BlockListTableLoading {...props} />
+    </StaleCursorBoundary>
+  );
+}
+
+/** The rows' loading boundary, the whole output of its own component (the loading standard). */
+function BlockListTableLoading(props: BlockListPageProps) {
   return (
     <LoadingSuspense label="Loading block list">
-      <BlockListTableReader mailboxId={mailboxId} />
+      <BlockListTableReader {...props} />
     </LoadingSuspense>
   );
 }
 
-function BlockListTableReader({ mailboxId }: { mailboxId: string }) {
-  if (useLoadingScope()) return <BlockListRows rows={NO_ITEMS} totalCount={0} infiniteScroll={NO_NEXT_PAGE} />;
-  return <BlockListTableQuery mailboxId={mailboxId} />;
+function BlockListTableReader(props: BlockListPageProps) {
+  if (useLoadingScope()) return <BlockListRows rows={NO_ITEMS} totalCount={0} pager={null} refresh={null} />;
+  return <BlockListTableQuery {...props} />;
 }
 
-function BlockListTableQuery({ mailboxId }: { mailboxId: string }) {
+function BlockListTableQuery({ mailboxId, pager, pageVariables, isPending }: BlockListPageProps) {
   const retryKey = useRetryKey();
-  const queryData = useLazyLoadQuery<BlockListTableQueryType>(
-    blockListTableQuery,
-    { mailboxId, first: BLOCK_LIST_PAGE_SIZE, after: null },
-    { fetchPolicy: 'store-and-network', fetchKey: retryKey },
-  );
-  const { data, loadNext, hasNext, isLoadingNext } = usePaginationFragment<
-    BlockListTablePaginationQueryType,
-    blockListTable_query$key
-  >(blockListTableFragment, queryData);
-  const { edges, filteredCount } = data.emailBlockList;
-  const fetchNextPage = () => {
-    if (hasNext && !isLoadingNext) loadNext(BLOCK_LIST_PAGE_SIZE);
-  };
+  // Edit Mailbox's save adds and removes entries (on another page): it marks the list changed, the page is read again.
+  const changed = useListRefreshEpoch('emailBlockList');
+  const variables = { mailboxId, ...forwardPage(pageVariables, BLOCK_LIST_PAGE_SIZE) };
+  const queryData = useLazyLoadQuery<BlockListTableQueryType>(blockListTableQuery, variables, {
+    fetchPolicy: 'store-and-network',
+    fetchKey: `${retryKey}:${changed}`,
+  });
+  const refetch = useRefetchPage<BlockListTableQueryType>(blockListTableQuery, variables);
+  const { edges, pageInfo, filteredCount } = queryData.emailBlockList;
+  const paged = usePagedTable({
+    pager,
+    pageInfo,
+    rowCount: edges.length,
+    prefix: BLOCK_LIST_PREFIX,
+    refetch,
+    isPending,
+  });
   return (
     <BlockListRows
       rows={edges.map(({ node }) => toBlockListEntryRow(node))}
       totalCount={filteredCount}
-      infiniteScroll={{ hasNextPage: hasNext, isFetchingNextPage: isLoadingNext, onLoadMore: fetchNextPage }}
+      isPending={isPending}
+      pager={paged.pager}
+      refresh={paged.refresh}
     />
   );
 }
@@ -93,10 +146,13 @@ function BlockListTableQuery({ mailboxId }: { mailboxId: string }) {
 interface BlockListRowsProps {
   rows: readonly BlockListEntryRow[];
   totalCount: number;
-  infiniteScroll: InfiniteScroll;
+  isPending?: boolean;
+  /** The pager; `null` while the first page is read. */
+  pager: CursorPagerFooterProps | null;
+  refresh: AutoRefreshControlProps | null;
 }
 
-function BlockListRows({ rows, totalCount, infiniteScroll }: BlockListRowsProps) {
+function BlockListRows({ rows, totalCount, isPending = false, pager, refresh }: BlockListRowsProps) {
   const loading = useLoadingScope();
   const tableGrid = useTableGrid('email-to-ticket-block-list');
   const table = useDataTable<BlockListEntryRow>({
@@ -114,8 +170,10 @@ function BlockListRows({ rows, totalCount, infiniteScroll }: BlockListRowsProps)
       stickyHeader={false}
       itemName="result"
       totalCount={totalCount}
+      isPending={isPending}
       emptyState={oneLineEmptyState('No senders are blocked. Add them in Edit Mailbox.')}
-      footer={rows.length > 0 ? infiniteScroll : null}
+      pager={pager}
+      refresh={refresh}
     />
   );
 }

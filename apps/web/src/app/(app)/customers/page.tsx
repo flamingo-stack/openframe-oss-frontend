@@ -1,17 +1,22 @@
 'use client';
 
 import { getTabComponent } from '@flamingo-stack/openframe-frontend-core';
-import { useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { CURSOR_PAGER_KEYS, useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { ContentErrorBoundary } from '@/app/components/shared';
 import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
 import { CUSTOMERS_TABS, CustomersTabNavigation } from './components/customers-tabs';
 
 export default function Organizations() {
-  // `search` is declared here too (owned by CustomersTable) so we can clear it on
-  // a tab switch — each tab starts with a fresh search.
-  const { params, setParams } = useApiParams({
-    tab: { type: 'string', default: 'active' },
-    search: { type: 'string', default: '' },
-  });
+  // `search` is declared here too (owned by CustomersTable) so we can clear it on a tab switch: each tab starts with a
+  // fresh search. The switch drops the table's cursor in the same URL write: each tab starts on its first page (the
+  // table remounts, which its pager's `resetOn` does not catch).
+  const { params, setParams } = useApiParams(
+    {
+      tab: { type: 'string', default: 'active' },
+      search: { type: 'string', default: '' },
+    },
+    { resetKeys: CURSOR_PAGER_KEYS, resetHistory: 'push' },
+  );
 
   const TabComponent = getTabComponent(CUSTOMERS_TABS, params.tab);
 
@@ -20,8 +25,12 @@ export default function Organizations() {
       <div className="flex w-full flex-col">
         <CustomersTabNavigation activeTab={params.tab} onTabChange={tab => setParams({ tab, search: '' })} />
         {/* The list is the page's content, with nothing under it: in the grid layout the table is the page's scroll
-            area (`fill`). */}
-        <TableLayoutScope fill>{TabComponent ? <TabComponent /> : null}</TableLayoutScope>
+            area (`fill`). `resetKey`: a tab switch is a fresh start, so it clears a failure left by the tab before. */}
+        <TableLayoutScope fill>
+          <ContentErrorBoundary title="Customers" message="Couldn't load customers." resetKey={params.tab}>
+            {TabComponent ? <TabComponent /> : null}
+          </ContentErrorBoundary>
+        </TableLayoutScope>
       </div>
     </div>
   );

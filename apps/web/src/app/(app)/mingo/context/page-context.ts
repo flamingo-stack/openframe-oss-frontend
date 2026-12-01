@@ -1,5 +1,5 @@
 import type { OpenFrameRecordKind } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
-import { DEVICE_FILTER_OUTDATED } from '@flamingo-stack/openframe-frontend-core/components/features';
+import { clientOutdatedFilter } from '@flamingo-stack/openframe-frontend-core/components/features';
 /**
  * The page a Mingo message is sent from, as the ai-agent's `currentPage` (what kind of
  * page and its name) and, on a list, `currentList` (which list and its filters). Read
@@ -12,6 +12,7 @@ import { DEVICE_FILTER_OUTDATED } from '@flamingo-stack/openframe-frontend-core/
 
 import { type NavModuleId, navModuleLabel, navModuleOf } from '@/lib/navigation-config';
 import { routes } from '@/lib/routes';
+import { readAgentVersionParams } from '../../devices/utils/outdated-client-list';
 import type { ListModule, MessageListRef, MessagePageRef } from '../../tickets/services/ticket-service.types';
 import { MINGO_CONTEXT_ENTITY_TYPES } from './context-sources';
 import type { ContextRefWithLabel } from './context-types';
@@ -104,16 +105,6 @@ const isSort = (key: string) => /sort/i.test(key);
  */
 const isPagerKey = (key: string) =>
   /^[a-z][a-zA-Z0-9]*(Cursor|Page|Dir|Refresh)$/.test(key) || key === 'dir' || key === 'refresh';
-
-/**
- * A URL filter value as the list's query means it. The Devices list's Status funnel carries OUTDATED in `statuses`,
- * but it is the outdated-client flag, not a status: Mingo is told `clientOutdated: true`, as the server is.
- */
-function filterField(module: ListModule, key: string, value: string): [field: string, value: string] {
-  return module === 'DEVICES' && key === 'statuses' && value === DEVICE_FILTER_OUTDATED
-    ? ['clientOutdated', 'true']
-    : [key, value];
-}
 const isSearch = (key: string) => /search$/i.test(key);
 
 const SETTINGS_PATH = '/settings';
@@ -132,6 +123,20 @@ function entityLabel(kind: string): string | undefined {
   return MINGO_CONTEXT_ENTITY_TYPES.find(type => type.type === kind)?.label;
 }
 
+/**
+ * The Devices list's Agent version picks, its own and the OUTDATED an older address carries in `statuses`
+ * (`readAgentVersionParams`), are the outdated-client flag, not filters of their own: Mingo is told `clientOutdated` as
+ * the server is, for one side alone, and nothing for both or none (`clientOutdatedFilter`).
+ */
+function foldAgentVersionPicks(filters: Map<string, string[]>): void {
+  const picks = readAgentVersionParams(filters.get('statuses') ?? [], filters.get('agentVersion') ?? []);
+  filters.delete('agentVersion');
+  if (picks.statuses.length > 0) filters.set('statuses', picks.statuses);
+  else filters.delete('statuses');
+  const clientOutdated = clientOutdatedFilter(picks.agentVersion);
+  if (clientOutdated !== undefined) filters.set('clientOutdated', [String(clientOutdated)]);
+}
+
 function listOf(page: ListPage, query: URLSearchParams): MessageListRef {
   const filters = new Map<string, string[]>();
   let search: string | undefined;
@@ -142,11 +147,11 @@ function listOf(page: ListPage, query: URLSearchParams): MessageListRef {
       search = clip(value, PAGE_CONTEXT_LIMITS.search);
       continue;
     }
-    const [field, fieldValue] = filterField(page.module, key, value);
-    const values = filters.get(field) ?? [];
-    values.push(clip(fieldValue, PAGE_CONTEXT_LIMITS.value));
-    filters.set(field, values);
+    const values = filters.get(key) ?? [];
+    values.push(clip(value, PAGE_CONTEXT_LIMITS.value));
+    filters.set(key, values);
   }
+  if (page.module === 'DEVICES') foldAgentVersionPicks(filters);
   if (page.tabFilter) filters.set('tab', [query.get('tab') || page.tabFilter]);
 
   const list: MessageListRef = {

@@ -2749,6 +2749,7 @@ type Mutation {
   disconnectMailbox(input: MailboxIdInput!): DisconnectMailboxPayload!
   addEmailBlockListEntry(input: AddEmailBlockListEntryInput!): EmailBlockListEntryPayload!
   removeEmailBlockListEntry(input: RemoveEmailBlockListEntryInput!): RemoveEmailBlockListEntryPayload!
+  discardHeldEmail(input: DiscardHeldEmailInput!): HeldEmailPayload!
 }
 
 input MutationDeleteInput {
@@ -4027,6 +4028,8 @@ type Query {
   mailboxes(search: String, filter: MailboxFilterInput, first: Int, after: String, sort: SortInput): MailboxConnection!
   mailbox(id: ID!): Mailbox
   emailBlockList(mailboxId: ID!, search: String, first: Int, after: String): EmailBlockListEntryConnection!
+  heldEmails(search: String, mailboxId: ID, reason: HeldEmailReason, first: Int, after: String): HeldEmailConnection!
+  heldEmailCount(mailboxId: ID): Int!
 }
 
 """
@@ -8323,6 +8326,10 @@ input CreateMailboxInput {
   replacesMailboxId: ID
 }
 
+input DiscardHeldEmailInput {
+  heldEmailId: ID!
+}
+
 type DisconnectMailboxPayload {
   deletedId: ID
   userErrors: [UserError!]!
@@ -8403,6 +8410,70 @@ enum ForwardingTestState {
   FAILED
 }
 
+type HeldEmail implements Node {
+  id: ID!
+  heldEmailId: String!
+  mailbox: Mailbox
+  mailboxAddress: String!
+  subject: String
+  senderName: String
+  senderAddress: String
+  reason: HeldEmailReason!
+  reasonText: String!
+  state: HeldEmailState!
+  heldAt: Instant!
+  expiresAt: Instant!
+  canRelease: Boolean!
+  suggestedPerson: HeldEmailSuggestedPerson
+  forwardedForAddress: String
+  resolution: HeldEmailResolution
+}
+
+type HeldEmailConnection {
+  edges: [HeldEmailEdge!]!
+  pageInfo: PageInfo!
+  filteredCount: Int!
+}
+
+type HeldEmailEdge {
+  cursor: String!
+  node: HeldEmail!
+}
+
+type HeldEmailPayload {
+  heldEmail: HeldEmail
+  userErrors: [UserError!]!
+}
+
+enum HeldEmailReason {
+  UNKNOWN_SENDER
+  NO_CUSTOMER
+  FAILED_DMARC
+  FORWARDED_BY_HAND
+  LOOP
+}
+
+type HeldEmailResolution {
+  resolvedAt: Instant!
+  resolvedBy: User
+  viaMingo: Boolean!
+  ticket: Ticket
+  appendedToExisting: Boolean!
+}
+
+enum HeldEmailState {
+  HELD
+  RELEASED
+  DISCARDED
+}
+
+type HeldEmailSuggestedPerson {
+  accountId: ID!
+  displayName: String!
+  email: String
+  organization: Organization
+}
+
 type Mailbox implements Node {
   id: ID!
   mailboxId: String!
@@ -8465,16 +8536,15 @@ enum MailboxProvider {
 }
 
 enum MailboxReceivingState {
-  PENDING
-  RECEIVING
-  QUIET
+  WAITING_FOR_TEST_EMAIL
   NOT_RECEIVING
+  RECEIVING
 }
 
 enum MailboxReplyState {
-  AS_MAILBOX
-  NOT_SIGNED_IN
-  CANNOT_SEND_AS_MAILBOX
+  CONNECTED
+  NOT_CONNECTED
+  CANNOT_SEND
 }
 
 type MailboxStats {

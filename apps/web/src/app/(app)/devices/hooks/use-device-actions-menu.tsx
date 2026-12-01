@@ -30,7 +30,11 @@ interface UseDeviceActionsMenuOptions {
   deviceId?: string;
   /** Tailwind classes for primary menu icons. Defaults to 'w-6 h-6'. */
   iconSize?: string;
-  /** When true, after delete success also navigate to `/devices`. Composes with onActionComplete. */
+  /**
+   * When true, after a destructive action also leave the device's page: Delete goes to the Devices list, where the
+   * device stays pending deletion, and Force Delete to the archive, where its record now is. Composes with
+   * onActionComplete.
+   */
   navigateOnDestructive?: boolean;
   /**
    * Where the menu renders. A table row does not read the remote access policy
@@ -52,6 +56,8 @@ export interface DeviceActionsMenuItems {
   reboot: ActionsMenuItem | null;
   deviceLogs: ActionsMenuItem;
   delete: ActionsMenuItem | null;
+  /** Only on a device pending deletion, which has no Delete. */
+  forceDelete: ActionsMenuItem | null;
 }
 
 export interface UseDeviceActionsMenuResult {
@@ -82,8 +88,14 @@ export function useDeviceActionsMenu(
     if (navigateOnDestructive) router.push(routes.devices.list);
   };
 
-  const { openDelete, openReboot, dialogs, isRebooting } = useDeviceConfirmationDialogs(device, {
+  const handleForceDeleted = () => {
+    onActionComplete?.();
+    if (navigateOnDestructive) router.push(routes.devices.archive());
+  };
+
+  const { openDelete, openForceDelete, openReboot, dialogs, isRebooting } = useDeviceConfirmationDialogs(device, {
     onDeleted: handleDestructiveSuccess,
+    onForceDeleted: handleForceDeleted,
     onRebooted: onActionComplete,
   });
 
@@ -171,6 +183,15 @@ export function useDeviceActionsMenu(
       }
     : null;
 
+  const forceDelete: ActionsMenuItem | null = actionAvailability?.forceDeleteEnabled
+    ? {
+        id: 'force-delete',
+        label: 'Force Delete',
+        icon: <TrashIcon className={`${iconSize} text-ods-error`} />,
+        onClick: openForceDelete,
+      }
+    : null;
+
   const items: DeviceActionsMenuItems = {
     deviceDetails: base.deviceDetails,
     remoteShell: base.remoteShell,
@@ -188,6 +209,7 @@ export function useDeviceActionsMenu(
     reboot,
     deviceLogs: base.deviceLogs,
     delete: deleteItem,
+    forceDelete,
   };
 
   const allDialogs = (

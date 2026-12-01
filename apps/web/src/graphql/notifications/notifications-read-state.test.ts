@@ -11,7 +11,7 @@ vi.mock('react-relay', async importOriginal => ({
 
 import { NotificationReadStatus } from '@/generated/schema-enums';
 import { createConnection, makeOfflineEnvironment, nodeIds } from './__tests__/store-fixtures';
-import { getLiveConnectionPairs, registerLiveConnectionPairs } from './live-connection-pairs';
+import { getLiveConnectionPairs, signalNotificationsPage, subscribeNotificationsPage } from './live-connection-pairs';
 import {
   isReadStatus,
   makeDeleteNotificationUpdater,
@@ -30,8 +30,12 @@ import {
  * A live read-state event runs the same store updaters as the user's own mutation, and
  * the backend publishes the event to the tab that fired the mutation too. So every updater
  * has to survive a second pass over the same notification — around Relay's optimistic
- * revert, in either order — without a duplicate row or a double-decremented badge.
+ * revert, in either order — without a double-decremented badge.
  * Pinned against a real relay-runtime store, not a mock of it.
+ *
+ * The updaters edit the drawer's unread list and the buckets only. No list keeps a read
+ * connection any more: the `/notifications` page reads one page per request and re-reads it
+ * when the live bridge signals (`signalNotificationsPage`).
  */
 
 const CATEGORY = 'TICKETS';
@@ -78,8 +82,13 @@ function seedUnread(
   seedNode(store, id, filters, NotificationReadStatus.UNREAD, createdAt);
 }
 
+/** An archived card as the page's history read leaves it: a record in the store, in no connection. */
 function seedArchived(store: RecordSourceSelectorProxy, id: string, createdAt: string): void {
-  seedNode(store, id, UNFILTERED_NOTIFICATION_PAIR.read, NotificationReadStatus.ARCHIVED, createdAt);
+  const node = store.get(id) ?? store.create(id, 'Notification');
+  node.setValue(id, 'id');
+  node.setValue(createdAt, 'createdAt');
+  setReadStatus(node, NotificationReadStatus.ARCHIVED);
+  node.setValue(CATEGORY, 'category');
 }
 
 function unreadCount(environment: Environment): number {
@@ -111,19 +120,17 @@ describe('a READ event', () => {
     environment = makeOfflineEnvironment();
     update(environment, store => {
       createConnection(store, UNFILTERED_NOTIFICATION_PAIR.unread);
-      createConnection(store, UNFILTERED_NOTIFICATION_PAIR.read);
       seedBuckets(store, 3);
       seedUnread(store, 'n-1', UNFILTERED_NOTIFICATION_PAIR.unread, '2026-09-01T00:00:00Z');
       seedUnread(store, 'n-2', UNFILTERED_NOTIFICATION_PAIR.unread, '2026-09-02T00:00:00Z');
     });
   });
 
-  it('moves the card to history and frees its bucket', () => {
+  it('takes the card out of the drawer, reads it and frees its bucket', () => {
     update(environment, makeReadStateUpdater('READ', ['n-1'], [UNFILTERED_NOTIFICATION_PAIR]));
 
     expect(isRead(environment, 'n-1')).toBe(true);
     expect(nodeIds(environment, UNFILTERED_NOTIFICATION_PAIR.unread)).toEqual(['n-2']);
-    expect(nodeIds(environment, UNFILTERED_NOTIFICATION_PAIR.read)).toEqual(['n-1']);
     expect(unreadCount(environment)).toBe(2);
   });
 
@@ -131,7 +138,8 @@ describe('a READ event', () => {
     update(environment, makeMarkReadUpdater('n-1', [UNFILTERED_NOTIFICATION_PAIR]));
     update(environment, makeReadStateUpdater('READ', ['n-1'], [UNFILTERED_NOTIFICATION_PAIR]));
 
-    expect(nodeIds(environment, UNFILTERED_NOTIFICATION_PAIR.read)).toEqual(['n-1']);
+    expect(isRead(environment, 'n-1')).toBe(true);
+    expect(nodeIds(environment, UNFILTERED_NOTIFICATION_PAIR.unread)).toEqual(['n-2']);
     expect(unreadCount(environment)).toBe(2);
   });
 
@@ -139,7 +147,7 @@ describe('a READ event', () => {
     update(environment, makeReadStateUpdater('READ', ['n-1', 'n-2'], [UNFILTERED_NOTIFICATION_PAIR]));
 
     expect(nodeIds(environment, UNFILTERED_NOTIFICATION_PAIR.unread)).toEqual([]);
-    expect(nodeIds(environment, UNFILTERED_NOTIFICATION_PAIR.read)).toEqual(['n-2', 'n-1']);
+    expect(isRead(environment, 'n-1') && isRead(environment, 'n-2')).toBe(true);
     expect(unreadCount(environment)).toBe(1);
   });
 
@@ -150,17 +158,15 @@ describe('a READ event', () => {
     expect(unreadCount(environment)).toBe(3);
   });
 
-  it('reaches a search-keyed connection the page registered', () => {
+  it('reaches every unread list it is handed, with one decrement', () => {
     update(environment, store => {
       createConnection(store, SEARCH_PAIR.unread);
-      createConnection(store, SEARCH_PAIR.read);
       seedUnread(store, 'n-1', SEARCH_PAIR.unread);
     });
 
     update(environment, makeReadStateUpdater('READ', ['n-1'], [UNFILTERED_NOTIFICATION_PAIR, SEARCH_PAIR]));
 
     expect(nodeIds(environment, SEARCH_PAIR.unread)).toEqual([]);
-    expect(nodeIds(environment, SEARCH_PAIR.read)).toEqual(['n-1']);
     expect(nodeIds(environment, UNFILTERED_NOTIFICATION_PAIR.unread)).toEqual(['n-2']);
     // One card, one decrement — however many connections listed it.
     expect(unreadCount(environment)).toBe(2);
@@ -174,19 +180,17 @@ describe('an ARCHIVED event', () => {
     environment = makeOfflineEnvironment();
     update(environment, store => {
       createConnection(store, UNFILTERED_NOTIFICATION_PAIR.unread);
-      createConnection(store, UNFILTERED_NOTIFICATION_PAIR.read);
       seedBuckets(store, 2);
       seedUnread(store, 'n-1', UNFILTERED_NOTIFICATION_PAIR.unread);
     });
   });
 
-  it('moves the card to history flagged ARCHIVED and frees its bucket', () => {
+  it('takes the card out of the drawer flagged ARCHIVED and frees its bucket', () => {
     update(environment, makeReadStateUpdater('ARCHIVED', ['n-1'], [UNFILTERED_NOTIFICATION_PAIR]));
 
     expect(statusOf(environment, 'n-1')).toBe(NotificationReadStatus.ARCHIVED);
     expect(isRead(environment, 'n-1')).toBe(true);
     expect(nodeIds(environment, UNFILTERED_NOTIFICATION_PAIR.unread)).toEqual([]);
-    expect(nodeIds(environment, UNFILTERED_NOTIFICATION_PAIR.read)).toEqual(['n-1']);
     expect(unreadCount(environment)).toBe(1);
   });
 
@@ -194,7 +198,7 @@ describe('an ARCHIVED event', () => {
     update(environment, makeReadStateUpdater('ARCHIVED', ['n-1'], [UNFILTERED_NOTIFICATION_PAIR]));
     update(environment, makeReadStateUpdater('ARCHIVED', ['n-1'], [UNFILTERED_NOTIFICATION_PAIR]));
 
-    expect(nodeIds(environment, UNFILTERED_NOTIFICATION_PAIR.read)).toEqual(['n-1']);
+    expect(statusOf(environment, 'n-1')).toBe(NotificationReadStatus.ARCHIVED);
     expect(unreadCount(environment)).toBe(1);
   });
 
@@ -206,7 +210,6 @@ describe('an ARCHIVED event', () => {
 
     expect(statusOf(environment, 'n-2')).toBe(NotificationReadStatus.ARCHIVED);
     expect(nodeIds(environment, UNFILTERED_NOTIFICATION_PAIR.unread)).toEqual(['n-1']);
-    expect(nodeIds(environment, UNFILTERED_NOTIFICATION_PAIR.read)).toEqual(['n-2']);
     expect(unreadCount(environment)).toBe(2);
   });
 
@@ -215,7 +218,7 @@ describe('an ARCHIVED event', () => {
     update(environment, makeReadStateUpdater('ARCHIVED', ['n-1'], [UNFILTERED_NOTIFICATION_PAIR]));
 
     expect(statusOf(environment, 'n-1')).toBe(NotificationReadStatus.READ);
-    expect(nodeIds(environment, UNFILTERED_NOTIFICATION_PAIR.read)).toEqual(['n-1']);
+    expect(nodeIds(environment, UNFILTERED_NOTIFICATION_PAIR.unread)).toEqual([]);
     expect(unreadCount(environment)).toBe(1);
   });
 });
@@ -227,7 +230,6 @@ describe('a DELETED event', () => {
     environment = makeOfflineEnvironment();
     update(environment, store => {
       createConnection(store, UNFILTERED_NOTIFICATION_PAIR.unread);
-      createConnection(store, UNFILTERED_NOTIFICATION_PAIR.read);
       seedBuckets(store, 2);
       seedUnread(store, 'n-1', UNFILTERED_NOTIFICATION_PAIR.unread);
     });
@@ -247,26 +249,36 @@ describe('a DELETED event', () => {
     expect(unreadCount(environment)).toBe(1);
   });
 
-  it('drops a card from history without touching the bucket', () => {
+  it('leaves the bucket alone for a card already read', () => {
     update(environment, makeMarkReadUpdater('n-1', [UNFILTERED_NOTIFICATION_PAIR]));
     expect(unreadCount(environment)).toBe(1);
 
     update(environment, makeReadStateUpdater('DELETED', ['n-1'], [UNFILTERED_NOTIFICATION_PAIR]));
 
-    expect(nodeIds(environment, UNFILTERED_NOTIFICATION_PAIR.read)).toEqual([]);
+    expect(nodeIds(environment, UNFILTERED_NOTIFICATION_PAIR.unread)).toEqual([]);
     expect(unreadCount(environment)).toBe(1);
   });
 });
 
-describe('the live connection-pair registry', () => {
-  it('always yields the unfiltered pair, then what mounted lists registered', () => {
-    expect(getLiveConnectionPairs()).toEqual([UNFILTERED_NOTIFICATION_PAIR]);
+describe('the live connection pairs', () => {
+  it('are the drawer’s alone, a fresh list each time: the page holds no connection', () => {
+    const pairs = getLiveConnectionPairs();
+    expect(pairs).toEqual([UNFILTERED_NOTIFICATION_PAIR]);
 
-    const unregister = registerLiveConnectionPairs([SEARCH_PAIR, UNFILTERED_NOTIFICATION_PAIR]);
-    expect(getLiveConnectionPairs()).toEqual([UNFILTERED_NOTIFICATION_PAIR, SEARCH_PAIR, UNFILTERED_NOTIFICATION_PAIR]);
-
-    unregister();
+    pairs.push(SEARCH_PAIR);
     expect(getLiveConnectionPairs()).toEqual([UNFILTERED_NOTIFICATION_PAIR]);
+  });
+
+  it('leave the page a signal instead, heard while it is subscribed', () => {
+    const heard: string[] = [];
+    const unsubscribe = subscribeNotificationsPage(signal => heard.push(signal));
+
+    signalNotificationsPage('created');
+    signalNotificationsPage('changed');
+    unsubscribe();
+    signalNotificationsPage('changed');
+
+    expect(heard).toEqual(['created', 'changed']);
   });
 });
 
@@ -277,65 +289,60 @@ describe('an ARCHIVED notification in history', () => {
     environment = makeOfflineEnvironment();
     update(environment, store => {
       createConnection(store, UNFILTERED_NOTIFICATION_PAIR.unread);
-      createConnection(store, UNFILTERED_NOTIFICATION_PAIR.read);
       seedBuckets(store, 1);
       seedUnread(store, 'n-1', UNFILTERED_NOTIFICATION_PAIR.unread, '2026-09-02T00:00:00Z');
       seedArchived(store, 'a-1', '2026-09-01T00:00:00Z');
     });
   });
 
-  it('turns READ on mark-read, stays in history once, and leaves the bucket alone', () => {
+  it('turns READ on mark-read, and leaves the bucket alone', () => {
     update(environment, makeMarkReadUpdater('a-1', [UNFILTERED_NOTIFICATION_PAIR]));
 
     expect(statusOf(environment, 'a-1')).toBe(NotificationReadStatus.READ);
-    expect(nodeIds(environment, UNFILTERED_NOTIFICATION_PAIR.read)).toEqual(['a-1']);
+    expect(nodeIds(environment, UNFILTERED_NOTIFICATION_PAIR.unread)).toEqual(['n-1']);
     expect(unreadCount(environment)).toBe(1);
   });
 
-  it('turns READ on mark-all, like the backend does', () => {
+  it('is left to the page’s re-read on mark-all, which reads the drawer’s cards and clears the buckets', () => {
     update(environment, makeMarkAllReadUpdater([UNFILTERED_NOTIFICATION_PAIR]));
 
-    expect(statusOf(environment, 'a-1')).toBe(NotificationReadStatus.READ);
     expect(statusOf(environment, 'n-1')).toBe(NotificationReadStatus.READ);
-    expect(nodeIds(environment, UNFILTERED_NOTIFICATION_PAIR.read)).toEqual(['n-1', 'a-1']);
+    expect(nodeIds(environment, UNFILTERED_NOTIFICATION_PAIR.unread)).toEqual([]);
+    expect(unreadCount(environment)).toBe(0);
+    // The backend turns it READ too; the history page shows that once it reads its page again.
+    expect(statusOf(environment, 'a-1')).toBe(NotificationReadStatus.ARCHIVED);
   });
 });
 
-describe('a card moving into history', () => {
+describe('a card read while a read list exists', () => {
   let environment: Environment;
-
-  function setHasNextPage(store: RecordSourceSelectorProxy, value: boolean): void {
-    const conn = ConnectionHandler.getConnection(
-      store.getRoot(),
-      NOTIFICATIONS_CONNECTION_KEY,
-      UNFILTERED_NOTIFICATION_PAIR.read,
-    );
-    conn?.getLinkedRecord('pageInfo')?.setValue(value, 'hasNextPage');
-  }
 
   beforeEach(() => {
     environment = makeOfflineEnvironment();
     update(environment, store => {
       createConnection(store, UNFILTERED_NOTIFICATION_PAIR.unread);
+      // A read connection as the page's history once kept: no list creates one now.
       createConnection(store, UNFILTERED_NOTIFICATION_PAIR.read);
       seedBuckets(store, 1);
-      seedArchived(store, 'h-old', '2026-09-10T00:00:00Z');
-      seedArchived(store, 'h-new', '2026-09-20T00:00:00Z');
+      seedNode(
+        store,
+        'h-old',
+        UNFILTERED_NOTIFICATION_PAIR.read,
+        NotificationReadStatus.ARCHIVED,
+        '2026-09-10T00:00:00Z',
+      );
+      seedNode(
+        store,
+        'h-new',
+        UNFILTERED_NOTIFICATION_PAIR.read,
+        NotificationReadStatus.ARCHIVED,
+        '2026-09-20T00:00:00Z',
+      );
     });
   });
 
-  it('lands at its createdAt position, not on top', () => {
+  it('lands in no read list: the history page reads its page again instead', () => {
     update(environment, store => seedUnread(store, 'n-1', UNFILTERED_NOTIFICATION_PAIR.unread, '2026-09-15T00:00:00Z'));
-    update(environment, makeMarkReadUpdater('n-1', [UNFILTERED_NOTIFICATION_PAIR]));
-
-    expect(nodeIds(environment, UNFILTERED_NOTIFICATION_PAIR.read)).toEqual(['h-new', 'n-1', 'h-old']);
-  });
-
-  it('stays out while older than every loaded row and more pages remain', () => {
-    update(environment, store => {
-      setHasNextPage(store, true);
-      seedUnread(store, 'n-1', UNFILTERED_NOTIFICATION_PAIR.unread, '2026-09-01T00:00:00Z');
-    });
     update(environment, makeMarkReadUpdater('n-1', [UNFILTERED_NOTIFICATION_PAIR]));
 
     expect(nodeIds(environment, UNFILTERED_NOTIFICATION_PAIR.read)).toEqual(['h-new', 'h-old']);
@@ -343,10 +350,13 @@ describe('a card moving into history', () => {
     expect(unreadCount(environment)).toBe(0);
   });
 
-  it('goes last when older than every loaded row and the list is complete', () => {
+  it('leaves a read list alone on mark-all, and on a delete of one of its cards', () => {
     update(environment, store => seedUnread(store, 'n-1', UNFILTERED_NOTIFICATION_PAIR.unread, '2026-09-01T00:00:00Z'));
-    update(environment, makeMarkReadUpdater('n-1', [UNFILTERED_NOTIFICATION_PAIR]));
+    update(environment, makeMarkAllReadUpdater([UNFILTERED_NOTIFICATION_PAIR]));
+    update(environment, makeDeleteNotificationUpdater('h-old', [UNFILTERED_NOTIFICATION_PAIR]));
 
-    expect(nodeIds(environment, UNFILTERED_NOTIFICATION_PAIR.read)).toEqual(['h-new', 'h-old', 'n-1']);
+    expect(nodeIds(environment, UNFILTERED_NOTIFICATION_PAIR.read)).toEqual(['h-new', 'h-old']);
+    expect(statusOf(environment, 'n-1')).toBe(NotificationReadStatus.READ);
+    expect(unreadCount(environment)).toBe(0);
   });
 });

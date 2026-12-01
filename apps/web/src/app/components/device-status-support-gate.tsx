@@ -43,6 +43,23 @@ function isKnownOnServer(): boolean {
 }
 
 /**
+ * Whether a device query can be built yet: the tab knows if the backend's device status enum has MANAGED (a filter
+ * built before it never sends MANAGED, `toRelayDeviceFilter`), and the flags that pick the status display have
+ * answered or been waited for long enough. The gate holds the page on it; what renders above the gate and asks for
+ * devices waits for it too.
+ *
+ * @param waiter who waits, as the fail-open warning names it.
+ */
+export function useDeviceStatusReady(waiter: string): boolean {
+  const known = useSyncExternalStore(subscribe, isKnown, isKnownOnServer);
+  // `FeatureFlagsLoader` marks the flags loaded on a failed query too, but it asks only once the session has resolved
+  // with a user: a session that never resolves never asks, and the page sat on its skeleton for good
+  // (CU-17tkuw69v8q). Bounded like the chrome's own wait; the shell shows the session screen by then anyway.
+  const flagsWaiting = useFailOpen(!useFeatureFlagsReady(), FAIL_OPEN_AFTER_MS, `feature flags (${waiter})`);
+  return known && !flagsWaiting;
+}
+
+/**
  * Holds the page until the flags have answered, or `FAIL_OPEN_AFTER_MS` has passed (the device status look,
  * `DeviceStatusDisplayFromFlag`, is one), and the app knows whether the backend's device status enum has MANAGED
  * (`device-status-support.ts`), so the first device query a page builds already sends the right statuses. Asked
@@ -53,12 +70,7 @@ function isKnownOnServer(): boolean {
  * exists only in the browser, and reading it in the first client render would not match the server's HTML.
  */
 export function DeviceStatusSupportGate({ children }: { children: ReactNode }) {
-  const known = useSyncExternalStore(subscribe, isKnown, isKnownOnServer);
-  // `FeatureFlagsLoader` marks the flags loaded on a failed query too, but it asks only once the session has resolved
-  // with a user: a session that never resolves never asks, and the page sat on its skeleton for good
-  // (CU-17tkuw69v8q). Bounded like the chrome's own wait; the shell shows the session screen by then anyway.
-  const flagsWaiting = useFailOpen(!useFeatureFlagsReady(), FAIL_OPEN_AFTER_MS, 'feature flags (device status gate)');
-  const ready = known && !flagsWaiting;
+  const ready = useDeviceStatusReady('device status gate');
   const fallback = usePageFallback();
 
   useEffect(() => {

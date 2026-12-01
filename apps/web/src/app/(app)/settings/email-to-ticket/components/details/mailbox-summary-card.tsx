@@ -77,7 +77,7 @@ function ReceivingCell({ data }: { data: SummaryData | null }) {
  */
 function ReplyAsCell({ data }: { data: SummaryData | null }) {
   const provider = data ? mailboxProviderPresentation(data.provider) : null;
-  const sending = data?.replyState === MailboxReplyState.AS_MAILBOX;
+  const sending = data?.replyState === MailboxReplyState.CONNECTED;
   const value =
     data &&
     (sending ? (

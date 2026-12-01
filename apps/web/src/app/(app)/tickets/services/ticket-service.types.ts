@@ -1,3 +1,4 @@
+import type { CursorPagerVariables } from '@flamingo-stack/openframe-frontend-core/hooks';
 import type { AIProvider } from '@/generated/schema-enums';
 import type { DialogMessagesPage } from '@/lib/dialog-messages-page';
 import type { ChatType, DialogIntent, DialogModeValue } from '../constants';
@@ -42,6 +43,14 @@ export interface FetchTicketsParams {
   sort?: TicketListSort | null;
   cursor?: string;
   limit: number;
+}
+
+/**
+ * One page of a paged ticket list (`GET_TICKETS_PAGE_QUERY`): the list's scope and filters, and the page the URL's
+ * pager asks for (`first` / `after`, or `last` / `before` for the page before a cursor).
+ */
+export interface FetchTicketsPageParams extends Omit<FetchTicketsParams, 'cursor' | 'limit'> {
+  page: CursorPagerVariables;
 }
 
 export interface FetchBoardColumnByStatusIdParams {
@@ -163,6 +172,8 @@ export interface SendMessageContext {
 
 export interface TicketService {
   fetchDialogs(params: FetchTicketsParams): Promise<TicketsPage>;
+  /** One page of a paged ticket list; `signal` cancels the read when the page is left. */
+  fetchTicketsPage(params: FetchTicketsPageParams, signal?: AbortSignal): Promise<TicketsPage>;
   fetchBoardColumnByStatusId(params: FetchBoardColumnByStatusIdParams): Promise<TicketsPage>;
   fetchPendingApprovalTickets(params: FetchPendingApprovalTicketsParams): Promise<TicketsPage>;
   countPendingApprovalTickets(statusId: string): Promise<number>;

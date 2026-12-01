@@ -12,6 +12,7 @@ import {
   sidebarWidthFoucScript,
 } from '@/lib/navigation-sidebar-state';
 import { Toaster } from '@/lib/openframe-core-ui';
+import { DesktopAnalytics } from '@/lib/posthog/desktop-analytics';
 import { PostHogAnalyticsBridge } from '@/lib/posthog/posthog-analytics-bridge';
 import { runtimeEnv } from '@/lib/runtime-config';
 import { signupEmailSeedScript } from '@/lib/signup-email-seed';
@@ -163,6 +164,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <NativeShellInitializer />
         <TokenFreshnessWatcher />
         <PostHogAnalyticsBridge />
+        {/* Its own boundary: it reads search params (see the dev-ticket observer's below). */}
+        <HydratorBoundary>
+          <DesktopAnalytics />
+        </HydratorBoundary>
         <RelayProvider>
           <QueryClientProvider>
             {/* Its own boundary, and it is load-bearing. This reads `?devTicket=`,

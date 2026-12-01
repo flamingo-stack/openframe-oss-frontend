@@ -18,11 +18,10 @@ import {
 import { markAllNotificationsReadMutation } from './mark-all-notifications-read-mutation';
 import { commitMarkNotificationRead } from './mark-notification-read-mutation';
 import { markNotificationsReadForEntityMutation } from './mark-notifications-read-for-entity-mutation';
+import { refetchNotificationsDrawer } from './notifications-drawer-relay';
 import {
-  makeDeleteAllReadUpdater,
   makeDeleteNotificationUpdater,
   makeMarkAllReadUpdater,
-  makeMarkEntityReadUpdater,
   type NotificationConnectionPair,
   type NotificationEntityScope,
 } from './notifications-helpers';
@@ -33,6 +32,10 @@ export type NotificationMutation = 'markRead' | 'markAllRead' | 'markEntityRead'
 interface UseNotificationMutationsOptions {
   filterPairs: NotificationConnectionPair[];
   onError?: (operation: NotificationMutation, err: Error) => void;
+  /** One notification the user read (not an automatic read): the server has it. */
+  onMarkReadCompleted?: () => void;
+  /** One notification deleted: the server has it. */
+  onDeleteCompleted?: () => void;
   onMarkAllReadCompleted?: () => void;
   /** Mark All Complete on a list scoped to one entity: only that entity's notifications were read. */
   onMarkEntityReadCompleted?: () => void;
@@ -42,6 +45,8 @@ interface UseNotificationMutationsOptions {
 export function useNotificationMutations({
   filterPairs,
   onError,
+  onMarkReadCompleted,
+  onDeleteCompleted,
   onMarkAllReadCompleted,
   onMarkEntityReadCompleted,
   onDeleteAllReadCompleted,
@@ -66,13 +71,14 @@ export function useNotificationMutations({
   });
 
   const commitMarkRead = useCallback(
-    (id: string, reportFailure: (err: Error) => void) => {
+    (id: string, reportFailure: (err: Error) => void, onCompleted?: () => void) => {
       commitMarkNotificationRead(environment, id, {
         pairs: () => filterPairsRef.current,
         onError: err => {
           reportFailure(err);
           onError?.('markRead', err);
         },
+        onCompleted,
       });
     },
     [environment, onError],
@@ -80,11 +86,15 @@ export function useNotificationMutations({
 
   const markRead = useCallback(
     (id: string) => {
-      commitMarkRead(id, err => {
-        toast({ title: 'Failed to mark as read', description: err.message, variant: 'destructive' });
-      });
+      commitMarkRead(
+        id,
+        err => {
+          toast({ title: 'Failed to mark as read', description: err.message, variant: 'destructive' });
+        },
+        onMarkReadCompleted,
+      );
     },
-    [commitMarkRead, toast],
+    [commitMarkRead, onMarkReadCompleted, toast],
   );
 
   /**
@@ -119,18 +129,20 @@ export function useNotificationMutations({
     });
   }, [environment, markAllReadCommit, onError, onMarkAllReadCompleted, toast]);
 
-  /** Mark All Complete where the list is one entity's: only that entity's notifications, loaded or not. */
+  /**
+   * Mark All Complete where the list is one entity's: only that entity's notifications, loaded or not. No list holds
+   * one entity's notifications as a connection (the `/notifications` page reads one page per request), so nothing is
+   * edited in place: once the server has it, the counts and the drawer's first page are read again (the drawer may
+   * list some of them), and the caller re-reads its page.
+   */
   const markEntityRead = useCallback(
     (entity: NotificationEntityScope) => {
-      const updater = (store: Parameters<ReturnType<typeof makeMarkEntityReadUpdater>>[0]) =>
-        makeMarkEntityReadUpdater(entity, filterPairsRef.current)(store);
       markEntityReadCommit({
         variables: { entityType: entity.type, entityId: entity.id },
-        optimisticUpdater: updater,
-        updater,
         onCompleted: () => {
           refreshUnreadCounts(environment);
           refreshEntityUnreadCounts(environment, entityRefsOfEntity(entity.type, entity.id));
+          refetchNotificationsDrawer(environment);
           onMarkEntityReadCompleted?.();
         },
         onError: err => {
@@ -155,6 +167,7 @@ export function useNotificationMutations({
           // Deleting an unread notification changes per-category counts, and its entity's.
           refreshUnreadCounts(environment);
           refreshEntityUnreadCounts(environment, entityRefs);
+          onDeleteCompleted?.();
         },
         onError: err => {
           toast({ title: 'Failed to delete notification', description: err.message, variant: 'destructive' });
@@ -162,16 +175,13 @@ export function useNotificationMutations({
         },
       });
     },
-    [deleteCommit, environment, onError, toast],
+    [deleteCommit, environment, onDeleteCompleted, onError, toast],
   );
 
+  /** Delete every read notification. Only the history lists them, and it re-reads its page once the server has it. */
   const removeAllRead = useCallback(() => {
-    const updater = (store: Parameters<ReturnType<typeof makeDeleteAllReadUpdater>>[0]) =>
-      makeDeleteAllReadUpdater(filterPairsRef.current)(store);
     deleteAllReadCommit({
       variables: {},
-      optimisticUpdater: updater,
-      updater,
       onCompleted: () => {
         onDeleteAllReadCompleted?.();
       },

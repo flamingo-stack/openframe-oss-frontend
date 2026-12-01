@@ -17,8 +17,7 @@ export interface DialogsQueryParams {
   tagIds?: string[];
   /** Only tickets with unread client-chat messages (the row badge). */
   unreadOnly?: boolean;
-  /** User-chosen list sort; part of the key so a sort change restarts the
-   *  cursor from the first page instead of interleaving two orders. */
+  /** User-chosen list sort; part of the key, as the cursor carries the sort it was issued for. */
   sort?: TicketListSort | null;
   /** Page size override (default 20). Part of the query key — lists fetched
    *  with different page sizes must not share a cache entry. */
@@ -29,10 +28,10 @@ export const dialogsQueryKeys = {
   // Base key for all dialogs queries
   all: ['dialogs'] as const,
 
-  // All list queries (paginated results)
+  // All list queries (one page each: a `TicketsPage`)
   lists: () => [...dialogsQueryKeys.all, 'list'] as const,
 
-  // Specific list query with parameters (no cursor — managed by useInfiniteQuery)
+  // A list with its parameters, without the page: `useQueryPage` appends the page's variables (one query per page)
   list: (params: DialogsQueryParams) =>
     [
       ...dialogsQueryKeys.lists(),

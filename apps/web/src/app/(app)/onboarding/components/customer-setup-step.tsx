@@ -7,6 +7,7 @@ import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useState } from 'react';
+import { markListChanged } from '@/lib/list-refresh';
 import { routes } from '@/lib/routes';
 import { uploadWithAuth } from '@/lib/upload-with-auth';
 import { type CreateCustomerRequest, useCreateCustomer } from '../../customers/hooks/use-create-customer';
@@ -79,6 +80,7 @@ export function CustomerSetupStep({
         }
       }
 
+      markListChanged('customers');
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['organizations'] }),
         queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all }),

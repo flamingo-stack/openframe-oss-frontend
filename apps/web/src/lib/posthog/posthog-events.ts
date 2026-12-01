@@ -2,10 +2,11 @@
  * Signup-funnel analytics for the paid-ads journey (landing → auth → signup →
  * dashboard).
  *
- * PostHog is loaded via GTM on every surface — there is NO bundled `posthog-js`
- * in this app. Funnel events go to the GTM `dataLayer`; GTM routes them to
- * PostHog / GA / ads / HubSpot. The cross-domain session handoff reads the
- * GTM-loaded `window.posthog` instance directly (same as the marketing hub).
+ * On the web PostHog is loaded via GTM — the web never loads the bundled
+ * `posthog-js`, which only the desktop app runs (`desktop-posthog.ts`, events
+ * only, never on `window.posthog`). Funnel events go to the GTM `dataLayer`; GTM
+ * routes them to PostHog / GA / ads / HubSpot. The cross-domain session handoff
+ * reads the GTM-loaded `window.posthog` instance directly (same as the marketing hub).
  *
  * GTM must have triggers mapping these dataLayer events to PostHog tags:
  * `signup_started`, `signup_completed`, `identify`.

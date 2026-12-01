@@ -24,6 +24,7 @@ import {
   settingsGear,
   twoLineCells,
 } from '@/app/components/shared/table-layout-scope.fixtures';
+import { FIRST_PAGE_FOOTER } from '@/app/hooks/cursor-pager.fixtures';
 import type { Dialog } from '../../tickets/types/dialog.types';
 import type { Customer } from '../hooks/use-customers';
 import { CustomersTableBody } from './customers-table-columns';
@@ -131,9 +132,12 @@ const CUSTOMERS: Customer[] = [
 ];
 
 const DATE_FILTER: TableDateFilter = { sortDirection: 'desc', range: undefined, onApply: noop };
-const NO_NEXT_PAGE = { hasNextPage: false, isFetchingNextPage: false, onLoadMore: noop };
 
-/** The customers list as `/customers` draws it once its first page has answered. */
+/**
+ * The customers list as `/customers` draws it once its first page has answered: a page that holds every customer, its
+ * range over the server's total and the pager above the rows (the paging is `customers-tables-paging.test.tsx`'s),
+ * with the refresh picker left out of the markup. Its loading form draws the pager waiting.
+ */
 function customersTable({
   dateFilter,
   isLoading = false,
@@ -145,7 +149,8 @@ function customersTable({
       pageSize={20}
       stickyHeaderOffset="top-[96px]"
       dateFilter={dateFilter}
-      footer={NO_NEXT_PAGE}
+      totalCount={isLoading ? undefined : CUSTOMERS.length}
+      pager={isLoading ? null : FIRST_PAGE_FOOTER}
     />
   );
 }
@@ -186,15 +191,17 @@ const TICKETS: Dialog[] = [
   },
 ] as Dialog[];
 
+// The tab's tickets fit on its first page: the pager never moves (the paging is `tickets-tables-paging.test.tsx`'s),
+// and the refresh picker is left out of the markup.
 const LOADED_TICKETS = {
   dialogs: TICKETS,
   filteredCount: TICKETS.length,
   isLoading: false,
   isPending: false,
-  isFetchingNextPage: false,
-  hasNextPage: false,
-  fetchNextPage: noop,
   error: null,
+  refetch: noop,
+  pager: FIRST_PAGE_FOOTER,
+  refresh: undefined,
 };
 
 /** A customer's Tickets tab once the customer and the first page of its tickets have answered. */

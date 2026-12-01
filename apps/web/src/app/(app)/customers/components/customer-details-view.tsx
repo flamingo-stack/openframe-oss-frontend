@@ -24,6 +24,7 @@ import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remot
 import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { getFullImageUrl } from '@/lib/image-url';
+import { markListChanged } from '@/lib/list-refresh';
 import { type CustomerDetailTab, type CustomerEditTab, routes } from '@/lib/routes';
 import { runtimeEnv } from '@/lib/runtime-config';
 import { useTrackOpenView } from '../../mingo/context/use-track-open-view';
@@ -138,6 +139,8 @@ export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
     setIsPending(true);
     try {
       await archiveOrganization(organization.organizationId);
+      // The customers list pages through Relay: it reads its page again (the customer leaves Active, joins Archived).
+      markListChanged('customers');
       await queryClient.invalidateQueries({ queryKey: customersQueryKeys.all });
       await queryClient.invalidateQueries({ queryKey: customerDetailsQueryKeys.detail(id) });
       toast({ title: 'Customer archived', description: `${organization.name} was archived` });
@@ -155,6 +158,7 @@ export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
     setIsPending(true);
     try {
       await restoreOrganization(organization.organizationId);
+      markListChanged('customers');
       await queryClient.invalidateQueries({ queryKey: customersQueryKeys.all });
       await queryClient.invalidateQueries({ queryKey: customerDetailsQueryKeys.detail(id) });
       toast({ title: 'Customer restored', description: `${organization.name} was restored` });

@@ -26,6 +26,16 @@ export function lastClientMessageId(messages: readonly Pick<ChatMessage, 'id' | 
   return null;
 }
 
+/** The ticket is on this page with unread messages. */
+function holdsUnread(page: TicketsPage | undefined, ticketId: string): boolean {
+  return !!page?.dialogs?.some(d => d.id === ticketId && d.unreadMessageCount);
+}
+
+/** The page with the ticket's unread count at zero. */
+function withTicketRead(page: TicketsPage, ticketId: string): TicketsPage {
+  return { ...page, dialogs: page.dialogs.map(d => (d.id === ticketId ? { ...d, unreadMessageCount: 0 } : d)) };
+}
+
 /**
  * Zero the ticket's unread-message badge in every cached board column and table page.
  *
@@ -34,16 +44,16 @@ export function lastClientMessageId(messages: readonly Pick<ChatMessage, 'id' | 
  * and the card keeps its badge until the column's 15s poll. The count is known to be
  * zero here. Caches that do not hold the ticket unread are returned as-is (same
  * reference), so nothing re-renders for them.
+ *
+ * Two shapes: a board column (and every other infinite list under the dialogs key) holds
+ * `InfiniteData` pages; a ticket table holds one `TicketsPage` per cursor (`useQueryPage`).
  */
 export function clearCachedUnreadMessages(queryClient: QueryClient, ticketId: string): void {
   queryClient.setQueriesData<InfiniteData<TicketsPage>>({ queryKey: dialogsQueryKeys.all }, prev => {
-    if (!prev?.pages?.some(page => page.dialogs.some(d => d.id === ticketId && d.unreadMessageCount))) return prev;
-    return {
-      ...prev,
-      pages: prev.pages.map(page => ({
-        ...page,
-        dialogs: page.dialogs.map(d => (d.id === ticketId ? { ...d, unreadMessageCount: 0 } : d)),
-      })),
-    };
+    if (!prev?.pages?.some(page => holdsUnread(page, ticketId))) return prev;
+    return { ...prev, pages: prev.pages.map(page => withTicketRead(page, ticketId)) };
   });
+  queryClient.setQueriesData<TicketsPage>({ queryKey: dialogsQueryKeys.lists() }, prev =>
+    prev && holdsUnread(prev, ticketId) ? withTicketRead(prev, ticketId) : prev,
+  );
 }

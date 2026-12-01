@@ -18,12 +18,12 @@ import { graphql, useFragment, useLazyLoadQuery } from 'react-relay';
 import type { mailboxDetailView_forwarding$key } from '@/__generated__/mailboxDetailView_forwarding.graphql';
 import type { mailboxDetailViewQuery as MailboxDetailViewQueryType } from '@/__generated__/mailboxDetailViewQuery.graphql';
 import { noop, useRetryKey } from '@/app/components/shared';
-import { MailboxAction, MailboxReceivingState } from '@/generated/schema-enums';
+import { MailboxAction } from '@/generated/schema-enums';
 import { routes } from '@/lib/routes';
-import { MailboxBlockList } from '../block-list/mailbox-block-list';
 import { useForwardingTest } from '../forwarding/use-forwarding-test';
 import { MailboxPageFrame } from '../shared/mailbox-page-frame';
 import { DisconnectMailboxDialog } from './disconnect-mailbox-dialog';
+import { MailboxDetailTabs } from './mailbox-detail-tabs';
 import { MailboxStats } from './mailbox-stats';
 import { MailboxSummaryCard } from './mailbox-summary-card';
 
@@ -35,7 +35,7 @@ const mailboxDetailViewQuery = graphql`
     mailbox(id: $id) {
       id
       supportAddress
-      receivingState
+      setUpAt
       ...mailboxDetailView_forwarding
       ...mailboxSummaryCard_mailbox
       ...mailboxStats_mailbox
@@ -95,10 +95,10 @@ function actionsFor(id: string, onDisconnect: () => void, checkForwarding?: Chec
 /**
  * `/settings/email-to-ticket/details?id=` (Figma 4527-132198): the mailbox's card and its 30-day counters, with
  * Disconnect and Edit Mailbox, and Check Forwarding on a NOT RECEIVING mailbox (Figma 4631-6900): the test's result
- * moves the receiving state in the card.
+ * moves the receiving state in the card. Under them, Tickets on Hold and Block List (`?tab=`).
  *
  * Not drawn yet, waiting on the backend: the Sign In status action (`startSendAsSignIn` answers NOT_IMPLEMENTED until
- * CU-17tkuw66n95) and the Tickets on Hold tab (contract part D, held emails).
+ * CU-17tkuw66n95).
  */
 export function MailboxDetailView({ id, loading = false }: { id: string; loading?: boolean }) {
   return (
@@ -120,7 +120,7 @@ function MailboxDetailLoading({ id }: { id: string }) {
       <LoadingScope className="flex flex-col gap-[var(--spacing-system-l)]">
         <MailboxSummaryCard mailbox={null} />
         <MailboxStats mailbox={null} />
-        <MailboxBlockList mailboxId={id} />
+        <MailboxDetailTabs mailboxId={id} />
       </LoadingScope>
     </MailboxPageFrame>
   );
@@ -143,13 +143,13 @@ function MailboxDetailQuery({ id }: { id: string }) {
     state: forwarding?.lastTest.state,
     deadlineAt: forwarding?.lastTest.deadlineAt,
   });
-  const pending = mailbox?.receivingState === MailboxReceivingState.PENDING;
-  // A Pending mailbox has no details yet: its page is the setup it still owes.
+  // A mailbox not saved yet (D52: `setUpAt` is null) has no details yet: its page is the setup it still owes.
+  const pending = mailbox != null && mailbox.setUpAt == null;
   useEffect(() => {
     if (pending) router.replace(routes.settings.emailToTicket.new({ id }));
   }, [pending, id, router]);
 
-  // On its way out: to the setup page (Pending), or to the list once a disconnect has removed the record.
+  // On its way out: to the setup page (not saved yet), or to the list once a disconnect has removed the record.
   if (pending || (!mailbox && leaving)) return <MailboxDetailLoading id={id} />;
   if (!mailbox) {
     return (
@@ -171,7 +171,7 @@ function MailboxDetailQuery({ id }: { id: string }) {
     >
       <MailboxSummaryCard mailbox={mailbox} />
       <MailboxStats mailbox={mailbox} />
-      <MailboxBlockList mailboxId={mailbox.id} />
+      <MailboxDetailTabs mailboxId={mailbox.id} />
       <DisconnectMailboxDialog
         mailbox={mailbox}
         open={disconnectOpen}

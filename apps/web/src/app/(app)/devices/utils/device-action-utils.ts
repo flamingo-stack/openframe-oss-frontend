@@ -34,6 +34,14 @@ export function canDeleteDevice(status: string | undefined): boolean {
 }
 
 /**
+ * Force Delete is the way out for a device whose uninstall never runs (lost, destroyed, never back online), so it is
+ * offered only once Delete has put the device in PENDING_DELETION. Every other device goes through Delete.
+ */
+export function canForceDeleteDevice(status: string | undefined): boolean {
+  return status?.toUpperCase() === 'PENDING_DELETION';
+}
+
+/**
  * Check if a device's display name can be edited. DELETED devices (and legacy
  * ARCHIVED ones) are read-only archive records - no edits of any kind - and a
  * PENDING_DELETION device is already on its way there (per design).
@@ -114,6 +122,7 @@ export interface DeviceActionAvailability {
   rebootEnabled: boolean;
   editDisplayNameEnabled: boolean;
   deleteEnabled: boolean;
+  forceDeleteEnabled: boolean;
 
   // Tool IDs (for handlers)
   meshcentralAgentId: string | undefined;
@@ -155,6 +164,7 @@ export function getDeviceActionAvailability(device: Device): DeviceActionAvailab
 
     // Delete: device must not be already deleted
     deleteEnabled: canDeleteDevice(device.status),
+    forceDeleteEnabled: canForceDeleteDevice(device.status),
 
     // Pass through tool IDs for handlers
     meshcentralAgentId,

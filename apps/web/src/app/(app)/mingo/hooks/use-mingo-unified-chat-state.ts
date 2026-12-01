@@ -43,6 +43,7 @@ import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMemo, useState } from 'react';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
 import { useMingoSheetStore } from '@/app/components/mingo-shell/mingo-sheet-store';
+import { graphqlErrorCode } from '@/app/components/shared/stale-cursor-boundary';
 import { useAiModelStatus } from '@/app/hooks/use-ai-model';
 import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
 import { isMobileViewportNow } from '@/app/hooks/use-is-mobile-viewport';
@@ -151,13 +152,18 @@ export const postMingoGraphql: MingoGraphqlPost = async <T>(
     variables,
   });
   const refused = isRefusedQuery(response.data);
+  // The first error's code rides on the rejection (`INVALID_CURSOR`: a paged list drops a cursor the server refused).
+  const code = graphqlErrorCode(response.data?.errors?.[0]);
   if (!response.ok) {
-    throw new MingoGraphqlError(response.error || `Request failed with status ${response.status}`, { refused });
+    throw Object.assign(
+      new MingoGraphqlError(response.error || `Request failed with status ${response.status}`, { refused }),
+      { code },
+    );
   }
   const { data, errors } = response.data ?? {};
   const unresolved = !data || Object.values(data).some(value => value == null);
   if (errors?.length && unresolved) {
-    throw new MingoGraphqlError(errors[0].message || 'GraphQL error occurred', { refused });
+    throw Object.assign(new MingoGraphqlError(errors[0].message || 'GraphQL error occurred', { refused }), { code });
   }
   if (!data) throw new Error('No data received from server');
   noteMingoDialogResponse(data, askedAt);

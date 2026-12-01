@@ -45,6 +45,18 @@ describe('resolvePageContext', () => {
     });
   });
 
+  it("tells Mingo the Devices list's Agent version picks as clientOutdated", () => {
+    expect(resolvePageContext('/devices/?agentVersion=OUTDATED', null)?.currentList?.filters).toEqual([
+      { field: 'clientOutdated', values: ['true'] },
+    ]);
+    expect(
+      resolvePageContext('/devices/?statuses=PENDING&agentVersion=UP_TO_DATE', null)?.currentList?.filters,
+    ).toEqual([
+      { field: 'statuses', values: ['PENDING'] },
+      { field: 'clientOutdated', values: ['false'] },
+    ]);
+  });
+
   it('sends an unfiltered list with no filters', () => {
     expect(resolvePageContext('/scripts/schedules/', null)).toEqual({
       currentPage: { kind: 'LIST', title: 'Schedules' },

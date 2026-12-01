@@ -25,8 +25,10 @@ interface SeenTable {
   settings?: { storageKey?: string };
 }
 
-/** What the section handed its table, and whether the list was read. */
-const seen = vi.hoisted(() => ({ table: null as SeenTable | null, reads: 0 }));
+/** What the section handed its table, and whether the list was read (and what it answers: none refuses the read). */
+const seen = vi.hoisted(() => ({ table: null as SeenTable | null, reads: 0, answer: null as unknown }));
+/** The subscription's answer, the auto-refresh's gate: closed unless a test opens it. */
+const subscription = vi.hoisted(() => ({ open: false }));
 
 vi.mock('@/app/components/shared/live-table', async importOriginal => {
   const actual = await importOriginal<{ LiveTable: (props: SeenTable) => unknown }>();
@@ -39,14 +41,20 @@ vi.mock('@/app/components/shared/live-table', async importOriginal => {
   };
 });
 
-// The Relay tags need the Babel transform vitest does not run; a read of the list is counted, and refused.
+// The Relay tags need the Babel transform vitest does not run; a read of the list is counted, and refused unless a
+// test hands it an answer.
 vi.mock('react-relay', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   graphql: () => ({}),
-  usePreloadedQuery: () => {
+  useLazyLoadQuery: () => {
     seen.reads += 1;
+    if (seen.answer) return seen.answer;
     throw new Error('the list was read');
   },
+}));
+vi.mock('@/app/components/subscription-lock/subscription-guard', async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useSubscriptionOpen: () => subscription.open,
 }));
 
 vi.mock('next/navigation', () => ({
@@ -63,8 +71,10 @@ vi.mock('@/app/components/notifications/open-mingo-dialog', () => ({
 }));
 
 import { resolveNotificationAction } from '@/app/components/notifications/notification-navigation';
+import { firstPagePager, firstPageVariables } from '@/app/hooks/cursor-pager.fixtures';
 import type { NotificationRow } from './notifications-columns';
-import { NotificationsSection, SectionTableView } from './notifications-section';
+import { NotificationsSection } from './notifications-section';
+import { SectionTableView } from './notifications-table-view';
 
 const NOTIFICATION = {
   id: 'n-1',
@@ -106,6 +116,8 @@ beforeEach(() => {
   stubLayoutApis();
   seen.table = null;
   seen.reads = 0;
+  seen.answer = null;
+  subscription.open = false;
 });
 
 afterEach(() => {
@@ -189,7 +201,12 @@ describe('the notifications list', () => {
     const mounted = mount(
       <NotificationsSection
         title="Notifications"
-        queryRef={{} as never}
+        list={{
+          variables: { filter: { read: false }, search: null, ...firstPageVariables(50) },
+          pager: firstPagePager(50),
+          isPending: false,
+          refetch: () => Promise.resolve(),
+        }}
         searchValue=""
         onSearchChange={() => undefined}
         rowVariant="unread"
@@ -201,5 +218,45 @@ describe('the notifications list', () => {
     expect(seen.table?.layout).toBe('cards');
     expect(hasGridMarkup(mounted.container)).toBe(false);
     expect(mounted.container.textContent).not.toContain('New release');
+  });
+
+  it('never re-reads the page on a timer: no auto-refresh picker here, the live bridge re-reads it', async () => {
+    vi.useFakeTimers();
+    try {
+      // Every gate of the auto-refresh open: the subscription answered, the session healthy, the tab shown.
+      subscription.open = true;
+      Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+      seen.answer = {
+        notifications: {
+          edges: [],
+          filteredCount: 0,
+          pageInfo: { hasNextPage: false, hasPreviousPage: false, startCursor: null, endCursor: null },
+        },
+      };
+      answerTableFlag('off');
+      const refetch = vi.fn(() => Promise.resolve());
+      mount(
+        <NotificationsSection
+          title="Notifications"
+          list={{
+            variables: { filter: { read: false }, search: null, ...firstPageVariables(50) },
+            pager: firstPagePager(50),
+            isPending: false,
+            refetch,
+          }}
+          searchValue=""
+          onSearchChange={() => undefined}
+          rowVariant="unread"
+        />,
+      );
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(90_000);
+      });
+
+      expect(seen.reads).toBeGreaterThan(0);
+      expect(refetch).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

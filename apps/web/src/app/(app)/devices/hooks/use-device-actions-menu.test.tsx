@@ -1,0 +1,136 @@
+/**
+ * The destructive items of the device actions menu: a device pending deletion offers Force Delete and no Delete, any
+ * other device the reverse, and on the device's page a completed Force Delete goes to the archive, where the record
+ * now is, while Delete goes to the Devices list.
+ */
+import { act, useEffect } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { routes } from '@/lib/routes';
+import type { Device } from '../types/device.types';
+import { useDeviceActionsMenu } from './use-device-actions-menu';
+
+interface DialogCallbacks {
+  onDeleted?: () => void;
+  onForceDeleted?: () => void;
+}
+
+const { spies, dialogCallbacks } = vi.hoisted(() => ({
+  spies: {
+    push: vi.fn(),
+    openDelete: vi.fn(),
+    openForceDelete: vi.fn(),
+    onActionComplete: vi.fn(),
+  },
+  dialogCallbacks: { current: {} as DialogCallbacks },
+}));
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: spies.push }) }));
+vi.mock('@/app/hooks/use-is-mobile-shell', () => ({ useIsMobileShell: () => false }));
+vi.mock('../components/edit-display-name-modal', () => ({ EditDisplayNameModal: () => null }));
+vi.mock('./use-remote-access-approval-gate', () => ({ useRemoteAccessApprovalGate: () => 'off' }));
+vi.mock('./use-remote-access-policy', () => ({ useEffectiveDeviceRemoteAccessMode: () => undefined }));
+vi.mock('./use-watch-live-session', () => ({ useWatchLiveSessionId: () => null }));
+vi.mock('./use-device-confirmation-dialogs', () => ({
+  useDeviceConfirmationDialogs: (_device: unknown, callbacks: DialogCallbacks) => {
+    dialogCallbacks.current = callbacks;
+    return {
+      openDelete: spies.openDelete,
+      openForceDelete: spies.openForceDelete,
+      openReboot: vi.fn(),
+      dialogs: null,
+      isDeleting: false,
+      isForceDeleting: false,
+      isRebooting: false,
+    };
+  },
+}));
+
+const device = (status: string) =>
+  ({
+    id: 'node-4',
+    machineId: 'machine-4',
+    hostname: 'RV-WS-004',
+    displayName: 'RV-WS-004',
+    status,
+    connectivity: 'OFFLINE',
+    toolConnections: [],
+  }) as unknown as Device;
+
+let container: HTMLDivElement;
+let root: Root;
+let menu: ReturnType<typeof useDeviceActionsMenu>;
+
+function Harness({ target, onPage }: { target: Device; onPage: boolean }) {
+  const result = useDeviceActionsMenu(target, {
+    navigateOnDestructive: onPage,
+    onActionComplete: spies.onActionComplete,
+  });
+  useEffect(() => {
+    menu = result;
+  });
+  return null;
+}
+
+function render(status: string, onPage = false) {
+  act(() => root.render(<Harness target={device(status)} onPage={onPage} />));
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  dialogCallbacks.current = {};
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+describe('useDeviceActionsMenu destructive items', () => {
+  it('offers Force Delete and no Delete on a device pending deletion, and opens its confirmation', () => {
+    render('PENDING_DELETION');
+
+    expect(menu.items.delete).toBeNull();
+    expect(menu.items.forceDelete).toMatchObject({ id: 'force-delete', label: 'Force Delete' });
+
+    act(() => menu.items.forceDelete?.onClick?.());
+    expect(spies.openForceDelete).toHaveBeenCalledTimes(1);
+    expect(spies.openDelete).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['MANAGED', true],
+    ['PENDING', true],
+    ['DELETED', false],
+  ])('a %s device has no Force Delete (Delete offered: %s)', (status, deleteOffered) => {
+    render(status);
+
+    expect(menu.items.forceDelete).toBeNull();
+    expect(menu.items.delete !== null).toBe(deleteOffered);
+  });
+});
+
+describe('useDeviceActionsMenu after a destructive action', () => {
+  it("on the device's page, Force Delete goes to the archive and Delete to the Devices list", () => {
+    render('PENDING_DELETION', true);
+
+    act(() => dialogCallbacks.current.onForceDeleted?.());
+    expect(spies.onActionComplete).toHaveBeenCalledTimes(1);
+    expect(spies.push).toHaveBeenLastCalledWith(routes.devices.archive());
+
+    act(() => dialogCallbacks.current.onDeleted?.());
+    expect(spies.push).toHaveBeenLastCalledWith(routes.devices.list);
+  });
+
+  it('in a table row, Force Delete reports completion and stays on the page', () => {
+    render('PENDING_DELETION');
+
+    act(() => dialogCallbacks.current.onForceDeleted?.());
+
+    expect(spies.onActionComplete).toHaveBeenCalledTimes(1);
+    expect(spies.push).not.toHaveBeenCalled();
+  });
+});

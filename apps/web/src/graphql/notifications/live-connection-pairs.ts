@@ -1,48 +1,31 @@
 import { type NotificationConnectionPair, UNFILTERED_NOTIFICATION_PAIR } from './notifications-helpers';
 
 /**
- * The connection pairs a live read-state event has to reach.
- *
- * The drawer reads the unfiltered pair, which the live bridge knows by name. The
- * `/notifications` page keys its connections by the search string as well, and Relay
- * offers no way to enumerate the connections behind one `@connection` key — so a mounted
- * list registers the pairs it reads, and the bridge flips read-state into every one of
- * them instead of only the drawer's. Unregistered stale pairs (an earlier search string)
- * are not a concern: their query is disposed, and the next load of that search is
- * `network-only`, which replaces the edges wholesale.
+ * The connection pairs a live read-state event has to reach: the drawer's unfiltered pair, the only list that keeps a
+ * `@connection`. The `/notifications` page reads one page per request and re-reads it instead (see
+ * `signalNotificationsPage`). A fresh array each call: callers may append to it.
  */
-const registered = new Set<readonly NotificationConnectionPair[]>();
-
-export function registerLiveConnectionPairs(pairs: readonly NotificationConnectionPair[]): () => void {
-  registered.add(pairs);
-  return () => {
-    registered.delete(pairs);
-  };
-}
-
-/** Every registered pair, the unfiltered one first. Duplicates are fine — the updaters dedupe by connection. */
 export function getLiveConnectionPairs(): NotificationConnectionPair[] {
-  const pairs: NotificationConnectionPair[] = [UNFILTERED_NOTIFICATION_PAIR];
-  for (const list of registered) pairs.push(...list);
-  return pairs;
+  return [UNFILTERED_NOTIFICATION_PAIR];
 }
 
 /**
- * History lists that render a row's read status and have to re-read it from the server.
- *
- * The backend relays an entity's archive as an ARCHIVED event, which the store applies directly.
- * A refresh is requested only when the store can't settle a status itself: an ARCHIVED for an id
- * that was never loaded, so there is no card to flag.
+ * What the live bridge tells the `/notifications` page, which holds no connection to edit:
+ * - `created`: a new unread notification arrived. Only page 1 of the New tab shows it; any other page keeps its rows.
+ * - `changed`: a read, archive or delete landed (here, in another tab, or by archiving a ticket), or the live
+ *   connection came back after a gap. The page on screen is read again.
  */
-const readStatusRefreshListeners = new Set<() => void>();
+export type NotificationsPageSignal = 'created' | 'changed';
 
-export function subscribeReadStatusRefresh(listener: () => void): () => void {
-  readStatusRefreshListeners.add(listener);
+const pageListeners = new Set<(signal: NotificationsPageSignal) => void>();
+
+export function subscribeNotificationsPage(listener: (signal: NotificationsPageSignal) => void): () => void {
+  pageListeners.add(listener);
   return () => {
-    readStatusRefreshListeners.delete(listener);
+    pageListeners.delete(listener);
   };
 }
 
-export function requestReadStatusRefresh(): void {
-  for (const listener of readStatusRefreshListeners) listener();
+export function signalNotificationsPage(signal: NotificationsPageSignal): void {
+  for (const listener of pageListeners) listener(signal);
 }

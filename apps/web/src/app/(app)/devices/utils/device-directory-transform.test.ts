@@ -1,6 +1,6 @@
 /**
  * The USER and SOURCES cells come from their own fragment, which only Tenant Management Phase 2's list spreads: each
- * listed row must carry its own machine's cells, and a null edge must not shift them onto the next row.
+ * listed row must carry its own machine's cells, beside the list's own fields its hook hands over.
  */
 
 import { describe, expect, it, vi } from 'vitest';
@@ -12,13 +12,12 @@ vi.mock('react-relay', async importOriginal => {
   return { ...actual.default, ...actual, graphql: () => artifact };
 });
 
-// The listed row is `readListedMachineEdges`'s, tested with the ladder; what is under test is the merge.
+// The listed row is `listedMachineToDevice`'s, tested with the ladder; what is under test is the merge.
 vi.mock('./read-machine', () => ({
-  readListedMachineEdges: (edges: { node: { id: string; unreadNotificationCount: number } }[]) =>
-    edges.map(({ node }) => ({ id: node.id, unreadNotificationCount: node.unreadNotificationCount })),
+  listedMachineToDevice: (node: { id: string }, listed: Record<string, unknown>) => ({ id: node.id, ...listed }),
 }));
 
-import { machineDirectoryToDevice, readDirectoryListedMachineEdges } from './device-directory-transform';
+import { directoryListedMachineToDevice, machineDirectoryToDevice } from './device-directory-transform';
 
 /** A listed node as Relay hands it over: the inline fragment's data under its name. */
 function listedNode(id: string, directory: Record<string, unknown>) {
@@ -52,12 +51,11 @@ describe('the directory cells of a listed device', () => {
     });
   });
 
-  it("merges each row with its own machine's cells, skipping a null edge", () => {
-    const rows = readDirectoryListedMachineEdges([
-      { node: listedNode('d1', SHARED) },
-      null,
-      { node: listedNode('d2', PRIMARY) },
-    ]);
+  it("merges each row with its own machine's cells and the list's own fields", () => {
+    const listed = { unreadNotificationCount: 1, clientOutdated: false };
+    const rows = [listedNode('d1', SHARED), listedNode('d2', PRIMARY)].map(node =>
+      directoryListedMachineToDevice(node, listed),
+    );
 
     expect(rows).toEqual([
       expect.objectContaining({

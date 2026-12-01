@@ -7,7 +7,6 @@ import { useEffect } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { editMailboxViewQuery as EditMailboxViewQueryType } from '@/__generated__/editMailboxViewQuery.graphql';
 import { useRetryKey } from '@/app/components/shared';
-import { MailboxReceivingState } from '@/generated/schema-enums';
 import { routes } from '@/lib/routes';
 import { MailboxPageFrame } from '../shared/mailbox-page-frame';
 import { EDIT_MAILBOX_TITLE, EditMailboxForm } from './edit-mailbox-form';
@@ -16,7 +15,7 @@ const editMailboxViewQuery = graphql`
   query editMailboxViewQuery($id: ID!) {
     mailbox(id: $id) {
       id
-      receivingState
+      setUpAt
       ...editMailboxForm_mailbox
     }
     emailBlockList(mailboxId: $id, first: 100) {
@@ -54,7 +53,8 @@ function EditMailboxQuery({ id }: { id: string }) {
     // save since has changed.
     { fetchPolicy: 'network-only', fetchKey: retryKey },
   );
-  const pending = mailbox?.receivingState === MailboxReceivingState.PENDING;
+  // Not saved yet (D52: `setUpAt` is null): its settings are the setup page's.
+  const pending = mailbox != null && mailbox.setUpAt == null;
   useEffect(() => {
     if (pending) router.replace(routes.settings.emailToTicket.new({ id }));
   }, [pending, id, router]);

@@ -3,6 +3,7 @@
 import { TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
 import { ArrowRightUpIcon, SearchIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
+  type AutoRefreshControlProps,
   Button,
   type ColumnDef,
   DataTable,
@@ -16,9 +17,9 @@ import {
   useDataTable,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import type { CursorPagerFooterProps } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { formatRelativeTime } from '@flamingo-stack/openframe-frontend-core/utils';
 import { type ComponentProps, useMemo } from 'react';
-import type { InfiniteScroll } from '@/app/components/shared';
 import { DateColumnHeader, type TableDateFilter } from '@/app/components/shared/date-column-header';
 import { oneLineEmptyState } from '@/app/components/shared/empty-state';
 import { EmptyValue } from '@/app/components/shared/empty-value';
@@ -78,7 +79,16 @@ export function CustomerNameGridCell({ org }: { org: UiCustomerEntry }) {
   );
 }
 
-export function transformCustomerToEntry(org: Customer, deviceCount: number | null): UiCustomerEntry {
+/**
+ * What a customers table row reads of a customer. The list's row fragment maps to exactly this; a `Customer` (the
+ * assignments' raw read) is one too.
+ */
+export type CustomerRow = Pick<
+  Customer,
+  'id' | 'organizationId' | 'name' | 'numberOfEmployees' | 'lastActivity' | 'imageUrl' | 'imageHash'
+> & { contact: Pick<Customer['contact'], 'email'> };
+
+export function transformCustomerToEntry(org: CustomerRow, deviceCount: number | null): UiCustomerEntry {
   return {
     id: org.id,
     organizationId: org.organizationId,
@@ -250,18 +260,27 @@ export function CustomersSearchInput({ value, onChange }: CustomersSearchInputPr
 const NO_CUSTOMERS = oneLineEmptyState('No customers found.');
 
 type CustomersTableBodyProps = {
-  customers: Customer[];
+  customers: readonly CustomerRow[];
   isLoading?: boolean;
   /** The row the body draws when there is no customer to list. */
   emptyState?: ComponentProps<typeof LiveTable<UiCustomerEntry>>['emptyState'];
   stickyHeaderOffset?: string;
-  /** The next page's infinite scroll (a paged list); `null` or omitted draws none. */
-  footer?: InfiniteScroll | null;
   /** When set, the Last Activity header hosts the date sort + range popover. */
   dateFilter?: CustomersDateFilter;
+  /**
+   * A paged list's pager (First · Prev · Next and the page's range in the row above the table); `null` while its
+   * first page is read. Omitted: a list read whole (the assignments).
+   */
+  pager?: CursorPagerFooterProps | null;
+  /** The auto-refresh picker in the row above the table (a paged list). */
+  refresh?: AutoRefreshControlProps | null;
+  /** The server's total of a paged list ("21–40 of N customers"). */
+  totalCount?: number;
+  /** The next page (or a filter's) is being read: the rows on screen are the last ones, dimmed. */
+  isPending?: boolean;
 } & (
   | {
-      /** The list's page size: its loading state (body and infinite footer) draws one full page. */
+      /** The list's page size: its loading state draws one full page. */
       pageSize: number;
       skeletonRows?: never;
     }
@@ -277,8 +296,11 @@ export function CustomersTableBody({
   isLoading = false,
   emptyState = NO_CUSTOMERS,
   stickyHeaderOffset,
-  footer,
   dateFilter,
+  pager,
+  refresh,
+  totalCount,
+  isPending,
   ...rowCount
 }: CustomersTableBodyProps) {
   // Active and archived customers draw the same columns: one saved column layout.
@@ -314,7 +336,8 @@ export function CustomersTableBody({
   });
 
   return (
-    // The first page is a client read: the table draws its own loading state in this scope.
+    // While the rows are read (the paged list's loading form, the assignments' own read) the table draws its loading
+    // state in this scope.
     <LoadingWhen loading={isLoading}>
       <LiveTable
         {...tableGrid}
@@ -324,7 +347,12 @@ export function CustomersTableBody({
         stickyHeaderOffset={stickyHeaderOffset}
         emptyState={emptyState}
         rowHref={customerRowHref}
-        footer={footer}
+        // A paged list's range names what it counts ("21–40 of 340 customers"); a list read whole keeps its count.
+        itemName={pager === undefined ? undefined : 'customer'}
+        totalCount={totalCount}
+        isPending={isPending}
+        pager={pager}
+        refresh={refresh}
         loadingCells={isLoading}
       />
     </LoadingWhen>

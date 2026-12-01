@@ -50,7 +50,7 @@ import {
   entityRefsOfNotifications,
   refreshEntityUnreadCounts,
 } from '@/graphql/notifications/entity-unread-counts';
-import { getLiveConnectionPairs, requestReadStatusRefresh } from '@/graphql/notifications/live-connection-pairs';
+import { getLiveConnectionPairs, signalNotificationsPage } from '@/graphql/notifications/live-connection-pairs';
 import { markNotificationReadMutation } from '@/graphql/notifications/mark-notification-read-mutation';
 import {
   DRAWER_PAGE_SIZE,
@@ -182,14 +182,12 @@ function prependNotificationEdge(
  * READ / ARCHIVED / DELETED: the recipient's read-state changed in another tab, on another
  * device, in this tab (its own mutation echoes back — the updaters are idempotent for that),
  * or because the notification's ticket or dialog was archived. Ids only, so nothing is
- * rendered from the event: the cards already in the store are flipped or dropped in place,
- * in whichever lists are mounted.
+ * rendered from the event: the cards already in the drawer are flipped or dropped in place.
  *
  * An id the store never loaded (a card outside the paged window, a bulk mark-all) adjusts
  * no bucket locally, so the counts are refetched after every event either way.
  *
- * History re-reads the statuses only when the store can't settle them: an ARCHIVED id the store
- * never loaded has no card to flag (see `requestReadStatusRefresh`).
+ * The `/notifications` page holds no connection: it is told, and re-reads the page on screen.
  */
 function applyReadStateEvent(
   environment: IEnvironment,
@@ -198,12 +196,10 @@ function applyReadStateEvent(
 ): void {
   const ids = (notificationIds ?? []).filter(id => typeof id === 'string' && id.length > 0).map(notificationGlobalId);
   if (ids.length === 0) return;
-  const source = environment.getStore().getSource();
-  const needsStatusRefresh = eventType === 'ARCHIVED' && ids.some(id => source.get(id) == null);
   commitLocalUpdate(environment, makeReadStateUpdater(eventType, ids, getLiveConnectionPairs()));
   refreshUnreadCounts(environment);
   refreshEntityUnreadCounts(environment, entityRefsOfNotifications(environment, ids));
-  if (needsStatusRefresh) requestReadStatusRefresh();
+  signalNotificationsPage('changed');
 }
 
 interface NatsNotificationPayload {
@@ -684,6 +680,7 @@ function NotificationsLiveBridge({ userId }: NotificationsLiveBridgeProps) {
     lastReconnectRef.current = reconnectionCount;
     refetchNotificationsDrawer(environmentRef.current);
     refreshUnreadCounts(environmentRef.current);
+    signalNotificationsPage('changed');
   }, [reconnectionCount]);
 
   useNatsJsonSubscription<NatsNotificationPayload>(
@@ -844,6 +841,9 @@ function NotificationsLiveBridge({ userId }: NotificationsLiveBridgeProps) {
           }),
         );
       }
+
+      // A new unread row: the `/notifications` page shows it on page 1 of its New tab.
+      signalNotificationsPage('created');
 
       // The bucket was already bumped locally (above) so the sidebar is instantly consistent
       // with the drawer; reconcile against the authoritative server counts (cross-tab/drift).

@@ -22,6 +22,7 @@ import {
   GET_TICKET_QUERY,
   GET_TICKET_STATUS_TRANSITION_RULES_QUERY,
   GET_TICKETS_QUERY,
+  GET_TICKETS_PAGE_QUERY,
   GET_BOARD_COLUMN_TICKETS_QUERY,
   GET_ESCALATED_TICKETS_QUERY,
   GET_PENDING_APPROVAL_TICKETS_COUNT_QUERY,
@@ -40,6 +41,7 @@ import type {
   FetchMessagesParams,
   FetchEscalatedTicketsParams,
   FetchPendingApprovalTicketsParams,
+  FetchTicketsPageParams,
   FetchTicketsParams,
   ReorderTicketParams,
   SendMessageContext,
@@ -243,32 +245,50 @@ function normalizeTicketToDialog(ticket: TicketNode): Dialog {
   };
 }
 
+/** A ticket list's `TicketFilterInput`: only the filters that narrow (an empty list or `false` sends none). */
+function ticketListFilter(params: Omit<FetchTicketsParams, 'cursor' | 'limit'>): Record<string, unknown> {
+  const filter: Record<string, unknown> = {};
+  if (params.statusIds.length) {
+    filter.statusIds = params.statusIds;
+  }
+  if (params.organizationIds?.length) {
+    filter.organizationIds = params.organizationIds;
+  }
+  if (params.deviceIds?.length) {
+    filter.deviceIds = params.deviceIds;
+  }
+  if (params.assigneeIds?.length) {
+    filter.assigneeIds = params.assigneeIds;
+  }
+  if (params.tagIds?.length) {
+    filter.tagIds = params.tagIds;
+  }
+  if (params.unreadOnly) {
+    filter.hasUnreadNotifications = true;
+  }
+  return filter;
+}
+
+/** A ticket connection as a page of the list's rows. */
+function ticketsPageOf(connection: TicketsResponse['tickets'] | undefined): TicketsPage {
+  return {
+    dialogs: (connection?.edges || []).map(edge => normalizeTicketToDialog(edge.node)),
+    pageInfo: connection?.pageInfo || {
+      hasNextPage: false,
+      hasPreviousPage: false,
+      startCursor: null,
+      endCursor: null,
+    },
+    filteredCount: connection?.filteredCount ?? 0,
+  };
+}
+
 export class TicketService implements TicketServiceInterface {
   async fetchDialogs(params: FetchTicketsParams): Promise<TicketsPage> {
-    const filter: Record<string, unknown> = {};
-    if (params.statusIds.length) {
-      filter.statusIds = params.statusIds;
-    }
-    if (params.organizationIds?.length) {
-      filter.organizationIds = params.organizationIds;
-    }
-    if (params.deviceIds?.length) {
-      filter.deviceIds = params.deviceIds;
-    }
-    if (params.assigneeIds?.length) {
-      filter.assigneeIds = params.assigneeIds;
-    }
-    if (params.tagIds?.length) {
-      filter.tagIds = params.tagIds;
-    }
-    if (params.unreadOnly) {
-      filter.hasUnreadNotifications = true;
-    }
-
     const response = await apiClient.post<GraphQlResponse<TicketsResponse>>(API_ENDPOINTS.GRAPHQL, {
       query: GET_TICKETS_QUERY,
       variables: {
-        filter,
+        filter: ticketListFilter(params),
         first: params.limit,
         after: params.cursor || undefined,
         search: params.search || undefined,
@@ -276,19 +296,30 @@ export class TicketService implements TicketServiceInterface {
       },
     });
 
-    const data = extractGraphQlData(response);
-    const connection = data.tickets;
+    return ticketsPageOf(extractGraphQlData(response).tickets);
+  }
 
-    return {
-      dialogs: (connection?.edges || []).map(edge => normalizeTicketToDialog(edge.node)),
-      pageInfo: connection?.pageInfo || {
-        hasNextPage: false,
-        hasPreviousPage: false,
-        startCursor: null,
-        endCursor: null,
+  async fetchTicketsPage({ page, ...params }: FetchTicketsPageParams, signal?: AbortSignal): Promise<TicketsPage> {
+    const response = await apiClient.post<GraphQlResponse<TicketsResponse>>(
+      API_ENDPOINTS.GRAPHQL,
+      {
+        query: GET_TICKETS_PAGE_QUERY,
+        variables: {
+          filter: ticketListFilter(params),
+          // The pager's pair for this page; the other pair is null (the server reads backward when either of
+          // `last` / `before` is set).
+          first: page.first,
+          after: page.after,
+          last: page.last,
+          before: page.before,
+          search: params.search || undefined,
+          sort: params.sort ?? TICKETS_DEFAULT_SORT,
+        },
       },
-      filteredCount: connection?.filteredCount ?? 0,
-    };
+      { signal },
+    );
+
+    return ticketsPageOf(extractGraphQlData(response).tickets);
   }
 
   async fetchBoardColumnByStatusId(params: FetchBoardColumnByStatusIdParams): Promise<TicketsPage> {

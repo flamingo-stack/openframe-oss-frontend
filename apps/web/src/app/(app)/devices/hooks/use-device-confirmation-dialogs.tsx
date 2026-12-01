@@ -10,30 +10,35 @@ import { useRebootDevice } from './use-reboot-device';
 
 interface UseDeviceConfirmationDialogsOptions {
   onDeleted?: () => void;
+  onForceDeleted?: () => void;
   onRebooted?: () => void;
 }
 
 interface UseDeviceConfirmationDialogsResult {
   openDelete: () => void;
+  openForceDelete: () => void;
   openReboot: () => void;
   dialogs: ReactNode;
   isDeleting: boolean;
+  isForceDeleting: boolean;
   isRebooting: boolean;
 }
 
 export function useDeviceConfirmationDialogs(
   device: Device | null | undefined,
-  { onDeleted, onRebooted }: UseDeviceConfirmationDialogsOptions = {},
+  { onDeleted, onForceDeleted, onRebooted }: UseDeviceConfirmationDialogsOptions = {},
 ): UseDeviceConfirmationDialogsResult {
-  const { deleteDevice, isDeleting } = useDeviceActions();
+  const { deleteDevice, forceDeleteDevice, isDeleting, isForceDeleting } = useDeviceActions();
   const { rebootDevice, isRebooting } = useRebootDevice();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showForceDeleteConfirm, setShowForceDeleteConfirm] = useState(false);
   const [showRebootConfirm, setShowRebootConfirm] = useState(false);
 
   const deviceName = getDeviceName(device) || 'this device';
   const deviceId = device?.machineId || device?.id || '';
 
   const openDelete = useCallback(() => setShowDeleteConfirm(true), []);
+  const openForceDelete = () => setShowForceDeleteConfirm(true);
   const openReboot = useCallback(() => setShowRebootConfirm(true), []);
 
   const handleDelete = useCallback(async () => {
@@ -42,6 +47,13 @@ export function useDeviceConfirmationDialogs(
     setShowDeleteConfirm(false);
     if (success) onDeleted?.();
   }, [deleteDevice, deviceId, deviceName, device, onDeleted]);
+
+  const handleForceDelete = async () => {
+    if (!device) return;
+    const success = await forceDeleteDevice(deviceId, deviceName);
+    setShowForceDeleteConfirm(false);
+    if (success) onForceDeleted?.();
+  };
 
   const handleReboot = useCallback(async () => {
     const meshcentralAgentId = device ? getDeviceActionAvailability(device).meshcentralAgentId : undefined;
@@ -85,14 +97,33 @@ export function useDeviceConfirmationDialogs(
         isPending={isDeleting}
         onConfirm={handleDelete}
       />
+
+      <ConfirmDialog
+        open={showForceDeleteConfirm}
+        onOpenChange={setShowForceDeleteConfirm}
+        title="Force Delete Device"
+        description={
+          <>
+            <span className="font-medium text-ods-accent">{deviceName}</span> is deleted now, without waiting for
+            OpenFrame to be uninstalled from it. The agent may remain installed on the device. The record stays in the
+            archive, read-only.
+          </>
+        }
+        confirmLabel="Force Delete"
+        variant="destructive"
+        isPending={isForceDeleting}
+        onConfirm={handleForceDelete}
+      />
     </>
   );
 
   return {
     openDelete,
+    openForceDelete,
     openReboot,
     dialogs,
     isDeleting,
+    isForceDeleting,
     isRebooting,
   };
 }

@@ -8,7 +8,7 @@ import {
   SearchIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Input, LoadingWhen, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { CURSOR_PAGER_KEYS, prefixedParamName, useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
 import {
@@ -20,6 +20,8 @@ import {
   type QueryTableRow,
   SectionLoadError,
 } from '@/app/components/shared';
+import { useAutoRefresh } from '@/app/hooks/use-auto-refresh';
+import { useClientPager } from '@/app/hooks/use-client-pager';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
@@ -32,6 +34,13 @@ import type { Query } from '../../types/queries.types';
 
 const PAGE_SIZE = 20;
 
+/**
+ * The tab's pager keys (`queriesCursor`, `queriesPage`, `queriesDir`), beside its refresh key: the Policies tab
+ * shares the page's URL. The page's tab switch clears them (`QUERIES_PAGER_PARAMS`).
+ */
+const PAGER_PREFIX = 'queries';
+export const QUERIES_PAGER_PARAMS = CURSOR_PAGER_KEYS.map(key => prefixedParamName(PAGER_PREFIX, key));
+
 // One literal for both the strip above the table and the table's own empty
 // slot — they say the same thing and must not drift apart.
 const LOAD_ERROR_MESSAGE = "Couldn't load queries.";
@@ -39,44 +48,45 @@ const LOAD_ERROR_MESSAGE = "Couldn't load queries.";
 export function Queries() {
   const router = useRouter();
 
-  const { params, setParams } = useApiParams({
-    search: { type: 'string', default: '' },
-  });
+  // A search drops the tab's cursor in the same URL write (one history entry on page 2+, so Back returns to it).
+  const { params, setParams } = useApiParams(
+    { search: { type: 'string', default: '' } },
+    { resetKeys: QUERIES_PAGER_PARAMS, resetHistory: 'push' },
+  );
 
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
   // The table the `data-table-grid` flag picks. Until the flag answers the table is in a loading scope.
   const tableGate = useTableGridGate();
 
   // Local search keeps typing responsive; the shared hook debounces the write to
   // the URL param so we don't navigate the router (and re-filter) on every keystroke.
-  const { search, setSearch, debouncedSearch } = useSearchParam(
-    params.search,
-    value => setParams({ search: value }),
-    300,
-  );
-
-  const handleSearchChange = useCallback(
-    (value: string) => {
-      setSearch(value);
-      setVisibleCount(PAGE_SIZE);
-    },
-    [setSearch],
-  );
+  const { search, setSearch } = useSearchParam(params.search, value => setParams({ search: value }), 300);
+  // The rows are narrowed by the URL's search, not the box's debounced value: the write that carries a new search
+  // drops the cursor, so the narrowed list and the page it shows change in one navigation.
+  const term = params.search.trim();
 
   const { queries, isLoading, isOffline, canClaimEmpty, error, refetch, deleteQuery } = useQueries();
+  // The list is read whole: a tick reads it again silently, under the tab's own key (`queriesRefresh`) beside the
+  // Policies tab's.
+  const { control: refresh } = useAutoRefresh({ prefix: PAGER_PREFIX, refetch: () => refetch() });
   const [queryToDelete, setQueryToDelete] = useState<Query | null>(null);
 
   const filteredQueries = useMemo(() => {
-    if (!debouncedSearch || debouncedSearch.trim() === '') return queries;
+    if (!term) return queries;
 
-    const searchLower = debouncedSearch.toLowerCase().trim();
+    const searchLower = term.toLowerCase();
     return queries.filter(
       query => query.name.toLowerCase().includes(searchLower) || query.description.toLowerCase().includes(searchLower),
     );
-  }, [queries, debouncedSearch]);
+  }, [queries, term]);
 
-  const visibleQueries = useMemo(() => filteredQueries.slice(0, visibleCount), [filteredQueries, visibleCount]);
+  // First · Prev · Next over the list in hand, the page's offset in the URL. Until the list has answered (or after it
+  // failed) there is nothing to page: the cursor is kept, so a reload or Retry lands on the same page.
+  const { pageRows, pager } = useClientPager(canClaimEmpty ? filteredQueries : undefined, {
+    prefix: PAGER_PREFIX,
+    pageSize: PAGE_SIZE,
+    resetOn: params.search,
+  });
 
   const rowActions = useCallback(
     (query: Query) => [
@@ -95,7 +105,7 @@ export function Queries() {
   // Map the fleet-wide Query model into the shared table's normalized view-model.
   const rows = useMemo<QueryTableRow[]>(
     () =>
-      visibleQueries.map(query => ({
+      pageRows.map(query => ({
         id: String(query.id),
         name: query.name,
         description: query.description,
@@ -103,10 +113,8 @@ export function Queries() {
         actions: rowActions(query),
         href: routes.monitoring.query(query.id),
       })),
-    [visibleQueries, rowActions],
+    [pageRows, rowActions],
   );
-
-  const handleLoadMore = useCallback(() => setVisibleCount(prev => prev + PAGE_SIZE), []);
 
   const handleAddQuery = useCallback(() => {
     router.push(routes.monitoring.queryNew);
@@ -116,7 +124,7 @@ export function Queries() {
   // arrived and nothing is obscuring it. Without it a failed or offline load —
   // both of which leave the list at length zero — renders "no queries yet"
   // underneath the error strip.
-  const showEmptyState = canClaimEmpty && !debouncedSearch.trim() && queries.length === 0;
+  const showEmptyState = canClaimEmpty && !term && queries.length === 0;
 
   const actions = useMemo(
     () => [
@@ -162,7 +170,7 @@ export function Queries() {
               userValue
               placeholder="Search for Queries"
               value={search}
-              onChange={e => handleSearchChange(e.target.value)}
+              onChange={e => setSearch(e.target.value)}
               startAdornment={<SearchIcon />}
             />
           </div>
@@ -180,8 +188,8 @@ export function Queries() {
               // above. Same rule, one component down.
               emptyState={oneLineEmptyState(
                 canClaimEmpty
-                  ? debouncedSearch
-                    ? `No queries found matching "${debouncedSearch}". Try adjusting your search.`
+                  ? term
+                    ? `No queries found matching "${term}". Try adjusting your search.`
                     : 'No queries found.'
                   : loadErrorProps(isOffline, LOAD_ERROR_MESSAGE).message,
               )}
@@ -189,12 +197,11 @@ export function Queries() {
               layout={tableLayoutFor(tableGate)}
               maxHeight="fill"
               settings={QUERIES_TABLE_SETTINGS}
-              infiniteScroll={{
-                hasNextPage: visibleCount < filteredQueries.length,
-                // The next page is revealed from the rows in hand: nothing is fetched.
-                isFetchingNextPage: false,
-                onLoadMore: handleLoadMore,
-              }}
+              refresh={refresh}
+              // The page's range over the whole narrowed list, and First · Prev · Next. A failed read has no page to
+              // show: no pager under the error strip.
+              pager={error || isOffline ? undefined : pager}
+              totalCount={filteredQueries.length}
             />
           </LoadingWhen>
         </div>

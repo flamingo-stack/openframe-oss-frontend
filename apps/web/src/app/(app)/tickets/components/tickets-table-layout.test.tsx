@@ -26,6 +26,7 @@ import {
   stubTableBrowserApis,
   twoLineCells,
 } from '@/app/components/shared/table-grid-flag.fixtures';
+import { FIRST_PAGE_FOOTER, firstPagePager } from '@/app/hooks/cursor-pager.fixtures';
 import type { Dialog } from '../types/dialog.types';
 import { getTicketOpenColumn, getTicketTableColumns, TicketTableBody } from './ticket-table-columns';
 import { ArchivedTickets, CurrentTickets } from './tickets-table';
@@ -110,19 +111,30 @@ const LICENCE: Dialog = {
 };
 const TICKETS = [PRINTER, VPN, LICENCE];
 
+// A list that fits on its first page: its pager never moves (the paging itself is `tickets-tables-paging.test.tsx`'s).
+// The refresh picker is the table's own control, left out of the markup here.
 const answer = (fields: Record<string, unknown> = {}) => ({
   dialogs: TICKETS,
+  filteredCount: TICKETS.length,
   isLoading: false,
   isPending: false,
-  isFetchingNextPage: false,
-  hasNextPage: false,
-  fetchNextPage: vi.fn(),
   error: null,
+  refetch: vi.fn(),
+  pager: FIRST_PAGE_FOOTER,
+  refresh: undefined,
   ...fields,
 });
 
 const noop = () => {};
-const listProps = { search: '', onSearchChange: noop, tagIds: [], onTagIdsChange: noop, onSortChange: noop };
+const listProps = {
+  search: '',
+  onSearchChange: noop,
+  querySearch: '',
+  pager: firstPagePager(20),
+  tagIds: [],
+  onTagIdsChange: noop,
+  onSortChange: noop,
+};
 const NEWEST_FIRST = { direction: 'DESC' } as Parameters<typeof CurrentTickets>[0]['sort'];
 
 const list = () => <CurrentTickets {...listProps} sort={NEWEST_FIRST} />;
@@ -228,7 +240,7 @@ describe('ticket tables, the grid (the flag on)', () => {
 
   it('names no column while the first page is read', () => {
     setTableGridFlag('on');
-    hooks.useTicketsQuery.mockReturnValue(answer({ dialogs: [], isLoading: true }));
+    hooks.useTicketsQuery.mockReturnValue(answer({ dialogs: [], isLoading: true, pager: null }));
     const { container } = mount(list());
     expect(gridRoot(container)).not.toBeNull();
     expect(gridColumns(container)).toEqual([]);

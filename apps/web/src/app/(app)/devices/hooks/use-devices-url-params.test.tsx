@@ -12,6 +12,7 @@ const url = vi.hoisted(() => ({
     search: '',
     statuses: [] as string[],
     connectivity: [] as string[],
+    agentVersion: [] as string[],
     osTypes: [] as string[],
     organizationIds: [] as string[],
     userLinks: ['SHARED'],
@@ -21,24 +22,21 @@ const url = vi.hoisted(() => ({
     sort: '',
   },
   statusDisplay: 'lifecycle' as 'lifecycle' | 'legacy',
+  setParams: (() => undefined) as (next: Record<string, string[]>) => void,
 }));
 
-vi.mock('@flamingo-stack/openframe-frontend-core/components/features', () => ({
-  DEFAULT_DEVICES_LIST_STATUSES: ['MANAGED', 'PENDING_DELETION'],
-  DEVICE_CONNECTIVITY_FILTER_SECTION: 'connectivity',
-  splitStatusFilterValue: (values: string[] | undefined) => ({
-    statuses: (values ?? []).filter(v => !v.startsWith('connectivity:')),
-    connectivity: (values ?? []).filter(v => v.startsWith('connectivity:')).map(v => v.slice('connectivity:'.length)),
-  }),
+// The lib's own status helpers, with the display the host would set.
+vi.mock('@flamingo-stack/openframe-frontend-core/components/features', async importOriginal => ({
+  ...(await importOriginal<object>()),
   useDeviceStatusDisplay: () => url.statusDisplay,
-  deviceStatusFilterGroups: (statuses: string[], connectivity: string[], display: 'lifecycle' | 'legacy') =>
-    display === 'legacy'
-      ? { status: [...statuses, ...connectivity.map(v => `connectivity:${v}`)] }
-      : { status: statuses, connectivity },
-  DEVICE_FILTER_OUTDATED: 'OUTDATED',
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({
-  useApiParams: () => ({ params: url.params, setParam: vi.fn(), setParams: vi.fn() }),
+  CURSOR_PAGER_KEYS: ['cursor', 'page', 'dir'],
+  useApiParams: () => ({
+    params: url.params,
+    setParam: vi.fn(),
+    setParams: (next: Record<string, string[]>) => url.setParams(next),
+  }),
 }));
 vi.mock('@/app/hooks/use-search-param', () => ({
   useSearchParam: () => ({ search: '', setSearch: vi.fn(), debouncedSearch: '' }),
@@ -153,7 +151,7 @@ describe('translateLegacyDeviceStatuses', () => {
   });
 });
 
-describe("useDevicesUrlParams, the Status funnel's OUTDATED option and the sort", () => {
+describe('useDevicesUrlParams, the Agent version group and the sort', () => {
   beforeEach(() => {
     latest = null;
     url.params.userLinks = [];
@@ -161,7 +159,9 @@ describe("useDevicesUrlParams, the Status funnel's OUTDATED option and the sort"
     url.params.sort = '';
     url.params.statuses = [];
     url.params.connectivity = [];
+    url.params.agentVersion = [];
     url.statusDisplay = 'lifecycle';
+    url.setParams = () => undefined;
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
@@ -172,36 +172,66 @@ describe("useDevicesUrlParams, the Status funnel's OUTDATED option and the sort"
     container.remove();
   });
 
-  it('sends OUTDATED alone as clientOutdated over the default statuses, and keeps it ticked', () => {
-    url.params.statuses = ['OUTDATED'];
-    const { filters, tableFilters } = render();
-    expect(filters).toMatchObject({ statuses: ['MANAGED', 'PENDING_DELETION'], clientOutdated: true });
-    expect(tableFilters.status).toEqual(['OUTDATED']);
+  it('lists Outdated over the managed devices of the default view, never pending-deletion ones (CU-17tkuw6ax0v)', () => {
+    url.params.agentVersion = ['OUTDATED'];
+    const { filters, tableFilters, params } = render();
+    expect(filters).toMatchObject({ statuses: ['MANAGED'], clientOutdated: true });
+    expect(tableFilters).toMatchObject({ status: [], agentVersion: ['OUTDATED'] });
+    expect(params.agentVersion).toEqual(['OUTDATED']);
   });
 
-  it('ANDs OUTDATED with the statuses ticked beside it', () => {
-    url.params.statuses = ['PENDING', 'OUTDATED'];
-    const { filters, tableFilters } = render();
-    expect(filters).toMatchObject({ statuses: ['PENDING'], clientOutdated: true });
-    expect(tableFilters.status).toEqual(['PENDING', 'OUTDATED']);
+  it('sends Up to date as clientOutdated false, ANDed with the statuses ticked beside it', () => {
+    url.params.statuses = ['PENDING', 'PENDING_DELETION'];
+    url.params.agentVersion = ['UP_TO_DATE'];
+    expect(render().filters).toMatchObject({ statuses: ['PENDING'], clientOutdated: false });
   });
 
-  it('keeps OUTDATED beside a selection that spells out the defaults', () => {
-    url.params.statuses = ['MANAGED', 'PENDING_DELETION', 'OUTDATED'];
-    const { filters, tableFilters } = render();
-    expect(filters).toMatchObject({ statuses: ['MANAGED', 'PENDING_DELETION'], clientOutdated: true });
-    expect(tableFilters.status).toEqual(['MANAGED', 'PENDING_DELETION', 'OUTDATED']);
+  it('sends no clientOutdated with both sides or none picked, and drops pending deletion only for a pick', () => {
+    url.params.agentVersion = ['OUTDATED', 'UP_TO_DATE'];
+    const both = render().filters;
+    expect(both).toMatchObject({ statuses: ['MANAGED'] });
+    expect(both).not.toHaveProperty('clientOutdated');
+    url.params.agentVersion = [];
+    const none = render().filters;
+    expect(none).toMatchObject({ statuses: ['MANAGED', 'PENDING_DELETION'] });
+    expect(none).not.toHaveProperty('clientOutdated');
   });
 
-  it('sends OUTDATED and connectivity together', () => {
-    url.params.statuses = ['OUTDATED'];
+  it("counts both sides under the statuses either would list, without the list's own pick", () => {
+    url.params.agentVersion = ['OUTDATED'];
     url.params.connectivity = ['OFFLINE'];
-    expect(render().filters).toMatchObject({ connectivity: ['OFFLINE'], clientOutdated: true });
+    const { outdatedFacetFilters } = render();
+    expect(outdatedFacetFilters).toMatchObject({ statuses: ['MANAGED'], connectivity: ['OFFLINE'] });
+    expect(outdatedFacetFilters).not.toHaveProperty('clientOutdated');
   });
 
-  it('sends no clientOutdated when OUTDATED is not ticked', () => {
-    url.params.statuses = ['PENDING'];
-    expect(render().filters).not.toHaveProperty('clientOutdated');
+  it('keeps pending-deletion devices in the legacy display, which tags their outdated clients OUTDATED', () => {
+    url.statusDisplay = 'legacy';
+    url.params.agentVersion = ['OUTDATED'];
+    expect(render().filters).toMatchObject({ statuses: ['MANAGED', 'PENDING_DELETION'], clientOutdated: true });
+  });
+
+  it('reads an old ?statuses=OUTDATED link as the Outdated pick, out of the statuses', () => {
+    url.params.statuses = ['PENDING', 'OUTDATED'];
+    const { filters, tableFilters, params } = render();
+    expect(filters).toMatchObject({ statuses: ['PENDING'], clientOutdated: true });
+    expect(tableFilters).toMatchObject({ status: ['PENDING'], agentVersion: ['OUTDATED'] });
+    expect(params).toMatchObject({ statuses: ['PENDING'], agentVersion: ['OUTDATED'] });
+  });
+
+  it("writes the funnel's Agent version picks to agentVersion, and the statuses without them", () => {
+    const setParams = vi.fn();
+    url.setParams = setParams;
+    render().handleFilterChange({ status: ['PENDING', 'agentVersion:OUTDATED', 'connectivity:ONLINE'] });
+    render().handleFilterChange({ status: [], agentVersion: ['UP_TO_DATE'] });
+    expect(setParams).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ statuses: ['PENDING'], connectivity: ['ONLINE'], agentVersion: ['OUTDATED'] }),
+    );
+    expect(setParams).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ statuses: [], agentVersion: ['UP_TO_DATE'] }),
+    );
   });
 
   it('orders online first by connectivity, and outdated first only for ?sort=clientOutdated', () => {

@@ -7,6 +7,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { ArrowRightUpIcon, Ellipsis01Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
+  type AutoRefreshControlProps,
   Button,
   type ColumnDef,
   DataTable,
@@ -21,10 +22,11 @@ import {
   useDataTable,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import type { CursorPagerFooterProps } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useCallback, useMemo } from 'react';
 import { openInNewTab } from '@/lib/open-in-new-tab';
 import { LiveTable, loadingPlaceholderRows } from '../live-table';
-import { type InfiniteScroll, noop } from '../no-next-page';
+import { noop } from '../no-next-page';
 import { OpenRowButton } from '../open-row-button';
 import type { QueryTableRow } from './query-table-row';
 
@@ -64,23 +66,31 @@ interface QueriesTableBaseProps {
   maxHeight?: number | string;
   /** Grid layout: the gear's menu of columns, the viewer's layout kept under the host's own `storageKey`. */
   settings?: DataTableSettings;
+  /** The auto-refresh picker in the row above the table (`useAutoRefresh`), once the list is read. */
+  refresh?: AutoRefreshControlProps;
 }
 
-/** A list revealed page by page (`pageSize`, its next page) or shown whole (`skeletonRows`, its typical count). */
+/** A list shown a page at a time (`pageSize`, its pager) or shown whole (`skeletonRows`, its typical count). */
 export type QueriesTableProps = QueriesTableBaseProps &
   (
     | {
-        /** The list's page size: the loading table and the next page draw that many rows, never a fold. */
+        /** The list's page size: the loading table draws that many rows, never a fold. */
         pageSize: number;
         skeletonRows?: never;
-        /** The next page. */
-        infiniteScroll?: InfiniteScroll;
+        /**
+         * First · Previous · Next in the row above the table, with the page's range in place of the count
+         * (`useClientPager`); `null` while the list is read. Omitted: no pager.
+         */
+        pager?: CursorPagerFooterProps | null;
+        /** The total the range counts ("21–40 of 57 results"): the whole list's, not the page's. */
+        totalCount?: number;
       }
     | {
         /** The typical row count of a list shown whole: the loading table draws that many rows. */
         skeletonRows: number;
         pageSize?: never;
-        infiniteScroll?: never;
+        pager?: never;
+        totalCount?: never;
       }
   );
 
@@ -100,9 +110,11 @@ export function QueriesTable({
   layout = 'cards',
   maxHeight,
   settings,
+  refresh,
   pageSize,
   skeletonRows,
-  infiniteScroll,
+  pager,
+  totalCount,
 }: QueriesTableProps) {
   const isLoading = useLoadingScope() || isLoadingProp;
   // Reserve the actions column while loading so the column count stays stable across
@@ -208,11 +220,13 @@ export function QueriesTable({
         showRowCount={showRowCount}
         emptyState={emptyState}
         rowHref={rowHref}
-        footer={infiniteScroll?.hasNextPage ? infiniteScroll : null}
+        totalCount={totalCount}
+        pager={pager}
         loadingCells={isLoading}
         layout={layout}
         maxHeight={maxHeight}
         settings={settings}
+        refresh={refresh}
       />
     </LoadingWhen>
   );
