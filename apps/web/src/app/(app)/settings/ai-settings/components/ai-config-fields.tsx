@@ -29,8 +29,8 @@ interface AiProviderModelFieldsProps<T extends AiLogicFormValues & FieldValues> 
   modelsByProvider: SupportedModelsByProvider | undefined;
   /** Clears the selected model when the provider changes. */
   onProviderChange: () => void;
-  /** Label for the provider select (e.g. "Mingo LLM Provider"). */
   providerLabel?: string;
+  modelLabel?: string;
 }
 
 /** A provider's mark and name, as the provider select draws it in its menu and in its trigger. */
@@ -54,6 +54,7 @@ export function AiProviderModelFields<T extends AiLogicFormValues & FieldValues>
   modelsByProvider,
   onProviderChange,
   providerLabel = 'LLM Provider',
+  modelLabel = 'Provider Model',
 }: AiProviderModelFieldsProps<T>) {
   // The generic constraint guarantees the form has the AI-logic fields; cast
   // narrows Control to that shape for type-safe field names.
@@ -76,7 +77,12 @@ export function AiProviderModelFields<T extends AiLogicFormValues & FieldValues>
                 onProviderChange();
               }}
             >
-              <SelectTrigger label={providerLabel} labelVariant="large" error={fieldState.error?.message}>
+              <SelectTrigger
+                aria-label={providerLabel}
+                label={providerLabel}
+                labelVariant="large"
+                error={fieldState.error?.message}
+              >
                 <SelectValue placeholder="Select a provider">
                   {/* Drawn here, not from the selected item, so a saved provider the catalog no longer offers
                       (or a catalog still loading) looks the same as a live one. Known providers only:
@@ -102,7 +108,12 @@ export function AiProviderModelFields<T extends AiLogicFormValues & FieldValues>
           control={aiControl}
           render={({ field, fieldState }) => (
             <Select value={field.value} onValueChange={field.onChange} disabled={modelOptions.length === 0}>
-              <SelectTrigger label="Provider Model" labelVariant="large" error={fieldState.error?.message}>
+              <SelectTrigger
+                aria-label={modelLabel}
+                label={modelLabel}
+                labelVariant="large"
+                error={fieldState.error?.message}
+              >
                 <SelectValue placeholder="Select a model">
                   {field.value ? getProviderModelLabel(modelsByProvider, llmProvider, field.value) : undefined}
                 </SelectValue>

@@ -6,12 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useState } from 'react';
 import { loadErrorProps } from '@/lib/query-state';
-import {
-  useAdminAiConfig,
-  useClientAiConfig,
-  useUpdateAdminAiConfig,
-  useUpdateClientAiConfig,
-} from '../hooks/use-agent-ai-config';
+import { useAdminAiConfig, useClientAiConfig, useUpdateClientAiConfig } from '../hooks/use-agent-ai-config';
 import {
   clientViewQueryKeys,
   useClientView,
@@ -19,6 +14,7 @@ import {
   withClientViewCreateFields,
 } from '../hooks/use-client-view';
 import type { CommitAvatar } from '../hooks/use-customer-ai-assistant-form';
+import { useSaveMingoAiSettings } from '../hooks/use-save-mingo-ai-settings';
 import { useUpdateAiConfiguration } from '../hooks/use-update-ai-configuration';
 import {
   type AgentAiConfig,
@@ -95,7 +91,7 @@ export function AiSettings() {
   // auto-invalidating here would refetch the pre-upload avatar and flicker
   // the preview, so invalidation happens once, after the avatar commit.
   const { update: updateClientView } = useUpdateClientView(null, { invalidateOnSuccess: false });
-  const { update: updateAdminAiConfig } = useUpdateAdminAiConfig();
+  const { save: handleMingoSubmit, isPending: isMingoSaving } = useSaveMingoAiSettings(() => setIsEditMode(false));
   const { updateAiConfiguration } = useUpdateAiConfiguration();
 
   // No record yet → start from defaults so the first save creates one.
@@ -144,9 +140,7 @@ export function AiSettings() {
     }
   }, [effectiveTab]);
 
-  // The active AI configuration (provider/model) is still mirrored to the chat
-  // backend's REST endpoint, which owns the real LLM integration.
-  const syncAiConfiguration = useCallback(
+  const syncCustomerAiConfiguration = useCallback(
     (input: AgentAiConfigInput, current: AgentAiConfig) => {
       if (
         input.llmProvider &&
@@ -177,7 +171,7 @@ export function AiSettings() {
             throw reason instanceof Error ? reason : new Error(String(reason));
           }
           const savedView = viewResult.status === 'fulfilled' ? viewResult.value : null;
-          syncAiConfiguration(payload.ai, clientAiConfig);
+          syncCustomerAiConfiguration(payload.ai, clientAiConfig);
 
           // Attach the staged avatar to the SAVED view id — on a fresh tenant
           // the record only exists after the save above created it.
@@ -209,33 +203,22 @@ export function AiSettings() {
         }
       })();
     },
-    [updateClientAiConfig, updateClientView, syncAiConfiguration, clientAiConfig, clientView.view, toast, queryClient],
-  );
-
-  const handleMingoSubmit = useCallback(
-    (input: AgentAiConfigInput) => {
-      void (async () => {
-        try {
-          await updateAdminAiConfig(input);
-          syncAiConfiguration(input, adminAiConfig);
-          toast({ title: 'Saved', description: 'Mingo AI settings updated', variant: 'success' });
-          setIsEditMode(false);
-        } catch (err) {
-          toast({
-            title: 'Save failed',
-            description: err instanceof Error ? err.message : 'Failed to save settings',
-            variant: 'destructive',
-          });
-        }
-      })();
-    },
-    [updateAdminAiConfig, syncAiConfiguration, adminAiConfig, toast],
+    [
+      updateClientAiConfig,
+      updateClientView,
+      syncCustomerAiConfiguration,
+      clientAiConfig,
+      clientView.view,
+      toast,
+      queryClient,
+    ],
   );
 
   const actions = useAiSettingsActions({
     isEditMode,
     onEdit: handleEdit,
     onSave: handleSave,
+    isSaveDisabled: isMingo && isMingoSaving,
   });
 
   // Disabled (not hidden) while loading to avoid a flash; hidden once the body
