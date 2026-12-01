@@ -28,7 +28,7 @@ vi.mock('next/navigation', () => ({
   usePathname: () => window.location.pathname,
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
-// The auto-refresh is off by default and waits for the subscription's answer: no guard is mounted here.
+// The auto-refresh (30s by default) waits for the subscription's answer: no guard is mounted here.
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
 // The drawer's details and its device card read their own data: not what these tests are about.
 vi.mock('./components/log-drawer-details', () => ({ LogDrawerDetails: () => null }));

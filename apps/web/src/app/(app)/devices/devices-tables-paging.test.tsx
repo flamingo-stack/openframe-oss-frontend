@@ -38,7 +38,7 @@ vi.mock('@/lib/runtime-config', async importOriginal => {
   const actual = await importOriginal<{ runtimeEnv: object }>();
   return { ...actual, runtimeEnv: { ...actual.runtimeEnv, appMode: () => env.appMode } };
 });
-// The auto-refresh is off by default and waits for the subscription's answer: no guard is mounted here.
+// The auto-refresh (30s by default) waits for the subscription's answer: no guard is mounted here.
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
 // The fleet facets, the row menus and their remote-access policies read their own data: not what these tests are about.
 vi.mock('@/app/(app)/devices/hooks/use-device-filters', () => ({

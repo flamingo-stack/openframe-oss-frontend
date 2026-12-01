@@ -57,7 +57,7 @@ vi.mock('react-relay', async importOriginal => {
     useRelayEnvironment: () => environment,
   };
 });
-// The auto-refresh is off by default and waits for the subscription's answer: no guard is mounted here.
+// The auto-refresh (30s by default) waits for the subscription's answer: no guard is mounted here.
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
 vi.mock('next/navigation', () => {
   const router = { push: () => undefined, replace: () => undefined };

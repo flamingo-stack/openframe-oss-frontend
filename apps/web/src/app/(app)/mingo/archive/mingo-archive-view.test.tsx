@@ -29,7 +29,7 @@ const { push, seen, fetchArchivedDialogs } = vi.hoisted(() => ({
 // The page's own router opens a chat. The core library's hooks (the URL params, the pager, the auto-refresh) read and
 // write the document's location through the library's navigation shim, so a test puts the URL there (`openAt`).
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
-// The auto-refresh is off by default and waits for the subscription's answer: no guard is mounted here.
+// The auto-refresh (30s by default) waits for the subscription's answer: no guard is mounted here.
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
 vi.mock('@flamingo-stack/openframe-frontend-core', () => ({
   PageLayout: ({ title, children }: { title: string; children: ReactNode }) => (
