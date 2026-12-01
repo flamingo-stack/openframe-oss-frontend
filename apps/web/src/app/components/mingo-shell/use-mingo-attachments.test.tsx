@@ -1,18 +1,22 @@
 /**
  * `useMingoAttachments`: the composer's files only while `mingo-chat-attachments` is on, the uploader for the open
- * dialog, the files the thread already holds, the ready files a send takes and a sent file's download.
+ * dialog, the files the thread already holds, the ready files a send takes, a failed send's files back with the file
+ * the server refused, the tray emptied on another conversation, and a sent file's download.
  */
+import { MingoUserError } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import type { OpenFrameChatAttachments } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
-import { chatFileCountOf, useMingoAttachments } from './use-mingo-attachments';
+import { useMingoAttachments } from './use-mingo-attachments';
 
 const fake = vi.hoisted(() => ({
   /** What the lib's upload hook was given last. */
-  options: null as { uploader: { dialogId: string | null }; chatFileCount: number } | null,
+  options: null as { uploader: { dialogId: string | null }; chatAttachmentIds: readonly string[] } | null,
   takeForSend: vi.fn(),
+  clear: vi.fn(),
+  restore: vi.fn(),
   addFiles: vi.fn(),
   remove: vi.fn(),
   download: vi.fn(),
@@ -28,10 +32,14 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', async importO
       addFiles: fake.addFiles,
       remove: fake.remove,
       takeForSend: fake.takeForSend,
+      restore: fake.restore,
+      clear: fake.clear,
+      chatFileCount: options?.chatAttachmentIds.length ?? 0,
     };
   },
 }));
-vi.mock('@/app/(app)/mingo/attachments/mingo-attachment-uploader', () => ({
+vi.mock('@/app/(app)/mingo/attachments/mingo-attachment-uploader', async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   createMingoAttachmentUploader: (dialogId: string | null) => ({ dialogId }),
   fetchMingoAttachmentDownloadUrl: fake.downloadUrl,
 }));
@@ -97,10 +105,18 @@ describe('useMingoAttachments', () => {
     render({ activeDialogId: null, messages: [] });
     expect(fake.options?.uploader).toEqual({ dialogId: null });
 
-    render({ activeDialogId: 'd-2', messages: [sent('a', 'b'), sent('c')] });
+    // A failed send's row and its resend's row carry the same file: it is one of the chat's files.
+    render({ activeDialogId: 'd-2', messages: [sent('a', 'b'), sent('c'), sent('c')] });
     expect(fake.options?.uploader).toEqual({ dialogId: 'd-2' });
-    expect(fake.options?.chatFileCount).toBe(3);
+    expect(fake.options?.chatAttachmentIds).toEqual(['a', 'b', 'c']);
     expect(last.value?.chatFileCount).toBe(3);
+  });
+
+  it('empties the tray when the composer moves to another conversation', () => {
+    flag(true);
+    render({ activeDialogId: 'd-1', messages: [] });
+    last.value?.onComposerReset?.();
+    expect(fake.clear).toHaveBeenCalledTimes(1);
   });
 
   it('hands a send the ready files under their server ids, and passes adds and removes to the tray', () => {
@@ -123,6 +139,23 @@ describe('useMingoAttachments', () => {
     expect(fake.remove).toHaveBeenCalledWith('tray-1');
   });
 
+  it("puts a failed send's files back, the one the server refused named with its code", () => {
+    flag(true);
+    render({ activeDialogId: 'd-1', messages: [] });
+    const files = [
+      { id: 'att_1', name: 'kept.log', mediaType: 'text/plain' },
+      { id: 'att_2', name: 'gone.log', mediaType: 'text/plain' },
+    ];
+    const refusal = new MingoUserError([{ message: 'Attachment not found', code: 'NOT_FOUND', attachmentId: 'att_2' }]);
+
+    last.value?.onMessageSendFailed?.(files, refusal);
+    expect(fake.restore).toHaveBeenCalledWith(files, new Map([['att_2', 'UPLOAD_FAILED']]));
+
+    // A failure that names no file brings them all back ready.
+    last.value?.onMessageSendFailed?.(files, new Error('network'));
+    expect(fake.restore).toHaveBeenLastCalledWith(files, new Map());
+  });
+
   it("downloads a sent file from its signed URL, under the file's name", async () => {
     flag(true);
     render({ activeDialogId: 'd-1', messages: [] });
@@ -133,12 +166,5 @@ describe('useMingoAttachments', () => {
     const resolve = fake.download.mock.calls[0][1] as () => Promise<string>;
     await expect(resolve()).resolves.toBe('https://storage/get');
     expect(fake.downloadUrl).toHaveBeenCalledWith('att_1');
-  });
-});
-
-describe('chatFileCountOf', () => {
-  it('counts every file the thread shows, and none on rows without', () => {
-    expect(chatFileCountOf([])).toBe(0);
-    expect(chatFileCountOf([sent('a') as never, { id: 'x', role: 'assistant', parts: [] } as never])).toBe(1);
   });
 });

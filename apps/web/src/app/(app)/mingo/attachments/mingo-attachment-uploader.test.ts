@@ -1,17 +1,19 @@
 /**
  * Mingo's chat files over the ai-agent's REST API: what each call sends, how the backend's statuses and refusals read
- * on a tile, and the download a sent file opens with.
+ * on a tile, the draft a removed file drops and the download a sent file opens with.
  */
-import { OpenFrameAttachmentUploadError } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
+import { MingoUserError, OpenFrameAttachmentUploadError } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { CHAT_FILE_REQUEST_TIMEOUT_MS } from '../../tickets/constants';
 import {
   createMingoAttachmentUploader,
   fetchMingoAttachmentDownloadUrl,
   mingoAttachmentErrorOf,
   mingoAttachmentStatusOf,
+  mingoSendRefusalsOf,
 } from './mingo-attachment-uploader';
 
-const api = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn() }));
+const api = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn(), delete: vi.fn() }));
 vi.mock('@/lib/api-client', () => ({ apiClient: api }));
 
 const signal = new AbortController().signal;
@@ -20,6 +22,7 @@ const FILE = { name: 'disk.log', mediaType: 'text/plain', size: 2048 };
 beforeEach(() => {
   api.post.mockReset();
   api.get.mockReset();
+  api.delete.mockReset();
 });
 
 describe('createUpload', () => {
@@ -77,15 +80,36 @@ describe('createUpload', () => {
 });
 
 describe('completeUpload', () => {
-  it('tells the server the bytes are up, and throws its refusal', async () => {
-    api.post.mockResolvedValueOnce({ ok: true, status: 200, data: { id: 'att/1' } });
-    await createMingoAttachmentUploader('d-1').completeUpload('att/1', signal);
-    expect(api.post).toHaveBeenCalledWith('/chat/api/v1/chat-attachments/att%2F1/complete', undefined, { signal });
+  it('tells the server the bytes are up, waiting as long as its check of a whole file takes, and throws its refusal', async () => {
+    api.post.mockResolvedValueOnce({ ok: true, status: 200, data: { id: 'att/1', estimatedTokens: 640 } });
+    // The server checked the file while it answered: ready, with its estimate, and no status read needed.
+    await expect(createMingoAttachmentUploader('d-1').completeUpload('att/1', signal)).resolves.toEqual({
+      attachmentId: 'att/1',
+      state: 'ready',
+      tokenEstimate: 640,
+    });
+    expect(api.post).toHaveBeenCalledWith('/chat/api/v1/chat-attachments/att%2F1/complete', undefined, {
+      signal,
+      timeoutMs: CHAT_FILE_REQUEST_TIMEOUT_MS,
+    });
+    expect(CHAT_FILE_REQUEST_TIMEOUT_MS).toBeGreaterThan(30_000);
 
     api.post.mockResolvedValueOnce({ ok: false, status: 400, data: { code: 'TYPE_NOT_ALLOWED' } });
     await expect(createMingoAttachmentUploader('d-1').completeUpload('att_2', signal)).rejects.toMatchObject({
       code: 'TYPE_NOT_ALLOWED',
     });
+  });
+});
+
+describe('deleteUpload', () => {
+  it('drops the draft on the server, and throws when it is not dropped', async () => {
+    const { deleteUpload } = createMingoAttachmentUploader('d-1');
+    api.delete.mockResolvedValueOnce({ ok: true, status: 204 });
+    await deleteUpload?.('att/1');
+    expect(api.delete).toHaveBeenCalledWith('/chat/api/v1/chat-attachments/att%2F1');
+
+    api.delete.mockResolvedValueOnce({ ok: false, status: 500, error: 'boom' });
+    await expect(deleteUpload?.('att_2')).rejects.toThrow('boom');
   });
 });
 
@@ -124,7 +148,9 @@ describe('getStatuses', () => {
 describe('the backend codes', () => {
   it('keeps the ones a tile names and reads the rest as a failed upload', () => {
     expect(mingoAttachmentErrorOf('MESSAGE_LIMIT')).toBe('MESSAGE_LIMIT');
+    expect(mingoAttachmentErrorOf('BLOCKED')).toBe('BLOCKED');
     expect(mingoAttachmentErrorOf('CONTEXT_LIMIT')).toBe('UPLOAD_FAILED');
+    expect(mingoAttachmentErrorOf('NOT_FOUND')).toBe('UPLOAD_FAILED');
     expect(mingoAttachmentErrorOf(undefined)).toBe('UPLOAD_FAILED');
     expect(mingoAttachmentStatusOf({ status: 'READY' })).toBeUndefined();
     expect(mingoAttachmentStatusOf({ attachmentId: 'a', status: 'FAILED' })).toEqual({
@@ -132,6 +158,32 @@ describe('the backend codes', () => {
       state: 'failed',
       error: 'UPLOAD_FAILED',
     });
+  });
+});
+
+describe('mingoSendRefusalsOf', () => {
+  const refusal = (attachmentId: string | null, code = 'NOT_FOUND') =>
+    new MingoUserError([{ message: 'refused', code, attachmentId }]);
+
+  it('names each file the refusals are about, under the code its tile shows', () => {
+    expect(mingoSendRefusalsOf(refusal('att_2'))).toEqual(new Map([['att_2', 'UPLOAD_FAILED']]));
+    const several = new MingoUserError([
+      { message: 'refused', code: 'NOT_FOUND', attachmentId: 'att_1' },
+      { message: 'refused', code: 'TYPE_NOT_ALLOWED', attachmentId: 'att_2' },
+      { message: 'refused', code: 'CONTEXT_LIMIT' },
+    ]);
+    expect(mingoSendRefusalsOf(several)).toEqual(
+      new Map([
+        ['att_1', 'UPLOAD_FAILED'],
+        ['att_2', 'TYPE_NOT_ALLOWED'],
+      ]),
+    );
+  });
+
+  it('names nothing for a refusal of no file, or another failure', () => {
+    expect(mingoSendRefusalsOf(refusal(null, 'CONTEXT_LIMIT'))).toEqual(new Map());
+    expect(mingoSendRefusalsOf(new Error('network'))).toEqual(new Map());
+    expect(mingoSendRefusalsOf(undefined)).toEqual(new Map());
   });
 });
 

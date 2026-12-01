@@ -49,7 +49,7 @@ import { isMobileViewportNow } from '@/app/hooks/use-is-mobile-viewport';
 import { EVENT_SUBTYPE, trackDashboardActivity } from '@/lib/analytics';
 import { apiClient } from '@/lib/api-client';
 import { DISPLAY_APPROVAL_TYPES } from '@/lib/chat-approval-tiers';
-import { featureFlags } from '@/lib/feature-flags';
+import { featureFlags, waitForFeatureFlags } from '@/lib/feature-flags';
 import { getFullImageUrl } from '@/lib/image-url';
 import { useNatsAppConfig } from '@/lib/nats/nats-app-config';
 import { getQueryClient } from '@/lib/query-client';
@@ -176,15 +176,22 @@ export const mingoDialogs = createMingoGraphqlDialogs(postMingoGraphql, {
   tokenUsageSplit: true,
 });
 
-/** The open dialog's history, a page at a time; a failed read tries again (`retryingRead`). */
-const fetchMingoHistory = retryingRead(
-  createMingoGraphqlHistory(postMingoGraphql, {
-    chatType: ADMIN_CHAT_TYPE,
-    // The messages' files, asked for page by page while `mingo-chat-attachments` is on: a backend without the field
-    // refuses the whole query, so off asks for nothing new.
-    attachments: () => featureFlags.mingoChatAttachments.enabled(),
-  }),
-);
+const readMingoHistory = createMingoGraphqlHistory(postMingoGraphql, {
+  chatType: ADMIN_CHAT_TYPE,
+  // The messages' files, asked for page by page while `mingo-chat-attachments` is on: a backend without the field
+  // refuses the whole query, so off asks for nothing new.
+  attachments: () => featureFlags.mingoChatAttachments.enabled(),
+});
+
+/**
+ * The open dialog's history, a page at a time; a failed read tries again (`retryingRead`). A page waits for the flags (a
+ * few seconds at most, `waitForFeatureFlags`): read before them, it would leave out the messages' files (and a message
+ * of files alone) for good.
+ */
+const fetchMingoHistory = retryingRead(async (...args: Parameters<typeof readMingoHistory>) => {
+  await waitForFeatureFlags();
+  return readMingoHistory(...args);
+});
 
 /** The open dialog's record; a dialog that does not resolve is noted, so the app can tell "gone" from "failed". */
 const fetchMingoDialog = retryingRead(async (dialogId: string) => {

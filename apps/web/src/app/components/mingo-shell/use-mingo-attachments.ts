@@ -1,8 +1,8 @@
 'use client';
 
 import {
-  type OpenFrameMessageAttachment,
   OPENFRAME_MINGO_ATTACHMENT_PROFILE,
+  openFrameThreadAttachmentIds,
 } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import {
   type OpenFrameChatAttachments,
@@ -10,37 +10,28 @@ import {
   type UnifiedChatState,
   useOpenFrameAttachmentUploads,
 } from '@flamingo-stack/openframe-frontend-core/components/chat';
-import { useMemo } from 'react';
 import {
   createMingoAttachmentUploader,
   fetchMingoAttachmentDownloadUrl,
+  mingoSendRefusalsOf,
 } from '@/app/(app)/mingo/attachments/mingo-attachment-uploader';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { useFileDownload } from '@/lib/use-file-download';
-
-/** Files the thread already holds: the chat limit and the counter count them. */
-export function chatFileCountOf(messages: UnifiedChatState['messages']): number {
-  return messages.reduce((count, message) => count + (message.metadata?.openframeAttachments?.length ?? 0), 0);
-}
 
 /**
  * The composer's files for Mingo (`EmbeddableChat`'s `openframeAttachments`), behind `mingo-chat-attachments`: the
  * uploader for the open dialog, the tray's state, the files a send carries and a sent file's download. Undefined while
  * the flag is off or not answered yet, so the composer draws no attach control. The tray lives with the dock, so it
- * survives navigation like the draft does.
+ * survives navigation like the draft does, and empties when the conversation changes, as the draft does.
  */
 export function useMingoAttachments(
   state: Pick<UnifiedChatState, 'activeDialogId' | 'messages'>,
 ): OpenFrameChatAttachments | undefined {
   const gate = useFeatureFlagGate('mingo-chat-attachments');
-  const dialogId = state.activeDialogId ?? null;
-  // The upload hook reads the latest uploader on each call; a stable one per dialog keeps its status poll steady.
-  const uploader = useMemo(() => createMingoAttachmentUploader(dialogId), [dialogId]);
-  const chatFileCount = chatFileCountOf(state.messages);
   const uploads = useOpenFrameAttachmentUploads({
     profile: OPENFRAME_MINGO_ATTACHMENT_PROFILE,
-    uploader,
-    chatFileCount,
+    uploader: createMingoAttachmentUploader(state.activeDialogId ?? null),
+    chatAttachmentIds: openFrameThreadAttachmentIds(state.messages),
   });
   const downloadFile = useFileDownload();
 
@@ -48,14 +39,16 @@ export function useMingoAttachments(
   return {
     profile: OPENFRAME_MINGO_ATTACHMENT_PROFILE,
     items: uploads.items,
-    chatFileCount,
+    chatFileCount: uploads.chatFileCount,
     onAddFiles: uploads.addFiles,
     onRemove: uploads.remove,
     // The ready files go with the message (their server ids) and leave the tray.
     onMessageSend: () => uploads.takeForSend().map(openFrameSentAttachmentOf),
-    // A send that fails brings the draft back; its files come back into the tray with it.
-    onMessageSendFailed: uploads.restore,
-    onOpenAttachment: (attachment: OpenFrameMessageAttachment) => {
+    // A send that fails gives its files back to the tray for the next send, the ones the server refused shown refused.
+    onMessageSendFailed: (files, error) => uploads.restore(files, mingoSendRefusalsOf(error)),
+    // Another conversation: files staged for this one never go out in it.
+    onComposerReset: uploads.clear,
+    onOpenAttachment: attachment => {
       void downloadFile(attachment.name, () => fetchMingoAttachmentDownloadUrl(attachment.id));
     },
   };

@@ -1,11 +1,14 @@
 /**
  * Mingo's chat files over the ai-agent's REST API (`/api/v1/chat-attachments`, through the `/chat` gateway): the
- * lib's `OpenFrameAttachmentUploader` (create, complete, status) and the signed download a sent file opens with.
- * The lib PUTs the bytes to the presigned URL itself; every call here goes through `apiClient` (cookies, bearer,
+ * lib's `OpenFrameAttachmentUploader` (create, complete, status, delete) and the signed download a sent file opens
+ * with. The lib PUTs the bytes to the presigned URL itself; every call here goes through `apiClient` (cookies, bearer,
  * client identity).
  */
 
 import {
+  isOpenFrameAttachmentErrorCode,
+  isRecord,
+  MingoUserError,
   type OpenFrameAttachmentErrorCode,
   type OpenFrameAttachmentServerState,
   type OpenFrameAttachmentServerStatus,
@@ -13,12 +16,10 @@ import {
   OpenFrameAttachmentUploadError,
 } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { type ApiResponse, apiClient } from '@/lib/api-client';
+import { CHAT_FILE_REQUEST_TIMEOUT_MS, CHAT_TYPE } from '../../tickets/constants';
 
 /** The ai-agent's chat-files resource, as the gateway serves it. */
 export const MINGO_CHAT_ATTACHMENTS_PATH = '/chat/api/v1/chat-attachments';
-
-/** Mingo's chat in the ai-agent's `ChatType`. */
-const ADMIN_AI_CHAT = 'ADMIN_AI_CHAT';
 
 /** `ChatAttachmentReference`. */
 interface WireAttachment {
@@ -44,11 +45,6 @@ interface WireStatus {
   errorCode?: string | null;
 }
 
-/** `ChatAttachmentErrorResponse`, the body of a refused call. */
-interface WireRefusal {
-  code?: string | null;
-}
-
 const STATES: Readonly<Record<string, OpenFrameAttachmentServerState>> = {
   UPLOADING: 'uploading',
   SCANNING: 'scanning',
@@ -56,26 +52,39 @@ const STATES: Readonly<Record<string, OpenFrameAttachmentServerState>> = {
   FAILED: 'failed',
 };
 
-/** The backend's codes a tile can name; the rest (`NOT_FOUND`, `INVALID_ATTACHMENT`, …) read as a failed upload. */
-const NAMED_ERRORS: readonly OpenFrameAttachmentErrorCode[] = [
-  'TOO_LARGE',
-  'TYPE_NOT_ALLOWED',
-  'CHAT_LIMIT',
-  'MESSAGE_LIMIT',
-  'BLOCKED',
-  'UPLOAD_FAILED',
-];
-
-/** A backend `ChatAttachmentErrorCode` as the tile shows it. */
+/**
+ * A backend `ChatAttachmentErrorCode` as the tile shows it: the codes a tile names stay, the rest (`NOT_FOUND`,
+ * `INVALID_ATTACHMENT`, …) read as a failed upload.
+ */
 export function mingoAttachmentErrorOf(code: unknown): OpenFrameAttachmentErrorCode {
-  return NAMED_ERRORS.find(named => named === code) ?? 'UPLOAD_FAILED';
+  return isOpenFrameAttachmentErrorCode(code) ? code : 'UPLOAD_FAILED';
 }
 
-/** The answer's data, or the refusal as the error the tile names. */
+/**
+ * The files a failed send's refusals name (`userErrors.attachmentId`), each under the code its tile shows, for the tray
+ * to put them back refused (`restore`, which ignores ids it did not take). Empty for any other failure.
+ */
+export function mingoSendRefusalsOf(error: unknown): ReadonlyMap<string, OpenFrameAttachmentErrorCode> {
+  if (!(error instanceof MingoUserError)) return new Map();
+  return new Map(
+    error.errors.flatMap(({ attachmentId, code }) =>
+      attachmentId ? [[attachmentId, mingoAttachmentErrorOf(code)] as const] : [],
+    ),
+  );
+}
+
+/** One file's resource (`/{id}`, or one of its actions). */
+function attachmentPath(attachmentId: string, action?: 'complete' | 'download'): string {
+  const path = `${MINGO_CHAT_ATTACHMENTS_PATH}/${encodeURIComponent(attachmentId)}`;
+  return action ? `${path}/${action}` : path;
+}
+
+/** The answer's data, or the refusal (`ChatAttachmentErrorResponse`) as the error the tile names. */
 function answerOf<T>(response: ApiResponse<T>): T | undefined {
   if (response.ok) return response.data;
-  const refusal = response.data as WireRefusal | undefined;
-  throw new OpenFrameAttachmentUploadError(mingoAttachmentErrorOf(refusal?.code), response.error);
+  const refusal: unknown = response.data;
+  const code = isRecord(refusal) ? refusal.code : undefined;
+  throw new OpenFrameAttachmentUploadError(mingoAttachmentErrorOf(code), response.error);
 }
 
 /** One status row as the lib reads it; undefined for a row without an id or a state it knows. */
@@ -105,7 +114,7 @@ export function createMingoAttachmentUploader(dialogId: string | null): OpenFram
             fileName: name,
             contentType: mediaType,
             fileSize: size,
-            chatType: ADMIN_AI_CHAT,
+            chatType: CHAT_TYPE.ADMIN,
             ...(dialogId ? { dialogId } : {}),
           },
           { signal },
@@ -119,12 +128,15 @@ export function createMingoAttachmentUploader(dialogId: string | null): OpenFram
         ...(target.headers ? { uploadHeaders: target.headers } : {}),
       };
     },
+    // The ai-agent checks the file while it answers: a 200 is a ready file, with its token estimate.
     completeUpload: async (attachmentId, signal) => {
-      answerOf(
-        await apiClient.post(`${MINGO_CHAT_ATTACHMENTS_PATH}/${encodeURIComponent(attachmentId)}/complete`, undefined, {
+      const checked = answerOf(
+        await apiClient.post<WireAttachment>(attachmentPath(attachmentId, 'complete'), undefined, {
           signal,
+          timeoutMs: CHAT_FILE_REQUEST_TIMEOUT_MS,
         }),
       );
+      return mingoAttachmentStatusOf({ attachmentId, status: 'READY', attachment: checked });
     },
     getStatuses: async (attachmentIds, signal) => {
       const response = await apiClient.post<WireStatus[]>(
@@ -136,14 +148,18 @@ export function createMingoAttachmentUploader(dialogId: string | null): OpenFram
       if (!response.ok) throw new Error(response.error ?? 'Could not read the files’ status');
       return (response.data ?? []).flatMap(row => mingoAttachmentStatusOf(row) ?? []);
     },
+    // A staged file left the tray unsent: the server drops the draft and any bytes now. The lib ignores a failure, since
+    // an unsent draft expires on its own.
+    deleteUpload: async attachmentId => {
+      const response = await apiClient.delete(attachmentPath(attachmentId));
+      if (!response.ok) throw new Error(response.error ?? 'Could not remove the file');
+    },
   };
 }
 
 /** A sent file's short-lived download URL. */
 export async function fetchMingoAttachmentDownloadUrl(attachmentId: string): Promise<string> {
-  const response = await apiClient.get<{ downloadUrl?: string | null }>(
-    `${MINGO_CHAT_ATTACHMENTS_PATH}/${encodeURIComponent(attachmentId)}/download`,
-  );
+  const response = await apiClient.get<{ downloadUrl?: string | null }>(attachmentPath(attachmentId, 'download'));
   if (!response.ok || !response.data?.downloadUrl) throw new Error(response.error ?? 'Could not open the file');
   return response.data.downloadUrl;
 }

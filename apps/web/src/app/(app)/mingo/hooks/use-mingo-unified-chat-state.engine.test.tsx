@@ -90,6 +90,7 @@ describe('useMingoUnifiedChatState: the engine config', () => {
     last.chat = null;
     tenantHost.url = 'https://acme.openframe.ai';
     useMingoCompactionStore.setState({ compactingDialogIds: [] });
+    useFeatureFlagsStore.getState().reset();
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
@@ -99,6 +100,7 @@ describe('useMingoUnifiedChatState: the engine config', () => {
     act(() => root.unmount());
     container.remove();
     vi.unstubAllGlobals();
+    useFeatureFlagsStore.getState().reset();
   });
 
   it('hands the engine the catalog, the faces of history rows and its refresh', () => {
@@ -165,14 +167,30 @@ describe('useMingoUnifiedChatState: the engine config', () => {
     };
     const askedFiles = () => /attachments \{/.test((post.mock.calls.at(-1)?.[1] as { query: string }).query);
 
-    useFeatureFlagsStore.getState().reset();
+    useFeatureFlagsStore.getState().setFlags([]);
     await read();
     expect(askedFiles()).toBe(false);
 
     useFeatureFlagsStore.getState().setFlags([{ name: 'mingo-chat-attachments', enabled: true }]);
     await read();
     expect(askedFiles()).toBe(true);
-    useFeatureFlagsStore.getState().reset();
+  });
+
+  it('holds a history page until the flags answer, so the first page asks for the files too', async () => {
+    const post = vi
+      .spyOn(apiClient, 'post')
+      .mockResolvedValue({ ok: true, status: 200, data: { data: { messages: null } } });
+    render();
+    const readPage = config().history?.fetchDialogMessages;
+    if (!readPage) throw new Error('the history has no page read');
+
+    const page = readPage({ dialogId: 'd-1' });
+    await Promise.resolve();
+    expect(post).not.toHaveBeenCalled();
+
+    useFeatureFlagsStore.getState().setFlags([{ name: 'mingo-chat-attachments', enabled: true }]);
+    await page;
+    expect((post.mock.calls.at(-1)?.[1] as { query: string }).query).toMatch(/attachments \{/);
   });
 
   it("creates a new chat on the draft's model behind its flag, then lets the draft go", async () => {
