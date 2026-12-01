@@ -83,4 +83,20 @@ describe('getDeviceActionAvailability', () => {
     const availability = getDeviceActionAvailability(device({ toolConnections: [] }));
     expect(availability).toMatchObject({ remoteShellEnabled: false, runScriptEnabled: true });
   });
+
+  // Force Delete is the way out of an uninstall that never runs, so only a device Delete already sent there has it,
+  // and that device has no Delete of its own.
+  it.each([
+    ['PENDING_DELETION', 'OFFLINE', false, true],
+    ['PENDING_DELETION', 'ONLINE', false, true],
+    ['MANAGED', 'ONLINE', true, false],
+    ['MANAGED', 'OFFLINE', true, false],
+    ['PENDING', 'ONLINE', true, false],
+    ['DELETED', 'OFFLINE', false, false],
+  ])('%s + %s: Delete %s, Force Delete %s', (status, connectivity, deleteEnabled, forceDeleteEnabled) => {
+    expect(getDeviceActionAvailability(device({ status, connectivity }))).toMatchObject({
+      deleteEnabled,
+      forceDeleteEnabled,
+    });
+  });
 });
