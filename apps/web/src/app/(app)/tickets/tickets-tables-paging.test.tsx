@@ -42,7 +42,7 @@ vi.mock('@/lib/app-mode', async importOriginal => ({
   ...(await importOriginal<object>()),
   isSaasTenantMode: () => true,
 }));
-// The auto-refresh is off by default and waits for the subscription's answer: no guard is mounted here.
+// The auto-refresh (30s by default) waits for the subscription's answer: no guard is mounted here.
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
 // The board is its own suite: here, the view switch it carries.
 vi.mock('./components/tickets-board', () => ({

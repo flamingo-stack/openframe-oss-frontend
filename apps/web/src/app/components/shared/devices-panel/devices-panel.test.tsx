@@ -73,7 +73,7 @@ vi.mock('@/app/(app)/devices/hooks/v1/use-devices-v1', () => ({
 vi.mock('@/app/(app)/devices/hooks/use-device-filters', () => ({
   useDeviceFilters: () => env.fleetFacets,
 }));
-// The pager row's auto-refresh is off by default and waits for the subscription's answer: no guard is mounted here.
+// The pager row's auto-refresh (30s by default) waits for the subscription's answer: no guard is mounted here.
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
 vi.mock('@/app/(app)/devices/components/device-actions-dropdown', () => ({ DeviceActionsDropdown: () => null }));
 vi.mock('@/app/(app)/devices/hooks/use-remote-access-policy', () => ({ useRowRemoteAccessPolicies: () => undefined }));

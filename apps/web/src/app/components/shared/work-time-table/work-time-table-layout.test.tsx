@@ -103,7 +103,7 @@ const ANSWER = {
   },
 };
 
-// The query answers `ANSWER`; nothing refetches here (the auto-refresh is off).
+// The query answers `ANSWER`; nothing refetches here (no subscription guard is mounted, so the auto-refresh waits).
 vi.mock('react-relay', () => ({
   graphql: () => ({}),
   useLazyLoadQuery: () => ANSWER,

@@ -12,7 +12,13 @@ import { useSubscriptionOpen } from '@/app/components/subscription-lock/subscrip
 import { useSessionHealthStore } from '@/lib/session-health';
 import { sessionInterval, sessionPollsAllowed } from '@/lib/session-poll';
 
-const REFRESH_SCHEMA = { refresh: { type: 'string', default: AUTO_REFRESH_OFF } } as const;
+/**
+ * The interval a table runs with no `refresh` in its URL. A default never enters the URL (`useApiParams`), so picking
+ * it clears the param and picking Off writes `refresh=off`.
+ */
+const DEFAULT_REFRESH = '30s';
+
+const REFRESH_SCHEMA = { refresh: { type: 'string', default: DEFAULT_REFRESH } } as const;
 
 function subscribeVisibility(onChange: () => void): () => void {
   document.addEventListener('visibilitychange', onChange);
@@ -53,7 +59,7 @@ export interface UseAutoRefreshReturn {
 }
 
 /**
- * The table's auto-refresh: an interval in the URL (off by default), a timer that refetches the page on screen
+ * The table's auto-refresh: an interval in the URL (30 s by default), a timer that refetches the page on screen
  * silently. It ticks only while the session is healthy, the subscription open and the tab shown, and never refetches
  * while the last refetch is still out. When all three hold again it catches up: a last refresh older than the interval
  * runs at once, a newer one waits the rest of it (a restart of the whole interval would leave a 5 min table stale for
