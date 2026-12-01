@@ -459,6 +459,17 @@ describe('DevicesPanel and the directory gate', () => {
       expect(funnels()).toContain('Filter by Management');
     });
 
+    it('keeps the toolbar, not the empty state, when only an Agent version pick matches nothing (CU-17tkuw6ax0v)', async () => {
+      setAddress('?agentVersion=OUTDATED');
+      env.noDevices = true;
+      flagsOff();
+      render({ emptyState: <div>No devices yet</div> });
+      await settle();
+      expect(env.listFilters.at(-1)).toMatchObject({ clientOutdated: true });
+      expect(text()).not.toContain('No devices yet');
+      expect(funnels()).toContain('Filter by Management');
+    });
+
     it('is the panel when the flags fail, as they then read off', async () => {
       useFeatureFlagsStore.getState().setLoaded();
       render();
