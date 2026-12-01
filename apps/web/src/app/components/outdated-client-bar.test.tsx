@@ -1,7 +1,8 @@
 /**
  * The outdated-client bar (CU-17tkuw66v9b): the count is the server's `"true"` option of the outdated-client facet
- * under the default Devices statuses, 0 while it is not asked (locked, signed out, subscription unanswered), before it
- * answers and when it fails; Manage Devices opens the Devices list with outdated clients first.
+ * under the default Devices statuses that can show the outdated mark (CU-17tkuw6ax0v), 0 while it is not asked (locked,
+ * signed out, subscription unanswered, the device statuses not ready yet), before it answers and when it fails; Manage
+ * Devices opens the Devices list with outdated clients first.
  */
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -9,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({
   open: true,
+  statusesReady: true,
   pathname: '/dashboard/',
   deviceFilters: undefined as undefined | { clientOutdated: { value: string; count: number }[] },
   asked: [] as { variables: unknown; enabled: boolean }[],
@@ -32,8 +34,11 @@ vi.mock('@/app/hooks/use-non-suspending-query', () => ({
   },
 }));
 vi.mock('./subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => state.open }));
+// The readiness rule (MANAGED answer, flags) is the gate's, tested there; the bar only waits on it.
+vi.mock('./device-status-support-gate', () => ({ useDeviceStatusReady: () => state.statusesReady }));
 vi.mock('next/navigation', () => ({ usePathname: () => state.pathname }));
 
+import { setManagedStatusSupported } from '@/lib/device-status-support';
 import { OUTDATED_CLIENT_DEVICES_HREF, OutdatedClientBar, useOutdatedClientCount } from './outdated-client-bar';
 
 let container: HTMLDivElement;
@@ -56,6 +61,8 @@ function count(enabled = true): number {
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   state.open = true;
+  state.statusesReady = true;
+  setManagedStatusSupported(true);
   state.pathname = '/dashboard/';
   state.deviceFilters = undefined;
   state.asked = [];
@@ -69,12 +76,13 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  setManagedStatusSupported(null);
   // A test that stubs `matchMedia` gets it back here, failed or not.
   vi.unstubAllGlobals();
 });
 
 describe('useOutdatedClientCount', () => {
-  it('reads the "true" option, counted under the default Devices statuses', () => {
+  it('reads the "true" option, counted under the managed devices and never the pending-deletion ones', () => {
     state.deviceFilters = {
       clientOutdated: [
         { value: 'true', count: 3 },
@@ -84,11 +92,32 @@ describe('useOutdatedClientCount', () => {
     expect(count()).toBe(3);
     expect(state.asked.at(-1)).toEqual({
       variables: {
-        filter: expect.objectContaining({ statuses: ['ONLINE', 'OFFLINE', 'PENDING_DELETION'] }),
+        filter: expect.objectContaining({ statuses: ['MANAGED', 'ONLINE', 'OFFLINE'] }),
         list: true,
       },
       enabled: true,
     });
+  });
+
+  it('builds its base once the device statuses are ready, so a backend with MANAGED is asked for it', () => {
+    state.statusesReady = false;
+    setManagedStatusSupported(null);
+    count();
+    expect(state.asked.at(-1)?.enabled).toBe(false);
+
+    state.statusesReady = true;
+    setManagedStatusSupported(true);
+    count();
+    expect(state.asked.at(-1)).toMatchObject({
+      variables: { filter: { statuses: ['MANAGED', 'ONLINE', 'OFFLINE'] } },
+      enabled: true,
+    });
+  });
+
+  it('sends no MANAGED to a backend without it', () => {
+    setManagedStatusSupported(false);
+    count();
+    expect(state.asked.at(-1)).toMatchObject({ variables: { filter: { statuses: ['ONLINE', 'OFFLINE'] } } });
   });
 
   it('is 0 before the answer and when the query failed (no data)', () => {

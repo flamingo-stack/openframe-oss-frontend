@@ -3,6 +3,7 @@
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import {
   buildDevicePanelActions,
+  DEVICE_AGENT_VERSION_FILTER_SECTION,
   DEVICE_CONNECTIVITY_FILTER_SECTION,
   type DeviceFilterInput,
   type DeviceFilters,
@@ -183,8 +184,8 @@ function DevicesPanelContent(body: DevicesPanelBodyProps) {
 
   const directoryFacets = useDirectoryFacets(query.filters, directoryColumns);
   const outdatedFacet = useOutdatedClientFacet(
-    query.filters,
-    urlParams.tableFilters.status,
+    query.outdatedFacetFilters,
+    urlParams.params.agentVersion,
     !props.hideFilters?.includes('status'),
   );
   const list = useDevices(query.filters, query.search, query.sort, query.page);
@@ -250,7 +251,7 @@ interface DevicesPanelLoadedProps {
   /** `null` when the facet query failed: no options, so no funnels, no grid filter row, an empty filter modal. */
   fleetFacets: DeviceFilters | null;
   directoryFacets: Pick<DeviceFilters, 'directorySources' | 'userLinks'>;
-  /** The Status funnel's OUTDATED option count (`useOutdatedClientFacet`); absent: no OUTDATED option. */
+  /** The Agent version group's counts (`useOutdatedClientFacet`); absent: no Agent version group. */
   outdatedFacet: Pick<DeviceFilters, 'clientOutdated'>;
 }
 
@@ -308,11 +309,16 @@ function DevicesPanelLoaded({
 
   // The status column reflects only the user's explicit selection — the default
   // statuses are a query-side fallback and must not render as checked filters.
-  // The table carries the Connectivity picks inside the STATUS funnel (`connectivity:ONLINE`): it has no column of
-  // their own.
+  // The table carries the Connectivity and Agent version picks inside the status funnel (`connectivity:ONLINE`,
+  // `agentVersion:OUTDATED`): they have no column of their own.
   const columnFilters = useMemo<ColumnFiltersState>(() => {
-    const { [DEVICE_CONNECTIVITY_FILTER_SECTION]: connectivity = [], status = [], ...rest } = tableFilters;
-    const statusValue = joinStatusFilterValue(status, connectivity);
+    const {
+      [DEVICE_CONNECTIVITY_FILTER_SECTION]: connectivity = [],
+      [DEVICE_AGENT_VERSION_FILTER_SECTION]: agentVersion = [],
+      status = [],
+      ...rest
+    } = tableFilters;
+    const statusValue = joinStatusFilterValue(status, connectivity, agentVersion);
     return [
       ...(statusValue.length > 0 ? [{ id: 'status', value: statusValue }] : []),
       ...Object.entries(rest).flatMap(([id, value]) => (value.length > 0 ? [{ id, value }] : [])),
@@ -530,6 +536,11 @@ interface DevicesPanelChrome {
 /** What the list is read with: DEFERRED (`useDeferredQuery`), so it lags the URL while the next page is read. */
 interface DevicesPanelQuery {
   filters: DeviceFilterInput;
+  /**
+   * What the Agent version group counts under (`useDevicesUrlParams`' `outdatedFacetFilters`), deferred with
+   * `filters`.
+   */
+  outdatedFacetFilters: DeviceFilterInput;
   search: string;
   sort: DeviceListSort;
   page: CursorPagerVariables;
@@ -583,9 +594,15 @@ function DevicesPanelBody({ panel, chrome }: Pick<DevicesPanelBodyProps, 'panel'
   // write that carries a new search drops the cursor in the same navigation, so the
   // two never meet in one request. The sort is deferred with them for the same reason.
   const deferred = useDeferredQuery(filters, urlParams.params.search, pager.variables);
+  const liveOutdatedFacetFilters = useMemo<DeviceFilterInput>(
+    () => ({ ...urlParams.outdatedFacetFilters, ...lockedFilters }),
+    [urlParams.outdatedFacetFilters, lockedFilters],
+  );
+  const outdatedFacetFilters = useDeferredValue(liveOutdatedFacetFilters);
   const sort = useDeferredValue(urlParams.sort);
   const query: DevicesPanelQuery = {
     filters: deferred.deferredFilters,
+    outdatedFacetFilters,
     search: deferred.deferredSearch,
     sort,
     page: deferred.deferredPage,
@@ -632,6 +649,7 @@ function DevicesPanelBodyReader(props: DevicesPanelBodyProps) {
  */
 function DevicesPanelPending({ panel: props, chrome, viewMode, directory }: DevicesPanelBodyProps) {
   const directoryColumns = directory.columns;
+  const statusDisplay = useDeviceStatusDisplay();
   return (
     <DevicesPanelView<Device>
       pageSize={DEVICES_PAGE_SIZE}
@@ -650,7 +668,7 @@ function DevicesPanelPending({ panel: props, chrome, viewMode, directory }: Devi
       })}
       devices={NO_ITEMS}
       // The grid's filter row while the facets are out: every column with its static label, holding the row's height.
-      filterColumns={getDeviceFilterColumns(null, { directoryColumns })}
+      filterColumns={getDeviceFilterColumns(null, { directoryColumns, statusDisplay })}
       // The loaded table always carries a row-actions column, and it takes real width from the others.
       actionsColumn={PENDING_ACTIONS_COLUMN}
       hideColumns={props.hideColumns}
