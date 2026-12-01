@@ -186,6 +186,7 @@ const PHASE2_OPERATIONS = new Set<string>([
   'useEditUserFormMutation',
   'useEndConnectionDisconnectMutation',
   'useNewTenantFormCreateMutation',
+  'useRequesterOptionsQuery',
   'useSaveIntegrationMutation',
   'useSuspendUserMutation',
   'useTenantFiltersQuery',
