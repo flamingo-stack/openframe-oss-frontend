@@ -430,10 +430,15 @@ export function useDeviceDetails(machineId: string | null | undefined, options?:
     }
   }, [query.error, query.data, toast]);
 
+  // A failed refetch keeps the device react-query already holds, and still sets `error`. The pages turn `error` into
+  // a full-page error, so it carries only a failure with no device to show; one over a loaded device is
+  // `refreshError`, cleared by the next read that works.
+  const failure = query.error?.message ?? null;
   return {
     deviceDetails: query.data ?? null,
     isLoading: query.isLoading,
-    error: query.error?.message ?? null,
+    error: query.data ? null : failure,
+    refreshError: query.data ? failure : null,
     refetch: query.refetch,
     lastUpdated: query.dataUpdatedAt || null,
   };

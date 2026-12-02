@@ -1,21 +1,27 @@
 /**
  * Pins how the id of the user who added a device travels from the GraphQL node
- * to the device the page renders, and how an OS below Fleet's minimum decides
- * whether Fleet is read at all.
+ * to the device the page renders, how an OS below Fleet's minimum decides
+ * whether Fleet is read at all, and that a failed background refresh keeps the
+ * loaded device on screen instead of turning the page into an error.
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, createElement, useEffect } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DeviceGraphQlNode, ToolConnection } from '../types/device.types';
-import { createDevice, fetchDeviceDetails } from './use-device-details';
+import { createDevice, fetchDeviceDetails, useDeviceDetails } from './use-device-details';
 
 const api = vi.hoisted(() => ({ fetchDeviceNode: vi.fn(), fetchDeviceUnsupportedTools: vi.fn() }));
 const fleet = vi.hoisted(() => ({ getHost: vi.fn() }));
+const toast = vi.hoisted(() => vi.fn());
 
 // The real modules carry graphql tags, which need the Relay babel plugin vitest does not run.
 vi.mock('../queries/devices-api', () => ({ fetchDeviceNode: api.fetchDeviceNode }));
 vi.mock('./device-unsupported-tools', () => ({ fetchDeviceUnsupportedTools: api.fetchDeviceUnsupportedTools }));
 vi.mock('@/lib/fleet-api-client', () => ({ fleetApiClient: fleet }));
 vi.mock('@/lib/feature-flags', () => ({ featureFlags: { softwareManagement: { enabled: () => false } } }));
+vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({ useToast: () => ({ toast }) }));
 vi.mock('@/lib/meshcentral/meshcentral-api', () => ({
   getMeshCentralDeviceInfo: vi.fn(),
   parseMeshCentralDeviceStatus: vi.fn(),
@@ -99,5 +105,91 @@ describe('fetchDeviceDetails on an OS below the Fleet minimum', () => {
 
     expect(api.fetchDeviceNode).toHaveBeenCalledWith('machine-1');
     expect(api.fetchDeviceUnsupportedTools).toHaveBeenCalledWith('machine-1');
+  });
+});
+
+describe('useDeviceDetails when a read fails', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+  let client: QueryClient;
+  let read: ReturnType<typeof useDeviceDetails>;
+
+  function Probe() {
+    const value = useDeviceDetails('machine-1');
+    useEffect(() => {
+      read = value;
+    });
+    return null;
+  }
+
+  // The hook retries a failed read once, a second later, before it reports the failure. Real timers: react-query
+  // under fake ones reaches the error state without ever telling React.
+  const settle = (ms = 0) =>
+    act(async () => {
+      await new Promise(resolve => setTimeout(resolve, ms));
+    });
+
+  beforeEach(() => {
+    api.fetchDeviceNode.mockReset();
+    api.fetchDeviceUnsupportedTools.mockReset();
+    api.fetchDeviceUnsupportedTools.mockResolvedValue([]);
+    toast.mockReset();
+    client = new QueryClient();
+    container = document.createElement('div');
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    client.clear();
+  });
+
+  // A refresh: the read the poll makes, with the device already loaded. It resolves once the retry has run.
+  const refresh = async () => {
+    await act(async () => {
+      await read.refetch();
+    });
+    await settle();
+  };
+
+  const mount = async () => {
+    await act(async () => {
+      root.render(createElement(QueryClientProvider, { client }, createElement(Probe)));
+    });
+    await settle();
+  };
+
+  it('reports an error, and no device, when the first read fails', async () => {
+    api.fetchDeviceNode.mockRejectedValue(new Error('Failed to fetch'));
+
+    await mount();
+    await settle(1_100);
+
+    expect(read.deviceDetails).toBeNull();
+    expect(read.error).toBe('Failed to fetch');
+    expect(read.refreshError).toBeNull();
+    expect(toast).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the loaded device when a refresh fails, until a refresh works again', async () => {
+    api.fetchDeviceNode.mockResolvedValue({ ...NODE, toolConnections: [] });
+    await mount();
+    expect(read.deviceDetails?.hostname).toBe('workstation-23');
+
+    api.fetchDeviceNode.mockRejectedValue(new Error('Internal Server Error'));
+    await refresh();
+
+    expect(api.fetchDeviceNode).toHaveBeenCalledTimes(3);
+    expect(read.deviceDetails?.hostname).toBe('workstation-23');
+    expect(read.error).toBeNull();
+    expect(read.refreshError).toBe('Internal Server Error');
+    expect(toast).not.toHaveBeenCalled();
+
+    api.fetchDeviceNode.mockResolvedValue({ ...NODE, toolConnections: [] });
+    await refresh();
+
+    expect(read.deviceDetails?.hostname).toBe('workstation-23');
+    expect(read.error).toBeNull();
+    expect(read.refreshError).toBeNull();
   });
 });
