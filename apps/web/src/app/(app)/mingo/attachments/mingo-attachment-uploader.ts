@@ -54,10 +54,20 @@ const STATES: Readonly<Record<string, OpenFrameAttachmentServerState>> = {
 
 /**
  * A backend `ChatAttachmentErrorCode` as the tile shows it: the codes a tile names stay, the rest (`NOT_FOUND`,
- * `INVALID_ATTACHMENT`, …) read as a failed upload.
+ * `INVALID_ATTACHMENT`, …) read as a failed upload. Where the code is about the file's content, read it with
+ * `mingoContentErrorOf` instead.
  */
 export function mingoAttachmentErrorOf(code: unknown): OpenFrameAttachmentErrorCode {
   return isOpenFrameAttachmentErrorCode(code) ? code : 'UPLOAD_FAILED';
+}
+
+/**
+ * A code from the server's check of the file itself (the complete refusal, a FAILED status row): there
+ * `INVALID_ATTACHMENT` means it could not read the file. On create and on a send the same code also covers a bad name,
+ * another chat's file or a storage failure, which a failed upload describes better than "damaged".
+ */
+function mingoContentErrorOf(code: unknown): OpenFrameAttachmentErrorCode {
+  return code === 'INVALID_ATTACHMENT' ? 'UNREADABLE' : mingoAttachmentErrorOf(code);
 }
 
 /**
@@ -80,11 +90,11 @@ function attachmentPath(attachmentId: string, action?: 'complete' | 'download'):
 }
 
 /** The answer's data, or the refusal (`ChatAttachmentErrorResponse`) as the error the tile names. */
-function answerOf<T>(response: ApiResponse<T>): T | undefined {
+function answerOf<T>(response: ApiResponse<T>, errorOf = mingoAttachmentErrorOf): T | undefined {
   if (response.ok) return response.data;
   const refusal: unknown = response.data;
   const code = isRecord(refusal) ? refusal.code : undefined;
-  throw new OpenFrameAttachmentUploadError(mingoAttachmentErrorOf(code), response.error);
+  throw new OpenFrameAttachmentUploadError(errorOf(code), response.error);
 }
 
 /** One status row as the lib reads it; undefined for a row without an id or a state it knows. */
@@ -95,7 +105,7 @@ export function mingoAttachmentStatusOf(row: WireStatus): OpenFrameAttachmentSer
   return {
     attachmentId: row.attachmentId,
     state,
-    ...(state === 'failed' ? { error: mingoAttachmentErrorOf(row.errorCode) } : {}),
+    ...(state === 'failed' ? { error: mingoContentErrorOf(row.errorCode) } : {}),
     ...(typeof tokens === 'number' && Number.isFinite(tokens) ? { tokenEstimate: tokens } : {}),
   };
 }
@@ -128,15 +138,17 @@ export function createMingoAttachmentUploader(dialogId: string | null): OpenFram
         ...(target.headers ? { uploadHeaders: target.headers } : {}),
       };
     },
-    // The ai-agent checks the file while it answers: a 200 is a ready file, with its token estimate.
+    // The ai-agent checks the file while it answers, and answers its status: READY (with its token estimate) needs no
+    // status read; a file still being checked is read by the lib until it is ready or failed.
     completeUpload: async (attachmentId, signal) => {
-      const checked = answerOf(
-        await apiClient.post<WireAttachment>(attachmentPath(attachmentId, 'complete'), undefined, {
+      const answer = answerOf(
+        await apiClient.post<WireStatus>(attachmentPath(attachmentId, 'complete'), undefined, {
           signal,
           timeoutMs: CHAT_FILE_REQUEST_TIMEOUT_MS,
         }),
+        mingoContentErrorOf,
       );
-      return mingoAttachmentStatusOf({ attachmentId, status: 'READY', attachment: checked });
+      return mingoAttachmentStatusOf(answer ?? {});
     },
     getStatuses: async (attachmentIds, signal) => {
       const response = await apiClient.post<WireStatus[]>(

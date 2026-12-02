@@ -71,6 +71,13 @@ describe('createUpload', () => {
     });
   });
 
+  it('reads an invalid file at create (an empty file, a bad name) as a failed upload, not as unreadable content', async () => {
+    api.post.mockResolvedValueOnce({ ok: false, status: 400, data: { code: 'INVALID_ATTACHMENT' } });
+    await expect(createMingoAttachmentUploader('d-1').createUpload(FILE, signal)).rejects.toMatchObject({
+      code: 'UPLOAD_FAILED',
+    });
+  });
+
   it('fails an answer without an id or a URL', async () => {
     api.post.mockResolvedValue({ ok: true, status: 200, data: { attachment: { id: 'att_1' } } });
     await expect(createMingoAttachmentUploader('d-1').createUpload(FILE, signal)).rejects.toBeInstanceOf(
@@ -80,23 +87,66 @@ describe('createUpload', () => {
 });
 
 describe('completeUpload', () => {
-  it('tells the server the bytes are up, waiting as long as its check of a whole file takes, and throws its refusal', async () => {
-    api.post.mockResolvedValueOnce({ ok: true, status: 200, data: { id: 'att/1', estimatedTokens: 640 } });
+  const answered = (data: unknown) => api.post.mockResolvedValueOnce({ ok: true, status: 200, data });
+  const complete = (attachmentId: string) => createMingoAttachmentUploader('d-1').completeUpload(attachmentId, signal);
+
+  it('tells the server the bytes are up, waiting as long as its check of a whole file takes', async () => {
     // The server checked the file while it answered: ready, with its estimate, and no status read needed.
-    await expect(createMingoAttachmentUploader('d-1').completeUpload('att/1', signal)).resolves.toEqual({
+    answered({
       attachmentId: 'att/1',
-      state: 'ready',
-      tokenEstimate: 640,
+      status: 'READY',
+      attachment: {
+        id: 'att/1',
+        fileName: 'disk.log',
+        contentType: 'text/plain',
+        fileSize: 2048,
+        estimatedTokens: 640,
+      },
     });
+    await expect(complete('att/1')).resolves.toEqual({ attachmentId: 'att/1', state: 'ready', tokenEstimate: 640 });
     expect(api.post).toHaveBeenCalledWith('/chat/api/v1/chat-attachments/att%2F1/complete', undefined, {
       signal,
       timeoutMs: CHAT_FILE_REQUEST_TIMEOUT_MS,
     });
     expect(CHAT_FILE_REQUEST_TIMEOUT_MS).toBeGreaterThan(30_000);
+  });
 
+  it('answers a file still being checked as not final, so the lib reads its status until it is', async () => {
+    answered({ attachmentId: 'att_3', status: 'SCANNING' });
+    await expect(complete('att_3')).resolves.toEqual({ attachmentId: 'att_3', state: 'scanning' });
+
+    answered({ attachmentId: 'att_3', status: 'UPLOADING' });
+    await expect(complete('att_3')).resolves.toEqual({ attachmentId: 'att_3', state: 'uploading' });
+  });
+
+  it('answers a failed file with the reason its tile shows, and an empty answer as none', async () => {
+    answered({ attachmentId: 'att_4', status: 'FAILED', errorCode: 'TYPE_NOT_ALLOWED' });
+    await expect(complete('att_4')).resolves.toEqual({
+      attachmentId: 'att_4',
+      state: 'failed',
+      error: 'TYPE_NOT_ALLOWED',
+    });
+
+    answered({ attachmentId: 'att_4', status: 'FAILED', errorCode: 'INVALID_ATTACHMENT' });
+    await expect(complete('att_4')).resolves.toMatchObject({ state: 'failed', error: 'UNREADABLE' });
+
+    answered(undefined);
+    await expect(complete('att_5')).resolves.toBeUndefined();
+  });
+
+  it("throws the server's refusal, a file it could not read named as unreadable", async () => {
     api.post.mockResolvedValueOnce({ ok: false, status: 400, data: { code: 'TYPE_NOT_ALLOWED' } });
-    await expect(createMingoAttachmentUploader('d-1').completeUpload('att_2', signal)).rejects.toMatchObject({
-      code: 'TYPE_NOT_ALLOWED',
+    await expect(complete('att_2')).rejects.toMatchObject({ code: 'TYPE_NOT_ALLOWED' });
+
+    api.post.mockResolvedValueOnce({
+      ok: false,
+      status: 400,
+      data: { code: 'INVALID_ATTACHMENT', message: 'Cannot read attachment document', attachmentId: 'att_2' },
+      error: 'Cannot read attachment document',
+    });
+    await expect(complete('att_2')).rejects.toMatchObject({
+      name: 'OpenFrameAttachmentUploadError',
+      code: 'UNREADABLE',
     });
   });
 });
@@ -123,6 +173,8 @@ describe('getStatuses', () => {
         { attachmentId: 'att_2', status: 'SCANNING' },
         { attachmentId: 'att_3', status: 'FAILED', errorCode: 'TOO_LARGE' },
         { attachmentId: 'att_4', status: 'SOMETHING_NEW' },
+        // A failed row is the server's check of the file itself: one it could not read is unreadable.
+        { attachmentId: 'att_5', status: 'FAILED', errorCode: 'INVALID_ATTACHMENT' },
       ],
     });
     const statuses = await createMingoAttachmentUploader('d-1').getStatuses(['att_1', 'att_2', 'att_3'], signal);
@@ -136,6 +188,7 @@ describe('getStatuses', () => {
       { attachmentId: 'att_1', state: 'ready', tokenEstimate: 512 },
       { attachmentId: 'att_2', state: 'scanning' },
       { attachmentId: 'att_3', state: 'failed', error: 'TOO_LARGE' },
+      { attachmentId: 'att_5', state: 'failed', error: 'UNREADABLE' },
     ]);
   });
 
@@ -151,6 +204,7 @@ describe('the backend codes', () => {
     expect(mingoAttachmentErrorOf('BLOCKED')).toBe('BLOCKED');
     expect(mingoAttachmentErrorOf('CONTEXT_LIMIT')).toBe('UPLOAD_FAILED');
     expect(mingoAttachmentErrorOf('NOT_FOUND')).toBe('UPLOAD_FAILED');
+    expect(mingoAttachmentErrorOf('INVALID_ATTACHMENT')).toBe('UPLOAD_FAILED');
     expect(mingoAttachmentErrorOf(undefined)).toBe('UPLOAD_FAILED');
     expect(mingoAttachmentStatusOf({ status: 'READY' })).toBeUndefined();
     expect(mingoAttachmentStatusOf({ attachmentId: 'a', status: 'FAILED' })).toEqual({
@@ -167,6 +221,8 @@ describe('mingoSendRefusalsOf', () => {
 
   it('names each file the refusals are about, under the code its tile shows', () => {
     expect(mingoSendRefusalsOf(refusal('att_2'))).toEqual(new Map([['att_2', 'UPLOAD_FAILED']]));
+    // At send, INVALID_ATTACHMENT is another chat's file or a storage failure too: a failed upload, not "damaged".
+    expect(mingoSendRefusalsOf(refusal('att_3', 'INVALID_ATTACHMENT'))).toEqual(new Map([['att_3', 'UPLOAD_FAILED']]));
     const several = new MingoUserError([
       { message: 'refused', code: 'NOT_FOUND', attachmentId: 'att_1' },
       { message: 'refused', code: 'TYPE_NOT_ALLOWED', attachmentId: 'att_2' },
