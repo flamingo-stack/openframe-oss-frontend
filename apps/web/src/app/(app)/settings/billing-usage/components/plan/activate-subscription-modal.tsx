@@ -14,7 +14,9 @@ import {
   type PaywallCopy,
   PLANS_UNAVAILABLE_COPY,
 } from '@/app/components/subscription-lock/subscription-lock-copy';
+import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import type { SubscriptionStatus } from '@/generated/schema-enums';
+import { BillingCountryFooterField } from './billing-country-footer-field';
 import { PlanCheckoutCards } from './plan-checkout-cards';
 import { PlanTotalSummary } from './plan-total-summary';
 import { SubscriptionSubmitButton } from './subscription-submit-button';
@@ -117,6 +119,8 @@ interface ActivateSubscriptionBodyProps {
 function ActivateSubscriptionBody({ copy, query }: ActivateSubscriptionBodyProps) {
   const data = useFragment(activateSubscriptionBodyFragment, query) ?? null;
   const form = usePlanCheckout(data);
+  // The field joins the footer only once the flag says so; until then the button waits disabled.
+  const countryStep = useFeatureFlagGate('billing-country-step');
 
   return (
     <>
@@ -143,14 +147,26 @@ function ActivateSubscriptionBody({ copy, query }: ActivateSubscriptionBodyProps
             loading={form.loading}
             className="flex-1"
           />
+          {/* In the footer beside the button it unlocks, not in the scrolling content: a disabled button with its
+              reason scrolled out of view would read as broken. */}
+          {countryStep === 'on' && (
+            <BillingCountryFooterField
+              value={form.billingCountry}
+              onChange={form.setBillingCountry}
+              disabled={form.loading}
+            />
+          )}
           <SubscriptionSubmitButton
             needsCheckout
             packageUpdates={form.packageUpdates}
             checkoutProducts={form.checkoutProducts}
             hasInvalidCustom={form.hasInvalidCustom}
-            tokenAmountUsd={form.tokenAmountUsd}
-            autoTopUpEnabled={form.autoTopUp}
-            validateTopUp={form.topUp.validate}
+            checkout={{
+              tokenAmountUsd: form.tokenAmountUsd,
+              autoTopUpEnabled: form.autoTopUp,
+              validateTopUp: form.topUp.validate,
+              billingCountry: form.billingCountry,
+            }}
             className="shrink-0"
           />
         </div>

@@ -290,6 +290,11 @@ input CheckoutInput {
   invoice, and the tokens land when it is paid.
   """
   tokenAmountUsd: Float
+  """
+  The buyer's country (ISO 3166-1 alpha-2), asked before Checkout. It decides whether a tax ID is
+  required and starts the address on the payment page, where the buyer can still change it.
+  """
+  billingCountry: String
 }
 
 """ --- Subscription / Checkout ---"""

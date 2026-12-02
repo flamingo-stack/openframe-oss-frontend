@@ -2,22 +2,16 @@
 
 import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
+import { useFeatureFlag, useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
+import type { IsoCountryCode } from '@/lib/iso-countries';
 import { type ProductCheckoutInput, useCreateCheckoutSession } from './use-create-checkout-session';
 import { type PackageUpdateInput, useUpdateSubscription } from './use-update-subscription';
 
 /** The paywall's single CTA label, whichever action it ends up running. */
 const SUBMIT_LABEL = 'Proceed to Payment';
 
-interface SubscriptionSubmitButtonProps {
-  /** TRIAL / TRIAL_EXPIRED / CANCELED → create a new subscription via Stripe Checkout. */
-  needsCheckout: boolean;
-  /** ADD/CANCEL diff for the update flow. */
-  packageUpdates: PackageUpdateInput[];
-  /** Desired end-state for the checkout flow. */
-  checkoutProducts: ProductCheckoutInput[];
-  /** True when a Custom Amount has an empty/invalid quantity. */
-  hasInvalidCustom: boolean;
+/** What only a checkout sends besides the plan: the first AI top-up, its switch, and the buyer's country. */
+export interface CheckoutDetails {
   /**
    * The AI top-up to charge on the checkout, in whole dollars
    * (`CheckoutInput.tokenAmountUsd`). Checkout flow only — an existing
@@ -37,6 +31,26 @@ interface SubscriptionSubmitButtonProps {
    * fields and returns it, or `null` when the amount can go. Checkout flow only.
    */
   validateTopUp?: () => string | null;
+  /**
+   * The buyer's country (`CheckoutInput.billingCountry`). Read only under the
+   * `billing-country-step` flag, and required there: the button stays disabled
+   * until one is chosen, as the field beside it is the one thing the form does
+   * not choose for the buyer. With the flag off nothing is sent.
+   */
+  billingCountry?: IsoCountryCode | null;
+}
+
+interface SubscriptionSubmitButtonProps {
+  /** TRIAL / TRIAL_EXPIRED / CANCELED → create a new subscription via Stripe Checkout. */
+  needsCheckout: boolean;
+  /** ADD/CANCEL diff for the update flow. */
+  packageUpdates: PackageUpdateInput[];
+  /** Desired end-state for the checkout flow. */
+  checkoutProducts: ProductCheckoutInput[];
+  /** True when a Custom Amount has an empty/invalid quantity. */
+  hasInvalidCustom: boolean;
+  /** Checkout flow only: the top-up and the country that ride on `CheckoutInput`. */
+  checkout?: CheckoutDetails;
   /**
    * The update landed. Only the update flow can call this — the checkout flow
    * leaves for Stripe and never comes back to this component.
@@ -63,7 +77,9 @@ interface SubscriptionSubmitButtonProps {
  *   Disabled only while there is nothing to buy yet — the picker has not
  *   reported (catalog still loading), or the catalog has no device product —
  *   because a button that looks live and does nothing on click is a dead end
- *   with no spinner, toast or redirect to say so, and while the
+ *   with no spinner, toast or redirect to say so; under `billing-country-step`,
+ *   while no billing country is chosen (the field sits beside the button, per
+ *   the design) or the flag has not answered; and while the
  *   `billing-activation` flag is off: the form stays readable, the purchase is paused.
  * - active paid subscription → `updateSubscription`, a mutation that applies the
  *   plan change in place and does NOT redirect to a payment page (an upgrade may
@@ -81,19 +97,22 @@ export function SubscriptionSubmitButton({
   packageUpdates,
   checkoutProducts,
   hasInvalidCustom,
-  tokenAmountUsd = null,
-  autoTopUpEnabled = false,
-  validateTopUp,
+  checkout = {},
   onUpdated,
   className,
   label = SUBMIT_LABEL,
 }: SubscriptionSubmitButtonProps) {
+  const { tokenAmountUsd = null, autoTopUpEnabled = false, validateTopUp, billingCountry = null } = checkout;
   const updateSubscription = useUpdateSubscription();
   const createCheckout = useCreateCheckoutSession();
   const { toast } = useToast();
 
   const isPending = updateSubscription.isPending || createCheckout.isPending;
   const activationEnabled = useFeatureFlag('billing-activation');
+  // Unanswered, it can be neither required nor left out: the button waits.
+  const countryStep = useFeatureFlagGate('billing-country-step');
+  const country = countryStep === 'on' ? billingCountry : null;
+  const awaitingCountry = countryStep === 'loading' || (countryStep === 'on' && country == null);
 
   const rejectInvalidAmount = () => {
     toast({
@@ -112,6 +131,7 @@ export function SubscriptionSubmitButton({
         rejectInvalidAmount();
         return;
       }
+      if (awaitingCountry) return;
       const topUpProblem = validateTopUp?.() ?? null;
       if (topUpProblem != null) {
         toast({ title: 'Check the AI top-up', description: topUpProblem, variant: 'destructive' });
@@ -122,6 +142,7 @@ export function SubscriptionSubmitButton({
         products: checkoutProducts,
         tokenAmountUsd: amountUsd,
         autoTopUpEnabled: amountUsd != null ? autoTopUpEnabled : undefined,
+        billingCountry: country ?? undefined,
       });
     };
 
@@ -131,7 +152,7 @@ export function SubscriptionSubmitButton({
         className={className}
         onClick={handleCheckout}
         loading={isPending}
-        disabled={isPending || checkoutProducts.length === 0 || !activationEnabled}
+        disabled={isPending || checkoutProducts.length === 0 || !activationEnabled || awaitingCountry}
       >
         {label}
       </Button>
