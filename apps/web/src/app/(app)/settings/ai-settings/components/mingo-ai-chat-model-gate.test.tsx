@@ -5,12 +5,14 @@ import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 import type { AgentAiConfig } from '../types/ai-settings';
 import { MingoAiChatTab } from './mingo-ai-chat-tab';
 
-const { toast } = vi.hoisted(() => ({ toast: vi.fn() }));
+const { toast, scrollToFirstInvalidField } = vi.hoisted(() => ({ toast: vi.fn(), scrollToFirstInvalidField: vi.fn() }));
 
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
   ...(await importOriginal<object>()),
   useToast: () => ({ toast }),
 }));
+// jsdom has no layout, so the real helper finds no rendered field to focus.
+vi.mock('@/lib/scroll-to-first-invalid-field', () => ({ scrollToFirstInvalidField }));
 vi.mock('@/app/(app)/mingo/models/use-mingo-model-pricing', () => ({ useMingoModelPricing: vi.fn() }));
 vi.mock('../hooks/use-supported-models', async importOriginal => ({
   ...(await importOriginal<object>()),
@@ -139,7 +141,10 @@ describe('Mingo tenant default model settings', () => {
     await act(async () => {
       container.querySelector('form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     });
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Check the settings fields' }));
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Check the settings fields', description: 'Provider model is required' }),
+    );
     expect(submit).not.toHaveBeenCalled();
+    expect(scrollToFirstInvalidField).toHaveBeenCalledOnce();
   });
 });

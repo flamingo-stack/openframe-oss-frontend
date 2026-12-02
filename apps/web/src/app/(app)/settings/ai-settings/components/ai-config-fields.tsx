@@ -29,7 +29,9 @@ interface AiProviderModelFieldsProps<T extends AiLogicFormValues & FieldValues> 
   modelsByProvider: SupportedModelsByProvider | undefined;
   /** Clears the selected model when the provider changes. */
   onProviderChange: () => void;
+  /** Provider select's label and accessible name ("Default Model Provider" on the Mingo tab). */
   providerLabel?: string;
+  /** Model select's label and accessible name ("Default Model" on the Mingo tab). */
   modelLabel?: string;
 }
 
