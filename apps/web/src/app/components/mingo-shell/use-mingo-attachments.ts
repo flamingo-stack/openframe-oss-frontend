@@ -13,13 +13,10 @@ import {
   type UnifiedChatState,
   useOpenFrameAttachmentUploads,
 } from '@flamingo-stack/openframe-frontend-core/components/chat';
-import {
-  createMingoAttachmentUploader,
-  fetchMingoAttachmentDownloadUrl,
-} from '@/app/(app)/mingo/attachments/mingo-attachment-uploader';
+import { createMingoAttachmentUploader } from '@/app/(app)/mingo/attachments/mingo-attachment-uploader';
+import { useSentChatFiles } from '@/app/(app)/mingo/attachments/use-sent-chat-files';
 import { mingoSendFailureText } from '@/app/(app)/mingo/utils/send-failure-text';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
-import { useFileDownload } from '@/lib/use-file-download';
 
 /**
  * Why the server refused a send as a whole (the chat's context, its file count), said under the tray: the refused
@@ -34,7 +31,7 @@ function refusalNoticeOf(
 
 /**
  * The composer's files for Mingo (`EmbeddableChat`'s `openframeAttachments`), behind `mingo-chat-attachments`: the
- * uploader for the open dialog, the tray's state, the files a send carries and a sent file's download. Undefined while
+ * uploader for the open dialog, the tray's state, the files a send carries and how a sent file opens. Undefined while
  * the flag is off or not answered yet, so the composer draws no attach control. The tray lives with the dock, so it
  * survives navigation like the draft does, and empties when the conversation changes, as the draft does.
  */
@@ -49,7 +46,7 @@ export function useMingoAttachments(
     // The server's count for the whole chat: the thread holds only the pages loaded so far.
     dialogAttachmentCount: state.activeDialog?.attachmentCount ?? null,
   });
-  const downloadFile = useFileDownload();
+  const sentFiles = useSentChatFiles();
 
   if (gate !== 'on') return undefined;
   return {
@@ -68,8 +65,7 @@ export function useMingoAttachments(
     },
     // Another conversation: files staged for this one never go out in it.
     onComposerReset: uploads.clear,
-    onOpenAttachment: attachment => {
-      void downloadFile(attachment.name, () => fetchMingoAttachmentDownloadUrl(attachment.id));
-    },
+    onOpenAttachment: sentFiles.onOpenAttachment,
+    resolveAttachmentPreview: sentFiles.resolveAttachmentPreview,
   };
 }

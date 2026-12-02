@@ -1,8 +1,8 @@
 /**
  * `useMingoAttachments`: the composer's files only while `mingo-chat-attachments` is on, the uploader for the open
  * dialog, the files the thread already holds, the ready files a send takes, a failed send's files back with the file
- * the server refused (or, refused as a whole, why under the tray), the tray emptied on another conversation, and a sent
- * file's download.
+ * the server refused (or, refused as a whole, why under the tray), the tray emptied on another conversation, and how a
+ * sent file opens (`useSentChatFiles`).
  */
 import { MingoUserError } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import type { OpenFrameChatAttachments } from '@flamingo-stack/openframe-frontend-core/components/chat';
@@ -24,8 +24,8 @@ const fake = vi.hoisted(() => ({
   restore: vi.fn(),
   addFiles: vi.fn(),
   remove: vi.fn(),
-  download: vi.fn(),
-  downloadUrl: vi.fn(),
+  openAttachment: vi.fn(),
+  resolvePreview: vi.fn(),
   notice: undefined as string | undefined,
 }));
 
@@ -48,9 +48,10 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', async importO
 vi.mock('@/app/(app)/mingo/attachments/mingo-attachment-uploader', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   createMingoAttachmentUploader: (dialogId: string | null) => ({ dialogId }),
-  fetchMingoAttachmentDownloadUrl: fake.downloadUrl,
 }));
-vi.mock('@/lib/use-file-download', () => ({ useFileDownload: () => fake.download }));
+vi.mock('@/app/(app)/mingo/attachments/use-sent-chat-files', () => ({
+  useSentChatFiles: () => ({ onOpenAttachment: fake.openAttachment, resolveAttachmentPreview: fake.resolvePreview }),
+}));
 
 type State = Parameters<typeof useMingoAttachments>[0];
 
@@ -219,15 +220,10 @@ describe('useMingoAttachments', () => {
     expect(last.value?.notice).toBe('Files do not fit the remaining chat context');
   });
 
-  it("downloads a sent file from its signed URL, under the file's name", async () => {
+  it("opens a sent file, and draws a sent image's picture, as every chat of these files does", () => {
     flag(true);
     render({ activeDialogId: 'd-1', messages: [] });
-    fake.downloadUrl.mockResolvedValue('https://storage/get');
-    last.value?.onOpenAttachment?.({ id: 'att_1', name: 'disk.log', mediaType: 'text/plain' });
-
-    expect(fake.download).toHaveBeenCalledWith('disk.log', expect.any(Function));
-    const resolve = fake.download.mock.calls[0][1] as () => Promise<string>;
-    await expect(resolve()).resolves.toBe('https://storage/get');
-    expect(fake.downloadUrl).toHaveBeenCalledWith('att_1');
+    expect(last.value?.onOpenAttachment).toBe(fake.openAttachment);
+    expect(last.value?.resolveAttachmentPreview).toBe(fake.resolvePreview);
   });
 });

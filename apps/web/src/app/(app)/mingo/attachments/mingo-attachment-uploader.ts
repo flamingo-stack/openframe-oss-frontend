@@ -1,8 +1,8 @@
 /**
  * Mingo's chat files over the ai-agent's REST API (`/api/v1/chat-attachments`, through the `/chat` gateway): the
- * lib's `OpenFrameAttachmentUploader` (create, complete, status, delete) and the signed download a sent file opens
- * with. The lib PUTs the bytes to the presigned URL itself; every call here goes through `apiClient` (cookies, bearer,
- * client identity).
+ * lib's `OpenFrameAttachmentUploader` (create, complete, status, delete) and the signed links a sent file opens with
+ * (its download, and its inline preview). The lib PUTs the bytes to the presigned URL itself; every call here goes
+ * through `apiClient` (cookies, bearer, client identity).
  */
 
 import {
@@ -70,7 +70,7 @@ function mingoContentErrorOf(code: unknown): OpenFrameAttachmentErrorCode {
 }
 
 /** One file's resource (`/{id}`, or one of its actions). */
-function attachmentPath(attachmentId: string, action?: 'complete' | 'download'): string {
+function attachmentPath(attachmentId: string, action?: 'complete' | 'download' | 'preview'): string {
   const path = `${MINGO_CHAT_ATTACHMENTS_PATH}/${encodeURIComponent(attachmentId)}`;
   return action ? `${path}/${action}` : path;
 }
@@ -160,4 +160,11 @@ export async function fetchMingoAttachmentDownloadUrl(attachmentId: string): Pro
   const response = await apiClient.get<{ downloadUrl?: string | null }>(attachmentPath(attachmentId, 'download'));
   if (!response.ok || !response.data?.downloadUrl) throw new Error(response.error ?? 'Could not open the file');
   return response.data.downloadUrl;
+}
+
+/** A sent file's short-lived inline link: the server serves an image, a PDF or plain text to be shown, not saved. */
+export async function fetchMingoAttachmentPreviewUrl(attachmentId: string): Promise<string> {
+  const response = await apiClient.get<{ previewUrl?: string | null }>(attachmentPath(attachmentId, 'preview'));
+  if (!response.ok || !response.data?.previewUrl) throw new Error(response.error ?? 'Could not open the file');
+  return response.data.previewUrl;
 }

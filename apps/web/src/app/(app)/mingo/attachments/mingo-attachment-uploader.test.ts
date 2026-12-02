@@ -1,7 +1,7 @@
 /**
  * Mingo's chat files over the ai-agent's REST API: what each call sends, how the backend's statuses and refusals read
- * on a tile, the draft a removed file drops and the download a sent file opens with. A send's refusals are read by the
- * lib (`openFrameSendRefusalsOf`), pinned where Mingo hands them to the tray (`use-mingo-attachments.test.tsx`).
+ * on a tile, the draft a removed file drops and the links a sent file opens with. A send's refusals are read by the lib
+ * (`openFrameSendRefusalsOf`), pinned where Mingo hands them to the tray (`use-mingo-attachments.test.tsx`).
  */
 import { OpenFrameAttachmentUploadError } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,6 +9,7 @@ import { CHAT_FILE_REQUEST_TIMEOUT_MS } from '../../tickets/constants';
 import {
   createMingoAttachmentUploader,
   fetchMingoAttachmentDownloadUrl,
+  fetchMingoAttachmentPreviewUrl,
   mingoAttachmentErrorOf,
   mingoAttachmentStatusOf,
 } from './mingo-attachment-uploader';
@@ -223,5 +224,19 @@ describe('fetchMingoAttachmentDownloadUrl', () => {
 
     api.get.mockResolvedValueOnce({ ok: false, status: 404, error: 'Not found' });
     await expect(fetchMingoAttachmentDownloadUrl('att_1')).rejects.toThrow('Not found');
+  });
+});
+
+describe('fetchMingoAttachmentPreviewUrl', () => {
+  it("is the file's signed inline link, and an error without one", async () => {
+    api.get.mockResolvedValueOnce({ ok: true, status: 200, data: { previewUrl: 'https://storage/inline' } });
+    await expect(fetchMingoAttachmentPreviewUrl('att/1')).resolves.toBe('https://storage/inline');
+    expect(api.get).toHaveBeenCalledWith('/chat/api/v1/chat-attachments/att%2F1/preview');
+
+    api.get.mockResolvedValueOnce({ ok: false, status: 400, error: 'Type not allowed' });
+    await expect(fetchMingoAttachmentPreviewUrl('att_1')).rejects.toThrow('Type not allowed');
+
+    api.get.mockResolvedValueOnce({ ok: true, status: 200, data: {} });
+    await expect(fetchMingoAttachmentPreviewUrl('att_1')).rejects.toThrow('Could not open the file');
   });
 });
