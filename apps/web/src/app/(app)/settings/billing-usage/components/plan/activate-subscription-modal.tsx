@@ -16,7 +16,7 @@ import {
 } from '@/app/components/subscription-lock/subscription-lock-copy';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import type { SubscriptionStatus } from '@/generated/schema-enums';
-import { BillingCountryFooterField } from './billing-country-select';
+import { BillingCountryFooterField } from './billing-country-footer-field';
 import { PlanCheckoutCards } from './plan-checkout-cards';
 import { PlanTotalSummary } from './plan-total-summary';
 import { SubscriptionSubmitButton } from './subscription-submit-button';

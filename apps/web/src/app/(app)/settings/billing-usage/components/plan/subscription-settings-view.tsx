@@ -19,7 +19,7 @@ import { SubscriptionStatus } from '@/app/components/subscription-lock/subscript
 import { WorkspaceInactiveScreen } from '@/app/components/subscription-lock/workspace-inactive-screen';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { routes } from '@/lib/routes';
-import { BillingCountryCard } from './billing-country-select';
+import { BillingCountryCard } from './billing-country-card';
 import { PlanCheckoutCards } from './plan-checkout-cards';
 import { PlanTotalSummary } from './plan-total-summary';
 import { SubscriptionSubmitButton } from './subscription-submit-button';
