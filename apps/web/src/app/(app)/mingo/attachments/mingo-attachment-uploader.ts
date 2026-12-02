@@ -52,9 +52,9 @@ const STATES: Readonly<Record<string, OpenFrameAttachmentServerState>> = {
 };
 
 /**
- * A backend `ChatAttachmentErrorCode` as the tile shows it: the codes a tile names stay, the rest (`NOT_FOUND`,
- * `INVALID_ATTACHMENT`, …) read as a failed upload. Where the code is about the file's content, read it with
- * `mingoContentErrorOf` instead.
+ * A backend `ChatAttachmentErrorCode` as the tile shows it: the codes a tile names stay (`TEXT_TOO_LONG` and
+ * `NOT_FOUND` among them), the rest (`INVALID_ATTACHMENT`, `NOT_READY`, …) read as a failed upload. Where the code is
+ * about the file's content, read it with `mingoContentErrorOf` instead.
  */
 export function mingoAttachmentErrorOf(code: unknown): OpenFrameAttachmentErrorCode {
   return isOpenFrameAttachmentErrorCode(code) ? code : 'UPLOAD_FAILED';

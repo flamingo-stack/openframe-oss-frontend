@@ -19,8 +19,9 @@ import { mingoSendFailureText } from '@/app/(app)/mingo/utils/send-failure-text'
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 
 /**
- * Why the server refused a send as a whole (the chat's context, its file count), said under the tray: the refused
- * message left no row in the thread to say it (`sendRefused`). None when a refusal names a file: its tile says it.
+ * Why the server refused a send (the chat's context, its file count, a file it could not read this time), said under
+ * the tray: the refused message left no row in the thread to say it (`sendRefused`). None when the refusal marks a file
+ * of the send refused: its tile says it.
  */
 function refusalNoticeOf(
   error: unknown,
@@ -60,7 +61,7 @@ export function useMingoAttachments(
     onMessageSend: () => uploads.takeForSend().map(openFrameSentAttachmentOf),
     // A send that fails gives its files back to the tray for the next send, the ones the server refused shown refused.
     onMessageSendFailed: (files, error) => {
-      const refused = openFrameSendRefusalsOf(error);
+      const refused = openFrameSendRefusalsOf(error, files);
       uploads.restore(files, refused, refusalNoticeOf(error, refused));
     },
     // Another conversation: files staged for this one never go out in it.

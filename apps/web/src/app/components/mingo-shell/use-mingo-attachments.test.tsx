@@ -1,8 +1,8 @@
 /**
  * `useMingoAttachments`: the composer's files only while `mingo-chat-attachments` is on, the uploader for the open
  * dialog, the files the thread already holds, the ready files a send takes, a failed send's files back with the file
- * the server refused (or, refused as a whole, why under the tray), the tray emptied on another conversation, and how a
- * sent file opens (`useSentChatFiles`).
+ * the server refused (or, when no file comes back refused, the server's reason under the tray), the tray emptied on
+ * another conversation, and how a sent file opens (`useSentChatFiles`).
  */
 import { MingoUserError } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import type { OpenFrameChatAttachments } from '@flamingo-stack/openframe-frontend-core/components/chat';
@@ -174,7 +174,7 @@ describe('useMingoAttachments', () => {
 
     last.value?.onMessageSendFailed?.(files, refusal);
     // The tile says why: no word under the tray.
-    expect(fake.restore).toHaveBeenCalledWith(files, new Map([['att_2', 'UPLOAD_FAILED']]), undefined);
+    expect(fake.restore).toHaveBeenCalledWith(files, new Map([['att_2', 'NOT_FOUND']]), undefined);
 
     // At send, INVALID_ATTACHMENT is also another chat's file or a storage failure: a failed upload, not "damaged".
     const invalid = new MingoUserError([
@@ -211,6 +211,32 @@ describe('useMingoAttachments', () => {
     const afterSave = new MingoUserError([{ message: 'The assistant could not start', code: 'AI_ERROR' }]);
     last.value?.onMessageSendFailed?.(files, afterSave);
     expect(fake.restore).toHaveBeenLastCalledWith(files, new Map(), undefined);
+  });
+
+  it('brings back ready a file the server could not read this time, and says why under the tray', () => {
+    flag(true);
+    render({ activeDialogId: 'd-1', messages: [] });
+    const files = [{ id: 'att_1', name: 'disk.log', mediaType: 'text/plain' }];
+    const passing = new MingoUserError([
+      { message: 'Attachment parser is busy. Please try again.', code: 'UPLOAD_FAILED', attachmentId: 'att_1' },
+    ]);
+
+    last.value?.onMessageSendFailed?.(files, passing);
+    // Ready again, so the next Send tries it: the reason goes under the tray, not on a refused tile.
+    expect(fake.restore).toHaveBeenLastCalledWith(files, new Map(), 'Attachment parser is busy. Please try again.');
+  });
+
+  it('says the reason under the tray when the refusal names a file the send did not carry', () => {
+    flag(true);
+    render({ activeDialogId: 'd-1', messages: [] });
+    const files = [{ id: 'att_1', name: 'disk.log', mediaType: 'text/plain' }];
+    const elsewhere = new MingoUserError([
+      { message: 'Attachment not found', code: 'NOT_FOUND', attachmentId: 'att_9' },
+    ]);
+
+    last.value?.onMessageSendFailed?.(files, elsewhere);
+    // No tile could show it, so the words go under the tray instead of nowhere.
+    expect(fake.restore).toHaveBeenLastCalledWith(files, new Map(), 'Attachment not found');
   });
 
   it("hands the composer the tray's notice", () => {

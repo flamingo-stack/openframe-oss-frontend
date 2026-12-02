@@ -131,6 +131,12 @@ describe('completeUpload', () => {
     answered({ attachmentId: 'att_4', status: 'FAILED', errorCode: 'INVALID_ATTACHMENT' });
     await expect(complete('att_4')).resolves.toMatchObject({ state: 'failed', error: 'UNREADABLE' });
 
+    // The server's own codes for a file it could not read and for one with more text than it takes.
+    answered({ attachmentId: 'att_4', status: 'FAILED', errorCode: 'UNREADABLE' });
+    await expect(complete('att_4')).resolves.toMatchObject({ state: 'failed', error: 'UNREADABLE' });
+    answered({ attachmentId: 'att_4', status: 'FAILED', errorCode: 'TEXT_TOO_LONG' });
+    await expect(complete('att_4')).resolves.toMatchObject({ state: 'failed', error: 'TEXT_TOO_LONG' });
+
     answered(undefined);
     await expect(complete('att_5')).resolves.toBeUndefined();
   });
@@ -149,6 +155,18 @@ describe('completeUpload', () => {
       name: 'OpenFrameAttachmentUploadError',
       code: 'UNREADABLE',
     });
+
+    api.post.mockResolvedValueOnce({
+      ok: false,
+      status: 400,
+      data: { code: 'TEXT_TOO_LONG', message: 'Attachment text is too long', attachmentId: 'att_2' },
+      error: 'Attachment text is too long',
+    });
+    await expect(complete('att_2')).rejects.toMatchObject({ code: 'TEXT_TOO_LONG' });
+
+    // The server no longer holds the draft: the file has to be attached again.
+    api.post.mockResolvedValueOnce({ ok: false, status: 404, data: { code: 'NOT_FOUND', attachmentId: 'att_2' } });
+    await expect(complete('att_2')).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 });
 
@@ -203,8 +221,10 @@ describe('the backend codes', () => {
   it('keeps the ones a tile names and reads the rest as a failed upload', () => {
     expect(mingoAttachmentErrorOf('MESSAGE_LIMIT')).toBe('MESSAGE_LIMIT');
     expect(mingoAttachmentErrorOf('BLOCKED')).toBe('BLOCKED');
+    expect(mingoAttachmentErrorOf('TEXT_TOO_LONG')).toBe('TEXT_TOO_LONG');
+    expect(mingoAttachmentErrorOf('NOT_FOUND')).toBe('NOT_FOUND');
+    expect(mingoAttachmentErrorOf('UNREADABLE')).toBe('UNREADABLE');
     expect(mingoAttachmentErrorOf('CONTEXT_LIMIT')).toBe('UPLOAD_FAILED');
-    expect(mingoAttachmentErrorOf('NOT_FOUND')).toBe('UPLOAD_FAILED');
     expect(mingoAttachmentErrorOf('INVALID_ATTACHMENT')).toBe('UPLOAD_FAILED');
     expect(mingoAttachmentErrorOf(undefined)).toBe('UPLOAD_FAILED');
     expect(mingoAttachmentStatusOf({ status: 'READY' })).toBeUndefined();
