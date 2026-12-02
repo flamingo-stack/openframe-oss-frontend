@@ -153,9 +153,15 @@ export function ReleaseHeldEmailForm({ email, onClose, onRelease, releasing }: R
             />
           )}
         />
-        <p className="-mt-[var(--spacing-system-m)] text-ods-text-secondary text-h6">
-          No requester: the sender&apos;s address stands in for one.
-        </p>
+        {requesterOptions.error ? (
+          <p role="alert" className="-mt-[var(--spacing-system-m)] text-ods-error text-h6">
+            Requester search failed. {requesterOptions.error}
+          </p>
+        ) : (
+          <p className="-mt-[var(--spacing-system-m)] text-ods-text-secondary text-h6">
+            No requester: the sender&apos;s address stands in for one.
+          </p>
+        )}
         {/* Announced as it appears: the refusal is the answer to the button just pressed. */}
         {refusal && (
           <p role="alert" className="text-ods-error text-h6">
