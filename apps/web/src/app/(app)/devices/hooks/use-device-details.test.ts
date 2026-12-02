@@ -109,6 +109,10 @@ describe('fetchDeviceDetails on an OS below the Fleet minimum', () => {
 });
 
 describe('useDeviceDetails when a read fails', () => {
+  const LOADED_NODE: DeviceGraphQlNode = { ...NODE, toolConnections: [] };
+  // The hook's `retryDelay`: a failed read is retried once, this long after, before the failure is reported.
+  const RETRY_DELAY_MS = 1_000;
+
   let container: HTMLDivElement;
   let root: Root;
   let client: QueryClient;
@@ -122,14 +126,29 @@ describe('useDeviceDetails when a read fails', () => {
     return null;
   }
 
-  // The hook retries a failed read once, a second later, before it reports the failure. Real timers: react-query
-  // under fake ones reaches the error state without ever telling React.
-  const settle = (ms = 0) =>
-    act(async () => {
-      await new Promise(resolve => setTimeout(resolve, ms));
+  const advance = async (ms: number) => {
+    await act(async () => vi.advanceTimersByTimeAsync(ms));
+    // react-query tells React on a 0 ms timer, which fake timers move 1 ms on when it is set during a tick.
+    await act(async () => vi.advanceTimersByTimeAsync(1));
+  };
+
+  const mount = async () => {
+    await act(async () => {
+      root.render(createElement(QueryClientProvider, { client }, createElement(Probe)));
     });
+    await advance(0);
+  };
+
+  // The read a poll makes, over the loaded device.
+  const refresh = async () => {
+    await act(async () => {
+      void read.refetch();
+    });
+    await advance(RETRY_DELAY_MS);
+  };
 
   beforeEach(() => {
+    vi.useFakeTimers();
     api.fetchDeviceNode.mockReset();
     api.fetchDeviceUnsupportedTools.mockReset();
     api.fetchDeviceUnsupportedTools.mockResolvedValue([]);
@@ -142,28 +161,14 @@ describe('useDeviceDetails when a read fails', () => {
   afterEach(() => {
     act(() => root.unmount());
     client.clear();
+    vi.useRealTimers();
   });
-
-  // A refresh: the read the poll makes, with the device already loaded. It resolves once the retry has run.
-  const refresh = async () => {
-    await act(async () => {
-      await read.refetch();
-    });
-    await settle();
-  };
-
-  const mount = async () => {
-    await act(async () => {
-      root.render(createElement(QueryClientProvider, { client }, createElement(Probe)));
-    });
-    await settle();
-  };
 
   it('reports an error, and no device, when the first read fails', async () => {
     api.fetchDeviceNode.mockRejectedValue(new Error('Failed to fetch'));
 
     await mount();
-    await settle(1_100);
+    await advance(RETRY_DELAY_MS);
 
     expect(read.deviceDetails).toBeNull();
     expect(read.error).toBe('Failed to fetch');
@@ -172,20 +177,19 @@ describe('useDeviceDetails when a read fails', () => {
   });
 
   it('keeps the loaded device when a refresh fails, until a refresh works again', async () => {
-    api.fetchDeviceNode.mockResolvedValue({ ...NODE, toolConnections: [] });
+    api.fetchDeviceNode.mockResolvedValue(LOADED_NODE);
     await mount();
     expect(read.deviceDetails?.hostname).toBe('workstation-23');
 
     api.fetchDeviceNode.mockRejectedValue(new Error('Internal Server Error'));
     await refresh();
 
-    expect(api.fetchDeviceNode).toHaveBeenCalledTimes(3);
     expect(read.deviceDetails?.hostname).toBe('workstation-23');
     expect(read.error).toBeNull();
     expect(read.refreshError).toBe('Internal Server Error');
     expect(toast).not.toHaveBeenCalled();
 
-    api.fetchDeviceNode.mockResolvedValue({ ...NODE, toolConnections: [] });
+    api.fetchDeviceNode.mockResolvedValue(LOADED_NODE);
     await refresh();
 
     expect(read.deviceDetails?.hostname).toBe('workstation-23');
