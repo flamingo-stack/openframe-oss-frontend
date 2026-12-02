@@ -20,45 +20,6 @@ export const tenantRemoteSessionsRelayRowFragment = graphql`
 `;
 
 /**
- * The tenant's remote sessions on every device (the Devices page's Remote
- * Sessions tab). One `remoteSessions` connection, filtered and sorted on the
- * server: devices, customer, recording state and the session-date range travel
- * in `filter`, the date order in `sort`. One page per request, its cursor in
- * the URL (`cursor`): no `@connection`, so a cursor from a link reads exactly
- * its page. Forward only (`first` / `after`). A cursor is only valid under the
- * sort it was issued for, so a changed filter or sort drops it from the URL in
- * the same write (the list's `resetKeys`).
- *
- * The first page starts with the running sessions (at most 100, newest first
- * under every sort, extra to `first`); later pages never hold one, and
- * `pageInfo` covers the paged rows only. So the footer shows the count and no
- * "21–40" range: page 1 holds more rows than `first`.
- */
-export const tenantRemoteSessionsRelayQuery = graphql`
-  query tenantRemoteSessionsRelayQuery(
-    $filter: RemoteSessionFilter
-    $sort: RemoteSessionSort
-    $first: Int!
-    $after: String
-  ) {
-    remoteSessions(filter: $filter, sort: $sort, first: $first, after: $after) {
-      totalCount
-      edges {
-        node {
-          ...tenantRemoteSessionsRelay_row
-        }
-      }
-      pageInfo {
-        hasNextPage
-        hasPreviousPage
-        startCursor
-        endCursor
-      }
-    }
-  }
-`;
-
-/**
  * The running sessions alone, polled to keep the list's LIVE rows current: the
  * list's filter with `recordingState: LIVE`, in the order the first page shows
  * them. Under LIVE the answer is the ACTIVE block only (at most 100, extra to

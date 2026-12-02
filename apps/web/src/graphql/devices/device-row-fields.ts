@@ -5,7 +5,7 @@ import { graphql } from 'react-relay';
  * the device name + icon, its customer, status and last-seen, plus the tags the
  * Device Tags filter narrows over.
  *
- * The narrowest step exists for `assignedDevices` (`script-schedule-devices-relay.ts`):
+ * The narrowest step exists for `assignedDevices` (`scheduleDevicesTabQuery` in `schedule-devices-tab.tsx`):
  * that field resolves per machine and has timed out once on test-dev, so the
  * schedule's Assigned Devices tab selects a row and nothing more. Everything
  * heavier lives in the steps above — see [deviceSelectorFields_machine] and

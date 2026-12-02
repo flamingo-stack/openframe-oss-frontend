@@ -6,12 +6,10 @@ import type { ReactNode } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { deviceSoftwareTableQuery as DeviceSoftwareTableQueryType } from '@/__generated__/deviceSoftwareTableQuery.graphql';
 import type { SoftwareListFrameRenderProps } from '@/app/(app)/software/components/shared/software-list-frame';
-import { SOFTWARE_LIST_PAGE_SIZE } from '@/app/(app)/software/components/software-list/software-list-columns';
 import { SoftwareTable } from '@/app/(app)/software/components/software-list/software-table';
 import { useRetryKey } from '@/app/components/shared';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
-import { forwardPage } from '@/app/hooks/forward-page';
 import { usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 
@@ -22,8 +20,15 @@ import { useRefetchPage } from '@/app/hooks/use-refetch-page';
  * Search goes to the server. One page at a time, its cursor in the URL (`softwareCursor`).
  */
 const deviceSoftwareTableQuery = graphql`
-  query deviceSoftwareTableQuery($machineId: String!, $search: String, $first: Int!, $after: String) {
-    deviceSoftware(machineId: $machineId, search: $search, first: $first, after: $after) {
+  query deviceSoftwareTableQuery(
+    $machineId: String!
+    $search: String
+    $first: Int
+    $after: String
+    $last: Int
+    $before: String
+  ) {
+    deviceSoftware(machineId: $machineId, search: $search, first: $first, after: $after, last: $last, before: $before) {
       filteredCount
       edges {
         node {
@@ -105,7 +110,7 @@ function DeviceSoftwareTableQuery({
   const variables = {
     machineId,
     search: debouncedSearch || null,
-    ...forwardPage(pageVariables, SOFTWARE_LIST_PAGE_SIZE),
+    ...pageVariables,
   };
   const data = useLazyLoadQuery<DeviceSoftwareTableQueryType>(deviceSoftwareTableQuery, variables, {
     fetchPolicy: 'store-or-network',

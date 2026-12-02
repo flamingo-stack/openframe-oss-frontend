@@ -26,7 +26,6 @@ import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-
 import { openRowColumn } from '@/app/components/shared/open-row-column';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
-import { forwardPage } from '@/app/hooks/forward-page';
 import { usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { SoftwareActionStatus } from '@/generated/schema-enums';
@@ -50,8 +49,15 @@ import { type SoftwareActionFilterOptions, useSoftwareActionFilters } from './us
  * read exactly its page).
  */
 const softwareActionsTableQuery = graphql`
-  query softwareActionsTableQuery($filter: SoftwareActionFilterInput, $search: String, $first: Int!, $after: String) {
-    softwareActions(filter: $filter, search: $search, first: $first, after: $after) {
+  query softwareActionsTableQuery(
+    $filter: SoftwareActionFilterInput
+    $search: String
+    $first: Int
+    $after: String
+    $last: Int
+    $before: String
+  ) {
+    softwareActions(filter: $filter, search: $search, first: $first, after: $after, last: $last, before: $before) {
       filteredCount
       edges {
         node {
@@ -231,7 +237,7 @@ function SoftwareActionsTableQuery(props: SoftwareActionsTableProps) {
   const variables = {
     filter: backendFilters,
     search: debouncedSearch || null,
-    ...forwardPage(pageVariables, SOFTWARE_ACTIONS_PAGE_SIZE),
+    ...pageVariables,
   };
   const data = useLazyLoadQuery<SoftwareActionsTableQueryType>(softwareActionsTableQuery, variables, {
     fetchPolicy: 'store-and-network',

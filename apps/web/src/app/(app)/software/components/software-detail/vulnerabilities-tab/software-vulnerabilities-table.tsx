@@ -28,7 +28,6 @@ import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-
 import { openRowColumn } from '@/app/components/shared/open-row-column';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
-import { forwardPage } from '@/app/hooks/forward-page';
 import { usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { routes } from '@/lib/routes';
@@ -53,10 +52,20 @@ const softwareVulnerabilitiesTableQuery = graphql`
     $softwareId: ID!
     $search: String
     $sort: SortInput
-    $first: Int!
+    $first: Int
     $after: String
+    $last: Int
+    $before: String
   ) {
-    softwareVulnerabilities(softwareId: $softwareId, search: $search, sort: $sort, first: $first, after: $after) {
+    softwareVulnerabilities(
+      softwareId: $softwareId
+      search: $search
+      sort: $sort
+      first: $first
+      after: $after
+      last: $last
+      before: $before
+    ) {
       filteredCount
       edges {
         node {
@@ -187,7 +196,7 @@ function SoftwareVulnerabilitiesTableQuery(props: SoftwareVulnerabilitiesTablePr
     softwareId,
     search: debouncedSearch || null,
     sort,
-    ...forwardPage(pageVariables, SOFTWARE_VULNERABILITIES_PAGE_SIZE),
+    ...pageVariables,
   };
   const data = useLazyLoadQuery<SoftwareVulnerabilitiesTableQueryType>(softwareVulnerabilitiesTableQuery, variables, {
     fetchPolicy: 'store-or-network',
