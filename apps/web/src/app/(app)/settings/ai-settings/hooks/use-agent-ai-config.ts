@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { DIALOG_MODEL_QUERY_PREFIX } from '@/app/(app)/mingo/models/dialog-model-api';
 import type { AIProvider } from '@/generated/schema-enums';
 import { apiClient } from '@/lib/api-client';
 import { queryState } from '@/lib/query-state';
@@ -11,7 +12,7 @@ import {
   UPDATE_CLIENT_AI_CONFIG_MUTATION,
 } from '../queries/ai-settings-queries';
 import type { AgentAiConfig, AgentAiConfigInput, AgentType, AnswerStyle } from '../types/ai-settings';
-import type { GraphqlResponse } from './chat-graphql';
+import type { GraphqlResponse, MutationPayloadGql } from './chat-graphql';
 import { organizationAiConfigQueryKeys } from './use-organization-ai-config';
 
 export const agentAiConfigQueryKeys = {
@@ -115,11 +116,14 @@ export function useAdminAiConfig(options: UseAiConfigOptions = {}) {
   return useAiConfigQuery('ADMIN', GET_ADMIN_AI_CONFIG_QUERY, 'adminAiConfig', options);
 }
 
-async function postUpdateAiConfig(mutation: string, responseKey: string, input: AgentAiConfigInput): Promise<void> {
-  const response = await apiClient.post<GraphqlResponse<Record<string, { userErrors: { message: string }[] }>>>(
-    '/chat/graphql',
-    { query: mutation, variables: { input } },
-  );
+async function postUpdateAiConfig(
+  mutation: string,
+  responseKey: string,
+  input: AgentAiConfigInput,
+): Promise<AgentAiConfig | null> {
+  const response = await apiClient.post<
+    GraphqlResponse<Record<string, MutationPayloadGql & { aiConfig: AgentAiConfigGql | null }>>
+  >('/chat/graphql', { query: mutation, variables: { input } });
 
   if (!response.ok || !response.data) {
     throw new Error(response.error || 'Failed to save AI config');
@@ -128,10 +132,12 @@ async function postUpdateAiConfig(mutation: string, responseKey: string, input: 
     throw new Error(response.data.errors.map(e => e.message).join(', '));
   }
 
-  const userErrors = response.data.data?.[responseKey]?.userErrors ?? [];
+  const payload = response.data.data?.[responseKey];
+  const userErrors = payload?.userErrors ?? [];
   if (userErrors.length > 0) {
     throw new Error(userErrors.map(e => e.message).join(', '));
   }
+  return payload?.aiConfig ? toAgentAiConfig(payload.aiConfig) : null;
 }
 
 /**
@@ -144,13 +150,22 @@ function useUpdateAiConfig(agentType: AgentType, mutation: string, responseKey: 
 
   const result = useMutation({
     mutationFn: (input: AgentAiConfigInput) => postUpdateAiConfig(mutation, responseKey, input),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: agentAiConfigQueryKeys.detail(agentType) });
+    onSuccess: async (config, input) => {
+      const configQueries = { queryKey: agentAiConfigQueryKeys.detail(agentType) };
+      if (agentType === 'ADMIN' && input.llmProvider && input.providerModel) {
+        const dialogQueries = { queryKey: DIALOG_MODEL_QUERY_PREFIX };
+        await Promise.all([queryClient.cancelQueries(configQueries), queryClient.cancelQueries(dialogQueries)]);
+        if (config) queryClient.setQueryData(configQueries.queryKey, config);
+        await Promise.all([queryClient.invalidateQueries(configQueries), queryClient.invalidateQueries(dialogQueries)]);
+        return;
+      }
+
+      void queryClient.invalidateQueries(configQueries);
       // The tenant CLIENT config is the EFFECTIVE config for every org still on
       // `inheritDefault` — drop all org-scoped caches so mounted customer pages
       // pick up the new values without a reload.
       if (agentType === 'CLIENT') {
-        queryClient.invalidateQueries({ queryKey: organizationAiConfigQueryKeys.all });
+        void queryClient.invalidateQueries({ queryKey: organizationAiConfigQueryKeys.all });
       }
     },
   });

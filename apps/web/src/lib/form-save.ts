@@ -11,8 +11,11 @@ import { scrollToFirstInvalidField } from '@/lib/scroll-to-first-invalid-field';
 
 type Toast = ReturnType<typeof useToast>['toast'];
 
-/** The `handleSubmit` error branch: one destructive toast, then the page scrolls to the culprit. */
-function invalidSubmitHandler(toast: Toast, title: string, errors: FieldErrors) {
+/**
+ * The `handleSubmit` error branch: one destructive toast, then the page scrolls to the culprit. Exported for a form
+ * whose submit is fired by the page header (`requestSubmit`) rather than through `useGuardedSubmit`.
+ */
+export function invalidSubmitHandler(toast: Toast, title: string, errors: FieldErrors) {
   // Every rule of every customer can miss the same kind: each message once.
   const messages = [...new Set(collectFormErrorMessages(errors))];
   toast({
