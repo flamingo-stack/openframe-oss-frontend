@@ -6,7 +6,7 @@
  */
 import { createOperationDescriptor, Environment, Network, RecordSource, Store } from 'relay-runtime';
 import { describe, expect, it } from 'vitest';
-import scriptScheduleDevicesRelayQuery from '@/__generated__/scriptScheduleDevicesRelayQuery.graphql';
+import scheduleDevicesTabQuery from '@/__generated__/scheduleDevicesTabQuery.graphql';
 
 const ENV_TAG = { id: 'Tag:env', key: 'env', description: null, color: '#ff0000' };
 
@@ -33,7 +33,7 @@ function normalize(machines: ReturnType<typeof machine>[]): RecordSource {
     network: Network.create(() => Promise.reject(new Error('no network in this test'))),
     store: new Store(source),
   });
-  const operation = createOperationDescriptor(scriptScheduleDevicesRelayQuery, { id: 'Schedule:1', first: 25 });
+  const operation = createOperationDescriptor(scheduleDevicesTabQuery, { id: 'Schedule:1', first: 25 });
   environment.commitPayload(operation, {
     scriptSchedule: {
       id: 'Schedule:1',

@@ -7,7 +7,6 @@ import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { invitationsListTableQuery } from '@/__generated__/invitationsListTableQuery.graphql';
 import { NO_ITEMS, useRetryKey } from '@/app/components/shared';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
-import { forwardPage } from '@/app/hooks/forward-page';
 import { usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { type TableLayout, tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
@@ -18,17 +17,23 @@ import {
   NO_EMPLOYEE_FILTER_OPTIONS,
   toInvitationFilter,
 } from './employee-filters';
-import { INVITATIONS_PAGE_SIZE } from './employees-columns';
 import { InvitationsTable } from './invitations-table';
 
 /**
  * One page of open invitations per request, its cursor in the URL (`cursor`; no `@connection`: a cursor from a link
- * must read exactly its page). `invitations` pages forward only (`first` / `after`). The funnels' counts ride along: a
- * page move asks for them again with the same scope (the same answer).
+ * must read exactly its page). `invitations` pages back on the server in SaaS mode (`PAGED_LISTS.invitations`). The
+ * funnels' counts ride along: a page move asks for them again with the same scope (the same answer).
  */
 const invitationsListTableQueryNode = graphql`
-  query invitationsListTableQuery($filter: InvitationFilterInput, $search: String, $first: Int!, $after: String) {
-    invitations(filter: $filter, search: $search, first: $first, after: $after) {
+  query invitationsListTableQuery(
+    $filter: InvitationFilterInput
+    $search: String
+    $first: Int
+    $after: String
+    $last: Int
+    $before: String
+  ) {
+    invitations(filter: $filter, search: $search, first: $first, after: $after, last: $last, before: $before) {
       filteredCount
       edges {
         node {
@@ -147,7 +152,7 @@ function InvitationsListQuery({
   const retryKey = useRetryKey();
   const changed = useListRefreshEpoch('invitations');
   const filter = toInvitationFilter(backendSelections);
-  const variables = { filter, search: search || null, ...forwardPage(pageVariables, INVITATIONS_PAGE_SIZE) };
+  const variables = { filter, search: search || null, ...pageVariables };
   const queryData = useLazyLoadQuery<invitationsListTableQuery>(invitationsListTableQueryNode, variables, {
     fetchPolicy: 'store-and-network',
     fetchKey: `${retryKey}:${changed}`,

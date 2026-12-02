@@ -9,9 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StaleCursorBoundary } from './stale-cursor-boundary';
 
 /** What Relay throws when the server answers a query with errors and no data. */
-const REFUSAL = new Error(
-  'No data returned for operation `tenantRemoteSessionsRelayQuery`, got error(s):\nINVALID_CURSOR',
-);
+const REFUSAL = new Error('No data returned for operation `tenantSessionsTableQuery`, got error(s):\nINVALID_CURSOR');
 
 class Outer extends Component<{ children: ReactNode }, { error: unknown }> {
   state = { error: null as unknown };

@@ -9,13 +9,11 @@ import type { softwareListTableAdoptQuery as SoftwareListTableAdoptQueryType } f
 import type { softwareListTableQuery as SoftwareListTableQueryType } from '@/__generated__/softwareListTableQuery.graphql';
 import { EmptyState, useRetryKey } from '@/app/components/shared';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
-import { forwardPage } from '@/app/hooks/forward-page';
 import { usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useSoftwareAdoptGate } from '../adopt/use-software-adopt-gate';
 import type { SoftwareListFrameRenderProps } from '../shared/software-list-frame';
 import { type SoftwareAdoptionRefs, SoftwareAdoptionRefsContext } from './software-adoption-cell';
-import { SOFTWARE_LIST_PAGE_SIZE } from './software-list-columns';
 import { toSoftwareFilter } from './software-list-filters';
 import { SoftwareTable, type SoftwareTableProps } from './software-table';
 import { useSoftwareListFilters } from './use-software-list-filters';
@@ -27,8 +25,15 @@ import { useSoftwareListFilters } from './use-software-list-filters';
  * `SoftwareTable`, the one a device's own inventory draws too.
  */
 const softwareListTableQuery = graphql`
-  query softwareListTableQuery($filter: SoftwareFilterInput, $search: String, $first: Int!, $after: String) {
-    softwares(filter: $filter, search: $search, first: $first, after: $after) {
+  query softwareListTableQuery(
+    $filter: SoftwareFilterInput
+    $search: String
+    $first: Int
+    $after: String
+    $last: Int
+    $before: String
+  ) {
+    softwares(filter: $filter, search: $search, first: $first, after: $after, last: $last, before: $before) {
       filteredCount
       edges {
         node {
@@ -51,8 +56,15 @@ const softwareListTableQuery = graphql`
  * same way (no `@connection`).
  */
 const softwareListTableAdoptQuery = graphql`
-  query softwareListTableAdoptQuery($filter: SoftwareFilterInput, $search: String, $first: Int!, $after: String) {
-    softwares(filter: $filter, search: $search, first: $first, after: $after) {
+  query softwareListTableAdoptQuery(
+    $filter: SoftwareFilterInput
+    $search: String
+    $first: Int
+    $after: String
+    $last: Int
+    $before: String
+  ) {
+    softwares(filter: $filter, search: $search, first: $first, after: $after, last: $last, before: $before) {
       filteredCount
       edges {
         node {
@@ -137,7 +149,7 @@ function listVariables({ deferredSelections, debouncedSearch, pageVariables }: S
   return {
     filter: toSoftwareFilter(deferredSelections),
     search: debouncedSearch || null,
-    ...forwardPage(pageVariables, SOFTWARE_LIST_PAGE_SIZE),
+    ...pageVariables,
   };
 }
 

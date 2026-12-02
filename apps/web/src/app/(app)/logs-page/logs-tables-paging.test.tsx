@@ -1,11 +1,14 @@
 /**
  * The logs table reads one page per request, the cursor in the URL: on the Logs page, in a customer's Logs tab and in
- * a device's Overview. `logs` accepts `before` but answers the NEXT page to it, so the table pages forward only and
- * never sends `before` / `last`. Over the real table, the lib's views, the real pager and a fake network.
+ * a device's Overview. In SaaS mode a shared link's Previous asks the server for the page before (`last` / `before`);
+ * the OSS tenant's older oss-lib answers `before` with the NEXT page, so there the table pages forward only and never
+ * sets `before` / `last`. Over the real table, the lib's views, the real pager and a fake network.
  *
  * What matters:
  * - the row above the table holds the page's range, with no total ("21–40 logs": logs carry none)
- * - the URL's cursor is sent as `after`, and labels the range with the URL's page; `before` / `last` never go out
+ * - the URL's cursor is sent as `after`, and labels the range with the URL's page; on the OSS tenant `before` / `last`
+ *   never go out, and Previous is off on a shared link
+ * - in SaaS mode a shared link's Previous reads the page before the one on screen (`last` / `before: startCursor`)
  * - Refresh on a later page drops the cursor and reads the first page (never page 1's rows under "41–60"); on the
  *   first page it reads that page again
  * - in a customer's or a device's tab the table reads its keys under `logs…` (`logsSearch`, `logsCursor`), never the
@@ -20,6 +23,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answerTableFlag, stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
 
 const router = vi.hoisted(() => ({ push: () => {}, replace: () => {}, back: () => {} }));
+const env = vi.hoisted(() => ({ appMode: 'oss-tenant' as 'saas-tenant' | 'oss-tenant' }));
 
 // The page's own router. The core library's hooks (the URL params, the pager, the auto-refresh) read and write the
 // document's location through the library's navigation shim, so a test puts the URL there (`openAt`) and reads it back.
@@ -29,6 +33,11 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 // The auto-refresh (30s by default) waits for the subscription's answer: no guard is mounted here.
+// SaaS mode pages back on the server; the OSS tenant never sends `before` (`PAGED_LISTS.logs`).
+vi.mock('@/lib/runtime-config', async importOriginal => {
+  const actual = await importOriginal<{ runtimeEnv: object }>();
+  return { ...actual, runtimeEnv: { ...actual.runtimeEnv, appMode: () => env.appMode } };
+});
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
 // The drawer's details and its device card read their own data: not what these tests are about.
 vi.mock('./components/log-drawer-details', () => ({ LogDrawerDetails: () => null }));
@@ -147,15 +156,16 @@ async function typeSearch(value: string) {
   });
   await settle(400);
 }
-/** No read asks for a page backward: `before` would answer the NEXT page here. */
+/** No read asks for a page backward: on the OSS tenant `before` would answer the NEXT page. */
 function expectForwardOnly() {
   for (const { variables } of reads()) {
-    expect(variables).not.toHaveProperty('before');
-    expect(variables).not.toHaveProperty('last');
+    expect(variables.before ?? null).toBeNull();
+    expect(variables.last ?? null).toBeNull();
   }
 }
 
 beforeEach(() => {
+  env.appMode = 'oss-tenant';
   stubLayoutApis();
   answerTableFlag('off');
   openAt('/logs-page');
@@ -188,6 +198,28 @@ describe('the Logs page', () => {
     expect(reads()[0]?.variables).toMatchObject({ first: 20, after: 'c-40' });
     expectForwardOnly();
     expect(pagerRow()).toContain('41–42 logs');
+  });
+
+  it("in SaaS mode a shared link's Previous asks the server for the page before (last / before)", async () => {
+    env.appMode = 'saas-tenant';
+    openAt('/logs-page', '?cursor=c-40&page=3');
+    await render(<LogsTable />);
+
+    await click(button('Go to previous page'));
+
+    expect(urlParams().get('cursor')).toBe('c-1');
+    expect(urlParams().get('page')).toBe('2');
+    expect(urlParams().get('dir')).toBe('before');
+    expect(reads().at(-1)?.variables).toMatchObject({ first: null, after: null, last: 20, before: 'c-1' });
+    expect(pagerRow()).toContain('21–22 logs');
+  });
+
+  it('on the OSS tenant Previous is off on a shared link', async () => {
+    openAt('/logs-page', '?cursor=c-40&page=3');
+    await render(<LogsTable />);
+
+    expect((button('Go to previous page') as HTMLButtonElement | undefined)?.disabled).toBe(true);
+    expectForwardOnly();
   });
 
   it('Refresh on a later page drops the cursor and reads the first page', async () => {

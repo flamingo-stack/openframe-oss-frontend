@@ -27,7 +27,6 @@ import type { assignedArticlesTableUnassignMutation as AssignedArticlesTableUnas
 import { EmptyState, liveColumnMeta, NO_ITEMS, noop, oneLineEmptyState, useRetryKey } from '@/app/components/shared';
 import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-table';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
-import { forwardPage } from '@/app/hooks/forward-page';
 import { usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useGridTableProps } from '@/app/hooks/use-table-layout';
@@ -50,11 +49,19 @@ import { type AssignedArticlesTarget, targetNoun } from './assigned-articles-tar
  * included, archived left out, most recently updated first — all decided by the
  * server once `assignedTo` is set. One page per request, its cursor in the URL
  * under the tab's prefix (`articlesCursor`; no `@connection`: a cursor from a link
- * must read exactly its page). `knowledgeBaseItems` pages forward only.
+ * must read exactly its page). `knowledgeBaseItems` pages back on the server in SaaS mode
+ * (`PAGED_LISTS.assignedItems`).
  */
 const assignedArticlesTableQuery = graphql`
-  query assignedArticlesTableQuery($filter: KnowledgeBaseFilterInput, $search: String, $first: Int!, $after: String) {
-    knowledgeBaseItems(filter: $filter, search: $search, first: $first, after: $after) {
+  query assignedArticlesTableQuery(
+    $filter: KnowledgeBaseFilterInput
+    $search: String
+    $first: Int
+    $after: String
+    $last: Int
+    $before: String
+  ) {
+    knowledgeBaseItems(filter: $filter, search: $search, first: $first, after: $after, last: $last, before: $before) {
       filteredCount
       edges {
         node {
@@ -226,7 +233,7 @@ function AssignedArticlesTableQuery({
       tagIds: listing.tagIds.length > 0 ? [...listing.tagIds] : null,
     },
     search: listing.search || null,
-    ...forwardPage(pageVariables, KNOWLEDGE_BASE_PAGE_SIZE),
+    ...pageVariables,
   };
   const queryData = useLazyLoadQuery<AssignedArticlesTableQueryType>(assignedArticlesTableQuery, variables, {
     fetchPolicy: 'store-and-network',

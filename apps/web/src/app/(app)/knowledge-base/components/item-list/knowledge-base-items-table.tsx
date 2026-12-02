@@ -26,7 +26,6 @@ import { EmptyState, liveColumnMeta, NO_ITEMS, oneLineEmptyState, useRetryKey } 
 import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-table';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useRowDialog } from '@/app/components/shared/use-row-dialog';
-import { forwardPage } from '@/app/hooks/forward-page';
 import { usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useGridTableProps } from '@/app/hooks/use-table-layout';
@@ -57,11 +56,18 @@ import { KnowledgeBaseItemDialogs } from './knowledge-base-item-dialogs';
  * under the level, at any depth.
  *
  * One page per request, its cursor in the URL (`cursor`; no `@connection`: a cursor from a link must read exactly its
- * page). `knowledgeBaseItems` pages forward only (`first` / `after`).
+ * page). `knowledgeBaseItems` pages back on the server in SaaS mode (`PAGED_LISTS.knowledgeBaseItems`).
  */
 const knowledgeBaseItemsTableQuery = graphql`
-  query knowledgeBaseItemsTableQuery($filter: KnowledgeBaseFilterInput, $search: String, $first: Int!, $after: String) {
-    knowledgeBaseItems(filter: $filter, search: $search, first: $first, after: $after) {
+  query knowledgeBaseItemsTableQuery(
+    $filter: KnowledgeBaseFilterInput
+    $search: String
+    $first: Int
+    $after: String
+    $last: Int
+    $before: String
+  ) {
+    knowledgeBaseItems(filter: $filter, search: $search, first: $first, after: $after, last: $last, before: $before) {
       filteredCount
       edges {
         node {
@@ -205,7 +211,7 @@ function KnowledgeBaseItemsTableQuery({ pager, pageVariables, ...props }: Knowle
 
   const variables: KnowledgeBaseItemsTableQueryType['variables'] = {
     ...knowledgeBaseListingArgs(listing),
-    ...forwardPage(pageVariables, KNOWLEDGE_BASE_PAGE_SIZE),
+    ...pageVariables,
   };
   const queryData = useLazyLoadQuery<KnowledgeBaseItemsTableQueryType>(knowledgeBaseItemsTableQuery, variables, {
     fetchPolicy: 'store-and-network',

@@ -50,7 +50,6 @@ import {
 import { PendingDim } from '@/app/components/shared/live-table';
 import { logDrawerDeviceCard } from '@/app/components/shared/log-drawer-device-card';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
-import { forwardPage } from '@/app/hooks/forward-page';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { usePagedTable } from '@/app/hooks/use-paged-table';
 import { useQueuedParamsWrite } from '@/app/hooks/use-queued-params-write';
@@ -80,8 +79,9 @@ const INERT_LOG_ID_HEADER = <DateColumnHeader label="Log ID" />;
 
 /**
  * One page of logs per request, its cursor in the URL (no `@connection`: a cursor from a link must read exactly its
- * page). `logs` accepts `last` / `before` but answers the NEXT page to them, so the query declares neither: it pages
- * forward only (`first` / `after`, `PAGED_LISTS.logs`). Logs carry no total: the range reads "21–40 logs".
+ * page). It declares all four page arguments: in SaaS mode the list pages back on the server (`last` / `before`); the
+ * OSS tenant's older oss-lib answers `before` with the NEXT page, so there the pager never sets them
+ * (`PAGED_LISTS.logs`). Logs carry no total: the range reads "21–40 logs".
  *
  * The filter facets (`logFilters`) ride the same operation: a page move asks for them again with the same filter (the
  * same answer).
@@ -89,12 +89,14 @@ const INERT_LOG_ID_HEADER = <DateColumnHeader label="Log ID" />;
 const logsTableRelayQuery = graphql`
   query logsTableRelayQuery(
     $filter: LogFilterInput
-    $first: Int!
+    $first: Int
     $after: String
+    $last: Int
+    $before: String
     $search: String
     $sort: LogSortInput
   ) {
-    logs(filter: $filter, first: $first, after: $after, search: $search, sort: $sort) {
+    logs(filter: $filter, first: $first, after: $after, last: $last, before: $before, search: $search, sort: $sort) {
       edges {
         node {
           id
@@ -336,7 +338,7 @@ function LogsTableContentLive({
     filter: backendFilters,
     search: search || null,
     sort,
-    ...forwardPage(pageVariables, LOGS_PAGE_SIZE),
+    ...pageVariables,
   };
   const queryData = useLazyLoadQuery<LogsQueryType>(logsTableRelayQuery, variables, {
     fetchPolicy: 'store-and-network',
