@@ -4,8 +4,7 @@
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { collectFormErrorMessages } from '@/lib/collect-form-error-messages';
-import { scrollToFirstInvalidField } from '@/lib/scroll-to-first-invalid-field';
+import { invalidSubmitHandler } from '@/lib/form-save';
 import type { SupportedModelsByProvider } from '../hooks/use-supported-models';
 import type { AgentAiConfig, AgentAiConfigInput, AiQuickAction } from '../types/ai-settings';
 import {
@@ -45,15 +44,8 @@ export function MingoAiChatEditor({ aiConfig, modelsByProvider, defaultActions, 
       onSubmit(includesModel ? { ...settings, llmProvider: provider, providerModel } : settings);
     },
     errors => {
-      if (!onSubmit) return;
-      // The message names the field, so a screen reader hears what to fix from the toast; focus then lands on it.
-      const messages = [...new Set(collectFormErrorMessages(errors))];
-      toast({
-        title: 'Check the settings fields',
-        description: messages.length > 0 ? messages.join(', ') : 'Complete the highlighted fields and save again.',
-        variant: 'destructive',
-      });
-      scrollToFirstInvalidField();
+      // The toast names the field, so a screen reader hears what to fix; focus then lands on it.
+      if (onSubmit) invalidSubmitHandler(toast, 'Check the settings fields', errors);
     },
   );
 
