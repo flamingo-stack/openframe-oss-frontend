@@ -1,7 +1,10 @@
 'use client';
 
 import {
+  isOpenFrameSendRefusal,
+  type OpenFrameAttachmentErrorCode,
   OPENFRAME_MINGO_ATTACHMENT_PROFILE,
+  openFrameSendRefusalsOf,
   openFrameThreadAttachmentIds,
 } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import {
@@ -13,10 +16,21 @@ import {
 import {
   createMingoAttachmentUploader,
   fetchMingoAttachmentDownloadUrl,
-  mingoSendRefusalsOf,
 } from '@/app/(app)/mingo/attachments/mingo-attachment-uploader';
+import { mingoSendFailureText } from '@/app/(app)/mingo/utils/send-failure-text';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { useFileDownload } from '@/lib/use-file-download';
+
+/**
+ * Why the server refused a send as a whole (the chat's context, its file count), said under the tray: the refused
+ * message left no row in the thread to say it (`sendRefused`). None when a refusal names a file: its tile says it.
+ */
+function refusalNoticeOf(
+  error: unknown,
+  refused: ReadonlyMap<string, OpenFrameAttachmentErrorCode>,
+): string | undefined {
+  return isOpenFrameSendRefusal(error) && refused.size === 0 ? mingoSendFailureText(error) : undefined;
+}
 
 /**
  * The composer's files for Mingo (`EmbeddableChat`'s `openframeAttachments`), behind `mingo-chat-attachments`: the
@@ -40,12 +54,16 @@ export function useMingoAttachments(
     profile: OPENFRAME_MINGO_ATTACHMENT_PROFILE,
     items: uploads.items,
     chatFileCount: uploads.chatFileCount,
+    notice: uploads.notice,
     onAddFiles: uploads.addFiles,
     onRemove: uploads.remove,
     // The ready files go with the message (their server ids) and leave the tray.
     onMessageSend: () => uploads.takeForSend().map(openFrameSentAttachmentOf),
     // A send that fails gives its files back to the tray for the next send, the ones the server refused shown refused.
-    onMessageSendFailed: (files, error) => uploads.restore(files, mingoSendRefusalsOf(error)),
+    onMessageSendFailed: (files, error) => {
+      const refused = openFrameSendRefusalsOf(error);
+      uploads.restore(files, refused, refusalNoticeOf(error, refused));
+    },
     // Another conversation: files staged for this one never go out in it.
     onComposerReset: uploads.clear,
     onOpenAttachment: attachment => {

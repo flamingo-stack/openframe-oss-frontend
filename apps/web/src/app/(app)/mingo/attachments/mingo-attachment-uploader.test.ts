@@ -1,8 +1,9 @@
 /**
  * Mingo's chat files over the ai-agent's REST API: what each call sends, how the backend's statuses and refusals read
- * on a tile, the draft a removed file drops and the download a sent file opens with.
+ * on a tile, the draft a removed file drops and the download a sent file opens with. A send's refusals are read by the
+ * lib (`openFrameSendRefusalsOf`), pinned where Mingo hands them to the tray (`use-mingo-attachments.test.tsx`).
  */
-import { MingoUserError, OpenFrameAttachmentUploadError } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
+import { OpenFrameAttachmentUploadError } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CHAT_FILE_REQUEST_TIMEOUT_MS } from '../../tickets/constants';
 import {
@@ -10,7 +11,6 @@ import {
   fetchMingoAttachmentDownloadUrl,
   mingoAttachmentErrorOf,
   mingoAttachmentStatusOf,
-  mingoSendRefusalsOf,
 } from './mingo-attachment-uploader';
 
 const api = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn(), delete: vi.fn() }));
@@ -212,34 +212,6 @@ describe('the backend codes', () => {
       state: 'failed',
       error: 'UPLOAD_FAILED',
     });
-  });
-});
-
-describe('mingoSendRefusalsOf', () => {
-  const refusal = (attachmentId: string | null, code = 'NOT_FOUND') =>
-    new MingoUserError([{ message: 'refused', code, attachmentId }]);
-
-  it('names each file the refusals are about, under the code its tile shows', () => {
-    expect(mingoSendRefusalsOf(refusal('att_2'))).toEqual(new Map([['att_2', 'UPLOAD_FAILED']]));
-    // At send, INVALID_ATTACHMENT is another chat's file or a storage failure too: a failed upload, not "damaged".
-    expect(mingoSendRefusalsOf(refusal('att_3', 'INVALID_ATTACHMENT'))).toEqual(new Map([['att_3', 'UPLOAD_FAILED']]));
-    const several = new MingoUserError([
-      { message: 'refused', code: 'NOT_FOUND', attachmentId: 'att_1' },
-      { message: 'refused', code: 'TYPE_NOT_ALLOWED', attachmentId: 'att_2' },
-      { message: 'refused', code: 'CONTEXT_LIMIT' },
-    ]);
-    expect(mingoSendRefusalsOf(several)).toEqual(
-      new Map([
-        ['att_1', 'UPLOAD_FAILED'],
-        ['att_2', 'TYPE_NOT_ALLOWED'],
-      ]),
-    );
-  });
-
-  it('names nothing for a refusal of no file, or another failure', () => {
-    expect(mingoSendRefusalsOf(refusal(null, 'CONTEXT_LIMIT'))).toEqual(new Map());
-    expect(mingoSendRefusalsOf(new Error('network'))).toEqual(new Map());
-    expect(mingoSendRefusalsOf(undefined)).toEqual(new Map());
   });
 });
 

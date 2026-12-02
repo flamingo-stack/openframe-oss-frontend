@@ -8,7 +8,6 @@
 import {
   isOpenFrameAttachmentErrorCode,
   isRecord,
-  MingoUserError,
   type OpenFrameAttachmentErrorCode,
   type OpenFrameAttachmentServerState,
   type OpenFrameAttachmentServerStatus,
@@ -68,19 +67,6 @@ export function mingoAttachmentErrorOf(code: unknown): OpenFrameAttachmentErrorC
  */
 function mingoContentErrorOf(code: unknown): OpenFrameAttachmentErrorCode {
   return code === 'INVALID_ATTACHMENT' ? 'UNREADABLE' : mingoAttachmentErrorOf(code);
-}
-
-/**
- * The files a failed send's refusals name (`userErrors.attachmentId`), each under the code its tile shows, for the tray
- * to put them back refused (`restore`, which ignores ids it did not take). Empty for any other failure.
- */
-export function mingoSendRefusalsOf(error: unknown): ReadonlyMap<string, OpenFrameAttachmentErrorCode> {
-  if (!(error instanceof MingoUserError)) return new Map();
-  return new Map(
-    error.errors.flatMap(({ attachmentId, code }) =>
-      attachmentId ? [[attachmentId, mingoAttachmentErrorOf(code)] as const] : [],
-    ),
-  );
 }
 
 /** One file's resource (`/{id}`, or one of its actions). */

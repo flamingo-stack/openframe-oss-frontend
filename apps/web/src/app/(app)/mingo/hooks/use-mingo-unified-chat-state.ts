@@ -20,7 +20,11 @@
  * second dialog list and a second live tail.
  */
 
-import { type MingoChatType, OPENFRAME_RECORD_KIND } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
+import {
+  isOpenFrameSendRefusal,
+  type MingoChatType,
+  OPENFRAME_RECORD_KIND,
+} from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import {
   type ChatContextItem,
   type ChatEngineRefresh,
@@ -439,6 +443,9 @@ export function useMingoUnifiedChatState({ onScreen }: { onScreen: boolean }): M
     refresh,
     // A send the server refused reads as plain words in the thread, never the raw validation path.
     sendFailureText: mingoSendFailureText,
+    // A message the server refused before storing it (a check of its files) leaves no row: the composer gets the draft
+    // and its files back, and says why under the tray (`useMingoAttachments`).
+    sendRefused: isOpenFrameSendRefusal,
     // An approval the server refused (no AI budget left, already answered elsewhere): the card goes back to pending, and
     // the user is told why instead of facing the same buttons again.
     onActionError: (action, error) =>

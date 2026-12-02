@@ -4,6 +4,7 @@
  * refresh. The engine draws all of them; this pins only that Mingo names them.
  */
 
+import { MingoUserError } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import type { UseChatEngineConfig } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -128,6 +129,16 @@ describe('useMingoUnifiedChatState: the engine config', () => {
     expect(toast).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'Rejection Failed', description: 'Unable to resolve request' }),
     );
+  });
+
+  it("takes back a message the server refused before storing it, and only such a message's", () => {
+    render();
+    const refused = config().sendRefused;
+    expect(refused?.(new MingoUserError([{ message: 'Files do not fit', code: 'CONTEXT_LIMIT' }]))).toBe(true);
+    expect(refused?.(new MingoUserError([{ message: 'Not ready', code: 'NOT_READY', attachmentId: 'a' }]))).toBe(true);
+    // The answer that failed to start comes after the message was stored, and a lost connection says nothing.
+    expect(refused?.(new MingoUserError([{ message: 'Assistant failed', code: 'AI_ERROR' }]))).toBe(false);
+    expect(refused?.(new Error('Request timed out'))).toBe(false);
   });
 
   it('sends the files the composer handed over by their server ids, and none on a message without', async () => {

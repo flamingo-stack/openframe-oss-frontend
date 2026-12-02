@@ -1,7 +1,8 @@
 /**
  * `useMingoAttachments`: the composer's files only while `mingo-chat-attachments` is on, the uploader for the open
  * dialog, the files the thread already holds, the ready files a send takes, a failed send's files back with the file
- * the server refused, the tray emptied on another conversation, and a sent file's download.
+ * the server refused (or, refused as a whole, why under the tray), the tray emptied on another conversation, and a sent
+ * file's download.
  */
 import { MingoUserError } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import type { OpenFrameChatAttachments } from '@flamingo-stack/openframe-frontend-core/components/chat';
@@ -21,6 +22,7 @@ const fake = vi.hoisted(() => ({
   remove: vi.fn(),
   download: vi.fn(),
   downloadUrl: vi.fn(),
+  notice: undefined as string | undefined,
 }));
 
 vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', async importOriginal => ({
@@ -35,6 +37,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', async importO
       restore: fake.restore,
       clear: fake.clear,
       chatFileCount: options?.chatAttachmentIds.length ?? 0,
+      notice: fake.notice,
     };
   },
 }));
@@ -77,6 +80,7 @@ function flag(enabled: boolean) {
 beforeEach(() => {
   vi.clearAllMocks();
   fake.options = null;
+  fake.notice = undefined;
   last.value = undefined;
   useFeatureFlagsStore.getState().reset();
   container = document.createElement('div');
@@ -149,11 +153,51 @@ describe('useMingoAttachments', () => {
     const refusal = new MingoUserError([{ message: 'Attachment not found', code: 'NOT_FOUND', attachmentId: 'att_2' }]);
 
     last.value?.onMessageSendFailed?.(files, refusal);
-    expect(fake.restore).toHaveBeenCalledWith(files, new Map([['att_2', 'UPLOAD_FAILED']]));
+    // The tile says why: no word under the tray.
+    expect(fake.restore).toHaveBeenCalledWith(files, new Map([['att_2', 'UPLOAD_FAILED']]), undefined);
 
-    // A failure that names no file brings them all back ready.
+    // At send, INVALID_ATTACHMENT is also another chat's file or a storage failure: a failed upload, not "damaged".
+    const invalid = new MingoUserError([
+      { message: 'Unable to prepare attachment', code: 'INVALID_ATTACHMENT', attachmentId: 'att_1' },
+    ]);
+    last.value?.onMessageSendFailed?.(files, invalid);
+    expect(fake.restore).toHaveBeenLastCalledWith(files, new Map([['att_1', 'UPLOAD_FAILED']]), undefined);
+
+    // A failure that names no file brings them all back ready; the thread's error row says what happened.
     last.value?.onMessageSendFailed?.(files, new Error('network'));
-    expect(fake.restore).toHaveBeenLastCalledWith(files, new Map());
+    expect(fake.restore).toHaveBeenLastCalledWith(files, new Map(), undefined);
+  });
+
+  it('says under the tray why the server refused the message as a whole, in its words', () => {
+    flag(true);
+    render({ activeDialogId: 'd-1', messages: [] });
+    const files = [{ id: 'att_1', name: 'big.pdf', mediaType: 'application/pdf' }];
+    const contextLimit = new MingoUserError([
+      { message: 'Files do not fit the remaining chat context', code: 'CONTEXT_LIMIT' },
+    ]);
+
+    last.value?.onMessageSendFailed?.(files, contextLimit);
+    expect(fake.restore).toHaveBeenLastCalledWith(files, new Map(), 'Files do not fit the remaining chat context');
+
+    // With a refusal that names a file beside it, the file's tile says it instead.
+    const both = new MingoUserError([
+      { message: 'Files do not fit the remaining chat context', code: 'CONTEXT_LIMIT' },
+      { message: 'Attachment is not ready', code: 'NOT_READY', attachmentId: 'att_1' },
+    ]);
+    last.value?.onMessageSendFailed?.(files, both);
+    expect(fake.restore).toHaveBeenLastCalledWith(files, new Map([['att_1', 'UPLOAD_FAILED']]), undefined);
+
+    // A refusal that is not a check of the message's files may come after the message was stored: its row stays.
+    const afterSave = new MingoUserError([{ message: 'The assistant could not start', code: 'AI_ERROR' }]);
+    last.value?.onMessageSendFailed?.(files, afterSave);
+    expect(fake.restore).toHaveBeenLastCalledWith(files, new Map(), undefined);
+  });
+
+  it("hands the composer the tray's notice", () => {
+    fake.notice = 'Files do not fit the remaining chat context';
+    flag(true);
+    render({ activeDialogId: 'd-1', messages: [] });
+    expect(last.value?.notice).toBe('Files do not fit the remaining chat context');
   });
 
   it("downloads a sent file from its signed URL, under the file's name", async () => {
