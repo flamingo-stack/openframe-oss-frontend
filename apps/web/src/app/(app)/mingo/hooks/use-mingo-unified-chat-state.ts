@@ -184,6 +184,9 @@ export const mingoDialogs = createMingoGraphqlDialogs(postMingoGraphql, {
   imageUrlOf: image => getFullImageUrl(image.imageUrl, image.hash) ?? null,
   // The Usage panel's breakdown and compaction zone; a backend without the fields still opens the dialog.
   tokenUsageSplit: true,
+  // The files the whole chat holds (the composer's chat limit, however little of the thread is loaded), asked for while
+  // `mingo-chat-attachments` is on: a backend without the field refuses the whole record.
+  attachments: () => featureFlags.mingoChatAttachments.enabled(),
 });
 
 const readMingoHistory = createMingoGraphqlHistory(postMingoGraphql, {
@@ -203,8 +206,12 @@ const fetchMingoHistory = retryingRead(async (...args: Parameters<typeof readMin
   return readMingoHistory(...args);
 });
 
-/** The open dialog's record; a dialog that does not resolve is noted, so the app can tell "gone" from "failed". */
+/**
+ * The open dialog's record; a dialog that does not resolve is noted, so the app can tell "gone" from "failed". It waits
+ * for the flags like a history page, or a cold start reads it without the chat's file count until the next re-read.
+ */
 const fetchMingoDialog = retryingRead(async (dialogId: string) => {
+  await waitForFeatureFlags();
   const record = await mingoDialogs.fetchDialog(dialogId);
   if (!record) noteMingoDialogMissing(dialogId);
   return record;

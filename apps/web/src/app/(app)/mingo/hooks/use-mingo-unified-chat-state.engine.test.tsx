@@ -204,6 +204,51 @@ describe('useMingoUnifiedChatState: the engine config', () => {
     expect((post.mock.calls.at(-1)?.[1] as { query: string }).query).toMatch(/attachments \{/);
   });
 
+  describe("the open dialog's record", () => {
+    const recordReads = (post: { mock: { calls: unknown[][] } }) =>
+      post.mock.calls
+        .map(([, body]) => (body as { query: string }).query)
+        .filter(query => /query GetDialog\(/.test(query));
+    const readRecord = (dialogId: string) => {
+      const read = config().history?.fetchDialog;
+      if (!read) throw new Error('the history has no record read');
+      return read(dialogId);
+    };
+
+    it("asks for the chat's file count only while the files' flag is on", async () => {
+      const post = vi.spyOn(apiClient, 'post').mockResolvedValue({
+        ok: true,
+        status: 200,
+        data: { data: { dialog: { id: 'd-1', title: 'Disk', attachmentCount: 7 } } },
+      });
+      render();
+
+      useFeatureFlagsStore.getState().setFlags([]);
+      await readRecord('d-1');
+      expect(recordReads(post).at(-1)).not.toMatch(/attachmentCount/);
+
+      useFeatureFlagsStore.getState().setFlags([{ name: 'mingo-chat-attachments', enabled: true }]);
+      const record = await readRecord('d-1');
+      expect(recordReads(post).at(-1)).toMatch(/attachmentCount/);
+      expect(record?.dialog.attachmentCount).toBe(7);
+    });
+
+    it('holds the read until the flags answer, so a cold start asks for the count too', async () => {
+      const post = vi
+        .spyOn(apiClient, 'post')
+        .mockResolvedValue({ ok: true, status: 200, data: { data: { dialog: { id: 'd-1', title: 'Disk' } } } });
+      render();
+
+      const record = readRecord('d-1');
+      await Promise.resolve();
+      expect(post).not.toHaveBeenCalled();
+
+      useFeatureFlagsStore.getState().setFlags([{ name: 'mingo-chat-attachments', enabled: true }]);
+      await record;
+      expect(recordReads(post).at(-1)).toMatch(/attachmentCount/);
+    });
+  });
+
   it("creates a new chat on the draft's model behind its flag, then lets the draft go", async () => {
     const createDialog = vi.spyOn(ticketService, 'createDialog').mockResolvedValue('d-new');
     const gpt = { provider: 'OPENAI' as const, modelName: 'gpt-5.5', displayName: 'GPT-5.5' };

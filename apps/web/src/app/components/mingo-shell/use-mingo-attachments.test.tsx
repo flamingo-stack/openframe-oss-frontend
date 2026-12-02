@@ -14,7 +14,11 @@ import { useMingoAttachments } from './use-mingo-attachments';
 
 const fake = vi.hoisted(() => ({
   /** What the lib's upload hook was given last. */
-  options: null as { uploader: { dialogId: string | null }; chatAttachmentIds: readonly string[] } | null,
+  options: null as {
+    uploader: { dialogId: string | null };
+    chatAttachmentIds: readonly string[];
+    dialogAttachmentCount?: number | null;
+  } | null,
   takeForSend: vi.fn(),
   clear: vi.fn(),
   restore: vi.fn(),
@@ -114,6 +118,21 @@ describe('useMingoAttachments', () => {
     expect(fake.options?.uploader).toEqual({ dialogId: 'd-2' });
     expect(fake.options?.chatAttachmentIds).toEqual(['a', 'b', 'c']);
     expect(last.value?.chatFileCount).toBe(3);
+  });
+
+  it("counts the whole chat's files by the record's count, and by the thread alone without one", () => {
+    flag(true);
+    // The record's count covers the pages not loaded yet.
+    render({ activeDialogId: 'd-1', activeDialog: { id: 'd-1', title: 'Disk', attachmentCount: 17 }, messages: [] });
+    expect(fake.options?.dialogAttachmentCount).toBe(17);
+
+    // Not read yet, a record without the field (the flag off when it was read), a new chat.
+    render({ activeDialogId: 'd-1', activeDialog: { id: 'd-1', title: 'Disk' }, messages: [] });
+    expect(fake.options?.dialogAttachmentCount).toBeNull();
+    render({ activeDialogId: 'd-1', activeDialog: null, messages: [] });
+    expect(fake.options?.dialogAttachmentCount).toBeNull();
+    render({ activeDialogId: null, messages: [] });
+    expect(fake.options?.dialogAttachmentCount).toBeNull();
   });
 
   it('empties the tray when the composer moves to another conversation', () => {

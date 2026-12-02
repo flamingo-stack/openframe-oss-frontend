@@ -39,13 +39,15 @@ function refusalNoticeOf(
  * survives navigation like the draft does, and empties when the conversation changes, as the draft does.
  */
 export function useMingoAttachments(
-  state: Pick<UnifiedChatState, 'activeDialogId' | 'messages'>,
+  state: Pick<UnifiedChatState, 'activeDialogId' | 'activeDialog' | 'messages'>,
 ): OpenFrameChatAttachments | undefined {
   const gate = useFeatureFlagGate('mingo-chat-attachments');
   const uploads = useOpenFrameAttachmentUploads({
     profile: OPENFRAME_MINGO_ATTACHMENT_PROFILE,
     uploader: createMingoAttachmentUploader(state.activeDialogId ?? null),
     chatAttachmentIds: openFrameThreadAttachmentIds(state.messages),
+    // The server's count for the whole chat: the thread holds only the pages loaded so far.
+    dialogAttachmentCount: state.activeDialog?.attachmentCount ?? null,
   });
   const downloadFile = useFileDownload();
 
