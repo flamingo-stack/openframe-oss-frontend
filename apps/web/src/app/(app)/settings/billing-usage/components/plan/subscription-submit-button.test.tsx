@@ -10,12 +10,14 @@ import { SubscriptionSubmitButton } from './subscription-submit-button';
 
 const spies = vi.hoisted(() => ({
   activationEnabled: true,
+  countryStep: 'on' as 'loading' | 'on' | 'off',
   createCheckout: vi.fn(),
   updateSubscription: vi.fn(),
 }));
 
 vi.mock('@/app/hooks/use-feature-flag', () => ({
   useFeatureFlag: (name: string) => name === 'billing-activation' && spies.activationEnabled,
+  useFeatureFlagGate: (name: string) => (name === 'billing-country-step' ? spies.countryStep : 'off'),
 }));
 // Both mutations are Relay-backed: their `graphql` tags need the Relay transform,
 // which vitest has no equivalent of. Neither is under test.
@@ -56,6 +58,7 @@ afterEach(() => {
   act(() => root.unmount());
   container.remove();
   spies.activationEnabled = true;
+  spies.countryStep = 'on';
   vi.clearAllMocks();
 });
 
@@ -74,6 +77,7 @@ describe('SubscriptionSubmitButton under the billing-activation flag', () => {
         packageUpdates={[]}
         checkoutProducts={CHECKOUT_PRODUCTS}
         hasInvalidCustom={false}
+        checkout={{ billingCountry: 'GB' }}
       />,
     );
     expect(button.disabled).toBe(false);
@@ -89,6 +93,7 @@ describe('SubscriptionSubmitButton under the billing-activation flag', () => {
         packageUpdates={[]}
         checkoutProducts={CHECKOUT_PRODUCTS}
         hasInvalidCustom={false}
+        checkout={{ billingCountry: 'GB' }}
       />,
     );
     expect(button.disabled).toBe(true);
@@ -137,8 +142,7 @@ describe('SubscriptionSubmitButton checkout input', () => {
         packageUpdates={[]}
         checkoutProducts={CHECKOUT_PRODUCTS}
         hasInvalidCustom={false}
-        tokenAmountUsd={tokenAmountUsd}
-        autoTopUpEnabled={autoTopUpEnabled}
+        checkout={{ tokenAmountUsd, autoTopUpEnabled, billingCountry: 'GB' }}
       />,
     );
     act(() => button.click());
@@ -146,12 +150,81 @@ describe('SubscriptionSubmitButton checkout input', () => {
   };
 
   it('sends the top-up and its switch together', () => {
-    expect(checkout(50, true)).toEqual({ products: CHECKOUT_PRODUCTS, tokenAmountUsd: 50, autoTopUpEnabled: true });
+    expect(checkout(50, true)).toEqual({
+      products: CHECKOUT_PRODUCTS,
+      tokenAmountUsd: 50,
+      autoTopUpEnabled: true,
+      billingCountry: 'GB',
+    });
   });
 
   it.each([null, 0])('never sends auto top-up on beside no amount (%s): "Don\'t top up"', amount => {
     const input = checkout(amount, true);
     expect(input.tokenAmountUsd).toBeUndefined();
     expect(input.autoTopUpEnabled).toBeUndefined();
+  });
+});
+
+describe('SubscriptionSubmitButton billing country', () => {
+  it('waits for the country before a checkout', () => {
+    const button = render(
+      <SubscriptionSubmitButton
+        needsCheckout
+        packageUpdates={[]}
+        checkoutProducts={CHECKOUT_PRODUCTS}
+        hasInvalidCustom={false}
+      />,
+    );
+    expect(button.disabled).toBe(true);
+    act(() => button.click());
+    expect(spies.createCheckout).not.toHaveBeenCalled();
+  });
+
+  it('does not ask for one on an in-place plan update', () => {
+    const button = render(
+      <SubscriptionSubmitButton
+        needsCheckout={false}
+        packageUpdates={PACKAGE_UPDATES}
+        checkoutProducts={[]}
+        hasInvalidCustom={false}
+      />,
+    );
+    expect(button.disabled).toBe(false);
+  });
+});
+
+describe('SubscriptionSubmitButton under the billing-country-step flag', () => {
+  const press = (billingCountry: 'GB' | null) => {
+    const button = render(
+      <SubscriptionSubmitButton
+        needsCheckout
+        packageUpdates={[]}
+        checkoutProducts={CHECKOUT_PRODUCTS}
+        hasInvalidCustom={false}
+        checkout={{ billingCountry }}
+      />,
+    );
+    act(() => button.click());
+    return button;
+  };
+
+  it('checks out as before while the flag is off: no country asked, none sent', () => {
+    spies.countryStep = 'off';
+    const button = press(null);
+    expect(button.disabled).toBe(false);
+    expect(spies.createCheckout.mock.calls[0][0].billingCountry).toBeUndefined();
+  });
+
+  it('sends nothing the backend may not know even when a country is held, while the flag is off', () => {
+    spies.countryStep = 'off';
+    press('GB');
+    expect(spies.createCheckout.mock.calls[0][0].billingCountry).toBeUndefined();
+  });
+
+  it('waits while the flag has not answered', () => {
+    spies.countryStep = 'loading';
+    const button = press('GB');
+    expect(button.disabled).toBe(true);
+    expect(spies.createCheckout).not.toHaveBeenCalled();
   });
 });

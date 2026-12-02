@@ -17,7 +17,9 @@ import {
 } from '@/app/components/subscription-lock/subscription-lock-copy';
 import { SubscriptionStatus } from '@/app/components/subscription-lock/subscription-status';
 import { WorkspaceInactiveScreen } from '@/app/components/subscription-lock/workspace-inactive-screen';
+import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { routes } from '@/lib/routes';
+import { BillingCountryCard } from './billing-country-select';
 import { PlanCheckoutCards } from './plan-checkout-cards';
 import { PlanTotalSummary } from './plan-total-summary';
 import { SubscriptionSubmitButton } from './subscription-submit-button';
@@ -133,6 +135,10 @@ function PaywallBody({ copy, query }: PaywallBodyProps) {
     status === SubscriptionStatus.CANCELED;
 
   const form = usePlanCheckout(data);
+  // Which footer renders. Unanswered, it is today's, its total held as loading and its button disabled: off is
+  // what most environments answer, so the wait never swaps one layout for the other there.
+  const countryStep = useFeatureFlagGate('billing-country-step');
+  const footerLoading = form.loading || countryStep === 'loading';
 
   // Paid from the lock screen: the mutation's response carries the subscription's
   // new status into the Relay store, which is what unlocks the app — and Billing
@@ -145,10 +151,25 @@ function PaywallBody({ copy, query }: PaywallBodyProps) {
       packageUpdates={form.packageUpdates}
       checkoutProducts={form.checkoutProducts}
       hasInvalidCustom={form.hasInvalidCustom}
-      tokenAmountUsd={form.tokenAmountUsd}
-      autoTopUpEnabled={form.autoTopUp}
-      validateTopUp={form.topUp.validate}
+      checkout={{
+        tokenAmountUsd: form.tokenAmountUsd,
+        autoTopUpEnabled: form.autoTopUp,
+        validateTopUp: form.topUp.validate,
+        billingCountry: form.billingCountry,
+      }}
       onUpdated={handleUpdated}
+      className={className}
+    />
+  );
+
+  const totalSummary = (className?: string) => (
+    <PlanTotalSummary
+      mode={form.deviceUpdates?.mode ?? null}
+      total={form.selectionTotal}
+      topUpUsd={form.tokenAmountUsd}
+      showAiNote={form.showAiCard}
+      firstBillingDate={form.paygFirstBillingDate}
+      loading={footerLoading}
       className={className}
     />
   );
@@ -162,30 +183,30 @@ function PaywallBody({ copy, query }: PaywallBodyProps) {
 
       <PlanCheckoutCards query={data} form={form} />
 
-      {/* The mobile submit bar is fixed to the viewport, so the total it applies
-          to rides in the page flow above it rather than inside it. */}
-      <PlanTotalSummary
-        mode={form.deviceUpdates?.mode ?? null}
-        total={form.selectionTotal}
-        topUpUsd={form.tokenAmountUsd}
-        showAiNote={form.showAiCard}
-        firstBillingDate={form.paygFirstBillingDate}
-        loading={form.loading}
-        className="md:hidden"
-      />
+      {needsCheckout && countryStep === 'on' ? (
+        <>
+          {/* A new subscription goes through Stripe Checkout, which first needs the buyer's country: the button
+              moves into its card, and the total stays in the page flow above it at every width. */}
+          {totalSummary()}
+          <BillingCountryCard
+            value={form.billingCountry}
+            onChange={form.setBillingCountry}
+            disabled={form.loading}
+            action={submitButton('w-[306px]')}
+          />
+        </>
+      ) : (
+        <>
+          {/* The mobile submit bar is fixed to the viewport, so the total it applies
+              to rides in the page flow above it rather than inside it. */}
+          {totalSummary('md:hidden')}
 
-      <div className="hidden flex-row items-center gap-6 md:flex">
-        <PlanTotalSummary
-          mode={form.deviceUpdates?.mode ?? null}
-          total={form.selectionTotal}
-          topUpUsd={form.tokenAmountUsd}
-          showAiNote={form.showAiCard}
-          firstBillingDate={form.paygFirstBillingDate}
-          loading={form.loading}
-          className="max-w-[500px] flex-1"
-        />
-        <div className="flex flex-1 justify-end">{submitButton()}</div>
-      </div>
+          <div className="hidden flex-row items-center gap-6 md:flex">
+            {totalSummary('max-w-[500px] flex-1')}
+            <div className="flex flex-1 justify-end">{submitButton()}</div>
+          </div>
+        </>
+      )}
 
       {/* Fixed (not sticky) so the bar always pins to the bottom of the viewport,
           even when the page is shorter than the screen — sticky only engages while
