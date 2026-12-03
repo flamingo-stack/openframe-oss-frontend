@@ -3,7 +3,12 @@
  * Unified logic for determining device action availability
  */
 
-import { isDeviceConnected, isManagedStatus } from '@flamingo-stack/openframe-frontend-core/components/features';
+import {
+  DEVICE_STATUS,
+  isDeviceConnected,
+  isManagedStatus,
+  toUiDeviceStatus,
+} from '@flamingo-stack/openframe-frontend-core/components/features';
 import type { Device, ToolConnection } from '../types/device.types';
 import { getToolConnectionState } from './tool-connection-status';
 
@@ -21,6 +26,11 @@ export function isDeviceOnline(connectivity: string | null | undefined): boolean
  */
 export function canRunRemoteActions(device: Pick<Device, 'status' | 'connectivity'>): boolean {
   return isManagedStatus(device.status) && isDeviceOnline(device.connectivity);
+}
+
+/** A deleted device (DELETED, or the legacy ARCHIVED read as it): a read-only record in the Trash, with no row menu. */
+export function isDeletedDevice(status: string): boolean {
+  return toUiDeviceStatus(status.toUpperCase()) === DEVICE_STATUS.DELETED;
 }
 
 /**

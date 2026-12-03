@@ -1,5 +1,5 @@
 /**
- * The screens that hand their table the app's one table flag (`data-table-grid`): the Devices archive, a customer's
+ * The screens that hand their table the app's one table flag (`data-table-grid`): the Devices Trash, a customer's
  * Devices tab and the tenant's Remote Sessions list. Each reads the flag once and passes the layout down: the grid
  * table while it is on, card rows while it is off, and a loading form while it is read, so that a table never draws one
  * layout and swaps to the other.
@@ -63,8 +63,8 @@ vi.mock('./components/devices-tab-navigation', () => ({
 vi.mock('./components/remote-sessions/recording-storage-banner', () => ({ RecordingStorageBanner: () => null }));
 
 import { CustomerDevicesTab } from '../customers/components/details-tabs/customer-devices-tab';
-import ArchivedDevices from './archive/page';
 import RemoteSessionsPage from './remote-sessions/page';
+import DevicesTrash from './trash/page';
 
 let container: HTMLDivElement;
 let root: Root;
@@ -93,10 +93,10 @@ afterEach(() => {
   container.remove();
 });
 
-describe('the Devices archive', () => {
+describe('the Devices Trash', () => {
   it('is the grid table under its own settings key while the flag is on', () => {
     flags.tableGrid = 'on';
-    expect(table(<ArchivedDevices />)).toEqual({
+    expect(table(<DevicesTrash />)).toEqual({
       layout: 'grid',
       key: 'devices-archive',
       embedded: 'no',
@@ -105,12 +105,12 @@ describe('the Devices archive', () => {
   });
 
   it('stays card rows while the flag is off', () => {
-    expect(table(<ArchivedDevices />)).toMatchObject({ layout: 'cards', loading: 'no' });
+    expect(table(<DevicesTrash />)).toMatchObject({ layout: 'cards', loading: 'no' });
   });
 
   it('draws its loading form, on card rows, while the flag is read', () => {
     flags.tableGrid = 'loading';
-    expect(table(<ArchivedDevices />)).toMatchObject({ layout: 'cards', loading: 'yes' });
+    expect(table(<DevicesTrash />)).toMatchObject({ layout: 'cards', loading: 'yes' });
   });
 });
 

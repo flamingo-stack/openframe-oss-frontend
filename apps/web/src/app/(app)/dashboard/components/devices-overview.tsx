@@ -14,15 +14,18 @@ import { sectionListAction } from './section-list-action';
 
 type ProgressVariant = 'success' | 'error' | 'warning' | 'info';
 
+/** The Trash card's key: not one status but all the Trash lists (pending deletion, deleted, the legacy archived). */
+const TRASH = 'TRASH';
+
 /**
- * Each device status's card title and progress colour: the one definition the devices overview and the customers
- * overview's per-customer cards read.
+ * Each device status's card title and progress colour, and the Trash card's: the one definition the devices overview
+ * and the customers overview's per-customer cards read.
  */
 const DEVICE_STATUS_CARD = {
   [DEVICE_STATUS.ONLINE]: { title: 'Online Devices', progressVariant: 'success' },
   [DEVICE_STATUS.OFFLINE]: { title: 'Offline Devices', progressVariant: 'error' },
   [DEVICE_STATUS.PENDING]: { title: 'Pending Devices', progressVariant: 'warning' },
-  [DEVICE_STATUS.ARCHIVED]: { title: 'Archived Devices', progressVariant: 'info' },
+  [TRASH]: { title: 'Trash', progressVariant: 'info' },
 } as const satisfies Record<string, { title: string; progressVariant: ProgressVariant }>;
 
 type DeviceStatus = keyof typeof DEVICE_STATUS_CARD;
@@ -32,7 +35,7 @@ type DeviceStatus = keyof typeof DEVICE_STATUS_CARD;
  * offline right now (`?statuses=MANAGED&connectivity=…`), Pending its lifecycle bucket.
  */
 export function deviceStatusCardHref(
-  status: Exclude<DeviceStatus, typeof DEVICE_STATUS.ARCHIVED>,
+  status: Exclude<DeviceStatus, typeof TRASH>,
   organizationIds?: readonly string[],
 ): string {
   return status === DEVICE_STATUS.PENDING
@@ -125,9 +128,9 @@ export function DevicesOverview({ devices }: { devices?: DevicesOverviewData }) 
       percentage: counts?.pendingPercentage ?? null,
     },
     {
-      status: DEVICE_STATUS.ARCHIVED,
-      value: counts?.archived ?? null,
-      percentage: counts?.archivedPercentage ?? null,
+      status: TRASH,
+      value: counts?.trash ?? null,
+      percentage: counts?.trashPercentage ?? null,
     },
   ];
 
@@ -154,8 +157,8 @@ export function DevicesOverview({ devices }: { devices?: DevicesOverviewData }) 
             showProgress={loading || card.percentage != null}
             progressSize={{ base: 24, md: 56 }}
             href={
-              // Archived devices live on their own page; /devices only lists the rest.
-              card.status === DEVICE_STATUS.ARCHIVED ? routes.devices.archive() : deviceStatusCardHref(card.status)
+              // The Trash is a page of its own; /devices lists the rest.
+              card.status === TRASH ? routes.devices.trash() : deviceStatusCardHref(card.status)
             }
           />
         ))}

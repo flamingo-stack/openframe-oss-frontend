@@ -59,6 +59,8 @@ const LEGACY_RENAMED_ROUTES: Record<string, string> = {
   '/settings/tenant-management/details': '/cloud-tenant-management/details',
   '/settings/tenant-management/edit': '/cloud-tenant-management/edit',
   '/settings/tenant-management/reconnect': '/cloud-tenant-management/reconnect',
+  // The devices archive became the Trash. The `?organizationId=` query rides along unchanged.
+  '/devices/archive': '/devices/trash',
 };
 
 /**

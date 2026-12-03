@@ -44,7 +44,7 @@ interface ListPage {
 
 const LIST_PAGES: Record<string, ListPage> = {
   '/devices': { module: 'DEVICES', nav: 'devices' },
-  '/devices/archive': { module: 'DEVICES', nav: 'devices', section: 'archive' },
+  '/devices/trash': { module: 'DEVICES', nav: 'devices', section: 'trash' },
   '/customers': { module: 'CUSTOMERS', nav: 'organizations', tabFilter: 'active' },
   '/tickets': { module: 'TICKETS', nav: 'tickets' },
   '/tickets/archive': { module: 'TICKETS', nav: 'tickets', section: 'archive' },

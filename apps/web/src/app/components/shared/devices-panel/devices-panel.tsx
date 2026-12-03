@@ -5,6 +5,7 @@ import {
   buildDevicePanelActions,
   DEVICE_AGENT_VERSION_FILTER_SECTION,
   DEVICE_CONNECTIVITY_FILTER_SECTION,
+  DEVICE_STATUS,
   type DeviceFilterInput,
   type DeviceFilters,
   DevicesPanelView,
@@ -50,6 +51,7 @@ import { useOutdatedClientFacet } from '@/app/(app)/devices/hooks/use-outdated-c
 import { useRowRemoteAccessPolicies } from '@/app/(app)/devices/hooks/use-remote-access-policy';
 import { DEVICES_PAGE_SIZE } from '@/app/(app)/devices/queries/devices-api';
 import type { Device } from '@/app/(app)/devices/types/device.types';
+import { isDeletedDevice } from '@/app/(app)/devices/utils/device-action-utils';
 import { bumpDeviceEpoch, useDeviceEpoch } from '@/app/(app)/devices/utils/device-refresh';
 import type { DeviceListSort } from '@/app/(app)/devices/utils/outdated-client-list';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
@@ -89,22 +91,33 @@ function useDirectoryPanelState(panel: DevicesPanelProps): DirectoryPanelState {
   return { columns: gate === 'on', countOut: flag === 'on' && gate === 'loading' };
 }
 
-/** The per-row overflow menu. Post-action list refresh is handled centrally, so it takes no callback. */
+/**
+ * The per-row overflow menu; none on a deleted device, a read-only record (the Trash's pending-deletion rows keep
+ * theirs, Force Delete in it). Post-action list refresh is handled centrally, so it takes no callback.
+ */
 function renderDeviceRowActions(device: Device): ReactNode {
+  if (isDeletedDevice(device.status)) return null;
   return <DeviceActionsDropdown device={device} context="table" />;
+}
+
+/** The Agent version group is offered: the status filter is shown and offers MANAGED (the Trash's does not). */
+function offersAgentVersion(panel: DevicesPanelProps): boolean {
+  return !panel.hideFilters?.includes('status') && (panel.statusOptions?.includes(DEVICE_STATUS.MANAGED) ?? true);
 }
 
 export interface DevicesPanelProps {
   /** Page title shown in the PageLayout header. */
   title?: string;
-  /** Back button rendered above the title (e.g. on the archive page). */
+  /** The line under the title (e.g. what the Trash holds). */
+  subtitle?: string;
+  /** Back button rendered above the title (e.g. on the Trash page). */
   backButton?: { label?: string; onClick: () => void };
   /** Destination of the "Add Device" button. */
   addDeviceHref?: string;
-  /** When false, drops the "Add Device" header button (e.g. on the archive page). */
+  /** When false, drops the "Add Device" header button (e.g. on the Trash page). */
   showAddDevice?: boolean;
-  /** When set, shows an "Archive" header button linking to the archived-devices page. */
-  archiveHref?: string;
+  /** When set, shows a "Trash" header button linking to the Trash. */
+  trashHref?: string;
   /** Filters merged on top of URL-driven filters (e.g. lock to a single organization). */
   lockedFilters?: Partial<DeviceFilterInput>;
   /** Column ids to drop from the table (e.g. 'organization' when scoped to one org). */
@@ -112,16 +125,16 @@ export interface DevicesPanelProps {
   /**
    * Filter keys to drop from the filter UI — the FilterModal, the grid filter
    * row, and the table column-header filter (the column itself stays visible),
-   * e.g. 'organization' when scoped to one org, or 'status' on the archive page.
+   * e.g. 'organization' when scoped to one org.
    */
   hideFilters?: string[];
+  /**
+   * The statuses the list shows and its status filter offers (the Trash's `TRASH_STATUSES`): none picked lists them
+   * all, and a pick outside them is ignored. Default: the Devices list's, Managed and Pending, listing Managed.
+   */
+  statusOptions?: readonly string[];
   /** Message shown when the list is empty (with search/filters active or no `emptyState` given). */
   emptyMessage?: string;
-  /**
-   * Default statuses applied when the user hasn't picked any. Pass `[]` to disable
-   * the default and return devices of all statuses (e.g. when scoped to one customer).
-   */
-  defaultStatuses?: string[];
   /**
    * Overrides the PageLayout wrapper className. Pass an empty string to disable
    * the default side/bottom padding (e.g. when embedded inside a tab whose parent
@@ -152,13 +165,8 @@ export interface DevicesPanelProps {
    * it doesn't flash before the answer is known.
    */
   isCheckingOrganizations?: boolean;
-  /** No USER or SOURCES columns, whatever the tenant has: the archive page's deleted records. */
+  /** No USER or SOURCES columns, whatever the tenant has: the Trash's deleted records. */
   withoutDirectory?: boolean;
-  /**
-   * Drops the per-row actions dropdown, leaving only the open-in-new-tab arrow.
-   * Used by the archive page: DELETED devices are read-only records.
-   */
-  readOnlyRows?: boolean;
   /**
    * The table's layout. `grid` draws the lib's grid table (48px one-line rows, pinned device and action columns) at
    * every width: the page's scroll area where the panel is the page, at its natural height when `embedded`. Default:
@@ -173,7 +181,7 @@ export interface DevicesPanelProps {
   /**
    * The URL prefix of the list's params, its pager's and auto-refresh's among them, where the panel sits in another
    * page's tab: the customer's Devices tab passes `devices` (`devicesSearch`, `devicesCursor`, `devicesViewMode`, ...).
-   * None on the Devices page and the archive, so the links into them (`routes.devices.filtered`) keep working.
+   * None on the Devices page and the Trash, so the links into them (`routes.devices.filtered`) keep working.
    */
   paramPrefix?: string;
 }
@@ -186,7 +194,7 @@ function DevicesPanelContent(body: DevicesPanelBodyProps) {
   const outdatedFacet = useOutdatedClientFacet(
     query.outdatedFacetFilters,
     urlParams.params.agentVersion,
-    !props.hideFilters?.includes('status'),
+    offersAgentVersion(props),
   );
   const list = useDevices(query.filters, query.search, query.sort, query.page);
   const epoch = useDeviceEpoch();
@@ -268,19 +276,20 @@ function DevicesPanelLoaded({
 }: DevicesPanelLoadedProps) {
   const {
     title = 'Devices',
+    subtitle,
     backButton,
     addDeviceHref = routes.devices.new(),
     showAddDevice = true,
-    archiveHref,
+    trashHref,
     hideColumns,
     hideFilters,
+    statusOptions,
     emptyMessage = 'No devices found. Try adjusting your search or filters.',
     className = '',
     embedded = false,
     emptyState,
     noOrganizations = false,
     isCheckingOrganizations = false,
-    readOnlyRows = false,
     tableLayout,
   } = panel;
   const router = useRouter();
@@ -347,14 +356,17 @@ function DevicesPanelLoaded({
     // Off, `roomyDirectory` puts SOURCES in the filter window on a desktop, where the table header has no funnel for it
     // beside the customer column (`DevicesTableBody`'s rule). The grid draws a SOURCES dropdown of its own.
     const roomyDirectory = viewMode === 'grid' || (hideColumns?.includes('organization') ?? false);
-    return getDeviceFilterColumns(deviceFilters, { directoryColumns, roomyDirectory, statusDisplay }).filter(
-      c => !hidden.has(c.key),
-    );
-  }, [deviceFilters, hideFilters, hideColumns, directoryColumns, viewMode, statusDisplay]);
+    return getDeviceFilterColumns(deviceFilters, {
+      directoryColumns,
+      roomyDirectory,
+      statusDisplay,
+      statusOptions,
+    }).filter(c => !hidden.has(c.key));
+  }, [deviceFilters, hideFilters, hideColumns, directoryColumns, viewMode, statusDisplay, statusOptions]);
   // Post-action list refresh is handled centrally: useDeviceActions invalidates
   // the device query roots, so no per-row refetch callback is needed.
   // The row menus disable Remote Control on DENY_ACCESS; only the table has them.
-  useRowRemoteAccessPolicies(readOnlyRows || viewMode !== 'table' ? [] : devices);
+  useRowRemoteAccessPolicies(viewMode !== 'table' ? [] : devices);
 
   const onColumnFiltersChange = useCallback<OnChangeFn<ColumnFiltersState>>(
     updater => {
@@ -364,12 +376,7 @@ function DevicesPanelLoaded({
     [columnFilters, handleFilterChange],
   );
 
-  // Read-only lists keep the column (width parity with the skeleton) but render
-  // nothing in it — rows offer only the open-in-new-tab arrow.
-  const actionsColumn = useMemo<ColumnDef<Device>>(
-    () => getDeviceActionsColumn<Device>(readOnlyRows ? undefined : renderDeviceRowActions),
-    [readOnlyRows],
-  );
+  const actionsColumn = useMemo<ColumnDef<Device>>(() => getDeviceActionsColumn<Device>(renderDeviceRowActions), []);
 
   const {
     isOpen: filterModalOpen,
@@ -392,7 +399,7 @@ function DevicesPanelLoaded({
   const actions = useMemo<PageActionButton[]>(
     () =>
       buildDevicePanelActions({
-        archiveHref,
+        trashHref,
         showAddDevice,
         noOrganizations,
         addCustomerHref: routes.customers.new,
@@ -400,13 +407,14 @@ function DevicesPanelLoaded({
         accent: showEmptyState && !noOrganizations,
         onAddDevice: () => router.push(addDeviceHref),
       }),
-    [archiveHref, showAddDevice, showEmptyState, noOrganizations, isCheckingOrganizations, router, addDeviceHref],
+    [trashHref, showAddDevice, showEmptyState, noOrganizations, isCheckingOrganizations, router, addDeviceHref],
   );
 
   return (
     <DevicesPanelView<Device>
       pageSize={DEVICES_PAGE_SIZE}
       title={title}
+      subtitle={subtitle}
       backButton={backButton}
       className={cn(embedded && EMBEDDED_PAGE_OFFSET, className)}
       viewMode={viewMode}
@@ -449,6 +457,7 @@ function DevicesPanelLoaded({
       // The grid table's height and settings key, the same in the loading form (`devicesTableGridProps`).
       {...devicesTableGridProps(panel)}
       hideFilters={hideFilters}
+      statusOptions={statusOptions}
       directoryColumns={directoryColumns}
       emptyMessage={emptyMessage}
       // First · Previous · Next and "21–40 of N devices" above the rows, in the table and the tiles alike.
@@ -458,8 +467,8 @@ function DevicesPanelLoaded({
 }
 
 /**
- * The device list, in every place it appears: the Devices page, the archive
- * page and the customer devices tab.
+ * The device list, in every place it appears: the Devices page, the Trash
+ * and the customer devices tab.
  *
  * Tenant Management Phase 2's list (USER and SOURCES) only while
  * `tenant-management-v2` is on: its list query selects fields main's schema has
@@ -491,6 +500,7 @@ function DevicesPanelV2(props: DevicesPanelProps) {
   const resetKey = searchParams.toString();
   const chrome: DevicesPanelChrome = {
     title: props.title ?? 'Devices',
+    subtitle: props.subtitle,
     backButton: props.backButton,
     className: props.className,
     offsetClassName: props.embedded ? EMBEDDED_PAGE_OFFSET : undefined,
@@ -509,6 +519,7 @@ function DevicesPanelV2(props: DevicesPanelProps) {
       fallback={(retry, { isOffline }) => (
         <PageLayout
           title={chrome.title}
+          subtitle={chrome.subtitle}
           backButton={chrome.backButton}
           actionsVariant="icon-buttons"
           className={cn(chrome.offsetClassName, chrome.className)}
@@ -528,6 +539,7 @@ function DevicesPanelV2(props: DevicesPanelProps) {
 
 interface DevicesPanelChrome {
   title: string;
+  subtitle: DevicesPanelProps['subtitle'];
   backButton: DevicesPanelProps['backButton'];
   className: DevicesPanelProps['className'];
   offsetClassName: string | undefined;
@@ -568,7 +580,7 @@ function DevicesPanelBody({ panel, chrome }: Pick<DevicesPanelBodyProps, 'panel'
   const directory = useDirectoryPanelState(panel);
   const prefix = panel.paramPrefix;
   const urlParams = useDevicesUrlParams({
-    defaultStatuses: panel.defaultStatuses,
+    statusOptions: panel.statusOptions,
     directoryColumns: directory.columns,
     prefix,
   });
@@ -655,11 +667,12 @@ function DevicesPanelPending({ panel: props, chrome, viewMode, directory }: Devi
       pageSize={DEVICES_PAGE_SIZE}
       loading
       title={chrome.title}
+      subtitle={chrome.subtitle}
       backButton={chrome.backButton}
       className={cn(chrome.offsetClassName, chrome.className)}
       viewMode={viewMode}
       actions={buildDevicePanelActions({
-        archiveHref: props.archiveHref,
+        trashHref: props.trashHref,
         showAddDevice: props.showAddDevice,
         noOrganizations: props.noOrganizations,
         isCheckingOrganizations: props.isCheckingOrganizations,
@@ -668,13 +681,18 @@ function DevicesPanelPending({ panel: props, chrome, viewMode, directory }: Devi
       })}
       devices={NO_ITEMS}
       // The grid's filter row while the facets are out: every column with its static label, holding the row's height.
-      filterColumns={getDeviceFilterColumns(null, { directoryColumns, statusDisplay })}
+      filterColumns={getDeviceFilterColumns(null, {
+        directoryColumns,
+        statusDisplay,
+        statusOptions: props.statusOptions,
+      })}
       // The loaded table always carries a row-actions column, and it takes real width from the others.
       actionsColumn={PENDING_ACTIONS_COLUMN}
       hideColumns={props.hideColumns}
       tableLayout={props.tableLayout}
       {...devicesTableGridProps(props)}
       hideFilters={props.hideFilters}
+      statusOptions={props.statusOptions}
       directoryColumns={directoryColumns}
       metaRow={LOADING_META_ROW}
     />

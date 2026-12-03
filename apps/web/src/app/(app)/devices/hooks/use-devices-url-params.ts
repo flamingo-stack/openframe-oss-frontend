@@ -2,6 +2,7 @@
 
 import {
   DEFAULT_DEVICES_LIST_STATUSES,
+  DEFAULT_VISIBLE_STATUSES,
   DEVICE_AGENT_VERSION_FILTER_SECTION,
   DEVICE_CONNECTIVITY_FILTER_SECTION,
   deviceStatusFilterGroups,
@@ -24,14 +25,12 @@ import {
 
 interface UseDevicesUrlParamsOptions {
   /**
-   * Default statuses applied when the user hasn't picked any.
-   * - omitted → `DEFAULT_DEVICES_LIST_STATUSES` (MANAGED + PENDING_DELETION; PENDING is
-   *   opt-in via the filter, DELETED and legacy ARCHIVED live on
-   *   /devices/archive). Used on the main Devices page and the Customer devices tab.
-   * - `[]` → no default, every status (including ARCHIVED / DELETED) returned;
-   *   pair with `lockedFilters` to scope the query (e.g. the archive page).
+   * The statuses the list may show and its filter offers (the Trash's `TRASH_STATUSES`): with none picked it lists them
+   * all. Omitted: the Devices list's, `DEFAULT_VISIBLE_STATUSES` (Managed, Pending), listing
+   * `DEFAULT_DEVICES_LIST_STATUSES` (Managed) with none picked. A pick outside them (an old or hand-written
+   * `?statuses=PENDING_DELETION`) is ignored: no funnel could show it, so the rows would narrow with no explanation.
    */
-  defaultStatuses?: string[];
+  statusOptions?: readonly string[];
   /**
    * The list draws the USER and SOURCES columns. Without them `userLinks` and `directorySources` in the address narrow
    * nothing: no funnel could show them or clear them, so the rows would just go missing.
@@ -39,7 +38,7 @@ interface UseDevicesUrlParamsOptions {
   directoryColumns?: boolean;
   /**
    * The URL prefix of a list inside another page's tab (the customer's Devices tab: `devices` → `devicesSearch`,
-   * `devicesCursor`, ...). The Devices page and the archive have none, so the links into them keep working.
+   * `devicesCursor`, ...). The Devices page and the Trash have none, so the links into them keep working.
    */
   prefix?: string;
 }
@@ -117,7 +116,8 @@ export function useNarrowedDeviceFilters(narrowing: AgentVersionNarrowing, other
 }
 
 export function useDevicesUrlParams(options: UseDevicesUrlParamsOptions = {}) {
-  const defaultStatuses = options.defaultStatuses ?? DEFAULT_DEVICES_LIST_STATUSES;
+  const offeredStatuses: readonly string[] = options.statusOptions ?? DEFAULT_VISIBLE_STATUSES;
+  const defaultStatuses: readonly string[] = options.statusOptions ?? DEFAULT_DEVICES_LIST_STATUSES;
   const statusDisplay = useDeviceStatusDisplay();
 
   const { params, setParam, setParams } = useApiParams(DEVICES_LIST_SCHEMA, {
@@ -150,9 +150,12 @@ export function useDevicesUrlParams(options: UseDevicesUrlParamsOptions = {}) {
   // never reads as an active filter. Applied on both read (a URL that spells
   // out the defaults) and write (Apply with all defaults checked).
   const normalizeStatuses = useCallback(
-    (statuses: string[]) =>
-      statuses.length === defaultStatuses.length && defaultStatuses.every(s => statuses.includes(s)) ? [] : statuses,
-    [defaultStatuses],
+    (picked: string[]) => {
+      const statuses = picked.filter(s => offeredStatuses.includes(s));
+      const isDefault = statuses.length === defaultStatuses.length && defaultStatuses.every(s => statuses.includes(s));
+      return isDefault ? [] : statuses;
+    },
+    [defaultStatuses, offeredStatuses],
   );
 
   const legacy = useMemo(

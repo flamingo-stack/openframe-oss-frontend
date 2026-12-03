@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ASSIGNED_DEVICES_TABLE_SETTINGS,
   CUSTOMER_DEVICES_TABLE_SETTINGS,
-  DEVICES_ARCHIVE_TABLE_SETTINGS,
+  DEVICES_TRASH_TABLE_SETTINGS,
   DEVICES_TABLE_SETTINGS,
   devicesTableGridProps,
 } from './devices-table-settings';
@@ -16,9 +16,7 @@ describe('devicesTableGridProps', () => {
     const none = { tableMaxHeight: undefined, tableSettings: undefined };
     expect(devicesTableGridProps({})).toEqual(none);
     expect(devicesTableGridProps({ tableLayout: 'cards' })).toEqual(none);
-    expect(devicesTableGridProps({ tableLayout: 'cards', tableSettings: DEVICES_ARCHIVE_TABLE_SETTINGS })).toEqual(
-      none,
-    );
+    expect(devicesTableGridProps({ tableLayout: 'cards', tableSettings: DEVICES_TRASH_TABLE_SETTINGS })).toEqual(none);
   });
 
   it("makes the grid table the page's scroll area where the panel is the page, under the Devices page's key", () => {
@@ -36,16 +34,16 @@ describe('devicesTableGridProps', () => {
     expect(
       devicesTableGridProps({ tableLayout: 'grid', embedded: true, tableSettings: CUSTOMER_DEVICES_TABLE_SETTINGS }),
     ).toEqual({ tableMaxHeight: undefined, tableSettings: CUSTOMER_DEVICES_TABLE_SETTINGS });
-    expect(devicesTableGridProps({ tableLayout: 'grid', tableSettings: DEVICES_ARCHIVE_TABLE_SETTINGS })).toEqual({
+    expect(devicesTableGridProps({ tableLayout: 'grid', tableSettings: DEVICES_TRASH_TABLE_SETTINGS })).toEqual({
       tableMaxHeight: 'fill',
-      tableSettings: DEVICES_ARCHIVE_TABLE_SETTINGS,
+      tableSettings: DEVICES_TRASH_TABLE_SETTINGS,
     });
   });
 
   it('gives every devices table a key of its own: two tables with one key would share a saved layout', () => {
     const keys = [
       DEVICES_TABLE_SETTINGS,
-      DEVICES_ARCHIVE_TABLE_SETTINGS,
+      DEVICES_TRASH_TABLE_SETTINGS,
       CUSTOMER_DEVICES_TABLE_SETTINGS,
       ASSIGNED_DEVICES_TABLE_SETTINGS,
     ].map(settings => settings.storageKey);

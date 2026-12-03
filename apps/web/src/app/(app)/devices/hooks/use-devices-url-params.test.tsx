@@ -113,16 +113,29 @@ describe('useDevicesUrlParams, lifecycle and connectivity', () => {
   it('queries the default lifecycle and narrows by connectivity from the address', () => {
     url.params.connectivity = ['ONLINE'];
     const { filters, tableFilters } = render();
-    expect(filters).toMatchObject({ statuses: ['MANAGED', 'PENDING_DELETION'], connectivity: ['ONLINE'] });
+    expect(filters).toMatchObject({ statuses: ['MANAGED'], connectivity: ['ONLINE'] });
     // The default statuses are a query-side fallback: nothing reads as checked.
     expect(tableFilters).toMatchObject({ status: [], connectivity: ['ONLINE'] });
   });
 
-  it('reads an old ?statuses=ONLINE link as Managed and online', () => {
+  it('reads an old ?statuses=ONLINE link as Managed and online: Managed is the default, so nothing reads as checked', () => {
     url.params.statuses = ['ONLINE'];
     const { filters, tableFilters } = render();
     expect(filters).toMatchObject({ statuses: ['MANAGED'], connectivity: ['ONLINE'] });
-    expect(tableFilters).toMatchObject({ status: ['MANAGED'], connectivity: ['ONLINE'] });
+    expect(tableFilters).toMatchObject({ status: [], connectivity: ['ONLINE'] });
+  });
+
+  // The filter offered Pending deletion until those devices moved to the Trash (CU-17tkuw6957e): an old link still
+  // asks for it, and no funnel could show the pick or clear it.
+  it('ignores an old ?statuses=PENDING_DELETION or DELETED pick on the Devices list', () => {
+    url.params.statuses = ['PENDING_DELETION'];
+    const only = render();
+    expect(only.filters).toMatchObject({ statuses: ['MANAGED'] });
+    expect(only.tableFilters).toMatchObject({ status: [] });
+    url.params.statuses = ['PENDING', 'PENDING_DELETION', 'DELETED'];
+    const mixed = render();
+    expect(mixed.filters).toMatchObject({ statuses: ['PENDING'] });
+    expect(mixed.tableFilters).toMatchObject({ status: ['PENDING'] });
   });
 
   // `device-managed-status` off: Online / Offline are STATUS options again, so their picks ride in STATUS.
@@ -130,7 +143,7 @@ describe('useDevicesUrlParams, lifecycle and connectivity', () => {
     url.statusDisplay = 'legacy';
     url.params.connectivity = ['ONLINE'];
     const { filters, tableFilters } = render();
-    expect(filters).toMatchObject({ statuses: ['MANAGED', 'PENDING_DELETION'], connectivity: ['ONLINE'] });
+    expect(filters).toMatchObject({ statuses: ['MANAGED'], connectivity: ['ONLINE'] });
     expect(tableFilters).toMatchObject({ status: ['connectivity:ONLINE'] });
     expect(tableFilters).not.toHaveProperty('connectivity');
   });
@@ -186,14 +199,14 @@ describe('useDevicesUrlParams, the Agent version group and the sort', () => {
     expect(render().filters).toMatchObject({ statuses: ['PENDING'], clientOutdated: false });
   });
 
-  it('sends no clientOutdated with both sides or none picked, and drops pending deletion only for a pick', () => {
+  it('sends no clientOutdated with both sides or none picked', () => {
     url.params.agentVersion = ['OUTDATED', 'UP_TO_DATE'];
     const both = render().filters;
     expect(both).toMatchObject({ statuses: ['MANAGED'] });
     expect(both).not.toHaveProperty('clientOutdated');
     url.params.agentVersion = [];
     const none = render().filters;
-    expect(none).toMatchObject({ statuses: ['MANAGED', 'PENDING_DELETION'] });
+    expect(none).toMatchObject({ statuses: ['MANAGED'] });
     expect(none).not.toHaveProperty('clientOutdated');
   });
 
@@ -205,10 +218,11 @@ describe('useDevicesUrlParams, the Agent version group and the sort', () => {
     expect(outdatedFacetFilters).not.toHaveProperty('clientOutdated');
   });
 
-  it('keeps pending-deletion devices in the legacy display, which tags their outdated clients OUTDATED', () => {
+  // Pending-deletion devices, whose outdated clients the legacy display tags OUTDATED, are in the Trash now.
+  it('lists Outdated over the managed devices in the legacy display too', () => {
     url.statusDisplay = 'legacy';
     url.params.agentVersion = ['OUTDATED'];
-    expect(render().filters).toMatchObject({ statuses: ['MANAGED', 'PENDING_DELETION'], clientOutdated: true });
+    expect(render().filters).toMatchObject({ statuses: ['MANAGED'], clientOutdated: true });
   });
 
   it('reads an old ?statuses=OUTDATED link as the Outdated pick, out of the statuses', () => {

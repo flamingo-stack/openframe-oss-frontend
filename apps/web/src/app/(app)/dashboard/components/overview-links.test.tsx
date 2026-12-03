@@ -1,7 +1,7 @@
 /**
  * Where the overview cards lead: every href comes from the route registry. Devices
  * open the list with their status (the product's PENDING, not "pending deletion"),
- * Archived the archive page. Tickets open the bare list on the dashboard, as they
+ * Trash the Trash page. Tickets open the bare list on the dashboard, as they
  * always have, and — with `filterLinks` (Mingo's home) — the list narrowed to the
  * tenant's status ids behind each card's kind. Each section's header opens its list.
  */
@@ -34,11 +34,11 @@ vi.mock('../hooks/use-dashboard-stats', () => {
       active: 4,
       inactive: 3,
       pending: 2,
-      archived: 1,
+      trash: 1,
       activePercentage: 40,
       inactivePercentage: 30,
       pendingPercentage: 20,
-      archivedPercentage: 10,
+      trashPercentage: 10,
     }),
     useTicketsOverview: () => ({ ...state, aiAssistance: 5, techRequired: 2, resolved: 9, otherStatuses: 1 }),
   };
@@ -89,16 +89,17 @@ const hrefs = () =>
     .map(a => a.getAttribute('href'));
 
 describe('DevicesOverviewSection', () => {
-  it('opens the list filtered by each status, and the archive', () => {
+  it('opens the list filtered by each status, and the Trash', () => {
     act(() => root.render(<DevicesOverviewSection />));
     expect(hrefs()).toEqual([
       // Online / Offline: the managed devices online or offline right now.
       routes.devices.filtered({ statuses: ['MANAGED'], connectivity: ['ONLINE'] }),
       routes.devices.filtered({ statuses: ['MANAGED'], connectivity: ['OFFLINE'] }),
       routes.devices.filtered({ statuses: ['PENDING'] }),
-      routes.devices.archive(),
+      routes.devices.trash(),
     ]);
     expect(container.textContent).toContain('Pending Devices');
+    expect(container.textContent).toContain('Trash');
   });
 
   it('opens the Devices list from its header', () => {

@@ -13,7 +13,7 @@ import { useDeviceEpoch } from '../utils/device-refresh';
 import type { DeviceListSort } from '../utils/outdated-client-list';
 
 /**
- * One page of the Devices list — the Devices page, the customer devices tab and the archive page — with its USER and
+ * One page of the Devices list — the Devices page, the customer devices tab and the Trash — with its USER and
  * SOURCES cells, so only while `tenant-management-v2` is on: off, the panel reads `useDevicesV1`.
  *
  * One page per request, its cursor in the URL (no `@connection`: a cursor from a link must read exactly its page). It
