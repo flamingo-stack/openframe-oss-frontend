@@ -1,0 +1,12 @@
+flowchart LR
+    App["Consuming Application"] --> Props["HighlightVideoPreview Props"]
+    Props --> Component["HighlightVideoPreview"]
+    Component --> FilePicker["Browser Video File Picker"]
+    FilePicker --> UploadHandler["onUpload File Handler"]
+    UploadHandler --> MediaStore["Application Media Storage"]
+    MediaStore --> UploadHandler
+    UploadHandler --> Component
+    Component --> PreviewRenderer["renderVideoPreview Callback"]
+    PreviewRenderer --> Player["Application Video Preview"]
+    Component --> DeleteHandler["onDelete Handler"]
+    DeleteHandler --> MediaStore

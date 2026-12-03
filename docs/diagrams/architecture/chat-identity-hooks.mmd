@@ -1,0 +1,9 @@
+flowchart TD
+    Runtime["Chat Runtime Context"] --> Resolver["Identity Resolver"]
+    AuthStorage["Embed Proxy Auth Storage"] --> Resolver
+    Resolver --> IdentityEndpoint["Host Identity Endpoint"]
+    Resolver --> Hook["useChatIdentity"]
+    Resolver --> Provider["ChatIdentityProvider"]
+    Provider --> Context["Shared Identity Context"]
+    Context --> Consumers["Chat UI Consumers"]
+    Hook --> Consumers

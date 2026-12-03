@@ -1,0 +1,7 @@
+flowchart TD
+    UiShell["UI Shell Identifier"] --> ShellEnum["ScriptShell Enum"]
+    UiPlatform["UI Platform Identifier"] --> OsEnum["OsType Enum"]
+    ShellEnum --> GraphQLInput["GraphQL Write Input"]
+    OsEnum --> GraphQLInput
+    GraphQLNode["GraphQL Script Node"] --> ShellId["UI Shell Identifier"]
+    GraphQLNode --> PlatformIds["UI Platform Identifiers"]

@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Analyzing: operation starts
+    Analyzing --> Complete: result available
+    Analyzing --> Failed: operation fails
+    Complete --> [*]
+    Failed --> [*]

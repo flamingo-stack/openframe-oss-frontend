@@ -1,0 +1,12 @@
+flowchart TD
+    Data["Quick Action Chip Data"] --> Mapper["QuickActionChipFromData"]
+    Mapper --> Chip["QuickActionChipButton"]
+    Chip --> Loading["Loading Scope"]
+    Loading --> Skeleton["QuickActionChipSkeleton"]
+    Chip --> Icon["renderQuickActionIcon"]
+    Icon --> Entity["EntityIcon"]
+    Chip --> Tag["Tag"]
+    Chip --> Button["Button"]
+    Theme["Theme And Lozenge Specs"] --> Mapper
+    Theme --> Chip
+    Wall["Quick Action Wall, Row, Or Marquee"] --> Data

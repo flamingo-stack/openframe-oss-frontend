@@ -1,0 +1,8 @@
+flowchart TD
+    Props["CountPillProps"] --> Component["CountPill"]
+    Component --> Merge["cn class merge"]
+    Merge --> Outer["Outer pill span"]
+    Component --> Display["Display value"]
+    Display --> Inner["Inner text span"]
+    Outer --> Row["Navigation or list row"]
+    Inner --> Row

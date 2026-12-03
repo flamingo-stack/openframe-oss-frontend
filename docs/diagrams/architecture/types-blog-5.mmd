@@ -1,0 +1,6 @@
+flowchart LR
+    Query["Search or List Query"] --> Results["BlogPostSummary[]"]
+    Results --> Page["BlogPagination"]
+    DashboardQuery["Dashboard Query"] --> Stats["BlogPostStats"]
+    Stats --> Counts["Status and View Counts"]
+    Stats --> Recent["Recent BlogPost Records"]

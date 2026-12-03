@@ -1,0 +1,6 @@
+flowchart TD
+    Consumer["Field or form consumer"] --> Label["Label composition"]
+    Consumer --> Control["Required form control"]
+    Label --> RequiredMark["RequiredMark"]
+    RequiredMark --> Accent["text-ods-accent styling"]
+    Control --> Browser["Browser and accessibility semantics"]

@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Row render"] --> ScopeCheck{"Loading scope active?"}
+    ScopeCheck -->|"Yes"| Skeleton["Render row skeleton"]
+    ScopeCheck -->|"No"| PropCheck{"loading prop true?"}
+    PropCheck -->|"Yes"| Skeleton
+    PropCheck -->|"No"| Loaded["Render record content"]
+    Skeleton --> SkeletonText["Render title, subtitle, description skeletons"]
+    Skeleton --> SkeletonBadge["Render loading status badge"]
+    Loaded --> Fallback{"Description empty?"}
+    Fallback -->|"Yes"| EmptyCopy["Render emptyDescription fallback"]
+    Fallback -->|"No"| Description["Render supplied description"]

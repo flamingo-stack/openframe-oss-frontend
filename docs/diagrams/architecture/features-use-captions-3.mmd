@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant View as "Media view"
+    participant Hook as "useCaptions"
+    participant URL as "Caption URL helper"
+    participant Runtime as "Chat runtime"
+    View->>Hook: forEntity(entity type, entity fields)
+    Hook->>URL: getEntityCaptionUrls(endpoint, type, entity)
+    URL->>URL: Check each SRT field
+    URL->>Runtime: Use configured captions prefix when present
+    Runtime-->>URL: Endpoint-aware track URLs
+    URL-->>Hook: Optional main and highlight URLs
+    Hook-->>View: EntityCaptionUrls

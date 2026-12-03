@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Source as "Binary transport"
+    participant Parser as "FileBinaryProtocol"
+    participant Manager as "File manager"
+    participant Callback as "Consumer callbacks"
+    Source->>Parser: Push partial or complete ArrayBuffer
+    Parser->>Parser: Buffer and decode four-byte header
+    Parser-->>Manager: Complete payload and final flag
+    Manager->>Manager: Decode operation or transfer data
+    Manager-->>Callback: Directory, progress, state, or error event
+    Source-->>Manager: Relay control message
+    Manager-->>Callback: Handle relay status separately

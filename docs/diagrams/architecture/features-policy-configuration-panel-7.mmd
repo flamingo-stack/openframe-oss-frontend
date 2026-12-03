@@ -1,0 +1,5 @@
+flowchart TD
+    PolicySelect["User selects level in policy row"] --> ApprovalView["ApprovalLevelView emits next level"]
+    ApprovalView --> PanelForward["Panel forwards category and policy IDs"]
+    PanelForward --> HostHandler["Host callback handles change"]
+    HostHandler --> DataRefresh["Host supplies updated categories"]

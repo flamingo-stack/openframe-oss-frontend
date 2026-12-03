@@ -1,0 +1,7 @@
+flowchart LR
+    ChatRenderer["Chat renderer or record-link host"] --> InlineChip["InlineChip"]
+    InlineChip --> Label["Label content"]
+    InlineChip --> LinkRender["Optional link render function"]
+    InlineChip --> Trailing["Optional trailing action"]
+    InlineChip --> Tag["Shared Tag loading state"]
+    InlineChip --> ClassNames["Shared cn class utility"]

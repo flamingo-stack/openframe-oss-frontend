@@ -1,0 +1,11 @@
+flowchart LR
+    UI["Interactive UI and Data Tables"] --> NAV["Navigation And Router"]
+    NAV --> ROUTER["Next.js Router"]
+    NAV --> CORE["OpenFrame Frontend Core"]
+    NAV --> MODE["Application Mode"]
+    NAV --> SHELL["Browser, Mobile, or Desktop Globals"]
+    NAV --> PAGER["Cursor Pager Capabilities"]
+    ROUTER --> DEST["Same-Tab Destination"]
+    CORE --> NEWTAB["New-Tab Navigation"]
+    PAGER --> LISTS["Paged List Queries"]
+    SHELL --> BEHAVIOR["Shell-Specific Behavior"]

@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant Host as Client host
+    participant Hook as useWalkthroughVideo
+    participant Scope as Loading scope
+    participant Query as React Query
+    participant API as Walkthrough endpoint
+    participant Runtime as Captions runtime
+
+    Host->>Hook: Pass endpoint and optional seed
+    Hook->>Scope: Read loading-scope state
+    Hook->>Query: Build endpoint-keyed query
+    alt Query disabled
+        Query-->>Hook: No network request
+    else Query enabled
+        Query->>API: GET endpoint
+        API-->>Query: Raw walkthroughVideo body
+        Query-->>Hook: Cached raw video or null
+    end
+    Hook->>Runtime: Rebase captions URL when needed
+    Runtime-->>Hook: Host-compatible captions URL
+    Hook-->>Host: video and isLoading

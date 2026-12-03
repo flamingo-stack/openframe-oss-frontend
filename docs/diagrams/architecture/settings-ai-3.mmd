@@ -1,0 +1,8 @@
+flowchart TD
+    Tenant["Tenant Default"] --> Effective["Effective Customer Configuration"]
+    OverrideCheck{{"Organization Override?"}}
+    Tenant --> OverrideCheck
+    OverrideCheck -->|"No"| Effective
+    OverrideCheck -->|"Yes"| Organization["Organization Override"]
+    Organization --> Effective
+    Reset["Reset Override"] --> Tenant

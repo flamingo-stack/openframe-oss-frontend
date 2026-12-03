@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant User
+    participant Card as Account Settings Card
+    participant Modal as Edit Organization Modal
+    participant Query as Tenant Query Cache
+    participant API as Main API
+    participant Image as Tenant Image API
+
+    User->>Card: Open organization editor
+    Card->>Query: Read loaded tenant data
+    Card->>Modal: Seed name, website, and image
+    User->>Modal: Upload logo
+    Modal->>Image: Authenticated image upload
+    Image-->>Modal: Uploaded image URL
+    Modal->>Query: Update image URL and cache hash
+    User->>Modal: Save organization fields
+    Modal->>API: Update tenant info mutation
+    API-->>Modal: Updated tenant info or user errors
+    Modal->>Query: Store updated tenant info
+    Modal-->>User: Close on success or show error toast

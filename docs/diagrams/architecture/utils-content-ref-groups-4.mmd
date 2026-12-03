@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Maintainer
+    participant Config as CONTENT_REF_GROUPS
+    participant Rail as Related-content rail
+    participant Email as Investor-email builder
+    Maintainer->>Config: Add type metadata
+    Config-->>Rail: Expose group label and presentation metadata
+    Config-->>Email: Expose shared label and order
+    Rail->>Config: Order present types
+    Email->>Config: Order present types
+    Rail->>Config: Resolve display labels
+    Email->>Config: Resolve display labels

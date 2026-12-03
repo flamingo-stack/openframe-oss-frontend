@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Chat as Chat Message List
+    participant Event as Ticket Event Message
+    participant Data as Ticket Event Data
+    participant Info as AI Assistant Info
+
+    Chat->>Event: Render data and optional timestamp
+    Event->>Data: Read kind, actor, reason, and target status
+    Event->>Event: Resolve title and body
+    Event->>Event: Select check or information icon
+    Event->>Info: Pass icon, title, body, timestamp, and div props
+    Info-->>Chat: Render lifecycle receipt row

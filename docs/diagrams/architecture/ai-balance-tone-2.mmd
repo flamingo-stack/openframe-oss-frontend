@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Balance input"] --> FreeCheck{"Free grant exhausted?"}
+    FreeCheck -->|"No"| DefaultFree["Return default"]
+    FreeCheck -->|"Yes"| PurchasedCheck{"Purchased tokens available?"}
+    PurchasedCheck -->|"No"| ErrorTone["Return error"]
+    PurchasedCheck -->|"Yes"| ThresholdKnown{"Low threshold is null?"}
+    ThresholdKnown -->|"Yes"| DefaultUnknown["Return default while threshold is unknown"]
+    ThresholdKnown -->|"No"| Compare["Compare purchased balance with threshold"]
+    Compare -->|"At or below threshold"| WarningTone["Return warning"]
+    Compare -->|"Above threshold"| DefaultPurchased["Return default"]

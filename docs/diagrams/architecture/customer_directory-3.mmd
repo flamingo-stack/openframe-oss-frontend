@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Page as Customers Page
+    participant List as Customers Table List
+    participant Relay as Relay GraphQL Store
+    participant Server as Organizations API
+    participant Body as Customers Table Body
+
+    Page->>List: Provide filter, search, sort, and cursor variables
+    List->>Relay: Execute organizations query
+    Relay->>Server: Read one page of organizations
+    Server-->>Relay: Edges, filtered count, and page info
+    Relay-->>List: Organization fragment references
+    List->>List: Map references to CustomerRow values
+    List->>Body: Pass rows, pager, filters, and refresh state
+    Body->>Body: Add device counts and format display values
+    Body-->>Page: Render directory table or responsive cards

@@ -1,0 +1,12 @@
+flowchart LR
+    Catalog["Billing Catalog"] --> DeviceSelection["Device Plan Selection"]
+    Subscription["Current Subscription"] --> DeviceSelection
+    DeviceSelection --> Updates["Product Updates"]
+    Catalog --> AiChoice["AI Top-Up Choice"]
+    Usage["Subscription Usage"] --> AiChoice
+    AiChoice --> CheckoutDetails["Checkout Details"]
+    DeviceSelection --> CheckoutProducts["Checkout Products"]
+    CheckoutDetails --> Submit["Subscription Submit Button"]
+    CheckoutProducts --> Submit
+    Submit -->|"No active paid subscription"| Checkout["Stripe Checkout Session"]
+    Submit -->|"Active subscription"| Update["Update Subscription"]

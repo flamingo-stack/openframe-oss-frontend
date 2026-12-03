@@ -1,0 +1,8 @@
+flowchart TD
+    Key["Dialog and side key"] --> Retain["Retained consumer"]
+    Key --> Lru["LRU registry"]
+    Lru --> Idle["Idle reducer may be evicted"]
+    Lru --> Busy["Streaming reducer is protected"]
+    Retain --> Pinned["Pinned reducer is protected"]
+    Idle --> Park["Park messages, approvals, sequence, and echoes"]
+    Park --> Restore["Recreate and initialize"]

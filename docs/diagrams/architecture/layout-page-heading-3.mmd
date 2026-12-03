@@ -1,0 +1,9 @@
+flowchart TD
+    Section["SectionHeading"] --> Eyebrow["Optional SectionEyebrow"]
+    Section --> Title["Page title or section title"]
+    Title --> Marks["Accent sentence marks"]
+    Title --> Punctuation["Optional closing punctuation"]
+    Section --> Intro["Optional introduction"]
+    Section --> Action["Optional trailing action"]
+    Eyebrow -->|"page level"| SameHeading["Part of the page heading name"]
+    Eyebrow -->|"section level"| SeparateLabel["Separate label beside h2"]

@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Bubble as User message bubble
+    participant Format as Chat Attachment Markdown
+    participant Escape as escapeMarkdownInline
+    participant Protocol as filePartViewUrl
+    participant Renderer as Markdown renderer
+    Bubble->>Format: Provide file part and optional view prefix
+    Format->>Escape: Sanitize filename
+    Escape-->>Format: Safe inline filename
+    Format->>Protocol: Resolve attachment URL
+    Protocol-->>Format: View URL
+    Format-->>Bubble: Image or Attached link Markdown
+    Bubble->>Renderer: Render generated Markdown

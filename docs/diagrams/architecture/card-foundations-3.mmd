@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Loading
+    Loading --> Items: page loaded with records
+    Loading --> Empty: page loaded with no records
+    Items --> ShortPage: records fewer than page size
+    Items --> FullPage: records fill page size
+    ShortPage --> [*]
+    FullPage --> [*]
+    Empty --> [*]

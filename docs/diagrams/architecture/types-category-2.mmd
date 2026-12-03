@@ -1,0 +1,7 @@
+flowchart TD
+    CategoryTypes["Types Category"] --> CategoryRecord["RealCategory"]
+    CategoryTypes --> VendorRecord["Vendor"]
+    CategoryRecord --> CategoryCollection["CategoryData.data"]
+    VendorRecord --> VendorCollection["CategoryData.vendors"]
+    CategoryRecord --> RealCard["RealCategoryCardProps.category"]
+    VendorRecord --> RealCardVendors["RealCategoryCardProps.vendors"]

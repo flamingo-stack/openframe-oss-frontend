@@ -1,0 +1,10 @@
+flowchart TD
+    Before["Previous Assignments"] --> Compare["Compare IDs by target kind"]
+    After["Next Assignments"] --> Compare
+    Compare --> Added["New IDs"]
+    Compare --> Removed["Removed IDs"]
+    Added --> Assign["assignItem"]
+    Removed --> Unassign["unassignItem"]
+    Assign --> Refresh["Invalidate assigned-items queries"]
+    Unassign --> Refresh
+    Refresh --> Panel["Refresh assignment panels"]

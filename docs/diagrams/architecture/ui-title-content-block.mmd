@@ -1,0 +1,9 @@
+flowchart LR
+    Consumer["Consuming page or feature"] --> Props["TitleContentBlockProps"]
+    Props --> Component["TitleContentBlock"]
+    Component --> Spacing["Spacing preset"]
+    Component --> Title["Title element"]
+    Component --> Content["Content element"]
+    Spacing --> Container["Configured container"]
+    Title --> Container
+    Content --> Container

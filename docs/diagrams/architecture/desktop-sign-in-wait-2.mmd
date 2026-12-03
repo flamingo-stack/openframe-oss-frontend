@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Waiting: beginDesktopSignInWait
+    Waiting --> Idle: matching end function
+    Waiting --> Waiting: newer wait supersedes current wait
+    Waiting --> Waiting: older end function ignored
+    Idle --> [*]

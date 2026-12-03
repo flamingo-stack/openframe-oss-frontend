@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Folder open event"] --> RootCheck{"At root path?"}
+    RootCheck -->|"yes"| DriveCheck{"Folder name is a drive?"}
+    DriveCheck -->|"yes"| DrivePath["Use drive path with a trailing separator"]
+    DriveCheck -->|"no"| RootChild["Use folder name"]
+    RootCheck -->|"no"| Separator["Choose separator from current path"]
+    Separator --> Join["Join current path and folder name"]
+    DrivePath --> Notify["Call onFolderOpen and onNavigate"]
+    RootChild --> Notify
+    Join --> Notify

@@ -1,0 +1,11 @@
+flowchart LR
+    Host["Host application"] -->|"tenantName and optional environmentLabel"| Banner["SuperUserBannerView"]
+    Host -->|"super-user visibility decision"| Banner
+    Banner -->|"shared bar layout"| Announcement["AnnouncementBarView"]
+    Banner -->|"loading state"| Skeleton["TextLineSkeleton"]
+    Banner -->|"environment presentation"| Tag["Tag"]
+    Banner -->|"warning affordance"| Icon["AlertTriangleIcon"]
+    Announcement --> Surface["Tenant context banner"]
+    Skeleton --> Surface
+    Tag --> Surface
+    Icon --> Surface

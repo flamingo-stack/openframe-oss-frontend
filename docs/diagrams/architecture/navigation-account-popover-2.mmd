@@ -1,0 +1,11 @@
+flowchart TD
+    Entries["Ordered Account Entries"] --> Scan["Scan Entries"]
+    Scan --> Decision{{"Divider?"}}
+    Decision -->|"No"| Item["Map Item To ActionsMenuItem"]
+    Item --> Current["Append To Current Group"]
+    Current --> Scan
+    Decision -->|"Yes"| Close["Close Current Group"]
+    Close --> Separator["Mark Group Boundary"]
+    Separator --> Scan
+    Scan --> Finish["Close Final Group"]
+    Finish --> Groups["ActionsMenuGroup[]"]

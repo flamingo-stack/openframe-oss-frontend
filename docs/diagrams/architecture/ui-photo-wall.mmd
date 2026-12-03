@@ -1,0 +1,16 @@
+flowchart TD
+    Caller["Caller supplies images and options"] --> Wall["PhotoWall"]
+    Wall --> Scope["Loading scope"]
+    Wall --> Box["ResizeObserver measures wall box"]
+    Wall --> Width["photoWallRequestWidth"]
+    Wall --> Probe["Browser image probes"]
+    Wall --> Known["Known image dimensions"]
+    Width --> Source["Responsive or resized image source"]
+    Probe --> Orientation["photoOrientation"]
+    Known --> Orientation
+    Orientation --> Arrange["arrangePhotoWall"]
+    Arrange --> Repeat["Column fill and repeat calculation"]
+    Repeat --> Marquee["MarqueeWall columns"]
+    Marquee --> Image["Image frames"]
+    Scope --> Skeleton["UnifiedSkeleton placeholders"]
+    Box --> Repeat

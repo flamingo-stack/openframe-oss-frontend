@@ -1,0 +1,8 @@
+flowchart TD
+    Parent["Parent chat surface"] --> Props["label, tooltip, className"]
+    Props --> Render["GuideModeBanner render"]
+    Render --> Visual["Accent banner and label"]
+    Render --> Optional{{"tooltip is not null?"}}
+    Optional -->|"Yes"| Trigger["Help trigger and tooltip"]
+    Optional -->|"No"| Hidden["Help affordance omitted"]
+    Render --> NoNetwork["No network or chat-state update"]

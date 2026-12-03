@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Host as "Demo Host"
+    participant Screen as "Screen Component"
+    participant Cast as "Product Demo Cast"
+    participant Fixture as "Fixture Builder"
+    participant View as "Feature View"
+
+    Host->>Screen: Render with compact preference
+    Screen->>Cast: Read demo identity when required
+    Screen->>Fixture: Build deterministic scenario
+    Fixture-->>Screen: Return rows, details, and timestamps
+    Screen->>View: Pass fixture data and inert callbacks
+    View-->>Host: Render wide or compact product picture

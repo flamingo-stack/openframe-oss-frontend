@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Consumer as Consumer Component
+    participant Icon as Ui Custom Icons Component
+    participant Browser as Browser Renderer
+    Consumer->>Icon: Render icon with optional className
+    Icon->>Icon: Apply shared SVG attributes
+    Icon->>Icon: Emit component-specific path geometry
+    Icon-->>Browser: Return SVG element
+    Browser-->>Consumer: Display inherited-color icon

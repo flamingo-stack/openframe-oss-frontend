@@ -1,0 +1,11 @@
+flowchart LR
+    Data["Item data"] --> Branch["Select row mode"]
+    Trigger["Trigger pointer or click"] --> OpenState["Open state"]
+    OpenState --> Host["Select body or dialog host"]
+    Host --> Portal["Render through portal"]
+    Portal --> Measure["Measure trigger and panel"]
+    Measure --> Position["Set fixed coordinates"]
+    Branch --> Panel["Render panel rows"]
+    Position --> Panel
+    Panel --> Action["Anchor, button, label, or secondary action"]
+    Action --> Caller["Caller callback or navigation policy"]

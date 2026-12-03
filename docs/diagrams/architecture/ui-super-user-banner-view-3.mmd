@@ -1,0 +1,10 @@
+flowchart TD
+    Input["Render component"] --> Scope["Read useLoadingScope()"]
+    Input --> Prop["Read loading prop"]
+    Scope --> Combine["Combine with Boolean loading prop"]
+    Prop --> Combine
+    Combine --> Decision{"Effective loading?"}
+    Decision -->|"Yes"| BarSkeleton["Render banner with tenant skeleton"]
+    Decision -->|"No"| BarName["Render banner with tenantName"]
+    BarSkeleton --> Stable["Keep warning role and layout visible"]
+    BarName --> Stable

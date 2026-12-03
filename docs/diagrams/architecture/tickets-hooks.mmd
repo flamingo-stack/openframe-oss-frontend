@@ -1,0 +1,16 @@
+flowchart TD
+    Consumer["Ticket UI Consumer"] --> ListHook["useTicketsList"]
+    Consumer --> EngagementHook["useTicketEngagements"]
+    Consumer --> ActionHook["useTicketActions"]
+    ListHook --> QueryCache["TanStack Query Cache"]
+    EngagementHook --> QueryCache
+    ActionHook --> QueryCache
+    ListHook --> FindEndpoint["find-ticket Endpoint"]
+    EngagementHook --> EngagementEndpoint["list-engagements Endpoint"]
+    ActionHook --> ActionEndpoint["ticket-action Endpoint"]
+    ActionHook --> OptimisticCache["Optimistic Ticket Cache"]
+    LiveProvider["Ticket Live Provider"] --> QueryCache
+    LiveProvider --> ActionHook
+    AuthFetch["embedAuthedFetch"] --> FindEndpoint
+    AuthFetch --> EngagementEndpoint
+    AuthFetch --> ActionEndpoint

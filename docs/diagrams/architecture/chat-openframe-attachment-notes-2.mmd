@@ -1,0 +1,6 @@
+flowchart TD
+    Library["OpenFrame Frontend Core Library"] --> Component["OpenFrameAttachmentNotes"]
+    Application["Web Application"] --> Props["summary and className"]
+    Props --> Component
+    Component --> Markup["Status Markup"]
+    Markup --> User["Technician or Client"]

@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Receive Icon Value"] --> Load["Loading Scope Active?"]
+    Load -->|"Yes"| Placeholder["Render Sized Skeleton"]
+    Load -->|"No"| ExplicitUrl["Explicit URL Present?"]
+    ExplicitUrl -->|"No"| AgentPicture["Agent Identity Picture Available?"]
+    AgentPicture -->|"Yes"| AgentImage["Render Agent Picture"]
+    AgentPicture -->|"No"| Resolve["Resolve Identity Name or Icon Name"]
+    ExplicitUrl -->|"Yes"| UploadedImage["Render Uploaded Image"]
+    Resolve --> Glyph["Render Library Glyph"]

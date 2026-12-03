@@ -1,0 +1,8 @@
+flowchart TD
+    Input["Entity type, ID, and SRT fields"] --> Present{{"Caption content present?"}}
+    Present -->|"No"| Empty["Omit that track URL"]
+    Present -->|"Yes"| Fingerprint["Build length and prefix fingerprint"]
+    Fingerprint --> Relative["Build relative captions route"]
+    Relative --> Prefix{{"Custom endpoint prefix?"}}
+    Prefix -->|"No"| Default["Keep /api/captions route"]
+    Prefix -->|"Yes"| Rebased["Rebase onto configured host path"]

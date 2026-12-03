@@ -1,0 +1,9 @@
+flowchart TD
+    DomainEvents["Chat, task, job, or log data"] --> StatusData["Status field"]
+    DomainEvents --> ApprovalData["Approval descriptor"]
+    StatusData --> StatusUtility["Status scheme resolver"]
+    ApprovalData --> ApprovalUtility["Approval placement resolver"]
+    StatusUtility --> BadgeProps["Badge semantic props"]
+    ApprovalUtility --> ThreadProps["Thread placement decision"]
+    BadgeProps --> Badge["Status badge"]
+    ThreadProps --> ApprovalCard["Approval card or escalation view"]

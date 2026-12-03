@@ -1,0 +1,13 @@
+flowchart TD
+    Props["StatusFilterComponentProps"] --> Gate["Loading Gate"]
+    Scope["useLoadingScope()"] --> Gate
+    LoadingFlag["loading"] --> Gate
+    Gate -->|"Loading"| Skeleton["StatusFilterComponentSkeleton"]
+    Gate -->|"Ready"| Row["Filter Row"]
+    Row --> Label["Icon And Label"]
+    Row --> All["Optional All Button"]
+    Row --> Options["Status Option Buttons"]
+    Row --> Count["Optional Count"]
+    Skeleton --> SkeletonLabel["Matching Label Frame"]
+    Skeleton --> SkeletonButtons["Pill Or Label Skeletons"]
+    Skeleton --> SkeletonCount["Optional Count Bar"]

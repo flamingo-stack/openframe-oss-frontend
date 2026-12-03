@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Host as "Host Layout"
+    participant Hook as "Side Panel Hook"
+    participant Row as "Layout Row"
+    participant User as "User"
+    participant Store as "Browser Storage"
+    Host->>Hook: Configure panel and row element
+    Hook->>Row: Observe client width
+    Row-->>Hook: Resize notification
+    Hook->>Hook: Resolve mode and width
+    User->>Hook: Drag, resize, toggle, collapse, or expand
+    Hook->>Hook: Update size and morph state
+    Hook->>Store: Persist selected size when configured
+    Hook-->>Host: Return current layout state
+    Host-->>User: Render content and controls

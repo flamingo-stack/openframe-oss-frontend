@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Surface as Release surface
+    participant Resolver as resolveReleaseCover
+    participant Card as Product release card
+
+    Surface->>Resolver: Provide release cover fields
+    Resolver-->>Surface: Return cover and hasVideoCover
+    Surface->>Card: Pass selected cover
+    Surface->>Card: Pass video-overlay state
+    Card-->>Surface: Render image or placeholder

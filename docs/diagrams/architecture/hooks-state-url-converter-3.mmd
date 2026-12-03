@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Browser as "Browser URL"
+    participant Converter as "Hooks State Url Converter"
+    participant Schema as "Flattened Schema"
+    participant Client as "GraphQL Client"
+    Browser->>Converter: "Provide URLSearchParams"
+    Converter->>Schema: "Read parameter definitions"
+    Schema-->>Converter: "Paths, types, defaults"
+    Converter-->>Client: "Return nested variables"
+    Client-->>Converter: "Return updated variables"
+    Converter->>Schema: "Apply omission rules"
+    Converter-->>Browser: "Return URLSearchParams"

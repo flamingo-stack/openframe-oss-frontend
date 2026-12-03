@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Source as "External OS Source"
+    participant Consumer as "Frontend Consumer"
+    participant Catalog as "OS_TYPES Catalog"
+    participant View as "OS Presentation"
+    Source->>Consumer: "Provide raw OS value"
+    Consumer->>Catalog: "Inspect aliases or canonical IDs"
+    Catalog-->>Consumer: "Return OS metadata"
+    Consumer->>View: "Pass label, icon, and platform ID"
+    View-->>Consumer: "Render OS-aware UI"

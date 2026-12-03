@@ -1,0 +1,9 @@
+flowchart TD
+    A["Selected Path"] --> B{{"Root Path?"}}
+    B -->|"Yes"| C["Fetch Folder Index"]
+    B -->|"No"| D["Find Matching Node"]
+    D --> E{{"Folder With Index?"}}
+    E -->|"Yes"| F["Fetch Folder Index Path"]
+    E -->|"No"| G{{"Folder Without Index?"}}
+    G -->|"Yes"| H["Do Not Fetch Directly"]
+    G -->|"No"| I["Fetch Selected File"]

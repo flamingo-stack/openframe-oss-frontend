@@ -1,0 +1,10 @@
+flowchart TD
+    A["Source Text"] --> B["ASCII Case Fold"]
+    B --> C["Blank Inline Code"]
+    C --> D["Blank Fences And Indented Code"]
+    D --> E["Blank Definitions And Footnote Shelters"]
+    E --> F["Blank Link Payloads And Bracket Labels"]
+    F --> G["Blank Nested Container Code"]
+    G --> H["Blank Comments And Attributes"]
+    H --> I["Closer Haystack"]
+    I --> J["Escape Unsafe RAWTEXT Openers"]

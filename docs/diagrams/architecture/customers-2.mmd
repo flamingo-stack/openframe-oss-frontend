@@ -1,0 +1,13 @@
+flowchart LR
+    Start["Open Customers"] --> Choose["Choose Active or Archived"]
+    Choose --> Search["Search or Filter"]
+    Search --> Select["Open Customer"]
+    Select --> View["View Customer Workspace"]
+    View --> Edit["Edit Customer"]
+    Edit --> Validate["Validate Form and Policies"]
+    Validate --> Save["Save Organization"]
+    Save --> Commit["Commit Optional Policies and Images"]
+    Commit --> Refresh["Invalidate Customer Queries"]
+    Refresh --> Return["Return to Customer View"]
+    View --> Archive["Archive or Restore"]
+    Archive --> Refresh

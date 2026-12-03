@@ -1,0 +1,10 @@
+flowchart TD
+    Location["Current Path"] --> Parse["parseNavigationLocation"]
+    Parse --> Normalized["Normalized Location"]
+    Items["Navigation Items"] --> Score["scoreNavigationItem"]
+    Normalized --> Score
+    Score --> RuleScore["Path And Query Scoring"]
+    Items --> Resolve["resolveNavigationActive"]
+    Normalized --> Resolve
+    RuleScore --> Resolve
+    Resolve --> State["NavigationActiveState"]

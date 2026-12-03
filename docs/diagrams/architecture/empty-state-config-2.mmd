@@ -1,0 +1,18 @@
+flowchart TD
+    Start["Chat Surface Requests Empty State"] --> HasUrl{{"URL Provided?"}}
+    HasUrl -->|"No"| Disabled["Use Neutral Defaults"]
+    HasUrl -->|"Yes"| ReadTopic["Read Current Page Topic"]
+    ReadTopic --> BuildUrl["Append Topic Query Parameter"]
+    BuildUrl --> Cache["Look Up URL-Keyed React Query Entry"]
+    Cache --> Cached{{"Cached Result?"}}
+    Cached -->|"Yes"| ReturnCached["Return Cached Config"]
+    Cached -->|"No"| Request["Authenticated GET"]
+    Request --> Status{{"Successful Response?"}}
+    Status -->|"Yes"| Normalize["Normalize Missing Fields"]
+    Status -->|"No"| Expected{{"Expected Non-Success?"}}
+    Expected -->|"Yes"| Fallback["Return Neutral Defaults"]
+    Expected -->|"No"| Log["Log Backend Or Network Failure"]
+    Log --> Fallback
+    Normalize --> ReturnConfig["Return Config To Chat"]
+    Fallback --> ReturnConfig
+    Disabled --> ReturnConfig

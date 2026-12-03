@@ -1,0 +1,7 @@
+flowchart TD
+    RequestArchive["Request Archive"] --> HasDevices{{"Active Devices?"}}
+    HasDevices -->|"Yes"| Blocked["Show Archive Unavailable"]
+    HasDevices -->|"No"| Confirm["Show Archive Confirmation"]
+    Confirm --> ArchiveAction["Invoke onConfirm"]
+    RequestRestore["Request Restore"] --> RestoreConfirm["Show Restore Confirmation"]
+    RestoreConfirm --> RestoreAction["Invoke onConfirm"]

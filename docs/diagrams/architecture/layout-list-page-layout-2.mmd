@@ -1,0 +1,9 @@
+flowchart LR
+    Input["Search input"] -->|"local text"| Local["Local search state"]
+    Local -->|"500 ms debounce"| Debounced["Debounced search value"]
+    Debounced -->|"onSearch(term)"| PageState["Page search state"]
+    PageState -->|"searchValue prop"| Sync["Controlled-value synchronization"]
+    Sync --> Input
+    Filters["Filter groups or sort columns"] --> MobileButton["Mobile filter button"]
+    MobileButton --> Modal["FilterModal"]
+    Modal -->|"filter and sort callbacks"| PageState

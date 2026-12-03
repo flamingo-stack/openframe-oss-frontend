@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant User
+    participant Picker as Picker control
+    participant Host as Host search handler
+    participant Service as User directory service
+
+    User->>Picker: Type query
+    Picker->>Host: onSearchChange(raw query)
+    Host->>Service: Debounced server request
+    Service-->>Host: Matching assignee options
+    Host-->>Picker: Render updated options
+    User->>Picker: Pick user or close picker
+    Picker->>Host: onSearchChange(empty query)
+    Host->>Service: Restore unfiltered first page

@@ -1,0 +1,11 @@
+flowchart TD
+    State["Archive state"] --> Props["MingoArchiveListProps"]
+    Props --> LoadingDecision["Loading decision"]
+    Props --> DialogMapping["Dialog mapping"]
+    Props --> PageDecision["Pagination decision"]
+    LoadingDecision --> SkeletonRows["Loading rows"]
+    DialogMapping --> ChatRows["ChatListItem rows"]
+    ChatRows --> Select["onSelectDialog dialog id"]
+    PageDecision --> SentinelNode["Sentinel node"]
+    SentinelNode --> LoadMore["onLoadMore"]
+    LoadMore --> State

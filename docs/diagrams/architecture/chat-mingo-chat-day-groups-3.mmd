@@ -1,0 +1,8 @@
+flowchart LR
+    First["First dialog for a day"] --> Create["Create group and append to map order"]
+    Repeat["Later dialog for same day"] --> Existing["Find existing group"]
+    Existing --> Append["Append item without reordering"]
+    Create --> Result["Map values become result"]
+    Append --> Result
+    Missing["Dialogs without usable time"] --> Final["Append undated group last"]
+    Result --> Final

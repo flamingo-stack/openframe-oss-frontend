@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant User
+    participant UI as "Billing UI"
+    participant Relay
+    participant API as "Billing GraphQL"
+    participant Stripe
+
+    User->>UI: Open Billing and Usage
+    UI->>Relay: Read subscription, catalog, usage, and invoices
+    Relay->>API: Fetch missing records
+    API-->>Relay: Return billing data
+    Relay-->>UI: Render cards, plan sections, and actions
+    User->>UI: Save plan or balance change
+    UI->>API: Commit Relay mutation
+    API-->>UI: Return mutation result or errors
+    UI->>Relay: Link payload or invalidate store
+    UI->>Stripe: Open checkout, portal, or hosted invoice when required

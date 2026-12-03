@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Author as "Author"
+    participant Editor as "OGEditorPreview"
+    participant Parent as "Content Editor Parent"
+    Author->>Editor: "Types in SEO title"
+    Editor->>Parent: "onSeoTitleChange(nextValue)"
+    Parent->>Parent: "Updates editor state"
+    Parent-->>Editor: "Renders new seoTitle"
+    Editor-->>Author: "Displays updated value"

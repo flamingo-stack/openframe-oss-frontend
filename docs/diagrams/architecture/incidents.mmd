@@ -1,0 +1,14 @@
+flowchart LR
+    Route["Incidents route"] --> Tabs["Incident tab configuration"]
+    Tabs --> Statuses["Current, snoozed, or archived statuses"]
+    Statuses --> RelayQuery["Relay incident fragments"]
+    RelayQuery --> Transform["Incident transformation"]
+    Transform --> Row["IncidentRow table model"]
+    Transform --> Detail["Incident detail model"]
+    Row --> Transitions["Incident transition hook"]
+    Detail --> Transitions
+    Transitions --> Mutations["GraphQL Insight mutations"]
+    Mutations --> Record["Relay Insight record"]
+    Row --> Mingo["Fix with Mingo"]
+    Mingo --> Prompt["Incident prompt query"]
+    Prompt --> Draft["Prefilled Mingo draft"]

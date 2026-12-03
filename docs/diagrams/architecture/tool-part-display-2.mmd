@@ -1,0 +1,7 @@
+flowchart TD
+    Parts["Message Parts"] --> Filter["Keep Tool Parts"]
+    Filter --> BatchCheck["Find Waiting Batch IDs"]
+    BatchCheck --> Hide["Hide Every Row In Waiting Batches"]
+    Filter --> SingleCheck["Check Unbatched Waiting Rows"]
+    SingleCheck --> Hide
+    Hide --> Visible["Remaining Parts Can Be Drawn"]

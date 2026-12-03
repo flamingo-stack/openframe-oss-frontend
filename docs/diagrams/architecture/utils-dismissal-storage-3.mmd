@@ -1,0 +1,6 @@
+flowchart LR
+    Platform["Platform Identifier"] --> Key["Platform Cookie Key"]
+    Walkthrough["Walkthrough Video ID"] --> Value["Dismissal Cookie Value"]
+    Key --> Record["Platform and ID Dismissal Record"]
+    Value --> Record
+    Record --> Decision["Suppress Walkthrough"]

@@ -1,0 +1,12 @@
+flowchart TD
+    Input["Requested Mode and Chat Node"] --> HasChat{{"Chat Content Present?"}}
+    HasChat -->|"No"| PageOnly["Shown Mode: page"]
+    HasChat -->|"Yes"| Requested{{"Requested split?"}}
+    Requested -->|"No"| Direct["Shown Mode: chat or page"]
+    Requested -->|"Yes"| Room{{"Enough Width for Two Floors?"}}
+    Room -->|"Yes"| Split["Shown Mode: split"]
+    Room -->|"No"| Narrow["Shown Mode: page"]
+    PageOnly --> Notify["Notify Host"]
+    Direct --> Notify
+    Split --> Notify
+    Narrow --> Notify

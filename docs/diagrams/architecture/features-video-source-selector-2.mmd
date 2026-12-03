@@ -1,0 +1,23 @@
+sequenceDiagram
+    participant User
+    participant Selector as VideoSourceSelector
+    participant Form as Host Form
+    participant Uploader as Host Upload Function
+    participant Preview as Video Preview
+
+    User->>Selector: Choose YouTube URL or Upload Video
+    Selector->>Form: onVideoSourceTypeChange(type)
+    Form-->>Selector: Render controlled source type
+    alt YouTube source
+        User->>Selector: Type URL
+        Selector->>Form: onYoutubeUrlChange(url)
+        Form-->>Selector: Render controlled YouTube URL
+    else Uploaded source
+        User->>Selector: Choose a video file
+        Selector->>Uploader: onUploadVideo(file, onProgress)
+        Uploader-->>Selector: Progress updates
+        Uploader-->>Selector: Resolve uploaded URL
+        Selector->>Form: Await onMainVideoUrlChange(url)
+        Form-->>Selector: Complete persistence and poster work
+        Selector->>Preview: Render attached video
+    end

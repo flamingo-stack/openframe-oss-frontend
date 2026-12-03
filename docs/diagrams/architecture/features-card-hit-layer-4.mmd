@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant User
+    participant Layer as CardHitLayer
+    participant Host as Host Card
+    participant Media as Media Controller
+    User->>Layer: Presses or clicks card
+    Layer->>Host: Calls onPointerDown
+    Host->>Media: Stops active media synchronously
+    Layer->>Host: Calls onClick
+    Host->>Media: Performs card action when needed
+    Layer-->>User: Navigates or activates card

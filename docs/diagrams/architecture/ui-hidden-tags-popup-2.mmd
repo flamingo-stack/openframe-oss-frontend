@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Host as Parent Control
+    participant Popup as HiddenTagsPopup
+    participant User as User
+    participant Callback as Removal Handler
+
+    Host->>Popup: Render items and optional onRemove
+    Popup->>Popup: Map each item into a row
+    User->>Popup: Activate a remove button
+    Popup->>Popup: Stop event propagation
+    Popup->>Callback: Call onRemove(item.value)
+    Callback->>Host: Update selection state
+    Host->>Popup: Re-render updated items

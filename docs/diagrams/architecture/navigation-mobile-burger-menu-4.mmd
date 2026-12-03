@@ -1,0 +1,12 @@
+flowchart TD
+    HostState["Host State"] --> OpenState["isOpen"]
+    HostConfig["Navigation Configuration"] --> Split["Primary and Secondary Split"]
+    HostConfig --> Active["Active Item Resolution"]
+    OpenState --> Focus["Focus Trap"]
+    OpenState --> Scroll["Scroll Lock"]
+    OpenState --> Visibility["Backdrop and Panel Visibility"]
+    Active --> GroupState["Open Group or Folded Sections"]
+    Split --> Render["Navigation Rendering"]
+    GroupState --> Render
+    User["User Data and Callbacks"] --> UserCard["User Card and Logout"]
+    Render --> Close["onClose After Normal Navigation"]

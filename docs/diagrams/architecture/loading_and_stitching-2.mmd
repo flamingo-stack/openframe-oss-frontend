@@ -1,0 +1,15 @@
+flowchart TD
+    Request["Recording Load Request"] --> Current["Sink Is Current?"]
+    Current -->|"No"| Stop["Stop Publishing"]
+    Current -->|"Yes"| Fetch["Fetch Next Segment"]
+    Fetch --> Parse["Parse MCREC Bytes"]
+    Parse --> Join["Stitch Successful Segments"]
+    Join --> First["First Successful Segment?"]
+    First -->|"Yes"| Start["Sink Start"]
+    First -->|"No"| Extend["Sink Extend"]
+    Start --> CurrentAfter["Check Sink Currency"]
+    CurrentAfter -->|"No"| Stop
+    CurrentAfter -->|"Yes"| More["More Sources?"]
+    Extend --> More
+    More -->|"Yes"| Fetch
+    More -->|"No"| Finish["Return Failure Count"]

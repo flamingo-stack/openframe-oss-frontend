@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Consumer as Consumer Header
+    participant Top as TopNavigation
+    participant Browser as Browser Layout
+    Consumer->>Top: Provide zones, size, breakpoint, and classes
+    Top->>Top: Resolve static class maps
+    Top->>Top: Omit empty logo and CTA wrappers
+    Top->>Browser: Render header with responsive zones
+    Browser-->>Consumer: Display controls in shared bar geometry

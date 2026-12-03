@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Browser
+    participant Catalog as "Product Releases View"
+    participant API as "Release API"
+    participant Card as "Product Release Card"
+
+    Browser->>Catalog: Read search, status, and page parameters
+    Catalog->>API: GET releases with limit, offset, and filters
+    API-->>Catalog: Release list and count
+    Catalog->>Card: Supply release fields and card extras
+    Card-->>Browser: Render linked release card
+    Browser->>Card: Select a release
+    Card-->>Browser: Navigate through runtime-aware anchor

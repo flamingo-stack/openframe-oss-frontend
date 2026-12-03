@@ -1,0 +1,15 @@
+flowchart TD
+    Config["Consumer flat config"] --> IgnoreData["Global ignore patterns"]
+    Config --> LanguageData["Language and parser settings"]
+    Config --> StandardData["ESLint and TypeScript presets"]
+    Config --> PluginData["Flamingo rule plugins"]
+    PluginData --> TailwindData["ODS Tailwind preset"]
+    PluginData --> CssData["Consumer CSS selectors"]
+    PluginData --> RuntimeData["Host navigation and portal contracts"]
+    PluginData --> ImageData["Shared image-size table"]
+    PluginData --> StoreData["Selector-based store access"]
+    Config --> Result["Lint diagnostics and fixes"]
+    IgnoreData --> Result
+    LanguageData --> Result
+    StandardData --> Result
+    PluginData --> Result

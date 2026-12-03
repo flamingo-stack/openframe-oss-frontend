@@ -1,0 +1,5 @@
+flowchart LR
+    Page["Page Or TitleBlock"] -->|"useHandColumnBack(back)"| Slot["ColumnBackSlot"]
+    Slot -->|"Current ColumnBack"| Header["AppColumnHeader"]
+    Header -->|"useColumnBack()"| Render["Header Back Control"]
+    Portal["Modal Or Drawer Portal"] -->|"ColumnBackSlotReset"| Local["Local Title Back"]

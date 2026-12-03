@@ -1,0 +1,9 @@
+flowchart TD
+    Address["Absolute URL or hostname"] --> Parse["hostOf"]
+    Parse --> Expand["expandWwwApex"]
+    Expand --> RegistryScan["Scan registry in order"]
+    Aliases["Alias hostnames"] --> RegistryScan
+    RegistryScan --> Pseudo["Skip pseudo entries"]
+    Pseudo --> Match{{"Known host?"}}
+    Match -->|"yes"| Platform["PlatformDomainKey"]
+    Match -->|"no"| ThirdParty["null"]

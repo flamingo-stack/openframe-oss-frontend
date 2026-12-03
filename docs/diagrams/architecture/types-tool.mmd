@@ -1,0 +1,6 @@
+flowchart LR
+    Sources["Tool sources and integrations"] --> Values["ToolTypeValues"]
+    Values --> Contract["Canonical ToolType contract"]
+    Contract --> Presentation["Tool presentation and classification"]
+    Labels["toolLabels"] --> Presentation
+    Presentation --> UI["Badges, icons, logs, and tenant views"]

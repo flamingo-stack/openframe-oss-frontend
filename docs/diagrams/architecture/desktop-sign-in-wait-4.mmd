@@ -1,0 +1,10 @@
+flowchart TD
+    StartA["Start wait A"] --> ActiveA["Current is A"]
+    ActiveA --> StartB["Start wait B"]
+    StartB --> ActiveB["Current is B"]
+    ActiveB --> EndA["End function for A runs"]
+    EndA --> Guard["current === A?"]
+    Guard -->|"No"| KeepB["Keep B active"]
+    ActiveB --> EndB["End function for B runs"]
+    EndB --> GuardB["current === B?"]
+    GuardB -->|"Yes"| Clear["Publish null"]

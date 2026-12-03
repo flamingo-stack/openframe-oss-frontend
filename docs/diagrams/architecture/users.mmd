@@ -1,0 +1,18 @@
+flowchart TD
+    UsersPage["Users page"] --> UserList["Users list"]
+    UsersPage --> Groups["Groups and members"]
+    UsersPage --> UserDetail["User detail"]
+    UserList --> Filters["Customer, status, and license filters"]
+    UserList --> UserRows["User row presentation"]
+    UserDetail --> Edit["Edit user"]
+    UserDetail --> Suspend["Suspend or unsuspend"]
+    UserDetail --> Link["Link device"]
+    Filters --> DirectoryQuery["Directory GraphQL queries"]
+    UserRows --> DirectoryQuery
+    Edit --> DirectoryQuery
+    Suspend --> DirectoryMutation["Directory mutations"]
+    Link --> DeviceQuery["Device query"]
+    Link --> DirectoryMutation
+    DirectoryQuery --> Provider["Directory providers"]
+    DirectoryMutation --> Provider
+    DeviceQuery --> Fleet["OpenFrame device fleet"]

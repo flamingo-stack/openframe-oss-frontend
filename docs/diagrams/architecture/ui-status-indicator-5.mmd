@@ -1,0 +1,8 @@
+flowchart LR
+    Props["Caller Props"] --> ScopeCheck["Read Loading Scope"]
+    ScopeCheck --> SkeletonPath["Loading Skeleton"]
+    ScopeCheck --> StatusPath["Status Mapping"]
+    StatusPath --> Content["Dot And Label Content"]
+    Content --> LinkCheck["Truthy Href?"]
+    LinkCheck --> LinkedContent["External Link Row"]
+    LinkCheck --> PlainContent["Plain Row"]

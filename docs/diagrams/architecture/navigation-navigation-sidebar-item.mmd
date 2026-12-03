@@ -1,0 +1,13 @@
+flowchart LR
+    Config["Navigation configuration"] --> Item["NavigationSidebarItem"]
+    Match["Navigation active matching"] --> Row["Navigation Navigation Sidebar Item"]
+    Config --> Row
+    Scope["Loading scope"] --> Row
+    Row --> Button["Button primitive"]
+    Row --> Link["Link shim"]
+    Row --> Badge["Navigation item badge"]
+    Row --> Unread["Unread indicator"]
+    Row --> Tooltip["Tooltip primitives"]
+    Row --> Skeleton["Unified skeleton"]
+    Button --> Sidebar["Navigation sidebar"]
+    Link --> Sidebar

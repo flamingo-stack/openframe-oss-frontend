@@ -1,0 +1,12 @@
+flowchart LR
+    Source["Source Files"] --> Match["File Pattern Matching"]
+    Match --> RelayRules["Relay Rules"]
+    Match --> StoryRules["Storybook Rules"]
+    Match --> TestRules["Test Rules"]
+    Match --> TypeRules["Type-Aware Rules"]
+    RelayRules --> Report["ESLint Findings"]
+    StoryRules --> Report
+    TestRules --> Report
+    TypeRules --> Report
+    Source --> PrettierRules["Prettier and Tailwind Formatting"]
+    PrettierRules --> Formatted["Formatted Source"]

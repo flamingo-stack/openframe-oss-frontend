@@ -1,0 +1,8 @@
+flowchart TD
+    Parent["Parent Form"] -->|"value: Date"| DateTimePicker["DateTimePicker"]
+    Parent -->|"onChange callback"| DateTimePicker
+    DateTimePicker -->|"selected, formatting, and disabled props"| ReactDatePicker["react-datepicker"]
+    DateTimePicker -->|"optional label"| Label["Label"]
+    DateTimePicker -->|"shared classes and popup CSS"| Theme["OpenFrame Theme"]
+    ReactDatePicker -->|"Date or null"| DateTimePicker
+    DateTimePicker -->|"Date or null"| Parent

@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Consumer as Consumer
+    participant Dropdown as DropdownButton
+    participant Button as Button
+    participant Menu as ActionsMenuDropdown
+    Consumer->>Dropdown: Provide label and items or groups
+    Dropdown->>Button: Render trigger configuration
+    Dropdown->>Menu: Render menu configuration and open state
+    Consumer->>Button: Activate trigger
+    Button->>Dropdown: Request open state change
+    Dropdown->>Menu: Accept valid open transition
+    Menu-->>Dropdown: Report close or selection
+    Dropdown->>Menu: Render closed state and restore trigger focus

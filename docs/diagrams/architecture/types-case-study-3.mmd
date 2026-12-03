@@ -1,0 +1,8 @@
+flowchart LR
+    Full["CaseStudy full row"] --> Projection["Pick identity and editorial fields"]
+    Projection --> Optional["Add optional card media and metrics"]
+    Optional --> User["Narrow user profile"]
+    Optional --> Msp["Narrow MSP profile"]
+    User --> Card["CaseStudyCardData"]
+    Msp --> Card
+    Card --> Render["Card or navigation surface"]

@@ -1,0 +1,14 @@
+flowchart TD
+    Panel["PolicyConfigurationPanel"] --> State["Expanded IDs and bulk levels"]
+    Panel --> Loading["Loading switch"]
+    Panel --> Category["CategorySection"]
+    Category --> Header["Category header"]
+    Category --> Collapse["Collapsible policy frame"]
+    Collapse --> Policy["PolicyRow"]
+    Policy --> Level["ApprovalLevelView"]
+    Header --> Bulk["ApprovalLevelDropdown"]
+    Header --> Tool["ToolIcon"]
+    Policy --> Tool
+    Category --> Skeleton["TextLineSkeleton"]
+    Panel --> Scope["useLoadingScope"]
+    Category --> Scope

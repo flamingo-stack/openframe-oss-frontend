@@ -1,0 +1,10 @@
+flowchart LR
+    Host["Navigation or page host"] --> Button["MingoAiButton"]
+    Runtime["Assistant runtime context"] --> Button
+    Button --> Identity["Resolved assistant name and icon"]
+    Button --> Opener{{"Runtime opener available?"}}
+    Opener -->|"yes"| RuntimeOpen["assistant.open({})"]
+    Opener -->|"no"| Event["openAskAi(source)"]
+    Event --> CustomEvent["ask-ai:open CustomEvent"]
+    RuntimeOpen --> Chat["Mounted assistant chat panel"]
+    CustomEvent --> Chat

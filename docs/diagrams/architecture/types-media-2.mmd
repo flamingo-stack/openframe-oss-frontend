@@ -1,0 +1,7 @@
+flowchart TD
+    Source["API or content source"] --> Record["Media record"]
+    Record --> Shared["Media interface"]
+    Shared --> Metadata["Metadata presentation"]
+    Shared --> Image["Image rendering"]
+    Shared --> Video["Video rendering"]
+    Shared --> Collection["Gallery or carousel"]

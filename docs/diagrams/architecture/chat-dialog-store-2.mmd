@@ -1,0 +1,11 @@
+flowchart TD
+    Factory["createChatDialogStore"] --> Registry["Reducer registry"]
+    Factory --> Listeners["Subscriber set"]
+    Factory --> Retains["Consumer retain counts"]
+    Factory --> Pending["Pending retain protection"]
+    Factory --> Policy["Store-level policy retains"]
+    Registry --> ReducerA["Reducer for dialog and side"]
+    Registry --> ReducerB["Reducer for another side"]
+    ReducerA --> StateA["ChatReducerState"]
+    ReducerB --> StateB["ChatReducerState"]
+    Listeners --> SnapshotReads["useSyncExternalStore reads"]

@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Collapsed
+    Collapsed --> Expanded: Toggle entry
+    Expanded --> Collapsed: Toggle entry
+    Collapsed --> Expanded: Add entry
+    Expanded --> Collapsed: Remove entry or shift position
+    [*] --> AllExpanded
+    AllExpanded --> Expanded: expandAll disabled
+    Expanded --> AllExpanded: expandAll enabled with entries

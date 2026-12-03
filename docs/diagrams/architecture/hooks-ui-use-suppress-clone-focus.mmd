@@ -1,0 +1,10 @@
+flowchart TD
+    Caller["Marquee Or Endless Loop Caller"] --> Hook["useSuppressCloneFocus(active)"]
+    Hook --> Ref["Clone Wrapper Ref"]
+    Hook --> Initial["Initial Focus Suppression"]
+    Hook --> Observer["MutationObserver"]
+    Observer --> Descendants["Focusable Clone Descendants"]
+    Initial --> Descendants
+    Caller --> A11y["aria-hidden Clone Wrapper"]
+    Descendants --> Keyboard["Removed From Sequential Tab Order"]
+    Descendants --> Pointer["Pointer Activation Preserved"]

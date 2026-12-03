@@ -1,0 +1,6 @@
+flowchart LR
+    App["OpenFrame OSS Frontend web app"] -->|"supplies chips and callbacks"| Row["Quick Action Row"]
+    Row -->|"renders"| Chip["Quick Action Chip"]
+    Row -->|"opens"| All["All actions menu or sheet"]
+    Row -->|"delegates selection"| Composer["Chat composer integration"]
+    Row -.->|"library artifact"| Core["OpenFrame Frontend Core"]

@@ -1,0 +1,12 @@
+flowchart TD
+    Input["text and timestamp"] --> MatchJoined["JOINED.exec(text)"]
+    MatchJoined -->|"capture name"| JoinedData["name, joined title, joined body"]
+    MatchJoined -->|"no capture"| MatchLeft["LEFT.exec(text)"]
+    MatchLeft -->|"capture name"| LeftData["name, left title, left body"]
+    MatchLeft -->|"no capture"| FallbackData["original text, no body"]
+    JoinedData --> JoinedVisual["SquareAvatar"]
+    LeftData --> InfoVisual["InfoCircleIcon"]
+    FallbackData --> InfoVisual
+    JoinedVisual --> Render["AiAssistantInfo"]
+    InfoVisual --> Render
+    Render --> Output["System event row"]

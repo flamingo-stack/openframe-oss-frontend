@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Caller as Host application
+    participant Summary as User Summary
+    participant Proxy as Image proxy hook
+    participant Image as Image shim
+
+    Caller->>Summary: Provide avatarUrl and optional logoUrl
+    Summary->>Proxy: Resolve avatar URL
+    Summary->>Proxy: Resolve MSP logo URL
+    Proxy-->>Summary: Return renderable URLs
+    Summary->>Image: Render avatar and logo
+    Image-->>Caller: Display images or fallback content

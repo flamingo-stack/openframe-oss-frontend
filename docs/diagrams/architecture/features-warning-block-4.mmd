@@ -1,0 +1,8 @@
+flowchart TD
+    Caller["Feature Or Page"] -->|"title"| WarningBlock["WarningBlock"]
+    Caller -->|"children"| WarningBlock
+    Caller -->|"icon or null"| WarningBlock
+    Caller -->|"className"| WarningBlock
+    WarningBlock -->|"uses"| ReactNode["React Node Rendering"]
+    WarningBlock -->|"uses"| OdsTokens["ODS Color And Typography Tokens"]
+    WarningBlock -->|"uses"| AlertIcon["lucide-react AlertTriangle"]

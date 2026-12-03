@@ -1,0 +1,16 @@
+flowchart TD
+    Parent["Page Orchestrator"] --> Modal["FilterModal"]
+    Parent --> Data["Current Filters and Options"]
+    Data --> Modal
+    Modal --> Facets["Filter Groups"]
+    Modal --> Sort["Sort Columns"]
+    Modal --> Tags["Tag Key Value Filter"]
+    Modal --> Dates["Date Filter Panel"]
+    Facets --> FilterCallback["onFilterChange"]
+    Sort --> SortCallback["onSort or onSortClear"]
+    Tags --> TagCallback["onTagsChange"]
+    Dates --> DateCallback["dateFilter.onChange"]
+    FilterCallback --> Parent
+    SortCallback --> Parent
+    TagCallback --> Parent
+    DateCallback --> Parent

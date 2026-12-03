@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Form as Parent Form
+    participant Input as PhoneInput
+    participant Utility as Phone Utility
+    Form->>Input: Render value and countryCode
+    Input->>Form: Request phone change
+    Form->>Input: Render updated value
+    Input->>Input: Schedule debounced validation
+    Input->>Utility: Validate phone and country
+    Utility-->>Input: Valid or invalid result
+    Input->>Form: Report validation state
+    Form->>Input: Render updated countryCode

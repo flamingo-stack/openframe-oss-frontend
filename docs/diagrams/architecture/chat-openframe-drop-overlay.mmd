@@ -1,0 +1,5 @@
+flowchart LR
+    Host["Chat composer or thread"] -->|"visible state"| Overlay["OpenFrameDropOverlay"]
+    Host -->|"drag and drop handling"| Intake["Attachment intake and upload"]
+    Overlay -->|"conditional visual layer"| Zone["Relative drop zone"]
+    Intake -->|"accepted files"| Chat["Chat attachment workflow"]

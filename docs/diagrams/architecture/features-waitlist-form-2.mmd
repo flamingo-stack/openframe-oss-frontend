@@ -1,0 +1,13 @@
+flowchart TD
+    Props["WaitlistFormProps"] --> State["Email, phone, country, consent state"]
+    State --> Inputs["Email and phone controls"]
+    Inputs --> Warnings["Email and phone warnings"]
+    Signals["useHumanitySignals"] --> Honeypot["Honeypot field"]
+    Signals --> Submit["Submission signals"]
+    Rescue["useFormRescue"] --> Draft["Half-filled form tracking"]
+    Rescue --> Submit
+    Geo["Geo endpoint"] --> Country["Country code selection"]
+    Country --> Phone["PhoneInput"]
+    Submit --> Guard["Submission guards"]
+    Guard --> Register["onRegister"]
+    Register --> Success["Success state"]

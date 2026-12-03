@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Caller
+    participant DepartmentBadge
+    participant PaletteBadge
+    participant StatusBadge
+    Caller->>DepartmentBadge: Provide department and optional presentation props
+    DepartmentBadge->>DepartmentBadge: Resolve name or emptyLabel
+    DepartmentBadge->>DepartmentBadge: Use colour only for a named department
+    DepartmentBadge->>PaletteBadge: Pass text, colour, className, and variant
+    PaletteBadge->>PaletteBadge: Check colour against BADGE_PALETTE
+    PaletteBadge->>StatusBadge: Pass validated colour scheme and variant
+    StatusBadge-->>Caller: Render department badge

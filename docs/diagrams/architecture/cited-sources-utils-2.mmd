@@ -1,0 +1,19 @@
+flowchart TD
+    Start["Read chat parts"] --> Filter["Keep source parts drawn as rows"]
+    Filter --> Empty{"Any rows remain?"}
+    Empty -->|"No"| None["Return empty cited and uncited groups"]
+    Empty -->|"Yes"| Normalize["Normalize and deduplicate source keys"]
+    Normalize --> Evidence["Collect citations, links, and cards"]
+    Evidence --> Types["Record individually referenced types"]
+    Types --> Numbered["Process numbered citations"]
+    Numbered --> Collection{"Collection citation?"}
+    Collection -->|"No"| Record["Cite the matching record"]
+    Collection -->|"Yes"| TypeCheck{"Type cited individually?"}
+    TypeCheck -->|"Yes"| Skip["Do not expand the collection"]
+    TypeCheck -->|"No"| Expand["Cite matching records of the type"]
+    Record --> Extra["Add linked and carded records"]
+    Skip --> Extra
+    Expand --> Extra
+    Extra --> Remaining["Put all other rows in uncited"]
+    Remaining --> Group["Group each half by table"]
+    Group --> Finish["Return CitedSources"]

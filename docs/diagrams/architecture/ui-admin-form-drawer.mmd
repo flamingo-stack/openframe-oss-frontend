@@ -1,0 +1,10 @@
+flowchart LR
+    App["Administration page"] --> DrawerForm["AdminFormDrawer"]
+    DrawerForm --> Shell["Right-side Drawer"]
+    DrawerForm --> Form["Associated HTML form"]
+    DrawerForm --> Body["Drawer body"]
+    DrawerForm --> Footer["Action footer"]
+    Form --> Fields["Caller-provided form fields"]
+    Body --> Loading["LoadingRegion and UnifiedSkeleton"]
+    Footer --> Actions["Cancel, Save, and extra actions"]
+    Footer --> Guard["Dirty-state confirmation"]

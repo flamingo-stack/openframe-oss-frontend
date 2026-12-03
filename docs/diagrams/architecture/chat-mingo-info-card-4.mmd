@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Host as Chat Host
+    participant Card as Mingo Info Card
+    participant Scope as Loading Scope
+    participant User as User
+    Host->>Card: Provide title, media, status, and actions
+    Card->>Scope: Read ambient loading state
+    Scope-->>Card: Loading active or inactive
+    alt Loading active
+        Card-->>Host: Render geometry-matched skeleton
+    else Loaded
+        Card-->>Host: Render inline-safe card
+        User->>Card: Activate content or trailing control
+        Card->>Host: Invoke navigation or callback
+    end

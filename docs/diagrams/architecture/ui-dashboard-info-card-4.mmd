@@ -1,0 +1,25 @@
+sequenceDiagram
+    participant Consumer as Feature consumer
+    participant Card as Ui Dashboard Info Card
+    participant Scope as Loading scope
+    participant Progress as CircularProgress
+    participant NavShim as Navigation shim
+
+    Consumer->>Card: Supply value and display props
+    Card->>Scope: Read shared loading state
+    Scope-->>Card: Return in-scope loading status
+    Card->>Card: Format numeric value and resolve percentage mode
+    alt Loading state
+        Card->>Card: Render stable skeleton geometry
+        Card-->>Consumer: Return busy non-link card
+    else Loaded state
+        opt Progress enabled
+            Card->>Progress: Pass percentage, variant, overflow, and size
+            Progress-->>Card: Return responsive progress ring
+        end
+        opt Destination provided
+            Card->>NavShim: Render card as a link
+            NavShim-->>Consumer: Return interactive card
+        end
+        Card-->>Consumer: Return loaded statistic card
+    end

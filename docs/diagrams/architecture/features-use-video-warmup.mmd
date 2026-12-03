@@ -1,0 +1,11 @@
+flowchart TD
+    Consumer["Video consumer"] --> Warmup["useVideoWarmup"]
+    Consumer --> Preconnect["useVideoOriginPreconnect"]
+    Warmup --> Runtime["ChatRuntime endpoints"]
+    Preconnect --> Runtime
+    Warmup --> Viewport["useNearViewport"]
+    Warmup --> Gate["Preload gates"]
+    Gate --> Link["Temporary video preload link"]
+    Preconnect --> Origins["Mux and Supabase origins"]
+    Link --> Storage["Supabase Storage video"]
+    Origins --> Connections["Anonymous origin preconnects"]

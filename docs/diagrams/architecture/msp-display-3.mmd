@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Parent as Parent View
+    participant Display as MSPDisplay
+    participant Proxy as Image URL Hook
+    participant Avatar as Square Avatar
+
+    Parent->>Display: Provide name and optional logoUrl
+    Display->>Proxy: Resolve logoUrl through proxy
+    Proxy-->>Display: Return proxied source or empty result
+    Display->>Avatar: Pass source, fallback name, alt name, and size
+    Avatar-->>Parent: Render logo or fallback avatar

@@ -1,0 +1,8 @@
+flowchart LR
+    Data["Caller Pricing Data"] --> Normalize["Input Normalization"]
+    Config["Style Configuration"] --> Normalize
+    Normalize --> Extract["Extract Minimum And Unit"]
+    Extract --> Format["Format Primary Value"]
+    Format --> Compose["Compose Primary And Secondary Text"]
+    Compose --> Classes["Apply CSS Utility Classes"]
+    Classes --> Markup["Rendered Inline Markup"]

@@ -1,0 +1,53 @@
+classDiagram
+    class AppConfig {
+        +string name
+        +string legalName
+        +string url
+        +BrandColors brandColors
+        +SeoConfig seo
+        +LayoutConfig layout
+        +NavigationConfig navigation
+        +UiConfig ui
+        +FooterConfig footer
+        +ContactConfig contact
+        +SocialConfig social
+    }
+    class NavigationSection {
+        +string id
+        +NavigationMenuItem[] items
+        +string type
+        +boolean showInHeader
+        +boolean showInMobile
+    }
+    class NavigationMenuItem {
+        +string id
+        +string label
+        +string href
+        +NavigationMenuItem[] children
+    }
+    class FooterConfig {
+        +FooterSection[] sections
+        +FooterCta ctaContent
+        +boolean showWaitlist
+        +boolean showCta
+    }
+    class FooterSection {
+        +string title
+        +FooterLink[] links
+    }
+    class FooterLink {
+        +string href
+        +string label
+    }
+    class FooterCta {
+        +string title
+        +string description
+        +string buttonText
+        +string buttonHref
+    }
+    AppConfig --> NavigationSection
+    NavigationSection --> NavigationMenuItem
+    AppConfig --> FooterConfig
+    FooterConfig --> FooterSection
+    FooterConfig --> FooterCta
+    FooterSection --> FooterLink

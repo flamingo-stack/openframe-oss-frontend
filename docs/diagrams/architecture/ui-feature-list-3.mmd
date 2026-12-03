@@ -1,0 +1,8 @@
+flowchart TD
+    Render["Render FeatureList"] --> Scope["Loading Scope Active?"]
+    Scope -->|"No"| Content["Render Provided Items"]
+    Scope -->|"Yes"| Empty["Items Empty?"]
+    Empty -->|"No"| Content
+    Empty -->|"Yes"| SkeletonChoice["Use Selected Variant"]
+    SkeletonChoice --> BoxedSkeleton["Boxed Skeleton Rows"]
+    SkeletonChoice --> NumberedSkeleton["Numbered Skeleton Rows"]

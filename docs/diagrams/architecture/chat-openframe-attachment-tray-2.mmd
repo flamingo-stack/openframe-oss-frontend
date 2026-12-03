@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Render tray"] --> Empty{"Items empty?"}
+    Empty -->|"Yes"| Null["Render nothing"]
+    Empty -->|"No"| Resolve["Resolve placement"]
+    Resolve --> Below{"Placement below?"}
+    Below -->|"Yes"| Wrap["Render wrapping list below composer"]
+    Below -->|"No"| Scroll["Render horizontal scrolling list above composer"]
+    Scroll --> Fade["Add right-edge fade and bottom border"]
+    Wrap --> Tiles["Render attachment tiles"]
+    Fade --> Tiles

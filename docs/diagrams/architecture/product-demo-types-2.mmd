@@ -1,0 +1,4 @@
+flowchart TD
+    Library["OpenFrame Frontend Core Library"] -->|"exports shared types"| App["OpenFrame OSS Frontend"]
+    App -->|"uses in product-demo assembly"| Registry["Registry and Screen Loaders"]
+    Registry -->|"passes compact hint"| View["Product Screen View"]

@@ -1,0 +1,10 @@
+flowchart TD
+    AppRoot["Application Root"] --> RelayProvider["Relay Provider"]
+    RelayProvider --> ReactRelay["React Relay Environment Provider"]
+    ReactRelay --> Descendants["Relay-Aware Descendants"]
+    RelayProvider --> GetEnvironment["getRelayEnvironment()"]
+    GetEnvironment --> Environment["Relay Environment"]
+    Environment --> Network["Relay Network"]
+    Environment --> Store["Relay Store"]
+    Environment --> DataId["Data-ID Resolver"]
+    ReactRelay -.->|"Provides environment context"| Descendants

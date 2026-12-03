@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Ref as Chat reference
+    participant Lookup as Utils Source Icons
+    participant Surface as Source surface
+    participant Icons as Client icon registry
+    Ref->>Lookup: Read sourceRepo table ID
+    Lookup->>Lookup: Resolve icon name and label
+    Lookup-->>Surface: Return presentation metadata
+    Surface->>Icons: Resolve icon name to component
+    Icons-->>Surface: Render source glyph
+    Surface-->>Ref: Display labeled source chip or row

@@ -1,0 +1,10 @@
+flowchart TD
+    App["OpenFrame Application"] --> AuthShells["Authentication Shells"]
+    AuthShells --> AuthForms["Authentication Forms"]
+    AuthForms --> Primitives["Auth Primitives"]
+    Primitives --> Ui["Shared UI Components"]
+    Primitives --> Hooks["Shared UI Hooks"]
+    AuthForms --> AuthState["Form State and Validation"]
+    AuthForms --> AuthActions["Authentication and Navigation Actions"]
+    Primitives -.-> AuthState
+    Primitives -.-> AuthActions

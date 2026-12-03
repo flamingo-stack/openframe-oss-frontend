@@ -1,0 +1,10 @@
+flowchart TD
+    Start["PlatformConfig array"] --> Iterate["Iterate in input order"]
+    Iterate --> Identity["Copy id and platform name"]
+    Identity --> CopyText["Copy display name and description"]
+    CopyText --> Icon["Resolve standard platform icon"]
+    Icon --> Color["Resolve accent background class"]
+    Color --> Option["Create SelectableOption"]
+    Option --> More{{"More configurations?"}}
+    More -->|"Yes"| Iterate
+    More -->|"No"| Result["Return options array"]

@@ -1,0 +1,9 @@
+flowchart LR
+    Host["Host Application"] --> Dispatcher["Chat Record Dispatcher"]
+    Dispatcher --> Data["Typed Entity Data"]
+    Dispatcher --> Links["Resolved Link Props"]
+    Data --> Cards["Compact Integrations"]
+    Links --> Cards
+    Cards --> UI["Chat or Activity UI"]
+    Cards --> Loading["Loading Scope and Skeletons"]
+    Cards --> Shared["Shared Status, Icon, and Card Utilities"]

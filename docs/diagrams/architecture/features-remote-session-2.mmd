@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Host as "Host Application"
+    participant View as "RemoteDesktopView"
+    participant Screen as "Live Screen Node"
+    participant Chat as "Desktop Chat"
+    Host->>View: Pass device, menus, screen, and state
+    View->>Screen: Render without replacing the screen node
+    Host->>View: Set fullscreen true
+    View->>Screen: Keep screen node mounted
+    View->>Chat: Render chat as overlay variant
+    Host->>View: Handle settings, display, action, and chat callbacks

@@ -1,0 +1,5 @@
+flowchart LR
+    FrontendApp["OpenFrame Frontend App"] --> CoreArtifact["openframe-frontend-core"]
+    CoreArtifact --> PagePictureModule["Layout Page Picture"]
+    PagePictureModule --> ReactRuntime["React Runtime"]
+    PagePictureModule --> LoadingScope["Shared Loading Scope"]

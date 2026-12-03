@@ -1,0 +1,8 @@
+flowchart LR
+    Feature["Page-scoped feature"] --> Config["Configured path patterns"]
+    Config --> Utility["Utils Path Pattern"]
+    Utility --> Validation["Pattern validation"]
+    Utility --> SingleMatch["Single pathname match"]
+    Utility --> AnyMatch["Any-pattern match"]
+    SingleMatch --> Decision["Feature visibility or applicability"]
+    AnyMatch --> Decision

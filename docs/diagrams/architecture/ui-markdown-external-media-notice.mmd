@@ -1,0 +1,6 @@
+flowchart TD
+    Content["Untrusted Markdown Content"] --> Policy["Markdown Media Policy"]
+    Policy -->|"External media blocked"| Notice["ExternalMediaNotice"]
+    Policy -->|"Media allowed by renderer"| Renderer["Markdown Media Renderer"]
+    Notice --> Reader["Reader sees type, host, and privacy reason"]
+    Renderer --> Network["External media request"]

@@ -1,0 +1,9 @@
+flowchart LR
+    TableState["Table State"] --> Config["Pagination Config"]
+    Config --> Hook["useTablePagination"]
+    Hook --> Props["Cursor Pagination Props"]
+    Props --> Controls["Cursor Pagination UI"]
+    Controls --> ClientAction["Client Page Callback"]
+    Controls --> ServerAction["Server Fetch or Reset"]
+    ClientAction --> TableState
+    ServerAction --> TableState

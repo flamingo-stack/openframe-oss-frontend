@@ -1,0 +1,16 @@
+flowchart TD
+    Root["MingoWelcome root"] --> Decision["Resolve visible main content"]
+    Decision --> Provided["dialogHistory is provided"]
+    Decision --> Error["loadError is true"]
+    Decision --> LoadingState["History is loading"]
+    Decision --> Empty["New-user greeting"]
+    Provided --> MainHistory["Render supplied history"]
+    Error --> ErrorPanel["Render error and optional retry"]
+    LoadingState --> Skeleton["Render MingoChatHistory skeleton"]
+    Empty --> GreetingPanel["Render greeting and identity"]
+    MainHistory --> PinnedCheck["Resolve pinned region"]
+    ErrorPanel --> HiddenPinned["Hide promo and actions"]
+    Skeleton --> HiddenPinned
+    GreetingPanel --> PinnedCheck
+    PinnedCheck --> Pinned["Render promo and quick actions"]
+    PinnedCheck --> NoPinned["Render no pinned region"]

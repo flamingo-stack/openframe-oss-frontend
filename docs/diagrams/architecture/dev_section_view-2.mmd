@@ -1,0 +1,8 @@
+flowchart LR
+    Url["Current URL"] --> Read["useSearchParams"]
+    Read --> ViewState["Rendered control state"]
+    Input["User input"] --> Commit["Submit or filter change"]
+    Commit --> Params["URLSearchParams copy"]
+    Params --> Replace["router.replace without scroll"]
+    Replace --> Url
+    Url --> List["Page-specific list refetch or filter"]

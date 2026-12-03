@@ -1,0 +1,8 @@
+flowchart TD
+    Caller["Feature or page"] --> FilterList["FilterList"]
+    FilterList --> SelectionRule["Multiple or single selection rule"]
+    FilterList --> Item["FilterListItem"]
+    Item --> Row["Interactive row"]
+    Item --> Checkbox["Radix checkbox"]
+    Item --> Icon["Checkbox checkmark icon"]
+    FilterList --> Change["onChange(selectedIds)"]

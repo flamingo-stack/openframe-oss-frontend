@@ -1,0 +1,6 @@
+flowchart LR
+    App["Application card data"] --> Props["CardsStrip props"]
+    Props --> Core["openframe-frontend-core CardsStrip"]
+    Core --> UI["Responsive card strip UI"]
+    Core --> Hooks["Shared UI hooks"]
+    Hooks --> Browser["Browser layout and interaction APIs"]

@@ -1,0 +1,17 @@
+flowchart TD
+    Start["Receive Props"] --> Empty{{"Attachments Empty?"}}
+    Empty -->|"Yes"| Nothing["Render Nothing"]
+    Empty -->|"No"| Size["Resolve Size Mode"]
+    Size --> Rows["Map Attachments to Rows"]
+    Rows --> Thumb{{"Thumbnail Available?"}}
+    Thumb -->|"Yes"| Image["Render SquareAvatar"]
+    Thumb -->|"No"| Generic["Render Generic File Icon"]
+    Image --> Meta["Render Name and Metadata"]
+    Generic --> Meta
+    Meta --> Delete{{"Delete Callback Set?"}}
+    Delete -->|"Yes"| DeleteButton["Render Delete Button"]
+    Delete -->|"No"| Download
+    DeleteButton --> Download{{"Download Callback Set?"}}
+    Download -->|"Yes"| DownloadButton["Render Download Button"]
+    Download -->|"No"| Finish["Finish Row"]
+    DownloadButton --> Finish

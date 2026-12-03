@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Pending
+    Pending --> Authenticated: "me returns authenticated"
+    Pending --> SignedOut: "401 or 403"
+    Pending --> Error: "transient failure"
+    Error --> Pending: "retry or backed-off recheck"
+    Authenticated --> Pending: "scheduled session check"
+    SignedOut --> [*]
+    Authenticated --> [*]

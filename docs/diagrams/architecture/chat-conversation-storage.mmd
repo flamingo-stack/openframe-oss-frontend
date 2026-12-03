@@ -1,0 +1,7 @@
+flowchart LR
+    App["OpenFrame Frontend Application"] --> Core["OpenFrame Frontend Core"]
+    Core --> Storage["Chat Conversation Storage"]
+    Storage --> Adapter["Local Storage Adapter"]
+    Adapter --> Browser["Browser Web Storage"]
+    Storage --> Auth["Embed Proxy Auth Storage"]
+    App --> History["Server Chat History Endpoint"]

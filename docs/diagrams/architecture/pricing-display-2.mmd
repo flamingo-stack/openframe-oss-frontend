@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Receive Pricing"] --> Kind{"Structured Or Legacy?"}
+    Kind -->|"Legacy String"| StringCase["Parse Legacy String"]
+    Kind -->|"Single Structured Item"| SingleCase["Read First Range"]
+    Kind -->|"Structured Array"| ArrayCase["Read Each First Range"]
+    StringCase --> StringParts["Primary Value And Secondary Suffix"]
+    SingleCase --> Numeric["Format Price And Optional Unit"]
+    ArrayCase --> Joined["Join Prices With Pipe"]
+    Joined --> SharedUnit["Use First Available Unit"]
+    Numeric --> Render["Render Inline Markup"]
+    SharedUnit --> Render
+    StringParts --> Render

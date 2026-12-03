@@ -1,0 +1,10 @@
+flowchart LR
+    Reply["Reply Subject"] --> Prefix["Validate $JS.ACK Prefix"]
+    Prefix --> Tokens["Split Subject Tokens"]
+    Tokens --> Legacy{{"Legacy Token Layout?"}}
+    Legacy -->|"Yes"| LegacyInfo["Parse Stream And Consumer Metadata"]
+    Legacy -->|"No"| Modern{{"Modern Token Layout?"}}
+    Modern -->|"Yes"| ModernInfo["Parse Domain, Account Hash, And Metadata"]
+    Modern -->|"No"| ParseError["Return Parse Error"]
+    LegacyInfo --> Info["Borrowed Info"]
+    ModernInfo --> Info

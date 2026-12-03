@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Loaded
+    Loaded --> Loading: "isLoading becomes true"
+    Loading --> Loaded: "isLoading becomes false"
+    Loading: "Overlay mounted"
+    Loading: "Content opacity is zero"
+    Loading: "Content aria-hidden is true"
+    Loaded: "Overlay absent"
+    Loaded: "Content visible"
+    Loaded: "Content aria-hidden is false"

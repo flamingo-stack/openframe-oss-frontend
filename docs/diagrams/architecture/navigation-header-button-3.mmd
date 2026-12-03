@@ -1,0 +1,5 @@
+flowchart LR
+    Rail["Sidebar Rail"] --> Base["44px Full-Width Row Cell"]
+    Base --> Breakpoint{"Sidebar Width At Least 140px?"}
+    Breakpoint -->|"No"| Row["Left-Aligned Icon Row"]
+    Breakpoint -->|"Yes"| IconButton["32px Centered Rounded Icon Button"]

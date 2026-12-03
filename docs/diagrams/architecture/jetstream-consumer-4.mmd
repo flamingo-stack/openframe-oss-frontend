@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant App as Application
+    participant C as Consumer
+    participant J as JetStream Context
+    participant S as NATS Server
+    App->>C: info()
+    C->>J: Request CONSUMER.INFO
+    J->>S: Request consumer information
+    S-->>J: Response with Info
+    J-->>C: Info
+    C->>C: Replace cached Info
+    C-->>App: Fresh cached Info

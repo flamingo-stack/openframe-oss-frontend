@@ -1,0 +1,10 @@
+flowchart TD
+    Source["Input source"] --> Normalize["Normalize to an array"]
+    Normalize --> Single["Limit to first item in single mode"]
+    Single --> TypeCheck["Check accept patterns"]
+    TypeCheck -->|"Invalid"| TypeError["Set validation error"]
+    TypeCheck --> SizeCheck["Check maxSize"]
+    SizeCheck -->|"Too large"| SizeError["Set validation error"]
+    SizeCheck --> CountCheck["Check maxFiles in multiple mode"]
+    CountCheck -->|"Too many"| CountError["Set validation error"]
+    CountCheck -->|"Valid"| Notify["Call onChange"]

@@ -1,0 +1,9 @@
+flowchart TD
+    Rows["Returned Result Rows"] --> HasRows{{"Rows Available?"}}
+    HasRows -->|"No"| Loading["Loading Columns Or Empty State"]
+    HasRows -->|"Yes"| Keys["Read Keys From First Row"]
+    Keys --> Columns["Build Non-Sorting Columns"]
+    Columns --> Values["Render Values Or Dashes"]
+    Values --> Layout{{"Selected Layout?"}}
+    Layout -->|"Cards"| Cards["Card-Row DataTable"]
+    Layout -->|"Grid"| Grid["One-Line Grid DataTable"]

@@ -1,0 +1,7 @@
+flowchart TD
+    Root["Row inner container"] --> TextColumn["Text column"]
+    Root --> BadgeColumn["Badge column"]
+    TextColumn --> TitleBlock["Title block, h3, two-line clamp"]
+    TextColumn --> SubtitleBlock["Subtitle block, h5, uppercase"]
+    TextColumn --> DescriptionBlock["Description block, h4, three-line clamp"]
+    BadgeColumn --> BadgeStack["Caller-provided vertical badge stack"]

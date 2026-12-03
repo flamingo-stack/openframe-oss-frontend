@@ -1,0 +1,11 @@
+flowchart TD
+    Consumer["List screen"] --> Pager["Pagination"]
+    Consumer --> State["Current page and total pages"]
+    Consumer --> Callback["onPageChange callback"]
+    Pager --> Slots["paginationSlots"]
+    Pager --> Controls["Previous, page, and next controls"]
+    Pager --> Loading["Loading scope or loading prop"]
+    Loading --> Skeleton["PaginationSkeleton"]
+    Controls --> Buttons["Button controls"]
+    Controls --> Links["Optional page links"]
+    Links --> Href["getPageHref"]

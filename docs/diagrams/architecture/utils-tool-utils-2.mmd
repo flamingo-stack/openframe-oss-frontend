@@ -1,0 +1,8 @@
+flowchart TD
+    AliasMap["Local Alias Map"] --> Normalizer["normalizeToolType"]
+    ToolTypes["ToolType And toolLabels"] --> Normalizer
+    Normalizer --> WithFallback["normalizeToolTypeWithFallback"]
+    Normalizer --> Validator["isValidToolType"]
+    Normalizer --> LabelResolver["toToolLabel"]
+    ToolTypes --> DirectLabel["getToolLabel"]
+    AliasMap --> AliasQuery["getToolTypeAliases"]

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Host as "Web application"
+    participant Table as "KnowledgeBaseTableBody"
+    participant View as "KnowledgeBaseArticleView"
+    participant Manager as "KnowledgeBaseLinksManager"
+    participant Renderer as "Host markdown renderer"
+
+    Host->>Table: Provide rows, mode, and getHref
+    Table->>Table: Build memoized columns
+    Table->>Table: Render loading rows or supplied items
+    Host->>View: Provide article fields and actions
+    View->>Renderer: Render supplied content node
+    View->>View: Render metadata, attachments, and children
+    Host->>Manager: Provide KBLink entries
+    Manager->>Host: Emit changed KBLink entries

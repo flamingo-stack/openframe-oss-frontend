@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant User
+    participant Auth as "Auth Flow"
+    participant Module as "Posthog Events"
+    participant Layer as "GTM dataLayer"
+    participant GTM
+    participant Destinations as "Analytics Destinations"
+
+    User->>Auth: Open or interact with signup
+    Auth->>Module: pushSignupStarted()
+    Module->>Layer: Push signup_started
+    Layer->>GTM: Evaluate matching trigger
+    GTM->>Destinations: Route signup_started
+    Auth->>Module: markPendingSignup()
+    Auth->>Module: pushSignupCompleted(userId, email)
+    Module->>Layer: Push signup_completed
+    Layer->>GTM: Evaluate matching trigger
+    GTM->>Destinations: Route signup_completed
+    Auth->>Module: pushIdentify(userId, email)
+    Module->>Layer: Push identify
+    Layer->>GTM: Evaluate matching trigger
+    GTM->>Destinations: Route identify

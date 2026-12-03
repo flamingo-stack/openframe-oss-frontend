@@ -1,0 +1,7 @@
+flowchart TD
+    Input["Path and Suggestion URL Options"] --> Scope["Add Complete Entity Scope"]
+    Scope --> Count["Add Optional Count"]
+    Count --> Extras["Add Non-Empty Extra Parameters"]
+    Extras --> Serialize["Serialize URLSearchParams"]
+    Serialize --> Join["Join API Base URL and Path"]
+    Join --> Output["Final Suggestion URL"]

@@ -1,0 +1,8 @@
+flowchart LR
+    Component["React Component"] --> Hook["useNatsClient"]
+    Hook --> Factory["createNatsClient"]
+    Factory --> Client["NatsClient"]
+    Client --> Transport["NATS WebSocket Transport"]
+    Client --> Events["Status Events"]
+    Events --> HookState["React Status State"]
+    HookState --> Component

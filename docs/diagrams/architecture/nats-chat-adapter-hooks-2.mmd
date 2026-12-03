@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant User as User
+    participant UI as Chat UI
+    participant Adapter as Nats Chat Adapter
+    participant Engine as Chat Engine
+    participant Host as Host Callbacks
+    participant Nats as NATS WebSocket
+
+    User->>UI: Submit message
+    UI->>Adapter: publish through chat state
+    Adapter->>Engine: Invoke transport publish
+    Engine->>Host: publishUserMessage text and dialogId
+    Host-->>Engine: Publication accepted
+    Engine-->>UI: Local user message and thinking phase
+    Nats-->>Adapter: Assistant chunks on dialog topic
+    Adapter-->>Engine: Live-tail chunks
+    Engine-->>UI: Accumulated assistant response

@@ -1,0 +1,9 @@
+flowchart TD
+    VendorRecord["Vendor record"] --> VendorMetadata["Pricing, GitHub, and classification"]
+    VendorRecord --> VendorRelations["Media and subcategory relations"]
+    VendorRelations --> FeatureValues["Vendor feature values"]
+    FeatureDefinitions["Feature definitions"] --> FeatureValues
+    FeatureValues --> DisplayFeatures["Enhanced and detailed feature views"]
+    DisplayFeatures --> Comparisons["Related vendor feature comparisons"]
+    CategoryTree["Category and subcategory hierarchy"] --> FeatureMatrix["Feature matrix keyed by vendor"]
+    FeatureValues --> FeatureMatrix

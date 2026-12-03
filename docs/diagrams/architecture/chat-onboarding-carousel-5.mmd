@@ -1,0 +1,9 @@
+flowchart LR
+    Steps["Host-provided steps"] --> Render["Render cards and indicators"]
+    Input["Pointer or keyboard input"] --> Clamp["goTo clamp"]
+    Clamp --> Index["Local index state"]
+    Index --> Render
+    Index --> Live["Polite step announcement"]
+    Index --> Labels["Boundary flags and button labels"]
+    Final["Final primary action"] --> Complete["onComplete callback"]
+    Complete --> HostEffect["Host-defined chat transition"]

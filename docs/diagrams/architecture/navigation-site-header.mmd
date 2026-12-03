@@ -1,0 +1,12 @@
+flowchart LR
+    HostApp["Host Application"] --> SiteNav["SiteNav Navigation Model"]
+    HostApp --> Slots["Logo, Actions, CTA, and Mobile Slots"]
+    SiteNav --> SiteHeader["SiteHeader"]
+    Slots --> SiteHeader
+    SiteHeader --> TopNavigation["TopNavigation Shell"]
+    SiteHeader --> MenuState["useNavMenus"]
+    SiteHeader --> ActiveState["useActiveSection"]
+    MenuState --> NavPanel["NavPanel"]
+    ActiveState --> SiteHeader
+    SiteHeader --> MobileSheet["Mobile Navigation Sheet"]
+    SiteHeader --> ChatLauncher["Mingo AI Launcher"]

@@ -1,0 +1,12 @@
+flowchart LR
+    Protocol["Chat Protocol And Runtime Data"] --> Utils["Chat Utils"]
+    Utils --> State["Chat State And History"]
+    Utils --> Attachments["Attachment Lifecycle"]
+    Utils --> Presentation["Presentation Policies"]
+    Utils --> Navigation["Navigation Decisions"]
+    Utils --> Integrations["Chat Integrations"]
+    State --> ChatUI["Chat UI Components"]
+    Attachments --> ChatUI
+    Presentation --> ChatUI
+    Navigation --> ChatUI
+    Integrations --> ChatUI

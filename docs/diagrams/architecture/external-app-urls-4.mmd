@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Receive externalId"] --> Present{{"Identifier present?"}}
+    Present -->|"no"| ReturnNull["Return null"]
+    Present -->|"yes"| Build["Append identifier to /t/"]
+    Build --> ReturnUrl["Return ClickUp task URL"]
+    ReturnNull --> Finish["Caller omits external link"]
+    ReturnUrl --> Finish2["Caller renders navigation action"]

@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Page as "Route Page"
+    participant Shell as "Executions Shell"
+    participant Query as "Relay Query"
+    participant Table as "Executions Table"
+    participant User as "User"
+    Page->>Shell: Provide query wiring and route scope
+    Shell->>Query: Send filters, search, sort, and cursor
+    Query-->>Shell: Return executions and facets
+    Shell->>Table: Provide normalized rows and controls
+    User->>Table: Search, filter, sort, or change page
+    Table->>Shell: Report control change
+    Shell->>Query: Defer updated variables and preserve visible rows

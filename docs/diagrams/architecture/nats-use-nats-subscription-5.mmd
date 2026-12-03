@@ -1,0 +1,27 @@
+classDiagram
+    class NatsContextValue {
+        client
+        isReady
+        reconnectionCount
+    }
+    class NatsClient {
+        subscribeBytes(subject, onMessage, options)
+    }
+    class NatsSubscriptionHandle {
+        unsubscribe()
+    }
+    class UseNatsSubscriptionOptions {
+        enabled
+        queue
+        max
+        signal
+    }
+    class UseNatsSubscriptionReturn {
+        isSubscribed
+        isReady
+    }
+    NatsContextValue --> NatsClient : supplies
+    NatsClient --> NatsSubscriptionHandle : returns
+    UseNatsSubscriptionOptions ..> NatsClient : configures
+    UseNatsSubscription --> UseNatsSubscriptionOptions : accepts
+    UseNatsSubscription --> UseNatsSubscriptionReturn : returns

@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Render FilterPillRow"] --> Custom["Custom Children Present?"]
+    Custom -->|"Yes"| LiveCustom["Render Custom Content"]
+    Custom -->|"No"| Loading["Explicit Or Scoped Loading?"]
+    Loading -->|"Yes"| Skeleton["Render Inert Skeleton Row"]
+    Loading -->|"No"| Options["Render Generated Option Pills"]
+    LiveCustom --> Count["Render Optional Count Label"]
+    Skeleton --> Count
+    Options --> Count

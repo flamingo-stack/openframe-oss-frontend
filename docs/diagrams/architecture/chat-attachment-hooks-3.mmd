@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Files selected"] --> Array["Convert FileList to array"]
+    Array --> Existing["Read staged attachment ref"]
+    Existing --> Duplicate["Check name, size, lastModified"]
+    Duplicate --> Size["Check maximum size"]
+    Size --> Oversize{{"Too large?"}}
+    Oversize -->|"Yes"| Error["Stage error record"]
+    Oversize -->|"No"| Stage["Stage as sniffing"]
+    Error --> More["Continue through selection"]
+    Stage --> More
+    More --> Commit["Synchronously mirror additions"]
+    Commit --> StartUploads["Register controllers and start uploads"]
+    StartUploads --> React["Commit pure React state update"]

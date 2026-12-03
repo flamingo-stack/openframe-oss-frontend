@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant View as Dashboard view
+    participant Hook as Customer Overview hook
+    participant Query as TanStack Query
+    participant GraphQL as GraphQL endpoint
+    participant Devices as Devices API
+    View->>Hook: Request customer rows
+    Hook->>Query: Read or run cached query
+    par Load organizations
+        Query->>GraphQL: POST organizations query
+        GraphQL-->>Query: Organization edges and filtered count
+    and Load online counts
+        Query->>Devices: Count managed online devices
+        Devices-->>Query: Counts by organization ID
+    and Load offline counts
+        Query->>Devices: Count managed offline devices
+        Devices-->>Query: Counts by organization ID
+    end
+    Query-->>Hook: Resolve three results
+    Hook->>Hook: Merge, calculate percentages, sort, and slice
+    Hook-->>View: Rows, totals, state, and refresh

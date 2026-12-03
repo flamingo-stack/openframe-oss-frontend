@@ -1,0 +1,7 @@
+flowchart LR
+    SyncType["DataSync Type"] --> Hook["usePageDataSync"]
+    Hook --> Context["Page Data Sync Context"]
+    Context --> Provider["PageDataSyncProvider"]
+    Context --> Row["PageDataSyncRow"]
+    Row --> Line["DataSyncLine"]
+    Line --> Presentation["Data Attribution Presentation"]

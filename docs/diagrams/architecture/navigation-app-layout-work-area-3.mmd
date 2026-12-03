@@ -1,0 +1,8 @@
+flowchart LR
+    Column["Squeezed Column"] --> Content["Content at Minimum Width"]
+    Content --> Scroller["Horizontal Scroller"]
+    Scroller --> Sides["Hidden Start and End Sides"]
+    Sides --> OuterFade["Outer Edge Fade"]
+    Sides --> DividerFade["Divider Edge Fade"]
+    Column --> ColumnHook["useWorkAreaColumn()"]
+    ColumnHook --> Consumer["Adaptive Descendant"]

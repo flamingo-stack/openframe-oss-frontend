@@ -1,0 +1,8 @@
+sequenceDiagram
+    participant Feature as Feature Code
+    participant Adapter as Data Adapter
+    participant Supabase as Supabase API
+    Feature->>Adapter: Build typed query or payload
+    Adapter->>Supabase: Read or write public table
+    Supabase-->>Adapter: Row or mutation result
+    Adapter-->>Feature: Database row typed with Tables

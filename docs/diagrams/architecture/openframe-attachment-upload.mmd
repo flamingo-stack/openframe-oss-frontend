@@ -1,0 +1,12 @@
+flowchart LR
+    Caller["Composer Orchestrator"] --> Queue["OpenFrameUploadQueue"]
+    Queue --> Upload["uploadOpenFrameAttachment"]
+    Upload --> Uploader["OpenFrameAttachmentUploader"]
+    Upload --> Progress["putFileWithProgress"]
+    Uploader --> Create["createUpload"]
+    Create --> Target["Upload Target"]
+    Target --> Progress
+    Progress --> Complete["completeUpload"]
+    Complete --> Status["Server Status"]
+    Upload --> Handlers["OpenFrameUploadHandlers"]
+    Handlers --> Tray["Attachment Tray State"]

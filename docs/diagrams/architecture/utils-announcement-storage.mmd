@@ -1,0 +1,9 @@
+flowchart TD
+    Layout["Server-rendered hub layout"] --> Name["announcementDismissCookieName"]
+    Bar["Announcement bar"] --> Store["Utils Announcement Storage"]
+    Store --> Cookie["Dismissal-cookie primitive"]
+    Cookie --> BrowserCookie["Platform dismissal cookie"]
+    Cookie --> Fallback["Cookie-averse local-storage key"]
+    Store --> Legacy["Legacy per-announcement local-storage key"]
+    Store --> Cache["Legacy announcement-cache key"]
+    Types["Announcement types and UI contracts"] -.-> Bar

@@ -1,0 +1,11 @@
+flowchart LR
+    Host["Table host"] --> Pager["TablePagerState"]
+    Pager --> Component["TablePagination"]
+    Component --> Size["TableRowsPerPage"]
+    Component --> First["First control"]
+    Component --> Previous["Previous control"]
+    Component --> Next["Next control"]
+    Component --> Scope["Loading scope"]
+    Next --> Host
+    Previous --> Host
+    First --> Host

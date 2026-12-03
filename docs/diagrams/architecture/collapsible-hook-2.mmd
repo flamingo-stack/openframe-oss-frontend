@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Component as React component
+    participant Hook as Collapsible Hook
+    participant Element as Measured element
+    participant Observer as ResizeObserver
+
+    Component->>Hook: Attach innerRef
+    Hook->>Element: Read scrollHeight and computed line-height
+    Element-->>Hook: Measurement values
+    Hook->>Observer: Observe element
+    Hook-->>Component: Return style and overflow state
+    Element->>Observer: Report size change
+    Observer->>Hook: Run measurement
+    Hook-->>Component: Re-render with updated max-height
+    Component->>Hook: Detach or unmount
+    Hook->>Observer: Disconnect observer

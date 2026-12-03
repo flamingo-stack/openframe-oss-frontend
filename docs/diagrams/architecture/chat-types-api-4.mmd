@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Disabled
+    Disabled --> Connecting: enabled and URL available
+    Connecting --> Connected: connection established
+    Connected --> Subscribed: topics subscribed
+    Subscribed --> Connected: connection remains active
+    Subscribed --> Reconnecting: disconnect detected
+    Reconnecting --> Connecting: authentication refreshed or retry allowed
+    Reconnecting --> Disabled: retry paused or terminated
+    Connected --> Disabled: disabled or dialog cleared
+    Subscribed --> Disabled: disabled or dialog cleared

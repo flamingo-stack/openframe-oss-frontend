@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Unmarked
+    Unmarked --> Navigated: "pushState or replaceState"
+    Navigated --> Synced: "replaceLocationHash"
+    Synced --> Synced: "same marked hash write"
+    Synced --> Navigated: "new navigation"
+    Navigated --> Unmarked: "hash removed or unrelated entry"
+    Synced --> Unmarked: "history entry has no matching marker"

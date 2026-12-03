@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Parent as Parent consumer
+    participant Arrow as StepArrowButton
+    participant Button as Shared Button
+    participant User as User
+    Parent->>Arrow: Render direction, label, and handler
+    Arrow->>Arrow: Select default or custom glyph
+    Arrow->>Button: Render stepper button
+    User->>Button: Activate control
+    Button->>Parent: Invoke onClick
+    Parent->>Parent: Update step or navigation state

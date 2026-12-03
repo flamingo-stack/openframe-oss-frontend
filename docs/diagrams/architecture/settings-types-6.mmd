@@ -1,0 +1,5 @@
+flowchart LR
+    TenantInfoTypes["Settings Types"] --> SettingsScreens["Settings Screens"]
+    TenantInfoTypes --> SettingsData["Settings Data Access"]
+    SettingsData --> GraphQLApi["GraphQL API"]
+    SettingsScreens --> SharedUi["Shared UI Components"]

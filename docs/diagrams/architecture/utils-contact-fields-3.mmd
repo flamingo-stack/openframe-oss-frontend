@@ -1,0 +1,8 @@
+sequenceDiagram
+    participant Caller as "Caller"
+    participant Adapter as "hubspotToContact"
+    participant Record as "HubSpot Properties"
+    Caller->>Adapter: "Pass property record"
+    Adapter->>Record: "Read firstname and lastname"
+    Adapter->>Adapter: "Trim non-empty mapped values"
+    Adapter-->>Caller: "Return ContactFields"

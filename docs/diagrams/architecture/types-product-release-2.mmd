@@ -1,0 +1,8 @@
+flowchart LR
+    Source["Main Video Source"] --> Transcript["Transcript And Words"]
+    Transcript --> Summary["AI Video Summary"]
+    Transcript --> Highlights["Video Bites And Highlight"]
+    Source --> Thumbnail["Main Thumbnail"]
+    Highlights --> HighlightMedia["Highlight URL And Subtitles"]
+    ReleaseRecord["Product Release"] --> Source
+    ReleaseRecord --> Editorial["Featured Image And Release Media"]

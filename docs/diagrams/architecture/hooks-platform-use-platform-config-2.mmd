@@ -1,0 +1,29 @@
+sequenceDiagram
+    participant Component as "React Consumer"
+    participant Hook as "usePlatformConfig"
+    participant Cache as "Module Cache"
+    participant API as "Platform API"
+
+    Component->>Hook: Mount
+    Hook->>Cache: Check platformCache
+    alt Cache contains platforms
+        Cache-->>Hook: PlatformConfig[]
+        Hook-->>Component: Commit cached state
+    else Another request is active
+        Hook->>Cache: Check fetchPromise
+        Cache-->>Hook: Shared promise
+        API-->>Hook: Shared result
+        Hook-->>Component: Commit shared result
+    else No cache or active request
+        Hook->>API: GET /api/config/platforms
+        API-->>Hook: HTTP response
+        Hook->>Hook: Check response status
+        Hook->>Hook: Normalize payload
+        alt Valid platform list
+            Hook->>Cache: Store platformCache
+            Hook-->>Component: Commit platforms
+        else Invalid payload or request failure
+            Hook-->>Component: Set error and stop loading
+            Hook->>Cache: Leave cache empty
+        end
+    end

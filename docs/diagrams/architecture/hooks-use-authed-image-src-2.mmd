@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Native
+    [*] --> Pending
+    Native --> Pending: "Credentialed resolution required"
+    Pending --> Ready: "Authenticated fetch succeeds"
+    Pending --> Failed: "Authenticated fetch fails"
+    Failed --> Pending: "Retry or credential change"
+    Ready --> Pending: "Cache cleared or asset reacquired"

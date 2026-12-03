@@ -1,0 +1,7 @@
+flowchart LR
+    Flags["Feature flags"] --> Builder["getCustomerTabs"]
+    Builder --> Visible["Visible tab list"]
+    Visible --> Navigation["Tab navigation"]
+    RouteTab["Route tab ID"] --> Resolver["getCustomerTabComponent"]
+    Resolver --> Active["Active tab component"]
+    Visible --> Active

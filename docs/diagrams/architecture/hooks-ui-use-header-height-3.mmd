@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Run sticky-only setup"] --> FindSiteHeader{"Site header exists?"}
+    FindSiteHeader -->|"No"| WatchArrival["Observe document for header arrival"]
+    WatchArrival --> FindSiteHeader
+    FindSiteHeader -->|"Yes"| ReadTransform["Read header transform"]
+    ReadTransform --> Hidden{"Transform contains -100%?"}
+    Hidden -->|"Yes"| Zero["Store 0 pixels"]
+    Hidden -->|"No"| ReadHeight["Store header offsetHeight"]
+    Zero --> Observe["Observe resize and style changes"]
+    ReadHeight --> Observe

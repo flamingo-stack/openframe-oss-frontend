@@ -1,0 +1,10 @@
+flowchart LR
+    Groups["nav.footerColumns"] --> Count["Count Groups"]
+    Count --> Few["Two or Fewer"]
+    Count --> Many["More Than Two"]
+    Few --> Grid["Responsive Grid Columns"]
+    Many --> Accordion["Mobile Accordion Groups"]
+    Accordion --> MobileButton["Title Button"]
+    MobileButton --> State["Local Open State"]
+    State --> List["Controlled Link List"]
+    Grid --> Desktop["Desktop Column Mapping"]

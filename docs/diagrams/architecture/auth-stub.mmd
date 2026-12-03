@@ -1,0 +1,7 @@
+flowchart LR
+    HostApp["Host Application"] -->|"setRealAuthHook"| Registry["Module-Level Auth Hook"]
+    Registry --> AuthHook["useAuth"]
+    AuthHook -->|"Usable real result"| RealState["Host Auth State"]
+    AuthHook -->|"Missing, empty, or failing result"| MockState["Mock User State"]
+    AuthProvider["AuthProvider"] -->|"React context value"| ComponentTree["Shared Component Tree"]
+    AuthHook --> ComponentTree

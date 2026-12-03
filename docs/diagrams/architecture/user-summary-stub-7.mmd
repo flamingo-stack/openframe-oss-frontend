@@ -1,0 +1,16 @@
+flowchart TD
+    Input["UserSummary props"] --> Resolve["Resolve image sources"]
+    Input --> Mode{"compact?"}
+    Resolve --> Mode
+    Mode -->|"Yes"| CompactRender["Compact avatar and identity row"]
+    Mode -->|"No"| FullRender["Full profile summary"]
+    CompactRender --> CompactAvatar{"avatarUrl present?"}
+    CompactAvatar -->|"Yes"| CompactImage["Avatar image"]
+    CompactAvatar -->|"No"| CompactInitials["One or two initials"]
+    FullRender --> FullAvatar{"avatarUrl present?"}
+    FullAvatar -->|"Yes"| FullImage["Circular avatar image"]
+    FullAvatar -->|"No"| FullInitial["Single uppercase initial"]
+    CompactRender --> CompactMsp["Optional MSP overlay"]
+    FullRender --> FullMsp["Optional MSP badge and metrics"]
+    CompactMsp --> Output["Rendered component"]
+    FullMsp --> Output

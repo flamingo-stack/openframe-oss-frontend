@@ -1,0 +1,13 @@
+flowchart TD
+    Caller["Content or Media Caller"] --> Origins["readAppOrigins"]
+    Origins --> Page["Current Page Root"]
+    Origins --> Adapter["Registered Embed Auth Adapter"]
+    Adapter --> Allowed["Sanctioned Allowed Origins"]
+    Caller --> Resolve["resolveAppOriginUrl"]
+    Resolve --> Decision{"Same Page or Allowed Origin?"}
+    Decision -->|"Yes"| Media["isAppMediaUrl"]
+    Decision -->|"No"| Block["Reject or Return Null"]
+    Media --> Fetcher{"Application URL Fetcher?"}
+    Fetcher -->|"No"| Safe["Direct App Media Allowed"]
+    Fetcher -->|"Yes"| Block
+    Block --> Notice["blockedMediaUrl"]

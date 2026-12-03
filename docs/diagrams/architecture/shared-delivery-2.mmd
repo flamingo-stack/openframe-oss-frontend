@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User
+    participant Chrome as "Delivery chrome"
+    participant Lists as "DeliveryLists"
+    participant API as "Delivery API"
+    participant Table as "Delivery table"
+    participant Row as "DeliveryRow"
+
+    User->>Chrome: Enter search or choose task type
+    Chrome->>Lists: Update URL parameters
+    Lists->>API: Fetch completed and active buckets
+    API-->>Lists: Return items and optional sync metadata
+    Lists->>Table: Provide completed and active items
+    Table->>Row: Render each item
+    Row-->>User: Show task details, status, type, and assignees

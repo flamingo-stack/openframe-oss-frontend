@@ -1,0 +1,6 @@
+flowchart LR
+    App["OpenFrame web application"] --> Badge["Features Os Type Badge"]
+    Badge --> OsUtils["Shared OS utilities"]
+    OsUtils --> OsTypes["OS definitions and labels"]
+    Badge --> Loading["Loading scope and skeletons"]
+    Badge --> Styling["Shared class-name utility"]

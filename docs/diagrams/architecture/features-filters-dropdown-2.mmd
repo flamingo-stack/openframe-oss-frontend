@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Closed
+    Closed --> OpenEditing: "Activate trigger"
+    OpenEditing --> OpenEditing: "Toggle option"
+    OpenEditing --> OpenEditing: "Select all or deselect all"
+    OpenEditing --> Closed: "Apply, reset, outside click, or Escape"
+    Closed --> Closed: "Restore external currentFilters"

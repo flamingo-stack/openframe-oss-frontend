@@ -1,0 +1,7 @@
+flowchart TD
+    Data["Ordered Items"] --> Render["Map Items to Rows"]
+    Render --> Input["Drag, Keyboard, or Touch Action"]
+    Input --> Sort["Resolve New Position"]
+    Sort --> Event["onReorder(oldIndex, newIndex)"]
+    Event --> Update["Host Updates State or Persists"]
+    Update --> Data

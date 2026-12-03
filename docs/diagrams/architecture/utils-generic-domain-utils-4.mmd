@@ -1,0 +1,8 @@
+flowchart TD
+    Forms["Application forms"] --> Shared["OpenFrame frontend core"]
+    Contact["Contact and qualification flows"] --> Shared
+    Shared --> DomainUtils["Utils Generic Domain Utils"]
+    DomainUtils --> Allowlist["Static provider allowlist"]
+    DomainUtils --> Decision["Boolean classification result"]
+    Decision --> Forms
+    Decision --> Contact

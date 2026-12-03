@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Composer Render"] --> Chips["Render Ready Or In-Progress File Chips"]
+    Chips --> TextInput["Render Shared Chat Input"]
+    TextInput --> Toolbar["Render Bottom Toolbar"]
+    Toolbar --> Attach["Attachment Plus Button"]
+    Toolbar --> Close["Close Ticket Button"]
+    Close --> Dialog["Open Confirmation Dialog"]
+    Dialog --> Resolution["Optional Resolution Text"]
+    Resolution --> Confirm["Invoke Close Callback"]

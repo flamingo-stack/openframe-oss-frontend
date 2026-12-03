@@ -1,0 +1,8 @@
+flowchart LR
+    App["OpenFrame application"] --> Registry["Icon Registry"]
+    Registry --> Refs["Icon References"]
+    Registry --> Loading["Icon Loading"]
+    Registry --> Classes["Class utility"]
+    Refs --> Table["ICON_REGISTRY"]
+    Loading --> Assets["Lucide and brand icon assets"]
+    Registry --> React["React component or element"]

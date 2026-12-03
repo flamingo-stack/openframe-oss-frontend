@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Observer as Service Observer
+    participant Nats as NATS Server
+    participant Service as Service Control Task
+    participant State as Endpoint State
+
+    Observer->>Nats: Request $SRV.INFO.service
+    Nats->>Service: Deliver control request
+    Service->>State: Read endpoint registry
+    State-->>Service: Endpoint metadata
+    Service-->>Nats: Publish Info response
+    Nats-->>Observer: Return service information

@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Billing surface requests notices"] --> Query["useBillingNotices executes Relay query"]
+    Query --> Response["GraphQL returns billingNotices"]
+    Response --> Read["readInlineData reads each fragment"]
+    Read --> TypeCheck{{"Known notice type?"}}
+    TypeCheck -->|"No"| Drop["Drop notice"]
+    TypeCheck -->|"Yes"| Normalize["Normalize severity, amount, dates, and reason"]
+    Normalize --> SeverityCheck{{"Known severity?"}}
+    SeverityCheck -->|"No"| Warning["Use WARNING"]
+    SeverityCheck -->|"Yes"| KeepSeverity["Keep returned severity"]
+    Warning --> Result["Return normalized notice"]
+    KeepSeverity --> Result
+    Drop --> Complete["Return filtered notice list"]
+    Result --> Complete

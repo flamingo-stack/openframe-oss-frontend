@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Surface as Billing UI Surface
+    participant Hook as useBillingNotices
+    participant Relay as Relay Environment
+    participant API as GraphQL API
+
+    Surface->>Hook: Request active notices
+    Hook->>Relay: Execute store-and-network query
+    Relay->>API: Query billingNotices
+    API-->>Relay: Notice records and inline-fragment data
+    Relay-->>Hook: Query result
+    Hook->>Hook: Read inline data and normalize enum values
+    Hook-->>Surface: Filtered BillingNotice list

@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant User as User
+    participant Hint as InfoHint
+    participant Tooltip as FloatingTooltip
+    participant Trigger as Button
+    participant Assistive as Assistive technology
+    User->>Hint: Render with definition
+    Hint->>Tooltip: Pass definition and side
+    Hint->>Trigger: Set aria-label and aria-describedby
+    Hint->>Assistive: Expose hidden definition
+    User->>Trigger: Hover icon
+    Trigger->>Tooltip: Open shared tooltip
+    Tooltip-->>User: Show definition
+    User->>Trigger: Click icon
+    Trigger-->>Hint: Stop propagation
+    Hint-->>User: Preserve parent-row state

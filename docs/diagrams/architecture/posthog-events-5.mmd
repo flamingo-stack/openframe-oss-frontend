@@ -1,0 +1,9 @@
+flowchart TD
+    Capture["Posthog Capture"] --> SignedIn{{"Signed In?"}}
+    SignedIn -->|"Yes"| TenantOrigin["Tenant Host URL"]
+    SignedIn -->|"No"| SharedOrigin["Shared Host URL"]
+    TenantOrigin --> Rewrite["Rewrite Desktop-Origin URLs"]
+    SharedOrigin --> Rewrite
+    Rewrite --> Preserve["Preserve Event and Return"]
+    Capture --> Failure["Origin or URL Error"]
+    Failure --> Preserve

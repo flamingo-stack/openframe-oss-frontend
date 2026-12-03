@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Consumer as Consumer Component
+    participant Hook as useIsTruncated
+    participant Browser as Browser Layout
+    participant Observer as ResizeObserver
+    Consumer->>Hook: Provide value and options
+    Hook-->>Consumer: Return callback ref and false initially
+    Consumer->>Hook: Attach callback ref to element
+    Hook->>Browser: Read scroll and client dimensions
+    Browser-->>Hook: Return layout metrics
+    Hook-->>Consumer: Publish isTruncated
+    Browser->>Observer: Report element resize
+    Observer->>Hook: Invoke measurement callback
+    Hook->>Browser: Read current dimensions
+    Browser-->>Hook: Return updated metrics
+    Hook-->>Consumer: Publish updated isTruncated

@@ -1,0 +1,12 @@
+flowchart LR
+    NextConfig["Next.js Configuration"] --> InlineConfig["withInlineStyles"]
+    NextConfig --> RouteConfig["withRouteStyles"]
+    RouteConfig --> ServerBuild["Server Route-Style Build"]
+    Sources["Served Route Imports"] --> AppSources["appStyleSources"]
+    AppSources --> Tailwind["Tailwind Content Inputs"]
+    Tailwind --> RouteSheets["Per-Route Stylesheets"]
+    ServerBuild --> RouteSheets
+    RouteSheets --> RouteStyle["RouteStyle"]
+    RouteStyle --> InitialHTML["Server-Rendered HTML"]
+    RouteStyle --> Navigation["Client Navigation"]
+    RouteStyle --> Complete["Complete Stylesheet"]

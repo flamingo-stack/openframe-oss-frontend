@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Request A Palette Key"] --> Inputs["Read Avoid List And Random Function"]
+    Inputs --> Used["Build Set Of Used Keys"]
+    Used --> Free["Filter Palette For Unused Keys"]
+    Free --> Available{"Unused Keys Available?"}
+    Available -->|"Yes"| FreePool["Use Unused Keys As Pool"]
+    Available -->|"No"| FullPool["Use Complete Palette As Pool"]
+    FreePool --> Index["Calculate Random Index"]
+    FullPool --> Index
+    Index --> Result["Return Palette Key"]

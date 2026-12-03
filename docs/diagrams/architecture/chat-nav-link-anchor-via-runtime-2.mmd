@@ -1,0 +1,5 @@
+flowchart TD
+    HostApp["Host Application"] --> RuntimeProvider["Chat Runtime Provider"]
+    RuntimeProvider --> ChatTree["Chat Component Tree"]
+    ChatTree --> RuntimeLink["Chat Nav Link Anchor Via Runtime"]
+    RuntimeLink --> RuntimePolicy["Runtime Navigation Policy"]

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant App as "Frontend App"
+    participant Engine as "Markdown Engine"
+    participant Base as "Ui Markdown Base Components"
+    participant Resolver as "Link Resolver"
+    participant Asset as "Authenticated Asset Source"
+    participant UI as "Rendered UI"
+    App->>Engine: Provide Markdown and render options
+    Engine->>Base: Build component map
+    Engine->>Base: Render parsed nodes
+    Base->>Resolver: Resolve internal link when clicked
+    Resolver-->>Base: Resolved path or navigation outcome
+    Base->>Asset: Resolve image source when needed
+    Asset-->>Base: Drawable source or no source
+    Base-->>UI: Render headings, content, media, and controls

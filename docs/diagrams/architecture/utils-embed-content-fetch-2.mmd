@@ -1,0 +1,14 @@
+flowchart TD
+    Start["contentFetch called"] --> AdapterCheck["Check for registered EmbedAuthAdapter"]
+    AdapterCheck -->|"No"| Plain["Call fetch with original input and init"]
+    AdapterCheck -->|"Yes"| Normalize["Normalize input to URL string"]
+    Normalize --> StringInput{{"Input is a string?"}}
+    StringInput -->|"Yes"| UseString["Use input"]
+    StringInput -->|"No"| UrlInput{{"Input is a URL?"}}
+    UrlInput -->|"Yes"| UseHref["Use input.href"]
+    UrlInput -->|"No"| UseRequestUrl["Use input.url"]
+    UseString --> AuthFetch["Call embedAuthedFetch"]
+    UseHref --> AuthFetch
+    UseRequestUrl --> AuthFetch
+    Plain --> Response["Return fetch promise"]
+    AuthFetch --> Response

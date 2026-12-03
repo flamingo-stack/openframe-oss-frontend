@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Draft
+    [*] --> Published
+    Draft --> Draft: "Save as Draft"
+    Draft --> Published: "Save and Publish"
+    Published --> Draft: "Save as Draft"
+    Published --> Published: "Save and Publish"
+    Draft --> Archived: "Archive"
+    Published --> Archived: "Archive"
+    Archived --> Draft: "Unarchive to draft"
+    Archived --> Published: "Unarchive to published"

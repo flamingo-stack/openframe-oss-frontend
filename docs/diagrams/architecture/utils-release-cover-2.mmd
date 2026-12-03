@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Release cover input"] --> Featured{"featured_image available?"}
+    Featured -->|"yes"| FeaturedResult["Use featured_image"]
+    Featured -->|"no"| Highlight{"highlight_video_thumbnail available?"}
+    Highlight -->|"yes"| HighlightResult["Use highlight_video_thumbnail"]
+    Highlight -->|"no"| MainVideo{"main_video_thumbnail available?"}
+    MainVideo -->|"yes"| MainVideoResult["Use main_video_thumbnail"]
+    MainVideo -->|"no"| OgImage{"og_image_url available?"}
+    OgImage -->|"yes"| OgResult["Use og_image_url"]
+    OgImage -->|"no"| NoCover["Return null"]

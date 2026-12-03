@@ -1,0 +1,13 @@
+flowchart LR
+    Profile["Attachment Profile"] --> View["Openframe Attachment View"]
+    Item["Attachment Items"] --> View
+    Protocol["Attachment Protocol Helpers"] --> View
+    Format["File Size Formatter"] --> View
+    View --> Tile["Attachment Tile Copy"]
+    View --> A11y["Accessible Attachment Name"]
+    View --> Tray["Tray Summary"]
+    View --> Gate["Send Readiness Gate"]
+    Tile --> Composer["Chat Composer UI"]
+    A11y --> Composer
+    Tray --> Composer
+    Gate --> Composer

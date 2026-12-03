@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> NotReported: "stated=true"
+    [*] --> Empty: "stated=false"
+    NotReported --> Reported: "List reports sync or no sync"
+    NotReported --> Empty: "No report after commit"
+    Reported --> Reported: "List updates sync or loading"
+    Reported --> Empty: "List unmounts"
+    Empty --> Reported: "List reports sync or no sync"

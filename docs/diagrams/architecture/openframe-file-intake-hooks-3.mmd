@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Dragging: file drag enters
+    Dragging --> Dragging: file drag crosses child
+    Dragging --> Idle: final file drag leaves
+    Dragging --> Dropped: files dropped
+    Dropped --> Idle: state reset and callback invoked
+    Idle --> Idle: non-file drag ignored

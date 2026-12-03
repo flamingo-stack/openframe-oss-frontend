@@ -1,0 +1,12 @@
+flowchart TD
+    Input["isLoading prop"] --> Decision{{"Loading?"}}
+    Decision -->|"No"| Enabled["Opacity 1 and normal pointer behavior"]
+    Decision -->|"Yes"| Dim["Apply disabled opacity"]
+    Dim --> Busy["Set aria-busy and data-loading"]
+    Busy --> Announcement["Render polite status announcement"]
+    Busy --> Interaction{{"preventInteraction?"}}
+    Interaction -->|"Yes"| Block["Add pointer-events-none"]
+    Interaction -->|"No"| Keep["Keep pointer interaction available"]
+    Enabled --> Render["Render children"]
+    Block --> Render
+    Keep --> Render

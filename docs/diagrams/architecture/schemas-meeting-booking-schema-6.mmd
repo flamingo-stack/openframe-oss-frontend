@@ -1,0 +1,7 @@
+flowchart LR
+    Page["Host page selections"] --> Context["BookingContext"]
+    Context --> Summary["Form context summary"]
+    Context --> Body["bookingContext body field"]
+    Body --> Server["Host server"]
+    Server --> Note["Contact or call note"]
+    Body -.->|"not a booking answer"| BookingEndpoint["HubSpot booking endpoint"]

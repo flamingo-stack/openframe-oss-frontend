@@ -1,0 +1,12 @@
+stateDiagram-v2
+    [*] --> NoVote
+    NoVote --> UpVote: toggle up
+    NoVote --> DownVote: toggle down
+    UpVote --> NoVote: toggle up
+    DownVote --> NoVote: toggle down
+    UpVote --> DownVote: toggle down
+    DownVote --> UpVote: toggle up
+    UpVote --> UpVote: API success
+    DownVote --> DownVote: API success
+    UpVote --> UpVote: API failure then rollback
+    DownVote --> DownVote: API failure then rollback

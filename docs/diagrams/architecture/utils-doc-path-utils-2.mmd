@@ -1,0 +1,10 @@
+flowchart TD
+    Name["Document name"] --> Slug["toDocSlug"]
+    TreePath["Canonical tree path"] --> Safe["sanitizeDocPath"]
+    Safe --> Build["docRoutePath"]
+    Slug --> Build
+    Build --> Address["Browser route"]
+    Address --> Tail["Route tail"]
+    Tail --> Decode["docTreePathOfRoute"]
+    Decode --> Normalize["normalizeDocPath"]
+    Normalize --> Lookup["Document-tree lookup"]

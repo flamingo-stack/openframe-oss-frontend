@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Producer as Stream producer
+    participant Splitter as Ui Markdown Streaming
+    participant Renderer as Markdown renderer
+    participant Parser as Whole-document parser
+    Producer->>Splitter: Append a text delta
+    Splitter->>Splitter: Scan fence and raw HTML state
+    Splitter->>Renderer: Return completed units and live tail metadata
+    Renderer->>Renderer: Cache only memoizable completed units
+    Renderer->>Splitter: Complete the live tail for temporary parsing
+    Splitter-->>Renderer: Matching fenced-code closer when required
+    Producer->>Parser: Signal stream completion
+    Parser->>Renderer: Parse the authoritative whole document once
+    Renderer->>Renderer: Replace temporary streaming output

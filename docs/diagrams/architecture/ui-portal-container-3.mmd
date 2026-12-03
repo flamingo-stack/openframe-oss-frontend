@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Surface as Overlay Surface
+    participant Context as Context Provider
+    participant Hook as Overlay Integration
+    participant Radix as Radix Overlay
+    participant Boundary as Surface Boundary
+    Surface->>Context: Supply portal target and boundary
+    Hook->>Context: Read usePortalContainer()
+    Hook->>Context: Read useCollisionBoundary()
+    Hook->>Radix: Configure portal container
+    Hook->>Radix: Configure collision boundary
+    Radix->>Boundary: Measure available space
+    Boundary-->>Radix: Return surface geometry
+    Radix-->>Surface: Render positioned overlay

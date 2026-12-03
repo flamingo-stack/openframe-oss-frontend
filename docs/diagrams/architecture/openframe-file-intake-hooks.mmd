@@ -1,0 +1,8 @@
+flowchart LR
+    User["User"] --> Picker["File picker"]
+    User --> Drop["Drop zone"]
+    Picker --> Files["Plain File array"]
+    Drop --> Files
+    Files --> Host["Chat host callback"]
+    Host --> Validate["Attachment validation"]
+    Validate --> Stage["Staging and upload pipeline"]

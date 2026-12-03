@@ -1,0 +1,9 @@
+flowchart LR
+    Backend["Backend Notification Enums"] --> Vocabulary["Utils Notifications"]
+    Producers["Notification Producers"] --> Vocabulary
+    Vocabulary --> Validation["Runtime Type Guards"]
+    Vocabulary --> Labels["Human-Readable Labels"]
+    Validation --> Consumers["Notification Consumers"]
+    Labels --> Consumers
+    Consumers --> Tiles["Notification Tiles"]
+    Consumers --> Navigation["Navigation And Unread Counters"]

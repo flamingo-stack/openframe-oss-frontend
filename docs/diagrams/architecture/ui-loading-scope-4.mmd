@@ -1,0 +1,6 @@
+flowchart TD
+    Outer["Outer scope active?"] --> Decision{{"Effective loading?"}}
+    Local["Local active?\nused when no outer scope"] --> Decision
+    Decision -->|"Yes"| Hidden["Skeletons, inert content, hidden region"]
+    Decision -->|"No"| Ready["Normal component rendering"]
+    Hidden --> Announce["Outer region makes one announcement"]

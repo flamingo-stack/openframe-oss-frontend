@@ -1,0 +1,8 @@
+flowchart TD
+    Input["Menus and pathname"] --> Hook["useActiveSection"]
+    Hook --> Memo["React useMemo"]
+    Memo --> Resolver["resolveActiveSection"]
+    Resolver --> Normalize["Normalize internal paths"]
+    Normalize --> Match["Evaluate boundary-aware prefixes"]
+    Match --> Select["Select longest prefix"]
+    Select --> Output["Menu id or null"]

@@ -1,0 +1,7 @@
+flowchart TD
+    Settings["Auto Top-Up settings"] --> Enabled{"Auto Top-Up enabled?"}
+    Enabled -->|"No"| Fallback["Use 1,000,000 tokens"]
+    Enabled -->|"Yes"| Value["Read thresholdTokens"]
+    Value --> Positive{"Threshold is greater than zero?"}
+    Positive -->|"No"| Fallback
+    Positive -->|"Yes"| WorkspaceThreshold["Use configured threshold"]

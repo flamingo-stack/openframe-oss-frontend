@@ -1,0 +1,9 @@
+flowchart TD
+    Variant["Select Variant"] --> Boxed["Boxed"]
+    Variant --> Numbered["Numbered"]
+    Boxed --> BoxFrame["Bordered List Frame"]
+    BoxFrame --> BoxRow["Icon, Title, Description"]
+    BoxRow --> BoxDivider["Divider Between Rows"]
+    Numbered --> Step["Numbered Step"]
+    Step --> Active["Optional Active State"]
+    Step --> Selectable["Optional Selectable Button"]

@@ -1,0 +1,6 @@
+flowchart LR
+    SharedCode["Shared OpenFrame Code"] --> DynamicShim["Embed Shims Next Dynamic"]
+    DynamicShim --> ReactLazy["React.lazy Fallback"]
+    DynamicShim --> RegisteredNext["Registered next/dynamic"]
+    ReactLazy --> NonNextHost["Vite, CRA, or esbuild Host"]
+    RegisteredNext --> NextHost["Next.js Host"]

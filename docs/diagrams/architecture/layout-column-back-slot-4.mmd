@@ -1,0 +1,6 @@
+flowchart TD
+    Outer["Outer ColumnBackSlot"] --> PageTitle["Page Title Registers Outer Back"]
+    Outer --> Header["Column Header Reads Outer Back"]
+    Outer --> Portal["Modal Or Drawer Portal"]
+    Portal --> Reset["ColumnBackSlotReset"]
+    Reset --> NestedTitle["Nested Title Keeps Local Back"]

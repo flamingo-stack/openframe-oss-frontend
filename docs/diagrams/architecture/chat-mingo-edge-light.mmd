@@ -1,0 +1,6 @@
+flowchart LR
+    Host["Relative Mingo host"] --> Edge["MingoEdgeLight"]
+    Edge --> Frame["mingo-edge-frame"]
+    Frame --> Arc["mingo-edge"]
+    Arc --> Styles["Shared chat animation styles"]
+    Styles --> Visual["Animated 1px accent ring"]

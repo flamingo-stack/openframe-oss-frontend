@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Render PageLayout"] --> Outer["Create Full-Width Flex Column"]
+    Outer --> HeaderCheck{{"Header Enabled And Has Header Data?"}}
+    HeaderCheck -->|"yes"| RenderHeader["Render TitleBlock"]
+    HeaderCheck -->|"no"| RenderContent["Render Content Column"]
+    RenderHeader --> RenderContent
+    RenderContent --> PaddingCheck{{"Primary Button Actions?"}}
+    PaddingCheck -->|"yes"| MobilePadding["Add Mobile Bottom Padding"]
+    PaddingCheck -->|"no"| Children["Render Children"]
+    MobilePadding --> Children
+    Children --> Finish["Complete Page Layout"]

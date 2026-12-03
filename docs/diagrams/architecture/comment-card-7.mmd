@@ -1,0 +1,14 @@
+flowchart LR
+    Data["CommentCardComment"] --> Card["CommentCard"]
+    Card --> Identity["useAuth"]
+    Card --> Time["formatRelativeTime"]
+    Card --> VendorView["VendorDisplayButton"]
+    Card --> UserView["UserSummary"]
+    Card --> LoadingView["useLoadingScope and Skeletons"]
+    Card --> ActionView["Button and TrashIcon"]
+    Surface["Host Surface"] --> Data
+    Surface --> Card
+    Surface --> Footer["Footer content"]
+    Surface --> Replies["Nested replies or composer"]
+    Footer --> Card
+    Replies --> Card

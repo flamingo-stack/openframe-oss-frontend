@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Receive file part"] --> Name["Read filename"]
+    Name --> Default["Use attachment when filename is missing"]
+    Default --> Escape["Escape inline Markdown characters"]
+    Escape --> View["Build attachment view URL"]
+    View --> Mime{"Supported image MIME type?"}
+    Mime -->|"Yes"| Image["Return image Markdown"]
+    Mime -->|"No"| Link["Return Attached link Markdown"]

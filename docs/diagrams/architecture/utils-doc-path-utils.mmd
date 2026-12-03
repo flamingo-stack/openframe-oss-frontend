@@ -1,0 +1,7 @@
+flowchart LR
+    Tree["Document tree paths"] --> Transform["Utils Doc Path Utils"]
+    Transform --> Route["Viewer route address"]
+    Transform --> Lookup["Normalized tree lookup"]
+    Transform --> Node["DOM node ID and sidebar state"]
+    Route --> Transform
+    Viewer["Knowledge-base or data-room viewer"] --> Transform

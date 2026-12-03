@@ -1,0 +1,9 @@
+flowchart TD
+    Answer["Facet answer"] --> Merge["remember observed labels"]
+    Selected["Displayed selected values"] --> Add["withSelected"]
+    Answer --> Add
+    Add --> Options["Renderable options"]
+    Merge --> LabelLookup["useSeenLabels lookup"]
+    LabelLookup --> Missing["Label for omitted selected value"]
+    Options --> Controls["Facet controls"]
+    Controls --> Selected

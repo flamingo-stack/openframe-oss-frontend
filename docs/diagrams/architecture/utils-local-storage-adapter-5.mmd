@@ -1,0 +1,10 @@
+flowchart TD
+    Start["save(value)"] --> Backend["Get selected storage backend"]
+    Backend --> Available{{"Storage available?"}}
+    Available -->|"No"| Done["Return without writing"]
+    Available -->|"Yes"| Key["Resolve current key"]
+    Key --> Encode["JSON.stringify(value)"]
+    Encode --> Write["setItem(key, encoded value)"]
+    Write --> Done
+    Encode -.->|"Exception"| Warn["Warn and return"]
+    Write -.->|"Exception"| Warn

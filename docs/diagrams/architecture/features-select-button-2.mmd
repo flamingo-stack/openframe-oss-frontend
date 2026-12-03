@@ -1,0 +1,15 @@
+flowchart TD
+    Root["Button field"] --> IconCheck{"Icon supplied?"}
+    IconCheck -->|"Yes"| Icon["Icon slot"]
+    IconCheck -->|"No"| ImageCheck{"Image supplied?"}
+    Icon --> ImageCheck
+    ImageCheck -->|"Yes"| Image["Image slot"]
+    ImageCheck -->|"No"| Text["Title and description"]
+    Image --> Text
+    Text --> TagCheck{"Tag supplied?"}
+    TagCheck -->|"Yes"| Tag["Tag slot"]
+    TagCheck -->|"No"| SelectedCheck{"Selected?"}
+    Tag --> SelectedCheck
+    SelectedCheck -->|"Yes"| Check["Check-circle icon"]
+    SelectedCheck -->|"No"| Rendered["Rendered option"]
+    Check --> Rendered

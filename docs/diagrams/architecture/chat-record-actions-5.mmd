@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> Ready
+    Ready --> Held: turn starts
+    Held --> Ready: turn completes
+    Ready: Actions may be enabled
+    Held: Record action rows are unavailable

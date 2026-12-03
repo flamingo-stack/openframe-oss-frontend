@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Pending
+    Pending --> Ready: resolver returns non-empty URL
+    Pending --> Failed: resolver rejects, throws, or returns empty URL
+    Ready --> Expired: TTL elapses while referenced
+    Expired --> [*]: final reference releases
+    Ready --> Pending: image load fails and retry is unused
+    Pending --> Ready: retry returns a different URL
+    Pending --> Failed: retry rejects, is empty, or repeats failed URL
+    Failed --> [*]: final reference releases

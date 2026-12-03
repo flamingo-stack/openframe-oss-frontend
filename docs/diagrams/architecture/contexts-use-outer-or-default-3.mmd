@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Hook Render"] --> Read["Read Context"]
+    Read --> Memo["Read or Create Memoized Fallback"]
+    Memo --> Decision{{"Outer Value Present?"}}
+    Decision -->|"Yes"| UseOuter["Return Outer Value"]
+    Decision -->|"No"| UseFallback["Return Fallback"]
+    UseOuter --> Finish["Expose Runtime Value"]
+    UseFallback --> Finish

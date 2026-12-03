@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Command summary"] --> HasName{{"iconName present?"}}
+    HasName -->|"yes"| Registry["resolveIcon(iconName)"]
+    HasName -->|"no"| HasSource{{"primarySourceId and resolver available?"}}
+    HasSource -->|"yes"| Legacy["resolveSourceIcon(primarySourceId)"]
+    HasSource -->|"no"| RegistryDefault["resolveIcon(undefined)"]
+    Legacy --> LegacyIcon{{"legacy icon returned?"}}
+    LegacyIcon -->|"yes"| UseLegacy["Render legacy icon"]
+    LegacyIcon -->|"no"| RegistryDefault
+    Registry --> UseRegistry["Render registry icon"]
+    RegistryDefault --> UseRegistry

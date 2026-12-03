@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant P as "MDAST parent"
+    participant V as "Tree visitor"
+    participant R as "Replacement list"
+    participant A as "Applier"
+    V->>P: "Inspect child node"
+    V->>R: "Record index and replacement nodes"
+    V->>P: "Continue traversal"
+    R->>A: "Return replacements"
+    A->>P: "Apply replacements from last to first"

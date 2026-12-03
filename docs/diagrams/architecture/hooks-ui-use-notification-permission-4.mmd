@@ -1,0 +1,14 @@
+stateDiagram-v2
+    [*] --> Initializing
+    Initializing --> Unsupported: Notification API absent
+    Initializing --> Available: Notification API detected
+    Available --> PermissionDefault: permission is default
+    Available --> Granted: permission is granted
+    Available --> Denied: permission is denied
+    PermissionDefault --> Granted: request succeeds
+    PermissionDefault --> Denied: request denied
+    Granted --> Denied: external browser change
+    Denied --> Granted: external browser change
+    PermissionDefault --> PermissionDefault: focus or visibility re-read
+    Granted --> Granted: unchanged re-read
+    Denied --> Denied: unchanged re-read

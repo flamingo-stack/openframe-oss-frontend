@@ -1,0 +1,10 @@
+flowchart LR
+    App["OpenFrame Frontend"] --> Core["Shared Frontend Core Package"]
+    Core --> Base["Base ESLint Layer"]
+    Core --> Framework["React and Next Layers"]
+    Core --> Specialized["Relay, Storybook, Test, Type Layers"]
+    Core --> Scripts["Build and Delivery Scripts"]
+    Base --> Rules["Flamingo Correctness Rules"]
+    Framework --> Rules
+    Specialized --> Rules
+    Scripts --> Generated["Generated Assets and Build Metadata"]

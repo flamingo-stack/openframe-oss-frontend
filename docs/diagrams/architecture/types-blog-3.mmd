@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant API as "Blog API"
+    participant Adapter as "Data Adapter"
+    participant Types as "Types Blog Contracts"
+    participant View as "Blog View"
+    participant Editor as "Editor or SEO Tool"
+    API->>Adapter: "Return post, relationships, and metadata"
+    Adapter->>Types: "Interpret BlogPost and association shapes"
+    Types-->>Adapter: "Provide compile-time structure"
+    Adapter->>View: "Expose normalized post or BlogPostSummary"
+    View->>Editor: "Open create, update, or analysis workflow"
+    Editor-->>API: "Submit CreateBlogPostData or UpdateBlogPostData"

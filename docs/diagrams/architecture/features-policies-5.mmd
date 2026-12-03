@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Caller as "Application caller"
+    participant Deriver as "Status derivation"
+    participant Cards as "PolicySummaryCards"
+    participant Table as "PoliciesTable"
+    participant User as "Technician"
+
+    Caller->>Deriver: Provide host counts and row mappings
+    Deriver->>Cards: Return PolicySummaryStats
+    Deriver->>Table: Return PolicyTableRow values
+    Cards-->>User: Show fleet summary
+    Table-->>User: Show policy rows and statuses
+    User->>Table: Sort, page, open, or select an action
+    Table-->>Caller: Invoke supplied navigation or loading callback

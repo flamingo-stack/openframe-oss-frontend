@@ -1,0 +1,11 @@
+flowchart TD
+    Part["Tool Part"] --> Running{{"Running Evidence?"}}
+    Running -->|"Yes"| Executing["Executing"]
+    Running -->|"No"| Output{{"Final Output?"}}
+    Output -->|"Success"| Succeeded["Done And Successful"]
+    Output -->|"Error"| Unknown{{"Outcome Unknown?"}}
+    Unknown -->|"Yes"| Uncertain["Done With Unknown Outcome"]
+    Unknown -->|"No"| Refused{{"Refused Or No Tool?"}}
+    Refused -->|"Yes"| Refusal["Done And Refused"]
+    Refused -->|"No"| Failed["Done And Failed"]
+    Output -->|"No"| Absent["No Execution Entry"]

@@ -1,0 +1,7 @@
+flowchart TD
+    Input["Release type input"] --> Recognized{{"Recognized value?"}}
+    Recognized -->|"major"| Major["error badge"]
+    Recognized -->|"minor"| Minor["cyan badge"]
+    Recognized -->|"patch"| Patch["success badge"]
+    Recognized -->|"beta or alpha"| Preview["warning badge"]
+    Recognized -->|"unknown, null, or undefined"| Unknown["undefined"]

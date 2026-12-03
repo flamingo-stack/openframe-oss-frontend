@@ -1,0 +1,7 @@
+flowchart TD
+    Mount["Mount with entity summary"] --> Header["Render label and metadata"]
+    Header --> Input["Render controlled textarea"]
+    Input --> Edit["User enters or removes text"]
+    Edit --> Notify["Call onSummaryChange with full text"]
+    Notify --> ParentState["Parent updates entity state"]
+    ParentState --> Input

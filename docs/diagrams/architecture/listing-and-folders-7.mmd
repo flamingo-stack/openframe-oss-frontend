@@ -1,0 +1,6 @@
+flowchart LR
+    Mutation["Folder Mutation"] --> TreeDecision{"Unpaged Tree In Store"}
+    TreeDecision -->|"Yes"| TreeUpdate["Update knowledgeBaseFolderTree"]
+    TreeDecision -->|"No"| NoTreeChange["Leave Tree Cache Unchanged"]
+    Mutation --> PageRefresh["markListChanged knowledgeBase"]
+    PageRefresh --> Requery["Read Visible Listing Page Again"]

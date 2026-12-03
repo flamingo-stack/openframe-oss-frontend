@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant User as User
+    participant Web as Web Application
+    participant Auth as Auth and Token Services
+    participant Feature as Feature Module
+    participant Data as GraphQL or REST APIs
+    participant Live as NATS JetStream
+    participant Core as Frontend Core
+
+    User->>Web: Open an authenticated workflow
+    Web->>Auth: Verify session and refresh tokens
+    Auth-->>Web: Return session state
+    Web->>Feature: Render route and feature state
+    Feature->>Core: Use shared UI, hooks, types, and chat primitives
+    Feature->>Data: Query or mutate operational data
+    Data-->>Feature: Return normalized application data
+    Feature->>Live: Subscribe to live events when required
+    Live-->>Feature: Stream updates, chat events, or remote-session state
+    Feature-->>Web: Update views, stores, and notifications
+    Web-->>User: Present current operational state

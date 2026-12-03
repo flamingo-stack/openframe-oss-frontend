@@ -1,0 +1,9 @@
+flowchart LR
+    HostData["Fleet or device policy data"] --> Summary["computePolicySummary"]
+    HostData --> Status["getPolicyStatus and getPolicyTableStatus"]
+    Caller["Application caller"] --> RowModel["PolicyTableRow view model"]
+    Status --> RowModel
+    Summary --> Cards["PolicySummaryCards"]
+    RowModel --> Table["PoliciesTable"]
+    Table --> DataTable["Shared DataTable infrastructure"]
+    Cards --> DashboardCard["DashboardInfoCard"]

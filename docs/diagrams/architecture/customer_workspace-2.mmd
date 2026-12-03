@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Browser
+    participant Workspace as Customer Workspace
+    participant Query as useCustomerDetails
+    participant API as GraphQL API
+    participant Mapper as mapOrganization
+    participant Tab as Active Tab
+
+    Browser->>Workspace: Open customer and tab
+    Workspace->>Query: Request organization by ID
+    Query->>API: POST /api/graphql with organizationId
+    API-->>Query: Organization node or errors
+    Query->>Mapper: Map valid organization node
+    Mapper-->>Query: CustomerDetails
+    Query-->>Workspace: Record, loading, or error state
+    Workspace->>Tab: Pass organizationId and optional record
+    Tab-->>Browser: Render scoped content and loading state

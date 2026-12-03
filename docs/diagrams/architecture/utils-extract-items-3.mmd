@@ -1,0 +1,9 @@
+flowchart TD
+    CardInput["Type and Payload"] --> KnownType{"Single-Record Type?"}
+    KnownType -->|"No"| ListPath["Call extractItems"]
+    KnownType -->|"Yes"| ValidObject{"Non-Array Object?"}
+    ValidObject -->|"No"| NoCard["Return Empty Array"]
+    ValidObject -->|"Yes"| AddFixedId["Copy Object and Set Fixed Card ID"]
+    ListPath --> Normalized["Normalized Card Items"]
+    AddFixedId --> Normalized
+    NoCard --> Normalized

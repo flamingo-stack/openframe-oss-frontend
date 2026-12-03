@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Visitor
+    participant Widget
+    participant Host
+    participant HubSpot
+    Visitor->>Widget: Enter identity and link questions
+    Widget->>Widget: Validate deferred schema
+    Visitor->>Widget: Select duration and slot
+    Widget->>Host: Submit booking payload with slot
+    Host->>Host: Fetch link metadata
+    Host->>Host: Rebuild strict schema
+    Host->>HubSpot: Submit validated booking
+    HubSpot-->>Host: Booking result or typed error
+    Host-->>Widget: Whitelisted confirmation or recovery code

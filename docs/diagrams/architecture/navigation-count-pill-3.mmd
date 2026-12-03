@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Parent as Navigation or list parent
+    participant Pill as CountPill
+    participant DOM as Rendered pill
+    Parent->>Pill: Pass count and optional className
+    Pill->>Pill: Compare count with 99
+    Pill->>Pill: Merge default and custom classes
+    Pill->>DOM: Render surface and display text
+    DOM-->>Parent: Show compact or 99+ indicator

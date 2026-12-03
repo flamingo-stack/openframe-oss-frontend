@@ -1,0 +1,11 @@
+flowchart TD
+    Release["releaseClient(url)"] --> Find["Find registry record"]
+    Find --> Count["Decrement refCount, never below zero"]
+    Count --> Active{{"References remain?"}}
+    Active -->|"Yes"| Keep["Keep client and retry state"]
+    Active -->|"No"| Arm["Arm delayed close"]
+    Arm --> Race{{"New acquire during delay?"}}
+    Race -->|"Yes"| Keep
+    Race -->|"No"| Remove["Remove URL from registry"]
+    Remove --> CancelRetry["Clear retry timer and pause listeners"]
+    CancelRetry --> Close["Close NATS client"]

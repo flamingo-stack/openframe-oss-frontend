@@ -1,0 +1,9 @@
+flowchart TD
+    Caller["Page Component"] --> PageLayout["PageLayout"]
+    PageLayout --> HeaderGate["Header Presence Gate"]
+    HeaderGate --> TitleBlock["TitleBlock"]
+    PageLayout --> ContentColumn["Content Column"]
+    TitleBlock --> PageActions["Page Actions"]
+    TitleBlock --> BackButton["Back Button"]
+    TitleBlock --> HeaderVisuals["Title, Subtitle, Image, And Loading Visuals"]
+    ContentColumn --> Children["Page Children"]

@@ -1,0 +1,7 @@
+flowchart TD
+    Confirm["Server Confirms Registration"] --> Mark["markPendingSignup()"]
+    Mark --> Storage["sessionStorage marker"]
+    Storage --> Session["First Identified Session"]
+    Session --> Consume["consumePendingSignup()"]
+    Consume -->|"true once"| Complete["pushSignupCompleted()"]
+    Consume -->|"false"| Login["Treat as Ordinary Login"]

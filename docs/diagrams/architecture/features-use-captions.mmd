@@ -1,0 +1,6 @@
+flowchart LR
+    Consumer["Video or media consumer"] --> Hook["useCaptions hook"]
+    Hook --> Runtime["Chat runtime endpoints"]
+    Hook --> Derivation["Caption URL helpers"]
+    Derivation --> Tracks["Main and highlight track URLs"]
+    Tracks --> Consumer

@@ -1,0 +1,8 @@
+flowchart LR
+    Asset["Asset URL"] --> Resolve["resolveAssetUrl"]
+    Resolve --> Mode["assetLoadMode"]
+    Mode --> Native["Native Browser Load"]
+    Mode --> Bearer["Authenticated Fetch Then Blob"]
+    Mode --> Waiting["Wait For Credential Change"]
+    Waiting --> Subscribe["subscribeEmbedCredentialSource"]
+    Subscribe --> Mode

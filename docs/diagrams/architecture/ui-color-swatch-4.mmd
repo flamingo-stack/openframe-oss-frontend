@@ -1,0 +1,8 @@
+flowchart TD
+    Component["ColorSwatch"] --> Utility["cn class merger"]
+    Component --> Hook["useLoadingScope hook"]
+    Component --> Loading["UnifiedSkeleton"]
+    Utility --> Output["Final class list"]
+    Hook --> Decision["Loaded or loading branch"]
+    Loading --> Decision
+    Decision --> Output

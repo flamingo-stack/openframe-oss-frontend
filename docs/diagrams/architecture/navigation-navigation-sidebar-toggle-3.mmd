@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant User as User
+    participant Toggle as Toggle Component
+    participant Parent as Navigation Parent
+    participant Layout as Sidebar Layout
+    User->>Toggle: Activate button
+    Toggle->>Parent: Invoke onToggle
+    Parent->>Parent: Update sidebar state
+    Parent->>Layout: Re-render with new state
+    Layout-->>Toggle: Provide updated props and width
+    Toggle-->>User: Update label, icon, and direction

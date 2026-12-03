@@ -1,0 +1,8 @@
+flowchart TD
+    Request["JetStream Request"] --> Decode["Deserialize Response<T>"]
+    Decode -->|"Valid success shape"| Success["Response::Ok(T)"]
+    Decode -->|"Valid JetStream error shape"| JetStreamError["Response::Err(Error)"]
+    Decode -->|"Invalid or incompatible data"| DecodeError["Deserialization Failure"]
+    Success --> Policy["Caller Policy"]
+    JetStreamError --> Policy
+    DecodeError --> Policy

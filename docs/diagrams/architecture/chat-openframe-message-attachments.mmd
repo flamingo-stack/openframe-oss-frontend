@@ -1,0 +1,11 @@
+flowchart TD
+    Message["Sent OpenFrame message"] --> Attachments["OpenFrameMessageAttachments"]
+    Attachments --> Classify["Classify files and images"]
+    Classify --> FileTiles["OpenFrameAttachmentTile"]
+    Classify --> ImageGrid["Sent image grid"]
+    ImageGrid --> PreviewHook["useOpenFrameAttachmentPreviews"]
+    PreviewHook --> HostPreview["Host resolveAttachmentPreview callback"]
+    ImageGrid --> Gallery["ImageGalleryModal"]
+    FileTiles --> HostOpen["Host onOpenAttachment callback"]
+    Gallery --> HostOpen
+    ImageGrid --> ImageFallback["useImageFallback"]

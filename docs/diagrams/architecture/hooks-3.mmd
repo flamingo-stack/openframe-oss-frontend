@@ -1,0 +1,13 @@
+flowchart TD
+    Controls["Search, filters, and pager controls"] --> Search["useSearchParam"]
+    Search --> Deferred["useDeferredQuery"]
+    Controls --> Pager["useCursorPager from core"]
+    Pager --> Deferred
+    Deferred --> Page["useQueryPage or usePagedTable"]
+    Page --> Data["React Query or Relay response"]
+    Data --> Stale["Stale cursor check"]
+    Stale --> Pager
+    Page --> Refresh["useAutoRefresh"]
+    Refresh --> Gates["Session, subscription, visibility"]
+    Gates --> Page
+    Page --> View["Table rows and footer"]

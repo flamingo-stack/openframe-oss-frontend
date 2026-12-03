@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Browser
+    participant Relay
+    participant Directory
+    Browser->>Relay: Load directoryUser
+    Relay->>Directory: Read account and provider details
+    Directory-->>Relay: Account, claims, fields, and values
+    Relay-->>Browser: Seed edit record
+    Browser->>Relay: Submit changed fields
+    Relay->>Directory: Update directory user
+    Directory-->>Relay: Updated person or user errors
+    Relay-->>Browser: Toast and field status
+    Browser->>Relay: Set suspended state
+    Relay->>Directory: Apply reversible suspension
+    Directory-->>Relay: Person, session state, and errors
+    Relay-->>Browser: Refresh directory list

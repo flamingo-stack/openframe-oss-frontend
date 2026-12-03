@@ -1,0 +1,11 @@
+flowchart TD
+    Root["onboarding-guides"] --> Lists["list"]
+    Lists --> Filtered["filters object"]
+    Root --> Details["detail"]
+    Details --> Slug["guide slug"]
+    Root --> SectionCache["sections"]
+    AdminRoot["admin onboarding-guides"] --> AdminLists["admin list"]
+    AdminRoot --> AdminDetail["admin guide detail"]
+    AdminRoot --> AdminStats["admin stats"]
+    Mutation["Administrative mutation"] --> Invalidate["Invalidate shared public root"]
+    Invalidate --> Root

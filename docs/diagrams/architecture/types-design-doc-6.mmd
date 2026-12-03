@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Browser as "Frontend surface"
+    participant DAL as "Hub data access"
+    participant Vocab as "Vocabulary table"
+    participant Gate as "Readiness gate"
+    Browser->>DAL: "Request filtered design-doc list"
+    DAL->>Vocab: "Resolve labels, roles, and facet values"
+    DAL->>Gate: "Evaluate participant and comment state"
+    Gate-->>DAL: "Derived readiness and completion"
+    DAL-->>Browser: "DesignDocListResponse"
+    Browser->>DAL: "Submit create or update payload"
+    DAL-->>Browser: "Hydrated DesignDoc or conflict"

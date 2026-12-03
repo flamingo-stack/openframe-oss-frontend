@@ -1,0 +1,11 @@
+flowchart LR
+    Input["Page inputs"] --> Declared{"Sync declared?"}
+    Declared -->|"No"| Hidden["Render nothing"]
+    Declared -->|"Yes"| Loading{"Loading?"}
+    Loading -->|"Yes"| Skeleton["Render stable skeleton"]
+    Loading -->|"No"| Record{"Supported sync record?"}
+    Record -->|"No"| Hidden
+    Record -->|"Yes"| Icon["Resolve source icon"]
+    Icon --> Line["Render attribution line"]
+    Skeleton --> Placement["Inline or right-aligned placement"]
+    Line --> Placement

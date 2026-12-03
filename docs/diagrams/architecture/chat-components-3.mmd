@@ -1,0 +1,11 @@
+flowchart LR
+    Memory["Ambient Context Memory"] --> ComposerCard["Composer Card"]
+    Picker["Context Picker"] --> Selected["Selected Context Items"]
+    Selected --> ComposerCard
+    Mention["At Mention"] --> Picker
+    Files["File Attachments"] --> ComposerCard
+    ComposerCard --> Input["Chat Input"]
+    Input --> Send["Unified Send"]
+    Selected --> Send
+    Memory --> Send
+    Send --> Transport["SSE or NATS Transport"]

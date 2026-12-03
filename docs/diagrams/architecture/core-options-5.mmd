@@ -1,0 +1,14 @@
+stateDiagram-v2
+    [*] --> Connecting
+    Connecting --> Connected: handshake succeeds
+    Connecting --> Retrying: initial retry enabled
+    Connecting --> Failed: initial retry disabled
+    Connected --> Connected: normal traffic and PING
+    Connected --> Retrying: transport loss
+    Retrying --> Selecting: reconnect attempt
+    Selecting --> Connecting: choose pool server
+    Connecting --> Connected: reconnect succeeds
+    Connecting --> Retrying: reconnect fails and limit remains
+    Retrying --> Failed: reconnect limit reached
+    Connected --> [*]: client drained
+    Failed --> [*]

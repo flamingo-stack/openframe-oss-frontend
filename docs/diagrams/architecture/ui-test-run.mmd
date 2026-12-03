@@ -1,0 +1,10 @@
+flowchart LR
+    Consumer["Application Consumer"] --> Campaign["Campaign Transport"]
+    Campaign --> State["useTestRunState"]
+    State --> Stats["Timing And Status Statistics"]
+    State --> Results["TestRunResults"]
+    Results --> Table["TestResultsTable"]
+    Table --> DataTable["Shared DataTable"]
+    Results --> Error["TestRunErrorBanner"]
+    Results --> Empty["No Results Empty State"]
+    State --> Duration["formatTestRunDuration"]

@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Read bite array"] --> Next["Inspect next bite"]
+    Next --> Valid{"Valid unique ID?"}
+    Valid -->|"Yes"| Keep["Keep bite and record ID"]
+    Valid -->|"No"| Generate["Generate candidate ID"]
+    Generate --> Collision{"ID already seen?"}
+    Collision -->|"Yes"| Generate
+    Collision -->|"No"| Stamp["Copy bite with new ID"]
+    Keep --> More{"More bites?"}
+    Stamp --> More
+    More -->|"Yes"| Next
+    More -->|"No"| Result["Return bites and changed flag"]

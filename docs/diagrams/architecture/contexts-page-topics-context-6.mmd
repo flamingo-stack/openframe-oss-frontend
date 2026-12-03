@@ -1,0 +1,7 @@
+flowchart TD
+    Layout["Layout Slot"] --> Override["Nested Provider with Pathname"]
+    Override --> Address["Explicit Page Address"]
+    Address --> Topic["Derived Page Topic"]
+    Topic --> Render["Stable Subtree Rendering"]
+    Hydrate["Router Hydrates"] --> Normal["Normal Router Path"]
+    Normal --> Render

@@ -1,0 +1,8 @@
+flowchart TD
+    Props["TopNavigationProps"] --> Maps["Size and breakpoint class maps"]
+    Props --> Content["React node zones"]
+    Maps --> Header["Header shell"]
+    Content --> Header
+    Header --> Geometry["Height, border, background"]
+    Header --> Layout["Leading, logo, center, CTA, side actions"]
+    Header --> Attributes["Native header attributes"]

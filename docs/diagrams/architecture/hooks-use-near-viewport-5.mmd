@@ -1,0 +1,5 @@
+flowchart LR
+    Frontend["OpenFrame OSS Frontend"] --> CorePackage["OpenFrame frontend core package"]
+    CorePackage --> Hook["Hooks Use Near Viewport"]
+    Hook --> Dom["Browser IntersectionObserver"]
+    Hook --> React["React state and lifecycle"]

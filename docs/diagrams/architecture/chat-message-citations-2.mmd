@@ -1,0 +1,7 @@
+flowchart LR
+    TextParts["Text parts with citations"] --> Sort["Sort citations by position"]
+    Sort --> Seen["Check source identifier"]
+    Seen -->|"New source"| Assign["Assign next number"]
+    Seen -->|"Existing source"| Reuse["Reuse existing number"]
+    Assign --> NumberMap["Source id to number map"]
+    Reuse --> NumberMap

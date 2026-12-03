@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Consumer as Consumer
+    participant Selector as MediaTypeSelector
+    participant Select as Select Primitive
+    participant User as User
+    Consumer->>Selector: Provide props
+    Selector->>Select: Set value and defaultValue
+    Selector->>Select: Render trigger and option rows
+    Select-->>User: Display placeholder or selected label
+    User->>Select: Choose an option
+    Select->>Selector: Send next string
+    Selector->>Selector: Find matching media option
+    Selector-->>Consumer: Invoke onValueChange with typed value

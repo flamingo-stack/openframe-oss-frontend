@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Stored value and active identifier"] --> Active{"Active identifier exists?"}
+    Active -->|"No"| Visible["Not dismissed"]
+    Active -->|"Yes"| Equal{"Stored value equals active identifier?"}
+    Equal -->|"Yes"| Hidden["Dismissed"]
+    Equal -->|"No"| Visible

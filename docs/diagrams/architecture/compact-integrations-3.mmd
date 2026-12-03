@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Host as Host Runtime
+    participant Dispatch as Record Dispatcher
+    participant Card as Compact Card
+    participant User as User
+    Host->>Dispatch: Resolve record and destination
+    Dispatch->>Card: Pass typed item and anchor props
+    Card->>Card: Normalize URL, labels, dates, and metadata
+    Card-->>User: Render compact or row presentation
+    User->>Card: Select card
+    Card->>Host: Invoke supplied navigation handler
+    Host->>Host: Open internal or provider destination

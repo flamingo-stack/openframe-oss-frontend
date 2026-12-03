@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Request WebSocket URL"] --> Authenticated{"Authenticated and user identified?"}
+    Authenticated -->|"No"| NoUrl["Return null"]
+    Authenticated -->|"Yes"| BaseUrl{"Base URL available?"}
+    BaseUrl -->|"No"| NoUrl
+    BaseUrl -->|"Yes"| BearerMode{"Bearer mode enabled?"}
+    BearerMode -->|"No"| BuildUrl["Build dashboard NATS URL"]
+    BearerMode -->|"Yes"| TokenAvailable{"Access token available?"}
+    TokenAvailable -->|"No"| NoUrl
+    TokenAvailable -->|"Yes"| BuildUrl
+    BuildUrl --> ReturnUrl["Return WebSocket URL"]

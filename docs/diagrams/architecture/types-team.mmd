@@ -1,0 +1,7 @@
+flowchart LR
+    Source["Team Data Source"] --> Contract["Types Team Contracts"]
+    Contract --> Retrieval["Team Retrieval Logic"]
+    Retrieval --> Grouping["Department Grouping"]
+    Grouping --> Presentation["Team Presentation"]
+    Library["OpenFrame OSS Library"] --> Contract
+    Contract --> App["OpenFrame Frontend Application"]

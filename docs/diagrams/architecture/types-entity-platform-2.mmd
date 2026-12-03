@@ -1,0 +1,8 @@
+flowchart TD
+    Source["Entity row"] --> Junction["entity_platforms junction rows"]
+    Junction --> Attach["attachPlatformsToRows"]
+    Platform["Platform record"] --> Embed["PLATFORM_EMBED fields"]
+    Embed --> Attach
+    Attach --> Output["Featured-first EntityPlatformAssoc array"]
+    Output --> Display["Entity presentation"]
+    Output --> Compose["composeContentUrlFromPlatforms"]

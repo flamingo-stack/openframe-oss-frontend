@@ -1,0 +1,7 @@
+flowchart TD
+    Composer["Composer Dock"] --> Height["Measured Dock Height"]
+    Height --> HeightContext["Composer Dock Height Context"]
+    HeightContext --> PageBar["Window-Pinned Page Actions"]
+    PageBar --> Clear["Bottom Bar Clears Composer"]
+    Attachment["Staged Attachment"] --> Composer
+    Draft["Additional Draft Lines"] --> Composer

@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant Viewer as "Claude artifact viewer"
+    participant Hook as "useClaudeMirrorSrc"
+    participant Proxy as "Storage-view proxy"
+    Viewer->>Hook: Provide artifact URL
+    Hook->>Hook: Derive mirror path
+    Hook-->>Viewer: status probing, src null
+    Hook->>Proxy: GET mirror path with Range bytes=0-0
+    alt Mirror is available
+        Proxy-->>Hook: Successful response or 206
+        Hook-->>Viewer: status found, mirror src
+        Hook->>Proxy: GET mirror path with revalidate=1
+        alt Artifact was re-published
+            Proxy-->>Hook: updated true and version
+            Hook-->>Viewer: Found src with encoded version query
+        else Artifact is unchanged or check fails
+            Proxy-->>Hook: unchanged or non-success
+        end
+    else Mirror is unavailable
+        Proxy-->>Hook: Non-success or network error
+        Hook-->>Viewer: status absent, src null
+    end

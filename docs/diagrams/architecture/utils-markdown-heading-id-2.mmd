@@ -1,0 +1,13 @@
+flowchart TD
+    Input["Markdown lines"] --> Frontmatter{{"Leading frontmatter?"}}
+    Frontmatter -->|"yes"| Skip["Skip until closing marker"]
+    Frontmatter -->|"no"| Fence["Track fenced-code state"]
+    Skip --> Fence
+    Fence -->|"code"| Ignore["Ignore heading syntax"]
+    Fence -->|"text"| Container["Strip blockquote or list prefix"]
+    Container --> ATX["Check ATX heading"]
+    Container --> Setext["Accumulate setext paragraph run"]
+    Container --> HTML["Check raw HTML heading"]
+    ATX --> Result["Append scanned heading"]
+    Setext --> Result
+    HTML --> Result

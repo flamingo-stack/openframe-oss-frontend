@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant View as Chat UI Component
+    participant Hook as useChatThread
+    participant React as React External Store
+    participant Threads as ChatThreadStore
+    participant Dialog as ChatDialogStore
+
+    View->>Hook: Render with store and key
+    Hook->>Threads: snapshotOf(key)
+    Hook->>React: Register subscribe and snapshot reader
+    React-->>View: Return ChatThreadSnapshot
+    Hook->>Threads: identityOf(key)
+    Hook->>Dialog: retain(dialogId, side)
+    Threads->>React: Notify subscribed listener
+    React->>Threads: Read snapshotOf(key)
+    Threads-->>View: Render updated snapshot
+    View-->>Hook: Unmount or identity changes
+    Hook->>Dialog: Release retention handle

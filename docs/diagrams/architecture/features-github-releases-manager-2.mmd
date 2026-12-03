@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant User
+    participant Manager as GitHubReleasesManager
+    participant ArrayManager as ArrayEntryManager
+    participant Parent as Parent Feature
+    User->>ArrayManager: Add, edit, paste, or remove a release
+    ArrayManager->>ArrayManager: Build the next release-link array
+    ArrayManager->>Parent: Call onChange(nextReleases)
+    Parent-->>Manager: Render updated releases
+    Manager-->>User: Show the updated list

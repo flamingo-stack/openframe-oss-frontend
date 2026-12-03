@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Render ResponsiveIconsBlock"] --> Read["Read children and className"]
+    Read --> Create["Create div element"]
+    Create --> Apply["Assign className"]
+    Apply --> Insert["Insert children"]
+    Insert --> Result["Return rendered wrapper"]

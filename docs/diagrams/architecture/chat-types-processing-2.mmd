@@ -1,0 +1,7 @@
+flowchart TD
+    Network["Network types"] -->|"ChunkData"| BufferTypes["Buffer management types"]
+    BufferTypes -->|"Buffered chunks"| StreamTypes["Stream lifecycle types"]
+    ChatTypes["Chat domain types"] -->|"Approval and assistant values"| ProcessingOptions["Message processing options"]
+    ProcessingOptions --> StreamTypes
+    StreamTypes --> Consumer["Chat engine or processor"]
+    Consumer --> Presentation["Chat components"]

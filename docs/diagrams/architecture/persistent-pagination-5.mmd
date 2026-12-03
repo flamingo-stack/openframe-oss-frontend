@@ -1,0 +1,7 @@
+flowchart TD
+    Query["Filters and route state"] --> Request["Fetch page data"]
+    Request --> Result["Rows and page metadata"]
+    Result --> PageState["currentPage and totalPages"]
+    PageState --> Pager["Persistent Pagination"]
+    PageState --> List["List or table content"]
+    Pager -->|"onPageChange"| Query

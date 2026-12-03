@@ -1,0 +1,5 @@
+flowchart LR
+    Source["FAQ Content Source"] --> Contract["Faq Interface"]
+    Contract --> Accordion["FAQ Accordion"]
+    Contract --> StructuredData["FAQ Page JSON-LD"]
+    Assistant["Assistant Ask Surface"] -.->|"Separate quick-action data"| Runtime["Assistant Runtime"]

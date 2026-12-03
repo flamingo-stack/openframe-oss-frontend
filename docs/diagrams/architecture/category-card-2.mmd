@@ -1,0 +1,11 @@
+flowchart TD
+    Start["CategoryCard receives props"] --> Scope["Read useLoadingScope()"]
+    Scope --> LoadingCheck{{"Loading scope active?"}}
+    LoadingCheck -->|"yes"| BuildSkeleton["Build CategoryCardSkeleton"]
+    BuildSkeleton --> IconPlaceholders["Render ten circular placeholders"]
+    IconPlaceholders --> TextPlaceholders["Render title, counts, and description placeholders"]
+    TextPlaceholders --> ActionPlaceholder["Render action footprint placeholder"]
+    LoadingCheck -->|"no"| BuildContent["Build populated card"]
+    BuildContent --> IconMap["Map supplied icons into tiles"]
+    IconMap --> Copy["Render name, counts, and description"]
+    Copy --> ViewButton["Render labelled view button"]

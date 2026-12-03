@@ -1,0 +1,23 @@
+sequenceDiagram
+    participant User
+    participant Bar as "DocSearchBar"
+    participant Hook as "useDocSearch"
+    participant API as "Docs Search Endpoint"
+    participant Mapper as "Result Mapper"
+    participant Resolver as "Action Resolver"
+    participant Executor as "Navigation Executor"
+
+    User->>Bar: Enter query
+    Bar->>Hook: Update query
+    Hook->>Hook: Wait 300 milliseconds
+    Hook->>API: Request q, source, limit, optional tableIds
+    API-->>Hook: Return success envelope
+    Hook->>Hook: Validate and decode rows
+    Hook->>Mapper: Map wire results
+    Mapper-->>Hook: Return dropdown results
+    Hook-->>Bar: Update results and loading state
+    User->>Bar: Select result
+    Bar->>Hook: Call selection handler with modifiers
+    Hook->>Resolver: Resolve destination or Ask AI action
+    Resolver-->>Hook: Return typed action
+    Hook->>Executor: Execute same-tab or new-tab action

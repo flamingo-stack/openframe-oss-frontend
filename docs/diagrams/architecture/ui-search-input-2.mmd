@@ -1,0 +1,8 @@
+flowchart TD
+    Type["User Types"] --> Raw["Raw Current Value"]
+    Raw --> Change["onChange Callback"]
+    Raw --> Debounce["useDebounce"]
+    Debounce --> Minimum["Query Meets Minimum Length?"]
+    Minimum -->|"Yes"| Open["Show Suggestions"]
+    Minimum -->|"No"| Closed["Keep Suggestions Hidden"]
+    Clear["Clear or Delete All Text"] --> EmptySubmit["onSubmit(Empty String)"]

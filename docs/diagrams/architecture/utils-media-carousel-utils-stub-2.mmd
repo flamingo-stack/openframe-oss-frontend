@@ -1,0 +1,10 @@
+flowchart TD
+    Input["Media Item Object"] --> Type["getMediaType"]
+    Input --> Source["getMediaSrc"]
+    Input --> Poster["getMediaPoster"]
+    Type --> Renderer["Renderer Decisions"]
+    Source --> Renderer
+    Poster --> Renderer
+    Renderer --> Image["Image Rendering"]
+    Renderer --> Video["Video Rendering"]
+    Renderer --> YouTube["YouTube Rendering"]

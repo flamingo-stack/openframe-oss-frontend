@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Resolve Cast"] --> Input{"Host Cast Provided?"}
+    Input -->|"No"| FixtureOnly["Read Shared Fixture"]
+    Input -->|"Yes"| ReadHost["Read Host Media Record"]
+    ReadHost --> Fixture["Read Shared Fixture"]
+    FixtureOnly --> Merge["Copy Fixture Fields"]
+    Fixture --> Merge
+    Merge --> PersonOrOrg{"Person or Organization?"}
+    PersonOrOrg -->|"Person"| PersonMedia["Lookup Person Slug Avatar"]
+    PersonOrOrg -->|"Organization"| OrganizationMedia["Lookup Organization Key Logo"]
+    PersonMedia --> Fallback["Use Undefined When Missing"]
+    OrganizationMedia --> Fallback
+    Fallback --> Result["Return Resolved Cast Entry"]

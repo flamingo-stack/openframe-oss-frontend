@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Initializing
+    Initializing --> InitialCallback: mount
+    InitialCallback --> Ready: callback resolves or rejects
+    Ready --> SearchChanged: URL search changes
+    SearchChanged --> Ready: onSearchChange settles
+    Ready --> NextPage: next-page handler
+    NextPage --> Ready: fetch completes
+    Ready --> FirstPage: reset handler
+    FirstPage --> Ready: fetch completes

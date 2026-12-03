@@ -1,0 +1,10 @@
+flowchart TD
+    Caller["Feature or Hook"] --> Factory["createLocalStorageAdapter"]
+    Options["LocalStorageAdapterOptions"] --> Factory
+    Factory --> Adapter["LocalStorageAdapter"]
+    Adapter --> Resolve["resolveKey()"]
+    Adapter --> StorageGuard["getStorage()"]
+    StorageGuard --> Local["window.localStorage"]
+    StorageGuard --> Session["window.sessionStorage"]
+    Adapter --> Json["JSON serialization"]
+    Adapter --> Validation["Optional runtime validation"]

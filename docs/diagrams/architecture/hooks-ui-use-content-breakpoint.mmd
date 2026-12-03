@@ -1,0 +1,13 @@
+flowchart TD
+    LayoutSteps["Layout Steps"] --> BreakpointConstants["CONTENT_BREAKPOINTS"]
+    MediaQueryHooks["Viewport Media Query Hooks"] --> ContentHook["useContentBreakpoint"]
+    ContentContext["Content Area Width Context"] --> ContentHook
+    BreakpointConstants --> ContentHook
+    BreakpointConstants --> StepHelpers["contentStepFor and contentBreakpointFor"]
+    ContentHook --> ConvenienceHooks["useContentMdUp and useContentLgUp"]
+    ContentContext --> XlHook["useContentXlUp"]
+    MediaQueryHooks --> XlHook
+    BreakpointConstants --> XlHook
+    ViewportReset["ViewportBreakpoints"] --> ContentContext
+    ViewportReset --> DockContext["Composer Dock Height Context"]
+    ViewportReset --> BackSlot["Column Back Slot Reset"]

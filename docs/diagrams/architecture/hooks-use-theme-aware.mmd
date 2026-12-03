@@ -1,0 +1,6 @@
+flowchart LR
+    App["OpenFrame Application"] --> Core["OpenFrame Frontend Core"]
+    Core --> Hook["useThemeAware Hook"]
+    Hook --> Result["Stable Theme Result"]
+    Result --> UI["Theme-Aware UI Components"]
+    ThemeProvider["Theme Providers and Platform Configuration"] -.-> Hook

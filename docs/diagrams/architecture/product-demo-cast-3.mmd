@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Host as Host Application
+    participant Provider as ProductDemoCastProvider
+    participant Context as React Context
+    participant Screen as Product Demo Screen
+    participant Hook as useProductDemoCast
+    participant Resolver as resolveProductDemoCast
+
+    Host->>Provider: Pass cast and children
+    Provider->>Context: Store cast
+    Screen->>Hook: Request resolved cast
+    Hook->>Context: Read host cast
+    Context-->>Hook: Return cast or null
+    Hook->>Resolver: Resolve fixture identity and media
+    Resolver-->>Hook: Return DemoCast
+    Hook-->>Screen: Return person and organization lookups

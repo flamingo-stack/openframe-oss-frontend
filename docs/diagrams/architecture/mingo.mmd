@@ -1,0 +1,16 @@
+flowchart TD
+    Surface["Chat surfaces"] --> Provider["MingoChatProvider"]
+    Provider --> Runner["MingoChatRunner"]
+    Runner --> Engine["Shared chat engine"]
+    Engine --> History["Dialog and history GraphQL"]
+    Engine --> Transport["NATS live tail and commands"]
+    Engine --> Stores["Mingo stores"]
+    Transport --> Agent["AI agent chat gateway"]
+    History --> Agent
+    Engine --> Context["Page and record context"]
+    Engine --> Attachments["Chat attachment uploader"]
+    Engine --> Models["Dialog model selection"]
+    Surface --> Tour["Getting Started tour"]
+    Surface --> NeedsYou["Needs you queue"]
+    Context --> Product["OpenFrame product pages"]
+    NeedsYou --> Product

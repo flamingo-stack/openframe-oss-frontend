@@ -1,0 +1,8 @@
+flowchart TD
+    Begin["Compare existing and incoming bites"] --> SameId{"Both IDs exist and match?"}
+    SameId -->|"Yes"| Match["Match"]
+    SameId -->|"No"| SameUrl{"Incoming URL equals existing URL?"}
+    SameUrl -->|"Yes"| Match
+    SameUrl -->|"No"| SourceUrl{"Incoming URL equals existing source URL?"}
+    SourceUrl -->|"Yes"| Match
+    SourceUrl -->|"No"| NoMatch["Do not match"]

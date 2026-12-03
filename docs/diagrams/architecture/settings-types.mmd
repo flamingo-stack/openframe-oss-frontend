@@ -1,0 +1,6 @@
+flowchart LR
+    SettingsView["Settings Profile View"] --> TenantInfo["TenantInfo Read Contract"]
+    SettingsView --> UpdateInput["UpdateTenantInfoInput Write Contract"]
+    TenantInfo --> GraphQLRead["Tenant Profile Read Boundary"]
+    UpdateInput --> GraphQLWrite["updateTenantInfo Mutation Boundary"]
+    TenantImage["TenantImage Image Fragment"] --> TenantInfo

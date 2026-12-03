@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Receive Lifecycle And Readiness"] --> Lifecycle{"Lifecycle Present?"}
+    Lifecycle -->|"Yes"| ReturnLifecycle["Return Lifecycle Vocabulary"]
+    Lifecycle -->|"No"| Readiness{"Readiness Present?"}
+    Readiness -->|"Yes"| ReturnReadiness["Return Readiness Vocabulary"]
+    Readiness -->|"No"| ReturnNull["Return Null"]

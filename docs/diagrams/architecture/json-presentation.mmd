@@ -1,0 +1,10 @@
+flowchart TD
+    LogDetails["Log Details Page"] --> DetailsSection["DetailsSection"]
+    DetailsSection --> LoadingScope["Loading Scope"]
+    DetailsSection --> SplitDetails["splitLogDetails"]
+    DetailsSection --> JsonPanel["JsonPanel"]
+    SplitDetails --> PayloadCards["Input and Output Cards"]
+    JsonPanel --> FormatJson["formatJson"]
+    FormatJson --> TokenizeJson["tokenizeJson"]
+    TokenizeJson --> JsonToken["JsonToken Metadata"]
+    JsonToken --> SyntaxView["Syntax-Coloured JSON"]

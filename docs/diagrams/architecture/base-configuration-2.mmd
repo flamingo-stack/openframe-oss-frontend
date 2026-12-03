@@ -1,0 +1,9 @@
+flowchart LR
+    Source["Application source"] --> Common["Common base rules"]
+    JSX["JSX and TSX"] --> Pragma["Disable synthetic JSX pragma"]
+    JSX --> Render["WebView and UI contracts"]
+    Declarations["Declaration files"] --> Decl["Relax implementation-only checks"]
+    CommonJS["CommonJS files"] --> Cjs["Enable CommonJS semantics"]
+    Tooling["Configs scripts and tests"] --> Node["Node globals and tooling allowances"]
+    Source --> Imports["Import boundaries"]
+    Source --> Safety["Safety and correctness"]

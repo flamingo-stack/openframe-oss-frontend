@@ -1,0 +1,8 @@
+flowchart LR
+    Source["Streamed Markdown text"] --> Split["splitStreamingBlocks"]
+    Source --> Complete["completeStreamingTail"]
+    Split --> Blocks["StreamingBlock units"]
+    Complete --> Tail["Parseable live tail"]
+    Blocks --> Renderer["Markdown renderer"]
+    Tail --> Renderer
+    Renderer --> Whole["Stream-completion whole-document parse"]

@@ -1,0 +1,13 @@
+flowchart TD
+    Render["Render Toggle"] --> CompactCheck{{"Compact Layout?"}}
+    CompactCheck -->|"Yes"| WidthCheck{{"Rail At Least 140px?"}}
+    CompactCheck -->|"No"| ShowLabelCheck{{"showLabel Is True?"}}
+    WidthCheck -->|"No"| CompactCollapsed["Hide Label, Collapsed Rail Spacing"]
+    WidthCheck -->|"Yes"| CompactExpanded["Show Label, Expanded Rail Spacing"]
+    ShowLabelCheck -->|"No"| StandardHidden["Hide Label"]
+    ShowLabelCheck -->|"Yes"| StandardVisible["Show Label"]
+    CompactCollapsed --> SideCheck["Apply Sidebar Side Direction"]
+    CompactExpanded --> SideCheck
+    StandardHidden --> SideCheck
+    StandardVisible --> SideCheck
+    SideCheck --> Ready["Render Interactive Footer"]

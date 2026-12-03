@@ -1,0 +1,13 @@
+flowchart LR
+    Controls["Settings Controls"] --> LocalState["Local React State"]
+    LocalState --> Dialogs["Dialogs and Forms"]
+    Dialogs --> Mutations["Mutations and REST Writes"]
+    Mutations --> Caches["Relay and Query Caches"]
+    Caches --> Lists["Tables and Cards"]
+    Lists --> Controls
+    UserFilters["URL Filter State"] --> FilterValidation["Enum Validation"]
+    FilterValidation --> RelayQueries["Relay Queries"]
+    RelayQueries --> Facets["Server Facets"]
+    Facets --> UserFilters
+    Retry["Retry Keys and Refresh Epochs"] --> RelayQueries
+    Layout["Table Layout Flag"] --> Lists

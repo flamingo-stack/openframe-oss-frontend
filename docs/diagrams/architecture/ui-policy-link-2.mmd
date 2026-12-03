@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User
+    participant PolicyLink
+    participant Ancestor
+    participant Browser
+    participant PolicyPage
+    User->>PolicyLink: Click policy text
+    PolicyLink->>PolicyLink: Stop event propagation
+    PolicyLink-->>Ancestor: No bubbling click
+    PolicyLink->>Browser: Open href in a new tab
+    Browser->>PolicyPage: Request policy destination
+    PolicyPage-->>User: Display policy content

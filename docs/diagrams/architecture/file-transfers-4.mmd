@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Caller
+    participant Downloader as FileDownloader
+    participant Transport as MeshCentral transport
+    participant Browser
+    Caller->>Downloader: downloadFile(remote path, optional name and size)
+    Downloader->>Transport: download start request
+    Transport-->>Downloader: start envelope with id, name, and size
+    Downloader->>Transport: download startack
+    loop Each binary frame
+        Transport-->>Downloader: four-byte flags header plus data
+        Downloader->>Caller: progress event
+        alt Not final frame
+            Downloader->>Transport: download ack
+        else Final frame
+            Downloader->>Browser: create Blob and save file
+        end
+    end

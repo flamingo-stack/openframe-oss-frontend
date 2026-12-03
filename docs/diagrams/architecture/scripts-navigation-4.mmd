@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User
+    participant Tabs as TabNavigation
+    participant Navigation as ScriptsTabNavigation
+    participant Router as Next.js router
+    participant Page as Scripts route
+    User->>Tabs: Select a different Scripts tab
+    Tabs->>Navigation: Invoke onTabChange with tab ID
+    Navigation->>Navigation: Compare tab ID with activeTab
+    Navigation->>Router: Push the mapped Scripts route
+    Router->>Page: Load the selected route in the client
+    Page->>Navigation: Render with the new activeTab

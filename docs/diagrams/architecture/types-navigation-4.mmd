@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Host as Host Application
+    participant Sidebar as Sidebar
+    participant Match as Match Resolver
+    participant User as User
+    Host->>Sidebar: Provide items and currentPath
+    User->>Sidebar: Navigate or change query
+    Sidebar->>Match: Parse pathname and search parameters
+    Match->>Match: Evaluate isActive, match, or path
+    Match->>Match: Rank matching rules by specificity
+    Match-->>Sidebar: Active entry and active group
+    Sidebar-->>User: Render active state and expanded section

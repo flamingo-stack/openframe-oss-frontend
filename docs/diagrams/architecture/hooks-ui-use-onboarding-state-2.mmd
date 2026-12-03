@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Consumer Invokes Hook Action"] --> Read["Load Current Onboarding State"]
+    Read --> Transform["Apply Step or Flow Mutation"]
+    Transform --> Persist["Persist New Snapshot"]
+    Persist --> Update["Set React State"]
+    Update --> Render["Re-render Consumer"]

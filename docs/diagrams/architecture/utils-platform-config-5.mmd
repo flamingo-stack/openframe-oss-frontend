@@ -1,0 +1,7 @@
+flowchart LR
+    Input["Runtime platform name"] --> Known{{"Known platform?"}}
+    Known -->|"Yes"| KnownIcon["Mapped platform mark"]
+    Known -->|"No"| Universal["Universal platform mark"]
+    KnownIcon --> Tint["Apply platform accent class"]
+    Universal --> Tint
+    Tint --> Output["Return React node"]

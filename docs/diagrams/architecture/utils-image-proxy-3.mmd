@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Consumer as Image Consumer
+    participant Runtime as Runtime Config
+    participant Resolver as Image Proxy Utility
+    participant Host as Host Matcher
+    participant Optimizer as Image Optimizer
+    Consumer->>Runtime: Read proxy prefix and policy
+    Consumer->>Resolver: Resolve source URL with options
+    Resolver->>Host: Check parsed host against skip domains
+    Host-->>Resolver: Match or no match
+    Resolver-->>Consumer: Direct or encoded proxy URL
+    Consumer->>Optimizer: Evaluate optimizer bypass
+    Optimizer-->>Consumer: Optimize or serve unchanged
+    Consumer->>Consumer: Apply responsive sizes policy

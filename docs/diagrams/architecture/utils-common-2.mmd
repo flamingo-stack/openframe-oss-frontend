@@ -1,0 +1,8 @@
+flowchart TD
+    Input["Feature input"] --> Validate["Feature validation"]
+    Validate --> Select["pick selected fields"]
+    Select --> Bounds["clamp numeric values"]
+    Bounds --> Present["truncate display text"]
+    Present --> Classes["cn presentation classes"]
+    Validate --> Error["errorMessage or apiErrorMessage"]
+    Validate --> JsonLd["serializeJsonLd structured metadata"]

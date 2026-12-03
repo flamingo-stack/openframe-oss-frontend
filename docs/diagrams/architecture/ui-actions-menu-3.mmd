@@ -1,0 +1,10 @@
+flowchart TD
+    Root["Root Menu"] --> Choice{{"Submenu Selected?"}}
+    Choice -->|"No"| Activate["Activate Item"]
+    Choice -->|"Yes on Desktop"| Popup["Open Nested Popup"]
+    Choice -->|"Yes on Mobile"| Page["Open Child Menu Page"]
+    Page --> Back["Back Button or Arrow Left"]
+    Back --> Root
+    Popup --> Child["Select Child Row"]
+    Child --> Close["Apply Child Selection"]
+    Activate --> Close

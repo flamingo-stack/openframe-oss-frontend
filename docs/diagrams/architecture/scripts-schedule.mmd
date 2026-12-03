@@ -1,0 +1,10 @@
+flowchart TD
+    Page["Schedule pages"] --> Components["Schedule components"]
+    Page --> Hooks["Schedule hooks"]
+    Components --> Shared["Shared script and execution UI"]
+    Hooks --> Relay["Relay queries and mutations"]
+    Hooks --> Utils["Schedule utility models"]
+    Utils --> Form["Validated schedule form"]
+    Relay --> Backend["Script schedule API"]
+    Backend --> Devices["Assigned or criteria-matched devices"]
+    Backend --> Runs["Schedule runs and executions"]

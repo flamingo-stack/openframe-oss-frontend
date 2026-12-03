@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Image as Image Component
+    participant Hook as Proxied Image Url Hook
+    participant Runtime as Chat Runtime
+    participant Utility as Image Proxy Utility
+    participant Proxy as Image Proxy
+
+    Image->>Hook: Provide image URL and options
+    Hook->>Runtime: Read runtime configuration
+    Runtime-->>Hook: Return proxy prefix and skip domains
+    Hook->>Utility: Resolve URL with policy
+    Utility-->>Hook: Return direct or proxied URL
+    Hook-->>Image: Return render-ready source
+    Image->>Proxy: Request image when source is proxied

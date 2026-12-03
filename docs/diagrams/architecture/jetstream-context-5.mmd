@@ -1,0 +1,8 @@
+flowchart LR
+    Bucket["Logical Bucket"] --> Mapping["Context Mapping"]
+    Mapping --> KVStream["KV_name Stream"]
+    Mapping --> ObjStream["OBJ_name Stream"]
+    KVStream --> KVStore["Key-Value Store Handle"]
+    ObjStream --> ObjStore["Object Store Handle"]
+    KVStore --> Server["JetStream Server"]
+    ObjStore --> Server

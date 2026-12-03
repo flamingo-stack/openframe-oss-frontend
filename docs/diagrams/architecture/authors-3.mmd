@@ -1,0 +1,11 @@
+flowchart TD
+    Url["author.avatarUrl"] --> Mapper{"Injected Mapper?"}
+    Mapper -->|"yes"| Injected["Use proxyImageUrl"]
+    Mapper -->|"no"| Ambient{"Runtime Proxy Available?"}
+    Ambient -->|"yes"| RuntimeUrl["Use Runtime Proxy"]
+    Ambient -->|"no"| Original["Use Original URL"]
+    Injected --> Image["Render Image"]
+    RuntimeUrl --> Image
+    Original --> Image
+    Url --> Missing{"Usable URL?"}
+    Missing -->|"no"| Initial["Render Name Initial"]

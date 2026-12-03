@@ -1,0 +1,9 @@
+flowchart TD
+    Template["GraphQL Tagged Template"] --> Compiler["Relay Compiler"]
+    Template --> Linter["Relay ESLint Rules"]
+    Component["Component Consumption"] --> Linter
+    Fragment["Fragment Location"] --> Linter
+    Linter --> Unused["Unused Field Finding"]
+    Linter --> Colocation["Fragment Colocation Finding"]
+    Linter --> Hook["Hook Argument Finding"]
+    Compiler --> Build["Build-Time GraphQL Validation"]

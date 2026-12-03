@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Receive Items and Options"] --> Defaults["Apply Column and Class Defaults"]
+    Defaults --> Count["Compute Rows with Ceiling Division"]
+    Count --> Slice["Slice Items into Rows"]
+    Slice --> Position["Determine Row and Item Positions"]
+    Position --> Border["Derive Responsive Borders"]
+    Border --> Render["Render Brand Association Cards"]

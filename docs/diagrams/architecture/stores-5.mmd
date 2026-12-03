@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Hydrator
+    participant Store as "Onboarding Store"
+    participant Shell as "App Shell"
+    participant Page as "Onboarding Page"
+    Hydrator->>Store: setTenant and setUser
+    Store-->>Shell: tenant and user progress
+    Store-->>Page: tenant and user progress
+    Page->>Store: mutation result with full progress
+    Store-->>Shell: synchronized progress
+    Store-->>Page: synchronized progress

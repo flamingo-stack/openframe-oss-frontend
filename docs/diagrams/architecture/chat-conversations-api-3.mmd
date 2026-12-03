@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Caller selects a conversation view"] --> Params["Build status and optional filters"]
+    Params --> Query["URLSearchParams encodes query"]
+    Query --> Request["embedAuthedFetch sends GET"]
+    Request --> Status{{"HTTP response successful?"}}
+    Status -->|"No"| Error["Read server error and reject"]
+    Status -->|"Yes"| Envelope["Unwrap response envelope"]
+    Envelope --> Rows["Read dialogs array"]
+    Rows --> Normalize["Discard invalid rows and map valid rows"]
+    Normalize --> Cursor["Read nextCursor or use null"]
+    Cursor --> Result["Return FetchDialogsResult"]

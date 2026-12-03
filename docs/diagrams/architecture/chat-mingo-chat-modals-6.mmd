@@ -1,0 +1,9 @@
+flowchart TD
+    App["OpenFrame OSS Frontend"] --> Core["openframe-frontend-core"]
+    Core --> Modals["Chat Mingo Chat Modals"]
+    Modals --> DialogType["DialogItem type"]
+    Modals --> ModalPrimitives["ModalV2"]
+    Modals --> Button["Button"]
+    Modals --> Label["Label"]
+    App --> Manager["useChatDialogManager integration"]
+    Manager --> Modals

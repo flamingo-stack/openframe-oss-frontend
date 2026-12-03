@@ -1,0 +1,9 @@
+flowchart LR
+    Source["Host data source"] --> Props["CategoryCardProps"]
+    Props --> Presentation["CategoryCard presentation"]
+    Presentation --> Heading["Category name"]
+    Presentation --> Metrics["Category and product totals"]
+    Presentation --> Summary["Description"]
+    Presentation --> Tiles["Icon tiles"]
+    Presentation --> View["View button"]
+    View -.->|"No handler or href defined here"| HostAction["Host-owned action integration"]

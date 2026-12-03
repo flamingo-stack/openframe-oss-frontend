@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Host as Host feature
+    participant Progress as CircularProgress
+    participant SVG as SVG renderer
+    Host->>Progress: Pass percentage and display options
+    Progress->>Progress: Normalize percentage
+    Progress->>Progress: Select colors
+    Progress->>Progress: Calculate circumference offset
+    Progress->>SVG: Render track and progress circles
+    Progress->>Host: Render optional centered label
+    Host->>Progress: Pass updated percentage
+    Progress->>SVG: Animate changed stroke offset

@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Consumer as NoData consumer
+    participant Styles as Ui No Data Styles
+    participant Browser as Browser layout
+    Consumer->>Styles: Read noDataIconClasses
+    Styles-->>Consumer: Return icon-slot class string
+    Consumer->>Styles: Call noDataActionsVariants
+    Styles-->>Consumer: Return composed group classes
+    Consumer->>Browser: Render icon slot and action group
+    Browser-->>Consumer: Preserve icon slot dimensions across icon arrival

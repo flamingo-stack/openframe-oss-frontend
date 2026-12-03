@@ -1,0 +1,10 @@
+flowchart TD
+    Registry["OPENFRAME_DEV_SECTIONS"] --> Controls["Page controls"]
+    Registry --> Copy["Navigator and hero copy"]
+    ParamKeys["DEV_SECTION_PARAM_KEYS"] --> Controls
+    Controls --> Query["URL query parameters"]
+    Query --> Fetch["List fetch and filtering"]
+    Query --> DeepLinkState["Deep-link state"]
+    DeepLinkState --> Ticket["Ticket drawer"]
+    ParamKeys --> Anchor["Canonical section anchor"]
+    Anchor --> Fetch

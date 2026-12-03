@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Render Ui Entity Image"] --> Held{{"Loading scope active?"}}
+    Held -->|"Yes"| Loading["Render matching skeleton"]
+    Held -->|"No"| Resolve["Resolve authenticated source"]
+    Resolve --> Source{{"Usable source available?"}}
+    Source -->|"No"| Initials["Render initials surface"]
+    Source -->|"Yes"| Image["Render image surface"]
+    Image --> Error{{"Image load fails?"}}
+    Error -->|"Yes"| MarkFailed["Mark current source failed"]
+    MarkFailed --> Resolve
+    Error -->|"No"| Complete["Display image"]
+    Loading --> Complete
+    Initials --> Complete

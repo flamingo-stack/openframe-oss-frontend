@@ -1,0 +1,11 @@
+flowchart LR
+    Host["Chat host"] --> Runtime["Chat runtime endpoints"]
+    Runtime --> CommandsUrl["commandsUrl"]
+    CommandsUrl --> Fetch["fetchSlashCommands"]
+    Fetch --> AuthFetch["embedAuthedFetch"]
+    AuthFetch --> Endpoint["Commands endpoint"]
+    Endpoint --> Response["commands response"]
+    Response --> SuggestionHook["useSlashCommands"]
+    Response --> Registry["useSlashCommandRegistry"]
+    Registry --> Catalog["Shared command catalog"]
+    Catalog --> WhatToAsk["useWhatToAskCommand"]

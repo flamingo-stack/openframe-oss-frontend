@@ -1,0 +1,15 @@
+stateDiagram-v2
+    [*] --> Disconnected
+    Disconnected --> Connecting: connect()
+    Connecting --> Connected: connection succeeds
+    Connecting --> Disconnected: connection fails
+    Connected --> Reconnecting: reconnect signal
+    Reconnecting --> Connected: reconnect succeeds
+    Connected --> Disconnected: disconnect or stale connection
+    Connected --> Error: status or operation error
+    Reconnecting --> Error: status loop failure
+    Connected --> Closing: close()
+    Reconnecting --> Closing: close()
+    Closing --> Closed: drain and close complete
+    Error --> Closed: underlying connection closes
+    Closed --> Connecting: connect()

@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Caller
+    participant Feed as IncidentFeed
+    participant Item as Incident item
+    participant Line as IncidentStatusLine
+    participant Shared as StatusLine
+    Caller->>Feed: Provide ordered items and statusLabels
+    Feed->>Feed: Select newest or waiting items as open
+    Feed->>Item: Render metadata, title, detail, and status
+    Item->>Line: Pass status and matching label
+    Line->>Shared: Pass mapped tone and label
+    Shared-->>Caller: Display consistent status treatment

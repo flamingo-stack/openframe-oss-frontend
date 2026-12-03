@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Start Token"] --> ResolveStart["Resolve Token"]
+    EndToken["End Token"] --> ResolveEnd["Resolve Token"]
+    ResolveStart --> ConvertStart["Hex To RGB"]
+    ResolveEnd --> ConvertEnd["Hex To RGB"]
+    ConvertStart --> Blend["Interpolate RGB Channels"]
+    ConvertEnd --> Blend
+    Progress["Progress"] --> Blend
+    Blend --> Output["RGB To Hex Output"]

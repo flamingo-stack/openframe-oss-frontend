@@ -1,0 +1,12 @@
+flowchart TD
+    Link["Scheduling link metadata"] --> HostProjection["Host whitelist projection"]
+    HostProjection --> AvailabilityPayload["MeetingAvailability"]
+    AvailabilityPayload --> RawFields["Raw MeetingFormField values"]
+    RawFields --> ResolvedFields["normalizeFormFields"]
+    ResolvedFields --> Draw["Native controls"]
+    Draw --> Answers["Form answers"]
+    Answers --> Factory["makeBookingSchema or makeDeferredBookingSchema"]
+    Factory --> Validated["Validated booking payload"]
+    Validated --> ServerRebuild["Server rebuild from link metadata"]
+    ServerRebuild --> Book["HubSpot booking request"]
+    Book --> Result["BookingConfirmation or error code"]

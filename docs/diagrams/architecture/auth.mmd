@@ -1,0 +1,13 @@
+flowchart LR
+    Browser["Web Browser or Native Shell"] --> Layout["Auth Layout"]
+    Layout --> Forms["Login and Organization Forms"]
+    Forms --> Actions["useAuth Actions"]
+    Actions --> AuthClient["Auth API Client"]
+    AuthClient --> Gateway["Authentication Gateway"]
+    Gateway --> Session["Session and Tenant Services"]
+    Session --> Query["React Query Session Cache"]
+    Query --> SessionHook["useAuthSession"]
+    SessionHook --> Store["Persisted Auth Store"]
+    Store --> Guard["Route Guard and App Shell"]
+    Forms --> ProviderHooks["Provider and Domain Hooks"]
+    ProviderHooks --> AuthClient

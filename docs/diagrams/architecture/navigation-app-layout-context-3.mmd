@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User
+    participant Panel as In-layout Panel
+    participant Coordinator as Drawer Coordinator
+    participant Other as Other Registered Panels
+    participant Menu as Mobile Burger Menu
+    User->>Panel: Open panel
+    Panel->>Coordinator: notifyDrawerDidOpen(self)
+    Coordinator->>Menu: Close menu
+    Coordinator->>Other: close registered panels
+    Other-->>Coordinator: Panels closed
+    Coordinator-->>Panel: Keep self open

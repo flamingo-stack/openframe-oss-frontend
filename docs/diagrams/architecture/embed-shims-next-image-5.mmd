@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Host as Host application
+    participant Shim as Embed Shims Next Image
+    participant UI as Shared UI component
+    Host->>Shim: Register image implementation once
+    Host->>Shim: Register optional image resizer
+    UI->>Shim: Render image props
+    Shim->>Shim: Resolve loading and asset state
+    Shim-->>UI: Render registered or native image path

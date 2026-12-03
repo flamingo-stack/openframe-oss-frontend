@@ -1,0 +1,12 @@
+flowchart LR
+    Consumer["Unified Chat Consumer"] --> Unified["useUnifiedChat"]
+    Unified --> Guide["Guide Adapter"]
+    Unified --> LocalMingo["Local Mingo Engine"]
+    Unified --> Host["Host Chat Engine"]
+    Guide --> SSE["Hub SSE Transport"]
+    LocalMingo --> NATS["NATS WebSocket Live Tail"]
+    Host --> HostTransport["Host-Provided Transport"]
+    Unified --> State["UnifiedChatState"]
+    Guide --> State
+    LocalMingo --> State
+    Host --> State

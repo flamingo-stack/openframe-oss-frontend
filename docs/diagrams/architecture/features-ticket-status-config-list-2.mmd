@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Host as Consuming Feature
+    participant List as Config List
+    participant Sortable as Sortable List
+    participant Row as Sortable Row
+    participant Renderer as Row Renderer
+
+    Host->>List: Provide items and callbacks
+    List->>Sortable: Pass onReorder and optional labels
+    loop Each item in DOM order
+        List->>Row: Provide index, count, and label
+        Row->>Row: Read sortable item state
+        Row->>Renderer: Provide drag handle and moveButtons
+        Renderer-->>Host: Render configured row
+    end
+    Sortable-->>Host: Report oldIndex and newIndex
+    Host->>List: Update items

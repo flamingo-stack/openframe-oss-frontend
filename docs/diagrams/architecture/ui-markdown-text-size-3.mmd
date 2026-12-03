@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Renderer
+    participant Resolver
+    participant Presets
+    Renderer->>Resolver: Provide optional TextSizeConfig
+    Resolver->>Presets: Read default or named preset
+    Presets-->>Resolver: Element class map
+    Resolver->>Resolver: Apply shallow element overrides
+    Resolver-->>Renderer: Complete resolved map
+    Renderer->>Renderer: Apply classes while rendering Markdown

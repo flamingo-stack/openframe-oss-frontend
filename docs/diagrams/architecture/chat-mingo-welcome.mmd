@@ -1,0 +1,12 @@
+flowchart TD
+    Host["Mingo chat host"] --> Welcome["MingoWelcome"]
+    Host --> History["Dialog history React node"]
+    Welcome --> Greeting["Greeting and Mingo mark"]
+    Welcome --> Promo["Dismissible onboarding promo"]
+    Welcome --> Actions["Mingo quick-action wall"]
+    Welcome --> HistoryComponent["Mingo chat history"]
+    Welcome --> Loading["Loading scope and history skeleton"]
+    Welcome --> Scroll["Scroll-fade overlays"]
+    Welcome --> Storage["Local or session storage"]
+    Actions --> Guide["Start Guide Chat callback"]
+    Actions --> Prompt["Host-owned quick-action behavior"]

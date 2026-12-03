@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Host as "Host Application"
+    participant Provider as "NotificationsProvider"
+    participant Popup as "NotificationPopups"
+    participant Drawer as "NotificationDrawer"
+    participant Tile as "NotificationTile"
+    participant Persist as "Persistence Adapter"
+
+    Host->>Provider: addNotification(input)
+    Provider->>Provider: Add item and compute unreadCount
+    Provider->>Popup: Render unread, unsettled item
+    Popup->>Tile: Render live tile and countdown
+    Tile->>Provider: markSettled(id) on expiry or dismiss
+    Provider->>Persist: onMarkSettled(id)
+    Host->>Drawer: Open notification drawer
+    Drawer->>Provider: markRead(id) on completion
+    Provider->>Persist: onMarkRead(id)

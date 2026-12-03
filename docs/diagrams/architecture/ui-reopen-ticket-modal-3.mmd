@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User
+    participant Modal as ReopenTicketModal
+    participant Consumer
+    participant Backend
+    User->>Modal: Open modal
+    Modal->>Modal: Seed status and assignee, clear reason
+    User->>Modal: Select status and assignee
+    User->>Modal: Enter optional reason
+    User->>Modal: Click Reopen Ticket
+    Modal->>Modal: Trim and cap reason
+    Modal->>Consumer: onConfirm(selection)
+    Consumer->>Backend: Reopen ticket request
+    Backend-->>Consumer: Success or failure
+    Consumer-->>Modal: Update isPending and isOpen

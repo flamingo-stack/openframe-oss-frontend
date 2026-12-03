@@ -1,0 +1,12 @@
+flowchart TD
+    ParentForm["Parent Form or Workflow"] --> Selector["PushButtonSelector"]
+    ParentForm --> SearchState["Search State"]
+    ParentForm --> PagingState["Paging State"]
+    Selector --> OptionRows["Selectable Option Rows"]
+    Selector --> LoadingStates["Loading and Error States"]
+    Selector --> Grouping["Section Grouping"]
+    Selector --> Summary["Selection Summary"]
+    SearchState --> Selector
+    PagingState --> Selector
+    Selector --> SelectionChange["onSelectionChange"]
+    SelectionChange --> ParentForm

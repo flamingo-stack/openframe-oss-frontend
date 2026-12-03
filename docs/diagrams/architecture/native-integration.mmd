@@ -1,0 +1,15 @@
+flowchart LR
+    Browser["Browser Web Runtime"] --> Platform["Platform Detection"]
+    Mobile["Capacitor Mobile Shell"] --> Platform
+    Desktop["Tauri Desktop Shell"] --> Platform
+    Platform --> Accessors["Typed Native Accessors"]
+    Accessors --> Files["Native Files"]
+    Accessors --> Login["Native Login"]
+    Accessors --> Events["Shell Events"]
+    Accessors --> Chrome["Mobile Chrome"]
+    Accessors --> Updates["Update and Installer APIs"]
+    Files --> Features["Application Features"]
+    Login --> AuthState["Tokens and Tenant Host"]
+    Events --> Features
+    Chrome --> WebView["WebView Layout"]
+    Updates --> Features

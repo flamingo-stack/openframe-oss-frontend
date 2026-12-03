@@ -1,0 +1,19 @@
+flowchart TD
+    Start["Call embedAuthedFetch"] --> SyncGuard["Run Synchronous Origin Guard"]
+    SyncGuard --> Normalize["Normalize Caller Headers"]
+    Normalize --> Before["Run beforeRequest"]
+    Before --> ProxyMerge["Merge Current Proxy Auth"]
+    ProxyMerge --> AdapterMerge["Merge Current Adapter Headers"]
+    AdapterMerge --> Send["Send Browser Request"]
+    Send --> ResponseHook["Run onResponse"]
+    ResponseHook --> Status{{"Response Is 401?"}}
+    Status -->|"No"| Return["Return Response"]
+    Status -->|"Yes"| FirstAttempt{{"Initial Attempt?"}}
+    FirstAttempt -->|"No"| Mark["Mark Response As Answered After Refresh"]
+    Mark --> Return
+    FirstAttempt -->|"Yes"| RefreshAvailable{{"Adapter Provides Refresh?"}}
+    RefreshAvailable -->|"No"| Return
+    RefreshAvailable -->|"Yes"| Deduplicate["Join Or Start Shared Refresh"]
+    Deduplicate --> Refreshed{{"Refresh Succeeded?"}}
+    Refreshed -->|"No"| Return
+    Refreshed -->|"Yes"| Before

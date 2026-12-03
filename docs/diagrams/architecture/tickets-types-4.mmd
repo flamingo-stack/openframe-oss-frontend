@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Stream as Ticket SSE
+    participant Live as Ticket live provider
+    participant Cache as Ticket query cache
+    participant Drawer as Ticket drawer
+    Stream-->>Live: ticket-message metadata
+    Live->>Cache: update unread state and invalidate ticket data
+    Cache->>Drawer: refetch authorized content when needed
+    Stream-->>Live: ticket-status metadata
+    Live->>Cache: invalidate ticket summary
+    Stream-->>Live: ticket-summary
+    Live->>Live: replace total and per-ticket unread maps
+    Stream-->>Live: ticket-resync
+    Live->>Cache: invalidate queries and await fresh summary

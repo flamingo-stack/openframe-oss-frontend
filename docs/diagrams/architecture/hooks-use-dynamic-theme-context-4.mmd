@@ -1,0 +1,5 @@
+flowchart LR
+    App["OpenFrame frontend application"] --> Core["OpenFrame frontend core library"]
+    Core --> Hook["Hooks Use Dynamic Theme Context"]
+    Host["Optional host theming implementation"] -.-> Hook
+    Hook --> Consumers["Theme-aware UI consumers"]

@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Parent as "Parent View"
+    participant Indicator as "StatusIndicator"
+    participant Scope as "Loading Scope"
+    participant UI as "Rendered UI"
+
+    Parent->>Indicator: "Pass status, label, and optional href"
+    Indicator->>Scope: "Read loading scope"
+    alt loading scope is active
+        Scope-->>Indicator: "true"
+        Indicator-->>UI: "Render circular and text skeletons"
+    else loading scope is inactive
+        Scope-->>Indicator: "false"
+        Indicator-->>UI: "Render colored dot and label"
+        opt href is provided
+            Indicator-->>UI: "Wrap row as a new-tab link"
+        end
+    end

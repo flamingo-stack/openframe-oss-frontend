@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Page as "Feature page"
+    participant Grid as "FeatureCardGrid"
+    participant Scope as "Loading scope"
+    participant Renderer as "Grid renderer"
+    participant Surface as "Card and item surfaces"
+
+    Page->>Grid: Provide items and presentation options
+    Grid->>Scope: Read loading-scope state
+    alt scope active and items empty
+        Grid->>Renderer: Build placeholder items from skeleton shape
+        Renderer->>Surface: Render the same responsive grid with loading bars
+    else items available or scope inactive
+        Grid->>Renderer: Render supplied items
+        Renderer->>Surface: Apply cell layout, borders, badges, and content
+    end
+    Surface-->>Page: Display the feature grid

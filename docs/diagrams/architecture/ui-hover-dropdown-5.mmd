@@ -1,0 +1,11 @@
+flowchart TD
+    Measure["Measure trigger and panel"] --> Right{{"Panel fits right?"}}
+    Right -->|"Yes"| PlaceRight["Place four pixels right"]
+    Right -->|"No"| Left{{"Panel fits left?"}}
+    Left -->|"Yes"| PlaceLeft["Place four pixels left"]
+    Left -->|"No"| Vertical["Choose above or below"]
+    PlaceRight --> Correct["Correct transformed-host offset"]
+    PlaceLeft --> Correct
+    Vertical --> Clamp["Clamp to viewport margins"]
+    Clamp --> Correct
+    Correct --> Visible["Panel is visible"]

@@ -1,0 +1,8 @@
+flowchart TD
+    View["Available Content Width"] --> Narrow["Below Content Medium"]
+    View --> Wide["Content Medium And Above"]
+    Narrow --> Stack["Lead Above Statistics"]
+    Stack --> NarrowStats["Two Statistics Side By Side"]
+    Wide --> Horizontal["Lead And Statistics In One Row"]
+    Horizontal --> LeadGrow["Lead Uses Flexible Width"]
+    Horizontal --> StatsGrow["Statistics Area Uses Flexible Width"]

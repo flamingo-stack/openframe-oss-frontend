@@ -1,0 +1,17 @@
+flowchart TD
+    Source["src URL Or Data URI"] --> View["Crop Viewport"]
+    View --> Position["Crop Position"]
+    View --> Zoom["Zoom State"]
+    View --> Rotation["Rotation State"]
+    Position --> Area["croppedAreaPixels"]
+    Zoom --> View
+    Rotation --> View
+    Area --> Export["Export Crop"]
+    Source --> Export
+    Export --> Size["Apply maxSizePx"]
+    Size --> Draw["Draw To Canvas"]
+    Draw --> Mask{"Circular?"}
+    Mask -->|"Yes"| Circle["Clip To Circle"]
+    Mask -->|"No"| Encode["Encode PNG"]
+    Circle --> Encode
+    Encode --> Output["dataUrl And blob"]

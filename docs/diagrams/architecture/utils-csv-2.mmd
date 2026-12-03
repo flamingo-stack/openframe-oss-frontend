@@ -1,0 +1,9 @@
+flowchart TD
+    Rows["Typed Rows"] --> Columns["Column Definitions"]
+    Columns --> Header["Escape Headers"]
+    Rows --> Values["Extract Cell Values"]
+    Values --> Cells["Escape Cells"]
+    Header --> Join["Join Fields With Commas"]
+    Cells --> Join
+    Join --> Lines["Join Rows With Newlines"]
+    Lines --> Csv["CSV Document"]

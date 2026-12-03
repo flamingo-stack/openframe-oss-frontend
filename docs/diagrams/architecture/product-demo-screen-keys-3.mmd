@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Host as Host Application
+    participant Keys as Product Demo Screen Keys
+    participant Picker as Screen Picker
+    participant Registry as Product Demo Registry
+    Host->>Keys: Read PRODUCT_SCREEN_OPTIONS
+    Keys-->>Picker: Provide value and label entries
+    Picker-->>Host: Return selected value
+    Host->>Keys: Validate selected value
+    Keys-->>Host: Narrow to ProductScreenKey
+    Host->>Registry: Resolve screen by key
+    Registry-->>Host: Return screen loader or view

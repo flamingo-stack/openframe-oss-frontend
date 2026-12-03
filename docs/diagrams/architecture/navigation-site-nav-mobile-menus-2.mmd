@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Host provides menu fields"] --> Check["Read mobileMenus"]
+    Check --> Decision{{"mobileMenus defined?"}}
+    Decision -->|"Yes"| SelectMobile["Select mobileMenus"]
+    Decision -->|"No"| SelectStandard["Select menus"]
+    SelectMobile --> Count["Read collection length"]
+    SelectStandard --> Count
+    Count --> HasEntries{{"Length greater than zero?"}}
+    HasEntries -->|"Yes"| Available["Return true"]
+    HasEntries -->|"No"| Unavailable["Return false"]

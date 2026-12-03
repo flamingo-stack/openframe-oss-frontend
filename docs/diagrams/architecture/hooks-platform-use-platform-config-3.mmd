@@ -1,0 +1,12 @@
+flowchart TD
+    Mount["Hook Mount"] --> State["Initialize Local State"]
+    State --> Load["Load Platform Config"]
+    Load --> Records["Normalized Platform Records"]
+    Records --> Basic["Build Basic Options"]
+    Records --> Visual["Build Rich Options"]
+    Records --> Search["Lookup by Value"]
+    Records --> Check["Validate Value"]
+    Basic --> Dropdown["Dropdown Consumer"]
+    Visual --> Selector["Rich Selector Consumer"]
+    Search --> Detail["Platform Detail Consumer"]
+    Check --> Filter["Filter or Guard Consumer"]

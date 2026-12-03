@@ -1,0 +1,18 @@
+flowchart TD
+    Start["Render Mingo Info Card"] --> LoadingCheck{"Loading active?"}
+    LoadingCheck -->|"Yes"| Skeleton["Render Skeleton"]
+    LoadingCheck -->|"No"| AnchorCheck{"Anchor properties supplied?"}
+    AnchorCheck -->|"Yes"| Anchor["Render Link Content Region"]
+    AnchorCheck -->|"No"| ClickCheck{"Click handler supplied?"}
+    ClickCheck -->|"Yes"| Button["Render Button Content Region"]
+    ClickCheck -->|"No"| Static["Render Static Content Region"]
+    Anchor --> Trailing["Resolve Trailing Control"]
+    Button --> Trailing
+    Static --> Trailing
+    Trailing --> ProviderCheck{"Provider action exists?"}
+    ProviderCheck -->|"Yes"| HostAction["Render Host Action"]
+    ProviderCheck -->|"No"| MenuCheck{"Menu groups are non-empty?"}
+    MenuCheck -->|"Yes"| Overflow["Render Overflow Menu"]
+    MenuCheck -->|"No"| Complete["Render Without Trailing Control"]
+    HostAction --> Complete
+    Overflow --> Complete

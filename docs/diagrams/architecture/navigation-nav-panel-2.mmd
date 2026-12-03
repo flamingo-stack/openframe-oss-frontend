@@ -1,0 +1,6 @@
+flowchart TD
+    MenuData["NavMenu Data"] --> Columns["More Than One Column?"]
+    Columns -->|"Yes"| Mega["Full-Width Mega Menu"]
+    Columns -->|"No"| Features["Has Features or Side Links?"]
+    Features -->|"Yes"| Mega
+    Features -->|"No"| Dropdown["Compact Dropdown"]

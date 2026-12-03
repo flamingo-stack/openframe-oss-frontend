@@ -1,0 +1,8 @@
+flowchart LR
+    Caller["Application Caller"] -->|"items and display options"| BulletList["BulletList"]
+    BulletList --> Normalize["Normalize Items"]
+    Normalize --> Rows["Render Item Rows"]
+    Rows --> Icon["Bullet Icon"]
+    Rows --> Text["Text Paragraph"]
+    Icon --> DefaultIcon["Shape Circle Dash Classic Icon"]
+    Caller -.->|"optional custom component"| Icon

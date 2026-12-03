@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant View as Viewport and User
+    participant Wall as MarqueeWall
+    participant Engine as Marquee Engine
+    participant Sync as Sync Controller
+    participant DOM as Track DOM
+    View->>Wall: Content, layout, and interaction state
+    Wall->>Wall: Measure copy size and seam
+    Wall->>Engine: Active flag, speed, wrap, pause predicate
+    Engine->>Wall: Position on animation frame
+    Wall->>Sync: Publish position when synchronized
+    Sync->>DOM: Apply position to every member
+    Wall->>DOM: Apply local transform when unsynchronized
+    View->>Wall: Hover, drag, wheel, or visibility change
+    Wall->>Engine: Pause, resume, or move position

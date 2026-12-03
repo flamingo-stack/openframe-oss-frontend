@@ -1,0 +1,12 @@
+flowchart TD
+    Props["TagsSelector props"] --> Data["Available tags and selected IDs"]
+    Data --> Derived["Filtered and selected tag views"]
+    Query["Search query state"] --> Derived
+    Derived --> Surface["Chips, input, and dropdown"]
+    Surface --> Existing["Existing tag selection"]
+    Surface --> Removal["Tag removal"]
+    Surface --> Creation["New tag creation"]
+    Existing --> Change["onTagsChange"]
+    Removal --> Change
+    Creation --> Create["onCreateTag"]
+    Create --> Change

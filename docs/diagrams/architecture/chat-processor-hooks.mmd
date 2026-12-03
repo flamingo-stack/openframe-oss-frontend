@@ -1,0 +1,11 @@
+flowchart LR
+    Transport["NATS Or Stream Transport"] --> Processor["Chat Processor Hook"]
+    Processor --> Decoder["Bound Thread Decoder"]
+    Decoder --> Entry["Chat Stream Entry"]
+    Entry --> Ownership["Direct Message Ownership"]
+    Ownership --> ReducerInput["Thread Entry For Reducer"]
+    ReducerInput --> Reducer["Bound Chat Thread Reducer"]
+    Entry --> Observers["Host Observers"]
+    Reducer --> Messages["Rendered Chat Messages"]
+    Persisted["Persisted Approval Statuses"] --> Reducer
+    Parked["Parked Messages After Eviction"] --> Reducer

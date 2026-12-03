@@ -1,0 +1,12 @@
+flowchart TD
+    Start["File Command or Image Paste"] --> Check["Is onUploadFile configured?"]
+    Check -->|"No"| Ignore["Use normal editor behavior"]
+    Check -->|"Yes"| Uploading["Set uploading state"]
+    Uploading --> Handler["Call host upload handler"]
+    Handler -->|"Resolved URL"| Classify["Classify file media type"]
+    Classify -->|"Image"| ImageLink["Create image Markdown"]
+    Classify -->|"Other"| FileLink["Create file Markdown"]
+    ImageLink --> Insert["Insert at cursor"]
+    FileLink --> Insert
+    Insert --> Notify["Call onFileUploaded"]
+    Handler -->|"Rejected"| Failure["Show upload failure status"]

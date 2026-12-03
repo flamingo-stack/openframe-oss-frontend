@@ -1,0 +1,9 @@
+flowchart TD
+    App["Web Application"] -->|"imports environment module"| Environment["Features Mux Player Environment"]
+    Environment -->|"once per page"| Preparation["Browser Preparations"]
+    Preparation --> Cookie["Remove legacy muxData cookie"]
+    Preparation --> Cast["Mark chrome.cast unavailable"]
+    Preparation --> Warning["Filter one Media Chrome warning"]
+    Environment -->|"muxViewerId()"| Storage["Origin localStorage"]
+    Storage -->|"metadata.viewer_user_id"| Player["Mux Player"]
+    Preparation --> Player

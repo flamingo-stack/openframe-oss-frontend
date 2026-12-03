@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> connecting
+    connecting --> connected: connection succeeds
+    connecting --> error: connection fails
+    error --> reconnecting: retry enabled
+    connected --> reconnecting: connection lost
+    connected --> closed: client closes
+    reconnecting --> connected: connection restored
+    reconnecting --> error: retry fails
+    error --> closed: retry policy stops
+    closed --> [*]

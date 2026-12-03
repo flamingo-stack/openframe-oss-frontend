@@ -1,0 +1,10 @@
+flowchart TD
+    Start["User activates BackButton"] --> HasHref{"href supplied?"}
+    HasHref -->|"No"| ButtonAction["Run button behavior and onClick"]
+    HasHref -->|"Yes"| HistoryEnabled{"historyBack enabled?"}
+    HistoryEnabled -->|"No"| LinkAction["Follow href as a real link"]
+    HistoryEnabled -->|"Yes"| Modified{"Modified or non-primary click?"}
+    Modified -->|"Yes"| LinkAction
+    Modified -->|"No"| SameSite{"Earlier same-site history exists?"}
+    SameSite -->|"Yes"| BrowserBack["Prevent default and call history.back()"]
+    SameSite -->|"No"| LinkAction

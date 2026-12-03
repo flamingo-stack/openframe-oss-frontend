@@ -1,0 +1,7 @@
+flowchart LR
+    Consumer["Web Screen Or Shared Hook"] --> CookieApi["Cookie Utilities"]
+    Consumer --> FilterApi["Filter Utilities"]
+    CookieApi --> Browser["Browser Cookie Jar"]
+    FilterApi --> Normalize["Normalize Organization Payload"]
+    Normalize --> Deduplicate["Deduplicate By ID"]
+    Deduplicate --> FilterOptions["FilterOption Array"]

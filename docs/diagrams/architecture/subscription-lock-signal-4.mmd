@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Request as GraphQL Request Handler
+    participant Detector as Detection Helper
+    participant Predicate as Classification Predicate
+    participant Store as Zustand Store
+    participant Consumer as State Consumer
+    Request->>Detector: Pass GraphQL error array
+    Detector->>Predicate: Check classifications
+    Predicate-->>Detector: Return match result
+    alt matching classification
+        Detector->>Store: markTrialExpired()
+        Store-->>Consumer: Publish trialExpiredFromErrors = true
+    else no matching classification
+        Detector-->>Request: Leave store unchanged
+    end

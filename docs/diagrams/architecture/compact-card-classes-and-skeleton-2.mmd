@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Candidate Card URL"] --> Present{{"Value present?"}}
+    Present -->|"No"| Reject["Return null"]
+    Present -->|"Yes"| Unsafe{{"Unsafe characters?"}}
+    Unsafe -->|"Yes"| Reject
+    Unsafe -->|"No"| Path{{"Same-origin path?"}}
+    Path -->|"Yes"| ResolvePath["Resolve with isSameOriginPath"]
+    ResolvePath --> PathSafe{{"Path safe?"}}
+    PathSafe -->|"No"| Reject
+    PathSafe -->|"Yes"| Accept["Return trimmed URL"]
+    Path -->|"No"| Fragment{{"Fragment-only URL?"}}
+    Fragment -->|"Yes"| Accept
+    Fragment -->|"No"| Scheme{{"Allowed scheme and valid host?"}}
+    Scheme -->|"No"| Reject
+    Scheme -->|"Yes"| Accept

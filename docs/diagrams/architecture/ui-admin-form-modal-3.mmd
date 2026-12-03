@@ -1,0 +1,14 @@
+flowchart TD
+    Root["ModalV2"] --> Head["ModalV2Header"]
+    Root --> Form["Native form"]
+    Root --> Foot["ModalV2Footer"]
+    Form --> Body{Loading?}
+    Body -->|"Yes"| Load["LoadingRegion"]
+    Body -->|"No, two columns"| Two["ModalV2TwoColumn"]
+    Body -->|"No, one column"| One["ModalV2Content"]
+    Form --> Alert["Optional error alert"]
+    Foot --> Extras["Footer extras"]
+    Foot --> Status["Status and dirty chip"]
+    Foot --> Actions["Additional actions"]
+    Foot --> Cancel["Cancel"]
+    Foot --> Save["Save"]

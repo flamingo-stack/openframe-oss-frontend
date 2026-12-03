@@ -1,0 +1,8 @@
+flowchart LR
+    TimerNode["Timer Node"] --> TimerMapper["mapTimerToTrackerState"]
+    TimerMapper --> Clock["Tracker Clock"]
+    CalendarInput["Calendar Date"] --> CalendarCodec["UTC Calendar-Day Codec"]
+    CalendarCodec --> GraphqlInstant["GraphQL Instant"]
+    Mutation["Timer Mutation"] --> CacheUpdater["Relay Cache Updater"]
+    CacheUpdater --> RecentEntries["Recent Entries Connection"]
+    CacheUpdater --> CurrentTimer["Current Timer Root Field"]

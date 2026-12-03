@@ -1,0 +1,23 @@
+classDiagram
+    class PagePictureContext {
+        +boolean defaultValue
+    }
+    class PagePicture {
+        +children ReactNode
+        +provide true
+    }
+    class PageTitle {
+        +HTMLAttributes<HTMLHeadingElement> props
+        +ref HTMLHeadingElement
+        +render h1 or div
+    }
+    class useIsPagePicture {
+        +return boolean
+    }
+    class useLoadingScope {
+        +return loading state
+    }
+    PagePicture --> PagePictureContext : provides
+    useIsPagePicture --> PagePictureContext : reads
+    PageTitle --> PagePictureContext : reads
+    PageTitle --> useLoadingScope : reads

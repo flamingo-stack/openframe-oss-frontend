@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant User as User
+    participant Composer as Tickets Ticket Reply Composer
+    participant Dialog as Close Confirmation Dialog
+    participant Parent as Ticket Parent
+    User->>Composer: Click Close ticket
+    Composer->>Dialog: Open dialog
+    User->>Dialog: Enter optional resolution
+    User->>Dialog: Confirm close
+    Dialog->>Composer: Invoke confirmClose
+    Composer->>Parent: onClose(ticketRef, trimmedResolutionOrUndefined)
+    Parent-->>Composer: Resolve close request
+    Composer->>Composer: Reset dialog and resolution state
+    Composer-->>User: Keep ticket surface mounted

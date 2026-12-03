@@ -1,0 +1,7 @@
+flowchart TD
+    Input["Backend Organization Records"] --> Guard["Validate Array Input"]
+    Guard --> Mapping["Select ID, Label, And Value"]
+    Mapping --> SystemLabel["Map Literal Null Name To System"]
+    SystemLabel --> Dedup["Deduplicate By ID"]
+    Dedup --> Output["Normalized FilterOption Array"]
+    Guard --> Empty["Empty FilterOption Array"]

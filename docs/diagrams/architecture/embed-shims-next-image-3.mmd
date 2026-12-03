@@ -1,0 +1,6 @@
+flowchart LR
+    App["Host application"] --> Register{{"Calls registerImage?"}}
+    Register -->|"Yes"| NextPath["Real Next Image behavior"]
+    Register -->|"No"| BrowserPath["Native image behavior"]
+    NextPath --> Features["Optimization, blur, priority, sizes"]
+    BrowserPath --> Compatibility["Portable rendering without Next runtime"]

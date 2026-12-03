@@ -1,0 +1,11 @@
+flowchart TD
+    Caller["Feature Or Page"] --> Panel["StackedRowsPanel"]
+    Panel --> Frame["PanelFrame"]
+    Frame --> Card["Bordered Card"]
+    Panel --> Preview["FadePreview"]
+    Panel --> RowView["PanelRowView"]
+    RowView --> Cell["PanelCell"]
+    Cell --> Value["CellValue"]
+    Value --> Link["Optional External Link"]
+    RowView --> LoadingItems["LoadingItems"]
+    LoadingItems --> Skeleton["TextLineSkeleton"]

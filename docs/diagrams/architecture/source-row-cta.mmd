@@ -1,0 +1,9 @@
+flowchart LR
+    Data["Source Row Data"] --> Resolver["Source Row Cta Resolver"]
+    Runtime["Host Runtime Context"] --> Resolver
+    Resolver --> Icon["Icon And Accessibility Label"]
+    Resolver --> Link["Safe Destination And Platform"]
+    Resolver --> Ask["Ask Eligibility And Chat Reference"]
+    Icon --> Surfaces["Source Chips, Inline Cards, Search Results"]
+    Link --> Surfaces
+    Ask --> Surfaces

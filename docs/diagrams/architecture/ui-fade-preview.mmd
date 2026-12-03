@@ -1,0 +1,9 @@
+flowchart TD
+    Caller["Feature or Page Caller"] --> Props["FadePreviewProps"]
+    Props --> Preview["FadePreview"]
+    Preview --> Content["Height-Clamped Content"]
+    Preview --> Mask["CSS Bottom Fade Mask"]
+    Preview --> Toggle["Shared Button Toggle"]
+    Preview --> Measurements["Layout and Resize Measurements"]
+    Measurements --> Content
+    Measurements --> Toggle

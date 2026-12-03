@@ -1,0 +1,9 @@
+flowchart LR
+    DashboardView["Dashboard View"] --> DashboardService["Dashboard Api Service"]
+    DashboardService --> DeviceQuery["Device Status Query Layer"]
+    DashboardService --> ApiClient["Shared API Client"]
+    DeviceQuery --> DeviceBackend["Device Statistics Backend"]
+    ApiClient --> GraphQlEndpoint["GraphQL Endpoint"]
+    GraphQlEndpoint --> TicketBackend["Ticket Statistics Backend"]
+    DashboardService --> DeviceModel["Dashboard Device Stats"]
+    DashboardService --> TicketModel["Dashboard Ticket Stats"]

@@ -1,0 +1,11 @@
+flowchart LR
+    Props["Controlled value props"] --> Trigger["Trigger display"]
+    Trigger --> Open["Popover open state"]
+    Open --> Calendar["DatePickerCalendar"]
+    Calendar --> Selection["Date or DateRange selection"]
+    Selection --> Callback["onChange or onSelect"]
+    Callback --> Owner["Consumer state"]
+    Owner --> Props
+    Bounds["fromDate, toDate, disabledDays"] --> Calendar
+    Locale["locale and formatDate"] --> Trigger
+    Time["Time select"] --> Callback

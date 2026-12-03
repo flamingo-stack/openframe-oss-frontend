@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Visitor
+    participant Browser
+    participant Storage
+    participant Registration
+    participant Backend
+
+    Visitor->>Browser: Open a sourced or referred page
+    Browser->>Storage: Capture visit and latest click signals
+    Browser->>Storage: Merge valid cross-site handoff data
+    Visitor->>Registration: Submit password or SSO signup
+    Registration->>Browser: Read cookies, URL signals, and stored attribution
+    Registration->>Browser: Normalize blank and invalid values
+    Registration->>Backend: Send Touchpoint data
+    Browser->>Backend: Registration request carries event id

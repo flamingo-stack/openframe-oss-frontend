@@ -1,0 +1,8 @@
+sequenceDiagram
+    participant Caller as "Calling Module"
+    participant Helper as "escapeRegExp"
+    participant Engine as "RegExp Engine"
+    Caller->>Helper: "Provide literal text"
+    Helper-->>Caller: "Return escaped fragment"
+    Caller->>Engine: "Construct pattern with escaped fragment"
+    Engine-->>Caller: "Match literal text"

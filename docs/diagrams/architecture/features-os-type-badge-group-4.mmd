@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant View as Consumer view
+    participant Group as OSTypeBadgeGroup
+    participant Scope as Loading scope
+    participant Badge as OSTypeBadge
+
+    View->>Group: Provide osTypes and display options
+    Group->>Scope: Read loading context
+    Scope-->>Group: Loading or ready
+    alt Loading
+        Group-->>View: Render one sized icon skeleton
+    else Ready with no values
+        Group-->>View: Render null
+    else Ready with values
+        loop Each visible OS type
+            Group->>Badge: Render icon-only badge and iconSize
+            Badge-->>Group: Render normalized platform icon
+        end
+        Group-->>View: Render flex group and optional +N summary
+    end

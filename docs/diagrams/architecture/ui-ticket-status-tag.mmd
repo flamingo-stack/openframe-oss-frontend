@@ -1,0 +1,13 @@
+flowchart LR
+    Backend["Backend Status"] --> Normalize["Status Normalization"]
+    Chat["Chat Status"] --> Normalize
+    Dialog["Dialog Alias"] --> Normalize
+    HubSpot["HubSpot Status"] --> Normalize
+    Lifecycle["Lifecycle Fields"] --> LifecycleMap["Lifecycle Mapping"]
+    Normalize --> Config["Display Configuration"]
+    LifecycleMap --> Config
+    Config --> Tag["Static Status Tag"]
+    Config --> Dropdown["Inline Status Dropdown"]
+    Config --> Skeleton["Loading Skeleton"]
+    Dropdown --> Parent["Parent Mutation Handler"]
+    Parent --> Backend

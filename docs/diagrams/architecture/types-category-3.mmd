@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Source as Category Data Layer
+    participant State as CategoryData State
+    participant Card as Category Card
+    Source->>State: Populate RealCategory records
+    Source->>State: Populate Vendor records and loading flags
+    State->>Card: Supply category identity and optional aggregates
+    Card->>Card: Render available content
+    Card->>Card: Show targeted loading state when a flag is true

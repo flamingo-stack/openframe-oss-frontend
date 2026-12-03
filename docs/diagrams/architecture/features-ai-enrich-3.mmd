@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Loading: onEnrich
+    Loading --> Success: workflow completes
+    Loading --> Error: workflow fails
+    Loading --> Idle: onCancel
+    Success --> Idle: onClear
+    Error --> Idle: onClear
+    Success --> Loading: onEnrich again
+    Error --> Loading: onEnrich again

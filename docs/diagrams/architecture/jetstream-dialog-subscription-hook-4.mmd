@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Visible
+    Visible --> Hidden: visibilitychange
+    Hidden --> Hidden: less than 10 seconds
+    Hidden --> Visible: absence reaches 10 seconds
+    Visible --> ResyncQueued: host resyncSignal increases
+    Visible --> ResyncQueued: prolonged absence detected
+    ResyncQueued --> ResyncQueued: another signal within one second
+    ResyncQueued --> ConsumerRebuild: trailing timer fires
+    ConsumerRebuild --> Visible: reconnect count advances

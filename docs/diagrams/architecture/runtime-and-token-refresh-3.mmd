@@ -1,0 +1,12 @@
+stateDiagram-v2
+    [*] --> Ready
+    Ready --> FirstFailure: transient cycle
+    FirstFailure --> Ready: refreshed
+    FirstFailure --> Terminal: terminal
+    FirstFailure --> SecondAttempt: first deadline reached
+    SecondAttempt --> Ready: refreshed
+    SecondAttempt --> Outage: transient cycle
+    Outage --> Outage: transient cycle, increasing delay
+    Outage --> Ready: refreshed
+    Ready --> Terminal: terminal
+    Terminal --> [*]

@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Fetch Ticket Stats"] --> Post["POST Ticket Statistics Query"]
+    Post --> Response["Receive GraphQL Response"]
+    Response --> HttpCheck{"HTTP Response OK?"}
+    HttpCheck -->|"No"| Error["Throw Request Error"]
+    HttpCheck -->|"Yes"| ShapeCheck{"Statistics Data Present?"}
+    ShapeCheck -->|"No"| Invalid["Throw Invalid Structure Error"]
+    ShapeCheck -->|"Yes"| Normalize["Normalize Counts and Ratings"]
+    Normalize --> Result["Return Dashboard Ticket Stats"]
+    Error --> Wrap["Wrap With Ticket Stats Fetch Context"]
+    Invalid --> Wrap

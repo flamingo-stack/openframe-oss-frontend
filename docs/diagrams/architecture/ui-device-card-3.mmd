@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant User as "User"
+    participant Card as "DeviceCard"
+    participant Host as "Host callback"
+    User->>Card: "Click card"
+    alt "Loaded and onDeviceClick exists"
+        Card->>Host: "onDeviceClick(device)"
+    else "Loading or no card callback"
+        Card-->>User: "No device activation"
+    end
+    User->>Card: "Click more, details, or custom action"
+    Card-->>Card: "Stop propagation"
+    Card->>Host: "Invoke action callback or render supplied component"

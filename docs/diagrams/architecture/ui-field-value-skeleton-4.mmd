@@ -1,0 +1,8 @@
+flowchart TD
+    State["Parent Loading State"] --> Control["Input, SelectTrigger, or InputTrigger"]
+    Control --> Component["FieldValueSkeleton"]
+    Component --> Type["h4 Text-Line Type"]
+    Component --> Class["Shared Field-Value Class"]
+    Type --> TextLine["TextLineSkeleton"]
+    Class --> TextLine
+    TextLine --> Output["Accessible Layout Placeholder"]

@@ -1,0 +1,9 @@
+flowchart TD
+    Read["Read Action State"] --> Known{{"Action Set Known?"}}
+    Known -->|"Yes"| Draw["Draw Real Controls"]
+    Draw --> Scope{{"Loading Scope Active?"}}
+    Scope -->|"Yes"| Inert["Keep Shape, Make Inert"]
+    Scope -->|"No"| Live["Keep Controls Live"]
+    Known -->|"No"| Empty{{"Action List Empty?"}}
+    Empty -->|"Yes"| Skeleton["Draw Variant Skeleton"]
+    Empty -->|"No"| RealInert["Draw Real Controls as Inert"]

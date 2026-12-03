@@ -1,0 +1,10 @@
+flowchart LR
+    Message["Message record"] --> Owner["MessageOwner"]
+    Owner --> OwnerType["Owner type"]
+    Owner --> UserData["User metadata"]
+    Owner --> AssistantData["Model metadata"]
+    Owner --> EmailData["Email metadata"]
+    OwnerType --> Presentation["Author presentation"]
+    UserData --> Presentation
+    AssistantData --> Presentation
+    EmailData --> Presentation

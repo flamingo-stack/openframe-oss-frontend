@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Page as Page Or Container
+    participant Row as InfoCardRow
+    participant Scope as Loading Scope
+    participant Surface as Rendered Surface
+    Page->>Row: Provide lead, two stats, and optional className
+    Row->>Scope: Read current loading state
+    Scope-->>Row: Return scope status
+    alt Loading state uses empty lead title
+        Row->>Surface: Render skeleton with static stat titles
+    else Loaded or partially supplied content
+        Row->>Surface: Render lead and two StatCell views
+    end

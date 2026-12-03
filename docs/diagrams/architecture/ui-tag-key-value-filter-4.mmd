@@ -1,0 +1,8 @@
+sequenceDiagram
+    participant User
+    participant Filter as TagKeyValueFilter
+    participant Parent
+    User->>Filter: Check or uncheck a value
+    Filter->>Filter: Remove marker or concrete tag as needed
+    Filter->>Parent: onTagsChange(updated tags)
+    Parent-->>Filter: Render controlled selection

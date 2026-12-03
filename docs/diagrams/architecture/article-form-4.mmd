@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Uploading: Add file
+    Uploading --> Uploaded: Presigned upload succeeds
+    Uploading --> Error: Mutation or upload fails
+    Uploaded --> Removed: Remove new file
+    Error --> Removed: Remove failed row
+    Stored --> MarkedForDeletion: Remove existing file
+    MarkedForDeletion --> Stored: Cancel or discard local change
+    Uploaded --> [*]: Save attaches temporary file
+    MarkedForDeletion --> [*]: Save deletes stored file

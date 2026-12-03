@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Ready
+    Ready --> PreviousDisabled: At first step
+    Ready --> NextDisabled: At final step
+    Ready --> Loading: Navigation begins
+    Loading --> Ready: Navigation completes
+    Loading --> Ready: Navigation fails
+    PreviousDisabled --> Ready: Step changes away from start
+    NextDisabled --> Ready: Step changes away from end

@@ -1,0 +1,9 @@
+flowchart TD
+    Input["Application Payload"] --> Build["Create OutboundMessage"]
+    Build --> Validate["Client Handles Publication"]
+    Validate --> Publish["NATS Subject"]
+    Publish --> Receive["Client Receives Delivery"]
+    Receive --> Construct["Construct Message"]
+    Construct --> Route["Route by Subject"]
+    Route --> Decode["Decode Bytes Payload"]
+    Construct --> Inspect["Inspect Reply, Headers, and Status"]

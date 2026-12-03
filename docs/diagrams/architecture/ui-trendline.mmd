@@ -1,0 +1,17 @@
+flowchart TD
+    Input["Trendline Props"] --> State["Loading Scope Check"]
+    State --> Loading["Fixed-Size Skeleton"]
+    State --> Empty["Fixed-Size Empty Box"]
+    State --> Values["Value and Delta Resolution"]
+    Values --> Tone["Tone Resolution"]
+    Values --> Points["Sparkline Point Mapping"]
+    Tone --> Spark["Inline SVG Sparkline"]
+    Points --> Spark
+    Tone --> Change["Formatted Change"]
+    Spark --> Line["Accessible Trendline"]
+    Change --> Line
+    Line --> Details{“History Details?”}
+    Details -->|"No"| Output["Inline Metric Cell"]
+    Details -->|"Yes"| Tooltip["Floating Tooltip"]
+    Tooltip --> History["TrendHistory Grid"]
+    History --> Lazy["Lazy Details Renderer"]

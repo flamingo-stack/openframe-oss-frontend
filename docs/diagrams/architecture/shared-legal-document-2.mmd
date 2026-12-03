@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Host as "Host application"
+    participant List as "Document list hook"
+    participant Detail as "Document page"
+    participant API as "Legal API"
+    participant Markdown as "Markdown renderer"
+
+    Host->>List: Request published document summaries
+    List->>API: GET /api/legal
+    API-->>List: Summary rows
+    List-->>Host: Validated summaries
+    Host->>Detail: Select docType and render page
+    Detail->>API: GET /api/legal/{docType}
+    API-->>Detail: Document payload or 404
+    Detail->>Detail: Normalize payload and derive stamp
+    Detail->>Markdown: Render content and section identifiers
+    Markdown-->>Host: Legal document content

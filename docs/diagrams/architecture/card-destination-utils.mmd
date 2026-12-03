@@ -1,0 +1,10 @@
+flowchart LR
+    Ref["Chat Reference"] --> Row["recordRowOf"]
+    Item["Fetched Card Row"] --> Row
+    Row --> CTA["resolveSourceRowCTA"]
+    Runtime["Chat Runtime"] --> Context["sourceRowCtxFromRuntime"]
+    Context --> CTA
+    CTA --> Destination["Card Destination"]
+    Runtime --> Target["navLinkTarget"]
+    Destination --> Target
+    Target --> Anchor["Record Anchor"]

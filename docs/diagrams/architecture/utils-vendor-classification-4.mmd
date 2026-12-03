@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Data as Server Data
+    participant Consumer as Vendor Surface
+    participant Utility as Classification Utility
+    participant Icon as Shared Icon Resolver
+    Data->>Consumer: Raw classification values
+    Consumer->>Utility: vendorClassificationCopy(value)
+    Utility-->>Consumer: Copy, group, and icon metadata
+    Consumer->>Utility: isOpenFrameClassification(value)
+    Utility-->>Consumer: OpenFrame presentation decision
+    Consumer->>Icon: Resolve configured icon name
+    Icon-->>Consumer: Renderable icon
+    Consumer->>Utility: compareVendorClassifications(a, b)
+    Utility-->>Consumer: Sort comparator result

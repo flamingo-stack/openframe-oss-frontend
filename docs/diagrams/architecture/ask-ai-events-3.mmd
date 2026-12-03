@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant User as User
+    participant Launcher as Launcher
+    participant Window as Window
+    participant Hold as Event Holder
+    participant Chat as Chat Runtime
+    User->>Launcher: Pointer, focus, or touch trigger
+    Launcher->>Window: Dispatch ask-ai:open event
+    Window->>Hold: Capture early event
+    Chat->>Window: Register chat listener
+    Chat->>Hold: Stop holding and take held event
+    Hold->>Window: Redispatch original type and detail
+    Window->>Chat: Deliver open event
+    Chat->>User: Show or focus chat

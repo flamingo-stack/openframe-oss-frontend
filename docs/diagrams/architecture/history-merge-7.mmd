@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Host as Host store
+    participant Query as Older page query
+    participant Prepend as History prepend
+    Query->>Prepend: Provide older processed page
+    Host->>Prepend: Provide current chronological rows
+    Prepend->>Prepend: Find boundary and match visible live twins
+    Prepend->>Host: Return new rows and optional boundary update
+    Host->>Host: Prepend older rows

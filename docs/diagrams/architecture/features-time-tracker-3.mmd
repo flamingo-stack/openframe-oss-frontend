@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Receive status and elapsed inputs"] --> Active{"Status is tracking?"}
+    Active -->|"No"| Static["Use accumulatedMs"]
+    Active -->|"Yes"| Live["Add now minus runningSince"]
+    Static --> Format["Clamp at zero and format HH:MM:SS"]
+    Live --> Format
+    Format --> Display["Render clock label"]

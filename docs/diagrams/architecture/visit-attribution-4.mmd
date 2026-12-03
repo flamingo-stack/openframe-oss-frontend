@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Origin as Marketing Origin
+    participant HandoffLink as Handoff Link
+    participant Signup as Signup Origin
+    participant Store as Browser Storage
+    Origin->>Origin: Read current attribution
+    Origin->>HandoffLink: Add first_visit, last_visit, and latest_clicks parameters
+    HandoffLink->>Signup: Navigate with attribution query
+    Signup->>Signup: Detect handoff parameters
+    Signup->>Store: Merge visits by ranking and clicks by time
+    Signup->>Store: Ignore flat arrival parameters in the structured handoff

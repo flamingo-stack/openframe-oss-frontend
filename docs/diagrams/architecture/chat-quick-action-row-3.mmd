@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Empty
+    Empty --> Loading: "loading scope or prop becomes active"
+    Empty --> Loaded: "leading or ordinary chips arrive"
+    Loading --> Loaded: "actions finish loading"
+    Loading --> Empty: "loading ends with no chips"
+    Loaded --> Loading: "loading starts again"
+    Loaded --> Empty: "all chips are removed"

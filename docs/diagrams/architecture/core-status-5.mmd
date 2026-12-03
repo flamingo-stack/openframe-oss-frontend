@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Caller as Caller
+    participant Nats as async_nats Client
+    participant Parser as Core Status
+    participant Handler as Outcome Handler
+    Caller->>Nats: Send request or consume response
+    Nats->>Parser: Parse numeric or three-byte status
+    Parser-->>Nats: StatusCode or InvalidStatusCode
+    alt Valid status
+        Nats->>Handler: Pass typed status
+        Handler->>Parser: Check classification or exact constant
+        Parser-->>Handler: Boolean or numeric value
+        Handler-->>Caller: Apply outcome policy
+    else Invalid status
+        Parser-->>Nats: Return conversion error
+        Nats-->>Caller: Reject malformed status
+    end

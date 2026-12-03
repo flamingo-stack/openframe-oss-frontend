@@ -1,0 +1,12 @@
+flowchart TD
+    Render["Render StripCard"] --> ReadScope["Read Loading Scope"]
+    ReadScope --> CheckTitle{"Loading Scope Active and Title Empty?"}
+    CheckTitle -->|"No"| Normal["Render Title and Caption"]
+    CheckTitle -->|"Yes"| Skeleton["Render Skeleton Head"]
+    Skeleton --> PreserveLead["Keep Lead Content"]
+    Skeleton --> TitleBar["Render h3 Skeleton Bar"]
+    Skeleton --> CaptionCheck{"Caption Prop Was Provided?"}
+    CaptionCheck -->|"Yes"| CaptionBar["Render h6 Skeleton Bar"]
+    CaptionCheck -->|"No"| BodyInert["Render Body as Inert"]
+    CaptionBar --> BodyInert
+    Normal --> BodyLive["Render Body Normally"]

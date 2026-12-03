@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Registration submission"] --> Read["Read cookies, storage, URL, and visits"]
+    Read --> Event["Generate eventId for registration"]
+    Event --> Started["Add startedIn when applicable"]
+    Started --> Clean["Recursively remove blank values"]
+    Clean --> Any{{"Any attribution remains?"}}
+    Any -->|"yes"| Body["Return Touchpoint"]
+    Any -->|"no"| Empty["Return undefined"]

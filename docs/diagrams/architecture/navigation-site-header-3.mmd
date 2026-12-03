@@ -1,0 +1,7 @@
+flowchart TD
+    NavMenu["NavMenu"] --> HasPanel{{"Has columns, features, or side links?"}}
+    HasPanel -->|"No"| HasHref{{"Has href?"}}
+    HasHref -->|"Yes"| DirectLink["Direct Navigation Link"]
+    HasHref -->|"No"| Omit["Render Nothing"]
+    HasPanel -->|"Yes"| Trigger["Menu Trigger Button"]
+    Trigger --> Panel["Dropdown or Mega Menu Panel"]

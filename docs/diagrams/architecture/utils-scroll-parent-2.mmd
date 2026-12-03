@@ -1,0 +1,14 @@
+flowchart TD
+    Element["Target HTMLElement"] --> Ancestors["scrollableAncestorsOf"]
+    Ancestors --> Parent["Parent Element"]
+    Parent --> Computed["getComputedStyle"]
+    Computed --> Overflow["overflowX and overflowY"]
+    Overflow --> Match{"Scroll Value Matches?"}
+    Match -->|"Yes"| Collect["Add Ancestor"]
+    Match -->|"No"| Continue["Continue Traversal"]
+    Collect --> Continue
+    Continue --> Stop{"Reached Body or Root?"}
+    Stop -->|"No"| Parent
+    Stop -->|"Yes"| Results["Ordered Ancestor List"]
+    Results --> Nearest["nearestScrollableAncestor"]
+    Nearest --> First["First Ancestor or null"]

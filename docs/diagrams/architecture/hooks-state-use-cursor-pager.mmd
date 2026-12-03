@@ -1,0 +1,10 @@
+flowchart LR
+    UrlState["URL cursor, page, and direction"] --> Pager["Hooks State Use Cursor Pager"]
+    Filters["Table filters and sort state"] --> Pager
+    Pager --> QueryVariables["Relay query variables"]
+    QueryVariables --> Query["Table data query"]
+    Query --> PageInfo["Relay pageInfo and row count"]
+    PageInfo --> Pager
+    Pager --> Footer["Pagination footer props"]
+    Footer --> User["User navigation"]
+    User --> Pager

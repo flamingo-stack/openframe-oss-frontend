@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant User
+    participant Control
+    participant Hook as useSortableItem
+    participant List as Sortable List
+    participant Live as Live Region
+
+    User->>Control: Drag, press arrow, or activate move button
+    Control->>Hook: Provide row and interaction event
+    Hook->>List: Calculate or receive from/to positions
+    List->>List: Update ordering
+    List->>Live: Announce the new position
+    List-->>Control: Rerender row controls
+    Control-->>User: Preserve or restore useful focus

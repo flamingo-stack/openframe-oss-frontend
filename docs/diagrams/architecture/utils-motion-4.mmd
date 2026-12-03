@@ -1,0 +1,8 @@
+flowchart TD
+    Motion["Utils Motion"] --> Curves["MOTION_EASING"]
+    Motion --> Timings["MOTION_DURATION_MS"]
+    Motion --> Group["MOTION_STAGGER_MS"]
+    Motion --> Idle["MOTION_IDLE_DRIFT_PX"]
+    Curves --> CssCheck["CSS and JavaScript Equality Test"]
+    CssTokens["ods-design-tokens.css"] --> CssCheck
+    CssCheck --> Consistent["Consistent Motion Vocabulary"]

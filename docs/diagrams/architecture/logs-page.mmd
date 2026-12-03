@@ -1,0 +1,11 @@
+flowchart LR
+    URL["URL view state"] --> Table["LogsTable"]
+    Table --> Deferred["Deferred query variables"]
+    Deferred --> Relay["Relay GraphQL query"]
+    Relay --> API["GraphQL API"]
+    API --> Data["Logs and filter facets"]
+    Data --> Normalize["Row normalization"]
+    Normalize --> View["Shared LogsTableView"]
+    View --> Drawer["Log quick-view drawer"]
+    View --> Details["Log details route"]
+    View --> Copy["Copy log action"]

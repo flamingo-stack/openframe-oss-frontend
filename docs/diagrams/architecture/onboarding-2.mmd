@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant User
+    participant Promo as "Book a call promo"
+    participant Query as "Scheduling links query"
+    participant Content as "Content API"
+    participant Scheduler as "HubSpot scheduler"
+
+    User->>Promo: Open onboarding surface
+    Promo->>Query: Read scheduling links
+    Query->>Content: GET /content/api/meetings
+    Content-->>Query: Meeting directory or 404/410
+    Query-->>Promo: Preferred onboarding link or no link
+    User->>Promo: Select Book a Call
+    Promo->>Scheduler: Render selected meeting link
+    Scheduler->>Content: Load booking content
+    Content-->>Scheduler: Available times and booking form
+    User->>Scheduler: Choose time and submit details
+    Scheduler-->>Promo: Booking confirmation
+    Promo-->>User: Success toast with title and formatted time

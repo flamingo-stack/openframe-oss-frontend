@@ -1,0 +1,5 @@
+flowchart LR
+    First["First image"] -->|"Previous"| Last["Last image"]
+    Last -->|"Next"| First
+    First -->|"Next"| Middle["Intermediate image"]
+    Middle -->|"Previous or next"| Middle

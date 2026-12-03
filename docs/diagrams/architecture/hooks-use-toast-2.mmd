@@ -1,0 +1,6 @@
+flowchart TD
+    Input["Toast Variant"] --> Decision{"Is Variant Destructive?"}
+    Decision -->|"Yes"| Error["Use error"]
+    Decision -->|"No"| Present{"Was A Variant Provided?"}
+    Present -->|"No"| Default["Use default"]
+    Present -->|"Yes"| Preserve["Preserve Variant"]

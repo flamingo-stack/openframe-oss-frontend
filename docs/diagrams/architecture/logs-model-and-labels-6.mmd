@@ -1,0 +1,11 @@
+flowchart TD
+    Device["Device-like source"] --> NameCheck{{"name equals literal null?"}}
+    NameCheck -->|"yes"| SystemName["deviceName = System"]
+    NameCheck -->|"no"| OriginalName["deviceName = original name"]
+    Device --> OrganizationCheck{{"organization equals literal null?"}}
+    OrganizationCheck -->|"yes"| EmptyOrganization["organization = undefined"]
+    OrganizationCheck -->|"no"| OriginalOrganization["organization = original organization"]
+    SystemName --> Labels["LogSourceLabels"]
+    OriginalName --> Labels
+    EmptyOrganization --> Labels
+    OriginalOrganization --> Labels

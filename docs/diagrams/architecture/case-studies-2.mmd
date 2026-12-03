@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Host as "Case Studies Host"
+    participant Panel as "Entity Quotes Panel"
+    participant Strip as "Quote Cards Strip"
+    participant Share as "Share Experience Section"
+    participant Form as "Contact Form"
+    participant Runtime as "Endpoints Runtime"
+
+    Host->>Panel: Pass optional entity quotes
+    Panel->>Panel: Check loading scope and emptiness
+    Panel-->>Host: Render stacked quote rows or nothing
+    Host->>Strip: Pass quote cards and destinations
+    Strip->>Strip: Select skeleton, empty, or loaded state
+    Strip-->>Host: Render linked quote card rail
+    Host->>Share: Pass copy and contact overrides
+    Share->>Form: Merge defaults with contactFormProps
+    Form->>Runtime: Submit through contactUrl
+    Runtime-->>Form: Return submission result
+    Form-->>Share: Show success or validation state

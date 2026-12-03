@@ -1,0 +1,10 @@
+flowchart TD
+    Caller["Application Component"] --> Player["useScenarioPlayer"]
+    Player --> Autoplay["useAutoplay"]
+    Player --> Timeout["useResumableTimeout"]
+    Autoplay --> Motion["Reduced Motion Preference"]
+    Autoplay --> Visibility["Screen And Tab Visibility"]
+    Autoplay --> Hold["Pointer Or Keyboard Hold"]
+    Timeout --> Clock["Resumable Step Clock"]
+    Player --> State["Scenario, Step, And Controls"]
+    State --> Caller

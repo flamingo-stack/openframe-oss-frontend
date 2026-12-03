@@ -1,0 +1,16 @@
+flowchart TD
+    Start["Incoming fragment ID"] --> Normalize["Normalize the fragment"]
+    Normalize --> Empty{"Normalized ID empty?"}
+    Empty -->|"Yes"| NoMatch["Return null"]
+    Empty -->|"No"| Changed{"Normalization changed the raw ID?"}
+    Changed -->|"Yes"| Direct["Look up normalized ID directly"]
+    Changed -->|"No"| Scan["Scan headings with IDs"]
+    Direct --> DirectFound{"Direct match found?"}
+    DirectFound -->|"Yes"| ReturnDirect["Return matching heading"]
+    DirectFound -->|"No"| Scan
+    Scan --> ScanFound{"Normalized heading match found?"}
+    ScanFound -->|"Yes"| ReturnScan["Return matching heading"]
+    ScanFound -->|"No"| Duplicate["Try duplicate suffix shift"]
+    Duplicate --> ShiftFound{"Shifted match found?"}
+    ShiftFound -->|"Yes"| ReturnShift["Return shifted heading"]
+    ShiftFound -->|"No"| NoMatch

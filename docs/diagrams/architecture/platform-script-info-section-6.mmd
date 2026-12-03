@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Consumer as Script Detail Consumer
+    participant Section as ScriptInfoSection
+    participant Shell as Shell Label Utility
+    participant OS as Operating-System Utility
+    participant Cell as InfoCell
+    participant Image as Image Shim
+    Consumer->>Section: Provide script metadata props
+    Section->>Shell: Resolve shellType label
+    Section->>OS: Resolve each supported platform label
+    Section->>Cell: Render normalized metadata values
+    Cell->>Image: Render photo when photoUrl exists
+    Image-->>Cell: Display author avatar
+    Cell-->>Section: Return metadata cell markup
+    Section-->>Consumer: Return responsive information card

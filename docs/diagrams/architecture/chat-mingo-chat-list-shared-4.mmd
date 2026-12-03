@@ -1,0 +1,16 @@
+flowchart TD
+    Fetch["Host fetches dialog page"] --> Props["Build MingoChatListProps"]
+    Props --> Ownership["Resolve row ownership"]
+    Props --> Status["Resolve row status"]
+    Props --> Surface["Render rail or sidebar section"]
+    Status --> Row["Render dialog row"]
+    Ownership --> Row
+    Surface --> Search["Optional server-side search"]
+    Surface --> Scope["Optional My Chats or All Chats"]
+    Surface --> Actions["Optional archive and row actions"]
+    Surface --> Sentinel["Render load sentinel when hasMore"]
+    Sentinel --> More["Prefetch next page"]
+    More --> Fetch
+    Props --> Failure{{"Initial load failed with no cache?"}}
+    Failure -->|"Yes"| Error["Render ChatListLoadError"]
+    Failure -->|"No"| Surface

@@ -1,0 +1,9 @@
+flowchart LR
+    Host["OpenFrame host page"] --> Package["openframe-frontend-core package"]
+    Package --> Shells["Auth Shells"]
+    Shells --> Layout["Responsive layout"]
+    Shells --> Branding["OpenFrame and Flamingo branding"]
+    Host --> Content["Auth form or card content"]
+    Content --> Shells
+    Host --> Services["Authentication and tenant services"]
+    Services --> Host

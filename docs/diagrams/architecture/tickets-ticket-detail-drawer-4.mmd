@@ -1,0 +1,13 @@
+flowchart LR
+    Ticket["AnyTicket"] --> Body["Ticket body turns"]
+    Ticket --> Status["Ticket status"]
+    Ticket --> Owner["Assigned owner"]
+    Ticket --> ClickUp["ClickUp summary"]
+    ExternalId["Ticket external_id"] --> Query["useTicketEngagements"]
+    Query --> Engagements["Engagement rows"]
+    Engagements --> Attribution["Identity attribution"]
+    Attribution --> Messages["ChatMessageRow"]
+    Engagements --> Files["Attachment mapping"]
+    Files --> AttachmentList["TicketAttachmentsList"]
+    Status --> Action["Composer or reopen"]
+    Action --> Callbacks["Parent callbacks"]

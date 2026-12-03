@@ -1,0 +1,8 @@
+flowchart LR
+    Parent["Panel owner"] -->|"size and constraints"| Handle["PanelResizeHandle"]
+    Parent -->|"optional custom visual"| Handle
+    Handle -->|"renders"| Grip["PanelResizeGrip or custom grip"]
+    Handle -->|"pointer movement"| DOM["Panel DOM width or height"]
+    Handle -->|"pointer movement"| Drag["onDrag callback"]
+    Handle -->|"commit on release or key action"| Parent
+    Handle -->|"double click"| Reset["onReset callback"]

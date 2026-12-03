@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant View as Consumer View
+    participant Row as FilterPillRow
+    participant Pill as Filter Pill
+    participant State as Consumer State
+
+    View->>Row: Pass selectedValue and options
+    Row->>Pill: Render each option
+    View->>Pill: User selects a pill
+    Pill->>Row: Invoke onValueChange(value)
+    Row->>State: Forward selected value
+    State-->>View: Update controlled filter state
+    View->>Row: Render with new selectedValue

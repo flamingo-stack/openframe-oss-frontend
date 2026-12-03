@@ -1,0 +1,9 @@
+flowchart LR
+    Messages["Chat messages"] --> Builder["buildStreamFrames"]
+    Builder --> Frames["StreamFrame array"]
+    Frames --> Hook["useScriptedStream"]
+    Identity["Conversation resetKey"] --> Hook
+    Motion["prefers-reduced-motion"] --> Hook
+    Hook --> Selected["Selected frame"]
+    Selected --> Surface["Chat surface mapping"]
+    Surface --> User["Rendered conversation"]

@@ -1,0 +1,26 @@
+flowchart TD
+    host["OpenFrame OSS Frontend"]
+    package["Openframe Frontend Core Package"]
+    contexts["Runtime Contexts"]
+    contracts["Types and Schemas"]
+    hooks["Hooks and State"]
+    features["Feature Components"]
+    ui["Shared UI Components"]
+    utils["Utilities and Policies"]
+    transports["NATS and SSE Adapters"]
+
+    host --> package
+    package --> contexts
+    package --> contracts
+    package --> hooks
+    package --> features
+    package --> ui
+    package --> utils
+    package --> transports
+    features --> hooks
+    features --> ui
+    hooks --> contracts
+    hooks --> contexts
+    hooks --> utils
+    transports --> contexts
+    transports --> contracts

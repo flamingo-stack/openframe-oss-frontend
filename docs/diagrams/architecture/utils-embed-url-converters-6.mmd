@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Consumer as Embed Consumer
+    participant Converter as URL Converter
+    participant Runtime as Runtime Configuration
+    participant Viewer as Embed Viewer
+    Consumer->>Converter: Provide external URL
+    Converter->>Converter: Parse provider-specific path
+    Converter->>Runtime: Read Figma client ID or storage-view base when needed
+    Runtime-->>Converter: Optional configuration
+    Converter-->>Consumer: Embed URL, original URL, mirror path, or null
+    Consumer->>Viewer: Render supported result

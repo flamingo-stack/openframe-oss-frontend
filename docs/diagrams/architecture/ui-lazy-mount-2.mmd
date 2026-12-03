@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> ReservedBox
+    ReservedBox --> Waiting: "ref attached"
+    Waiting --> Waiting: "outside root margin"
+    Waiting --> NearViewport: "intersection observed"
+    Waiting --> NearViewport: "IntersectionObserver unavailable"
+    NearViewport --> Mounted: "isNear becomes true"
+    Mounted --> Mounted: "subsequent renders"
+    Mounted --> [*]: "component unmounts"

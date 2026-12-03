@@ -1,0 +1,8 @@
+flowchart TD
+    Column["Design document value column"] --> Kind["Vocabulary kind"]
+    Kind --> Row["Active vocabulary row"]
+    Row --> Label["Label and badge color"]
+    Row --> Roles["Gate capability roles"]
+    Row --> Render["Optional link renderer"]
+    Row --> Surface["Picker, badge, filter, or card"]
+    Gate["Readiness gate"] --> Roles

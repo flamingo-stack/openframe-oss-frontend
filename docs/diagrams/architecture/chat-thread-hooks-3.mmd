@@ -1,0 +1,13 @@
+flowchart TD
+    History["Fetched Chat History"] --> Hydrate["ChatThreadStore hydrate"]
+    Wire["Live Stream Entry"] --> Decode["Key Bound Decoder"]
+    Decode --> Apply["Reducer Apply"]
+    Hydrate --> Apply
+    Apply --> Delta["Delta Batcher"]
+    Delta --> Flush["Store Synchronization"]
+    Flush --> Cached["Cached ChatThreadSnapshot"]
+    Cached --> Read["useChatThread Read"]
+    Read --> Render["Chat Thread Rendering"]
+    Render --> Action["User or Host Action"]
+    Action --> Mutate["Store Mutation"]
+    Mutate --> Apply

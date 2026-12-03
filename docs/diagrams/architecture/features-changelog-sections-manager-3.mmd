@@ -1,0 +1,7 @@
+flowchart LR
+    Input["Parent state"] --> Props["Section props"]
+    Props --> Render["Four section editors"]
+    Render --> Action["User action"]
+    Action --> Local["Nested expansion state"]
+    Action --> Callback["Section change callback"]
+    Callback --> Input

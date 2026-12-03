@@ -1,0 +1,12 @@
+flowchart TD
+    GridRoot["Grid root"] --> Geometry["CSS column geometry"]
+    GridRoot --> HeaderViewport["Header viewport"]
+    GridRoot --> BodyViewport["Body viewport"]
+    Geometry --> HeaderViewport
+    Geometry --> BodyViewport
+    HeaderViewport --> HeaderCells["Header cells"]
+    BodyViewport --> GridRows["Grid rows"]
+    GridRows --> PinnedLeft["Selection and first data column"]
+    GridRows --> DataColumns["Data columns"]
+    GridRows --> PinnedRight["Action columns"]
+    HeaderViewport -.->|"synchronizes horizontal position"| BodyViewport

@@ -1,0 +1,7 @@
+sequenceDiagram
+    participant Renderer as Surface renderer
+    participant Predicate as Surface predicate
+    Renderer->>Predicate: Pass announcement surfaces and requested surface
+    Predicate->>Predicate: Evaluate global or explicit match
+    Predicate-->>Renderer: Return eligibility Boolean
+    Renderer->>Renderer: Render or omit announcement

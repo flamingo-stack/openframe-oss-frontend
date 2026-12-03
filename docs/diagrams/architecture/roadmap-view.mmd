@@ -1,0 +1,14 @@
+flowchart TD
+    Host["Roadmap Page Host"] --> View["Roadmap View"]
+    View --> Params["URL Search And Status Parameters"]
+    View --> Fetch["Self Fetch Request"]
+    Fetch --> Api["Configured Roadmap API"]
+    Api --> Data["Roadmap Items And Sync Metadata"]
+    View --> Grid["Quarter Grouped Roadmap Grid"]
+    Grid --> Cards["Roadmap Cards And Vote Controls"]
+    Cards --> Vote["Configured Vote API"]
+    Vote --> Refresh["Per Task Refresh URL"]
+    Refresh --> Grid
+    Grid --> View
+    View --> Sync["Data Sync Line"]
+    View --> Hash["Hash Scroll Coordinator"]

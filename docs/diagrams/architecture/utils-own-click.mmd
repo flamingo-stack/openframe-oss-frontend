@@ -1,0 +1,5 @@
+flowchart LR
+    App["OpenFrame web application"] --> Core["openframe-frontend-core library"]
+    Core --> Utility["Utils Own Click"]
+    Utility --> Predicate["isOwnClick"]
+    Predicate --> Caller["Clickable row or card handler"]

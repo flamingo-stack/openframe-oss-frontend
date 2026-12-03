@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Receive custom_item_id"] --> Compare{"Supported identifier?"}
+    Compare -->|"Yes"| Label["Return human-readable label"]
+    Compare -->|"No"| Unknown["Return null"]
+    Unknown --> CallerFallback["Caller chooses generic Task presentation"]
+    Label --> Render["Render chat or activity UI"]
+    CallerFallback --> Render

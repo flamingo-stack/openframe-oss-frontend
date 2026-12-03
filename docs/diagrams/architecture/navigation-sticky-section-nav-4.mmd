@@ -1,0 +1,10 @@
+flowchart LR
+    Module["Navigation Sticky Section Nav"] --> ScrollHelper["scrollElementIntoView"]
+    Module --> LoadingScope["useLoadingScope"]
+    Module --> ButtonPrimitive["Button"]
+    Module --> LinkPrimitive["Next Link Shim"]
+    Module --> Skeleton["TextLineSkeleton"]
+    Module --> Shadow["ScrollShadow"]
+    ScrollHelper --> AnchorBehavior["Offset-Aware Anchor Scrolling"]
+    LoadingScope --> LoadingUI["Orientation-Matched Skeleton"]
+    Shadow --> HorizontalOverflow["Horizontal Overflow and Edge Fades"]

@@ -1,0 +1,8 @@
+flowchart TD
+    Url["Standalone URL"] --> YouTube{"YouTube Video?"}
+    YouTube -->|"yes"| YouTubeEmbed["YouTube Embed"]
+    YouTube -->|"no"| Reddit{"Reddit URL?"}
+    Reddit -->|"yes"| RedditEmbed["Reddit Embed"]
+    Reddit -->|"no"| Social{"Twitter, X, Or Figma?"}
+    Social -->|"yes"| Keep["Keep Specialized URL Handling"]
+    Social -->|"no"| Preview["Generic Link Preview"]

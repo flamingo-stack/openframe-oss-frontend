@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Receive Delivery Data"] --> Validate["Read Required Fields"]
+    Validate --> Type["Resolve Task Type"]
+    Type --> Known{{"Known Task Type?"}}
+    Known -->|"Yes"| Mapping["Use Label And Color Mapping"]
+    Known -->|"No"| Default["Use Default Presentation"]
+    Mapping --> Assignees["Render Optional Assignees"]
+    Default --> Assignees
+    Assignees --> Status["Render Status And Dates"]
+    Status --> Link["Render ClickUp Link"]
+    Link --> Finish["Display Delivery Item"]

@@ -1,0 +1,6 @@
+flowchart LR
+    Document["Document URL"] --> Scheme{"URL starts with http: or https:?"}
+    Scheme -->|"Yes"| CookieTier["Cookie tier"]
+    Scheme -->|"No"| FallbackTier["Local-storage fallback tier"]
+    CookieTier --> Server["Readable by server-rendered code"]
+    FallbackTier --> Native["Persistent in cookie-averse document"]

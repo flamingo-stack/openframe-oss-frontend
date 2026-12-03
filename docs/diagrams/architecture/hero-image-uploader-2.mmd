@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Empty
+    Empty --> Reading: "deferUpload selected"
+    Empty --> Uploading: "Immediate upload selected"
+    Empty --> Empty: "Validation rejected"
+    Reading --> Image: "FileReader succeeds"
+    Reading --> Empty: "FileReader fails"
+    Uploading --> Image: "Upload succeeds"
+    Uploading --> Empty: "Upload fails"
+    Image --> Empty: "Removal succeeds or no delete handler"
+    Image --> Uploading: "Replace selected"

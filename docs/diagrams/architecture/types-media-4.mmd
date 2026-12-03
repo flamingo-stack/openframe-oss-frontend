@@ -1,0 +1,10 @@
+flowchart TD
+    Producer["Producer"] --> Required["id, type, src"]
+    Producer --> Optional["alt, title, caption"]
+    Producer --> Playback["poster, thumbnail, dimensions, duration"]
+    Required --> Media["Media"]
+    Optional --> Media
+    Playback --> Media
+    Media --> Accessibility["Accessibility presentation"]
+    Media --> Preview["Preview presentation"]
+    Media --> PlaybackUI["Playback presentation"]

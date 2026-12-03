@@ -1,0 +1,5 @@
+flowchart LR
+    InlineVideo["Inline walkthrough component"] -->|"active=true"| ClaimHook["useInlineWalkthroughClaim"]
+    ClaimHook -->|"claim and release"| Store["Zustand signal store"]
+    Store -->|"claims greater than zero"| PresenceHook["useHasInlineWalkthrough"]
+    PresenceHook -->|"hide when true"| FloatingCard["App-shell floating card"]

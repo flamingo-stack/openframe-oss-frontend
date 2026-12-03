@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Case study has media"] --> Youtube{{"YouTube URL available?"}}
+    Youtube -->|"Yes"| UseYoutube["Prefer testimonial_video_url"]
+    Youtube -->|"No"| Uploaded{{"Uploaded video available?"}}
+    Uploaded -->|"Yes"| UseUploaded["Use main_video_url"]
+    Uploaded -->|"No"| NoVideo["Render story without testimonial video"]
+    UseYoutube --> Poster["Resolve optional poster image"]
+    UseUploaded --> Poster
+    Poster --> Bites["Attach optional video_bites"]
+    Bites --> Highlight["Attach optional highlight video"]

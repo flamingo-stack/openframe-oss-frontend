@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Loaded content and selected node"] --> OwnCheck{"Own document?"}
+    OwnCheck -->|"Yes"| First["Read first level-one section"]
+    OwnCheck -->|"No"| NodeName["Read selected node name"]
+    First --> HasTitle{"Title present?"}
+    HasTitle -->|"Yes"| UseHeading["Use document heading"]
+    HasTitle -->|"No"| NodeName
+    NodeName --> HasName{"Trimmed name present?"}
+    HasName -->|"Yes"| UseName["Use tree name"]
+    HasName -->|"No"| Undefined["Return undefined"]
+    UseHeading --> Result["Page title"]
+    UseName --> Result
+    Undefined --> Result

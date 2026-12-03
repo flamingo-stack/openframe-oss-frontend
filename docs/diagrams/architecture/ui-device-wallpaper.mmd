@@ -1,0 +1,5 @@
+flowchart LR
+    App["Consuming Application"] --> Core["OpenFrame Frontend Core"]
+    Core --> Export["DEVICE_WALLPAPER_CLASS"]
+    Export --> Screen["Drawn Device Screen"]
+    Screen --> Styles["ODS Gradient Utility Classes"]

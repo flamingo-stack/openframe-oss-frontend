@@ -1,0 +1,6 @@
+flowchart LR
+    App["Frontend application"] --> Core["OpenFrame Frontend Core"]
+    Core --> UrlFix["Utils Url Fix"]
+    UrlFix --> DoubleSlash["fixUrlDoubleSlashes"]
+    UrlFix --> JoinPath["joinUrlPath"]
+    UrlFix --> Supabase["fixSupabaseStorageUrl"]

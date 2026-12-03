@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Receive dateString"] --> Head["Take text before first T"]
+    Head --> Parts["Split head on hyphen"]
+    Parts --> Valid{{"Exactly three parts?"}}
+    Valid -->|"No"| ReturnInput["Return original input"]
+    Valid -->|"Yes"| Rebuild["Rebuild YYYY-MM-DD"]
+    Rebuild --> Render["Render with UTC-pinned shared formatter"]
+    Render --> Rendered{{"Formatter returned a value?"}}
+    Rendered -->|"No"| ReturnInput
+    Rendered -->|"Yes"| ReturnDate["Return formatted date"]

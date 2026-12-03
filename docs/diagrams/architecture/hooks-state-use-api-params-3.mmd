@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant User as React component
+    participant Hook as useApiParams
+    participant Queue as Pending write queue
+    participant Router as Navigation adapter
+    participant URL as Committed URL
+    User->>Hook: setParam, setParams, or clearParams
+    Hook->>Hook: Apply schema inclusion and omission rules
+    Hook->>Queue: Append serialized target URL
+    Hook->>Router: push or replace target URL
+    Router-->>URL: Commit navigation
+    URL-->>Hook: New search string
+    Hook->>Queue: Drain committed entries
+    Hook-->>User: Update params and pendingParams

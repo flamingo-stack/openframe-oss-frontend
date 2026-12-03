@@ -1,0 +1,11 @@
+flowchart LR
+    Feature["Feature or page"] --> Shared["ApiClient"]
+    Feature --> Auth["AuthApiClient"]
+    Feature --> Fleet["FleetApiClient"]
+    Fleet --> Shared
+    Shared --> Runtime["Runtime configuration"]
+    Shared --> Gates["Session and subscription gates"]
+    Shared --> Tokens["Token store and refresh manager"]
+    Shared --> Gateway["Tenant gateway"]
+    Auth --> AuthHost["Shared authentication host"]
+    Fleet --> FleetProxy["Fleet tool proxy"]

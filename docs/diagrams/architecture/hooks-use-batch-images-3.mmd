@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Caller as "Caller"
+    participant Batch as "Batch fetcher"
+    participant API as "Image endpoint"
+    participant Browser as "Blob URL API"
+    Caller->>Batch: "Provide image URL list"
+    Batch->>Batch: "Normalize and add cache buster"
+    Batch->>API: "GET with cookies and optional bearer token"
+    API-->>Batch: "Image response"
+    alt response is successful
+        Batch->>Browser: "Create object URL from blob"
+        Browser-->>Batch: "blob URL"
+        Batch-->>Caller: "Original URL mapped to blob URL"
+    else response fails
+        Batch-->>Caller: "Original URL mapped to undefined"
+    end

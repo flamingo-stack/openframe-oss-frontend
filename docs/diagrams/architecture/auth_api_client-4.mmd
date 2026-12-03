@@ -1,0 +1,10 @@
+flowchart TD
+    Response["Auth Api Response"] --> Fields{"Field messages present?"}
+    Fields -->|"Yes"| FieldText["Deduplicate and join field messages"]
+    Fields -->|"No"| Body{"Top-level message present?"}
+    Body -->|"Yes"| BodyText["Use server message"]
+    Body -->|"No"| Status{"Status is 0?"}
+    Status -->|"Yes"| Network["Use connectivity message"]
+    Status -->|"No"| Server{"Bodyless 5xx?"}
+    Server -->|"Yes"| Firewall["Use request-blocked guidance"]
+    Server -->|"No"| Fallback["Use caller fallback"]

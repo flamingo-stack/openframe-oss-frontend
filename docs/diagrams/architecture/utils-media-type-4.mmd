@@ -1,0 +1,8 @@
+flowchart TD
+    Candidate["Candidate File"] --> NameKey["Create mediaNameKey"]
+    NameKey --> NameMatch{"Name Key Match?"}
+    NameMatch -->|"No"| NewFile["Treat as a distinct candidate"]
+    NameMatch -->|"Yes"| ContentKey["Create fileContentKey"]
+    ContentKey --> ContentMatch{"Content Key Match?"}
+    ContentMatch -->|"Yes"| Duplicate["Treat as duplicate content"]
+    ContentMatch -->|"No"| SameName["Same-name, different-content candidate"]

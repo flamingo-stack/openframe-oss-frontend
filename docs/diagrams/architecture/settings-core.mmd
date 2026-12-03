@@ -1,0 +1,20 @@
+flowchart TD
+    SettingsRoute["Settings Route"] --> Navigation["Settings Tab Navigation"]
+    Navigation --> TabContent["Settings Tab Content"]
+    TabContent --> CompanyUsers["Company and Users"]
+    TabContent --> Profile["Profile"]
+    TabContent --> ApiKeys["API Keys"]
+    TabContent --> Sso["SSO Configuration"]
+    TabContent --> Architecture["Architecture"]
+    CompanyUsers --> Account["Account Settings Card"]
+    CompanyUsers --> Employees["Employee Lists"]
+    CompanyUsers --> Ownership["New Owner Picker"]
+    Account --> TenantQuery["Tenant Information Query"]
+    TenantQuery --> Graphql["Main GraphQL API"]
+    Account --> ImageApi["Tenant Image REST API"]
+    Employees --> Relay["Relay GraphQL Connections"]
+    Ownership --> Relay
+    Architecture --> ToolsHook["Integrated Tools Hook"]
+    ToolsHook --> Graphql
+    ApiKeys --> ApiKeyDialogs["API Key Dialogs"]
+    Sso --> SsoDialogs["SSO Detail and Confirmation Dialogs"]

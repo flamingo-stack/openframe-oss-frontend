@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Parent as Parent Form
+    participant Editor as EntitySummaryEditor
+    participant Field as Textarea
+
+    Parent->>Editor: Pass summary and display options
+    Editor->>Field: Render controlled value
+    Field-->>Editor: User changes text
+    Editor-->>Parent: onSummaryChange(nextValue)
+    Parent->>Editor: Re-render with updated summary

@@ -1,0 +1,17 @@
+flowchart TD
+    Start["Open Script Area"] --> List["Script List or Script Detail"]
+    List --> Filter["Search and Filter by Tags"]
+    List --> Detail["Open Script Detail"]
+    Detail --> Inspect["Inspect Script Details"]
+    Detail --> History["Open Execution History"]
+    Detail --> Edit["Create or Edit Script"]
+    Detail --> ArchiveChoice{{"Archive or Restore?"}}
+    Detail --> Test["Select Device for Test"]
+    Test --> Accepted["Execution Accepted"]
+    Accepted --> History
+    Edit --> Saved["Mutation Completed"]
+    Saved --> Detail
+    ArchiveChoice --> Archived["Archive or Restore Mutation"]
+    Archived --> List
+    History --> Refresh["Filter, Page, or Refresh"]
+    Refresh --> History

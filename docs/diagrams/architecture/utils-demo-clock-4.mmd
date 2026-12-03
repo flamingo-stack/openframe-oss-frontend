@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Caller
+    participant Clock as UtilsDemoClock
+    participant Generator as SeededGenerator
+    Caller->>Clock: demoClockTimes(seed, options)
+    Clock->>Clock: Apply defaults and calculate range
+    Clock->>Generator: Request deterministic random value
+    Generator-->>Clock: Starting-position value
+    loop For each requested turn
+        Clock->>Clock: Select or advance minutes
+        Clock->>Clock: formatDemoClock(minutes)
+    end
+    Clock-->>Caller: Ordered timestamp labels

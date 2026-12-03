@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Host as Host surface
+    participant Wall as MingoQuickActionWall
+    participant Set as QuickActionSet
+    participant Row as QuickActionRow
+    participant Action as Mingo action
+
+    Host->>Wall: Provide actions and display options
+    Wall->>Wall: Map each action to a QuickActionChip
+    Wall->>Set: Provide chips, leading items, and state
+    Set->>Set: Resolve showTopic from prop or page context
+    Set->>Row: Render normal or loading row
+    Row-->>Host: Display chips and All affordance
+    Host->>Row: Select a chip
+    Row->>Action: Invoke onSelect mapped from onClick
+    Action-->>Host: Start the host-defined chat behavior

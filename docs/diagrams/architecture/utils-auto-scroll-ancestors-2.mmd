@@ -1,0 +1,9 @@
+flowchart TD
+    Pointer["Pointer Near Lane Edge"] --> InsideBand{{"Inside Edge Band?"}}
+    InsideBand -->|"Yes"| NormalScroll["Normal Element Auto Scroll"]
+    InsideBand -->|"No"| VerticalReach{{"Within Vertical Reach?"}}
+    VerticalReach -->|"Yes"| LaneScroll["Scroll This Lane"]
+    VerticalReach -->|"No"| NoLaneScroll["Do Not Scroll This Lane"]
+    NormalScroll --> Result["Lane Moves Independently"]
+    LaneScroll --> Result
+    NoLaneScroll --> Result

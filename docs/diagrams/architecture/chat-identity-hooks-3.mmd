@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Consumer as Chat Consumer
+    participant Hook as useChatIdentity
+    participant Resolver as Identity Resolver
+    participant Runtime as Chat Runtime
+    participant Host as Identity Endpoint
+
+    Consumer->>Hook: Request identity surface
+    Hook->>Runtime: Read identityUrl
+    Hook->>Resolver: Resolve with enabled state
+    Resolver->>Host: Fetch configured identity endpoint
+    Host-->>Resolver: Identity response or HTTP failure
+    Resolver-->>Hook: Data and isLoading
+    Hook-->>Consumer: ChatIdentitySurface

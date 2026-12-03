@@ -1,0 +1,16 @@
+flowchart TD
+    Start["fetchSchema called"] --> Skip{"Skip cache?"}
+    Skip -->|"No"| Read["Read localStorage cache"]
+    Skip -->|"Yes"| Request["POST introspection query"]
+    Read --> Present{"Cache present and fresh?"}
+    Present -->|"Yes"| BuildCached["Build GraphQLSchema from cache"]
+    BuildCached --> CachedValid{"Schema built?"}
+    CachedValid -->|"Yes"| Ready["Schema ready"]
+    CachedValid -->|"No"| Request
+    Present -->|"No"| Request
+    Request --> Http["Validate HTTP response"]
+    Http --> Payload["Parse data and errors"]
+    Payload --> GraphErrors{"GraphQL errors or no data?"}
+    GraphErrors -->|"Yes"| Failed["Log and throw error"]
+    GraphErrors -->|"No"| BuildFresh["Build and persist GraphQLSchema"]
+    BuildFresh --> Ready

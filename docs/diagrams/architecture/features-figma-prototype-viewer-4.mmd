@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> INITIAL
+    INITIAL --> READY: INITIAL_LOAD
+    INITIAL --> READY: NEW_STATE
+    READY --> RELOADING: View mode changes
+    READY --> SLEEP_RECOVERY: Page becomes visible
+    RELOADING --> READY: INITIAL_LOAD or NEW_STATE
+    SLEEP_RECOVERY --> READY: INITIAL_LOAD or NEW_STATE
+    READY --> READY: Presented node changes

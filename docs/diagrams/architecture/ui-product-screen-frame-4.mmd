@@ -1,0 +1,7 @@
+flowchart LR
+    Frame["Product screen frame"] --> Host["Frame-local portal host"]
+    Frame --> Boundary["Frame collision boundary"]
+    Host --> Menu["Menu or popover portal"]
+    Boundary --> Menu
+    Frame --> Accent["data-app-type accent"]
+    Accent --> Menu

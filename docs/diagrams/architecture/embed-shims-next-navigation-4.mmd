@@ -1,0 +1,8 @@
+flowchart TD
+    Request["Fallback Navigation Request"] --> Resolve["Resolve URL"]
+    Resolve --> Decision{{"Same origin?"}}
+    Decision -->|"Yes"| HistoryAction["pushState or replaceState"]
+    HistoryAction --> Notify["Synthetic popstate"]
+    Decision -->|"No, push"| Assign["location.assign"]
+    Decision -->|"No, replace"| Replace["location.replace"]
+    Resolve -->|"Malformed"| BrowserFallback["location.assign or location.replace"]

@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Consumer as Web Consumer
+    participant Rules as Convention Utilities
+    participant Directory as Booking Directory
+    participant DeepLink as Deep-Link Resolver
+    Consumer->>Rules: Provide link name and optional slug
+    Rules->>Rules: Normalize and validate slug for path lookup
+    Rules->>Rules: Parse title, description, and audience
+    Rules->>Rules: Derive audience key
+    Rules-->>Directory: Parsed display data and listing decision
+    Rules-->>DeepLink: Safe normalized slug decision
+    Directory-->>Consumer: Grouped booking choices
+    DeepLink-->>Consumer: Native booking path for direct access

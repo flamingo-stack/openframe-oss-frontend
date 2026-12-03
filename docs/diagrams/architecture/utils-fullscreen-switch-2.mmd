@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Attached
+    Attached --> SwitchingToFullscreen: toggle with no fullscreen element
+    Attached --> SwitchingFromFullscreen: toggle with fullscreen element
+    Attached --> SwitchingFromFullscreen: Escape while fullscreen
+    Attached --> SwitchingToFullscreen: browser fullscreen change
+    SwitchingToFullscreen --> Fullscreen: fullscreenchange reports active
+    SwitchingFromFullscreen --> Attached: fullscreenchange reports inactive
+    Fullscreen --> SwitchingFromFullscreen: Escape or exit request
+    SwitchingToFullscreen --> Attached: quiet timeout or hard cap
+    SwitchingFromFullscreen --> Attached: quiet timeout or hard cap

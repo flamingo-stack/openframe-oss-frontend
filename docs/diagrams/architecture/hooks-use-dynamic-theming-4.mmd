@@ -1,0 +1,5 @@
+flowchart TD
+    Start["Caller supplies changed fields"] --> Validate["TypeScript shape checked by caller"]
+    Validate --> Merge["Spread previous theme, then new fields"]
+    Merge --> Render["React schedules a render"]
+    Render --> Consume["Consumer reads updated theme"]

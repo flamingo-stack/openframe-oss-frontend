@@ -1,0 +1,9 @@
+flowchart TD
+    Input["Provider key and optional stated label"] --> Stated{{"Stated label available?"}}
+    Stated -->|"yes"| UseStated["Use host label"]
+    Stated -->|"no"| Known{{"Known shared provider?"}}
+    Known -->|"yes"| UseRegistry["Use shared provider label"]
+    Known -->|"no"| Derive["Derive readable label from key"]
+    UseStated --> Output["Provider label"]
+    UseRegistry --> Output
+    Derive --> Output

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Surface as Calling Surface
+    participant Hook as useOgPlaceholderUrl
+    participant Context as Chat Runtime Context
+    participant Builder as buildOgPlaceholderUrl
+    participant Route as Placeholder Route
+
+    Surface->>Hook: Provide title, siteName, aspect, enabled
+    Hook->>Context: Read optional runtime
+    Context-->>Hook: Return endpoints or null
+    Hook->>Builder: Build URL from endpoints and options
+    Builder-->>Hook: Return encoded placeholder URL
+    Hook-->>Surface: Return URL or null
+    Surface->>Route: Request image when rendered
+    Route-->>Surface: Return branded placeholder image

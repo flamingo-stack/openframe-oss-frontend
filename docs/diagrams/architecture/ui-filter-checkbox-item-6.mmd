@@ -1,0 +1,7 @@
+flowchart TD
+    State["Parent Filter State"] --> Inputs["Label, Checked, Count, Disabled"]
+    Inputs --> Item["FilterCheckboxItem"]
+    Item --> Event["Selection Event"]
+    Event --> Handler["Parent onChange Handler"]
+    Handler --> State
+    State --> Results["Filtered Results"]

@@ -1,0 +1,10 @@
+flowchart TD
+    RecordAction["Record action from the caller"] --> SourceButton["SourceActionButton"]
+    SourceButton --> DensityMap["DENSITY_STYLES"]
+    SourceButton --> EventGuard["Prevent default and stop propagation"]
+    SourceButton --> Footer["FooterAction"]
+    Footer --> LoadingScope["Loading scope or explicit loading"]
+    LoadingScope --> Skeleton["Inert skeleton button"]
+    LoadingScope --> Loaded["Loaded transparent button"]
+    Loaded --> SharedButton["Shared Button"]
+    Skeleton --> SharedButton

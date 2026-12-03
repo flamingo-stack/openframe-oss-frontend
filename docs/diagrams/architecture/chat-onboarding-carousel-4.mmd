@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant User
+    participant Carousel
+    participant Track
+    participant Host
+    User->>Carousel: Presses Next or Arrow Right
+    Carousel->>Carousel: Clamp requested index
+    Carousel->>Track: Recompute transform
+    Track-->>Carousel: Show current card and neighboring peeks
+    Carousel-->>User: Update indicator and live announcement
+    User->>Carousel: Presses primary action on final step
+    Carousel->>Host: Invoke onComplete
+    Host-->>User: Start or reveal chat experience

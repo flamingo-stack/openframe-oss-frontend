@@ -1,0 +1,8 @@
+flowchart LR
+    BillingPlan["Billing Plan Data"] --> TrialLabels["trialLabels"]
+    TrialTerms["TRIAL_TERMS"] --> TrialLabels
+    TrialLabels --> TrialSurface["Trial Surface"]
+    TrialSurface --> Signup["Sign-Up Panel"]
+    TrialSurface --> Buttons["Trial Buttons"]
+    TrialSurface --> Trust["Trust Rows"]
+    TrialSurface --> Pricing["Pricing Copy"]

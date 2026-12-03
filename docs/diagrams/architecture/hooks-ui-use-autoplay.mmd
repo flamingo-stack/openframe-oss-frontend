@@ -1,0 +1,9 @@
+flowchart TD
+    Caller["Carousel or looping surface"] --> Hook["useAutoplay(onScreen)"]
+    Hook --> View["onScreen input"]
+    Hook --> Tab["Document visibility store"]
+    Hook --> Motion["Reduced-motion preference"]
+    Hook --> Press["Pointer hold tracking"]
+    Hook --> Keyboard["Keyboard-focus tracking"]
+    Hook --> Result["playing, held, release, holdProps"]
+    Result --> Caller

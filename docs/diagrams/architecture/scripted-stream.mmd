@@ -1,0 +1,7 @@
+flowchart LR
+    Conversation["Stored Chat Conversation"] --> Builder["buildStreamFrames"]
+    Builder --> Frames["Ordered StreamFrame Array"]
+    Frames --> Clock["Playback Clock"]
+    Clock --> Surface["Chat Surface"]
+    Protocol["ChatMessage and ChatPart Types"] --> Builder
+    Phase["StreamingPhase Type"] --> Builder

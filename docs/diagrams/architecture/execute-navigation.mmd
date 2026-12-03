@@ -1,0 +1,8 @@
+flowchart LR
+    Surface["Chat cards, chips, links, buttons, and rows"] --> Execute["Execute Navigation"]
+    Execute --> Target["New-tab decision"]
+    Execute --> Hash["Same-page hash navigation"]
+    Execute --> Host["Host runtime navigation"]
+    Execute --> Browser["Browser navigation"]
+    Target --> Host
+    Target --> Browser

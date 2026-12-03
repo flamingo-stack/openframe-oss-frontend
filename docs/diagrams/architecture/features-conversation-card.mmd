@@ -1,0 +1,15 @@
+flowchart TD
+    Host["Feature or page host"] --> Props["ConversationCardProps"]
+    Props --> Card["ConversationCard"]
+    Card --> Tint["useAgentTint"]
+    Card --> Loaded["Loaded card layout"]
+    Card --> Skeleton["ConversationCardSkeleton"]
+    Loaded --> Requester["Requester ChatTurn"]
+    Loaded --> Context["Optional context block"]
+    Loaded --> Responder["Responder ChatTurn"]
+    Loaded --> Footer["Optional footer and Tag"]
+    Skeleton --> Loading["LoadingRegion"]
+    Skeleton --> SkeletonTurns["ChatTurn loading forms"]
+    Skeleton --> SkeletonText["TextLineSkeleton"]
+    Loaded --> Toggle["SelectionToggle"]
+    Skeleton --> Toggle

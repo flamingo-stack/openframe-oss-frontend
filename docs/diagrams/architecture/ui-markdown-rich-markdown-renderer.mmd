@@ -1,0 +1,12 @@
+flowchart TD
+    Caller["Web application caller"] --> Renderer["RichMarkdownRenderer"]
+    Renderer --> Runtime["RichMarkdownRuntimeProvider"]
+    Renderer --> Inner["RichMarkdownInner"]
+    Inner --> RuntimeRead["Runtime configuration"]
+    Inner --> Shortcodes["processShortcodes"]
+    Inner --> Overrides["buildRichEmbedOverrides"]
+    Inner --> Resolver["Internal link resolver"]
+    Inner --> Engine["MarkdownEngine"]
+    Engine --> Sanitize["Sanitization and safe HTML"]
+    Engine --> Base["Shared Markdown components"]
+    Engine --> Rich["Rich embed component overrides"]

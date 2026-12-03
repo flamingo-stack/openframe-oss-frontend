@@ -1,0 +1,35 @@
+classDiagram
+    class Client {
+        +publish(subject, payload)
+        +publish_with_headers(subject, headers, payload)
+        +publish_with_reply(subject, reply, payload)
+        +request(subject, payload)
+        +send_request(subject, request)
+        +subscribe(subject)
+        +queue_subscribe(subject, queue_group)
+        +flush()
+        +drain()
+        +connection_state()
+        +server_info()
+        +statistics()
+    }
+    class Request {
+        +payload
+        +headers
+        +timeout
+        +inbox
+    }
+    class Subscriber {
+        +receive messages
+        +unsubscribe
+    }
+    class Statistics {
+        +in_bytes
+        +out_bytes
+        +in_messages
+        +out_messages
+        +connects
+    }
+    Client --> Request
+    Client --> Subscriber
+    Client --> Statistics

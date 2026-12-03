@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Notice receives url, kind, and label"] --> Parse["Extract HTTP or HTTPS host"]
+    Parse -->|"No host and kind is image or video"| Hidden["Return null"]
+    Parse -->|"Host found"| Named["Render named host"]
+    Parse -->|"No host and kind is diagram"| Generic["Render generic other-sites message"]
+    Named --> Output["Render icon, title, host, and reason"]
+    Generic --> Output

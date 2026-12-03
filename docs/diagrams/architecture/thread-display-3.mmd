@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Start With Last Message"] --> MessageScan{"Message Has More Parts?"}
+    MessageScan -->|"Yes"| PartScan["Inspect Last Part"]
+    MessageScan -->|"No"| Older["Move To Older Message"]
+    PartScan --> Match{"Selector Returns An Id?"}
+    Match -->|"Yes"| Return["Return Id"]
+    Match -->|"No"| NextPart["Inspect Previous Part"]
+    NextPart --> MessageScan
+    Older --> MessageScan
+    MessageScan -->|"No Messages"| Empty["Return Undefined"]

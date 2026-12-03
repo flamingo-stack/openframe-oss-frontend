@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant View as Assigned Items View
+    participant Hook as useAssignedItems
+    participant Query as React Query
+    participant Api as GraphQL API
+    participant Mapper as Target Normalizers
+
+    View->>Hook: Read item assignments
+    Hook->>Query: Start four target-type queries
+    Query->>Api: assignedItems for each target type
+    Api-->>Query: Relay edges and union targets
+    Query->>Mapper: Normalize target fields
+    Mapper-->>Hook: References and display rows
+    Hook-->>View: Combined loading, error, and row state

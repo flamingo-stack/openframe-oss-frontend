@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Loaded
+    Loaded --> ExplicitLoading: loading is true
+    Loaded --> ScopedLoading: loading scope is active
+    ExplicitLoading --> Skeleton: render CommentCardSkeleton
+    ScopedLoading --> Skeleton: render CommentCardSkeleton
+    Skeleton --> Loaded: loading ends
+    Skeleton --> Skeleton: loading remains active

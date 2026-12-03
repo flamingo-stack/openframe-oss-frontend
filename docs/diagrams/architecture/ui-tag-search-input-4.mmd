@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Tags or container change"] --> Mode{"Automatic limit?"}
+    Mode -->|"No"| Fixed["Use fixed limit and clamp to tag count"]
+    Mode -->|"Yes"| Observe["ResizeObserver invokes measurement"]
+    Observe --> Read["Read middle-zone CSS metrics"]
+    Read --> Widths["Measure tag and placeholder widths"]
+    Widths --> Fit{"Do all tags fit?"}
+    Fit -->|"Yes"| All["Show all tags"]
+    Fit -->|"No"| Reserve["Reserve overflow badge space"]
+    Reserve --> Count["Compute visible tag count"]
+    Fixed --> Render["Render visible tags and hidden count"]
+    All --> Render
+    Count --> Render

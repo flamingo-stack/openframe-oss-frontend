@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant SurfaceA as "Onboarding Surface A"
+    participant Storage as "Onboarding Storage"
+    participant Browser as "Browser Storage"
+    participant EventBus as "localStorageUpdate Event"
+    participant SurfaceB as "Onboarding Surface B"
+
+    SurfaceA->>Storage: Mutate onboarding state
+    Storage->>Browser: Save snapshot under storageKey
+    Storage->>EventBus: Publish matching update event
+    EventBus-->>SurfaceB: Deliver event
+    SurfaceB->>Browser: Reload snapshot
+    SurfaceB->>SurfaceB: Replace React state and render

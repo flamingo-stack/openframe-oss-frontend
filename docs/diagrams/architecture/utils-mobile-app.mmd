@@ -1,0 +1,7 @@
+flowchart LR
+    Links["Mobile App Links"] --> Resolver["resolveMobileStoreUrl"]
+    UserAgent["User-Agent"] --> Resolver
+    TouchPoints["maxTouchPoints"] --> Resolver
+    Resolver --> Detector["detectVisitorOs"]
+    Detector --> Resolver
+    Resolver --> Destination["Store URL or null"]

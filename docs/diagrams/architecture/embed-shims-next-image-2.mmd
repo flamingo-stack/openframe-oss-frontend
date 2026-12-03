@@ -1,0 +1,18 @@
+flowchart TD
+    Start["Receive image props"] --> Scope["Read loading scope"]
+    Scope --> Held{{"Loading scope active?"}}
+    Held -->|"Yes"| Skeleton["Render held image skeleton"]
+    Held -->|"No"| Size{{"optimizedWidth and resizer available?"}}
+    Size -->|"Yes"| Sized["Replace source with resized URL"]
+    Size -->|"No"| Original["Keep source URL"]
+    Sized --> Asset["Resolve authenticated image"]
+    Original --> Asset
+    Asset --> Pending{{"Asset pending?"}}
+    Pending -->|"Yes"| Skeleton
+    Pending -->|"No"| Status{{"Asset failed?"}}
+    Status -->|"Yes"| Failed["Use original URL and remount"]
+    Status -->|"No"| Ready["Use URL or fetched blob"]
+    Failed --> Renderer{{"Registered Next Image?"}}
+    Ready --> Renderer
+    Renderer -->|"Yes"| Optimized["Delegate to registered implementation"]
+    Renderer -->|"No"| Plain["Render native image element"]

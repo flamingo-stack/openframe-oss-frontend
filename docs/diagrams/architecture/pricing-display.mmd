@@ -1,0 +1,11 @@
+flowchart LR
+    Source["Pricing Source"] --> Input["PricingDisplay Input"]
+    Input --> Decision{"Input Is A String?"}
+    Decision -->|"Yes"| Legacy["Legacy Pricing Renderer"]
+    Decision -->|"No"| Structured["Structured Pricing Renderer"]
+    Structured --> Formatter["Price Value Formatter"]
+    Legacy --> Parser["Legacy Pricing Parser"]
+    Formatter --> Output["Inline Price Markup"]
+    Parser --> Output
+    Styles["PRICING_STYLES Or Custom Style"] --> Structured
+    Styles --> Legacy

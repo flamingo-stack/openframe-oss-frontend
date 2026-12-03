@@ -1,0 +1,8 @@
+flowchart TD
+    Select["Select Icon File"] --> UploadData["IconUploadData"]
+    UploadData --> Upload["Icon Upload Endpoint"]
+    Upload --> Result["IconUploadResponse"]
+    Result --> Success{{"Upload Succeeded?"}}
+    Success -->|"yes"| Url["Use file_url"]
+    Success -->|"no"| Error["Display error"]
+    Url --> Record["Persist icon_url or asset association"]

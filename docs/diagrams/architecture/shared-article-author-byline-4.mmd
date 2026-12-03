@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Page as Article Detail Page
+    participant Byline as ArticleAuthorByline
+    participant Proxy as Avatar URL Resolver
+    participant Format as Shared Format Utilities
+    participant View as Author Card
+    Page->>Byline: Pass author metadata and display options
+    Byline->>Proxy: Resolve optional avatar URL
+    Proxy-->>Byline: Proxied URL or no override
+    Byline->>Format: Format biography text
+    Byline->>Format: Format published date in UTC
+    Format-->>Byline: Display-ready values
+    Byline->>View: Render avatar, name, metadata, and bio

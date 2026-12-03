@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Consumer
+    participant CardHorizontal
+    participant ClassUtility
+    participant Browser
+    Consumer->>CardHorizontal: Provide icon title description
+    CardHorizontal->>ClassUtility: Merge defaults border option and className
+    ClassUtility-->>CardHorizontal: Resolved class string
+    CardHorizontal-->>Browser: Render root row and content

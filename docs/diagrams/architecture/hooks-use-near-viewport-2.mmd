@@ -1,0 +1,8 @@
+flowchart LR
+    MarginA["500px, 0"] --> ObserverA["Shared observer A"]
+    MarginB["500px, 0.5"] --> ObserverB["Shared observer B"]
+    MarginC["1000px, 0"] --> ObserverC["Shared observer C"]
+    CardOne["Card one"] --> MarginA
+    CardTwo["Card two"] --> MarginA
+    CardThree["Card three"] --> MarginA
+    CardFour["Card four"] --> MarginB

@@ -1,0 +1,7 @@
+flowchart TD
+    Number["u16"] -->|"TryFrom"| Status["StatusCode"]
+    Bytes["&[u8]"] -->|"TryFrom"| Status
+    String["&str"] -->|"FromStr or TryFrom"| Status
+    Status -->|"as_u16 or From"| NumberOut["u16"]
+    Status -->|"Display"| Text["Decimal String"]
+    Status -->|"Serde"| Structured["Serialized Data"]

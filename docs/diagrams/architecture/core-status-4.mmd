@@ -1,0 +1,8 @@
+flowchart LR
+    Code["StatusCode"] --> Hundred["Hundreds Digit"]
+    Hundred -->|"1"| Info["Informational"]
+    Hundred -->|"2"| Ok["Success"]
+    Hundred -->|"3"| Redirect["Redirection"]
+    Hundred -->|"4"| Client["Client Error"]
+    Hundred -->|"5"| Server["Server Error"]
+    Hundred -->|"6 to 9"| Extended["Valid but Unclassified"]

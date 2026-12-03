@@ -1,0 +1,7 @@
+flowchart TD
+    Explicit["invalid prop"] --> Invalid["Effective invalid state"]
+    Message["error message"] --> Variant{{"Error or warning variant?"}}
+    Variant -->|"Yes"| Invalid
+    Variant -->|"No, success or muted"| Informational["Informational message only"]
+    Invalid --> Border["Error or warning border and focus treatment"]
+    Informational --> Feedback["Status message below field"]

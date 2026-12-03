@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User
+    participant Header as AppColumnHeader
+    participant Host as Work-area host
+    participant Layout as Work-area layout
+    User->>Header: Activates layout button
+    Header->>Host: Calls onLayoutAction
+    Host->>Layout: Updates column visibility and action state
+    Layout-->>Header: Renders new layoutAction
+    User->>Header: Activates close or back
+    Header->>Host: Calls onClose or back.onClick
+    Host->>Layout: Navigates or removes the column

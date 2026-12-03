@@ -1,0 +1,17 @@
+flowchart LR
+    User["Technician"] --> Views["Ticket List, Board, And Detail Views"]
+    Views --> Filters["Filters And Status Controls"]
+    Views --> Mutations["Ticket Mutations"]
+    Views --> Chat["Client Chat Engine"]
+    Views --> Related["Customers, Devices, Notes, Attachments, And Email"]
+    Filters --> Queries["React Query And Cursor Queries"]
+    Mutations --> Service["Ticket Service And GraphQL Hooks"]
+    Chat --> ChatTransport["NATS Live Tail And Chat GraphQL"]
+    Related --> Service
+    Queries --> GraphQL["Chat GraphQL API"]
+    Service --> GraphQL
+    ChatTransport --> Nats["NATS JetStream"]
+    GraphQL --> Backend["Ticket And Dialog Backend"]
+    Nats --> Backend
+    Core["OpenFrame Frontend Core"] --> Views
+    Core --> Chat

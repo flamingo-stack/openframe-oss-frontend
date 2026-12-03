@@ -1,0 +1,13 @@
+flowchart TD
+    Page["DevSectionPage"] --> Chrome["Hero, Search, Status Filter, Back Button"]
+    Page --> Pre["preControls"]
+    Pre --> Form["HelpCenterCreateForm"]
+    Form --> Actions["useTicketActions"]
+    Query["useTicketsList"] --> Cards["HelpCenterCard"]
+    Actions --> Cards
+    Types["Ticket Types"] --> Query
+    Types --> Actions
+    Types --> Cards
+    Pagination["UnifiedPagination"] --> URL["Page Query Parameter"]
+    Filter["Page Filter Controls"] --> URL
+    URL --> Query

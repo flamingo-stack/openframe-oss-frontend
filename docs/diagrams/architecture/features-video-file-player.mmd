@@ -1,0 +1,14 @@
+flowchart TD
+    VideoEntry["Shared Video entry point"] --> FilePlayer["FilePlayer"]
+    FilePlayer --> MuxPlayer["MuxPlayer"]
+    FilePlayer --> Sound["usePlaybackSound"]
+    FilePlayer --> Hover["useHoverPlayback"]
+    FilePlayer --> Health["usePlaybackHealth"]
+    FilePlayer --> Captions["useAuthedAssetSrc for captions"]
+    FilePlayer --> IOS["useIosNativeVideoFullscreen"]
+    FilePlayer --> Environment["muxViewerId and player environment"]
+    Sound --> MediaElement["Media element"]
+    Hover --> MediaElement
+    Health --> MediaElement
+    Captions --> Track["Native captions track"]
+    MuxPlayer --> MediaElement

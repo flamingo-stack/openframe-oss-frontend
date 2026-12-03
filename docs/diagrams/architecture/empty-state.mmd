@@ -1,0 +1,9 @@
+flowchart LR
+    App["OpenFrame application"] --> Component["EmptyState component"]
+    Component --> Content["Default content resolver"]
+    Component --> Actions["CTA resolver"]
+    Component --> View["Empty-state view"]
+    Actions --> Router["Embedded navigation router"]
+    Actions --> Window["Browser pathname and query state"]
+    View --> Button["Shared Button component"]
+    Content --> Icons["Lucide icon components"]

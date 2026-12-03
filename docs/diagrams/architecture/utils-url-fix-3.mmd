@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Caller as "URL caller"
+    participant Storage as "fixSupabaseStorageUrl"
+    participant Normalizer as "fixUrlDoubleSlashes"
+    participant Joiner as "joinUrlPath"
+    Caller->>Storage: "Pass storage URL"
+    Storage->>Storage: "Check canonical storage path"
+    alt "Known storage path"
+        Storage->>Normalizer: "Normalize URL slashes"
+        Normalizer-->>Storage: "Fixed URL"
+        Storage-->>Caller: "Return fixed URL"
+    else "Other URL"
+        Storage-->>Caller: "Return original URL"
+    end
+    Caller->>Joiner: "Pass path segments"
+    Joiner-->>Caller: "Return joined path"

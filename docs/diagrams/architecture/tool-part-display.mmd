@@ -1,0 +1,8 @@
+flowchart LR
+    Protocol["Chat Protocol Parts"] --> Display["Tool Part Display"]
+    Progress["Chat Progress Rows"] --> Display
+    Approval["Approval Display Policy"] --> Display
+    Display --> Rows["Tool Row Data"]
+    Display --> Cards["Approval Batch View"]
+    Rows --> ChatUI["Chat Tool Rows"]
+    Cards --> ChatUI

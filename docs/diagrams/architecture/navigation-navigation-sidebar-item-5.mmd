@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User as User
+    participant Row as Navigation row
+    participant Handler as Parent click handler
+    participant Router as Browser or router
+    participant Page as Destination page
+    User->>Row: Activate entry
+    Row->>Handler: item and mouse event
+    alt Button-backed action
+        Handler-->>Row: Perform custom action
+    else Link-backed destination
+        Row->>Router: Follow item path
+        Router-->>Page: Begin route transition
+        Page-->>Row: Pathname becomes active
+    end

@@ -1,0 +1,7 @@
+flowchart TD
+    Record["PlatformRecord"] --> Enabled{{"Chat Enabled?"}}
+    Enabled -->|"No"| Disabled["Do Not Mount Chat Surface"]
+    Enabled -->|"Yes"| Source["Read chat_source_id"]
+    Source --> Version["Read RAG Tables Version"]
+    Version --> Cache["Coordinate Cache Invalidation"]
+    Version --> Surface["Configure Chat Surface"]

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Host as Chat host
+    participant Hook as Subscription hook
+    participant Client as Shared NATS client
+    participant Nats as NATS WebSocket endpoint
+    participant Handler as Event callback
+
+    Host->>Hook: Render with enabled, dialogId, and topics
+    Hook->>Client: Acquire shared client for resolved URL
+    Hook->>Client: Subscribe to chat.dialogId.topic
+    Client->>Nats: Register byte subscription
+    Nats-->>Client: JSON message bytes
+    Client-->>Hook: Invoke subscription handler
+    Hook->>Hook: Decode bytes and parse JSON
+    Hook->>Handler: Pass payload and message type

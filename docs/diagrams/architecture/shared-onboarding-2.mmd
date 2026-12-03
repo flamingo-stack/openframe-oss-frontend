@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Host as "Page host"
+    participant Walkthrough as "OnboardingWalkthrough"
+    participant State as "Onboarding state"
+    participant Card as "Onboarding step card"
+
+    Host->>Walkthrough: Provide steps and optional completion status
+    Walkthrough->>State: Load state using storage key
+    Walkthrough->>Walkthrough: Combine loading scope and completion loading
+    Walkthrough->>State: Mark externally verified steps complete
+    Walkthrough->>Card: Render each step with derived flags
+    Card->>Walkthrough: Request action or skip
+    Walkthrough->>Host: Run step action
+    Host-->>Walkthrough: Action resolves
+    Walkthrough->>Host: Run checkComplete when configured
+    Host-->>Walkthrough: Return completion result
+    Walkthrough->>State: Mark step complete or skipped
+    Host->>Walkthrough: Dismiss walkthrough
+    Walkthrough->>State: Persist dismissal

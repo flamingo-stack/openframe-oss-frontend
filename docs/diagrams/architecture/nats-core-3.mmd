@@ -1,0 +1,10 @@
+flowchart TD
+    Caller["Caller"] --> Kind{{"Operation kind?"}}
+    Kind --> Publish["Publish"]
+    Kind --> Request["Request and Reply"]
+    Kind --> Subscribe["Subscribe"]
+    Publish --> Codec["Bytes, String, or JSON Codec"]
+    Request --> Codec
+    Subscribe --> Codec
+    Codec --> Subject["NATS Subject"]
+    Subject --> Server["NATS Server"]

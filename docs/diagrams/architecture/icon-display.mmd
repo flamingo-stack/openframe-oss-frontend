@@ -1,0 +1,9 @@
+flowchart LR
+    Consumer["Application Surface"] --> EntityIcon["EntityIcon"]
+    EntityIcon --> Loading["Loading Scope"]
+    EntityIcon --> Identity["Agent Identity Icon"]
+    EntityIcon --> Resolver["Named Icon Resolver"]
+    EntityIcon --> Image["Image Renderer"]
+    Loading --> Skeleton["Unified Skeleton"]
+    Identity --> Image
+    Identity --> Resolver

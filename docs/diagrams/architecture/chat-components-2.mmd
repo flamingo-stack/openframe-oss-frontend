@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Page as "Host Page"
+    participant Loader as "Chat Loader"
+    participant Runtime as "Chat Runtime"
+    participant Panel as "Chat Panel"
+
+    Page->>Loader: Mount EmbeddableChat
+    Loader-->>Page: Render nothing while closed
+    Page->>Loader: Ask AI intent or open event
+    Loader->>Loader: Hold pending open request
+    Loader->>Runtime: Load chat implementation and styles
+    Runtime->>Panel: Resolve identity and transport
+    Panel-->>Page: Render drawer or embedded chat
+    Loader->>Panel: Deliver pending open request

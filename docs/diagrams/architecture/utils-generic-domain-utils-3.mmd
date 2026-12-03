@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Receive contact value"] --> Kind{"Email or website?"}
+    Kind -->|"Email"| EmailCheck["hasGenericEmailDomain"]
+    Kind -->|"Website"| WebsiteCheck["isGenericWebsiteDomain"]
+    EmailCheck --> Generic{"Generic domain?"}
+    WebsiteCheck --> Generic
+    Generic -->|"Yes"| GenericPath["Apply generic-domain business rule"]
+    Generic -->|"No"| OrganizationPath["Continue with organization-domain path"]

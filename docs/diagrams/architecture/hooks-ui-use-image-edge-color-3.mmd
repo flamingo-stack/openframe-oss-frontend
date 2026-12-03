@@ -1,0 +1,16 @@
+stateDiagram-v2
+    [*] --> Initial
+    Initial --> Suppressed: "Loading scope is active"
+    Initial --> Loading: "Usable URL is present"
+    Suppressed --> Suppressed: "No image sampling"
+    Suppressed --> Loading: "Loading scope ends"
+    Loading --> Sampling: "Image load succeeds"
+    Loading --> OriginalRetry: "Sample URL fails"
+    OriginalRetry --> Sampling: "Original URL succeeds"
+    Loading --> FallbackState: "Final load fails"
+    OriginalRetry --> FallbackState: "Original URL fails"
+    Sampling --> Ready: "Color extraction succeeds"
+    Sampling --> FallbackState: "Canvas or pixel extraction fails"
+    Ready --> Loading: "Image URL changes"
+    Ready --> FallbackState: "URL is removed"
+    FallbackState --> Loading: "A new usable URL appears"

@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User
+    participant Rename as RenameChatModal
+    participant Caller as Chat Surface
+    User->>Rename: Open for selected dialog
+    Rename->>Rename: Seed input from initialName
+    User->>Rename: Edit chat name
+    Rename->>Rename: Compute trimmed name and canSave
+    User->>Rename: Press Save or Enter
+    Rename->>Caller: onSave(trimmedName)
+    Caller->>Rename: Set target to null
+    Rename-->>User: Modal closes

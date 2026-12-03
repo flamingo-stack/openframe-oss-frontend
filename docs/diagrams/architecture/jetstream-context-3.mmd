@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Caller
+    participant Context
+    participant Client
+    participant JetStream
+    Caller->>Context: request or publish
+    Context->>Context: Validate subject and apply timeout
+    Context->>Client: Send prefixed request or publish
+    Client->>JetStream: NATS request/reply message
+    JetStream-->>Client: Response or publish acknowledgment
+    Client-->>Context: Reply message
+    Context->>Context: Deserialize and map errors
+    Context-->>Caller: Result or PublishAckFuture

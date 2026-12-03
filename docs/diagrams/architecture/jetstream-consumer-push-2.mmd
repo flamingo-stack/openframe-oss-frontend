@@ -1,0 +1,48 @@
+classDiagram
+    class Config {
+        +String deliver_subject
+        +Option~String~ durable_name
+        +Option~String~ deliver_group
+        +DeliverPolicy deliver_policy
+        +AckPolicy ack_policy
+        +Duration ack_wait
+        +i64 max_deliver
+        +String filter_subject
+        +ReplayPolicy replay_policy
+        +u64 rate_limit
+        +i64 max_ack_pending
+        +bool headers_only
+        +bool flow_control
+        +Duration idle_heartbeat
+    }
+    class Messages {
+        +Stream~Result~Message MessagesError~~~
+        +poll_next()
+    }
+    class OrderedConfig {
+        +String deliver_subject
+        +Option~String~ name
+        +DeliverPolicy deliver_policy
+        +String filter_subject
+        +ReplayPolicy replay_policy
+        +bool headers_only
+    }
+    class Ordered {
+        +Stream~Result~Message OrderedError~~~
+        +poll_next()
+    }
+    class Consumer
+    class JetStreamMessage
+    class Subscriber
+    class Context
+
+    Consumer --> Config : configured with
+    Consumer --> OrderedConfig : configured with
+    Consumer --> Messages : creates
+    Consumer --> Ordered : creates
+    Messages --> Subscriber : polls
+    Ordered --> Subscriber : polls and recreates
+    Messages --> Context : publishes flow-control replies
+    Ordered --> Context : recreates consumers
+    Messages --> JetStreamMessage : yields
+    Ordered --> JetStreamMessage : yields

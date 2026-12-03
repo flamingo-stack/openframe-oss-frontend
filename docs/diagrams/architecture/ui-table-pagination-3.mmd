@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Host as Table host
+    participant Pager as TablePagination
+    participant Loader as Loading scope
+    participant Data as Cursor data source
+    Host->>Pager: Provide pager state
+    Pager->>Loader: Read loading status
+    Pager-->>Host: Render enabled or disabled controls
+    Host->>Pager: Select Next
+    Pager->>Host: Call onNext(endCursor)
+    Host->>Data: Request next cursor window
+    Data-->>Host: Return rows and cursor metadata
+    Host->>Pager: Provide updated pager state

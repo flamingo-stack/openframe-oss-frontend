@@ -1,0 +1,8 @@
+flowchart TD
+    HostWidth["Host Frame Width"] --> Measure["ResizeObserver Measurement"]
+    Measure --> Decision{{"Below Design Width?"}}
+    Decision -->|"Yes and at or above scale threshold"| Scaled["Scale Design Layout"]
+    Decision -->|"No"| Native["Render at Native Width"]
+    Scaled --> Crop["Crop to Frame Height"]
+    Native --> Crop
+    Crop --> Output["Product Demo Surface"]

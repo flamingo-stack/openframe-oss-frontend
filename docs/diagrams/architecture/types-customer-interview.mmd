@@ -1,0 +1,10 @@
+flowchart LR
+    App["Web Application"] --> Contracts["Types Customer Interview"]
+    Contracts --> Interview["Customer Interview Record"]
+    Contracts --> Create["Create and Update Payloads"]
+    Contracts --> Filters["Filter and List Contracts"]
+    Contracts --> Video["Video Processing Types"]
+    Contracts --> Relations["Customer, Platform, MSP, and Case Study Types"]
+    Video --> Transcript["Transcript and Speaker Data"]
+    Video --> Clips["Video Teasers and Clips"]
+    Relations --> Joined["Optional Joined Relations"]

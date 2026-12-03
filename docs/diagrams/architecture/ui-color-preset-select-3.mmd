@@ -1,0 +1,8 @@
+flowchart LR
+    Value["Controlled HEX value"] --> Visual["Saturation/value or hue picker"]
+    Value --> Representation["HEX, RGB, or HSL representation"]
+    Visual --> Hex["HEX output"]
+    Representation --> Hex
+    Hex --> Callback["onChange"]
+    Callback --> Parent["Parent state"]
+    Parent --> Value

@@ -1,0 +1,15 @@
+flowchart LR
+    Props["Container props"] --> Contract["Contract detection"]
+    Contract --> LegacyProps["Legacy layout props"]
+    Contract --> AdvancedProps["Advanced layout props"]
+    LegacyProps --> Surface["Wrapper surface"]
+    AdvancedProps --> Variant["Variant selection"]
+    Variant --> HeaderModel["Header model"]
+    Variant --> ContentModel["Content model"]
+    AdvancedProps --> Loading["Loading scope state"]
+    Loading --> HeaderModel
+    HeaderModel --> HeaderView["Header view"]
+    ContentModel --> ContentView["Content view"]
+    HeaderView --> Page["Rendered page"]
+    ContentView --> Page
+    Surface --> Page

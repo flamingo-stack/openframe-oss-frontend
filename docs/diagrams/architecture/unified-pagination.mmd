@@ -1,0 +1,8 @@
+flowchart LR
+    Surface["List surface"] --> Unified["UnifiedPagination"]
+    Unified --> Nav["Route and query state"]
+    Unified --> Scope["Loading scope"]
+    Unified --> Pagination["Pagination control"]
+    Pagination --> Callback["Caller page update"]
+    Nav --> Address["Bookmarkable page address"]
+    Scope --> Skeleton["Loading skeleton"]

@@ -1,0 +1,10 @@
+flowchart TD
+    Input["Consumer Inputs"] --> LabelInput["label string"]
+    Input --> ChildInput["children ReactNode"]
+    Input --> ClassInput["className string"]
+    ClassInput --> ClassMerge["cn class merge"]
+    ClassMerge --> Container["Outer section container"]
+    LabelInput --> LabelOutput["Styled label"]
+    ChildInput --> ChildOutput["Rendered section content"]
+    Container --> LabelOutput
+    Container --> ChildOutput

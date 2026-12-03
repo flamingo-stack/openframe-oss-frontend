@@ -1,0 +1,11 @@
+flowchart LR
+    Caller["Application Link or Router"] --> Nav["navigateSamePageHash"]
+    Caller --> Replace["replaceLocationHash"]
+    Nav --> Normalize["normalizeHashFragment"]
+    Nav --> Resolve["getHashTargetElement"]
+    Resolve --> Anchor["anchor-id Normalization"]
+    Nav --> Scroll["scroll-into-view Scrolling"]
+    Replace --> Browser["Location and History APIs"]
+    Nav --> Browser
+    Browser --> Events["hashchange or locationhashsync"]
+    Events --> Consumers["Hash State and Scroll Consumers"]

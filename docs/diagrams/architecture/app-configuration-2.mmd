@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Consumer as "UI Consumer"
+    participant Resolver as "App Configuration Resolver"
+    participant Runtime as "Runtime Environment"
+    participant Registry as "Application Registry"
+    Consumer->>Resolver: "getAppConfig()"
+    Resolver->>Runtime: "appType()"
+    Runtime-->>Resolver: "Configured App Type"
+    Resolver->>Registry: "Read Configuration"
+    Registry-->>Resolver: "OpenFrame Configuration"
+    Resolver-->>Consumer: "AppConfig"

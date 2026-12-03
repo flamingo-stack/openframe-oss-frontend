@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Select page composition"] --> Choice{{"Readable detail page?"}}
+    Choice -->|"Yes"| ArticleLayout["Use ArticleDetailLayout"]
+    Choice -->|"No"| WideChoice{{"Centered wide content?"}}
+    WideChoice -->|"Yes"| WideLayout["Use PageShell"]
+    WideChoice -->|"No"| FullLayout["Use PageMain"]
+    ArticleLayout --> ArticleDefaults["Apply 1280px width and fixed detail spacing"]
+    WideLayout --> WideDefaults["Apply 1920px width and page-shell variables"]
+    FullLayout --> SectionDefaults["Let full-width sections provide spacing"]
+    ArticleDefaults --> Override["Optionally merge caller classes"]
+    WideDefaults --> Override
+    SectionDefaults --> Override
+    Override --> Render["Render one main landmark"]

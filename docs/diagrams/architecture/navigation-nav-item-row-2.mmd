@@ -1,0 +1,19 @@
+flowchart TD
+    Start["Receive NavItemRow Props"] --> Resolve["Resolve Navigation Label"]
+    Resolve --> Variant{"Which Variant?"}
+    Variant -->|"label"| LabelRow["Render Label and Counter"]
+    Variant -->|"side"| SideRow["Render Named Icon, Label, and Counter"]
+    Variant -->|"panel or sheet"| FullRow["Render Glyph, Label, Supporting Text, and Counter"]
+    FullRow --> GlyphChoice{"Icon Data Available?"}
+    GlyphChoice -->|"Configured Entity Icon"| Avatar["Render Circular Entity Icon"]
+    GlyphChoice -->|"Named Icon"| Tile["Render Bordered Icon Tile"]
+    GlyphChoice -->|"Neither"| NoGlyph["Render No Glyph"]
+    LabelRow --> LinkRenderer["Invoke Link Renderer"]
+    SideRow --> LinkRenderer
+    Avatar --> LinkRenderer
+    Tile --> LinkRenderer
+    NoGlyph --> LinkRenderer
+    LinkRenderer --> Activated{"Activated?"}
+    Activated -->|"Yes"| Callback["Call onNavigate When Supplied"]
+    Activated -->|"No"| Done["Remain Inactive"]
+    Callback --> Done

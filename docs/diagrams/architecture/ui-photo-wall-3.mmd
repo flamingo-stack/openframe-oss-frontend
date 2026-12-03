@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Wall as PhotoWall
+    participant Measure as Orientation measurement
+    participant Arrange as arrangePhotoWall
+    participant Columns as Column renderer
+    Wall->>Measure: Resolve each image orientation
+    Measure-->>Wall: Orientation map
+    Wall->>Arrange: Pass unique images and target columns
+    Arrange->>Arrange: Bucket by orientation
+    Arrange->>Arrange: Select the most available non-repeating orientation
+    Arrange->>Arrange: Place item in shortest column
+    Arrange-->>Wall: Balanced non-empty columns
+    Wall->>Columns: Repeat columns to exceed visible height
+    Columns-->>Wall: Animated vertical tracks

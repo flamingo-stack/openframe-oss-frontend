@@ -1,0 +1,12 @@
+flowchart TD
+    Query["User input"] --> InputState["Input state"]
+    InputState -->|"Client mode"| Filter["Filter options"]
+    InputState -->|"Server mode"| SearchCallback["onSearchChange"]
+    SearchCallback --> HostRequest["Host request lifecycle"]
+    HostRequest --> ServerOptions["Updated options"]
+    Filter --> OptionRows["Option rows"]
+    ServerOptions --> OptionRows
+    OptionRows --> Select["Selection handler"]
+    Select --> ValueCallback["onChange"]
+    Select --> Reset["Reset query"]
+    Reset --> InputState

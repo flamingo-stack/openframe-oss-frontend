@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Poll Stream"] --> Check["Check Buffered Messages"]
+    Check --> Threshold{"Below Refill Threshold?"}
+    Threshold -->|"Yes"| Request["Schedule Pull Request"]
+    Threshold -->|"No"| Receive["Poll Inbox"]
+    Request --> Receive
+    Receive --> Data{"Response Type"}
+    Data -->|"Message"| Deliver["Return Message and Decrement Counters"]
+    Data -->|"Heartbeat"| Receive
+    Data -->|"Timeout"| Account["Account for Remaining Messages"]
+    Data -->|"Error"| Fail["Return Messages Error"]
+    Account --> Receive
+    Deliver --> Check

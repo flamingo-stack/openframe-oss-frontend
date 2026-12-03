@@ -1,0 +1,12 @@
+flowchart TD
+    Caller["Application component"] --> TextHold["TextHold"]
+    Caller --> LayoutHold["LayoutHold"]
+    TextHold --> Words["Caller supplied words"]
+    TextHold --> Surface["Shared skeleton surface"]
+    TextHold --> Mask["Rounded line mask"]
+    LayoutHold --> RealLayout["Rendered child layout"]
+    Words --> LineWrap["Browser line wrapping"]
+    LineWrap --> MaskedBars["One bar per visual line"]
+    Surface --> MaskedBars
+    Mask --> MaskedBars
+    RealLayout --> HiddenBlock["Invisible inert block"]

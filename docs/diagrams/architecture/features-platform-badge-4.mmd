@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Consumer as Frontend Consumer
+    participant Badge as PlatformBadge
+    participant Scope as Loading Scope
+    participant Brand as Platform Identity
+    participant Icons as Icon Loading
+    participant Skeleton as Unified Skeleton
+    Consumer->>Badge: Provide platform, size, and loading props
+    Badge->>Scope: Read loading-scope state
+    alt Loading or missing platform in scope
+        Badge->>Skeleton: Render size-aware placeholder
+        Skeleton-->>Consumer: Return stable loading footprint
+    else Platform is available
+        Badge->>Brand: Resolve classes from platform name
+        Badge->>Icons: Resolve mark from platform name
+        Brand-->>Badge: Return accent classes
+        Icons-->>Badge: Return platform mark
+        Badge-->>Consumer: Return styled chip and optional label
+    end

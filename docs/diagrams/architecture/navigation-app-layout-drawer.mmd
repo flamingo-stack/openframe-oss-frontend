@@ -1,0 +1,13 @@
+flowchart TD
+    Root["AppLayoutDrawer root"] --> Dialog["Radix Dialog root"]
+    Dialog --> Trigger["AppLayoutDrawerTrigger"]
+    Dialog --> Close["AppLayoutDrawerClose"]
+    Dialog --> Content["AppLayoutDrawerContent"]
+    Content --> Portal["Portal into AppLayout container"]
+    Portal --> Overlay["Main-area backdrop"]
+    Portal --> Panel["Animated drawer panel"]
+    Panel --> Resize["Optional resize handle"]
+    Panel --> Slots["Header, title, body, footer aliases"]
+    Root --> Coordination["AppLayout drawer coordination"]
+    Content --> Context["AppLayout container context"]
+    Resize --> SizeHook["Resizable panel size hook"]

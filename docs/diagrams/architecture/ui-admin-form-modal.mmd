@@ -1,0 +1,12 @@
+flowchart TD
+    Caller["Admin form caller"] --> Admin["AdminFormModal"]
+    Admin --> Modal["ModalV2 shell"]
+    Admin --> Header["Modal header and title"]
+    Admin --> Content["Single or two-column content"]
+    Admin --> Form["Native form submission"]
+    Admin --> Footer["Cancel and Save footer"]
+    Admin --> Guard["Guarded close confirmation"]
+    Admin --> Loading["Loading region and skeleton"]
+    Admin --> Error["Save error alert"]
+    Form --> Callback["Caller onSave callback"]
+    Guard --> Close["Caller onClose callback"]

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Parent as "Parent View"
+    participant Badge as "Badge"
+    participant Scope as "Loading Scope"
+    participant Skeleton as "Unified Skeleton"
+    Parent->>Badge: "Render with label and props"
+    Badge->>Scope: "Read loading state"
+    alt "Loading is active"
+        Scope-->>Badge: "Active"
+        Badge->>Skeleton: "Render badge-shaped skeleton"
+        Skeleton-->>Parent: "Display placeholder span"
+    else "Loading is inactive"
+        Scope-->>Badge: "Inactive"
+        Badge-->>Parent: "Display styled badge div"
+    end

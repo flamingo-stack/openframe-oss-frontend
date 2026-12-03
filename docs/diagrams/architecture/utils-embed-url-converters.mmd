@@ -1,0 +1,8 @@
+flowchart LR
+    Input["External URL"] --> Classify["Recognize provider and URL shape"]
+    Classify --> Google["Google Sheets converters"]
+    Classify --> Figma["Figma converters"]
+    Classify --> Claude["Claude artifact converters"]
+    Google --> Output["Embed or original URL"]
+    Figma --> Output
+    Claude --> ClaudeOutput["Embed URL, mirror path, or null"]

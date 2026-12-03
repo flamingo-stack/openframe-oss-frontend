@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Component as UI Component
+    participant Utils as Utils Motion
+    participant Runtime as Animation Runtime
+    participant Styles as CSS Motion Tokens
+    Component->>Utils: Select semantic easing and duration
+    Utils-->>Component: Return string and milliseconds
+    Component->>Runtime: Animate compositor-friendly property
+    Component->>Styles: Use matching CSS token when CSS drives motion
+    Styles-->>Runtime: Apply equivalent curve
+    Runtime-->>Component: Complete entry, exit, swap, or travel

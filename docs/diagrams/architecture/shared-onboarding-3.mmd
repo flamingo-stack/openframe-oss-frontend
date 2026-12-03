@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Checking
+    Checking --> Available: completion loading ends
+    Checking --> Completed: verified complete
+    Available --> Completed: action and check succeed
+    Available --> Skipped: user skips step
+    Completed --> Completed: completed action runs
+    Skipped --> Skipped: status remains skipped
+    Available --> Available: action fails or is incomplete

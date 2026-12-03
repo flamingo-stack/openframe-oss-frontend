@@ -1,0 +1,6 @@
+flowchart TD
+    MingoSelected["Mingo Mode Selected"] --> ProviderCheck{"Chat Engine Provider Found?"}
+    ProviderCheck -->|"yes"| UseProvider["Return Host Engine State"]
+    ProviderCheck -->|"no"| ConfigCheck{"Mingo Configuration Present?"}
+    ConfigCheck -->|"yes"| UseLocal["Run Local Mingo Engine"]
+    ConfigCheck -->|"no"| Disabled["Use Disabled Engine Fallback"]

@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Host as Chat Host
+    participant Receipt as Ticket Receipt
+    participant Protocol as Chat Protocol
+    Host->>Receipt: Provide ticket and assistant author
+    Receipt->>Receipt: Check creation source
+    alt Ticket is eligible
+        Receipt->>Receipt: Format receipt text
+        Receipt->>Protocol: Return assistant ChatMessage
+        Protocol-->>Host: Add initial thread message
+    else Ticket is not eligible
+        Receipt-->>Host: Return null
+    end

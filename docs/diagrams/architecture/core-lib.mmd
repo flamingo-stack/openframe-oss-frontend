@@ -1,0 +1,12 @@
+flowchart LR
+    App["OpenFrame Desktop Application"] --> Api["Core Lib Public API"]
+    Api --> Options["ConnectOptions"]
+    Api --> Client["Client"]
+    Api --> Subscriber["Subscriber Stream"]
+    Client --> Commands["Command Channel"]
+    Commands --> Handler["ConnectionHandler"]
+    Handler --> Connector["Connector"]
+    Connector --> Transport["NATS Connection"]
+    Transport --> Server["NATS Server"]
+    Handler --> Message["Message Delivery"]
+    Message --> Subscriber

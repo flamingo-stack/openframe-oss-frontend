@@ -1,0 +1,9 @@
+flowchart TD
+    Read["Query Or Suspense Read"] --> Pending{"Read Pending?"}
+    Pending -->|"Yes"| Boundary["LoadingSuspense Or Loading Scope"]
+    Pending -->|"No"| Loaded["Loaded Component Form"]
+    Boundary --> Owner["Component Owns Loading Form"]
+    Owner --> Counts["Named Page Or Skeleton Count"]
+    Counts --> Items["Marked Loading Items"]
+    Items --> FullWidth["Full Count At Every Width"]
+    Loaded --> Optional["Optional Regions Marked When Needed"]

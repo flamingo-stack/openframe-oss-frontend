@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant User as User
+    participant Playback as Playback
+    participant Seek as Seeking
+    participant Records as Parsed Recording
+    participant Renderer as Renderer
+    User->>Playback: Request target position
+    Playback->>Seek: seekFrame(recording, from, to)
+    Seek->>Records: Read agent records and restart indices
+    Records-->>Seek: Binary record stream
+    Seek-->>Playback: Seek frame or null
+    Playback->>Renderer: Apply frame tiles
+    Renderer-->>User: Display reconstructed screen
+    Playback->>Playback: Replay when result is null

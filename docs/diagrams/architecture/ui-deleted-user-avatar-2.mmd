@@ -1,0 +1,6 @@
+flowchart LR
+    Input["size prop"] --> Select["Select size bucket"]
+    Select --> AvatarSize["Avatar dimensions"]
+    Select --> IconSize["Icon dimensions"]
+    AvatarSize --> Render["Render aligned placeholder"]
+    IconSize --> Render

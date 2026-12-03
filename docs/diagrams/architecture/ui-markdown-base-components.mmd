@@ -1,0 +1,10 @@
+flowchart LR
+    Source["Markdown Source"] --> Pipeline["Markdown Processing Pipeline"]
+    Pipeline --> Nodes["Parsed Markdown Nodes"]
+    Nodes --> Base["buildBaseComponents"]
+    Base --> Standard["Standard Leaf Renderers"]
+    Base --> Interactions["Heading And Link Interactions"]
+    Base --> Media["Authenticated Media Rendering"]
+    Base --> Output["OpenFrame UI Output"]
+    Rich["Rich Markdown Composition"] --> Standard
+    Rich --> Base

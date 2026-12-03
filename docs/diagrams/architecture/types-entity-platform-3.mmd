@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Hub as Hub data layer
+    participant Type as EntityPlatformAssoc contract
+    participant Entity as Entity model
+    participant UI as Frontend consumer
+    Hub->>Hub: Read junction rows
+    Hub->>Hub: Embed platform fields
+    Hub-->>Entity: Return hydrated association array
+    Entity-->>Type: Conform to shared association shape
+    Entity-->>UI: Provide platform associations
+    UI->>UI: Read featured state and platform metadata

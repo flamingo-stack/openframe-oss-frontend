@@ -1,0 +1,16 @@
+flowchart TD
+    Start["User Starts Test"] --> Validate["Validate SQL and Fleet Token"]
+    Validate -->|"Invalid"| Failure["Show Error Toast"]
+    Validate -->|"Valid"| Select["Select Hosts or All Hosts Label"]
+    Select --> Create["Create Fleet Campaign"]
+    Create --> Connect["Open SockJS WebSocket"]
+    Connect --> Authenticate["Authenticate and Select Campaign"]
+    Authenticate --> Stream["Receive Totals and Host Results"]
+    Stream --> Aggregate["Aggregate Results, Errors, and Empty Hosts"]
+    Aggregate --> Finished{{"Finished Status?"}}
+    Finished -->|"No"| Timeout{{"Timeout or Connection Error?"}}
+    Timeout -->|"No"| Stream
+    Timeout -->|"Yes"| ErrorEnd["Finish With Error or Timeout"]
+    Finished -->|"Yes"| Success["Finish As Completed"]
+    Stream --> Cancel["User Cancels"]
+    Cancel --> Canceled["Finish As Canceled"]

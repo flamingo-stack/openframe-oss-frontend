@@ -1,0 +1,7 @@
+flowchart TD
+    Raw["Unknown Row"] --> Decode["Entry Decoder"]
+    Decode --> Row["Concrete Row Type"]
+    Row --> Render["Type-Specific Renderer"]
+    Render --> Output["React Node"]
+    Registry["Homogeneous Registry Entry"] --> Decode
+    Registry --> Render

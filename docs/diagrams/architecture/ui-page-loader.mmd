@@ -1,0 +1,9 @@
+flowchart TD
+    Consumer["Page or Route Consumer"] --> PageLoader["PageLoader"]
+    Consumer --> CompactPageLoader["CompactPageLoader"]
+    PageLoader --> LoaderMark["LoaderMark"]
+    CompactPageLoader --> LoaderMark
+    LoaderMark --> Logo["OpenframeLogoIcon"]
+    LoaderMark --> Pulse["LIVE_PULSE_CLASS"]
+    PageLoader --> ClassMerge["cn class merge utility"]
+    CompactPageLoader --> ClassMerge

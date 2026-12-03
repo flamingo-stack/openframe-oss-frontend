@@ -1,0 +1,11 @@
+flowchart LR
+    Route["Route and URL Parameters"] --> State["Tag Search State"]
+    State --> Args["Knowledge Base Listing Arguments"]
+    Args --> Scope{"Filtered?"}
+    Scope -->|"No"| Children["Current Folder Children"]
+    Scope -->|"Yes"| Descendants["Folder Descendants"]
+    Children --> Table["Relay Table"]
+    Descendants --> Table
+    Table --> RowActions["Row Actions"]
+    RowActions --> Article["Article Detail or Edit"]
+    RowActions --> Folder["Folder Dialogs"]

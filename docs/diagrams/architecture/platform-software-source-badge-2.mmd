@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Caller Provides Source"] --> Resolve["Resolve Source Configuration"]
+    Resolve --> Known{{"Known Source?"}}
+    Known -->|"Yes"| Select["Use Configured Label And Icon"]
+    Known -->|"No"| Fallback["Use Source As Label And Package Icon"]
+    Select --> Compose["Compose Default And Custom Classes"]
+    Fallback --> Compose
+    Compose --> Render["Render Icon And Label"]

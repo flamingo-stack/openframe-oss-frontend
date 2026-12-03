@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> Loaded
+    Loaded --> Loading: "Loading scope becomes active"
+    Loading --> Loaded: "Loading scope becomes inactive"
+    Loaded: "Value and label are rendered"
+    Loading: "Value skeleton and label are rendered"

@@ -1,0 +1,8 @@
+flowchart TD
+    Host["Host Form or Page"] --> Manager["ClickUpTasksManager"]
+    Manager --> ArrayManager["ArrayEntryManager"]
+    ArrayManager --> Rows["Editable Task Rows"]
+    Rows --> Callback["onChange Callback"]
+    Callback --> Host
+    Manager --> Label["Optional renderLabel"]
+    Label --> Rows

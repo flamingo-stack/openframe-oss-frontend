@@ -1,0 +1,18 @@
+flowchart TD
+    Options["Read Build Options"] --> Site{{"Non-Empty Site?"}}
+    Site -->|"Yes"| AddSite["Set site"]
+    Site -->|"No"| Aspect["Resolve Dimensions"]
+    AddSite --> Aspect
+    Aspect --> Width{{"Finite Explicit Width?"}}
+    Width -->|"Yes"| SetWidth["Set w"]
+    Width -->|"No"| Square{{"Square Aspect?"}}
+    Square -->|"Yes"| DefaultWidth["Set w=1024"]
+    Square -->|"No"| Height{{"Finite Explicit Height?"}}
+    SetWidth --> Height
+    DefaultWidth --> Height
+    Height -->|"Yes"| SetHeight["Set h"]
+    Height -->|"No"| SquareHeight{{"Square Aspect?"}}
+    SquareHeight -->|"Yes"| DefaultHeight["Set h=1024"]
+    SquareHeight -->|"No"| Finish["Serialize URL"]
+    SetHeight --> Finish
+    DefaultHeight --> Finish

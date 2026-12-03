@@ -1,0 +1,12 @@
+flowchart TD
+    Source["Caller-owned data"] --> TitleValue["title string"]
+    Source --> ContentValue["content React node"]
+    Options["Caller-owned presentation options"] --> Classes["Class names"]
+    Options --> Elements["Element choices"]
+    Options --> Gap["Spacing choice"]
+    TitleValue --> Block["TitleContentBlock"]
+    ContentValue --> Block
+    Classes --> Block
+    Elements --> Block
+    Gap --> Block
+    Block --> Markup["Rendered grouped markup"]

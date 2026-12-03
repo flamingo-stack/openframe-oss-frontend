@@ -1,0 +1,10 @@
+flowchart TD
+    Input["Ticket Status Input"] --> Kind["Inspect Status Kind"]
+    Kind --> Canonical["System Kind"]
+    Kind --> Custom["Tech Required or Custom"]
+    Canonical --> CanonicalStyle["Canonical Label and Variant"]
+    Custom --> CustomStyle["Status Name and Backend Color"]
+    Legacy["Legacy Status"] --> Fallback["Fallback Status"]
+    CanonicalStyle --> Output["Ticket Status Tag Props"]
+    CustomStyle --> Output
+    Fallback --> Output

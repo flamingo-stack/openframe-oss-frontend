@@ -1,0 +1,8 @@
+flowchart TD
+    Tracker["createFenceTracker and isBlankLine"] --> State["ScanState"]
+    State --> Split["splitStreamingBlocks"]
+    State --> Complete["completeStreamingTail"]
+    Split --> Block["StreamingBlock metadata"]
+    Block --> Cache["Memoization decision"]
+    Complete --> TailRender["Temporary tail render"]
+    Sanitize["Markdown sanitization"] -.->|"Independent fail-closed fence view"| State

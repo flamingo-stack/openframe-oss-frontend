@@ -1,0 +1,11 @@
+flowchart TD
+    Start["User Changes Filter"] --> Read["Read Current URL State"]
+    Read --> Merge["Merge Partial Filter State"]
+    Merge --> Reset{{"Explicit Page Update?"}}
+    Reset -->|"No"| FirstPage["Set Page To 1"]
+    Reset -->|"Yes"| KeepPage["Keep Requested Page"]
+    FirstPage --> Serialize["Serialize Supported Facets"]
+    KeepPage --> Serialize
+    Serialize --> Navigate["Push Base Path And Query"]
+    Navigate --> Pending["Expose Pending Transition"]
+    Navigate --> Refresh["Refresh Filtered View"]

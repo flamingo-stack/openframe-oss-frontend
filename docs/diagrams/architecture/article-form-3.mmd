@@ -1,0 +1,23 @@
+sequenceDiagram
+    participant User
+    participant View as Article Form View
+    participant Record as Relay Record
+    participant Assignments as Assigned Items
+    participant Form as Form State
+    participant API as Article API
+
+    User->>View: Open new or edit page
+    alt Edit article
+        View->>Record: Load article fragment
+        View->>Assignments: Load assigned targets
+        Record-->>View: Article record
+        Assignments-->>View: Ready assignments
+        View->>Form: Seed combined stored article
+    else New article
+        View->>Form: Initialize defaults and folder
+    end
+    User->>View: Choose save action
+    View->>Form: Validate values
+    Form->>API: Create or update article
+    API-->>View: Saved article identifier
+    View-->>User: Show success and navigate

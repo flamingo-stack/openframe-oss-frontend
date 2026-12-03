@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant User as User
+    participant Control as React link or cell
+    participant Handler as Returned handler
+    participant Nav as executeNewTabNavigation
+    participant Browser as Browser
+
+    User->>Control: Click destination control
+    Control->>Handler: MouseEvent
+    Handler->>Handler: preventDefault()
+    Handler->>Nav: runtime null, href
+    Nav->>Browser: window.open(href, _blank, features)
+    Browser-->>User: New tab opens when permitted

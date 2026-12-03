@@ -1,0 +1,5 @@
+flowchart LR
+    Provider["Theme Provider"] -->|"Potential future context"| Hook["useThemeAware"]
+    PlatformConfig["Platform Configuration"] -->|"Potential future platform data"| Hook
+    Hook --> Consumer["Theme-Aware Consumer"]
+    Consumer --> Render["Rendered Interface"]

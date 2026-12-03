@@ -1,0 +1,17 @@
+flowchart TD
+    Start["Effect Starts"] --> Browser["Confirm Browser Environment"]
+    Browser --> Enabled{{"Ready Dependency Enabled?"}}
+    Enabled -->|"No"| Stop["Do Nothing"]
+    Enabled -->|"Yes"| Attempt["Try To Resolve Hash"]
+    Attempt --> Synced{{"Scroll-Synced Hash?"}}
+    Synced -->|"Yes"| WaitEvent["Wait For Hash Change Or Dependency Change"]
+    Synced -->|"No"| Normalize["Normalize Fragment"]
+    Normalize --> Empty{{"Fragment Present?"}}
+    Empty -->|"No"| WaitEvent
+    Empty -->|"Yes"| Poll["Poll With requestAnimationFrame"]
+    Poll --> Found{{"Target Element Found?"}}
+    Found -->|"Yes"| Scroll["Scroll With Header Offset"]
+    Found -->|"No"| Limit{{"Polling Limit Reached?"}}
+    Limit -->|"No"| Poll
+    Limit -->|"Yes"| WaitEvent
+    Scroll --> WaitEvent

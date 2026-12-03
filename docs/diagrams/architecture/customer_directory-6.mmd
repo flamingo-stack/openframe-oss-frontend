@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant User as User
+    participant Row as Customer Row
+    participant Routes as Shared Route Builder
+    participant Workspace as Customer Workspace
+
+    User->>Row: Select row or open action
+    Row->>Routes: Build details route from organizationId
+    Routes-->>Row: Customer detail URL
+    Row->>Workspace: Navigate or open in a new tab
+    Workspace-->>User: Render customer-specific details

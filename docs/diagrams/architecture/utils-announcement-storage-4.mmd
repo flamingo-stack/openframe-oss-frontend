@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Read stored announcement ID"] --> HasValue{{"Stored value exists?"}}
+    HasValue -->|"No"| Legacy["Check legacy per-ID key"]
+    HasValue -->|"Yes"| Match{{"Stored ID matches current ID?"}}
+    Match -->|"Yes"| Hidden["Announcement is dismissed"]
+    Match -->|"No"| Visible["Announcement remains visible"]
+    Legacy --> LegacyMatch{{"Legacy key exists?"}}
+    LegacyMatch -->|"Yes"| Hidden
+    LegacyMatch -->|"No"| Visible

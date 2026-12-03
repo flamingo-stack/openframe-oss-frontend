@@ -1,0 +1,9 @@
+flowchart TD
+    Options["Caller options"] --> Hook["useCollapsible"]
+    React["React state and layout effect"] --> Hook
+    Browser["Browser layout APIs"] --> Hook
+    Hook --> Styles["CSSProperties"]
+    Hook --> Status["isOverflowing"]
+    Hook --> Ref["innerRef callback"]
+    Ref --> Element["HTMLDivElement"]
+    Styles --> Element

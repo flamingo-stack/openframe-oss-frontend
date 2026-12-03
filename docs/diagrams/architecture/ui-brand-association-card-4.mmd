@@ -1,0 +1,7 @@
+flowchart LR
+    App["OpenFrame OSS Frontend Web App"] --> Artifact["openframe-frontend-core Artifact"]
+    Artifact --> Card["BrandAssociationCard"]
+    Card --> Nav["useNavLinkViaRuntime"]
+    Card --> Button["Shared Button"]
+    Card --> Icon["lucide-react ExternalLink"]
+    Nav --> Runtime["Host Chat Runtime"]

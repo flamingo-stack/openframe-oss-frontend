@@ -1,0 +1,11 @@
+flowchart TD
+    Input["Caller data"] --> Validate["Provide sources and URLs"]
+    Validate --> First["Read first source"]
+    First --> TriggerHref["Set trigger href"]
+    Validate --> Map["Map all sources"]
+    Map --> Rows["Render source rows"]
+    Rows --> OptionalWhere["Render where when present"]
+    Input --> OptionalIntro["Render intro when present"]
+    Input --> OptionalNote["Render note when present"]
+    TriggerHref --> Browser["New browser tab after activation"]
+    Rows --> Browser

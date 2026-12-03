@@ -1,0 +1,14 @@
+flowchart TD
+    Parent["Release editor parent"] --> Sections["ChangelogSectionsManager"]
+    Sections --> Features["ChangelogManager: Features Added"]
+    Sections --> Bugs["ChangelogManager: Bugs Fixed"]
+    Sections --> Improvements["ChangelogManager: Improvements"]
+    Sections --> Breaking["ChangelogManager: Breaking Changes"]
+    Features --> FeatureEntries["ChangelogEntry[]"]
+    Bugs --> BugEntries["ChangelogEntry[]"]
+    Improvements --> ImprovementEntries["ChangelogEntry[]"]
+    Breaking --> BreakingEntries["ChangelogEntry[]"]
+    FeatureEntries --> Parent
+    BugEntries --> Parent
+    ImprovementEntries --> Parent
+    BreakingEntries --> Parent

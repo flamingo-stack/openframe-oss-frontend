@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Hook Receives Cache Key"] --> Cached{{"Cached Entry?"}}
+    Cached -->|"Yes"| Hit["Increment Reference Count"]
+    Cached -->|"No"| Pending{{"Pending Request?"}}
+    Pending -->|"Yes"| Share["Subscribe To Existing Promise"]
+    Pending -->|"No"| Request["Create Authenticated Fetch"]
+    Request --> Store["Store Promise By Key"]
+    Store --> Response["Read Response Blob"]
+    Response --> Create["Create Object URL And Cache Entry"]
+    Create --> Settle["Publish Settled Result"]
+    Share --> Settle
+    Hit --> Render["Return Blob URL"]
+    Settle --> Render

@@ -1,0 +1,12 @@
+flowchart TD
+    Input["Hook inputs"] --> Identity["Compare reset key"]
+    Identity -->|"New key"| Reset["Clear banked elapsed time"]
+    Identity -->|"Same key"| State["Keep banked elapsed time"]
+    Reset --> Running["Check running"]
+    State --> Running
+    Running -->|"False"| Paused["Return displayed elapsed time"]
+    Running -->|"True"| Schedule["Schedule remaining delay"]
+    Schedule --> Complete["Invoke onElapsed"]
+    Schedule --> Interrupt["Effect cleanup or interruption"]
+    Interrupt --> Bank["Add active stretch to bank"]
+    Bank --> Paused

@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant User as User
+    participant Chat as Chat Engine
+    participant Server as Chat Server
+    participant Storage as Chat Conversation Storage
+    participant History as History Endpoint
+    User->>Chat: Open or send a chat message
+    Chat->>Storage: Read source and identity scoped ID
+    Storage-->>Chat: Stored conversation ID or no value
+    Chat->>Server: Start or resume chat stream
+    Server-->>Chat: Stream message metadata with server minted ID
+    Chat->>Storage: Persist conversation ID
+    Chat-->>User: Render streamed response
+    User->>Chat: Reopen the conversation
+    Chat->>History: Request history for conversation ID
+    History-->>Chat: Return server side messages
+    Chat-->>User: Render restored conversation

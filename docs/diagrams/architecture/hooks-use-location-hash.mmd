@@ -1,0 +1,7 @@
+flowchart LR
+    Browser["Browser Location"] -->|"hashchange or popstate"| Subscription["Hash Event Subscription"]
+    HashWriter["Shared Hash Writers"] -->|"location hash or sync event"| Subscription
+    Subscription --> ReactStore["React External Store"]
+    ReactStore --> Hook["useLocationHash Hook"]
+    Hook --> Consumer["Anchor-Aware Component"]
+    HashWriter --> ScrollBehavior["Anchor Navigation and Scroll Behavior"]

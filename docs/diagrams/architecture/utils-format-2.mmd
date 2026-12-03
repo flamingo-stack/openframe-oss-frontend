@@ -1,0 +1,8 @@
+flowchart TD
+    Input["Date, Timestamp, Or Domain Value"] --> Normalize["Normalize And Validate Input"]
+    Normalize --> Decision{"Valid Input?"}
+    Decision -->|"No"| Empty["Return Empty Or Fallback"]
+    Decision -->|"Yes"| Zone["Resolve UTC, Viewer, Or IANA Zone"]
+    Zone --> Shape["Select Named Display Shape"]
+    Shape --> Cache["Reuse Cached Intl Formatter"]
+    Cache --> Result["Return Display String"]

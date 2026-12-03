@@ -1,0 +1,9 @@
+flowchart LR
+    SearchCell["Mobile Search"] --> OrgCell["Organization"]
+    OrgCell --> StartCells["Custom Start Cells"]
+    StartCells --> TrackerCell["Time Tracker"]
+    TrackerCell --> NotifyCell["Notifications"]
+    NotifyCell --> TicketCell["Ticket Alerts"]
+    TicketCell --> UserCell["User Menu"]
+    UserCell --> EndCells["Custom End Cells"]
+    EndCells --> MingoCell["Mingo AI Or Mobile Burger"]

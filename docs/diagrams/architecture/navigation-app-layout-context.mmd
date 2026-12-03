@@ -1,0 +1,10 @@
+flowchart TD
+    Layout["App Layout"] --> Providers["Layout Context Providers"]
+    Providers --> DrawerTarget["Drawer Container Context"]
+    Providers --> Coordination["Drawer Coordination Context"]
+    Providers --> DockHeight["Composer Dock Height Context"]
+    Drawer["App Layout Drawer"] --> DrawerTarget
+    Drawer --> Coordination
+    Tracker["Time Tracker Popup"] --> Coordination
+    Burger["Mobile Burger Menu"] --> Coordination
+    PageActions["Page Actions"] --> DockHeight

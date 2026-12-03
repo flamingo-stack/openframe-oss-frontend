@@ -1,0 +1,8 @@
+flowchart LR
+    AppState["Application Organization State"] --> Props["HeaderOrganizationFilterProps"]
+    Props --> Filter["HeaderOrganizationFilter"]
+    Filter --> Menu["Dropdown Menu Primitives"]
+    Filter --> Button["Button Primitive"]
+    Filter --> Icon["Filter Icon"]
+    Filter --> Callback["onOrgChange Callback"]
+    Callback --> AppState

@@ -1,0 +1,9 @@
+flowchart LR
+    Caller["Desktop Application Caller"] --> Context["JetStream Context"]
+    Context --> Store["ObjectStore"]
+    Store --> Metadata["Metadata Subjects"]
+    Store --> Chunks["Chunk Subjects"]
+    Metadata --> Stream["JetStream Stream"]
+    Chunks --> Stream
+    Stream --> Consumer["Ordered Consumers"]
+    Consumer --> Reader["AsyncRead Object"]

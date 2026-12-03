@@ -1,0 +1,7 @@
+flowchart TD
+    AIFeature["AI-enabled Feature"] --> Decision["Feature decides content is AI generated"]
+    Decision --> Indicator["AIGeneratedBadge"]
+    Indicator --> SharedUI["Shared Badge primitive"]
+    Indicator --> IconLibrary["lucide-react"]
+    SharedUI --> UserInterface["User interface"]
+    IconLibrary --> UserInterface

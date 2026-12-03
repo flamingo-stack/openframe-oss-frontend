@@ -1,0 +1,15 @@
+flowchart TD
+    Input["percentage and props"] --> Safe["Clamp negative values to zero"]
+    Safe --> Mode{{"Overflow mode?"}}
+    Mode -->|"clamp"| Clamp["Ring and label capped at 100"]
+    Mode -->|"wrap"| Wrap["Ring uses remainder, label keeps value"]
+    Clamp --> Math["Calculate radius, circumference, and offset"]
+    Wrap --> Math
+    Math --> Track["Render full track circle"]
+    Math --> Progress["Render progress circle"]
+    Input --> LabelChoice{{"Show label?"}}
+    LabelChoice -->|"yes"| Label["Render rounded label"]
+    LabelChoice -->|"no"| Surface["Return ring surface"]
+    Track --> Surface
+    Progress --> Surface
+    Label --> Surface

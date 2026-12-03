@@ -1,0 +1,12 @@
+flowchart TD
+    Item["Dropdown item"] --> HasHref{{"Has href?"}}
+    HasHref -->|"Yes"| Anchor["Render anchor primary action"]
+    HasHref -->|"No"| HasClick{{"Has onClick?"}}
+    HasClick -->|"Yes"| Button["Render button primary action"]
+    HasClick -->|"No"| Label["Render non-interactive label"]
+    Anchor --> Secondary{{"Has secondary action?"}}
+    Button --> Secondary
+    Label --> Secondary
+    Secondary -->|"Yes"| SecondaryButton["Render independent icon button"]
+    Secondary -->|"No"| Complete["Complete row"]
+    SecondaryButton --> Complete

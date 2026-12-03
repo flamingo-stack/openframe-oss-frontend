@@ -1,0 +1,18 @@
+flowchart TD
+    OpenForm["Ticket open form"] --> OptimisticRow["OptimisticTicket"]
+    OptimisticRow --> CacheSlot["TicketsCacheSlot"]
+    CacheSlot --> TicketList["Ticket list and row"]
+    ServerConfirm["Server confirmation"] --> TicketDataNode["TicketData"]
+    TicketDataNode --> TicketList
+    TicketDataNode --> TicketDrawer["Ticket detail drawer"]
+    TicketDataNode --> OwnerNode["Assigned owner"]
+    TicketDataNode --> DeliveryNode["Linked delivery card"]
+    StreamNode["Ticket stream"] --> SummaryNode["TicketUnreadSummary"]
+    StreamNode --> MessageNode["Message metadata"]
+    StreamNode --> StatusNode["Status metadata"]
+    SummaryNode --> HeaderBadge["Header unread badge"]
+    SummaryNode --> RowDots["Per-row unread dots"]
+    MessageNode --> TicketDrawer
+    StatusNode --> CacheSlot
+    ActionError["Action failure"] --> ErrorModel["MappedTicketActionError"]
+    ErrorModel --> Toast["Toast or support banner"]

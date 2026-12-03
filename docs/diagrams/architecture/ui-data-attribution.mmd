@@ -1,0 +1,11 @@
+flowchart TD
+    Page["Shared Page"] --> SyncLine["DataSyncLine"]
+    Page --> Attribution["DataAttribution"]
+    SyncLine --> SyncRecord["DataSync record"]
+    SyncLine --> SourceTypes["DataSync types and source labels"]
+    SyncLine --> SourceIcons["Standard source brand marks"]
+    SyncLine --> LoadingScope["Loading scope"]
+    SyncLine --> Attribution
+    Attribution --> DateFormat["UTC date formatting"]
+    Attribution --> Skeletons["Loading skeleton primitives"]
+    Attribution --> Action["Optional page action"]

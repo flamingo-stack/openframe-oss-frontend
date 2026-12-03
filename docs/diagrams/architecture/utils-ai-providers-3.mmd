@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Record as Billing or model record
+    participant Resolver as aiProvider
+    participant Surface as Provider-aware surface
+    participant Icons as Icon set
+    Record->>Resolver: Provider key and optional metadata
+    Resolver->>Resolver: Apply stated, known, and fallback precedence
+    Resolver-->>Surface: AiProvider label and icon
+    Surface->>Icons: Resolve icon name
+    Icons-->>Surface: Monochrome provider mark
+    Surface-->>Record: Display provider identity

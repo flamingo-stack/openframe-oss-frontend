@@ -1,0 +1,20 @@
+classDiagram
+    class FaqItem {
+        +number|string id
+        +string question
+        +string answer
+    }
+    class FaqAccordion {
+        +FaqItem[] items
+        +number|string[] defaultOpenIds
+        +boolean loading
+        +number skeletonCount
+        -Set openSet
+        -toggle(id)
+    }
+    class FaqAccordionSkeleton {
+        -number count
+        -string className
+    }
+    FaqAccordion --> FaqItem : renders
+    FaqAccordion --> FaqAccordionSkeleton : displays while loading

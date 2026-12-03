@@ -1,0 +1,10 @@
+flowchart LR
+    Source[".mcrec Source"] --> Parser["Recording Parser"]
+    Parser --> Record["McrecRecord"]
+    Record --> Parsed["ParsedRecording"]
+    Parsed --> Playback["Playback Coordinator"]
+    Playback --> Desktop["Desktop Renderer"]
+    Playback --> Terminal["Terminal Renderer"]
+    Parsed --> Seeking["Seeking Data"]
+    Seeking --> Frame["SeekFrame"]
+    Frame --> Desktop

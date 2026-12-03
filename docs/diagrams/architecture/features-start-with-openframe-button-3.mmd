@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Caller as "Caller"
+    participant Feature as "StartWithOpenFrameButton"
+    participant Button as "Shared Button"
+    participant User as "User"
+    Caller->>Feature: Render with props
+    Feature->>Feature: Resolve mode, size, colors, and loading state
+    Feature->>Button: Pass variant, size, className, style, icons, and children
+    Button-->>User: Render CTA with OpenFrame branding and Beta badge
+    User->>Button: Activate button
+    Button-->>Caller: Invoke inherited event handler

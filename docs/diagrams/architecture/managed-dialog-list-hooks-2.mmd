@@ -1,0 +1,20 @@
+flowchart TD
+    Start["Hook active"] --> CheckFetch{"Fetch callback exists?"}
+    CheckFetch -->|"No"| Inert["Empty inert result"]
+    CheckFetch -->|"Yes"| CheckAuto{"Automatic load enabled?"}
+    CheckAuto -->|"No"| Caller["Wait for caller command"]
+    CheckAuto -->|"Yes"| First["Load first page"]
+    Caller --> Explicit["loadDialogsPage or reloadDialogs"]
+    First --> Query["Send cursor, limit, search, and scope"]
+    Explicit --> Query
+    Query --> Accepted{"Latest request?"}
+    Accepted -->|"No"| Discard["Discard response"]
+    Accepted -->|"Yes"| PageType{"First page?"}
+    PageType -->|"Yes"| Replace["Replace rows and cursor"]
+    PageType -->|"No"| Append["Append unseen ids and update cursor"]
+    Replace --> Settled["Settle loading and query state"]
+    Append --> Settled
+    Settled --> More{"Cursor remains?"}
+    More -->|"Yes"| Next["loadMoreDialogs"]
+    More -->|"No"| Done["End of available pages"]
+    Next --> Query

@@ -1,0 +1,10 @@
+flowchart LR
+    Defaults["defaultTheme and Initial State"] --> Hook["useDynamicTheming"]
+    Hook --> Value["Context Value"]
+    Value --> Read["useDynamicTheme"]
+    Read --> View["Theme-Aware View"]
+    View --> Update["updateTheme Partial Configuration"]
+    View --> Toggle["toggleDark"]
+    Update --> Hook
+    Toggle --> Hook
+    System["Browser Color-Scheme Preference"] --> Hook

@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant Caller as Caller
+    participant Registry as Icon Registry
+    participant Refs as Icon References
+    participant Loader as Icon Loading
+    Caller->>Registry: getDynamicIcon(name, size, className)
+    alt name is absent
+        Registry-->>Caller: Globe element with preset size
+    else name is present
+        Registry->>Registry: Combine preset and caller classes
+        Registry->>Refs: iconRefFor(name, brand)
+        alt reference exists
+            Refs-->>Registry: IconRef
+            Registry->>Registry: Apply known social color override
+            Registry->>Loader: NamedIcon with IconRef
+            Loader-->>Caller: Sized icon element
+        else reference is absent
+            Refs-->>Registry: null
+            Registry-->>Caller: Globe element and error log
+        end
+    end

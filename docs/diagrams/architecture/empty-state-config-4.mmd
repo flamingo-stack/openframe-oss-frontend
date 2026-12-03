@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Disabled
+    [*] --> Loading
+    Disabled --> ReadyFallback
+    Loading --> ReadyConfig
+    Loading --> ReadyFallback
+    ReadyConfig --> ReadyConfig
+    ReadyFallback --> ReadyFallback
+    ReadyConfig --> [*]
+    ReadyFallback --> [*]

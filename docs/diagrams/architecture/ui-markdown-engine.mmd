@@ -1,0 +1,18 @@
+flowchart TD
+    Caller["Chat, Docs, Knowledge Base, Legal, Blog, Release, or Admin Surface"] --> Engine["MarkdownEngine"]
+    Engine --> Preprocess["Preprocess Content"]
+    Preprocess --> StreamTail["Complete Streaming Tail"]
+    StreamTail --> Escape["Escape Unknown HTML Tags"]
+    Escape --> Remark["Remark Plugins"]
+    Remark --> Raw["Parse Raw HTML"]
+    Raw --> Sanitize["Sanitize Against Allowlist"]
+    Sanitize --> Unsafe["Strip Unsafe URLs and Media"]
+    Unsafe --> Fence["Label Bare Code Fences"]
+    Fence --> Highlight["Optional Code Highlighting"]
+    Highlight --> Components["Base Components and Caller Overrides"]
+    Components --> Output["Styled React Document"]
+    Engine --> HeadingIds["Heading ID Map"]
+    HeadingIds --> Components
+    Engine --> Origins["Application Media Origins"]
+    Origins --> Unsafe
+    Engine --> Loading["MarkdownEngineSkeleton"]

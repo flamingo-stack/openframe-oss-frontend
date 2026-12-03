@@ -1,0 +1,8 @@
+flowchart LR
+    App["OpenFrame application"] --> Core["OpenFrame frontend core"]
+    Core --> Common["Utils Common"]
+    Common --> Styling["Class composition"]
+    Common --> Safety["Error and JSON-LD safety"]
+    Common --> Data["JSON data operations"]
+    Common --> Timing["Timing and identifiers"]
+    Common --> Config["Runtime configuration"]

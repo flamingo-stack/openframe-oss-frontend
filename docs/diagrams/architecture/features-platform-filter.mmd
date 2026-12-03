@@ -1,0 +1,9 @@
+flowchart LR
+    Caller["Consuming Feature"] --> Props["PlatformFilterComponentProps"]
+    Props --> Filter["PlatformFilterComponent"]
+    Filter --> All["All Platforms Button"]
+    Filter --> Options["Configured Platform Buttons"]
+    Filter --> Icons["Small Platform Icon Resolver"]
+    Filter --> Button["Shared Button Primitive"]
+    All --> Callback["onPlatformChange('all')"]
+    Options --> Callback

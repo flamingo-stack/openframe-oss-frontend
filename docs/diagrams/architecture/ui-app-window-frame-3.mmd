@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Consumer as Consumer
+    participant Frame as AppWindowFrame
+    participant Identity as useAgentTint
+    participant React as React Renderer
+    Consumer->>Frame: Provide props and children
+    Frame->>Identity: Resolve tint from agent slug
+    Identity-->>Frame: Tint style or no tint
+    Frame->>React: Render chrome, body, and optional footer
+    React-->>Consumer: Display composed window surface

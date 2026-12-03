@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Host as Host menu
+    participant Trigger as ActionsMenuTriggerButton
+    participant Button as Shared Button
+    participant Menu as Actions menu
+    Host->>Trigger: Render with menu trigger props
+    Trigger->>Button: Apply icon, label, variant, and size
+    Button-->>Host: Render button and forwarded ref
+    Host->>Button: Receive user click
+    Button-->>Menu: Invoke menu trigger interaction
+    Menu-->>Host: Open or update menu content

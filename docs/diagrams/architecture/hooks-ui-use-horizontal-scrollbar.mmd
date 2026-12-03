@@ -1,0 +1,13 @@
+flowchart LR
+    Consumer["Consuming React Component"] --> Hook["useHorizontalScrollbar"]
+    Hook --> Scroll["Scrollable Container"]
+    Hook --> Track["Scrollbar Track"]
+    Hook --> Thumb["Scrollbar Thumb"]
+    Scroll --> Measure["Measurement And Observers"]
+    Measure --> State["Thumb Ratio And Edge State"]
+    Scroll --> Sync["Direct Thumb Position Sync"]
+    Track --> Input["Track Click And Wheel"]
+    Thumb --> Drag["Pointer Drag Lifecycle"]
+    Input --> Scroll
+    Drag --> Scroll
+    Scroll --> Sync

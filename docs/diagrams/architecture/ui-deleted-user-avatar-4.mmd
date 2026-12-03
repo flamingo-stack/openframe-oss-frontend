@@ -1,0 +1,7 @@
+flowchart LR
+    Frontend["OpenFrame OSS Frontend"] --> Core["openframe-frontend-core"]
+    Core --> Deleted["DeletedUserAvatar"]
+    Deleted --> ClassNames["cn"]
+    Deleted --> UserIcon["UserXmarkIcon"]
+    ClassNames --> Design["OpenFrame design tokens"]
+    UserIcon --> Design

@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Render CommentThread"] --> Scope{{"Loading Scope Active?"}}
+    Scope -->|"Yes"| Skeleton["Render Thread Skeleton"]
+    Scope -->|"No"| Count{{"Comments Empty?"}}
+    Count -->|"Yes"| Empty{{"Empty Label Provided?"}}
+    Empty -->|"Yes"| EmptyText["Render Empty Label"]
+    Empty -->|"No"| Nothing["Render Nothing"]
+    Count -->|"No"| Loaded["Render Root Comment Rows"]

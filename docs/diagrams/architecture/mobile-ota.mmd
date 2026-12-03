@@ -1,0 +1,14 @@
+flowchart LR
+    Release["Signed OTA release"] --> Manifest["Manifest verification"]
+    Keys["Embedded P-256 keys"] --> Manifest
+    Manifest --> Payload["Validated payload metadata"]
+    Payload --> Download["Download and archive staging"]
+    Download --> Env["Environment injection"]
+    Env --> State["Trial state resolution"]
+    State --> WebView["WebView bundle boot"]
+    WebView --> Confirm["Trial confirmation"]
+    Confirm --> State
+    State --> Cleanup["Stale bundle cleanup"]
+    Helpers["Bytes, Base64, Version"] --> Manifest
+    Helpers --> Env
+    Helpers --> State

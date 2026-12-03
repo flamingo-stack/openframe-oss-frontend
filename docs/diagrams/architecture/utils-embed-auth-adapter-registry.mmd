@@ -1,0 +1,5 @@
+flowchart LR
+    Host["Embedded Host"] -->|"writeRegisteredAdapter"| Global["globalThis Registry Slot"]
+    Global -->|"readRegisteredAdapter"| Reader["Authentication Consumer"]
+    Global -->|"notify listeners"| Subscribers["Registered Subscribers"]
+    Subscribers -->|"unsubscribe"| Global

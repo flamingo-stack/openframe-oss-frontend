@@ -1,0 +1,7 @@
+flowchart LR
+    Source["Raw Markdown Lines"] --> Tracker["Fence Tracker"]
+    Tracker --> Scanner["Heading Scanner"]
+    Tracker --> Streamer["Streaming Block Splitter"]
+    Tracker --> Sanitizer["Sanitizer Fence Mask"]
+    Blank["Blank Line Predicate"] --> Tracker
+    Tracker --> Roles["Open, Close, Inside, Text"]

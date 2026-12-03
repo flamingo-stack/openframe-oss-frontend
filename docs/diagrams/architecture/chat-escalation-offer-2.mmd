@@ -1,0 +1,13 @@
+flowchart LR
+    Offer["Escalation Offer"] --> Id["offerId"]
+    Id --> Request["approvalRequestId"]
+    Id --> Execution["toolExecutionRequestId"]
+    Offer --> Explanation["text"]
+    Explanation --> ToolExplanation["toolExplanation"]
+    Escalate["escalate_ticket"] --> ToolName["toolName"]
+    Required["Approval Required"] --> RequiresApproval["requiresApproval"]
+    Request --> Batch["One-Row Approval Batch"]
+    Execution --> Batch
+    ToolExplanation --> Batch
+    ToolName --> Batch
+    RequiresApproval --> Batch

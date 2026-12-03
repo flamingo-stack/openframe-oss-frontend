@@ -1,0 +1,7 @@
+flowchart TD
+    Parent["Positioned Card Parent"] --> Layer["Absolute Full-Bleed Hit Layer"]
+    Layer --> BaseGeometry["Inset Zero, Full Width, Full Height"]
+    Layer --> TransparentSurface["Transparent Surface Without Browser Chrome"]
+    Layer --> FocusRing["Visible Focus Ring On Keyboard Focus"]
+    Overlay["Labels And Media Controls"] --> Above["Host Places Overlays Above Layer"]
+    Parent --> Overlay

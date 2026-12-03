@@ -1,0 +1,9 @@
+flowchart TD
+    Consumer["Feature Or Page"] --> Badge["StatusBadge"]
+    Badge --> LoadingScope["useLoadingScope"]
+    Badge --> Variants["statusBadgeVariants"]
+    Badge --> GenHelper["genBadgeBgOpacity"]
+    Badge --> Skeleton["StatusBadgeSkeleton"]
+    Skeleton --> UnifiedSkeleton["UnifiedSkeleton"]
+    Badge --> Span["HTML Span With Tooltip"]
+    GenHelper --> ODS["ODS Accent Tokens"]

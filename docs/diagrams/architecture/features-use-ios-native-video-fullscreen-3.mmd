@@ -1,0 +1,8 @@
+flowchart TD
+    Request["Fullscreen Request"] --> Capture["Capture Listener"]
+    Capture --> NativeEntry["webkitEnterFullscreen"]
+    NativeEntry --> Begin["webkitbeginfullscreen"]
+    NativeEntry --> End["webkitendfullscreen"]
+    Begin --> Mediator["Media-Chrome State Mediator"]
+    End --> Mediator
+    Capture -.->|"Unsupported request"| Normal["Normal Media-Chrome Handling"]

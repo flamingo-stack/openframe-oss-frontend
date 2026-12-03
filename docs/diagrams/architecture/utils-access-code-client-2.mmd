@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Caller as Registration Flow
+    participant Client as Access Code Client
+    participant API as Access Code API
+
+    Caller->>Client: validateAndConsume(email, code, endpoints)
+    Client->>API: POST validateUrl with email and code
+    API-->>Client: validation response
+    alt code is invalid
+        Client-->>Caller: valid false and message
+    else code is valid
+        Client->>API: POST consumeUrl with email and code
+        API-->>Client: consumption response
+        Client-->>Caller: validation data and consumed result
+    end

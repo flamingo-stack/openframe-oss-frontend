@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant View as "Image Consumer"
+    participant Hook as "useAuthedImage"
+    participant Store as "Authenticated Asset Store"
+    participant Auth as "EmbedAuthAdapter"
+    participant Server as "Asset Server"
+
+    View->>Hook: "Pass image URL"
+    Hook->>Store: "Request URL with Accept image/*"
+    Store->>Store: "Read native or cached state"
+    alt "Native URL can be used"
+        Store-->>Hook: "native with original source"
+        Hook-->>View: "Drawable original URL"
+    else "Authenticated fetch is required"
+        Store->>Auth: "Resolve credentials and asset URL"
+        Auth-->>Store: "Credential context"
+        Store->>Server: "Fetch image with image Accept"
+        Server-->>Store: "Image response or failure"
+        Store-->>Hook: "ready, pending, or failed"
+        Hook-->>View: "Updated asset snapshot"
+    end

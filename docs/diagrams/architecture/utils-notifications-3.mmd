@@ -1,0 +1,9 @@
+flowchart TD
+    Incoming["Incoming Notification"] --> CategoryCheck{"Category Provided?"}
+    CategoryCheck -->|"No"| Generic["Use GENERIC"]
+    CategoryCheck -->|"Yes"| Validate["isNotificationCategory"]
+    Validate -->|"Valid Specific Category"| Section["Associate With Dashboard Section"]
+    Validate -->|"Valid GENERIC"| General["Associate With General Notifications"]
+    Validate -->|"Invalid"| Fallback["Apply Boundary Error Handling"]
+    Section --> Counter["Section May Show Unread Counter"]
+    General --> NoCounter["No Category-Specific Counter"]

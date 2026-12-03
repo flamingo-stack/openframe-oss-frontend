@@ -1,0 +1,5 @@
+flowchart LR
+    ReactTypes["React SVG Props"] --> IconProps["IconProps"]
+    IconProps --> IconComponent["Concrete Icon Component"]
+    IconComponent --> SvgElement["SVG Element"]
+    Consumer["Application Consumer"] --> IconComponent

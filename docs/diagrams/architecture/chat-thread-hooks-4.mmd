@@ -1,0 +1,11 @@
+flowchart TD
+    Host["Chat Host"] --> Store["ChatThreadStore"]
+    Host --> Hook["useChatThread"]
+    Hook --> Snapshot["ChatThreadSnapshot"]
+    Store --> StoreOps["Hydrate, Mutate, Apply, Restart"]
+    StoreOps --> Reducer["ChatStreamReducer"]
+    Reducer --> SnapshotCache["Snapshot Cache"]
+    SnapshotCache --> Snapshot
+    Store --> IdentityLookup["identityOf(key)"]
+    IdentityLookup --> Retain["Dialog Retention"]
+    Retain --> Eviction["Eviction Protection"]

@@ -1,0 +1,6 @@
+flowchart LR
+    App["Web Application"] --> Core["OpenFrame Frontend Core"]
+    Core --> Utility["Utils Escape Regexp"]
+    Utility --> Result["Escaped RegExp Fragment"]
+    App --> Consumer["RegExp Consumer"]
+    Result --> Consumer

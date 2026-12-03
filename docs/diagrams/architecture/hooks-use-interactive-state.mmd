@@ -1,0 +1,7 @@
+flowchart TD
+    Consumer["Interactive React Consumer"] --> Hook["useInteractiveState"]
+    Hook --> State["InteractiveState"]
+    Hook --> Handlers["Event Handlers"]
+    Hook --> Active["setActive(active)"]
+    Hook --> Ref["HTMLElement Ref"]
+    Hook --> Helpers["Styling and Compatibility Helpers"]

@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Consumer as Consumer
+    participant Icon as VendorIcon
+    participant Resolver as getVendorLogo
+    participant Proxy as useProxiedImageUrl
+    participant Avatar as SquareAvatar
+    Consumer->>Icon: Provide vendor and display options
+    Icon->>Resolver: Resolve preferred vendor logo
+    Resolver-->>Icon: Logo URL or null
+    Icon->>Proxy: Resolve image URL with direct HTTPS disabled
+    Proxy-->>Icon: Proxied URL or empty string
+    Icon->>Avatar: Provide source, title, size, fit, padding, and loading state
+    Avatar-->>Consumer: Render logo or title-based fallback

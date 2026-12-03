@@ -1,0 +1,13 @@
+flowchart TD
+    Request["Fetch conversation history"] --> Parse["Parse JSON defensively"]
+    Parse --> Envelope["Unwrap response envelope"]
+    Envelope --> Rows["Read message rows"]
+    Rows --> Filter["Keep object-shaped rows"]
+    Filter --> Decode["Decode stored messages"]
+    Decode --> Thread["Build ChatMessage transcript"]
+    Rows --> Missing{{"Rows empty and found is false?"}}
+    Missing -->|"Yes"| MarkMissing["Mark conversation missing"]
+    Missing -->|"No"| KeepOwned["Keep transcript as owned or empty"]
+    Thread --> Result["Return history result"]
+    MarkMissing --> Result
+    KeepOwned --> Result

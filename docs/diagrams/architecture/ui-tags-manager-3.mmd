@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User
+    participant Field as TagsManager Field
+    participant List as Tag List
+    participant Host as Host Application
+    User->>Field: Focus or click field
+    Field->>List: Open popover and focus input
+    User->>Field: Type search text
+    Field->>List: Filter tags by case-insensitive name
+    User->>List: Select or deselect a tag
+    List->>Host: Call onChange with next selected IDs
+    Host-->>Field: Render updated selectedIds

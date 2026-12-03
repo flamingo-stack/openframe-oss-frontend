@@ -1,0 +1,7 @@
+flowchart LR
+    App["Application Form or Toolbar"] --> Popup["Popover, Menu, or Calendar"]
+    Popup --> Trigger["InputTrigger"]
+    Trigger --> Button["Shared Field-Style Button"]
+    Trigger --> Loading["Loading Scope"]
+    Loading --> Skeleton["Field Value Skeleton"]
+    Trigger --> Utility["Class Name Utility"]

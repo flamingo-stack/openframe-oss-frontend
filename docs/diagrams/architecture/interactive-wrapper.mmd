@@ -1,0 +1,9 @@
+flowchart TD
+    Consumer["OpenFrame Frontend consumer"] --> Wrapper["InteractiveWrapper"]
+    Presets["InteractivePresets"] --> Wrapper
+    Wrapper --> Hook["useInteractiveState"]
+    Hook --> State["Hover, focus, and press state"]
+    Wrapper --> Element["Intrinsic element selected by as"]
+    Wrapper --> Ripple["RippleEffect"]
+    Wrapper --> Loading["Loading overlay"]
+    Wrapper --> Accessibility["ARIA and focus metadata"]

@@ -1,0 +1,7 @@
+flowchart TD
+    Render["Render InfoCardRow"] --> Scope["Read Loading Scope"]
+    Scope --> Decision{{"Loading Scope Active and Lead Title Empty?"}}
+    Decision -->|"Yes"| Skeleton["Render Matching Skeleton"]
+    Decision -->|"No"| Loaded["Render Lead and Two Statistics"]
+    Skeleton --> StaticLabels["Use Available Statistic Titles"]
+    Loaded --> Truncate["Apply Truncation and Responsive Layout"]

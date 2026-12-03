@@ -1,0 +1,7 @@
+flowchart TD
+    Options["Option Constants"] --> Contact["Contact Schema"]
+    LinkedIn["LinkedIn URL Schema"] --> Base["Contact Base Schema"]
+    Base --> Contact
+    Contact --> FormType["Contact Form Data Type"]
+    Contact --> Api["Contact API Response Contract"]
+    Base --> OtherForms["Other Contact Style Forms"]

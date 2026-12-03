@@ -1,0 +1,12 @@
+flowchart TD
+    Surface["Chat approval or execution surface"] --> Arg["ArgRow"]
+    Surface --> Result["ResultBlock"]
+    Surface --> Command["CommandBlock"]
+    Arg --> ArgFormat["formatToolArgValue"]
+    Result --> ResultFormat["formatToolResult"]
+    ArgFormat --> ArgView["Inline text or code block"]
+    ResultFormat --> ResultView["Inline text or code block"]
+    Command --> CommandView["Raw code block"]
+    ArgView --> Ods["Shared ODS code styling"]
+    ResultView --> Ods
+    CommandView --> Ods

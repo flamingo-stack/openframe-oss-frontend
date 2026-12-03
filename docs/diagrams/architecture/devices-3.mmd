@@ -1,0 +1,17 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Requesting: request access
+    Requesting --> Awaiting: request accepted
+    Requesting --> Approved: instant approval
+    Requesting --> Denied: policy denial
+    Requesting --> Busy: active request or session
+    Requesting --> Unreachable: device unreachable
+    Awaiting --> Approved: decision event or poll
+    Awaiting --> Denied: decision event or poll
+    Awaiting --> TimedOut: timeout event or poll
+    Awaiting --> Idle: cancel and revoke
+    Approved --> [*]
+    Denied --> Idle: reset
+    TimedOut --> Idle: reset
+    Busy --> Idle: reset
+    Unreachable --> Idle: reset

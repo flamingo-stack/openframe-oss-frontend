@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Sync as Google Sync
+    participant Store as Departments Store
+    participant API as Frontend API
+    participant View as Frontend View
+    Sync->>Store: Discover department name
+    Store->>Store: Create or update canonical row
+    View->>API: Request department-backed record
+    API-->>View: Record with embedded DepartmentRef
+    View->>View: Render name, slug, order, and color
+    View->>API: Request administrative counts
+    API-->>View: DepartmentSummary rows

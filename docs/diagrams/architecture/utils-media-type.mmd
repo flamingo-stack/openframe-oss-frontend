@@ -1,0 +1,9 @@
+flowchart LR
+    App["OpenFrame Web Application"] --> Core["OpenFrame Frontend Core"]
+    Core --> MediaType["Utils Media Type"]
+    MediaType --> Classify["Media Row Predicates"]
+    MediaType --> Files["File Classification"]
+    MediaType --> Keys["Comparison Keys"]
+    Classify --> Publishing["Publishing and Gallery Flows"]
+    Files --> Uploaders["Uploaders and File Inputs"]
+    Keys --> Deduplication["Duplicate Detection"]

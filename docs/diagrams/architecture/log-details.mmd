@@ -1,0 +1,10 @@
+flowchart LR
+    View["Log Details View"] --> Section["Details Section"]
+    Section --> Split["Payload Splitter"]
+    Section --> Panel["JSON Panel"]
+    Panel --> Format["JSON Formatter and Tokenizer"]
+    View --> Hook["Log Details Hook"]
+    Hook --> Client["Shared API Client"]
+    Client --> GraphQL["GraphQL Log Details Query"]
+    GraphQL --> Hook
+    Hook --> View

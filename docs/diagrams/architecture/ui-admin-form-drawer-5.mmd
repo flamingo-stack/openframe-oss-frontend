@@ -1,0 +1,10 @@
+flowchart TD
+    Close["Close requested"] --> Saving{"Saving?"}
+    Saving -->|"Yes"| Ignore["Ignore request"]
+    Saving -->|"No"| Dirty{"Dirty edits?"}
+    Dirty -->|"No"| Complete["Call onClose"]
+    Dirty -->|"Yes"| Confirm["Show footer confirmation"]
+    Confirm --> Keep["Keep editing"]
+    Confirm --> Discard["Discard"]
+    Keep --> Normal["Restore normal footer"]
+    Discard --> Complete

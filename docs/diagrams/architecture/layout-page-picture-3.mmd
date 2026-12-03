@@ -1,0 +1,6 @@
+flowchart TD
+    Start["PageTitle Renders"] --> ReadPicture["Read Page Picture Context"]
+    ReadPicture --> ReadLoading["Read Loading Scope"]
+    ReadLoading --> SpecialScope{"Picture Or Loading Active?"}
+    SpecialScope -->|"Yes"| DivElement["Render div"]
+    SpecialScope -->|"No"| H1Element["Render h1"]

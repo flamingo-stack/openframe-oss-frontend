@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Form as Frontend Form
+    participant Utils as Utils Country Phone Utils
+    participant Intl as Intl DisplayNames
+    participant Phone as libphonenumber-js
+    Form->>Utils: Request country catalog
+    Utils->>Intl: Resolve English region names
+    Utils->>Phone: Read countries and calling codes
+    Phone-->>Utils: Country metadata
+    Intl-->>Utils: Display names
+    Utils-->>Form: Priority and alphabetized records
+    Form->>Utils: Validate or format phone number
+    Utils->>Phone: Parse or validate with country code
+    Phone-->>Utils: Parsed result or validity
+    Utils-->>Form: Boolean or E.164 string

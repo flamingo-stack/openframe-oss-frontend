@@ -1,0 +1,15 @@
+flowchart TD
+    Registry["OPENFRAME_DEV_SECTIONS registry"] --> Page["DevSectionPage"]
+    Registry --> View["DevSectionView"]
+    Page --> Layout["PageLayout and PageShell"]
+    Page --> View
+    View --> Sync["PageDataSyncProvider"]
+    View --> Controls["SearchInput and StatusFilterComponent"]
+    View --> List["Section-specific list body"]
+    Controls --> Url["URL search and filter parameters"]
+    Url --> List
+    List --> Row["DevCardRowContent"]
+    Row --> Badges["Caller-supplied badges"]
+    Row --> Skeleton["Aligned loading skeleton"]
+    View --> Source["PageDataSyncRow"]
+    Page --> Faq["SharedPageFaq"]

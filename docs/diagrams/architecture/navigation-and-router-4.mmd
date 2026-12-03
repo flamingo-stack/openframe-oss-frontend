@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant User
+    participant Row as "Data Table Row"
+    participant Handler as "Navigation Handler"
+    participant Router as "Next.js Router"
+    participant Page as "Destination Page"
+    User->>Row: Click action button
+    Row->>Handler: Invoke click handler
+    Handler->>Handler: Prevent default anchor behavior
+    Handler->>Router: push destination href
+    Router->>Page: Render destination in same tab

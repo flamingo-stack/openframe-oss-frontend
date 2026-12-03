@@ -1,0 +1,7 @@
+flowchart LR
+    Caller["Feature or form caller"] --> Input["Input component"]
+    Input --> Native["Native HTML input"]
+    Input --> Field["Field wrapper and label"]
+    Input --> Feedback["Validation and status feedback"]
+    Input --> Loading["Loading scope presentation"]
+    Input --> Theme["OpenFrame design tokens"]

@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Render group"] --> LoadingCheck{"Loading scope or loading prop?"}
+    LoadingCheck -->|"Yes"| Placeholder["Render one icon skeleton"]
+    LoadingCheck -->|"No"| EmptyCheck{"OS type array empty?"}
+    EmptyCheck -->|"Yes"| Nothing["Render nothing"]
+    EmptyCheck -->|"No"| LimitCheck{"maxDisplay exceeds available values?"}
+    LimitCheck -->|"No"| AllBadges["Render all OS badges"]
+    LimitCheck -->|"Yes"| LimitedBadges["Render first maxDisplay badges"]
+    LimitedBadges --> More["Render +N more summary"]

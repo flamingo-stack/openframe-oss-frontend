@@ -1,0 +1,9 @@
+flowchart LR
+    Caller["Chat UI or Admin Picker"] --> Library["Icon Library"]
+    Library --> Refs["Icon References"]
+    Library --> Loading["Icon Loading"]
+    Refs --> Registry["Aliases and Icon Registry"]
+    Loading --> Generated["Generated Icon Sets"]
+    Loading --> Lucide["Lucide Icons"]
+    Library --> Component["Renderable Icon Component"]
+    Library --> Fallback["Fallback Glyph"]

@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Parent as "Application"
+    participant Provider as "Nats Provider"
+    participant Shared as "Shared Connection"
+    participant Client as "Nats Client"
+
+    Parent->>Provider: Render with getWsUrl
+    Provider->>Provider: Resolve WebSocket URL
+    Provider->>Shared: acquireClient(url)
+    Shared->>Client: Reuse or create client
+    Provider->>Shared: startConnectionLifecycle
+    Shared->>Client: connect
+    Client-->>Provider: connected status
+    Provider-->>Parent: Context with isReady true
+    Parent->>Provider: Change urlRevision or unmount
+    Provider->>Shared: stop lifecycle
+    Provider->>Shared: releaseClient(url)
+    Shared-->>Client: Close after grace period if unowned

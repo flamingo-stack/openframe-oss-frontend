@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Usage as Usage source
+    participant Settings as Auto Top-Up settings
+    participant Policy as Ai Balance Tone
+    participant Surface as Balance surface
+    Usage->>Policy: Provide freeTokens, freeUsed, purchasedRemaining
+    Settings->>Policy: Provide enabled and thresholdTokens
+    Policy->>Policy: Resolve effective threshold
+    Policy->>Policy: Evaluate exhaustion and purchased balance
+    Policy-->>Surface: Return default, warning, or error
+    Surface->>Surface: Render matching visual state

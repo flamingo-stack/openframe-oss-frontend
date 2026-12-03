@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Feature as "Remote Session Feature"
+    participant Control as "Control Client"
+    participant Tunnel as "Relay Tunnel"
+    participant Agent as "MeshCentral Agent"
+
+    Feature->>Control: Open control session
+    Control->>Agent: Request authcookie through gateway
+    Agent-->>Control: Return control and relay cookies
+    Feature->>Tunnel: Start relay with node and protocol
+    Tunnel->>Control: Request relay pairing
+    Agent-->>Tunnel: Send relay handshake
+    Tunnel-->>Feature: Report connected state
+    Feature->>Tunnel: Send desktop or application data
+    Tunnel-->>Feature: Deliver text, control, or binary data
+    Feature->>Control: Close control session
+    Feature->>Tunnel: Stop relay

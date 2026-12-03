@@ -1,0 +1,9 @@
+flowchart LR
+    Host["Client-only host"] --> Hook["useWalkthroughVideo"]
+    Hook --> Scope["Loading scope"]
+    Hook --> Query["React Query"]
+    Hook --> Captions["useCaptions"]
+    Query --> Endpoint["Public walkthrough endpoint"]
+    Captions --> Runtime["Chat runtime endpoints"]
+    Query --> Result["Video and loading state"]
+    Hook --> Result

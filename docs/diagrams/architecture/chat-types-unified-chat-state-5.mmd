@@ -1,0 +1,11 @@
+flowchart TD
+    Open["Open History Surface"] --> Initial["isDialogsLoading = true"]
+    Initial --> Fetch["Host fetchDialogs(params)"]
+    Fetch --> Page["dialogs plus nextCursor"]
+    Page --> More{{"More pages?"}}
+    More -->|"yes"| Scroll["loadMoreDialogs()"]
+    Scroll --> Fetch
+    More -->|"no"| Settled["isDialogsLoading = false"]
+    Settled --> Empty{{"Empty and unsearched?"}}
+    Empty -->|"skip policy"| Compose["Land on Composer"]
+    Empty -->|"keep list"| List["Render Current Chats"]

@@ -1,0 +1,22 @@
+flowchart TD
+    Start["Start With Href"] --> HasHref{{"Href Present?"}}
+    HasHref -->|"No"| Same["Same Tab"]
+    HasHref -->|"Yes"| RuntimeCheck{{"Runtime Present?"}}
+    RuntimeCheck -->|"No"| Default["Use Library Default Rule"]
+    RuntimeCheck -->|"Yes"| HostRoute{{"Host Route And Relative?"}}
+    HostRoute -->|"Yes"| ExplicitHost{{"Explicit New Tab?"}}
+    ExplicitHost -->|"Yes"| NewTab["New Tab"]
+    ExplicitHost -->|"No"| Same
+    HostRoute -->|"No"| ResolveHref["Resolve Href For Runtime"]
+    ResolveHref --> EmbedCheck{{"Embed Mode?"}}
+    EmbedCheck -->|"Yes"| SameOrigin{{"Same-Origin Absolute Href?"}}
+    SameOrigin -->|"Yes"| Same
+    SameOrigin -->|"No"| NewTab
+    EmbedCheck -->|"No"| OpenIn{{"Explicit Open-In?"}}
+    OpenIn -->|"Yes"| CallerRule["Use Caller Rule"]
+    OpenIn -->|"No"| RuntimeRule["Runtime Callback Or Library Rule"]
+    Default --> Result["Return NavLinkTarget"]
+    CallerRule --> Result
+    RuntimeRule --> Result
+    Same --> Result
+    NewTab --> Result

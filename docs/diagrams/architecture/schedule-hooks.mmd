@@ -1,0 +1,11 @@
+flowchart LR
+    Form["Schedule Form"] --> Save["Create Or Update"]
+    Detail["Schedule Detail"] --> Archive["Archive Or Restore"]
+    Detail --> Assignment["Device Assignment"]
+    Detail --> Filters["Scoped Facets"]
+    Detail --> Mode["Selection Mode"]
+    Save --> Relay["Relay Store And API"]
+    Archive --> Relay
+    Assignment --> Relay
+    Filters --> Relay
+    Mode --> Relay

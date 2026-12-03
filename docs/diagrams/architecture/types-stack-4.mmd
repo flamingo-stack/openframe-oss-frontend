@@ -1,0 +1,14 @@
+flowchart TD
+    Input["MSP And Seat Count"] --> Builder["Stack Builder"]
+    Builder --> Categories["Category Vendor Selector"]
+    Categories --> Subcategories["Subcategory Vendor Sections"]
+    Subcategories --> Selections["Stack Vendor Selections"]
+    Selections --> Save["Create Or Update Request"]
+    Save --> Stack["User Stack"]
+    Stack --> Options["Cost Calculation Options"]
+    Options --> Costs["Stack Cost Calculation"]
+    Costs --> Margin["Margin Analysis"]
+    Stack --> Share["Share Stack Request"]
+    Costs --> Detail["Stack Detail Response"]
+    Margin --> Detail
+    Share --> Detail

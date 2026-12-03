@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant User
+    participant Filter as "Device Filter"
+    participant Debounce as "Debounced Search"
+    participant Cache as "React Query Cache"
+    participant API as "Device Page API"
+    participant Picker as "Autocomplete"
+
+    User->>Filter: Enter device search text
+    Filter->>Debounce: Wait 300 milliseconds
+    Debounce->>Cache: Resolve page key with scope and search
+    Cache->>API: Fetch up to 50 matching devices
+    API-->>Cache: Return device page
+    Cache-->>Filter: Preserve previous data while loading
+    Filter->>Picker: Map and sort device options
+    Picker-->>User: Show live devices first
+    User->>Filter: Select or remove machine IDs
+    Filter-->>User: Emit selected IDs through onChange

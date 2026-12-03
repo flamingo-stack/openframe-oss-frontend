@@ -1,0 +1,7 @@
+flowchart TD
+    PublishRequest["Publish Request"] --> JetStreamClient["JetStream Client"]
+    JetStreamClient --> NatsServer["NATS JetStream Server"]
+    NatsServer --> AckPayload["Publish Acknowledgment Payload"]
+    AckPayload --> Serde["Serde Deserialization"]
+    Serde --> PublishAck["PublishAck"]
+    PublishAck --> Application["Application Logic"]

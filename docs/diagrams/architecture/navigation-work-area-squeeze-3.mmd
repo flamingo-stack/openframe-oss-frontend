@@ -1,0 +1,8 @@
+sequenceDiagram
+    LayoutColumn->>LayoutColumn: Set data-squeezed when width crosses squeeze floor
+    LayoutColumn->>OptionalChrome: Apply SQUEEZED_HIDDEN
+    LayoutColumn->>EssentialCell: Apply SQUEEZED_KEPT_CELL
+    LayoutColumn->>ChatHeader: Apply SQUEEZED_STICKY_HEADER when chat column is squeezed
+    OptionalChrome-->>LayoutColumn: Remove nonessential content from layout
+    EssentialCell-->>LayoutColumn: Preserve Full screen and Close controls
+    ChatHeader-->>LayoutColumn: Track visible width during horizontal scrolling

@@ -1,0 +1,10 @@
+flowchart TD
+    CookieAttributes["CookieAttributes"] --> WriteCookie["writeCookie"]
+    WriteCookie --> CookieJar["document.cookie"]
+    CookieJar --> ReadCookie["readCookie"]
+    ReadCookie --> CookieValue["Decoded Cookie Value"]
+
+    OrganizationPayload["Organization Payload"] --> Transform["transformOrganizationFilters"]
+    Transform --> FilterOption["FilterOption"]
+    FilterOption --> Deduplicate["deduplicateFilterOptions"]
+    Deduplicate --> UniqueOptions["Unique Filter Options"]

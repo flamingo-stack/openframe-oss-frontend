@@ -1,0 +1,7 @@
+flowchart TD
+    Caller["Parent Feature"] -->|"images, open state, callbacks"| Gallery["ImageGalleryModal"]
+    Gallery --> Modal["Modal"]
+    Gallery --> Image["Image Embed Shim"]
+    Gallery --> Buttons["Navigation and Action Buttons"]
+    Gallery --> Counter["Image Counter"]
+    Gallery -->|"close and download events"| Caller

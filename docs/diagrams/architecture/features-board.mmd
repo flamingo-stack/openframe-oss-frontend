@@ -1,0 +1,16 @@
+flowchart TD
+    Host["Host application"] --> Board["Board"]
+    Board --> Mode["Input-mode selection"]
+    Mode --> DragBoard["Desktop drag board"]
+    Mode --> TouchBoard["Touch scroll-snap board"]
+    DragBoard --> Columns["Board columns"]
+    TouchBoard --> Columns
+    Columns --> Header["Column headers"]
+    Columns --> Cards["Ticket cards"]
+    Cards --> Approval["Inline approval section"]
+    DragBoard --> Aim["Aim and drop resolution"]
+    Aim --> Change["BoardChange"]
+    Change --> Host
+    Host --> Data["Updated columns"]
+    Data --> Optimistic["Pending-move reconciliation"]
+    Optimistic --> Columns

@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Consumer as Content Consumer
+    participant Origins as Utils App Origins
+    participant Adapter as Embed Auth Adapter Registry
+    participant Window as Browser Window
+    Consumer->>Origins: readAppOrigins()
+    Origins->>Window: Resolve page root from href
+    Origins->>Adapter: Read allowedOrigins
+    Adapter-->>Origins: Sanctioned origin list
+    Origins-->>Consumer: Stable AppOrigins snapshot
+    Adapter-->>Origins: Adapter change notification
+    Origins-->>Consumer: Subscription callback

@@ -1,0 +1,27 @@
+sequenceDiagram
+    participant Card as Inline Card
+    participant Hook as Chat Card Hook
+    participant Runtime as Chat Runtime
+    participant Query as TanStack Query
+    participant Auth as Authenticated Fetch
+    participant API as List Endpoint
+    Card->>Hook: Call with type and id
+    Hook->>Runtime: Build list URL
+    Runtime-->>Hook: URL or no URL
+    alt URL missing or id empty
+        Hook-->>Card: Disabled result, isFetched false
+    else URL available
+        Hook->>Query: Query by type and id
+        Query->>Auth: Fetch URL
+        Auth->>API: Authenticated request
+        API-->>Auth: Response
+        Auth-->>Query: Response
+        alt HTTP 404
+            Query-->>Hook: notFound true
+        else Other non-OK response
+            Query-->>Hook: Error state
+        else HTTP 200
+            Query->>Hook: Extract items and match id
+            Hook-->>Card: Item or undefined
+        end
+    end

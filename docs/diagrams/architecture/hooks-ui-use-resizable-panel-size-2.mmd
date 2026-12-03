@@ -1,0 +1,5 @@
+flowchart LR
+    App["OpenFrame Frontend App"] -->|"uses"| Library["OpenFrame Frontend Core"]
+    Library --> Hook["Hooks Ui Use Resizable Panel Size"]
+    Hook --> Common["Common Utilities: clamp"]
+    Hook --> Adapter["Local Storage Adapter"]

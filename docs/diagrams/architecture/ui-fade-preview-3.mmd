@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Receive children and hiddenCount"] --> Count{"hiddenCount greater than zero?"}
+    Count -->|"No"| Plain["Render children without clamp"]
+    Count -->|"Yes"| Closed["Render collapsed max-height and fade"]
+    Closed --> Action{"Reader activates toggle?"}
+    Action -->|"No"| Closed
+    Action -->|"Yes"| Measure["Measure scrollHeight"]
+    Measure --> Open["Set expanded state and open height"]
+    Open --> NoFade["Remove fade and show less label"]
+    NoFade --> Reset{"resetKey changed?"}
+    Reset -->|"Yes"| Closed
+    Reset -->|"No"| NoFade

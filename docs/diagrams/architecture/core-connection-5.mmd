@@ -1,0 +1,17 @@
+flowchart TD
+    Start["Client starts connection"] --> Connect["Serialize CONNECT"]
+    Connect --> Server["NATS server responds"]
+    Server --> Read["Read and frame server operations"]
+    Read --> Dispatch["Higher layer dispatches operation"]
+    Dispatch --> Enqueue["Enqueue publish, subscribe, or control operation"]
+    Enqueue --> Full{"Write buffer full?"}
+    Full -->|"Yes"| Drain["Poll writes until space is available"]
+    Full -->|"No"| Write["Poll buffered write"]
+    Drain --> Write
+    Write --> FlushCheck{"Flush required?"}
+    FlushCheck -->|"Yes or may"| Flush["Poll stream flush"]
+    FlushCheck -->|"No"| Read
+    Flush --> Read
+    Read --> Failure{"Read or write error?"}
+    Failure -->|"No"| Read
+    Failure -->|"Yes"| Lifecycle["Higher layer updates State and applies recovery"]

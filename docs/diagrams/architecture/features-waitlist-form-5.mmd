@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Hydrated form"] --> Config{"Geo endpoint enabled?"}
+    Config -->|"No"| Default["Keep US country code"]
+    Config -->|"Yes"| Fetch["Fetch geo endpoint"]
+    Fetch --> Parse["Read JSON country value"]
+    Parse --> Supported{"Supported country?"}
+    Supported -->|"No"| Default
+    Supported -->|"Yes"| Selected["Use detected country code"]
+    Default --> Input["Phone input"]
+    Selected --> Input
+    Input --> Format["Format as E.164 on submit"]

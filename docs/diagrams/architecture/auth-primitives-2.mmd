@@ -1,0 +1,8 @@
+flowchart LR
+    Entry["Account Entry"] --> Account["AccountDetailsFields"]
+    Providers["Identity Providers"] --> Sso["SsoProviderButtons"]
+    Disclosure["Legal Disclosure"] --> Legal["LegalLinks"]
+    Disclosure --> Agreement["TermsAgreementLabel"]
+    Navigation["Authentication Navigation"] --> Back["BackToLoginLink"]
+    Navigation --> NoAccount["NoAccountNotice"]
+    Separation["Flow Separation"] --> Divider["LabeledDivider"]

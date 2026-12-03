@@ -1,0 +1,8 @@
+flowchart LR
+    App["Desktop application"] --> Client["async_nats client"]
+    Client --> HeaderMap["HeaderMap"]
+    HeaderMap --> HeaderName["HeaderName"]
+    HeaderMap --> HeaderValue["HeaderValue"]
+    HeaderMap --> Wire["NATS header block"]
+    Wire --> Message["NATS message"]
+    HeaderMap --> Json["Serde JSON"]

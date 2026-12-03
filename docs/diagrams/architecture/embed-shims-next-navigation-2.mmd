@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Component as "Shared Component"
+    participant Shim as "Embed Shims Next Navigation"
+    participant History as "Browser History API"
+    participant Window as "Window Event System"
+    participant Hook as "Pathname or Search Params Hook"
+    Component->>Shim: "router.replace('?search=value', options)"
+    Shim->>History: "replaceState(null, '', resolved URL)"
+    Shim->>Window: "dispatch popstate"
+    Window->>Hook: "Invoke subscribed listener"
+    Hook->>Hook: "Increment state tick"
+    Hook-->>Component: "Re-render with current URL"

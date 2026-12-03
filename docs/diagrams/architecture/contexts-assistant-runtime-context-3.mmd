@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Surface as Ask surface
+    participant Runtime as Assistant runtime
+    participant API as Prompt endpoint
+    participant Chat as Chat opener
+    Surface->>Runtime: Read available and askPromptsUrl
+    Surface->>API: GET count, topic, and exclude
+    API-->>Surface: prompts array
+    Surface->>Chat: open request with optional prompt
+    Chat-->>Surface: question sent
+    Surface->>Runtime: onAsk with promptId and topic

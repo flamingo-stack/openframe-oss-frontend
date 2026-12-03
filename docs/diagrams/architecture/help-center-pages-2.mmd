@@ -1,0 +1,9 @@
+flowchart LR
+    Config["Host props"] --> Fetch["Self-fetch or SSR hydration"]
+    Fetch --> Loading["Loading skeletons"]
+    Fetch --> Loaded["Loaded specialized view"]
+    Fetch --> Error["Retryable error state"]
+    Loaded --> Actions["Navigation, download, request, or vote actions"]
+    Loading --> Chrome["Stable page chrome"]
+    Loaded --> Chrome
+    Error --> Chrome

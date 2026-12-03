@@ -1,0 +1,9 @@
+flowchart TD
+    CardRoot["Card root"] --> MediaBox["Responsive media box"]
+    MediaBox --> PreviewSurface["Poster and hover preview"]
+    MediaBox --> HitLayer["Full-card hit layer"]
+    MediaBox --> DetailOverlay["Bottom detail overlay"]
+    DetailOverlay --> Title["Title or inline editor"]
+    DetailOverlay --> User["Optional profile row"]
+    DetailOverlay --> Chevron["Navigation chevron"]
+    CardRoot --> Toolbar["Optional editor toolbar"]

@@ -1,0 +1,19 @@
+flowchart TD
+    Start["Start upload"] --> Check["Signal already aborted?"]
+    Check -->|"Yes"| Cancelled["Reject Upload cancelled"]
+    Check -->|"No"| Create["Create XHR and listeners"]
+    Create --> Configure["Open PUT, set headers, set timeout"]
+    Configure --> Send["Send Blob"]
+    Send --> Progress["Report computable progress"]
+    Progress --> Send
+    Send --> Terminal{"Terminal event"}
+    Terminal -->|"2xx load"| Success["Resolve"]
+    Terminal -->|"Other load"| HttpFailure["Reject HTTP failure"]
+    Terminal -->|"error"| NetworkFailure["Reject network error"]
+    Terminal -->|"abort"| AbortFailure["Reject Upload cancelled"]
+    Terminal -->|"timeout"| TimeoutFailure["Reject Upload timed out"]
+    Success --> Cleanup["Detach listeners and stop unfinished XHR"]
+    HttpFailure --> Cleanup
+    NetworkFailure --> Cleanup
+    AbortFailure --> Cleanup
+    TimeoutFailure --> Cleanup

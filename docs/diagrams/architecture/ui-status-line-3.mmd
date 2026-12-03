@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Feature as Feature State
+    participant Consumer as Rendering Surface
+    participant Status as StatusLine
+    participant Browser as Browser UI
+    Feature->>Consumer: Resolve tone and label
+    Consumer->>Status: Pass StatusLineProps
+    Status->>Status: Merge layout and tone classes
+    Status->>Status: Select optional marker
+    Status-->>Consumer: Return status row
+    Consumer->>Browser: Commit text and marker
+    Browser-->>Feature: No callback or state mutation

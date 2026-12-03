@@ -1,0 +1,8 @@
+flowchart LR
+    Vanta["Vanta Trust Center"] --> Hub["Hub API projection"]
+    Hub --> Public["TrustCenterPublic payload"]
+    Public --> Page["Trust Center page"]
+    Public --> Pdf["PDF representation"]
+    Public --> Chat["Trust Center chat card"]
+    Public --> Controls["Controls endpoint"]
+    Controls --> ControlView["Controls search view"]

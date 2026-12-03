@@ -1,0 +1,17 @@
+flowchart TD
+    Start["Consumer ESLint Config"] --> Base["base"]
+    Base --> Choice{"Framework"}
+    Choice --> Next["next"]
+    Choice --> React["react"]
+    Next --> Optional["Optional Additive Layers"]
+    React --> Optional
+    Optional --> Relay["relay"]
+    Optional --> Storybook["storybook"]
+    Optional --> Tests["tests"]
+    Optional --> Types["typeChecked"]
+    Optional --> Cycles["cycles"]
+    Relay --> Run["ESLint Run"]
+    Storybook --> Run
+    Tests --> Run
+    Types --> Run
+    Cycles --> Run

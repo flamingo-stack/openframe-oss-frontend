@@ -1,0 +1,5 @@
+flowchart LR
+    TestCode["Instrumented Test Code"] -->|"constructor call"| DefaultValue["Default Auth"]
+    DefaultValue -->|"optional field updates"| ConfiguredValue["Configured Auth"]
+    ConfiguredValue -->|"connection option"| NatsTransport["NATS Transport"]
+    NatsTransport -->|"messaging used by test"| OtaScenario["OTA Scenario"]

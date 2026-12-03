@@ -1,0 +1,52 @@
+classDiagram
+    class TrustCenterPublic {
+        frameworks
+        controlDomains
+        policies
+        documents
+        subprocessors
+        aiPractices
+        faqs
+        checkedAt
+        syncedAt
+        monitoredWindowMs
+        connected
+        dataSource
+        documentRequestCategory
+    }
+    class TrustCenterFramework {
+        id
+        label
+        standard
+        description
+        monitoring
+        percent
+    }
+    class TrustCenterControlDomain {
+        domain
+        controls
+    }
+    class TrustCenterControl {
+        id
+        name
+        description
+    }
+    class TrustCenterDocument {
+        id
+        title
+        description
+        access
+        externalUrl
+    }
+    class TrustCenterControlsPage {
+        domain
+        query
+        categories
+        controls
+        total
+    }
+    TrustCenterPublic --> TrustCenterFramework
+    TrustCenterPublic --> TrustCenterControlDomain
+    TrustCenterControlDomain --> TrustCenterControl
+    TrustCenterPublic --> TrustCenterDocument
+    TrustCenterControlsPage --> TrustCenterControl

@@ -1,0 +1,7 @@
+flowchart LR
+    Registry["AI_PROVIDERS"] --> Resolver["aiProvider"]
+    Words["words helper"] --> Resolver
+    Types["AiProvider interface"] --> Resolver
+    Resolver --> Consumers["Provider-aware consumers"]
+    Consumers --> Labels["Text presentation"]
+    Consumers --> Marks["Icon presentation"]

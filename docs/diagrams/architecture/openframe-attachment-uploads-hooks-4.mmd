@@ -1,0 +1,26 @@
+sequenceDiagram
+    participant User
+    participant Composer
+    participant Uploads as Uploads Hook
+    participant Host as Host Uploader
+    participant Backend
+
+    User->>Composer: Pick or drop files
+    Composer->>Uploads: addFiles(files)
+    Uploads->>Uploads: Validate and stage
+    Uploads->>Host: Create draft and upload bytes
+    Host->>Backend: PUT bytes with progress
+    Backend-->>Host: Upload completion and optional status
+    Host-->>Uploads: Progress and completion callbacks
+    loop Until Final Status
+        Uploads->>Host: Read attachment status
+        Host->>Backend: Status request
+        Backend-->>Host: Uploading, scanning, ready, or refusal
+        Host-->>Uploads: Status callback
+    end
+    Uploads-->>Composer: items, ready, pending
+    Composer->>Uploads: takeForSend()
+    Uploads-->>Composer: Ready attachments
+    Composer->>Backend: Send message
+    Backend-->>Composer: Success or refusal
+    Composer->>Uploads: restore(sent, refused, notice)

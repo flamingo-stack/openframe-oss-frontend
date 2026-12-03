@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Receive links and platform inputs"] --> Detect["Detect visitor OS"]
+    Detect --> IsIos{"iOS?"}
+    IsIos -->|"yes"| AppStore["Return appStoreUrl"]
+    IsIos -->|"no"| IsAndroid{"Android?"}
+    IsAndroid -->|"yes"| PlayStore["Return googlePlayUrl"]
+    IsAndroid -->|"no"| NoStore["Return null"]

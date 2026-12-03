@@ -1,0 +1,10 @@
+flowchart LR
+    Input["Result rows"] --> HasRows{"Rows available?"}
+    HasRows -->|"No"| Empty["No columns"]
+    HasRows -->|"Yes"| First["Read keys from first row"]
+    First --> Explicit{"Explicit order supplied?"}
+    Explicit -->|"No"| Natural["Use first-row key order"]
+    Explicit -->|"Yes"| Ordered["Keep existing ordered keys"]
+    Ordered --> Remaining["Append unlisted first-row keys"]
+    Natural --> Output["Column list"]
+    Remaining --> Output

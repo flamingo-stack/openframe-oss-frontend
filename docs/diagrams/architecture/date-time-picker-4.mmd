@@ -1,0 +1,10 @@
+flowchart TD
+    Start["User Focuses Field"] --> Open["Picker Opens"]
+    Open --> Date["User Chooses Date"]
+    Date --> TimeDecision{{"Time Selection Enabled?"}}
+    TimeDecision -->|"Yes"| Time["User Chooses Time"]
+    TimeDecision -->|"No"| Commit["Picker Emits Selection"]
+    Time --> Commit
+    Commit --> Callback["onChange Receives Date or null"]
+    Callback --> Store["Parent Updates Its State"]
+    Store --> Render["DateTimePicker Renders New Value"]

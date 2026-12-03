@@ -1,0 +1,12 @@
+flowchart LR
+    Modal["FilterModal"] --> Shell["ModalV2 Shell"]
+    Shell --> Header["ModalV2 Header and Title"]
+    Shell --> Content["ModalV2 Scrollable Content"]
+    Shell --> Footer["ModalV2 Footer"]
+    Content --> Checkbox["FilterCheckboxItem"]
+    Content --> SortItem["SortColumnItem"]
+    Content --> TagFilter["TagKeyValueFilter"]
+    Content --> DatePanel["DateFilterPanel"]
+    Content --> LoadingScope["LoadingScope and Skeletons"]
+    Content --> Fade["ScrollFadeOverlay"]
+    Footer --> Buttons["Reset and Apply Buttons"]

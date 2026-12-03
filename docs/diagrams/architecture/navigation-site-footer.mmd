@@ -1,0 +1,12 @@
+flowchart LR
+    App["Host Application"] --> Footer["SiteFooter"]
+    Footer --> Config["SiteNav Configuration"]
+    Footer --> Band["Closing Band"]
+    Footer --> Brand["Brand Column"]
+    Footer --> Columns["Footer Columns"]
+    Footer --> Legal["Legal Row"]
+    Columns --> Column["FooterColumn"]
+    Column --> NavItem["NavItemRow"]
+    Brand --> Social["SocialIconRow"]
+    Brand --> LinkRenderer["Site Navigation Link Renderer"]
+    Band --> Button["Button"]

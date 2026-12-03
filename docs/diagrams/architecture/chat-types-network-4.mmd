@@ -1,0 +1,6 @@
+sequenceDiagram
+    Producer->>Transport: Publish encoded chunk
+    Transport->>Decoder: Deliver message
+    Decoder->>Buffer: Create BufferedChunk
+    Buffer->>Processor: Forward chunk and message type
+    Processor->>DialogState: Apply recognized fields

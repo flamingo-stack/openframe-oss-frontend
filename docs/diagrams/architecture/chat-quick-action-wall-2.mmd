@@ -1,0 +1,9 @@
+flowchart LR
+    Input["Chip Input"] --> Mode{"Rows Configured?"}
+    Mode -->|"No"| Track["One Marquee Track"]
+    Mode -->|"Yes"| Split["Split Originals Across Rows"]
+    Split --> Pad["Pad Each Row Independently"]
+    Pad --> Rows["Independent Horizontal Tracks"]
+    Track --> Surface["Wall Surface"]
+    Rows --> Surface
+    Surface --> Fade["Optional Overflow Fades"]

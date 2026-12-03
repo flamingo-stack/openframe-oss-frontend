@@ -1,0 +1,15 @@
+flowchart LR
+    AuthRoot["AuthShell root"] --> Desktop{"Large breakpoint?"}
+    Desktop -->|"Yes"| FormColumn["Form column"]
+    Desktop -->|"Yes"| MarketingColumn["Marketing column"]
+    Desktop -->|"No"| NarrowColumn["Single stacked column"]
+    FormColumn --> TabArea["Tabs"]
+    FormColumn --> MainForm["Children"]
+    FormColumn --> DesktopFooter["Optional footer"]
+    MarketingColumn --> Wordmark["OpenFrameWordmark"]
+    MarketingColumn --> DesktopBenefits["Benefits"]
+    MarketingColumn --> DesktopAttribution["PoweredByFlamingo"]
+    NarrowColumn --> NarrowTabs["Tabs"]
+    NarrowColumn --> NarrowForm["Children"]
+    NarrowColumn --> NarrowBenefits["Benefits"]
+    NarrowColumn --> NarrowAttribution["PoweredByFlamingo"]

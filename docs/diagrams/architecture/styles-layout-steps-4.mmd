@@ -1,0 +1,8 @@
+flowchart TD
+    Start["A layout decision is needed"] --> Scope{"Which width is relevant?"}
+    Scope -->|"Browser window"| Viewport["Use viewport threshold"]
+    Scope -->|"Usable content area"| Content["Use content threshold"]
+    Viewport --> CompareViewport["Compare window width with the step"]
+    Content --> CompareContent["Compare content width with the step"]
+    CompareViewport --> Apply["Apply responsive layout"]
+    CompareContent --> Apply

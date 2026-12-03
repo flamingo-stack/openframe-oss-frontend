@@ -1,0 +1,7 @@
+flowchart TD
+    A["defaultSchema.tagNames"] --> D["Effective Tag List"]
+    B["SAFE_HTML_TAGS"] --> D
+    C["SVG_TAGS"] --> D
+    X["extraAllowedHtmlTags"] --> D
+    D --> E["Lowercase Pre-Pass Set"]
+    D --> F["Canonical And Lowercase Sanitizer Names"]

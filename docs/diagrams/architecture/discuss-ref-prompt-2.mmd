@@ -1,0 +1,11 @@
+flowchart TD
+    Start["DiscussPromptRef Input"] --> TrimId["Trim Identifier"]
+    TrimId --> TrimTitle["Trim Optional Title"]
+    TrimTitle --> Compare["Compare Title With Identifier"]
+    Compare -->|"Usable title"| Sanitize["Sanitize Title"]
+    Compare -->|"Empty or identifier-only title"| Fallback["Use this item"]
+    Sanitize --> Base["Build Base Prompt"]
+    Fallback --> Base
+    Base --> Include["Check includeReference and Identifier"]
+    Include -->|"Disabled or missing identifier"| ReturnBase["Return Base Prompt"]
+    Include -->|"Enabled with identifier"| ReturnRef["Append Type and Identifier"]

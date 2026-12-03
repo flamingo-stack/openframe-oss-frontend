@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Feature as "Feature component"
+    participant Avatar as "DeletedUserAvatar"
+    participant Classes as "cn utility"
+    participant Icon as "UserXmarkIcon"
+    Feature->>Avatar: "Provide size, className, and accessibleLabel"
+    Avatar->>Avatar: "Resolve defaults and size maps"
+    Avatar->>Classes: "Merge surface classes"
+    Classes-->>Avatar: "Return final className"
+    Avatar->>Icon: "Render error-colored icon at selected size"
+    Avatar-->>Feature: "Return labeled circular placeholder"

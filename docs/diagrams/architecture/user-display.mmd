@@ -1,0 +1,9 @@
+flowchart LR
+    Caller["Feature or Page Caller"] --> UserDisplay["UserDisplay"]
+    UserDisplay --> ImageHook["useProxiedImageUrl"]
+    UserDisplay --> LoadingScope["useLoadingScope"]
+    UserDisplay --> Avatar["SquareAvatar"]
+    UserDisplay --> Skeleton["UserDisplaySkeleton"]
+    Skeleton --> AvatarLoading["SquareAvatar loading"]
+    Skeleton --> TextSkeleton["TextLineSkeleton"]
+    UserDisplay --> ClassNames["cn"]

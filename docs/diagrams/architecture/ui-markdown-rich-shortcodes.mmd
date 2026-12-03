@@ -1,0 +1,7 @@
+flowchart LR
+    Author["Authored Markdown"] --> Processor["processShortcodes"]
+    Processor --> Placeholder["Embed Placeholder Elements"]
+    Placeholder --> RichRenderer["Rich Markdown Renderer"]
+    RichRenderer --> EmbedOverrides["Rich Embed Overrides"]
+    EmbedOverrides --> Media["Interactive Media And Link Embeds"]
+    Processor -.-> SocialUtils["Social Host Matching"]

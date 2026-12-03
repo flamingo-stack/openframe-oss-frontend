@@ -1,0 +1,21 @@
+flowchart TD
+    Event["Status event or failed dial"] --> Connected{{"Connected?"}}
+    Connected -->|"Yes"| Healthy["Clear pause and reset failedDials"]
+    Connected -->|"No"| Owner{{"Lifecycle owns retry loop?"}}
+    Owner -->|"No"| Observe["Observe status only"]
+    Owner -->|"Yes"| Armed{{"Retry timer already armed?"}}
+    Armed -->|"Yes"| Wait["Keep existing timer"]
+    Armed -->|"No"| Delay["Calculate backoff and pause wait"]
+    Delay --> Run["Run retry callback"]
+    Run --> Fresh{{"Still attached to same URL?"}}
+    Fresh -->|"No"| Handoff["Release owner and hand off"]
+    Fresh -->|"Yes"| Live{{"Client already connected?"}}
+    Live -->|"Yes"| Healthy
+    Live -->|"No"| Hook["Call onBeforeReconnect"]
+    Hook --> Verdict{{"Verdict"}}
+    Verdict -->|"terminal"| Terminal["Mark shared connection terminal"]
+    Verdict -->|"pause"| Paused["Start pause and re-arm after pause"]
+    Verdict -->|"continue"| Dial["Dial NATS client"]
+    Dial --> Result{{"Dial succeeds?"}}
+    Result -->|"Yes"| Healthy
+    Result -->|"No"| Count["Count unique failure and schedule again"]

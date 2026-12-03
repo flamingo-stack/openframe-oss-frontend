@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Tree as Component Tree
+    participant Provider as DynamicThemeProvider
+    participant Hook as useDynamicTheming
+    participant Browser as Browser Media Query
+    participant Consumer as Theme Consumer
+
+    Tree->>Provider: Mount provider
+    Provider->>Hook: Initialize theme state
+    Hook-->>Provider: Return theme and actions
+    Provider-->>Consumer: Provide context value
+    Hook->>Browser: Read prefers-color-scheme after mount
+    Browser-->>Hook: Return dark-mode preference
+    Hook-->>Consumer: Publish updated isDark value
+    Browser-->>Hook: Emit preference change
+    Hook-->>Consumer: Publish synchronized isDark value

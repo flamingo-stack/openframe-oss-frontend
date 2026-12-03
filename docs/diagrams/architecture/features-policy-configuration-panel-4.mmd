@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Ready
+    Ready --> Expanded: Category toggle
+    Expanded --> Ready: Category collapse
+    Ready --> Loading: Loading begins
+    Expanded --> Loading: Loading begins
+    Loading --> Ready: Loading ends
+    Loading --> Loading: Refresh remains pending

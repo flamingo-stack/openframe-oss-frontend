@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Receive Props"] --> Resolve["Resolve Agent Tint"]
+    Resolve --> Surface["Choose Outer Surface"]
+    Surface --> Header["Render Title Bar"]
+    Header --> HasTitle{{"Title Provided?"}}
+    HasTitle -->|"Yes"| RenderTitle["Render Wrapping Centered Title"]
+    HasTitle -->|"No"| EmptyTitle["Render Center Placeholder"]
+    RenderTitle --> Body["Render Body Children"]
+    EmptyTitle --> Body
+    Body --> HasFooter{{"Footer Provided?"}}
+    HasFooter -->|"Yes"| RenderFooter["Render Fixed Footer Bar"]
+    HasFooter -->|"No"| Finish["Complete Frame"]
+    RenderFooter --> Finish

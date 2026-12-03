@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant User
+    participant Uploader as ImageUploader
+    participant Browser
+    participant App as Application
+    participant Storage as Upload Service
+
+    User->>Uploader: Click, press Enter or Space, or drop a file
+    Uploader->>Browser: Open picker or read dropped files
+    Browser-->>Uploader: First File candidate
+    Uploader->>Uploader: Validate accepted type and maximum size
+    alt Candidate is invalid
+        Uploader-->>User: Show validation error
+    else Candidate is valid
+        Uploader->>App: onChange(file)
+        App->>Storage: Upload file
+        Storage-->>App: Remote image URL or local preview URL
+        App->>Uploader: Update value
+        Uploader->>Uploader: Resolve preview source and render image
+    end

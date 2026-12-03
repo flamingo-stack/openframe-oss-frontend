@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Start Confirmed Acknowledgement"] --> HasReply{{"Has Reply Subject?"}}
+    HasReply -->|"No"| NoReply["Return Missing Reply Error"]
+    HasReply -->|"Yes"| Inbox["Create Temporary Inbox"]
+    Inbox --> Subscribe["Subscribe To Inbox"]
+    Subscribe --> Publish["Publish Ack With Reply"]
+    Publish --> Wait["Wait With Context Timeout"]
+    Wait --> Response{{"Confirmation Received?"}}
+    Response -->|"Yes"| Success["Return Success"]
+    Response -->|"No"| Failure["Return Timeout Or Subscription Error"]

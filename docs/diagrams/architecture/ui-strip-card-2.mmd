@@ -1,0 +1,8 @@
+flowchart LR
+    Frame["Outer Frame"] --> Head["Head Strip"]
+    Head --> Lead["Optional Lead"]
+    Head --> HeadText["Title and Caption Stack"]
+    HeadText --> Title["Configured Title Element"]
+    HeadText --> Caption["Optional Caption"]
+    Frame --> Body["Body Region"]
+    Body --> Children["Caller Children"]

@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant View as Scrollable View
+    participant Hook as useScrollFade
+    participant Browser as Browser Observers
+    participant UI as Fade Presentation
+    View->>Hook: Attach scrollRef
+    Hook->>Hook: Initial update in useLayoutEffect
+    Hook->>Browser: Observe resize and mutations
+    View->>Hook: onScroll(update)
+    Hook->>UI: Publish edge flags when changed
+    Browser->>Hook: Notify content or size change
+    Hook->>UI: Recalculate and publish edge flags
+    View->>Hook: Unmount
+    Hook->>Browser: Disconnect observers

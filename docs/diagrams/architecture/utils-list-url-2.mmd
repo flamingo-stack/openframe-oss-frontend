@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Card as Entity Card Loader
+    participant Url as Utils List Url
+    participant Api as Content API
+    participant Match as Row Matcher
+    Card->>Url: buildListUrl(type, ids, base)
+    Url->>Url: Reject empty ids or normalize alias
+    Url->>Url: Select exact endpoint shape
+    Url-->>Card: URL or null
+    alt URL exists
+        Card->>Api: Fetch URL
+        Api-->>Card: Full rows or card objects
+        Card->>Match: Match returned row by identifier
+        Match-->>Card: Hydrated entity card
+    else URL is null
+        Url-->>Card: No fetch
+        Card-->>Card: Render no hydrated card
+    end

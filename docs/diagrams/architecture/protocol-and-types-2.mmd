@@ -1,0 +1,10 @@
+flowchart TD
+    Input["Incoming ArrayBuffer"] --> Merge["Append to internal buffer"]
+    Merge --> HeaderCheck{"At least four bytes?"}
+    HeaderCheck -->|"No"| Wait["Wait for more input"]
+    HeaderCheck -->|"Yes"| Decode["Decode little-endian header"]
+    Decode --> LengthCheck{"Complete payload available?"}
+    LengthCheck -->|"No"| Wait
+    LengthCheck -->|"Yes"| Emit["Invoke onChunk(payload, isFinal)"]
+    Emit --> Remaining["Remove consumed frame"]
+    Remaining --> HeaderCheck

@@ -1,0 +1,7 @@
+flowchart TD
+    Server["NATS JetStream Server"] --> Stream["Key-Value Backing Stream"]
+    Stream --> Info["Stream Info"]
+    Info --> Status["Status"]
+    Status --> Name["Bucket Name"]
+    Status --> Count["Message Count"]
+    Status --> Retention["History And Max Age"]

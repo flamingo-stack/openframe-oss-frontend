@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Consumer as Logs Consumer
+    participant Dot as LogSeverityDot
+    participant Metadata as Severity Metadata
+    participant UI as Rendered UI
+    Consumer->>Dot: Pass severity, size, and loading props
+    Dot->>Dot: Read loading scope
+    Dot->>Metadata: Read label and color for severity
+    Metadata-->>Dot: Return label and color
+    Dot->>UI: Render frame and colored circular dot
+    UI-->>Consumer: Display accessible severity indicator

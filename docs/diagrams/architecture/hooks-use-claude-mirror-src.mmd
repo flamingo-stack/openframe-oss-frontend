@@ -1,0 +1,12 @@
+flowchart LR
+    Caller["Claude artifact viewer"] --> Hook["useClaudeMirrorSrc"]
+    Hook --> Runtime["Endpoints runtime"]
+    Runtime --> Base["storageViewBaseUrl"]
+    Hook --> Converter["toClaudeMirrorPath"]
+    Converter --> Candidate["Derived mirror path"]
+    Candidate --> Probe["Ranged mirror probe"]
+    Probe --> Proxy["Storage-view proxy"]
+    Proxy --> State["ClaudeMirrorState"]
+    State --> Caller
+    Probe --> Revalidate["Background freshness check"]
+    Revalidate --> Proxy

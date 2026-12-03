@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant User as User
+    participant Button as Fullscreen Button
+    participant Player as Mux Player Host
+    participant Hook as Capture Listener
+    participant Video as Native Video
+    participant WebKit as WebKit Player
+    participant Controller as Media Controller
+
+    User->>Button: Activate fullscreen
+    Button-->>Player: Dispatch mediaenterfullscreenrequest
+    Player->>Hook: Deliver event during capture
+    Hook->>Video: Resolve native video
+    alt Native fullscreen is supported
+        Hook->>Hook: Stop immediate propagation
+        Hook->>WebKit: Call webkitEnterFullscreen
+        WebKit-->>Video: Emit native fullscreen events
+    else Video is unavailable or not ready
+        Hook-->>Controller: Leave event untouched
+        Controller->>Controller: Use normal media-chrome handling
+    end

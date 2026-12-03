@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Feature as "Feature component"
+    participant Stack as "AvatarStack"
+    participant Scope as "Loading scope"
+    participant Avatar as "SquareAvatar"
+    Feature->>Stack: "Provide people and display props"
+    Stack->>Scope: "Read loading state"
+    alt "Loading"
+        Scope-->>Stack: "Loading is active"
+        Stack-->>Feature: "Render aligned skeleton circles"
+    else "Ready"
+        Scope-->>Stack: "Loading is inactive"
+        Stack->>Stack: "Resolve group size and visible faces"
+        Stack->>Avatar: "Render each visible person"
+        Stack-->>Feature: "Render faces and optional +N circle"
+    end

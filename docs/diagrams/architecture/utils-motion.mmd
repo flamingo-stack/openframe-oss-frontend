@@ -1,0 +1,6 @@
+flowchart LR
+    Consumers["UI Components and Animation Orchestration"] --> Vocabulary["Utils Motion Vocabulary"]
+    Vocabulary --> Script["Web Animations API Values"]
+    Vocabulary --> CSS["CSS Motion Tokens"]
+    Script --> Properties["Compositor-Friendly Properties"]
+    CSS --> Properties

@@ -1,0 +1,6 @@
+flowchart TD
+    Type["SiteNav type"] --> Fields["menus and mobileMenus fields"]
+    Fields --> Predicate["siteNavHasMobileMenus"]
+    Predicate --> Trigger["Header trigger visibility"]
+    Predicate --> Lazy["Mobile sheet loading decision"]
+    Lazy --> Render["Mobile navigation rendering"]

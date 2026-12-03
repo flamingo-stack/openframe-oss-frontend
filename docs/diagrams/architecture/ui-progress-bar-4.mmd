@@ -1,0 +1,11 @@
+flowchart TD
+    Progress["ProgressBar"] --> Breakpoint["useContentMdUp"]
+    Breakpoint --> Content["Content Breakpoint State"]
+    Progress --> Scope["useLoadingScope"]
+    Scope --> Context["Loading Scope Context"]
+    Progress --> Classes["cn"]
+    Classes --> Styling["Merged Utility Classes"]
+    Progress --> Skeleton["UnifiedSkeleton"]
+    Skeleton --> LoadingSurface["Shared Loading Surface"]
+    Progress --> Observer["ResizeObserver"]
+    Observer --> Layout["Container Width"]

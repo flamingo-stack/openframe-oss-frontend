@@ -1,0 +1,8 @@
+flowchart TD
+    Down["Pointer down"] --> Origin["Capture pointer origin and start size"]
+    Origin --> Move["Pointer move"]
+    Move --> Axis["Choose horizontal or vertical delta"]
+    Axis --> Direction["Apply side direction"]
+    Direction --> Clamp["Apply clampSize"]
+    Clamp --> Apply["Apply size to DOM or onDrag"]
+    Apply --> Commit["Commit once on pointer release"]

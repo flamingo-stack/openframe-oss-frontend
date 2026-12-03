@@ -1,0 +1,12 @@
+flowchart LR
+    Client["File Manager Consumer"] --> Manager["MeshCentralFileManager"]
+    Manager --> Operations["FileOperations"]
+    Manager --> Control["MeshControlClient"]
+    Manager --> Tunnel["MeshTunnel"]
+    Manager --> Uploader["FileUploader"]
+    Manager --> Downloader["FileDownloader"]
+    Manager --> Binary["FileBinaryProtocol"]
+    Manager --> Errors["FileErrorHandler"]
+    Tunnel --> Relay["MeshCentral Relay"]
+    Relay --> Agent["Remote MeshCentral Agent"]
+    Operations --> Protocol["MeshCentral File Requests"]

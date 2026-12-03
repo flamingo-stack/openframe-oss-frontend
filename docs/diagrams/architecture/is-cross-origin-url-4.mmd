@@ -1,0 +1,6 @@
+flowchart TD
+    Request["Chat link or navigation request"] --> Platform{"Platform-specific rule applies?"}
+    Platform -->|"Yes"| PlatformDecision["Use platform navigation policy"]
+    Platform -->|"No"| UrlCheck["Call isCrossOriginUrl"]
+    UrlCheck --> SameOrigin["Keep same-origin navigation behavior"]
+    UrlCheck --> External["Use external-link or new-tab behavior"]

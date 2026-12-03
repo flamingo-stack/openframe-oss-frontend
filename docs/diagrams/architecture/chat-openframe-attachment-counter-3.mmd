@@ -1,0 +1,9 @@
+flowchart TD
+    Files["Staged Files"] --> Validation["Validation And Upload State"]
+    Validation --> Derivation["Tray Summary Derivation"]
+    Derivation --> Counts["messageCount And chatCount"]
+    Derivation --> CounterText["Formatted counter"]
+    Derivation --> Notes["Pending, Refusal, And Context Notes"]
+    CounterText --> View["OpenFrameAttachmentCounter"]
+    Counts --> View
+    Notes --> Composer["Other Composer Feedback"]

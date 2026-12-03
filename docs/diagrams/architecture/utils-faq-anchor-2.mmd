@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Browser
+    participant FaqPage
+    participant AnchorUtils
+    participant FaqData
+    Browser->>FaqPage: Open /faqs with hash
+    FaqPage->>AnchorUtils: parseFaqHash(location.hash)
+    AnchorUtils-->>FaqPage: Section or item target
+    alt item target
+        FaqPage->>FaqData: Compare rawId with String(item.id)
+        FaqData-->>FaqPage: Matching FAQ row
+        FaqPage->>FaqPage: Expand row and scroll to row anchor
+    else section target
+        FaqPage->>FaqPage: Select section and scroll to section anchor
+    else unrecognized target
+        FaqPage->>FaqPage: Keep default FAQ state
+    end

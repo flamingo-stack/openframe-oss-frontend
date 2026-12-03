@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Host as Host Application
+    participant Provider as PageTopicsProvider
+    participant Router as Router Pathname
+    participant Hook as Consumer Hook
+    participant Helper as Page Topic Helpers
+    participant Surface as Page Surface
+
+    Host->>Provider: Configure basePath, pathname, and showTopic
+    Provider->>Router: Read pathname when no explicit pathname exists
+    Surface->>Hook: Request page topic or address
+    Hook->>Provider: Read nearest context
+    Hook->>Router: Read current pathname when needed
+    Hook->>Helper: Normalize address or derive topic
+    Helper-->>Hook: Return page identity
+    Hook-->>Surface: Return topic, address, or stamp preference

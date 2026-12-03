@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Host as Host Application
+    participant View as ProductReleasesView
+    participant Url as URL State
+    participant API as Releases Endpoint
+    participant Row as ReleaseRow
+    participant Card as ProductReleaseCard
+
+    Host->>View: Render with optional configuration
+    View->>Url: Read search, status, and page
+    View->>API: Fetch limit, offset, and active filters
+    API-->>View: ProductReleaseListResponse
+    View->>Row: Pass each ProductRelease
+    Row->>Row: Resolve detail href and target
+    Row->>Card: Render release data and anchor props
+    Card-->>Host: Display release card

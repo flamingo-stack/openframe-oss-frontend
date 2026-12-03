@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant User
+    participant Form as "Edit Mailbox form"
+    participant Relay as "Relay mutation"
+    participant API as "Mailbox API"
+    participant Block as "Block list saver"
+    participant Lists as "List refresh state"
+
+    User->>Form: Submit routing defaults and block rows
+    Form->>Relay: updateMailbox with complete defaults
+    Relay->>API: Persist mailbox defaults
+    API-->>Relay: Mailbox or user error
+    Relay-->>Form: Continue only when defaults succeed
+    Form->>Block: Compare stored entries with form rows
+    Block->>API: Remove changed and deleted entries first
+    Block->>API: Add new entries one at a time
+    API-->>Block: Entry or row-specific refusal
+    Block-->>Form: Stored entries, rows, and errors
+    Form->>Lists: Mark emailBlockList changed
+    Form-->>User: Stay for row errors or navigate to details

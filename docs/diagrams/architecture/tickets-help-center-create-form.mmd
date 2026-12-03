@@ -1,0 +1,10 @@
+flowchart TD
+    Parent["Help Center Parent"] --> Form["HelpCenterCreateForm"]
+    Parent --> Identity["Session Identity"]
+    Parent --> Actions["UseTicketActionsReturn"]
+    Form --> Body["HelpCenterCreateFormBody"]
+    Body --> Contact["ContactForm"]
+    Body --> Subject["Subject Input"]
+    Body --> Loading["Loading Scope"]
+    Contact --> Submit["actions.submitTicket"]
+    Submit --> Ticket["Ticket Creation Flow"]

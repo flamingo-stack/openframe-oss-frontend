@@ -1,0 +1,10 @@
+graph TD
+    AppLayout["Application Layout"] --> NavigationShell["Navigation Sidebar"]
+    NavigationShell --> ToggleChoice{{"Selected Toggle Variant"}}
+    ToggleChoice --> LabeledToggle["NavigationSidebarToggle"]
+    ToggleChoice --> IconToggle["NavigationSidebarIconToggle"]
+    LabeledToggle --> ButtonPrimitive["Shared Button Primitive"]
+    LabeledToggle --> IconSet["Generated Navigation Icons"]
+    IconToggle --> IconSet
+    NavigationShell --> ToggleCallback["onToggle Callback"]
+    ToggleCallback --> AppLayout

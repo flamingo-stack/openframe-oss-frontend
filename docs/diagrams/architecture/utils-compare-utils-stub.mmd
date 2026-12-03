@@ -1,0 +1,5 @@
+flowchart LR
+    App["OpenFrame Web Application"] -->|"calls utility"| Utility["Utils Compare Utils Stub"]
+    Utility -->|"returns fixed summary"| Summary["Structured Pricing Summary"]
+    Library["OpenFrame Frontend Core Artifact"] -->|"packages"| Utility
+    Source["compare-utils-stub.ts"] -->|"defines"| Library

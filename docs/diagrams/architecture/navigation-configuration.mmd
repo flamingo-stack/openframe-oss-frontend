@@ -1,0 +1,19 @@
+flowchart TD
+    Modes["Application Mode"] --> Gates["Navigation Gates"]
+    Flags["Navigation Flags"] --> Gates
+    Routes["Route Definitions"] --> Table["NAV_MODULES"]
+    Icons["Shared Icon Components"] --> Table
+    Categories["Notification Categories"] --> Table
+    Table --> Flat["Flat Navigation Builder"]
+    Table --> Grouped["Grouped Navigation Builder"]
+    Table --> Sectioned["Sectioned Navigation Builder"]
+    Counts["Unread Counts"] --> Flat
+    Counts --> Grouped
+    Counts --> Sectioned
+    Onboarding["Onboarding Navigation State"] --> Flat
+    Gates --> Flat
+    Gates --> Grouped
+    Gates --> Sectioned
+    Flat --> Classic["Classic Sidebar"]
+    Grouped --> Mingo["Mingo-First Sidebar"]
+    Sectioned --> Manhattan["Manhattan v2 Navigation"]

@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant User
+    participant Player as Video Preview Renderer
+    participant App as Consuming Application
+    participant Storage as Media Storage
+    User->>Player: Select Delete
+    Player->>App: onDelete()
+    App->>Storage: Remove highlight video
+    Storage-->>App: Confirm deletion
+    App-->>Player: Update owning entity state
+    Player-->>User: Remove or refresh preview

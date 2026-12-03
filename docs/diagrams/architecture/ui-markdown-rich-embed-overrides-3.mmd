@@ -1,0 +1,9 @@
+flowchart TD
+    Blockquote["Pasted Blockquote"] --> Classify["Inspect Blockquote Classes"]
+    Classify --> Reddit{{"Reddit Embed Class?"}}
+    Reddit -->|"Yes"| RedditLink["Find First reddit.com Link"]
+    RedditLink --> RedditEmbed["Render Reddit Embed Client"]
+    Reddit -->|"No"| Twitter{{"Twitter Tweet Class?"}}
+    Twitter -->|"Yes"| TweetLink["Find First twitter.com Or x.com Status Link"]
+    TweetLink --> TweetEmbed["Render Twitter Embed Client"]
+    Twitter -->|"No"| Plain["Standard Blockquote Renderer"]

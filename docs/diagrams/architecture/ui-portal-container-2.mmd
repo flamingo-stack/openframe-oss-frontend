@@ -1,0 +1,7 @@
+flowchart LR
+    Root["Document Root"] --> Surface["Panel Or Drawer Surface"]
+    Surface --> PortalTarget["Local Portal Target"]
+    PortalTarget --> Overlay["Fixed Overlay"]
+    Surface --> Boundary["Laid-Out Collision Boundary"]
+    Boundary --> Geometry["Flip, Shift, And Available Height"]
+    Overlay --> Stack["Local Stacking Context"]

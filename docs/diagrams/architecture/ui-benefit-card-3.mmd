@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Caller as Feature Or Page
+    participant Grid as BenefitCardGrid
+    participant Helper as Border Helper
+    participant Card as BenefitCard
+    Caller->>Grid: Provide children and columns
+    Grid->>Grid: Normalize children to an array
+    loop For each child
+        Grid->>Helper: Calculate classes for index
+        Helper-->>Grid: Return divider classes
+        Grid->>Grid: Clone child with merged className
+    end
+    Grid-->>Caller: Render responsive collection
+    Card->>Card: Resolve selected variant styles
+    Card-->>Caller: Render icon, title, and description

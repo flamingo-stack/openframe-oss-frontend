@@ -1,0 +1,8 @@
+sequenceDiagram
+    participant Parent as Navigation parent
+    participant Badge as NavigationItemBadge
+    participant Tag as Shared Tag
+    Parent->>Badge: Provide label and compact mode
+    Badge->>Badge: Merge base and compact classes
+    Badge->>Tag: Pass span, label, warning variant, and classes
+    Tag-->>Parent: Render badge within the navigation entry

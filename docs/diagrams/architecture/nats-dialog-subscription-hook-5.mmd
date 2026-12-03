@@ -1,0 +1,8 @@
+flowchart TD
+    Change["Lifecycle, URL, dialog, or topic change"] --> Stop["Stop old lifecycle or subscription effect"]
+    Stop --> Unsubscribe["Unsubscribe every stored handle"]
+    Unsubscribe --> Abort["Abort active controller"]
+    Abort --> Clear["Clear handles and last dialog marker"]
+    Clear --> Decision{"Still enabled with URL and dialog?"}
+    Decision -->|"yes"| Recreate["Acquire or reuse client and create subscriptions"]
+    Decision -->|"no"| Idle["Remain disconnected and unsubscribed"]

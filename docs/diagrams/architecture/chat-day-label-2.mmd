@@ -1,0 +1,14 @@
+flowchart TD
+    Input["Timestamp And Reference Time"] --> Present{"Timestamp Present?"}
+    Present -->|"No"| Missing["Return null"]
+    Present -->|"Yes"| Parse["Create Or Use Date"]
+    Parse --> Valid{"Date Valid?"}
+    Valid -->|"No"| Invalid["Return null"]
+    Valid -->|"Yes"| TodayBoundary["Compute Start Of Today"]
+    TodayBoundary --> TodayCheck{"Timestamp At Or After Today?"}
+    TodayCheck -->|"Yes"| Today["Return Today"]
+    TodayCheck -->|"No"| YesterdayBoundary["Compute Start Of Yesterday"]
+    YesterdayBoundary --> YesterdayCheck{"Timestamp At Or After Yesterday?"}
+    YesterdayCheck -->|"Yes"| Yesterday["Return Yesterday"]
+    YesterdayCheck -->|"No"| Older["Format In Viewer Zone And Locale"]
+    Older --> DateLabel["Return Localized Date"]

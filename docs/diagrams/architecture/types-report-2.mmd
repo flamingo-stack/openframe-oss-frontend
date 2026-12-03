@@ -1,0 +1,10 @@
+flowchart TD
+    Report["Types Report"] --> Stack["Stack Types"]
+    Report --> User["User Types"]
+    Report --> Vendor["Vendor Types"]
+    Stack --> MSP["MSP"]
+    Stack --> Selection["StackVendorSelection"]
+    Stack --> UserStack["UserStack"]
+    User --> UserProfile["UserProfile"]
+    Vendor --> VendorBase["Vendor"]
+    VendorBase --> ReportVendor["MarginReportVendor"]

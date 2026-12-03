@@ -1,0 +1,7 @@
+flowchart TD
+    Uploaded["Uploaded Entry"] --> Waiting["openFrameWaitingFiles"]
+    Waiting --> Age["overdueOpenFrameFiles"]
+    Age --> Timeout["Fail Overdue Items"]
+    StatusError["Status Read Failure"] --> Failure["countOpenFrameStatusFailure"]
+    Failure --> Retry["Retry While Below Threshold"]
+    Failure --> Fail["Fail Waiting Files On Third Failure"]

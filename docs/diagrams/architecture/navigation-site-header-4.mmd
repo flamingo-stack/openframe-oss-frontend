@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Visitor
+    participant Header as SiteHeader
+    participant Hook as useNavMenus
+    participant Panel as NavPanel
+    Visitor->>Header: Activate a menu trigger
+    Header->>Hook: Request trigger props and open state
+    Hook-->>Header: Set openId and panel props
+    Header->>Header: Compare current and previous mega-menu positions
+    Header->>Panel: Render open panel with motion direction
+    Visitor->>Panel: Select a navigation item
+    Panel->>Header: Invoke onNavigate
+    Header->>Hook: Close the active menu

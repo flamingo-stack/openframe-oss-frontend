@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Api as Vendor API
+    participant App as OpenFrame OSS Frontend
+    participant Utils as Utils Vendor Media Stub
+    participant Media as Media Type Utilities
+    participant Storage as URL Fix Utilities
+    participant View as Vendor View
+    Api->>App: Vendor payload
+    App->>Utils: Resolve logo, image, or video
+    Utils->>Media: Classify image or video records
+    Utils->>Storage: Normalize selected URLs
+    Storage-->>Utils: Usable media URL
+    Utils-->>App: URL, array, group, or count
+    App->>View: Render normalized media

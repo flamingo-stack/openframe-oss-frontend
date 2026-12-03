@@ -1,0 +1,11 @@
+flowchart TD
+    CoreMessage["Core NATS Message"] --> JetstreamMessage["Message"]
+    JetstreamContext["JetStream Context"] --> JetstreamMessage
+    JetstreamMessage --> MessageData["Payload, Subject, Headers, Reply"]
+    JetstreamMessage --> Acker["Acker"]
+    JetstreamMessage --> AckInfo["Info From Ack Subject"]
+    Acker --> AckCommand["AckKind Command"]
+    JetstreamMessage --> AckCommand
+    AckCommand --> NatsPublish["NATS Publish Or Request"]
+    PublishBuilder["PublishMessage Builder"] --> Outbound["OutboundMessage"]
+    Outbound --> JetstreamPublish["JetStream Publisher"]

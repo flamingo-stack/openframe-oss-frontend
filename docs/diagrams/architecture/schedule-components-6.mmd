@@ -1,0 +1,9 @@
+flowchart TD
+    Card["Schedule Script Card"] --> Loading{"Script Available?"}
+    Loading -->|"No"| Skeleton["Loading Frame And Disabled Actions"]
+    Loading -->|"Yes"| Effective["Compute Effective Parameters"]
+    Effective --> Desktop{"Desktop Layout?"}
+    Desktop -->|"Yes"| Source["Expandable Read-Only Source"]
+    Desktop -->|"No"| Panels["Expandable Arguments And Environment Panels"]
+    Source --> Details["Navigate To Script Details"]
+    Panels --> Details

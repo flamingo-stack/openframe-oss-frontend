@@ -1,0 +1,12 @@
+flowchart TD
+    Host["Consuming Feature"] --> List["TicketStatusConfigList"]
+    List --> State["Loading Scope"]
+    List --> Sortable["SortableList"]
+    Sortable --> Row["SortableRow"]
+    Row --> Hook["useSortableItem"]
+    Hook --> Desktop["Drag Handle"]
+    Hook --> Touch["SortableMoveButtons"]
+    Row --> Renderer["renderRow"]
+    Renderer --> Custom["Host-Defined Configuration Row"]
+    List --> Loading["LoadingItems"]
+    Loading --> ConfigRow["TicketStatusConfigRow"]

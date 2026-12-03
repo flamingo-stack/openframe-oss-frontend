@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Draft
+    Draft --> AiDrafted
+    Draft --> Scheduled
+    Draft --> Published
+    AiDrafted --> Draft
+    AiDrafted --> Scheduled
+    AiDrafted --> Published
+    Scheduled --> Published
+    Published --> Archived
+    Archived --> Draft

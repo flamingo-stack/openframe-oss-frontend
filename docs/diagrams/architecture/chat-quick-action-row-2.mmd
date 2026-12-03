@@ -1,0 +1,10 @@
+flowchart TD
+    Entry["QuickActionRow"] -->|"loading or empty check"| Body["QuickActionRowBody"]
+    Body -->|"leading values"| Leading["Leading chips"]
+    Body -->|"ordinary values"| Scroller["Horizontal chip scroller"]
+    Body -->|"ordinary values and accent"| Actions["AllQuickActions"]
+    Scroller -->|"per-chip data"| Chip["QuickActionChipFromData"]
+    Actions -->|"medium breakpoint and up"| Menu["Actions menu dropdown"]
+    Actions -->|"below medium breakpoint"| Sheet["Bottom drawer sheet"]
+    Body -->|"horizontal fade state"| Fade["Scroll fade"]
+    Body -->|"vertical wheel input"| Wheel["Sideways wheel handler"]

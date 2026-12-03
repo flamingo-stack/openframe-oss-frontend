@@ -1,0 +1,8 @@
+flowchart LR
+    Host["Host questions endpoint"] -->|"JSON prompts"| Fetch["useSelfFetch"]
+    Runtime["Assistant runtime"] --> Surface["useAskSurface"]
+    Fetch --> Surface
+    Surface --> Queue["Endpoint-scoped ask queue"]
+    Queue --> PromptUI["Ask surface UI"]
+    PromptUI -->|"open and report"| Runtime
+    Surface -->|"fallback event"| Legacy["openAskAi"]

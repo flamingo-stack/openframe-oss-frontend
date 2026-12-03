@@ -1,0 +1,22 @@
+flowchart TD
+    ChatUtils["Chat Utils"] --> Core["Core Chat Processing"]
+    ChatUtils --> Conversation["Conversation And History"]
+    ChatUtils --> Attachments["Attachments"]
+    ChatUtils --> Navigation["Navigation And Links"]
+    ChatUtils --> Sources["Sources And Citations"]
+    ChatUtils --> Tools["Tools Approvals And Tickets"]
+    ChatUtils --> Icons["Icons And Card Styling"]
+    ChatUtils --> Events["Events And Stream Coordination"]
+
+    Core --> Stream["Chat Stream"]
+    Core --> Historical["Process Historical Messages"]
+    Core --> Display["Thread Display"]
+
+    Conversation --> Storage["Chat Conversation Storage"]
+    Conversation --> ConversationsApi["Chat Conversations Api"]
+    Conversation --> Merge["History Merge"]
+
+    Attachments --> Validation["Openframe Attachment Validation"]
+    Attachments --> Upload["Openframe Attachment Upload"]
+    Attachments --> Tray["Openframe Attachment Tray"]
+    Attachments --> View["Openframe Attachment View"]

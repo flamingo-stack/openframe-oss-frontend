@@ -1,0 +1,7 @@
+sequenceDiagram
+    participant Consumer as "Frontend Consumer"
+    participant Stub as "Utils Compare Utils Stub"
+    Consumer->>Stub: "Pass vendor value"
+    Stub->>Stub: "Ignore opaque input"
+    Stub-->>Consumer: "Return fixed StructuredPricingSummary"
+    Consumer->>Consumer: "Render or transform summary"

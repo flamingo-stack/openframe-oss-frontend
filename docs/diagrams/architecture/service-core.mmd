@@ -1,0 +1,6 @@
+flowchart LR
+    App["OpenFrame Desktop Application"] --> Client["async_nats Client"]
+    Client --> Service["Service Core"]
+    Service --> Nats["NATS Server"]
+    Service --> Endpoint["Service Endpoint"]
+    Endpoint --> Handler["Application Request Handler"]

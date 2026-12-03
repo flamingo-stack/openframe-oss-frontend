@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Navigation item arrives"] --> Format["Format label with navLinkLabel"]
+    Format --> Choose{{"Custom renderer provided?"}}
+    Choose -->|"Yes"| Custom["Call host renderer"]
+    Choose -->|"No"| Fallback["Call defaultRenderSiteNavLink"]
+    Custom --> Anchor["Render host-compatible navigation element"]
+    Fallback --> External{{"link.external?"}}
+    External -->|"No"| Internal["Link with href"]
+    External -->|"Yes"| NewTab["Link with href, target, and rel"]
+    Internal --> Anchor
+    NewTab --> Anchor
+    Anchor --> Focus["Apply optional focus and accessibility props"]

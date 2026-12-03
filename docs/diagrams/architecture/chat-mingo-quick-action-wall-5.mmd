@@ -1,0 +1,8 @@
+flowchart TD
+    Mingo["MingoQuickAction"] --> Adapter["MingoQuickActionWall"]
+    Adapter --> Shared["QuickActionSet"]
+    Shared --> ChipTypes["QuickActionChip and theme types"]
+    Shared --> Row["QuickActionRow"]
+    Shared --> TopicHook["usePageTopicStamp"]
+    Shared --> TopicLabel["PageTopicLabel"]
+    Row --> UI["Chip row, horizontal overflow, and All affordance"]

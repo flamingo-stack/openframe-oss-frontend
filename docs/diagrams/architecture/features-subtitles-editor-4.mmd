@@ -1,0 +1,7 @@
+flowchart TD
+    Outer["Outer wrapper"] --> Heading["Label and helper region"]
+    Heading --> LabelNode["Label"]
+    Heading --> BadgeNode["Optional AI Generated badge"]
+    Heading --> Helper["Helper text"]
+    Outer --> Card["Bordered subtitle card"]
+    Card --> TextareaNode["Controlled SRT textarea"]

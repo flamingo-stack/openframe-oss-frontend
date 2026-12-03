@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant App as "Caller"
+    participant Store as "ObjectStore"
+    participant JS as "JetStream"
+    participant Object as "AsyncRead Object"
+    App->>Store: get(object_name)
+    Store->>JS: Read latest metadata
+    JS-->>Store: ObjectInfo
+    Store-->>App: Object handle
+    App->>Object: read_to_end or read
+    Object->>JS: Create ordered chunk consumer
+    loop Until all chunks arrive
+        JS-->>Object: Chunk message
+        Object-->>App: Readable bytes
+    end
+    Object->>Object: Verify SHA-256 digest
+    Object-->>App: EOF or invalid-data error

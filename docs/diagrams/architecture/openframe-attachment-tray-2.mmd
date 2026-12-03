@@ -1,0 +1,14 @@
+stateDiagram-v2
+    [*] --> Picked
+    Picked --> Checks
+    Checks --> Uploading: accepted
+    Checks --> Error: refused
+    Uploading --> Uploading: progress below 100 percent
+    Uploading --> Waiting: bytes uploaded
+    Waiting --> Scanning: server reports scanning
+    Waiting --> Ready: server reports ready
+    Waiting --> Error: server reports blocked or failed
+    Scanning --> Ready: server reports ready
+    Scanning --> Error: server reports blocked or failed
+    Error --> [*]
+    Ready --> [*]

@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Read screen width and touch capability"] --> Touch{{"Touch-capable?"}}
+    Touch -->|"Yes"| TouchMode["MOBILE_TOUCH"]
+    Touch -->|"No"| Width{{"Width at least 768px?"}}
+    Width -->|"Yes"| Desktop["DESKTOP"]
+    Width -->|"No"| Mobile["MOBILE"]
+    Desktop --> DesktopConfig["Use desktop file and dimensions"]
+    Mobile --> MobileConfig["Use mobile file and dimensions"]
+    TouchMode --> MobileConfig

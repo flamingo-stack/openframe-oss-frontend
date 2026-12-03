@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Render PhoneFrame"] --> ReadStore["Read Live External Store"]
+    ReadStore --> Resolve["Resolve Fixed Or Live Labels"]
+    Resolve --> Shell["Render Fixed Phone Shell"]
+    Shell --> Header["Render Status Row"]
+    Header --> ClockBlock["Render Date And Large Clock"]
+    ClockBlock --> Children["Render Caller Content"]
+    Children --> Controls["Render Decorative Shortcuts"]
+    Controls --> Indicator["Render Home Indicator"]
+    Indicator --> Complete["Complete Lock-Screen Surface"]

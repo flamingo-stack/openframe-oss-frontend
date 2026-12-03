@@ -1,0 +1,7 @@
+flowchart LR
+    Engine["Markdown Engine"] -->|"blocked URL and media kind"| Notice["ExternalMediaNotice"]
+    Engine -->|"origin decision"| Context["MarkdownMediaOriginsContext"]
+    Notice --> Host["externalMediaHost"]
+    Notice --> ImageIcon["ImageOffIcon"]
+    Notice --> VideoIcon["ClapperboardPlayIcon"]
+    Notice --> Surface["Inline privacy notice"]

@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Host as Host Application
+    participant Context as Runtime Contexts
+    participant Hook as Shared Hooks
+    participant Feature as Feature Component
+    participant UI as UI Primitives
+    participant API as API or Transport
+
+    Host->>Context: Register runtime configuration
+    Host->>Feature: Provide records and callbacks
+    Feature->>Hook: Request state or data behavior
+    Hook->>Context: Read endpoints and integration settings
+    Hook->>API: Fetch or subscribe
+    API-->>Hook: Return data or stream events
+    Hook-->>Feature: Expose normalized state
+    Feature->>UI: Render shared presentation
+    UI-->>Host: Emit user actions

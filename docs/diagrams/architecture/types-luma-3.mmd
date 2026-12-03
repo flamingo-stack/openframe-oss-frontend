@@ -1,0 +1,14 @@
+flowchart LR
+    Filters["Event Filters"] --> ListRequest["List Request"]
+    ListRequest --> EventsResponse["Events Response"]
+    EventsResponse --> EventRecords["Luma Event Records"]
+    StatsRequest["Statistics Request"] --> StatsResponse["Event Stats Response"]
+    EventRecords --> TimeAdapter["Time Presentation Adapter"]
+    EventRecords --> LocationAdapter["Location Presentation Adapter"]
+    EventRecords --> MediaAdapter["Media Presentation Adapter"]
+    TimeAdapter --> EventCard["Event Card"]
+    LocationAdapter --> EventCard
+    MediaAdapter --> EventCard
+    StatsResponse --> DashboardMetrics["Dashboard Metrics"]
+    EventCard --> Dashboard["Events Dashboard"]
+    DashboardMetrics --> Dashboard

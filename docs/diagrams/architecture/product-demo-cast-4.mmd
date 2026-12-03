@@ -1,0 +1,12 @@
+flowchart TD
+    Screen["Product Demo Screen"] --> Hook["useProductDemoCast"]
+    Hook --> ProviderState["Nearest Provider Value"]
+    ProviderState --> Resolver["resolveProductDemoCast"]
+    Resolver --> PersonLookup["person(key)"]
+    Resolver --> OrganizationLookup["organization(key)"]
+    PersonLookup --> PersonFixture["DEMO_PEOPLE"]
+    OrganizationLookup --> OrganizationFixture["DEMO_ORGANIZATIONS"]
+    PersonLookup --> AvatarRecord["Host People Record"]
+    OrganizationLookup --> LogoRecord["Host Organizations Record"]
+    PersonLookup --> PersonView["Person Identity and Avatar"]
+    OrganizationLookup --> OrganizationView["Organization Identity and Logo"]

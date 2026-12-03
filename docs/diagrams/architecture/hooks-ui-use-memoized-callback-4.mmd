@@ -1,0 +1,9 @@
+flowchart TD
+    Input["Callback and optional compatibility parameter"] --> Init["Initialize callback ref"]
+    Init --> Stable["Create stable delegator once"]
+    Input --> Commit["Committed render"]
+    Commit --> Update["Effect updates callback ref"]
+    Update --> Stable
+    Stable --> Call["Invocation with arguments"]
+    Call --> Forward["Read ref and forward arguments"]
+    Forward --> Result["Return callback result"]

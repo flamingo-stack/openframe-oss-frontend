@@ -1,0 +1,11 @@
+flowchart LR
+    Server["Server Classification Value"] --> Resolver["vendorClassificationCopy"]
+    Resolver -->|"Known value"| Copy["Curated Copy and Metadata"]
+    Resolver -->|"Unknown value"| Fallback["Title-Case Display Fallback"]
+    Copy --> Group["Group and OpenFrame Detection"]
+    Copy --> Icon["Icon Configuration"]
+    Copy --> Sort["Classification Ordering"]
+    Group --> Surface["Tags and Filters"]
+    Icon --> Surface
+    Sort --> Surface
+    Fallback --> Surface

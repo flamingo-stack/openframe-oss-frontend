@@ -1,0 +1,13 @@
+flowchart LR
+    Consumer["Documentation Consumer"] --> Hook["useDocSearch"]
+    Hook --> Endpoint["/api/docs/search"]
+    Endpoint --> Decode["Validate Response Envelope"]
+    Decode --> Map["mapDocSearchResults"]
+    Map --> Bar["DocSearchBar"]
+    Bar --> Input["Shared SearchInput"]
+    Input --> Row["DocSearchResultRow"]
+    Input --> Action["resolveSearchResultAction"]
+    Action --> Navigate["Navigation Executor"]
+    Action --> Ask["Ask AI Event"]
+    Row --> Icons["Source Icon Registry"]
+    Row --> Breadcrumb["formatRelativePath"]

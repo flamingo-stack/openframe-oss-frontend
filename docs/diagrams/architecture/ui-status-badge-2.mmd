@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Receive StatusBadge Props"] --> Scope["Read Loading Scope"]
+    Scope --> Loading{"Loading Scope Or Explicit Loading?"}
+    Loading -->|"Yes, And Not Static Copy"| Skeleton["Render StatusBadgeSkeleton"]
+    Loading -->|"No"| Generation{"Generation Number Present?"}
+    Loading -->|"Explicit Loading"| Skeleton
+    Generation -->|"Yes"| GenerationStyle["Use Accent Text And Computed Background Opacity"]
+    Generation -->|"No"| StandardStyle["Use Color Scheme Classes"]
+    GenerationStyle --> Render["Render Span And Truncated Text"]
+    StandardStyle --> Render

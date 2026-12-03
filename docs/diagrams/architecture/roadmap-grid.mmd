@@ -1,0 +1,9 @@
+flowchart LR
+    Host["Roadmap host"] --> Grid["Roadmap Grid"]
+    Grid --> Cards["Roadmap cards"]
+    Grid --> Loading["Loading and empty states"]
+    Grid --> Voting["Roadmap voting hook"]
+    Voting --> VoteEndpoint["Vote endpoint"]
+    Grid --> RefreshEndpoint["Single-item refresh endpoint"]
+    RefreshEndpoint --> HostUpdate["Host item update callback"]
+    HostUpdate --> Host

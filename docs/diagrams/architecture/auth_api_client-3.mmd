@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Build authentication URL"] --> Shared{"Shared host configured?"}
+    Shared -->|"Yes"| Host["Use shared host and normalized path"]
+    Shared -->|"No"| Relative["Use relative path"]
+    Host --> Redirect{"Shared SaaS mode?"}
+    Relative --> Redirect
+    Redirect -->|"Yes"| Shell{"Native app shell?"}
+    Redirect -->|"No"| Keep["Keep redirect when supplied"]
+    Shell -->|"Yes"| Keep
+    Shell -->|"No"| Drop["Let auth host own landing"]

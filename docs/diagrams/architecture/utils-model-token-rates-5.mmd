@@ -1,0 +1,14 @@
+flowchart TD
+    Raw["Host model-rate response"] --> Model["ModelTokenRate records"]
+    Model --> ProviderLabels["Resolve provider labels"]
+    Model --> Groups["Group by provider"]
+    Model --> Capacity["Estimate model-token capacity"]
+    Model --> Pricing["Estimate USD token cost"]
+    ProviderLabels --> Presentation["Rate presentation"]
+    Groups --> Presentation
+    Capacity --> Presentation
+    Pricing --> Presentation
+    Presentation --> RateText["Format rate multipliers"]
+    Presentation --> AmountText["Format token quantities"]
+    RateText --> Output["Rendered table or server metadata"]
+    AmountText --> Output

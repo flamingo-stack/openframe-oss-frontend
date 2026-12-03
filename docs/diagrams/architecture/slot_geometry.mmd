@@ -1,0 +1,8 @@
+flowchart LR
+    Measure["measureSlots"] --> Snapshot["DragSlots snapshot"]
+    Pointer["Pointer offset"] --> Resolve["resolveSlot"]
+    Snapshot --> Resolve
+    Resolve --> Destination["Destination index"]
+    Snapshot --> Shift["shiftFor"]
+    Destination --> Shift
+    Shift --> Transforms["Row transforms"]

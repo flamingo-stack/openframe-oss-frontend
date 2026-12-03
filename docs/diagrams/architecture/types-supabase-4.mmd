@@ -1,0 +1,5 @@
+flowchart TD
+    Announcement["announcements"] -->|"id"| Asset["announcement_assets.announcement_id"]
+    Channel["slack_channels"] -->|"channel_id"| MessageChannel["slack_messages.channel_id"]
+    User["slack_users"] -->|"user_id"| MessageUser["slack_messages.user_id"]
+    Platform["platforms"] -->|"id"| Walkthrough["walkthrough_videos.platform_id"]

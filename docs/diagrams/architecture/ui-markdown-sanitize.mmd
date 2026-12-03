@@ -1,0 +1,7 @@
+flowchart LR
+    A["Markdown Source"] --> B["escapeUnknownHtmlTags"]
+    B --> C["Markdown Parser"]
+    C --> D["rehype-raw"]
+    D --> E["rehype-sanitize with buildSanitizeSchema"]
+    E --> F["rehypeStripUnsafe"]
+    F --> G["Markdown Renderer"]

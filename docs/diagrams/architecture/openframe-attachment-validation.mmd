@@ -1,0 +1,9 @@
+flowchart LR
+    Profile["Attachment Profile"] --> Validator["validateOpenFrameAttachments"]
+    Files["Selected, Dropped, Or Pasted Files"] --> Validator
+    Counts["Existing Message And Chat Counts"] --> Validator
+    Validator --> TypeCheck["Size And Type Checks"]
+    TypeCheck --> Sniffer["Magic-Byte Detection"]
+    Sniffer --> TextProbe["Text Probe When No Signature Exists"]
+    TextProbe --> Limits["Message And Chat Limit Accounting"]
+    Limits --> Verdicts["Ordered Attachment Checks"]

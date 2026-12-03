@@ -1,0 +1,11 @@
+flowchart TD
+    Caller["Frontend Caller"] --> ColorApi["Color Analysis Utilities"]
+    ColorApi --> Parsing["Hex Parsing"]
+    ColorApi --> Contrast["Luminance And Contrast"]
+    ColorApi --> Palette["Design Palette"]
+    ColorApi --> Canvas["Browser Image And Canvas APIs"]
+    Parsing --> Contrast
+    Canvas --> Sampling["Pixel Sampling And Bucketing"]
+    Sampling --> Contrast
+    Sampling --> Palette
+    Contrast --> Result["Palette Color, Text Shade, Or Edge Hex"]

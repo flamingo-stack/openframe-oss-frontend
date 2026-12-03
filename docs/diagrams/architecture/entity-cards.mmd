@@ -1,0 +1,12 @@
+flowchart LR
+    ChatMessage["Chat message renderer"] --> InlineDispatch["renderChatInlineEntityCard"]
+    InlineDispatch --> Loader["ChatCardLoader"]
+    Loader --> Registry["CHAT_CARD_REGISTRY"]
+    Registry --> Hydration["useChatCardItem"]
+    Registry --> Card["Entity card presentation"]
+    Loader --> Destination["Record destination resolver"]
+    Destination --> Runtime["Chat runtime navigation"]
+    Card --> Skeleton["Card-specific skeleton"]
+    Loader --> Disclosure["Optional disclosure panel"]
+    Disclosure --> Video["ChatVideoEntityCard"]
+    Video --> VideoSection["EntityVideoSection"]

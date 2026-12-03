@@ -1,0 +1,8 @@
+flowchart TD
+    Slot["Stack Slot"] --> Current["Current Vendor Lookup"]
+    Slot --> Alternative["Alternative Vendor Lookup"]
+    Current --> CurrentVendor["Current Vendor or Null"]
+    Alternative --> AlternativeVendor["Alternative Vendor or Null"]
+    CurrentVendor --> Entry["MarginReportReplacementEntry"]
+    AlternativeVendor --> Entry
+    Entry --> Structure["MarginReportCostStructure"]

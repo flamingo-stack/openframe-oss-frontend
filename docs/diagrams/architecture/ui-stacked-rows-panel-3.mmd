@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Panel Render"] --> Explicit{{"loading Is True?"}}
+    Explicit -->|"Yes"| Loading["Render Loading Rows"]
+    Explicit -->|"No"| Scope{{"Loading Scope And No Rows?"}}
+    Scope -->|"Yes"| Loading
+    Scope -->|"No"| Loaded["Render Supplied Rows"]
+    Loading --> Count["Resolve Loading Row Count"]
+    Count --> Shape["Resolve Column And Label Shape"]
+    Shape --> Placeholder["Render Skeleton Bars"]
+    Loaded --> Values["Render Values And Labels"]

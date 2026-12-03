@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant User as "User"
+    participant Drawer as "TicketDetailDrawer"
+    participant Live as "Ticket live provider"
+    participant Feed as "Engagement query"
+    participant Server as "Support system"
+    User->>Drawer: Open ticket
+    Drawer->>Live: Register open ticket
+    Drawer->>Live: Mark ticket read
+    Drawer->>Feed: Fetch engagements
+    Feed->>Server: Load conversation
+    Server-->>Feed: Return engagements
+    Feed-->>Drawer: Render complete feed
+    Server-->>Live: Publish ticket event
+    Live->>Feed: Invalidate engagement data
+    Feed-->>Drawer: Append refreshed reply
+    Drawer->>Live: Debounced mark read
+    User->>Drawer: Close drawer
+    Drawer->>Live: Flush pending read and unregister

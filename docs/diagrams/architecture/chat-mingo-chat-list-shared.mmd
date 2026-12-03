@@ -1,0 +1,8 @@
+flowchart LR
+    App["OpenFrame web application"] --> Core["OpenFrame frontend core package"]
+    Core --> Shared["Chat Mingo Chat List Shared"]
+    Shared --> Rail["Mingo chat rail"]
+    Shared --> Section["Sidebar history section"]
+    App --> Data["Host-owned dialog data and paging"]
+    Data --> Shared
+    Shared --> UI["Rows, status glyphs, errors, and load sentinel"]

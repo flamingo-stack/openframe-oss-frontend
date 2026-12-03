@@ -1,0 +1,10 @@
+flowchart LR
+    Payload["Contact Form Payload"] --> BaseFields["Base Contact Fields"]
+    Payload --> DropdownFields["Optional Dropdown Fields"]
+    BaseFields --> BaseSchema["Contact Base Schema"]
+    DropdownFields --> Company["Company Size Check"]
+    DropdownFields --> Referral["Referral Source Check"]
+    BaseSchema --> Combined["Contact Schema"]
+    Company --> Combined
+    Referral --> Combined
+    Combined --> Result["Validated Contact Form Data"]

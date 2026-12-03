@@ -1,0 +1,8 @@
+flowchart LR
+    Upstream["Mirrored External System"] --> Metadata["DataSync Metadata"]
+    Metadata --> Endpoint["Shared Page Endpoint"]
+    Endpoint --> Page["Shared Page"]
+    Page --> Presentation["DataSyncLine or DataSyncIcon"]
+    Registry["DATA_SYNC_SOURCES"] --> Presentation
+    Registry --> Validation["isDataSyncSource"]
+    Validation --> Endpoint

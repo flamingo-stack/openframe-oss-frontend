@@ -1,0 +1,12 @@
+flowchart TD
+    Input["Node and selectedPath"] --> Exact{{"Paths match?"}}
+    Exact -->|"Yes"| FolderIndex{{"Folder with index file?"}}
+    FolderIndex -->|"Yes"| NotSelected["Folder is not visually selected"]
+    FolderIndex -->|"No"| Selected["Visually selected"]
+    Exact -->|"No"| File{{"Node is a file?"}}
+    File -->|"No"| NotSelected
+    File -->|"Yes"| ChildIndex{{"Path is selected folder plus index file?"}}
+    ChildIndex -->|"Yes"| Selected
+    ChildIndex -->|"No"| Landing{{"selectedPath is empty and path is root index?"}}
+    Landing -->|"Yes"| Selected
+    Landing -->|"No"| NotSelected

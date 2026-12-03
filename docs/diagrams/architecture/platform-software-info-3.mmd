@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Consumer as "Consumer"
+    participant SoftwareInfo as "SoftwareInfo"
+    participant Browser as "Rendered UI"
+    Consumer->>SoftwareInfo: Provide name, vendor, version, className
+    SoftwareInfo->>SoftwareInfo: Merge className with base classes
+    SoftwareInfo->>SoftwareInfo: Render required name
+    SoftwareInfo->>SoftwareInfo: Conditionally render version and vendor
+    SoftwareInfo-->>Browser: Return React element tree

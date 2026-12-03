@@ -1,0 +1,9 @@
+flowchart TD
+    Input["ShellTypeBadgeProps"] --> Case["Normalize case"]
+    Case --> ResolveLabel["Read shellLabels"]
+    Case --> ResolveIcon["Read shellIconMap"]
+    ResolveIcon --> Defaults["Apply icon defaults"]
+    Defaults --> IconOverride["Merge iconClassName"]
+    ResolveLabel --> Compose["Compose badge"]
+    IconOverride --> Compose
+    Compose --> Result["Rendered badge"]

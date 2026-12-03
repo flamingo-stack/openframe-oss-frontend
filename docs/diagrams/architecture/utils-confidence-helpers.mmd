@@ -1,0 +1,9 @@
+flowchart LR
+    App["OpenFrame OSS Frontend"] --> Core["openframe-frontend-core package"]
+    Core --> Helpers["Utils Confidence Helpers"]
+    Helpers --> Level["Confidence Level"]
+    Helpers --> Label["Human-Readable Label"]
+    Helpers --> Classes["Tailwind CSS Classes"]
+    Level --> UI["AI Enrichment UI"]
+    Label --> UI
+    Classes --> UI

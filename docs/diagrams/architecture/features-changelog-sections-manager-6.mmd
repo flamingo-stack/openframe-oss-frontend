@@ -1,0 +1,8 @@
+flowchart LR
+    App["OpenFrame OSS Frontend"] --> Package["openframe-frontend-core package"]
+    Package --> Sections["ChangelogSectionsManager"]
+    Sections --> Manager["ChangelogManager"]
+    Sections --> ReleaseType["ChangelogEntry type"]
+    Manager --> Ui["Library form controls"]
+    App --> Persistence["Application save or publish flow"]
+    Persistence -.-> Sections

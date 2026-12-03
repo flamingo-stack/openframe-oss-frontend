@@ -1,0 +1,8 @@
+flowchart TD
+    VendorData["VendorWithLinks"] --> HasNormalized{{"Normalized links available?"}}
+    HasNormalized -->|"yes"| Normalized["Select vendor_links"]
+    HasNormalized -->|"no"| LegacyData["Inspect website, repository, or other_link"]
+    Normalized --> NewResult["VendorLinkFallback source = new"]
+    LegacyData --> LegacyResult["VendorLinkFallback source = legacy"]
+    NewResult --> Consumer["Link presentation or navigation"]
+    LegacyResult --> Consumer

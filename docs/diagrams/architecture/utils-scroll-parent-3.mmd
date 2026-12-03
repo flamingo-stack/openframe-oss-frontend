@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Caller
+    participant Utility
+    participant Browser
+    Caller->>Utility: Pass an HTMLElement
+    Utility->>Utility: Start at the parent element
+    Utility->>Browser: Read computed styles
+    Browser-->>Utility: Return overflowX and overflowY
+    alt Overflow value is scrollable
+        Utility->>Utility: Add the ancestor to the result
+    else Overflow value is not scrollable
+        Utility->>Utility: Skip the ancestor
+    end
+    Utility->>Utility: Move to the next parent
+    Utility-->>Caller: Return ancestors or nearest match

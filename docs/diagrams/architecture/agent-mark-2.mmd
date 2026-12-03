@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Receive Agent Slug"] --> Resolve["Resolve Agent Identity"]
+    Resolve --> HasUrl{{"Identity Has Picture URL?"}}
+    HasUrl -->|"Yes"| RenderPicture["Render Circular Picture"]
+    HasUrl -->|"No"| HasName{{"Identity Has Glyph Name?"}}
+    HasName -->|"Yes"| ResolveGlyph["Resolve Named Library Icon"]
+    ResolveGlyph --> RenderGlyph["Render Decorative Glyph"]
+    HasName -->|"No"| Empty["Render Empty Fixed Slot"]

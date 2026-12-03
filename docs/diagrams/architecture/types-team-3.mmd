@@ -1,0 +1,9 @@
+flowchart TD
+    Member["TeamMember"] --> DepartmentId["Read department_id"]
+    DepartmentId --> Known{{"Department Resolved?"}}
+    Known -->|"Yes"| Named["Use Department Metadata"]
+    Known -->|"No"| Other["Use Other Bucket"]
+    Named --> Key["Assign Unique Section key"]
+    Other --> Key
+    Key --> Order["Apply display_order"]
+    Order --> Section["TeamSection"]

@@ -1,0 +1,6 @@
+flowchart LR
+    Props["ProductScreenViewProps"] --> Decision{"Compact frame?"}
+    Decision -->|"No"| WideLayout["Grid, detail panel, or split view"]
+    Decision -->|"Yes"| CompactLayout["Cards, fewer columns, or primary view"]
+    WideLayout --> Picture["Static product picture"]
+    CompactLayout --> Picture

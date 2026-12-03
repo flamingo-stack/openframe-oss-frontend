@@ -1,0 +1,10 @@
+flowchart TD
+    Display["VideoBitesDisplay"] --> Props["VideoBitesDisplayProps"]
+    Props --> Teaser["VideoTeaser"]
+    Display --> Title["DEFAULT_VIDEO_BITES_TITLE"]
+    Display --> Strip["VideoBitesStrip"]
+    Strip --> Card["VideoBiteCard"]
+    Card --> Shared["Video Bites Shared Types And Helpers"]
+    Card --> Preview["Video Hover Preview"]
+    Card --> Hit["Card Hit Layer"]
+    Strip --> Warmup["Video Warmup Hook"]

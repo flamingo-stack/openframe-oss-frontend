@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Card as Chat Card
+    participant Target as Nav Link Target
+    participant Runtime as Chat Runtime
+    participant Resolver as Href Resolver
+    participant Browser as Browser
+    Card->>Target: Provide href and target platform
+    Target->>Runtime: Read navigation mode
+    Target->>Resolver: Resolve href for runtime
+    Resolver-->>Target: Resolved href
+    Target-->>Card: href and isNewTab
+    Card->>Browser: Render anchor attributes

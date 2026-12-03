@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Card as Chat card or chip
+    participant Resolver as Chat Nav Resolution
+    participant Runtime as Chat runtime
+    participant Browser as Browser
+    Card->>Resolver: resolveHrefForRuntime(relative href, runtime)
+    Resolver->>Runtime: Read mode and default content origin
+    Runtime-->>Resolver: Embed mode and hub origin
+    Resolver-->>Card: Absolute hub href
+    Card->>Browser: Render anchor with resolved href
+    Browser-->>Card: Native preview, copy, or modifier navigation uses hub URL

@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Server as Server render
+    participant Icon as On-demand icon
+    participant Browser as Browser hydration
+    participant Cache as Icon cache
+    Server->>Icon: Render named icon
+    Icon->>Icon: Use lazy loader for server rendering
+    Icon-->>Server: Complete SVG markup
+    Server-->>Browser: Stream HTML with SVG
+    Browser->>Icon: Hydrate existing SVG
+    Icon->>Icon: Inspect existing child nodes
+    Icon-->>Browser: Keep server markup when props are unchanged
+    Browser->>Icon: Render icon first in browser or change props
+    Icon->>Cache: Start deduplicated dynamic import
+    Cache-->>Icon: Publish loaded component
+    Icon-->>Browser: Replace empty placeholder with loaded icon

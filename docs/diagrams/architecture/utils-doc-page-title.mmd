@@ -1,0 +1,12 @@
+flowchart TD
+    Route["Document route"] --> Find["findDocumentNode"]
+    Find --> Tree["Document tree"]
+    Tree --> Node["Selected DocNode"]
+    Content["Loaded DocContent"] --> Own["isOwnDocument"]
+    Node --> Own
+    Own --> Title["documentPageTitle"]
+    Content --> Title
+    Content --> Clean["withoutTitleHeading"]
+    Scan["Markdown heading scanner"] --> Clean
+    Title --> Viewer["Document viewer heading"]
+    Clean --> Viewer

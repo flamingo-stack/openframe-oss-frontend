@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Consumer as "Service Consumer"
+    participant Endpoint as "Endpoint"
+    participant Subscriber as "NATS Subscriber"
+    participant Request as "Request"
+    Consumer->>Endpoint: poll_next
+    Endpoint->>Endpoint: Initialize shutdown future on first poll
+    Endpoint->>Endpoint: Check broadcast shutdown
+    Endpoint->>Subscriber: Poll for next message
+    Subscriber-->>Endpoint: Message or pending result
+    Endpoint->>Request: Attach timestamp, client, stats, and endpoint name
+    Request-->>Consumer: Ready request

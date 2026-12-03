@@ -1,0 +1,9 @@
+flowchart LR
+    Scheduler["Meeting Scheduler UI"] --> Hook["useMeetingBooking"]
+    Hook --> Query["React Query"]
+    Hook --> Fetch["contentFetch"]
+    Fetch --> Proxy["Host Content Proxy"]
+    Proxy --> Availability["GET /api/meetings/availability"]
+    Proxy --> Booking["POST /api/meetings/book"]
+    Hook --> Loading["Loading Scope"]
+    Hook --> Schema["Meeting Booking Schema"]

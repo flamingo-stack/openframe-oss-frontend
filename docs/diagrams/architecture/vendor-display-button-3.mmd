@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Caller
+    participant VendorButton
+    participant Media
+    participant Proxy
+    participant Browser
+    Caller->>VendorButton: Provide vendor and optional destination props
+    VendorButton->>Media: Resolve logo from vendor fields
+    Media-->>VendorButton: Logo URL or null
+    VendorButton->>Proxy: Resolve image URL with direct HTTPS disabled
+    Proxy-->>VendorButton: Proxied URL or original URL
+    VendorButton-->>Caller: Render chip and title
+    Caller->>VendorButton: Activate button
+    alt external URL and slug are present
+        VendorButton->>Browser: Open OpenMSP vendor route in a new tab
+    else callback and slug are present
+        VendorButton-->>Caller: Call onClick with slug
+    else slug or action is missing
+        VendorButton-->>Caller: No action
+    end

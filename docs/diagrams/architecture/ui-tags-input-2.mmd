@@ -1,0 +1,13 @@
+flowchart TD
+    Scope["Loading Scope"] --> Decision{{"Loading active?"}}
+    Prop["loading prop"] --> Decision
+    Decision -->|"yes"| Skeleton["TagsInputSkeleton"]
+    Decision -->|"no"| Loaded["LoadedTagsInput"]
+    Skeleton --> SkeletonInput["Input skeleton"]
+    Skeleton --> SkeletonButton["Disabled Add button"]
+    Skeleton --> SkeletonCount["Optional count skeleton"]
+    Loaded --> Draft["Local inputValue state"]
+    Loaded --> Controlled["Controlled value array"]
+    Controlled --> Render["Badges and count"]
+    Draft --> AddFlow["Add interaction"]
+    AddFlow --> Controlled

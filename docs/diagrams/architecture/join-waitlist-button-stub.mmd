@@ -1,0 +1,6 @@
+flowchart LR
+    App["OpenFrame Web Application"] --> Join["JoinWaitlistButton"]
+    Join --> Button["Shared Button Primitive"]
+    Button --> Dom["HTML Button Element"]
+    App -->|"children, event handlers, native props"| Join
+    Join -->|"color styles and forwarded ref"| Button

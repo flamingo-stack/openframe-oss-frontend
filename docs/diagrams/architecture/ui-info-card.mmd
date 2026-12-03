@@ -1,0 +1,14 @@
+flowchart TD
+    Caller["Feature Or Page"] --> Data["InfoCardData"]
+    Caller --> Shape["InfoCardSkeletonShape"]
+    Data --> Card["InfoCard"]
+    Shape --> Card
+    Scope["Loading Scope"] --> Card
+    Card --> Head["Header Group"]
+    Card --> Rows["Value Rows"]
+    Card --> Progress["Progress Bar"]
+    Card --> Footer["Footer Group"]
+    Rows --> Copy["Copy To Clipboard"]
+    Rows --> Skeleton["Text Line Skeleton"]
+    Head --> Skeleton
+    Footer --> Link["External Link"]

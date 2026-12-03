@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User as "User"
+    participant Browser as "Browser DOM"
+    participant Handler as "Container click handler"
+    participant Predicate as "isOwnClick"
+    participant Action as "Container action"
+    User->>Browser: "Click descendant"
+    Browser->>Handler: "Bubble click event"
+    Handler->>Predicate: "Pass target, container, and options"
+    Predicate-->>Handler: "Return true or false"
+    alt "Predicate returns true"
+        Handler->>Action: "Run row or card action"
+    else "Predicate returns false"
+        Handler-->>Browser: "Leave descendant interaction to its owner"
+    end

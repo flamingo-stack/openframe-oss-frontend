@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant User as User
+    participant Controls as Pagination Controls
+    participant Hook as useTablePagination
+    participant Table as Table State
+    participant Server as Server Query
+    User->>Controls: Selects next or previous
+    Controls->>Hook: Invokes normalized callback
+    alt Client pagination
+        Hook->>Table: Calls onNext or onPrevious
+        Table-->>Controls: Renders the selected page
+    else Server pagination
+        Hook->>Table: Calls onNext or onReset
+        Table->>Server: Fetches the required cursor page
+        Server-->>Table: Returns page data and page info
+        Table-->>Controls: Renders updated pagination props
+    end

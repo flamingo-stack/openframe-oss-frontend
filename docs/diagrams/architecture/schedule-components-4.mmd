@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant User as "User"
+    participant Tab as "Execution History Tab"
+    participant State as "Paged Table State"
+    participant Relay as "Relay Query"
+    participant Table as "Executions Table"
+    User->>Tab: "Open tab or change filter"
+    Tab->>State: "Read exec-prefixed URL state"
+    State->>Relay: "Request schedule executions page"
+    Relay-->>Tab: "Edges, page info, count, and facets"
+    Tab->>Tab: "Drop null edges and map rows"
+    Tab->>Table: "Render rows, facets, and pager"
+    Table-->>User: "Execution history"

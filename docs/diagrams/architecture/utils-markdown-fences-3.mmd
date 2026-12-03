@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Input as "Markdown Input"
+    participant Tracker as "Fence Tracker"
+    participant Consumer as "Markdown Consumer"
+    Input->>Consumer: Split source on newline
+    Consumer->>Tracker: Create fresh tracker
+    loop For each raw line
+        Consumer->>Tracker: push(line)
+        Tracker-->>Consumer: Fence line role
+        Consumer->>Consumer: Preserve or process line by role
+    end
+    Consumer->>Tracker: Read openChar and openLength when needed

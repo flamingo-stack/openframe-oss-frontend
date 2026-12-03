@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant User as User
+    participant Trigger as Trigger
+    participant Dropdown as ActionsMenuDropdown
+    participant Frame as ActionsMenuFrame
+    participant Row as MenuItem
+    participant Host as Host Callback
+
+    User->>Trigger: Activate trigger
+    Trigger->>Dropdown: Request open
+    Dropdown->>Frame: Render current menu page
+    Frame->>Row: Render enabled and disabled rows
+    Dropdown->>Row: Focus first enabled menu row
+    User->>Row: Click or press Enter or Space
+    Row->>Host: Invoke item callback
+    Row->>Dropdown: Request selection handling
+    Dropdown->>Dropdown: Close unless selection stays open
+    Dropdown-->>Trigger: Restore focus when closed

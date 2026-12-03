@@ -1,0 +1,8 @@
+flowchart LR
+    Markdown["Markdown Content"] --> Extractor["Utils Markdown Section Extractor"]
+    Extractor --> Sections["Markdown Section List"]
+    Sections --> Navigation["Navigation and Table of Contents"]
+    Sections --> DeepLinks["Deep-Link Targets"]
+    Markdown --> Renderer["Markdown Renderer"]
+    Renderer --> RenderedIds["Rendered Heading IDs"]
+    DeepLinks -.-> RenderedIds

@@ -1,0 +1,7 @@
+flowchart TD
+    Response["DownloadsPublic"] --> DesktopList["desktop: AppDownload[]"]
+    Response --> MobileLinks["mobile: MobileAppLinks"]
+    DesktopList --> OrderedRows["Server-defined offer order"]
+    OrderedRows --> Default["First installer per system is default"]
+    MobileLinks --> Stores["App Store and Google Play URLs"]
+    MobileLinks --> QR["Optional install URL and QR path"]

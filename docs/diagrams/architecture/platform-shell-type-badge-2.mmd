@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Receive shellType"] --> Normalize["Convert to uppercase"]
+    Normalize --> Label["Resolve shell label"]
+    Normalize --> Lookup{"Supported shell type?"}
+    Lookup -->|"Yes"| Specific["Use mapped brand icon"]
+    Lookup -->|"No"| Fallback["Use generic Shell icon"]
+    Label --> Output["Render icon and label"]
+    Specific --> Output
+    Fallback --> Output

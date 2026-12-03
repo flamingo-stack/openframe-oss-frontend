@@ -1,0 +1,8 @@
+flowchart TD
+    Start["HeaderMap"] --> Frame["Add NATS/1.0 framing"]
+    Frame --> Entries["Visit each name and value"]
+    Entries --> Line["Write name, colon, space, value, CRLF"]
+    Line --> More{{"More values?"}}
+    More -->|"yes"| Entries
+    More -->|"no"| EndFrame["Add final CRLF"]
+    EndFrame --> Bytes["Wire bytes"]

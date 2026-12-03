@@ -1,0 +1,9 @@
+flowchart LR
+    Current["Current State"] --> Action{{"Which Action?"}}
+    Action -->|"Complete"| Complete["Add to completedSteps"]
+    Complete --> RemoveSkipped["Remove from skippedSteps"]
+    Action -->|"Skip"| Skip["Add to skippedSteps"]
+    Skip --> RemoveCompleted["Remove from completedSteps"]
+    RemoveSkipped --> Timestamp["Update lastUpdated"]
+    RemoveCompleted --> Timestamp
+    Timestamp --> Persist["Persist JSON and Emit Event"]

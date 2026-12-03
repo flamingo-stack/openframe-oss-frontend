@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Consumer as "Application Consumer"
+    participant Hook as "TMCG Hook"
+    participant API as "TMCG API"
+    Consumer->>Hook: Request member data
+    Hook->>API: Fetch collection or member
+    API-->>Hook: TMCGMembersResponse or TMCGMemberResponse
+    Hook-->>Consumer: Data, loading state, or error
+    Consumer->>Hook: Invoke refetch()
+    Hook->>API: Repeat request

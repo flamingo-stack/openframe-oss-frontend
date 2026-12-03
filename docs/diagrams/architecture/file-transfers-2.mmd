@@ -1,0 +1,20 @@
+flowchart TD
+    Start["uploadFile called"] --> Create["Create pending UploadTask"]
+    Create --> Decision{{"Hash enabled and file at most 100 MiB?"}}
+    Decision -->|"Yes"| Hash["Compute SHA-384 hash"]
+    Decision -->|"No"| Begin["Send upload request"]
+    Hash --> HashRequest["Send uploadhash request"]
+    HashRequest --> HashResponse["Handle hash response"]
+    HashResponse --> Exists{{"Remote file exists?"}}
+    Exists -->|"Yes"| Complete["Mark completed and report 100 percent"]
+    Exists -->|"No, optional offset"| Begin
+    Begin --> StartEvent["Handle upload start"]
+    StartEvent --> Chunk["Read next 64 KiB slice"]
+    Chunk --> Send{{"Transport accepts chunk?"}}
+    Send -->|"No"| Retry["Wait 25 ms and retry same chunk"]
+    Retry --> Send
+    Send -->|"Yes"| Ack["Wait for upload acknowledgement"]
+    Ack --> More{{"All bytes acknowledged?"}}
+    More -->|"No"| Chunk
+    More -->|"Yes"| Done["Send uploaddone request"]
+    Done --> Complete

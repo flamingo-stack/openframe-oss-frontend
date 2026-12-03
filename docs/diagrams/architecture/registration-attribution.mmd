@@ -1,0 +1,7 @@
+flowchart TD
+    Page["Page Load"] --> Capture["Capture URL And Visit Signals"]
+    Capture --> Store["Cookies And Local Storage"]
+    Store --> Collect["Collect At Registration"]
+    Collect --> Normalize["Remove Blank And Invalid Values"]
+    Normalize --> Body["Password Request Body"]
+    Normalize --> Sso["Flattened SSO Query Parameters"]

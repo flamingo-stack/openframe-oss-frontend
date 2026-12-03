@@ -1,0 +1,13 @@
+flowchart LR
+    Feature["Remote Session Feature"] --> Control["MeshControlClient"]
+    Control --> ControlSocket["Control WebSocket"]
+    Control --> Relay["Relay Announcement"]
+    Relay --> Tunnel["MeshTunnel"]
+    Tunnel --> Desktop["MeshDesktop"]
+    Desktop --> Canvas["Canvas Renderer"]
+    Desktop --> Input["Keyboard and Mouse Input"]
+    Tunnel --> File["File or Terminal Consumer"]
+    Socket["WebSocketManager"] --> ControlSocket
+    Socket --> Tunnel
+    Gateway["MeshCentral Gateway"] --> ControlSocket
+    Gateway --> Tunnel

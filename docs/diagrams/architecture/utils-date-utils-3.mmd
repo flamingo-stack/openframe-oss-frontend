@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant App as Application
+    participant Utils as Utils Date Utils
+    participant Clock as Runtime Clock
+    participant Formatter as Timezone Formatter
+    App->>Utils: Request date label or timestamp
+    Utils->>Clock: Read current time when needed
+    Utils->>Utils: Parse input and calculate elapsed time
+    alt Relative label is sufficient
+        Utils-->>App: Compact or detailed relative text
+    else Absolute label is required
+        Utils->>Formatter: Format instant with UTC or named zone
+        Formatter-->>Utils: Locale-aware date text
+        Utils-->>App: Absolute date or date-time text
+    else Persistence timestamp is required
+        Utils->>Clock: Create current instant
+        Utils-->>App: ISO UTC timestamp
+    end

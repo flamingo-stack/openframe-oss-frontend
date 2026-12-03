@@ -1,0 +1,8 @@
+flowchart LR
+    Surface["Embedded Surface"] --> Wrapper["Utils Embed Authed Fetch"]
+    Wrapper --> Proxy["Embed Proxy Auth Storage"]
+    Wrapper --> Adapter["Registered Host Auth Adapter"]
+    Wrapper --> Guard["Origin And Scheme Guard"]
+    Guard --> Network["Browser Fetch"]
+    Adapter --> Refresh["Credential Refresh"]
+    Adapter --> Assets["Asset URL Resolution"]

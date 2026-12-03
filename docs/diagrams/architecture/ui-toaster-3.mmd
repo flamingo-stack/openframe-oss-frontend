@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Caller
+    participant Helper as showCommandApprovalToast
+    participant Sonner
+    participant Card as CommandApprovalToast
+    Caller->>Helper: Provide command and callbacks
+    Helper->>Sonner: Create custom toast
+    Sonner->>Card: Render with generated ID
+    Card-->>Caller: Display collapsed approval request
+    Caller->>Card: Select Show Command
+    Card-->>Caller: Display command and actions
+    alt Approve
+        Caller->>Card: Select Approve
+        Card->>Caller: Invoke onApprove
+        Card->>Sonner: Dismiss generated ID
+    else Reject
+        Caller->>Card: Select Reject
+        Card->>Caller: Invoke onReject
+        Card->>Sonner: Dismiss generated ID
+    end

@@ -1,0 +1,10 @@
+flowchart TD
+    Props["React props"] --> Variant{"Selected variant?"}
+    Variant -->|"bar"| BarClasses["Skeleton surface classes"]
+    Variant -->|"blank"| BlankClasses["Invisible class"]
+    Props --> Children["Children"]
+    Children --> InlineLayout["Inline text or block child layout"]
+    BarClasses --> BarStyle["CSS mask style"]
+    InlineLayout --> BrowserPaint["Browser paints preserved geometry"]
+    BlankClasses --> BrowserPaint
+    BarStyle --> BrowserPaint

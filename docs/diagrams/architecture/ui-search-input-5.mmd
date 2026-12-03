@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant User
+    participant Input as Ui Search Input
+    participant Host as Host Feature
+    participant Data as Search Data Source
+    User->>Input: Type query
+    Input->>Host: onChange(raw value)
+    Input->>Input: Debounce query
+    Host->>Data: Request matching results
+    Host-->>Input: isLoading and results
+    Input-->>User: Render skeletons or suggestions
+    User->>Input: Select result
+    Input->>Host: onResultSelect(result, modifiers)
+    Host-->>User: Navigate or apply selection

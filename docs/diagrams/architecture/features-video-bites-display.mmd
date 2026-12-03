@@ -1,0 +1,7 @@
+flowchart LR
+    Caller["Frontend Call Site"] --> Display["VideoBitesDisplay"]
+    Display --> Defaults["Legacy Defaults"]
+    Display --> Strip["VideoBitesStrip"]
+    Strip --> Cards["Video Bite Cards"]
+    Cards --> Preview["Hover Preview Surface"]
+    Cards --> Navigation["Optional Source Navigation"]

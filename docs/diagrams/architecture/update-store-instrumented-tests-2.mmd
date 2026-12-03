@@ -1,0 +1,13 @@
+flowchart TD
+    TestConfig["Instrumented Test Configuration"] --> AuthNew["Auth::new()"]
+    AuthNew --> AuthFields["Optional Credential Fields"]
+    AuthFields --> CredentialSelection{"Credential Selection"}
+    CredentialSelection --> Jwt["JWT or NKey Material"]
+    CredentialSelection --> UserPass["Username and Password"]
+    CredentialSelection --> Token["Token"]
+    CredentialSelection --> Signature["Signature Bytes or Callback"]
+    Jwt --> NatsOptions["NATS Connection Options"]
+    UserPass --> NatsOptions
+    Token --> NatsOptions
+    Signature --> NatsOptions
+    NatsOptions --> InstrumentedRun["Instrumented Test Run"]

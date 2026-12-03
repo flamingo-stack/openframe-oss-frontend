@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Consumer as "Control consumer"
+    participant Primitive as "Button or control primitive"
+    participant Styles as "Ui Button Styles"
+    participant DOM as "Rendered control"
+    Consumer->>Primitive: Select variant, size, or kind
+    Primitive->>Styles: Read class map or call resolver
+    Styles-->>Primitive: Return ODS utility classes
+    Primitive->>DOM: Combine style classes with layout classes
+    Consumer->>DOM: Update state attributes
+    DOM-->>DOM: CSS variants resolve hover, focus, active, disabled, and ARIA states

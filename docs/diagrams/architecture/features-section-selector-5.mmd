@@ -1,0 +1,8 @@
+flowchart TD
+    App["OpenFrame frontend application"] --> Data["SectionItem data"]
+    App --> State["Controlled activeSection state"]
+    Data --> Selector["Features Section Selector"]
+    State --> Selector
+    Selector --> Callback["onSectionChange callback"]
+    Callback --> State
+    Selector --> UI["Shared Button and StatusBadge UI"]

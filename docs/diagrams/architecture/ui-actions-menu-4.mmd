@@ -1,0 +1,10 @@
+flowchart LR
+    Open["Menu Opens"] --> Measure["Measure Trigger and Viewport"]
+    Measure --> Position["Apply Side, Alignment, and Padding"]
+    Position --> Collision{{"Collision or Overflow?"}}
+    Collision -->|"No"| Stable["Keep Position"]
+    Collision -->|"Yes"| Adjust["Flip, Shift, or Limit Size"]
+    Adjust --> Stable
+    Stable --> Scroll{{"Trigger Moves More Than 12px?"}}
+    Scroll -->|"No"| Visible["Keep Menu Open"]
+    Scroll -->|"Yes"| Dismiss["Close Menu"]

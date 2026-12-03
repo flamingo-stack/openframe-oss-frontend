@@ -1,0 +1,8 @@
+flowchart TD
+    Input["User changes table state"] --> Write["Debounced or queued URL write"]
+    Write --> Reset["Drop cursor"]
+    Reset --> Variables["Build deferred query variables"]
+    Variables --> Read["Read one page"]
+    Read --> PageInfo["Inspect pageInfo"]
+    PageInfo --> Keep["Keep cursor for next or previous page"]
+    PageInfo --> Stale["Drop cursor when server rejects it"]

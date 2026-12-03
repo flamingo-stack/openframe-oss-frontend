@@ -1,0 +1,5 @@
+stateDiagram-v2
+    [*] --> Loading
+    Loading --> Loaded: "Loading scope and prop are false"
+    Loaded --> Loading: "Loading scope or prop becomes true"
+    Loading --> Loading: "Keep card geometry reserved"

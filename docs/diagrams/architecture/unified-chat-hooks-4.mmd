@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant User as "User"
+    participant Surface as "Chat Surface"
+    participant Unified as "useUnifiedChat"
+    participant Adapter as "Active Adapter"
+    participant Transport as "SSE Or NATS Transport"
+    User->>Surface: "Enter message"
+    Surface->>Unified: "Call sendMessage"
+    Unified->>Adapter: "Forward command through stable callback"
+    Adapter->>Transport: "Publish or stream request"
+    Transport-->>Adapter: "Return response chunks"
+    Adapter-->>Unified: "Update active state"
+    Unified-->>Surface: "Expose messages and streaming state"

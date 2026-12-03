@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Render Button"] --> Read["Read Optional Notification Context"]
+    Read --> Count["Choose Provider Count or Fallback Count"]
+    Count --> Unread{"Unread Count Greater Than Zero?"}
+    Unread -->|"Yes"| Dot["Show Unread Dot Unless Drawer Is Open"]
+    Unread -->|"No"| NoDot["Hide Unread Dot"]
+    Read --> Open{"Provider Reports Drawer Open?"}
+    Open -->|"Yes"| CloseIcon["Render Close Icon and Active State"]
+    Open -->|"No"| BellIconState["Render Bell Icon and Inactive State"]
+    Read --> Handler{"Toggle Handler Available?"}
+    Handler -->|"Yes"| Enabled["Allow Interaction"]
+    Handler -->|"No"| Disabled["Disable Interaction"]

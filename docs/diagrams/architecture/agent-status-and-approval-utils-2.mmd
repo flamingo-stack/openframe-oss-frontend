@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Receive status"] --> Normalize["Create lowercase comparison value"]
+    Normalize --> Exact["Check documented exact values"]
+    Exact -->|"Matched"| ExactResult["Return mapped scheme"]
+    Exact -->|"Not matched"| CompleteCheck{{"Contains complete or done?"}}
+    CompleteCheck -->|"Yes"| Success["Return success"]
+    CompleteCheck -->|"No"| ReviewCheck{{"Contains review?"}}
+    ReviewCheck -->|"Yes"| Cyan["Return cyan"]
+    ReviewCheck -->|"No"| ProgressCheck{{"Contains working or progress?"}}
+    ProgressCheck -->|"Yes"| Warning["Return warning"]
+    ProgressCheck -->|"No"| ErrorCheck{{"Contains blocked or failed?"}}
+    ErrorCheck -->|"Yes"| Error["Return error"]
+    ErrorCheck -->|"No"| Default["Return default"]

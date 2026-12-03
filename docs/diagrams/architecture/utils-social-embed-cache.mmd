@@ -1,0 +1,8 @@
+flowchart LR
+    RedditClient["Reddit Embed Client"] --> Cache["Utils Social Embed Cache"]
+    TwitterClient["Twitter Embed Client"] --> Cache
+    Cache --> Memory["Per-Page-Load Memory Cache"]
+    Cache --> Inflight["In-Flight Request Map"]
+    Cache --> Proxy["Caller-Provided Social Proxy"]
+    Proxy --> Durable["Server Cache"]
+    Proxy --> Upstream["Authenticated Social Upstream"]

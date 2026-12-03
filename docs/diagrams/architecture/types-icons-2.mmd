@@ -1,0 +1,16 @@
+classDiagram
+    class SVGProps {
+        <<React type>>
+        +standard SVG attributes
+        +React event handlers
+        +width
+        +height
+    }
+    class IconProps {
+        +className optional
+        +size number optional
+        +color string optional
+        -width omitted
+        -height omitted
+    }
+    SVGProps <|-- IconProps

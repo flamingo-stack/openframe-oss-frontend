@@ -1,0 +1,8 @@
+flowchart LR
+    ChatUI["Chat UI click handler"] --> Runtime["ChatRuntime navigation"]
+    ChatUI --> Resolver["Chat Nav Resolution"]
+    Resolver --> Href["Resolved absolute or relative href"]
+    Resolver --> Opener["Synchronous external opener"]
+    Opener --> Custom["runtime.navigation.openExternal"]
+    Opener --> Browser["window.open with new-tab features"]
+    Runtime --> Resolver

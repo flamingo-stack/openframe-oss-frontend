@@ -1,0 +1,11 @@
+flowchart LR
+    Host["Host Search Feature"] --> Props["SearchInputProps"]
+    Props --> Input["SearchInput"]
+    Input --> Query["Query State"]
+    Input --> Chips["Filter Chips"]
+    Input --> Results["Result Suggestions"]
+    Query --> Debounce["Debounced Query"]
+    Debounce --> Visibility["Dropdown Visibility"]
+    Results --> Popover["Radix Popover"]
+    Chips --> Overflow["Hidden Tags Popup"]
+    Input --> Callbacks["Host Callbacks"]

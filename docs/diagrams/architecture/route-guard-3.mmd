@@ -1,0 +1,10 @@
+flowchart LR
+    Pathname["Current pathname"] --> Exceptions["Shared and resource exceptions"]
+    Exceptions --> SharedMode{{"SaaS shared mode?"}}
+    SharedMode -->|"Yes"| SharedRoutes["Allow root or auth routes"]
+    SharedMode -->|"No"| Architecture["Check architecture settings"]
+    Architecture --> TenantMode{{"SaaS tenant mode?"}}
+    TenantMode -->|"Yes"| NativeShell{{"Native app shell?"}}
+    NativeShell -->|"Yes"| TenantAuth["Allow native auth entry"]
+    NativeShell -->|"No"| TenantRoutes["Allow non-auth routes"]
+    TenantMode -->|"No"| Default["Allow by default"]

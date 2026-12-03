@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Source as FAQ Content Source
+    participant App as OpenFrame Application
+    participant View as FAQ Presentation
+    Source-->>App: Faq records
+    App->>App: Select active records
+    App->>App: Order by display_order
+    App->>View: Render question and answer
+    View-->>App: Display accordion or structured FAQ output

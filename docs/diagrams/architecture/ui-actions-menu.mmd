@@ -1,0 +1,14 @@
+flowchart TD
+    Caller["Application Caller"] --> Dropdown["ActionsMenuDropdown"]
+    Caller --> Direct["ActionsMenu"]
+    Dropdown --> Trigger["ActionsMenuTriggerButton or Custom Trigger"]
+    Dropdown --> Surface["DropdownMenuContent"]
+    Surface --> Frame["ActionsMenuFrame"]
+    Direct --> Frame
+    Frame --> Groups["Groups and Optional Header"]
+    Groups --> Row["MenuItem Rows"]
+    Row --> Link["Navigation Link"]
+    Row --> Action["Click or Keyboard Action"]
+    Row --> Submenu["Nested Submenu or Mobile Page"]
+    Dropdown --> Registry["Overlay Open Registry"]
+    Dropdown --> Loading["Loading Scope and Inert Trigger"]

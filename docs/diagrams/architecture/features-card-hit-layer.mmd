@@ -1,0 +1,8 @@
+flowchart TD
+    HostCard["Positioned Media Card"] --> HitLayer["CardHitLayer"]
+    HitLayer --> Destination["Link When href Exists"]
+    HitLayer --> Action["Button When href Is Absent"]
+    HostCard --> VisibleContent["Visible Media, Labels, And Controls"]
+    HitLayer --> SharedClasses["Full-Bleed Base Classes"]
+    HitLayer --> FocusState["Keyboard Focus Ring"]
+    HostCard --> HostClasses["Host Stacking And Pointer Gating"]

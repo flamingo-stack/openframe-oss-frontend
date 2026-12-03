@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Selected page"] --> Copy["Copy current query parameters"]
+    Copy --> Decision{{"Is page 1?"}}
+    Decision -->|"Yes"| Remove["Remove page parameter"]
+    Decision -->|"No"| Set["Set page parameter"]
+    Remove --> Build["Build route with query"]
+    Set --> Build
+    Build --> Address["Use as page link and history address"]

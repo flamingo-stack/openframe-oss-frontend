@@ -1,0 +1,7 @@
+flowchart TD
+    Event["Incoming Payload"] --> Numbered{{"Has Stream Sequence?"}}
+    Numbered -->|"No"| Deliver["Deliver"]
+    Numbered -->|"Yes"| Newer{{"Sequence Is Newer?"}}
+    Newer -->|"Yes"| Remember["Remember Sequence"]
+    Remember --> Deliver
+    Newer -->|"No"| Drop["Drop Redelivery"]

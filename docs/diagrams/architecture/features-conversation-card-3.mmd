@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant User as "User"
+    participant Card as "ConversationCard"
+    participant Guard as "isOwnClick"
+    participant Host as "Host state"
+    User->>Card: "Click card or selection button"
+    Card->>Guard: "Check primary own click"
+    Guard-->>Card: "Allow or reject"
+    Card->>Host: "Invoke onToggle"
+    Host-->>Card: "Provide updated pressed state"
+    Card-->>User: "Render accent state and icon"

@@ -1,0 +1,14 @@
+stateDiagram-v2
+    [*] --> pending
+    pending --> hashing: hash negotiation selected
+    pending --> uploading: direct upload selected
+    hashing --> uploading: file absent or resumable
+    hashing --> completed: matching file exists
+    uploading --> uploading: acknowledgement with more bytes
+    uploading --> completed: upload done or all bytes sent
+    pending --> failed: setup failure
+    hashing --> failed: hashing or send failure
+    uploading --> failed: server error
+    pending --> cancelled: caller cancellation
+    hashing --> cancelled: caller cancellation
+    uploading --> cancelled: caller cancellation

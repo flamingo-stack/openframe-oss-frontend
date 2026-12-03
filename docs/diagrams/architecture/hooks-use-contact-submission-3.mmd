@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Caller as "Form Caller"
+    participant Hook as "useContactSubmission"
+    participant API as "Contact Endpoint"
+    participant Toast as "Toast System"
+    participant Nav as "Navigation Runtime"
+    Caller->>Hook: "submit(formData)"
+    Hook->>API: "POST JSON request"
+    API-->>Hook: "OK response"
+    Hook->>Toast: "Show success toast"
+    Hook-->>Caller: "Resolve submit promise"
+    Note over Hook: "After 1500 milliseconds, redirect effect runs when configured"
+    Hook->>Nav: "Navigate in same tab"

@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Manifest bytes"] --> Parse["Parse JSON envelope"]
+    Parse --> Base64["Decode canonical Base64"]
+    Base64 --> Key["Find key by keyId"]
+    Key --> Der["Check strict DER signature"]
+    Der --> Verify["Verify ECDSA over payload"]
+    Verify --> Payload["Validate format and release fields"]
+    Payload --> Accepted["Accepted payload"]
+    Parse --> Rejected["Reject with OtaError"]
+    Base64 --> Rejected
+    Key --> Rejected
+    Der --> Rejected
+    Verify --> Rejected
+    Payload --> Rejected

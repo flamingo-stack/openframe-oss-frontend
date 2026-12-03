@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Render Logs List"] --> Loading{{"Loading?"}}
+    Loading -->|"Yes"| LoadingView["Loading Frame And Skeleton Rows"]
+    Loading -->|"No"| HasLogs{{"Has Log Entries?"}}
+    HasLogs -->|"No"| EmptyView["Empty Message Card"]
+    HasLogs -->|"Yes"| PopulatedView["Scrollable Log Frame"]
+    PopulatedView --> Row["Render Log Row"]
+    Row --> Connector{{"Connector Enabled And Not Last?"}}
+    Connector -->|"Yes"| DrawConnector["Draw Connector"]
+    Connector -->|"No"| Finish["Finish Row"]
+    DrawConnector --> Finish

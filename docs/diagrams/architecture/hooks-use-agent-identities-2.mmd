@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Caller mounts"] --> Enabled{"Enabled?"}
+    Enabled -->|"No"| Held["No request is sent"]
+    Enabled -->|"Yes"| Key["Build endpoint query key"]
+    Key --> Cached{"Cached result exists?"}
+    Cached -->|"Yes"| Return["Return shared icon map"]
+    Cached -->|"No"| Request["Fetch the identities endpoint"]
+    Request --> Status{"Response succeeds?"}
+    Status -->|"Yes"| Map["Filter and normalize agents"]
+    Map --> Store["Store indefinitely"]
+    Store --> Return
+    Status -->|"No"| Failure["Classify read failure"]
+    Failure --> Retry["Apply failure-specific policy"]

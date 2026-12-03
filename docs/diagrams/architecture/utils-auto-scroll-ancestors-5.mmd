@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Drag Moves"] --> Registered["Registered Scrollers Exist"]
+    Registered --> Candidate["Determine Candidate Edge"]
+    Candidate --> Inside["Normal Inside-Edge Handler"]
+    Candidate --> Outside["Overflow Handler"]
+    Inside --> Target["Scroll Eligible Element"]
+    Outside --> Policy["Apply Overflow Policy"]
+    Policy --> General["General Container Reach"]
+    Policy --> Vertical["Column Vertical Reach"]
+    General --> Target
+    Vertical --> Target
+    Target --> Continue["Continue Until Drag Leaves Reach or Cleanup Runs"]

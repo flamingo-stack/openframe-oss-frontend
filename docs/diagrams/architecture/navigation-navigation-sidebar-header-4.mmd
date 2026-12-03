@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Parent as Navigation layout
+    participant Header as NavigationSidebarHeader
+    participant Mark as OpenFrameLogoIcon
+    participant Text as OpenFrameTextIcon
+
+    Parent->>Header: Pass minimized and optional borderClassName
+    Header->>Mark: Render logo with semantic theme colors
+    Header->>Text: Render wordmark with size and text color
+    Header-->>Parent: Return styled header row
+    Parent->>Header: Update minimized when sidebar state changes
+    Header->>Text: Apply opacity and margin transition

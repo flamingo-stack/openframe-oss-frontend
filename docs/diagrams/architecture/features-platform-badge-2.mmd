@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Render PlatformBadge"] --> Explicit{{"Explicit loading?"}}
+    Explicit -->|"Yes"| Skeleton["Render Skeleton"]
+    Explicit -->|"No"| Scope{{"Loading scope and no platform?"}}
+    Scope -->|"Yes"| Skeleton
+    Scope -->|"No"| Present{{"Platform present?"}}
+    Present -->|"No"| Empty["Render Nothing"]
+    Present -->|"Yes"| Loaded["Render Platform Chip"]

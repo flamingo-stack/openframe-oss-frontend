@@ -1,0 +1,19 @@
+flowchart TD
+    Page["Script Detail Page"] --> Tabs["Script Detail Tabs"]
+    Page --> Form["Create or Edit Form"]
+    Page --> Lifecycle["Archive and Restore Lifecycle"]
+    Page --> Test["Test Script Flow"]
+    Tabs --> Details["Script Details"]
+    Tabs --> History["Execution History"]
+    Details --> Arguments["Arguments Card"]
+    Details --> Params["Shared Parameter Rows"]
+    History --> Query["Script Executions Relay Query"]
+    History --> Table["Shared Executions Table"]
+    Form --> Validation["Zod and React Hook Form"]
+    Form --> Write["Create or Update Mutation"]
+    Lifecycle --> Archive["Archive or Unarchive Mutation"]
+    Test --> Picker["Connected Device Picker"]
+    Test --> DeviceFilter["Supported Platform Filter"]
+    Query --> Relay["Relay Store and Network"]
+    Write --> Relay
+    Archive --> Relay

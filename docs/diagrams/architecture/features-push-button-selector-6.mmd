@@ -1,0 +1,13 @@
+flowchart TD
+    InputData["Parent Options and Selected IDs"] --> Normalize["Validate Loaded Selected IDs"]
+    Normalize --> Render["Render Rows and Sections"]
+    UserAction["User Activates Row"] --> Guard["Apply Disabled and Selection Rules"]
+    Guard --> Change["Create New Selected ID Array"]
+    Change --> Callback["onSelectionChange"]
+    Callback --> InputData
+    SearchAction["User Changes Search Input"] --> SearchCallback["search.onChange"]
+    SearchCallback --> ParentFetch["Parent Fetches Results"]
+    ParentFetch --> InputData
+    PageAction["Sentinel Intersects"] --> PageCallback["lazyLoad.onLoadMore"]
+    PageCallback --> ParentAppend["Parent Appends Page"]
+    ParentAppend --> InputData

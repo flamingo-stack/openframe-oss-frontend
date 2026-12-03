@@ -1,0 +1,7 @@
+flowchart LR
+    Row["Filter Row"] --> Box["Selection Box"]
+    Row --> Label["Flexible Label"]
+    Row --> HasCount{{"Count Provided?"}}
+    HasCount -->|"Yes"| Count["Localized Count"]
+    HasCount -->|"No"| End["Row Complete"]
+    Count --> End

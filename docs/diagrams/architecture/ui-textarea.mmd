@@ -1,0 +1,9 @@
+flowchart LR
+    App["OpenFrame Application"] --> Textarea["Textarea"]
+    Textarea --> FieldWrapper["FieldWrapper"]
+    Textarea --> Label["Label"]
+    Textarea --> Button["Button, optional"]
+    Textarea --> Skeleton["UnifiedSkeleton, loading only"]
+    Textarea --> Native["Native textarea"]
+    Textarea --> Sizing["textareaBoxHeight"]
+    Textarea --> Styles["CONTROL_SIZE and cn"]

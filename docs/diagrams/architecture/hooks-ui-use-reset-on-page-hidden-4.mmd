@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Normal
+    Normal --> Hovered: pointer enters
+    Hovered --> Paused: hover pauses animation
+    Paused --> Normal: pointerleave or pointercancel
+    Paused --> Normal: window blur or hidden page reset
+    Normal --> Hovered: next pointerenter

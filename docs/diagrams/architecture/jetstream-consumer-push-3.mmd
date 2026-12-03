@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Consumer with Config"] --> Subject["Read delivery subject"]
+    Subject --> Group{{"Delivery group configured?"}}
+    Group -->|"Yes"| Queue["Create queue subscription"]
+    Group -->|"No"| Direct["Create direct subscription"]
+    Queue --> Messages["Return Messages stream"]
+    Direct --> Messages
+    Messages --> Poll["Poll subscriber receiver"]
+    Poll --> Status{{"Protocol status message?"}}
+    Status -->|"No"| Yield["Yield JetStream Message"]
+    Status -->|"Yes"| Handle["Handle heartbeat or flow control"]
+    Handle --> Poll

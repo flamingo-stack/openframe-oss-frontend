@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Receive href, target platform, and runtime"] --> Protocol["Is href protocol-relative?"]
+    Protocol -->|"Yes"| ProtocolAbs["Prefix window.location.protocol"]
+    Protocol -->|"No"| Relative["Is href relative?"]
+    ProtocolAbs --> Relative
+    Relative -->|"No"| Ready["Keep absolute href"]
+    Relative -->|"Yes"| Origin["Is default content origin configured?"]
+    Origin -->|"Yes"| Join["Trim trailing slashes and join path"]
+    Origin -->|"No"| Warn["Warn in non-production embed mode"]
+    Warn --> Ready
+    Join --> Ready
+    Ready --> Return["Return href and synchronous open function"]

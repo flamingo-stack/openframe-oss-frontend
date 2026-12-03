@@ -1,0 +1,9 @@
+flowchart LR
+    Component["Chat Image Component"] --> Hook["useProxiedImageUrl"]
+    Hook --> Override["Host proxyImageUrl mapper"]
+    Hook --> Runtime["ChatRuntime context"]
+    Runtime --> Endpoints["Image proxy prefix and skip domains"]
+    Hook --> Utility["getProxiedImageUrl"]
+    Utility --> Result["Resolved image URL"]
+    Override --> Result
+    Result --> Browser["Image renderer"]

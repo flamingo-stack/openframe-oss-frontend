@@ -1,0 +1,4 @@
+flowchart LR
+    LayoutTokens["LAYOUT_STEPS"] -->|"viewport pixel values"| Queries["md, lg, xl Queries"]
+    Queries --> NamedHooks["Named Responsive Hooks"]
+    NamedHooks --> Consumers["Responsive Components"]

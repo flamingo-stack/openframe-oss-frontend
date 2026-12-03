@@ -1,0 +1,8 @@
+flowchart LR
+    Route["Current Scripts route"] --> Parent["Scripts page parent"]
+    Parent --> Active["activeTab prop"]
+    Active --> Navigation["ScriptsTabNavigation"]
+    Navigation --> Control["TabNavigation active state"]
+    Control --> Selection["User tab selection"]
+    Selection --> RoutePush["router.push"]
+    RoutePush --> Route

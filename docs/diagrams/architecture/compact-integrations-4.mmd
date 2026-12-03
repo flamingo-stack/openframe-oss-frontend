@@ -1,0 +1,7 @@
+flowchart TD
+    Record["Roadmap Record"] --> Card["Roadmap Card"]
+    Card --> Vote["Roadmap Vote Button"]
+    Vote --> Handler["Caller Vote Handler"]
+    Handler --> Store["Host Mutation or API"]
+    Store --> State["Updated Vote State"]
+    State --> Card

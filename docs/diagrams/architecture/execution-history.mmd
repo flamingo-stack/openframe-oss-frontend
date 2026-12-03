@@ -1,0 +1,16 @@
+flowchart TD
+    ParentList["Script, Schedule, Run, or Software List"] --> Shell["ExecutionsTabShell"]
+    Shell --> QueryState["URL Query State"]
+    Shell --> Deferred["Deferred Query Variables"]
+    Deferred --> RelayContent["Parent Relay Content"]
+    RelayContent --> Fragments["Execution Fields and Facets"]
+    Fragments --> Normalizer["toUiExecution and Facet Mapping"]
+    Normalizer --> Table["ExecutionsTable"]
+    Table --> LiveTable["LiveTable"]
+    Table --> SharedCells["Execution Feature Cells"]
+    Table --> Filters["Filter Modal and Column Filters"]
+    Table --> Details["Execution Details Navigation"]
+    Identity["Initiator Identity"] --> Table
+    Helpers["Execution Presentation Helpers"] --> Normalizer
+    Helpers --> SharedCells
+    Facets["Facet Options"] --> Filters

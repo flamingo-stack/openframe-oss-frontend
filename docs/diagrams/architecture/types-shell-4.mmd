@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Feature Starts"] --> Options["Read SHELL_TYPES"]
+    Options --> Render["Render Labels And Icons"]
+    Render --> Select["User Selects Shell"]
+    Select --> Canonical["Store ShellType Identifier"]
+    Canonical --> Resolve["Resolve Matching Definition"]
+    Resolve --> Submit["Submit Definition Value"]
+    Submit --> Complete["Feature Continues"]

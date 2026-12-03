@@ -1,0 +1,13 @@
+flowchart TD
+    Host["OpenFrame Web Host"] --> Runtime["Chat Runtime Context"]
+    Host --> Catalog["Onboarding Guides Catalog View"]
+    Host --> Detail["Onboarding Guide Detail View"]
+    Catalog --> CatalogData["Initial Props or Guides Endpoint"]
+    Catalog --> Sections["Section Summary Endpoint"]
+    Detail --> DetailData["Initial Guide or Guide Endpoint"]
+    Catalog --> GuideCard["Onboarding Guide Cards"]
+    Detail --> GuideCard
+    Detail --> Media["Video, Captions, and Video Bites"]
+    Detail --> Markdown["Rich Markdown Renderer"]
+    Catalog --> Search["Scoped Document Search"]
+    Runtime --> Links["Runtime-Composed Content URLs"]

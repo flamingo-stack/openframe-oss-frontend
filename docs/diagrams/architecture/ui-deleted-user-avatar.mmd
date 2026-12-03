@@ -1,0 +1,8 @@
+flowchart TD
+    Caller["User-facing feature"] --> Avatar["DeletedUserAvatar"]
+    Avatar --> Props["DeletedUserAvatarProps"]
+    Avatar --> Sizes["Size class maps"]
+    Avatar --> Utility["cn utility"]
+    Avatar --> Icon["UserXmarkIcon"]
+    Utility --> Surface["Circular error-tinted surface"]
+    Icon --> Surface

@@ -1,0 +1,12 @@
+flowchart TD
+    Inputs["Props"] --> Base["Compose Base Classes"]
+    Inputs --> Variant["Select Variant Classes"]
+    Inputs --> Size["Select Size Classes"]
+    Inputs --> Disabled["Apply Disabled Classes"]
+    Base --> Merge["Merge With cn"]
+    Variant --> Merge
+    Size --> Merge
+    Disabled --> Merge
+    Merge --> Root["Render Chip Root"]
+    Root --> Label["Render Truncated Label"]
+    Root --> Optional["Conditionally Render Remove Button"]

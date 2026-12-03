@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Optional confidence score"] --> Present{"Score is present?"}
+    Present -->|"No"| None["None or Unknown output"]
+    Present -->|"Yes"| High{"Score is at least 80?"}
+    High -->|"Yes"| HighResult["High, green styling"]
+    High -->|"No"| Medium{"Score is at least 50?"}
+    Medium -->|"Yes"| MediumResult["Medium, yellow styling"]
+    Medium -->|"No"| LowResult["Low, red styling"]

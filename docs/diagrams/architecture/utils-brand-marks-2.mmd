@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Receive brand name"] --> Lower["Convert name to lowercase"]
+    Lower --> Lookup["Read BRAND_MARK_SVGS[name]"]
+    Lookup --> Found{{"SVG found?"}}
+    Found -->|"Yes"| Encode["URI encode SVG markup"]
+    Encode --> Prefix["Add data:image/svg+xml prefix"]
+    Prefix --> ReturnUri["Return data URI"]
+    Found -->|"No"| ReturnEmpty["Return empty string"]

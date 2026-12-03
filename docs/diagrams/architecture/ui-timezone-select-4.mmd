@@ -1,0 +1,5 @@
+flowchart TD
+    Explicit["loading prop"] --> Combine["Logical OR"]
+    Context["useLoadingScope()"] --> Combine
+    Combine --> FieldLoading["Autocomplete fieldLoading"]
+    FieldLoading --> Skeleton["Autocomplete field skeleton"]

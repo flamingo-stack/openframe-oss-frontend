@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Initial
+    Initial --> HydratedData: SSR data available
+    Initial --> Loading: No initial data
+    Loading --> Loaded: Request succeeds
+    Loading --> Failed: Request fails
+    HydratedData --> Loaded: Client revalidation succeeds
+    HydratedData --> Failed: Revalidation has no usable data
+    Failed --> Loading: Retry requested
+    Loaded --> Loading: Endpoint or query changes
+    Loaded --> Loaded: Background revalidation

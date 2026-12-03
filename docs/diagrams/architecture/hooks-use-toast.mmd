@@ -1,0 +1,8 @@
+flowchart LR
+    Caller["Application Feature"] --> Hook["Hooks Use Toast"]
+    Hook --> Normalizer["Variant Normalization"]
+    Normalizer --> ShowToast["Shared showToast API"]
+    ShowToast --> Card["Toast Card"]
+    Card --> Sonner["Sonner Renderer"]
+    Hook --> Lifecycle["Sonner Lifecycle API"]
+    Lifecycle --> Sonner

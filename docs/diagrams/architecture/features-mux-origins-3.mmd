@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Surface as Preview Surface
+    participant Helper as toMuxPreviewUrl
+    participant Mux as Mux Stream CDN
+    Surface->>Helper: Provide playback URL and optional resolution
+    Helper->>Helper: Parse URL and validate origin, path, and token state
+    alt Eligible unsigned Mux HLS URL
+        Helper-->>Surface: URL with max_resolution
+        Surface->>Mux: Request capped HLS manifest
+        Mux-->>Surface: Manifest and selected rendition segments
+    else Ineligible URL
+        Helper-->>Surface: Original URL unchanged
+        Surface->>Mux: Request original source URL
+    end

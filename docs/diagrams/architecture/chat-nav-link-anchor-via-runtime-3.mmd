@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Navigation Request"] --> HasHref{{"Destination Present?"}}
+    HasHref -->|"No"| NoLink["Return No Link Or Stop"]
+    HasHref -->|"Yes"| Decide["Resolve navLinkTarget"]
+    Decide --> Explicit{{"Explicit openIn?"}}
+    Explicit -->|"Yes"| ExplicitDecision["Use Explicit Tab Choice"]
+    Explicit -->|"No"| RuntimeDecision["Use Runtime Or Library Rule"]
+    ExplicitDecision --> Resolved["Resolved Href And Tab Decision"]
+    RuntimeDecision --> Resolved
+    Resolved --> Attributes["Build Target And Rel"]
+    Resolved --> Execute["Execute Navigation"]

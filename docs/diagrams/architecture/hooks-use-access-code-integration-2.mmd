@@ -1,0 +1,6 @@
+flowchart TD
+    Render["Component Renders"] --> ReadContext["Read EndpointsRuntimeContext"]
+    ReadContext --> ProviderPresent{"Provider Present?"}
+    ProviderPresent -->|"No"| Throw["Throw Configuration Error"]
+    ProviderPresent -->|"Yes"| ReadAccessCode["Read runtime.accessCode"]
+    ReadAccessCode --> Expose["Expose Hook Operations and State"]

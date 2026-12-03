@@ -1,0 +1,20 @@
+flowchart TD
+    Host["Item Form or Detail View"] --> View["Assigned Items View"]
+    View --> Read["useAssignedItems"]
+    Read --> GraphQL["GraphQL Transport"]
+    GraphQL --> Api["API Client /api/graphql"]
+    Read --> Normalize["Target Normalization"]
+    Normalize --> CustomerRows["Customer Rows"]
+    Normalize --> DeviceRows["Device Rows"]
+    Normalize --> ArticleRows["Article Rows"]
+    Normalize --> TicketRows["Ticket Rows"]
+    View --> Tables["Assigned Target Tables"]
+    Tables --> CustomerRows
+    Tables --> DeviceRows
+    Tables --> ArticleRows
+    Tables --> TicketRows
+    Host --> Diff["useApplyAssignmentsDiff"]
+    Diff --> Mutation["assignItem / unassignItem"]
+    Mutation --> Api
+    Diff --> Invalidate["Invalidate Assigned Items Queries"]
+    Invalidate --> Read

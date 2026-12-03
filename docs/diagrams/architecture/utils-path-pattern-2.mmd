@@ -1,0 +1,11 @@
+flowchart TD
+    Input["Pattern input"] --> Trim["Trim pattern whitespace"]
+    Trim --> Empty{"Empty after trim?"}
+    Empty -->|"Yes"| Invalid["Invalid pattern"]
+    Empty -->|"No"| Compile["Compile anchored regular expression"]
+    Compile --> Syntax{"Compilation succeeds?"}
+    Syntax -->|"No"| Invalid
+    Syntax -->|"Yes"| Valid["Valid pattern"]
+    Valid --> Runtime["Evaluate pathname"]
+    Runtime --> Whole["Require whole pathname match"]
+    Whole --> Result["Return boolean result"]

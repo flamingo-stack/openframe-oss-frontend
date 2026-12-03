@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Source as External status source
+    participant Mutations as Message Mutations
+    participant Reducer as Chat stream reducer
+    participant State as Chat state
+    Source->>Mutations: Provide id and status
+    Mutations->>Mutations: Create offer chunk
+    Mutations->>Mutations: Create response chunks when resolved
+    Mutations->>Reducer: Return UiChunk list
+    Reducer->>State: Apply chunks in order

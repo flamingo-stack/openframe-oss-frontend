@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Disconnected
+    Disconnected --> Connecting: connect
+    Connecting --> ConnectedToServer: relay socket open
+    ConnectedToServer --> ConnectedEndToEnd: handshake and pairing
+    ConnectedEndToEnd --> ConnectedEndToEnd: file requests and responses
+    ConnectedEndToEnd --> Connecting: reconnect
+    Connecting --> Failed: reconnect timeout
+    ConnectedToServer --> Disconnected: tunnel stopped
+    ConnectedEndToEnd --> Disconnected: disconnect
+    Failed --> Disconnected: cleanup

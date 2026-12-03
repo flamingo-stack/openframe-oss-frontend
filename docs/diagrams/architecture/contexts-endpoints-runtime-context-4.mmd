@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Optional Feature Renders"] --> Read["Call useEndpointsRuntime"]
+    Read --> Present{{"Provider Present?"}}
+    Present -->|"No"| Skip["Skip Network Work"]
+    Present -->|"Yes"| Select["Select Capability URL"]
+    Select --> Fetch["Perform Feature Request"]
+    Fetch --> Finish["Render Result"]

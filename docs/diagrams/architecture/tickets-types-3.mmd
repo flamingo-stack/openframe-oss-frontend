@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> Optimistic
+    Optimistic --> Confirmed: server returns real ticket
+    Optimistic --> Failed: submission fails
+    Confirmed --> [*]
+    Failed --> [*]

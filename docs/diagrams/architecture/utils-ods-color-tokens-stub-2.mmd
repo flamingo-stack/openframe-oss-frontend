@@ -1,0 +1,8 @@
+sequenceDiagram
+    participant Consumer as Application Consumer
+    participant Tokens as colorTokens
+    participant Resolver as getColorValue
+    Consumer->>Tokens: Read known token property
+    Tokens-->>Consumer: Return literal color value
+    Consumer->>Resolver: Pass token path string
+    Resolver-->>Consumer: Return accent or dark fallback

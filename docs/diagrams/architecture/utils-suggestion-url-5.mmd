@@ -1,0 +1,6 @@
+flowchart TD
+    Faq["FAQ Section"] --> Shared["Shared URL Contract"]
+    Related["Related Content Section"] --> Shared
+    Shared --> Builder["buildSuggestionUrl"]
+    Builder --> FaqRequest["FAQ Request URL"]
+    Builder --> RelatedRequest["Related Content Request URL"]

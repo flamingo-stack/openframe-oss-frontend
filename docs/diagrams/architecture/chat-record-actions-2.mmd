@@ -1,0 +1,9 @@
+flowchart LR
+    Actions["RecordActionsContext"] -->|"useRecordActions"| CardSurface["Record Card Surface"]
+    Actions -->|"useRecordActions"| ChipSurface["Record Chip Surface"]
+    LinkState["MessageRecordLinkContext"] -->|"useInMessageRecordLink"| ChipSurface
+    CardSurface --> Menu["Shared Record Menu Rows"]
+    ChipSurface --> Menu
+    Menu --> DiscussRow["Ask Mingo"]
+    Menu --> DetailsRow["Open Details"]
+    Menu --> ClickUpRow["Open in ClickUp when applicable"]

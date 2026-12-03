@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Read note"] --> OwnCheck{"Note is own?"}
+    OwnCheck -->|"No"| Display["Display text and metadata"]
+    OwnCheck -->|"Yes"| Actions["Display available actions"]
+    Actions -->|"Edit"| Draft["Copy current text into local draft"]
+    Draft --> Input["User changes draft"]
+    Input --> Submit{"Trimmed text empty?"}
+    Submit -->|"Yes"| Input
+    Submit -->|"No"| EditCallback["Call onEdit with id and trimmed text"]
+    EditCallback --> Display
+    Actions -->|"Delete"| DeleteCallback["Call onDelete with id"]
+    DeleteCallback --> Display
+    Input -->|"Escape"| Cancel["Restore note text and leave edit mode"]
+    Cancel --> Display

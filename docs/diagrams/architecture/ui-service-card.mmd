@@ -1,0 +1,12 @@
+flowchart LR
+    Host["Frontend Feature"] --> Props["ServiceCard Props"]
+    Props --> Card["ServiceCard"]
+    Card --> Header["Header And Identity"]
+    Card --> Rows["ServiceCardRowItem"]
+    Rows --> Mask["Secret Masking"]
+    Rows --> Clipboard["Clipboard Hook"]
+    Rows --> Navigation["Runtime-Aware Navigation"]
+    Rows --> Tooltip["Truncation Tooltip"]
+    Card --> Loading["Loading Scope And Skeletons"]
+    Library["OpenFrame Frontend Core"] --> Card
+    Runtime["Chat Runtime"] --> Navigation

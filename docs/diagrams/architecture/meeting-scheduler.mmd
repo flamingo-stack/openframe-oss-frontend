@@ -1,0 +1,13 @@
+flowchart LR
+    Directory["Meeting Scheduler Directory"] -->|"selects a link"| Scheduler["HubSpot Meeting Scheduler"]
+    Scheduler --> Context["Context Panel"]
+    Scheduler --> Slots["Slot Picker"]
+    Scheduler --> Form["Booking Form"]
+    Scheduler --> Confirmation["Confirmation"]
+    Scheduler --> Proxy["Host Booking Proxy"]
+    Proxy -->|"GET availability"| Availability["Meeting Availability"]
+    Proxy -->|"POST booking"| Booking["Booking Result"]
+    Booking --> Confirmation
+    Schema["Meeting Booking Schema"] --> Scheduler
+    Schema --> Form
+    Schema --> Slots

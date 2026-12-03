@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Ready
+    Ready --> Editing: User changes text
+    Editing --> Editing: Query changes
+    Editing --> Submitted: Submit form or press Enter
+    Ready --> Submitted: Submit empty or initial query
+    Submitted --> Ready: Parent handles submission

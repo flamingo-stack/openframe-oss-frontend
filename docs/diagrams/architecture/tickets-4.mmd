@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User as "Technician"
+    participant Board as "Tickets Board"
+    participant Cache as "React Query Cache"
+    participant API as "Ticket GraphQL API"
+    User->>Board: Drop ticket in a lane or position
+    Board->>Cache: Cancel lane reads and apply optimistic move
+    Board->>API: Transition or reorder with status ID
+    alt mutation succeeds
+        API-->>Board: Ticket updated
+        Board->>Cache: Invalidate source and target lanes
+    else mutation fails
+        API-->>Board: User error or request error
+        Board->>Cache: Roll back touched lanes and detail
+    end

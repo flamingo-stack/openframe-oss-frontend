@@ -1,0 +1,8 @@
+flowchart TD
+    Result["Pagination render decision"] --> Loading{{"Loading?"}}
+    Loading -->|"Yes"| Skeleton["Render loading pagination"]
+    Loading -->|"No"| Pages{{"Total pages greater than 1?"}}
+    Pages -->|"Yes"| Active["Render active pagination"]
+    Pages -->|"No"| Reserve{{"Reserve space?"}}
+    Reserve -->|"Yes"| Hidden["Render invisible real control"]
+    Reserve -->|"No"| Omit["Render nothing"]

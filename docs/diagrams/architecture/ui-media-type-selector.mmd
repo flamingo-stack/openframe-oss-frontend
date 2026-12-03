@@ -1,0 +1,8 @@
+flowchart TD
+    App["Application Form"] --> Selector["MediaTypeSelector"]
+    Selector --> Options["Static Media Type Options"]
+    Selector --> SelectPrimitive["Select Primitives"]
+    Options --> Icons["Lucide Icons"]
+    SelectPrimitive --> User["User Selection"]
+    User --> Guard["Find Matching Option"]
+    Guard --> Callback["onValueChange Callback"]

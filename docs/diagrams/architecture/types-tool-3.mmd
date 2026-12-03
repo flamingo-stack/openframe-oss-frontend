@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Producer as Tool producer
+    participant Values as ToolTypeValues
+    participant Consumer as Tool consumer
+    participant Labels as toolLabels
+    participant View as UI view
+    Producer->>Values: Select canonical identifier
+    Values-->>Consumer: Provide ToolType-compatible value
+    Consumer->>Labels: Resolve display label
+    Labels-->>Consumer: Return human-readable string
+    Consumer->>View: Render label and tool-specific presentation

@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Caller invokes showToast"] --> Normalize["Normalize string or options"]
+    Normalize --> Defaults["Apply variant, duration, and dismissible defaults"]
+    Defaults --> Custom["Create Sonner custom toast"]
+    Custom --> Id["Sonner supplies toast ID"]
+    Id --> Card["Render ToastCard"]
+    Card --> Auto["Auto-dismiss after duration"]
+    Card --> Manual["Dismiss from close button"]

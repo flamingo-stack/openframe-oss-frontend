@@ -1,0 +1,8 @@
+flowchart TD
+    Input["Duration in Milliseconds"] --> Minutes["Calculate Whole Minutes"]
+    Input --> Remainder["Calculate Millisecond Remainder"]
+    Remainder --> Seconds["Calculate Whole Seconds"]
+    Minutes --> Join["Join Minutes and Padded Seconds"]
+    Seconds --> Pad["Pad Seconds to Two Digits"]
+    Pad --> Join
+    Join --> Output["Return minutes:seconds"]

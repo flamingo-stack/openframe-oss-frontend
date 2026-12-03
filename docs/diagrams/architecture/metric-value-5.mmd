@@ -1,0 +1,7 @@
+flowchart TD
+    MetricModule["Metric Value Module"] --> ClassUtility["cn"]
+    MetricModule --> LoadingHook["useLoadingScope"]
+    MetricModule --> SkeletonComponent["TextLineSkeleton"]
+    ClassUtility --> SharedUtilities["Frontend-Core Shared Utilities"]
+    LoadingHook --> LoadingInfrastructure["Frontend-Core Loading Infrastructure"]
+    SkeletonComponent --> LoadingInfrastructure

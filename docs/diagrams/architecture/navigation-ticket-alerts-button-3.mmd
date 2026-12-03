@@ -1,0 +1,11 @@
+flowchart TD
+    Provider["Optional Ticket Live Provider"] --> AuthCheck["Check Authentication"]
+    Provider --> CountCheck["Read Unread Total"]
+    Provider --> Target["Read Next Unread Ticket ID"]
+    AuthCheck --> Decision{{"Authenticated and unread activity?"}}
+    CountCheck --> Decision
+    Decision -->|"No"| Nothing["Render Nothing"]
+    Decision -->|"Yes"| Badge["Render Life-Buoy Icon and Count Badge"]
+    Target --> Link["Build Ticket Query Link"]
+    Link --> Button["Render Clickable Header Button"]
+    Badge --> Button

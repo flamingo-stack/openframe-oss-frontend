@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Device as Device data
+    participant Utils as Utils Os Utils
+    participant Types as Shared OS metadata
+    participant Consumer as Device or filter consumer
+    Device->>Utils: Provide raw OS string
+    Utils->>Types: Resolve aliases in OS_TYPES
+    Types-->>Utils: Return canonical definition
+    Utils->>Types: Read platformId
+    Types-->>Utils: Return OSPlatformId
+    Utils-->>Consumer: Return platform match or metadata

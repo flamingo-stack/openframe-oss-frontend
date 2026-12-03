@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Hydrating
+    Hydrating --> Ready: "Client hydration completes"
+    Ready --> Validating: "Submit requested"
+    Validating --> Ready: "Required input or consent missing"
+    Validating --> Submitting: "Submission guards pass"
+    Submitting --> Success: "onRegister resolves"
+    Submitting --> Ready: "onRegister rejects"
+    Success --> Submitting: "A later submit is requested"

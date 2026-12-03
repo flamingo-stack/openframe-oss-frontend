@@ -1,0 +1,11 @@
+flowchart TD
+    Source["Parent-owned approval state"] --> Props["ApprovalLevelView props"]
+    Props --> Resolve["Resolve metadata and edit mode"]
+    Resolve --> Display["Render current level"]
+    Resolve --> Choices["Build ordered choices"]
+    Choices --> Select["User selects a level"]
+    Select --> Compare{"Selection differs from value?"}
+    Compare -->|"No"| Stable["Keep current state"]
+    Compare -->|"Yes"| Callback["Call onChange(next)"]
+    Callback --> Parent["Parent validates or persists change"]
+    Parent --> Source

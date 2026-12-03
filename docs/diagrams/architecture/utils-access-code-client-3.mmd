@@ -1,0 +1,8 @@
+flowchart TD
+    Form["Registration Form"] --> Hook["useAccessCodeIntegration"]
+    Hook --> Provider["Endpoints Runtime Provider"]
+    Hook --> Functions["Standalone Client Functions"]
+    Functions --> API["Configured Access Code API"]
+    Functions --> Result["Typed Result"]
+    Result --> Hook
+    Hook --> Form

@@ -1,0 +1,9 @@
+flowchart TD
+    User["User identified by user_id"] --> Profile["UserProfile"]
+    User --> Preferences["UserPreferences"]
+    User --> Favorite["UserFavorite"]
+    User --> Activity["UserActivity"]
+    Profile --> Department["Optional DepartmentRef"]
+    Favorite --> Vendor["vendor_id"]
+    Activity --> Vendor
+    Activity --> Metadata["Optional metadata"]

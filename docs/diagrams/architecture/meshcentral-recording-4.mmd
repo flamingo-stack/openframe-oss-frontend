@@ -1,0 +1,11 @@
+flowchart TD
+    Target["Seek Target"] --> Index["Get Cached File Index"]
+    Index --> Boundary{{"Target Is At A Safe Command Boundary?"}}
+    Boundary -->|"No"| Replay["Reset And Replay"]
+    Boundary -->|"Yes"| Size["Find Latest Screen Size"]
+    Size --> Available{{"Screen Size Available?"}}
+    Available -->|"No"| Replay
+    Available -->|"Yes"| Grid["Build 16 Pixel Coverage Grid"]
+    Grid --> Tiles["Scan Tiles Backward"]
+    Tiles --> Frame["Return SeekFrame In Stream Order"]
+    Frame --> Paint["Renderer Paints Frame"]

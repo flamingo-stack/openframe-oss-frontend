@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Caller
+    participant Client
+    participant Handler
+    participant Service
+    Caller->>Client: send_request(subject, request)
+    Client->>Client: Validate subject and payload size
+    Client->>Client: Select custom or default inbox
+    Client->>Handler: Create subscription and publish request
+    Handler->>Service: NATS request with reply subject
+    Service-->>Handler: Reply message
+    Handler-->>Client: Response through subscriber or oneshot
+    Client-->>Caller: Message or RequestError

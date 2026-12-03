@@ -1,0 +1,9 @@
+flowchart LR
+    Host["Form Modal Host"] --> Guard["useGuardedClose"]
+    Guard --> Confirm["useConfirm"]
+    Confirm --> Dialog["ModalV2 Confirmation Dialog"]
+    Dialog --> Decision["User Decision"]
+    Decision -->|"Confirm"| Close["onClose"]
+    Decision -->|"Cancel or Dismiss"| Stay["Keep Modal Open"]
+    Host --> Chip["UnsavedChangesChip"]
+    Guard -->|"Clean"| Close

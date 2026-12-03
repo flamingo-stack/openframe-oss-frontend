@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant View as "Policy View"
+    participant Hook as "usePolicies"
+    participant Cache as "TanStack Query Cache"
+    participant Fleet as "Fleet API Client"
+
+    View->>Hook: Request policy list
+    Hook->>Cache: Read parameterized query key
+    Cache->>Fleet: Fetch policies
+    Fleet-->>Cache: Policy list
+    Cache-->>View: Policies and query state
+    View->>Hook: Create, update, or delete
+    Hook->>Fleet: Send mutation
+    Fleet-->>Hook: Return success or error
+    Hook->>Cache: Invalidate policy query family
+    Hook-->>View: Toast and callback

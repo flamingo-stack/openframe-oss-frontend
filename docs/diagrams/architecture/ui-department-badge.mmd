@@ -1,0 +1,8 @@
+flowchart TD
+    DepartmentData["Department Reference"] --> DepartmentBadge["DepartmentBadge"]
+    DepartmentBadge -->|"name or emptyLabel"| PaletteBadge["PaletteBadge"]
+    DepartmentBadge -->|"stored color"| PaletteBadge
+    PaletteBadge -->|"validated palette key"| StatusBadge["StatusBadge"]
+    StatusBadge --> OdsTokens["ODS Colour Tokens"]
+    DepartmentTypes["DepartmentRef Type"] --> DepartmentBadge
+    BadgePalette["BADGE_PALETTE"] --> PaletteBadge

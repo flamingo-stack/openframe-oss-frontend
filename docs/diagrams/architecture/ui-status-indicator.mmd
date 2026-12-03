@@ -1,0 +1,8 @@
+flowchart TD
+    Caller["Feature Or Page"] --> Indicator["StatusIndicator"]
+    Indicator --> Loading["useLoadingScope"]
+    Indicator --> Styles["DOT_SIZE.md And Utility Classes"]
+    Indicator --> LinkShim["Next Link Shim"]
+    Indicator --> Skeleton["StatusIndicatorSkeleton"]
+    Skeleton --> Unified["UnifiedSkeleton"]
+    Skeleton --> Text["TextLineSkeleton"]

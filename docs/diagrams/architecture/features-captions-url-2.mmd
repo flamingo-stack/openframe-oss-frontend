@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Receive entity and endpoint configuration"] --> Present{{"Entity present?"}}
+    Present -->|"No"| Empty["Return empty caption URL object"]
+    Present -->|"Yes"| Main["Read main SRT content"]
+    Main --> MainPresent{{"Main content present?"}}
+    MainPresent -->|"Yes"| MainUrl["Build main URL with content hash"]
+    MainPresent -->|"No"| Highlight["Read highlight SRT content"]
+    MainUrl --> Highlight
+    Highlight --> HighlightPresent{{"Highlight content present?"}}
+    HighlightPresent -->|"Yes"| HighlightUrl["Build highlight URL with variant"]
+    HighlightPresent -->|"No"| Rebase["Resolve configured captions base"]
+    HighlightUrl --> Rebase
+    Rebase --> Result["Return caption URL fields"]

@@ -1,0 +1,9 @@
+flowchart TD
+    Interaction["Interaction outside content"] --> Callback["Run consumer onInteractOutside"]
+    Callback --> Prevented{"Consumer prevented default?"}
+    Prevented -->|"Yes"| Keep["Keep drawer open"]
+    Prevented -->|"No"| InContainer{"Target inside portal container?"}
+    InContainer -->|"No, header or sidebar"| Chrome["Prevent dismissal"]
+    InContainer -->|"Yes, main area"| Enabled{"dismissOnInteractOutside enabled?"}
+    Enabled -->|"Yes"| Close["Close drawer"]
+    Enabled -->|"No"| Persistent["Keep drawer open"]

@@ -1,0 +1,8 @@
+flowchart LR
+    Item["FeatureCardItem"] --> Props["FeatureCardGridProps"]
+    Shape["FeatureCardGridSkeletonShape"] --> Props
+    Props --> Grid["FeatureCardGrid"]
+    Grid --> Normal["FeatureCardGridView"]
+    Grid --> Loading["FeatureCardGridSkeleton"]
+    Loading --> Placeholder["Placeholder FeatureCardItem values"]
+    Placeholder --> Normal

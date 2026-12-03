@@ -1,0 +1,11 @@
+flowchart LR
+    App["Application Chat UI"] --> Adapter["Sse Chat Adapter Hooks"]
+    Runtime["Chat Runtime"] --> Adapter
+    Adapter --> Engine["Unified Chat Engine"]
+    Adapter --> Transport["SSE Chat Transport"]
+    Adapter --> History["Hub Chat History"]
+    Transport --> ChatApi["Chat Stream API"]
+    History --> HistoryApi["History API"]
+    History --> ConversationApi["Conversation API"]
+    Transport --> Protocol["Chat Protocol Decoders"]
+    Engine --> State["Unified Chat State"]

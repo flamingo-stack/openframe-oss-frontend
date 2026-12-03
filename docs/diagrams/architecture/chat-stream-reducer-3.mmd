@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Assistant Stream"] --> Direct{"Direct Mode Active?"}
+    Direct -->|"No"| Write["Write Assistant Chunk"]
+    Direct -->|"Yes"| Allowed{"Participant or Dialog Closed?"}
+    Allowed -->|"Yes"| Participant["Apply Allowed Chunk"]
+    Allowed -->|"No"| Teardown["Finish Assistant State and Drop Chunk"]
+    Teardown --> Idle["Set Phase to Idle"]

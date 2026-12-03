@@ -1,0 +1,9 @@
+flowchart TD
+    MediaStart["Resolve Leading Media"] --> ImageSource{"Image source supplied?"}
+    ImageSource -->|"Yes"| ImageLayer["Show Image Over Initials Fallback"]
+    ImageLayer --> ImageError{"Image load fails?"}
+    ImageError -->|"Yes"| Initials["Hide Image and Reveal Initials"]
+    ImageError -->|"No"| ImageReady["Show Image"]
+    ImageSource -->|"No"| IconSource{"Icon supplied?"}
+    IconSource -->|"Yes"| IconBox["Show Boxed Icon"]
+    IconSource -->|"No"| NoMedia["Render Text Without Media"]

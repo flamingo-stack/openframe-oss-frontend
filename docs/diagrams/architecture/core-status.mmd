@@ -1,0 +1,6 @@
+graph LR
+    Frontend["OpenFrame OSS Frontend"] --> Desktop["Desktop Runtime"]
+    Desktop --> NatsClient["async_nats Client"]
+    NatsClient --> Status["Core Status"]
+    NatsClient --> Transport["NATS Transport"]
+    Status --> RequestFlow["Request and Response Outcomes"]

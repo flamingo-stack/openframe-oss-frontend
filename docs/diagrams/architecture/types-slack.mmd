@@ -1,0 +1,9 @@
+flowchart LR
+    Transport["Slack Data Access"] --> Response["Slack API Response"]
+    Response --> Community["Slack Community Data"]
+    Community --> Hook["Community Hook State"]
+    Hook --> Channels["Channel Presentation"]
+    Hook --> Messages["Message Presentation"]
+    Hook --> Presence["User and Presence Presentation"]
+    Composer["Message Composer"] --> Request["Message Send Request"]
+    Request --> Transport

@@ -1,0 +1,8 @@
+flowchart LR
+    User["User interaction"] --> Event["Native button click event"]
+    Event --> Owner["Application state owner"]
+    Owner --> State["Mingo drawer open state"]
+    State --> Active["isActive prop"]
+    Active --> Semantics["aria-pressed and accessible label"]
+    Active --> Presentation["Mingo mark or close icon"]
+    Active --> Geometry["Full or compact header width"]

@@ -1,0 +1,6 @@
+flowchart LR
+    Parent["Table Or Sort Menu Owner"] -->|"column and currentDirection"| Item["SortColumnItem"]
+    Item -->|"label and direction icon"| User["User"]
+    User -->|"click"| Item
+    Item -->|"onSort(direction) or onClear()"| Parent
+    Parent -->|"apply local or remote ordering"| Data["Sorted Data"]

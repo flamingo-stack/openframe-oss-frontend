@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Writer as "Writing Context"
+    participant Storage as "Browser Storage"
+    participant Event as "Storage Event System"
+    participant Hook as "Hooks Ui Use Local Storage"
+    participant React as "React State"
+
+    Writer->>Storage: "Write serialized value"
+    Writer->>Event: "Report native or custom update"
+    Event-->>Hook: "Event identifies changed key"
+    Hook->>Storage: "Load and validate current value"
+    Storage-->>Hook: "Typed value or null"
+    Hook->>React: "Set value without write-back"
+    React-->>Hook: "Persistence effect skips storage-event update"

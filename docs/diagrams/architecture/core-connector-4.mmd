@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Client as Client
+    participant Connector as Connector
+    participant Seed as NATS Server
+    participant Node as Discovered Server
+    Client->>Connector: Connect with seed pool
+    Connector->>Seed: Open transport and perform handshake
+    Seed-->>Connector: INFO with connect_urls
+    Connector->>Connector: Validate and add discovered addresses
+    Connector-->>Client: Connected state and Connection
+    Seed-->>Connector: Later INFO with updated connect_urls
+    Connector->>Connector: Replace stale discovered entries
+    Connector->>Node: Select node on reconnect
+    Node-->>Connector: INFO, CONNECT, and PONG
+    Connector-->>Client: Updated connected state

@@ -1,0 +1,7 @@
+flowchart LR
+    Consumer["Script or multi-OS surface"] --> Group["OSTypeBadgeGroup"]
+    Group --> Loading["useLoadingScope"]
+    Group --> Skeleton["MediaSkeleton.Icon"]
+    Group --> Badge["OSTypeBadge"]
+    Badge --> Types["OS type definitions and aliases"]
+    Group --> Classes["cn class merger"]

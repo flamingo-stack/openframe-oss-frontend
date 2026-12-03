@@ -1,0 +1,9 @@
+flowchart TD
+    App["OpenFrame Desktop Application"] --> Client["NATS Client"]
+    Client --> Jetstream["Jetstream Mod"]
+    Jetstream --> Context["JetStream Context"]
+    Context --> Streams["Streams"]
+    Context --> Consumers["Consumers"]
+    Context --> Messages["Messages and Acknowledgements"]
+    Context --> Storage["Key Value and Object Store"]
+    Context --> Responses["JetStream Responses and Errors"]

@@ -1,0 +1,9 @@
+flowchart TD
+    Source["Chat Source"] --> Namespace["Resolve Namespace"]
+    Identity["Current Proxy Auth Identity"] --> Namespace
+    Namespace --> LogicalKey["Logical Key: conversation"]
+    LogicalKey --> Adapter["Typed Local Storage Adapter"]
+    Adapter --> Validate["Validate Persisted Conversation"]
+    Validate --> Storage["Browser Local Storage"]
+    Storage --> Conversation["Server-Minted Conversation ID"]
+    Conversation --> ServerHistory["Server History Retrieval"]

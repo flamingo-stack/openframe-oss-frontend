@@ -1,0 +1,11 @@
+flowchart TD
+    Inputs["imageUrls and optional config"] --> Normalize["Filter null values and deduplicate"]
+    Normalize --> Pending["Select URLs not in requested set"]
+    Pending --> Empty{"Any new URLs?"}
+    Empty -->|"No"| Return["Return current result map"]
+    Empty -->|"Yes"| Mark["Mark URLs as requested"]
+    Mark --> Fetch["Fetch URLs concurrently"]
+    Fetch --> Merge["Merge results into React state"]
+    Merge --> Return
+    Return --> Unmount["Hook unmounts"]
+    Unmount --> Revoke["Revoke current blob URLs"]

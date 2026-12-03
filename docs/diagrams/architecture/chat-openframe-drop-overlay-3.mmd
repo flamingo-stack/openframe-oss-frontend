@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User as "User"
+    participant Host as "Chat drop zone"
+    participant Overlay as "OpenFrameDropOverlay"
+    participant Intake as "Attachment handling"
+    User->>Host: "Drags files over the chat zone"
+    Host->>Overlay: "Passes visible=true"
+    Overlay-->>User: "Shows the drop frame and guidance"
+    User->>Host: "Drops files or leaves the zone"
+    Host->>Overlay: "Passes visible=false"
+    Overlay-->>Host: "Returns null"
+    Host->>Intake: "Processes the drop independently"

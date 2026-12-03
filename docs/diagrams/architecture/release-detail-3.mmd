@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Page Mounted"] --> Seed["Resolve Initial Data"]
+    Seed --> Request["Fetch Release If Needed"]
+    Request --> Loading["Render Loading Scope"]
+    Loading --> Resolved["Release Resolved"]
+    Resolved --> Linked["Fetch Linked Tasks"]
+    Linked --> Main["Render Release Sections"]
+    Request --> Failure["Request Failed Or Release Missing"]
+    Failure --> NotFound["Render Release Not Found"]
+    Resolved --> Optional["Render Optional Sections"]
+    Optional --> Progressive["Apply Changelog And Delivery Previews"]
+    Main --> EndState["Interactive Release Detail"]
+    Progressive --> EndState

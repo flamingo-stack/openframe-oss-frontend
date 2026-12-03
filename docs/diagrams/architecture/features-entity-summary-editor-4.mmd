@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Render editor"] --> Generated{"AI generated?"}
+    Generated -->|"Yes"| ShowAI["Show AI Generated badge"]
+    Generated -->|"No"| Confidence["Check confidence"]
+    ShowAI --> Confidence
+    Confidence -->|"Number supplied"| ShowConfidence["Render confidence badge"]
+    Confidence -->|"Undefined or null"| Field["Render summary field"]
+    ShowConfidence --> Field

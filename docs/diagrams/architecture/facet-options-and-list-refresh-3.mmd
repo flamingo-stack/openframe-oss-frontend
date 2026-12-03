@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Action as "Mutation or row action"
+    participant Store as "List refresh store"
+    participant List as "Mounted paginated list"
+    participant Server as "List query server"
+
+    Action->>Store: markListChanged(list)
+    Store->>Store: Increment list epoch
+    List->>Store: Read useListRefreshEpoch(list)
+    Store-->>List: Deferred epoch
+    List->>Server: Refetch page with new fetch key
+    Server-->>List: Current page and counts
+    List-->>Action: Updated rows become visible

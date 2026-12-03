@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Operator
+    participant Panel as Policy Panel
+    participant Host as Host Application
+    participant Store as Policy State
+    Operator->>Panel: Select approval level
+    Panel->>Host: onPolicyPermissionChange(categoryId, policyId, level)
+    Host->>Store: Validate and persist requested level
+    Store-->>Host: Updated policy data
+    Host-->>Panel: Render updated categories
+    Panel-->>Operator: Show current approval level

@@ -1,0 +1,9 @@
+flowchart LR
+    App["OpenFrame Frontend App"] --> Badge["SoftwareSourceBadge"]
+    Badge --> Config["Source Configuration Map"]
+    Config --> Label["Human-Readable Label"]
+    Config --> Icon["Platform Or Package Icon"]
+    Badge --> Classes["cn Class Composition"]
+    Classes --> Output["Inline Badge Markup"]
+    Label --> Output
+    Icon --> Output

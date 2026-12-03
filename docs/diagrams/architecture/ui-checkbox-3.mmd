@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant User as User
+    participant Root as Radix Checkbox Root
+    participant Adapter as booleanCheckedChange
+    participant Consumer as Consumer Handler
+    User->>Root: Toggle checkbox
+    Root->>Adapter: Emit true, false, or indeterminate
+    Adapter->>Consumer: Call with boolean value
+    Consumer->>Consumer: Update application state

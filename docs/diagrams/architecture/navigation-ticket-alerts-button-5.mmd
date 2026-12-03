@@ -1,0 +1,9 @@
+flowchart TB
+    TicketButton["TicketAlertsButton"] --> TicketHook["useOptionalTicketLive"]
+    TicketButton --> ChatHook["useChatRuntime"]
+    TicketButton --> TicketHref["buildTicketOpenHref"]
+    TicketButton --> NavExecutor["executeNavigationImperative"]
+    TicketButton --> HeaderPrimitive["HeaderButton"]
+    HeaderPrimitive --> Icon["LifeBuoyIcon"]
+    HeaderPrimitive --> Count["UnreadCountBadge"]
+    TicketButton --> ClassMerge["cn"]

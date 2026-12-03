@@ -1,0 +1,8 @@
+flowchart LR
+    HostPage["Host page"] --> Scheduler["Meeting scheduler widget"]
+    Scheduler --> Availability["Availability payload"]
+    Availability --> Schema["Schemas Meeting Booking Schema"]
+    Schema --> Form["Rendered form and client validation"]
+    Form --> Proxy["Host booking proxy"]
+    Proxy --> Rebuild["Server schema rebuild"]
+    Rebuild --> HubSpot["HubSpot booking endpoint"]

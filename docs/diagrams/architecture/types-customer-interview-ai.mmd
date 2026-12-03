@@ -1,0 +1,10 @@
+flowchart LR
+    App["Customer Interview Features"] --> Contracts["Types Customer Interview Ai"]
+    Contracts --> Transcription["Transcription And Summary Contracts"]
+    Contracts --> Clips["Video Clip Contracts"]
+    Transcription --> Assembly["AssemblyAI"]
+    Clips --> Twelve["Twelve Labs"]
+    Assembly --> WebhookA["AssemblyAI Webhook"]
+    Twelve --> WebhookT["Twelve Labs Webhook"]
+    WebhookA --> Contracts
+    WebhookT --> Contracts

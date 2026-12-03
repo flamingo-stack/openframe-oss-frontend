@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Read Program Fields"] --> Zone{"Timezone Declared?"}
+    Zone -->|"Yes"| HasDate{"Canonical Date Present?"}
+    HasDate -->|"Yes"| ZonedDate["instant = date"]
+    HasDate -->|"No"| ZonedStart["instant = start_at"]
+    Zone -->|"No"| UtcPinned["instant = null, utcDate = date or start_at"]
+    ZonedDate --> Result["Return ProgramInstant"]
+    ZonedStart --> Result
+    UtcPinned --> Result

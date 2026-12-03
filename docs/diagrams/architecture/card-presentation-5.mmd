@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Host as Host Application
+    participant Card as Product Release Card
+    participant Scope as Loading Scope
+    participant Skeleton as Product Release Card Skeleton
+    participant Loaded as Loaded Layout
+    Host->>Scope: Begin release read
+    Scope-->>Card: Loading state
+    Card->>Skeleton: Render matching size
+    Host->>Card: Supply release data
+    Card->>Loaded: Render large or compact card
+    Loaded-->>Host: Preserve established layout dimensions

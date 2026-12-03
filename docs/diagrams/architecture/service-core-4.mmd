@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Caller as NATS Caller
+    participant Nats as NATS Server
+    participant Endpoint as Endpoint Stream
+    participant Handler as Application Handler
+    participant Request as Request
+
+    Caller->>Nats: Publish request with reply subject
+    Nats->>Endpoint: Deliver queued message
+    Endpoint->>Handler: Yield Request
+    Handler->>Request: respond or respond_with_headers
+    Request->>Nats: Publish response to reply subject
+    Nats-->>Caller: Deliver response
+    Request->>Request: Update endpoint statistics

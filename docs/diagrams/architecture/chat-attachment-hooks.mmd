@@ -1,0 +1,9 @@
+flowchart LR
+    Composer["Chat Composer"] --> Hook["useChatAttachments"]
+    Hook --> Protocol["Chat Attachment Protocol"]
+    Hook --> Runtime["Chat Runtime Context"]
+    Hook --> Auth["embedAuthedFetch"]
+    Hook --> Put["putFileWithProgress"]
+    Auth --> Mint["Attachment Upload URL Endpoint"]
+    Put --> Storage["Signed Object Storage URL"]
+    Hook --> Message["sendMessage attachments"]

@@ -1,0 +1,8 @@
+flowchart LR
+    HostCard["Video Card or Cover"] --> HoverPlay["CardHoverPlay"]
+    HoverPlay --> PlayBadge["VideoPlayBadge"]
+    HostPlayer["File Player Unmute Control"] --> UnmuteGlyph["VideoUnmuteGlyph"]
+    PlayBadge --> PlayIcon["PlayFilledIcon"]
+    UnmuteGlyph --> VolumeIcon["VolumeOffFilledIcon"]
+    PlayBadge --> DesignTokens["ODS Text and Shadow Tokens"]
+    UnmuteGlyph --> DesignTokens

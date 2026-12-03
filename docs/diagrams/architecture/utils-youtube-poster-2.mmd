@@ -1,0 +1,5 @@
+flowchart TD
+    Input["Video ID string"] --> Encode["Encode identifier for URL path"]
+    Encode --> Compose["Compose fixed YouTube URL"]
+    Compose --> Output["Poster URL string"]
+    Output --> Browser["Image Request by Consumer"]

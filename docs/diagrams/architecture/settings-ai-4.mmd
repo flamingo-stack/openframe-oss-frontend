@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant User
+    participant Form
+    participant Hook
+    participant API as "AI Agent GraphQL"
+    participant Cache as "Query Cache"
+
+    User->>Form: Edit and submit settings
+    Form->>Form: Validate with Zod
+    Form->>Hook: Build partial payload
+    Hook->>API: POST /chat/graphql
+    API-->>Hook: Data, GraphQL errors, or user errors
+    Hook->>Hook: Validate response envelope
+    Hook->>Cache: Update or invalidate dependent queries
+    Cache-->>Form: Refetched effective state
+    Form-->>User: Show saved state or validation error

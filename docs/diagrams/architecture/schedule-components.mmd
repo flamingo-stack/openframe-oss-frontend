@@ -1,0 +1,15 @@
+flowchart TD
+    Page["Schedule Detail Page"] --> Registry["Schedule Detail Tab Registry"]
+    Registry --> Scripts["Scheduled Scripts Tab"]
+    Registry --> Devices["Assigned Devices Tab"]
+    Registry --> Runs["Schedule Runs Tab"]
+    Registry --> Executions["Execution History Tab"]
+    Page --> Lifecycle["Archive And Restore Modals"]
+    Scripts --> ScriptCard["Schedule Script Card"]
+    ScriptCard --> Params["Effective Script Parameters"]
+    ScriptCard --> Editor["Read-Only Script Editor"]
+    Runs --> RunColumns["Schedule Run Columns"]
+    Executions --> ExecutionShell["Executions Tab Shell"]
+    ExecutionShell --> GraphQL["Relay Schedule Executions Query"]
+    Runs --> SharedTables["Shared Scripts Table Infrastructure"]
+    Executions --> SharedTables

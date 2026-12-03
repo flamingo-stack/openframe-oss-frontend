@@ -1,0 +1,7 @@
+flowchart TD
+    Row["Full-Width Input Row"] --> CountrySelect["Country Select"]
+    Row --> PhoneField["Telephone Input"]
+    CountrySelect --> PriorityGroup["Priority Countries"]
+    CountrySelect --> OtherGroup["Other Countries"]
+    PriorityGroup --> CountryOption["Country Option"]
+    OtherGroup --> CountryOption

@@ -1,0 +1,6 @@
+flowchart LR
+    Region["Loading Region"] --> Context["Loading Scope Context"]
+    Context --> Chip["Slack Channel Chip"]
+    Chip --> Mark["Static Slack Mark"]
+    Chip --> Placeholder["Inherited Text Skeleton"]
+    Region -->|"Loading ends"| Loaded["Normal Channel Label"]

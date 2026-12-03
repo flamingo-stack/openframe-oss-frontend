@@ -1,0 +1,9 @@
+flowchart TD
+    Loading["Loading Inputs"] --> HasSections{{"Sections Provided?"}}
+    HasSections -->|"Yes"| SectionSkeleton["Category Skeleton"]
+    SectionSkeleton --> Folded{{"Section Folded?"}}
+    Folded -->|"No"| RowSkeletons["Requested Entry Skeletons"]
+    Folded -->|"Yes"| NoRows["Category Only"]
+    HasSections -->|"No"| LeafCount{{"Leaves Greater Than Zero?"}}
+    LeafCount -->|"Yes"| LeafSkeletons["Leaf Skeleton Rows"]
+    LeafCount -->|"No"| Empty["No Skeleton"]

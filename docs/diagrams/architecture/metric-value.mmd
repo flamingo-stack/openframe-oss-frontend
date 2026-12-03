@@ -1,0 +1,10 @@
+flowchart TD
+    Consumer["Metric Consumer"] --> MetricValue["MetricValue"]
+    MetricValue --> LoadingScope["useLoadingScope"]
+    MetricValue --> ClassMerge["cn class merger"]
+    MetricValue --> ValueLayout["Metric Value Layout"]
+    LoadingScope --> Decision{"Loading Scope Active?"}
+    Decision -->|"No"| ValueLayout
+    Decision -->|"Yes"| Skeleton["MetricValueSkeleton"]
+    Skeleton --> TextSkeleton["TextLineSkeleton"]
+    Skeleton --> Label["Metric Label"]

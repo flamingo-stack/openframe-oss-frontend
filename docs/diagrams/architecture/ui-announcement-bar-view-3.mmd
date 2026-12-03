@@ -1,0 +1,8 @@
+flowchart TD
+    Start["User interacts with announcement bar"] --> Breakpoint{{"Viewport below md?"}}
+    Breakpoint -->|"Yes"| Mobile["Content row is the tap target"]
+    Mobile -->|"Tap row"| MobileAction["Invoke onContentClick"]
+    Mobile -->|"Focus or activate CTA"| AccessibleAction["Reveal and invoke actionBlock"]
+    Breakpoint -->|"No"| Desktop["Inline CTA is visible"]
+    Desktop -->|"Activate CTA"| DesktopAction["Invoke actionBlock"]
+    Desktop -->|"Activate content row"| NoOp["Do not invoke onContentClick"]

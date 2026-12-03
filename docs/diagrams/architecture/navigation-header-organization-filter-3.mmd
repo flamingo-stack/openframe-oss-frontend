@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant User as User
+    participant Filter as Header Organization Filter
+    participant Menu as Dropdown Menu
+    participant App as Application State
+    User->>Filter: Activate organization trigger
+    Filter->>Menu: Open organization options
+    User->>Menu: Select organization option
+    Menu->>Filter: Invoke option handler
+    Filter->>App: Call onOrgChange with ID or empty string
+    App->>Filter: Re-render with updated selectedOrgId

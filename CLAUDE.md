@@ -52,3 +52,7 @@ lockfile without its `libc` fields.
   `src-tauri/capabilities/main.json`; without both it is refused at runtime.
 
 @./apps/web/CLAUDE.md
+
+<!-- flamingo-agents-import:start -->
+@AGENTS.md
+<!-- flamingo-agents-import:end -->

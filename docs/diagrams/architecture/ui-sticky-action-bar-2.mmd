@@ -1,0 +1,7 @@
+flowchart LR
+    React["React runtime"] --> Hook["useBetweenAnchors"]
+    Browser["Browser viewport and events"] --> Hook
+    Utility["Shared cn utility"] --> Bar["StickyActionBar"]
+    Hook --> Bar
+    Caller["Caller props and children"] --> Bar
+    Bar --> Surface["Bottom action surface"]

@@ -1,0 +1,6 @@
+flowchart LR
+    Host["Chat Host And Unified State"] -->|"Dialog data and callbacks"| Manager["Chat Dialog Manager Hook"]
+    Manager -->|"Flat view state and handlers"| Panel["Chat Panel Presentation"]
+    Manager -->|"Fetch archived dialogs"| Adapter["Active Chat Adapter"]
+    Adapter -->|"Paged result"| Manager
+    Adapter -->|"Rename, archive, restore"| Backend["Chat Backend"]

@@ -1,0 +1,9 @@
+flowchart LR
+    Policies["PolicyHostCounts list"] --> Iterate["Classify each policy"]
+    Iterate --> Total["Count every policy"]
+    Iterate --> Resolved["Count only compliant and failing"]
+    Iterate --> Latest["Track latest update timestamp"]
+    Resolved --> Percentages["Calculate rounded percentages"]
+    Total --> Stats["PolicySummaryStats"]
+    Percentages --> Stats
+    Latest --> Stats

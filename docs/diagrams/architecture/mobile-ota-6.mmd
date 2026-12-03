@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Update check"] --> Verify["Verify signed manifest"]
+    Verify -->|"Rejected"| Stop["Do not download"]
+    Verify -->|"Accepted"| Fetch["Fetch expected bundle"]
+    Fetch --> Size["Check declared size"]
+    Size -->|"Mismatch"| Retry["Retry download"]
+    Size -->|"Match"| Digest["Check SHA-256"]
+    Digest -->|"Mismatch"| Retry
+    Digest -->|"Match"| Extract["Validate and extract bundle"]
+    Extract -->|"Content refusal"| Bad["Mark version bad"]
+    Extract -->|"Valid"| CopyEnv["Copy binary environment"]
+    CopyEnv --> Stage["Persist pending state"]
+    Stage --> Boot["Trial boot"]
+    Boot -->|"Healthy report"| Confirm["Promote to active"]
+    Boot -->|"Repeated failure"| Revert["Revert and mark bad"]

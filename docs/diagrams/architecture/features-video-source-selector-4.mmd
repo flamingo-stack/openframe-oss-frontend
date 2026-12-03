@@ -1,0 +1,9 @@
+flowchart TD
+    State["Host Form State"] -->|"videoSourceType"| Selector["VideoSourceSelector"]
+    State -->|"youtubeUrl"| Selector
+    State -->|"mainVideoUrl"| Selector
+    Selector -->|"onVideoSourceTypeChange"| State
+    Selector -->|"onYoutubeUrlChange"| State
+    Selector -->|"onMainVideoUrlChange"| State
+    Selector -->|"onUploadVideo"| Service["Upload Service"]
+    Service -->|"Promise<string>"| Selector

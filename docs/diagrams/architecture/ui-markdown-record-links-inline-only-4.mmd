@@ -1,0 +1,10 @@
+flowchart TD
+    Source["Markdown input"] --> Parse["Parse into MDAST"]
+    Parse --> Definitions["Index record definitions"]
+    Definitions --> Visit["Visit links and HTML nodes"]
+    Visit --> InlineLink["Inline record link remains a link"]
+    Visit --> ReferenceLink["Record reference becomes label nodes"]
+    Visit --> HtmlAddress["Raw HTML scheme is neutralized"]
+    InlineLink --> Downstream["Record-aware rendering and extraction"]
+    ReferenceLink --> DownstreamText["Plain label rendering"]
+    HtmlAddress --> Sanitization["HTML and URL sanitization"]

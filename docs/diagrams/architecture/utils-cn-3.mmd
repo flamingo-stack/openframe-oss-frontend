@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Component as OpenFrame component
+    participant Cn as cn helper
+    participant Clsx as clsx
+    participant Merge as tailwind merge
+    Component->>Cn: Pass class values
+    Cn->>Clsx: Normalize and compose inputs
+    Clsx-->>Cn: Return composed class string
+    Cn->>Merge: Resolve utility conflicts
+    Merge-->>Cn: Return merged class string
+    Cn-->>Component: Return final className value

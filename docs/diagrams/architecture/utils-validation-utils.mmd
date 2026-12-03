@@ -1,0 +1,11 @@
+flowchart LR
+    App["OpenFrame Frontend Application"] --> Form["SSO Configuration Form"]
+    Form --> Single["validateEmailDomain"]
+    Form --> Many["validateEmailDomainList"]
+    Single --> Format["isValidEmailDomain"]
+    Many --> Single
+    App --> Clean["cleanEmailDomain"]
+    Single --> Result["Validation Result"]
+    Many --> ListResult["Normalized Domain List"]
+    Result --> Store["Allowlist Configuration"]
+    ListResult --> Store

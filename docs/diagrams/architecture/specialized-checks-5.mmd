@@ -1,0 +1,18 @@
+flowchart TD
+    Change["Changed File"] --> Classify["Classify by Extension and Path"]
+    Classify --> RelayMatch{{"Relay Source?"}}
+    RelayMatch -->|"Yes"| RelayRun["Run Relay Checks"]
+    RelayMatch -->|"No"| StoryMatch{{"Storybook File?"}}
+    StoryMatch -->|"Yes"| StoryRun["Run Storybook Checks"]
+    StoryMatch -->|"No"| TestMatch{{"Test File?"}}
+    TestMatch -->|"Yes"| TestRun["Run Test Checks"]
+    TestMatch -->|"No"| TypeMatch{{"TypeScript File?"}}
+    TypeMatch -->|"Yes"| TypeRun["Build TypeScript Program and Run Checks"]
+    TypeMatch -->|"No"| Basic["No Type-Aware Specialized Layer"]
+    RelayRun --> Findings["Report Findings"]
+    StoryRun --> Findings
+    TestRun --> Findings
+    TypeRun --> Findings
+    Basic --> Findings
+    Change --> Format["Run Prettier When Formatting Is Requested"]
+    Format --> Output["Formatted Output"]

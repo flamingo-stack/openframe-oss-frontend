@@ -1,0 +1,8 @@
+flowchart TD
+    Message["NATS Msg"] --> Bytes["msg.data bytes"]
+    Bytes --> Decoder["TextDecoder"]
+    Decoder --> Parser["JSON.parse"]
+    Parser --> Payload["Typed payload T"]
+    Payload --> Callback["onPayload(payload, msg)"]
+    Decoder -->|"missing decoder"| Ignore["Ignore message"]
+    Parser -->|"decode or parse error"| Ignore

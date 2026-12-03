@@ -1,0 +1,13 @@
+flowchart TD
+    User["Knowledge Base User"] --> Listing["Listing View"]
+    Listing --> Query["Relay Listing Query"]
+    Query --> Rows["Folder And Article Rows"]
+    Rows --> Menu["Row Actions Menu"]
+    Menu --> Dialog["Create Or Move Dialog"]
+    Dialog --> ValidateAction["Validate Input Or Destination"]
+    ValidateAction --> Mutation["Relay GraphQL Mutation"]
+    Mutation --> Cache["Update Relevant Relay Cache"]
+    Mutation --> Refresh["Mark Listing Changed"]
+    Cache --> UI["Updated Picker Data"]
+    Refresh --> UI
+    UI --> Listing

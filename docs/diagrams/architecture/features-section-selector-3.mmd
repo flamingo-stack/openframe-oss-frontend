@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant User
+    participant Selector as SectionSelector
+    participant Parent as Consuming page
+    participant Content as Section content
+    User->>Selector: Click active candidate or use a navigation key
+    Selector->>Parent: onSectionChange(sectionId)
+    Parent->>Selector: Re-render with new activeSection
+    Selector->>Content: Parent renders the selected content
+    Selector->>Selector: Focus selected tab and adjust strip scroll when needed

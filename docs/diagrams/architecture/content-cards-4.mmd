@@ -1,0 +1,13 @@
+flowchart TD
+    Card["Entity card"] --> Scope["useLoadingScope"]
+    Card --> Link["useEntityCardLink"]
+    Card --> Placeholder["useEntityCardPlaceholder"]
+    Card --> Skeleton["Content-specific skeleton"]
+    Card --> Frame["ContentCardFrame or shared frame"]
+    Card --> Compact["Compact card classes"]
+    Card --> Portrait["EntityPortraitCard"]
+    Card --> Entity["Entity type model"]
+    Entity --> Formatting["Dates, status, metadata, and previews"]
+    Formatting --> Card
+    Media["Image or video source"] --> Fallback["Fallback or hide-on-error behavior"]
+    Fallback --> Card

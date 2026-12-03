@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Receive StoreBadgeLinksProps"] --> HasListing{{"At Least One URL?"}}
+    HasListing -->|"No"| Empty["Return null"]
+    HasListing -->|"Yes"| Row["Create Wrapping Flex Row"]
+    Row --> AppleCheck{{"App Store URL?"}}
+    AppleCheck -->|"Yes"| Apple["Link AppStoreBadge"]
+    AppleCheck -->|"No"| GoogleCheck{{"Google Play URL?"}}
+    Apple --> GoogleCheck
+    GoogleCheck -->|"Yes"| Google["Link GooglePlayBadge"]
+    GoogleCheck -->|"No"| Done["Return Available Badges"]
+    Google --> Done

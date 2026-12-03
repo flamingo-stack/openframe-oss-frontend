@@ -1,0 +1,12 @@
+flowchart LR
+    Request["animate(element, keyframes)"] --> Capability{{"Element can animate?"}}
+    Capability -->|"No"| Null["Return null"]
+    Capability -->|"Yes"| Existing["Find older timeline animation"]
+    Existing --> Settle["Commit current styles and cancel"]
+    Settle --> Create["Create new animation"]
+    Create --> Held{{"Timeline held?"}}
+    Held -->|"Yes"| Pause["Pause animation"]
+    Held -->|"No"| Running["Animation plays"]
+    Pause --> Finish["Finish handler"]
+    Running --> Finish
+    Finish --> Release["Commit end styles and release"]

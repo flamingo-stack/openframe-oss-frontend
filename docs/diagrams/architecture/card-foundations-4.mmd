@@ -1,0 +1,8 @@
+flowchart TD
+    Portrait["EntityPortraitCard"] --> Source["Cover or placeholder source"]
+    Source --> Measure["Read natural image dimensions"]
+    Measure --> Wide{"Wide ratio at least 1.3?"}
+    Wide -->|"Yes"| Cover["Object-cover media"]
+    Wide -->|"No"| Contain["Object-contain with edge-color fill"]
+    Source --> Missing["No source after fallback"]
+    Missing --> Slot["Keep media slot without image"]

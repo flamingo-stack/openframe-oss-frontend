@@ -1,0 +1,12 @@
+flowchart LR
+    ForceLogout["force-logout.ts"] --> AppMode["app-mode.ts"]
+    ForceLogout --> TokenStore["token-store.ts"]
+    ForceLogout --> QueryClient["query-client.ts"]
+    ForceLogout --> SessionHook["use-auth-session.ts"]
+    ForceLogout --> AuthStore["auth-store.ts"]
+    ForceLogout --> MingoStore["mingo-context-store.ts"]
+    AppMode --> RedirectConfig["Application Mode And Landing Path"]
+    TokenStore --> NativeAuth["Native Or Browser Token Storage"]
+    SessionHook --> SessionCache["Cached /me Session"]
+    AuthStore --> AuthState["Client Authentication State"]
+    MingoStore --> UserContext["Persisted And Live Mingo Context"]

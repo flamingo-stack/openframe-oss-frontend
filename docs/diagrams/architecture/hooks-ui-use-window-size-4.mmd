@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Unmounted
+    Unmounted --> Mounted: Hook mounts
+    Mounted --> Synchronized: Initial dimension read
+    Synchronized --> Listening: Resize listener registered
+    Listening --> Listening: Resize event handled
+    Listening --> Unmounted: Cleanup removes listener
+    Unmounted --> [*]

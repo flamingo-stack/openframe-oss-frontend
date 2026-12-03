@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Screen as "Feature screen"
+    participant Hook as "useDataTable"
+    participant Query as "Server query"
+    participant Table as "DataTable"
+    participant Footer as "Infinite or cursor footer"
+
+    Screen->>Hook: "Provide data, columns, and state"
+    Hook->>Table: "Publish fresh table handle"
+    Table->>Screen: "Render headers, rows, and metadata"
+    Screen->>Query: "Translate sort and filter state"
+    Query-->>Screen: "Return page or cursor data"
+    Screen->>Hook: "Update data and pagination state"
+    Hook->>Table: "Rebuild row model"
+    Footer->>Screen: "Request next page when sentinel is visible"
+    Screen->>Query: "Fetch next cursor"
+    Query-->>Screen: "Append or replace page"

@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Receive StatusLine Props"] --> Base["Build Inline Status Row"]
+    Base --> Tone{{"Which Tone?"}}
+    Tone -->|"working"| Working["Add Cyan Live Pulse"]
+    Tone -->|"waiting"| Waiting["Use Warning Text"]
+    Tone -->|"success"| Success["Add Check Circle"]
+    Tone -->|"error"| Error["Add Error Text and Xmark Circle"]
+    Tone -->|"muted"| Muted["Use Secondary Text"]
+    Working --> Label["Render Label"]
+    Waiting --> Label
+    Success --> Label
+    Error --> Label
+    Muted --> Label
+    Label --> EndState["Return One-Line Status Row"]

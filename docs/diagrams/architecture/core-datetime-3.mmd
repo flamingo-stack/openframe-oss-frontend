@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Model as "NATS model"
+    participant Adapter as "RFC 3339 Serde adapter"
+    participant Backend as "Selected datetime backend"
+    participant Server as "NATS server wire format"
+    Model->>Adapter: Serialize DateTime field
+    Adapter->>Backend: Delegate backend serialization
+    Backend-->>Server: RFC 3339 timestamp
+    Server-->>Adapter: RFC 3339 timestamp
+    Adapter->>Backend: Parse and construct UTC value
+    Backend-->>Model: DateTime field

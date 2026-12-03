@@ -1,0 +1,11 @@
+flowchart LR
+    Input["Video teaser items"] --> Detect["detectAspectRatio"]
+    Detect --> Ratio["Vizard aspect ratio"]
+    Ratio --> Category["ratioToCategory"]
+    Category --> Group["groupByAspectRatio"]
+    Group --> Tabs["RatioTabs"]
+    Group --> Grid["Ratio grid classes"]
+    Ratio --> Aspect["CSS aspect values"]
+    Aspect --> Grid
+    Tabs --> Surface["Video surface"]
+    Grid --> Surface

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User
+    participant Table as "LogsTable"
+    participant Relay as "Relay reader"
+    participant API as "GraphQL API"
+    participant View as "LogsTableView"
+
+    User->>Table: Change search, filter, date, sort, or page
+    Table->>Table: Write URL state and reset cursor when needed
+    Table->>Table: Defer new variables
+    Table->>Relay: Read logs and logFilters
+    Relay->>API: Query logs connection and facets
+    API-->>Relay: Edges, pageInfo, and filter options
+    Relay-->>View: Normalized rows and facets
+    View-->>User: Updated table with pending state

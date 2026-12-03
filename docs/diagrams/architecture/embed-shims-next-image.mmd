@@ -1,0 +1,10 @@
+flowchart TD
+    Consumer["Shared UI component"] --> Shim["Embed Shims Next Image"]
+    Shim --> Auth["Authenticated image resolver"]
+    Auth --> Asset["Native URL or fetched blob"]
+    Shim --> Decision{{"Registered Next Image?"}}
+    Decision -->|"Yes"| Next["Host registered Next Image"]
+    Decision -->|"No"| Native["Native image element"]
+    Resizer["Host image resizer"] --> Shim
+    Native --> Browser["Browser image rendering"]
+    Next --> Browser

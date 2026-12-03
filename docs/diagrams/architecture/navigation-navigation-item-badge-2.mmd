@@ -1,0 +1,5 @@
+flowchart TD
+    Entry["Navigation entry"] --> Surface{"Which surface?"}
+    Surface -->|"Expanded sidebar"| Default["Render default warning tag"]
+    Surface -->|"Mobile burger card"| Compact["Render compact warning tag"]
+    Surface -->|"Minimized rail"| Tooltip["Use row tooltip and accessible name"]

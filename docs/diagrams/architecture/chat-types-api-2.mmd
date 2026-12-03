@@ -1,0 +1,7 @@
+flowchart TD
+    ApiTypes["Chat Types Api"] --> ChatTypes["Chat Types"]
+    ApiTypes --> NetworkTypes["Chat Network Types"]
+    ApiTypes --> NatsTypes["NATS Reconnect Types"]
+    ChatTypes --> ChatProtocol["Chat Protocol And Stream Processing"]
+    NetworkTypes --> Transport["HTTP, WebSocket, And NATS Transport"]
+    NatsTypes --> NatsClient["NATS Client Lifecycle"]

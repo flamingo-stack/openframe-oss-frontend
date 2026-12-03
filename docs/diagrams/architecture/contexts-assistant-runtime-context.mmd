@@ -1,0 +1,9 @@
+flowchart TD
+    Host["Application host"] --> Provider["Nearest AssistantRuntime provider"]
+    Provider --> Context["AssistantRuntimeContext"]
+    Context --> Hook["useAssistantRuntime"]
+    Hook --> AskSurface["Ask surface"]
+    AskSurface -->|"read availability and presentation"| Context
+    AskSurface -->|"load prompts"| PromptEndpoint["Configured prompt endpoint"]
+    AskSurface -->|"open and optionally ask"| OpenHandler["Assistant open handler"]
+    AskSurface -->|"report sent prompt"| Analytics["Host analytics callback"]

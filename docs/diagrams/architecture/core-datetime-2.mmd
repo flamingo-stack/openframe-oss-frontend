@@ -1,0 +1,7 @@
+flowchart LR
+    Input["RFC 3339 string or Unix nanoseconds"] --> Select["Select feature-specific parser"]
+    Select --> Validate["Parse or range-check"]
+    Validate --> Convert["Construct DateTime"]
+    Convert --> Utc["Normalize to UTC"]
+    Utc --> Result["Return DateTime"]
+    Validate --> Error["Return crate::Error"]

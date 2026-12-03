@@ -1,0 +1,19 @@
+flowchart TD
+    Start["Read Begins"] --> Expiry["Check Overdue Files"]
+    Expiry --> Refresh["Read Current Waiting Set"]
+    Refresh --> HasFiles{"Files Waiting?"}
+    HasFiles -->|"No"| Stop["Stop"]
+    HasFiles -->|"Yes"| Request["Request Server Statuses"]
+    Request --> Aborted{"Request Aborted?"}
+    Aborted -->|"Yes"| Cleanup["Clear Request Reference"]
+    Aborted -->|"No"| Success{"Read Succeeds?"}
+    Success -->|"Yes"| Dispatch["Dispatch Matching Statuses"]
+    Success -->|"No"| Count["Count Consecutive Failure"]
+    Count --> Threshold{"Failure Policy Reached?"}
+    Threshold -->|"Yes"| FailAll["Fail Current Waiting Files"]
+    Threshold -->|"No"| Cleanup
+    Dispatch --> Cleanup
+    FailAll --> Cleanup
+    Cleanup --> Continue{"Still Waiting And Mounted?"}
+    Continue -->|"Yes"| Delay["Schedule Next Poll"]
+    Continue -->|"No"| Stop

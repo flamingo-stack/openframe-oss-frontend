@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Host as Scene host
+    participant Hook as useMotionTimeline
+    participant Timeline as MotionTimeline
+    participant Browser as Browser animations
+    Host->>Hook: Render with playing state
+    Hook->>Timeline: Create once for mounted instance
+    Hook->>Timeline: setHeld(not playing)
+    Host->>Timeline: Register beats with at()
+    Host->>Timeline: Call start() when scene is ready
+    Timeline->>Timeline: Advance playing clock
+    Timeline->>Host: Invoke due beat callbacks
+    Host->>Timeline: Call animate(element, keyframes)
+    Timeline->>Browser: Start or pause animation
+    Host->>Hook: Render with changed playing state
+    Hook->>Timeline: Hold or resume timeline
+    Host->>Hook: Unmount scene
+    Hook->>Timeline: stop()
+    Timeline->>Browser: Cancel live animations

@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Pending
+    Pending --> PendingInteractive: Both handlers supplied
+    Pending --> PendingReadOnly: Handler missing
+    PendingInteractive --> Resolved: Approval or rejection completes
+    PendingReadOnly --> PendingReadOnly: Display without actions
+    Resolved --> Resolved: Show status and resolver
+    Resolved --> [*]

@@ -1,0 +1,7 @@
+flowchart LR
+    Record["Organization Detail Record"] --> ToForm["recordToForm"]
+    ToForm --> FormState["Customer Form State"]
+    FormState --> ToWrite["formToWriteInput"]
+    Preserved["Live Preserved Fields"] --> ToWrite
+    ToWrite --> Request["Create Customer Request"]
+    Request --> OrganizationApi["Organization API"]

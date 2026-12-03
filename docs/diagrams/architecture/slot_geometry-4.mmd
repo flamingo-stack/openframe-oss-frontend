@@ -1,0 +1,8 @@
+flowchart TD
+    Input["Item index, original index, and destination"] --> Origin{{"Is item the dragged item?"}}
+    Origin -->|"Yes"| Zero["Return 0"]
+    Origin -->|"No"| Down{{"Moved toward a later index?"}}
+    Down -->|"Yes, from < index <= to"| UpSpace["Return -step"]
+    Down -->|"No"| Up{{"Moved toward an earlier index?"}}
+    Up -->|"Yes, to <= index < from"| DownSpace["Return step"]
+    Up -->|"No"| Still["Return 0"]

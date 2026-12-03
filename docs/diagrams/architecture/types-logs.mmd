@@ -1,0 +1,10 @@
+flowchart LR
+    Source["Log Source"] --> Entry["LogEntry"]
+    Entry --> List["LogsListProps"]
+    Entry --> Dot["LogSeverityDotProps"]
+    Severity["LogSeverity"] --> Colors["LOG_SEVERITY_COLORS"]
+    Severity --> Labels["LOG_SEVERITY_LABELS"]
+    Colors --> Dot
+    Labels --> Dot
+    List --> View["Logs List View"]
+    Dot --> View

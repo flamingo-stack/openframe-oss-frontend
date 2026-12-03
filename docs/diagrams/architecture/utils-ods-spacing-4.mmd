@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Spacing Requirement"] --> Property["Is The Property In ODS_SPACING_PROPS?"]
+    Property -->|"No"| Review["Review As Out Of Scope"]
+    Property -->|"Yes"| Step["Is The Tailwind Step In The Exact Mapping?"]
+    Step -->|"Yes"| Token["Use The Mapped ODS Token"]
+    Token --> Literal["Write A Literal Arbitrary-Value Class"]
+    Step -->|"No"| Allowlist["Document An Untokenized Spacing Exception"]
+    Literal --> Result["Tailwind Emits A Referencing Declaration"]
+    Allowlist --> Result

@@ -1,0 +1,7 @@
+flowchart LR
+    App["OpenFrame App"] --> Core["OpenFrame Frontend Core"]
+    Core --> Surface["Ui Skeleton Surface"]
+    Surface --> Skeleton["Loading Skeleton Surfaces"]
+    Surface --> Live["Live Activity Indicators"]
+    Skeleton --> Browser["Browser Rendering"]
+    Live --> Browser

@@ -1,0 +1,12 @@
+flowchart TD
+    Parent["Authentication Parent"] --> Props["Values, Errors, URLs, and Flags"]
+    Props --> Fields["AccountDetailsFields"]
+    Props --> Providers["SsoProviderButtons"]
+    Props --> LegalParts["Legal and Navigation Primitives"]
+    Fields --> Changes["Field Change Callbacks"]
+    Providers --> ProviderAction["Provider Selection Callback"]
+    LegalParts --> NavigationAction["Back-to-Login Callback"]
+    Changes --> Parent
+    ProviderAction --> Parent
+    NavigationAction --> Parent
+    Parent --> Services["Validation, Authentication, or Navigation Services"]

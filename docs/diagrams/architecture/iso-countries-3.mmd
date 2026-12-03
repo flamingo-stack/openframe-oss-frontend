@@ -1,0 +1,5 @@
+flowchart LR
+    Input["Arbitrary string"] --> Check["isIsoCountryCode"]
+    Check -->|"member"| Valid["IsoCountryCode narrowed"]
+    Check -->|"not a member"| Invalid["Reject or request correction"]
+    Valid --> Backend["Use as country value"]

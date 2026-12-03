@@ -1,0 +1,12 @@
+flowchart LR
+    Page["Dashboard page"] --> Overview["Customer overview hook"]
+    Page --> Stats["Dashboard API service"]
+    Overview --> OrgQuery["Organizations GraphQL query"]
+    Overview --> DeviceOrg["Device organization counts"]
+    Stats --> DeviceStats["Device status counts"]
+    Stats --> TicketStats["Ticket statistics GraphQL query"]
+    OrgQuery --> Api["Authenticated API client"]
+    TicketStats --> Api
+    DeviceOrg --> DeviceLayer["Shared device query layer"]
+    DeviceStats --> DeviceLayer
+    Overview --> QueryState["React Query and query state"]

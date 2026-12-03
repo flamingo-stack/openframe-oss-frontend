@@ -1,0 +1,12 @@
+flowchart LR
+    Policy["Styles Image Sizes Policy"] --> Browser["Browser Image Components"]
+    Policy --> Host["Image Host Configuration"]
+    Policy --> Server["Server Media Generators"]
+    Browser --> Responsive["Responsive Images"]
+    Browser --> Fixed["Fixed-Size Images"]
+    Server --> Social["Social Preview Files"]
+    Server --> Email["Email Images"]
+    Server --> Poster["Video Posters"]
+    Host --> Cache["Shared Resize Cache"]
+    Responsive --> Cache
+    Fixed --> Cache

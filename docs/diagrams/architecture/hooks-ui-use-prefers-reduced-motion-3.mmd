@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Unknown
+    Unknown --> ReducedMotion: "Browser reports reduce"
+    Unknown --> FullMotion: "Browser reports no reduce"
+    ReducedMotion --> ReducedMotion: "Preference remains reduce"
+    FullMotion --> FullMotion: "Preference remains unchanged"
+    ReducedMotion --> FullMotion: "Media query changes"
+    FullMotion --> ReducedMotion: "Media query changes"

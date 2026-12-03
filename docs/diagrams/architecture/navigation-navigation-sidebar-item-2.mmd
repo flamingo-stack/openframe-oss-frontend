@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Receive sidebar item props"] --> Loading{{"Loading scope or loading prop?"}}
+    Loading -->|"Yes"| Skeleton["Render navigation row skeleton"]
+    Loading -->|"No"| Loaded["Build loaded row content"]
+    Loaded --> Destination{{"Disabled, no path, or custom action?"}}
+    Destination -->|"Yes"| Action["Render rail button"]
+    Destination -->|"No"| DestinationLink["Render rail link"]
+    Skeleton --> Finish["Return stable row layout"]
+    Action --> Finish
+    DestinationLink --> Finish

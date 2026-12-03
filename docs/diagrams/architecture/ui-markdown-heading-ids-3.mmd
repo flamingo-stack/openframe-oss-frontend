@@ -1,0 +1,7 @@
+flowchart LR
+    Markdown["Processed Markdown"] --> Normalize["Normalize Heading Text"]
+    Normalize --> Assign["Match Section ID or Create Slug"]
+    Assign --> Deduplicate["Deduplicate IDs"]
+    Deduplicate --> LineMap["Store by Source Line"]
+    LineMap --> Lookup["Lookup During Render"]
+    Lookup --> Anchor["Stable Heading Anchor"]

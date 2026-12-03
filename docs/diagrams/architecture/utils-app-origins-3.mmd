@@ -1,0 +1,8 @@
+flowchart LR
+    Input["Candidate Media URL"] --> Resolve["Resolve Against App Origins"]
+    Resolve --> Valid{"Accepted Origin?"}
+    Valid -->|"No"| Deny["Deny Direct Media"]
+    Valid -->|"Yes"| Decode["Decode and Normalize Path"]
+    Decode --> Fetcher{"Known URL Fetcher?"}
+    Fetcher -->|"Yes"| Deny
+    Fetcher -->|"No"| Allow["Allow Direct App Media"]

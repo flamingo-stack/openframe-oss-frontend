@@ -1,0 +1,9 @@
+flowchart LR
+    Parent["Content Editor Parent"] -->|"Metadata values"| Editor["OGEditorPreview"]
+    Editor -->|"Controlled field values"| Controls["Input and Textarea Controls"]
+    Controls -->|"Change callbacks"| Parent
+    Parent -->|"React node"| Upload["OG Image Upload"]
+    Parent -->|"React node"| Preview["OG Preview"]
+    Editor --> Upload
+    Editor --> Preview
+    Editor -->|"Layout classes"| Surface["Card Surface"]

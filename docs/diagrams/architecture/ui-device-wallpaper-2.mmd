@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Consumer as Consuming UI
+    participant Core as Frontend Core
+    participant Screen as Device Screen Element
+    participant CSS as Design System CSS
+    Consumer->>Core: Import DEVICE_WALLPAPER_CLASS
+    Core-->>Consumer: Return shared class string
+    Consumer->>Screen: Apply class to screen surface
+    Screen->>CSS: Resolve gradient utility classes
+    CSS-->>Screen: Paint cyan-to-surface-to-pink gradient

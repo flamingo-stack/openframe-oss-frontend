@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> ReadingUrl
+    ReadingUrl --> Requesting: Active request key
+    ReadingUrl --> Hydrated: Initial data available
+    Requesting --> Loaded: Successful response
+    Requesting --> Failed: Fetch error
+    Hydrated --> Loaded: Render hydrated page
+    Loaded --> ReadingUrl: URL filter or page changes
+    Failed --> Requesting: Retry selected
+    Loaded --> Empty: No releases returned
+    Empty --> ReadingUrl: Filters reset or URL changes

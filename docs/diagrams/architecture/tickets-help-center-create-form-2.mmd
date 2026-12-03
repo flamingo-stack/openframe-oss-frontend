@@ -1,0 +1,28 @@
+sequenceDiagram
+    participant User
+    participant Form as HelpCenterCreateForm
+    participant Contact as ContactForm
+    participant Actions as Ticket Actions
+    participant Backend as Support Backend
+
+    User->>Form: Enter subject and message
+    User->>Contact: Submit form
+    Contact->>Form: Call onCustomSubmit(data, attachments)
+    Form->>Form: Trim and validate subject
+    alt Subject is missing
+        Form-->>Contact: Throw SUBJECT_REQUIRED
+        Contact-->>User: Keep typed values and show subject error
+    else Subject is present
+        Form->>Actions: submitTicket(subject, content, attachments)
+        Actions->>Backend: Create ticket
+        alt Ticket created
+            Backend-->>Actions: Success
+            Actions-->>Form: Return true
+            Form->>Form: Clear subject
+        else Ticket creation failed
+            Backend-->>Actions: Failure
+            Actions-->>Form: Return false
+            Form-->>Contact: Throw TICKET_SUBMIT_FAILED
+            Contact-->>User: Keep values for retry
+        end
+    end

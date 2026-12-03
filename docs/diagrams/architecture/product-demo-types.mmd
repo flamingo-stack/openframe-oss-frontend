@@ -1,0 +1,6 @@
+flowchart LR
+    Registry["Product Demo Registry"] -->|"selects a screen component"| Contract["Product Demo Types"]
+    Contract -->|"ProductScreenComponent"| Screen["Product Demo Screen"]
+    Screen -->|"renders inside"| Container["Product Demo Product Screen"]
+    Keys["Product Demo Screen Keys"] -->|"identifies screen"| Registry
+    Loading["Product Demo Screen Loading"] -->|"supports loading state"| Container

@@ -1,0 +1,12 @@
+flowchart TD
+    AppPage["Consuming application page"] --> PageBar["PageSectionBar"]
+    PageBar --> Rendered["useRenderedSections"]
+    PageBar --> Header["useHeaderHeight"]
+    PageBar --> Spy["useScrollSpy"]
+    PageBar --> Container["PageContainer"]
+    PageBar --> Nav["StickySectionNav"]
+    PageBar --> RuntimeLink["NavLinkAnchorViaRuntime"]
+    Rendered --> Anchors["Rendered section anchors"]
+    Spy --> Hash["URL hash and active tab"]
+    Header --> Offset["Live sticky top and scroll offset"]
+    Container --> Nav

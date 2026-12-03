@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant User as "User"
+    participant Hook as "Filter Hook"
+    participant Router as "Client Router"
+    participant List as "Filtered List"
+    User->>Hook: Select or remove a facet
+    Hook->>Hook: Read URL state
+    Hook->>Hook: Merge and reset page
+    Hook->>Router: Push serialized URL
+    Router->>List: Re-render filtered results
+    Hook->>List: Restore scroll when requested

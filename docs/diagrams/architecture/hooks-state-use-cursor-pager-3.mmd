@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> FirstPage
+    FirstPage --> ForwardPage: goNext with endCursor
+    ForwardPage --> ForwardPage: goNext with endCursor
+    ForwardPage --> FirstPage: goFirst or dropCursor
+    ForwardPage --> ForwardPage: history back to prior page
+    ForwardPage --> BackwardPage: server previous with startCursor
+    BackwardPage --> ForwardPage: goNext with endCursor
+    BackwardPage --> FirstPage: goFirst or dropCursor
+    ForwardPage --> FirstPage: resetOn changes
+    BackwardPage --> FirstPage: resetOn changes

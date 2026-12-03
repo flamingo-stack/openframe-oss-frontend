@@ -1,0 +1,29 @@
+sequenceDiagram
+    participant User
+    participant Host as Form Modal Host
+    participant Guard as useGuardedClose
+    participant Confirm as useConfirm
+    participant Modal as ModalV2
+
+    User->>Host: Select close or cancel
+    Host->>Guard: guardedClose()
+    alt Form is clean
+        Guard->>Host: Invoke onClose()
+        Host-->>User: Modal closes
+    else Form is dirty
+        Guard->>Confirm: ask(title, body)
+        Confirm->>Modal: Render and open dialog
+        Modal-->>User: Show discard confirmation
+        alt User confirms
+            User->>Modal: Select Confirm
+            Modal->>Confirm: decide(true)
+            Confirm-->>Guard: Resolve true
+            Guard->>Host: Invoke onClose()
+            Host-->>User: Modal closes
+        else User cancels or dismisses
+            User->>Modal: Cancel or dismiss
+            Modal->>Confirm: decide(false)
+            Confirm-->>Guard: Resolve false
+            Guard-->>Host: Do not close
+        end
+    end

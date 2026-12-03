@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Consumer as Consumer
+    participant Hook as useLegalDocs
+    participant Fetch as contentFetch
+    participant API as Legal endpoint
+
+    Consumer->>Hook: Provide docType and options
+    Hook->>Hook: Select endpoint and inspect loading scope
+    alt Initial data is available
+        Hook-->>Consumer: Return initial data without initial fetch
+    else Fetch is permitted
+        Hook->>Fetch: Request effective endpoint
+        Fetch->>API: GET legal document
+        API-->>Fetch: Status and JSON payload
+        Fetch-->>Hook: Response
+        Hook->>Hook: Validate and normalize payload
+        Hook-->>Consumer: Update data or error and loading state
+    end

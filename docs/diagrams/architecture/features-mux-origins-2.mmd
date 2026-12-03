@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Input playback URL"] --> Parse["Parse with URL constructor"]
+    Parse -->|"Parse fails"| ReturnOriginal["Return original URL"]
+    Parse -->|"Parsed"| Host["Origin is stream.mux.com?"]
+    Host -->|"No"| ReturnOriginal
+    Host -->|"Yes"| Hls["Path ends with .m3u8?"]
+    Hls -->|"No"| ReturnOriginal
+    Hls -->|"Yes"| Signed["Contains token query parameter?"]
+    Signed -->|"Yes"| ReturnOriginal
+    Signed -->|"No"| Modifier["Set max_resolution"]
+    Modifier --> ReturnModified["Return modified URL"]

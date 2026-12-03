@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Resolve Website Action"] --> HasHref{"Href Provided?"}
+    HasHref -->|"Yes"| Anchor["Outline Button As External Anchor"]
+    HasHref -->|"No"| HasCallback{"Callback Provided?"}
+    HasCallback -->|"Yes"| Callback["Outline Button With Click Callback"]
+    HasCallback -->|"No"| None["No Trailing Action"]
+    Anchor --> Loading{"Loading?"}
+    Callback --> Loading
+    None --> Render["Render Variant"]
+    Loading -->|"Yes"| Inert["Keep Action Visible And Make It Inert"]
+    Loading -->|"No"| Active["Keep Action Active"]
+    Inert --> Render
+    Active --> Render

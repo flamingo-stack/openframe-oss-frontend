@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Server as Ticket Server
+    participant Stream as SSE Client
+    participant Provider as Tickets Ticket Live Provider
+    participant Queries as React Query
+    participant UI as Ticket Surfaces
+    Server-->>Stream: status subscribed
+    Stream-->>Provider: connected true
+    Server-->>Stream: ticket-summary
+    Stream-->>Provider: replace unread summary
+    Provider-->>UI: expose unread counts
+    Server-->>Stream: ticket-message or ticket-status
+    Stream-->>Provider: deliver event
+    Provider-->>Queries: debounce ticket invalidation
+    Queries-->>UI: refresh list or drawer data
+    Server-->>Stream: ticket-summary
+    Stream-->>Provider: reconcile unread state

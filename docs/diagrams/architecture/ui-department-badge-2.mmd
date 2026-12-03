@@ -1,0 +1,8 @@
+flowchart LR
+    CreateDepartment["Department Created"] --> PickColour["pickBadgePaletteColor"]
+    PickColour --> StoreColour["Store color on Department"]
+    StoreColour --> ReadReference["Read DepartmentRef"]
+    ReadReference --> RenderBadge["Render DepartmentBadge"]
+    RenderBadge --> ValidateColour["Validate with isBadgePaletteKey"]
+    ValidateColour -->|"Known key"| PaletteScheme["Use palette colour scheme"]
+    ValidateColour -->|"Missing or unknown"| DefaultScheme["Use default unfilled scheme"]

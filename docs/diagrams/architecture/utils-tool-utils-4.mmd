@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Consumer as "Feature Consumer"
+    participant Utils as "Utils Tool Utils"
+    participant Types as "Tool Types"
+    Consumer->>Utils: Provide raw tool identifier
+    Utils->>Utils: Try exact, uppercase, and lowercase aliases
+    Utils->>Types: Read canonical label when requested
+    Types-->>Utils: Return configured display label
+    Utils-->>Consumer: Return ToolType, label, or validation result

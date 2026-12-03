@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Caller
+    participant Video
+    participant Browser
+    participant Player
+    Caller->>Video: Provide source and display options
+    Video->>Browser: Render poster or skeleton box
+    Browser->>Video: Video approaches viewport
+    Video->>Player: Mount selected playback branch
+    Player-->>Video: Report playback state or failure
+    Video-->>Caller: Display playback surface or recovery action

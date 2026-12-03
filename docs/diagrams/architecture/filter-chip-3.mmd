@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User as "User"
+    participant Chip as "FilterChip"
+    participant Remove as "Remove Button"
+    participant Consumer as "Consumer State"
+    User->>Chip: "Click chip body"
+    Chip->>Chip: "Prevent default and stop propagation"
+    Chip->>Consumer: "Invoke onClick"
+    User->>Remove: "Click X"
+    Remove->>Remove: "Prevent default and stop propagation"
+    Remove->>Chip: "Check disabled state"
+    Remove->>Consumer: "Invoke onRemove when enabled"

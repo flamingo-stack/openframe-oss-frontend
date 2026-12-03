@@ -1,0 +1,9 @@
+flowchart LR
+    GoogleWorkspace["Google Workspace Org Chart"] -->|"Hub Google Sync"| DepartmentTable["Departments Table"]
+    DepartmentTable -->|"profiles.department_id"| Profiles["Profiles"]
+    DepartmentTable -->|"Complete Row"| Department["Department Type"]
+    Profiles -->|"PostgREST Embed"| DepartmentRef["DepartmentRef Type"]
+    DepartmentTable -->|"Admin Counts Endpoint"| DepartmentSummary["DepartmentSummary Type"]
+    Department["Department Type"] --> Frontend["Frontend Consumers"]
+    DepartmentRef["DepartmentRef Type"] --> Frontend["Frontend Consumers"]
+    DepartmentSummary["DepartmentSummary Type"] --> Frontend["Frontend Consumers"]

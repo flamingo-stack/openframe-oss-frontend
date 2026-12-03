@@ -1,0 +1,10 @@
+flowchart TD
+    Consumer["Scrollable UI Consumer"] --> Shadow["ScrollShadow"]
+    Consumer --> Hook["useScrollFade"]
+    Hook --> State["Edge Visibility State"]
+    State --> Overlay["ScrollFadeOverlay"]
+    State --> Mask["scrollFadeMask"]
+    Scroll["Scroll Event"] --> Hook
+    Resize["ResizeObserver"] --> Hook
+    Mutation["MutationObserver"] --> Hook
+    Hook --> Ref["Scrollable Element Ref"]

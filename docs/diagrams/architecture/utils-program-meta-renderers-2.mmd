@@ -1,0 +1,15 @@
+flowchart TD
+    Row["Program Date Fields"] --> Resolve["programDateInstant"]
+    Resolve --> At["ProgramInstant"]
+    Row --> WebinarInput["webinarTiming"]
+    WebinarInput --> WebinarArgs["Start And End Timestamps"]
+    At --> DateRenderer["date Renderer"]
+    At --> WebinarRenderer["webinarMeta Renderer"]
+    WebinarArgs --> WebinarRenderer
+    Seconds["Duration Seconds"] --> DurationRenderer["duration Renderer"]
+    DateRenderer --> DateText["Date Text"]
+    DurationRenderer --> DurationText["Duration Text"]
+    WebinarRenderer --> WebinarText["Webinar Metadata Text"]
+    DateText --> MetaLine["Program Metadata Line"]
+    DurationText --> MetaLine
+    WebinarText --> MetaLine

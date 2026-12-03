@@ -1,0 +1,6 @@
+flowchart LR
+    App["Host application"] --> Core["OpenFrame Frontend Core"]
+    Core --> Summary["User Summary"]
+    Summary --> Image["Authenticated image proxy hook"]
+    Summary --> Sizes["Avatar size tokens"]
+    Summary --> Assets["Provider logo assets"]

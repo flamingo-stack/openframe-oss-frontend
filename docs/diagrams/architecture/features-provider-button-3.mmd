@@ -1,0 +1,17 @@
+flowchart TD
+    Start["Render ProviderButton"] --> External["Read external loading prop"]
+    External --> Combine["Compute loading as external or internal"]
+    Combine --> Ready{{"Is loading active?"}}
+    Ready -->|"Yes"| Wait["Disable button, hide icon, show Signing in..."]
+    Ready -->|"No"| Idle["Enable button, show provider icon and label"]
+    Idle --> Click["Accepted click"]
+    Click --> Managed{{"Is external loading managed?"}}
+    Managed -->|"No"| Set["Set internal loading true"]
+    Managed -->|"Yes"| Invoke["Invoke onClick"]
+    Set --> Invoke
+    Invoke --> Finish["Wait for callback completion"]
+    Finish --> Clear{{"Is external loading managed?"}}
+    Clear -->|"No"| Reset["Set internal loading false"]
+    Clear -->|"Yes"| Parent["Parent updates loading state"]
+    Reset --> Idle
+    Parent --> External

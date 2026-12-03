@@ -1,0 +1,11 @@
+flowchart TD
+    Consumer["React consumer"] --> Hook["useDynamicTheming"]
+    Hook --> ThemeState["Theme state"]
+    Hook --> DarkState["Dark-mode state"]
+    Hook --> MediaQuery["Browser matchMedia source"]
+    Consumer --> Update["updateTheme"]
+    Consumer --> Toggle["toggleDark"]
+    Update --> ThemeState
+    Toggle --> DarkState
+    MediaQuery --> Sync["syncFromMediaQuery"]
+    Sync --> DarkState

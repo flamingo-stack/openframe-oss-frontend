@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant User
+    participant Viewport
+    participant Carousel
+    participant Content
+    User->>Viewport: Touch start
+    Viewport->>Carousel: Store start X coordinate
+    User->>Viewport: Touch move
+    Viewport->>Carousel: Store latest X coordinate
+    User->>Viewport: Touch end
+    Carousel->>Carousel: Compare distance with 50 pixel threshold
+    alt Left swipe
+        Carousel->>Content: Select next slide
+    else Right swipe
+        Carousel->>Content: Select previous slide
+    else Short movement
+        Carousel->>Content: Keep current slide
+    end

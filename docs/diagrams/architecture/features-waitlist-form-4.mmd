@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant User
+    participant Form as WaitlistForm
+    participant Signals as HumanitySignals
+    participant Rescue as FormRescue
+    participant Host as RegistrationHandler
+    participant API as RegistrationAPI
+    User->>Form: Enter email and optional phone
+    Form->>Rescue: Track filled fields
+    User->>Form: Request submission
+    Form->>Form: Reject while already submitting
+    Form->>Form: Require a non-empty email
+    Form->>Form: Require SMS consent when phone is present
+    Form->>Form: Format phone as E.164
+    Form->>Signals: Collect honeypot and timing signals
+    Form->>Rescue: Collect rescue fields
+    Form->>Host: Call onRegister
+    Host->>API: Persist registration
+    API-->>Host: Registration result
+    Host-->>Form: Resolve or reject callback
+    Form->>Rescue: Complete saved draft on success
+    Form->>Signals: Reset signals on success

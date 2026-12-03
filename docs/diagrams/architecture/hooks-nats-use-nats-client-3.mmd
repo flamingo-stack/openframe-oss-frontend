@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant View as React Component
+    participant Hook as useNatsClient
+    participant Client as NatsClient
+    participant Nats as NATS WebSocket Service
+    View->>Hook: Provide clientOptions
+    Hook->>Client: createNatsClient(clientOptions)
+    Hook->>Client: onStatus(listener)
+    Hook->>Client: connect()
+    Client->>Nats: Open WebSocket connection
+    Nats-->>Client: Connection result
+    Client-->>Hook: Status event
+    Hook-->>View: status, isConnected, lastError
+    View-->>Hook: Unmount or replace options
+    Hook->>Client: Remove status listener
+    Hook->>Client: close()

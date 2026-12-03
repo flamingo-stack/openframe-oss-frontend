@@ -1,0 +1,24 @@
+sequenceDiagram
+    participant View as Log Details View
+    participant Hook as Data Retrieval Hook
+    participant Client as API Client
+    participant Api as GraphQL Endpoint
+    participant Toast as Toast System
+    View->>Hook: fetchLogDetailsById(lookup values)
+    Hook->>Hook: Set loading and clear prior error
+    Hook->>Client: POST query and variables
+    Client->>Api: Send GraphQL request
+    Api-->>Client: HTTP and GraphQL response
+    Client-->>Hook: Return typed response
+    alt HTTP or GraphQL failure
+        Hook->>Hook: Store error and mark answered
+        Hook->>Toast: Show destructive error toast
+        Hook-->>View: Reject promise
+    else Data envelope is missing
+        Hook->>Hook: Store error and mark answered
+        Hook->>Toast: Show destructive error toast
+        Hook-->>View: Reject promise
+    else Valid response
+        Hook->>Hook: Store log or null and mark answered
+        Hook-->>View: Resolve with log or null
+    end

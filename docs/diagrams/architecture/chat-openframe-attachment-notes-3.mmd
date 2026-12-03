@@ -1,0 +1,7 @@
+flowchart TD
+    Files["Staged Attachment Items"] --> Validation["Validation and Server Results"]
+    Validation --> Counts["Counts and Token Estimates"]
+    Counts --> Copy["Preformatted Notes"]
+    Copy --> Summary["OpenFrameTraySummary"]
+    Summary --> Notes["OpenFrameAttachmentNotes"]
+    Notes --> Paragraphs["Status Paragraphs"]

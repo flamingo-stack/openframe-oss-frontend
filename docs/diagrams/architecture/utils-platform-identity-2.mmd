@@ -1,0 +1,7 @@
+flowchart TD
+    Stem["Semantic color stem"] --> Token["ODS token name"]
+    Stem --> Classes["Static Tailwind classes"]
+    Token --> Var["CSS variable name"]
+    Var --> Value["var(--ods-...) value"]
+    Classes --> Components["UI component classes"]
+    Value --> Configuration["Brand configuration and manifests"]

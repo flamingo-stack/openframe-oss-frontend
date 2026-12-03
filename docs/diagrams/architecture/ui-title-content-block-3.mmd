@@ -1,0 +1,11 @@
+flowchart TD
+    Input["Title and content props"] --> TitleChoice{"Title element selected?"}
+    TitleChoice -->|"titleAs provided"| CustomTitle["Use requested title element"]
+    TitleChoice -->|"titleAs omitted"| DefaultTitle["Use div"]
+    Input --> ContentChoice{"Content element selected?"}
+    ContentChoice -->|"contentAs provided"| CustomContent["Use requested content element"]
+    ContentChoice -->|"contentAs omitted"| DefaultContent["Use h4"]
+    CustomTitle --> Output["Rendered content block"]
+    DefaultTitle --> Output
+    CustomContent --> Output
+    DefaultContent --> Output

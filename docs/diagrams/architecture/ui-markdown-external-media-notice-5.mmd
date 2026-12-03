@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant M as Markdown Renderer
+    participant P as Media Policy
+    participant N as ExternalMediaNotice
+    participant R as Reader
+    M->>P: Evaluate media origin
+    P-->>M: Block external media
+    M->>N: Pass url, kind, and label
+    N->>N: Extract host without network access
+    N-->>R: Render local privacy notice

@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Operator
+    participant Form as "Action Form"
+    participant Bundle as "Draft Bundle"
+    participant API as "GraphQL API"
+    participant Devices as "Target Devices"
+
+    Operator->>Form: Choose package and action
+    Form->>Bundle: Create or update device selection
+    Operator->>Form: Add or remove devices
+    Form->>API: Commit assignment mutation
+    API-->>Bundle: Optimistic or confirmed assignment
+    Operator->>Form: Submit now or schedule
+    Form->>API: Submit software bundle
+    API-->>Form: Execution IDs or schedule result
+    API->>Devices: Dispatch install or update work

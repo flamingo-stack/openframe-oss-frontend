@@ -1,0 +1,8 @@
+flowchart LR
+    App["Embedding Application"] -->|"Props and onRegister callback"| Form["WaitlistForm"]
+    Form -->|"Email, E.164 phone, bot signals, rescue fields"| Register["Host Registration Handler"]
+    Register --> Backend["Application Registration API"]
+    Form --> UI["Shared OpenFrame UI Controls"]
+    Form --> Hooks["Shared Interaction Hooks"]
+    Hooks --> Signals["Humanity Signals"]
+    Hooks --> Rescue["Form Rescue"]

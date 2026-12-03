@@ -1,0 +1,7 @@
+flowchart LR
+    A["Document Source"] --> B["DocNode Tree"]
+    B --> C["Utils Doc Tree Nav"]
+    C --> D["Client Document Hook"]
+    C --> E["Server Renderer"]
+    D --> F["Sidebar And Viewer"]
+    E --> G["Fetched Markdown"]

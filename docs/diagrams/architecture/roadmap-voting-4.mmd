@@ -1,0 +1,23 @@
+sequenceDiagram
+    participant User as Roadmap User
+    participant View as Roadmap View
+    participant Hook as useRoadmapVoting
+    participant Store as localStorage
+    participant API as Vote Endpoint
+
+    User->>View: Select vote direction
+    View->>Hook: toggleVote(taskId, voteType)
+    Hook->>Hook: Determine current vote
+    alt Switching from the opposite direction
+        Hook->>API: POST remove previous vote
+    end
+    Hook->>Hook: Apply optimistic state
+    Hook->>API: POST selected vote and signals
+    API-->>Hook: Response
+    alt Response is OK
+        Hook-->>View: Return success
+        Hook->>Store: Persist updated vote map
+    else Request fails or response is not OK
+        Hook->>Hook: Restore previous task vote
+        Hook-->>View: Return failure
+    end

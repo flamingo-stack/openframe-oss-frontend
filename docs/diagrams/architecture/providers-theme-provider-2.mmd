@@ -1,0 +1,10 @@
+flowchart TD
+    Render["Render useThemeToggle"] --> Hydrated{{"Client hydrated?"}}
+    Hydrated -->|"No"| Default["Use dark default"]
+    Hydrated -->|"Yes"| Resolved["Read resolvedTheme and theme"]
+    Resolved --> Light{{"Resolved or explicit theme is light?"}}
+    Light -->|"Yes"| LightState["Return light state"]
+    Light -->|"No"| DarkState["Return dark state"]
+    Default --> Result["Return mounted, theme, flags, and actions"]
+    LightState --> Result
+    DarkState --> Result

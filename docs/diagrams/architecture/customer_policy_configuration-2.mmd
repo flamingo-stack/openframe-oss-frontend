@@ -1,0 +1,11 @@
+flowchart LR
+    Start["Load Tenant And Organization Records"] --> Seed["Seed Inheritance Toggle"]
+    Seed --> Inherit{{"Use Tenant Default?"}}
+    Inherit -->|"Yes"| Preview["Show Tenant Preview And Read Only Actions"]
+    Inherit -->|"No"| Custom["Show Custom Fields And Action Editor"]
+    Custom --> Validate["Validate Form On Page Save"]
+    Validate --> Persist["Persist View And AI Config"]
+    Persist --> Avatar["Upload Or Remove Avatar"]
+    Avatar --> Refresh["Invalidate Organization View Query"]
+    Preview --> Reset["Reset Existing Overrides On Confirmed Default"]
+    Reset --> Refresh

@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant User
+    participant Explorer
+    participant Host
+    participant Screen
+    User->>Explorer: Select capability tab or carousel card
+    Explorer->>Host: onActiveChange(item.id)
+    Host->>Explorer: Render with new activeId
+    Explorer->>Screen: renderScreen(activeItem, compact mode)
+    Screen-->>Explorer: Product screen React node
+    Explorer-->>User: Updated capability content

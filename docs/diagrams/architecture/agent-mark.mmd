@@ -1,0 +1,14 @@
+flowchart LR
+    Caller["Feature or Page"] --> AgentAvatar["AgentAvatar"]
+    Caller --> AgentMark["AgentMark"]
+    AgentAvatar --> LoadingScope["Loading Scope"]
+    AgentAvatar --> AgentMark
+    AgentMark --> Identity["useAgentIdentityIcon"]
+    Identity --> Picture["Identity Picture URL"]
+    Identity --> Glyph["Identity Glyph Name"]
+    Picture --> Image["Image Shim"]
+    Glyph --> IconLibrary["Icon Library Resolver"]
+    AgentAvatar --> Skeleton["Unified Skeleton"]
+    Image --> Visual["Agent Visual"]
+    IconLibrary --> Visual
+    Skeleton --> Visual

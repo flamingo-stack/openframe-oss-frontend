@@ -1,0 +1,9 @@
+flowchart LR
+    Input["confidence?: number"] --> Classify["Apply presence and threshold rules"]
+    Classify --> Semantic["high, medium, low, or none"]
+    Semantic --> LevelOut["getConfidenceLevel"]
+    Semantic --> LabelOut["getConfidenceLabel"]
+    Semantic --> BorderOut["getConfidenceBorderClass"]
+    Semantic --> TextOut["getConfidenceTextClass"]
+    Semantic --> BackgroundOut["getConfidenceBgClass"]
+    Semantic --> CombinedOut["getConfidenceColorClass"]

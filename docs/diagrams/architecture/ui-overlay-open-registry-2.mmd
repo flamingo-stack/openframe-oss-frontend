@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Surface
+    participant Provider
+    participant Overlay
+    participant Registry
+    Surface->>Provider: Render provider with callback
+    Provider-->>Overlay: Provide stable registry
+    Overlay->>Registry: Report open state as true
+    Registry->>Provider: Acquire one registration
+    Provider->>Surface: Callback true on zero to one
+    Overlay->>Registry: Report open state as false or unmount
+    Registry->>Provider: Release registration
+    Provider->>Surface: Callback false on one to zero

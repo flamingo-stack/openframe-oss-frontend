@@ -1,0 +1,13 @@
+stateDiagram-v2
+    [*] --> Initializing
+    Initializing --> ReadyFromInitialData: initialData exists
+    Initializing --> Loading: fetch permitted
+    Initializing --> Held: loading scope active
+    Held --> Loading: scope released
+    Loading --> Ready: valid response
+    Loading --> Unavailable: HTTP 404
+    Loading --> Failed: HTTP error or invalid content
+    Failed --> Loading: refetch
+    Unavailable --> Loading: refetch
+    Ready --> Loading: refetch
+    Loading --> Loading: newer request supersedes older request

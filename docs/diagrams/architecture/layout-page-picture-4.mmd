@@ -1,0 +1,6 @@
+flowchart LR
+    LoadingProvider["Loading Scope Provider"] --> LoadingTitle["PageTitle In Loading State"]
+    LoadingTitle --> SameBox["Preserve Title Box"]
+    SameBox --> SuppressHeading["Suppress h1 Semantics"]
+    LoadedPage["Loaded Page"] --> LoadedTitle["PageTitle Outside Loading State"]
+    LoadedTitle --> NormalHeading["Use h1 Semantics"]

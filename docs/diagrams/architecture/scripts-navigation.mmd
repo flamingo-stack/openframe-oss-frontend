@@ -1,0 +1,9 @@
+flowchart LR
+    Page["Scripts page layout"] --> Navigation["ScriptsTabNavigation"]
+    Navigation --> Tabs["TabNavigation"]
+    Navigation --> Dock["useManhattanDock"]
+    Navigation --> Router["Next.js router"]
+    Navigation --> Routes["Application routes"]
+    Tabs --> TabConfig["SCRIPTS_TABS"]
+    Routes --> ScheduleRoute["Scripts schedules list"]
+    Routes --> ScriptRoute["Scripts list"]

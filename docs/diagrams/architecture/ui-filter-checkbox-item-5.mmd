@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> ScopeCheck
+    ScopeCheck --> Interactive: Loading scope is inactive
+    ScopeCheck --> Skeleton: Loading scope is active
+    Interactive --> Selected: checked is true
+    Interactive --> Unselected: checked is false
+    Selected --> Interactive: Parent updates state
+    Unselected --> Interactive: Parent updates state
+    Skeleton --> [*]

@@ -1,0 +1,7 @@
+flowchart LR
+    State["Caller state"] --> Props["Input props"]
+    Props --> Derive["Derive invalid, pending, density, and scope state"]
+    Derive --> Render["Render field surface"]
+    Render --> Event["Native input event"]
+    Event --> State
+    Render --> Feedback["Label, adornment, skeleton, spinner, or status message"]

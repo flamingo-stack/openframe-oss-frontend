@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Loader as Recording Loader
+    participant Model as Parsed Recording
+    participant Player as Playback Coordinator
+    participant Renderer as Recording Renderer
+    Loader->>Model: Provide metadata, records, and timeline data
+    Player->>Renderer: reset()
+    Player->>Renderer: feed(agent record payload)
+    Player->>Renderer: waitForIdle()
+    Renderer-->>Player: Rendering is presented
+    Player->>Renderer: paint(seek frame) when supported
+    Renderer-->>Player: Seek frame presented or rejected
+    Player->>Renderer: dispose()

@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant HostPage as Host Page
+    participant Boundary as PagePicture
+    participant TitleComp as PageTitle
+    participant LoadScope as Loading Scope
+    HostPage->>Boundary: Render pictured page
+    Boundary->>TitleComp: Provide picture context
+    TitleComp->>LoadScope: Read loading scope
+    LoadScope-->>TitleComp: Return loading state
+    TitleComp->>TitleComp: Evaluate picture or loading
+    TitleComp-->>HostPage: Render div title box when special scope is active

@@ -1,0 +1,6 @@
+flowchart TD
+    Ref["Deleted ChatRef"] --> Data["Title, entity label, recovery note"]
+    Data --> Tombstone["DeletedDataCard"]
+    Tombstone --> Icon["Trash icon"]
+    Tombstone --> Title["Muted struck-through title"]
+    Tombstone --> Meta["Deletion and recovery metadata"]

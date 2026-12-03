@@ -1,0 +1,17 @@
+flowchart TD
+    Row["Conversation Row"] --> Loading{"Loading?"}
+    Loading -->|"Yes"| Skeleton["Title Skeleton"]
+    Loading -->|"No"| Selectable["Selectable Row"]
+    Selectable --> Click["Click, Enter, or Space"]
+    Click --> Select["onSelectDialog"]
+    Selectable --> MenuCheck{"Action Callback Present?"}
+    MenuCheck -->|"No"| Avatar["Optional Owner Avatar"]
+    MenuCheck -->|"Yes"| Menu["Chat Actions Menu"]
+    Menu --> Rename["Rename"]
+    Menu --> Archive["Archive"]
+    Menu --> Link["Copy Link"]
+    Menu --> Compact["Compact Memory"]
+    Rename --> HostAction["Host Callback"]
+    Archive --> HostAction
+    Link --> HostAction
+    Compact --> HostAction

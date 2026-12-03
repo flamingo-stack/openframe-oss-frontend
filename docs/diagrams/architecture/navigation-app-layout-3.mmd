@@ -1,0 +1,9 @@
+flowchart TD
+    Dock["Composer Dock"] --> Measure["Measure Dock Height"]
+    Measure --> HeightContext["ComposerDockHeightContext"]
+    Measure --> MainInset["Main Bottom Padding And Inset"]
+    Measure --> SheetEdge["Sheet Bottom Edge"]
+    MainInset --> PageScroll["Page Scroll Area Clears Or Runs Under Dock"]
+    SheetEdge --> Sheet["Composer Sheet Layer"]
+    Dock --> Surface["Dock Content Scope"]
+    MainInset --> Fade["Optional Preview Fade Mask"]

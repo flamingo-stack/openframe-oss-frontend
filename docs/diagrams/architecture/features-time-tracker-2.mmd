@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Host as "Host application"
+    participant Provider as "TimeTrackerProvider"
+    participant Header as "Header button"
+    participant Panel as "Time tracker panel"
+    participant Clock as "Tracker clock"
+
+    Host->>Provider: Provide status, options, entries, and callbacks
+    Provider->>Header: Expose tracker context
+    Header->>Clock: Supply status and elapsed-time inputs
+    Header->>Panel: Render panel when popover opens
+    Panel->>Host: Emit selection, note, and lifecycle callbacks
+    Host->>Host: Persist or fetch updated tracker state
+    Host->>Provider: Re-render with authoritative state
+    Provider->>Panel: Reflect the new status and values

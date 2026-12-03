@@ -1,0 +1,6 @@
+flowchart LR
+    Query["Clip Query"] --> Search["Twelve Labs Search Result"]
+    Search --> Match["Matched Time Range In Seconds"]
+    Match --> Clip["Video Clip"]
+    Clip --> Card["Video Clip Card"]
+    Card --> Playback["Video Playback"]

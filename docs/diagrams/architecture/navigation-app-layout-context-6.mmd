@@ -1,0 +1,10 @@
+flowchart TD
+    Mount["Panel Mounts"] --> Read["Read Coordination Context"]
+    Read --> Available{{"Coordinator Available?"}}
+    Available -->|"No"| Standalone["Render Without Shell Coordination"]
+    Available -->|"Yes"| Register["Register Close Handle"]
+    Register --> Open["Panel Opens"]
+    Open --> Notify["Notify Coordinator"]
+    Notify --> Active["Panel Remains Active"]
+    Active --> Close["Panel Closes or Unmounts"]
+    Close --> Cleanup["Run Unregister Cleanup"]

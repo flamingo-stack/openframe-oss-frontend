@@ -1,0 +1,8 @@
+flowchart LR
+    DialogRows["Dialog rows"] --> Sentinel["End sentinel"]
+    Sentinel --> Observer["Intersection observer"]
+    Observer -->|"Visible and not loading"| Load["onLoadMore"]
+    Load --> HostFetch["Host fetches next page"]
+    HostFetch --> DialogRows
+    HostFetch --> MoreFlag["Update hasMore and isLoadingMore"]
+    MoreFlag --> Observer

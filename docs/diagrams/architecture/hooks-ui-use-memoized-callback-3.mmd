@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Component
+    participant Hook
+    participant React
+    participant Consumer
+    Component->>Hook: Provide callback for render
+    Hook->>React: Register effect and stable callback
+    React-->>Component: Commit render
+    React->>Hook: Run effect
+    Hook->>Hook: Store latest callback in ref
+    Consumer->>Hook: Invoke stable callback
+    Hook->>Hook: Read callback ref
+    Hook-->>Consumer: Execute latest committed callback

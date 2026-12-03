@@ -1,0 +1,8 @@
+flowchart TD
+    State["Unread Domain State"] --> Notifications["Notifications Header Button"]
+    State --> Sidebar["Navigation Sidebar Item Button"]
+    State --> Tickets["Ticket Alerts Button"]
+    Notifications --> Dot["UnreadDot or UnreadCountBadge"]
+    Sidebar --> Dot
+    Tickets --> Dot
+    Dot --> Surface["Navigation Surface"]

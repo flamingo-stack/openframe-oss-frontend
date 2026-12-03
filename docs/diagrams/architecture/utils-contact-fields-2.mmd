@@ -1,0 +1,10 @@
+flowchart TD
+    Start["OpenFrame ContactFields"] --> Name["Split full_name"]
+    Name --> First["Write firstname when present"]
+    Name --> Last["Write lastname when present"]
+    Start --> Entries["Iterate mapped fields"]
+    Entries --> Values["Ignore email identity and empty values"]
+    Values --> Properties["Write HubSpot property names"]
+    First --> Payload["HubSpot property record"]
+    Last --> Payload
+    Properties --> Payload

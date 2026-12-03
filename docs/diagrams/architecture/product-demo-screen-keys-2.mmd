@@ -1,0 +1,9 @@
+flowchart TD
+    Input["Persisted Or External Value"] --> Guard{{"Valid Product Screen Key?"}}
+    Guard -->|"No"| Fallback["Reject Or Choose Fallback"]
+    Guard -->|"Yes"| Key["Validated Product Screen Key"]
+    Options["PRODUCT_SCREEN_OPTIONS"] --> Picker["Screen Picker"]
+    Picker --> Key
+    Key --> Registry["Product Demo Registry"]
+    Registry --> Loader["Screen Loader"]
+    Loader --> View["Product Demo Screen View"]

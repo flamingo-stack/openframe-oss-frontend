@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Source as External source
+    participant App as Application consumer
+    participant Resolver as Compliance resolver
+    participant Catalog as Compliance catalog
+    Source->>App: Provide standard id or display name
+    App->>Resolver: Pass one or more candidate names
+    Resolver->>Resolver: Fold candidate
+    Resolver->>Catalog: Compare folded value with aliases
+    Catalog-->>Resolver: Return longest matching standard
+    Resolver-->>App: Return record or null
+    App->>App: Render badge or choose fallback

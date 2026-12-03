@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Render One Content Copy"] --> Measure["Measure Copy and Available Space"]
+    Measure --> Fits{"Content Overflows?"}
+    Fits -->|"No"| Static["Render Clipped Static Copy"]
+    Fits -->|"Yes"| Motion{"Motion Allowed?"}
+    Motion -->|"No"| StaticScroll["Render Static Copy or Native Scroll"]
+    Motion -->|"Yes"| Clone["Render Primary and Clone Copies"]
+    Clone --> Animate["Animate Track Position"]
+    Animate --> Wrap["Wrap at Measured Seam"]
+    Wrap --> Animate

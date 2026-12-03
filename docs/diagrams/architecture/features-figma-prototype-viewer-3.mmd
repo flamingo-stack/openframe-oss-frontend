@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Caller as Application caller
+    participant Viewer as FigmaPrototypeViewer
+    participant Resolver as Configuration resolver
+    participant Figma as Figma embed
+    Caller->>Viewer: Render with config
+    Viewer->>Resolver: Resolve mode, file key, and starting node
+    Resolver-->>Viewer: Resolved embed parameters
+    Viewer->>Figma: Load generated prototype URL
+    Figma-->>Viewer: INITIAL_LOAD or NEW_STATE
+    Viewer-->>Caller: Render ready viewer and enable controls

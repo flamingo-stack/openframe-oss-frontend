@@ -1,0 +1,4 @@
+flowchart LR
+    Frontend["OpenFrame OSS Frontend"] -->|"npm dependency"| Artifact["@flamingo-stack/openframe-frontend-core"]
+    Artifact --> Hook["useSubcategoryCountByCategory"]
+    Hook --> Consumer["apps/web runtime"]

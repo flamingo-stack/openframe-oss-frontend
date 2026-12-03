@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant User
+    participant Panel as Chat Panel
+    participant Hook as Runtime Consumer
+    participant Server
+    participant Host as Host Router
+    User->>Panel: Submit prompt
+    Panel->>Hook: Read required runtime
+    Hook-->>Panel: Endpoints and navigation policy
+    Panel->>Server: POST chatStreamUrl
+    Server-->>Panel: Stream response and identity-aware data
+    Panel->>Panel: Update conversation state
+    User->>Panel: Activate content link
+    Panel->>Hook: Read navigation mode
+    alt Host mode
+        Hook->>Host: Call navigate
+        Host-->>Hook: Handle or decline navigation
+    else Embed mode
+        Hook->>Host: Open resolved absolute URL in new tab
+    end

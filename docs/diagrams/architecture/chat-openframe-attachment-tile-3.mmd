@@ -1,0 +1,22 @@
+flowchart TD
+    Start["Receive item, profile, and optional callbacks"] --> Profile["Apply hideTokenEstimate override"]
+    Profile --> Error["Check item state"]
+    Error -->|"error"| ErrorView["Banned icon and error surface"]
+    Error -->|"uploading or scanning"| ProgressView["Loader and cancellable surface"]
+    Error -->|"ready"| ImageCheck["Check image type and thumbnail"]
+    ImageCheck -->|"image with thumbnail"| Thumbnail["Render 32px thumbnail"]
+    ImageCheck -->|"image without thumbnail"| ImageIcon["Render image icon"]
+    ImageCheck -->|"other file"| FileIcon["Render file icon"]
+    ErrorView --> Content["Render filename and caption"]
+    ProgressView --> Content
+    Thumbnail --> Content
+    ImageIcon --> Content
+    FileIcon --> Content
+    Content --> OpenCheck["Check onOpen"]
+    OpenCheck -->|"provided"| OpenButton["Render card as button"]
+    OpenCheck -->|"omitted"| StaticFrame["Render static card"]
+    OpenButton --> RemoveCheck["Check onRemove"]
+    StaticFrame --> RemoveCheck
+    RemoveCheck -->|"provided"| RemoveButton["Render remove control"]
+    RemoveCheck -->|"omitted"| Complete["Finish tile"]
+    RemoveButton --> Complete

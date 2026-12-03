@@ -1,0 +1,6 @@
+flowchart TD
+    App["Consuming Application"] -->|"enabledProviders and callback"| List["AuthProvidersList"]
+    List -->|"enabled provider"| Button["ProviderButton"]
+    Button -->|"user click"| List
+    List -->|"onProviderClick(provider)"| App
+    App -->|"authentication result"| List

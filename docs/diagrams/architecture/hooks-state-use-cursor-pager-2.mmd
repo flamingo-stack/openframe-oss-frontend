@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Previous requested"] --> First["Is the current page first?"]
+    First -->|"Yes"| Disabled["No route"]
+    First -->|"No"| History["Is the previous history entry this table's prior page?"]
+    History -->|"Yes"| Back["Use browser history back"]
+    History -->|"No"| PageTwo["Is the display page 2?"]
+    PageTwo -->|"Yes"| FirstPage["Push first-page URL"]
+    PageTwo -->|"No"| Server["Is serverPrev enabled with a start cursor?"]
+    Server -->|"Yes"| Before["Push last/before URL"]
+    Server -->|"No"| Disabled

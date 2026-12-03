@@ -1,0 +1,10 @@
+flowchart LR
+    Shell["Native Shell"] --> TopInset["--native-safe-top"]
+    Shell --> KeyboardInset["--of-keyboard-inset"]
+    TopInset --> Store["Viewport Padding Store"]
+    KeyboardInset --> Store
+    VisualViewport["Visual Viewport"] --> Store
+    Composer["Composer Dock Height"] --> Hook["useViewportCollisionPadding"]
+    Store --> Hook
+    Hook --> Radix["Radix Popper"]
+    Radix --> Overlay["Reachable Overlay"]

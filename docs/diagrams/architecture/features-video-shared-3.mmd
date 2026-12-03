@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Page as Page
+    participant Shared as Features Video Shared
+    participant Preview as Hover preview
+    participant Player as Video player
+    Page->>Shared: pointer movement, wheel, click, or key press
+    Shared-->>Preview: visitor acted state
+    Shared-->>Player: activation state and waiters
+    Preview->>Player: mount or enable preview when appropriate
+    Player->>Shared: attempt playback
+    Shared-->>Player: unmuted or muted policy decision

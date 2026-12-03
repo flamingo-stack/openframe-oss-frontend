@@ -1,0 +1,17 @@
+classDiagram
+    class DownloadButtonProps {
+        +string label
+        +ButtonProps inheritedProps
+    }
+    class DownloadButton {
+        +render(props: DownloadButtonProps)
+    }
+    class Button {
+        +render(buttonProps)
+    }
+    class Download01Icon {
+        +aria-hidden true
+    }
+    DownloadButton --> DownloadButtonProps
+    DownloadButton --> Button
+    DownloadButton --> Download01Icon

@@ -1,0 +1,8 @@
+flowchart LR
+    App["OpenFrame Applications"] --> Core["OpenFrame Frontend Core"]
+    Core --> Types["Types Blog"]
+    Types --> Domain["Blog Domain Contracts"]
+    Domain --> Posts["Posts and Summaries"]
+    Domain --> Taxonomy["Categories, Tags, and Platforms"]
+    Domain --> Media["Media and SEO"]
+    Domain --> Views["Filters, Pagination, and Statistics"]

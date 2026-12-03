@@ -1,0 +1,11 @@
+flowchart TD
+    Markdown["Markdown input"] --> MDAST["MDAST with GFM"]
+    MDAST --> BreakNodes["Explicit break nodes"]
+    BreakNodes --> HASTTree["HAST tree with raw HTML"]
+    HASTTree --> Visit["Visit element nodes"]
+    Visit --> Decision{{"Element is prose?"}}
+    Decision -->|"Yes"| Keep["Keep element"]
+    Decision -->|"No: pre or img"| Remove["Remove subtree"]
+    Keep --> Extract["Extract text"]
+    Remove --> Extract
+    Extract --> Normalize["Normalize output"]

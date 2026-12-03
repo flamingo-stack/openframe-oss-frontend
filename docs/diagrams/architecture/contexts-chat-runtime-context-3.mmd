@@ -1,0 +1,8 @@
+flowchart TD
+    Click["User Activates Link"] --> Mode{{"Runtime Mode?"}}
+    Mode -->|"host"| HostRule["Apply Host New-Tab Rule"]
+    HostRule --> SameTab{{"Host Handles Navigation?"}}
+    SameTab -->|"yes"| Router["Host Router Or Document Navigation"]
+    SameTab -->|"no"| Browser["Browser Navigation"]
+    Mode -->|"embed"| Resolve["Resolve External URL"]
+    Resolve --> NewTab["Open New Tab Synchronously"]

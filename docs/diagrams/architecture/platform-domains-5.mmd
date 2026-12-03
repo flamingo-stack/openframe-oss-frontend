@@ -1,0 +1,8 @@
+flowchart TD
+    Page["Page hostname"] --> Local{{"Local or private host?"}}
+    Local -->|"yes"| HostOnly["Host-only cookie"]
+    Local -->|"no"| Preview{{"Vercel preview?"}}
+    Preview -->|"yes"| PreviewCookie["Preview cookie handling"]
+    Preview -->|"no"| Bases["Registry base domains"]
+    Bases --> Match["matchCookieDomain"]
+    Match --> Domain["Dotted production Domain"]

@@ -1,0 +1,10 @@
+flowchart TD
+    Extracted["Extracted rendered text"] --> Select{{"Selected mode"}}
+    Select -->|"article"| ArticleWhitespace["Remove edge whitespace around newlines"]
+    ArticleWhitespace --> ArticleParagraphs["Limit repeated newlines to two"]
+    ArticleParagraphs --> ArticleTrim["Trim outer whitespace"]
+    Select -->|"preview"| PreviewSpaces["Replace whitespace runs with spaces"]
+    PreviewSpaces --> PreviewTrim["Trim outer whitespace"]
+    ArticleTrim --> Limit["Optional maxChars slice"]
+    PreviewTrim --> Limit
+    Limit --> Result["Returned plain text"]

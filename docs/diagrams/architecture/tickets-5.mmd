@@ -1,0 +1,10 @@
+flowchart TD
+    Detail["Ticket Detail"] --> DetailKey["tickets.detail.id"]
+    List["Ticket List"] --> ListKey["dialogs.list.parameters.page"]
+    Board["Board Lane"] --> BoardKey["dialogs.boardColumn.status.parameters"]
+    Statuses["Status Configuration"] --> StatusKey["tickets.statuses"]
+    Mutation["Status, Assignment, Note, Or Move Mutation"] --> Invalidate["Targeted Or Broad Invalidation"]
+    Invalidate --> DetailKey
+    Invalidate --> ListKey
+    Invalidate --> BoardKey
+    Invalidate --> StatusKey

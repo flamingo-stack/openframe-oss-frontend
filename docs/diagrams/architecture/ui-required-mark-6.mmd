@@ -1,0 +1,5 @@
+flowchart TD
+    App["OpenFrame OSS Frontend application"] --> Core["@flamingo-stack/openframe-frontend-core"]
+    Core --> RequiredMark["RequiredMark"]
+    RequiredMark --> CSS["text-ods-accent design-system class"]
+    RequiredMark -.->|"No network or application-state dependency"| Runtime["Local render only"]

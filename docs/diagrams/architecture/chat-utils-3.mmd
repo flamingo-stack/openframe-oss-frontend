@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Source as Chat Source
+    participant Utils as Chat Utils
+    participant State as Chat State
+    participant UI as Chat UI
+
+    Source->>Utils: Provide protocol messages or events
+    Utils->>Utils: Normalize, reduce, classify, or format data
+    Utils->>State: Return stream, history, attachment, or dialog state
+    State->>UI: Expose display-ready state
+    UI->>Utils: Request navigation, prompts, labels, or actions
+    Utils-->>UI: Return deterministic presentation decisions

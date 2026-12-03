@@ -1,0 +1,16 @@
+flowchart TD
+    Ordered["Ordered Playable Segments"] --> FirstSegment["Select First Segment"]
+    FirstSegment --> NextSegment["Inspect Next Segment"]
+    NextSegment --> Gap["Calculate Gap"]
+    Gap --> LongGap{{"Gap Greater Than Maximum?"}}
+    LongGap -->|"Yes"| Trim["Increase Cumulative Shift"]
+    LongGap -->|"No"| Overlap{{"Gap Is Negative?"}}
+    Overlap -->|"Yes"| Align["Correct Overlap With Shift"]
+    Overlap -->|"No"| Keep["Keep Existing Timeline Gap"]
+    Trim --> Rebase["Rebase Segment Records"]
+    Align --> Rebase
+    Keep --> Rebase
+    Rebase --> Index["Record Restart Index And Span"]
+    Index --> MoreSegments{{"More Segments?"}}
+    MoreSegments -->|"Yes"| NextSegment
+    MoreSegments -->|"No"| Aggregate["Return Combined Recording"]

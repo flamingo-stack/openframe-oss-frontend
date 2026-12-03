@@ -1,0 +1,8 @@
+flowchart LR
+    Input["Chat Attachment Input"] --> Validation["Openframe Attachment Validation"]
+    Validation --> Accepted["Accepted Files And Detected MIME Types"]
+    Validation --> Refused["Error Codes For UI Feedback"]
+    Accepted --> Upload["Attachment Upload Flow"]
+    Accepted --> Tray["Attachment Tray And Status State"]
+    Refused --> UI["Validation Messages"]
+    Upload --> Server["Server-Side Validation"]

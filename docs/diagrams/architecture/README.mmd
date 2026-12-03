@@ -1,0 +1,29 @@
+flowchart TD
+    User["Technician or Administrator"] --> Auth["Authentication and Session Boundary"]
+    Auth --> Shell["OpenFrame Application Shell"]
+    Shell --> Features["Web Feature Modules"]
+
+    Features --> Customers["Customers and Cloud Tenants"]
+    Features --> Devices["Devices and Remote Sessions"]
+    Features --> Tickets["Tickets and Client Chat"]
+    Features --> Operations["Monitoring, Scripts, Software, Logs, and Incidents"]
+    Features --> Knowledge["Knowledge Base and Onboarding"]
+    Features --> Mingo["Mingo AI Workspace"]
+    Features --> Settings["Settings, Billing, and Tenant Administration"]
+
+    Features --> GraphQL["GraphQL and Relay Integration"]
+    Features --> Api["Authenticated and Fleet API Clients"]
+    Features --> Nats["NATS and JetStream Runtime"]
+    Features --> Core["OpenFrame Frontend Core"]
+
+    Shell --> Stores["Zustand Application Stores"]
+    Shell --> Lib["Shared Lib Infrastructure"]
+    Shell --> Native["Native Shell Integrations"]
+
+    Native --> Mobile["Android Mobile Core"]
+    Native --> Desktop["Desktop Runtime"]
+    Mobile --> Ota["Mobile OTA Validation and Update State"]
+
+    GraphQL --> Backend["OpenFrame Backend Services"]
+    Api --> Backend
+    Nats --> Backend

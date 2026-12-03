@@ -1,0 +1,9 @@
+flowchart LR
+    Caller["Article Detail Page"] --> Byline["ArticleAuthorByline"]
+    Props["ArticleAuthorBylineProps"] --> Byline
+    Byline --> Format["Shared Format Utilities"]
+    Byline --> ImageShim["Image Shim"]
+    Byline --> LinkShim["Link Shim"]
+    Byline --> Loading["Loading Scope"]
+    Byline --> Proxy["Optional Avatar Proxy"]
+    Byline --> UI["Responsive Author Card"]

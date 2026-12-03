@@ -1,0 +1,19 @@
+flowchart TD
+    Start["Next File"] --> Size{"Within Maximum Size?"}
+    Size -->|"No"| TooLarge["Reject: TOO_LARGE"]
+    Size -->|"Yes"| Extension["Inspect Known Extension"]
+    Extension --> Empty{"File Is Empty?"}
+    Empty -->|"Yes"| EmptyReject["Reject: EMPTY_FILE"]
+    Empty -->|"No"| Bytes["Read File Bytes"]
+    Bytes --> Signature["Inspect Magic Bytes"]
+    Signature --> Match{"Allowed Signature?"}
+    Match -->|"Yes"| Capacity["Check Remaining Capacity"]
+    Match -->|"No Signature"| Text["Check Profile Text Type And Decode Probe"]
+    Match -->|"Disallowed Signature"| TypeReject["Reject: TYPE_NOT_ALLOWED Or ARCHIVE_NOT_ALLOWED"]
+    Text -->|"Looks Like Allowed Text"| Capacity
+    Text -->|"Does Not Match"| TextReject["Reject: TYPE_NOT_ALLOWED"]
+    Capacity --> ChatLimit{"Chat Slot Available?"}
+    ChatLimit -->|"No"| ChatReject["Reject: CHAT_LIMIT"]
+    ChatLimit -->|"Yes"| MessageLimit{"Message Slot Available?"}
+    MessageLimit -->|"No"| MessageReject["Reject: MESSAGE_LIMIT"]
+    MessageLimit -->|"Yes"| Accept["Accept And Increment Both Counters"]

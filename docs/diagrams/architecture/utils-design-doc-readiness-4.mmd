@@ -1,0 +1,6 @@
+flowchart TD
+    Input["Receive Completion"] --> Base["Format Completed And Total"]
+    Base --> Blocking{"Open Blocking Greater Than Zero?"}
+    Blocking -->|"No"| Plain["Return Base Caption"]
+    Blocking -->|"Yes"| Append["Append Blocking Count"]
+    Append --> Full["Return Caption With Blockers"]

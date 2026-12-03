@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Input image URL"] --> Present{"URL present?"}
+    Present -->|"No"| Null["Return null"]
+    Present -->|"Yes"| Self["Contains proxy prefix?"]
+    Self -->|"Yes"| Original["Return unchanged"]
+    Self -->|"No"| Scheme["HTTP or HTTPS URL?"]
+    Scheme -->|"No"| Relative["Return unchanged"]
+    Scheme -->|"Yes"| Direct["Direct HTTPS enabled for HTTPS URL?"]
+    Direct -->|"Yes"| Original
+    Direct -->|"No"| Prefix["Proxy prefix configured?"]
+    Prefix -->|"No"| Original
+    Prefix -->|"Yes"| Domain["Skip-domain host match?"]
+    Domain -->|"Yes"| Original
+    Domain -->|"No"| Encode["Encode URL and append to proxy prefix"]
+    Encode --> Proxied["Return proxied URL"]

@@ -1,0 +1,6 @@
+flowchart TD
+    Viewport["Viewport Width"] --> Breakpoint{{"At least lg?"}}
+    Breakpoint -->|"Yes"| Desktop["Desktop Menu and Sign In"]
+    Breakpoint -->|"No"| Mobile["Burger Toggle and Host Mobile Sheet"]
+    Desktop --> Shared["Mingo, Host Actions, CTA, and Side Actions"]
+    Mobile --> Shared

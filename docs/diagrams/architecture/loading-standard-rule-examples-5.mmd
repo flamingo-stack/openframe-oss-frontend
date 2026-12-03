@@ -1,0 +1,6 @@
+flowchart TD
+    Count["Named page size or skeleton count"] --> Items["Complete loading item set"]
+    Items --> Mark["data-loading-item or loadingItemProps"]
+    Optional["Intentionally absent content"] --> OptionalMark["data-loading-optional"]
+    Items --> Stable["Stable layout at every breakpoint"]
+    OptionalMark --> Stable

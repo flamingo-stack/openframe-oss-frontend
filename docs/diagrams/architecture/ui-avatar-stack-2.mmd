@@ -1,0 +1,12 @@
+flowchart TD
+    Input["people, max, slots, total"] --> GroupSize["effective group size"]
+    GroupSize --> Mode{"Fixed-width mode?"}
+    Mode -->|"No"| NormalFaces["visible faces = first max people"]
+    Mode -->|"Yes"| SlotFaces["visible faces = first slots or slots minus one"]
+    NormalFaces --> Count["overflow count = group size minus visible faces"]
+    SlotFaces --> Count
+    Count --> RenderFaces["Render faces with overlap and ring"]
+    Count --> RenderOverflow{"Overflow count greater than zero?"}
+    RenderOverflow -->|"Yes"| Circle["Render +N circle"]
+    RenderOverflow -->|"No"| Done["Finish stack"]
+    Circle --> Done

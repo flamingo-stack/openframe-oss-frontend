@@ -1,0 +1,37 @@
+classDiagram
+    class Consumer~T~ {
+        +Context context
+        +T config
+        +Info info
+        +new(config, info, context)
+        +info()
+        +get_info()
+        +cached_info()
+        +reset(seq)
+    }
+    class Config {
+        +Option~String~ deliver_subject
+        +Option~String~ durable_name
+        +DeliverPolicy deliver_policy
+        +AckPolicy ack_policy
+        +Duration ack_wait
+        +String filter_subject
+    }
+    class Info {
+        +String stream_name
+        +String name
+        +Config config
+        +SequenceInfo delivered
+        +SequenceInfo ack_floor
+        +usize num_ack_pending
+        +usize num_redelivered
+        +u64 num_pending
+    }
+    class SequenceInfo {
+        +u64 consumer_sequence
+        +u64 stream_sequence
+        +Option~DateTime~ last_active
+    }
+    Consumer --> Config
+    Consumer --> Info
+    Info --> SequenceInfo

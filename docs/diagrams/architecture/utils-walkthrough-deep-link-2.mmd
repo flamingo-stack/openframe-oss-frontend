@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Receive URL string"] --> HasQuery{"URL contains question mark?"}
+    HasQuery -->|"No"| AddQuestion["Append ?walkthrough=1"]
+    HasQuery -->|"Yes"| AddAmpersand["Append &walkthrough=1"]
+    AddQuestion --> ReturnUrl["Return transformed URL"]
+    AddAmpersand --> ReturnUrl

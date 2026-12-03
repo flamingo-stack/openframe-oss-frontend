@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Candidate Names"] --> Iterate["Inspect Names in Order"]
+    Iterate --> Normalize["Fold Candidate Name"]
+    Normalize --> Match{"Catalog Match?"}
+    Match -->|"No"| More{"More Candidates?"}
+    More -->|"Yes"| Iterate
+    More -->|"No"| Unknown["Render Fallback"]
+    Match -->|"Yes"| Standard["Canonical Compliance Standard"]
+    Standard --> LogoCheck{"Standard Has Official Logo?"}
+    LogoCheck -->|"Yes"| Official["Render Official Icon"]
+    LogoCheck -->|"No"| Drawn["Render ComplianceBadge"]

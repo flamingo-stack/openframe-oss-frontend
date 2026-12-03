@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Builtin
+    Builtin --> Trial: applyDownloaded
+    Active --> Trial: applyDownloaded
+    Trial --> Active: applyReady
+    Trial --> Trial: resolveBoot and attempts below limit
+    Trial --> Bad: resolveBoot after maximum attempts
+    Bad --> Active: newer usable release selected
+    Active --> Builtin: applyDrop
+    Trial --> Active: applyNothing clears unbooted pending

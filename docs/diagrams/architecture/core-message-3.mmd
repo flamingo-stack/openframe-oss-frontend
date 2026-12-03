@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant App as OpenFrame Desktop Application
+    participant Client as async_nats Client
+    participant Server as NATS Server
+    App->>Client: Build publication data
+    Client->>Server: Publish OutboundMessage fields
+    Server-->>Client: Deliver subject, reply, headers, and payload
+    Client-->>App: Provide Message
+    App->>Client: Inspect payload and optional metadata

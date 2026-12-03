@@ -1,0 +1,6 @@
+erDiagram
+    ACCESS_CODE_COHORT ||--o{ ACCESS_CODE : "cohort_id"
+    ACCESS_CODE_COHORT ||--o{ COHORT_MEMBERSHIP : "cohort_id"
+    ACCESS_CODE ||--o{ COHORT_MEMBERSHIP : "access_code_id"
+    WAITLIST_ENTRY ||--o{ ACCESS_CODE : "waitlist_entry_id"
+    WAITLIST_ENTRY ||--o{ COHORT_MEMBERSHIP : "waitlist_entry_id"

@@ -1,0 +1,13 @@
+flowchart LR
+    Inputs["Search, scope, page size, and callbacks"] --> Key["Query key"]
+    Key --> Request["Fetch page"]
+    Request --> Id["Monotonic request id"]
+    Id --> Guard{"Response is current?"}
+    Guard -->|"No"| Ignore["Ignore stale response"]
+    Guard -->|"Yes"| Result["FetchDialogsResult"]
+    Result --> FirstPage{"Cursor omitted?"}
+    FirstPage -->|"Yes"| ReplaceRows["Replace dialogs"]
+    FirstPage -->|"No"| MergeRows["Append unique dialogs"]
+    ReplaceRows --> Cursor["Store next cursor"]
+    MergeRows --> Cursor
+    Cursor --> View["Loading, error, rows, and pagination result"]

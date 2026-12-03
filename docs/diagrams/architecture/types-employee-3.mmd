@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Endpoint as Employee Directory Endpoint
+    participant Client as Frontend Data Client
+    participant Selector as People Picker or Directory View
+    participant Embed as Person Embed
+    Endpoint-->>Client: EmployeeDirectoryRow or EmployeeResponse data
+    Client->>Selector: Provide employee projection
+    Selector->>Embed: Pass identity and optional presentation fields
+    Embed-->>Selector: Render person reference
+    Client->>Selector: Provide EmployeeProfileData for profile surface

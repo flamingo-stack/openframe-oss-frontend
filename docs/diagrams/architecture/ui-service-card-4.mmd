@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Host as Host Feature
+    participant Card as ServiceCard
+    participant Row as Row Renderer
+    participant User as User
+    participant Runtime as Chat Runtime
+
+    Host->>Card: Provide title, rows, and loading state
+    Card->>Row: Render each service row
+    Row-->>User: Display value and available actions
+    User->>Row: Select reveal for a secret
+    Row-->>User: Toggle masked or revealed value
+    User->>Row: Select copy
+    Row-->>User: Copy configured payload and show confirmation
+    User->>Row: Select open
+    Row->>Runtime: Request runtime-aware new-tab navigation
+    Runtime-->>User: Open the configured destination

@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Caller
+    participant Stream
+    participant Context
+    participant JetStream
+
+    Caller->>Stream: Invoke asynchronous operation
+    Stream->>Stream: Validate names, subjects, or builder state
+    Stream->>Context: Send API request
+    Context->>JetStream: Publish request subject and payload
+    JetStream-->>Context: Response or protocol error
+    Context-->>Stream: Typed response
+    Stream-->>Caller: Result value or mapped error

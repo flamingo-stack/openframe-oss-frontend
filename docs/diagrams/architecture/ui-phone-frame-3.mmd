@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Server
+    participant React
+    participant Browser
+    participant Clock
+    Server->>React: Render with empty server snapshot
+    React->>Browser: Hydrate stable date and time boxes
+    Browser->>Clock: Subscribe to one-second ticks
+    Clock-->>React: Read visitor-local date and time
+    React-->>Browser: Update live labels

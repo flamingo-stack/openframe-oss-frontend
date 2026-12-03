@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Raw Domain Input"] --> Required{"Value Present?"}
+    Required -->|"No"| RequiredError["Required Error"]
+    Required -->|"Yes"| Trim["Trim and Remove Leading @"]
+    Trim --> Protocol{"Contains Protocol?"}
+    Protocol -->|"Yes"| ProtocolError["URL Error"]
+    Protocol -->|"No"| EmailChar{"Contains @?"}
+    EmailChar -->|"Yes"| EmailError["Email Address Error"]
+    EmailChar -->|"No"| Space{"Contains Space?"}
+    Space -->|"Yes"| SpaceError["Whitespace Error"]
+    Space -->|"No"| Slash{"Contains Slash?"}
+    Slash -->|"Yes"| SlashError["Path Error"]
+    Slash -->|"No"| Shape["Check Domain Shape"]
+    Shape -->|"Invalid"| ShapeError["Format Error"]
+    Shape -->|"Valid"| Success["Lowercase and Return Domain"]

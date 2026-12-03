@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Embedder
+    participant OuterProvider
+    participant HubProvider
+    participant Hook
+    participant Consumer
+    Embedder->>OuterProvider: Optionally supplies runtime value
+    OuterProvider->>HubProvider: Renders above hub provider
+    HubProvider->>Hook: Passes context, factory, and dependencies
+    Hook->>Hook: Reads outer value and memoizes fallback
+    Hook-->>HubProvider: Returns selected runtime value
+    HubProvider->>Consumer: Provides selected value
+    Consumer->>Consumer: Reads stable runtime value

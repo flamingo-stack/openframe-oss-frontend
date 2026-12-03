@@ -1,0 +1,8 @@
+flowchart TD
+    Root["Authentication route"] --> Choice{"Flow type?"}
+    Choice -->|"General sign-in or sign-up"| AuthShellNode["AuthShell"]
+    Choice -->|"Compact card flow"| Compact["CompactAuthShell"]
+    Choice -->|"OpenFrame SSO"| SsoShell["SsoAuthShell"]
+    AuthShellNode --> MainForms["LoginForm or organization forms"]
+    Compact --> CompactForm["Host-selected card"]
+    SsoShell --> SsoForms["OpenFrame SSO forms or join form"]

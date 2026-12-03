@@ -1,0 +1,6 @@
+flowchart LR
+    Action["Rename, archive, or restore"] --> Id["Encode conversation id"]
+    Id --> Patch["Send PATCH JSON body"]
+    Patch --> Check{{"HTTP response successful?"}}
+    Check -->|"No"| Reject["Read server error and reject"]
+    Check -->|"Yes"| Done["Resolve void"]

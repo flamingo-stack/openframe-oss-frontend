@@ -1,0 +1,11 @@
+flowchart TD
+    BrowserPath["Browser Path"] --> Address["pageAddressFor"]
+    BrowserPath --> PageTopic["pageTopicFor"]
+    BrowserPath --> SectionTopic["sectionTopicFor"]
+    PageTopic --> TopicQuery["Topic Query"]
+    SectionTopic --> TopicQuery
+    TopicQuery --> Candidates["topicCandidates"]
+    TaggedRows["Tagged Content Rows"] --> Match["topicMatchesPath"]
+    Candidates --> Match
+    Match --> Deepest["deepestTopic"]
+    Deepest --> Surface["FAQ or Quick Action Surface"]

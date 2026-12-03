@@ -1,0 +1,10 @@
+flowchart LR
+    Config["PlatformConfig records"] --> Transform["transformPlatformConfigsToOptions"]
+    Transform --> Options["SelectableOption records"]
+    Name["Platform name"] --> Lookup["Platform icon lookup"]
+    Lookup --> Render["renderPlatformIcon"]
+    Render --> Mark["PlatformMark"]
+    Render --> Brand["getPlatformBrandClasses"]
+    Brand --> Accent["Accent text or background class"]
+    Mark --> Icon["Rendered platform icon"]
+    Accent --> Icon

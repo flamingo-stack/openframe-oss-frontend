@@ -1,0 +1,12 @@
+flowchart TD
+    Consumer["Application State And onReorder"] --> List["SortableList"]
+    List --> Context["SortableList Context"]
+    Context --> Items["Sortable Child Items"]
+    List --> Adapter["Pragmatic Drag And Drop Adapter"]
+    List --> Geometry["Slot Geometry"]
+    List --> Scroll["Ancestor Auto Scroll"]
+    List --> Announce["Polite Live Announcement"]
+    Adapter --> Geometry
+    Geometry --> Adapter
+    Adapter --> List
+    List --> Consumer

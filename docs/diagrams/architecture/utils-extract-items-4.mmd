@@ -1,0 +1,11 @@
+flowchart TD
+    IdentifierInput["Type and Item"] --> ObjectCheck{"Object?"}
+    ObjectCheck -->|"No"| NullResult["Return null"]
+    ObjectCheck -->|"Yes"| SpecialType{"Roadmap, Delivery, or Internal Task?"}
+    SpecialType -->|"Yes"| ExternalId["Check external_id"]
+    ExternalId -->|"String"| StableId["Return external_id"]
+    ExternalId -->|"Other"| IdField["Check id"]
+    SpecialType -->|"No"| IdField
+    IdField -->|"String"| StableId
+    IdField -->|"Number"| StringId["Convert Number to String"]
+    IdField -->|"Other"| NullResult

@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Loading
+    Loading --> Loaded: "Rows or facets arrive"
+    Loading --> Empty: "Initial query has no executions"
+    Loaded --> Pending: "Search, filter, sort, or page changes"
+    Pending --> Loaded: "Deferred query resolves"
+    Pending --> Loading: "Suspense boundary is entered"
+    Loaded --> FilteredEmpty: "Active search or filter matches nothing"
+    FilteredEmpty --> Loaded: "Search or filter is cleared"
+    Loading --> Loaded: "Later page is available"

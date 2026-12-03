@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Receive badge props"] --> HasSource{{"Source provided?"}}
+    HasSource -->|"No"| Empty["Render nothing"]
+    HasSource -->|"Yes"| Lower["Normalize source to lowercase"]
+    Lower --> Build["Create VendorTag with small size"]
+    Build --> Hidden{{"Hidden requested?"}}
+    Hidden -->|"Yes"| Invisible["VendorTag applies hidden presentation"]
+    Hidden -->|"No"| Visible["VendorTag renders normally"]
+    Invisible --> Output["Source badge output"]
+    Visible --> Output

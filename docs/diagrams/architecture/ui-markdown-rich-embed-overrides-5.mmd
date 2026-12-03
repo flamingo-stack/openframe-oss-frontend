@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Author as Content Author
+    participant Processor as Markdown And Shortcode Processor
+    participant Renderer as Rich Markdown Renderer
+    participant Overrides as Ui Markdown Rich Embed Overrides
+    participant Client as Embed Or Media Client
+    Author->>Processor: Provide Markdown Or Stored HTML
+    Processor->>Renderer: Produce Markdown AST And Element Props
+    Renderer->>Overrides: Resolve Element Handler
+    Overrides->>Overrides: Validate Class, Language, And Payload
+    alt Recognized Embed
+        Overrides->>Client: Render Shared Embed Component
+        Client-->>Renderer: Embed Surface
+    else Ordinary Or Unknown Content
+        Overrides->>Renderer: Delegate To Standard Renderer
+        Renderer-->>Renderer: Render Shared Markdown Element
+    end
+    Renderer-->>Author: Display Rich Content

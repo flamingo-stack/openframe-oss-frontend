@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant User as User
+    participant Card as InteractiveCard
+    participant DOM as Card DOM
+    User->>Card: Pointer enters
+    Card->>DOM: Apply border and text accent
+    User->>Card: Pointer leaves
+    Card->>DOM: Clear inline accent styles
+    User->>Card: Clicks card
+    Card->>Card: Check resolved clickability
+    Card-->>User: Invoke parent callback when enabled

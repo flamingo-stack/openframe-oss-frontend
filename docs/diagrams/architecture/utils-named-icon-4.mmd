@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Consumer
+    participant Utils as Utils Named Icon
+    participant Registry as Icon Reference Registry
+    participant Loader as Dynamic Icon Loader
+    participant Endpoint as Icon Endpoint
+    Consumer->>Utils: Request named icon or image metadata
+    alt Server-side component
+        Utils->>Registry: Resolve icon name
+        Registry-->>Utils: Generated set or Lucide reference
+        Utils->>Loader: Import selected icon lazily
+        Loader-->>Utils: Icon implementation
+        Utils-->>Consumer: Component and concrete props
+    else MCP image metadata
+        Utils->>Endpoint: Build themed URL only
+        Endpoint-->>Utils: URL metadata, no fetch by utility
+        Utils-->>Consumer: Standard icon entries
+    end

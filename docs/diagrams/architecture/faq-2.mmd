@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Host as "Host application"
+    participant Page as "FaqDocumentPage"
+    participant Section as "FaqSection"
+    participant Runtime as "Endpoint and topic runtimes"
+    participant API as "FAQ endpoint"
+    participant View as "Grouped FAQ view"
+
+    Host->>Page: Render page configuration and optional initialFaqs
+    Page->>Section: Pass FAQ and layout configuration
+    Section->>Runtime: Read endpoint, topic, assistant, and loading state
+    alt SSR data is supplied
+        Section->>View: Group initialFaqs
+    else Client data is required
+        Section->>API: Request FAQs with topic or entity parameters
+        API-->>Section: Return FAQ records
+        Section->>View: Group returned records
+    end
+    View-->>Host: Render category navigation and accordions
+    Section-->>Host: Optionally render assistant card and JSON-LD

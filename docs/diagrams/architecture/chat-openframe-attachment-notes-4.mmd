@@ -1,0 +1,5 @@
+flowchart TD
+    Start["Receive Summary"] --> HasText{{"Any Note Present?"}}
+    HasText -->|"No"| Hidden["Render Nothing"]
+    HasText -->|"Yes"| Region["Render Status Region"]
+    Region --> Ordered["Render Notes in Fixed Order"]

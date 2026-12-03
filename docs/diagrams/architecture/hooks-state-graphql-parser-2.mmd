@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Caller
+    participant Parser
+    participant Graphql
+    participant State
+    Caller->>Parser: extractVariablesFromQuery(document)
+    Parser->>Graphql: visit(document, VariableDefinition visitor)
+    Graphql-->>Parser: VariableDefinitionNode values
+    Parser->>Parser: parseGraphQLType(node.type)
+    Parser->>Parser: mapGraphQLTypeToJS(typeName)
+    Parser-->>Caller: Record keyed by variable name
+    Caller->>State: Use metadata for URL state handling

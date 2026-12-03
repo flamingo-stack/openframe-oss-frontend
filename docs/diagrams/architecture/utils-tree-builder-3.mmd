@@ -1,0 +1,11 @@
+flowchart TD
+    Doc["Source document"] --> MapFn["Caller mapping function"]
+    MapFn --> Node["Extended TreeNodeBase"]
+    Doc --> DocPath["Exact document path"]
+    DocPath --> Key["Map key"]
+    Key --> ParentResolution["Parent resolution"]
+    Node --> ParentResolution
+    ParentResolution -->|"Known parent"| Children["Folder children array"]
+    ParentResolution -->|"Unknown parent"| Roots["Root node array"]
+    Children --> Ordered["Ordered descendants"]
+    Roots --> Ordered

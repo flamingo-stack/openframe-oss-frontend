@@ -1,0 +1,6 @@
+flowchart LR
+    App["OpenFrame application"] --> Core["OpenFrame Frontend Core"]
+    Core --> Utils["Utils Video Bite Id"]
+    Utils --> Editor["Admin editor"]
+    Utils --> Reconcile["Mux reconciliation"]
+    Utils --> Records["Video-bite JSON records"]

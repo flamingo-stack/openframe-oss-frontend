@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Receive accent"] --> Present{{"Accent present?"}}
+    Present -->|"No"| Skip["Return undefined"]
+    Present -->|"Yes"| WashStep["Create two-percent wash"]
+    WashStep --> BorderStep["Mix accent at 30 percent for border"]
+    BorderStep --> GlowStep["Create four-percent radial glow"]
+    GlowStep --> LayerStep["Add uniform wash as second layer"]
+    LayerStep --> Result["Return border and background styles"]

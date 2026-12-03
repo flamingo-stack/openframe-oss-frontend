@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Unrequested
+    Unrequested --> Loading: image URL appears
+    Loading --> Cached: request succeeds
+    Loading --> Failed: request fails
+    Cached --> Loading: cache key changes
+    Cached --> Released: component unmounts or URL clears
+    Failed --> Loading: retry with new key
+    Released --> Expired: zero references and max age reached
+    Expired --> [*]: revoke object URL and delete cache entry

@@ -1,0 +1,7 @@
+flowchart LR
+    All["Valid tag associations"] --> Wide["Apply max when supplied"]
+    Wide --> WideShown["Wider-layout badges"]
+    Wide --> WideOverflow["Wider-layout +N"]
+    WideShown --> Phone["Apply phone cap of two for capped rows"]
+    Phone --> PhoneShown["Phone-visible badges"]
+    Phone --> PhoneOverflow["Phone-visible +N"]

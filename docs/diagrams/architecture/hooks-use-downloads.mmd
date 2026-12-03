@@ -1,0 +1,9 @@
+flowchart LR
+    App["Frontend Application"] --> Hook["Hooks Use Downloads"]
+    Hook --> Fetch["contentFetch"]
+    Fetch --> Endpoint["Public Downloads Endpoint"]
+    Endpoint --> Projection["DownloadsPublic"]
+    Hook --> Visitor["Visitor OS Detection"]
+    Projection --> Selector["Desktop Installer Selection"]
+    Visitor --> Selector
+    Selector --> Button["Download Button"]

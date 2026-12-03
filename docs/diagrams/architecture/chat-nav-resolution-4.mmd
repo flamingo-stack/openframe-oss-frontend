@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant User as User gesture
+    participant Handler as Chat click handler
+    participant Resolver as Chat Nav Resolution
+    participant Runtime as Chat runtime
+    participant Browser as Browser
+    User->>Handler: Click external destination
+    Handler->>Resolver: resolveExternalNavigation(args)
+    Resolver->>Runtime: Read origin and custom opener
+    Runtime-->>Resolver: Navigation configuration
+    Resolver-->>Handler: href and open function
+    Handler->>Resolver: Invoke open inline
+    alt Custom opener configured
+        Resolver->>Runtime: openExternal(resolved href)
+    else Default opener
+        Resolver->>Browser: window.open with target and features
+    end

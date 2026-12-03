@@ -1,0 +1,8 @@
+flowchart TD
+    Upload["Put Object"] --> Digest["Compute SHA-256"]
+    Digest --> ChunkPublish["Publish Data Chunks"]
+    ChunkPublish --> ChunkSubject["$O.bucket.C.nuid"]
+    Digest --> MetadataPublish["Publish Rolled-Up Metadata"]
+    MetadataPublish --> MetadataSubject["$O.bucket.M.encoded_name"]
+    ChunkSubject --> JetStream["JetStream Stream"]
+    MetadataSubject --> JetStream

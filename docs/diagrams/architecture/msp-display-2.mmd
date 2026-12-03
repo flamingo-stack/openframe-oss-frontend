@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Render MSPDisplay"] --> Scope{{"Loading Scope Active?"}}
+    Scope -->|"Yes"| LoadingRow["Render MSPDisplaySkeleton"]
+    Scope -->|"No"| Resolve["Resolve Proxied Logo URL"]
+    Resolve --> LoadedRow["Render MSP Row"]
+    LoadingRow --> AvatarPlaceholder["Loading Square Avatar"]
+    LoadingRow --> NamePlaceholder["Text Line Skeleton"]
+    LoadedRow --> LogoCheck{{"Resolved Logo Source?"}}
+    LogoCheck -->|"Yes"| LogoAvatar["Show Logo Avatar"]
+    LogoCheck -->|"No"| FallbackAvatar["Show Name Fallback"]
+    LogoAvatar --> Heading["Show Truncated MSP Name"]
+    FallbackAvatar --> Heading

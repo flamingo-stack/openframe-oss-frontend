@@ -1,0 +1,16 @@
+flowchart TD
+    Props["SiteHeaderProps"] --> Header["SiteHeader"]
+    Header --> Active["Active Section Resolution"]
+    Header --> Menus["Menu State and Trigger Props"]
+    Header --> Scroll["Optional Scroll Auto-Hide"]
+    Header --> Layout["TopNavigation"]
+    Layout --> Leading["Leading Cells and Mobile Toggle"]
+    Layout --> Logo["Logo Zone"]
+    Layout --> Center["Desktop Main Navigation"]
+    Layout --> Right["Mingo, Sign In, Actions, and CTA"]
+    Layout --> Trailing["Trailing Side Actions"]
+    Center --> Direct["Direct Links"]
+    Center --> Panels["NavPanel Instances"]
+    Menus --> Panels
+    Active --> Direct
+    Active --> Panels

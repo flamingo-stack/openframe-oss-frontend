@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> Authentication
+    Authentication --> NoAccount: "Identity has no account"
+    NoAccount --> Authentication: "Back to Login"
+    Authentication --> SignedIn: "Account is available"
+    SignedIn --> [*]

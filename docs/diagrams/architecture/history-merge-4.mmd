@@ -1,0 +1,7 @@
+flowchart LR
+    Older["Older processed page"] --> Boundary["Find first existing id"]
+    Current["Current chronological messages"] --> Boundary
+    Boundary --> Compare["Compare live rows above boundary"]
+    Compare --> Prefix["Exclude persisted twins"]
+    Prefix --> Update["Prepare prepend and boundary update"]
+    Update --> Store["Host prepends without replacing screen"]

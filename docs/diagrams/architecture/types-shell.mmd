@@ -1,0 +1,8 @@
+flowchart TD
+    Consumer["Script And Platform Features"] --> Registry["SHELL_TYPES Registry"]
+    Consumer --> Values["ShellTypeValues And ShellType"]
+    Consumer --> Labels["shellLabels Lookup"]
+    Registry --> Definition["ShellTypeDefinition"]
+    Definition --> Icon["Icon Component"]
+    Icon --> IconProps["Shared IconProps"]
+    Registry --> Runtime["Shell Runtime Metadata"]

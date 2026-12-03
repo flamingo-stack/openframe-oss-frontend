@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> Inactive
+    Inactive --> Ascending: click / onSort(asc)
+    Ascending --> Descending: click / onSort(desc)
+    Descending --> Inactive: click / onClear()
+    Descending --> Ascending: click / onSort(asc) when onClear is absent

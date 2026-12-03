@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Page as Page
+    participant Scope as LoadingScope
+    participant Child as Child component
+    participant AT as Assistive technology
+    Page->>Scope: Set active loading state
+    Scope->>Child: Provide true through context
+    Child->>Child: Draw component-owned skeleton
+    Scope->>Scope: Set inert and aria-hidden on content
+    Scope->>AT: Expose aria-busy on the region
+    Scope->>AT: Read one polite LoadingStatus
+    Page->>Scope: Set active to false when data arrives
+    Scope->>Child: Preserve mounted tree and provide false
+    Scope->>AT: Remove the loading status

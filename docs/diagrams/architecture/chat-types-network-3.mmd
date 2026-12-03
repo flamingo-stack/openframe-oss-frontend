@@ -1,0 +1,6 @@
+flowchart LR
+    Attempt["Failed Attempt"] --> Initial["Initial Delay: 1 Second"]
+    Initial --> Double["Multiply Delay By 2"]
+    Double --> Cap["Cap At 30 Seconds"]
+    Cap --> Retry["Retry Connection Or Request"]
+    Retry --> Attempt

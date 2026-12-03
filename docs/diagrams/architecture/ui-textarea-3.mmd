@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Parent as Parent Form
+    participant Field as Textarea
+    participant Scope as Loading Scope
+    participant Skeleton as Unified Skeleton
+
+    Parent->>Scope: Enter loading state
+    Scope-->>Field: Loading scope is active
+    Field->>Skeleton: Render sized placeholder
+    Field-->>Parent: Keep native textarea mounted but hidden
+    Parent->>Scope: Exit loading state
+    Scope-->>Field: Loading scope is inactive
+    Field->>Skeleton: Remove placeholder
+    Field-->>Parent: Reveal native textarea

@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant User
+    participant Controls as "Table controls"
+    participant Pager as "Cursor pager"
+    participant Query as "Query page hook"
+    participant API as "Page API"
+    participant Table as "Table view"
+
+    User->>Controls: Change filter or page
+    Controls->>Pager: Update URL variables
+    Pager->>Query: Provide page variables
+    Query->>Table: Keep previous rows visible
+    Query->>API: Fetch requested page
+    API-->>Query: Return page or cursor error
+    Query->>Pager: Validate page information
+    Pager-->>Table: Render rows, pager, or first page

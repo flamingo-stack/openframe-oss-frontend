@@ -1,0 +1,7 @@
+flowchart TD
+    Parent["Parent Renders Component"] --> Scope["Loading Scope"]
+    Scope --> Component["Component Reads useLoadingScope"]
+    Component --> LoadingForm["Component-Owned Loading Form"]
+    Component --> LoadedForm["Component-Owned Loaded Form"]
+    Parent -->|"Incorrect: selects exported skeleton"| Skeleton["Parent-Owned Skeleton"]
+    Parent -->|"Incorrect: selects loader or placeholder"| Placeholder["Parent-Owned Placeholder"]

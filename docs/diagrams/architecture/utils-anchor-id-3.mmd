@@ -1,0 +1,13 @@
+flowchart LR
+    Link["In-page link"] --> Resolver["Hash resolver"]
+    Resolver --> Raw["Raw ID lookup"]
+    Resolver --> Decode["Decoded ID lookup"]
+    Resolver --> Anchor["Utils Anchor Id fallback"]
+    Anchor --> Direct["Normalized direct lookup"]
+    Anchor --> Scan["Heading scan"]
+    Anchor --> Shift["Duplicate suffix shift"]
+    Raw --> Target["Heading target or null"]
+    Decode --> Target
+    Direct --> Target
+    Scan --> Target
+    Shift --> Target

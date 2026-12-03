@@ -1,0 +1,7 @@
+flowchart LR
+    StreamInput["Realtime or replayed stream input"] --> Reducer["Chat stream reducer"]
+    Reducer --> Mutations["Message Mutations"]
+    Mutations --> Reducer
+    Reducer --> MessageState["Chat message state"]
+    Protocol["Chat protocol types"] --> Mutations
+    ApprovalTypes["Chat approval status types"] --> Mutations

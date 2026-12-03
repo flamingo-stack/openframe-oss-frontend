@@ -1,0 +1,9 @@
+flowchart LR
+    App["Web Application"] --> Convention["Utils Hubspot Meetings Convention"]
+    Convention --> NameParser["Link Name Parser"]
+    Convention --> SlugRules["Slug Normalization and Validation"]
+    Convention --> AudienceRules["Audience Listing and Grouping"]
+    NameParser --> Directory["Booking Directory"]
+    AudienceRules --> Directory
+    SlugRules --> DeepLink["Path Deep-Link Lookup"]
+    Directory --> Scheduler["Meeting Scheduler"]

@@ -1,0 +1,5 @@
+flowchart LR
+    Requester["Requester"] --> Request["Message with Reply Subject"]
+    Request --> Responder["Subscriber or Service"]
+    Responder --> Response["OutboundMessage to Reply Subject"]
+    Response --> Requester

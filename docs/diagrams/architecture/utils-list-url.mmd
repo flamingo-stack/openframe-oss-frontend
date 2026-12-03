@@ -1,0 +1,11 @@
+flowchart LR
+    CardRef["Fetch-mode entity card reference"] --> Dispatcher["Chat card dispatcher"]
+    Dispatcher --> Builder["buildListUrl"]
+    Builder --> Alias["Canonical type lookup"]
+    Alias --> Registry["Endpoint builder registry"]
+    Registry --> Url["Type-specific URL"]
+    Url --> Fetcher["Card list or hydration fetch"]
+    Fetcher --> Match["Match returned row by id"]
+    Match --> Card["Rendered entity card"]
+    Builder --> Skip["null for unsupported type"]
+    Skip --> NoFetch["Fetch disabled"]

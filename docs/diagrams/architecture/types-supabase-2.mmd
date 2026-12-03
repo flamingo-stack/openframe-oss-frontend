@@ -1,0 +1,12 @@
+flowchart TD
+    Database["Database"] --> Public["public schema"]
+    Public --> Tables["Tables"]
+    Public --> Views["Views: none"]
+    Public --> Functions["Functions: none"]
+    Public --> Enums["Enums: none"]
+    Public --> Composite["Composite types: none"]
+    Tables --> Content["Announcements and assets"]
+    Tables --> Slack["Slack channels, messages, and users"]
+    Tables --> Media["Podcasts, webinars, and events"]
+    Tables --> Video["Walkthrough videos"]
+    Tables --> Analytics["Contributor and vendor statistics"]

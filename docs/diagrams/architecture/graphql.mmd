@@ -1,0 +1,11 @@
+flowchart TD
+    Inputs["URL Filters and User Actions"] --> Adapters["Graphql Adapters"]
+    Backend["GraphQL Backend"] --> Relay["Relay Environment and Store"]
+    Relay --> Fragments["Inline Fragments and Query Readers"]
+    Fragments --> Mappers["Domain Mappers"]
+    Adapters --> Relay
+    Mappers --> Surfaces["Web Pages and Shared Components"]
+    Mutations["Relay Mutations and Live Events"] --> Updaters["Store Updaters"]
+    Updaters --> Relay
+    Onboarding["Onboarding Progress"] --> Store["Onboarding Store"]
+    Relay --> Onboarding

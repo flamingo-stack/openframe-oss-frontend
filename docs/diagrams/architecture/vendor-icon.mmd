@@ -1,0 +1,8 @@
+flowchart LR
+    VendorData["Vendor Record"] --> LogoResolver["getVendorLogo"]
+    LogoResolver --> ImageProxy["useProxiedImageUrl"]
+    ImageProxy --> Avatar["SquareAvatar"]
+    VendorData --> AltText["Vendor Title"]
+    AltText --> Avatar
+    Avatar --> Tile["Vendor Icon Tile"]
+    LoadingProps["Loading Scope Data Attributes"] --> Avatar

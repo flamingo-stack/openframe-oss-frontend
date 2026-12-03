@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Host as "Host Application"
+    participant Form as "Schedule Form"
+    participant Timing as "Timing Helpers"
+    participant List as "Ordered Script List"
+    participant API as "Host API Adapter"
+
+    Host->>Form: Provide form context and search slot
+    Form->>Timing: Build time slots and enforce UI constraints
+    Form->>List: Render selected scripts in run order
+    List-->>Form: Return reordered scripts and parameter edits
+    Form-->>Host: Expose controlled form values
+    Host->>API: Validate and serialize schedule
+    API-->>Host: Return saved schedule or validation error

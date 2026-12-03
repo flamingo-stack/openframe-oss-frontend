@@ -1,0 +1,8 @@
+sequenceDiagram
+    participant Query as History query
+    participant Merge as History Merge
+    participant Store as Host store
+    Query->>Merge: Provide history with matching sequence watermark
+    Merge->>Merge: Mark covered synthetics as persisted
+    Merge->>Store: Return persisted rows without duplicate twins
+    Store->>Store: Keep chronological order

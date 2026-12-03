@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant User as User
+    participant Select as TimezoneSelect
+    participant Auto as Autocomplete
+    participant Consumer as Form state
+    User->>Auto: Search and choose a zone
+    Auto->>Select: onChange(zone)
+    Select->>Consumer: onChange(zone)
+    Consumer-->>Select: Render controlled value
+    User->>Auto: Clear field when enabled
+    Auto->>Select: onChange(null)
+    alt clearable is true
+        Select->>Consumer: onChange(null)
+        Consumer-->>Select: Render no selection
+    else clearable is false
+        Select-->>Auto: Keep the existing selection
+    end

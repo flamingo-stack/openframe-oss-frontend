@@ -1,0 +1,11 @@
+flowchart LR
+    Host["Host Page"] --> Rail["Related Content Section"]
+    Rail --> RefMode["Reference Selection"]
+    RefMode --> Suggestion["Related Content API"]
+    RefMode --> Controlled["Host Content References"]
+    Rail --> ListFetch["Per-Type List APIs"]
+    ListFetch --> Registry["Related Card Registry"]
+    Registry --> Cards["Canonical Content Cards"]
+    Rail --> Layout["Content Reference Group Configuration"]
+    Host --> Injection["Navigation, URL, and Host Injections"]
+    Injection --> Rail

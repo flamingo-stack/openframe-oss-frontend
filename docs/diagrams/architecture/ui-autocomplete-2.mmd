@@ -1,0 +1,35 @@
+classDiagram
+    class AutocompleteOption~T~ {
+        +string label
+        +T value
+        +ReactNode icon
+        +ReactNode description
+    }
+    class AutocompleteBaseProps~T~ {
+        +AutocompleteOption~T~[] options
+        +string placeholder
+        +boolean disabled
+        +boolean freeSolo
+        +boolean loading
+        +boolean fieldLoading
+        +string inputValue
+        +onInputChange callback
+        +onSearchChange callback
+    }
+    class AutocompleteSingleProps~T~ {
+        +false multiple
+        +T value
+        +onChange callback
+    }
+    class AutocompleteMultipleProps~T~ {
+        +true multiple
+        +T[] value
+        +onChange callback
+        +number maxItems
+        +number|string limitTags
+        +boolean wrapTags
+    }
+    AutocompleteBaseProps <|-- AutocompleteSingleProps
+    AutocompleteBaseProps <|-- AutocompleteMultipleProps
+    AutocompleteSingleProps --> AutocompleteOption
+    AutocompleteMultipleProps --> AutocompleteOption

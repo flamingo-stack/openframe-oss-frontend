@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Receive Label"] --> WrapCheck{{"Wrap Enabled?"}}
+    WrapCheck -->|"Yes"| Wrapped["Render Balanced Wrapping Label"]
+    WrapCheck -->|"No"| StringCheck{{"Label Is String?"}}
+    StringCheck -->|"No"| NodeLabel["Render Truncated Node Slot"]
+    StringCheck -->|"Yes"| Measure["Measure Text Overflow"]
+    Measure --> Clipped{{"Actually Truncated?"}}
+    Clipped -->|"No"| Plain["Render String Without Tooltip"]
+    Clipped -->|"Yes"| FullValue["Show Full Value In Floating Tooltip"]

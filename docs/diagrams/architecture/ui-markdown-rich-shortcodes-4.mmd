@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Author as "Content Author"
+    participant Processor as "processShortcodes"
+    participant Markdown as "Markdown Engine"
+    participant Overrides as "Rich Embed Overrides"
+    participant Browser as "Browser Surface"
+    Author->>Processor: "Submit authored Markdown"
+    Processor->>Processor: "Expand shortcodes and classify standalone URLs"
+    Processor-->>Markdown: "Return Markdown with embed placeholders"
+    Markdown->>Overrides: "Provide parsed placeholder nodes"
+    Overrides->>Browser: "Render selected interactive embed"

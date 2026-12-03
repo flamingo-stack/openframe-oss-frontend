@@ -1,0 +1,10 @@
+flowchart TD
+    Props["FileUploadProps"] --> Component["FileUpload"]
+    Component --> BrowserInput["Hidden browser input"]
+    Component --> HostPicker["Optional pickFiles adapter"]
+    Component --> Dropzone["Button-based dropzone"]
+    Component --> Wrapper["FieldWrapper"]
+    Wrapper --> ErrorSlot["External or validation error"]
+    Component --> Rows["File rows"]
+    Rows --> SimpleRows["value rows"]
+    Rows --> ManagedRows["managedFiles rows"]

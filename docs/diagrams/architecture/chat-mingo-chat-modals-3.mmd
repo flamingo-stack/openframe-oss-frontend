@@ -1,0 +1,8 @@
+flowchart TD
+    ArchiveOpen["Archive target is non-null"] --> ArchiveModal["ArchiveChatModal opens"]
+    ArchiveModal --> Cancel["User selects Cancel"]
+    ArchiveModal --> Confirm["User selects Archive Chat"]
+    Cancel --> Close["onClose"]
+    Confirm --> ArchiveIntent["onConfirm"]
+    ArchiveIntent --> Parent["Parent performs archive operation"]
+    Parent --> Close

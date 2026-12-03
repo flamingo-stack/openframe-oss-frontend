@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Receive entity and surface"] --> Density{"Surface density?"}
+    Density -->|"Chat inline"| Small["Render sm"]
+    Density -->|"Mixed rail or strip"| Portrait["Render portrait"]
+    Density -->|"Catalog or archive"| Default["Render default"]
+    Density -->|"Special editorial surface"| Specialized["Render feature, row, menu, result, or catalog"]
+    Small --> Link["Apply resolved link"]
+    Portrait --> Link
+    Default --> Link
+    Specialized --> Link

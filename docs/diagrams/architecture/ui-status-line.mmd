@@ -1,0 +1,9 @@
+flowchart LR
+    Feature["Feed or Chat Feature"] --> Props["StatusLine Props"]
+    Props --> StatusLine["StatusLine"]
+    StatusLine --> ToneMap["Tone and Color Mapping"]
+    StatusLine --> Marker["Tone Marker"]
+    StatusLine --> Text["Plain Text Label"]
+    ToneMap --> Output["Rendered Status Row"]
+    Marker --> Output
+    Text --> Output

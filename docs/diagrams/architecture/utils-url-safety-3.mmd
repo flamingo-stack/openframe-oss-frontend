@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Wire as Wire Decoder
+    participant Client as Client Link Logic
+    participant Guard as isSameOriginPath
+    participant View as Link Renderer
+    Wire->>Client: Carry candidate URL
+    Client->>Guard: Evaluate candidate
+    Guard->>Guard: Resolve against probe origin
+    Guard-->>Client: Return boolean
+    alt Candidate stays on origin
+        Client->>View: Provide safe href
+    else Candidate is external or invalid
+        Client->>View: Omit or reject href
+    end

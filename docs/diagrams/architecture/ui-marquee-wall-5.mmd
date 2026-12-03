@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Unregistered
+    Unregistered --> Driver: First member registers
+    Unregistered --> Follower: Later member registers
+    Driver --> Driver: Publish position to members
+    Driver --> Follower: Driver unregisters
+    Follower --> Driver: Next member is promoted
+    Follower --> Unregistered: Member unregisters
+    Driver --> Unregistered: Last member unregisters

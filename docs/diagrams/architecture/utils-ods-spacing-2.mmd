@@ -1,0 +1,7 @@
+flowchart TD
+    App["OpenFrame Application"] --> Core["openframe-frontend-core"]
+    Core --> Utils["Utils Ods Spacing"]
+    Utils --> Tooling["Allowlist Scripts And Tests"]
+    Utils --> Styling["Application Styling Decisions"]
+    Styling --> Tailwind["Tailwind Scanner"]
+    Tailwind --> Output["Generated CSS"]

@@ -1,0 +1,12 @@
+flowchart LR
+    CardType["Entity Card Type"] --> Classes["Compact Card Classes"]
+    CardType --> Loaded["Loaded Card Markup"]
+    Classes --> Loaded
+    CardType --> Skeleton["Compact Card Skeleton"]
+    Classes --> Skeleton
+    Skeleton --> Unified["Unified Skeleton Primitives"]
+    Skeleton --> Badge["Loading Status Badge"]
+    Classes --> Safety["safeHref URL Validation"]
+    Safety --> Interactive["Interactive Anchor"]
+    Safety --> Static["Static Card Wrapper"]
+    Sizes["Component Size Tokens"] --> Classes

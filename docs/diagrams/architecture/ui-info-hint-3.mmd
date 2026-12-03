@@ -1,0 +1,6 @@
+flowchart TD
+    Trigger["Info button"] --> Name["Accessible name"]
+    Trigger --> Description["aria-describedby"]
+    Description --> HiddenText["Visually hidden definition"]
+    Trigger --> HoverSurface["Hover tooltip"]
+    HoverSurface --> VisibleDefinition["Visible definition"]

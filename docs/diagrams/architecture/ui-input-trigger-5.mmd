@@ -1,0 +1,12 @@
+flowchart TD
+    State["Parent Selection State"] --> Label["selectedLabel"]
+    PlaceholderInput["Parent Empty-State Copy"] --> Placeholder["placeholder"]
+    Icons["Parent Icon Choices"] --> Slots["startIcon and endIcon"]
+    Validation["Parent Validation State"] --> Invalid["invalid"]
+    LoadingState["Page or Region Loading State"] --> Scope["useLoadingScope"]
+    Label --> Trigger["InputTrigger"]
+    Placeholder --> Trigger
+    Slots --> Trigger
+    Invalid --> Trigger
+    Scope --> Trigger
+    Trigger --> Surface["Field-Style Button Surface"]

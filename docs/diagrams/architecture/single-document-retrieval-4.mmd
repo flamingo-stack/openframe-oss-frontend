@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Request starts"] --> Assign["Assign monotonic request ID"]
+    Assign --> Await["Await response"]
+    Await --> Current{"Request ID is current?"}
+    Current -->|"No"| Ignore["Ignore stale result"]
+    Current -->|"Yes"| Apply["Apply data, error, and loading state"]

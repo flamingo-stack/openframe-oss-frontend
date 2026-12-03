@@ -1,0 +1,10 @@
+flowchart LR
+    Parent["Paged List Parent"] -->|"cursor state and callbacks"| Pager["CursorPagination"]
+    Parent -->|"cursor state and callbacks"| Simple["CursorPaginationSimple"]
+    Pager --> Text["cursorPaginationText"]
+    Pager --> Loading["useLoadingScope"]
+    Pager --> Skeleton["TextLineSkeleton"]
+    Pager --> Button["Button primitive"]
+    Simple --> Button
+    Pager --> Icons["Navigation icons"]
+    Simple --> Icons

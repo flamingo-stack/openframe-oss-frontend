@@ -1,0 +1,9 @@
+flowchart TD
+    Parent["Parent view"] -->|"value and items"| Selector["TabSelector"]
+    Parent -->|"onValueChange callback"| Selector
+    Selector --> Utility["cn class merger"]
+    Selector --> Context["Actions Menu header context"]
+    Selector --> Button["Segment Button"]
+    Selector --> Label["Large Label"]
+    Button --> User["User interaction"]
+    User -->|"selected tab id"| Parent

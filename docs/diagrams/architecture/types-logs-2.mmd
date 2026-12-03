@@ -1,0 +1,31 @@
+classDiagram
+    class LogEntry {
+        +string id
+        +string ingestDay
+        +string eventType
+        +LogSeverity severity
+        +string title
+        +string_or_Date timestamp
+        +ToolType toolType
+        +string toolIcon
+        +string message
+        +Record metadata
+    }
+    class LogsListProps {
+        +LogEntry[] logs
+        +string_or_number maxHeight
+        +boolean showConnector
+        +function onLogClick
+        +boolean loading
+        +number skeletonRows
+        +string emptyMessage
+        +string className
+    }
+    class LogSeverityDotProps {
+        +string size
+        +string className
+        +LogSeverity severity
+        +boolean loading
+    }
+    LogsListProps --> LogEntry : contains
+    LogSeverityDotProps --> LogEntry : represents severity of

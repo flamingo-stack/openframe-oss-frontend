@@ -1,0 +1,9 @@
+flowchart TD
+    Consumer["Ticket Surface"] --> List["TicketAttachmentsList"]
+    List --> Row["Attachment Row"]
+    Row --> Avatar["SquareAvatar"]
+    Row --> FileIcon["FileIcon"]
+    Row --> Button["Button"]
+    List --> Styles["cn Utility"]
+    Consumer --> Data["TicketAttachment Data"]
+    Consumer --> Actions["Download and Delete Callbacks"]

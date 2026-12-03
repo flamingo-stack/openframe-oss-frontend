@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Render with pathname"] --> Initialized{{"Initialized?"}}
+    Initialized -->|"No"| Record["Mark initialized and record pathname"]
+    Record --> EndInitial["Do not close"]
+    Initialized -->|"Yes"| Compare["Compare previous and current pathname"]
+    Compare --> Changed{{"Pathname changed?"}}
+    Changed -->|"No"| EndStable["No action"]
+    Changed -->|"Yes"| Update["Store new pathname"]
+    Update --> Close["Invoke latest close callback"]
+    Close --> Lifecycle["Overlay runs normal close lifecycle"]
+    Lifecycle --> Clean["Release body locks and stale backdrop"]

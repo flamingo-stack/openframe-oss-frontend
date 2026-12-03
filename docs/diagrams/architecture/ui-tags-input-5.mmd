@@ -1,0 +1,6 @@
+flowchart LR
+    State["Parent tag state"] -->|"value"| Field["LoadedTagsInput"]
+    Draft["inputValue"] -->|"trim and validate"| Field
+    Field -->|"append or filter"| Next["Next tag array"]
+    Next -->|"onChange"| State
+    State -->|"rerender"| Badges["Rendered badges"]

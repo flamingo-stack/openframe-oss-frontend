@@ -1,0 +1,11 @@
+flowchart LR
+    DragRegion["Dragged Element"] --> AncestorLookup["scrollableAncestorsOf"]
+    AncestorLookup --> BothWays["autoScrollBothWays"]
+    BothWays --> PragmaticInside["autoScrollForElements"]
+    BothWays --> PragmaticOverflow["unsafeOverflowAutoScrollForElements"]
+    DragRegion --> Column["autoScrollColumn"]
+    Column --> PragmaticInside
+    Column --> VerticalOverflow["Vertical Overflow Policy"]
+    PageRegion["Page Region"] --> WindowRegistration["autoScrollWindowForElements"]
+    AncestorLookup --> Cleanup["Combined Cleanup"]
+    WindowRegistration --> Cleanup

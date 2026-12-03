@@ -1,0 +1,6 @@
+flowchart LR
+    Caller["Feature Or Data Record"] --> PaletteBadge["PaletteBadge"]
+    PaletteBadge --> Validator["isBadgePaletteKey"]
+    Validator --> Palette["BADGE_PALETTE"]
+    PaletteBadge --> StatusBadge["StatusBadge"]
+    StatusBadge --> ODS["ODS Palette Tokens"]

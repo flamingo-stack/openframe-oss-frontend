@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant App as Application
+    participant Client as JetStream Client
+    participant Server as NATS Server
+    App->>Client: Publish message
+    Client->>Server: Send JetStream publish request
+    Server-->>Client: Return publish acknowledgment
+    Client->>Client: Deserialize acknowledgment
+    Client-->>App: Return PublishAck
+    App->>App: Inspect stream, sequence, and metadata

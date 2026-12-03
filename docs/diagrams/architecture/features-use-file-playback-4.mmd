@@ -1,0 +1,13 @@
+flowchart TD
+    Event["Media Event"] --> Error["error"]
+    Event --> Buffer["waiting or stalled"]
+    Event --> Progress["playing or timeupdate"]
+    Event --> Pause["pause"]
+    Error --> Failed["Set failed and report error"]
+    Buffer --> Active{{"Active and not ended?"}}
+    Active -->|"Yes"| Timer["Start stall timeout"]
+    Active -->|"No"| Ignore["Do not start timer"]
+    Timer --> Timeout["Timeout expires"]
+    Timeout --> Stall["Set failed and report stall"]
+    Progress --> Recover["Clear timer and failed state"]
+    Pause --> Clear["Clear timer"]

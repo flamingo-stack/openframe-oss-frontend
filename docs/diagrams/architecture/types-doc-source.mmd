@@ -1,0 +1,10 @@
+flowchart LR
+    Source["Documentation Source"] --> Dal["DocSourceDal"]
+    Dal --> Structure["DocNode Tree"]
+    Dal --> Content["DocContent"]
+    Structure --> Viewer["Document Viewer"]
+    Content --> Viewer
+    Viewer --> Handlers["DocRenderHandlers"]
+    Handlers --> Renderer["Consumer Renderer"]
+    Handlers --> Resolver["Resolve Link Endpoint"]
+    Content --> Sync["DataSync Metadata"]

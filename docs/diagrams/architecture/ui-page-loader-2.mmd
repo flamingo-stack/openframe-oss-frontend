@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Consumer as "Page Consumer"
+    participant Loader as "Selected Loader"
+    participant Mark as "LoaderMark"
+    participant Logo as "OpenframeLogoIcon"
+
+    Consumer->>Loader: Pass loading copy and display options
+    Loader->>Loader: Apply component-specific defaults
+    alt showIcon is true
+        Loader->>Mark: Render shared loading mark
+        Mark->>Logo: Render logo with pulse class and theme colors
+        Logo-->>Mark: Return animated mark
+        Mark-->>Loader: Return mark container
+    else showIcon is false
+        Loader->>Loader: Omit loading mark
+    end
+    Loader-->>Consumer: Return centered loading layout

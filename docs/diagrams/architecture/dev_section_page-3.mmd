@@ -1,0 +1,11 @@
+flowchart LR
+    Url["URL search and filter parameters"] --> View["DevSectionView"]
+    Registry["Section registry"] --> View
+    View --> Input["Controlled search input"]
+    View --> Pills["Filter pills"]
+    Input -->|"Enter or clear"| Replace["router.replace"]
+    Pills -->|"Selection"| Replace
+    Replace --> Url
+    View --> Provider["PageDataSyncProvider"]
+    Provider --> List["Mirrored or local list body"]
+    List --> Children["DevSectionPage children"]

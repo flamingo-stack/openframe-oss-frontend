@@ -1,0 +1,8 @@
+flowchart LR
+    Consumer["OpenFrame Application"] -->|"sections and callbacks"| Dropdown["FiltersDropdown"]
+    Dropdown -->|"temporary selections"| Panel["Filter Panel"]
+    Panel -->|"onApply(filters)"| Consumer
+    Consumer -->|"currentFilters"| Dropdown
+    Hook["useFiltersDropdown"] -->|"appliedFilters and handlers"| Consumer
+    Dropdown -->|"portal when floating"| Portal["Portal Container"]
+    Dropdown -->|"shared button and portal primitives"| UI["OpenFrame Frontend Core UI"]

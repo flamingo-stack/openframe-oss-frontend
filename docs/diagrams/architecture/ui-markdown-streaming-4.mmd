@@ -1,0 +1,7 @@
+flowchart TD
+    Input["Live Markdown tail"] --> Scan["Scan with shared fence tracker"]
+    Scan --> Open{{"Fence open at end?"}}
+    Open -->|"No"| Original["Return original content"]
+    Open -->|"Yes"| Match["Build matching delimiter"]
+    Match --> Append["Append newline when needed"]
+    Append --> Closed["Temporarily parseable tail"]

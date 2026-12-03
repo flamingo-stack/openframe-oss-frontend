@@ -1,0 +1,6 @@
+flowchart LR
+    Caller["Vendor-aware caller"] -->|"className optional"| EmptyVendorIcon["EmptyVendorIcon"]
+    EmptyVendorIcon --> Svg["24 by 24 SVG"]
+    Svg --> RoundedPath["Rounded-square path"]
+    Svg --> Pattern["SVG pattern definition"]
+    Pattern --> EmbeddedImage["Embedded PNG data URI"]

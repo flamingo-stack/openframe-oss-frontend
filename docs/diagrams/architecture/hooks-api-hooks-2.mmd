@@ -1,0 +1,10 @@
+flowchart TD
+    Consumer["Consuming Component"] -->|"calls hook"| Hook["Hooks Api Hooks"]
+    Hook --> Decision{{"Which hook?"}}
+    Decision -->|"categories"| CategoryResult["categories: frozen empty array"]
+    Decision -->|"vendors"| VendorResult["vendors: frozen empty array"]
+    Decision -->|"subcategory counts"| CountResult["data: empty object"]
+    CategoryResult --> Ready["loading: false"]
+    VendorResult --> Ready
+    CountResult --> Ready
+    Ready --> Render["Consumer renders current state"]

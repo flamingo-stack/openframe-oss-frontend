@@ -1,0 +1,10 @@
+flowchart LR
+    Host["Product Demo Host"] --> ProductScreen["ProductScreen"]
+    ProductScreen --> LoadingScope["Loading Scope"]
+    ProductScreen --> LoaderRegistry["Screen Loader Registry"]
+    LoaderRegistry --> ScreenModule["Selected Product Screen Module"]
+    ProductScreen --> Shell["Product Screen Shell"]
+    Shell --> Frame["Product Screen Frame"]
+    LoadingScope --> LoadingRegistry["Screen Loading Registry"]
+    LoadingRegistry --> LoadingView["Screen Loading View or Skeleton"]
+    Frame --> RenderedScreen["Measured, Scaled, and Cropped Screen"]

@@ -1,0 +1,8 @@
+flowchart TD
+    LogDetailsPage["Log Details Feature"] --> DataRetrieval["Data Retrieval"]
+    DataRetrieval --> ApiClient["Application API Client"]
+    DataRetrieval --> GraphqlQuery["GET_LOG_DETAILS_QUERY"]
+    DataRetrieval --> LogEntryType["LogEntry Type"]
+    DataRetrieval --> ToastHook["Shared Toast Hook"]
+    DataRetrieval --> PayloadProcessing["Payload Processing"]
+    DataRetrieval --> JsonPresentation["JSON Presentation"]

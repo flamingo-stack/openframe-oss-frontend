@@ -1,0 +1,14 @@
+flowchart TD
+    Page["Article Form View"] --> Loader["Article Record Loader"]
+    Page --> Assignments["Assigned Items Query"]
+    Page --> FormHook["Article Form Hook"]
+    FormHook --> Fields["Article Form Fields"]
+    FormHook --> Attachments["Article Attachments Hook"]
+    FormHook --> Save["Save Article Hook"]
+    Loader --> Record["Article Form Record"]
+    Record --> FormHook
+    Assignments --> FormHook
+    Fields --> CoreUI["OpenFrame Frontend Core UI"]
+    Attachments --> TempAPI["Temporary Attachment GraphQL API"]
+    Save --> ArticleAPI["Article GraphQL API"]
+    Save --> Refresh["List and Query Refresh"]

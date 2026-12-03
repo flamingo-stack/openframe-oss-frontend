@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Consumer as Frontend Consumer
+    participant Mapping as Utils Ods Spacing
+    participant Scanner as Tailwind Scanner
+    participant Browser as Browser
+    Consumer->>Mapping: Check numeric step in TAILWIND_STEP_TO_ODS_TOKEN
+    Mapping-->>Consumer: Return exact token or no mapping
+    Consumer->>Scanner: Provide literal gap or padding class
+    Scanner-->>Browser: Emit CSS declaration referencing ODS variable
+    Browser->>Browser: Resolve spacing-system variable

@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant User as "User"
+    participant Composer as "Composer"
+    participant State as "Unified Chat State"
+    participant Adapter as "SSE or NATS Adapter"
+    participant View as "Message View"
+    User->>Composer: "Submit text and attachments"
+    Composer->>State: "sendMessage(text, options)"
+    State->>Adapter: "Start transport request"
+    Adapter-->>State: "Thinking and stream events"
+    State-->>View: "Update messages and streamingPhase"
+    Adapter-->>State: "Completion or failure"
+    State-->>Composer: "Resolve result and unlock input"

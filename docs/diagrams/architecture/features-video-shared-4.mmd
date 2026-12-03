@@ -1,0 +1,10 @@
+flowchart TD
+    Expected["Playback expected"] --> Playing["Playback progresses"]
+    Expected --> Buffering["Buffering persists"]
+    Playing --> Error["Media or embed error"]
+    Buffering --> Timeout["15 second stall timeout"]
+    Error --> Report["reportPlaybackFailure"]
+    Timeout --> Report
+    Report --> Overlay["VideoErrorOverlay"]
+    Overlay --> Retry["Retry callback"]
+    Overlay --> YouTube["Optional YouTube fallback"]

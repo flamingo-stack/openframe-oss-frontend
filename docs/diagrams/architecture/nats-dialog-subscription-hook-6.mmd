@@ -1,0 +1,9 @@
+flowchart TD
+    Hook["useNatsDialogSubscription"] --> Acquire["acquireClient"]
+    Hook --> Release["releaseClient"]
+    Hook --> Lifecycle["startConnectionLifecycle"]
+    Hook --> Msg["Msg and subscription handle types"]
+    Hook --> ChatTypes["Dialog subscription option and return types"]
+    Lifecycle --> Shared["Shared connection state"]
+    Acquire --> Shared
+    Release --> Shared

@@ -1,0 +1,12 @@
+flowchart TD
+    Request["Schedule Detail Request"] --> Tabs["Resolve Trigger And Tab Set"]
+    Tabs --> Body["Resolve Tab Body"]
+    Body --> ScriptsBody["Render Script Cards"]
+    Body --> RunsBody["Render Run Table"]
+    Body --> ExecutionsBody["Load Execution History"]
+    ScriptsBody --> Overrides["Apply Schedule Overrides"]
+    RunsBody --> Filters["Apply Status And Date Controls"]
+    ExecutionsBody --> Query["Fetch One Relay Page"]
+    Overrides --> Display["Display Effective Script Inputs"]
+    Filters --> RunRows["Display Aggregate Fires"]
+    Query --> ExecutionRows["Display Flat Execution Rows"]

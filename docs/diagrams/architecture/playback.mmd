@@ -1,0 +1,9 @@
+flowchart LR
+    Source["Mcrec Buffer or Parsed Recording"] --> Parser["mcrec-parser"]
+    Parser --> Timeline["ParsedRecording"]
+    Timeline --> Player["McrecPlayer"]
+    Seek["mcrec-seek"] --> Player
+    Timeline --> Player
+    Player --> Desktop["Desktop Recording Renderer"]
+    Player --> Terminal["Terminal Recording Renderer"]
+    Player --> Callbacks["Time, Duration, and State Callbacks"]

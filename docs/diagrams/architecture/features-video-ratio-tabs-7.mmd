@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Surface as Video surface
+    participant Detect as Ratio detection
+    participant Group as Grouping helper
+    participant Tabs as Ratio tabs
+    Surface->>Detect: Read ratio and dimensions
+    Detect-->>Surface: Return normalized ratio
+    Surface->>Group: Group teasers by normalized ratio
+    Group-->>Surface: Return buckets and hasMultiple
+    alt Multiple categories
+        Surface->>Tabs: Render populated groups
+        Tabs-->>Surface: Render count-labeled tabs and panels
+    else One category
+        Surface-->>Surface: Render one category without tabs
+    end

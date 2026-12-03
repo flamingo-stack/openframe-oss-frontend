@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Host as Comment Host
+    participant Composer as Comment Composer
+    participant User as User
+    User->>Composer: Enter title and body
+    Composer->>Composer: Store local draft values
+    User->>Composer: Activate Send
+    Composer->>Composer: Validate and trim values
+    Composer->>Host: Call onSubmit with draft
+    Host->>Host: Persist comment or reject request
+    Host-->>Composer: Return result and update pending state
+    Composer->>Composer: Preserve or clear draft

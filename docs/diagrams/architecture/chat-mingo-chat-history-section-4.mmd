@@ -1,0 +1,13 @@
+stateDiagram-v2
+    [*] --> Closed
+    Closed --> Open: Search button or shortcut
+    Open --> Typing: Input changes
+    Typing --> Typing: Debounce pending
+    Typing --> Results: Term committed
+    Results --> Highlighted: Arrow key
+    Highlighted --> Highlighted: Arrow key with wraparound
+    Results --> Selected: Enter on first result
+    Highlighted --> Selected: Enter on highlighted result
+    Selected --> Closed: Close and select dialog
+    Open --> Closed: Escape or close control
+    Closed --> [*]

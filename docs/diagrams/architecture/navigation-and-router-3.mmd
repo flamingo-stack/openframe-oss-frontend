@@ -1,0 +1,14 @@
+flowchart TD
+    CALL["Shell Predicate Called"] --> SSR{{"window Available?"}}
+    SSR -->|"No"| WEBSSR["Return web for SSR"]
+    SSR -->|"Yes"| CACHE{{"Cached Kind?"}}
+    CACHE -->|"Yes"| RESULT["Return Cached Kind"]
+    CACHE -->|"No"| TAURI{{"Tauri Global Present?"}}
+    TAURI -->|"Yes"| DESKTOP["Classify as desktop"]
+    TAURI -->|"No"| CAP{{"Capacitor Native?"}}
+    CAP -->|"Yes"| MOBILE["Classify as mobile"]
+    CAP -->|"No"| WEB["Classify as web"]
+    DESKTOP --> STORE["Memoize Result"]
+    MOBILE --> STORE
+    WEB --> STORE
+    STORE --> RESULT

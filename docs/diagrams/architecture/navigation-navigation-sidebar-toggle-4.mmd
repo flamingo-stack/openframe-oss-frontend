@@ -1,0 +1,11 @@
+graph LR
+    Config["Navigation Configuration"] --> Parent["Navigation Sidebar Parent"]
+    Entries["Grouped Or Sectioned Entries"] --> Parent
+    Layout["Application Layout"] --> Parent
+    Parent --> Labeled["NavigationSidebarToggle"]
+    Parent --> IconOnly["NavigationSidebarIconToggle"]
+    Parent --> Width["Sidebar Container Width"]
+    Width --> Labeled
+    Width --> IconOnly
+    Labeled --> Footer["Navigation Footer"]
+    IconOnly --> Footer

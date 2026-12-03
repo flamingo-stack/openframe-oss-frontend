@@ -1,0 +1,23 @@
+sequenceDiagram
+    participant User
+    participant Card as Roadmap Card
+    participant Grid as Roadmap Grid
+    participant Hook as Voting Hook
+    participant Vote as Vote Endpoint
+    participant Refresh as Refresh Endpoint
+    participant Host as Host Page
+
+    User->>Card: Select up or down vote
+    Card->>Grid: Send task ID and vote type
+    Grid->>Grid: Reject duplicate in-flight task
+    Grid->>Hook: Toggle vote
+    Hook->>Vote: Submit vote
+    Vote-->>Hook: Return vote result
+    alt Vote succeeds
+        Grid->>Refresh: Fetch one task
+        Refresh-->>Grid: Return updated item
+        Grid->>Host: Call onItemUpdate
+    else Vote fails
+        Grid->>Grid: Keep existing item data
+    end
+    Grid->>Grid: Remove task from in-flight set

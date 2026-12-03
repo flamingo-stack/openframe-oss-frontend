@@ -1,0 +1,8 @@
+flowchart LR
+    Input["MSPDisplay Props"] --> Scope["Read Loading Scope"]
+    Scope --> Branch{{"Loading?"}}
+    Branch -->|"Yes"| Placeholder["Render Geometry-Matched Skeleton"]
+    Branch -->|"No"| Image["Resolve Proxied Image"]
+    Image --> Avatar["Render Square Avatar"]
+    Avatar --> Fallback["Use Name Fallback When Needed"]
+    Fallback --> Title["Render Truncated Name"]

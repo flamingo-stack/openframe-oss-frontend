@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Consumer as Consumer
+    participant Download as DownloadButton
+    participant Button as Shared Button
+    participant Browser as Browser
+    Consumer->>Download: Provide label and optional href
+    Download->>Download: Apply link and small defaults
+    Download->>Button: Pass icon, label, href, and props
+    alt href is present
+        Download->>Button: Enable new tab and disable prefetch
+        Button->>Browser: Open the download target in a new tab
+    else href is absent
+        Button->>Consumer: Use the supplied interaction handler
+    end

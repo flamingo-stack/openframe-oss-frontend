@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Render Component"] --> Header["Render Label and Upload Controls"]
+    Header --> SourceCheck["Source Is AI Generated?"]
+    SourceCheck --> DurationCheck["Duration Is Truthy?"]
+    DurationCheck --> Progress["Render Optional Upload Progress"]
+    Progress --> UrlCheck["Highlight Video URL Exists?"]
+    UrlCheck -->|"Yes"| Preview["Call renderVideoPreview"]
+    UrlCheck -->|"No"| Empty["Render Empty Message"]

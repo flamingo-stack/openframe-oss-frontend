@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant User
+    participant Dashboard
+    participant Overview as "Customer overview"
+    participant Service as "Dashboard API service"
+    participant API as "GraphQL and device APIs"
+
+    User->>Dashboard: Open dashboard
+    Dashboard->>Overview: Request organization overview
+    Dashboard->>Service: Request summary statistics
+    Overview->>API: Fetch organizations and online or offline counts
+    API-->>Overview: Organization and count maps
+    Overview-->>Dashboard: Ranked customer rows
+    Service->>API: Fetch device status counts
+    Service->>API: Fetch ticket statistics
+    API-->>Service: Device and ticket aggregates
+    Service-->>Dashboard: Summary cards data
+    Dashboard-->>User: Render dashboard metrics

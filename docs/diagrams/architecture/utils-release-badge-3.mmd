@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Api as Release API row
+    participant Surface as Release surface
+    participant Utility as Release badge utility
+    participant Card as Product release card
+    Api->>Surface: Provide release_type
+    Surface->>Utility: Call releaseTypeToBadgeColor(release_type)
+    Utility-->>Surface: Return badge color or undefined
+    Surface->>Card: Pass release type and badge color
+    Card-->>Surface: Render colored badge or placeholder

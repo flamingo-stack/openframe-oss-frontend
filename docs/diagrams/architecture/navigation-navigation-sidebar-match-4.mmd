@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Host as Host Application
+    participant Resolver as Active Resolver
+    participant Parser as Location Parser
+    participant Items as Navigation Items
+    Host->>Resolver: resolveNavigationActive(items, options)
+    Resolver->>Parser: parseNavigationLocation(currentPath)
+    Parser-->>Resolver: normalized location
+    Resolver->>Items: enumerate top-level items
+    Resolver->>Items: enumerate one child level when enabled
+    Resolver->>Resolver: score and rank candidates
+    Resolver-->>Host: activeId and groupId

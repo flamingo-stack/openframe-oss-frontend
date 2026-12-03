@@ -1,0 +1,20 @@
+flowchart TD
+    ExpandState{{"Expanded?"}}
+    ExpandState -->|"No"| HeaderOnly["Render Header Only"]
+    ExpandState -->|"Yes"| DateCheck{{"createdAt provided?"}}
+    DateCheck -->|"Yes"| DateRow["Render Created Row"]
+    DateCheck -->|"No"| Content["Render Content Area"]
+    DateRow --> Content
+    Content --> DescriptionCheck{{"description provided?"}}
+    DescriptionCheck -->|"Yes"| Markdown["Render Markdown Description"]
+    DescriptionCheck -->|"No"| AttachmentCheck{{"attachments non-empty?"}}
+    Markdown --> AttachmentCheck
+    AttachmentCheck -->|"Yes"| AttachmentBlock["Render Attachments"]
+    AttachmentCheck -->|"No"| TagCheck{{"tags non-empty?"}}
+    AttachmentBlock --> TagCheck
+    TagCheck -->|"Yes"| TagBlock["Render Tags"]
+    TagCheck -->|"No"| NotesCheck{{"notes or onAddNote?"}}
+    TagBlock --> NotesCheck
+    NotesCheck -->|"Yes"| NotesBlock["Render Notes"]
+    NotesCheck -->|"No"| Done["Finish Content Area"]
+    NotesBlock --> Done

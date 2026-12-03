@@ -1,0 +1,9 @@
+flowchart LR
+    Config["SSOConfigStatus[]"] --> List["AuthProvidersList"]
+    Callback["Async authentication callback"] --> List
+    List --> Filter["Enabled-provider filtering"]
+    List --> Divider["Optional divider"]
+    List --> Button["ProviderButton"]
+    Button --> ConfigMap["Provider configuration"]
+    Button --> UiButton["Shared Button primitive"]
+    Button --> Callback

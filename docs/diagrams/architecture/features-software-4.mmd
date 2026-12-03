@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant User
+    participant Form as "Software action form"
+    participant Host as "Host integration"
+    participant Catalog as "Package catalog"
+    participant Devices as "Device service"
+    participant Backend
+
+    User->>Form: Select package manager
+    Form->>Host: Request package search slot
+    Host->>Catalog: Search selected catalog
+    Catalog-->>Host: Return package candidates
+    Host-->>Form: Set selected package
+    Form->>Host: Request device scope
+    Host->>Devices: Load matching devices
+    Devices-->>Host: Return selectable devices
+    User->>Form: Choose run mode and settings
+    Form->>Host: Submit rows, timing, and policies
+    Host->>Backend: Submit software bundle or schedule
+    Backend-->>Host: Return run status
+    Host-->>User: Show started, scheduled, or failed copy

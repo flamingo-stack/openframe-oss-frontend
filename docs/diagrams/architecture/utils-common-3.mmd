@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Feature
+    participant API
+    participant Common
+    Feature->>API: Send request
+    API-->>Feature: Response
+    alt response succeeds
+        Feature->>Feature: Continue with data
+    else response fails
+        Feature->>API: Read response body
+        API-->>Feature: Unknown payload
+        Feature->>Common: apiErrorMessage(payload, fallback)
+        Common-->>Feature: Safe display string
+    end

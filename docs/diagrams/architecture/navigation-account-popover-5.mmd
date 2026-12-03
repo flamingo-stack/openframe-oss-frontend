@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User as User
+    participant Trigger as Account Trigger
+    participant Popover as AccountPopover
+    participant Menu as ActionsMenuDropdown
+    participant Host as Host Callback Or Router
+    User->>Trigger: Click, Enter, or Space
+    Trigger->>Menu: Request open state change
+    Menu->>Popover: Report open state
+    Popover->>Menu: Provide current state and grouped entries
+    Menu-->>User: Render header and actions
+    User->>Menu: Select an action
+    Menu->>Host: Run onSelect when supplied
+    Menu->>Host: Navigate through href when supplied
+    Menu-->>User: Close or update menu according to menu behavior

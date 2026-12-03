@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Stage as Stage
+    participant Player as useScenarioPlayer
+    participant Timer as useResumableTimeout
+    Stage->>Player: enabled becomes true
+    Player->>Timer: Start current reset key
+    Timer-->>Player: Bank elapsed playing time
+    Stage->>Player: Visitor holds or leaves screen
+    Player->>Timer: running becomes false
+    Timer-->>Player: Preserve elapsed time
+    Stage->>Player: Playback becomes eligible again
+    Player->>Timer: Resume same reset key
+    Timer-->>Player: Advance when remaining time elapses

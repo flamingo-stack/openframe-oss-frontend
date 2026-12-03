@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Source as "Program Or Video Source"
+    participant Mapper as "Features Video Bites Shared"
+    participant Sorter as "Surface Data Layer"
+    participant View as "Video Bite Surface"
+    Source->>Mapper: "Provide author and host fields"
+    Mapper-->>Sorter: "Return normalized profile or null"
+    Source->>Sorter: "Provide VideoTeaser records"
+    Sorter->>Mapper: "Select created or featured comparator"
+    Mapper-->>Sorter: "Return deterministic ordering"
+    Sorter->>View: "Render ordered bite data"

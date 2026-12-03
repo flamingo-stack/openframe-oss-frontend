@@ -1,0 +1,10 @@
+flowchart TD
+    App["OpenFrame Application"] --> Package["Frontend Core Package"]
+    Package --> More["Ui More Actions Menu"]
+    More --> Dropdown["Radix Dropdown Menu Adapter"]
+    More --> LinkShim["Next Link Shim"]
+    More --> ButtonPrimitive["UI Kit Button"]
+    More --> Icon["Ellipsis Icon"]
+    More --> ClassNames["Class Name Utility"]
+    Dropdown --> Browser["Browser Focus and Pointer Events"]
+    LinkShim --> Browser

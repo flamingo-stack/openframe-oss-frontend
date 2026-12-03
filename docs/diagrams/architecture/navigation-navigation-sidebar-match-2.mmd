@@ -1,0 +1,5 @@
+flowchart LR
+    Raw["/monitoring/?tab=policies#details"] --> Hash["Remove Hash"]
+    Hash --> Query["Separate Query"]
+    Query --> Slash["Normalize Trailing Slash"]
+    Slash --> Result["pathname + searchParams"]

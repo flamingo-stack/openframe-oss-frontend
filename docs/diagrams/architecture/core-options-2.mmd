@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant App as OpenFrame Application
+    participant Options as ConnectOptions
+    participant Conn as NATS Connector
+    participant Server as NATS Server
+    App->>Options: new() and configure builder
+    App->>Options: connect(server addresses)
+    Options->>Conn: connect_with_options(addresses, options)
+    Conn->>Server: establish transport and handshake
+    Server-->>Conn: INFO and authentication challenge
+    Conn-->>Options: invoke configured authentication callback when needed
+    Conn->>Server: CONNECT and PING
+    Server-->>Conn: PONG and connection metadata
+    Conn-->>App: Client or ConnectError
+    Conn-->>Options: invoke event and reconnect callbacks during lifetime

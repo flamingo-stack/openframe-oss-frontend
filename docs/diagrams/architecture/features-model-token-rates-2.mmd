@@ -1,0 +1,8 @@
+flowchart TD
+    Open["Open Rates Popover"] --> Panel["Model Token Rates Panel"]
+    Panel --> ProviderTab["Provider Tab"]
+    ProviderTab --> RateTable["Model Rate Table"]
+    Page["Exchange Page"] --> Buy["Step 1: Buy OpenFrame Tokens"]
+    Buy --> Use["Step 2: Choose Provider And Model"]
+    Use --> Charge["Step 3: Apply Input And Output Rates"]
+    Charge --> Capacity["Estimated Model Token Capacity"]

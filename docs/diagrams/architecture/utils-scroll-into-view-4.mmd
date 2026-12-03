@@ -1,0 +1,16 @@
+flowchart LR
+    Input["Target and options"] --> Guard["SSR or missing target guard"]
+    Guard --> Context["Resolve window or ancestor"]
+    Context --> Offset["Resolve header and CSS margin"]
+    Offset --> Mode{"Instant, auto, or reduced motion?"}
+    Mode -->|"Yes"| Once["Compute, clamp, and write once"]
+    Mode -->|"No"| Cancel["Cancel prior request"]
+    Cancel --> Listen["Listen for wheel and touch"]
+    Listen --> Frame["Read current position"]
+    Frame --> Recompute["Recompute target each frame"]
+    Recompute --> Write["Write eased position"]
+    Write --> Done{"Duration complete?"}
+    Done -->|"No"| Frame
+    Done -->|"Yes"| Final["Write exact final target and clean up"]
+    Gesture["User gesture"] --> CancelCurrent["Cancel current request"]
+    CancelCurrent --> Cleanup["Remove listeners"]

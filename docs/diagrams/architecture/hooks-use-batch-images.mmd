@@ -1,0 +1,8 @@
+flowchart LR
+    App["OpenFrame application"] --> Hook["useBatchImages hook"]
+    App --> Batch["batchFetchAuthenticatedImages"]
+    Hook --> Batch
+    Config["configureBatchImageFetch"] --> Settings["Global fetch settings"]
+    Settings --> Batch
+    Batch --> Browser["Browser fetch and blob URL APIs"]
+    Browser --> Image["Rendered image elements"]

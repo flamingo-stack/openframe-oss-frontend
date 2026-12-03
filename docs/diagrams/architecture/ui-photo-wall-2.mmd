@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Receive image list"] --> Dimensions{{"All images have dimensions and sizes is set?"}}
+    Dimensions -->|"Yes"| Immediate["Classify from supplied dimensions"]
+    Dimensions -->|"No"| Box["Wait for non-zero wall dimensions"]
+    Box --> Request["Choose request width"]
+    Request --> Probe["Probe resized image URLs"]
+    Probe --> Settled{{"Probe loaded, failed, or timed out?"}}
+    Settled -->|"Loaded"| Classify["Classify natural orientation"]
+    Settled -->|"Failed"| Omit["Exclude image"]
+    Settled -->|"Timed out"| Fallback["Use wide fallback"]
+    Immediate --> Arrange["Arrange columns"]
+    Classify --> Arrange
+    Omit --> Arrange
+    Fallback --> Arrange

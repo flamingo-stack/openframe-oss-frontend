@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Route as Delivery API Route
+    participant Model as Shared Delivery Model
+    participant View as Delivery Surface
+    participant Card as Compact Card
+    Route->>Model: Return delivery records
+    Model-->>View: Provide DeliveryItem values
+    View->>Model: Read status, type, lists, and timestamps
+    Model-->>View: Provide label and color mappings
+    View->>Card: Pass customItemId and optional assignees
+    Card-->>View: Render task icon and avatar stack

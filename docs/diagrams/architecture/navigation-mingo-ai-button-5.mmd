@@ -1,0 +1,9 @@
+flowchart LR
+    Config["Server-resolved assistant identity"] --> Context["Assistant runtime context"]
+    Context --> Resolve["Identity and opener resolution"]
+    Props["Caller props"] --> Resolve
+    Resolve --> Label["Accessible assistant label"]
+    Resolve --> Glyph["Configured or fallback glyph"]
+    Resolve --> Action["Runtime open or event open"]
+    Action --> Detail["source and optional prompt"]
+    Detail --> Chat["Matching assistant chat panel"]

@@ -1,0 +1,7 @@
+flowchart TD
+    Input["Input string"] --> Scan["Scan for RegExp metacharacters"]
+    Scan --> Decision{{"Character is special?"}}
+    Decision -->|"Yes"| Escape["Prefix character with backslash"]
+    Decision -->|"No"| Preserve["Preserve character"]
+    Escape --> Output["Escaped string"]
+    Preserve --> Output

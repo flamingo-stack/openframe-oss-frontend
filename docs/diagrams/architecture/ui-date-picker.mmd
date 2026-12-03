@@ -1,0 +1,21 @@
+flowchart TD
+    Consumer["OpenFrame application"] --> Picker["DatePicker"]
+    Consumer --> Input["DatePickerInput"]
+    Consumer --> SimpleInput["DatePickerInputSimple"]
+    Consumer --> FilterMenu["DateFilterMenu"]
+    FilterMenu --> FilterPanel["DateFilterPanel"]
+    Picker --> Calendar["DatePickerCalendar"]
+    Input --> Calendar
+    SimpleInput --> Calendar
+    FilterPanel --> Calendar
+    Calendar --> DayPicker["react-day-picker"]
+    Picker --> Popover["Radix Popover"]
+    Input --> Popover
+    SimpleInput --> Popover
+    FilterMenu --> Popover
+    Input --> TimeSelect["Select time controls"]
+    SimpleInput --> TimeSelect
+    Calendar --> DateFormat["formatDateWithTimezone"]
+    Picker --> Field["FieldWrapper"]
+    Input --> Field
+    SimpleInput --> Field

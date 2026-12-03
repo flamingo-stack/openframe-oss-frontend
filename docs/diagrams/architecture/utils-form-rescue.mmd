@@ -1,0 +1,10 @@
+flowchart LR
+    Form["Public form"] --> Hook["Browser rescue hook"]
+    Hook --> Shared["Utils Form Rescue rules"]
+    Shared --> Save["Draft save request"]
+    Save --> Endpoint["Host draft endpoint"]
+    Endpoint --> Parser["parseFormDraftSaveRequest"]
+    Parser --> Store["Draft persistence"]
+    Store --> Resume["Resume response"]
+    Shared --> Analytics["PostHog event adapter"]
+    Parser --> Alerts["Rescue lifecycle handling"]

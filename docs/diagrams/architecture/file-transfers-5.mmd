@@ -1,0 +1,15 @@
+stateDiagram-v2
+    [*] --> requested
+    requested --> negotiating: start request accepted
+    negotiating --> downloading: server start received
+    downloading --> downloading: non-final binary frame
+    downloading --> completed: final binary frame
+    requested --> failed: no transport or replacement transfer
+    negotiating --> failed: timeout or server error
+    downloading --> failed: timeout or server error
+    requested --> cancelled: caller cancellation
+    negotiating --> cancelled: caller cancellation
+    downloading --> cancelled: caller or server cancellation
+    completed --> [*]
+    failed --> [*]
+    cancelled --> [*]

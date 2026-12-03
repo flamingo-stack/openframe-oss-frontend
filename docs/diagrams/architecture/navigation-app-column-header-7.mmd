@@ -1,0 +1,13 @@
+flowchart TD
+    Props["AppColumnHeader props"] --> Render["Render header cells"]
+    BackProp["ColumnBack"] --> BackCell["Back HeaderButton"]
+    LayoutProp["layoutAction"] --> LayoutCell["Layout HeaderButton"]
+    CloseProp["onClose"] --> CloseCell["Close HeaderButton"]
+    HostActions["actions ReactNode"] --> ActionRegion["Host action region"]
+    Render --> BackCell
+    Render --> ActionRegion
+    Render --> LayoutCell
+    Render --> CloseCell
+    BackCell --> BackCallback["back.onClick"]
+    LayoutCell --> LayoutCallback["onLayoutAction"]
+    CloseCell --> CloseCallback["onClose"]

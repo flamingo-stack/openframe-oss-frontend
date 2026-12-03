@@ -1,0 +1,7 @@
+flowchart LR
+    Frontend["OpenFrame OSS Frontend"] --> Package["openframe frontend core package"]
+    Package --> Welcome["MingoWelcome"]
+    Welcome --> ChatHistory["MingoChatHistory"]
+    Welcome --> QuickWall["MingoQuickActionWall"]
+    Welcome --> SharedUi["Shared loading and scroll UI"]
+    Welcome --> HostState["Host callbacks and dialog state"]

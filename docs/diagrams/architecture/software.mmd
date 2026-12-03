@@ -1,0 +1,19 @@
+flowchart LR
+    User["Operator"] --> Navigation["Software Tab Navigation"]
+    Navigation --> Inventory["Software Inventory"]
+    Navigation --> Vulnerabilities["Vulnerability Inventory"]
+    Inventory --> ListFrame["Shared List Frame"]
+    Vulnerabilities --> ListFrame
+    ListFrame --> Relay["Relay GraphQL Queries"]
+    Relay --> Backend["Software and Fleet API"]
+    Inventory --> Detail["Software Detail"]
+    Detail --> DeviceInventory["Software on Device"]
+    Detail --> AutoUpdate["Auto-update Form"]
+    Inventory --> ActionForm["Install or Update Form"]
+    ActionForm --> Bundle["Draft Device Bundle"]
+    Bundle --> Submit["Submit or Schedule Action"]
+    Submit --> ActionList["Software Actions"]
+    ActionList --> ActionDetail["Action Detail and Logs"]
+    ActionDetail --> Relay
+    AutoUpdate --> Bundle
+    AutoUpdate --> Relay

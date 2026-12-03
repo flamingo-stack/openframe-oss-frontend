@@ -1,0 +1,14 @@
+flowchart TD
+    Start["captureVisit()"] --> Browser{{"Browser Available?"}}
+    Browser -->|"No"| Stop["Return"]
+    Browser -->|"Yes"| Address["Read Current Address"]
+    Address --> Duplicate{{"Address Already Captured?"}}
+    Duplicate -->|"Yes"| Stop
+    Duplicate -->|"No"| Handoff{{"Handoff Parameters Present?"}}
+    Handoff -->|"Yes"| Merge["Merge Handoff"]
+    Handoff -->|"No"| Inspect["Inspect Source And Referrer"]
+    Inspect --> Arrival{{"Qualifying Arrival?"}}
+    Arrival -->|"No"| Stop
+    Arrival -->|"Yes"| Save["Record Visit And Clicks"]
+    Merge --> Stop
+    Save --> Stop

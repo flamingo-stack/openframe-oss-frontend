@@ -1,0 +1,11 @@
+flowchart TD
+    Viewport["Viewport"] --> Medium{{"At least medium?"}}
+    Medium -->|"No"| Mobile["Sidebar hidden by desktop navigation CSS"]
+    Medium -->|"Yes"| DesktopMode{{"Desktop from medium?"}}
+    DesktopMode -->|"Yes"| InFlow["Desktop in-flow sidebar"]
+    DesktopMode -->|"No"| Large{{"At least large?"}}
+    Large -->|"Yes"| Desktop["Desktop in-flow or configured overlay"]
+    Large -->|"No"| Tablet["56px tablet rail"]
+    Tablet --> Open{{"Opened by user or host signal?"}}
+    Open -->|"No"| Rail["Collapsed rail"]
+    Open -->|"Yes"| Overlay["Expanded overlay or pushed tablet slot"]

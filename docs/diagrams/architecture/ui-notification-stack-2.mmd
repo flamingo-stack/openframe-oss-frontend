@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Initial
+    Initial --> Expanded: initial items rendered
+    Expanded --> Arrived: item count increases
+    Expanded --> Reset: item count decreases
+    Arrived --> Linger: justArrived is true
+    Linger --> Folding: linger timer completes
+    Folding --> Folding: whole count remains above one
+    Folding --> Settled: one whole item remains
+    Reset --> Expanded: visible window recalculated
+    Settled --> Arrived: another item arrives

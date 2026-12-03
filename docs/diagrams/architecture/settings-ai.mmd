@@ -1,0 +1,19 @@
+flowchart TD
+    Page["AI Settings Page"] --> Tabs["AI Settings Tabs"]
+    Tabs --> Mingo["Mingo AI Chat"]
+    Tabs --> Customer["Default Customer AI Configuration"]
+    Tabs --> Guardrails["Default Customer AI Guardrails"]
+    Tabs --> Device["Device Guardrails"]
+    Mingo --> AdminForm["Mingo AI Chat Editor"]
+    Customer --> CustomerForm["Customer AI Assistant Form"]
+    Guardrails --> GuardrailsEditor["Guardrails Editor"]
+    AdminForm --> AgentConfig["Tenant ADMIN AgentAiConfig"]
+    CustomerForm --> ClientConfig["Tenant CLIENT AgentAiConfig"]
+    CustomerForm --> ClientView["Tenant ClientView"]
+    GuardrailsEditor --> PolicyTemplates["Guardrail Policy Templates"]
+    AgentConfig --> GraphQL["AI Agent GraphQL API"]
+    ClientConfig --> GraphQL
+    ClientView --> GraphQL
+    PolicyTemplates --> GraphQL
+    GraphQL --> Cache["TanStack Query Cache"]
+    Cache --> CustomerOverrides["Customer Effective Configuration"]

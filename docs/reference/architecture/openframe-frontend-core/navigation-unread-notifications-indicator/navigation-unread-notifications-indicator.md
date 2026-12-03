@@ -1,0 +1,282 @@
+# Navigation Unread Notifications Indicator
+
+The Navigation Unread Notifications Indicator is a client-side React component from the `@flamingo-stack/openframe-frontend-core` package. It displays the number of unread notifications associated with one navigable item, such as a device or incident, and optionally lets the user open the notification list for that item.
+
+The component is consumed by this repository through the pinned preview package version `0.0.977`. Its implementation is maintained in the OpenFrame OSS Library:
+
+[Source: `unread-notifications-indicator.tsx`](https://github.com/flamingo-stack/openframe-oss-lib/blob/7a569d782b661df3a80986fb78063b66ec1c244b/openframe-frontend-core/src/components/navigation/unread-notifications-indicator.tsx)
+
+## Purpose And Scope
+
+The Navigation Unread Notifications Indicator provides a consistent navigation affordance for unread notification counts. It has two presentation modes:
+
+- When `count` is zero or negative, it renders nothing.
+- When `count` is positive and `href` is absent, it renders a non-interactive count indicator.
+- When `count` is positive and `href` is present, it renders a button that navigates to the notification destination.
+
+The indicator deliberately uses a button instead of a nested link. This allows it to appear inside a row or card that may already be clickable without introducing invalid nested links or accidentally triggering the parent row action.
+
+## Architecture Overview
+
+The component is a thin presentation and navigation adapter. It owns visibility, accessible labeling, event containment, and navigation-mode selection, while shared library components and runtime services own styling, count rendering, and host-specific navigation behavior.
+
+```mermaid
+flowchart LR
+    Host["Host Row or Card"] --> Indicator["Unread Notifications Indicator"]
+    Indicator --> CountPill["Count Pill"]
+    Indicator --> Runtime["Chat Runtime Context"]
+    Indicator --> Modifier["Modifier Click Detection"]
+    Indicator --> Executor["Navigation Executor"]
+    Executor --> Destination["Notification Destination"]
+```
+
+### Component Responsibilities
+
+| Component or utility | Responsibility |
+|---|---|
+| `UnreadNotificationsIndicator` | Coordinates visibility, presentation mode, accessibility text, event handling, and navigation. |
+| `UnreadNotificationsIndicatorProps` | Defines the public input contract: count, optional destination, and optional class name. |
+| `unreadNotificationsLabel` | Converts a numeric count into a singular or plural screen-reader label. |
+| `CountPill` | Renders the visual count pill shared by the navigation system. |
+| `useChatRuntime` | Supplies the runtime object required by the navigation executor. |
+| `isModifierClick` | Detects link-like modifier-click behavior. |
+| `executeNavigationImperative` | Performs normal navigation through the host runtime. |
+| `executeNewTabNavigation` | Performs new-tab navigation through the host runtime. |
+| `cn` | Combines the component's default classes with caller-provided classes. |
+
+## Public API
+
+### `UnreadNotificationsIndicatorProps`
+
+```typescript
+interface UnreadNotificationsIndicatorProps {
+  count: number;
+  href?: string;
+  className?: string;
+}
+```
+
+#### `count`
+
+`count` is the number of unread notifications for the associated item.
+
+- A value greater than zero displays the indicator.
+- Zero and negative values render no output.
+- The value is passed to `CountPill` without additional formatting in this component.
+
+The prop documentation describes the value as the viewer's unread notifications about one item, rather than a global notification total.
+
+#### `href`
+
+`href` is the destination where the item's notifications are listed.
+
+- If omitted, the count is informational only.
+- If provided, the count becomes an interactive button.
+- Navigation is delegated to the shared executor rather than using a direct browser or router call.
+
+#### `className`
+
+`className` adds caller-provided styling to the outer wrapper. It is merged with the component's default classes by `cn`.
+
+## Rendering Modes
+
+The component's rendering decision is determined by `count` first and `href` second.
+
+```mermaid
+flowchart TD
+    Start["Render Indicator"] --> Positive{{"Count greater than zero?"}}
+    Positive -->|"No"| Hidden["Render nothing"]
+    Positive -->|"Yes"| Destination{{"Href provided?"}}
+    Destination -->|"No"| Passive["Render labeled span with Count Pill"]
+    Destination -->|"Yes"| Interactive["Render labeled button with Count Pill"]
+```
+
+### Hidden State
+
+For `count <= 0`, the function returns `null`. No wrapper, pill, accessibility label, or navigation handler is rendered.
+
+This keeps empty notification states out of layout and prevents a zero count from being announced to assistive technology.
+
+### Passive State
+
+For a positive count without an `href`, the component renders a `span` with:
+
+- `role="img"`
+- An `aria-label` generated by `unreadNotificationsLabel`
+- `data-loading-optional`
+- An `inline-flex shrink-0` layout class
+- The shared `CountPill`
+
+This state communicates the count without claiming to be interactive.
+
+### Interactive State
+
+For a positive count with an `href`, the component renders a `button` with:
+
+- `type="button"`
+- `data-loading-optional`
+- `data-no-row-click`
+- An `aria-label` and `title` generated from the count
+- The shared `CountPill`
+- Pointer, hover, and keyboard-focus styling
+
+The `data-no-row-click` marker is important when the indicator is placed inside a clickable table row or card. It marks the control as an intentional exception to the parent row's click behavior.
+
+## Accessibility Behavior
+
+The helper `unreadNotificationsLabel` provides the accessible name for both passive and interactive states:
+
+```typescript
+unreadNotificationsLabel(1); // "1 unread notification"
+unreadNotificationsLabel(3); // "3 unread notifications"
+```
+
+The helper applies singular grammar only when the count is exactly `1`; every other positive count uses the plural form.
+
+The interactive button uses the generated text for both `aria-label` and `title`. The passive wrapper uses the same text for `aria-label` while exposing the visual pill with an image-like semantic role.
+
+The focus treatment is supplied by the button classes:
+
+- `focus-visible:outline-none`
+- `focus-visible:ring-2`
+- `focus-visible:ring-ods-focus`
+
+This makes keyboard focus visible without adding a focus style to the passive display.
+
+## Navigation Flow
+
+The interactive handler intentionally prevents the browser's default button behavior and stops event propagation before choosing a navigation strategy.
+
+```mermaid
+sequenceDiagram
+    participant User as User
+    participant Button as Indicator Button
+    participant Handler as Open Handler
+    participant Runtime as Chat Runtime
+    participant Executor as Navigation Executor
+    participant Destination as Notification Destination
+    User->>Button: Click indicator
+    Button->>Handler: Invoke click handler
+    Handler->>Handler: Prevent default and stop propagation
+    alt Modifier click
+        Handler->>Executor: Execute new-tab navigation
+    else Regular click
+        Handler->>Executor: Execute imperative navigation
+    end
+    Executor->>Runtime: Resolve host navigation behavior
+    Runtime->>Destination: Open href
+```
+
+### Regular Click
+
+For a normal click, the handler calls `executeNavigationImperative({ runtime, href })`. The runtime is supplied by `useChatRuntime`, allowing the host application to determine how the destination is opened.
+
+### Modifier Click
+
+When `isModifierClick(event)` returns `true`, the handler calls `executeNewTabNavigation({ runtime, href })`. This preserves link-like expectations for users who use a modifier key or equivalent input to request a new tab.
+
+### Event Containment
+
+The handler calls both `preventDefault()` and `stopPropagation()`:
+
+- `preventDefault()` prevents default event processing.
+- `stopPropagation()` prevents the parent row or card from receiving the same click.
+
+The component therefore provides an independent action even when rendered inside another interactive surface.
+
+## Styling And Layout
+
+The component's default classes serve three purposes:
+
+1. Preserve the count pill's compact inline layout with `inline-flex shrink-0`.
+2. Enable pointer interaction, rounded hit-area styling, and reduced opacity on hover for the interactive mode.
+3. Provide a visible keyboard focus ring using the OpenFrame focus token.
+
+The caller can extend or override styling through `className`. Since the value is passed to `cn` alongside the defaults, consumers should treat it as an additional class list rather than as a replacement API.
+
+## Integration Contract
+
+A host application should provide:
+
+1. A positive unread count when the associated item has unread notifications.
+2. An `href` only when the count should act as an entry point to a notification list.
+3. The chat runtime provider expected by `useChatRuntime` whenever the interactive mode can render.
+4. A parent row or card that respects `data-no-row-click` if it implements delegated row navigation.
+
+The component does not fetch notifications, calculate unread counts, mark notifications as read, or define notification destinations. Those responsibilities belong to the surrounding application and notification data flow.
+
+## Data And Control Flow
+
+```mermaid
+flowchart TD
+    Source["Unread Count From Host"] --> Props["Component Props"]
+    Props --> Visibility["Visibility Check"]
+    Visibility -->|"Count is zero or less"| NoOutput["No DOM Output"]
+    Visibility -->|"Count is positive"| Label["Build Accessible Label"]
+    Label --> DestinationCheck{{"Destination Exists?"}}
+    DestinationCheck -->|"No"| StaticView["Span and Count Pill"]
+    DestinationCheck -->|"Yes"| InteractiveView["Button and Count Pill"]
+    InteractiveView --> Click["User Click"]
+    Click --> ModifierCheck{{"Modifier Click?"}}
+    ModifierCheck -->|"Yes"| NewTab["New-Tab Executor"]
+    ModifierCheck -->|"No"| Normal["Imperative Executor"]
+```
+
+## Operational Considerations
+
+### Count Semantics
+
+The component treats every value at or below zero as hidden. Callers should normalize unavailable, loading, or invalid counts before passing them if those states need to be distinguished from an empty count.
+
+### Runtime Availability
+
+The passive mode does not use the runtime after the early visibility check. The interactive mode obtains the runtime before returning the button and requires the corresponding provider context in the render tree.
+
+### Nested Interactive Surfaces
+
+The button design is intentional. Do not replace it with an anchor inside a row or card link unless the surrounding interaction model is changed as well. The current implementation prevents row navigation and routes the action through shared navigation utilities.
+
+### Host-Controlled Navigation
+
+The component does not assume a specific router, URL format, or browser integration. Both navigation paths receive the runtime and destination through the library's executor functions, preserving host-specific navigation behavior.
+
+## Testing Guidance
+
+Tests for consumers or maintainers should cover the observable contract:
+
+- No output for zero and negative counts.
+- Singular labeling for one unread notification.
+- Plural labeling for multiple unread notifications.
+- A passive labeled wrapper when `href` is absent.
+- An interactive button when `href` is present.
+- `data-no-row-click` on the interactive button.
+- Event prevention and propagation stopping on activation.
+- Normal clicks using imperative navigation.
+- Modifier clicks using new-tab navigation.
+- Caller classes being included on the rendered outer element.
+
+The component itself is supplied by the OpenFrame OSS Library artifact consumed by this repository; application-level tests should mock or provide the runtime and navigation executor at the integration boundary.
+
+## Dependency Summary
+
+The Navigation Unread Notifications Indicator is part of the OpenFrame OSS Library and is consumed by OpenFrame OSS Frontend through the following pinned package reference recorded for this repository:
+
+```text
+@flamingo-stack/openframe-frontend-core@0.0.977
+```
+
+Its direct implementation dependencies are navigation and presentation primitives from that library:
+
+- Chat runtime context for host navigation state.
+- Class-name composition utility.
+- Modifier-click detection utility.
+- Imperative and new-tab navigation executors.
+- Navigation count pill.
+
+No direct API, GraphQL query, NATS subscription, persistence layer, or notification mutation is implemented in this module.
+
+## Source Reference
+
+The complete implementation and source-level comments are maintained in the OpenFrame OSS Library:
+
+[OpenFrame OSS Library source file](https://github.com/flamingo-stack/openframe-oss-lib/blob/7a569d782b661df3a80986fb78063b66ec1c244b/openframe-frontend-core/src/components/navigation/unread-notifications-indicator.tsx)

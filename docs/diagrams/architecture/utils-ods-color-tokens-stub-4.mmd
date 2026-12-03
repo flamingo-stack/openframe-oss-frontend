@@ -1,0 +1,8 @@
+flowchart TD
+    Define["Define immutable token map"] --> Import["Import from shared library"]
+    Import --> Mode{"Choose access mode"}
+    Mode -->|"Known token"| Direct["Read nested property"]
+    Mode -->|"Token path string"| Resolve["Call getColorValue"]
+    Direct --> Color["Color string"]
+    Resolve --> Color
+    Color --> Present["Apply to presentation layer"]

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Caller as Navigation Caller
+    participant Decision as decideNewTab
+    participant Origin as Origin Helper
+    participant Browser as Browser Navigation
+    Caller->>Decision: Provide destination and runtime context
+    Decision->>Decision: Apply precedence rules
+    alt Platform comparison is available
+        Decision-->>Caller: Return platform comparison result
+    else URL fallback is required
+        Decision->>Origin: Check destination origin
+        Origin-->>Decision: Return origin comparison result
+        Decision-->>Caller: Return fallback result
+    end
+    Caller->>Browser: Navigate using returned tab decision

@@ -1,0 +1,8 @@
+flowchart LR
+    Page["Filtered Page"] --> Hook["useUnifiedFiltering"]
+    Hook --> Params["URL Search Parameters"]
+    Hook --> Router["Client Router"]
+    Hook --> Chips["Filter Chip Data"]
+    Config["FilterConfig"] --> Hook
+    Options["Category And Tag Options"] --> Chips
+    Router --> Page

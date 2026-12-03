@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Visitor
+    participant Surface
+    participant Hook
+    participant Window
+    participant Document
+    Visitor->>Surface: Press or focus the moving surface
+    Surface->>Hook: Invoke holdProps handler
+    Hook->>Hook: Set pressed or keyboard-origin state
+    Hook->>Window: Register release listeners
+    Hook->>Document: Observe focus and pointer changes
+    Hook-->>Surface: held = true, playing = false
+    Visitor->>Window: Release, cancel, drag end, or move with no buttons
+    Window->>Hook: Deliver release signal
+    Hook->>Hook: Clear hold and abort listeners
+    Hook-->>Surface: held = false
+    Visitor->>Surface: Choose a tab, step, or arrow
+    Surface->>Hook: Call release()
+    Hook-->>Surface: Re-read state and resume eligibility

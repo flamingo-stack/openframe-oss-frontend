@@ -1,0 +1,10 @@
+flowchart TD
+    Severity["API severity string"] --> ErrorCheck{{"ERROR?"}}
+    ErrorCheck -->|"yes"| ErrorVariant["error"]
+    ErrorCheck -->|"no"| WarningCheck{{"WARNING?"}}
+    WarningCheck -->|"yes"| WarningVariant["warning"]
+    WarningCheck -->|"no"| InfoCheck{{"INFO?"}}
+    InfoCheck -->|"yes"| GreyVariant["grey"]
+    InfoCheck -->|"no"| CriticalCheck{{"CRITICAL?"}}
+    CriticalCheck -->|"yes"| CriticalVariant["critical"]
+    CriticalCheck -->|"no"| SuccessVariant["success fallback"]

@@ -1,0 +1,10 @@
+flowchart LR
+    Caller["File-management caller"] -->|"configure callbacks"| Upload["FileUploader"]
+    Caller -->|"configure callbacks"| Download["FileDownloader"]
+    Upload -->|"JSON control messages and binary chunks"| Transport["MeshCentral transport"]
+    Transport -->|"upload start, ack, hash, and done events"| Upload
+    Transport -->|"download control messages and binary frames"| Download
+    Download -->|"JSON start, acknowledgement, and cancel messages"| Transport
+    Upload -->|"FileTransferProgress"| Progress["Progress consumer"]
+    Download -->|"FileTransferProgress"| Progress
+    Download -->|"Blob and browser save"| Browser["Browser download APIs"]

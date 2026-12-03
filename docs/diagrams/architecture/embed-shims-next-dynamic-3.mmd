@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Invoke Loader"] --> Result["Loader Promise Resolves"]
+    Result --> HasDefault{{"Has default export?"}}
+    HasDefault -->|"Yes"| Module["Use Module As-Is"]
+    HasDefault -->|"No"| Wrap["Wrap Component As default"]
+    Module --> Lazy["Pass To React.lazy"]
+    Wrap --> Lazy
+    Lazy --> Component["Return Lazy Component"]

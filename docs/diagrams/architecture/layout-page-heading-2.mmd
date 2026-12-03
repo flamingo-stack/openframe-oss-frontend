@@ -1,0 +1,10 @@
+flowchart LR
+    Props["PageHeading Props"] --> Level{"as is h1?"}
+    Level -->|"yes"| PageTitle["PageTitle wrapper"]
+    Level -->|"no"| HeadingTag["h2"]
+    PageTitle --> Heading["Canonical heading classes"]
+    HeadingTag --> Heading
+    Heading --> Marking["Accent sentence marks"]
+    Props --> Description{"Description is non-empty?"}
+    Description -->|"yes"| Paragraph["Description paragraph"]
+    Description -->|"no"| NoParagraph["No paragraph"]

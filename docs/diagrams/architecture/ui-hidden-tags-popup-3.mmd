@@ -1,0 +1,6 @@
+flowchart LR
+    Selection["Parent Selection State"] -->|"derive hidden values"| Items["HiddenTagItem Array"]
+    Items --> Popup["HiddenTagsPopup"]
+    Popup -->|"item.value"| Remove["onRemove Callback"]
+    Remove -->|"state update"| Selection
+    Popup -.->|"forwarded ref"| Layout["Parent Layout Logic"]

@@ -1,0 +1,14 @@
+flowchart LR
+    Actions["MingoQuickAction array"] --> Map["toChip mapping"]
+    Leading["Leading Mingo actions"] --> MapLeading["toChip mapping"]
+    Map --> Chips["QuickActionChip array"]
+    MapLeading --> LeadingChips["Leading chip array"]
+    Chips --> Set["QuickActionSet"]
+    LeadingChips --> Set
+    Loading["Loading flag"] --> Set
+    TopicOverride["showTopic override"] --> Set
+    Context["Page topics context"] --> Set
+    Set --> Row["QuickActionRow"]
+    Set --> Stamp["PageTopicLabel when enabled"]
+    Row --> Select["onSelect callback"]
+    Select --> ActionClick["Original Mingo onClick"]

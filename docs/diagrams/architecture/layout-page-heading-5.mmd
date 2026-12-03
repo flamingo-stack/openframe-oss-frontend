@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Host as Page Host
+    participant Heading as SectionHeading
+    participant Skeleton as Unified Skeleton
+    participant Loaded as Loaded Heading
+    Host->>Heading: Pass loading state and shape
+    alt Loading
+        Heading->>Skeleton: Render eyebrow, title bars, intro bars, and action
+        Skeleton-->>Host: Presentational loading surface without heading element
+    else Loaded
+        Heading->>Loaded: Render semantic heading and intro
+        Loaded-->>Host: Accessible page or section heading
+    end

@@ -1,0 +1,7 @@
+flowchart LR
+    Tags["selectedTags"] --> Map["selectedMap"]
+    Map --> Keys["activeKeys"]
+    Keys --> Configs["activeKeyConfigs"]
+    Configs --> Sections["Rendered value sections"]
+    Map --> Checks["Selected value sets"]
+    Checks --> Sections

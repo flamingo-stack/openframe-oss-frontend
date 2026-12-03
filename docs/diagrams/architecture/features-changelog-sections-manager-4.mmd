@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Collapsed
+    Collapsed --> Expanded: expandAll is true
+    Expanded --> Expanded: new entries arrive while enabled
+    Expanded --> Collapsed: expandAll becomes false and user collapses items
+    Collapsed --> Expanded: user expands an item
+    Expanded --> Collapsed: user collapses an item

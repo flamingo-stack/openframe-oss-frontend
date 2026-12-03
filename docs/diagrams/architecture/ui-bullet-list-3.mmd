@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Caller as Application Caller
+    participant List as BulletList
+    participant Icon as Bullet Icon
+    participant View as Rendered View
+    Caller->>List: Provide items and optional props
+    List->>List: Normalize string and object items
+    List->>List: Resolve spacing and class names
+    loop For each normalized item
+        List->>Icon: Pass size and color
+        Icon-->>List: Return bullet element
+        List->>View: Add icon and text row
+    end
+    List-->>Caller: Rendered bullet list

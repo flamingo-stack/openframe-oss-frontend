@@ -1,0 +1,54 @@
+classDiagram
+    class DocNode {
+        +string id
+        +string name
+        +string slug
+        +string path
+        +file_or_folder type
+        +boolean hasReadme
+        +number sortOrder
+        +DocumentType documentType
+        +DocNode[] children
+    }
+    class DocContent {
+        +string content
+        +Section[] sections
+        +string path
+        +DocumentType documentType
+        +string[] brokenLinks
+        +string fileUrl
+        +string externalUrl
+        +string mimeType
+        +string fileName
+        +number fileSize
+        +string publishedAt
+        +string updatedAt
+        +DataSync sync
+    }
+    class DocSourceDal {
+        +getStructure(client) Promise~DocNode[]~
+        +getContent(client, path) Promise~DocContent_null~
+    }
+    class DocRenderHandlers {
+        +onInternalLinkClick(path, options) void
+        +string currentPath
+        +DocSourceId sourceId
+        +onResolveLink(href, currentPath) Promise~ResolveLinkResult~
+    }
+    class ResolveLinkResult {
+        +boolean success
+        +string resolvedPath
+        +string type
+        +string action
+        +string error
+        +string message
+    }
+    class DataSync {
+        +source metadata
+        +timestamp lastRead
+    }
+    DocNode "1" o-- "0..*" DocNode : children
+    DocContent "0..1" o-- "1" DataSync : sync
+    DocSourceDal ..> DocNode : returns
+    DocSourceDal ..> DocContent : returns
+    DocRenderHandlers ..> ResolveLinkResult : resolves

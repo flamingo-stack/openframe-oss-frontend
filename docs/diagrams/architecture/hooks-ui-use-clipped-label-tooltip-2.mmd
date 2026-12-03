@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Hook Called With Label Value"] --> Measure["Measure Referenced Element"]
+    Measure --> HasElement{{"Element Mounted?"}}
+    HasElement -->|"No"| Disabled["enabled = false"]
+    HasElement -->|"Yes"| Overflow["Check Text Overflow"]
+    Overflow --> Clipped{{"Text Is Clipped?"}}
+    Clipped -->|"No"| Disabled
+    Clipped -->|"Yes"| Query["Evaluate Hover Media Query"]
+    Query --> Pointer{{"Hover And Fine Pointer?"}}
+    Pointer -->|"No"| Disabled
+    Pointer -->|"Yes"| Enabled["enabled = true"]

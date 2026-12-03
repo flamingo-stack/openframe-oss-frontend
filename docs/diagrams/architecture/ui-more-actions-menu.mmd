@@ -1,0 +1,11 @@
+flowchart LR
+    Consumer["Feature Consumer"] --> Menu["MoreActionsMenu"]
+    Menu --> Trigger["DropdownMenuTrigger"]
+    Menu --> Content["DropdownMenuContent"]
+    Content --> Item["DropdownMenuItem"]
+    Item --> ButtonItem["Action Item"]
+    Item --> LinkItem["Link Item"]
+    Trigger --> Button["Default Button"]
+    Button --> Ellipsis["Ellipsis Icon"]
+    LinkItem --> Navigation["Application Navigation"]
+    ButtonItem --> Handler["Caller onClick Handler"]

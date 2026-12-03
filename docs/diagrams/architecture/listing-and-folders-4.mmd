@@ -1,0 +1,9 @@
+flowchart TD
+    Tree["Folder Tree"] --> Visit["Visit Folder Node"]
+    Visit --> HasChildren{"Has Child Folders"}
+    HasChildren -->|"No"| Leaf["Selectable Leaf Item"]
+    HasChildren -->|"Yes"| Submenu["Submenu With Self Option"]
+    Submenu --> Descendants["Nested Child Items"]
+    Exclude["Excluded Folder Identifier"] --> Visit
+    Leaf --> Select["onSelect Folder Target"]
+    Submenu --> Select

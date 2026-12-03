@@ -1,0 +1,13 @@
+flowchart LR
+    Rows["HistoricalMessage rows"] --> Filter["Chat type filter"]
+    Filter --> Classify["Row classification"]
+    Classify --> Users["User and email rows"]
+    Classify --> System["System and ticket-file rows"]
+    Classify --> Turns["Assistant turn rows"]
+    Turns --> Decoder["Mingo decoder"]
+    Decoder --> Chunks["UiChunk values"]
+    Chunks --> Reducer["Chunk message reducer"]
+    Reducer --> Result["ChatMessage thread"]
+    Users --> Result
+    System --> Result
+    State["Approval and escalation state"] --> Turns

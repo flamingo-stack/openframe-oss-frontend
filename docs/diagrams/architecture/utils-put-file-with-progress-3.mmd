@@ -1,0 +1,6 @@
+flowchart TD
+    Hub["Hub Guide uploader"] -->|"Supabase signed URL and headers"| Upload["Utils Put File With Progress"]
+    OpenFrame["OpenFrame attachment uploader"] -->|"Tenant presigned URL and headers"| Upload
+    Upload -->|"PUT Blob with progress"| Provider["Storage provider"]
+    Upload -->|"Progress, completion, or error"| Hub
+    Upload -->|"Progress, completion, or error"| OpenFrame

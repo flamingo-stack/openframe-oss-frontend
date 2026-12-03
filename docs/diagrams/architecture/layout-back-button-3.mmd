@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant User
+    participant Back as BackButton
+    participant Handler as Caller handler
+    participant Browser
+    User->>Back: Primary click
+    Back->>Handler: Invoke shared onClick
+    alt Event is prevented or modified
+        Handler-->>Back: Prevented or modified event
+        Back-->>Browser: Keep native link behavior unchanged
+    else Same-site history is available
+        Back->>Browser: Prevent default
+        Back->>Browser: history.back()
+    else No same-site history
+        Back-->>Browser: Follow href
+    end

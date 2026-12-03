@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Shell as Application Shell
+    participant Tokens as Token Store
+    participant Health as Session Health Store
+    participant Gateway as Tenant Gateway
+    Shell->>Tokens: Clear bearer tokens
+    Tokens->>Health: Token change notification
+    Health->>Health: Set signedOut marker
+    Shell->>Tokens: Install tokens for next sign-in
+    Tokens->>Health: Token change notification
+    Health->>Health: resetSessionHealth
+    Shell->>Gateway: Begin requests for new session

@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> Clear
+    Clear --> Expired: matching classification
+    Expired --> Expired: matching classification
+    Clear --> Clear: missing or unrelated errors
+    Expired --> Clear: reset

@@ -1,0 +1,9 @@
+flowchart TD
+    Features["Feature Data Access"] --> Client["Api Client"]
+    Client --> Gates["Session and Subscription Gates"]
+    Client --> Auth["Token Store and Refresh Manager"]
+    Client --> Routing["Runtime Configuration and GraphQL Router"]
+    Client --> Health["Session and Version Health"]
+    Client --> Browser["Browser Fetch"]
+    Browser --> Gateway["Tenant Gateway"]
+    Browser --> External["External API"]

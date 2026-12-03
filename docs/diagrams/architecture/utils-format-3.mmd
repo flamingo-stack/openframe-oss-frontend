@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Surface as "Program Surface"
+    participant Format as "Utils Format"
+    participant Instant as "ProgramInstant"
+    participant Intl as "Intl Formatter"
+    Surface->>Format: "formatWebinarTimeMeta(at, options)"
+    Format->>Instant: "Read resolved instant and zone"
+    Format->>Intl: "Render program time in resolved zone"
+    Format->>Format: "Validate start and end ordering"
+    Format->>Format: "Format positive duration"
+    Format-->>Surface: "Time and duration meta string"

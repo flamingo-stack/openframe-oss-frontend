@@ -1,0 +1,12 @@
+flowchart TD
+    ArchivedRow["Archived Article Row"] --> ActionMenu["Actions Menu"]
+    ActionMenu --> UnarchiveDialog["Unarchive Article Dialog"]
+    UnarchiveDialog --> ChooseFolder["Choose Destination Folder"]
+    ChooseFolder --> ValidTarget{{"Folder Selected?"}}
+    ValidTarget -->|"No"| ChooseFolder
+    ValidTarget -->|"Yes"| CommitRestore["Commit unarchiveArticle"]
+    CommitRestore --> RestoreSuccess{{"Mutation Succeeds?"}}
+    RestoreSuccess -->|"No"| ErrorToast["Show Error Toast"]
+    RestoreSuccess -->|"Yes"| MarkLists["Refresh Archived And Knowledge Base Lists"]
+    MarkLists --> SuccessToast["Show Success Toast"]
+    SuccessToast --> CloseDialog["Close Dialog"]

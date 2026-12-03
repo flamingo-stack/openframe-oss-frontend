@@ -1,0 +1,12 @@
+flowchart TD
+    Start["URL Fragment Changes"] --> Source{"Change Source?"}
+    Source -->|"Browser anchor navigation"| HashChange["hashchange Event"]
+    Source -->|"Back or forward"| PopState["popstate Event"]
+    Source -->|"Silent application write"| SyncEvent["Location Hash Sync Event"]
+    HashChange --> Notify["Notify React Store Subscribers"]
+    PopState --> Notify
+    SyncEvent --> Notify
+    Notify --> Read["Read window.location.hash"]
+    Read --> Normalize["Normalize Fragment"]
+    Normalize --> Decode["Decode URI Component"]
+    Decode --> Render["Re-render Hook Consumers"]

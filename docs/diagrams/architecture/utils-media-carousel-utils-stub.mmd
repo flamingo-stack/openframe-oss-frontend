@@ -1,0 +1,5 @@
+flowchart LR
+    Producer["Media Item Producer"] --> Contract["MediaItem Contract"]
+    Contract --> Accessors["Media Accessors"]
+    Accessors --> Carousel["Carousel Presentation"]
+    Carousel --> Browser["Browser Media Elements"]

@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Component as "Image component"
+    participant Hook as "useImageFallback"
+    participant Browser as "Browser"
+    Component->>Hook: Provide ordered candidates
+    Hook-->>Component: Return src and onError
+    Component->>Browser: Render image with src
+    Browser-->>Component: Load succeeds or fails
+    Component->>Hook: Invoke onError after failure
+    Hook->>Hook: Record current URL as failed
+    Hook-->>Component: Re-render with next source or fallback state

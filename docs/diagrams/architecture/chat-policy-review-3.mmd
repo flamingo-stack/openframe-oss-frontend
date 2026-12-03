@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Review Provided?"] -->|"No"| NotEscalated["Not Escalated"]
+    Start -->|"Yes"| HasDecision["Decision Present?"]
+    HasDecision -->|"Yes"| RuleDecision["Decision Is DENY, SOFT_DENY, Or HARD_DENY?"]
+    RuleDecision -->|"Yes"| Escalated["Escalated"]
+    RuleDecision -->|"No"| NotEscalated
+    HasDecision -->|"No"| HasRules["Matched Rules Present?"]
+    HasRules -->|"Yes"| Escalated
+    HasRules -->|"No"| NotEscalated

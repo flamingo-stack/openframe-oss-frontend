@@ -1,0 +1,10 @@
+flowchart TD
+    Configure["Test Configures URL State"] --> Current["currentSearchParams"]
+    Current --> SearchHook["Registered useSearchParams"]
+    SearchHook --> Consumer["Query-State Consumer"]
+    Consumer --> Replace["mockReplace"]
+    Consumer --> Push["mockPush"]
+    Replace --> Assertion["URL Assertion"]
+    Push --> Assertion
+    Assertion --> Reset["beforeEach Reset"]
+    Reset --> Current

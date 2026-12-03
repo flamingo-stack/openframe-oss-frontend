@@ -1,0 +1,6 @@
+flowchart LR
+    YouTube["youtubeUrl"] --> Priority["YouTube precedence"]
+    Main["mainVideoUrl"] --> Priority
+    Priority --> FullPlayer["Full-video Video instance"]
+    Highlight["highlightVideoUrl"] --> HighlightPlayer["Highlight Video instance"]
+    FullPlayer --> Kind["youtube or auto kind"]

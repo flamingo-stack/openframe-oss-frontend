@@ -1,0 +1,8 @@
+flowchart LR
+    Props["FilePlayer props"] --> Style["playerStyle"]
+    Style --> Size["Full-size media box"]
+    Style --> Chrome["Optional chromeless controls"]
+    Style --> Fit["Optional cover fit"]
+    Size --> Render["MuxPlayer render"]
+    Chrome --> Render
+    Fit --> Render

@@ -1,0 +1,13 @@
+flowchart TD
+    App["Desktop Application"] --> Client["async_nats Client"]
+    Client --> Context["JetStream Context"]
+    Context --> Stream["Stream Handle"]
+    Stream --> Config["Stream Configuration"]
+    Stream --> Info["Stream Information"]
+    Stream --> Reads["Message Reads"]
+    Stream --> Lifecycle["Stream Lifecycle Operations"]
+    Stream --> Consumers["Consumer Operations"]
+    Context --> Server["NATS JetStream API"]
+    Reads --> Server
+    Lifecycle --> Server
+    Consumers --> Server

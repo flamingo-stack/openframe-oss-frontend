@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Parent as Host component
+    participant Card as CategoriesCart
+    participant Scope as Loading scope
+    participant Vendor as VendorIcon
+    participant Browser as Browser
+    Parent->>Card: Supply category, vendors, counts, and state
+    Card->>Scope: Read loading scope status
+    alt Loading is active
+        Card->>Card: Select skeleton presentation
+        Card->>Vendor: Render loading vendor placeholders
+    else Data is ready
+        Card->>Vendor: Render supplied vendor records
+        Card->>Browser: Expose /vendors?category=slug link
+    end

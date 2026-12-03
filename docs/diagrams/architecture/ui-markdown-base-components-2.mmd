@@ -1,0 +1,8 @@
+flowchart TD
+    Options["Build Options"] --> BaseFactory["buildBaseComponents"]
+    BaseFactory --> Map["Default Components Map"]
+    LeafFactory["buildStandardLeafRenderers"] --> Leaves["Code, Blockquote, Div"]
+    Leaves --> Map
+    Override["Rich Composition Override"] --> Leaves
+    Override --> Map
+    Map --> ReactMarkdown["react-markdown Renderer"]

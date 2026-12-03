@@ -1,0 +1,7 @@
+flowchart TD
+    Input["Caller Supplies Text And Color"] --> Check["Check Candidate With isBadgePaletteKey"]
+    Check -->|"Valid Palette Key"| Preserve["Use Supplied Color Scheme"]
+    Check -->|"Missing, Null, Or Unknown"| Fallback["Use default Color Scheme"]
+    Preserve --> Render["Render StatusBadge"]
+    Fallback --> Render
+    Render --> Output["Consistent Inline Badge"]
