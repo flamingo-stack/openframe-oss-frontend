@@ -1098,7 +1098,7 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
       {/* Desktop shell update offer. Also owns the mount-time availability
           check that the sidebar's update button reads. No-op elsewhere. */}
       <DesktopUpdateModal />
-      {/* Floating walkthrough/demo video — the same widget every other Flamingo
+      {/* Floating walkthrough/demo video — the same widget every other flamingo
           platform ships, mounted ONCE for the whole app next to the chat
           drawer. Which bottom corner it pins to is content-managed (the hub
           admin sets it per platform). Left out behind the subscription lock for

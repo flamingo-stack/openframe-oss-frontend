@@ -141,7 +141,7 @@ not yet return the tenant `domain`.
 not read at launch).
 
 **For live data + auth to work**, the tenant gateway must allow the bundle's origin
-`capacitor://localhost` via **CORS** (Flamingo test-dev and prod gateways: already
+`capacitor://localhost` via **CORS** (flamingo test-dev and prod gateways: already
 configured; self-hosted gateways need it added), and auth uses the **Bearer/dev-ticket** path
 (`NEXT_PUBLIC_ENABLE_DEV_TICKET_OBSERVER=true`) since cookies don't survive cross-origin
 from `localhost`. Until the gateway allows that origin you'll see **CORS / 401** errors —

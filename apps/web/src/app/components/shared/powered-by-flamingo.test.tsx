@@ -44,7 +44,7 @@ describe('PoweredByFlamingo', () => {
 
     expect(container.querySelector('a')).toBeNull();
     expect(container.textContent).toContain('Powered by');
-    expect(container.textContent).toContain('Flamingo');
+    expect(container.textContent).toContain('flamingo');
   });
 
   it('drops a prerendered link when a phone hydrates it', async () => {

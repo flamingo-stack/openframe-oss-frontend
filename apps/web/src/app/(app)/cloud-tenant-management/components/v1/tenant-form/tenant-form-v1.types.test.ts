@@ -10,7 +10,7 @@ import { editTenantFormSchemaV1, TENANT_FORM_DEFAULT_VALUES_V1, tenantFormSchema
 const valid = {
   provider: DirectoryProvider.MICROSOFT_365,
   domain: 'flamingo.cx',
-  name: 'Flamingo Team',
+  name: 'flamingo Team',
   organizationId: 'org-1',
 };
 

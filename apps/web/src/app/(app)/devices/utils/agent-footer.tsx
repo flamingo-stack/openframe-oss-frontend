@@ -19,7 +19,7 @@ export function getAgentFooter(toolType: string): InfoCardFooterData | undefined
 
   return {
     icon: <ShieldCheckIcon size={24} className="text-ods-success" />,
-    text: 'Signed by Flamingo',
+    text: 'Signed by flamingo',
     logo: <FlamingoMarkIcon color="var(--ods-flamingo-pink-base)" size={24} />,
     link: { href },
   };

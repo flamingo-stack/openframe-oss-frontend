@@ -82,7 +82,7 @@ export function OrganizationStep({
             value={name}
             onChange={event => setName(event.target.value)}
             disabled={busy}
-            placeholder="Flamingo"
+            placeholder="flamingo"
           />
           <Input
             id="setup-org-website"

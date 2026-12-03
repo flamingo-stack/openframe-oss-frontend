@@ -14,7 +14,7 @@
 
 **OpenFrame OSS Frontend** is the primary web application for the [OpenFrame](https://openframe.ai) platform — a unified, AI-driven interface for Managed Service Providers (MSPs). It replaces expensive proprietary MSP software with intelligent open-source alternatives, bringing device management, ticketing, monitoring, scripts, and AI assistance into a single cohesive operational interface.
 
-Built and maintained by [Flamingo](https://flamingo.run), this project is the human-facing layer of the OpenFrame ecosystem — connecting backend services into an AI-first MSP experience.
+Built and maintained by [flamingo](https://flamingo.run), this project is the human-facing layer of the OpenFrame ecosystem — connecting backend services into an AI-first MSP experience.
 
 ---
 
@@ -187,7 +187,7 @@ OpenFrame OSS is supported through the **OpenMSP Slack community** — the prima
 - **Join Slack:** https://join.slack.com/t/openmsp/shared_invite/zt-36bl7mx0h-3~U2nFH6nqHqoTPXMaHEHA
 - **Community Hub:** https://www.openmsp.ai/
 - **OpenFrame Website:** https://openframe.ai
-- **Flamingo Platform:** https://flamingo.run
+- **flamingo Platform:** https://flamingo.run
 - **GitHub Repository:** https://github.com/flamingo-stack/openframe-oss-frontend
 
 ---
@@ -205,5 +205,5 @@ Key points:
 ---
 
 <div align="center">
-  Built with 💛 by the <a href="https://www.flamingo.run/about"><b>Flamingo</b></a> team
+  Built with 💛 by the <a href="https://www.flamingo.run/about"><b>flamingo</b></a> team
 </div>
