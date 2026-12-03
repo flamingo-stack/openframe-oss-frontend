@@ -18,7 +18,7 @@ import { toRelayDeviceFilter } from '@/graphql/devices/to-relay-device-filter';
  *
  * @param filters the list's `outdatedFacetFilters`: its narrowing without its own agent version pick.
  * @param selectedAgentVersion the Agent version ticks, as the address has them.
- * @param enabled off where the status funnel is hidden (the archive page): nothing is asked.
+ * @param enabled off where the status funnel is hidden or offers no Managed (the Trash): nothing is asked.
  */
 export function useOutdatedClientFacet(
   filters: DeviceFilterInput,

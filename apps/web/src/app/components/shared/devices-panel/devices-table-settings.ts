@@ -8,10 +8,11 @@ import type { TableLayout } from '@/app/hooks/use-table-layout';
 export const DEVICES_TABLE_SETTINGS: DataTableSettings = { storageKey: 'devices' };
 
 /**
- * The Devices archive's settings, under its own key: it draws other columns than the Devices page (no USER or
- * SOURCES, no customer when opened from one customer), so one saved layout would not fit both.
+ * The Trash's settings, under its own key: it draws other columns than the Devices page (no USER or SOURCES, no
+ * customer when opened from one customer), so one saved layout would not fit both. The key is the one the page had as
+ * the devices archive, so the layouts viewers saved there still apply.
  */
-export const DEVICES_ARCHIVE_TABLE_SETTINGS: DataTableSettings = { storageKey: 'devices-archive' };
+export const DEVICES_TRASH_TABLE_SETTINGS: DataTableSettings = { storageKey: 'devices-archive' };
 
 /** A customer's Devices tab, under its own key: its table has no customer column. */
 export const CUSTOMER_DEVICES_TABLE_SETTINGS: DataTableSettings = { storageKey: 'customer-devices' };

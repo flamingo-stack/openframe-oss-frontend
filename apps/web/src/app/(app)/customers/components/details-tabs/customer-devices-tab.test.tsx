@@ -1,6 +1,6 @@
 /**
- * The customer's Devices tab links to that customer's archive, which came with Tenant Management Phase 2: without
- * `tenant-management-v2` (and while the flags are out) the tab is main's, with no Archive action.
+ * The customer's Devices tab links to that customer's Trash, which came with Tenant Management Phase 2: without
+ * `tenant-management-v2` (and while the flags are out) the tab is main's, with no Trash action.
  */
 
 import { act } from 'react';
@@ -54,20 +54,20 @@ describe("a customer's Devices tab", () => {
     container.remove();
   });
 
-  it("links to the customer's own archive with tenant-management-v2 on", () => {
+  it("links to the customer's own Trash with tenant-management-v2 on", () => {
     flags(true);
-    expect(render().archiveHref).toBe('/devices/archive?organizationId=org-1');
+    expect(render().trashHref).toBe('/devices/trash?organizationId=org-1');
   });
 
-  it("offers no archive with tenant-management-v2 off, as main's tab", () => {
+  it("offers no Trash with tenant-management-v2 off, as main's tab", () => {
     flags(false);
     const panel = render();
-    expect(panel.archiveHref).toBeUndefined();
+    expect(panel.trashHref).toBeUndefined();
     expect(panel.lockedFilters).toEqual({ organizationIds: ['org-1'] });
   });
 
-  it('offers no archive while the flags are out', () => {
-    expect(render().archiveHref).toBeUndefined();
+  it('offers no Trash while the flags are out', () => {
+    expect(render().trashHref).toBeUndefined();
   });
 
   it("keeps its params under the devices prefix, apart from the page's and the other tabs' keys", () => {

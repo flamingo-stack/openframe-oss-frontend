@@ -1,6 +1,7 @@
 /**
- * The Force Delete confirmation: it warns that the agent may stay installed, deletes only on its confirm button, and
- * reports success to the caller only when the delete went through.
+ * The Force Delete confirmation: it says the device is deleted before its agent confirms the uninstall, deletes only on
+ * its confirm button, and reports success to the caller only when the delete went through. The Delete confirmation
+ * says where the device goes: the Trash.
  */
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -43,11 +44,13 @@ const pendingDevice = {
 let container: HTMLDivElement;
 let root: Root;
 let openForceDelete: () => void;
+let openDelete: () => void;
 
 function Harness() {
   const dialogs = useDeviceConfirmationDialogs(pendingDevice, { onForceDeleted: spies.onForceDeleted });
   useEffect(() => {
     openForceDelete = dialogs.openForceDelete;
+    openDelete = dialogs.openDelete;
   });
   return <>{dialogs.dialogs}</>;
 }
@@ -86,15 +89,15 @@ async function confirm() {
 }
 
 describe('useDeviceConfirmationDialogs Force Delete', () => {
-  it('warns that the agent may remain installed before anything is deleted', () => {
+  it('says the record stays in Trash before anything is deleted', () => {
     expect(dialogOpen()).toBe(false);
 
     act(() => openForceDelete());
 
     expect(dialogOpen()).toBe(true);
     expect(document.body.textContent).toContain(
-      'RV-WS-004 is deleted now, without waiting for OpenFrame to be uninstalled from it. The agent may remain ' +
-        'installed on the device. The record stays in the archive, read-only.',
+      'RV-WS-004 is deleted now, without waiting for its agent to confirm the uninstall. If the device comes online ' +
+        'later, the agent uninstalls itself. The record stays in Trash, read-only.',
     );
     expect(spies.forceDeleteDevice).not.toHaveBeenCalled();
   });
@@ -119,5 +122,17 @@ describe('useDeviceConfirmationDialogs Force Delete', () => {
     expect(spies.forceDeleteDevice).toHaveBeenCalledTimes(1);
     expect(spies.onForceDeleted).not.toHaveBeenCalled();
     expect(await closed()).toBe(true);
+  });
+});
+
+describe('useDeviceConfirmationDialogs Delete', () => {
+  it('says the device moves to Trash, with no promise of when it is deleted', () => {
+    act(() => openDelete());
+
+    expect(document.body.textContent).toContain(
+      'RV-WS-004 moves to Trash, and OpenFrame uninstalls its agent the next time the device comes online. To manage ' +
+        'it again later, install OpenFrame on it again.',
+    );
+    expect(document.body.textContent).not.toContain('archive');
   });
 });

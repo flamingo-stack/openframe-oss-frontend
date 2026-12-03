@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  DEFAULT_DEVICES_LIST_STATUSES,
   DEVICE_AGENT_VERSION_FILTER_SECTION,
   DEVICE_CONNECTIVITY_FILTER_SECTION,
   deviceStatusFilterGroups,
@@ -15,23 +14,27 @@ import { defineParamSchema } from '@flamingo-stack/openframe-frontend-core/utils
 import { useCallback, useMemo } from 'react';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import {
+  defaultDeviceStatuses,
+  normalizeDeviceStatuses,
+  NOT_APPLIED,
+  readDeviceStatusPicks,
+} from '../utils/device-status-picks';
+import {
   agentVersionNarrowing,
   type AgentVersionNarrowing,
   type DeviceListSort,
   parseDeviceListSort,
-  readAgentVersionParams,
 } from '../utils/outdated-client-list';
 
 interface UseDevicesUrlParamsOptions {
   /**
-   * Default statuses applied when the user hasn't picked any.
-   * - omitted → `DEFAULT_DEVICES_LIST_STATUSES` (MANAGED + PENDING_DELETION; PENDING is
-   *   opt-in via the filter, DELETED and legacy ARCHIVED live on
-   *   /devices/archive). Used on the main Devices page and the Customer devices tab.
-   * - `[]` → no default, every status (including ARCHIVED / DELETED) returned;
-   *   pair with `lockedFilters` to scope the query (e.g. the archive page).
+   * The statuses the list may show and its filter offers (the Trash's `TRASH_STATUSES`): with none picked it lists them
+   * all. Omitted: the Devices list's, `DEFAULT_VISIBLE_STATUSES` (Managed, Pending), listing
+   * `DEFAULT_DEVICES_LIST_STATUSES` (Managed) with none picked. A pick outside them (an old or hand-written
+   * `?statuses=PENDING_DELETION`) is ignored: no funnel could show it, so the rows would narrow with no explanation.
+   * Without Managed among them (the Trash), `connectivity` and `agentVersion` in the address narrow nothing either.
    */
-  defaultStatuses?: string[];
+  statusOptions?: readonly string[];
   /**
    * The list draws the USER and SOURCES columns. Without them `userLinks` and `directorySources` in the address narrow
    * nothing: no funnel could show them or clear them, so the rows would just go missing.
@@ -39,12 +42,10 @@ interface UseDevicesUrlParamsOptions {
   directoryColumns?: boolean;
   /**
    * The URL prefix of a list inside another page's tab (the customer's Devices tab: `devices` → `devicesSearch`,
-   * `devicesCursor`, ...). The Devices page and the archive have none, so the links into them keep working.
+   * `devicesCursor`, ...). The Devices page and the Trash have none, so the links into them keep working.
    */
   prefix?: string;
 }
-
-const NOT_APPLIED: string[] = [];
 
 /**
  * The list's narrowing in the URL: everything the page's cursor depends on. A change to any of them drops the pager's
@@ -75,24 +76,6 @@ export function useDevicesViewParam(prefix: string | undefined) {
 }
 
 /**
- * A link from before the lifecycle / connectivity split (`?statuses=ONLINE`, from a bookmark, a dashboard card or a
- * notification) read in today's terms: ONLINE / OFFLINE are the status MANAGED plus that connectivity. Both of them
- * name every managed device, so connectivity stays open then. An explicit `connectivity` wins.
- */
-export function translateLegacyDeviceStatuses(
-  statuses: readonly string[],
-  connectivity: readonly string[],
-): { statuses: string[]; connectivity: string[] } {
-  const legacy = statuses.filter(s => s === 'ONLINE' || s === 'OFFLINE');
-  if (legacy.length === 0) return { statuses: [...statuses], connectivity: [...connectivity] };
-  const rest = statuses.filter(s => s !== 'ONLINE' && s !== 'OFFLINE');
-  return {
-    statuses: rest.includes('MANAGED') ? rest : [...rest, 'MANAGED'],
-    connectivity: connectivity.length > 0 || legacy.length === 2 ? [...connectivity] : legacy,
-  };
-}
-
-/**
  * The list's query filters, and what its Outdated / Up to date counts are taken under: the same narrowing without the
  * list's own agent version pick, over the statuses either pick would list, so a count says what ticking that side
  * lists. Shared by both panels' URL hooks.
@@ -116,8 +99,34 @@ export function useNarrowedDeviceFilters(narrowing: AgentVersionNarrowing, other
   return { filters, outdatedFacetFilters };
 }
 
+/**
+ * The list's status, connectivity and agent version picks as it applies them (`readDeviceStatusPicks`), within its
+ * status scope (`UseDevicesUrlParamsOptions.statusOptions`), and the statuses it lists with none picked.
+ * `normalizeStatuses` is the same reading of the statuses for Apply. Shared by both panels' URL hooks.
+ */
+export function useDeviceStatusPicks(
+  statusOptions: readonly string[] | undefined,
+  { statuses, connectivity, agentVersion }: { statuses: string[]; connectivity: string[]; agentVersion: string[] },
+) {
+  const normalizeStatuses = useCallback(
+    (picked: string[]) => normalizeDeviceStatuses(picked, statusOptions),
+    [statusOptions],
+  );
+  const picks = useMemo(
+    () => readDeviceStatusPicks(statusOptions, { statuses, connectivity, agentVersion }),
+    [statusOptions, statuses, connectivity, agentVersion],
+  );
+
+  return {
+    defaultStatuses: defaultDeviceStatuses(statusOptions),
+    normalizeStatuses,
+    selectedStatuses: picks.statuses,
+    selectedConnectivity: picks.connectivity,
+    selectedAgentVersion: picks.agentVersion,
+  };
+}
+
 export function useDevicesUrlParams(options: UseDevicesUrlParamsOptions = {}) {
-  const defaultStatuses = options.defaultStatuses ?? DEFAULT_DEVICES_LIST_STATUSES;
   const statusDisplay = useDeviceStatusDisplay();
 
   const { params, setParam, setParams } = useApiParams(DEVICES_LIST_SCHEMA, {
@@ -145,27 +154,8 @@ export function useDevicesUrlParams(options: UseDevicesUrlParamsOptions = {}) {
     [params.tags],
   );
 
-  // Selecting exactly the default status set is the same as no selection —
-  // collapse it to [] so the URL stays clean (`?statuses=` is dropped) and it
-  // never reads as an active filter. Applied on both read (a URL that spells
-  // out the defaults) and write (Apply with all defaults checked).
-  const normalizeStatuses = useCallback(
-    (statuses: string[]) =>
-      statuses.length === defaultStatuses.length && defaultStatuses.every(s => statuses.includes(s)) ? [] : statuses,
-    [defaultStatuses],
-  );
-
-  const legacy = useMemo(
-    () => translateLegacyDeviceStatuses(params.statuses, params.connectivity ?? []),
-    [params.statuses, params.connectivity],
-  );
-  const linked = useMemo(
-    () => readAgentVersionParams(legacy.statuses, params.agentVersion),
-    [legacy.statuses, params.agentVersion],
-  );
-  const selectedStatuses = useMemo(() => normalizeStatuses(linked.statuses), [linked.statuses, normalizeStatuses]);
-  const selectedConnectivity = legacy.connectivity;
-  const selectedAgentVersion = linked.agentVersion;
+  const { defaultStatuses, normalizeStatuses, selectedStatuses, selectedConnectivity, selectedAgentVersion } =
+    useDeviceStatusPicks(options.statusOptions, params);
 
   const userLinks = options.directoryColumns ? params.userLinks : NOT_APPLIED;
   const directorySources = options.directoryColumns ? params.directorySources : NOT_APPLIED;
@@ -190,7 +180,7 @@ export function useDevicesUrlParams(options: UseDevicesUrlParamsOptions = {}) {
   );
 
   // When the user hasn't explicitly picked statuses, the QUERY falls back to the
-  // defaults (online/offline). This is query-only: the filter UI shows just the
+  // defaults (`defaultStatuses`). This is query-only: the filter UI shows just the
   // explicit selection (`selectedStatuses`), so nothing looks checked in the
   // default state. An agent version pick goes out as `clientOutdated` and leaves out the statuses whose devices never
   // show the outdated mark (`agentVersionNarrowing`).

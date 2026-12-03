@@ -1,4 +1,4 @@
-import { clientOutdatedFilter } from '@flamingo-stack/openframe-frontend-core/components/features';
+import { clientOutdatedFilter, TRASH_STATUSES } from '@flamingo-stack/openframe-frontend-core/components/features';
 /**
  * The page a Mingo message is sent from, as the ai-agent's `currentPage` (what kind of
  * page and its name) and, on a list, `currentList` (which list and its filters). Read
@@ -11,7 +11,7 @@ import { clientOutdatedFilter } from '@flamingo-stack/openframe-frontend-core/co
 
 import { type NavModuleId, navModuleLabel, navModuleOf } from '@/lib/navigation-config';
 import { routes } from '@/lib/routes';
-import { readAgentVersionParams } from '../../devices/utils/outdated-client-list';
+import { readDeviceStatusPicks } from '../../devices/utils/device-status-picks';
 import type { ListModule, MessageListRef, MessagePageRef } from '../../tickets/services/ticket-service.types';
 import { MINGO_CONTEXT_ENTITY_TYPES } from './context-sources';
 import { type ContextEntityKind, type ContextRefWithLabel, MDM_PROFILE_CONTEXT_KIND } from './context-types';
@@ -39,11 +39,13 @@ interface ListPage {
   section?: string;
   /** The `tab` param is a filter on this list, and this is its value when the URL has none. */
   tabFilter?: string;
+  /** A device list's status scope, as its page gives `DevicesPanel` (`statusOptions`); omitted for the Devices list. */
+  statusOptions?: readonly string[];
 }
 
 const LIST_PAGES: Record<string, ListPage> = {
   '/devices': { module: 'DEVICES', nav: 'devices' },
-  '/devices/archive': { module: 'DEVICES', nav: 'devices', section: 'archive' },
+  '/devices/trash': { module: 'DEVICES', nav: 'devices', section: 'trash', statusOptions: TRASH_STATUSES },
   '/customers': { module: 'CUSTOMERS', nav: 'organizations', tabFilter: 'active' },
   '/tickets': { module: 'TICKETS', nav: 'tickets' },
   '/tickets/archive': { module: 'TICKETS', nav: 'tickets', section: 'archive' },
@@ -124,15 +126,26 @@ function entityLabel(kind: string): string | undefined {
 }
 
 /**
- * The Devices list's Agent version picks, its own and the OUTDATED an older address carries in `statuses`
- * (`readAgentVersionParams`), are the outdated-client flag, not filters of their own: Mingo is told `clientOutdated` as
- * the server is, for one side alone, and nothing for both or none (`clientOutdatedFilter`).
+ * A device list's statuses, connectivity and agent version as the list itself applies them (`readDeviceStatusPicks`),
+ * so Mingo is told only what narrows the rows: an old link in today's terms, no status the list does not offer, and on
+ * the Trash no connectivity or agent version. The Agent version picks are the outdated-client flag, not a filter of
+ * their own: Mingo is told `clientOutdated` as the server is, for one side alone, and nothing for both or none
+ * (`clientOutdatedFilter`).
  */
-function foldAgentVersionPicks(filters: Map<string, string[]>): void {
-  const picks = readAgentVersionParams(filters.get('statuses') ?? [], filters.get('agentVersion') ?? []);
+function foldDeviceStatusPicks(filters: Map<string, string[]>, statusOptions: readonly string[] | undefined): void {
+  const picks = readDeviceStatusPicks(statusOptions, {
+    statuses: filters.get('statuses') ?? [],
+    connectivity: filters.get('connectivity') ?? [],
+    agentVersion: filters.get('agentVersion') ?? [],
+  });
   filters.delete('agentVersion');
-  if (picks.statuses.length > 0) filters.set('statuses', picks.statuses);
-  else filters.delete('statuses');
+  for (const [field, values] of [
+    ['statuses', picks.statuses],
+    ['connectivity', picks.connectivity],
+  ] as const) {
+    if (values.length > 0) filters.set(field, values);
+    else filters.delete(field);
+  }
   const clientOutdated = clientOutdatedFilter(picks.agentVersion);
   if (clientOutdated !== undefined) filters.set('clientOutdated', [String(clientOutdated)]);
 }
@@ -151,7 +164,7 @@ function listOf(page: ListPage, query: URLSearchParams): MessageListRef {
     values.push(clip(value, PAGE_CONTEXT_LIMITS.value));
     filters.set(key, values);
   }
-  if (page.module === 'DEVICES') foldAgentVersionPicks(filters);
+  if (page.module === 'DEVICES') foldDeviceStatusPicks(filters, page.statusOptions);
   if (page.tabFilter) filters.set('tab', [query.get('tab') || page.tabFilter]);
 
   const list: MessageListRef = {

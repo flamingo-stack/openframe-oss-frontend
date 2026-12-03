@@ -87,9 +87,8 @@ export function useDeviceConfirmationDialogs(
         title="Delete Device"
         description={
           <>
-            OpenFrame will be uninstalled from <span className="font-medium text-ods-accent">{deviceName}</span> the
-            next time the device comes online. The device will then move to the archive as a read-only record - bringing
-            it back requires a new installation.
+            <span className="font-medium text-ods-accent">{deviceName}</span> moves to Trash, and OpenFrame uninstalls
+            its agent the next time the device comes online. To manage it again later, install OpenFrame on it again.
           </>
         }
         confirmLabel="Delete Device"
@@ -104,9 +103,9 @@ export function useDeviceConfirmationDialogs(
         title="Force Delete Device"
         description={
           <>
-            <span className="font-medium text-ods-accent">{deviceName}</span> is deleted now, without waiting for
-            OpenFrame to be uninstalled from it. The agent may remain installed on the device. The record stays in the
-            archive, read-only.
+            <span className="font-medium text-ods-accent">{deviceName}</span> is deleted now, without waiting for its
+            agent to confirm the uninstall. If the device comes online later, the agent uninstalls itself. The record
+            stays in Trash, read-only.
           </>
         }
         confirmLabel="Force Delete"

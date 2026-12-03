@@ -4,6 +4,8 @@ import {
   DEFAULT_DASHBOARD_STATUSES,
   DEVICE_CONNECTIVITY,
   DEVICE_STATUS,
+  expandDeviceStatuses,
+  TRASH_STATUSES,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { apiClient } from '@/lib/api-client';
 import { EMPTY_VALUE } from '@/lib/empty-value';
@@ -26,11 +28,11 @@ export interface DashboardDeviceStats {
   active: number;
   inactive: number;
   pending: number;
-  archived: number;
+  trash: number;
   activePercentage: number;
   inactivePercentage: number;
   pendingPercentage: number;
-  archivedPercentage: number;
+  trashPercentage: number;
 }
 
 export interface DashboardTicketStats {
@@ -80,7 +82,7 @@ class DashboardApiService {
    */
   async fetchDeviceStats(): Promise<DashboardDeviceStats> {
     try {
-      // Online / Offline are the managed devices split by whether they are online right now; Pending and Archived
+      // Online / Offline are the managed devices split by whether they are online right now; Pending and Trash
       // are lifecycle buckets of the whole dashboard set.
       const [counts, managed] = await Promise.all([
         fetchDeviceStatusCounts({ statuses: [...DEFAULT_DASHBOARD_STATUSES] }),
@@ -94,20 +96,20 @@ class DashboardApiService {
       const active = managed.byConnectivity.get(DEVICE_CONNECTIVITY.ONLINE) ?? 0;
       const inactive = managed.byConnectivity.get(DEVICE_CONNECTIVITY.OFFLINE) ?? 0;
       const pending = countFor(DEVICE_STATUS.PENDING);
-      // The archive card counts what /devices/archive lists: deleted devices
-      // plus legacy ARCHIVED records from before the delete/archive rework.
-      const archived = countFor(DEVICE_STATUS.DELETED) + countFor(DEVICE_STATUS.ARCHIVED);
+      // The Trash card counts what the Trash lists, in backend values (DELETED stands for the legacy ARCHIVED too).
+      // `managedSupported` only decides whether MANAGED itself goes out in a filter; a count sums every value: `true`.
+      const trash = expandDeviceStatuses(TRASH_STATUSES, true).reduce((sum, status) => sum + countFor(status), 0);
 
       return {
         total,
         active,
         inactive,
         pending,
-        archived,
+        trash,
         activePercentage: toPercentage(active),
         inactivePercentage: toPercentage(inactive),
         pendingPercentage: toPercentage(pending),
-        archivedPercentage: toPercentage(archived),
+        trashPercentage: toPercentage(trash),
       };
     } catch (error) {
       throw this.handleApiError(error, 'Device stats fetch');

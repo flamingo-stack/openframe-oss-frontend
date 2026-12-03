@@ -27,7 +27,7 @@ export default function Devices() {
         <DevicesPanel
           className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
           tableLayout={tableLayoutFor(tableGate)}
-          archiveHref={routes.devices.archive()}
+          trashHref={routes.devices.trash()}
           // Only treat the tenant as having no customers once the check resolves, so the
           // "Add a customer" banner doesn't flash during loading. While checking, the
           // panel still keeps "Add Device" disabled via isCheckingOrganizations.

@@ -5,13 +5,14 @@ import {
   XSmallIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { BRAND_LEGAL_NAME } from '@flamingo-stack/openframe-frontend-core/utils/platform-identity';
 import type React from 'react';
 import type { AppConfig } from '../app-config';
 import { getAppUrl } from '../utils';
 
 export const openframeConfig: AppConfig = {
   name: 'OpenFrame',
-  legalName: 'Flamingo AI, Inc.',
+  legalName: BRAND_LEGAL_NAME,
   description:
     'Distributed platform creating a unified layer for data, APIs, automation, and AI. Simplifies IT and security operations.',
   get url() {

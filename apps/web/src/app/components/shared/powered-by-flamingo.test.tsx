@@ -3,6 +3,7 @@
  * the phone apps draw the mark with nothing to tap.
  */
 
+import { BRAND_NAME } from '@flamingo-stack/openframe-frontend-core/utils/platform-identity';
 import { act } from 'react';
 import { createRoot, hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
@@ -44,7 +45,7 @@ describe('PoweredByFlamingo', () => {
 
     expect(container.querySelector('a')).toBeNull();
     expect(container.textContent).toContain('Powered by');
-    expect(container.textContent).toContain('Flamingo');
+    expect(container.textContent).toContain(BRAND_NAME);
   });
 
   it('drops a prerendered link when a phone hydrates it', async () => {

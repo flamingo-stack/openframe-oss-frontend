@@ -3,6 +3,7 @@
  * there is no funnel to show or clear them, so they must narrow nothing rather than hide rows with no explanation.
  */
 
+import { TRASH_STATUSES } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -42,14 +43,15 @@ vi.mock('@/app/hooks/use-search-param', () => ({
   useSearchParam: () => ({ search: '', setSearch: vi.fn(), debouncedSearch: '' }),
 }));
 
-import { translateLegacyDeviceStatuses, useDevicesUrlParams } from './use-devices-url-params';
+import { translateLegacyDeviceStatuses } from '../utils/device-status-picks';
+import { useDevicesUrlParams } from './use-devices-url-params';
 
 let container: HTMLDivElement;
 let root: Root;
 let latest: ReturnType<typeof useDevicesUrlParams> | null;
 
-function Probe({ directoryColumns }: { directoryColumns?: boolean }) {
-  const result = useDevicesUrlParams({ directoryColumns });
+function Probe({ directoryColumns, statusOptions }: { directoryColumns?: boolean; statusOptions?: readonly string[] }) {
+  const result = useDevicesUrlParams({ directoryColumns, statusOptions });
   // Recorded after the commit, never during render (react-hooks/globals).
   useEffect(() => {
     latest = result;
@@ -57,9 +59,9 @@ function Probe({ directoryColumns }: { directoryColumns?: boolean }) {
   return null;
 }
 
-function render(directoryColumns?: boolean) {
+function render(directoryColumns?: boolean, statusOptions?: readonly string[]) {
   act(() => {
-    root.render(<Probe directoryColumns={directoryColumns} />);
+    root.render(<Probe directoryColumns={directoryColumns} statusOptions={statusOptions} />);
   });
   return latest as ReturnType<typeof useDevicesUrlParams>;
 }
@@ -107,22 +109,36 @@ describe('useDevicesUrlParams, lifecycle and connectivity', () => {
     container.remove();
     url.params.statuses = [];
     url.params.connectivity = [];
+    url.params.agentVersion = [];
     url.statusDisplay = 'lifecycle';
   });
 
   it('queries the default lifecycle and narrows by connectivity from the address', () => {
     url.params.connectivity = ['ONLINE'];
     const { filters, tableFilters } = render();
-    expect(filters).toMatchObject({ statuses: ['MANAGED', 'PENDING_DELETION'], connectivity: ['ONLINE'] });
+    expect(filters).toMatchObject({ statuses: ['MANAGED'], connectivity: ['ONLINE'] });
     // The default statuses are a query-side fallback: nothing reads as checked.
     expect(tableFilters).toMatchObject({ status: [], connectivity: ['ONLINE'] });
   });
 
-  it('reads an old ?statuses=ONLINE link as Managed and online', () => {
+  it('reads an old ?statuses=ONLINE link as Managed and online: Managed is the default, so nothing reads as checked', () => {
     url.params.statuses = ['ONLINE'];
     const { filters, tableFilters } = render();
     expect(filters).toMatchObject({ statuses: ['MANAGED'], connectivity: ['ONLINE'] });
-    expect(tableFilters).toMatchObject({ status: ['MANAGED'], connectivity: ['ONLINE'] });
+    expect(tableFilters).toMatchObject({ status: [], connectivity: ['ONLINE'] });
+  });
+
+  // The filter offered Pending deletion until those devices moved to the Trash (CU-17tkuw6957e): an old link still
+  // asks for it, and no funnel could show the pick or clear it.
+  it('ignores an old ?statuses=PENDING_DELETION or DELETED pick on the Devices list', () => {
+    url.params.statuses = ['PENDING_DELETION'];
+    const only = render();
+    expect(only.filters).toMatchObject({ statuses: ['MANAGED'] });
+    expect(only.tableFilters).toMatchObject({ status: [] });
+    url.params.statuses = ['PENDING', 'PENDING_DELETION', 'DELETED'];
+    const mixed = render();
+    expect(mixed.filters).toMatchObject({ statuses: ['PENDING'] });
+    expect(mixed.tableFilters).toMatchObject({ status: ['PENDING'] });
   });
 
   // `device-managed-status` off: Online / Offline are STATUS options again, so their picks ride in STATUS.
@@ -130,9 +146,21 @@ describe('useDevicesUrlParams, lifecycle and connectivity', () => {
     url.statusDisplay = 'legacy';
     url.params.connectivity = ['ONLINE'];
     const { filters, tableFilters } = render();
-    expect(filters).toMatchObject({ statuses: ['MANAGED', 'PENDING_DELETION'], connectivity: ['ONLINE'] });
+    expect(filters).toMatchObject({ statuses: ['MANAGED'], connectivity: ['ONLINE'] });
     expect(tableFilters).toMatchObject({ status: ['connectivity:ONLINE'] });
     expect(tableFilters).not.toHaveProperty('connectivity');
+  });
+
+  // The Trash offers no Managed, so it draws no Connectivity or Agent version group: an address that still carries
+  // them (a link from the Devices list, a hand-written one) must not narrow it, as nothing could show or clear them.
+  it('ignores connectivity and agent version in the address of a list without Managed (the Trash)', () => {
+    url.params.connectivity = ['ONLINE'];
+    url.params.agentVersion = ['OUTDATED'];
+    const { filters, params } = render(undefined, TRASH_STATUSES);
+    expect(filters).toMatchObject({ statuses: ['PENDING_DELETION', 'DELETED'] });
+    expect(filters).not.toHaveProperty('connectivity');
+    expect(filters).not.toHaveProperty('clientOutdated');
+    expect(params).toMatchObject({ connectivity: [], agentVersion: [] });
   });
 });
 
@@ -186,14 +214,14 @@ describe('useDevicesUrlParams, the Agent version group and the sort', () => {
     expect(render().filters).toMatchObject({ statuses: ['PENDING'], clientOutdated: false });
   });
 
-  it('sends no clientOutdated with both sides or none picked, and drops pending deletion only for a pick', () => {
+  it('sends no clientOutdated with both sides or none picked', () => {
     url.params.agentVersion = ['OUTDATED', 'UP_TO_DATE'];
     const both = render().filters;
     expect(both).toMatchObject({ statuses: ['MANAGED'] });
     expect(both).not.toHaveProperty('clientOutdated');
     url.params.agentVersion = [];
     const none = render().filters;
-    expect(none).toMatchObject({ statuses: ['MANAGED', 'PENDING_DELETION'] });
+    expect(none).toMatchObject({ statuses: ['MANAGED'] });
     expect(none).not.toHaveProperty('clientOutdated');
   });
 
@@ -205,10 +233,11 @@ describe('useDevicesUrlParams, the Agent version group and the sort', () => {
     expect(outdatedFacetFilters).not.toHaveProperty('clientOutdated');
   });
 
-  it('keeps pending-deletion devices in the legacy display, which tags their outdated clients OUTDATED', () => {
+  // Pending-deletion devices, whose outdated clients the legacy display tags OUTDATED, are in the Trash now.
+  it('lists Outdated over the managed devices in the legacy display too', () => {
     url.statusDisplay = 'legacy';
     url.params.agentVersion = ['OUTDATED'];
-    expect(render().filters).toMatchObject({ statuses: ['MANAGED', 'PENDING_DELETION'], clientOutdated: true });
+    expect(render().filters).toMatchObject({ statuses: ['MANAGED'], clientOutdated: true });
   });
 
   it('reads an old ?statuses=OUTDATED link as the Outdated pick, out of the statuses', () => {

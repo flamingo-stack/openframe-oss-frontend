@@ -1,6 +1,7 @@
 'use client';
 
 import { Button, ImageUploader, Input } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { BRAND_NAME } from '@flamingo-stack/openframe-frontend-core/utils/platform-identity';
 import { useState } from 'react';
 import { useTenantLogoUpload } from '@/app/(app)/onboarding/hooks/use-tenant-logo-upload';
 import { useTenantInfo, useUpdateTenantInfo } from '@/app/(app)/settings/hooks/use-tenant-info';
@@ -82,7 +83,7 @@ export function OrganizationStep({
             value={name}
             onChange={event => setName(event.target.value)}
             disabled={busy}
-            placeholder="Flamingo"
+            placeholder={BRAND_NAME}
           />
           <Input
             id="setup-org-website"

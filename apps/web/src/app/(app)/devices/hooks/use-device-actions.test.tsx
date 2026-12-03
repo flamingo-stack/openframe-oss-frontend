@@ -86,7 +86,7 @@ describe('useDeviceActions forceDeleteDevice', () => {
     expect(spies.patch).toHaveBeenCalledWith('/api/devices/machine-1', { status: 'DELETED' });
     expect(spies.toast).toHaveBeenCalledWith({
       title: 'Device deleted',
-      description: 'Reception 1 was force deleted. Its record stays in the archive, read-only.',
+      description: 'Reception 1 was force deleted. Its record stays in Trash, read-only.',
     });
     expect(spies.invalidate).toHaveBeenCalledTimes(1);
     expect(spies.onSuccess).toHaveBeenCalledTimes(1);
@@ -118,8 +118,8 @@ describe('useDeviceActions deleteDevice', () => {
     expect(spies.post).toHaveBeenCalledWith('/api/force/client/uninstall', { machineIds: ['machine-1'] });
     expect(spies.patch).not.toHaveBeenCalled();
     expect(spies.toast).toHaveBeenCalledWith({
-      title: 'Device deletion scheduled',
-      description: 'OpenFrame will be uninstalled from Reception 1 when it comes online',
+      title: 'Device moved to Trash',
+      description: 'Reception 1 is pending deletion. Its agents are uninstalled when the device comes online.',
     });
     expect(spies.invalidate).toHaveBeenCalledTimes(1);
     expect(spies.onSuccess).toHaveBeenCalledTimes(1);

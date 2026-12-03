@@ -14,7 +14,7 @@ import type { DeviceListSort } from '../../utils/outdated-client-list';
 import { listedMachineToDevice } from '../../utils/read-machine';
 
 /**
- * One page of the Devices list — the Devices page, the customer devices tab and the archive page.
+ * One page of the Devices list — the Devices page, the customer devices tab and the Trash.
  *
  * One page per request, its cursor in the URL (no `@connection`: a cursor from a link must read exactly its page). It
  * declares all four page arguments: in SaaS mode the list pages back on the server (`last` / `before`); on the OSS

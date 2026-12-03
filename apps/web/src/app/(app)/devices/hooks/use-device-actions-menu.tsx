@@ -31,8 +31,8 @@ interface UseDeviceActionsMenuOptions {
   /** Tailwind classes for primary menu icons. Defaults to 'w-6 h-6'. */
   iconSize?: string;
   /**
-   * When true, after a destructive action also leave the device's page: Delete goes to the Devices list, where the
-   * device stays pending deletion, and Force Delete to the archive, where its record now is. Composes with
+   * When true, after a destructive action also leave the device's page: Delete goes to the Devices list (the device
+   * now waits in the Trash, pending deletion), and Force Delete to the Trash, where its record now is. Composes with
    * onActionComplete.
    */
   navigateOnDestructive?: boolean;
@@ -51,7 +51,7 @@ export interface DeviceActionsMenuItems {
   remoteControl: ActionsMenuItem | null;
   manageFiles: ActionsMenuItem;
   runScript: ActionsMenuItem;
-  /** Null on read-only archive records (DELETED / legacy ARCHIVED). */
+  /** Null on every device in the Trash (pending deletion, deleted, legacy ARCHIVED). */
   editDisplayName: ActionsMenuItem | null;
   reboot: ActionsMenuItem | null;
   deviceLogs: ActionsMenuItem;
@@ -90,7 +90,7 @@ export function useDeviceActionsMenu(
 
   const handleForceDeleted = () => {
     onActionComplete?.();
-    if (navigateOnDestructive) router.push(routes.devices.archive());
+    if (navigateOnDestructive) router.push(routes.devices.trash());
   };
 
   const { openDelete, openForceDelete, openReboot, dialogs, isRebooting } = useDeviceConfirmationDialogs(device, {
