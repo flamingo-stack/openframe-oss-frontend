@@ -1,6 +1,7 @@
 import type { InfoCardFooterData } from '@flamingo-stack/openframe-frontend-core';
 import { FlamingoMarkIcon, ShieldCheckIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import type { ToolType } from '../types/device.types';
+import { BRAND_NAME } from '@flamingo-stack/openframe-frontend-core/utils/platform-identity';
 
 /** External repository links per tool type; agents without an entry get no footer */
 const AGENT_REPO_LINKS: Record<ToolType, string> = {
@@ -19,7 +20,7 @@ export function getAgentFooter(toolType: string): InfoCardFooterData | undefined
 
   return {
     icon: <ShieldCheckIcon size={24} className="text-ods-success" />,
-    text: 'Signed by Flamingo',
+    text: `Signed by ${BRAND_NAME}`,
     logo: <FlamingoMarkIcon color="var(--ods-flamingo-pink-base)" size={24} />,
     link: { href },
   };

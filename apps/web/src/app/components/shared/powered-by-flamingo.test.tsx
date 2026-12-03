@@ -8,6 +8,7 @@ import { createRoot, hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PoweredByFlamingo } from './powered-by-flamingo';
+import { BRAND_NAME } from '@flamingo-stack/openframe-frontend-core/utils/platform-identity';
 
 const shell = vi.hoisted(() => ({ mobile: false }));
 vi.mock('@/lib/platform', () => ({ isMobileShell: () => shell.mobile }));
@@ -44,7 +45,7 @@ describe('PoweredByFlamingo', () => {
 
     expect(container.querySelector('a')).toBeNull();
     expect(container.textContent).toContain('Powered by');
-    expect(container.textContent).toContain('Flamingo');
+    expect(container.textContent).toContain(BRAND_NAME);
   });
 
   it('drops a prerendered link when a phone hydrates it', async () => {
