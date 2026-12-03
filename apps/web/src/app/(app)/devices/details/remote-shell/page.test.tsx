@@ -18,6 +18,7 @@ const shell = vi.hoisted(() => {
     /** Holds back the `@xterm/xterm` chunk, as a cold cache does. */
     xterm: gate<void>(),
     authCookie: gate<{ authCookie: string }>(),
+    openSession: gate<void>(),
     toasts: [] as Array<{ title?: string; description?: string; variant?: string }>,
     tunnels: [] as Array<{ params: { authCookie: string; options?: unknown }; started: boolean }>,
   };
@@ -53,13 +54,14 @@ vi.mock('@/lib/meshcentral/meshcentral-control', () => ({
       return shell.authCookie.promise;
     }
     openSession() {
-      return Promise.resolve();
+      return shell.openSession.promise;
     }
     getCachedAuthCookie() {
       return null;
     }
     close() {
       shell.authCookie.reject(new Error('Client closing'));
+      shell.openSession.reject(new Error('Failed to establish control connection'));
     }
   },
 }));
@@ -130,6 +132,8 @@ async function renderPage() {
 beforeEach(() => {
   shell.xterm = shell.gate<void>();
   shell.authCookie = shell.gate<{ authCookie: string }>();
+  shell.openSession = shell.gate<void>();
+  shell.openSession.resolve();
   shell.toasts.length = 0;
   shell.tunnels.length = 0;
   vi.stubGlobal(
@@ -176,6 +180,24 @@ describe('RemoteShellPage', () => {
 
     expect(shell.toasts).toEqual([]);
     expect(shell.tunnels).toEqual([]);
+  });
+
+  it('starts no tunnel when the page closes while the control session opens', async () => {
+    shell.openSession = shell.gate<void>();
+    await renderPage();
+
+    shell.authCookie.resolve({ authCookie: 'cookie-1' });
+    shell.xterm.resolve();
+    await settle();
+    expect(shell.tunnels).toHaveLength(1);
+    expect(shell.tunnels[0].started).toBe(false);
+
+    act(() => root.unmount());
+    mounted = false;
+    await settle();
+
+    expect(shell.tunnels[0].started).toBe(false);
+    expect(shell.toasts).toEqual([]);
   });
 
   it('reports why the connection failed', async () => {
