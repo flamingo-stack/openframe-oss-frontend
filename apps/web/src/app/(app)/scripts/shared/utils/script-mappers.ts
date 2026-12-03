@@ -56,10 +56,15 @@ const UI_ID_BY_OS_TYPE: Record<string, string> = {
 /**
  * The reverse direction, derived from the enum ITSELF — so it only ever offers
  * platforms this schema actually has, and a UI checkbox for one it doesn't
- * cannot smuggle an unknown value into a query variable.
+ * cannot smuggle an unknown value into a query variable. Only the members with a
+ * script platform id above: the phone platforms MDM added to OsType are devices'
+ * systems, and a script's `supportedPlatforms` rejects them.
  */
 const PLATFORM_ID_TO_ENUM: Record<string, OsType> = Object.fromEntries(
-  Object.values(OsType).map(value => [UI_ID_BY_OS_TYPE[value] ?? value.toLowerCase(), value]),
+  Object.values(OsType).flatMap(value => {
+    const id = UI_ID_BY_OS_TYPE[value];
+    return id ? [[id, value]] : [];
+  }),
 );
 
 export function platformsToEnums(ids: string[]): OsType[] {

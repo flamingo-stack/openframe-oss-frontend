@@ -145,6 +145,12 @@ export const FEATURE_FLAG_NAMES = [
   // (`openframe.features.devices.managed-status.enabled`) on or off. On for
   // dev / qa, absent elsewhere, which reads as off.
   'device-managed-status',
+  // Windows MDM (CU-17tkuw61aaw): a device's MDM state, banners and tab, lock / unlock / wipe / remove from MDM,
+  // configuration profiles and disk encryption. Every MDM selection is an operation of its own behind this flag: the
+  // contract's MDM roots are non-null, and where their resolvers do not run yet one of them nulls the whole answer.
+  // Turn it on only where the resolvers, the Windows MDM infrastructure and Fleet 0.4.34 or later run. SaaS only
+  // (`useWindowsMdmGate`): an OSS tenant has no MDM schema. Absent everywhere today, which reads as off.
+  'windows-mdm',
   // The dashboard's GraphQL (`/api/graphql` and `/chat/graphql`, Relay and raw
   // POST) goes through the federation router at `/api/router/graphql`
   // (`graphql-router.ts`). On where the router runs (dev), absent elsewhere,
