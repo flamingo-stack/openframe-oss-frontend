@@ -72,6 +72,11 @@ function RemoteShellSession() {
 
   const containerRef = useRef<HTMLDivElement>(null);
   const termRef = useRef<Terminal | null>(null);
+  /**
+   * The terminal the terminal effect is building, `null` if it could not. The control effect awaits it: xterm loads
+   * in its own chunks, and on a cold cache the authcookie comes back first.
+   */
+  const terminalReadyRef = useRef<Promise<Terminal | null> | null>(null);
   const fitRef = useRef<FitAddon | null>(null);
   /**
    * Teardown for the terminal built inside the async IIFE below. It cannot be a
@@ -100,10 +105,10 @@ function RemoteShellSession() {
 
     let isDisposed = false;
 
-    (async () => {
+    terminalReadyRef.current = (async () => {
       const [{ Terminal }, { FitAddon }] = await Promise.all([import('@xterm/xterm'), import('@xterm/addon-fit')]);
 
-      if (isDisposed) return;
+      if (isDisposed) return null;
 
       const term = new Terminal({
         fontFamily: 'monospace',
@@ -115,7 +120,7 @@ function RemoteShellSession() {
       const container = containerRef.current;
       if (!container) {
         term.dispose();
-        return;
+        return null;
       }
       term.open(container);
       fit.fit();
@@ -147,6 +152,7 @@ function RemoteShellSession() {
         termRef.current = null;
         fitRef.current = null;
       };
+      return term;
     })();
 
     return () => {
@@ -176,6 +182,7 @@ function RemoteShellSession() {
   useEffect(() => {
     if (!isPageReady || !meshcentralAgentId) return undefined;
 
+    let isDisposed = false;
     let control: MeshControlClient | undefined;
     (async () => {
       setConnecting(true);
@@ -183,7 +190,8 @@ function RemoteShellSession() {
         control = new MeshControlClient();
         controlRef.current = control;
         const { authCookie } = await control.getAuthCookies();
-        const term = termRef.current;
+        const term = await terminalReadyRef.current;
+        if (isDisposed) return;
         if (!term) throw new Error('Terminal not initialized');
         const tunnel = new MeshTunnel({
           authCookie,
@@ -234,14 +242,19 @@ function RemoteShellSession() {
         } catch {
           // The session is opened again by the tunnel if this failed; starting the tunnel is what matters here.
         }
+        if (isDisposed) return;
         tunnel.start();
       } catch (e) {
+        // Closing the control client on unmount rejects whatever it was waiting on.
+        if (isDisposed) return;
+        console.error('[RemoteShell] connection failed:', e);
         toastRef.current({ title: 'Remote Shell failed', description: (e as Error).message, variant: 'destructive' });
       } finally {
         setConnecting(false);
       }
     })();
     return () => {
+      isDisposed = true;
       controlRef.current = null;
       control?.close();
     };
