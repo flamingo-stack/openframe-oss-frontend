@@ -531,14 +531,13 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
     return <NotFoundError message="Ticket not found" />;
   }
 
-  const isAdminOwner = dialog?.owner?.type === 'ADMIN';
   const isResolved = dialog?.statusKind === TICKET_STATUS_KIND.RESOLVED;
   const isArchived = dialog?.statusKind === TICKET_STATUS_KIND.ARCHIVED;
   const isClosed = isResolved || isArchived;
   const clientTokenUsage = dialog?.tokenUsage?.find(t => t.chatType === CHAT_TYPE.CLIENT);
   // A ticket from email never runs the assistant (contract part C: no AI Handling), so it has no model to show.
   const isFromEmail = dialog?.creationSource === CREATION_SOURCE.EMAIL;
-  const showTokenMemory = !isClosed && !isFromEmail;
+  const showTokenMemory = !isClosed && !isFromEmail && dialog?.owner?.type !== 'SYSTEM';
 
   // The status tag is an inline changer driven by the ticket's available
   // transitions. resolveStatusTagProps applies the
@@ -556,7 +555,8 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
   // handoff cancels the pending approval on the backend, which unlocks.
   const isStatusLocked = isStatusLockedByPendingApproval(dialog);
 
-  const hasClientChat = !isAdminOwner;
+  const ownerType = dialog?.owner?.type;
+  const hasClientChat = ownerType !== 'ADMIN' && ownerType !== 'SYSTEM';
   // While the ticket loads the page draws the TYPICAL ticket, one with no description: the desktop column is the
   // Client Chat heading and its chat, and the tab strip appears only once a description is read.
   const hasDescription = !!dialog?.description?.trim();

@@ -166,6 +166,7 @@ export interface SendMessageContext {
   currentPage?: MessagePageRef;
   /** The list on that page, with its filters. */
   currentList?: MessageListRef;
+  windowsMdmProfileXml?: string;
 }
 
 export interface TicketService {

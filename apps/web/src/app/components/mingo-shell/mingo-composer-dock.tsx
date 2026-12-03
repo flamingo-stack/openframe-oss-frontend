@@ -53,17 +53,32 @@ import {
   XmarkIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useMdUp } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { useMdUp, useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useMingoContextMemory } from '@/app/(app)/mingo/context/use-context-memory';
-import type { MingoUnifiedChat } from '@/app/(app)/mingo/hooks/use-mingo-unified-chat-state';
+import {
+  type MingoUnifiedChat,
+  publishMingoMessage,
+  snapshotSendContext,
+} from '@/app/(app)/mingo/hooks/use-mingo-unified-chat-state';
 import { useMingoChatSurface } from '@/app/(app)/mingo/providers/mingo-chat-provider';
 import { useMingoTour } from '@/app/(app)/mingo/tour/use-mingo-tour';
 import { MINGO_MESSAGE_MAX_LENGTH } from '@/app/(app)/mingo/utils/send-failure-text';
+import { readUnsavedProfileXml } from '@/app/(app)/monitoring/profiles/profile-file-check';
+import { MingoProfileCard } from '@/app/(app)/monitoring/profiles/profile-mingo-card';
+import { latestMingoProfileResult } from '@/app/(app)/monitoring/profiles/profile-mingo-draft';
+import {
+  CHECK_PROFILE_FILE,
+  CHECK_PROFILE_FILE_REQUEST,
+  OPEN_PROFILE_COMPOSER,
+  profileQuickActionPage,
+} from '@/app/(app)/monitoring/profiles/profile-quick-actions';
+import { DIALOG_INTENT } from '@/app/(app)/tickets/constants';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { useHydrated } from '@/app/hooks/use-hydrated';
+import { isSaasTenantMode } from '@/lib/app-mode';
 import { isMobileShell } from '@/lib/platform';
 import { isMingoWhatToAsk, routes } from '@/lib/routes';
 import { ResetInitialSetupDialog, useDevOnboardingMenuItems } from '../dev-onboarding-shortcuts';
@@ -343,6 +358,7 @@ function DockChat({ route, chat }: DockChatProps) {
   // draws. Its step chips send through the state (the section they open is where the user
   // goes, not the chat page), while the composer's own sends follow to the chat as ever.
   const { startNewDialog } = chat.state;
+  const { toast } = useToast();
   const tour = useMingoTour({
     state: chat.state,
     createNamedDialog: title => startNewDialog({ title }),
@@ -368,7 +384,14 @@ function DockChat({ route, chat }: DockChatProps) {
   const target = useComposerTarget({
     route,
     state: tour.state,
-    sendInNewDialog: prompt => startNewDialog({ prompt }),
+    sendInNewDialog: async (prompt, windowsMdmProfileXml) => {
+      if (windowsMdmProfileXml === undefined) return startNewDialog({ prompt });
+      const context = snapshotSendContext();
+      const dialogId = await startNewDialog({ title: 'Check this file' });
+      if (!dialogId) throw new Error('Could not start a chat for the profile file check.');
+      await publishMingoMessage(dialogId, prompt, context, windowsMdmProfileXml);
+      return dialogId;
+    },
     createIntentDialog: intent => startNewDialog({ intent }),
     navigate,
     openSheet: showSheet,
@@ -400,7 +423,44 @@ function DockChat({ route, chat }: DockChatProps) {
     handle.showWhatToAsk();
   }, [whatToAskInColumn, manhattan, handle]);
 
-  const chatProps = useOpenframeChatProps({ dialogStatusOf: chat.dialogStatusOf });
+  const windowsMdmProfiles = useFeatureFlagGate('windows-mdm-profiles') === 'on';
+  const showQuickActions = (showsDockQuickActions(route) && !sheetOpen) || startWorkColumn;
+  const profilePage =
+    windowsMdmProfiles && showQuickActions && !threadContainer
+      ? profileQuickActionPage(pathname, query.get('tab'))
+      : undefined;
+  const checkingProfileFile = useRef(false);
+  const chatProps = useOpenframeChatProps({
+    dialogStatusOf: chat.dialogStatusOf,
+    profileQuickActionPage: profilePage,
+  });
+
+  function sendQuickAction(text: string) {
+    if (text === OPEN_PROFILE_COMPOSER) {
+      if (profilePage === 'list' || profilePage === 'new') void target.createIntentDialog(DIALOG_INTENT.CREATE_PROFILE);
+      return;
+    }
+
+    if (text !== CHECK_PROFILE_FILE) {
+      void target.sendInNewDialog(text);
+      return;
+    }
+
+    if (profilePage !== 'new' || checkingProfileFile.current) return;
+    const xml = readUnsavedProfileXml();
+    if (!xml?.trim()) {
+      toast({ title: 'Upload or paste an XML file first', variant: 'destructive' });
+      return;
+    }
+
+    checkingProfileFile.current = true;
+    void target
+      .sendInNewDialog(CHECK_PROFILE_FILE_REQUEST, xml)
+      .catch(() => toast({ title: 'Could not check the profile file', variant: 'destructive' }))
+      .finally(() => {
+        checkingProfileFile.current = false;
+      });
+  }
 
   // Over a page: the open chat is one click away. Up, its header leads to the chat's
   // own page or back to this one; down, a chip at the start of the composer's context
@@ -534,6 +594,31 @@ function DockChat({ route, chat }: DockChatProps) {
     ...devOnboardingItems,
   ];
   const modelGate = chat.modelSelection?.gate ?? 'off';
+  const profileResult = useMemo(
+    () =>
+      windowsMdmProfiles && isSaasTenantMode() && (route === 'chat' || sheetOpen)
+        ? latestMingoProfileResult(chat.state.messages)
+        : null,
+    [chat.state.messages, route, sheetOpen, windowsMdmProfiles],
+  );
+  const currentDialog = chat.state.activeDialog;
+  const dialogStatus = currentDialog && chat.dialogStatusOf(currentDialog);
+  const canRequestProfileSave =
+    openDialogId !== null &&
+    !currentDialog?.archived &&
+    !chat.state.isLoading &&
+    dialogStatus !== 'working' &&
+    dialogStatus !== 'approval';
+  const requestProfileSave = () =>
+    chat.state.sendMessage('Save this configuration profile draft. Show me the approval before applying it.');
+  const composerHeader = profileResult ? (
+    <>
+      {tour.aboveComposer}
+      <MingoProfileCard result={profileResult} onRequestSave={canRequestProfileSave ? requestProfileSave : undefined} />
+    </>
+  ) : (
+    tour.aboveComposer
+  );
   const chatMenuExtraItems = onboardingV2 === 'on' && onboardingItems.length > 0 ? onboardingItems : undefined;
 
   return (
@@ -556,15 +641,13 @@ function DockChat({ route, chat }: DockChatProps) {
           // conversation is open. Not on Mingo's home with the sheet down: a chat that becomes
           // active there leaves for its page (`followsToChatPage`), and home would draw the tall
           // block until the chat page replaces it (CU-17tkuw66yf1).
-          aboveComposer={followsToChatPage(route, sheetOpen) ? null : tour.aboveComposer}
+          aboveComposer={followsToChatPage(route, sheetOpen) ? null : composerHeader}
           // The page's quick actions over the composer while it stands alone (the chat draws them, the page's own,
           // read with its topic): on Mingo's home and every page, not under the sheet (the composer then replies
           // to the chat in it) nor on a full-width page (`showsDockQuickActions`); and in Start Work's column. A
           // click sends the action in a new chat, and the keyboard stays in the composer.
-          composerQuickActions={(showsDockQuickActions(route) && !sheetOpen) || startWorkColumn}
-          onQuickActionSend={(text: string) => {
-            void target.sendInNewDialog(text);
-          }}
+          composerQuickActions={showQuickActions}
+          onQuickActionSend={sendQuickAction}
           chatMenuExtraItems={chatMenuExtraItems}
           contextMemory={view.showContextMemory ? chatProps.contextMemory : undefined}
           // An element or `null` — never `undefined`, which switches the chat back to its

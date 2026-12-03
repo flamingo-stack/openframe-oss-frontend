@@ -1342,7 +1342,129 @@ type Image {
   hash: String
 }
 
+enum MdmPlatform {
+  APPLE
+  ANDROID
+  WINDOWS
+}
+
+enum MdmScope {
+  OFF
+  ALL_ORGANIZATIONS
+  SELECTED_ORGANIZATIONS
+}
+
+enum MdmProfileStatus {
+  VERIFIED
+  VERIFYING
+  PENDING
+  FAILED
+}
+
+enum MdmProfileSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+input MdmProfileIncidentRuleInput {
+  createIncident: Boolean!
+  severity: MdmProfileSeverity!
+  createTicket: Boolean!
+  ticketStatusId: ID
+  ticketAssigneeId: ID
+}
+
+type MdmProfileIncidentRule {
+  createIncident: Boolean!
+  severity: MdmProfileSeverity!
+  createTicket: Boolean!
+  ticketStatusId: ID
+  ticketAssigneeId: ID
+}
+
+type MdmProfile {
+  id: ID!
+  name: String!
+  platform: MdmPlatform!
+  payload: String!
+  locUris: [String!]!
+  scope: MdmScope!
+  organizationIds: [String!]!
+  verified: Int!
+  verifying: Int!
+  pending: Int!
+  failed: Int!
+  createdAt: Instant!
+  createdBy: String!
+  incidentRule: MdmProfileIncidentRule!
+}
+
+input CreateMdmProfileInput {
+  name: String!
+  platform: MdmPlatform!
+  payload: String!
+  scope: MdmScope!
+  organizationIds: [String!]
+  incidentRule: MdmProfileIncidentRuleInput
+}
+
+input UpdateMdmProfileInput {
+  id: ID!
+  scope: MdmScope!
+  organizationIds: [String!]
+  incidentRule: MdmProfileIncidentRuleInput
+}
+
+type MdmProfileDeviceStatus {
+  machine: Machine!
+  status: MdmProfileStatus!
+  detail: String
+  updatedAt: Instant
+  incidentId: ID
+}
+
+type MdmProfileDeviceConnection {
+  edges: [MdmProfileDeviceEdge!]!
+  pageInfo: PageInfo!
+}
+
+type MdmProfileDeviceEdge {
+  node: MdmProfileDeviceStatus!
+  cursor: String!
+}
+
+enum MdmEnrollmentState {
+  MANAGED
+  UNENROLLED
+  PENDING
+  LEAVING
+  REMOVED
+  NOT_IN_SCOPE
+  NOT_SUPPORTED
+  OTHER_MDM
+  WIPED
+}
+
+type DeviceMdm {
+  state: MdmEnrollmentState!
+  enrolledAt: Instant
+  lastCheckInAt: Instant
+  profiles: [DeviceMdmProfile!]!
+}
+
+type DeviceMdmProfile {
+  profileId: ID
+  name: String!
+  status: MdmProfileStatus!
+  detail: String
+  updatedAt: Instant
+  incidentId: ID
+}
+
 type Insight {
+  mdmProfileId: ID
   """
   Opaque Relay global id. Stable across repeats of the same finding, since it encodes the
   detector fingerprint — but treat it as a handle, not as something to parse or build.
@@ -1523,6 +1645,7 @@ enum InsightKind {
   GATEKEEPER_OFF
   MEMORY_PRESSURE
   PATCHING_DISABLED
+  PROFILE_FAILED
   RDP_ENABLED
   RECENT_CRASHES
   REMOTE_LOGIN_ENABLED
@@ -1941,6 +2064,7 @@ type DeviceEnrollment {
 }
 
 type Machine implements Node & AssignableTarget {
+  mdm: DeviceMdm
   """How far this machine's enrollment has come; null only on a transient read error."""
   enrollment: DeviceEnrollment
 
@@ -2014,6 +2138,11 @@ type Machine implements Node & AssignableTarget {
 }
 
 type Mutation {
+  createMdmProfile(input: CreateMdmProfileInput!): MdmProfile!
+  updateMdmProfile(input: UpdateMdmProfileInput!): MdmProfile!
+  deleteMdmProfile(input: MutationDeleteInput!): MutationDeletePayload!
+  retryMdmProfile(profileId: ID!, machineId: String!): MdmProfileDeviceStatus!
+  updateMdmProfileIncidentDefaults(input: MdmProfileIncidentRuleInput!, applyToExisting: Boolean = false): MdmProfileIncidentRule!
   """
   Replaces what one scope stores for one check: an omitted `enabled` or a parameter left out of
   `parameters` inherits from the less specific scope again. The precedence is
@@ -3051,6 +3180,7 @@ type Organization implements Node & AssignableTarget {
   id: ID!
   name: String!
   organizationId: String!
+  windowsMdmEnrolledDeviceCount: Int
 
   """ Generated as UUID on creation"""
   category: String
@@ -3364,6 +3494,10 @@ enum PushPlatform {
 }
 
 type Query {
+  mdmProfiles(platform: MdmPlatform): [MdmProfile!]!
+  mdmProfile(id: ID!): MdmProfile
+  mdmProfileDevices(profileId: ID!, statuses: [MdmProfileStatus!], first: Int, after: String): MdmProfileDeviceConnection!
+  mdmProfileIncidentDefaults: MdmProfileIncidentRule!
   """ Relay Node interface queries"""
   node(id: ID!): Node
   nodes(ids: [ID!]!): [Node]!

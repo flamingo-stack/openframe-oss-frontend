@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useMingoSheetStore } from '@/app/components/mingo-shell/mingo-sheet-store';
+import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
+import { MDM_PROFILE_CONTEXT_KIND } from '../context/context-types';
 import { useMingoContextStore } from '../stores/mingo-context-store';
 import type { MingoDialogRow } from '../stores/mingo-dialog-rows-store';
 import { awaitsOwnReply, snapshotSendContext } from './use-mingo-unified-chat-state';
@@ -16,6 +18,27 @@ describe('snapshotSendContext', () => {
     window.history.replaceState(null, '', '/');
     useMingoContextStore.setState({ openView: null, recentViews: [] });
     useMingoSheetStore.setState({ lastPage: null });
+    useFeatureFlagsStore.getState().reset();
+  });
+
+  it('omits saved profile context until Windows MDM profiles are enabled', () => {
+    const profile = { type: MDM_PROFILE_CONTEXT_KIND, id: 'profile-1', label: 'Camera' } as const;
+    const device = { type: 'DEVICE' as const, id: 'device-1', label: 'PC' };
+    window.history.replaceState(null, '', '/monitoring/profiles/details/?id=profile-1');
+    useMingoContextStore.setState({ openView: profile, recentViews: [profile, device] });
+
+    expect(snapshotSendContext({ contextItems: [profile, device] })).toMatchObject({
+      currentList: { module: 'POLICIES' },
+      contextItems: [device],
+      openView: undefined,
+      recentViews: [{ type: 'DEVICE', id: 'device-1' }],
+    });
+
+    useFeatureFlagsStore.getState().setFlags([{ name: 'windows-mdm-profiles', enabled: true }]);
+    expect(snapshotSendContext({ contextItems: [profile] })).toMatchObject({
+      contextItems: [profile],
+      openView: { type: MDM_PROFILE_CONTEXT_KIND, id: 'profile-1' },
+    });
   });
 
   it('carries the page on screen and the filters in its URL', () => {

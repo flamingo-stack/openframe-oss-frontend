@@ -4,11 +4,12 @@ import { useDeferredValue } from 'react';
 import { create } from 'zustand';
 import { getQueryClient } from '@/lib/query-client';
 import { policiesQueryKeys } from '../../monitoring/hooks/use-policies';
+import { MDM_PROFILES_QUERY_KEY } from '../../monitoring/profiles/profile-contract';
 import { MESSAGE_TYPE } from '../../tickets/constants';
 import { dialogsQueryKeys } from '../../tickets/utils/query-keys';
 
 /** The lists a Mingo create tool can add a row to. */
-export type MingoCreatedEntity = 'script' | 'scriptSchedule' | 'policy' | 'ticket' | 'knowledgeBase';
+export type MingoCreatedEntity = 'script' | 'scriptSchedule' | 'policy' | 'ticket' | 'knowledgeBase' | 'mdmProfile';
 
 /** The Relay lists, refreshed through a `fetchKey` (see `useMingoCreatedEpoch`). */
 type RelayListEntity = Extract<MingoCreatedEntity, 'script' | 'scriptSchedule' | 'knowledgeBase'>;
@@ -27,6 +28,11 @@ const CREATE_TOOL_ENTITY: Readonly<Record<string, MingoCreatedEntity>> = {
   createTicket: 'ticket',
   createKnowledgeBaseArticle: 'knowledgeBase',
   createKnowledgeBaseFolder: 'knowledgeBase',
+  createMdmProfile: 'mdmProfile',
+  assignMdmProfile: 'mdmProfile',
+  updateMdmProfileIncidentRule: 'mdmProfile',
+  deleteMdmProfile: 'mdmProfile',
+  retryMdmProfile: 'mdmProfile',
 };
 
 /** What of a stream chunk tells whether a tool call created something. */
@@ -65,6 +71,9 @@ export const useMingoCreatedEntitiesStore = create<MingoCreatedEntitiesStore>()(
 
 function refreshList(entity: MingoCreatedEntity): void {
   switch (entity) {
+    case 'mdmProfile':
+      void getQueryClient().invalidateQueries({ queryKey: MDM_PROFILES_QUERY_KEY });
+      return;
     case 'policy':
       void getQueryClient().invalidateQueries({ queryKey: policiesQueryKeys.lists() });
       return;

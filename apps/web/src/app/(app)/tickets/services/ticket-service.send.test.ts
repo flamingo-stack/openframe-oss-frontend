@@ -43,4 +43,23 @@ describe('ticketService.sendMessage', () => {
 
     expect(sentInput()).toEqual({ dialogId: 'd-1', content: 'hi', chatType: 'CLIENT_CHAT' });
   });
+
+  it('sends a Windows profile file as a separate field on the explicitly initiated check', async () => {
+    const windowsMdmProfileXml = '<Replace><Item /></Replace>';
+    await ticketService.sendMessage('check-1', 'Check this file', 'ADMIN_AI_CHAT', {
+      windowsMdmProfileXml,
+      currentPage: { kind: 'OTHER', title: 'New Configuration Profile' },
+    });
+
+    expect(sentInput()).toEqual({
+      dialogId: 'check-1',
+      content: 'Check this file',
+      chatType: 'ADMIN_AI_CHAT',
+      windowsMdmProfileXml,
+      currentPage: { kind: 'OTHER', title: 'New Configuration Profile' },
+    });
+
+    await ticketService.sendMessage('next-1', 'Summarize this page', 'ADMIN_AI_CHAT');
+    expect(sentInput()).not.toHaveProperty('windowsMdmProfileXml');
+  });
 });

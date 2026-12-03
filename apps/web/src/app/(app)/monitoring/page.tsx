@@ -2,7 +2,7 @@
 
 import { getTabComponent } from '@flamingo-stack/openframe-frontend-core';
 import { useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { MONITORING_TABS, MonitoringTabNavigation } from './components/tabs/monitoring-tabs';
+import { MonitoringTabNavigation, useMonitoringTabs } from './components/tabs/monitoring-tabs';
 import { POLICIES_PAGER_PARAMS } from './components/tabs/policies';
 import { QUERIES_PAGER_PARAMS } from './components/tabs/queries';
 
@@ -21,12 +21,16 @@ export default function Monitoring() {
     { resetKeys: TAB_PAGER_PARAMS, resetHistory: 'push' },
   );
 
-  const TabComponent = getTabComponent(MONITORING_TABS, params.tab);
+  const { tabs, loadingProfiles } = useMonitoringTabs();
+  if (params.tab === 'profiles' && loadingProfiles) return null;
+
+  const activeTab = tabs.some(tab => tab.id === params.tab) ? params.tab : 'policies';
+  const TabComponent = getTabComponent(tabs, activeTab);
 
   return (
     <div className="flex w-full flex-col">
       <div className="flex w-full flex-col">
-        <MonitoringTabNavigation activeTab={params.tab} onTabChange={tab => setParams({ tab, search: '' })} />
+        <MonitoringTabNavigation activeTab={activeTab} onTabChange={tab => setParams({ tab, search: '' })} />
         {TabComponent ? <TabComponent /> : null}
       </div>
     </div>
