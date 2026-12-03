@@ -150,6 +150,21 @@ describe('InvoicesHistory', () => {
     expect(grid).toEqual(cards);
   });
 
+  it('shows an uncollectible invoice as Unpaid: a failed auto-charge the customer still owes', async () => {
+    answerTableFlag('off');
+    const uncollectible = {
+      ...SUBSCRIPTION.pendingInvoices[0],
+      id: 'in_3',
+      status: 'UNCOLLECTIBLE',
+      dueDate: null,
+    };
+    const container = mount(<InvoicesHistory subscription={{ pendingInvoices: [uncollectible] } as never} />).container;
+    await settle();
+
+    expect(container.textContent).toContain('Unpaid');
+    expect(container.textContent).not.toContain('Uncollectible');
+  });
+
   it('flag not answered: loading rows, no invoice drawn in either layout', async () => {
     answerTableFlag('loading');
     const container = await history();

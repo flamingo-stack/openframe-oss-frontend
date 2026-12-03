@@ -29,16 +29,12 @@ describe('isOutstandingInvoice', () => {
 });
 
 describe('isOverdue', () => {
-  it('marks an uncollectible invoice overdue though auto-charge left it without a due date', () => {
-    expect(isOverdue({ status: InvoiceStatus.UNCOLLECTIBLE, dueDate: null })).toBe(true);
-  });
-
-  it('leaves an open auto-charge invoice without a due date as merely unpaid', () => {
-    expect(isOverdue({ status: InvoiceStatus.OPEN, dueDate: null })).toBe(false);
+  it('reads an auto-charge invoice without a due date as unpaid, uncollectible included', () => {
+    expect(isOverdue({ dueDate: null })).toBe(false);
   });
 
   it('reads the due date of an emailed invoice', () => {
-    expect(isOverdue({ status: InvoiceStatus.OPEN, dueDate: '2000-01-01T00:00:00Z' as Instant })).toBe(true);
-    expect(isOverdue({ status: InvoiceStatus.OPEN, dueDate: '2999-01-01T00:00:00Z' as Instant })).toBe(false);
+    expect(isOverdue({ dueDate: '2000-01-01T00:00:00Z' as Instant })).toBe(true);
+    expect(isOverdue({ dueDate: '2999-01-01T00:00:00Z' as Instant })).toBe(false);
   });
 });
