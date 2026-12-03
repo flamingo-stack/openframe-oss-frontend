@@ -3,7 +3,12 @@
  * Unified logic for determining device action availability
  */
 
-import { isDeviceConnected, isManagedStatus } from '@flamingo-stack/openframe-frontend-core/components/features';
+import {
+  DEVICE_STATUS,
+  isDeviceConnected,
+  isManagedStatus,
+  toUiDeviceStatus,
+} from '@flamingo-stack/openframe-frontend-core/components/features';
 import type { Device, ToolConnection } from '../types/device.types';
 import { getToolConnectionState } from './tool-connection-status';
 
@@ -23,9 +28,14 @@ export function canRunRemoteActions(device: Pick<Device, 'status' | 'connectivit
   return isManagedStatus(device.status) && isDeviceOnline(device.connectivity);
 }
 
+/** A deleted device (DELETED, or the legacy ARCHIVED read as it): a read-only record in the Trash, with no row menu. */
+export function isDeletedDevice(status: string): boolean {
+  return toUiDeviceStatus(status.toUpperCase()) === DEVICE_STATUS.DELETED;
+}
+
 /**
  * Check if a device can be deleted. Deletion is final: a DELETED device is a
- * read-only archive record, and PENDING_DELETION already has an uninstall
+ * read-only record in the Trash, and PENDING_DELETION already has an uninstall
  * scheduled.
  */
 export function canDeleteDevice(status: string | undefined): boolean {
@@ -43,8 +53,8 @@ export function canForceDeleteDevice(status: string | undefined): boolean {
 
 /**
  * Check if a device's display name can be edited. DELETED devices (and legacy
- * ARCHIVED ones) are read-only archive records - no edits of any kind - and a
- * PENDING_DELETION device is already on its way there (per design).
+ * ARCHIVED ones) are read-only records - no edits of any kind - and a
+ * PENDING_DELETION device is in the Trash too, on its way to being deleted (per design).
  */
 export function canEditDisplayName(status: string | undefined): boolean {
   const upperStatus = status?.toUpperCase();
@@ -159,7 +169,7 @@ export function getDeviceActionAvailability(device: Device): DeviceActionAvailab
     // TODO(openframe-rmm): gate on an OpenFrame RMM agent once run-script is wired.
     runScriptEnabled: reachable,
 
-    // Edit Display Name: blocked on read-only archive records
+    // Edit Display Name: blocked on every device in the Trash
     editDisplayNameEnabled: canEditDisplayName(device.status),
 
     // Delete: device must not be already deleted

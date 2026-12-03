@@ -2,8 +2,8 @@
 
 import { FlamingoMarkIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
-import { useIsMobileShell } from '@/app/hooks/use-is-mobile-shell';
 import { BRAND_NAME } from '@flamingo-stack/openframe-frontend-core/utils/platform-identity';
+import { useIsMobileShell } from '@/app/hooks/use-is-mobile-shell';
 
 /**
  * The "Powered by Flamingo" footer the full-screen surfaces share (the setup wizard, the auth status pages, the

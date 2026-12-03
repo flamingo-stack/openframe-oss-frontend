@@ -5,8 +5,8 @@ import {
   XSmallIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import type React from 'react';
 import { BRAND_LEGAL_NAME } from '@flamingo-stack/openframe-frontend-core/utils/platform-identity';
+import type React from 'react';
 import type { AppConfig } from '../app-config';
 import { getAppUrl } from '../utils';
 

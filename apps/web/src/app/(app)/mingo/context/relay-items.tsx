@@ -62,7 +62,7 @@ import { type ContextItemsProps, MINGO_CONTEXT_PAGE_SIZE } from './items-shared'
 // ───────────────────────────── Device ───────────────────────────────────────
 
 // Mingo device context is restricted to live/relevant devices only: MANAGED
-// (online or offline right now) and PENDING_DELETION. Pending (still enrolling),
+// (online or offline right now). Pending (still enrolling), pending deletion,
 // archived, deleted, decommissioned, etc. are excluded so Mingo never lists or
 // suggests actions on irrelevant devices.
 //

@@ -23,7 +23,7 @@ export function useDeviceActions(options?: UseDeviceActionsOptions) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Every surface caching device data — lists (main / archive / customer tab),
+  // Every surface caching device data — lists (main / Trash / customer tab),
   // pickers, detail views, filter facets, dashboard counters — must refresh
   // after a status mutation. The rule lives in `invalidateDeviceQueries`, next
   // to the key registry it invalidates.
@@ -31,9 +31,9 @@ export function useDeviceActions(options?: UseDeviceActionsOptions) {
 
   // Triggers a remote uninstall: the backend marks the device PENDING_DELETION
   // and the agent uninstalls itself the next time the device comes online. The
-  // device stays visible in lists until the uninstall completes, then moves to
-  // the archive as a read-only DELETED record — deletion is final, and bringing
-  // the machine back requires a fresh agent installation.
+  // device waits in the Trash until the uninstall completes, then stays there as
+  // a read-only DELETED record — deletion is final, and bringing the machine
+  // back requires a fresh agent installation.
   const { mutateAsync: scheduleUninstall, isPending: isDeleting } = useMutation({
     mutationFn: async ({ deviceId }: DeviceTarget) => {
       const response = await apiClient.post('/api/force/client/uninstall', { machineIds: [deviceId] });
@@ -41,8 +41,8 @@ export function useDeviceActions(options?: UseDeviceActionsOptions) {
     },
     onSuccess: (_data, { deviceId, deviceName }) => {
       toast({
-        title: 'Device deletion scheduled',
-        description: `OpenFrame will be uninstalled from ${deviceName || deviceId} when it comes online`,
+        title: 'Device moved to Trash',
+        description: `${deviceName || deviceId} is pending deletion. Its agents are uninstalled when the device comes online.`,
       });
       invalidateDevices();
       options?.onSuccess?.();
@@ -62,7 +62,7 @@ export function useDeviceActions(options?: UseDeviceActionsOptions) {
     onSuccess: (_data, { deviceId, deviceName }) => {
       toast({
         title: 'Device deleted',
-        description: `${deviceName || deviceId} was force deleted. Its record stays in the archive, read-only.`,
+        description: `${deviceName || deviceId} was force deleted. Its record stays in Trash, read-only.`,
       });
       invalidateDevices();
       options?.onSuccess?.();

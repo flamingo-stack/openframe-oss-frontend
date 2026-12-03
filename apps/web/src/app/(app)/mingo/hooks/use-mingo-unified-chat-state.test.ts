@@ -19,11 +19,11 @@ describe('snapshotSendContext', () => {
   });
 
   it('carries the page on screen and the filters in its URL', () => {
-    window.history.replaceState(null, '', '/devices/?statuses=OFFLINE');
+    window.history.replaceState(null, '', '/devices/?connectivity=OFFLINE');
 
     expect(snapshotSendContext()).toMatchObject({
       currentPage: { kind: 'LIST', title: 'Devices' },
-      currentList: { module: 'DEVICES', filters: [{ field: 'statuses', values: ['OFFLINE'] }] },
+      currentList: { module: 'DEVICES', filters: [{ field: 'connectivity', values: ['OFFLINE'] }] },
     });
   });
 
@@ -40,10 +40,10 @@ describe('snapshotSendContext', () => {
     window.matchMedia = ((query: string) => ({ matches: false, media: query })) as typeof window.matchMedia;
     try {
       window.history.replaceState(null, '', '/mingo/');
-      useMingoSheetStore.setState({ lastPage: '/devices/', newChatPage: '/devices/?statuses=OFFLINE' });
+      useMingoSheetStore.setState({ lastPage: '/devices/', newChatPage: '/devices/?connectivity=OFFLINE' });
       expect(snapshotSendContext()).toMatchObject({
         currentPage: { kind: 'LIST', title: 'Devices' },
-        currentList: { module: 'DEVICES', filters: [{ field: 'statuses', values: ['OFFLINE'] }] },
+        currentList: { module: 'DEVICES', filters: [{ field: 'connectivity', values: ['OFFLINE'] }] },
       });
     } finally {
       window.matchMedia = matchMedia;

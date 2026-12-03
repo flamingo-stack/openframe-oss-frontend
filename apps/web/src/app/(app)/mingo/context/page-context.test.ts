@@ -22,27 +22,52 @@ describe('resolvePageContext', () => {
   });
 
   it('sends a list with the filters and search in its URL, OR within a field', () => {
-    expect(resolvePageContext('/devices/?statuses=OFFLINE&statuses=PENDING&search=mac&viewMode=grid', null)).toEqual({
+    expect(resolvePageContext('/devices/?statuses=MANAGED&statuses=PENDING&search=mac&viewMode=grid', null)).toEqual({
       currentPage: { kind: 'LIST', title: 'Devices' },
       currentList: {
         module: 'DEVICES',
-        filters: [{ field: 'statuses', values: ['OFFLINE', 'PENDING'] }],
+        filters: [{ field: 'statuses', values: ['MANAGED', 'PENDING'] }],
         search: 'mac',
       },
     });
   });
 
-  it("tells Mingo the Devices list's OUTDATED tick as clientOutdated, not as a status", () => {
+  it("tells Mingo an old link's ONLINE and OUTDATED statuses as the Devices list reads them", () => {
+    // ONLINE is Managed (the list's default, so no status pick) and online; OUTDATED is the outdated-client flag.
     expect(resolvePageContext('/devices/?statuses=ONLINE&statuses=OUTDATED&sort=clientOutdated', null)).toEqual({
       currentPage: { kind: 'LIST', title: 'Devices' },
       currentList: {
         module: 'DEVICES',
         filters: [
-          { field: 'statuses', values: ['ONLINE'] },
+          { field: 'connectivity', values: ['ONLINE'] },
           { field: 'clientOutdated', values: ['true'] },
         ],
       },
     });
+  });
+
+  it('tells Mingo no status the Devices list ignores: one it does not offer, or exactly its default', () => {
+    expect(resolvePageContext('/devices/?statuses=PENDING_DELETION', null).currentList?.filters).toEqual([]);
+    expect(resolvePageContext('/devices/?statuses=MANAGED', null).currentList?.filters).toEqual([]);
+  });
+
+  it('tells Mingo only what narrows the Trash: no connectivity or agent version, no status it does not offer', () => {
+    expect(
+      resolvePageContext(
+        '/devices/trash/?agentVersion=OUTDATED&connectivity=ONLINE&statuses=MANAGED&statuses=DELETED&osTypes=MACOS',
+        null,
+      ),
+    ).toEqual({
+      currentPage: { kind: 'LIST', title: 'Devices', section: 'trash' },
+      currentList: {
+        module: 'DEVICES',
+        filters: [
+          { field: 'statuses', values: ['DELETED'] },
+          { field: 'osTypes', values: ['MACOS'] },
+        ],
+      },
+    });
+    expect(resolvePageContext('/devices/trash/?agentVersion=OUTDATED', null).currentList?.filters).toEqual([]);
   });
 
   it("tells Mingo the Devices list's Agent version picks as clientOutdated", () => {
@@ -146,14 +171,14 @@ describe('resolvePageContext', () => {
 
   it("keeps within the ai-agent's limits, which would reject the whole message", () => {
     const long = 'x'.repeat(500);
-    const many = Array.from({ length: 60 }, (_, i) => `statuses=S${i}`).join('&');
+    const many = Array.from({ length: 60 }, (_, i) => `osTypes=S${i}`).join('&');
     const fields = Array.from({ length: 30 }, (_, i) => `f${i}=v`).join('&');
 
     const { currentList } = resolvePageContext(`/devices/?search=${long}&tags=${long}&${many}&${fields}`, null);
     expect(currentList?.search).toHaveLength(PAGE_CONTEXT_LIMITS.search);
     expect(currentList?.filters).toHaveLength(PAGE_CONTEXT_LIMITS.filters);
     expect(currentList?.filters?.find(f => f.field === 'tags')?.values[0]).toHaveLength(PAGE_CONTEXT_LIMITS.value);
-    expect(currentList?.filters?.find(f => f.field === 'statuses')?.values).toHaveLength(PAGE_CONTEXT_LIMITS.values);
+    expect(currentList?.filters?.find(f => f.field === 'osTypes')?.values).toHaveLength(PAGE_CONTEXT_LIMITS.values);
 
     const entity = resolvePageContext('/devices/details/?id=m-1', { ...MACBOOK, label: long }).currentPage;
     expect(entity.title).toHaveLength(PAGE_CONTEXT_LIMITS.title);

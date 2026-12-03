@@ -1,6 +1,6 @@
 /**
  * The destructive items of the device actions menu: a device pending deletion offers Force Delete and no Delete, any
- * other device the reverse, and on the device's page a completed Force Delete goes to the archive, where the record
+ * other device the reverse, and on the device's page a completed Force Delete goes to the Trash, where the record
  * now is, while Delete goes to the Devices list.
  */
 import { act, useEffect } from 'react';
@@ -114,12 +114,12 @@ describe('useDeviceActionsMenu destructive items', () => {
 });
 
 describe('useDeviceActionsMenu after a destructive action', () => {
-  it("on the device's page, Force Delete goes to the archive and Delete to the Devices list", () => {
+  it("on the device's page, Force Delete goes to the Trash and Delete to the Devices list", () => {
     render('PENDING_DELETION', true);
 
     act(() => dialogCallbacks.current.onForceDeleted?.());
     expect(spies.onActionComplete).toHaveBeenCalledTimes(1);
-    expect(spies.push).toHaveBeenLastCalledWith(routes.devices.archive());
+    expect(spies.push).toHaveBeenLastCalledWith(routes.devices.trash());
 
     act(() => dialogCallbacks.current.onDeleted?.());
     expect(spies.push).toHaveBeenLastCalledWith(routes.devices.list);

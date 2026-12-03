@@ -17,8 +17,8 @@ interface CustomerDevicesTabProps {
 
 export function CustomerDevicesTab({ organizationId }: CustomerDevicesTabProps) {
   const lockedFilters = useMemo(() => ({ organizationIds: [organizationId] }), [organizationId]);
-  // The per-customer archive came with Tenant Management Phase 2's review, so it ships with its flag.
-  const archiveHref = useTenantManagementV2Gate() === 'on' ? routes.devices.archive({ organizationId }) : undefined;
+  // The per-customer Trash came with Tenant Management Phase 2's review, so it ships with its flag.
+  const trashHref = useTenantManagementV2Gate() === 'on' ? routes.devices.trash({ organizationId }) : undefined;
 
   // The new grid table, behind the app's one table flag; card rows while it is off. While the flag is read the panel
   // draws its loading form, so the table never draws one layout and swaps to the other.
@@ -32,8 +32,9 @@ export function CustomerDevicesTab({ organizationId }: CustomerDevicesTabProps) 
         tableLayout={tableLayoutFor(tableGate)}
         tableSettings={CUSTOMER_DEVICES_TABLE_SETTINGS}
         addDeviceHref={routes.devices.new({ organizationId })}
-        // The Status funnel never offers DELETED, so this is the only way to the customer's deleted devices.
-        archiveHref={archiveHref}
+        // The Status funnel offers neither PENDING_DELETION nor DELETED, so this is the only way to the customer's
+        // devices in the Trash.
+        trashHref={trashHref}
         lockedFilters={lockedFilters}
         hideColumns={['organization']}
         hideFilters={['organization']}

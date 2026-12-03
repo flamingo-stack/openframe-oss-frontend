@@ -1,5 +1,5 @@
 /**
- * The Devices list reads one page per request, the cursor in the URL: the Devices page (table and tiles), the archive
+ * The Devices list reads one page per request, the cursor in the URL: the Devices page (table and tiles), the Trash
  * and a customer's Devices tab, under both panels (`tenant-management-v2` on: Tenant Management Phase 2's list; off:
  * main's). Over the real panels, the real pager and a fake network.
  *
@@ -94,7 +94,7 @@ vi.mock('react-relay', async importOriginal => {
 
 import { DevicesPanel } from '@/app/components/shared/devices-panel';
 import { CustomerDevicesTab } from '../customers/components/details-tabs/customer-devices-tab';
-import ArchivedDevices from './archive/page';
+import DevicesTrash from './trash/page';
 
 /** A device as the list selects it (the full ladder step, the directory cells, the unread count, the outdated flag). */
 function machine(key: string) {
@@ -423,10 +423,10 @@ describe.each(PANELS)('$name', ({ v2, query }) => {
     });
   });
 
-  describe('the archive', () => {
+  describe('the Trash', () => {
     it("pages with its own organizationId kept, the pager's keys unprefixed", async () => {
-      openAt('/devices/archive', '?organizationId=org-1');
-      await render(<ArchivedDevices />);
+      openAt('/devices/trash', '?organizationId=org-1');
+      await render(<DevicesTrash />);
 
       expect(pagerRow()).toContain('1–2 of 42 devices');
       await click(button('Go to next page'));
@@ -434,7 +434,7 @@ describe.each(PANELS)('$name', ({ v2, query }) => {
       expect(urlParams().get('organizationId')).toBe('org-1');
       expect(urlParams().get('cursor')).toBe('first-end');
       expect(listReads().at(-1)?.variables).toMatchObject({
-        filter: expect.objectContaining({ statuses: ['DELETED', 'ARCHIVED'] }),
+        filter: expect.objectContaining({ statuses: ['PENDING_DELETION', 'DELETED', 'ARCHIVED'] }),
         first: 20,
         after: 'first-end',
       });

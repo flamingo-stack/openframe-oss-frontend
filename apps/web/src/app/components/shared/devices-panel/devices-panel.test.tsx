@@ -480,7 +480,7 @@ describe('DevicesPanel and the directory gate', () => {
     });
   });
 
-  it('holds nothing and ignores those filters on the archive, whatever the tenant has', async () => {
+  it('holds nothing and ignores those filters on the Trash, whatever the tenant has', async () => {
     setAddress('?userLinks=SHARED');
     countAnswer = () => new Promise(() => undefined);
     flagsOn();
