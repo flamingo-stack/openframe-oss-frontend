@@ -1,0 +1,8 @@
+flowchart LR
+    Input["Accent input"] --> Check["Check whether accent is truthy"]
+    Check -->|"Falsy"| Empty["Return undefined"]
+    Check -->|"Truthy"| Mix["Build translucent color-mix values"]
+    Mix --> BorderValue["Create borderColor"]
+    Mix --> BackgroundValue["Create layered backgroundImage"]
+    BorderValue --> Output["Return CSSProperties"]
+    BackgroundValue --> Output

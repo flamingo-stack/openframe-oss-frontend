@@ -1,0 +1,10 @@
+flowchart TD
+    Start["CardHitLayer Receives Props"] --> CheckHref{{"Is href Provided?"}}
+    CheckHref -->|"Yes"| LinkMode["Render Shared Link"]
+    CheckHref -->|"No"| ButtonMode["Render Shared Button"]
+    LinkMode --> LinkA11y["Apply aria-label Or Decorative Attributes"]
+    ButtonMode --> ButtonA11y["Apply aria-label Or Decorative Attributes"]
+    LinkA11y --> LinkEvents["Forward Pointer And Click Events"]
+    ButtonA11y --> ButtonEvents["Forward Pointer And Click Events"]
+    LinkEvents --> Cover["Cover Positioned Parent"]
+    ButtonEvents --> Cover

@@ -1,0 +1,10 @@
+flowchart TD
+    Message["ChatMessage[]"] --> Parts["ChatPart[]"]
+    Parts --> ApprovalParts["Tool Parts With Approval State"]
+    Parts --> OfferParts["Escalation Offer Parts"]
+    ApprovalParts --> ApprovalAccessors["Approval Status And Identifier Accessors"]
+    ApprovalAccessors --> GateChecks["Pending Gate Checks"]
+    OfferParts --> GateChecks
+    GateChecks --> DisplayState["Display State"]
+    Parts --> Projection["Display Projection"]
+    Projection --> Renderable["Renderable Messages"]

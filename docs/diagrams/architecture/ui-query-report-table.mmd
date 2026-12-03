@@ -1,0 +1,12 @@
+flowchart TD
+    Consumer["Query result consumer"] --> Table["QueryReportTable"]
+    Table --> Columns["deriveColumns"]
+    Table --> Actions["Header actions and CSV export"]
+    Table --> Layout["Cards or grid layout"]
+    Layout --> Header["QueryReportTableHeader"]
+    Layout --> Rows["QueryReportTableRow"]
+    Layout --> Grid["QueryReportTableGrid"]
+    Table --> Loading["QueryReportTableSkeleton"]
+    Grid --> DataTable["Shared DataTable"]
+    Loading --> LoadingRegion["LoadingRegion and skeleton primitives"]
+    Actions --> Export["exportToCSV"]

@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant App as Host Application
+    participant Registry as Product Demo Registry
+    participant Bundler as Module Bundler
+    participant Screen as Screen Module
+    App->>Registry: Select a ProductScreenKey
+    Registry-->>App: Return the matching loader
+    App->>Bundler: Invoke the loader
+    Bundler->>Screen: Fetch the screen chunk
+    Screen-->>Bundler: Resolve the default component
+    Bundler-->>App: Return the module namespace
+    App->>App: Render the ProductScreenComponent

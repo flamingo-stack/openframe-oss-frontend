@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant View as Attachment View
+    participant Hook as Preview Hook
+    participant Store as Shared Store
+    participant Host as Host Resolver
+
+    View->>Hook: observe attachment ID
+    Hook->>Store: acquire ID
+    Store->>Host: resolve attachment preview
+    Host-->>Store: temporary URL
+    Store-->>View: ready URL
+    View->>Host: load image URL
+    Host-->>View: image load failure
+    View->>Store: retry with failed URL
+    Store->>Host: resolve a replacement URL
+    Host-->>Store: replacement URL or failure
+    Store-->>View: ready replacement or failed state

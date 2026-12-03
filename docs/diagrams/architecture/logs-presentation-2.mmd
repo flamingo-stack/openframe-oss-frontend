@@ -1,0 +1,11 @@
+flowchart TD
+    Page["LogsPageView"] --> Header["Page header"]
+    Page --> Toolbar["Sticky search toolbar"]
+    Page --> Table["LogsTableView"]
+    Table --> Columns["Log columns"]
+    Table --> Filters["Column filters and mobile filter modal"]
+    Table --> States["Loading and empty states"]
+    Table --> Actions["Copy, quick view, and open actions"]
+    Drawer["LogDrawer"] --> DrawerHeader["Title, status, and timestamp"]
+    Drawer --> DrawerBody["Scrollable description and info fields"]
+    Drawer --> Device["Pinned device card"]

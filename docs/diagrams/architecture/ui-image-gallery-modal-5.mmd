@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Parent as Parent Feature
+    participant Gallery as ImageGalleryModal
+    participant Modal as Modal Surface
+    participant Browser as Browser Events
+
+    Parent->>Gallery: Render with images and isOpen true
+    Gallery->>Gallery: Select initialIndex
+    Gallery->>Modal: Render selected image
+    Browser->>Gallery: ArrowLeft or ArrowRight
+    Gallery->>Gallery: Apply cyclic index update
+    Gallery->>Modal: Render new selected image
+    Browser->>Gallery: Escape
+    Gallery->>Parent: Invoke onClose
+    Parent->>Gallery: Render with isOpen false
+    Gallery->>Gallery: Remove keyboard listener

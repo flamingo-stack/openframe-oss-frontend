@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User as User
+    participant Row as FilterCheckboxItem
+    participant Checkbox as Radix Checkbox
+    participant Parent as Parent Filter
+    User->>Row: Click row
+    Row->>Parent: onChange(!checked)
+    Parent-->>Row: Updated checked prop
+    User->>Checkbox: Click checkbox
+    Checkbox-->>Row: onCheckedChange(value)
+    Row->>Parent: onChange(value === true)
+    Parent-->>Row: Updated checked prop

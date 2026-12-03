@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Render Page Topic Label"] --> Read["Read Topic and Address"]
+    Read --> Complete{{"Are Both Values Present?"}}
+    Complete -->|"No"| Empty["Return null"]
+    Complete -->|"Yes"| Compare{{"Does Address Equal Topic?"}}
+    Compare -->|"Yes"| Generic["Use Page topic Tooltip"]
+    Compare -->|"No"| Tagged["Use Tagged as Topic Tooltip"]
+    Generic --> Paragraph["Render Address Paragraph"]
+    Tagged --> Paragraph

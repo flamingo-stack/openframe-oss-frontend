@@ -1,0 +1,19 @@
+flowchart TD
+    User["Technician"] --> Inbox["Approval Inbox"]
+    Inbox --> Sources["Approval Sources"]
+    Sources --> Notifications["Unread Approval Notifications"]
+    Sources --> Dialogs["Mingo Pending Dialogs"]
+    Sources --> Tickets["Tech Required Tickets"]
+    Notifications --> Compose["Compose and Deduplicate"]
+    Dialogs --> Compose
+    Tickets --> Compose
+    Compose --> Cards["Approval Cards"]
+    Cards --> Decider["Approval Decider"]
+    Decider --> Mutation["Approval Mutation"]
+    Mutation --> DecisionStore["Decision Store"]
+    Mutation --> CacheSettlement["Cache Settlement"]
+    CacheSettlement --> Board["Ticket Board Cache"]
+    CacheSettlement --> TicketDetail["Ticket Detail Queries"]
+    CacheSettlement --> MingoRows["Mingo Approval Rows"]
+    Decider --> NotificationState["Notification Read State"]
+    Decider --> ThreadState["Open Mingo Thread State"]

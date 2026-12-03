@@ -1,0 +1,9 @@
+flowchart LR
+    App["OpenFrame Web Application"] -->|"imports hooks"| Package["OpenFrame Frontend Core"]
+    Package -->|"exports"| ApiHooks["Hooks Api Hooks"]
+    ApiHooks --> Categories["useCategories"]
+    ApiHooks --> Vendors["useVendors"]
+    ApiHooks --> Counts["useSubcategoryCountByCategory"]
+    Categories --> EmptyCategories["Frozen Empty Categories"]
+    Vendors --> EmptyVendors["Frozen Empty Vendors"]
+    Counts --> EmptyCounts["Empty Count Map"]

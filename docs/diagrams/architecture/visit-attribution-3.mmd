@@ -1,0 +1,8 @@
+flowchart LR
+    Candidate["Candidate Visit"] --> Kind["Direct Or Sourced"]
+    Stored["Stored Visit"] --> Kind
+    Kind --> Rank["Sourced Visits Outrank Direct Visits"]
+    Rank --> FirstRule["First Visit Keeps Older Winner"]
+    Rank --> LastRule["Last Visit Keeps Newer Winner"]
+    FirstRule --> First["firstVisit"]
+    LastRule --> Last["lastVisit"]

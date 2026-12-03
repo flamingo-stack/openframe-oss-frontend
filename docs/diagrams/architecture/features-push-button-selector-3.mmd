@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Ready
+    Ready --> Loading: options request starts
+    Loading --> Ready: options available
+    Loading --> Empty: request succeeds with no options
+    Loading --> Error: request fails
+    Error --> Loading: request retries
+    Empty --> Loading: search or refresh starts
+    Ready --> Loading: search or refresh starts

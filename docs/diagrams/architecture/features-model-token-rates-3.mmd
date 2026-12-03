@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Host as Host Application
+    participant View as Token Rate View
+    participant API as Rate Service
+    participant User as User
+    Host->>View: Render loading status
+    View-->>Host: Render stable skeleton
+    Host->>API: Request providers and rates
+    API-->>Host: Return rate data
+    Host->>View: Pass rates and ready status
+    View-->>User: Show providers and model rates
+    User->>View: Select provider or type model query
+    View->>Host: Emit provider change or query change
+    Host->>API: Search models for provider and query
+    API-->>Host: Return model options
+    Host->>View: Pass options and selected rate
+    View-->>User: Update exchange calculation

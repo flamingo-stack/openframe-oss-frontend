@@ -1,0 +1,13 @@
+flowchart TD
+    Start["User Opens Video Form"] --> Check["Parent Computes canEnrich"]
+    Check --> Ready{"Required Input Available?"}
+    Ready -->|"No"| Disabled["Show Disabled Message"]
+    Ready -->|"Yes"| Generate["User Selects Generate"]
+    Generate --> Callback["Invoke onTranscribe"]
+    Callback --> Loading["Render Processing State"]
+    Loading --> Result{"Processing Result"}
+    Result -->|"Success"| Values["Render Summary, Transcript, and Subtitles"]
+    Result -->|"Error"| Error["Render Error Status"]
+    Result -->|"Cancelled"| Cancelled["Render Updated Parent State"]
+    Values --> Edit["User Edits Content"]
+    Edit --> Change["Invoke Change Callback"]

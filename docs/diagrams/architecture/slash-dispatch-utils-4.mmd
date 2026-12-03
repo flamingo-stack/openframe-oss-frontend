@@ -1,0 +1,10 @@
+flowchart TD
+    Card["Inline object card"] --> Known["Known table and row id"]
+    Known --> Wire["Wire entityIdFilter"]
+    Wire --> Validate["Parse and narrow filter"]
+    Validate --> Privacy["Run configured privacy filter"]
+    Privacy -->|"Record available"| Prompt["Build Discuss addendum"]
+    Privacy -->|"No visible record"| Plain["Explain zero visible rows"]
+    Prompt --> Show["Show record card"]
+    Show --> Answer["List every present non-empty field"]
+    Plain --> Answer

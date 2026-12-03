@@ -1,0 +1,5 @@
+flowchart TD
+    App["OpenFrame OSS Frontend application"] -->|"consumes pinned npm artifact"| Core["OpenFrame Frontend Core"]
+    Core --> Component["CircularProgress component"]
+    Component --> Svg["SVG circles"]
+    Component --> Styles["cn utility and ODS CSS variables"]

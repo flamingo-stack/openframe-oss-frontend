@@ -1,0 +1,9 @@
+flowchart LR
+    Host["Chat host component"] --> Panel["Chat content wrapper"]
+    Panel --> Hook["useChatAttachmentImageGallery"]
+    Runtime["ChatRuntimeContext"] --> Hook
+    Hook --> Prefix["attachmentViewUrlPrefix"]
+    Hook --> Modal["ImageGalleryModal"]
+    Modal --> Images["Expanded attachment images"]
+    Panel --> Bubble["Message bubble boundary"]
+    Bubble --> Attachment["Attachment image elements"]

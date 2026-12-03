@@ -1,0 +1,9 @@
+flowchart LR
+    Parent["Paginated List Parent"] -->|"currentPage, pageSize, totalResults"| Results["ResultsCount"]
+    Parent -->|"resultType, sortingMessage"| Results
+    Results --> Loading["useLoadingScope"]
+    Results --> Skeleton["ResultsCountSkeleton"]
+    Skeleton --> TextSkeleton["TextLineSkeleton"]
+    Results --> Output["Count Row"]
+    Loading -->|"loading"| Skeleton
+    Loading -->|"ready"| Output

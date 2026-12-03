@@ -1,0 +1,10 @@
+flowchart LR
+    Caller["Chat surface or feature"] --> Props["QuickActionMarqueeProps"]
+    Props --> Map["useMemo item-to-chip mapping"]
+    Map --> Wall["QuickActionWall"]
+    Wall --> Chip["QuickActionChip rendering"]
+    Wall --> Marquee["MarqueeWall"]
+    Marquee --> Engine["useMarqueeEngine"]
+    Marquee --> Motion["Reduced-motion and viewport gates"]
+    Marquee --> Clone["Primary and clone copies"]
+    Sync["Optional MarqueeSyncController"] --> Marquee

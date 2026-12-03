@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Consumer Initializes Platform"] --> Provided{{"Value Provided?"}}
+    Provided -->|"No"| UseDefault["Use DEFAULT_OS_PLATFORM"]
+    Provided -->|"Yes"| UseProvided["Use Provided OSPlatformId"]
+    UseDefault --> Render["Find Matching OS_PLATFORMS Entry"]
+    UseProvided --> Render
+    Render --> Display["Render Name And Icon"]
+    Display --> Submit["Use Identifier In Consumer Workflow"]

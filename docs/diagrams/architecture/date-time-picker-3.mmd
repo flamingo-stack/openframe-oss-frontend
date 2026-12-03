@@ -1,0 +1,7 @@
+flowchart LR
+    Input["Full-Width Input"] --> Popup["Calendar Popup"]
+    Popup --> Calendar["Calendar Days"]
+    Popup --> TimePanel["Time Selection"]
+    Calendar --> Selected["Yellow Selected State"]
+    TimePanel --> Selected
+    Popup --> Layer["High Z-Index Layer"]

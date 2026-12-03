@@ -1,0 +1,10 @@
+flowchart LR
+    Parent["Troubleshooting Page State"] -->|"customers and devices"| Toolbar["Troubleshooting Toolbar"]
+    Toolbar -->|"customer and device callbacks"| Parent
+    Parent -->|"Device Log Filters"| Toolbar
+    Toolbar -->|"range, search, and level callbacks"| Parent
+    Parent -->|"auto-update value"| Toolbar
+    Toolbar -->|"auto-update callback"| Parent
+    Toolbar -->|"customer scope"| Device["Device Filter"]
+    Device -->|"machine ID selection"| Toolbar
+    Device -->|"server-side search"| Fleet["Device Query and Fleet API"]

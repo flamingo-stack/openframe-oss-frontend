@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Drawer receives ticket"] --> Owner["Render assigned owner"]
+    Owner --> ClickUp{"Linked delivery present?"}
+    ClickUp -->|"Yes"| Delivery["Render delivery card"]
+    ClickUp -->|"No"| Conversation["Render conversation"]
+    Delivery --> Conversation
+    Conversation --> Error["Render reply error when present"]
+    Error --> Closed{"Ticket status is CLOSED?"}
+    Closed -->|"Yes"| Reopen["Render reopen action"]
+    Closed -->|"No"| Reply["Render reply composer"]

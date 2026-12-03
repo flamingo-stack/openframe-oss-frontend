@@ -1,0 +1,10 @@
+flowchart LR
+    Browser["Browser Page View"] --> Capture["captureFirstTouchAttribution"]
+    Capture --> Parse["parseAttributionFromUrl"]
+    Capture --> Sanitize["sanitizeLandingUrl"]
+    Capture --> Adapter["createLocalStorageAdapter"]
+    Adapter --> Session["sessionStorage"]
+    Form["Form Submit"] --> Merge["withFirstTouchAttribution"]
+    Merge --> Read["getFirstTouchAttribution"]
+    Read --> Adapter
+    Merge --> Payload["Enriched Submit Body"]

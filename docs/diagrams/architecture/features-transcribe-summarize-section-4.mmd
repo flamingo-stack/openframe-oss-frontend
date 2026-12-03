@@ -1,0 +1,7 @@
+flowchart LR
+    Video["Video and entity data"] --> HostState["Host-managed readiness and result state"]
+    HostState --> Props["TranscribeSummarizeSection props"]
+    Props --> SharedUI["AIEnrichSection"]
+    SharedUI --> ActionEvent["onTranscribe or onCancel"]
+    ActionEvent --> HostState
+    HostState --> Persistence["Host-owned processing and persistence"]

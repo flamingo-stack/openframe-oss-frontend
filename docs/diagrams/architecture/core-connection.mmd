@@ -1,0 +1,9 @@
+flowchart LR
+    ClientOps["Client operations"] --> Connection["Connection"]
+    Connection --> WriteBuffers["Buffered NATS writes"]
+    WriteBuffers --> Transport["Async read and write stream"]
+    Transport --> ReadBuffer["Buffered incoming bytes"]
+    ReadBuffer --> ServerOps["Server operations"]
+    Connection --> Statistics["Shared byte statistics"]
+    WebSocket["WebSocket stream"] --> Adapter["WebSocket adapter"]
+    Adapter --> Transport

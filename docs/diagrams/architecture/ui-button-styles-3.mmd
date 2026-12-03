@@ -1,0 +1,11 @@
+flowchart TD
+    Surface["Button surface variant"] --> Divider["splitDividerColorClasses"]
+    Size["Button size"] --> Glyph["splitGlyphSizeBySize"]
+    Glyph --> Main["Main split-button content"]
+    Glyph --> Trailing["Trailing split icon slot"]
+    Glyph --> Loading["Loading overlay"]
+    Divider --> Seam["Vertical split seam"]
+    Main --> Aligned["Consistent split layout"]
+    Trailing --> Aligned
+    Loading --> Aligned
+    Seam --> Aligned

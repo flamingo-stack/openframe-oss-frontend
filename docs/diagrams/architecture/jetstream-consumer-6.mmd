@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant App as Application
+    participant C as Consumer
+    participant J as JetStream Context
+    participant S as NATS Server
+    App->>C: reset(Some(sequence))
+    C->>J: Request CONSUMER.RESET
+    J->>S: Reset delivery state
+    S-->>J: ConsumerResetResponse
+    J-->>C: Response with updated Info
+    C->>C: Replace cached Info
+    C-->>App: Reset result

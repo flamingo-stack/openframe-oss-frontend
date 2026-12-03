@@ -1,0 +1,6 @@
+flowchart LR
+    Source["Feature Data Source"] --> Model["Feature View Model"]
+    Model --> Props["Panel Props"]
+    Props --> State["Loading Or Loaded Decision"]
+    State --> Layout["Rows And Cells"]
+    Layout --> Interaction["External Link Or Preview Interaction"]

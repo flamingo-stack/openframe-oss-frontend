@@ -1,0 +1,12 @@
+flowchart TD
+    Caller["Marketing or product-tour caller"] --> Frame["ProductScreenFrame"]
+    Frame --> Viewport["Measured clipped viewport"]
+    Viewport --> Surface["ODS content area"]
+    Surface --> Loading["LoadingScope"]
+    Loading --> Picture["PagePicture"]
+    Picture --> Child["Real product screen"]
+    Frame --> PortalContext["Portal container context"]
+    Frame --> CollisionContext["Collision boundary context"]
+    PortalContext --> Overlay["Child overlays"]
+    CollisionContext --> Overlay
+    Frame --> Fade["Optional bottom fade"]

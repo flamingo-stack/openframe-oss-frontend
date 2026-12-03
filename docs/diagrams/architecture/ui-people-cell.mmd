@@ -1,0 +1,10 @@
+flowchart LR
+    App["OpenFrame Application"] --> Core["OpenFrame Frontend Core"]
+    Core --> Person["PersonCell"]
+    Core --> People["PeopleCell"]
+    Person --> Avatar["SquareAvatar"]
+    Person --> Text["TruncateText"]
+    Person --> Tooltip["FloatingTooltip"]
+    Person --> Button["Button, when clickable"]
+    People --> Stack["AvatarStack, for multiple people"]
+    People --> Tooltip

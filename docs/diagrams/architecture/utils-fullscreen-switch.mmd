@@ -1,0 +1,8 @@
+flowchart TD
+    Consumer["Fullscreen surface consumer"] --> Options["FullscreenSwitchOptions"]
+    Options --> Controller["FullscreenSwitchController"]
+    Controller --> BrowserApi["Browser Fullscreen API"]
+    Controller --> Events["Fullscreen and keyboard events"]
+    Controller --> Mask["Document HTML classes"]
+    Controller --> Geometry["Consumer geometry callback"]
+    Controller --> State["Consumer fullscreen state callback"]

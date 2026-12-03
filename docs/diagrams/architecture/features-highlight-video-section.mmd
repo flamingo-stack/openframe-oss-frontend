@@ -1,0 +1,11 @@
+flowchart TD
+    Parent["Entity Form or Page"] --> Section["HighlightVideoSection"]
+    Section --> Duration["Target Duration Select"]
+    Section --> Enrich["AIEnrichSection"]
+    Section --> Upload["Browser Video File Picker"]
+    Section --> Preview["Video Preview"]
+    Enrich --> Generate["Generation Callback"]
+    Upload --> UploadCallback["Upload Callback"]
+    Preview --> Delete["Delete Callback"]
+    Generate --> Backend["Caller-Owned Generation Workflow"]
+    UploadCallback --> Storage["Caller-Owned Upload Workflow"]

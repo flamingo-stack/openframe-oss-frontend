@@ -1,0 +1,15 @@
+flowchart TD
+    Host["Ticket or board host"] --> AssigneeDropdown["AssigneeDropdown"]
+    AssigneeDropdown --> VariantCheck{"variant is compact?"}
+    VariantCheck -->|"yes"| Compact["CompactAssigneeDropdown"]
+    VariantCheck -->|"no"| Default["DefaultAssigneeDropdown"]
+    Compact --> SearchableSelect["SearchableSelect"]
+    Default --> Autocomplete["Autocomplete"]
+    Compact --> Avatar["SquareAvatar or DeletedUserAvatar"]
+    Default --> Avatar
+    SearchableSelect --> Assign["onAssign"]
+    Autocomplete --> Assign
+    SearchableSelect --> Search["onSearchChange"]
+    Autocomplete --> Search
+    Assign --> Host
+    Search --> Host

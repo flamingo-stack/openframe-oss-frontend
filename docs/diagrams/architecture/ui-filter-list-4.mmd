@@ -1,0 +1,9 @@
+flowchart TD
+    Items["items"] --> Rows["Rendered FilterListItem rows"]
+    Selected["selectedIds"] --> Checked["selected = selectedIds.includes(id)"]
+    Checked --> Rows
+    UserAction["Row or checkbox action"] --> Toggle["handleToggle(id, selected)"]
+    Toggle --> Next["Compute next identifier array"]
+    Next --> Callback["onChange(next identifiers)"]
+    Callback --> Owner["Caller updates state"]
+    Owner --> Selected

@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Consumer
+    participant Tag
+    participant LoadingScope
+    participant LabelLogic
+    participant Tooltip
+    participant CloseButton
+    Consumer->>Tag: Provide label, size, variant, and optional actions
+    Tag->>LoadingScope: Read loading scope
+    alt Loading is active or label is empty in scope
+        Tag-->>Consumer: Render sized TagSkeleton
+    else Tag is ready
+        Tag->>LabelLogic: Render label slot
+        LabelLogic->>Tooltip: Enable only when a string is clipped
+        Tag->>CloseButton: Render when onClose exists
+        Tag-->>Consumer: Render composed tag
+    end

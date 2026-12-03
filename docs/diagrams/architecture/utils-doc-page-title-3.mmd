@@ -1,0 +1,9 @@
+flowchart LR
+    Folder["Folder: guides"] --> Direct["guides"]
+    Folder --> Readme["guides/README.md"]
+    Folder --> SameName["guides/guides.md"]
+    Folder --> Child["guides/setup.md"]
+    Direct --> Own["Own document"]
+    Readme --> Own
+    SameName --> Own
+    Child --> Descendant["Selected descendant, not own document"]

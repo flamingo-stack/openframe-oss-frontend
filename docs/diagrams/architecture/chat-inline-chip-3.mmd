@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Host as "Chat or record-link host"
+    participant Chip as "InlineChip"
+    participant LinkRenderer as "Host link renderer"
+    participant Browser as "Browser layout"
+    Host->>Chip: "Provide label, link, and optional trailing action"
+    Chip->>Chip: "Choose loading, split, or normal path"
+    Chip->>LinkRenderer: "Render label content with anchor metadata"
+    LinkRenderer-->>Chip: "Return host-owned anchor element"
+    Chip->>Browser: "Render inline chip and optional action"
+    Browser-->>Host: "Wrap text while keeping the action attached"

@@ -1,0 +1,12 @@
+stateDiagram-v2
+    [*] --> StepZero
+    StepZero --> PlayingStep: empty first step elapsed
+    PlayingStep --> PlayingStep: ordinary step elapsed
+    PlayingStep --> FinalStep: final step reached
+    FinalStep --> StepZero: hold elapsed, next scenario
+    StepZero --> Held: autoplay interrupted
+    PlayingStep --> Held: autoplay interrupted
+    FinalStep --> Held: autoplay interrupted
+    Held --> StepZero: resumed with remaining time
+    Held --> PlayingStep: resumed with remaining time
+    Held --> FinalStep: resumed with remaining time

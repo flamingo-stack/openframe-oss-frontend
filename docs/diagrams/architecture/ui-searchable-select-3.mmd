@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Closed
+    Closed --> Open: Trigger activated
+    Open --> Searching: Search text changes
+    Searching --> Open: Options available
+    Searching --> Loading: isLoading and no options
+    Loading --> Open: Options settle
+    Open --> Closed: Option selected
+    Open --> Closed: Escape or outside click
+    Closed --> Closed: Clear search text

@@ -1,0 +1,6 @@
+flowchart LR
+    FormLabel["Form label"] --> RequiredMark["RequiredMark component"]
+    RequiredMark --> VisualSpan["Decorative accent asterisk"]
+    FormControl["Form control"] --> RequiredSemantics["required or aria-required semantics"]
+    AssistiveTech["Assistive technology"] --> RequiredSemantics
+    AssistiveTech -.->|"aria-hidden excludes the mark"| VisualSpan

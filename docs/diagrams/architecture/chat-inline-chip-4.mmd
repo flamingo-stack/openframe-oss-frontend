@@ -1,0 +1,8 @@
+flowchart TD
+    Input["Caller supplies label and optional renderers"] --> State["InlineChip evaluates loading and trailing props"]
+    State --> Classes["Compose base, link, and caller classes"]
+    State --> Grapheme["Optionally compute head and end"]
+    Grapheme --> LabelParts["Render label fragments through host link"]
+    Classes --> LabelParts
+    LabelParts --> Action["Render optional trailing action"]
+    Action --> Span["Return inline chip output"]

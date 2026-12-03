@@ -1,0 +1,7 @@
+flowchart LR
+    App["Application Header"] --> Search["HeaderGlobalSearch"]
+    Search --> Icon["SearchIcon"]
+    Search --> Input["Text Input"]
+    Search --> Form["HTML Form"]
+    Search --> Callbacks["onChange and onSubmit"]
+    Callbacks --> SearchLogic["Application Search Logic"]

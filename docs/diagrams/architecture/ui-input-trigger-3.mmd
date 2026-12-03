@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Ready
+    Ready --> Loading: Loading scope becomes active
+    Loading --> Ready: Loading scope ends
+    Ready: Value or placeholder is visible
+    Ready: aria-busy is absent
+    Loading: Field value skeleton is visible
+    Loading: aria-busy is true

@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> NoLogo
+    NoLogo --> PendingPreview: Select file in create mode
+    PendingPreview --> PendingPreview: Replace file
+    PendingPreview --> Uploaded: Customer created and upload succeeds
+    PendingPreview --> CreatedWithoutLogo: Customer created and upload fails
+    NoLogo --> Uploaded: Upload file in edit mode
+    Uploaded --> Uploaded: Replace file
+    Uploaded --> NoLogo: Delete file
+    Uploaded --> [*]
+    CreatedWithoutLogo --> [*]

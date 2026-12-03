@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Receive Typed Item"] --> Scope{{"Loading Scope?"}}
+    Scope -->|"Yes"| Skeleton["Render Matching Skeleton"]
+    Scope -->|"No"| Normalize["Normalize Optional Fields"]
+    Normalize --> Body["Compose Card Body"]
+    Body --> Anchor{{"Anchor Props Supplied?"}}
+    Anchor -->|"Yes"| RuntimeLink["Render Host-Composed Link"]
+    Anchor -->|"No"| SafeUrl{{"Safe URL Available?"}}
+    SafeUrl -->|"Yes"| UrlLink["Render Safe External Link"]
+    SafeUrl -->|"No"| Static["Render Static Card"]

@@ -1,0 +1,11 @@
+flowchart TD
+    Row["Platform Database Row"] --> Identity["name and display_name"]
+    Row --> Lifecycle["is_active and is_internal"]
+    Row --> Scope["serves_all_content"]
+    Row --> Activity["tracks_activity"]
+    Row --> Chat["Optional Chat Wiring"]
+    Identity --> Consumers["API and UI Consumers"]
+    Lifecycle --> Consumers
+    Scope --> Content["Content Scope Decisions"]
+    Activity --> Tracking["Activity and HubSpot Decisions"]
+    Chat --> ChatSurface["Chat Surface Configuration"]

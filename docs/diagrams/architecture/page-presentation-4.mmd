@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Host as Host Application
+    participant Page as LegalDocumentPage
+    participant DocHook as useLegalDocs
+    participant ListHook as useLegalDocuments
+    participant API as Legal API
+    participant Renderer as Markdown Renderer
+
+    Host->>Page: Provide docType and optional overrides
+    Page->>DocHook: Request document with initialData and apiEndpoint
+    Page->>ListHook: Request optional list when documentsEndpoint exists
+    DocHook->>API: Fetch document
+    ListHook->>API: Fetch document list
+    API-->>DocHook: Document, loading, or error
+    API-->>ListHook: Available document metadata
+    DocHook-->>Page: Resolve lifecycle state
+    Page->>Page: Resolve title, subtitle, and sync metadata
+    Page->>Renderer: Render content and section IDs
+    Renderer-->>Host: Display formatted legal document

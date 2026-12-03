@@ -1,0 +1,15 @@
+flowchart TD
+    Request["Feature requests card page"] --> Grid["AdminContentCardGrid"]
+    Grid --> Scope["Loading scope and page state"]
+    Scope --> Loading{"Loading?"}
+    Loading -->|"Yes"| LoadingCards["Render page-sized card skeletons"]
+    Loading -->|"No"| Records{"Records available?"}
+    Records -->|"No"| Empty["Reserve slots and overlay empty state"]
+    Records -->|"Yes"| Map["Map each record with itemKey and renderCard"]
+    Map --> Card["AdminContentCard"]
+    Card --> Image["Resolve image or placeholder"]
+    Card --> Rows["Render reserved content rows"]
+    Card --> Actions["Render optional actions"]
+    Image --> Frame["Shared content card frame"]
+    Rows --> Frame
+    Actions --> Frame

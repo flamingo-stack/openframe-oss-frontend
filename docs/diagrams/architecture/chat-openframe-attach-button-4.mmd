@@ -1,0 +1,4 @@
+flowchart TD
+    Disabled["Parent sets disabled to true"] --> RenderDisabled["Button renders disabled"]
+    RenderDisabled --> NoActivation["User activation does not invoke attachment callback"]
+    NoActivation --> ParentControl["Parent controls when the button becomes available"]

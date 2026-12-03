@@ -1,0 +1,8 @@
+flowchart TD
+    Item["Fetched entity row"] --> Detect["Detect video metadata"]
+    Detect --> Card["Render compact entity card"]
+    Card --> Action["Render Watch video action"]
+    Action --> Open["User opens disclosure"]
+    Open --> Player["Render media panel"]
+    Detect --> None["No playable content"]
+    None --> Reserved["Keep reserved layout slot"]

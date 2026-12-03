@@ -1,0 +1,6 @@
+flowchart TD
+    Click["Release Card Click"] --> Modified{{"Modifier Or Middle Click?"}}
+    Modified -->|"Yes"| Browser["Use Browser Navigation"]
+    Modified -->|"No"| Target{{"External Target?"}}
+    Target -->|"Yes"| Browser
+    Target -->|"No"| Runtime["Use Runtime Navigation"]

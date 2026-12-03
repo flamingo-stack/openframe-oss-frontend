@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Producer as "Chat Producer"
+    participant Writer as "UI Message Writer"
+    participant Reader as "UI Chunk Decoder"
+    participant Reducer as "Chunk Accumulator"
+    participant View as "Chat View"
+
+    Producer->>Writer: start and content chunks
+    Writer-->>Reader: SSE data events
+    Reader->>Reducer: validated UiChunk values
+    Reducer->>Reducer: apply text, tools, sources, and data
+    Reducer-->>View: immutable ChatMessage list
+    Producer->>Writer: finish or abort
+    Writer-->>Reader: terminal chunk and DONE
+    Reader->>Reducer: close open parts
+    Reducer-->>View: settled message state

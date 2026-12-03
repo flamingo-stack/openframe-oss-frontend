@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Full mode"] --> Avatar["Render profile avatar"]
+    Avatar --> HasAvatar{"Avatar URL present?"}
+    HasAvatar -->|"Yes"| AvatarImage["Render proxied profile image"]
+    HasAvatar -->|"No"| AvatarFallback["Render uppercase first initial"]
+    AvatarImage --> MspBadge["Render optional MSP badge"]
+    AvatarFallback --> MspBadge
+    MspBadge --> Identity["Render name and subtitle or email"]
+    Identity --> MspMetrics["Render optional MSP metrics"]
+    MspMetrics --> Responsive["Render desktop or mobile auxiliary row"]

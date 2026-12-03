@@ -1,0 +1,12 @@
+flowchart TD
+    Host["Domain Surface"] --> Block["CommentsBlock"]
+    Block --> Thread["CommentThread"]
+    Block --> RootComposer["Root Composer"]
+    Thread --> Row["Comment Thread Row"]
+    Row --> Card["CommentCard"]
+    Row --> ReplyComposer["CommentComposer"]
+    Row --> ReplyCards["Reply CommentCards"]
+    Thread --> Loading["Loading Scope"]
+    Loading --> Skeleton["Comment Thread Skeleton"]
+    Skeleton --> LoadingCard["Loading CommentCard"]
+    Row --> Actions["Host Badges And Actions"]

@@ -1,0 +1,5 @@
+flowchart LR
+    Default["Default false"] --> Lookup["React useContext Lookup"]
+    ProviderValue["Nearest Provider Value"] --> Lookup
+    Lookup --> Boolean["Boolean Result"]
+    Boolean --> Consumer["Conditional Control Styling"]

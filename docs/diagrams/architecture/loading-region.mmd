@@ -1,0 +1,10 @@
+flowchart TD
+    Caller["Screen or composite component"] --> Region["LoadingRegion"]
+    Region --> Scope["useLoadingScope"]
+    Region --> Container["Configured container element"]
+    Region --> Decision{{"Announcement allowed?"}}
+    Decision -->|"Outside scope and announce=true"| Busy["aria-busy=true"]
+    Decision -->|"Outside scope and status=true"| Status["LoadingStatus"]
+    Status --> Live["Polite, visually hidden status"]
+    Caller --> Children["Skeleton or fallback children"]
+    Children --> Container

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Result as AI Result
+    participant View as Confidence View
+    participant Helper as Confidence Helpers
+    participant Browser as Rendered UI
+    Result->>View: Optional score
+    View->>Helper: getConfidenceLevel(score)
+    Helper-->>View: Semantic level
+    View->>Helper: getConfidenceLabel(score)
+    Helper-->>View: Display label
+    View->>Helper: getConfidenceBgClass(score)
+    Helper-->>View: Background class
+    View->>Helper: getConfidenceTextClass(score)
+    Helper-->>View: Text class
+    View->>Browser: Render label and classes

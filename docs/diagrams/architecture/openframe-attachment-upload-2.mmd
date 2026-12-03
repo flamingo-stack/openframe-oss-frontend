@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Caller as Composer Orchestrator
+    participant Upload as Upload Function
+    participant Host as Host Uploader
+    participant Storage as Upload Target
+    participant Handler as Lifecycle Handlers
+    Caller->>Upload: file, media type, uploader, signal
+    Upload->>Host: createUpload(metadata, signal)
+    Host-->>Upload: attachment id, URL, headers
+    Upload->>Handler: onCreated(attachment id)
+    Upload->>Storage: PUT file with headers and progress callback
+    Storage-->>Upload: transfer complete
+    Upload->>Host: completeUpload(attachment id, signal)
+    Host-->>Upload: optional server status
+    Upload->>Handler: onUploaded(status or undefined)

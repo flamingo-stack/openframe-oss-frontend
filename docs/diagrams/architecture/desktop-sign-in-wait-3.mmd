@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Login as Native login
+    participant Store as Desktop Sign In Wait store
+    participant Screen as Authentication screen
+    Login->>Store: beginDesktopSignInWait(wait)
+    Store->>Screen: notify registered listener
+    Screen->>Store: getDesktopSignInWait()
+    Store-->>Screen: active wait
+    Screen-->>Login: render waiting experience
+    Login->>Store: end wait
+    Store->>Screen: notify registered listener
+    Screen->>Store: getDesktopSignInWait()
+    Store-->>Screen: null

@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Render Persistent Pagination"] --> Loading{"isLoading?"}
+    Loading -->|"No"| Ready["Full opacity and interactive layout"]
+    Loading -->|"Yes"| Disabled["Disable pointer interaction"]
+    Disabled --> Announce["Expose busy state and live announcement"]
+    Announce --> Dim["Apply disabled opacity"]
+    Dim --> Keep["Keep controls mounted"]
+    Ready --> Keep

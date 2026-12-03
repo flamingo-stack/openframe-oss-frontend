@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Loading
+    Loading --> Ready: data loaded
+    Loading --> Failed: request failed
+    Ready --> LoadingMessages: channel changed or messages refreshed
+    LoadingMessages --> Ready: messages loaded
+    LoadingMessages --> Failed: message request failed
+    Failed --> Loading: refetch
+    Ready --> Sending: send message
+    Sending --> Ready: message accepted
+    Sending --> Failed: send failed

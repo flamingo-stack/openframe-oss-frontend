@@ -1,0 +1,7 @@
+flowchart LR
+    Sources["Deferred Segment Sources"] --> Loader["Session Segment Loader"]
+    Loader --> Parser["MCREC Parser"]
+    Parser --> Stitcher["Recording Stitcher"]
+    Stitcher --> Sink["Segment Sink"]
+    Sink --> Player["Recording Player"]
+    Stitcher --> Seek["Seek and Timeline Consumers"]

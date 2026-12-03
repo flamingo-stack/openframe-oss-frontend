@@ -1,0 +1,8 @@
+flowchart LR
+    App["OpenFrame Frontend App"] --> Core["openframe-frontend-core"]
+    Core --> CommentThread["Comment Thread"]
+    CommentThread --> CommentCard["CommentCard"]
+    CommentThread --> CommentComposer["CommentComposer"]
+    CommentThread --> LoadingScope["Loading Scope"]
+    CommentThread --> Button["Shared Button"]
+    CommentThread --> Icons["ChevronDown Icon"]

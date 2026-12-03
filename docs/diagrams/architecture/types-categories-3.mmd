@@ -1,0 +1,11 @@
+flowchart TD
+    Source["Category source"] --> Decision{{"Which contract is required?"}}
+    Decision -->|"Normalized summary"| Category["Build Category"]
+    Decision -->|"Database-shaped record"| Real["Build RealCategory"]
+    Real --> Aggregate["Add vendorCount and subcategoryCount"]
+    Aggregate --> Enriched["CategoryWithStats"]
+    Category --> LegacySurface["Legacy card surface"]
+    Real --> RealSurface["Real category card"]
+    Enriched --> RealSurface
+    LegacySurface --> Rendered["Rendered category UI"]
+    RealSurface --> Rendered

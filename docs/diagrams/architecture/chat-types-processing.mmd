@@ -1,0 +1,8 @@
+flowchart LR
+    Transport["Chat transport"] --> Chunk["ChunkData"]
+    Chunk --> Buffer["BufferManager"]
+    Buffer --> Processor["StreamProcessor"]
+    Processor --> Transform["Message transformation"]
+    Transform --> Messages["Chat messages"]
+    Options["MessageProcessingOptions"] --> Transform
+    Processor --> State["StreamState"]

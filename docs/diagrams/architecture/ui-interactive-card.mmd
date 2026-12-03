@@ -1,0 +1,6 @@
+flowchart TD
+    Parent["Application Feature"] --> Card["InteractiveCard"]
+    Card --> Content["Child Content"]
+    Card --> Events["Pointer And Click Events"]
+    Card --> Styling["Tailwind Classes Or Inline Accent"]
+    Events --> Callback["Parent onClick Callback"]

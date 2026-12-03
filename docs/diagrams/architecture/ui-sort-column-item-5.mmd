@@ -1,0 +1,13 @@
+flowchart TD
+    Column["SortableColumn"] --> Render["Render column.label"]
+    Direction["currentDirection"] --> Icon["Select direction icon"]
+    Direction --> Transition["Determine next action"]
+    Click["User click"] --> Transition
+    Transition --> Asc["onSort(asc)"]
+    Transition --> Desc["onSort(desc)"]
+    Transition --> Clear["onClear()"]
+    Asc --> Owner["Parent sorting state"]
+    Desc --> Owner
+    Clear --> Owner
+    Owner --> Next["Render updated currentDirection"]
+    Next --> Direction

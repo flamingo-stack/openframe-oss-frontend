@@ -1,0 +1,13 @@
+flowchart LR
+    Root["DataTableRoot"] --> TableContext["Table context"]
+    Root --> LayoutContext["Cards or grid context"]
+    Root --> LoadContext["Load-more context"]
+    GridRoot["Grid root"] --> ScrollContext["Scroll controller"]
+    GridRoot --> PrefsContext["Preferences store"]
+    Header["Header"] --> TableContext
+    Body["Body"] --> TableContext
+    Body --> LayoutContext
+    Footer["Infinite footer"] --> LoadContext
+    GridHeader["Grid header"] --> ScrollContext
+    GridBody["Grid body"] --> ScrollContext
+    GridSettings["Settings menu"] --> PrefsContext

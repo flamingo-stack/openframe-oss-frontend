@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant User as User
+    participant Pager as Pagination
+    participant Control as Page control
+    participant Consumer as List screen
+    participant Browser as Browser
+    User->>Pager: Select page control
+    Pager->>Control: Render button or link
+    alt Control is a button
+        Control->>Consumer: onPageChange(page)
+    else Control is a generated link
+        alt Modifier click
+            Control->>Browser: Follow href natively
+        else Plain click
+            Control->>Consumer: Prevent default and call onPageChange(page)
+        end
+    end
+    Consumer->>Pager: Render with updated currentPage

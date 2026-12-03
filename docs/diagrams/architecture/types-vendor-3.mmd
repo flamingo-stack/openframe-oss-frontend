@@ -1,0 +1,7 @@
+flowchart LR
+    Definition["SubcategoryFeature"] --> Value["VendorFeatureValue"]
+    Vendor["Vendor"] --> Value
+    Value --> Enhanced["EnhancedVendorFeature"]
+    Value --> Detailed["DetailedVendorFeature"]
+    Definition --> Enhanced
+    Definition --> Detailed

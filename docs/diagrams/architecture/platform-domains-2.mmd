@@ -1,0 +1,13 @@
+flowchart LR
+    Input["Platform key"] --> Override["Environment override"]
+    Input --> Default["Registry default URL"]
+    Override --> Production["getPlatformProductionUrl"]
+    Default --> Production
+    Production --> Canonical["getPlatformCanonicalUrl"]
+    Production --> Current["getPlatformUrl"]
+    Browser["Browser origin"] --> Deployment["getDeploymentUrl"]
+    Config["Configured application URL"] --> Deployment
+    Preview["Vercel preview URL"] --> Deployment
+    Current --> Links["Platform links"]
+    Canonical --> Stored["Stored and cross-service links"]
+    Deployment --> Runtime["Callbacks and self-fetches"]

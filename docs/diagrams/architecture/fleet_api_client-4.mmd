@@ -1,0 +1,31 @@
+classDiagram
+    class FleetApiClient {
+        -string baseUrl
+        -string wsBaseUrl
+        +request(path, options)
+        +get(path, options)
+        +post(path, body, options)
+        +put(path, body, options)
+        +patch(path, body, options)
+        +delete(path, options)
+        +getPolicies(params)
+        +getQueries(params)
+        +getHosts(params)
+        +getSockJsUrl()
+    }
+    class ApiClient {
+        +request(path, options)
+        +get(path, options)
+        +post(path, body, options)
+        +put(path, body, options)
+        +patch(path, body, options)
+        +delete(path, options)
+    }
+    class RuntimeEnvironment {
+        +tenantHostUrl()
+    }
+    FleetApiClient --> ApiClient : delegates HTTP requests
+    FleetApiClient --> RuntimeEnvironment : reads tenant host
+    FleetApiClient ..> PolicyHost : returns assignments
+    FleetApiClient ..> FleetLabel : returns labels
+    FleetApiClient ..> Host : returns host lists

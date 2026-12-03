@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Caller
+    participant Policy as New Tab Rel
+    participant Domains as Platform Domains
+    participant Browser
+    Caller->>Policy: href and optional targetPlatform
+    Policy->>Policy: Check explicit platform signal
+    Policy->>Domains: Classify local URL or hostname when needed
+    Domains-->>Policy: Known or unknown destination
+    Policy-->>Caller: rel policy or window.open features
+    Caller->>Browser: Open destination in a new tab
+    Browser->>Browser: Enforce noopener and optional noreferrer

@@ -1,0 +1,7 @@
+flowchart TD
+    GitHubManager["GitHubReleasesManager"] --> LinkModel["GitHubReleaseLink"]
+    GitHubManager --> ArrayManager["ArrayEntryManager"]
+    GitHubManager --> ExternalIcon["ExternalLink icon"]
+    ArrayManager --> Input["URL input"]
+    ArrayManager --> Actions["Add and remove actions"]
+    ArrayManager --> Paste["Multi-line paste handling"]

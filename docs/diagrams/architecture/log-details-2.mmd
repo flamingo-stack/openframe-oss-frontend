@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Page as "Log Details Page"
+    participant Hook as "useLogDetails"
+    participant API as "API Client"
+    participant GQL as "GraphQL Endpoint"
+    participant Section as "Details Section"
+    participant Panel as "JSON Panel"
+
+    Page->>Hook: Fetch by log identity and context
+    Hook->>API: POST /api/graphql
+    API->>GQL: Execute log details query
+    GQL-->>API: Log record, null record, or GraphQL errors
+    API-->>Hook: Response envelope
+    Hook->>Hook: Store data, error, and answered state
+    Hook-->>Page: Return request state and log details
+    Page->>Section: Pass log record or loading state
+    Section->>Section: Split details into display sections
+    Section->>Panel: Render Details, or Input and Output
+    Panel->>Panel: Format and tokenize JSON

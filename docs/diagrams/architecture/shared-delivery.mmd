@@ -1,0 +1,11 @@
+flowchart LR
+    Chrome["Delivery page chrome"] -->|"writes URL filters"| Url["URL search parameters"]
+    Url --> Lists["DeliveryLists"]
+    Lists -->|"GET completed"| Completed["Completed endpoint"]
+    Lists -->|"GET active"| Active["In-progress endpoint"]
+    Completed --> Lists
+    Active --> Lists
+    Lists -->|"items"| Table["Delivery table"]
+    Table --> Row["DeliveryRow"]
+    Linked["Ticket or chat linked-delivery card"] --> Row
+    Row -->|"deep link"| Url

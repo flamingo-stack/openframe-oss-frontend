@@ -1,0 +1,9 @@
+flowchart TD
+    Request["Read Key"] --> Validate["Validate Key"]
+    Validate --> Direct{"Direct Read Enabled?"}
+    Direct -->|"Yes"| DirectRead["Read Latest Or Revision"]
+    Direct -->|"No"| RawRead["Read Raw Message"]
+    DirectRead --> Decode["Decode Operation And Metadata"]
+    RawRead --> Decode
+    Decode --> Present["Return Entry Or None"]
+    Present --> Value["get Filters To Put Values"]

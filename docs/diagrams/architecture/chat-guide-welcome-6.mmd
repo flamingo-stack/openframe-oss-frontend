@@ -1,0 +1,13 @@
+flowchart TD
+    Welcome["GuideWelcome"] --> Cn["cn Class Utility"]
+    Welcome --> Mark["AgentMark"]
+    Welcome --> Icon["EntityIcon"]
+    Welcome --> Skeleton["TextLineSkeleton"]
+    Welcome --> Scope["useLoadingScope"]
+    Welcome --> FadeHook["useScrollFade"]
+    Welcome --> FadeView["ScrollFadeOverlay"]
+    Welcome --> Set["QuickActionSet"]
+    Welcome --> Accent["accentFromIdentityIcon"]
+    Set --> Row["Shared Quick Action Row"]
+    Icon --> Identity["Agent Identity Resolution"]
+    Scope --> LoadingState["Ambient Loading Context"]

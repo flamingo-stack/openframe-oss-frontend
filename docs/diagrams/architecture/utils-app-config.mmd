@@ -1,0 +1,9 @@
+flowchart LR
+    App["Frontend Application"] --> Config["Utils App Config"]
+    Config --> Static["APP_CONFIG"]
+    Config --> Resolver["getAppConfig()"]
+    Config --> TypeResolver["getAppType()"]
+    Build["Next or Webpack Build"] --> Env["NEXT_PUBLIC_APP_TYPE"]
+    Env --> TypeResolver
+    Host["Vite or CRA Embed Host"] --> TypeResolver
+    TypeResolver --> Fallback["openmsp Fallback"]

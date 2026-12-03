@@ -1,0 +1,8 @@
+flowchart LR
+    Protocol["Chat Protocol Types"] --> Contracts["Chat Types Component"]
+    Contracts --> Surface["Chat UI Components"]
+    Host["Host Application"] --> Contracts
+    Contracts --> Transport["Chat Transport And State"]
+    Contracts --> Navigation["Host Navigation Adapter"]
+    Contracts --> Entities["Host Entity Renderers"]
+    Contracts --> Attachments["Attachment Management"]

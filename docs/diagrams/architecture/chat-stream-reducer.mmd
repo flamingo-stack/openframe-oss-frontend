@@ -1,0 +1,11 @@
+flowchart LR
+    History["Historical Messages"] --> Reducer["Chat Stream Reducer"]
+    SSE["SSE or Hub Stream"] --> Decode["Decoder"]
+    NATS["NATS or JetStream"] --> Decode
+    Decode --> Entries["Sequenced Stream Entries"]
+    Entries --> Reducer
+    Composer["Composer Adapter"] --> Reducer
+    Store["Dialog Store"] --> Reducer
+    Reducer --> Snapshot["Immutable Chat State"]
+    Snapshot --> UI["Chat Presentation"]
+    Reducer --> Effects["Metadata Effects"]

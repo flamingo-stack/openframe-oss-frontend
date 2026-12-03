@@ -1,0 +1,6 @@
+flowchart LR
+    Caller["OpenFrame component"] -->|"ClassValue inputs"| Cn["cn helper"]
+    Cn -->|"Conditional composition"| Clsx["clsx"]
+    Clsx -->|"Class-name string"| Merge["Customized tailwind-merge"]
+    Typography["OpenFrame text utilities"] -->|"ods-typography group"| Merge
+    Merge -->|"Conflict-free class string"| Caller

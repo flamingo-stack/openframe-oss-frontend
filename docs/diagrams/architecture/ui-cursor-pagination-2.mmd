@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User
+    participant Pager as CursorPagination
+    participant Parent as Paged List
+    participant API as Cursor API
+    User->>Pager: Select Next
+    Pager->>Pager: Check hasNextPage and endCursor
+    Pager->>Parent: onNext(endCursor)
+    Parent->>API: Request page after cursor
+    API-->>Parent: Items and next-page metadata
+    Parent-->>Pager: Render updated props
+    Pager-->>User: Show updated count and controls

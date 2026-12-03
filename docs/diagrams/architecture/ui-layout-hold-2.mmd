@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Host as "Host component"
+    participant Hold as "TextHold"
+    participant Browser as "Browser layout engine"
+    participant User as "Assistive technology"
+    Host->>Hold: Supply final static words and variant
+    Hold->>Browser: Render an inline span with the words
+    Browser->>Browser: Wrap words using the active font and width
+    alt bar variant
+        Hold->>Browser: Apply skeleton surface and line mask
+        Browser-->>Host: Paint one rounded bar per wrapped line
+    else blank variant
+        Hold->>Browser: Apply invisible text styling
+        Browser-->>Host: Preserve space without a visible bar
+    end
+    Hold-->>User: Hide the hold with aria-hidden

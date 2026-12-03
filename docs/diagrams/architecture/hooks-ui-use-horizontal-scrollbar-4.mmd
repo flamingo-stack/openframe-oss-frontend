@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User as User
+    participant Track as Track
+    participant Hook as Hook
+    participant Content as Scroll Container
+    User->>Track: Click track
+    Track->>Hook: onTrackClick event
+    Hook->>Hook: Read ratio and track geometry
+    Hook->>Hook: Clamp target fraction
+    Hook->>Content: scrollTo left with smooth behavior
+    Content-->>Hook: Scroll event
+    Hook->>Hook: RAF sync thumb and edge state

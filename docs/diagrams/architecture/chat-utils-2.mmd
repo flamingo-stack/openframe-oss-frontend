@@ -1,11 +1,22 @@
 flowchart TD
-    Synthetic["Synthetic Message"] --> HasSeq{"Has streamSeq?"}
+    ChatUtils["Chat Utils"] --> Core["Core Chat Processing"]
+    ChatUtils --> Conversation["Conversation And History"]
+    ChatUtils --> Attachments["Attachments"]
+    ChatUtils --> Navigation["Navigation And Links"]
+    ChatUtils --> Sources["Sources And Citations"]
+    ChatUtils --> Tools["Tools Approvals And Tickets"]
+    ChatUtils --> Icons["Icons And Card Styling"]
+    ChatUtils --> Events["Events And Stream Coordination"]
 
-    HasSeq -->|Yes| RoleCoverage["Check per-role max persisted seq"]
-    HasSeq -->|No| GlobalCheck["Check global historyMaxStreamSeq"]
+    Core --> Stream["Chat Stream"]
+    Core --> Historical["Process Historical Messages"]
+    Core --> Display["Thread Display"]
 
-    RoleCoverage --> Covered{"Persisted seq >= message seq?"}
-    GlobalCheck --> Covered
+    Conversation --> Storage["Chat Conversation Storage"]
+    Conversation --> ConversationsApi["Chat Conversations Api"]
+    Conversation --> Merge["History Merge"]
 
-    Covered -->|Yes| Drop["Drop synthetic"]
-    Covered -->|No| Keep["Keep synthetic"]
+    Attachments --> Validation["Openframe Attachment Validation"]
+    Attachments --> Upload["Openframe Attachment Upload"]
+    Attachments --> Tray["Openframe Attachment Tray"]
+    Attachments --> View["Openframe Attachment View"]

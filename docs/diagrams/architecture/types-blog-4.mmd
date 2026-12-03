@@ -1,0 +1,7 @@
+flowchart TD
+    Form["Authoring Form"] --> Create["CreateBlogPostData"]
+    Form --> Update["UpdateBlogPostData"]
+    Create --> Persist["Persistence or API Layer"]
+    Update --> Persist
+    Persist --> Junctions["Category, Tag, and Platform Junctions"]
+    Persist --> Assets["Media Asset Records"]

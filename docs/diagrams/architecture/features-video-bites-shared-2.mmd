@@ -1,0 +1,9 @@
+flowchart TD
+    Item["Program Item"] --> Author["Internal Author"]
+    Author --> HasName{"Has Name?"}
+    HasName -->|"Yes"| AuthorProfile["Return Author Profile"]
+    HasName -->|"No"| FirstHost["Read First Provider Host"]
+    Item --> FirstHost
+    FirstHost --> HostName{"Has Host Name?"}
+    HostName -->|"Yes"| HostProfile["Return Host Profile"]
+    HostName -->|"No"| Missing["Return Null"]

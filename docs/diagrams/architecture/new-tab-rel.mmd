@@ -1,0 +1,8 @@
+flowchart LR
+    Caller["Anchor or window.open caller"] --> Rel["newTabRel"]
+    Rel --> Relative["isOwnSiteHref classification"]
+    Relative --> Local["Local URL detection"]
+    Relative --> Platform["Platform hostname detection"]
+    Rel --> Policy["noopener or noopener noreferrer"]
+    Policy --> Features["newTabFeatures"]
+    Features --> Browser["Browser navigation"]

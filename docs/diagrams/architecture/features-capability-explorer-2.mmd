@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Render Capability Explorer"] --> Scope{"Loading Scope Or Explicit Loading?"}
+    Scope -->|"Yes"| Skeleton["Render Capability Explorer Skeleton"]
+    Scope -->|"No"| Empty{"No Capability Items?"}
+    Empty -->|"Yes"| Null["Render Nothing"]
+    Empty -->|"No"| Measure{"Breakpoint Known?"}
+    Measure -->|"No"| Skeleton
+    Measure -->|"Yes"| Width{"Content Is Large Enough?"}
+    Width -->|"Yes"| Desktop["Render Desktop Tablist And Panel"]
+    Width -->|"No"| Mobile["Render Mobile Snap Carousel"]

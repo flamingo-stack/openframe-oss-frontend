@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant User as User
+    participant Input as TagSearchInput
+    participant Parent as Consuming Screen
+    participant Results as Search Results
+    User->>Input: Types a character
+    Input->>Parent: onSearchChange(nextValue)
+    Parent->>Input: Re-renders with searchValue
+    Parent->>Results: Applies search and tag state
+    User->>Input: Removes a tag
+    Input->>Parent: onTagRemove(tagValue)
+    Parent->>Input: Re-renders with updated tags
+    User->>Input: Presses Enter
+    Input->>Parent: onSubmit(searchValue)

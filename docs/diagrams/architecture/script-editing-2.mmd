@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Parent as Form State
+    participant View as Script Editor View
+    participant CM as CodeMirror
+    Parent->>View: Pass value and editor props
+    View->>CM: Create one editor view
+    CM-->>View: User changes document
+    View-->>Parent: onChange with serialized text
+    Parent->>View: Push updated value
+    View->>CM: Dispatch externalSync transaction
+    CM-->>View: Document updates without echo

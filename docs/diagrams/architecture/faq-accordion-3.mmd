@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Host as Host component
+    participant Accordion as FaqAccordion
+    participant Scope as Loading scope
+    participant User as User
+    Host->>Accordion: Provide items and optional defaults
+    Accordion->>Scope: Read loading state
+    alt Loading is active
+        Scope-->>Accordion: true, or loading prop is true
+        Accordion-->>Host: Render bordered skeleton rows
+    else Data is ready
+        Scope-->>Accordion: false
+        Accordion-->>Host: Render FAQ rows
+        User->>Accordion: Click or press Enter or Space
+        Accordion->>Accordion: Clone open Set and toggle row id
+        Accordion-->>Host: Re-render row and answer state
+    end

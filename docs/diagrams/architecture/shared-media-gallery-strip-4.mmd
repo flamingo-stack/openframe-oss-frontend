@@ -1,0 +1,15 @@
+flowchart TD
+    Input["Receive media items"] --> LoadingCheck["Check loading scope"]
+    LoadingCheck -->|"Empty while loading"| DrawSkeleton["Draw four strip-sized skeleton tiles"]
+    LoadingCheck -->|"Loaded"| EmptyCheck["Check collection length"]
+    EmptyCheck -->|"Zero"| RenderNothing["Return null"]
+    EmptyCheck -->|"Nonzero"| Split["Build image-only lightbox list"]
+    Split --> Iterate["Iterate items in supplied order"]
+    Iterate --> TypeCheck{{"Image or clip?"}}
+    TypeCheck -->|"Image"| DrawButton["Draw image card button"]
+    TypeCheck -->|"Video or demo"| DrawClip["Draw inline Video tile"]
+    DrawButton --> Wait["Wait for user activation"]
+    Wait --> Index["Calculate image-only index"]
+    Index --> Open["Open ImageGalleryModal"]
+    DrawClip --> Done["Rendered strip"]
+    Open --> Done

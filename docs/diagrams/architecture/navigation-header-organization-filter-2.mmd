@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Receive Props"] --> Match["Find Organization Matching selectedOrgId"]
+    Match -->|"Match found"| Selected["Use Organization Name"]
+    Match -->|"No match"| All["Use All Organizations"]
+    Selected --> Count["Resolve Organization Count"]
+    All --> Total["Use totalDeviceCount"]
+    Count --> Display["Render Label and Optional Count"]
+    Total --> Display

@@ -1,0 +1,12 @@
+flowchart TD
+    Props["MingoAiButtonProps"] --> Resolve["Resolve props and runtime values"]
+    Resolve --> Name["labelProp or assistant.name"]
+    Resolve --> Icon["iconProp or assistant.icon"]
+    Resolve --> Source["source or assistant.source"]
+    Resolve --> Open["assistant.open or openAskAi"]
+    Resolve --> Render["Render library Button"]
+    Render --> Edge["MingoEdgeLight for non-field variants"]
+    Render --> Glyph["Configured icon or AgentMark"]
+    Render --> Text["Assistant label"]
+    Render --> Key["Optional shortcut key cap"]
+    Render --> Marker["ASK_AI_TRIGGER_ATTRIBUTE"]

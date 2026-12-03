@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Ready
+    Ready --> Loading: request starts
+    Loading --> Ready: request succeeds
+    Ready --> Empty: total pages becomes zero
+    Empty --> Loading: request starts
+    Loading --> Empty: request completes with no results
+    Empty --> Ready: results become available

@@ -1,0 +1,9 @@
+flowchart TD
+    App["Application Consumer"] --> Simple["SimpleMarkdownRenderer"]
+    Simple --> Engine["MarkdownEngine"]
+    Engine --> Gate["Loading And Content Gate"]
+    Gate --> Skeleton["Markdown Engine Skeleton"]
+    Gate --> Impl["Markdown Engine Implementation"]
+    Impl --> Plugins["Remark Plugins And Component Overrides"]
+    Impl --> Sanitize["Markdown Sanitization"]
+    Impl --> Output["Rendered Markdown Output"]

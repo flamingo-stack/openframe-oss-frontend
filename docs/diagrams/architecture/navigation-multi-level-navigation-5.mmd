@@ -1,0 +1,6 @@
+flowchart LR
+    TreeSource["Document tree source"] --> HostState["Host selected and expanded state"]
+    HostState --> NavModule["Navigation Multi Level Navigation"]
+    NavModule --> UiPrimitives["Button and loading primitives"]
+    NavModule --> TreeRules["Canonical document-tree navigation rules"]
+    NavModule --> Reader["Document viewer or routed page"]

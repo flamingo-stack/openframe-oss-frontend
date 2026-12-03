@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Source as Chat Entity
+    participant Utility as External App Urls
+    participant Surface as Chat Surface
+    participant ClickUp as ClickUp
+    Source->>Utility: Provide externalId
+    alt identifier is present
+        Utility-->>Surface: Return ClickUp task URL
+        Surface->>ClickUp: Open task deep link
+        ClickUp-->>Surface: Display task detail page
+    else identifier is missing
+        Utility-->>Surface: Return null
+        Surface-->>Source: Omit or disable external link
+    end

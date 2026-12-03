@@ -1,0 +1,6 @@
+flowchart TD
+    A["Raw OS Value"] --> B["Compare Against Aliases"]
+    B --> C{{"Matching OS Entry?"}}
+    C -->|"Yes"| D["Read Canonical ID"]
+    D --> E["Read Label, Icon, and Platform ID"]
+    C -->|"No"| F["Handle Unknown Value"]

@@ -1,0 +1,8 @@
+flowchart TD
+    Selected["Video Or YouTube Item"] --> SharedVideo["Shared Video Component"]
+    SharedVideo --> NearViewport{{"Near Viewport?"}}
+    NearViewport -->|"No"| Poster["Poster Placeholder"]
+    NearViewport -->|"Yes"| Resolve["Resolve Media Kind"]
+    Resolve --> YouTubeKind{{"YouTube Kind?"}}
+    YouTubeKind -->|"Yes"| Facade["Lite YouTube Facade"]
+    YouTubeKind -->|"No"| File["File Player Or Mux Playback"]

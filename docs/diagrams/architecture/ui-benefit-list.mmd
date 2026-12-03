@@ -1,0 +1,9 @@
+flowchart LR
+    Host["Sign-Up Or Marketing Host"] --> Props["BenefitListProps"]
+    Props --> List["BenefitList"]
+    List --> Trial["trialBenefits"]
+    Trial --> Labels["trialLabels"]
+    List --> Render["Responsive Benefit Row"]
+    List --> Hold["TextHold For Loading"]
+    List --> Icons["Trial Term Icons"]
+    Styles["Shared Size And Class Utilities"] --> List

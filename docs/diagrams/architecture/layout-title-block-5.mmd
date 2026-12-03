@@ -1,0 +1,11 @@
+flowchart TD
+    Data["Page Record Data"] --> Props["Title Block Props"]
+    Props --> Content["Title, Subtitle, Image"]
+    Props --> Controls["Back, Actions, Selector"]
+    Scope["Loading Scope Context"] --> LoadingDecision["Loading Decisions"]
+    Content --> LoadingDecision
+    Controls --> LayoutDecision["Layout Decisions"]
+    LoadingDecision --> LayoutDecision
+    LayoutDecision --> Output["Responsive Header Output"]
+    Output --> Measurement["Truncation Measurement"]
+    Measurement --> Tooltip["Conditional Overflow Tooltip"]

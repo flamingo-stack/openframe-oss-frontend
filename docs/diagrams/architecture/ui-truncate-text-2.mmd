@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Render TruncateText"] --> Scope["Read loading scope"]
+    Scope --> LoadingDecision{"Loading requested?"}
+    LoadingDecision -->|"Yes"| RenderSkeleton["Render TextLineSkeleton"]
+    LoadingDecision -->|"No"| MeasureText["Measure inner text span"]
+    MeasureText --> LineMode{"One line or multiple lines?"}
+    LineMode -->|"One line"| SingleLine["Apply truncate block"]
+    LineMode -->|"Multiple lines"| MultiLine["Apply line-clamp-N"]
+    SingleLine --> OverflowCheck["Check rendered overflow"]
+    MultiLine --> OverflowCheck
+    OverflowCheck --> TooltipDecision{"Text overflows?"}
+    TooltipDecision -->|"Yes"| EnabledTooltip["Enable FloatingTooltip"]
+    TooltipDecision -->|"No"| DisabledTooltip["Keep FloatingTooltip disabled"]

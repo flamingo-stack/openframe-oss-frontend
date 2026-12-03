@@ -1,0 +1,5 @@
+flowchart LR
+    Relay["Relay Article Fragment"] --> Normalize["Read Article Form Record"]
+    AssignmentQuery["Assigned Items Request"] --> Combine["Build Stored Article"]
+    Normalize --> Combine
+    Combine --> Seed["Seed Form Once"]

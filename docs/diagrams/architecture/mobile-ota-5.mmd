@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Builtin
+    Builtin --> Pending: applyDownloaded
+    Active --> Pending: applyDownloaded
+    Pending --> Trial: resolveBoot
+    Trial --> Active: applyReady
+    Trial --> Trial: resolveBoot, attempts below limit
+    Trial --> Reverted: attempts reach two
+    Reverted --> Active: pending cleared and version marked bad
+    Active --> Builtin: applyDrop
+    Trial --> Active: applyNothing for active release

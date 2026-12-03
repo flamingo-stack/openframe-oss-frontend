@@ -1,0 +1,11 @@
+flowchart LR
+    Host["Host Application"] --> Rates["ModelTokenRates"]
+    Host --> Exchange["ModelTokenExchange"]
+    Host --> Search["Server-Side Model Search"]
+    Search --> Exchange
+    Rates --> Utility["Model Token Rate Utilities"]
+    Exchange --> Utility
+    Rates --> UI["Shared UI Primitives"]
+    Exchange --> UI
+    Utility --> Display["Formatted Rates And Token Counts"]
+    UI --> Display

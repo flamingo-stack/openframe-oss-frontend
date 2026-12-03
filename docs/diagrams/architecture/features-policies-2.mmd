@@ -1,0 +1,9 @@
+flowchart TD
+    App["OpenFrame web application"] --> Adapter["Caller adapter"]
+    Adapter --> Counts["PolicyHostCounts"]
+    Adapter --> Rows["PolicyTableRow"]
+    Counts --> Derivation["Policy status derivation"]
+    Derivation --> Summary["PolicySummaryStats"]
+    Derivation --> StatusCell["PolicyTableStatus"]
+    Summary --> SummaryCards["PolicySummaryCards"]
+    Rows --> PoliciesTable["PoliciesTable"]

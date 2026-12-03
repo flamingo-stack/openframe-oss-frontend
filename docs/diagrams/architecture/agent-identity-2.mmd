@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant App as Host Application
+    participant Provider as Identity Provider
+    participant Query as React Query
+    participant API as Identity Endpoint
+    App->>Provider: Mount with endpoint and enabled state
+    Provider->>Query: Subscribe to endpoint key
+    Query->>API: Fetch identities when enabled
+    API-->>Query: Identity map or failure
+    Query-->>Provider: Cached identity data
+    Provider-->>App: Publish slug indexed map
+    App->>Provider: Request icon or accent by slug

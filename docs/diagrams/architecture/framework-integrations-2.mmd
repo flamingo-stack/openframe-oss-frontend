@@ -1,0 +1,13 @@
+flowchart TD
+    Base["Shared base policy"] --> NextStack["Next.js configuration stack"]
+    Base --> ReactStack["React configuration stack"]
+    NextStack --> NextVitals["Next Core Web Vitals"]
+    NextStack --> NextTypescript["Next TypeScript"]
+    ReactStack --> ReactHooks["React Hooks recommended-latest"]
+    NextVitals --> PromoteNext["promoteWarnings"]
+    NextTypescript --> PromoteNext
+    ReactHooks --> PromoteReact["promoteWarnings"]
+    PromoteNext --> NextCorrections["Next corrections"]
+    PromoteReact --> ReactCorrections["React corrections"]
+    NextCorrections --> NextResult["next export"]
+    ReactCorrections --> ReactResult["react export"]

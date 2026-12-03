@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Receive BenefitListProps"] --> Terms{"Terms Provided?"}
+    Terms -->|"Yes"| Build["Call trialBenefits"]
+    Terms -->|"No"| EmptyTerms["Use Empty Trial Item List"]
+    Build --> Filter["Drop Terms Without Labels"]
+    EmptyTerms --> Order
+    Filter --> Order{"Items First?"}
+    Order -->|"Yes"| CustomFirst["Custom Items Then Trial Items"]
+    Order -->|"No"| TrialFirst["Trial Items Then Custom Items"]
+    CustomFirst --> HasItems{"Merged List Empty?"}
+    TrialFirst --> HasItems
+    HasItems -->|"Yes"| Null["Return Null"]
+    HasItems -->|"No"| Render["Render Wrapped Benefit List"]

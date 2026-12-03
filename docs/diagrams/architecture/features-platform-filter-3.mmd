@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant User
+    participant Filter as "PlatformFilterComponent"
+    participant Parent as "Consuming Feature"
+    participant Data as "Filtered Data View"
+    User->>Filter: Activate a platform button
+    Filter->>Parent: onPlatformChange(platform value)
+    Parent->>Parent: Update selectedPlatform
+    Parent->>Filter: Re-render with selectedPlatform
+    Parent->>Data: Apply platform selection
+    Data-->>User: Display matching results

@@ -1,0 +1,7 @@
+flowchart LR
+    Dialog["One Dialog"] --> Client["Client Side Thread"]
+    Dialog --> Admin["Admin Side Thread"]
+    Client --> Projection["Approval or Tool Projection"]
+    Admin --> Projection
+    Projection --> Client
+    Projection --> Admin

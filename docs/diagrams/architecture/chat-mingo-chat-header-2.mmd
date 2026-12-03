@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Host as Chat Surface Host
+    participant Header as MingoChatHeader
+    participant Rename as Rename Field
+    participant Menu as Actions Menu
+    participant User as User
+    Host->>Header: Pass title, layout, callbacks, and actions
+    Header->>Header: Derive page, column, avatar, menu, and metadata state
+    Header-->>User: Render header cells
+    User->>Header: Activate a button or custom action
+    Header-->>Host: Invoke the corresponding callback
+    User->>Menu: Open overflow menu
+    Menu-->>User: Show grouped chat and extra actions
+    User->>Header: Enter rename mode
+    Header->>Rename: Render selected title field
+    Rename-->>Host: Submit on Enter or blur, cancel on Escape

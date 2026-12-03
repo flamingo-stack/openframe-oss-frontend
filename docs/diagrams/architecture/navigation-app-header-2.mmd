@@ -1,0 +1,10 @@
+flowchart TD
+    Render["Render AppHeader"] --> LoadingCheck{{"Loading active?"}}
+    LoadingCheck -->|"Yes"| Skeleton["Render CSS-responsive skeleton"]
+    LoadingCheck -->|"No"| Breakpoint["Read md breakpoint"]
+    Breakpoint --> MobileCheck{{"Below md?"}}
+    MobileCheck -->|"Yes"| Mobile["Burger or Mingo icon, logo, mobile search"]
+    MobileCheck -->|"No"| Desktop["Centered search, desktop actions, avatar"]
+    Skeleton --> Handoff["Hand off without layout jump"]
+    Mobile --> Handoff
+    Desktop --> Handoff

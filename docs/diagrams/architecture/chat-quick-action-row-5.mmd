@@ -1,0 +1,9 @@
+flowchart TD
+    Trigger["Activate All"] --> Breakpoint{{"Medium breakpoint?"}}
+    Breakpoint -->|"yes"| Desktop["Open overlay menu above row"]
+    Breakpoint -->|"no"| Mobile["Open bottom drawer sheet"]
+    Desktop --> Items["Render every ordinary action"]
+    Mobile --> Items
+    Items -->|"select"| Callback["Call action onSelect"]
+    Items -->|"close without selection"| Restore["Return focus to All trigger"]
+    Callback --> Composer["Host may move focus to composer"]

@@ -1,0 +1,18 @@
+flowchart TD
+    Parts["Flattened Assistant Parts"] --> PartType{{"Part Type"}}
+    PartType -->|"Dynamic Tool"| Tool["Evaluate Tool And Approval Batch"]
+    PartType -->|"Pending Escalation"| Escalation["Incomplete And Idle"]
+    PartType -->|"Started Compaction"| Compaction["Incomplete And Busy"]
+    PartType -->|"Other Explicitly Complete Type"| Complete["No State Change"]
+    Tool --> ToolState{{"Tool Leaves Work Open?"}}
+    ToolState -->|"No"| Complete
+    ToolState -->|"Yes, Waiting"| Escalation
+    ToolState -->|"Yes, Working"| Working["Set Incomplete And Agent Busy"]
+    Escalation --> More["Inspect Remaining Parts"]
+    Compaction --> More
+    Working --> More
+    Complete --> More
+    More --> Final{{"Any Incomplete Part?"}}
+    Final -->|"No"| Undefined["Return Undefined"]
+    Final -->|"Yes, Busy Found"| Busy["Return Agent Busy True"]
+    Final -->|"Yes, Idle Only"| Idle["Return Empty State"]

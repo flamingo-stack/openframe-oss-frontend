@@ -1,0 +1,9 @@
+flowchart LR
+    Host["Host Form"] -->|"Controlled values and callbacks"| Selector["VideoSourceSelector"]
+    Selector -->|"Select source"| Toggle["Source Toggle"]
+    Selector -->|"Edit URL"| Youtube["YouTube URL Input"]
+    Selector -->|"Choose file"| Picker["Browser File Picker"]
+    Picker -->|"Video file"| Upload["Host Upload Function"]
+    Upload -->|"Uploaded URL and progress"| Selector
+    Selector -->|"Persist URL and poster"| Host
+    Selector -->|"Preview URL"| Preview["Custom Preview or Shared Video"]

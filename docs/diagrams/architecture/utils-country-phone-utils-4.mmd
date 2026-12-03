@@ -1,0 +1,11 @@
+flowchart TD
+    Load["Load Country Options"] --> Select["User Selects Country"]
+    Select --> Resolve["Keep Country Code"]
+    Resolve --> Input["User Enters Phone Number"]
+    Input --> Optional{{"Value Empty?"}}
+    Optional -->|"Yes"| Accept["Optional Field Is Valid"]
+    Optional -->|"No"| Validate["Validate For Selected Country"]
+    Validate --> Valid{{"Valid Number?"}}
+    Valid -->|"No"| Error["Show Form Error"]
+    Valid -->|"Yes"| Format["Format As E.164"]
+    Format --> Submit["Submit Normalized Value"]

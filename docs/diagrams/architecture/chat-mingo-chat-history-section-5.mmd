@@ -1,0 +1,9 @@
+flowchart LR
+    Package["openframe-frontend-core"] --> Section["MingoChatHistorySection"]
+    Section --> Shared["Shared chat-list primitives"]
+    Section --> Groups["Day grouping"]
+    Section --> Search["Search modal and input"]
+    Section --> Menus["Actions menus"]
+    Section --> Loading["Loading and skeleton primitives"]
+    App["OpenFrame frontend app"] --> Package
+    Section --> App

@@ -1,0 +1,6 @@
+flowchart TD
+    ActionsInput["actions supplied"] --> Explicit{{"actionsVariant supplied?"}}
+    Explicit -->|"Yes"| ExplicitVariant["Use explicit variant"]
+    Explicit -->|"No"| PageType{{"Page variant is list?"}}
+    PageType -->|"Yes"| IconActions["Use icon-buttons"]
+    PageType -->|"No"| PrimaryActions["Use primary-buttons"]

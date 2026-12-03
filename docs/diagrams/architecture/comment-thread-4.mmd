@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant User
+    participant Row as Comment Thread Row
+    participant Composer as Comment Composer
+    participant Host as Host Surface
+
+    User->>Row: Click Reply
+    Row->>Composer: Open composer for root
+    User->>Composer: Submit body
+    Composer->>Row: Invoke onReply(rootId, body)
+    Row->>Host: Await host mutation
+    alt Host returns false
+        Host-->>Row: Failure result
+        Row-->>Composer: Keep draft and composer open
+    else Host succeeds or returns void
+        Host-->>Row: Success result
+        Row-->>Composer: Close composer and clear submitted state
+    end

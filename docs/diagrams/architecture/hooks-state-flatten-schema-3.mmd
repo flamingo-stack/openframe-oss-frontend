@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Query as GraphQL Query
+    participant Parser as Variable Parser
+    participant Introspector as Schema Introspector
+    participant Flatten as Flatten Schema
+    participant Url as URL State Layer
+    Query->>Parser: Extract variable definitions
+    Parser-->>Flatten: Provide top-level variables
+    Introspector-->>Flatten: Provide input-object fields
+    Flatten->>Flatten: Flatten variables and nested fields
+    Flatten->>Flatten: Merge defaults
+    Flatten->>Flatten: Validate URL names
+    Flatten-->>Url: Provide parameter metadata
+    Url->>Url: Read or write URL values

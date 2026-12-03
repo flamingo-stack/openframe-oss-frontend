@@ -1,0 +1,7 @@
+flowchart LR
+    TicketSurface["Ticket Surface"] --> Card["TicketLinkedDeliveryCard"]
+    Card --> Normalize["DeliveryItem Mapping"]
+    Normalize --> Row["DeliveryRow"]
+    Row --> DeliveryList["Delivery List Destination"]
+    Card --> Frame["Content Card Frame Styling"]
+    DeliveryList --> Filter["Search Filter For External ID"]

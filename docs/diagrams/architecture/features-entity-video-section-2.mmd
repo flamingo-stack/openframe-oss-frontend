@@ -1,0 +1,16 @@
+flowchart TD
+    Start["Receive section props"] --> LoadingCheck{{"Loading scope active?"}}
+    LoadingCheck -->|"Yes"| Skeleton["Render player or tab skeleton"]
+    LoadingCheck -->|"No"| Captions["Resolve explicit or derived captions"]
+    Captions --> ContentCheck{{"Any video, summary, or bites?"}}
+    ContentCheck -->|"No"| Empty["Render nothing"]
+    ContentCheck -->|"Yes"| FullSource["Resolve YouTube before uploaded video"]
+    FullSource --> BothVideoCheck{{"Full video and highlights?"}}
+    BothVideoCheck -->|"Yes"| Tabs["Render Full Video and Highlights tabs"]
+    BothVideoCheck -->|"No"| SingleVideo["Render available single player"]
+    Tabs --> Summary["Optionally render Markdown summary"]
+    SingleVideo --> Summary
+    Summary --> BitesCheck{{"Video bites present?"}}
+    BitesCheck -->|"Yes"| Bites["Render VideoBitesStrip"]
+    BitesCheck -->|"No"| Complete["Finish section"]
+    Bites --> Complete

@@ -1,0 +1,8 @@
+sequenceDiagram
+    participant Caller as Navigation caller
+    participant Utility as Is Cross Origin Url
+    participant Consumer as Anchor decision
+    Caller->>Utility: Provide URL or nullish value
+    Utility->>Utility: Check empty, document, and relative prefixes
+    Utility-->>Caller: Return boolean classification
+    Caller->>Consumer: Apply navigation policy

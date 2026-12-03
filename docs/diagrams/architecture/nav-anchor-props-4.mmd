@@ -1,0 +1,8 @@
+flowchart LR
+    Decision["isNewTab"] --> AttrHelper["newTabAnchorAttrs"]
+    Href["href"] --> AttrHelper
+    Platform["targetPlatform"] --> AttrHelper
+    AttrHelper --> Pair["target and rel"]
+    Href --> Builder["buildAnchorProps"]
+    Pair --> Builder
+    Builder --> Optional["Anchor Props Or Undefined"]

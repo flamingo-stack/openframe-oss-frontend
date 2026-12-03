@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Render links"] --> HasLinks{{"Links present?"}}
+    HasLinks -->|"Yes"| Row["Render one editable row per link"]
+    HasLinks -->|"No"| Empty["Render empty-state message"]
+    Row --> Platform["Platform selector"]
+    Row --> Url["URL input"]
+    Row --> Visibility["Visibility selector"]
+    Row --> Remove["Remove button"]
+    Empty --> Add["Add Social Link button"]
+    Platform --> Change["Call onChange with updated array"]
+    Url --> Change
+    Visibility --> Change
+    Remove --> Change
+    Add --> Change

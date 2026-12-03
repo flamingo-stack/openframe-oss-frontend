@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Consumer as React Consumer
+    participant Hook as useWindowSize
+    participant Window as Browser Window
+    Consumer->>Hook: Mount hook
+    Hook->>Window: Read innerWidth and innerHeight
+    Window-->>Hook: Current dimensions
+    Hook->>Hook: Compare with current state
+    Hook->>Window: Add resize listener
+    Window-->>Hook: Emit resize event
+    Hook->>Window: Read dimensions again
+    Window-->>Hook: New dimensions
+    Hook-->>Consumer: Return updated dimensions
+    Consumer->>Hook: Unmount hook
+    Hook->>Window: Remove resize listener

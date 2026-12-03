@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant Caller as "Calling View"
+    participant Chip as "Slack Channel Chip"
+    participant Scope as "Loading Scope"
+    participant LinkShim as "Link Shim"
+    participant Browser as "Browser"
+    Caller->>Chip: "Pass name, href, and className"
+    Chip->>Scope: "Read loading state"
+    alt loading scope is active
+        Scope-->>Chip: "true"
+        Chip-->>Caller: "Return icon plus text skeleton"
+    else loading scope is inactive
+        Scope-->>Chip: "false"
+        Chip-->>Caller: "Build icon plus channel label"
+        alt href is present
+            Chip->>LinkShim: "Wrap chip with external destination"
+            LinkShim-->>Browser: "Open destination in a new tab on activation"
+        else href is absent
+            Chip-->>Caller: "Return unlinked chip"
+        end
+    end

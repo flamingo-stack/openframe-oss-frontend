@@ -1,0 +1,14 @@
+flowchart TD
+    Items["Items And Render Function"] --> Render["Render Slides"]
+    Render --> Track["Horizontal Scroll Track"]
+    Gesture["Swipe Or Track Scroll"] --> Track
+    Arrow["Previous Or Next Arrow"] --> Request["Navigation Request"]
+    Focus["focusIndex Change"] --> Request
+    Timer["Elapsed Autoplay Interval"] --> Request
+    Request --> Scroll["Smooth scrollTo"]
+    Scroll --> Track
+    Track --> Measure["Read scrollLeft And Geometry"]
+    Measure --> Active["Set Active Index"]
+    Active --> Indicators["Dots And Counter"]
+    Active --> Restart["Reset Resumable Wait"]
+    Restart --> Timer

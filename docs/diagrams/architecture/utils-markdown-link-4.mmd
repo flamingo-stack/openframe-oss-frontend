@@ -1,0 +1,9 @@
+flowchart TD
+    Input["Authored rel Input"] --> Normalize["authoredRelTokens"]
+    Normalize --> SEO["nofollow, ugc, sponsored"]
+    SEO --> FollowCheck["isNofollowRel"]
+    SEO --> Target["New-Tab Decision"]
+    Target -->|"New Tab"| AddSafety["Append noopener noreferrer"]
+    Target -->|"Same Tab"| KeepSEO["Keep Authored Tokens"]
+    AddSafety --> RenderRel["renderedLinkRel Output"]
+    KeepSEO --> RenderRel

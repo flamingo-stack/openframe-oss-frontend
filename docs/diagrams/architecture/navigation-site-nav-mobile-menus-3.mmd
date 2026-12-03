@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Host as Host page
+    participant Header as Site header
+    participant Check as Navigation predicate
+    participant Sheet as Mobile navigation sheet
+    Host->>Header: Provide site navigation fields
+    Header->>Check: Evaluate menu availability
+    Check-->>Header: Return true or false
+    alt menus available
+        Header-->>Host: Render mobile menu trigger
+        Host->>Sheet: Open sheet after user action
+        Sheet->>Check: Reuse the same menu decision
+        Check-->>Sheet: Confirm non-empty menu source
+        Sheet-->>Host: Render navigation entries
+    else no menus available
+        Header-->>Host: Omit mobile menu trigger
+    end

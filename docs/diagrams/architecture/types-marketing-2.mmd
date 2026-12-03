@@ -1,0 +1,32 @@
+classDiagram
+    class MarketingCampaign {
+        +number id
+        +string name
+        +string description
+        +string start_date
+        +CampaignStatus status
+        +CampaignContentSource content_source
+        +unknown[] selected_accounts
+        +Record settings
+        +string custom_instructions
+    }
+    class AIContent {
+        +number id
+        +number campaign_id
+        +ContentType content_type
+        +string content
+        +ContentStatus status
+        +boolean selected_for_publish
+        +number distribution_channel_id
+    }
+    class AIMedia {
+        +number id
+        +number campaign_id
+        +MediaType media_type
+        +MediaProvider provider
+        +MediaStatus status
+        +MediaDimensions dimensions
+        +number distribution_channel_id
+    }
+    MarketingCampaign "1" --> "0..*" AIContent : generates
+    MarketingCampaign "1" --> "0..*" AIMedia : generates

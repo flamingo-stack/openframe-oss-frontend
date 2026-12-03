@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Agent Slug"] --> Lookup["Read Identity Accent"]
+    Lookup --> Valid{"Valid Hex Color?"}
+    Valid -->|"No"| None["No Surface Tint"]
+    Valid -->|"Yes"| Mix["Build CSS Color Mix Values"]
+    Mix --> Border["Border Color"]
+    Mix --> Gradients["Radial And Linear Background"]
+    Border --> Style["CSS Properties"]
+    Gradients --> Style

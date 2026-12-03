@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant View as Content View
+    participant Hook as useSelfFetch
+    participant Fetch as contentFetch
+    participant Server as Content Endpoint
+
+    View->>Hook: Change URL
+    Hook->>Fetch: Request URL with AbortSignal
+    Fetch->>Server: GET current URL
+    View->>Hook: Change URL again or unmount
+    Hook->>Fetch: Abort stale request
+    Fetch-->>Hook: AbortError or late response
+    Hook->>Hook: Ignore because request is cancelled
+    Server-->>Fetch: JSON for current request
+    Fetch-->>Hook: JSON response
+    Hook-->>View: Update data and dataUrl

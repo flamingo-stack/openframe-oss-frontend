@@ -1,0 +1,8 @@
+flowchart LR
+    App["Web application"] --> Swatch["ColorSwatch"]
+    Selector["Color selector"] --> Swatch
+    Swatch --> Props["ColorSwatchProps"]
+    Swatch --> LoadingScope["useLoadingScope"]
+    LoadingScope --> Skeleton["UnifiedSkeleton"]
+    Swatch --> ClassNames["cn utility"]
+    Swatch --> Preview["Inline color preview"]

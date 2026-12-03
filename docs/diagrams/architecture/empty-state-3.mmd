@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant User as User
+    participant Empty as EmptyState
+    participant Browser as Browser URL
+    participant Router as Navigation router
+    User->>Empty: Select Reset Filters
+    Empty->>Browser: Read pathname, query, and hash
+    Empty->>Browser: Delete owned filter parameters
+    Empty->>Router: Replace URL without scrolling
+    Router-->>User: Show the unfiltered surface

@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant User
+    participant Section as TranscribeSummarizeSection
+    participant Host
+    participant Service as Host processing service
+    User->>Section: Select Generate
+    Section->>Host: onTranscribe()
+    Host->>Section: isProcessing=true
+    Host->>Service: Start transcription workflow
+    Service-->>Host: Processing status
+    Host-->>Section: status and statusMessage
+    alt User cancels and cancellation is enabled
+        User->>Section: Select Cancel
+        Section->>Host: onCancel()
+        Host-->>Section: isCancelling=true
+        Service-->>Host: Cancellation result
+        Host-->>Section: isProcessing=false
+    else Processing completes
+        Service-->>Host: Transcript and summary result
+        Host-->>Section: status=success and hasResult=true
+    end

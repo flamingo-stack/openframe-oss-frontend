@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Builder as Stack Builder
+    participant Api as Stack API
+    participant Calculator as Cost Calculator
+    participant Report as Detail Response
+    Builder->>Api: Create or update stack
+    Api-->>Builder: UserStack
+    Builder->>Calculator: Calculate costs for selections
+    Calculator-->>Report: StackCostCalculation
+    Report->>Report: Calculate margin improvement
+    Report-->>Builder: Stack detail response

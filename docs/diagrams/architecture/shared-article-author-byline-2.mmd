@@ -1,0 +1,10 @@
+flowchart TD
+    Card["Byline Card"] --> AvatarRegion["Avatar Region"]
+    Card --> BodyRegion["Content Region"]
+    AvatarRegion --> AvatarImage["Avatar Image"]
+    AvatarRegion --> AvatarPlaceholder["User Placeholder"]
+    BodyRegion --> NameRow["Author Name and Date"]
+    BodyRegion --> JobTitle["Job Title"]
+    BodyRegion --> Bio["Biography or Fallback Biography"]
+    NameRow --> AuthorLink["Optional Author Link"]
+    NameRow --> PublishedDate["UTC-Pinned Published Date"]

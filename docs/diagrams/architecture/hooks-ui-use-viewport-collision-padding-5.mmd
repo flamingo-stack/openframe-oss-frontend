@@ -1,0 +1,12 @@
+flowchart TD
+    Trigger["User Opens Overlay"] --> HookRead["Read Collision Padding"]
+    HookRead --> Combine["Combine Shell And Dock Bounds"]
+    Combine --> Position["Radix Computes Fixed Position"]
+    Position --> Collision{{"Viewport Collision?"}}
+    Collision -->|"No"| Render["Render Overlay"]
+    Collision -->|"Yes"| FlipShift["Flip Or Shift Within Padded Area"]
+    FlipShift --> Height["Constrain To Available Height"]
+    Height --> Render
+    Render --> LayoutChange["Keyboard, Shell, Or Viewport Changes"]
+    LayoutChange --> Remeasure["External Store Re-measures"]
+    ReMeasure["Changed Snapshot"] --> HookRead

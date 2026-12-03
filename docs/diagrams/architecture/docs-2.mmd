@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Host as "Host page"
+    participant Viewer as "DocViewer"
+    participant Tree as "useDocumentTree"
+    participant Structure as "Structure API"
+    participant Content as "Content API"
+    participant Renderer as "Document renderer"
+
+    Host->>Viewer: Mount with source and route
+    Viewer->>Tree: Initialize tree state
+    Tree->>Structure: Fetch structure
+    Tree->>Content: Fetch initial path in parallel
+    Structure-->>Tree: Validated document tree
+    Content-->>Tree: Validated document content
+    Tree-->>Viewer: Selection, content, and loading state
+    Viewer->>Renderer: Render content and handlers
+    Renderer-->>Viewer: Document body or type-specific viewer
+    Viewer-->>Host: Responsive documentation page

@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Pathname"] --> Wildcard{"Wildcard Restriction?"}
+    Wildcard -->|"Yes"| AllowedOnly["Match Allowed Routes"]
+    Wildcard -->|"No"| Restricted{"Matches Restricted Prefix?"}
+    Restricted -->|"Yes"| Deny["Reject Route"]
+    Restricted -->|"No"| AllowList{"Allowed Routes Configured?"}
+    AllowList -->|"No"| Permit["Allow Route"]
+    AllowList -->|"Yes"| MatchAllowed{"Matches Allowed Route Or Descendant?"}
+    MatchAllowed -->|"Yes"| Permit
+    MatchAllowed -->|"No"| Deny
+    AllowedOnly --> MatchAllowed

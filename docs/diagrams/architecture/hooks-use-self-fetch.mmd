@@ -1,0 +1,10 @@
+flowchart LR
+    Caller["Content View"] --> Hook["useSelfFetch"]
+    Scope["Loading Scope"] --> Hook
+    Hook --> Fetch["contentFetch"]
+    Fetch --> Endpoint["Configured Content URL"]
+    Endpoint --> Hook
+    Hook --> State["React State"]
+    State --> Caller
+    Caller --> Patch["setData or reload"]
+    Patch --> Hook

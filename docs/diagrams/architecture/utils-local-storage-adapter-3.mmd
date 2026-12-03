@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Feature as Feature
+    participant Adapter as Adapter
+    participant Namespace as Namespace resolver
+    participant Storage as Web Storage
+    Feature->>Adapter: load()
+    Adapter->>Namespace: namespace()
+    Namespace-->>Adapter: user-a
+    Adapter->>Storage: getItem(user-a.key)
+    Storage-->>Adapter: JSON value or null
+    Feature->>Adapter: save(value)
+    Adapter->>Namespace: namespace()
+    Namespace-->>Adapter: user-b
+    Adapter->>Storage: setItem(user-b.key, JSON value)

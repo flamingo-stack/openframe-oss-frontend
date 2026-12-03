@@ -1,0 +1,13 @@
+flowchart TD
+    Host["Mingo host or chat rail"] --> Section["MingoChatHistorySection"]
+    Host --> Modal["MingoChatSearchModal"]
+    Section --> Header["History caption and actions"]
+    Section --> List["HistoryList"]
+    Modal --> SearchContent["SearchModalContent"]
+    SearchContent --> List
+    List --> Groups["groupDialogsByDay"]
+    List --> Rows["ChatListItem rows"]
+    Rows --> Menus["Chat dialog action menus"]
+    Header --> Scope["My chats or All chats"]
+    Header --> More["Archive and additional actions"]
+    SearchContent --> Debounce["300 ms search debounce"]

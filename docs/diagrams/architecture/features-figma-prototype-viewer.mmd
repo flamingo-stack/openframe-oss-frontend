@@ -1,0 +1,12 @@
+flowchart LR
+    Caller["Application caller"] --> Config["FigmaPrototypeViewerConfig"]
+    Config --> Viewer["FigmaPrototypeViewer"]
+    Viewer --> Mode["View mode resolver"]
+    Viewer --> Url["Embed URL resolver"]
+    Viewer --> UI["UnifiedUI presentation"]
+    UI --> Selector["SectionSelector"]
+    UI --> Skeleton["UnifiedSkeleton"]
+    UI --> Iframe["Figma prototype iframe"]
+    Iframe --> Events["Figma postMessage events"]
+    Events --> Viewer
+    Viewer --> Callback["Section callbacks"]

@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant UI as Chat UI
+    participant Engine as Chat Engine
+    participant Transport as SSE Transport
+    participant API as Chat Stream API
+    participant Decoder as UI Chunk Decoder
+    UI->>Engine: Submit message or approval
+    Engine->>Transport: openTurn(turn, signal)
+    Transport->>Transport: Build message or approval body
+    Transport->>API: Authenticated POST to chatStreamUrl
+    API-->>Transport: SSE response body
+    Transport->>Decoder: readUiChunks(response.body)
+    Decoder-->>Engine: Stream UI chunks
+    Engine-->>UI: Updated unified chat state

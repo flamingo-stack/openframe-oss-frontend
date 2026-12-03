@@ -1,0 +1,14 @@
+flowchart LR
+    Props["FieldWrapperProps"] --> Decision["Rendering decision"]
+    Decision --> Layout["Wrapper layout"]
+    Props --> LabelProps["Label configuration"]
+    LabelProps --> Label["Label"]
+    Props --> RequiredState["required flag"]
+    RequiredState --> Required["RequiredMark"]
+    Props --> StatusState["error and errorVariant"]
+    StatusState --> Status["Positioned status paragraph"]
+    Children["children"] --> Layout
+    Layout --> Output["Rendered field surface"]
+    Label --> Output
+    Required --> Output
+    Status --> Output

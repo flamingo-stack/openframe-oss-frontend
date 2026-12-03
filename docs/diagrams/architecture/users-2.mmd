@@ -1,0 +1,8 @@
+flowchart LR
+    Selection["URL selections"] --> Normalize["Validate statuses and licenses"]
+    Normalize --> Filter["DirectoryUserFilterInput"]
+    Filter --> UsersQuery["directoryUsers"]
+    Filter --> FacetsQuery["directoryUserFilters"]
+    FacetsQuery --> Facets["Facet counts"]
+    UsersQuery --> Rows["User rows"]
+    Facets --> FilterControls["Filter controls"]

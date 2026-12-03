@@ -1,0 +1,6 @@
+flowchart TD
+    Parent["Parent Tag Control"] -->|"items and callbacks"| Popup["HiddenTagsPopup"]
+    Popup -->|"class merging"| Cn["cn Utility"]
+    Popup -->|"remove control"| Button["Button Primitive"]
+    Popup -->|"remove glyph"| Icon["XmarkCircleIcon"]
+    Popup -->|"ref and rows"| Dom["Popup Root and Item Rows"]

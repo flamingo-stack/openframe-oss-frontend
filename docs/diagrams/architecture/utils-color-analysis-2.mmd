@@ -1,0 +1,8 @@
+flowchart TD
+    Background["Background Hex"] --> RGB["hexToRgb"]
+    RGB --> DarkTest["Contrast Against Dark Foreground"]
+    RGB --> LightTest["Contrast Against Light Foreground"]
+    DarkTest --> Compare["Compare Contrast Ratios"]
+    LightTest --> Compare
+    Compare --> Shade["Return dark Or light"]
+    Shade --> Theme["Caller Maps Shade To ODS Theme"]

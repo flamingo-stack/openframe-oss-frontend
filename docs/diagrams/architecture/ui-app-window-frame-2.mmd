@@ -1,0 +1,9 @@
+flowchart LR
+    Outer["Outer Frame"] --> TitleBar["Title Bar"]
+    Outer --> BodyRegion["Body Region"]
+    Outer --> FooterRegion["Footer Region"]
+    TitleBar --> LeftDots["Visible Dots"]
+    TitleBar --> CenterTitle["Optional Centered Title"]
+    TitleBar --> RightDots["Invisible Alignment Dots"]
+    BodyRegion --> Content["Caller-Provided Children"]
+    FooterRegion --> FooterContent["Caller-Provided Footer"]

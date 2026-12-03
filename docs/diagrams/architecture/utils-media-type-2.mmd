@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Selected File"] --> Mime["Read and Normalize MIME Type"]
+    Mime --> ImageMime{"Image MIME?"}
+    ImageMime -->|"Yes"| Image["Return image"]
+    ImageMime -->|"No"| VideoMime{"Video MIME?"}
+    VideoMime -->|"Yes"| Video["Return video"]
+    VideoMime -->|"No"| Extension["Read Lower-Case Extension"]
+    Extension --> ImageExt{"Supported Image Extension?"}
+    ImageExt -->|"Yes"| Image
+    ImageExt -->|"No"| VideoExt{"Supported Video Extension?"}
+    VideoExt -->|"Yes"| Video
+    VideoExt -->|"No"| Unsupported["Return null"]

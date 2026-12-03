@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Shell as "Root Shell"
+    participant Storage as "Browser Storage"
+    participant Gateway as "Tenant Gateway"
+    participant Tokens as "Token Store"
+    participant GraphQL as "GraphQL Client"
+    participant State as "Local Stores"
+
+    Shell->>Storage: Read fresh announcement answer
+    Storage-->>Shell: Announcement or cache miss
+    Shell->>Shell: Evaluate surface, path, and dismissal
+    Shell->>Shell: Reserve bar space before paint
+    Gateway-->>State: Return status and content type
+    State->>State: Update session health
+    Tokens-->>State: Publish epoch or sign-out change
+    GraphQL-->>State: Publish error classifications
+    State-->>Shell: Render stable session or subscription UI

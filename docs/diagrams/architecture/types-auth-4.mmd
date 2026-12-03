@@ -1,0 +1,6 @@
+flowchart TD
+    Start["User Requests Sign Out"] --> Context["Auth Context signOut"]
+    Context --> Provider["Invalidate Provider Session"]
+    Provider --> Clear["Clear Local Auth State"]
+    Clear --> Unauthenticated["Set Status to Unauthenticated"]
+    Unauthenticated --> PublicSurface["Render Public or Sign-In Surface"]

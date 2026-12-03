@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Receive trigger props"] --> Split["Separate trigger-specific props"]
+    Split --> Label["Resolve accessible label"]
+    Split --> Glyph["Resolve custom or default glyph"]
+    Split --> Classes["Resolve custom or default classes"]
+    Label --> Compose["Compose shared Button props"]
+    Glyph --> Compose
+    Classes --> Compose
+    Compose --> Render["Render outline icon button"]
+    Render --> Ref["Forward HTML button ref"]

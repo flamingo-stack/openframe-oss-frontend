@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Element as Interactive Element
+    participant Hook as useInteractiveState
+    participant React as React State
+    participant Consumer as Consumer Render
+    Element->>Hook: onMouseEnter, onFocus, or onMouseDown
+    Hook->>React: Set one interaction flag to true
+    React-->>Consumer: Re-render with updated state
+    Element->>Hook: onMouseLeave, onBlur, or onMouseUp
+    Hook->>React: Set one interaction flag to false
+    React-->>Consumer: Re-render with updated state
+    Consumer->>Hook: setActive(active)
+    Hook->>React: Set isActive to requested value
+    React-->>Consumer: Re-render with updated state

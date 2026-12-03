@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> ReadyToCreate: "Unique non-empty query"
+    ReadyToCreate --> Creating: "Click create or press Enter"
+    Creating --> Selected: "Callback returns a tag"
+    Creating --> Idle: "Callback returns null"
+    Creating --> Idle: "Callback throws"
+    Selected --> Idle: "Selection callback completed"

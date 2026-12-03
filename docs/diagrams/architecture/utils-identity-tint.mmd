@@ -1,0 +1,9 @@
+flowchart TD
+    Consumer["Agent-owned surface"] --> IdentityTint["identityTint helper"]
+    Accent["Optional agent accent colour"] --> IdentityTint
+    IdentityTint --> Style["React CSSProperties object"]
+    Style --> Border["Mixed border colour"]
+    Style --> Wash["Subtle surface wash"]
+    Style --> Glow["Lower-right corner glow"]
+    IdentityTint --> NoStyle["Undefined when accent is absent"]
+    NoStyle --> DefaultSurface["Existing surface styles remain active"]

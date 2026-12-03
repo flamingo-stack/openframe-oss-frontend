@@ -1,0 +1,9 @@
+flowchart LR
+    Input["Form or Enrichment Input"] --> Contact["ContactFields"]
+    Contact --> Labels["Field Labels for UI"]
+    Contact --> Source["Field Sources and Email Metadata"]
+    Contact --> Export["contactToHubspot"]
+    Export --> HubSpot["HubSpot Contact Update"]
+    HubSpot --> Import["hubspotToContact"]
+    Import --> Contact
+    Contact --> Tables["Shared Contact Tables"]

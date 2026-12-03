@@ -1,0 +1,7 @@
+flowchart TD
+    Start["User Selects Browse Action"] --> Check{{"item.targetPlatform Is Truthy?"}}
+    Check -->|"yes"| BuildProps["Call useNavLinkViaRuntime"]
+    BuildProps --> Runtime["Mounted Chat Runtime Applies Navigation Rule"]
+    Runtime --> HostDestination["Open Named Host Platform"]
+    Check -->|"no"| PlainLink["Build href Link With openInNewTab"]
+    PlainLink --> ExternalDestination["Open Outside Destination In New Tab"]

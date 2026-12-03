@@ -1,0 +1,10 @@
+flowchart LR
+    Zone["IANA zone string"] --> Value["Option value"]
+    Zone --> Normalize["Replace underscore for display"]
+    Zone --> Offset["Resolve short GMT offset"]
+    Normalize --> Label["Option label"]
+    Offset --> Label
+    Value --> Option["Autocomplete option"]
+    Label --> Option
+    Option --> Selected["Controlled selection"]
+    Selected --> Submit["Consumer storage or submission"]

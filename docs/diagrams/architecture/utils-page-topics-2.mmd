@@ -1,0 +1,10 @@
+flowchart LR
+    Home["/"] --> Blog["/blog"]
+    Blog --> Post["/blog/my-post"]
+    Post --> PostSection["/blog/my-post#details"]
+    BlogTag["Tag: /blog"] -.-> Blog
+    BlogTag -.-> Post
+    BlogTag -.-> PostSection
+    PostTag["Tag: /blog/my-post"] -.-> Post
+    PostTag -.-> PostSection
+    SectionTag["Tag: /blog/my-post#details"] -.-> PostSection

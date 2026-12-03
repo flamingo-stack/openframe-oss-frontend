@@ -1,0 +1,24 @@
+flowchart TD
+    Start["Call request()"] --> Build["Build and classify URL"]
+    Build --> LocalState["Check upgrade and session health"]
+    LocalState --> Gate{{"Gate bypassed or retry?"}}
+    Gate -->|"No"| WaitSession["Wait for session"]
+    WaitSession --> WaitSubscription["Wait for subscription"]
+    WaitSubscription --> Recheck["Recheck local terminal state"]
+    Gate -->|"Yes"| Headers["Build headers and capture token epoch"]
+    Recheck --> Headers
+    Headers --> Timer["Install timeout and caller-signal bridge"]
+    Timer --> Fetch["Send fetch with cookies"]
+    Fetch --> Status["Inspect upgrade, gateway, and HTTP status"]
+    Status --> AuthFailure{{"Eligible 401?"}}
+    AuthFailure -->|"Yes"| Refresh["Join shared token refresh"]
+    Refresh --> Outcome{{"Refresh outcome"}}
+    Outcome -->|"Refreshed"| Retry["Retry once"]
+    Outcome -->|"Transient"| Paused["Return auth unavailable or offline"]
+    Outcome -->|"Failed"| Logout["Force logout and return 401"]
+    AuthFailure -->|"No"| Parse["Parse JSON and derive error"]
+    Retry --> Fetch
+    Paused --> Finish["Resolve ApiResponse"]
+    Logout --> Finish
+    Parse --> Finish
+    Finish --> Cleanup["Clear timeout"]

@@ -1,0 +1,9 @@
+flowchart TD
+    Managers["Package manager definitions"] --> Row["Software row model"]
+    Row --> RowFields["Software row fields"]
+    RowFields --> Form["Software action form"]
+    Form --> Schedule["Schedule fields"]
+    Form --> Policies["Update settings"]
+    Copy["Install and update copy"] --> Form
+    Form --> Scope["Operating-system device scope"]
+    Form --> Result["Host submission callback"]

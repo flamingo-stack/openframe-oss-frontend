@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Render Component"] --> Read["Read Loading Scope"]
+    Read --> Combine["Combine Scope and Prop"]
+    Combine --> HasRows{{"Loading and Empty?"}}
+    HasRows -->|"Yes"| Skeleton["Render Inert Skeleton List"]
+    HasRows -->|"No"| Loaded["Render Loaded Items"]
+    Skeleton --> SameList["Use SortableList with No-Op Reorder"]
+    SameList --> SkeletonRows["Render Configurable Skeleton Rows"]
+    Loaded --> NormalList["Use SortableList with Host Reorder"]

@@ -1,0 +1,12 @@
+flowchart TD
+    Host["Host Application"] --> Provider["NotificationsProvider"]
+    Provider --> State["Reducer State"]
+    Provider --> Drawer["NotificationDrawer"]
+    Provider --> Popups["NotificationPopups"]
+    Drawer --> Tile["NotificationTile"]
+    Popups --> Tile
+    Drawer --> Custom["Optional Custom Tile Renderer"]
+    Popups --> Custom
+    Tile --> Approval["ApprovalRequestNotificationTile"]
+    Approval --> Chat["Approval Batch and Policy Review UI"]
+    Provider --> Persistence["Host Persistence Callbacks"]

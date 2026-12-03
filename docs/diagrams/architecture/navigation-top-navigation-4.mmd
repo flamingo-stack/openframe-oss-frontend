@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Render TopNavigation"] --> Size["Apply selected fixed bar size"]
+    Size --> Mobile["Below center breakpoint: center hidden"]
+    Mobile --> LogoFlex["Logo may grow into remaining space"]
+    LogoFlex --> Breakpoint["Reach md or lg breakpoint"]
+    Breakpoint --> CenterVisible["Center becomes visible and flexible"]
+    CenterVisible --> LogoFixed["Logo shrinks to content width"]
+    LogoFixed --> ActionsRight["CTA and side actions remain at right edge"]

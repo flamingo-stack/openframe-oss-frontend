@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> NoToolbar
+    NoToolbar --> ToolbarMounted: callback ref receives element
+    ToolbarMounted --> Measuring: effect starts
+    Measuring --> Observing: initial height published
+    Observing --> Observing: ResizeObserver reports size change
+    Observing --> NoToolbar: callback ref receives null
+    ToolbarMounted --> NoToolbar: toolbar removed before effect
+    NoToolbar --> [*]

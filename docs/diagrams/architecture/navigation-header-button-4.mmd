@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Consumer as Navigation Consumer
+    participant Header as Header Button
+    participant Button as Shared Button
+    participant Dot as Unread Dot
+    Consumer->>Header: Pass icon and display state
+    Header->>Button: Render cell variant and composed classes
+    alt unread indicator enabled
+        Header->>Dot: Render fixed or responsive dot
+        Header-->>Consumer: Return button with icon and indicator
+    else unread indicator disabled
+        Header-->>Consumer: Return button with icon only
+    end

@@ -1,0 +1,5 @@
+flowchart LR
+    App["Desktop Tauri Application"] --> Client["async_nats Client"]
+    Client --> Auth["Core Auth"]
+    Auth --> Protocol["NATS Authentication Protocol"]
+    Protocol --> Server["NATS Server"]

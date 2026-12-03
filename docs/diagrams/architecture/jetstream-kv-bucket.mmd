@@ -1,0 +1,6 @@
+flowchart LR
+    Client["Desktop Application"] --> Native["Native Integration"]
+    Native --> AsyncNats["async_nats JetStream Client"]
+    AsyncNats --> StreamInfo["JetStream Stream Info"]
+    StreamInfo --> Status["Jetstream Kv Bucket Status"]
+    Status --> Consumer["Status Consumer"]

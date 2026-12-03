@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Image Slide Selected"] --> Trim["Trim Raw Source"]
+    Trim --> HasUrl{{"Has Image URL?"}}
+    HasUrl -->|"No"| NoUrl["Render No URL Message"]
+    HasUrl -->|"Yes"| Failed{{"Previously Failed?"}}
+    Failed -->|"Yes"| Unavailable["Render Unavailable State And Link"]
+    Failed -->|"No"| Loading["Render Skeleton And Hidden Image"]
+    Loading --> Loaded{{"Image Load Succeeds?"}}
+    Loaded -->|"Yes"| Visible["Reveal Image"]
+    Loaded -->|"No"| Record["Record Failed Raw URL"]
+    Record --> Unavailable

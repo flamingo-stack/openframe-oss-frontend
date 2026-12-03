@@ -1,0 +1,11 @@
+flowchart LR
+    Runtime["Chat Runtime"] --> Target["navLinkTarget"]
+    Href["Raw Href"] --> Target
+    Platform["Target Platform"] --> Target
+    Target --> Resolve["resolveHrefForRuntime"]
+    Resolve --> Decision["computeIsNewTab"]
+    Decision --> Attrs["newTabAnchorAttrs"]
+    Href --> Build["buildAnchorProps"]
+    Decision --> Build
+    Attrs --> Build
+    Build --> Anchor["Anchor Props"]

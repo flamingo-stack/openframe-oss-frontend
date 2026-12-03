@@ -1,0 +1,11 @@
+flowchart LR
+    Host["Host Application"] --> Carousel["SnapCarousel"]
+    Carousel --> Track["Native Scroll Track"]
+    Carousel --> Slide["SnapCarouselSlide"]
+    Carousel --> Controls["SnapCarouselControls"]
+    Carousel --> Auto["useAutoplay"]
+    Carousel --> View["useInView"]
+    Carousel --> Timer["useResumableTimeout"]
+    Controls --> Arrow["StepArrowButton"]
+    Controls --> Skeleton["TextLineSkeleton"]
+    Carousel --> Utility["cn Utility"]

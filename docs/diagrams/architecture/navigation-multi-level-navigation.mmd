@@ -1,0 +1,14 @@
+flowchart TD
+    Data["NavigationNode tree"] --> Desktop["MultiLevelNavigation"]
+    Data --> Mobile["MobileNavigationDropdown"]
+    State["selectedPath and expandedNodes"] --> Desktop
+    State --> Mobile
+    Events["onNodeClick and onToggleExpand"] --> Desktop
+    Events --> Mobile
+    Desktop --> DesktopItem["Recursive desktop NavigationItem"]
+    Mobile --> MobileItem["Recursive mobile MobileNavigationItem"]
+    DesktopItem --> Visual["Selected state, icons, rows, and children"]
+    MobileItem --> Visual
+    Loading["Loading scope or isLoading"] --> Skeleton["Responsive tree skeleton"]
+    Skeleton --> Desktop
+    Skeleton --> Mobile

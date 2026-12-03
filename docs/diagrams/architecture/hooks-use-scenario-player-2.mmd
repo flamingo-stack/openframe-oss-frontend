@@ -1,0 +1,6 @@
+flowchart LR
+    Raw["Internal Raw Step"] --> Clamp["Clamp To Scenario Last Step"]
+    Last["lastStep(scenario)"] --> Clamp
+    Reduced["Reduced Motion"] --> Finished["Expose Final Step"]
+    Clamp --> Normal["Public step"]
+    Finished --> Public["Public step"]

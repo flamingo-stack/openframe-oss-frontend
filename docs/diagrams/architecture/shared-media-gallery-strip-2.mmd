@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Render MediaGalleryStrip"] --> Scope["Loading scope active?"]
+    Scope -->|"Yes"| Items["Items available?"]
+    Items -->|"No"| Skeleton["Render strip skeleton"]
+    Items -->|"Yes"| Loaded["Render supplied items"]
+    Scope -->|"No"| Empty["Items empty?"]
+    Empty -->|"Yes"| Null["Render nothing"]
+    Empty -->|"No"| Loaded

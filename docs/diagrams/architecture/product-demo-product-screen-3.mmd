@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> LoadingScopeDetected
+    LoadingScopeDetected --> LoadingView: loading scope active
+    LoadingScopeDetected --> ImportStarted: outside loading scope
+    ImportStarted --> LoadingView: frame renders loading state
+    ImportStarted --> ScreenCached: import resolves
+    ScreenCached --> LoadedView: component re-renders
+    LoadedView --> LoadedView: same key shown again
+    ImportStarted --> ScreenCached: component unmounts before update

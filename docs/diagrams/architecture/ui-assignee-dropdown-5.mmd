@@ -1,0 +1,10 @@
+flowchart LR
+    Ticket["Ticket state"] --> Props["currentAssignee and options"]
+    Props --> Control["Ui Assignee Dropdown"]
+    Control --> Event["onAssign(user ID or null)"]
+    Event --> Mutation["Host assignment mutation"]
+    Mutation --> Updated["Updated ticket state"]
+    Updated --> Props
+    Query["User search query"] --> SearchEvent["onSearchChange"]
+    SearchEvent --> Directory["Host user search"]
+    Directory --> Props

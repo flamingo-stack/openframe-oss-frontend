@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Visitor as "Visitor"
+    participant Client as "Frontend Client"
+    participant Service as "Access Service"
+    participant Records as "Cohort Records"
+    Visitor->>Client: Submit email and code
+    Client->>Service: AccessCodeValidation
+    Service->>Records: Check cohort and code association
+    Records-->>Service: Validation result
+    Service-->>Client: AccessCodeValidationResponse
+    Client-->>Visitor: Show validity and cohort information
+    Visitor->>Client: Continue with access
+    Client->>Service: Consume validated code
+    Service->>Records: Mark code and membership state
+    Records-->>Service: Consumption result
+    Service-->>Client: AccessCodeConsumptionResponse
+    Client-->>Visitor: Show success or explanation

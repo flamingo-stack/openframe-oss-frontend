@@ -1,0 +1,12 @@
+flowchart TD
+    Input["Incoming bites"] --> Published{"Filter published?"}
+    Published -->|"Yes"| Filtered["Published bites"]
+    Published -->|"No"| Copied["Copied bite list"]
+    Filtered --> Ordered["Sort with comparator"]
+    Copied --> Ordered
+    Ordered --> Loading{"Inside LoadingScope?"}
+    Loading -->|"Yes"| Placeholder["Strip skeleton"]
+    Loading -->|"No"| Warm["Warm first video origin"]
+    Warm --> Render["CardsStrip render context"]
+    Render --> Mount["Near-viewport mount gate"]
+    Mount --> Playback["VideoHoverPreviewSurface"]

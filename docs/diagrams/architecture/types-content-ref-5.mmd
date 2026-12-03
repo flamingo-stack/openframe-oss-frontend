@@ -1,0 +1,8 @@
+flowchart LR
+    App["OpenFrame Web App"] --> Package["openframe-frontend-core package"]
+    Package --> Module["Types Content Ref module"]
+    Module --> Base["ContentRef"]
+    Base --> Stored["JSONB related-content data"]
+    Base --> Consumers["Rails and chat consumers"]
+    Base --> Enriched["ContentRefWithReason"]
+    Enriched --> Suggestions["Related-content suggestion responses"]

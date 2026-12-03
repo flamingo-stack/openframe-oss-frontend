@@ -1,0 +1,7 @@
+flowchart TD
+    Inputs["Raw IDs and global IDs"] --> Encoding["Base64 encoding and decoding"]
+    Encoding --> Parsing["typename:rawId parsing"]
+    Parsing --> Contract["DecodedGlobalId"]
+    Contract --> Normalization["Type-aware normalization"]
+    Normalization --> Consumers["GraphQL, notifications, Mingo, and UI flows"]
+    Inputs --> Normalization

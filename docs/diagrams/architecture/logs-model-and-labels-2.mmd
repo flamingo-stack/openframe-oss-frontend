@@ -1,0 +1,9 @@
+flowchart TD
+    LogsModel["Logs Model And Labels"] --> SourceNormalization["Source Normalization"]
+    LogsModel --> TableLayout["Table Layout"]
+    LogsModel --> DomainTypes["Logs Domain Types"]
+    SourceNormalization --> LogSourceLabels["LogSourceLabels and logSourceLabels"]
+    TableLayout --> LogColumnWidths["LOG_COLUMN_WIDTHS"]
+    DomainTypes --> UiLogEntry["UiLogEntry"]
+    DomainTypes --> FilterTypes["Filter and Facet Types"]
+    DomainTypes --> SeverityVariant["logSeverityVariant"]

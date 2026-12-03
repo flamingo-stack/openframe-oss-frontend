@@ -1,0 +1,9 @@
+flowchart LR
+    Data["Video Data"] --> Choice{"Placement?"}
+    Choice -->|"Floating"| Delay["Delay And First Interaction Gate"]
+    Choice -->|"Inline"| Layout["Immediate In-Flow Layout"]
+    Delay --> Corner["Bottom Corner Card"]
+    Layout --> Block["Parent-Width 16:9 Card"]
+    Corner --> Open["Open Theater"]
+    Block --> Open
+    Open --> Dialog["Centered Theater Dialog"]

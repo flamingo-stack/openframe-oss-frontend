@@ -1,0 +1,11 @@
+flowchart TD
+    Host["Host application"] --> Props["Autocomplete props"]
+    Props --> Normalize["Normalize value and input state"]
+    Normalize --> Resolve["Resolve selected option metadata"]
+    Resolve --> Search["Client or server option resolution"]
+    Search --> Render["Render field and option list"]
+    Render --> Events["Selection and input callbacks"]
+    Events --> Host
+    Search --> Loading["Loading and settled-option state"]
+    Loading --> Render
+    Render --> Layout["Responsive tags and popover layout"]

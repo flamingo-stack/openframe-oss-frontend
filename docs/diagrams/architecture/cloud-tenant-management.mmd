@@ -1,0 +1,16 @@
+flowchart TD
+    List["Tenant List"] --> Banner["Consent Announcement Banner"]
+    List --> Detail["Tenant Detail"]
+    New["New Tenant Form"] --> Provider["Provider Field"]
+    Edit["Edit Tenant Form"] --> Loader["Tenant Record Loader"]
+    Reconnect["Reconnect Flow"] --> Consent["Consent Link Panel"]
+    Detail --> Actions["Tenant Actions"]
+    Provider --> Record["Directory Connection Record"]
+    Loader --> Record
+    Consent --> Record
+    Record --> Relay["Relay GraphQL Store"]
+    Relay --> Directory["Directory Provider API"]
+    Detail --> Presentation["Tenant Presentation Utilities"]
+    Consent --> Presentation
+    Record --> Attribution["Customer Attribution Rules"]
+    Attribution --> Relay

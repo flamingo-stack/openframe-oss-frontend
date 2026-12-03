@@ -1,0 +1,6 @@
+flowchart TD
+    Close["Surface deactivates"] --> Remove["Remove container listener"]
+    Remove --> Target["Read current focus"]
+    Target --> Guard{"Previous target connected and current focus is safe?"}
+    Guard -->|"Yes"| Restore["Restore previous focus without scrolling"]
+    Guard -->|"No"| Preserve["Preserve current focus owner"]

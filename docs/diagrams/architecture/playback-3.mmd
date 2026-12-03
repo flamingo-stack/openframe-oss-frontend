@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Playback Starts"] --> Anchor["Anchor Virtual Time and Real Time"]
+    Anchor --> Tick["Timer Tick Every 33 Milliseconds"]
+    Tick --> Advance["Advance Virtual Time at Current Speed"]
+    Advance --> Due["Find Records at or Before Virtual Time"]
+    Due --> Feed["Feed Records in Timestamp Order"]
+    Feed --> Boundary{{"At Loaded End?"}}
+    Boundary -->|"No"| Tick
+    Boundary -->|"Complete"| Ended["Enter Ended"]
+    Boundary -->|"Incomplete"| Waiting["Enter Waiting and Re-anchor"]

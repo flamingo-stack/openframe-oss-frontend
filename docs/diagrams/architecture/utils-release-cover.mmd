@@ -1,0 +1,7 @@
+flowchart LR
+    ReleaseData["Product release data"] --> Resolver["resolveReleaseCover"]
+    Resolver --> Catalog["Product release catalog card"]
+    Resolver --> ChatInline["Chat inline dispatcher"]
+    Resolver --> ChatWrapper["Chat product release wrapper"]
+    Resolver --> Placeholder["Entity placeholder when cover is null"]
+    Resolver --> VideoOverlay["Play overlay when hasVideoCover is true"]

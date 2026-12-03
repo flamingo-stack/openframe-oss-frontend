@@ -1,0 +1,7 @@
+flowchart TD
+    CriteriaUtils["schedule-criteria.ts"] --> DeviceTypes["DeviceFilterInput from frontend core"]
+    ParamsUtils["schedule-script-params.ts"] --> ScriptTypes["ScriptArgument from frontend core"]
+    ParamsUtils --> KeyValues["Shared script key-value serializer"]
+    ParamsUtils --> EnvMapper["Shared environment-variable mapper"]
+    ScheduleFeature["Schedule components and hooks"] --> CriteriaUtils
+    ScheduleFeature --> ParamsUtils

@@ -1,0 +1,6 @@
+flowchart TD
+    Input["Renderer text-size configuration"] --> Resolver["resolveTextSizeConfig"]
+    Resolver --> Presets["TEXT_SIZE_PRESETS"]
+    Presets --> ClassMap["Complete element class map"]
+    ClassMap --> Renderer["Markdown renderer element classes"]
+    Renderer --> Surface["Rendered content surface"]

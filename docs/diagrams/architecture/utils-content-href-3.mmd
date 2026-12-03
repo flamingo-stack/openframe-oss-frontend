@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant View as "Page view"
+    participant Resolver as "resolveContentHref"
+    participant Runtime as "composeContentUrl"
+    participant Factory as "Embedder composer"
+    participant RenderedLink as "Rendered link"
+    View->>Resolver: type, slug, basePath, platforms, url
+    Resolver->>Runtime: normalized content input
+    Runtime->>Factory: resolve host or hub destination
+    Factory-->>Runtime: href and targetPlatform
+    Runtime-->>Resolver: composed result
+    Resolver-->>RenderedLink: render destination

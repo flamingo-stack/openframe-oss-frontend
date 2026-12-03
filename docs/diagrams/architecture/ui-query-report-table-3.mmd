@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Consumer as "Report consumer"
+    participant Table as "QueryReportTable"
+    participant Utils as "Column and export utilities"
+    participant View as "Header, rows, or grid"
+    participant Browser as "Browser download API"
+
+    Consumer->>Table: Supply result rows and options
+    Table->>Utils: Derive columns from first row
+    Utils-->>Table: Ordered column list
+    Table->>View: Render selected variant and layout
+    View-->>Consumer: Display values and truncation tooltips
+    Consumer->>Table: Request CSV export
+    Table->>Utils: Export rows and columns
+    Utils->>Browser: Create blob and click hidden download link
+    Browser-->>Consumer: Download filename.csv

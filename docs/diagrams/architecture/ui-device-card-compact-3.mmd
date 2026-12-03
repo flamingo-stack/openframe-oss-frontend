@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Parent as Parent View
+    participant Card as Ui Device Card Compact
+    participant Utility as Shared cn Utility
+    Parent->>Card: Provide display values and HTML attributes
+    Card->>Card: Check device name and organization
+    alt Both values are unusable
+        Card-->>Parent: Return empty fragment
+    else At least one value is usable
+        Card->>Utility: Merge default and caller classes
+        Utility-->>Card: Return composed class string
+        Card-->>Parent: Render stacked device content
+    end

@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Evaluate Trust Center monitoring"] --> Connected{"Connected?"}
+    Connected -->|"No"| Missing["missing: monitoring is not enabled yet"]
+    Connected -->|"Yes"| Synced{"Valid syncedAt and fresh?"}
+    Synced -->|"Yes"| Success["success: controls continuously monitored"]
+    Synced -->|"No"| Paused["pending: monitoring paused"]

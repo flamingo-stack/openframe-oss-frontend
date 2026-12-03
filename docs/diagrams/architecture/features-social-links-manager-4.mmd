@@ -1,0 +1,7 @@
+flowchart TD
+    Link["Social link"] --> Metadata["Find matching platform metadata"]
+    Metadata --> Key["Choose icon_name or platform"]
+    Key --> Normalize["Trim, lowercase, and alias"]
+    Normalize --> Known{{"Registered icon?"}}
+    Known -->|"Yes"| RenderIcon["Render platform icon"]
+    Known -->|"No"| NoIcon["Render empty icon area"]

@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant User as User
+    participant Menu as Suggestions Menu
+    participant Host as Chat Host
+    participant Card as Onboarding Card
+
+    User->>Menu: Move pointer over row
+    Menu->>Host: onHover(index)
+    Host-->>Menu: Render updated highlightedIdx
+    User->>Card: Click row body
+    Card->>Menu: Row click bubbles
+    Menu->>Host: onSelect(command)
+    Host-->>Host: Pre-fill or execute host behavior
+    User->>Card: Click explicit action button
+    Card->>Card: Stop propagation
+    Card->>Host: onAction(command, actionId)

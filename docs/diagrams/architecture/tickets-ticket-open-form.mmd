@@ -1,0 +1,9 @@
+flowchart LR
+    Parent["Ticket Center Parent"] -->|"onSubmit, isSubmitting, supportSystemDown"| Form["Tickets Ticket Open Form"]
+    Form --> Subject["Subject Input"]
+    Form --> Message["Message Textarea"]
+    Form --> Attachments["Chat Attachment Pipeline"]
+    Form --> Submit["Open Ticket Button"]
+    Attachments -->|"readyAttachments"| Form
+    Form -->|"trimmed text and attachments"| Parent
+    Parent -->|"success result"| Form

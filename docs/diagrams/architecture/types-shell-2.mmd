@@ -1,0 +1,7 @@
+flowchart LR
+    Input["ShellType Identifier"] --> Lookup["Find Definition Or Label"]
+    Lookup --> Definition["ShellTypeDefinition"]
+    Definition --> Display["Label And Icon"]
+    Definition --> Value["Lowercase Runtime Value"]
+    Display --> Form["Script Form Or Badge"]
+    Value --> Execution["Script Execution Payload"]

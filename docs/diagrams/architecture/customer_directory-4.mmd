@@ -1,0 +1,13 @@
+flowchart TD
+    Row["UiCustomerEntry"] --> NameColumn["Name and Contact"]
+    Row --> DeviceColumn["Devices and Users"]
+    Row --> ActivityColumn["Last Activity"]
+    Row --> OpenColumn["Open Customer"]
+    NameColumn --> Desktop["Desktop Table Cell"]
+    DeviceColumn --> Desktop
+    ActivityColumn --> Desktop
+    OpenColumn --> Desktop
+    NameColumn --> Responsive["Responsive Grid Cell"]
+    DeviceColumn --> Responsive
+    ActivityColumn --> Responsive
+    OpenColumn --> Responsive

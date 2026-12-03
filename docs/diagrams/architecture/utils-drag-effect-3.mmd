@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Drag begins"] --> Event["Browser dispatches dragstart"]
+    Event --> Listener["Utils Drag Effect listener runs"]
+    Listener --> TransferCheck{"DataTransfer available?"}
+    TransferCheck -->|"Yes"| SetMove["Set effectAllowed to move"]
+    TransferCheck -->|"No"| Continue["Leave event unchanged"]
+    SetMove --> Continue
+    Continue --> DragOver["Browser continues drag lifecycle"]
+    DragOver --> Target["Drop-target logic handles later dragover and drop"]

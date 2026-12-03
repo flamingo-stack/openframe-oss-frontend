@@ -1,0 +1,5 @@
+flowchart TD
+    Frontend["OpenFrame OSS Frontend"] --> CoreArtifact["openframe-frontend-core"]
+    CoreArtifact --> DeliveryTypes["Types Delivery"]
+    DeliveryTypes --> ApiContract["Delivery API Contract"]
+    DeliveryTypes --> Presentation["Delivery Presentation Surfaces"]

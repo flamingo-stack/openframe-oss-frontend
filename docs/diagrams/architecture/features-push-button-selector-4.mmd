@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant User
+    participant Viewport
+    participant Selector
+    participant Parent
+    participant DataSource
+    User->>Viewport: Scrolls toward the bottom
+    Viewport->>Selector: Sentinel intersects viewport
+    Selector->>Parent: Calls onLoadMore
+    Parent->>DataSource: Requests next page
+    DataSource-->>Parent: Returns options and cursor state
+    Parent->>Selector: Appends options and updates hasMore
+    Selector->>Viewport: Renders additional rows

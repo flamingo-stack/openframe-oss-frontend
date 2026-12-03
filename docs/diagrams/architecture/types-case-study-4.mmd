@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Editor as "Editor"
+    participant Form as "Case study form"
+    participant Payload as "Create or update payload"
+    participant API as "Case study API"
+    Editor->>Form: Enter story, media, SEO, and associations
+    Form->>Payload: Build typed values
+    Payload->>API: Submit required and optional fields
+    API-->>Form: Return hydrated CaseStudy
+    Form-->>Editor: Show saved status and validation state

@@ -1,0 +1,5 @@
+flowchart TD
+    Card["Entity Card"] --> Override{"placeholderUrl supplied?"}
+    Override -->|"Yes, including null"| Provided["Use explicit value"]
+    Override -->|"No, undefined"| Derived["Call useOgPlaceholderUrl"]
+    Derived --> Placeholder["Use derived placeholder URL or null"]

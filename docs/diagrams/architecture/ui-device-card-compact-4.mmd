@@ -1,0 +1,7 @@
+flowchart LR
+    Source["Resolved device record"] --> DeviceName["deviceName"]
+    Source --> Organization["organization"]
+    DeviceName --> Validate["Validity checks"]
+    Organization --> Validate
+    Validate --> Render["Conditional line rendering"]
+    Render --> Display["Compact table-cell presentation"]

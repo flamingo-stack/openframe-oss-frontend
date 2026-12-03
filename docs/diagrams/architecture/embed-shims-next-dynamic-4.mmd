@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant App as Host Application
+    participant Shim as Embed Shims Next Dynamic
+    participant Loader as Component Loader
+    participant Runtime as React Runtime
+
+    App->>Shim: Import dynamic
+    App->>Shim: Optionally call registerDynamic
+    App->>Shim: Call dynamic(loader, options)
+    Shim->>Shim: Select active implementation
+    alt Next.js implementation registered
+        Shim->>Runtime: Delegate to next/dynamic
+    else Fallback implementation active
+        Shim->>Runtime: Create React.lazy loader
+        Runtime->>Loader: Invoke loader when rendered
+        Loader-->>Runtime: Module or component
+        Runtime->>Runtime: Normalize to default export
+    end
+    Runtime-->>App: Render lazy component

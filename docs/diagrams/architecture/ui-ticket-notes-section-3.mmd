@@ -1,0 +1,6 @@
+flowchart LR
+    NoteCard["TicketNoteCard"] -->|"onEditNote(id, text)"| Parent["Ticket detail parent"]
+    NoteCard -->|"onDeleteNote(id)"| Parent
+    Parent --> Service["Note persistence service"]
+    Service --> Parent
+    Parent -->|"new notes prop"| Section["TicketNotesSection"]

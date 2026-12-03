@@ -1,0 +1,7 @@
+flowchart TD
+    Consumer["Customer Interview or Product Release workflow"] --> Section["HighlightConfigSection"]
+    Section --> Field["Field form primitive"]
+    Field --> Select["Select control"]
+    Select --> Options["Duration options"]
+    Select --> Callback["onTargetDurationChange callback"]
+    Callback --> Consumer

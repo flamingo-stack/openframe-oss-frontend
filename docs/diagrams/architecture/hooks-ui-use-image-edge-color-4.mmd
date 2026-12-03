@@ -1,0 +1,25 @@
+sequenceDiagram
+    participant Hook as "useImageEdgeColor"
+    participant Resize as "Image resizer"
+    participant Image as "Browser image"
+    participant Canvas as "Canvas analyzer"
+
+    Hook->>Resize: "Request sample URL"
+    Resize-->>Hook: "Sample URL or original URL"
+    Hook->>Image: "Set anonymous CORS and src"
+    alt "Sample request succeeds"
+        Image-->>Hook: "onload"
+        Hook->>Canvas: "Draw and read pixels"
+        Canvas-->>Hook: "Dominant edge color"
+    else "Sample request fails"
+        Image-->>Hook: "onerror"
+        Hook->>Image: "Retry original URL once"
+        alt "Original request succeeds"
+            Image-->>Hook: "onload"
+            Hook->>Canvas: "Draw and read pixels"
+            Canvas-->>Hook: "Dominant edge color"
+        else "Original request fails"
+            Image-->>Hook: "onerror"
+            Hook-->>Hook: "Use fallback color"
+        end
+    end

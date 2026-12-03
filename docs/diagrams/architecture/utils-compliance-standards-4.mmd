@@ -1,0 +1,5 @@
+flowchart LR
+    Input["Uncontrolled framework name"] --> Normalize["Fold spelling"]
+    Normalize --> Identify["Resolve canonical key"]
+    Identify --> Present["Use body, mark, and logo"]
+    Identify --> Unknown["Fallback for null"]

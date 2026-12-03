@@ -1,0 +1,7 @@
+flowchart LR
+    DataLayer["Category Data Layer"] --> CategoryData["CategoryData"]
+    CategoryData --> RealCategory["RealCategory Records"]
+    CategoryData --> Vendor["Vendor Records"]
+    CategoryData --> CardProps["Card Props"]
+    CardProps --> CategoryCard["Category Card Presentation"]
+    CategoryData --> LoadingState["Loading And Error State"]

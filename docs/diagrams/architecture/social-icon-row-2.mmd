@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Receive links"] --> GroupCheck{"groupByVisibility enabled?"}
+    GroupCheck -->|"No"| Flat["Render one flat row"]
+    GroupCheck -->|"Yes"| Partition["Partition external and internal links"]
+    Partition --> Both{"Both groups non-empty?"}
+    Both -->|"No"| Flat
+    Both -->|"Yes"| External["Render external buttons"]
+    External --> Divider["Render thin divider"]
+    Divider --> Internal["Render internal buttons"]

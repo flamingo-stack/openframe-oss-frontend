@@ -1,0 +1,16 @@
+flowchart LR
+    Host["OpenFrame Host"] --> GraphQL["Mingo GraphQL"]
+    Host --> Stream["SSE UI Stream"]
+    Host --> Nats["NATS or JetStream"]
+    GraphQL --> Decoder["Mingo Decoder"]
+    Stream --> ChunkReader["UI Chunk Decoder"]
+    Nats --> Decoder
+    Decoder --> Chunks["UiChunk Values"]
+    ChunkReader --> Chunks
+    Chunks --> Accumulator["Chunk Accumulator"]
+    Accumulator --> Messages["ChatMessage Parts"]
+    Messages --> Renderer["Chat UI and History"]
+    Messages --> Storage["Storable Parts"]
+    Storage --> GraphQL
+    Contracts["Hub Contracts"] -.-> Chunks
+    Contracts -.-> Messages

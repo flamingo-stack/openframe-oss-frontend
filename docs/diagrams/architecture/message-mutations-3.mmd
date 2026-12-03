@@ -1,0 +1,12 @@
+flowchart TD
+    Event["Incoming or replayed chat event"] --> Kind{{"Event kind"}}
+    Kind -->|"message"| Check["Check recent message tail"]
+    Kind -->|"approval request"| Known["Check known approval answers"]
+    Kind -->|"external resolution"| Build["Build resolution chunks"]
+    Check -->|"new"| Apply["Apply to reducer"]
+    Check -->|"duplicate"| Ignore["Ignore replay"]
+    Known -->|"answered"| Build
+    Known -->|"unknown or pending"| Apply
+    Build --> Apply
+    Apply --> State["Updated chat stream state"]
+    Ignore --> State

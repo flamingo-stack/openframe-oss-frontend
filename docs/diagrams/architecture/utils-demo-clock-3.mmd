@@ -1,0 +1,9 @@
+flowchart TD
+    Begin["Begin with seed and options"] --> Defaults["Apply option defaults"]
+    Defaults --> Init["Hash seed and initialize generator"]
+    Init --> First["Select first minute in hour range"]
+    First --> HasTurn{{"More turns needed?"}}
+    HasTurn -->|"No"| Done["Return formatted labels"]
+    HasTurn -->|"Yes"| Gap["Draw and add an integer gap"]
+    Gap --> Format["Format current minute"]
+    Format --> HasTurn

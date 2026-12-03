@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Control as Field Control
+    participant Skeleton as FieldValueSkeleton
+    participant Text as TextLineSkeleton
+    participant Surface as Unified Skeleton
+
+    Control->>Skeleton: Render value placeholder
+    Skeleton->>Text: Request one h4 text line
+    Skeleton->>Text: Apply field value style
+    Text->>Surface: Render skeleton bar
+    Surface-->>Control: Paint loading value slot
+    Control-->>Control: Replace placeholder when value is ready

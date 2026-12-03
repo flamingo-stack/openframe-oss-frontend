@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User as User
+    participant Row as Help Center Card
+    participant Parent as Help Center List
+    participant React as React Commit
+    participant Scroll as Scroll Utility
+    participant Drawer as Ticket Detail Drawer
+
+    User->>Row: Select summary button
+    Row->>Parent: onToggle(ticket.id)
+    Parent->>React: Update expanded row state
+    React->>Row: Commit expanded drawer
+    Row->>Scroll: Scroll row below sticky header
+    Scroll-->>Row: Recompute target during animation
+    Row->>Drawer: Render ticket actions and engagement UI

@@ -1,0 +1,10 @@
+flowchart LR
+    Rows["Loaded channel_platforms rows"] --> Hosts["socialPlatformHosts"]
+    Aliases["External platform spellings"] --> Normalize["normalizeSocialPlatform"]
+    Url["Candidate URL"] --> Classify["classifySocialHost"]
+    Hosts --> Classify
+    Classify --> Result["Canonical platform name or website"]
+    Links["Profile or rendered links"] --> Pick["pickSocialLink"]
+    Normalize --> Pick
+    Pick --> Selected["Selected link or undefined"]
+    Type["SocialIconLink"] --> Render["Social icon and link surfaces"]

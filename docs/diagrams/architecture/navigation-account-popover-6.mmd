@@ -1,0 +1,8 @@
+flowchart TD
+    HostData["Host Account Data"] --> Props["Props At Render Time"]
+    HostData --> Actions["Host Callbacks And Destinations"]
+    Props --> Render["Render Trigger And Menu"]
+    Render --> Interaction["User Interaction"]
+    Interaction --> Actions
+    Interaction --> LocalState["Open State And Visual State"]
+    LocalState --> Render

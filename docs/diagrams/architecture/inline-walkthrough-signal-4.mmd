@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Outgoing video is mounted"] --> One["claims = 1, card suppressed"]
+    One --> Overlap["Incoming video mounts"]
+    Overlap --> Two["claims = 2, card remains suppressed"]
+    Two --> OutgoingRelease["Outgoing video unmounts"]
+    OutgoingRelease --> OneAgain["claims = 1, card remains suppressed"]
+    OneAgain --> IncomingRelease["Incoming video unmounts"]
+    IncomingRelease --> Zero["claims = 0, card may reappear"]

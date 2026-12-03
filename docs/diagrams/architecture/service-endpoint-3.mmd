@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Endpoint Poll"] --> Receiver{"Shutdown Receiver Present?"}
+    Receiver -->|"Yes"| Future["Create Shutdown Future"]
+    Receiver -->|"No"| Check["Poll Shutdown Future"]
+    Future --> Check
+    Check -->|"Stop Broadcast Ready"| Unsubscribe["Send Unsubscribe Command"]
+    Check -->|"Still Pending"| Messages["Poll NATS Subscription"]
+    Unsubscribe --> Messages
+    Messages -->|"Message"| Emit["Emit Request"]
+    Messages -->|"No Message Yet"| Pending["Return Pending"]
+    Messages -->|"Subscription Closed"| Closed["Return None"]
+    Explicit["Endpoint Stop"] --> Remove["Await Subscriber Unsubscribe"]

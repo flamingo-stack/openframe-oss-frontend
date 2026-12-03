@@ -1,0 +1,5 @@
+flowchart LR
+    Caller["Video Player or Server Metadata"] --> Utility["youtubePosterUrl"]
+    Utility --> Encoder["encodeURIComponent(videoId)"]
+    Encoder --> Poster["i.ytimg.com/vi/<id>/hqdefault.jpg"]
+    Poster --> Consumer["Poster Image or Metadata Consumer"]

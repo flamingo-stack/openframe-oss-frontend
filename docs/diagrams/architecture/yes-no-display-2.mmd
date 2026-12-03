@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Receive display props"] --> CustomCheck{{"Custom text present?"}}
+    CustomCheck -->|"Yes"| CustomBranch["Render custom text with check icon"]
+    CustomCheck -->|"No"| ValueCheck{{"Value is true?"}}
+    ValueCheck -->|"Yes"| YesBranch["Render yesText with check icon"]
+    ValueCheck -->|"No"| NoBranch["Render noText with X icon"]

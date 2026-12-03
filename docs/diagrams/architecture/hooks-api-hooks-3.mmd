@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Component as Consuming Component
+    participant Hook as Hooks Api Hooks
+    participant Result as Placeholder Result
+    Component->>Hook: Call useCategories, useVendors, or useSubcategoryCountByCategory
+    Hook->>Result: Construct or return empty state
+    Result-->>Hook: Data with loading false
+    Hook-->>Component: Return state object
+    Component->>Component: Render from returned state

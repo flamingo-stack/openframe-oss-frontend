@@ -1,0 +1,5 @@
+flowchart LR
+    App["OpenFrame Web App"] --> Package["openframe-frontend-core 0.0.977"]
+    Package --> Component["Media Carousel"]
+    Component --> Shared["Shared Media And UI Primitives"]
+    Shared --> Browser["Browser Image, Keyboard, And Touch APIs"]

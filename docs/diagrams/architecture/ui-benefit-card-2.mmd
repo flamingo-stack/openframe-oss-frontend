@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Receive Index, Item Count, And Columns"] --> Mode{"Columns Mode"}
+    Mode -->|"2"| Two["Use Vertical Dividers On Small Widths And Right Dividers At Medium Widths"]
+    Mode -->|"3"| Three["Calculate Medium Two-Column Rows And Large Three-Column Rows"]
+    Mode -->|"4"| Four["Calculate Four-Column Rows And Breakpoint Dividers"]
+    Two --> Result["Return Class String"]
+    Three --> Result
+    Four --> Result

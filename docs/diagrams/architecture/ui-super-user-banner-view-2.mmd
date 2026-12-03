@@ -1,0 +1,8 @@
+flowchart TD
+    Root["AnnouncementBarView"] --> Start["Start adornment"]
+    Root --> Title["Title slot"]
+    Root --> End["End adornment"]
+    Start --> Warning["AlertTriangleIcon"]
+    Title --> Role["Super user access:"]
+    Title --> Tenant["Tenant name or loading skeleton"]
+    End --> Chip["Critical environment Tag"]

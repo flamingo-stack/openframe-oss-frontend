@@ -1,0 +1,12 @@
+flowchart TD
+    Host["Host application"] --> ListHook["useLegalDocuments"]
+    ListHook --> ListApi["GET /api/legal"]
+    ListApi --> ListState["Published document summaries"]
+    Host --> Page["LegalDocumentPage"]
+    Page --> DetailHook["useLegalDocs"]
+    DetailHook --> DetailApi["GET /api/legal/{docType}"]
+    DetailApi --> Normalized["Validated LegalDocument"]
+    Normalized --> Renderer["Markdown renderer"]
+    Page --> Layout["Page layout and shell"]
+    Page --> States["Loading, error, and empty states"]
+    Page --> Sync["Data synchronization attribution"]

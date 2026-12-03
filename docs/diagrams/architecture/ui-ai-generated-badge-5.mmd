@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Feature renders AI-generated content"] --> Invoke["Invoke AIGeneratedBadge"]
+    Invoke --> ReadProps["Read optional className"]
+    ReadProps --> BuildClasses["Build outer badge classes"]
+    BuildClasses --> CreateBadge["Create secondary Badge"]
+    CreateBadge --> AddIcon["Add Sparkles icon"]
+    AddIcon --> AddLabel["Add AI Generated label"]
+    AddLabel --> Display["Display indicator"]

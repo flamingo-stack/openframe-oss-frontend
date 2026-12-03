@@ -1,0 +1,7 @@
+flowchart TD
+    Source["Video or Transcription Source"] --> ParentState["Parent-Owned Content State"]
+    ParentState --> Editor["Transcript Summary Editor"]
+    Editor --> UserEdits["User Edits"]
+    UserEdits --> Callbacks["Change Callbacks"]
+    Callbacks --> ParentState
+    ParentState --> Persistence["Parent-Owned Save or API Workflow"]

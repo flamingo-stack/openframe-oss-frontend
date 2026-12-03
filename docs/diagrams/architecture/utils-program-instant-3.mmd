@@ -1,0 +1,14 @@
+flowchart TD
+    Input["Program Item and Kind"] --> Resolve["Resolve ProgramInstant"]
+    Resolve --> Kind{"Program Kind"}
+    Kind -->|"Podcast"| Podcast{"Published With Positive Duration?"}
+    Podcast -->|"Yes"| Duration["Format Duration"]
+    Podcast -->|"No"| Join["Join Available Parts"]
+    Kind -->|"Event"| Location["Use Non-Empty Location"]
+    Location --> Audience["Format Guest Count"]
+    Audience --> Join
+    Kind -->|"Webinar"| Webinar["Format Webinar Timing and Duration"]
+    Webinar --> Join
+    Kind -->|"Other"| Join
+    Duration --> Join
+    Join --> Output["Compact Metadata Line"]

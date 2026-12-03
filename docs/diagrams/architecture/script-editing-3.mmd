@@ -1,0 +1,9 @@
+flowchart LR
+    Args["Serialized Arguments"] --> Parse["Parse Key Values"]
+    Env["Environment Pairs"] --> Normalize["Normalize Pair"]
+    Parse --> Rows["Script Param Rows"]
+    Normalize --> Rows
+    Rows --> Flag["Flag Marker"]
+    Rows --> Empty["Empty Marker"]
+    Rows --> Secret["Masked Secret"]
+    Rows --> Value["Ordinary Value"]

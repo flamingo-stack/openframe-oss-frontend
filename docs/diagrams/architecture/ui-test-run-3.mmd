@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Starting: run callback invoked
+    Starting --> Running: campaign reports running
+    Starting --> Idle: start promise settles without active run
+    Running --> Finished: campaign status becomes finished
+    Running --> Starting: stop and start another run
+    Finished --> Starting: run callback invoked again
+    Running --> Idle: reset invoked
+    Finished --> Idle: reset invoked
+    Running --> Finished: timeout, cancel, or error reason reported

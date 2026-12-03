@@ -1,0 +1,9 @@
+flowchart TD
+    Request["Get Link Name"] --> Metadata["Read ObjectInfo"]
+    Metadata --> Decision{{"Link present?"}}
+    Decision -->|"No"| Direct["Create Object Reader"]
+    Decision -->|"Same bucket"| Same["Resolve Target Object"]
+    Decision -->|"Other bucket"| Other["Resolve Target Bucket"]
+    Decision -->|"Bucket link"| Reject["Return BucketLink Error"]
+    Same --> Direct
+    Other --> Direct

@@ -1,0 +1,7 @@
+flowchart LR
+    HubSpot["HubSpot availability"] --> Whitelist["Host whitelist projection"]
+    Whitelist --> Payload["MeetingAvailability"]
+    Payload --> Slots["Slots by duration"]
+    Payload --> Questions["Meeting form fields"]
+    Payload --> Consent["Legal consent"]
+    Payload --> Hosts["Display-only hosts"]

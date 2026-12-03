@@ -1,0 +1,6 @@
+flowchart LR
+    Controller["Tab Controller"] -->|"activeTab and panel"| Content["TabContent"]
+    Controller -->|"componentProps"| Content
+    Content -->|"selected component and props"| Panel["Active Tab Panel"]
+    Content -->|"no component"| Empty["Empty State"]
+    Content -->|"minHeight and className"| Layout["Panel Layout"]

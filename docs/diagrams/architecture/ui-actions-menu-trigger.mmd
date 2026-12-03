@@ -1,0 +1,7 @@
+flowchart LR
+    Host["Host component"] --> Trigger["ActionsMenuTriggerButton"]
+    Trigger --> Button["Shared Button"]
+    Trigger --> Icon["Ellipsis01Icon fallback"]
+    Trigger --> Menu["Actions menu trigger slot"]
+    Menu --> Regular["Regular menu"]
+    Menu --> OnDemand["On-demand menu"]

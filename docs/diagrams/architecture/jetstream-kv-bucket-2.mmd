@@ -1,0 +1,7 @@
+flowchart TD
+    Info["JetStream Stream Info"] --> StatusInfo["Status.info"]
+    Name["Bucket Name"] --> StatusName["Status.bucket"]
+    StatusInfo --> Values["values()"]
+    StatusInfo --> History["history()"]
+    StatusInfo --> MaxAge["max_age()"]
+    StatusName --> Bucket["bucket()"]

@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Caller
+    participant Row as Social Icon Row
+    participant Normalizer as Platform Normalizer
+    participant Icons as Icon Loader
+    participant Button as Shared Button
+    Caller->>Row: Provide links and display options
+    Row->>Normalizer: Normalize link.platform
+    Normalizer-->>Row: Canonical platform key or empty result
+    Row->>Icons: Resolve canonical icon reference
+    Icons-->>Row: Icon component or no art
+    Row->>Button: Pass size, variant, label, and destination
+    Button-->>Caller: Render icon button or linked control

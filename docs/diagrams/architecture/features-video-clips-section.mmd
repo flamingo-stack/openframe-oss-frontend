@@ -1,0 +1,8 @@
+flowchart TD
+    Host["Customer Interview or Product Release Host"] --> Section["VideoClipsSection"]
+    Section --> Enrich["AIEnrichSection"]
+    Enrich --> Icon["Sparkles Icon"]
+    Enrich --> Controls["Generate, Loading, Status, and Cancel Controls"]
+    Host --> State["Processing, Validation, Result, and Cancellation State"]
+    State --> Section
+    Enrich --> Host

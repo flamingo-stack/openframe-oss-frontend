@@ -1,0 +1,13 @@
+flowchart TD
+    Query["Host Loads Comments"] --> Data["ThreadComment[]"]
+    Data --> Block["CommentsBlock"]
+    Block --> Thread["CommentThread"]
+    Thread --> Root["Root Cards"]
+    Root --> Replies["Direct Reply Cards"]
+    Root --> ReplyInput["Inline Reply Composer"]
+    ReplyInput --> ReplyMutation["Host Reply Mutation"]
+    ReplyMutation --> Data
+    Root --> DeleteMutation["Host Delete Mutation"]
+    DeleteMutation --> Data
+    Root --> SurfaceAction["Host Root Action"]
+    SurfaceAction --> Data

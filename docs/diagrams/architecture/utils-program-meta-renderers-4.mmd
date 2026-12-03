@@ -1,0 +1,10 @@
+flowchart TD
+    Contract["ProgramMetaRenderers Contract"] --> Registry["PROGRAM META RENDERERS"]
+    Date["formatProgramDate"] --> Registry
+    Compact["formatDurationCompact"] --> Registry
+    Webinar["formatWebinarTimeMeta"] --> Registry
+    Registry --> Adapter["programMetaFormatters"]
+    Adapter --> Line["programMetaLine"]
+    Line --> Instant["programDateInstant"]
+    Line --> Timing["webinarTiming"]
+    Line --> Audience["eventAudience"]

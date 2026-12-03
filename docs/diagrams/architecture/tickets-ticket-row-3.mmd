@@ -1,0 +1,9 @@
+flowchart TD
+    Click["User clicks ticket summary"] --> Toggle["Call parent onToggle"]
+    Toggle --> Find["Find expanded ticket drawer"]
+    Find --> Decision{{"Drawer above clicked row?"}}
+    Decision -->|"No"| Raw["Use raw scroll target"]
+    Decision -->|"Yes"| Adjust["Subtract collapsing drawer height"]
+    Raw --> Scroll["Scroll clicked row into view"]
+    Adjust --> Scroll
+    Scroll --> Final["Clicked row aligns under sticky header"]

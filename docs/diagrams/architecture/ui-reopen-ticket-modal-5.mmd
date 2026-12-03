@@ -1,0 +1,12 @@
+flowchart TD
+    Reopen["ReopenTicketModal"] --> Types["TakeOverStatusOption and TakeOverAssigneeOption"]
+    Reopen --> Renderers["Status and Assignee Render Helpers"]
+    Reopen --> AvatarHelper["withTicketAssigneeAvatars"]
+    Reopen --> Autocomplete["Autocomplete"]
+    Reopen --> Modal["ModalV2"]
+    Reopen --> Button["Button"]
+    Reopen --> Swatch["ColorSwatch"]
+    Reopen --> Textarea["Textarea"]
+    Types --> Autocomplete
+    Renderers --> Swatch
+    AvatarHelper --> AssigneeAvatar["Assignee Avatar Presentation"]

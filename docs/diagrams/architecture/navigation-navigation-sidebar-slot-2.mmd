@@ -1,0 +1,7 @@
+flowchart TD
+    SidebarState["Sidebar computes current state"] --> SlotState["NavigationSidebarSlotState"]
+    SlotState --> Minimized["minimized"]
+    SlotState --> Drawer["inDrawer"]
+    SlotState --> Toggle["toggle callback"]
+    SlotState --> SlotFunction["State-aware slot function"]
+    SlotFunction --> Adaptive["Adaptive ReactNode"]

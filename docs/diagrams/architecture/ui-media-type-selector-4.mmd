@@ -1,0 +1,4 @@
+flowchart TD
+    Start["Select emits string"] --> Match{"Matches configured option?"}
+    Match -->|"Yes"| Emit["Call onValueChange with ResourceMediaType"]
+    Match -->|"No"| Ignore["Ignore unexpected value"]

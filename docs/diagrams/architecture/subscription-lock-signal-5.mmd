@@ -1,0 +1,11 @@
+flowchart TD
+    Payload["GraphQL Response Error Payload"] --> Shape["GraphqlErrorLike Input"]
+    Shape --> Predicate["Pure Classification Check"]
+    Predicate --> Decision{{"Any matching error?"}}
+    Decision -->|"no"| Unchanged["Existing store value remains unchanged"]
+    Decision -->|"yes"| Action["markTrialExpired action"]
+    Action --> State["In-memory Zustand state"]
+    State --> Observer["Consumer observes boolean"]
+    Observer --> Recovery["Consumer chooses recovery behavior"]
+    Recovery --> Reset["reset action when appropriate"]
+    Reset --> State

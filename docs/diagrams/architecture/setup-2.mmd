@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Screen as "Setup Screen"
+    participant Hook as "Enrollment Hook"
+    participant Relay as "Relay Store"
+    participant Fleet as "Fleet API"
+
+    Screen->>Hook: Render with polling enabled
+    Hook->>Relay: Read eligible first-device query
+    Relay->>Fleet: Request device enrollment data
+    Fleet-->>Relay: Return sorted device connection
+    Relay-->>Hook: Provide first device and stages
+    Hook-->>Screen: Render enrollment checklist
+    loop Every five seconds while polling
+        Hook->>Fleet: Refresh query with network-only policy
+        Fleet-->>Relay: Update device enrollment
+        Relay-->>Screen: Re-render from store
+    end

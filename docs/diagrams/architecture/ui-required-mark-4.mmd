@@ -1,0 +1,6 @@
+flowchart TD
+    LabelText["Field label text"] --> AccessibleName["Accessible name"]
+    RequiredMark["Decorative asterisk"] --> Hidden["aria-hidden"]
+    Hidden --> NotAnnounced["Not announced independently"]
+    Control["Associated control"] --> RequiredState["required or aria-required"]
+    RequiredState --> RequiredAnnouncement["Required state announced by assistive technology"]

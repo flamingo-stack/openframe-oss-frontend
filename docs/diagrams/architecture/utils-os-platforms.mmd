@@ -1,0 +1,7 @@
+flowchart LR
+    Consumer["Frontend Consumer"] --> Registry["OS_PLATFORMS Registry"]
+    Consumer --> Default["DEFAULT_OS_PLATFORM"]
+    Registry --> Option["OSPlatformOption Contract"]
+    Option --> Windows["WindowsClassicIcon"]
+    Option --> Linux["LinuxIcon"]
+    Option --> Macos["MacosIcon"]

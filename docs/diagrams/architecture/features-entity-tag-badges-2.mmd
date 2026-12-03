@@ -1,0 +1,13 @@
+flowchart TD
+    Start["EntityTagBadges receives props"] --> LoadingCheck{"Loading scope active?"}
+    LoadingCheck -->|"Yes"| Skeleton["Render tag skeleton row"]
+    LoadingCheck -->|"No"| Filter["Keep associations with a name"]
+    Filter --> Empty{"Any valid tags?"}
+    Empty -->|"No"| Nothing["Render nothing"]
+    Empty -->|"Yes"| Limit["Calculate visible and phone limits"]
+    Limit --> Render["Render visible StatusBadge items"]
+    Render --> LinkCheck{"Base path and slug present?"}
+    LinkCheck -->|"Yes"| Linked["Wrap badge in filtered-list link"]
+    LinkCheck -->|"No"| Plain["Render read-only badge"]
+    Linked --> Overflow["Render responsive overflow badge"]
+    Plain --> Overflow

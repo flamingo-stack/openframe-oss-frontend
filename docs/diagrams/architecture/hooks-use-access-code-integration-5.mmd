@@ -1,0 +1,5 @@
+flowchart LR
+    ServerSafe["Server-Safe Utility Consumers"] --> PureClient["Pure Access-Code Client"]
+    ReactApp["React Client Components"] --> IntegrationHook["Integration Hook"]
+    IntegrationHook --> RuntimeContext["Runtime Endpoint Context"]
+    IntegrationHook --> PureClient

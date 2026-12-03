@@ -1,0 +1,7 @@
+flowchart LR
+    Host["Comment Host"] -->|"props and callbacks"| Composer["Comment Composer"]
+    Composer --> Draft["Local title and body draft"]
+    Composer --> Controls["Input, textarea, and buttons"]
+    Composer -->|"normalized draft"| Submit["onSubmit callback"]
+    Submit --> Host
+    Host -->|"pending state"| Composer

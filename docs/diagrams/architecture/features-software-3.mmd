@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Open form"] --> Choose["Choose package manager and software"]
+    Choose --> Scope["Calculate supported device operating systems"]
+    Scope --> Mode{"Run now or schedule?"}
+    Mode -->|"now"| Immediate["Submit immediate run"]
+    Mode -->|"schedule"| Timing["Choose date, time, and timezone"]
+    Timing --> Validate["Validate schedule start"]
+    Validate --> Submit["Submit scheduled run"]
+    Immediate --> Host["Host onSubmit callback"]
+    Submit --> Host

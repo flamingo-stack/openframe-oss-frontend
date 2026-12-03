@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User
+    participant Field
+    participant Host
+    participant Server
+    User->>Field: Type query
+    Field->>Host: onSearchChange(query)
+    Host->>Server: Debounced search request
+    Server-->>Host: Option page
+    Host-->>Field: Update options and loading
+    Field->>Field: Keep settled rows until answer lands
+    Field-->>User: Render current option page
+    User->>Field: Select option
+    Field->>Host: onChange(value)
+    Field->>Host: onSearchChange("")

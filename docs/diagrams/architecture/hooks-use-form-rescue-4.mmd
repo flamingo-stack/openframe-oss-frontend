@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Visitor
+    participant Form
+    participant Rescue
+    participant Browser
+    participant Host
+    Visitor->>Form: Edit visible field
+    Form->>Rescue: track(values, lastField)
+    Rescue->>Browser: Store sanitized local draft
+    Rescue-->>Host: Debounced POST draft
+    Visitor->>Form: Submit form
+    Form->>Rescue: submitFields()
+    Form->>Host: Submit data and rescue metadata
+    Host-->>Form: Successful response
+    Form->>Rescue: complete()
+    Rescue->>Browser: Remove local draft

@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant User
+    participant App as "Web Application"
+    participant Shell as "Native Shell"
+    participant Browser as "System Browser"
+    participant Gateway as "Gateway BFF"
+    participant Store as "Token Storage"
+
+    User->>App: Start sign-in
+    App->>Shell: start(login URL, callback scheme)
+    Shell->>Browser: Open OAuth flow
+    Browser->>Gateway: Authenticate identity
+    Gateway-->>Browser: Redirect with dev ticket or outcome
+    Browser-->>Shell: Deliver callback URL
+    Shell-->>App: Return callback URL
+    App->>Shell: exchangeTicket over native HTTP
+    Shell->>Gateway: Exchange ticket
+    Gateway-->>Shell: Access and refresh tokens
+    App->>App: Resolve tenant host
+    App->>Store: Store tokens
+    App->>Shell: Persist tenant host
+    App-->>User: Continue into the application

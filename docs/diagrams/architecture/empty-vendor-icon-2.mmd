@@ -1,0 +1,6 @@
+flowchart TD
+    SvgRoot["Root SVG"] --> Path["Full-size rounded path"]
+    Path --> PatternRef["url pattern reference"]
+    PatternRef --> PatternDef["Object-bounding-box pattern"]
+    PatternDef --> Use["SVG use element"]
+    Use --> ImageDef["Embedded 96 by 96 PNG"]

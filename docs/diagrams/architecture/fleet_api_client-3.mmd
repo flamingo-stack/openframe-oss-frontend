@@ -1,0 +1,5 @@
+flowchart TD
+    Start["Request live result URL"] --> ServerId["Generate unbiased server identifier"]
+    ServerId --> SessionId["Generate cryptographic session identifier"]
+    SessionId --> Compose["Compose Fleet WebSocket path"]
+    Compose --> Consumer["Caller opens the result connection"]

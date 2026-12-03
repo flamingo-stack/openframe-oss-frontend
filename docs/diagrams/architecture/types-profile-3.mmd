@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant View as Profile View
+    participant Service as Profile Service
+    participant State as Profile State
+
+    View->>Service: Request profile collections
+    Service-->>State: ProfileResponse
+    Service-->>State: FavoritesApiResponse
+    Service-->>State: CommentsApiResponse
+    Service-->>State: ActivitiesApiResponse
+    State-->>View: Render loaded sections
+    View->>Service: Request more comments when available
+    Service-->>State: Additional CommentsApiResponse
+    State-->>View: Append comments and update hasMore

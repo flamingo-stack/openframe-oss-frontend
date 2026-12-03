@@ -1,0 +1,6 @@
+flowchart LR
+    Row["Source Row"] --> Address["Address Resolution"]
+    Row --> Identity["Identity Check"]
+    Address --> Href["Href Or Null"]
+    Identity --> Askable["Askable Or Not Askable"]
+    Identity --> Ref["ChatRef Or Null"]

@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant View as Dashboard View
+    participant Service as Dashboard Api Service
+    participant Query as Device Status Query Layer
+    participant Backend as Device Statistics Backend
+    View->>Service: fetchDeviceStats()
+    par Dashboard status request
+        Service->>Query: fetchDeviceStatusCounts(default statuses)
+        Query->>Backend: Request status counts
+        Backend-->>Query: Filtered total and status map
+        Query-->>Service: Dashboard counts
+    and Managed connectivity request
+        Service->>Query: fetchDeviceStatusCounts(managed status)
+        Query->>Backend: Request managed connectivity counts
+        Backend-->>Query: Connectivity map
+        Query-->>Service: Managed counts
+    end
+    Service-->>View: DashboardDeviceStats

@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Tab change requested"] --> Same{{"Selected tab is active?"}}
+    Same -->|"Yes"| Stop["Do nothing"]
+    Same -->|"No"| Schedule{{"Selected tab is schedules?"}}
+    Schedule -->|"Yes"| SchedulePath["Push scripts schedules list route"]
+    Schedule -->|"No"| ScriptsPath["Push scripts list route"]

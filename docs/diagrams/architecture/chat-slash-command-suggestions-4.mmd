@@ -1,0 +1,11 @@
+flowchart LR
+    Input["Composer input"] --> Filter["Host filtering"]
+    Filter --> Data["SlashCommandSummary[]"]
+    Data --> Render["SlashCommandSuggestions"]
+    Cursor["Host highlightedIdx"] --> Render
+    Render --> Hover["onHover"]
+    Hover --> Cursor
+    Render --> Select["onSelect"]
+    Render --> Action["onAction"]
+    Select --> Prefill["Host pre-fill or command handling"]
+    Action --> Dispatch["Host action mapping"]

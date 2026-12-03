@@ -1,0 +1,11 @@
+flowchart TD
+    Caller["Authentication Failure Or Explicit Sign Out"] --> ForceLogout["forceLogout(options)"]
+    ForceLogout --> BrowserCheck["Browser Context Check"]
+    BrowserCheck --> BiometricCheck["Biometric Lock Check"]
+    BiometricCheck --> TokenCleanup["Clear Stored Tokens"]
+    TokenCleanup --> SessionCleanup["Set Session Query To Null"]
+    SessionCleanup --> AuthStoreCleanup["Reset Auth Store"]
+    AuthStoreCleanup --> MingoCleanup["Clear Mingo Context"]
+    MingoCleanup --> RedirectDecision["Evaluate Redirect"]
+    RedirectDecision --> Redirect["Replace Current Location"]
+    RedirectDecision --> Stay["Remain On Current Page"]

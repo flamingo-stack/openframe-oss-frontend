@@ -1,0 +1,10 @@
+flowchart LR
+    Picker["Content Source Picker"] --> Option["ContentSourceOption"]
+    Option --> Source["CampaignContentSource"]
+    Source --> Campaign["MarketingCampaign"]
+    Campaign --> Prompt["Generation Settings"]
+    Prompt --> Text["AIContent"]
+    Prompt --> Asset["AIMedia"]
+    Text --> Review["Review and Approval"]
+    Asset --> Review
+    Review --> Publish["Publication"]

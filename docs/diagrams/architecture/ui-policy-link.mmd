@@ -1,0 +1,6 @@
+flowchart LR
+    App["Application Consent Copy"] --> PolicyLink["PolicyLink"]
+    PolicyLink --> LinkShim["Next Link Shim"]
+    PolicyLink --> ClassNames["Class Name Utility"]
+    LinkShim --> Browser["Browser Navigation"]
+    Browser --> PolicyPage["Policy Page"]

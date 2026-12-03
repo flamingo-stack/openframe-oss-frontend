@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Empty
+    Empty --> SingleDate: first date selected
+    SingleDate --> CompleteRange: second date selected
+    SingleDate --> SingleDate: hover previews range
+    CompleteRange --> SingleDate: new date starts range
+    Empty --> SelectedDate: single mode selection
+    SelectedDate --> [*]: popover closes
+    CompleteRange --> [*]: range popover closes

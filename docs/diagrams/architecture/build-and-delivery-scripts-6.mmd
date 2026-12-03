@@ -1,0 +1,10 @@
+flowchart TD
+    PackageSources["src Files"] --> Fingerprint["sourceStamp"]
+    BuildConfig["Build Configuration Files"] --> Fingerprint
+    Fingerprint --> Stamp["SHA-256 Source Fingerprint"]
+    Stamp --> WriteStamp["Write dist/source-stamp.json"]
+    BuiltCopy["Built Package Copy"] --> ReadStamp["builtStamp"]
+    ReadStamp --> Compare["Compare Built Copy With Checkout"]
+    Stamp --> Compare
+    Compare --> Fresh["Use Snapshot When Stamps Match"]
+    Compare --> Rebuild["Rebuild Snapshot When Stamps Differ"]

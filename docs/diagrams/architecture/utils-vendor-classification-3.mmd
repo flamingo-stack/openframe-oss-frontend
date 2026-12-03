@@ -1,0 +1,8 @@
+flowchart TD
+    Values["Classification Values"] --> Enriched["Look Up Catalog Index"]
+    Enriched --> Either{"One or More Values Enriched?"}
+    Either -->|"Yes"| Priority["Enriched Values First"]
+    Either -->|"No"| Alphabetical["localeCompare"]
+    Priority --> CatalogOrder["Catalog Insertion Order"]
+    CatalogOrder --> Ordered["Ordered Filter List"]
+    Alphabetical --> Ordered

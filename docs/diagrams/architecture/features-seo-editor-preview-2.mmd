@@ -1,0 +1,10 @@
+flowchart LR
+    Title["SEO Title"] --> TitleState["Length and AI State"]
+    Keywords["SEO Keywords"] --> KeywordState["Controlled Value"]
+    Description["SEO Description"] --> DescriptionState["Length and AI State"]
+    Image["OG Image"] --> ImageState["Upload, Remove, or Fallback"]
+    TitleState --> Preview["Effective Preview"]
+    KeywordState --> Parent["Parent Form State"]
+    DescriptionState --> Preview
+    ImageState --> Preview
+    Preview --> Indicators["Fallback Indicators"]

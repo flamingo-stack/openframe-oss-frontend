@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant User
+    participant Row as TicketStatusConfigRow
+    participant Host as Status Configuration Host
+    User->>Row: Edit name or color
+    Row->>Host: Invoke change callback
+    Host-->>Row: Render updated props
+    User->>Row: Request delete
+    alt Delete enabled
+        Row->>Host: Invoke onDelete
+        Host-->>Row: Render updated list state
+    else Delete disabled
+        Row-->>User: Show disabled reason when available
+    end

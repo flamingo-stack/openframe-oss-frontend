@@ -1,0 +1,14 @@
+stateDiagram-v2
+    [*] --> Ready
+    Ready --> Loading: first page or loading scope active
+    Ready --> History: dialogs exist
+    Ready --> Searching: search query is non-empty
+    Ready --> Empty: no dialogs and no search
+    Loading --> History: loading completes with dialogs or search
+    Loading --> Empty: loading completes with no dialogs and no search
+    Loading --> Error: initial request fails
+    Searching --> History: query remains active
+    Searching --> Empty: query cleared and no dialogs
+    History --> Searching: search query becomes active
+    History --> Empty: dialogs removed and query cleared
+    Error --> Loading: retry requested

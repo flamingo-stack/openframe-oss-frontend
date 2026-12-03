@@ -1,0 +1,14 @@
+flowchart TD
+    Caller["Dismissible Surface"] --> Match["isDismissedCookieValue"]
+    Caller --> Read["readDismissCookie"]
+    Caller --> Write["writeDismissCookie"]
+    Caller --> Clear["clearDismissCookie"]
+    Caller --> Paint["dismissedBeforePaintScript"]
+    Read --> Scheme{"HTTP or HTTPS?"}
+    Write --> Scheme
+    Scheme -->|"Yes"| Cookie["document.cookie"]
+    Scheme -->|"No"| Storage["localStorage fallback"]
+    Clear --> Cookie
+    Clear --> Storage
+    Paint --> Cookie
+    Storage --> Adapter["createLocalStorageAdapter"]

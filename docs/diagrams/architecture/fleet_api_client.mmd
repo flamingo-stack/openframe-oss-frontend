@@ -1,0 +1,10 @@
+flowchart TD
+    Features["Devices and Monitoring Features"] --> Fleet["Fleet Api Client"]
+    Runtime["Runtime Tenant Configuration"] --> Fleet
+    Fleet --> Urls["Fleet URL Construction"]
+    Fleet --> Shared["Shared API Client"]
+    Shared --> Auth["Authentication and Session Gates"]
+    Shared --> Fetch["Browser Fetch"]
+    Fetch --> Server["Fleet MDM Server"]
+    Fleet --> Socket["WebSocket Result URL"]
+    Socket --> Server

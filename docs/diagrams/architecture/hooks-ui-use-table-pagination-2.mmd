@@ -1,0 +1,7 @@
+flowchart TD
+    App["OpenFrame OSS Frontend"] --> Core["OpenFrame Frontend Core"]
+    Core --> Hook["Hooks Ui Use Table Pagination"]
+    Hook --> React["React useMemo"]
+    Hook --> Cursor["Cursor Pagination Contract"]
+    App --> Data["Table Data Or Query State"]
+    Data --> Hook

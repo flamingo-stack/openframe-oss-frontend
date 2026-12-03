@@ -1,0 +1,9 @@
+flowchart LR
+    Records["Agent Records"] --> Indexer["File Index"]
+    Indexer --> Commands["Size And Tile Commands"]
+    Commands --> Reconstructor["Backward Visibility Reconstruction"]
+    Reconstructor --> Frame["Seek Frame"]
+    Types["Recording Types"] --> Indexer
+    Types --> Frame
+    Frame --> Playback["Recording Playback"]
+    Frame --> Renderer["Desktop Renderer"]

@@ -1,0 +1,13 @@
+flowchart TD
+    Request["Seek Request"] --> Clamp["Clamp Target to Recording Duration"]
+    Clamp --> Restart["Find Restart Index"]
+    Restart --> Desktop{{"Desktop and Paint Available?"}}
+    Desktop -->|"Yes"| Build["Build Visible Seek Frame"]
+    Build --> Paint["Renderer Paint"]
+    Paint --> PaintOk{{"Paint Succeeds?"}}
+    PaintOk -->|"Yes"| Commit["Commit Cursor and State"]
+    PaintOk -->|"No"| Replay["Reset and Replay Records"]
+    Desktop -->|"No"| Replay
+    Replay --> Drain["Wait for Idle Every 100 Records"]
+    Drain --> Commit
+    Commit --> Resume["Resume Playing or Pause"]

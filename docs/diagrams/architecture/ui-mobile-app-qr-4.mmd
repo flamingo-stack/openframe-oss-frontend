@@ -1,0 +1,7 @@
+flowchart LR
+    Downloads["Download Link Producer"] --> Types["MobileAppInstallLink"]
+    Types --> Renderer["MobileAppQr Renderer"]
+    Classes["cn Utility"] --> Renderer
+    Renderer --> SvgPath["SVG Path Fill"]
+    Renderer --> A11y["Role and Accessible Label"]
+    Renderer --> Layout["Caller-Owned CSS Size"]

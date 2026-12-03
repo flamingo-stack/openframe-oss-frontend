@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Caller
+    participant Status
+    participant Info
+    Caller->>Status: bucket()
+    Status-->>Caller: bucket name
+    Caller->>Status: values()
+    Status->>Info: read state.messages
+    Info-->>Status: message count
+    Status-->>Caller: u64 count
+    Caller->>Status: history()
+    Status->>Info: read config.max_messages_per_subject
+    Info-->>Status: history limit
+    Status-->>Caller: i64 limit
+    Caller->>Status: max_age()
+    Status->>Info: read config.max_age
+    Info-->>Status: Duration
+    Status-->>Caller: retention duration

@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Surface as Ticket Surface
+    participant List as Attachments List
+    participant User as User
+    participant Service as Ticket Action Service
+
+    Surface->>List: Pass attachments and callbacks
+    List-->>Surface: Render attachment rows
+    User->>List: Select download or delete
+    List->>Surface: Invoke attachment callback
+    Surface->>Service: Perform authorized ticket action
+    Service-->>Surface: Return action result
+    Surface->>List: Re-render updated attachment data

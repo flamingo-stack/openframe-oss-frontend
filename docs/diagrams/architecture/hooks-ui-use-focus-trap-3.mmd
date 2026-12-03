@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant User as "User"
+    participant Container as "Overlay container"
+    participant Hook as "Focus trap listener"
+    participant Consumer as "Overlay component"
+    User->>Container: "Press keyboard key"
+    Container->>Hook: "Dispatch keydown"
+    alt "Escape"
+        Hook->>Consumer: "Invoke onEscape when provided"
+        Hook-->>User: "Allow event to continue"
+    else "Tab with containment"
+        Hook->>Hook: "Recompute visible focusables"
+        Hook-->>User: "Move focus to the opposite boundary when needed"
+    else "Other key or containment disabled"
+        Hook-->>User: "Allow browser behavior"
+    end

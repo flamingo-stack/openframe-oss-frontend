@@ -1,0 +1,7 @@
+flowchart TD
+    Surface["Filter surface"] --> Breakpoint{{"Large-content breakpoint?"}}
+    Breakpoint -->|"Below"| Mobile["PersistentMobileDropdown visible"]
+    Breakpoint -->|"At or above"| Desktop["PersistentSidebar visible and sticky"]
+    Desktop --> Search["PersistentSearchContainer can remain available"]
+    Mobile --> Loading["Mobile wrapper uses loading presentation"]
+    Desktop --> Loading

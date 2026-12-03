@@ -1,0 +1,8 @@
+flowchart LR
+    Host["Application Host"] -->|"logs and display props"| List["Logs List"]
+    List -->|"severity"| Dot["Log Severity Dot"]
+    List -->|"tool type"| Icon["Tool Icon"]
+    List -->|"loading announcement"| Region["Loading Region"]
+    List -->|"skeleton repetition"| Items["Loading Items"]
+    List -->|"timestamp"| Format["UTC Date Formatter"]
+    List -->|"selected log"| Host

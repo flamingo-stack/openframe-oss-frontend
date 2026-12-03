@@ -1,0 +1,11 @@
+flowchart LR
+    Persisted["Persisted GraphQL history"] --> Parts["MessageData parts"]
+    Parts --> UserPath["Author and envelope path"]
+    Parts --> SystemPath["System notice path"]
+    Parts --> ProtocolPath["Decoder path"]
+    ProtocolPath --> Replay["Protocol replay"]
+    Approval["Current approval state"] --> Replay
+    Escalation["Current escalation state"] --> Replay
+    UserPath --> Messages["ChatMessage[]"]
+    SystemPath --> Messages
+    Replay --> Messages

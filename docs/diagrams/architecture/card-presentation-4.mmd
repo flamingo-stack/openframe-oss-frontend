@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Loaded Card"] --> Anchor{"Anchor Props Present?"}
+    Anchor -->|"Yes"| Link["Render Link"]
+    Anchor -->|"No"| Click{"Click Handler Present?"}
+    Click -->|"Yes"| Clickable["Render Interactive Or Button-Like Element"]
+    Click -->|"No"| Static["Render Static Element"]

@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Editor
+    participant Form
+    participant API
+    participant Store
+    participant View
+    Editor->>Form: Enter release metadata and content
+    Form->>Form: Validate version and normalize selections
+    Form->>API: Submit CreateProductReleaseData or UpdateProductReleaseData
+    API-->>Store: Return ProductRelease
+    Store-->>View: Provide release and hydrated relations
+    View-->>Editor: Render changelog, media, links, and status

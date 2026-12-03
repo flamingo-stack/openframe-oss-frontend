@@ -1,0 +1,11 @@
+flowchart TD
+    Host["Feature or page host"] --> NumberedStep["NumberedStep"]
+    Host --> StepNumber["StepNumber"]
+    NumberedStep --> StepNumber
+    NumberedStep --> LoadingDecision{"Loading enabled?"}
+    LoadingDecision -->|"No"| Content["Title and description"]
+    LoadingDecision -->|"Yes"| Skeleton["NumberedStepSkeleton"]
+    Skeleton --> StepNumber
+    Skeleton --> TextSkeleton["TextLineSkeleton"]
+    NumberedStep --> ClassNames["cn class-name utility"]
+    StepNumber --> ClassNames

@@ -1,0 +1,11 @@
+flowchart TD
+    Start["User enters email"] --> Validate["Validate email format"]
+    Validate -->|"invalid"| Error["Show validation error"]
+    Validate -->|"valid"| Debounce["Wait for typing pause or Enter"]
+    Debounce --> Discover["Discover tenant"]
+    Discover --> Result{""Discovery result?""}
+    Result -->|"tenant found"| Tenant["Show tenant login methods"]
+    Result -->|"no account"| Invite["Show invitation guidance"]
+    Result -->|"request failed"| Retry["Show retryable error"]
+    Tenant --> SignIn["Start selected SSO flow"]
+    Retry --> SignIn

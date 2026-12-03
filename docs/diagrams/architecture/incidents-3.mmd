@@ -1,0 +1,12 @@
+flowchart TD
+    Action["User chooses transition"] --> IsSnooze{{"Snooze?"}}
+    IsSnooze -->|"No"| Commit["Commit selected Insight mutation"]
+    IsSnooze -->|"Yes"| Store["Store snooze target"]
+    Store --> Modal["Collect amount and unit"]
+    Modal --> Until["Calculate resume Date"]
+    Until --> Snooze["Commit snoozeInsight"]
+    Commit --> Result["Relay payload updates record"]
+    Snooze --> Result
+    Result --> Success["Success toast and onTransitioned"]
+    Commit --> Failure["Error toast"]
+    Snooze --> Failure

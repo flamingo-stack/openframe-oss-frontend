@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Button as Download Button
+    participant Hook as Visitor Desktop Hook
+    participant OS as Visitor OS Detector
+    participant Store as Shared Downloads Store
+    participant API as Public Downloads Endpoint
+    Button->>Hook: Request visitor installer
+    Hook->>OS: Read detected OS
+    Hook->>Store: Subscribe to endpoint entry
+    Store->>API: Fetch catalog when needed
+    API-->>Store: DownloadsPublic
+    Store-->>Hook: Shared state update
+    Hook->>Hook: Normalize OS and select first binary
+    Hook-->>Button: known and download

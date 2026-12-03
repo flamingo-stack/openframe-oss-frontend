@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant View as Consumer toggle UI
+    participant Hook as useThemeToggle
+    participant Themes as next-themes context
+    participant Document as Document root
+    participant Store as Browser storage
+    View->>Hook: Read mounted, isDark, toggle
+    View->>Hook: Invoke toggle()
+    Hook->>Themes: setTheme(next theme)
+    Themes->>Store: Persist ods-theme
+    Themes->>Document: Set data-theme
+    Document-->>View: Render theme-aware UI

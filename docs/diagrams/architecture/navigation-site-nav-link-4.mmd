@@ -1,0 +1,8 @@
+flowchart LR
+    Config["Navigation configuration"] --> Destination["href and external"]
+    Config --> Copy["label and count"]
+    Copy --> Display["Visible label"]
+    Destination --> Policy["Internal or external policy"]
+    Display --> Props["Renderer children"]
+    Policy --> Props
+    Props --> Output["Rendered navigation link"]

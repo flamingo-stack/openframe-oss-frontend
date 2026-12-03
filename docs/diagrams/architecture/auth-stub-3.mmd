@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Host as Host Application
+    participant Stub as Auth Stub
+    participant UI as Shared Component
+    Host->>Stub: Register real auth hook
+    UI->>Stub: Call useAuth()
+    Stub->>Host: Invoke registered hook
+    Host-->>Stub: AuthContextType
+    Stub-->>UI: Return real state when user exists
+    UI->>UI: Render identity-aware content

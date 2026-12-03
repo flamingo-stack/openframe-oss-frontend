@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Unresolved
+    Unresolved --> ResolvedWithServerFlags: "Successful query"
+    Unresolved --> ResolvedWithDefaults: "Query error or offline"
+    Unresolved --> ResolvedWithDefaults: "SaaS shared mode"
+    ResolvedWithServerFlags --> Unresolved: "Store reset for new session"
+    ResolvedWithDefaults --> Unresolved: "Store reset for new session"

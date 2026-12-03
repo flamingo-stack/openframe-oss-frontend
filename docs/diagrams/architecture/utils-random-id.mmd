@@ -1,0 +1,10 @@
+flowchart LR
+    Caller["Application Caller"] --> RandomId["randomId()"]
+    RandomId --> Capability["Runtime Capability Check"]
+    Capability --> RandomUuid["crypto.randomUUID"]
+    Capability --> RandomValues["crypto.getRandomValues"]
+    Capability --> MathRandom["Math.random Fallback"]
+    RandomUuid --> Uuid["Version 4 UUID String"]
+    RandomValues --> Uuid
+    MathRandom --> Uuid
+    Uuid --> Caller

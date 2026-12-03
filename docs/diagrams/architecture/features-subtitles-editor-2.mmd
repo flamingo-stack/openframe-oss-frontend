@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Render SubtitlesEditor"] --> HasSurface{{"Content or change handler?"}}
+    HasSurface -->|"No"| Empty["Render nothing"]
+    HasSurface -->|"Yes"| Build["Build label, helper text, and textarea"]
+    Build --> HasBadge{{"AI flag and subtitle content?"}}
+    HasBadge -->|"Yes"| WithBadge["Render AI Generated badge"]
+    HasBadge -->|"No"| WithoutBadge["Render label without badge"]
+    WithBadge --> Field["Render subtitle textarea"]
+    WithoutBadge --> Field

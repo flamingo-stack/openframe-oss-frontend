@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant User
+    participant Form as "Auth form"
+    participant Host as "Host page"
+    participant Service as "Auth or tenant service"
+
+    User->>Form: Enter email
+    Form->>Host: onEmailChange(value)
+    Host->>Service: Resolve tenant or validate email
+    Service-->>Host: Status, providers, or tenant methods
+    Host->>Form: Updated props
+    User->>Form: Select provider or submit
+    Form->>Host: onSsoClick or onSubmit()
+    Host->>Service: Start authentication action
+    Service-->>Host: Result or navigation state
+    Host->>Form: loading, disabled, errors, or next flow

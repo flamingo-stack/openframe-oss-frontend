@@ -1,0 +1,11 @@
+flowchart TD
+    App["OpenFrame Frontend Applications"] --> Core["Frontend Core Artifact"]
+    Core --> Types["Types Product Release"]
+    Types --> Release["Product Release"]
+    Types --> Payloads["Create And Update Payloads"]
+    Types --> Filters["Filters And List Response"]
+    Types --> Options["Release Options And Labels"]
+    Release --> Changelog["Changelog Entries"]
+    Release --> Relations["External Relations"]
+    Release --> Video["Video And AI Metadata"]
+    Release --> Publishing["Publishing And SEO Metadata"]

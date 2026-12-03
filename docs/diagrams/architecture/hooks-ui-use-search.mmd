@@ -1,0 +1,10 @@
+flowchart LR
+    Consumer["Search Consumer"] --> Hook["useSearch Hook"]
+    Hook --> Debounce["useDebounce"]
+    Hook --> SearchFn["Caller Search Function"]
+    SearchFn --> Backend["Search Backend"]
+    Hook --> Mapper["Caller Result Mapper"]
+    Mapper --> Result["SearchResult[]"]
+    Result --> Input["Search Input UI"]
+    Hook --> State["Loading And Error State"]
+    State --> Input

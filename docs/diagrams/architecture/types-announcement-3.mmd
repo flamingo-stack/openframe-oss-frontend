@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant Host as Host Application
+    participant Bar as Announcement Bar
+    participant Endpoint as Announcements Endpoint
+    participant Store as Dismissal Storage
+    Host->>Bar: Provide surface and optional initialAnnouncement
+    alt SSR seed is present
+        Bar->>Bar: Use seeded record or seeded null
+    else Client-only mode
+        Bar->>Endpoint: Request active announcement
+        Endpoint-->>Bar: AnnouncementResponse
+    end
+    Bar->>Bar: Check active state, surface, and excluded path
+    alt Record is eligible
+        Bar->>Host: onExpandedChange(true)
+        Bar->>Store: Read dismissal state
+    else Record is not eligible
+        Bar->>Host: onExpandedChange(false)
+    end
+    Host->>Bar: User dismisses announcement
+    Bar->>Store: Persist dismissal outside preview mode
+    Bar->>Host: onExpandedChange(false)

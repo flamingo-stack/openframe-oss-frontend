@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> OuterRegion
+    OuterRegion --> NestedRegion: Nested loading surface
+    NestedRegion --> SharedAnnouncement: announce=false
+    OuterRegion --> BusyOnly: status=false
+    OuterRegion --> Complete: Children replace loading state
+    Complete --> [*]

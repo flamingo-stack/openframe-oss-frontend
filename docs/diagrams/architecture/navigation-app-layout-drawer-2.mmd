@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant User as User
+    participant Trigger as Drawer trigger
+    participant Root as Drawer root
+    participant Coordinator as Layout coordinator
+    participant Other as Other layout panel
+    participant Content as Drawer content
+    User->>Trigger: Activate trigger
+    Trigger->>Root: Request open
+    Root->>Root: Update controlled or internal state
+    Root->>Coordinator: Notify drawer did open
+    Coordinator->>Other: Invoke close handle
+    Root->>Content: Render open state
+    Content->>Content: Animate overlay and panel in
+    User->>Other: Open another panel
+    Other->>Coordinator: Notify its own opening
+    Coordinator->>Root: Invoke this drawer close handle
+    Root->>Content: Render closed state

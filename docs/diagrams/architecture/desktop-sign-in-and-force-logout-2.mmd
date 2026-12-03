@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Native as "Native login"
+    participant Store as "Wait store"
+    participant Screen as "Auth screen"
+    participant Browser as "Browser"
+
+    Native->>Store: Publish login URL and deadline
+    Store->>Screen: Notify subscribers
+    Screen->>Browser: Open or reopen login URL
+    Browser-->>Native: Complete sign-in
+    Native->>Store: End matching wait
+    Store->>Screen: Notify subscribers
+    Screen->>Screen: Restore authenticated or initial state

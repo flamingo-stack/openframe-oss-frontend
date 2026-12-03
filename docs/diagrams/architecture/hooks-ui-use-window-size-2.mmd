@@ -1,0 +1,13 @@
+flowchart TD
+    Init["Initialize state to width 0 and height 0"] --> Effect["Run layout effect after mount"]
+    Effect --> Read["Read window dimensions"]
+    Read --> Compare["Compare with previous state"]
+    Compare -->|"Changed"| Update["Store new dimensions"]
+    Compare -->|"Unchanged"| Keep["Keep previous state object"]
+    Update --> Render["Notify hook consumers"]
+    Keep --> Wait["Wait for the next resize event"]
+    Render --> Wait
+    Wait --> Event["Browser emits resize"]
+    Event --> Read
+    Effect --> Subscribe["Add resize listener"]
+    Subscribe --> Cleanup["Remove listener on unmount"]

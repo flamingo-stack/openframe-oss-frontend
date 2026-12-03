@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Loading
+    Loading --> Skeleton: "Loading scope or subtitleLoading without subtitle"
+    Loading --> Settled: "Subtitle available or loading complete"
+    Skeleton --> Settled: "Subtitle settles"
+    Settled --> Text: "Subtitle is non-empty"
+    Settled --> TitleOnly: "Subtitle is empty"
+    Text --> [*]
+    TitleOnly --> [*]

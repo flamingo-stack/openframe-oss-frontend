@@ -1,0 +1,12 @@
+flowchart LR
+    Caller["History or remote-session caller"] --> MessageReader["fetchDialogMessagesPage"]
+    MessageReader --> Variables["mingoMessagesVariables"]
+    Variables --> GraphQL["POST /chat/graphql"]
+    GraphQL --> Connection["MingoMessagesConnection"]
+    Connection --> HistoryMapper["historicalMessageOfNode"]
+    HistoryMapper --> MessagePage["DialogMessagesPage"]
+
+    QueryConsumer["Data surface"] --> StateDeriver["queryState"]
+    QueryConsumer --> ErrorProps["loadErrorProps"]
+    StateDeriver --> RenderStates["Skeleton, offline, error, stale, or empty"]
+    ErrorProps --> ErrorSurface["Inline or card error surface"]

@@ -1,0 +1,8 @@
+flowchart LR
+    Protocol["Chat Protocol Types"] --> Display["Thread Display"]
+    Approval["Approval Display Policy"] --> Display
+    History["Persisted And Live Messages"] --> Display
+    Display --> Dedupe["Deduplicated Thread"]
+    Display --> Gates["Pending Gate State"]
+    Display --> Authors["Resolved Authors"]
+    Display --> Unread["Foreign Reply Classification"]

@@ -1,0 +1,8 @@
+flowchart LR
+    Authoring["Markdown heading and link"] --> GitHub["GitHub-compatible fragment"]
+    Authoring --> SharedSlug["Shared heading slug chain"]
+    GitHub --> HashResolver["Same-page hash resolver"]
+    SharedSlug --> RenderedHeading["Rendered heading with canonical id"]
+    HashResolver --> AnchorModule["Utils Anchor Id"]
+    AnchorModule --> RenderedHeading
+    AnchorModule --> Match["Matched heading element or null"]

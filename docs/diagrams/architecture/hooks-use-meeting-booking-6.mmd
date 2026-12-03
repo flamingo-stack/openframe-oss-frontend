@@ -1,0 +1,10 @@
+flowchart LR
+    Inputs["Meeting ID, API Base, Month"] --> Key["meetingAvailabilityKey"]
+    Key --> Cache["React Query Cache"]
+    Cache -->|"Cached month renders immediately"| Calendar["Calendar and Times UI"]
+    Cache -->|"Zero stale time"| FetchAvailability["Fetch Availability"]
+    FetchAvailability --> ContentFetch["contentFetch"]
+    ContentFetch --> HostAuth["Optional Embed Auth Adapter"]
+    HostAuth --> AvailabilityEndpoint["Availability Endpoint"]
+    AvailabilityEndpoint --> Cache
+    Cache --> Calendar

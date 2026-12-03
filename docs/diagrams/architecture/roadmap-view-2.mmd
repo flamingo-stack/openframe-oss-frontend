@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant Host as Host Page
+    participant View as Roadmap View
+    participant Params as URL Parameters
+    participant Api as Roadmap API
+    participant Grid as Roadmap Grid
+    participant Vote as Vote API
+
+    Host->>View: Mount with optional configuration
+    View->>Params: Read search and status values
+    View->>Api: GET endpoint with active filters
+    Api-->>View: items and optional sync metadata
+    View->>Grid: Render quarter grouped items
+    Grid-->>Host: Display cards and controls
+    Host->>Grid: Select a vote
+    Grid->>Vote: POST vote action
+    Vote-->>Grid: Return vote result
+    Grid->>Api: Refresh the affected task
+    Api-->>Grid: Return updated item
+    Grid->>View: Emit updated item
+    View->>View: Replace matching item by ID

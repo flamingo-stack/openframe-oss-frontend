@@ -1,0 +1,14 @@
+flowchart TD
+    Render["Initial Render"] --> Unknown["Return undefined"]
+    Unknown --> Effect["Run Isomorphic Layout Effect"]
+    Effect --> HasApi{{"matchMedia Available?"}}
+    HasApi -->|"No"| RemainUnknown["Remain undefined"]
+    HasApi -->|"Yes"| CreateList["Create MediaQueryList"]
+    CreateList --> ReadValue["Read matches"]
+    ReadValue --> Subscribe["Subscribe to change"]
+    Subscribe --> BooleanState["Return true or false"]
+    BooleanState --> Changed{{"Viewport Crosses Threshold?"}}
+    Changed -->|"Yes"| Update["Update React State"]
+    Update --> BooleanState
+    Changed -->|"No"| Changed
+    BooleanState --> Cleanup["Remove Listener on Cleanup"]

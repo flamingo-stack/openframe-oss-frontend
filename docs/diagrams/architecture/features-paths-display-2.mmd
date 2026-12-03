@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Render PathsDisplay"] --> HasPaths{"Paths available?"}
+    HasPaths -->|"Yes"| Real["Render title, description, and path rows"]
+    HasPaths -->|"No"| InScope{"Inside loading scope?"}
+    InScope -->|"Yes"| Skeleton["Render PathsDisplaySkeleton"]
+    InScope -->|"No"| Empty["Render nothing"]
+    Real --> CopyChoice{"Copy enabled and callback supplied?"}
+    CopyChoice -->|"Yes"| CopyButton["Render copy button per row"]
+    CopyChoice -->|"No"| PathOnly["Render path rows without controls"]

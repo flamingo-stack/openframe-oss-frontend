@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Control as Tab Control
+    participant Consumer as Consumer State
+    participant Panels as CrossfadePanels
+    participant Browser as Browser Layout
+    Control->>Consumer: Select panel identifier
+    Consumer->>Panels: Render with new activeId
+    Panels->>Panels: Compare activeId with every panel id
+    Panels->>Browser: Update opacity, visibility, inert, and aria-hidden
+    Browser->>Browser: Keep wrappers in one grid cell
+    Browser-->>Control: Display the selected panel after transition

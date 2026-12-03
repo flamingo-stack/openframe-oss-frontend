@@ -1,0 +1,7 @@
+flowchart LR
+    Host["Frontend Host Runtime"] --> Endpoints["Runtime Endpoints"]
+    Endpoints --> Builder["buildOgPlaceholderUrl"]
+    Surface["Entity Cards and Onboarding Detail"] --> Builder
+    Builder --> Request["OG Placeholder Image Request"]
+    Request --> Route["/api/og-placeholder Route"]
+    Route --> Brand["Server-Side Platform Branding"]

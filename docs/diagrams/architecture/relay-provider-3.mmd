@@ -1,0 +1,9 @@
+flowchart LR
+    Mount["Provider Mount"] --> Memo["Memoized Environment Lookup"]
+    Memo --> Context["Relay Context"]
+    Context --> QueryComponent["Query Component"]
+    QueryComponent --> Operation["Relay Operation"]
+    Operation --> Network["Configured Network"]
+    Network --> Response["GraphQL Response"]
+    Response --> Store["Relay Store"]
+    Store --> QueryComponent

@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Host as "Host application"
+    participant Section as "EntityVideoSection"
+    participant Captions as "useCaptions"
+    participant Player as "Video"
+
+    Host->>Section: "Pass explicit URLs or captionsEntity"
+    Section->>Captions: "Derive URLs when entity identity exists"
+    Captions-->>Section: "Full and highlight caption URLs"
+    Section->>Player: "Pass resolved captionsUrl"
+    Section->>Player: "Pass resolved highlightCaptionsUrl"
+    Player-->>Host: "Render native VTT tracks"

@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Producer as Stream Producer
+    participant Batcher as Delta Batcher
+    participant Scheduler as Browser Scheduler
+    participant Reducer as Host Reducer
+    Producer->>Batcher: push(delta, key)
+    Batcher->>Scheduler: Arm animation frame and timer
+    Scheduler-->>Batcher: First scheduled callback fires
+    Batcher->>Batcher: Cancel other callback
+    Batcher->>Reducer: applyOne(delta or coalesced delta, key)
+    Batcher-->>Producer: onFlushed(appliedCount)

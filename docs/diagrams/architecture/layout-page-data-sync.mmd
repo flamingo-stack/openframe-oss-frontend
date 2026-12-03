@@ -1,0 +1,8 @@
+flowchart TD
+    Page["Page Layout"] --> Provider["PageDataSyncProvider"]
+    Provider --> Row["PageDataSyncRow"]
+    Provider --> List["Data-Bearing List"]
+    List --> Hook["usePageDataSync"]
+    Hook --> Provider
+    Row --> Line["DataSyncLine"]
+    Line --> Attribution["Source And Last-Read Display"]

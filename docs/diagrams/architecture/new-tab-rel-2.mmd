@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Href and optional target platform"] --> Explicit{"Target platform supplied?"}
+    Explicit -->|"Yes"| Keep["Return noopener"]
+    Explicit -->|"No"| Present{"Href present?"}
+    Present -->|"No"| ThirdParty["Return noopener noreferrer"]
+    Present -->|"Yes"| Path{"Single-slash path?"}
+    Path -->|"Yes"| Keep
+    Path -->|"No"| Parse["Parse URL"]
+    Parse -->|"Invalid or unsupported"| ThirdParty
+    Parse -->|"Valid"| Known{"Local URL or known platform host?"}
+    Known -->|"Yes"| Keep
+    Known -->|"No"| ThirdParty

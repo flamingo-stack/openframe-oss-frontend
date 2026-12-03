@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Caller
+    participant Display as PricingDisplay
+    participant Legacy as LegacyRenderer
+    participant Structured as StructuredRenderer
+    participant Format as PriceFormatter
+    Caller->>Display: Provide pricing and styleConfig
+    alt pricing is a string
+        Display->>Legacy: Forward legacy value
+        Legacy->>Legacy: Parse price and suffix
+        Legacy-->>Display: Return styled inline markup
+    else pricing is structured
+        Display->>Structured: Normalize item to array
+        Structured->>Format: Format each minimum price
+        Format-->>Structured: Return display value
+        Structured-->>Display: Add unit when available
+    end
+    Display-->>Caller: Render inline price markup

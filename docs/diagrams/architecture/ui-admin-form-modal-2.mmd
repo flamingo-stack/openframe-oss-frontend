@@ -1,0 +1,12 @@
+stateDiagram-v2
+    [*] --> Closed
+    Closed --> Open : isOpen becomes true
+    Open --> Loading : loading is true
+    Loading --> Open : loading is false
+    Open --> Saving : valid submit and canSave
+    Saving --> Open : saving completes
+    Open --> CloseRequested : Cancel or modal close
+    CloseRequested --> Open : dirty close is rejected
+    CloseRequested --> Closed : clean close or confirmation accepted
+    Open --> ErrorVisible : error is present
+    ErrorVisible --> Open : error is cleared

@@ -1,0 +1,16 @@
+flowchart LR
+    Command["Chat Command"] --> Review["Policy Review Data"]
+    Review --> Decision["Decision"]
+    Review --> Rules["Matched Rules"]
+    Review --> Levels["Policy And Approval Levels"]
+    Review --> Operations["Operation Codes"]
+    Review --> Reason["Escalation Reason"]
+    Decision --> Escalated["Escalation Decision"]
+    Rules --> Escalated
+    Levels --> LevelText["Policy Level Text"]
+    Operations --> RowValues["Operations Row"]
+    Reason --> AlertText["Alert Description"]
+    Escalated --> AlertText
+    LevelText --> Rows["Policy Review Rows"]
+    RowValues --> Rows
+    AlertText --> Alert["Escalation Note"]

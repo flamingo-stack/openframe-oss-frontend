@@ -1,0 +1,8 @@
+flowchart TD
+    ClaudeInput["Claude URL and storage-view base"] --> Inputs{{"Both values present?"}}
+    Inputs -->|"no"| NoMirror["Return null"]
+    Inputs -->|"yes"| Parse["Parse URL and normalize host"]
+    Parse --> Artifact{{"Accepted artifact path and UUID?"}}
+    Artifact -->|"no"| NoMirror
+    Artifact -->|"yes"| Join["Join base and design-briefs path"]
+    Join --> MirrorPath["Return lowercase UUID HTML path"]

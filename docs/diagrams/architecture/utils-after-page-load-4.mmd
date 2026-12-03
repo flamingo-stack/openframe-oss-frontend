@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Caller as "Caller"
+    participant Utility as "afterPageLoad"
+    participant Document as "Document"
+    participant Browser as "Browser scheduler"
+    participant Work as "Deferred work"
+    Caller->>Utility: "Provide callback and optional max wait"
+    Utility->>Document: "Read readyState"
+    alt document is complete
+        Utility->>Browser: "Request idle callback or timer"
+    else document is still loading
+        Utility->>Document: "Register one-time load listener"
+        Document-->>Utility: "Dispatch load"
+        Utility->>Browser: "Request idle callback or timer"
+    end
+    Browser-->>Work: "Invoke callback"
+    Caller->>Utility: "Optionally invoke cancellation"
+    Utility->>Browser: "Cancel pending scheduled work"

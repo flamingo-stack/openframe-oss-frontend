@@ -1,0 +1,12 @@
+flowchart TD
+    Entry["Incoming Chat Stream Entry"] --> Valid{"Single Supported Delta?"}
+    Valid -->|"No"| Caller["Caller Applies Entry Synchronously"]
+    Valid -->|"Yes"| KeyCheck{"Routing Key Changed?"}
+    KeyCheck -->|"Yes"| Previous["Flush Previous Key"]
+    KeyCheck -->|"No"| TailCheck["Inspect Queue Tail"]
+    Previous --> TailCheck
+    TailCheck --> MergeCheck{"Same Type, Same ID, Sequence Advances?"}
+    MergeCheck -->|"Yes"| Merge["Append Delta to Tail"]
+    MergeCheck -->|"No"| Append["Append New Queue Entry"]
+    Merge --> Schedule["Schedule Flush"]
+    Append --> Schedule

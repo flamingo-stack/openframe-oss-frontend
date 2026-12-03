@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Host as "Host component"
+    participant Step as "NumberedStep"
+    participant Marker as "StepNumber"
+    participant Skeleton as "TextLineSkeleton"
+    Host->>Step: "Pass number, text, state, and loading"
+    alt "Loading is enabled"
+        Step->>Marker: "Render the step number"
+        Step->>Skeleton: "Render title bar and optional description bar"
+        Skeleton-->>Host: "Loading row"
+    else "Content is ready"
+        Step->>Marker: "Render number with current styling"
+        Step-->>Host: "Render title and optional description"
+    end

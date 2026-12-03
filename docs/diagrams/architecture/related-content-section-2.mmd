@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Receive Props"] --> Controlled{"contentRefs defined?"}
+    Controlled -->|"Yes"| UseRefs["Use Controlled References"]
+    Controlled -->|"No"| Author{"authorId provided?"}
+    Author -->|"Yes"| AuthorFetch["Fetch Authored Content"]
+    Author -->|"No"| Entity{"entityType and entityId provided?"}
+    Entity -->|"Yes"| SuggestFetch["Fetch Suggestions"]
+    Entity -->|"No"| Empty["No References"]
+    UseRefs --> Filter["Apply Exclusions"]
+    AuthorFetch --> Filter
+    SuggestFetch --> Filter
+    Empty --> EmptyPolicy["Skeleton, Empty State, or Null"]
+    Filter --> Group["Group by Content Type"]

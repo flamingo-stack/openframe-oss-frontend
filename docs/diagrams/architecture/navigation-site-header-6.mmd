@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Shown
+    Shown --> Hidden: Scroll down past 50px
+    Hidden --> Shown: Scroll up
+    Hidden --> Shown: Scroll position at or below 10px
+    Hidden --> Shown: A menu opens
+    Shown --> Shown: Auto-hide disabled

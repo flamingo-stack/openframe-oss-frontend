@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Router as Next.js Router
+    participant Guard as Route Guard
+    participant Policy as Application Mode Policy
+    participant Page as Child Page
+    Router->>Guard: Provide current pathname
+    Guard->>Policy: Check pathname against current mode
+    Policy-->>Guard: Return allowed or denied
+    alt Route is allowed
+        Guard->>Page: Render children
+    else Route is denied
+        Guard-->>Router: Render restricted-access state
+    end

@@ -1,0 +1,13 @@
+flowchart TD
+    GraphQL["Relay Execution Connection"] --> Fields["executionFields Fragment"]
+    GraphQL --> FacetData["executionFacets Fragment"]
+    Fields --> Ui["UiExecution"]
+    FacetData --> Options["ExecutionFacetOptions"]
+    Ui --> Columns["Execution Columns"]
+    Options --> Columns
+    Status["Frontend-Core Status Presentation"] --> StatusHelpers["Status Helpers"]
+    StatusHelpers --> UiSearch["Search and Status Cells"]
+    IdentityData["Initiator GraphQL Node"] --> Identity["Initiator"]
+    Identity --> InitiatorCell["Initiator Cells"]
+    Columns --> Table["LiveTable"]
+    Table --> User["Execution History User Interface"]

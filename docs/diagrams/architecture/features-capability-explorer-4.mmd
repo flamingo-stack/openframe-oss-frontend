@@ -1,0 +1,14 @@
+flowchart TD
+    Query["Host Reads Capability Data"] --> Items["CapabilityExplorerItem Collection"]
+    Items --> Active["Host Resolves activeId"]
+    Active --> Explorer["CapabilityExplorer"]
+    Explorer --> Metadata["Title Icon Caption Highlights Badge"]
+    Explorer --> Example["Optional Request And Outcome"]
+    Explorer --> Renderer["renderScreen(item, options)"]
+    Renderer --> Compact{"Compact Mode?"}
+    Compact -->|"Yes"| CardScreen["Screen Inside Mobile Card"]
+    Compact -->|"No"| PanelScreen["Full-Width Desktop Screen"]
+    Metadata --> View["Responsive Capability View"]
+    Example --> View
+    CardScreen --> View
+    PanelScreen --> View

@@ -1,0 +1,10 @@
+flowchart TD
+    Core["Frontend core package"] --> Presentation["Notifications presentation"]
+    Graphql["Local GraphQL helpers"] --> Query["Relay page query"]
+    Relay["Relay runtime"] --> Query
+    Query --> Presentation
+    Mutations["Notification mutations"] --> Presentation
+    Navigation["Notification navigation helpers"] --> Presentation
+    LiveBridge["Live connection pairs"] --> Refresh["Page refresh coordinator"]
+    Mutations --> Refresh
+    Refresh --> Query

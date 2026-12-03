@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Data as Data Source
+    participant API as API Boundary
+    participant Page as Platform Page
+    participant Filter as Filter Control
+    Data->>API: Return platform record or aggregate
+    API-->>Page: Provide PlatformConfig or PlatformStats
+    Page->>Filter: Project config into PlatformOption
+    Filter-->>Page: Return selected string value
+    Page->>Page: Resolve platform-scoped presentation and content behavior

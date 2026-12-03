@@ -1,0 +1,5 @@
+flowchart LR
+    App["OpenFrame Frontend Application"] --> Core["OpenFrame Frontend Core"]
+    Core --> Module["Utils Scroll Parent"]
+    Module --> DOM["Browser DOM"]
+    DOM --> Styles["Computed Overflow Styles"]

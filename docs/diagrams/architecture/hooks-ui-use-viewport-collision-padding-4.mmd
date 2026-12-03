@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Consumer as "Overlay Consumer"
+    participant Hook as "useViewportCollisionPadding"
+    participant Store as "External Store"
+    participant Root as "Document Root"
+    participant Viewport as "Visual Viewport"
+    participant Radix as "Radix Popper"
+    Consumer->>Hook: Subscribe during render
+    Hook->>Store: Register listener
+    Store->>Root: Read computed CSS variables
+    Store->>Viewport: Read offset and dimensions
+    Store-->>Hook: Return shell padding snapshot
+    Hook-->>Consumer: Return padding with dock adjustment
+    Consumer->>Radix: Set collisionPadding
+    Root-->>Store: Style attribute changes
+    Viewport-->>Store: Resize or scroll event
+    Store-->>Hook: Notify only when values change
+    Hook-->>Consumer: Re-render with new padding

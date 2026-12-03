@@ -1,0 +1,8 @@
+flowchart LR
+    Layout["AppLayoutWorkArea"] --> State["data-squeezed state"]
+    State --> Chat["Chat column header"]
+    State --> Page["Page column header"]
+    Utilities["Navigation Work Area Squeeze utilities"] --> Chat
+    Utilities --> Page
+    Chat --> Controls["Essential controls"]
+    Page --> Controls

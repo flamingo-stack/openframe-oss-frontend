@@ -1,0 +1,9 @@
+flowchart LR
+    FormClient["Public Form Client"] -->|"honeypot and elapsed time"| RequestBody["POST Request Body"]
+    RequestBody --> Extractor["extractHumanitySignals"]
+    Extractor --> Evaluator["evaluateHumanitySignals"]
+    Evaluator --> CopyMatcher["findHoneypotCopySource"]
+    Evaluator --> Verdict["HumanityVerdict"]
+    Verdict --> RouteGate["Server Route Human Gate"]
+    Verdict --> Diagnostics["Safe Monitoring Diagnostics"]
+    RouteGate --> Decision["Allow or Block"]

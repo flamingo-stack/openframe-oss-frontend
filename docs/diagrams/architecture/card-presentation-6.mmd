@@ -1,0 +1,8 @@
+flowchart TD
+    Host["Consuming Application"] --> ReleaseData["Hydrated Release Data"]
+    ReleaseData --> CardProps["Product Release Card Props"]
+    CardProps --> LoadingDecision["Loading Decision"]
+    LoadingDecision --> SkeletonView["Density-Matched Skeleton"]
+    LoadingDecision --> Presentation["Density-Specific Presentation"]
+    Presentation --> Visuals["Images, Badges, Icons, Text, And Metadata"]
+    Presentation --> Navigation["Consumer-Owned Navigation"]

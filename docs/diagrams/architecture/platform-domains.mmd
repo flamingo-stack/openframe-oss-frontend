@@ -1,0 +1,11 @@
+flowchart TD
+    Registry["PLATFORM_DOMAINS registry"] --> URLs["URL derivation"]
+    Registry --> Hosts["Hostname resolution"]
+    Registry --> Cookies["Cookie base domains"]
+    Environment["Browser and deployment environment"] --> URLs
+    Environment --> Cookies
+    Request["Incoming request"] --> RequestOrigin["Request origin"]
+    RequestOrigin --> Redirects["Safe redirect resolution"]
+    URLs --> Links["Canonical links and callbacks"]
+    Hosts --> Navigation["Platform-aware navigation"]
+    Cookies --> SSO["Cross-subdomain session behavior"]

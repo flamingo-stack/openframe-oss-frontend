@@ -1,0 +1,8 @@
+flowchart LR
+    Source["Editor Source"] --> HtmlCheck["Check HTML Anchor"]
+    HtmlCheck -->|"Match"| HtmlFields["Decode Attributes and Text"]
+    HtmlCheck -->|"No Match"| MarkdownCheck["Check Markdown Link"]
+    MarkdownCheck -->|"Match"| MarkdownFields["Unescape Label"]
+    MarkdownCheck -->|"No Match"| Empty["Return null"]
+    HtmlFields --> Result["MarkdownLinkMatch"]
+    MarkdownFields --> Result

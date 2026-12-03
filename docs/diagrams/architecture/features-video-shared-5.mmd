@@ -1,0 +1,9 @@
+flowchart LR
+    Props["VideoProps union"] --> Kind{"Source kind?"}
+    Kind -->|"file"| FilePick["pickFilePlayback"]
+    Kind -->|"youtube"| YouTubePick["pickYouTube"]
+    Kind -->|"auto"| AutoResolve["Automatic source resolution"]
+    FilePick --> FileOptions["VideoFilePlaybackProps"]
+    YouTubePick --> YouTubeOptions["VideoYouTubeFacadeProps"]
+    AutoResolve --> FileOptions
+    AutoResolve --> YouTubeOptions

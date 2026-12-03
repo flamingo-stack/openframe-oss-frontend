@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Measure Scroll Container"] --> Dimensions["Read Client Width And Scroll Width"]
+    Dimensions --> Decision{{"Content Overflows?"}}
+    Decision -->|"No"| Hidden["Set Thumb Ratio To Zero"]
+    Hidden --> EdgesOff["Disable Both Edge Fades"]
+    Decision -->|"Yes"| Ratio["Compute Visible Width Ratio"]
+    Ratio --> ThumbSize["Consumer Uses Ratio For Thumb Width"]
+    Ratio --> Position["Compute Thumb Position From Scroll Left"]
+    Position --> Edges["Compute Left And Right Scrollability"]

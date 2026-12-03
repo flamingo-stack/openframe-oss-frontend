@@ -1,0 +1,9 @@
+flowchart LR
+    ApiRoutes["Delivery API Routes"] --> DeliveryItem["DeliveryItem Wire Shape"]
+    DeliveryItem --> DeliveryLists["Delivery Lists"]
+    DeliveryItem --> DeliveryTable["Delivery Table"]
+    DeliveryItem --> ReleaseDetail["Release Detail Page"]
+    DeliveryItem --> ChatCards["Chat Compact Cards"]
+    Assignee["Task Assignee Display"] --> DeliveryItem
+    Labels["Task Type Labels"] --> DeliveryLists
+    Colors["Task Type Text Colors"] --> DeliveryLists

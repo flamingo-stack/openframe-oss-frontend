@@ -1,0 +1,6 @@
+flowchart TD
+    Input["Destination href"] --> Closure["Captured by openInNewTab"]
+    Closure --> Event["User click produces MouseEvent"]
+    Event --> Cancel["Default navigation canceled"]
+    Closure --> Navigation["executeNewTabNavigation receives href"]
+    Navigation --> Target["Browser opens a new tab"]

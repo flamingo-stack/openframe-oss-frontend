@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant Thread as Chat thread
+    participant Event as SystemEventMessage
+    participant Info as AiAssistantInfo
+    participant Primitive as Visual primitive
+    Thread->>Event: Pass text and optional timestamp
+    Event->>Event: Test joined pattern
+    alt joined event
+        Event->>Primitive: Create SquareAvatar from captured name
+        Event->>Info: Render joined title and body
+    else not joined
+        Event->>Event: Test left pattern
+        alt left event
+            Event->>Primitive: Create InfoCircleIcon
+            Event->>Info: Render left title and body
+        else other system text
+            Event->>Primitive: Create InfoCircleIcon
+            Event->>Info: Render original text as title
+        end
+    end
+    Info-->>Thread: Render system event row

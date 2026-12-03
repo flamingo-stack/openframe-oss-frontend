@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Loaded
+    [*] --> Loading
+    Loaded --> Loading: loading prop or scope becomes true
+    Loading --> Loaded: values become available
+    state Loading {
+        [*] --> PreserveFrame
+        PreserveFrame --> SkeletonValues
+        SkeletonValues --> DisabledActions
+    }

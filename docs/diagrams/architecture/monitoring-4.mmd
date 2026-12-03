@@ -1,0 +1,10 @@
+flowchart LR
+    BuiltIn["Built-In Check"] --> Global["GLOBAL Default"]
+    Global --> Customer["CUSTOMER Exception"]
+    Global --> Tag["TAG Exception"]
+    Global --> Device["DEVICE Exception"]
+    Customer --> Effective["Effective Device Setting"]
+    Tag --> Effective
+    Device --> Effective
+    Global --> Effective
+    Effective --> Measurement["Next Measurement Run"]

@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Host as Host list
+    participant Hook as Load-more hook
+    participant Browser as IntersectionObserver
+    participant API as History data source
+
+    Host->>Hook: Provide hasMore, itemCount, loading state, callback
+    Hook->>Browser: Observe sentinel with 600px load-ahead
+    Browser-->>Hook: Sentinel intersects
+    Hook->>Hook: Check current loading ref
+    alt Not already loading
+        Hook->>API: Invoke onLoadMore
+        API-->>Host: Append next dialog page
+        Host->>Hook: Increase itemCount or update loading state
+        Hook->>Browser: Re-arm observer
+    else Already loading
+        Hook-->>Host: Suppress duplicate request
+    end

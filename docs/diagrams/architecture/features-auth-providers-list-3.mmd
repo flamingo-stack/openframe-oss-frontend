@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant User as User
+    participant Button as ProviderButton
+    participant List as AuthProvidersList
+    participant App as Consuming Application
+    User->>Button: Select provider
+    Button->>Button: Prevent default and stop propagation
+    Button->>List: Invoke wrapped click handler
+    List->>App: Await onProviderClick(provider)
+    alt authentication succeeds
+        App-->>List: Resolve promise
+        List-->>Button: Complete action
+    else authentication fails
+        App-->>List: Reject promise
+        List->>List: Log provider error
+        List-->>Button: Complete action without throw
+    end

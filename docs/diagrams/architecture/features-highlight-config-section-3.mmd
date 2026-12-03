@@ -1,0 +1,7 @@
+flowchart LR
+    Input["Parent duration state"] --> Props["targetDurationSeconds prop"]
+    Props --> Render["Select rendered value"]
+    User["User selection"] --> Parse["Parse string to integer"]
+    Parse --> Event["onTargetDurationChange(seconds)"]
+    Event --> Input
+    Disabled["disabled prop"] --> Control["Select interaction state"]

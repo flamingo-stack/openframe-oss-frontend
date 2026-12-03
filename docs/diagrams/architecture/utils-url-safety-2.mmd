@@ -1,0 +1,7 @@
+flowchart TD
+    Candidate["Candidate String"] --> Parse["Resolve With URL Parser"]
+    Parse --> Parsed["Resolved URL"]
+    Parsed --> OriginCheck{"Same Origin?"}
+    OriginCheck -->|"Yes"| Allow["Return true"]
+    OriginCheck -->|"No"| Deny["Return false"]
+    Parse -->|"Throws"| Deny

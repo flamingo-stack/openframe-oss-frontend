@@ -1,0 +1,9 @@
+flowchart TD
+    OpenMove["Open Move To Folder Modal"] --> SelectTarget["Select Folder Or Root"]
+    SelectTarget --> Confirm{"Target Selected And Not In Flight"}
+    Confirm -->|"No"| SelectTarget
+    Confirm -->|"Yes"| Move["moveFolder Mutation"]
+    Move --> SuccessMove{"Mutation Succeeds"}
+    SuccessMove -->|"Yes"| RefreshMove["Mark Knowledge Base Listing Changed"]
+    RefreshMove --> ToastMove["Show Moved Toast And Close"]
+    SuccessMove -->|"No"| ErrorMove["Show Move Failed Toast"]

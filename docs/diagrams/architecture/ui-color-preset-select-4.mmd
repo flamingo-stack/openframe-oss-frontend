@@ -1,0 +1,10 @@
+flowchart TD
+    HexValue["Controlled HEX value"] --> Rgb["hexToRgb"]
+    Rgb --> RgbFields["RGB channel fields"]
+    Rgb --> Hsl["rgbToHsl"]
+    Hsl --> HslFields["HSL channel fields"]
+    RgbFields --> RgbHex["rgbToHex"]
+    HslFields --> HslRgb["hslToRgb"]
+    HslRgb --> HslHex["rgbToHex"]
+    RgbHex --> Output["HEX onChange"]
+    HslHex --> Output

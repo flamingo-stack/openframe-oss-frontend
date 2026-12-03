@@ -1,0 +1,8 @@
+sequenceDiagram
+    participant Parent as "Phone Frame"
+    participant Glyph as "Glyph Component"
+    participant Browser as "Browser SVG Renderer"
+
+    Parent->>Glyph: Render with optional className
+    Glyph->>Browser: Return static SVG paths
+    Browser-->>Parent: Paint using inherited currentColor

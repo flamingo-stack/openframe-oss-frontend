@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Ready
+    Ready --> Playing: playing
+    Playing --> Waiting: waiting or stalled
+    Waiting --> Failed: stall timeout
+    Waiting --> Playing: playing or timeupdate
+    Playing --> Failed: error
+    Failed --> Ready: retry
+    Failed --> Playing: recovered playback
+    Playing --> Ready: pause

@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Resolve Endpoint Base"] --> Explicit{"Explicit og-placeholder URL?"}
+    Explicit -->|"Yes"| UseExplicit["Use ogPlaceholderUrl"]
+    Explicit -->|"No"| Proxy{"Image proxy prefix available?"}
+    Proxy -->|"Yes"| Derive["Swap image-proxy for og-placeholder"]
+    Proxy -->|"No"| SameOrigin["Use same-origin /api/og-placeholder"]
+    UseExplicit --> Query["Append or preserve query parameters"]
+    Derive --> Query
+    SameOrigin --> Query
+    Query --> Result["Return Placeholder URL"]

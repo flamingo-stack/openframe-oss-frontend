@@ -1,0 +1,15 @@
+flowchart TD
+    Public["MermaidDiagram"] --> Context["MarkdownMediaOriginsContext"]
+    Context --> Origins["Application media origins"]
+    Origins --> RemoteCheck["Remote-load pattern check"]
+    RemoteCheck -->|"Risk detected"| External["ExternalMediaNotice"]
+    RemoteCheck -->|"No risk"| View["MermaidDiagramView"]
+    Origins -->|"Trusted context"| View
+    View --> Hydration["Hydration gate"]
+    Hydration --> Loading["Loading scope and skeleton"]
+    Hydration --> RenderEffect["Render effect"]
+    RenderEffect --> Dynamic["Dynamic import of Mermaid"]
+    Dynamic --> RenderConfig["Initialize strict dark theme"]
+    RenderConfig --> Timeout["Promise race timeout"]
+    Timeout --> Result["SVG or error state"]
+    Result --> Interaction["Pan, zoom, fit, and keyboard controls"]

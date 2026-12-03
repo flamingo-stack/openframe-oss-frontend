@@ -1,0 +1,10 @@
+flowchart TD
+    Parent["Consuming Modal"] --> Combined["HighlightVideoCombinedSection"]
+    Combined --> Enrich["AIEnrichSection"]
+    Enrich --> Config["HighlightConfigSection"]
+    Combined --> Preview["Consumer Video Preview"]
+    Combined --> Subtitles["SubtitlesEditor"]
+    Parent --> State["Generation And Media State"]
+    State --> Combined
+    Combined --> Callbacks["Generate, Cancel, Upload, Delete, And Edit Callbacks"]
+    Callbacks --> Parent

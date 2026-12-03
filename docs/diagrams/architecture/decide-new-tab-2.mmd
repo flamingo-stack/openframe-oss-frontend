@@ -1,0 +1,6 @@
+flowchart TD
+    App["OpenFrame Application"] --> CorePackage["OpenFrame Frontend Core Package"]
+    CorePackage --> Module["Decide New Tab Module"]
+    Module --> OriginHelper["Cross-Origin URL Helper"]
+    App --> Caller["Navigation Caller"]
+    Caller --> Module

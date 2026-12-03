@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Host as Host
+    participant Card as Content Card
+    participant Scope as Loading Scope
+    participant Surface as Surface
+    Host->>Card: Render record, href, and density
+    Card->>Scope: Read loading state
+    alt Record is loading
+        Scope-->>Card: Loading
+        Card-->>Surface: Density-specific skeleton
+    else Record is loaded
+        Scope-->>Card: Ready
+        Card->>Card: Resolve link and media fallback
+        Card-->>Surface: Loaded entity card
+    end

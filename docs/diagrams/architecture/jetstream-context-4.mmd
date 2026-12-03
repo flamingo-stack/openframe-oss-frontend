@@ -1,0 +1,7 @@
+flowchart TD
+    ConsumerConfig["Consumer Configuration"] --> Action["Create, Update, or Create-Or-Update"]
+    Action --> Subject["Build Consumer API Subject"]
+    Subject --> Request["Context Request"]
+    Request --> Response["JetStream Consumer Response"]
+    Response --> Handle["Typed Consumer Handle"]
+    Response --> Error["Consumer Error"]

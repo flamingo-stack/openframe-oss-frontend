@@ -1,0 +1,12 @@
+flowchart LR
+    App["Chat Application"] --> Hook["useJetStreamDialogSubscription"]
+    Hook --> Shared["Shared NATS Client"]
+    Shared --> Lifecycle["Connection Lifecycle"]
+    Hook --> Consumer["Ephemeral Ordered Consumer"]
+    Consumer --> Stream["NATS JetStream"]
+    Stream --> Consumer
+    Consumer --> Hook
+    Hook --> Events["Parsed Dialog Events"]
+    Hook --> Signals["Reconnect And Catch-Up Signals"]
+    Signals --> App
+    App --> History["Persisted History Refetch"]

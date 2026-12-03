@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Policy host counts"] --> Missing["Calculate missing hosts"]
+    Missing --> HasMissing{"Missing hosts?"}
+    HasMissing -->|"Yes"| Responded{"Any responded hosts?"}
+    Responded -->|"No"| Pending["Pending"]
+    Responded -->|"Yes"| Partial["Partial"]
+    HasMissing -->|"No"| HasFailures{"Failing host count greater than zero?"}
+    HasFailures -->|"Yes"| Failing["Failing"]
+    HasFailures -->|"No"| Compliant["Compliant"]

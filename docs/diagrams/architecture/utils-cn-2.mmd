@@ -1,0 +1,7 @@
+flowchart TD
+    Input["Component class values"] --> Parse["clsx normalizes values"]
+    Parse --> Groups["tailwind-merge class groups"]
+    Groups --> Standard["Standard Tailwind conflicts"]
+    Groups --> Custom["ods-typography group"]
+    Standard --> Result["Merged class string"]
+    Custom --> Result

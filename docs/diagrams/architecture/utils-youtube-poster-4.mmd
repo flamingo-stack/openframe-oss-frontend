@@ -1,0 +1,5 @@
+flowchart TD
+    Start["Receive video ID"] --> Encode["Apply encodeURIComponent"]
+    Encode --> FixedPath["Use fixed vi path"]
+    FixedPath --> FixedSize["Use hqdefault.jpg"]
+    FixedSize --> Return["Return URL without network access"]

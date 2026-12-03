@@ -1,0 +1,6 @@
+flowchart LR
+    Source["Host State or Form Model"] -->|"tasks"| Manager["ClickUpTasksManager"]
+    Manager -->|"User edits"| Next["Next ClickUpTaskLink[]"]
+    Next -->|"onChange"| Source
+    Source -->|"Optional API mutation"| Backend["Application Backend"]
+    Backend -->|"Refreshed task links"| Source

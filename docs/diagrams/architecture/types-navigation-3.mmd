@@ -1,0 +1,12 @@
+flowchart TD
+    Config["NavigationSidebarConfig"] --> Breakpoint{"Responsive Context"}
+    Breakpoint -->|"Desktop"| Desktop["In-Flow Sidebar"]
+    Breakpoint -->|"Tablet"| Overlay["Overlay with Scrim"]
+    Breakpoint -->|"Mobile"| Burger["Mobile Burger Menu"]
+    Config --> Preference["Collapsed or Expanded Preference"]
+    Config --> Width["Fixed or Resizable Width"]
+    Config --> Slots["Top, Section, and Footer Slots"]
+    Desktop --> Rail["56px Minimized Rail"]
+    Desktop --> Expanded["Expanded Navigation"]
+    Overlay --> Escape["Escape, Outside Click, or Selection Closes"]
+    Burger --> Full["Full-Width Drawer Content"]

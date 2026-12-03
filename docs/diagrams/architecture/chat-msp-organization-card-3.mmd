@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Parent as Parent Feature
+    participant Card as Msp Organization Card
+    participant Scope as Loading Scope
+    participant UI as Rendered UI
+    Parent->>Card: Provide organization props
+    Card->>Scope: Read loading context
+    Scope-->>Card: Return contextual loading state
+    Card->>Card: Combine contextual and prop loading
+    Card->>Card: Resolve variant and website action
+    Card->>UI: Render avatar, text, skeletons, and action
+    UI-->>Parent: Invoke callback when callback action is clicked
+    UI-->>Parent: Open external destination when href action is activated

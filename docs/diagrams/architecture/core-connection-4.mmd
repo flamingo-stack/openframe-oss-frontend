@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Caller
+    participant Connection
+    participant Stream
+    Caller->>Connection: Enqueue client operations
+    Connection->>Connection: Serialize and buffer frames
+    Caller->>Connection: Poll write
+    Connection->>Stream: Write sequentially or with vectors
+    Stream-->>Connection: Bytes accepted or pending
+    Connection->>Connection: Advance buffers and update statistics
+    Caller->>Connection: Poll flush
+    Connection->>Stream: Flush transport
+    Stream-->>Connection: Flush result

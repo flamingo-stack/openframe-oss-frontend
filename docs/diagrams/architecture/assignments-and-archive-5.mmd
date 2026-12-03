@@ -1,0 +1,8 @@
+flowchart LR
+    AssignSuccess["Successful Assignment"] --> AssignedSignal["markListChanged assignedItems"]
+    AssignedSignal --> AssignedCallback["onAssigned Callback"]
+    AssignedCallback --> ArticleView["Article Assignees View"]
+    RestoreSuccess["Successful Restoration"] --> ArchiveSignal["markListChanged archivedArticles"]
+    RestoreSuccess --> KnowledgeSignal["markListChanged knowledgeBase"]
+    ArchiveSignal --> ArchiveView["Archive Listing"]
+    KnowledgeSignal --> KnowledgeView["Knowledge Base Listing"]

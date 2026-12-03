@@ -1,0 +1,11 @@
+flowchart TD
+    Source["Application source file"] --> Select{{"Next.js or React-only?"}}
+    Select -->|"Next.js"| NextPreset["next export"]
+    Select -->|"React without Next"| ReactPreset["react export"]
+    NextPreset --> NextBase["base and Next presets"]
+    ReactPreset --> ReactBase["base and React Hooks preset"]
+    NextBase --> NextMatch["Matching Next corrections"]
+    ReactBase --> ReactMatch["Matching React corrections"]
+    NextMatch --> Effective["Effective flat ESLint configuration"]
+    ReactMatch --> Effective
+    Effective --> Lint["Lint diagnostics"]

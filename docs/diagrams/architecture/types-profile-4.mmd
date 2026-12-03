@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Loading
+    Loading --> ProfileReady: profile loaded
+    Loading --> FavoritesReady: favorites loaded
+    Loading --> CommentsReady: comments loaded
+    Loading --> ActivitiesReady: activities loaded
+    ProfileReady --> Complete: all required sections loaded
+    FavoritesReady --> Complete: all required sections loaded
+    CommentsReady --> Complete: all required sections loaded
+    ActivitiesReady --> Complete: all required sections loaded
+    Complete --> [*]

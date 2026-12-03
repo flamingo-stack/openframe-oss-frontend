@@ -1,0 +1,16 @@
+flowchart TD
+    Start["Scroll or resize occurs"] --> Schedule["Schedule one animation-frame check"]
+    Schedule --> FirstRef["Read first anchor reference"]
+    FirstRef --> MissingFirst{{"First anchor missing?"}}
+    MissingFirst -->|"Yes"| Hidden["Set visibility to false"]
+    MissingFirst -->|"No"| FirstRect["Read first anchor rectangle"]
+    FirstRect --> PastFirst["Check first bottom is above top offset"]
+    PastFirst --> SecondRef["Read second anchor reference"]
+    SecondRef --> MissingSecond{{"Second anchor missing?"}}
+    MissingSecond -->|"Yes"| LowerOpen["Treat lower boundary as open"]
+    MissingSecond -->|"No"| SecondRect["Read second anchor rectangle"]
+    SecondRect --> BeforeSecond["Check second top is below viewport bottom minus margin"]
+    LowerOpen --> Combine["Combine upper and lower checks"]
+    BeforeSecond --> Combine
+    PastFirst --> Combine
+    Combine --> Result["Set between state"]

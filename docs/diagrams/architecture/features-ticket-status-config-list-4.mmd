@@ -1,0 +1,7 @@
+flowchart LR
+    RowState["Sortable Item State"] --> Available{{"Drag and Drop Available?"}}
+    Available -->|"Yes"| Grip["Render Drag Handle"]
+    Available -->|"No"| Buttons["Render Up and Down Buttons"]
+    Grip --> Reorder["Sortable List Reorder"]
+    Buttons --> Reorder
+    Reorder --> Callback["Host onReorder"]

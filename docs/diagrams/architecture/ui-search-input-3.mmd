@@ -1,0 +1,8 @@
+flowchart TD
+    Query["Eligible Debounced Query"] --> Loading{{"Results Loading?"}}
+    Loading -->|"Yes"| Skeletons["Loading Region and Skeleton Rows"]
+    Loading -->|"No"| Count{{"Any Results?"}}
+    Count -->|"No"| Empty["Empty Results Text"]
+    Count -->|"Yes"| Grouped{{"groupBy Provided?"}}
+    Grouped -->|"No"| Flat["Flat Option Rows"]
+    Grouped -->|"Yes"| Headers["Group Headers and Option Rows"]

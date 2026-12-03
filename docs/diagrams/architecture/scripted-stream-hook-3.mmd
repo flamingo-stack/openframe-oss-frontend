@@ -1,0 +1,11 @@
+flowchart TD
+    Input["New frames or conversation state"] --> IdentityCheck{"Conversation identity changed?"}
+    IdentityCheck -->|"Yes"| Reset["Set index to first frame"]
+    IdentityCheck -->|"No"| Preserve["Preserve current index"]
+    Reset --> Select["Select clamped frame"]
+    Preserve --> Select
+    Select --> GrowthCheck{"More frames available?"}
+    GrowthCheck -->|"Yes"| Schedule["Schedule current delayMs"]
+    GrowthCheck -->|"No"| Park["Return final frame"]
+    Schedule --> Advance["Advance after timeout"]
+    Advance --> Select

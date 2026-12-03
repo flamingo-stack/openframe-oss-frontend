@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Active
+    Active --> Trial: "Pending usable bundle selected"
+    Trial --> Trial: "Another process launch, attempts below limit"
+    Trial --> Active: "Ready notification confirms bundle"
+    Trial --> Reverted: "Launch limit reached"
+    Reverted --> Active: "Pending version marked bad"
+    Trial --> Active: "Pending index disappears"
+    Reverted --> [*]
+    Active --> [*]

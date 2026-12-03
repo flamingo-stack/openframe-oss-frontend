@@ -1,0 +1,14 @@
+flowchart TD
+    Host["Host form or settings screen"] --> Preset["ColorPresetSelect"]
+    Host --> Custom["ColorPickerInput"]
+    Preset --> Menu["ActionsMenuDropdown"]
+    Preset --> Trigger["InputTrigger"]
+    Custom --> Popover["Popover"]
+    Custom --> Picker["HexColorPicker"]
+    Custom --> Format["HEX, RGB, or HSL inputs"]
+    Preset --> Swatch["ColorSwatch"]
+    Custom --> Swatch
+    Format --> Convert["ODS color conversion helpers"]
+    Picker --> Change["Hex color change callback"]
+    Convert --> Change
+    Change --> Host

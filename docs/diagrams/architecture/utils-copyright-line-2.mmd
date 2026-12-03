@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Receive legal name and optional year"] --> Trim["Trim leading and trailing whitespace"]
+    Trim --> Year["Use supplied year or current calendar year"]
+    Year --> Punctuation{"Name ends with punctuation?"}
+    Punctuation -->|"Yes: period, exclamation mark, or question mark"| NoPeriod["Do not add a separator period"]
+    Punctuation -->|"No"| AddPeriod["Add a separator period"]
+    NoPeriod --> Compose["Compose copyright sentence"]
+    AddPeriod --> Compose
+    Compose --> Result["Return formatted line"]

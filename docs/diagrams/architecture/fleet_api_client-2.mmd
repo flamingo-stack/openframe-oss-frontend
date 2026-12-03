@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Caller as "Feature Caller"
+    participant Fleet as "Fleet Api Client"
+    participant Shared as "Shared API Client"
+    participant Server as "Fleet Server"
+    Caller->>Fleet: "Invoke resource method"
+    Fleet->>Fleet: "Build path and serialize parameters"
+    Fleet->>Shared: "Delegate request"
+    Shared->>Shared: "Apply gates, headers, and auth"
+    Shared->>Server: "Send HTTP request"
+    Server-->>Shared: "JSON response or error"
+    Shared-->>Fleet: "ApiResponse<T>"
+    Fleet-->>Caller: "Typed result"

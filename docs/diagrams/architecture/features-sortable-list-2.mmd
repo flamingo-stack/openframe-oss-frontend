@@ -1,0 +1,8 @@
+flowchart LR
+    Start["Drag starts"] --> Measure["measureSlots reads DOM once"]
+    Measure --> Track["Pointer updates offset"]
+    Track --> Resolve["resolveSlot selects nearest slot"]
+    Resolve --> Shift["shiftFor moves neighboring rows"]
+    Shift --> Drop["Drop or cancel"]
+    Drop --> Commit["Consumer receives from and to"]
+    Commit --> Animate["FLIP drop animation"]

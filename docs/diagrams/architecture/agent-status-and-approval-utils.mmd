@@ -1,0 +1,7 @@
+flowchart LR
+    InputStatus["Status string"] --> StatusResolver["getStatusColorScheme"]
+    StatusResolver --> ColorScheme["Abstract color scheme"]
+    ColorScheme --> StatusBadge["StatusBadge presentation"]
+    ApprovalData["Approval type and display policy"] --> ApprovalResolver["approvalDisplaysInline"]
+    ApprovalResolver --> InlinePath["Inline approval card"]
+    ApprovalResolver --> EscalationPath["Consumer escalation treatment"]

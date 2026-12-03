@@ -1,0 +1,12 @@
+flowchart LR
+    Host["Host Page"] --> Props["CapabilityExplorerProps"]
+    Props --> Explorer["CapabilityExplorer"]
+    Explorer --> Breakpoint["Content Breakpoint"]
+    Explorer --> Loading["Loading And Skeleton State"]
+    Explorer --> Desktop["Desktop Tablist And Panel"]
+    Explorer --> Mobile["Mobile Snap Carousel"]
+    Desktop --> Screen["Host Rendered Product Screen"]
+    Mobile --> Screen
+    Desktop --> Shared["Shared UI Primitives"]
+    Mobile --> Shared
+    Shared --> Library["OpenFrame Frontend Core"]

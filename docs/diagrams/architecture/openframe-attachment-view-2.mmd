@@ -1,0 +1,11 @@
+flowchart TD
+    Pick["User Picks Files"] --> Items["Attachment Items"]
+    Items --> TileData["Tile Presentation Helpers"]
+    Items --> Summary["Tray Summary Calculation"]
+    Profile["Profile Limits"] --> TileData
+    Profile --> Summary
+    Context["Remaining Context Tokens"] --> Summary
+    Notice["Optional Server Notice"] --> Summary
+    TileData --> Tiles["Rendered Attachment Tiles"]
+    Summary --> Counter["Counter and Tray Notes"]
+    Summary --> Send["Send Enabled or Blocked"]

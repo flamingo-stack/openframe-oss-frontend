@@ -1,0 +1,8 @@
+sequenceDiagram
+    participant User as "User"
+    participant Editor as "Transcript Summary Editor"
+    participant Parent as "Parent Form State"
+    User->>Editor: "Types in a field"
+    Editor->>Parent: "Emit changed string"
+    Parent->>Editor: "Render updated controlled value"
+    Editor-->>User: "Display current value"

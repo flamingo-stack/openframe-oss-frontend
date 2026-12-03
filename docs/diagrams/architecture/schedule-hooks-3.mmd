@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant User
+    participant Picker
+    participant Hook
+    participant Relay
+    participant API
+    User->>Picker: Select device action
+    Picker->>Hook: addDevice or removeDevice
+    Hook->>Relay: Commit optimistic mutation
+    Relay->>Picker: Update row and count immediately
+    Relay->>API: Persist membership change
+    API-->>Relay: Mutation result
+    Relay-->>Hook: Complete or rollback optimistic layer
+    Hook-->>User: Show success or error toast

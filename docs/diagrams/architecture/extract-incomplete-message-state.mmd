@@ -1,0 +1,7 @@
+flowchart LR
+    History["Stored Chat Messages"] --> Extractor["Extract Incomplete Message State"]
+    Protocol["Chat Protocol Types"] --> Extractor
+    Approval["Approval State Helpers"] --> Extractor
+    Extractor --> State["Incomplete Message State"]
+    State --> Reducer["Chat Stream Reducer Initialization"]
+    State --> Activity["Composer And Activity State"]

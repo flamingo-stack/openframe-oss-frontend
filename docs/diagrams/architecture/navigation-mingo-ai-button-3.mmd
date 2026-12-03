@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant User as "User"
+    participant Button as "MingoAiButton"
+    participant Runtime as "Assistant runtime"
+    participant Event as "ask-ai:open event"
+    participant Panel as "Assistant chat panel"
+    User->>Button: "Click or press Meta+K or Control+K"
+    Button->>Button: "Check current opener"
+    alt "Runtime opener exists"
+        Button->>Runtime: "open({})"
+        Runtime->>Panel: "Open configured assistant"
+    else "No runtime opener"
+        Button->>Event: "Dispatch source-filtered event"
+        Event->>Panel: "Open matching assistant"
+    end
+    Button-->>User: "Keep native button interaction and focus behavior"

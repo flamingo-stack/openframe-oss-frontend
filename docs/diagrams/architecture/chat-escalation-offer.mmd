@@ -1,0 +1,9 @@
+flowchart TD
+    WireData["Escalation Offer Data"] --> Adapter["offerBatchOf Adapter"]
+    Adapter --> BatchData["Approval Batch Data"]
+    BatchData --> ApprovalCard["Approval Batch Message"]
+    ApprovalCard --> Client["Client Approval Card"]
+    Client --> Approve["Approve Handler"]
+    Client --> Reject["Reject Handler"]
+    ApprovalCard --> Status["Approval Status And Resolution Pill"]
+    EscalationResult["Ticket Escalated Wire Block"] -.-> Separate["Separate Handoff Receipt"]

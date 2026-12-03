@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant User as User
+    participant Control as Pagination control
+    participant Unified as Unified Pagination
+    participant Caller as List surface
+    participant History as Browser history
+    User->>Control: Select page
+    Control->>Unified: Call page-change handler
+    Unified->>Unified: Capture current scroll position
+    Unified->>Caller: Invoke onPageChange when provided
+    alt URL synchronization enabled
+        Unified->>History: Replace current address with page URL
+    else Caller owns URL
+        Unified->>Unified: Leave URL writing to caller
+    end
+    Unified->>Unified: Restore scroll position after render scheduling

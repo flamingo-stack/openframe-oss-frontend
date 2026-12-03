@@ -1,0 +1,5 @@
+flowchart TD
+    Input["Legal name and optional year"] --> Format["copyrightLine"]
+    Format --> Output["Copyright sentence"]
+    Output --> Surface["Footer or legal-information surface"]
+    Format -.-> Runtime["Date runtime for default year"]

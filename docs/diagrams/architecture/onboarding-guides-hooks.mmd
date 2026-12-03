@@ -1,0 +1,10 @@
+flowchart LR
+    Consumer["Catalog or detail consumer"] --> Hooks["Onboarding Guides Hooks"]
+    Hooks --> Loading["Loading scope"]
+    Hooks --> Query["TanStack Query"]
+    Query --> Routes["Host API routes"]
+    Routes --> Catalog["GET /api/onboarding-guides"]
+    Routes --> Detail["GET /api/onboarding-guides/:slug"]
+    Routes --> Sections["GET /api/onboarding-guides/sections"]
+    Query --> Cache["Shared onboarding-guides cache"]
+    Admin["Host administrative hooks"] --> Cache

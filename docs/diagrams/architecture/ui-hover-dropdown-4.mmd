@@ -1,0 +1,8 @@
+flowchart TD
+    Open["Dropdown opens"] --> ModalCheck{{"Body pointer events are none?"}}
+    ModalCheck -->|"No"| Body["Use document body"]
+    ModalCheck -->|"Yes"| DialogCheck{{"Trigger is inside role dialog?"}}
+    DialogCheck -->|"Yes"| Dialog["Use nearest dialog"]
+    DialogCheck -->|"No"| Body
+    Body --> Portal["Create portal"]
+    Dialog --> Portal

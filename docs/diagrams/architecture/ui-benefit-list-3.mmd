@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Host as Host Page
+    participant List as BenefitList
+    participant Terms as trialBenefits
+    participant Labels as trialLabels
+    participant View as Rendered List
+    Host->>List: Pass props
+    List->>Terms: Resolve selected terms
+    Terms->>Labels: Resolve labels for trial duration
+    Labels-->>Terms: Return term labels
+    Terms-->>List: Return BenefitItem values
+    List->>List: Merge items according to itemsFirst
+    List->>View: Render icons, labels, and optional holds
+    View-->>Host: Display wrapped benefit row

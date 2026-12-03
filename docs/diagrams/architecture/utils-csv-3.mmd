@@ -1,0 +1,10 @@
+flowchart TD
+    Text["CSV Text"] --> Scan["Scan Characters"]
+    Scan --> Quote["Quoted Cell State"]
+    Scan --> Separator["Comma Separator"]
+    Scan --> LineEnd["LF or CRLF"]
+    Quote --> Cell["Accumulate Cell Content"]
+    Separator --> Row["Append Trimmed Cell"]
+    LineEnd --> Row
+    Row --> Matrix["Rows of Cells"]
+    Matrix --> Normalize["Optional csvUnescape"]

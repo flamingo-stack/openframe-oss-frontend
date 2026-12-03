@@ -1,0 +1,8 @@
+flowchart TD
+    Package["Frontend Core Package"] --> Constants["Ui Skeleton Surface Constants"]
+    Constants --> Tailwind["Tailwind Class Scan"]
+    Tailwind --> CSS["Generated CSS"]
+    CSS --> Token["ODS Skeleton Background"]
+    CSS --> Motion["Pulse and Reduced Motion Rules"]
+    Token --> UI["Rendered UI"]
+    Motion --> UI

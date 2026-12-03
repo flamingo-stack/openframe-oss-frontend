@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Writer as Storage writer
+    participant Page as Page event system
+    participant Listener as Storage listener
+    participant Decoder as Event decoder
+    Writer->>Page: Dispatch localStorageUpdate
+    Page-->>Listener: Deliver Event
+    Listener->>Decoder: readLocalStorageUpdateDetail(event)
+    Decoder-->>Listener: Detail or null
+    alt payload is valid
+        Listener->>Listener: Match key and apply serialized value
+    else payload is invalid
+        Listener->>Listener: Ignore event
+    end

@@ -1,0 +1,11 @@
+flowchart TD
+    Data["Host-Owned Service Data"] --> RowModel["ServiceCardRow"]
+    RowModel --> Display["Rendered Value"]
+    RowModel --> CopyValue["Clipboard Payload"]
+    RowModel --> Href["Navigation Target"]
+    Display --> Secret["Optional Masking"]
+    Display --> Measure["Truncation Measurement"]
+    CopyValue --> Clipboard["useCopyToClipboard"]
+    Href --> NewTab["executeNewTabNavigation"]
+    NewTab --> ChatRuntime["useChatRuntime"]
+    Display --> Tooltip["FloatingTooltip When Truncated"]

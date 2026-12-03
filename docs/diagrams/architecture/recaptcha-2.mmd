@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Recaptcha Operation"] --> Browser{{"Browser Window Available?"}}
+    Browser -->|"No"| Disabled["Disabled"]
+    Browser -->|"Yes"| Shell{{"Application Shell?"}}
+    Shell -->|"Yes"| Disabled
+    Shell -->|"No"| Key{{"Runtime Site Key Present?"}}
+    Key -->|"No"| Disabled
+    Key -->|"Yes"| Enabled["Web reCAPTCHA Enabled"]

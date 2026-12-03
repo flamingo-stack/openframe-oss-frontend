@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant Component as React Component
+    participant Hook as Hook Effect
+    participant Browser as Browser APIs
+    participant Permissions as Permissions API
+
+    Component->>Hook: Mount
+    Hook->>Browser: Check window and Notification
+    alt Notification API unavailable
+        Hook-->>Component: supported false, permission default
+    else Notification API available
+        Hook->>Browser: Read Notification.permission
+        Hook-->>Component: supported true and current permission
+        Hook->>Permissions: Query notifications permission
+        Permissions-->>Hook: PermissionStatus when available
+        Hook->>Permissions: Subscribe to change
+        Hook->>Browser: Subscribe to visibilitychange and focus
+    end
+    Component->>Hook: Unmount
+    Hook->>Permissions: Remove change listener
+    Hook->>Browser: Remove visibility and focus listeners

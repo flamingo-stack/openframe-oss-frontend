@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant View as React Consumer
+    participant Hook as Authenticated Image Hook
+    participant Cache as Image Cache
+    participant Server as Tenant API
+    View->>Hook: Provide image URL and optional refresh key
+    Hook->>Hook: Resolve URL and derive cache key
+    Hook->>Cache: Look up cached object URL
+    alt Cache hit
+        Cache-->>Hook: Return cached blob URL
+        Hook-->>View: imageUrl, isLoading false
+    else Request already pending
+        Hook->>Cache: Subscribe to pending promise
+        Cache-->>Hook: Share settled result
+        Hook-->>View: imageUrl or error
+    else Cache miss
+        Hook->>Server: GET with cookies and optional bearer token
+        Server-->>Hook: Image response
+        Hook->>Hook: Convert response to blob
+        Hook->>Cache: Store object URL and reference count
+        Hook-->>View: imageUrl, loading state, and error state
+    end

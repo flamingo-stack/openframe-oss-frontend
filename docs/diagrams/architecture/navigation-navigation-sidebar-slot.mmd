@@ -1,0 +1,8 @@
+flowchart LR
+    Host["Sidebar Host"] --> Config["Navigation Sidebar Configuration"]
+    Config --> Sidebar["Navigation Sidebar"]
+    Sidebar --> Presence["hasNavigationSidebarSlot"]
+    Presence -->|"present"| Renderer["renderNavigationSidebarSlot"]
+    State["NavigationSidebarSlotState"] --> Renderer
+    Renderer --> Output["ReactNode in Sidebar"]
+    Presence -->|"absent"| Omit["Omit Slot Region"]

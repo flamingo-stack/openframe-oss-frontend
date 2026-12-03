@@ -1,0 +1,11 @@
+flowchart LR
+    LayoutSteps["LAYOUT_STEPS"] --> TailwindConfig["Tailwind configuration"]
+    LayoutSteps --> RuntimeHelpers["Runtime responsive helpers"]
+    TailwindConfig --> ViewportClasses["Viewport classes"]
+    TailwindConfig --> ContentClasses["Content-area classes"]
+    RuntimeHelpers --> ViewportHooks["Viewport hooks"]
+    RuntimeHelpers --> ContentHooks["Content-area hooks"]
+    ViewportClasses --> ApplicationUI["Application UI"]
+    ContentClasses --> ApplicationUI
+    ViewportHooks --> ApplicationUI
+    ContentHooks --> ApplicationUI

@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Host as Host screen
+    participant Loader as ContentLoader
+    participant Region as LoadingRegion
+    participant Variant as Variant renderer
+    participant Skeleton as UnifiedSkeleton
+    Host->>Loader: Render while data is unavailable
+    Loader->>Region: Create loading region with label
+    Region-->>Host: Establish loading semantics
+    Loader->>Variant: Select card, form, detail, or list
+    Variant->>Skeleton: Render placeholder blocks
+    Skeleton-->>Host: Display themed skeleton
+    Host->>Loader: Replace loader after data resolves
+    Loader-->>Host: Unmount loading surface

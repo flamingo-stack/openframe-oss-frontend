@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Host as "Playback Host"
+    participant Builder as "buildStreamFrames"
+    participant Surface as "Chat Surface"
+    Host->>Builder: "Provide ordered ChatMessage[]"
+    Builder->>Builder: "Create partial message snapshots"
+    Builder-->>Host: "Return StreamFrame[]"
+    loop "For each frame"
+        Host->>Surface: "Render messages, phase, and typing"
+        Host->>Host: "Wait delayMs"
+    end
+    Host->>Surface: "Render terminal idle frame"

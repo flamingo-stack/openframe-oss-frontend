@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User
+    participant Page as List Page
+    participant Pager as Persistent Pagination Wrapper
+    participant Request as Data Request
+    participant Control as Unified Pagination
+    User->>Control: Selects another page
+    Control->>Page: Calls onPageChange(page)
+    Page->>Request: Starts page request
+    Page->>Pager: Sets isLoading to true
+    Pager->>Pager: Disables pointer interaction
+    Pager-->>User: Keeps navigation visible and announces loading
+    Request-->>Page: Returns page data
+    Page->>Pager: Sets isLoading to false
+    Pager-->>User: Restores normal interaction

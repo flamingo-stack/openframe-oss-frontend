@@ -1,0 +1,9 @@
+flowchart TD
+    Start["File Operation"] --> Kind{"Upload or download?"}
+    Kind -->|"Download"| DownloadPlugin{"Native files plugin available?"}
+    DownloadPlugin -->|"Yes"| NativeDownload["Native fetch and save or share"]
+    DownloadPlugin -->|"No"| BrowserDownload["Fetch blob and trigger browser download"]
+    Kind -->|"Upload"| Source["Browser File or Native Picked File"]
+    Source --> UploadKind{"Source has native path?"}
+    UploadKind -->|"Yes"| NativeUpload["Native stream to presigned URL"]
+    UploadKind -->|"No"| BrowserUpload["Browser PUT to presigned URL"]

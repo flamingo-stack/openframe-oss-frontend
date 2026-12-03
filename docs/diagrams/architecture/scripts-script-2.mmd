@@ -1,0 +1,8 @@
+flowchart LR
+    Url["tab Query Parameter"] --> Resolver["scriptTabBody"]
+    Resolver --> DetailsTab["Script Details Body"]
+    Resolver --> ExecutionsTab["Execution History Body"]
+    DetailsTab --> DetailsBoundary["Details Suspense Boundary"]
+    ExecutionsTab --> Toolbar["Execution Toolbar"]
+    Toolbar --> ExecutionBoundary["Rows Suspense Boundary"]
+    ExecutionBoundary --> ExecutionRows["Paged Execution Rows"]

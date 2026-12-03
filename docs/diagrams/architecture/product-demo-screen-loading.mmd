@@ -1,0 +1,8 @@
+flowchart LR
+    ProductScreen["Product Screen"] --> LoadingDecision["Loading Decision"]
+    LoadingDecision -->|"Loading or screen unavailable"| LoadingRegistry["Product Screen Loading"]
+    LoadingDecision -->|"Screen module loaded"| ScreenRegistry["Product Screen Loaders"]
+    LoadingRegistry --> DevicesView["Devices Screen View"]
+    DevicesView --> DevicesLoading["Devices View in Loading State"]
+    ScreenRegistry --> DevicesModule["Devices Screen Module"]
+    DevicesModule --> DevicesFixture["Devices Screen Fixture"]

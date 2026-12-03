@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Visitor
+    participant Form as React Hook Form
+    participant Hook as useRescuedForm
+    participant Engine as useFormRescue
+    participant Store as Local Draft
+    participant Api as Draft Endpoint
+
+    Visitor->>Form: Edit a visible field
+    Form-->>Hook: watch values and field name
+    Hook->>Hook: Flatten one nested level
+    Hook->>Engine: track visible values and last field
+    Engine->>Store: Write sanitized draft
+    Engine-->>Api: Debounced draft save
+    Visitor->>Form: Hide or leave the page
+    Form-->>Engine: Page visibility event
+    Engine-->>Api: Keepalive final save

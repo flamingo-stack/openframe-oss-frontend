@@ -1,0 +1,13 @@
+stateDiagram-v2
+    [*] --> Slot
+    Slot --> Details: "slot-first selects a time"
+    Details --> Slot: "back"
+    Slot --> DetailsFirstCalendar: "details-first continues"
+    DetailsFirstCalendar --> Details: "back"
+    DetailsFirstCalendar --> Submitting: "slot submits frozen details"
+    Details --> Submitting: "slot-first submits"
+    Submitting --> Confirmed: "booking accepted"
+    Submitting --> Slot: "slot taken"
+    Submitting --> Details: "validation or email error"
+    Submitting --> Slot: "temporary or availability error"
+    Confirmed --> Slot: "book another"

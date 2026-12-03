@@ -1,0 +1,7 @@
+flowchart TD
+    Start["ColorPickerInput render"] --> Scope["Read loading scope"]
+    Scope --> Decision{"Loading property or scope active?"}
+    Decision -->|"Yes"| Loading["Inert loading trigger"]
+    Decision -->|"No"| Interactive["Interactive popover trigger"]
+    Interactive --> Picker["Picker and format inputs"]
+    Loading --> Closed["Popover cannot open"]

@@ -1,0 +1,6 @@
+flowchart LR
+    Stable["Stable Dependencies"] --> Reuse["Reuse Fallback Reference"]
+    Changed["Changed Dependencies"] --> Recompute["Run Factory Again"]
+    Recompute --> New["New Fallback Reference"]
+    Reuse --> Consumer["Downstream useMemo Consumers"]
+    New --> Consumer

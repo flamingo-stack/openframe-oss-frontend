@@ -1,0 +1,10 @@
+flowchart LR
+    Sidebar["NavigationSidebar"] --> Match["resolveNavigationActive"]
+    Sidebar --> Groups["useOpenNavigationGroup and useOpenNavigationGroups"]
+    Sidebar --> Sections["useFoldedNavigationSections"]
+    Sidebar --> Media["useMdUp and useLgUp"]
+    Sidebar --> Hydration["useIsHydrated"]
+    Sidebar --> Preference["useLocalStorage"]
+    Sidebar --> PanelSize["useResizablePanelSize"]
+    Sidebar --> Rows["Navigation Sidebar Rows"]
+    Sidebar --> Slots["Navigation Sidebar Slots"]

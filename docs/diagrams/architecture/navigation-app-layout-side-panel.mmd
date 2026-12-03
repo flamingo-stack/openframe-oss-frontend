@@ -1,0 +1,10 @@
+flowchart TD
+    HostLayout["Application Layout"] --> Hook["useAppLayoutSidePanel"]
+    Header["Layout Header"] --> Hook
+    Hook --> Resolver["resolveSidePanelLayout"]
+    Hook --> Panel["AppLayoutSidePanel"]
+    Panel --> Handle["Side Panel Resize Handle"]
+    Panel --> Content["Configured Panel Content"]
+    Handle --> ResizeGrip["PanelResizeGrip"]
+    Hook --> Media["Viewport And Motion Media Queries"]
+    Hook --> Storage["Session Or Local Storage"]

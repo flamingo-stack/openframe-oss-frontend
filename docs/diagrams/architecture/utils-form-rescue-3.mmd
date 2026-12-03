@@ -1,0 +1,23 @@
+sequenceDiagram
+    participant Visitor
+    participant Form
+    participant Hook
+    participant Host
+    participant DraftStore
+    participant Analytics
+    Visitor->>Form: Enter fields
+    Form->>Hook: Report changed values
+    Hook->>Hook: Filter values and compute progress
+    Hook->>Host: Debounced draft save
+    Hook->>Analytics: Capture event metadata
+    Host->>Host: Parse and validate request again
+    Host->>DraftStore: Upsert by form and attempt identity
+    Visitor->>Form: Leave before submit
+    Host->>DraftStore: Mark draft rescuable or skipped
+    Visitor->>Host: Open resume link
+    Host->>DraftStore: Resolve resume token
+    DraftStore-->>Host: Sanitized values only
+    Host-->>Form: FormDraftResumeResponse
+    Visitor->>Form: Submit completed form
+    Form->>Host: Submit with rescue correlation keys
+    Host->>DraftStore: Mark matching draft submitted

@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Consumer as Consumer
+    participant Controller as Controller
+    participant Browser as Browser
+    participant Window as Window
+
+    Consumer->>Controller: toggle()
+    Controller->>Window: Add switching class and resize listener
+    Controller->>Browser: Request or exit fullscreen
+    Browser-->>Window: Resize event
+    Window-->>Controller: onResize()
+    Controller-->>Consumer: onGeometryPulse()
+    Browser-->>Controller: fullscreenchange
+    Controller->>Controller: Compute isFullscreen
+    Controller->>Controller: Update active class
+    Controller-->>Consumer: onFullscreenChange(state)
+    Controller-->>Consumer: requestAnimationFrame geometry pulse
+    Controller->>Controller: Wait for quietMs
+    Controller-->>Consumer: Final onGeometryPulse()
+    Controller->>Window: Remove switching class and resize listener

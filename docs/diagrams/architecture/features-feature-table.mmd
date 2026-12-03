@@ -1,0 +1,18 @@
+flowchart LR
+    Host["Feature Table Host"] --> Layout["FeatureTableLayoutProps"]
+    Layout --> Mapping["dataTableLayoutProps"]
+    Mapping --> DataTable["Shared DataTable"]
+    Host --> Cell["GridTextWithDetailCell"]
+    Cell --> DataTable
+    Fixtures["Feature Table Fixtures"] --> Policies["Policies Table"]
+    Fixtures --> Scripts["Scripts Tables"]
+    Fixtures --> Knowledge["Knowledge Base Table"]
+    Fixtures --> Logs["Logs Table"]
+    Fixtures --> Tenants["Tenant Tables"]
+    Fixtures --> Devices["Device Selector"]
+    Policies --> DataTable
+    Scripts --> DataTable
+    Knowledge --> DataTable
+    Logs --> DataTable
+    Tenants --> DataTable
+    Devices --> DataTable

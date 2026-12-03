@@ -1,0 +1,12 @@
+classDiagram
+    class BiteIdentity {
+        +string id
+        +string url
+        +string source_url
+    }
+    class BiteIdUtilities {
+        +generateBiteId() string
+        +ensureBiteIds(bites) Result
+        +matchBiteElement(existing, incoming) boolean
+    }
+    BiteIdUtilities --> BiteIdentity : operates on

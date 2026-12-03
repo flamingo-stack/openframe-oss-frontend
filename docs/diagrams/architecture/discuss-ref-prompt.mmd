@@ -1,0 +1,8 @@
+flowchart LR
+    Card["Inline Entity Card"] --> Builder["Discuss Ref Prompt"]
+    Builder --> Sanitizer["Title Sanitization"]
+    Builder --> Prompt["User-Facing Prompt"]
+    Prompt --> SSE["SSE or Guide Transport"]
+    Prompt --> NATS["Mingo or NATS Transport"]
+    SSE --> Filter["Structured Entity Filter"]
+    NATS --> Reference["Textual Type and ID Reference"]

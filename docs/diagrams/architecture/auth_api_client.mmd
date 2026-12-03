@@ -1,0 +1,13 @@
+flowchart LR
+    Screen["Authentication Screen"] --> Client["Auth Api Client"]
+    Client --> Url["Runtime Auth URL"]
+    Client --> Public["Public Request Path"]
+    Client --> Session["Session Cookie Path"]
+    Client --> Bearer["Bearer Request Path"]
+    Bearer --> Token["Token Store"]
+    Bearer --> Refresh["Token Refresh Manager"]
+    Client --> Captcha["reCAPTCHA Header Provider"]
+    Client --> Attribution["Registration Attribution"]
+    Client --> Gateway["Auth Gateway and SAS"]
+    Client --> Native["Native Auth Plugin"]
+    Gateway --> Response["Auth Api Response"]

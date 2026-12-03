@@ -1,0 +1,7 @@
+flowchart LR
+    Frontend["OpenFrame OSS Frontend"] -->|"npm dependency"| Core["OpenFrame Frontend Core"]
+    Core --> SelectorModule["Features Push Button Selector"]
+    SelectorModule --> Sizes["Component Size Tokens"]
+    SelectorModule --> Loading["Loading Components and Scope"]
+    SelectorModule --> Ui["Input, Badge, and Tooltip UI"]
+    SelectorModule --> Utilities["Class Composition Utility"]

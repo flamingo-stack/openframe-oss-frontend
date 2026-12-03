@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Page as Shared Page
+    participant Line as DataSyncLine
+    participant Scope as Loading Scope
+    participant Registry as Source Registry
+    participant Attribution as DataAttribution
+    Page->>Line: Provide sync, loading, stated, inline, action
+    Line->>Scope: Read ambient loading state
+    Scope-->>Line: Loading status
+    alt Declared source is loading
+        Line->>Attribution: Render skeleton with action
+        Attribution-->>Page: Stable placeholder line
+    else Supported sync is available
+        Line->>Registry: Resolve source icon
+        Registry-->>Line: Brand mark
+        Line->>Attribution: Render source and timestamp
+        Attribution-->>Page: Populated attribution line
+    else No declared or supported source
+        Line-->>Page: Render nothing
+    end

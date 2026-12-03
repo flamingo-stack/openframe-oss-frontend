@@ -1,0 +1,23 @@
+stateDiagram-v2
+    [*] --> empty
+    empty --> ready: load or loadParsed
+    ready --> playing: play
+    ready --> seeking: seek
+    playing --> paused: pause
+    playing --> seeking: seek
+    playing --> ended: complete recording reaches end
+    playing --> waiting: loaded segment reaches end
+    paused --> playing: play
+    paused --> seeking: seek
+    waiting --> playing: next file extends recording
+    waiting --> paused: cancelWait
+    seeking --> playing: seek completes and was playing
+    seeking --> paused: seek completes while paused
+    seeking --> waiting: seek target is not loaded
+    ended --> seeking: play or seek
+    ended --> empty: dispose
+    ready --> empty: dispose
+    paused --> empty: dispose
+    playing --> empty: dispose
+    waiting --> empty: dispose
+    seeking --> empty: dispose

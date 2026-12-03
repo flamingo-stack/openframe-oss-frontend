@@ -1,0 +1,8 @@
+flowchart LR
+    Start["Render action"] --> Scope["Loading scope active?"]
+    Scope -->|"Yes"| Skeleton["Use inert skeleton controls"]
+    Scope -->|"No"| Explicit["Explicit loading prop?"]
+    Explicit -->|"Yes"| Skeleton
+    Explicit -->|"No"| Ready["Use live icon, label, and callback"]
+    Skeleton --> Stable["Keep loaded button geometry"]
+    Ready --> Stable

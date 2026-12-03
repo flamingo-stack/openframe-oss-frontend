@@ -1,0 +1,14 @@
+flowchart TD
+    Consumer["Feature Or Page"] --> Config["ChartConfig"]
+    Consumer --> Container["ChartContainer"]
+    Config --> Container
+    Container --> Context["Chart Context"]
+    Container --> Styles["ChartStyle"]
+    Container --> Responsive["ResponsiveContainer"]
+    Responsive --> Plot["Recharts Plot"]
+    Context --> TooltipContent["ChartTooltipContent"]
+    Context --> LegendContent["ChartLegendContent"]
+    Plot --> Tooltip["ChartTooltip"]
+    Plot --> Legend["ChartLegend"]
+    Tooltip --> TooltipContent
+    Legend --> LegendContent

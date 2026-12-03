@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant User as User
+    participant Editor as SEOEditorPreview
+    participant Parent as Parent Upload Handler
+    participant API as Image API
+    User->>Editor: Selects an image file
+    Editor->>Editor: Sets isUploading to true
+    Editor->>Parent: Calls onOgImageUpload(file)
+    Parent->>API: Uploads file
+    API-->>Parent: Returns image URL
+    Parent-->>Editor: Resolves with image URL
+    Editor->>Parent: Calls onOgImageUrlChange(url)
+    Editor->>Editor: Sets isUploading to false

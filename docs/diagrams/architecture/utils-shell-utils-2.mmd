@@ -1,0 +1,6 @@
+flowchart TD
+    Caller["Caller With Shell Identifier"] --> Normalize["Uppercase Identifier"]
+    Normalize --> LabelLookup["Lookup In Shell Labels"]
+    Normalize --> DefinitionLookup["Find Matching Shell Definition"]
+    LabelLookup --> LabelResult["Display Label"]
+    DefinitionLookup --> IconResult["Icon Component Or Undefined"]

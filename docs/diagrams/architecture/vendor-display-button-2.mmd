@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Button activated"] --> HasExternal{"External URL and slug?"}
+    HasExternal -->|"Yes"| Open["Open OpenMSP vendor page in a new tab"]
+    HasExternal -->|"No"| HasCallback{"Callback and slug?"}
+    HasCallback -->|"Yes"| Notify["Call onClick with vendor slug"]
+    HasCallback -->|"No"| Noop["Do nothing"]

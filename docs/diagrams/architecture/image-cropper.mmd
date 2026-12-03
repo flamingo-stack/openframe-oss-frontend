@@ -1,0 +1,8 @@
+flowchart LR
+    Host["Host Application"] --> Cropper["ImageCropper"]
+    Cropper --> EasyCrop["react-easy-crop"]
+    Cropper --> Controls["Button And Slider"]
+    Cropper --> Loader["Image Loader"]
+    Loader --> Canvas["Browser Canvas"]
+    Canvas --> Result["ImageCropperResult"]
+    Result --> Host

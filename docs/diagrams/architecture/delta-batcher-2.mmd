@@ -1,0 +1,23 @@
+classDiagram
+    class DeltaEntry {
+        +number seq
+        +DeltaChunk[] chunks
+    }
+    class CreateDeltaBatcherOptions {
+        +applyOne(entry, key)
+        +onFlushed(appliedCount)
+        +number fallbackMs
+    }
+    class DeltaBatcher {
+        +push(entry, key) boolean
+        +flush() void
+        +dispose() void
+        +number pendingCount
+    }
+    class DeltaBatcherFactory {
+        +createDeltaBatcher(options) DeltaBatcher
+        +isDeltaEntry(entry) boolean
+    }
+    CreateDeltaBatcherOptions --> DeltaBatcher : configures
+    DeltaBatcher --> DeltaEntry : queues
+    DeltaBatcherFactory --> DeltaBatcher : creates

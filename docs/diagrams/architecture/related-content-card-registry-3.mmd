@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Rail as Related Content Rail
+    participant Registry as Registry
+    participant Decoder as Type Decoder
+    participant Card as Card Component
+    Rail->>Registry: Look up entry by content type
+    Rail->>Registry: Request sized skeleton while loading
+    Registry-->>Rail: Matching card skeleton
+    Rail->>Registry: Render unknown row with shared context
+    Registry->>Decoder: Decode runtime row
+    Decoder-->>Registry: Concrete row shape
+    Registry->>Card: Render row and navigation context
+    Card-->>Rail: Populated card node

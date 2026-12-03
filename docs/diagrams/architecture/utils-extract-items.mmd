@@ -1,0 +1,8 @@
+flowchart LR
+    ApiPayloads["Endpoint Response Payloads"] --> CardNormalizer["extractCardItems"]
+    CardNormalizer --> CollectionNormalizer["extractItems"]
+    CardNormalizer --> SingleRecordAdapter["Single-Record Adapter"]
+    CollectionNormalizer --> ItemArray["Normalized Item Array"]
+    SingleRecordAdapter --> ItemArray
+    ItemArray --> IdentifierReader["extractItemId"]
+    IdentifierReader --> CardMatcher["Card Loader Matching"]

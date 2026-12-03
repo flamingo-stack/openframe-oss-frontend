@@ -1,0 +1,28 @@
+classDiagram
+    class SlackChannelChip {
+        +render(props: SlackChannelChipProps)
+        -CHIP_CLASS
+        -MARK_CLASS
+    }
+    class SlackChannelChipProps {
+        +string name
+        +string href
+        +string className
+    }
+    class LoadingScope {
+        +useLoadingScope() boolean
+    }
+    class SlackIcon {
+        +render(className)
+    }
+    class TextLineSkeleton {
+        +render(type, as, className)
+    }
+    class LinkShim {
+        +render(href, target, rel, className)
+    }
+    SlackChannelChip --> SlackChannelChipProps
+    SlackChannelChip --> LoadingScope
+    SlackChannelChip --> SlackIcon
+    SlackChannelChip --> TextLineSkeleton
+    SlackChannelChip --> LinkShim

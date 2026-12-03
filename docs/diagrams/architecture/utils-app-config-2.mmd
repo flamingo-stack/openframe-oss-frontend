@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Application Requests App Type"] --> Read["Read NEXT_PUBLIC_APP_TYPE"]
+    Read --> Present{{"Value Present?"}}
+    Present -->|"Yes"| ReturnEnv["Return Environment Value"]
+    Present -->|"No"| ReturnDefault["Return openmsp"]
+    Read --> AccessError{{"Environment Access Throws?"}}
+    AccessError -->|"Yes"| ReturnDefault
+    ReturnEnv --> Done["Application Receives App Type"]
+    ReturnDefault --> Done

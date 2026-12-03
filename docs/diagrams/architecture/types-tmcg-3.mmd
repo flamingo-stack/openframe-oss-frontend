@@ -1,0 +1,8 @@
+flowchart LR
+    APIResponse["API Response"] --> NormalizedData["TMCGMember Data"]
+    NormalizedData --> HookResult["Hook Result"]
+    HookResult --> Grid["Members Grid"]
+    HookResult --> Card["Member Card"]
+    NormalizedData --> SocialLinks["Social Links"]
+    SocialLinks --> SocialView["Social Links View"]
+    RoleMap["Role Display Map"] --> Card

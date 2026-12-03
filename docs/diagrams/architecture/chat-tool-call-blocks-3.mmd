@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Chat as Chat surface
+    participant Arg as ArgRow
+    participant Helper as Tool call helpers
+    participant Result as ResultBlock
+    participant Command as CommandBlock
+    participant User as User
+    Chat->>Arg: Pass argument key and value
+    Arg->>Helper: Format argument value
+    Helper-->>Arg: Inline or block representation
+    Arg-->>User: Render labeled argument
+    Chat->>Result: Pass execution result
+    Result->>Helper: Format result text
+    Helper-->>Result: Inline or block representation
+    Result-->>User: Render labeled result
+    Chat->>Command: Pass expanded command
+    Command-->>User: Render raw command block

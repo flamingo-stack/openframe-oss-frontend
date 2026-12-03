@@ -1,0 +1,8 @@
+flowchart TD
+    Start["User activates Send"] --> Check{"Required values valid?"}
+    Check -->|"No"| Stop["Ignore activation"]
+    Check -->|"Yes"| Normalize["Trim title and body"]
+    Normalize --> Callback["Await onSubmit"]
+    Callback --> Result{"Callback returns false?"}
+    Result -->|"Yes"| Keep["Keep current draft"]
+    Result -->|"No"| Clear["Clear title and body"]

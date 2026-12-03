@@ -1,0 +1,8 @@
+flowchart TD
+    Select["Visitor Selects Slot"] --> Submit["Submit Booking"]
+    Submit --> Result{{"Booking Accepted?"}}
+    Result -->|"Yes"| Confirm["Show Confirmation"]
+    Result -->|"No, Slot Conflict"| Invalidate["Invalidate Active Month"]
+    Invalidate --> Refresh["Refetch Availability"]
+    Refresh --> Choose["Select a Current Slot"]
+    Result -->|"No, Other Failure"| Recover["Show Code-Specific Recovery UI"]

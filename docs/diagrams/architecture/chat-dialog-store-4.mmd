@@ -1,0 +1,8 @@
+flowchart LR
+    Source["Entry on source side"] --> Decision{"Cross-side chunk?"}
+    Decision -->|"Approval response"| Approval["Project approval resolution"]
+    Decision -->|"Tool input or output"| Tool["Project tool chunk"]
+    Decision -->|"Other chunk"| Local["Remain side-specific"]
+    Approval --> Other["Other side reducers"]
+    Tool --> Other
+    Other --> Merge["Merge into an existing matching row"]

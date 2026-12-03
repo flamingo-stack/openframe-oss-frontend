@@ -1,0 +1,9 @@
+flowchart LR
+    Viewport["Browser Viewport"] --> AppLayout["App Layout"]
+    AppLayout --> ContentTree["Content Tree"]
+    AppLayout --> Overlay["Portal Overlay"]
+    AppLayout -->|"Publishes stepped width"| ContentTree
+    ContentTree -->|"Uses content thresholds"| ContentHooks["Content Responsive Hooks"]
+    Overlay --> Reset["ViewportBreakpoints"]
+    Reset -->|"Publishes null content width"| OverlayTree["Overlay Tree"]
+    OverlayTree -->|"Uses viewport thresholds"| ViewportHooks["Viewport Responsive Hooks"]

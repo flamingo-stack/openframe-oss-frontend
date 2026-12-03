@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant First as First surface
+    participant Queue as Endpoint queue
+    participant Second as Second surface
+    participant Host as Host endpoint
+    First->>Queue: enter(surface A)
+    Second->>Queue: enter(surface B)
+    Queue-->>First: turn with no exclusions
+    First->>Host: fetch prompts for surface A
+    Host-->>First: prompt IDs A1 and A2
+    First->>Queue: settle(surface A, A1 and A2)
+    Queue-->>Second: turn with A1 and A2 excluded
+    Second->>Host: fetch prompts excluding A1 and A2
+    Host-->>Second: prompt IDs B1 and B2
+    Second->>Queue: settle(surface B, B1 and B2)

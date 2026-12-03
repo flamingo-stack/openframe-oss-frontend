@@ -1,0 +1,11 @@
+flowchart TD
+    Host["Scene Host"] --> Factory["createMotionTimeline()"]
+    Factory --> Timeline["MotionTimeline"]
+    Timeline --> Clock["Playing-Time Clock"]
+    Timeline --> Queue["Scheduled Beat Queue"]
+    Timeline --> Animations["Live Web Animations"]
+    Clock --> Timer["Next-Beat Timer"]
+    Timer --> Wake["Wake and Catch Up"]
+    Wake --> Queue
+    Animations --> Browser["Web Animations API"]
+    Motion["MOTION_EASING"] --> Animations

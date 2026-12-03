@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Owner as Sidebar Owner
+    participant Entries as Grouped Entries
+    participant Hook as Open Group Hook
+    participant Row as Parent Row
+    participant Router as Runtime Navigation
+    Owner->>Entries: Render items and active state
+    Entries->>Row: Render leaf or group parent
+    Row->>Owner: Report parent click
+    Owner->>Hook: Update open group state
+    Owner->>Router: Navigate when parent is a destination
+    Router-->>Owner: Route changes
+    Owner->>Entries: Render new active and pending IDs
+    Entries->>Hook: Reconcile active group
+    Hook-->>Entries: Return effective open group state

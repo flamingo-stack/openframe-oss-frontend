@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant User as User
+    participant Editor as Markdown Editor
+    participant Utility as Utils Markdown Link
+    participant Storage as Stored Content
+    User->>Editor: Place caret or select link
+    Editor->>Utility: findMarkdownLinkAt(source, start, end)
+    Utility-->>Editor: MarkdownLinkMatch or null
+    Editor->>User: Show editable text, URL, and rel tokens
+    User->>Editor: Save link changes
+    Editor->>Utility: formatMarkdownLink(fields)
+    Utility-->>Editor: Markdown or HTML anchor
+    Editor->>Storage: Replace match range

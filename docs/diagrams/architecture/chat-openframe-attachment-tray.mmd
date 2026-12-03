@@ -1,0 +1,6 @@
+flowchart LR
+    Host["Chat Composer Host"] -->|"items, profile, onRemove"| Tray["OpenFrame Attachment Tray"]
+    Profile["OpenFrame Attachment Profile"] --> Tray
+    Tray -->|"one item per list entry"| Tile["OpenFrame Attachment Tile"]
+    Tile -->|"remove id"| Host
+    Host -->|"updated items"| Tray

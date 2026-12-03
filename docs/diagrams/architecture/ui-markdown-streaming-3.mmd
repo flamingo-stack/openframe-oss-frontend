@@ -1,0 +1,10 @@
+flowchart TD
+    Blank["Blank-line candidate"] --> Fence{{"Inside fence?"}}
+    Fence -->|"Yes"| Keep["Keep accumulating"]
+    Fence -->|"No"| Html{{"Raw HTML latch active?"}}
+    Html -->|"Yes"| Keep
+    Html -->|"No"| Indent{{"Indented next line?"}}
+    Indent -->|"Yes"| Keep
+    Indent -->|"No"| Continuation{{"List or quote continuation?"}}
+    Continuation -->|"Yes"| Keep
+    Continuation -->|"No"| Emit["Emit completed unit"]

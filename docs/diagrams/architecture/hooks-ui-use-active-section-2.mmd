@@ -1,0 +1,6 @@
+flowchart LR
+    Raw["Raw href or pathname"] --> Internal{"Internal path?"}
+    Internal -->|"No"| None["Ignore candidate"]
+    Internal -->|"Yes"| Strip["Remove query and hash"]
+    Strip --> Slash["Normalize trailing slash"]
+    Slash --> Candidate["Comparable path"]

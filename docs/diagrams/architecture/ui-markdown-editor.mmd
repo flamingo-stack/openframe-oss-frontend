@@ -1,0 +1,11 @@
+flowchart TD
+    Host["Host Form"] -->|"value and callbacks"| Editor["MarkdownEditor"]
+    Editor --> Loader["Dynamic Loading Boundary"]
+    Loader --> Vendor["@uiw/react-md-editor"]
+    Editor --> LinkHook["useMarkdownLinkCommand"]
+    LinkHook --> LinkDialog["MarkdownLinkDialog"]
+    Editor --> Upload["Upload and Paste Handling"]
+    Upload --> HostUpload["Host onUploadFile"]
+    Editor --> Preview["Optional renderPreview"]
+    Preview --> HostPreview["Host Preview Content"]
+    Editor --> Styles["Theme-Aware Editor Styles"]

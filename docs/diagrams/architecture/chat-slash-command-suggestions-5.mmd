@@ -1,0 +1,13 @@
+stateDiagram-v2
+    [*] --> Hidden
+    Hidden --> Visible: commands become non-empty
+    Visible --> Visible: pointer enters row
+    Visible --> Visible: highlightedIdx changes
+    Visible --> HostSelection: row body activated
+    Visible --> HostAction: action button activated
+    HostSelection --> Hidden: host closes or replaces suggestions
+    HostAction --> Visible: host keeps menu open
+    Visible --> Hidden: commands become empty
+    HostSelection --> [*]
+    HostAction --> [*]
+    Hidden --> [*]

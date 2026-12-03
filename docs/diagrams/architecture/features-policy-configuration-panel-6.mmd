@@ -1,0 +1,6 @@
+flowchart TD
+    Choose["User opens category permission menu"] --> Select["User selects an approval level"]
+    Select --> Store["Store level for category display"]
+    Store --> Callback["Call onCategoryPermissionChange"]
+    Callback --> Refresh["Host updates policy state"]
+    Refresh --> Render["Panel renders supplied data"]

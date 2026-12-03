@@ -1,0 +1,10 @@
+flowchart LR
+    Ingest["Log or audit event"] --> Prepare["Prepare display-ready UiLogEntry"]
+    Prepare --> Normalize["Normalize source labels"]
+    Prepare --> MapSeverity["Map severity variant"]
+    Normalize --> Render["Render logs row"]
+    MapSeverity --> Render
+    Widths["Read LOG_COLUMN_WIDTHS"] --> Render
+    Facets["Read LogsTableFacets"] --> FilterUI["Render filter controls"]
+    FilterUI --> Apply["Apply filter and date selection"]
+    Apply --> Prepare

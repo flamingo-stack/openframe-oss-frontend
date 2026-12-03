@@ -1,0 +1,9 @@
+flowchart TD
+    Input["Untrusted chart source"] --> Strip["Remove front matter and directives"]
+    Strip --> Detect["Detect Mermaid remote-load constructs"]
+    Detect -->|"Detected"| Block["Show external media notice"]
+    Detect -->|"Not detected"| Render["Render with strict configuration"]
+    Render --> Parse["Parse returned SVG"]
+    Parse -->|"Parser error"| Reject["Do not draw SVG"]
+    Parse --> Clean["Remove external references and resource CSS"]
+    Clean --> Inject["Inject cleaned SVG"]

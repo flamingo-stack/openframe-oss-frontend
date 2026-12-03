@@ -1,0 +1,14 @@
+flowchart LR
+    Consumer["File manager UI"] --> Manager["MeshCentralFileManager"]
+    Manager --> Ops["FileOperations"]
+    Manager --> Upload["FileUploader"]
+    Manager --> Download["FileDownloader"]
+    Manager --> Binary["FileBinaryProtocol"]
+    Manager --> Errors["FileErrorHandler"]
+    Manager --> Control["MeshControlClient"]
+    Control --> Tunnel["MeshTunnel"]
+    Tunnel --> Relay["MeshCentral relay"]
+    Relay --> Agent["MeshCentral agent"]
+    Ops --> Tunnel
+    Upload --> Tunnel
+    Download --> Tunnel

@@ -1,0 +1,9 @@
+flowchart LR
+    Action["Archive or Restore Action"] --> Choose["Choose Mutation from Current Status"]
+    Choose --> Commit["Relay Mutation"]
+    Commit --> DetailStore["Update Detail Record"]
+    Commit --> Lists["Mark Schedule Lists Changed"]
+    Lists --> Refetch["List Reads Its Page Again"]
+    Commit --> Result{{"Mutation Result"}}
+    Result -->|"Success"| Toast["Success Toast"]
+    Result -->|"Failure"| Error["Error Toast and Settled Callback"]

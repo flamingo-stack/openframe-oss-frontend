@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Receive LogEntry"] --> HasDetails{{"Has details string?"}}
+    HasDetails -->|"No"| Missing["Build fallback details"]
+    HasDetails -->|"Yes"| Parse["Parse JSON"]
+    Parse --> Parseable{{"JSON parses?"}}
+    Parseable -->|"No"| Malformed["Build fallback with rawDetails"]
+    Parseable -->|"Yes"| ObjectShape{{"Is result.input present?"}}
+    ObjectShape -->|"No"| Generic["Return parsed value as Details"]
+    ObjectShape -->|"Yes"| Extract["Extract input and preserve remaining payload"]
+    Missing --> Details["Return Details section"]
+    Malformed --> Details
+    Generic --> Details
+    Extract --> Output["Return Input and Output sections"]

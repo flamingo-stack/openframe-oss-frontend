@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Caller as "Caller"
+    participant Viewer as "Provider Viewer"
+    participant Shell as "Embed Viewer Frame"
+    participant Frame as "Embed Iframe"
+    participant Source as "External Source"
+
+    Caller->>Viewer: Provide URL and display options
+    Viewer->>Viewer: Convert or validate provider URL
+    Viewer->>Shell: Provide title, actions, source, and policy
+    Shell->>Frame: Mount source with loading state
+    Frame->>Source: Request embedded document
+    Source-->>Frame: Load or fail
+    Frame-->>Shell: Report loaded state
+    Shell-->>Caller: Render interactive viewer or empty state

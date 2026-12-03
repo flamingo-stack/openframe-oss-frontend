@@ -1,0 +1,10 @@
+flowchart TD
+    Healthy["Healthy"] -->|"markSessionPaused(transient)"| Transient["Paused: transient"]
+    Healthy -->|"markSessionPaused(rejected)"| Rejected["Paused: rejected"]
+    Transient -->|"gateway 2xx"| Healthy
+    Transient -->|"token epoch changes"| Healthy
+    Rejected -->|"successful re-validation probe"| Healthy
+    Healthy -->|"HTML gateway 410"| Gone["Gone"]
+    Transient -->|"HTML gateway 410"| Gone
+    Rejected -->|"HTML gateway 410"| Gone
+    Gone -->|"resetSessionHealth"| Healthy

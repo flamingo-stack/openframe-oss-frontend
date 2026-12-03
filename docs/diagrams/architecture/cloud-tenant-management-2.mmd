@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant Operator
+    participant Page as "Tenant Page"
+    participant Relay
+    participant API as "Directory API"
+    participant Provider as "Provider Admin Console"
+
+    Operator->>Page: Select provider or open a tenant
+    Page->>Relay: Read connection and provider options
+    Relay->>API: Query directory connection data
+    API-->>Relay: Return connection, access, consent, and attribution data
+    Relay-->>Page: Render form or detail state
+    Operator->>Page: Start or open consent
+    Page->>API: startDirectoryConsent
+    API-->>Page: Return consent URL
+    Page-->>Operator: Show link and provider instructions
+    Operator->>Provider: Approve requested permissions
+    Operator->>Page: Check Connection
+    Page->>API: Probe directory access
+    API-->>Page: Return access state and consent result
+    Page-->>Operator: Show status, issues, or recovery guidance

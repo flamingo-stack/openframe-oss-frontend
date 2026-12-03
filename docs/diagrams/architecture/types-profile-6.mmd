@@ -1,0 +1,6 @@
+flowchart LR
+    Department["DepartmentRef"] --> Profile["ProfileResponse"]
+    ProfileTypes["Types Profile"] --> App["Consuming Web Application"]
+    ProfileApi["Profile APIs"] --> App
+    ProfileTypes -.->|"compile-time contracts"| App
+    ProfileApi -->|"profile, favorites, comments, activities"| App

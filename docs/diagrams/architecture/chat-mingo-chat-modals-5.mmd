@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Manager as Chat Dialog Manager
+    participant Composite as ChatDialogModals
+    participant Modal as Selected Modal
+    participant Operation as Parent Operation
+    Manager->>Composite: Set one nullable action target
+    Composite->>Modal: Set isOpen and target-derived props
+    Modal-->>Manager: User closes or confirms
+    alt User closes
+        Composite->>Manager: Set action target to null
+    else User confirms
+        Modal->>Operation: Invoke confirmation callback
+        Operation->>Manager: Complete operation and clear target
+    end

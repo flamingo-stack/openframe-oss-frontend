@@ -1,0 +1,13 @@
+flowchart TD
+    Host["OpenFrame application host"] --> Strip["CardsStrip"]
+    Strip --> Normalize["Input-mode normalization"]
+    Normalize --> RenderMode["Render-prop mode"]
+    Normalize --> ChildrenMode["Children mode"]
+    RenderMode --> Track["Shared scroll track"]
+    ChildrenMode --> ManagedCell["Managed cell"]
+    ManagedCell --> Track
+    Track --> Measure["Overflow and bleed measurement"]
+    Track --> Navigation["Chevron, wheel, touch, and drag navigation"]
+    Track --> Marquee["Marquee engine"]
+    Track --> MountGate["Near-viewport mount gate"]
+    Track --> Accessibility["Clone accessibility treatment"]

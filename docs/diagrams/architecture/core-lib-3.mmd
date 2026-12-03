@@ -1,0 +1,7 @@
+flowchart TD
+    Input["Connection Address Input"] --> Parse["ToServerAddrs Conversion"]
+    Parse --> Address["ServerAddr"]
+    Address --> Validate["Validate Scheme and URL"]
+    Validate --> Resolve["Resolve Host and Port"]
+    Resolve --> Connector["Connector Server Pool"]
+    Connector --> Transport["NATS, TLS, or WebSocket Transport"]

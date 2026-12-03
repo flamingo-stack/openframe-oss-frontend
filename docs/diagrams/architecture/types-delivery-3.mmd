@@ -1,0 +1,10 @@
+flowchart TD
+    ClickUp["ClickUp Task"] --> Resolver["Server-Side Resolver"]
+    Resolver --> Identity["Name And Avatar Identity"]
+    Resolver --> Item["DeliveryItem"]
+    Resolver --> Grouped["DeliveryResponse Groups"]
+    Item --> TypeIcon["Task Type Icon Selection"]
+    Item --> StatusView["Status And Date Presentation"]
+    Identity --> AvatarStack["Avatar Stack"]
+    Grouped --> DeliveryView["Delivery Lists Or Table"]
+    Item --> ReleaseView["Related Release Delivery"]

@@ -1,0 +1,8 @@
+flowchart TD
+    Input["String, Static String, Or Bytes"] --> Utf8["UTF-8 Boundary"]
+    Utf8 --> Storage["Subject Stores Bytes"]
+    Storage --> StringView["String View Through Deref And AsRef"]
+    Storage --> Syntax["Optional NATS Syntax Validation"]
+    StringView --> Display["Display And String Conversion"]
+    StringView --> Wire["Serde Wire Representation"]
+    Storage --> ClientTypes["NATS Client Subject Parameters"]

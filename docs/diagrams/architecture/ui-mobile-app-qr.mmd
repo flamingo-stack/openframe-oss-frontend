@@ -1,0 +1,6 @@
+flowchart LR
+    Source["Server or Download Workflow"] --> Install["MobileAppInstallLink"]
+    Install --> Qr["MobileAppQr"]
+    Qr --> Surface["Card or Page Surface"]
+    Qr --> Camera["Phone Camera"]
+    Core["OpenFrame Frontend Core"] --> Qr

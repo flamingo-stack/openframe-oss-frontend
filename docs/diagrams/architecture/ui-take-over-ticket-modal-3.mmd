@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant User
+    participant Consumer
+    participant Modal
+    participant Search as Assignee Search
+    participant Backend as Ticket Workflow Backend
+
+    Consumer->>Modal: Open with ticket, statuses, and assignees
+    Modal-->>User: Show explanation and selectors
+    User->>Modal: Select status
+    User->>Modal: Type technician query
+    Modal->>Search: onAssigneeSearchChange(raw query)
+    Search-->>Consumer: Return matching technician options
+    Consumer->>Modal: Update assigneeOptions and loading state
+    User->>Modal: Select technician
+    User->>Modal: Activate Take Over
+    Modal->>Consumer: onConfirm({ statusId, assigneeId })
+    Consumer->>Backend: Apply status and assignment workflow
+    Backend-->>Consumer: Report completion
+    Consumer->>Modal: Close or retain modal based on result

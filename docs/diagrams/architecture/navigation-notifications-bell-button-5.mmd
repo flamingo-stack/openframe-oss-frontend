@@ -1,0 +1,9 @@
+flowchart LR
+    App["OpenFrame Frontend App"] --> Core["openframe-frontend-core"]
+    Core --> Button["NotificationsBellButton"]
+    Core --> Context["Notifications Context"]
+    Core --> Header["HeaderButton"]
+    Context --> State["Unread Count and Drawer State"]
+    State --> Button
+    Button --> Action["Toggle Action"]
+    Action --> Context

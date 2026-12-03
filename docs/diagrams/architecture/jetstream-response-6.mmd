@@ -1,0 +1,5 @@
+flowchart LR
+    Frontend["OpenFrame OSS Frontend"] --> AsyncNats["async_nats"]
+    AsyncNats --> Jetstream["JetStream API Layer"]
+    Jetstream --> Response["Jetstream Response"]
+    Response --> Runtime["Typed Application Outcome"]

@@ -1,0 +1,8 @@
+flowchart LR
+    Load["Page load condition met"] --> Supports["Idle callback available?"]
+    Supports -->|"Yes"| Request["requestIdleCallback with timeout"]
+    Supports -->|"No"| Timer["setTimeout with zero delay"]
+    Request --> Run["Run deferred work"]
+    Timer --> Run
+    Request -.->|"Cancellation"| CancelIdle["cancelIdleCallback"]
+    Timer -.->|"Cancellation"| ClearTimer["clearTimeout"]

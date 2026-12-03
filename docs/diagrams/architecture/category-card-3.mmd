@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Parent as Host component
+    participant Card as CategoryCard
+    participant Scope as Loading scope
+    participant Skeleton as CategoryCardSkeleton
+    participant Button as Shared Button
+
+    Parent->>Card: Render with category data
+    Card->>Scope: Read loading state
+    alt Loading is active
+        Scope-->>Card: true
+        Card->>Skeleton: Render matching skeleton
+        Skeleton-->>Card: Placeholder layout
+    else Loading is inactive
+        Scope-->>Card: false
+        Card->>Button: Render outline icon action
+        Button-->>Card: Styled action control
+    end
+    Card-->>Parent: Render card surface

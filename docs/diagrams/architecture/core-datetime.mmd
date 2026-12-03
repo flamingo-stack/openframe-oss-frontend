@@ -1,0 +1,8 @@
+flowchart TD
+    Caller["JetStream or Service caller"] --> Api["Core Datetime API"]
+    Api --> Feature{"chrono feature enabled?"}
+    Feature -->|"No"| Time["time::OffsetDateTime"]
+    Feature -->|"Yes"| Chrono["chrono::DateTime<chrono::Utc>"]
+    Time --> Normalize["UTC normalization and validation"]
+    Chrono --> Normalize
+    Normalize --> Wire["RFC 3339 and Unix nanosecond values"]

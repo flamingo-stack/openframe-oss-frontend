@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Registry operation"] --> Check["Is globalThis available?"]
+    Check -->|"No"| Safe["Return null or no-op behavior"]
+    Check -->|"Yes"| Operation["Read, write, or subscribe"]
+    Operation --> Slot["Shared adapter slot"]
+    Operation --> Set["Shared listener Set"]
+    Slot --> Notify["Notify listeners after writes"]
+    Set --> Notify

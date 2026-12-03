@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant React
+    participant Hook as useHeaderHeight
+    participant DOM
+    participant Observers as Browser observers
+    React->>Hook: Render with fallback and options
+    Hook-->>React: Return current height
+    React->>Hook: Run client effect
+    Hook->>DOM: Locate header and announcement elements
+    Hook->>DOM: Measure rendered heights
+    DOM-->>Hook: Return offsetHeight values
+    Hook-->>React: Update height state
+    Observers-->>Hook: Report resize or relevant DOM mutation
+    Hook->>DOM: Re-measure affected layout
+    Hook-->>React: Publish updated height
+    React->>Hook: Run cleanup or change dependencies
+    Hook->>Observers: Disconnect observers

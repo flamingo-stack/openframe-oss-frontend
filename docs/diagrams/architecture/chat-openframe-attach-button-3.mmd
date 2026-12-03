@@ -1,0 +1,7 @@
+flowchart TD
+    Start["User sees enabled attach button"] --> Activate["User activates button"]
+    Activate --> Callback["Invoke onClick callback"]
+    Callback --> Open["Parent opens file picker workflow"]
+    Open --> Select["User selects file or files"]
+    Select --> Handle["Parent handles attachment state"]
+    Handle --> Render["Composer renders attachment feedback"]

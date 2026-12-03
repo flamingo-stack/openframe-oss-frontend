@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Profile Edit Starts"] --> Load["Load TenantInfo"]
+    Load --> HasImage{{"Image Available?"}}
+    HasImage -->|"Yes"| RenderImage["Render TenantImage Metadata"]
+    HasImage -->|"No"| RenderFallback["Render Image Fallback"]
+    RenderImage --> Edit["Edit Name or Website"]
+    RenderFallback --> Edit
+    Edit --> HasChanges{{"Fields Changed?"}}
+    HasChanges -->|"No"| Stop["Leave Profile Unchanged"]
+    HasChanges -->|"Yes"| BuildInput["Build UpdateTenantInfoInput"]
+    BuildInput --> Save["Submit Update"]
+    Save --> Reload["Read Updated TenantInfo"]

@@ -1,0 +1,8 @@
+flowchart LR
+    App["OpenFrame Frontend App"] --> Package["openframe-frontend-core"]
+    Package --> VendorIcon["VendorIcon"]
+    VendorIcon --> VendorMedia["vendor-media utilities"]
+    VendorIcon --> ProxyHook["proxied image hook"]
+    VendorIcon --> Avatar["SquareAvatar"]
+    VendorMedia --> Storage["Supabase storage URL normalization"]
+    ProxyHook --> Runtime["Chat runtime image proxy configuration"]

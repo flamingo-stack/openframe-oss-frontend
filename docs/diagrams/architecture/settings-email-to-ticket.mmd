@@ -1,0 +1,20 @@
+flowchart TD
+    SettingsPage["Settings Email To Ticket pages"] --> MailboxFrame["Mailbox page frame"]
+    MailboxFrame --> NewMailbox["New mailbox setup"]
+    MailboxFrame --> Details["Mailbox details"]
+    MailboxFrame --> Edit["Edit mailbox"]
+    Details --> Forwarding["Forwarding test"]
+    Details --> HeldList["Tickets on Hold"]
+    Details --> BlockList["Block list"]
+    Edit --> Defaults["Routing defaults"]
+    Edit --> BlockEditor["Block list editor"]
+    HeldList --> HeldActions["Discard or create ticket"]
+    NewMailbox --> MailboxApi["Mailbox GraphQL contract"]
+    Details --> MailboxApi
+    Edit --> MailboxApi
+    Forwarding --> MailboxApi
+    HeldActions --> MailboxApi
+    HeldActions --> ChatGraphql["Chat GraphQL release endpoint"]
+    Defaults --> SharedUi["OpenFrame frontend core UI"]
+    BlockList --> SharedUi
+    HeldList --> SharedUi

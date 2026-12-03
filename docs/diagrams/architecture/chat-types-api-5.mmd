@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Consumer as "Chat Consumer"
+    participant Hook as "JetStream Subscription"
+    participant Stream as "CHAT_CHUNKS Stream"
+    participant History as "Persisted History"
+    Consumer->>Hook: Enable dialog with optStartSeq
+    Hook->>Stream: Create ordered consumer
+    Stream-->>Hook: Replay retained events
+    Hook-->>Consumer: onEvent for each event
+    Hook-->>Consumer: onReplayComplete()
+    Stream-->>Hook: Disconnect or gap detected
+    Hook-->>Consumer: reconnectionCount increases
+    Hook->>Stream: Rebuild consumer from highest seen sequence
+    Hook-->>Consumer: onCatchUpStart()
+    Stream-->>Hook: Replay events retained after the gap
+    Hook-->>Consumer: caughtUpCount increases
+    Consumer->>History: Refetch persisted history
+    History-->>Consumer: Merge history after replay

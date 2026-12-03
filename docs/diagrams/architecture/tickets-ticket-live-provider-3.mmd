@@ -1,0 +1,12 @@
+flowchart TD
+    Start["User Opens or Reads Ticket"] --> Mark["Call markRead(ticketExternalId)"]
+    Mark --> Post["POST Ticket Read Endpoint"]
+    Post --> Response{{"Response Successful?"}}
+    Response -->|"No"| Recover["Keep Current State and Await Future Summary"]
+    Response -->|"Yes"| Zero["Zero Ticket Locally"]
+    Zero --> Body["Read Server Summary"]
+    Body --> Summary{{"Valid Summary?"}}
+    Summary -->|"Yes"| Replace["Replace Local Summary"]
+    Summary -->|"No"| Done["Finish With Optimistic State"]
+    Replace --> Done
+    Recover --> Done

@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> TextReference
+    TextReference --> StructuredFiltering: Agent transport gains entity filter
+    StructuredFiltering --> TextReference: Compatibility fallback required
+    TextReference --> [*]
+    StructuredFiltering --> [*]

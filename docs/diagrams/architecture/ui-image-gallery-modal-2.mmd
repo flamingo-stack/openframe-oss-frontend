@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Closed
+    Closed --> Opened: isOpen becomes true
+    Opened --> Viewing: images are available
+    Viewing --> Viewing: ArrowLeft or ArrowRight
+    Viewing --> Viewing: previous or next button
+    Viewing --> Closed: Escape, backdrop, or Close
+    Opened --> Closed: images are empty
+    Closed --> Opened: opening request changes

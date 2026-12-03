@@ -1,0 +1,10 @@
+flowchart TD
+    Parent["Ticket Detail Drawer"] --> Composer["Tickets Ticket Reply Composer"]
+    Composer --> Input["Shared Chat Input"]
+    Composer --> Attachments["Chat Attachment Hook"]
+    Composer --> AddButton["Attachment Add Button"]
+    Composer --> ChipStrip["Attachment Chip Strip"]
+    Composer --> CloseDialog["Close Confirmation Dialog"]
+    Input --> SendCallback["Parent Send Callback"]
+    CloseDialog --> CloseCallback["Parent Close Callback"]
+    Attachments --> UploadEndpoint["Attachment Upload Runtime"]

@@ -1,0 +1,10 @@
+flowchart LR
+    Catalog["channel_platforms data"] --> App["OpenFrame application"]
+    App --> Core["openframe-frontend-core"]
+    Core --> Utils["Utils Social Platforms"]
+    Utils --> Classifier["Platform classification"]
+    Utils --> Selector["Link selection"]
+    Utils --> Contract["SocialIconLink contract"]
+    Classifier --> App
+    Selector --> App
+    Contract --> App

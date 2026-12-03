@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Rail as Related Content Section
+    participant Group as Content Group
+    participant API as Per-Type List API
+    participant Registry as Related Card Registry
+    Rail->>Group: Pass one type and one page of references
+    Group->>Group: Build URL from page IDs
+    Group->>API: Fetch rows for page IDs
+    API-->>Group: Return rows
+    Group->>Group: Extract row IDs and restore reference order
+    Group->>Registry: Resolve card and skeleton entry
+    Registry-->>Group: Render typed card
+    Group-->>Rail: Render group and pagination

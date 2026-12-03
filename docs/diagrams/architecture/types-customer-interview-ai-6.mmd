@@ -1,0 +1,8 @@
+flowchart TD
+    Job["Provider Job"] --> Event["Provider Webhook Payload"]
+    Event --> Verify["Verify Provider Event"]
+    Verify -->|"completed or ready"| Retrieve["Retrieve Provider Result"]
+    Verify -->|"error or failed"| Failure["Record Processing Error"]
+    Retrieve --> State["Update AI Processing State"]
+    Failure --> State
+    State --> UI["Refresh Status And Results"]

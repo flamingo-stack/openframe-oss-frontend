@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Receive Source Row And Context"] --> Repo["Resolve Source Repository"]
+    Repo --> Icon["Resolve Source Icon And Label"]
+    Icon --> Kind{{"Document Table Row?"}}
+    Kind -->|"Yes"| Path["Sanitize In-App Path"]
+    Kind -->|"No"| Record["Use External URL Input"]
+    Path --> Compose{{"Host Composer Available?"}}
+    Record --> Compose
+    Compose -->|"Yes"| Host["Compose Canonical Content URL"]
+    Compose -->|"No"| Fallback["Use Safe External URL"]
+    Host --> Safe["Apply URL Safety Check"]
+    Fallback --> Safe
+    Safe --> Ask["Check Trimmed Id And Document Type"]
+    Ask --> Result["Return Source Row Cta Contract"]

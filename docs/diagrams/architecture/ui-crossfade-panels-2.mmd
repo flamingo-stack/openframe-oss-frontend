@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Receive activeId and panels"] --> Empty{{"Panels empty?"}}
+    Empty -->|"yes"| Null["Return null"]
+    Empty -->|"no"| Grid["Render full-width grid"]
+    Grid --> Map["Map each panel descriptor"]
+    Map --> Compare["Compare panel id with activeId"]
+    Compare --> Active["Active wrapper: visible, opaque, above"]
+    Compare --> Inactive["Inactive wrapper: hidden, transparent, inert"]
+    Active --> Stack["Shared grid-cell stack"]
+    Inactive --> Stack

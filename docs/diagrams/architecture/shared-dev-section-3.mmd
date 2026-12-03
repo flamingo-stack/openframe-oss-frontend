@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User
+    participant Controls as "DevSectionView controls"
+    participant Router
+    participant List
+    User->>Controls: Enter search text
+    Controls->>Router: Replace search parameter without scrolling
+    Router->>List: Render with updated URL
+    List->>List: Read parameter and refetch or filter
+    User->>Controls: Select status
+    Controls->>Router: Replace filter parameter without scrolling
+    Router->>List: Render with updated URL

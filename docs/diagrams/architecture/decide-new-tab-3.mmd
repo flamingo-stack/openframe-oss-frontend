@@ -1,0 +1,18 @@
+flowchart TD
+    Start["Evaluate Input"] --> Embed{"Embed Runtime?"}
+    Embed -->|"Yes"| NewTab["Return New Tab"]
+    Embed -->|"No"| ExplicitNew{"Explicit New Tab?"}
+    ExplicitNew -->|"Yes"| NewTab
+    ExplicitNew -->|"No"| LegacyNew{"Legacy New Tab Flag?"}
+    LegacyNew -->|"Yes"| NewTab
+    LegacyNew -->|"No"| ExplicitSame{"Explicit Same Tab?"}
+    ExplicitSame -->|"Yes"| SameTab["Return Same Tab"]
+    ExplicitSame -->|"No"| PlatformData{"Platform Data Available?"}
+    PlatformData -->|"Yes"| Compare["Compare Target And Current Platform"]
+    Compare --> Different{"Platforms Differ?"}
+    Different -->|"Yes"| NewTab
+    Different -->|"No"| SameTab
+    PlatformData -->|"No"| HasHref{"Destination Exists?"}
+    HasHref -->|"No"| SameTab
+    HasHref -->|"Yes"| Origin["Compare URL Origin"]
+    Origin --> OriginResult["Return Origin Result"]

@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Refresh requested"] --> MobileCheck{"Mobile shell?"}
+    MobileCheck -->|"No"| Return["Resolve immediately"]
+    MobileCheck -->|"Yes"| HostCheck{"Shared host configured?"}
+    HostCheck -->|"No"| Return
+    HostCheck -->|"Yes"| InFlight["Reuse or create in-flight request"]
+    InFlight --> Request["GET shared host /sas/mobile/version-policy"]
+    Request --> Result{"Successful response?"}
+    Result -->|"No"| Silent["Warn and keep existing state"]
+    Result -->|"Yes"| Parse["Parse policy fields"]
+    Parse --> Apply["Compare shell and bundle versions"]
+    Apply --> Done["Set available and required state"]
+    Silent --> Done

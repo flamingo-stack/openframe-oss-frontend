@@ -1,0 +1,5 @@
+flowchart LR
+    Menu["Actions Menu Header"] -->|"provides true"| Context["Actions Menu Header Context"]
+    Context --> Hook["useIsInActionsMenuHeader"]
+    Hook --> Control["Reusable Header Control"]
+    Control --> Layout["Flush Embedded Presentation"]

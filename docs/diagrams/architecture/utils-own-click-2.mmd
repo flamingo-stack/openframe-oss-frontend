@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Receive event target and container"] --> ElementCheck{"Target is an Element?"}
+    ElementCheck -->|"No"| Reject["Return false"]
+    ElementCheck -->|"Yes"| ContainerCheck{"Container contains target?"}
+    ContainerCheck -->|"No"| Reject
+    ContainerCheck -->|"Yes"| ExclusionCheck{"Target is inside data-no-row-click?"}
+    ExclusionCheck -->|"Yes"| Reject
+    ExclusionCheck -->|"No"| ControlsCheck{"controls is enabled?"}
+    ControlsCheck -->|"No"| Accept["Return true"]
+    ControlsCheck -->|"Yes"| ControlCheck{"Target is inside another control or link?"}
+    ControlCheck -->|"Yes"| Reject
+    ControlCheck -->|"No"| Accept

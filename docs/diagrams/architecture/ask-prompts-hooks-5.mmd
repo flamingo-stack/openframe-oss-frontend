@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Unregistered
+    Unregistered --> Queued: eligible surface mounts
+    Queued --> Waiting: earlier surface unresolved
+    Waiting --> Fetching: turn becomes available
+    Queued --> Fetching: turn is immediately available
+    Fetching --> Settled: response or error lands
+    Settled --> [*]: surface unmounts
+    Queued --> [*]: surface becomes ineligible
+    Waiting --> [*]: surface becomes ineligible

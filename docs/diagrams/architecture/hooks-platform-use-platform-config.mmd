@@ -1,0 +1,11 @@
+flowchart LR
+    Consumer["React Consumer"] --> ConfigHook["usePlatformConfig"]
+    ConfigHook --> Cache["Module Cache"]
+    ConfigHook --> Fetch["GET /api/config/platforms"]
+    Fetch --> Decode["Response Normalization"]
+    Decode --> Configs["PlatformConfig[]"]
+    Configs --> Simple["PlatformOption[]"]
+    Configs --> Rich["SelectableOption[]"]
+    Rich --> Transform["transformPlatformConfigsToOptions"]
+    Configs --> Lookup["usePlatformByValue"]
+    Configs --> Validate["useValidatePlatform"]

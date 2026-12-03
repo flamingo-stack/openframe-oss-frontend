@@ -1,0 +1,8 @@
+flowchart LR
+    Backend["Backend Chat Event"] --> Wire["TicketEscalatedData"]
+    Wire --> Message["TicketEscalatedMessage"]
+    Message --> Body["Server Text Or Default Body"]
+    Message --> Shell["AiAssistantInfo"]
+    Shell --> Chat["Rendered Chat Receipt"]
+    Message --> Icon["InfoCircleIcon"]
+    Icon --> Shell

@@ -1,0 +1,10 @@
+flowchart TD
+    Props["StatusBadge Props"] --> Decision["Presentation Decision"]
+    Scope["Loading Scope Context"] --> Decision
+    Decision --> Classes["CVA Classes"]
+    Decision --> Inline["Optional Generation Inline Styles"]
+    Classes --> DOM["Badge Span Or Skeleton Span"]
+    Inline --> DOM
+    ODS["ODS Semantic Tokens"] --> Classes
+    ODS --> Inline
+    DOM --> User["Visible Status Label"]

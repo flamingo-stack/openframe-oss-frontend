@@ -1,0 +1,4 @@
+flowchart TD
+    Click["Click information button"] --> Stop["Stop event propagation"]
+    Stop --> HintAction["Do not toggle parent row"]
+    ParentClick["Click elsewhere in row"] --> RowAction["Run row interaction"]

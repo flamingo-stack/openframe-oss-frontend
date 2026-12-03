@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Caller
+    participant Picker as pickSocialLink
+    participant Normalizer as normalizeSocialPlatform
+    Caller->>Picker: links and requested platform
+    Picker->>Normalizer: normalize requested platform
+    Normalizer-->>Picker: canonical target or null
+    Picker->>Normalizer: normalize each link platform
+    Normalizer-->>Picker: canonical link platform
+    Picker-->>Caller: first matching link or undefined

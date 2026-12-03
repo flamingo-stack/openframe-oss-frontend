@@ -1,0 +1,7 @@
+flowchart LR
+    App["OpenFrame Application"] --> Props["LeaderRowProps"]
+    Props --> Row["LeaderRow"]
+    Row --> Classes["Shared class-name utility"]
+    Row --> Loading["Loading scope"]
+    Loading --> Skeletons["Text and unified skeletons"]
+    Row --> Output["Single-line leader row"]

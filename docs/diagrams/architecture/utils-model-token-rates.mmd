@@ -1,0 +1,16 @@
+flowchart LR
+    Host["Host rate data"] --> Shape["ModelTokenRate"]
+    Shape --> Group["groupTokenRatesByProvider"]
+    Shape --> Provider["tokenRateProviderLabel"]
+    Shape --> Math["Balance and cost calculations"]
+    Math --> Balance["tokensForBalance"]
+    Math --> Cost["tokenCost"]
+    Shape --> Display["Formatting functions"]
+    Display --> Rate["formatTokenRate"]
+    Display --> Amount["formatTokenAmount"]
+    Provider --> Registry["aiProvider and AI_PROVIDERS"]
+    Group --> Consumer["Model-rate table or metadata"]
+    Balance --> Consumer
+    Cost --> Consumer
+    Rate --> Consumer
+    Amount --> Consumer

@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant User as User
+    participant Caller as Chat disclosure caller
+    participant Chevron as ExpandChevron
+    participant Icon as Chevron icon
+    User->>Caller: Activate disclosure control
+    Caller->>Caller: Update expansion state
+    Caller->>Chevron: Render with expanded value
+    Chevron->>Icon: Apply orientation and transition classes
+    Icon-->>User: Show down or rotated chevron

@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Receive tool type"] --> Cache["Check TOOL_ICONS cache"]
+    Cache -->|"Hit"| Cached["Return cached icon or null"]
+    Cache -->|"Miss"| Normalize["Lowercase and split on underscores"]
+    Normalize --> Candidate["Build longest-prefix logo candidate"]
+    Candidate --> Lookup["Call findIcon"]
+    Lookup -->|"Found"| Store["Cache icon component"]
+    Lookup -->|"Missing and words remain"| Shorten["Remove one trailing word"]
+    Shorten --> Candidate
+    Lookup -->|"Missing and no words remain"| StoreNull["Cache null"]
+    Store --> Render["Render resolved icon"]
+    StoreNull --> Empty["Render nothing"]
+    Cached --> Done["Finish"]
+    Render --> Done
+    Empty --> Done

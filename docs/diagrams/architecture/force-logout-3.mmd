@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Cleanup Complete"] --> Requested{{"Redirect Requested?"}}
+    Requested -->|"No"| Finish["Resolve Without Navigation"]
+    Requested -->|"Yes"| AuthPath{{"Current Path Starts With /auth?"}}
+    AuthPath -->|"Yes"| Finish
+    AuthPath -->|"No"| TenantMode{{"SaaS Tenant Mode?"}}
+    TenantMode -->|"Yes"| Finish
+    TenantMode -->|"No"| ExplicitPath{{"Explicit Redirect Path?"}}
+    ExplicitPath -->|"Yes"| UseExplicit["Use redirectPath"]
+    ExplicitPath -->|"No"| UseDefault["Use Default Redirect Path"]
+    UseExplicit --> Replace["window.location.replace"]
+    UseDefault --> Replace
+    Replace -->|"Failure"| AuthFallback["Replace With /auth"]
+    Replace -->|"Success"| Complete["Unauthenticated Route Loaded"]
+    AuthFallback --> Complete

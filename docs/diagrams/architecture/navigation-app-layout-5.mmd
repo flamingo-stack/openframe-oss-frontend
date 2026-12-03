@@ -1,0 +1,6 @@
+flowchart BT
+    Page["Page Content"] --> PageLayers["Page Sticky And Fixed Layers"]
+    PageLayers --> Corner["Content Corner And Composer Sheet"]
+    Corner --> Dock["Composer Dock"]
+    Dock --> Drawer["In-Layout Drawers"]
+    Drawer --> Modal["Modal Overlays"]

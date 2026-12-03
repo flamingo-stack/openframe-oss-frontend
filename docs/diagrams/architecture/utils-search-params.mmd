@@ -1,0 +1,10 @@
+flowchart LR
+    Caller["Client Hook or Server Route"] --> Input["URLSearchParams or Query Record"]
+    Input --> Reader["parseSchemaParams"]
+    Reader --> Grammar["positiveInt and Scalar Coercion"]
+    Reader --> Parsed["Typed Parsed Parameters"]
+    Parsed --> Domain["Filters, Pagination, and API Requests"]
+    Domain --> Writer["serializeSchemaParams or createSearchParams"]
+    Writer --> Omission["shouldIncludeInUrl"]
+    Omission --> Query["Canonical Query String"]
+    Query --> Link["withQuery"]

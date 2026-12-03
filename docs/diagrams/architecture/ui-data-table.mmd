@@ -1,0 +1,15 @@
+flowchart TD
+    Consumer["Screen or feature"] --> Hook["useDataTable"]
+    Hook --> TanStack["TanStack Table instance"]
+    Consumer --> Root["DataTableRoot"]
+    TanStack --> Root
+    Root --> Contexts["Table, layout, grid, preferences, load-more contexts"]
+    Contexts --> Header["DataTableHeader"]
+    Contexts --> Body["DataTableBody"]
+    Contexts --> Meta["DataTableMeta and pagination"]
+    Contexts --> Footer["Infinite or cursor footer"]
+    Header --> Controls["Sort, filters, date filter, bulk actions"]
+    Body --> Rows["Card rows or grid rows"]
+    Rows --> Cell["DataTableCell and column cells"]
+    Footer --> LoadMore["Load-more store"]
+    LoadMore --> Body

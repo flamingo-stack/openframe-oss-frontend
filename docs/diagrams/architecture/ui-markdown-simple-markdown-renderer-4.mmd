@@ -1,0 +1,6 @@
+flowchart LR
+    Markdown["Markdown Content"] --> Parse["Parse Markdown"]
+    Parse --> Sanitize["Apply Shared Sanitization Policy"]
+    Sanitize --> Components["Apply Standard Components And Overrides"]
+    Components --> SafeOutput["Render UI Output"]
+    Caller["Simple Renderer Caller"] -.->|"Cannot widen through public props"| Sanitize

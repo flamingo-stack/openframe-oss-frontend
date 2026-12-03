@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Receive URL Candidate"] --> Resolve["Resolve Against Opaque Origin"]
+    Resolve --> Valid{"URL Parses?"}
+    Valid -->|"No"| Invalid["Reject Candidate"]
+    Valid -->|"Yes"| Compare["Compare Parsed Origin"]
+    Compare --> Same{"Origin Matches?"}
+    Same -->|"No"| External["Reject Cross-Origin Candidate"]
+    Same -->|"Yes"| Render["Allow Render-Time Href"]

@@ -1,0 +1,9 @@
+flowchart TD
+    Capture["Capture Element Geometry"] --> Applied["Read Applied DOM Transform"]
+    Applied --> Flight["Create FLIP or Morph Flight"]
+    Registry["Read Registered Track Offset"] --> Drift["Correct for Marquee Drift"]
+    Drift --> Flight
+    Primary["Primary Item"] --> Twin["Find Indexed Clone Twin"]
+    Twin --> Target["Resolve Visible Loop Target"]
+    Flight --> Fade["Fade Overlay Clips Flight"]
+    Target --> Fade

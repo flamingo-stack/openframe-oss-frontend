@@ -1,0 +1,6 @@
+flowchart LR
+    Transport["Raw Chat Transport"] --> Host["Chat Stream Host"]
+    Host --> Batcher["Delta Batcher"]
+    Batcher --> Reducer["Chat Stream Reducer"]
+    Reducer --> Store["Thread Store or UI Mirror"]
+    Host -->|"Non-delta entry"| Reducer

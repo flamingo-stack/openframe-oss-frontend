@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Caller
+    participant Utility as Utils Scroll Into View
+    participant Browser
+    participant Scroller
+
+    Caller->>Utility: Request smooth scroll
+    Utility->>Utility: Resolve scroller and install gesture listeners
+    Utility->>Browser: requestAnimationFrame
+    Browser-->>Utility: Frame timestamp
+    Utility->>Utility: Recompute target and clamp live maximum
+    Utility->>Scroller: Write current scroll position
+    Utility->>Browser: Schedule next frame
+    Browser-->>Utility: User wheel or touch event
+    Utility->>Utility: Cancel active frame and remove listeners

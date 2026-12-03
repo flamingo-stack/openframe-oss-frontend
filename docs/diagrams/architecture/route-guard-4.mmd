@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> Evaluating
+    Evaluating --> RenderingChildren: Path allowed
+    Evaluating --> RestrictedState: Path denied
+    RenderingChildren --> Evaluating: Pathname changes
+    RestrictedState --> Evaluating: Pathname changes

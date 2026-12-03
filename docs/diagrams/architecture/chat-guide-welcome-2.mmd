@@ -1,0 +1,12 @@
+flowchart LR
+    Root["GuideWelcome Root"] --> Region["Relative Scroll Wrapper"]
+    Region --> Scroll["Overflow-Y Scroll Region"]
+    Scroll --> Greeting["Top-Anchored Greeting"]
+    Greeting --> Identity["Configured EntityIcon"]
+    Greeting --> Mingo["Fallback AgentMark"]
+    Greeting --> Title["Title"]
+    Greeting --> Subtitle["Subtitle Or Skeleton"]
+    Scroll --> Onboarding["Children"]
+    Region --> TopFade["Top Fade"]
+    Region --> BottomFade["Bottom Fade"]
+    Root --> Pinned["Pinned Quick Actions"]

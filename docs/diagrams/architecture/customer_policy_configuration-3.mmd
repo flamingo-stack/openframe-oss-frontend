@@ -1,0 +1,13 @@
+flowchart TD
+    Load["Load Organization Policy And Templates"] --> Seed["Seed Toggle And Selection"]
+    Seed --> Mode{{"Use Default Guardrails?"}}
+    Mode -->|"Yes"| Effective["Render Effective Tenant Rules"]
+    Mode -->|"No"| Picker["Choose Stock Template Or Custom"]
+    Picker --> Template["Render Base Template Rules"]
+    Picker --> Custom["Edit Operation Approval Levels"]
+    Custom --> Diff["Keep Sparse Edits Against Base Levels"]
+    Template --> Dirty["Compare Selection With Saved Policy"]
+    Diff --> Dirty
+    Dirty --> Commit["Persist Template And Overrides"]
+    Mode -->|"Return To Default"| Confirm["Confirm Policy Reset"]
+    Confirm --> Reset["Reset Organization Guardrails"]

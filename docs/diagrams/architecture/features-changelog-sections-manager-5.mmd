@@ -1,0 +1,18 @@
+flowchart TD
+    Start["Parent renders release form"] --> Receive["Receive four entry arrays"]
+    Receive --> Build["Build Changelog panel"]
+    Build --> Sections["Render four labeled editors"]
+    Sections --> Empty{"Section has entries?"}
+    Empty -->|"No"| EmptyState["Show section empty state"]
+    Empty -->|"Yes"| Items["Show entry headers"]
+    EmptyState --> User["User chooses an action"]
+    Items --> User
+    User --> Add["Add or edit entry"]
+    User --> Remove["Remove entry"]
+    User --> Expand["Expand or collapse entry"]
+    Add --> Notify["Invoke matching callback"]
+    Remove --> Notify
+    Expand --> Local["Update nested local expansion state"]
+    Notify --> Parent["Parent updates its category state"]
+    Parent --> Start
+    Local --> Render["Nested editor re-renders"]

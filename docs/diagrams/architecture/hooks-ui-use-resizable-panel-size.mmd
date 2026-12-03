@@ -1,0 +1,8 @@
+flowchart TD
+    Layout["Panel or Layout"] -->|"available room and configuration"| Hook["useResizablePanelSize"]
+    Hook -->|"rendered size"| Layout
+    Handle["Resize Handle"] -->|"setSize(next)"| Hook
+    Hook -->|"clamp and round"| Choice["Chosen Size"]
+    Choice -->|"optional save"| Storage["Local Storage Adapter"]
+    Reset["Reset Control"] -->|"resetSize()"| Hook
+    Hook -->|"default when reset"| Default["Default Size"]

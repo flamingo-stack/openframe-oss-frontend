@@ -1,0 +1,9 @@
+flowchart TD
+    Input["VendorWithMedia"] --> Read["Read vendor_media or use empty array"]
+    Read --> Select["Select by explicit type or classifier"]
+    Select --> Normalize["Normalize selected media URLs"]
+    Normalize --> Return["Return URL arrays, groups, or counts"]
+    Read --> Append["Append new record"]
+    Read --> Filter["Filter matching URL"]
+    Append --> NewArray["New VendorMedia array"]
+    Filter --> NewArray

@@ -1,0 +1,10 @@
+flowchart LR
+    Compose["Compose message"] --> State["Unified chat state"]
+    State --> Turn["Chat engine turn"]
+    Turn --> Body["Build authenticated request"]
+    Body --> Stream["Read SSE UI chunks"]
+    Stream --> Id["Extract server conversation ID"]
+    Id --> Remember["Persist remembered dialog"]
+    Stream --> Reduce["Engine reduces stream state"]
+    Reduce --> Render["Render chat response"]
+    Render --> History["Reload server history when needed"]

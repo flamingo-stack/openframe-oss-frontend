@@ -1,0 +1,7 @@
+flowchart TD
+    App["Application Field"] --> Scope["Loading Scope"]
+    Scope --> Field["Field Control"]
+    Field --> Value["FieldValueSkeleton"]
+    Value --> Text["TextLineSkeleton"]
+    Value --> Style["FIELD_VALUE_SKELETON_CLASS"]
+    Text --> Unified["Unified Skeleton Surface"]

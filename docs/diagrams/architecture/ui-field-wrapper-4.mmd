@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Initial
+    Initial --> StableBox: errorSlot is true
+    Initial --> NoChrome: no label, error, or errorSlot
+    NoChrome --> PositionedBox: error becomes non-empty
+    PositionedBox --> NoChrome: error becomes empty
+    StableBox --> MessageVisible: error becomes non-empty
+    MessageVisible --> StableBox: error becomes empty
+    StableBox --> StableBox: parent spacing remains attached to box

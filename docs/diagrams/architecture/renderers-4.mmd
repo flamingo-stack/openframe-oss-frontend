@@ -1,0 +1,5 @@
+flowchart LR
+    Record["Protocol-1 terminal bytes"] --> Feed["TerminalRecordingRenderer.feed"]
+    Feed --> Write["xterm Terminal.write"]
+    Write --> Screen["Caller-owned terminal display"]
+    Screen --> Idle["Empty write callback signals idle"]

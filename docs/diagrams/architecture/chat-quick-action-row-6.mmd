@@ -1,0 +1,7 @@
+flowchart LR
+    Focus["Focus or pointer enters item"] --> Preview["onHoverStart preview"]
+    Preview --> Leave["Focus or pointer leaves item"]
+    Leave --> RestorePreview["onHoverEnd restore preview"]
+    Activate["Activate item"] --> Select["onSelect"]
+    Select --> Host["Host submits prompt or moves focus"]
+    Host --> Keep["Keep host-managed focus when outside list"]

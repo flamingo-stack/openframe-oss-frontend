@@ -1,0 +1,8 @@
+flowchart TD
+    Parent["Device table or parent view"] --> Props["DeviceCardCompactProps"]
+    Props --> Filter["Placeholder filtering"]
+    Filter --> Layout["Stacked compact layout"]
+    Layout --> Name["Optional device name"]
+    Layout --> Organization["Optional organization"]
+    Props --> Classes["Shared cn utility"]
+    Classes --> Layout

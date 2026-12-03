@@ -1,0 +1,8 @@
+flowchart TD
+    Start["User Send"] --> Open["Open Stream Turn"]
+    Open --> Chunks["Async UI Chunks"]
+    Chunks --> Decode["Decode Per Dialog Key"]
+    Decode --> Apply["Apply to Thread Reducer"]
+    Apply --> Snapshot["Publish Snapshot"]
+    Open --> Refused["Turn Refused"]
+    Refused --> Error["Expose Server Message"]

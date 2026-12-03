@@ -1,0 +1,8 @@
+flowchart TD
+    Stats["Community Statistics"] --> Data["Slack Community Data"]
+    Channels["Channel Collection"] --> Data
+    Recent["Recent Messages"] --> Data
+    Online["Online Users"] --> Data
+    Current["Optional Current User"] --> Data
+    Data --> Envelope["Slack API Response"]
+    Metadata["Success, Timestamp, Optional Error"] --> Envelope

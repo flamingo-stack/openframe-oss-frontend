@@ -1,0 +1,10 @@
+flowchart LR
+    User["User selects or drops files"] --> Intake["FileUpload intake"]
+    Intake --> Validate["Accept, size, and count validation"]
+    Validate -->|"Rejected"| Error["Field error"]
+    Validate -->|"Accepted"| Change["onChange callback"]
+    Change --> Simple["Controlled value"]
+    Change --> Upload["Consumer upload workflow"]
+    Upload --> Managed["managedFiles state"]
+    Managed --> Render["Managed file list"]
+    Simple --> Render

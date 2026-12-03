@@ -1,0 +1,10 @@
+flowchart TD
+    Input["Untrusted draft body"] --> Identity["Validate form and attempt IDs"]
+    Identity --> Values["Allowlist and sanitize values"]
+    Identity --> Fields["Sanitize filled field names"]
+    Identity --> Context["Bound path, UTM, and resume data"]
+    Values --> Progress["Build normalized progress"]
+    Fields --> Progress
+    Context --> Progress
+    Progress --> Accepted["FormDraftSaveRequest"]
+    Values --> Dropped["Value keys reported as dropped"]

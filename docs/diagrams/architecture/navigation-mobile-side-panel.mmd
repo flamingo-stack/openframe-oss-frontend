@@ -1,0 +1,9 @@
+flowchart TD
+    AppLayout["Application Layout"] --> MobileSidePanel["MobileSidePanel"]
+    MobileSidePanel --> Scrim["Overlay Scrim"]
+    MobileSidePanel --> Dialog["Sliding Dialog"]
+    MobileSidePanel --> Focus["Focus Trap"]
+    MobileSidePanel --> Scroll["Document Scroll Lock"]
+    MobileSidePanel --> Portal["Panel Portal Host"]
+    Dialog --> Content["Caller-Provided Content"]
+    Content --> Navigation["Mobile Navigation or Other Panel Content"]

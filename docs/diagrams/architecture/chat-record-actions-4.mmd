@@ -1,0 +1,7 @@
+flowchart TD
+    Answer["Rendered Answer"] --> LinkProvider["MessageRecordLinkProvider"]
+    LinkProvider --> RecordChip["Record Chip"]
+    RecordChip --> LocationHook["useInMessageRecordLink"]
+    LocationHook --> IsLink{{"Record link in answer?"}}
+    IsLink -->|"Yes"| RecordMenu["Offer record menu"]
+    IsLink -->|"No"| ContextItem["Treat as attached context item"]

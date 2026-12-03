@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Component mounts"] --> Register["Register blur and visibilitychange listeners"]
+    Register --> Active["Page is active"]
+    Active --> Blur["Window blur event"]
+    Blur --> ResetBlur["Invoke reset"]
+    Active --> VisibilityEvent["Document visibilitychange event"]
+    VisibilityEvent --> HiddenCheck{"Document is hidden?"}
+    HiddenCheck -->|"Yes"| ResetHidden["Invoke reset"]
+    HiddenCheck -->|"No"| Active
+    ResetBlur --> Recover["Consumer clears transient state"]
+    ResetHidden --> Recover
+    Recover --> Reentry["Next pointer event re-arms interaction"]
+    Active --> Unmount["Component unmounts"]
+    Unmount --> Cleanup["Remove both listeners"]

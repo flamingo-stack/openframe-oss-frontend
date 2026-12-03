@@ -1,0 +1,18 @@
+flowchart TD
+    Start["Receive Ticket Event"] --> KnownKind{"Known Lifecycle Kind?"}
+    KnownKind -->|"RESOLVED"| ResolvedTitle["Title: Ticket Resolved"]
+    KnownKind -->|"REOPENED"| ReopenedDecision["Choose Reopened Body"]
+    KnownKind -->|"Other Kind"| UnknownTitle["Humanize Event Kind"]
+    ResolvedTitle --> ResolvedBody["Choose Actor Copy or Generic Copy"]
+    ReopenedDecision --> HasReason{"Reason Present?"}
+    HasReason -->|"Yes"| ReasonBody["Use Reason Copy"]
+    HasReason -->|"No"| HasTarget{"Target Status Present?"}
+    HasTarget -->|"Yes"| TargetBody["Use Target Status Copy"]
+    HasTarget -->|"No"| ActorHeuristic["Use AI Actor Heuristic"]
+    UnknownTitle --> UnknownBody["Use Reason or Actor Copy"]
+    ResolvedBody --> IconChoice["Select Receipt Icon"]
+    ReasonBody --> IconChoice
+    TargetBody --> IconChoice
+    ActorHeuristic --> IconChoice
+    UnknownBody --> IconChoice
+    IconChoice --> Render["Render with AI Assistant Info"]

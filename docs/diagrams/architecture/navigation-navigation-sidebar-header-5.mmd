@@ -1,0 +1,7 @@
+flowchart TD
+    Header["NavigationSidebarHeader"] --> Utility["cn class utility"]
+    Header --> Logo["OpenframeLogoIcon"]
+    Header --> Text["OpenframeTextIcon"]
+    Header -.-> Routing["No routing dependency"]
+    Header -.-> Data["No data-fetching dependency"]
+    Header -.-> Auth["No authentication dependency"]

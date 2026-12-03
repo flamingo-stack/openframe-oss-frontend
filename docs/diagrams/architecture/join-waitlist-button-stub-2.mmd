@@ -1,0 +1,9 @@
+flowchart TD
+    Input["Caller props"] --> Split["Destructure waitlist props"]
+    Split --> Style["Build background and text styles"]
+    Split --> Rest["Collect native button props"]
+    Style --> Render["Render shared Button"]
+    Rest --> Render
+    Children["Children or fallback label"] --> Render
+    Ref["Forwarded HTML button ref"] --> Render
+    Render --> Output["Interactive button"]

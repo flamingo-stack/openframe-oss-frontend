@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Empty
+    Empty --> Editing: "User enters body or title"
+    Editing --> Editing: "User changes fields"
+    Editing --> Submitting: "Send with valid draft"
+    Submitting --> Editing: "onSubmit returns false"
+    Submitting --> Empty: "onSubmit succeeds"
+    Editing --> Editing: "Cancel invokes host callback"

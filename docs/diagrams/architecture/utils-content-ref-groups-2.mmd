@@ -1,0 +1,12 @@
+flowchart TD
+    Input["Present content reference types"] --> Deduplicate["Deduplicate with Set"]
+    Deduplicate --> Registered["Find registered types"]
+    Registered --> Sort["Sort by configured order"]
+    Deduplicate --> Unknown["Find unregistered types"]
+    Unknown --> Preserve["Preserve insertion order"]
+    Sort --> Merge["Merge registered and unknown types"]
+    Preserve --> Merge
+    Merge --> Resolve["Resolve shared display label"]
+    Resolve --> Group["Build labeled content groups"]
+    Group --> Layout["Apply layout and card-size metadata"]
+    Layout --> Output["Related-content or email output"]

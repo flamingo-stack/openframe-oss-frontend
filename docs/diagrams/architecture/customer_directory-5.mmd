@@ -1,0 +1,15 @@
+stateDiagram-v2
+    [*] --> FirstPage
+    FirstPage --> ReadingPage: Read organizations
+    ReadingPage --> ShowingPage: Query succeeds
+    ShowingPage --> ReadingPage: Search, filter, sort, or refresh changes
+    ShowingPage --> NextPage: Next selected
+    ShowingPage --> PreviousPage: Previous selected
+    NextPage --> ReadingPage: Apply after cursor
+    PreviousPage --> ReadingPage: Apply before cursor
+    ReadingPage --> FirstPage: Cursor rejected
+    ReadingPage --> Error: Non-cursor error
+    ShowingPage --> EmptyFirstPage: First page has no customers
+    ShowingPage --> FilteredEmpty: Search or date filter has no matches
+    EmptyFirstPage --> FirstPage: Customer is added
+    FilteredEmpty --> ReadingPage: Query criteria changes

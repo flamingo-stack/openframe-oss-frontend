@@ -1,0 +1,7 @@
+flowchart LR
+    App["OpenFrame application component"] --> Hook["useMemoizedCallback"]
+    Hook --> Ref["Callback ref"]
+    Hook --> Stable["Stable callback function"]
+    Ref --> Stable
+    React["React useEffect and useCallback"] --> Hook
+    Library["OpenFrame Frontend Core library"] --> Hook

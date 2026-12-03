@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Closed
+    Closed --> Open: isOpen becomes true
+    Open --> Open: User edits reason or handoff
+    Open --> Pending: Confirm request starts
+    Pending --> Open: Request settles and modal remains open
+    Pending --> Closed: Request settles and consumer closes modal
+    Open --> Closed: User cancels
+    Closed --> Open: Reset reason and reseed handoff

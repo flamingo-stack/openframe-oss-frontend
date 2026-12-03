@@ -1,0 +1,12 @@
+flowchart TD
+    Source["Unread Count From Host"] --> Props["Component Props"]
+    Props --> Visibility["Visibility Check"]
+    Visibility -->|"Count is zero or less"| NoOutput["No DOM Output"]
+    Visibility -->|"Count is positive"| Label["Build Accessible Label"]
+    Label --> DestinationCheck{{"Destination Exists?"}}
+    DestinationCheck -->|"No"| StaticView["Span and Count Pill"]
+    DestinationCheck -->|"Yes"| InteractiveView["Button and Count Pill"]
+    InteractiveView --> Click["User Click"]
+    Click --> ModifierCheck{{"Modifier Click?"}}
+    ModifierCheck -->|"Yes"| NewTab["New-Tab Executor"]
+    ModifierCheck -->|"No"| Normal["Imperative Executor"]

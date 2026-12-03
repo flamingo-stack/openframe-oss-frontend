@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Surface as Comment Surface
+    participant Card as CommentCard
+    participant Auth as Auth Context
+    participant Utility as Date Utility
+    participant Primitive as Shared UI Primitives
+    participant User as Viewer
+
+    Surface->>Card: Supply comment, mode, footer, and callbacks
+    Card->>Auth: Read current authenticated user
+    Card->>Utility: Format createdAt as relative time
+    Card->>Primitive: Render vendor or commenter header
+    Card->>Primitive: Render body, footer, and optional actions
+    User->>Primitive: Select vendor or delete action
+    Primitive-->>Card: Emit callback event
+    Card-->>Surface: Invoke navigation or deletion callback

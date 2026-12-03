@@ -1,0 +1,9 @@
+flowchart TD
+    Data["FAQ data source"] --> Host["Host maps data to FaqItem[]"]
+    Host --> Props["items and loading props"]
+    Props --> Render["FaqAccordion render"]
+    Render --> Ready["Interactive rows"]
+    Render --> Pending["Skeleton rows"]
+    Ready --> LocalState["Local open Set"]
+    LocalState --> Transition["Grid and opacity transition"]
+    Transition --> Answer["Visible plain-text answer"]

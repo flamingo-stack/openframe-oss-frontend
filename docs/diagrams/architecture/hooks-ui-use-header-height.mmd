@@ -1,0 +1,11 @@
+flowchart LR
+    Consumer["Fixed or absolute-positioned consumer"] --> Hook["useHeaderHeight"]
+    Hook --> Mode{"Measurement mode"}
+    Mode --> Combined["Combined header and announcement height"]
+    Mode --> Stuck["Visible sticky header height"]
+    Combined --> Layout["Overlay or panel offset"]
+    Stuck --> Layout
+    Header["Site header DOM"] --> Hook
+    Announcement["Announcement bar DOM"] --> Hook
+    Resize["ResizeObserver"] --> Hook
+    Mutation["MutationObserver"] --> Hook

@@ -1,0 +1,7 @@
+flowchart LR
+    Source["Authored Markdown"] --> Preprocess["Shortcode and URL preprocessing"]
+    Preprocess --> Parse["MarkdownEngine parsing"]
+    Parse --> Raw["Raw HTML handling"]
+    Raw --> Sanitize["Sanitize and strip unsafe content"]
+    Sanitize --> Components["Base components and rich overrides"]
+    Components --> Output["Article content and embeds"]

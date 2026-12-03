@@ -1,0 +1,8 @@
+flowchart TD
+    Input["External Result"] --> Action["Typed Store Action"]
+    Action --> State["In-Memory Zustand State"]
+    State --> Selector["Hook Or Selector"]
+    Selector --> Surface["UI Surface"]
+    Surface --> UserAction["User Action"]
+    UserAction --> Action
+    Reset["Route, Session, Or Explicit Reset"] --> State

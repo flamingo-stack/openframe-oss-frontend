@@ -1,0 +1,7 @@
+flowchart LR
+    Environment["Pointer, Hover, Viewport"] --> Evaluation["Browser Media Query Evaluation"]
+    Evaluation --> Shared["useMediaQuery State"]
+    Shared --> Normalized["Boolean Normalization"]
+    Normalized --> Consumer["Sortable Consumer"]
+    Consumer --> LocalState["Feature-Owned Reorder State"]
+    LocalState --> Persistence["Feature-Owned Store or API"]

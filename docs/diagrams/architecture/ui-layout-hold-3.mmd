@@ -1,0 +1,6 @@
+flowchart LR
+    Input["Actual static words"] --> Font["Active font and letter spacing"]
+    Font --> Wrap["Responsive line wrapping"]
+    Wrap --> Geometry["Final line geometry"]
+    Geometry --> Bar["Masked skeleton bars"]
+    Geometry --> Blank["Invisible reserved space"]

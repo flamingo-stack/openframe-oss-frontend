@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Label as Label Component
+    participant Hook as useClippedLabelTooltip
+    participant Truncation as useIsTruncated
+    participant Query as useMediaQuery
+    participant Browser as Browser Layout And Media APIs
+    Label->>Hook: Pass rendered label value
+    Hook->>Truncation: Create measurement ref
+    Hook->>Query: Observe hover media query
+    Label->>Truncation: Attach ref to clipped element
+    Truncation->>Browser: Read element dimensions
+    Browser-->>Truncation: Return client and scroll dimensions
+    Query->>Browser: Evaluate matchMedia
+    Browser-->>Query: Return pointer capability
+    Truncation-->>Hook: Return isTruncated
+    Query-->>Hook: Return canHover
+    Hook-->>Label: Return ref and enabled
+    Label-->>Label: Configure full-text tooltip

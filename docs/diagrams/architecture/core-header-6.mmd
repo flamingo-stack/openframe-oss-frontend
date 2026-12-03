@@ -1,0 +1,8 @@
+flowchart TD
+    AppLogic["Desktop application logic"] --> Metadata["Build message metadata"]
+    Metadata --> HeaderMap["Create HeaderMap"]
+    HeaderMap --> Publish["async_nats message publication"]
+    Publish --> Nats["NATS server"]
+    Nats --> Receive["Inbound message headers"]
+    Receive --> Read["get, get_last, or get_all"]
+    Read --> AppLogic

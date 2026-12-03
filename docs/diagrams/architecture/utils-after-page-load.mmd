@@ -1,0 +1,14 @@
+flowchart TD
+    Caller["Application caller"] --> Utility["afterPageLoad utility"]
+    Utility --> Environment["Browser environment check"]
+    Environment --> Ready["Document already complete"]
+    Environment --> Loading["Document still loading"]
+    Loading --> LoadEvent["One-time load listener"]
+    Ready --> IdleSelection["Idle scheduling selection"]
+    LoadEvent --> IdleSelection
+    IdleSelection --> IdleCallback["requestIdleCallback"]
+    IdleSelection --> TimeoutFallback["setTimeout fallback"]
+    IdleCallback --> Work["Deferred callback"]
+    TimeoutFallback --> Work
+    Caller --> Cancel["Cancellation function"]
+    Cancel --> Cleanup["Remove listener and cancel pending work"]

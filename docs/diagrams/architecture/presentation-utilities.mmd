@@ -1,0 +1,9 @@
+flowchart TD
+    Account["Directory account"] --> Mobile["Mobile phone"]
+    Account --> Business["Business phones"]
+    Account --> Local["Local phone"]
+    Mobile --> Choose["Choose displayed phone"]
+    Business --> Choose
+    Local --> Choose
+    Choose --> Target["PhoneTarget and preserved values"]
+    Target --> Edit["Edit user input"]

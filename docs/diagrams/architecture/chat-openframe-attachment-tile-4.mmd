@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant User
+    participant Tile as Attachment Tile
+    participant Host as Chat Host
+    participant State as Attachment State
+    User->>Tile: Activates Remove button
+    Tile->>Host: Calls onRemove(item.id)
+    Host->>State: Removes, cancels, or dismisses item
+    State-->>Host: Produces updated item list
+    Host-->>Tile: Re-renders without or with updated item

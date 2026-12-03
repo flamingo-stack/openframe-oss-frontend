@@ -1,0 +1,7 @@
+flowchart TD
+    Host["Chat Composer Host"] -->|"commands and callbacks"| Suggestions["SlashCommandSuggestions"]
+    Suggestions -->|"one card per command"| Card["MingoOnboardingCard"]
+    Suggestions -->|"iconName lookup"| Registry["Shared Icon Registry"]
+    Suggestions -->|"legacy source fallback"| SourceResolver["Consumer Source Icon Resolver"]
+    Suggestions -->|"selection and action events"| Host
+    Card -->|"visual row and action buttons"| Menu["Accessible Menu"]

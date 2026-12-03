@@ -1,0 +1,14 @@
+flowchart TD
+    Row["Chat Message"] --> Existing{"Author Name Exists?"}
+    Existing -->|"Yes"| Preserve["Preserve Existing Identity"]
+    Existing -->|"No"| Role{"Message Role"}
+    Role -->|"Assistant"| Mingo["Use Mingo Defaults"]
+    Role -->|"User"| Mode{"Guide Mode Or Own Optimistic Send?"}
+    Mode -->|"Guide Mode"| Guide["Use Guide Identity"]
+    Mode -->|"Own Send With No Author"| Own["Use Own Identity"]
+    Mode -->|"Otherwise"| You["Use You Defaults"]
+    Preserve --> Result["Message With Display Author"]
+    Mingo --> Result
+    Guide --> Result
+    Own --> Result
+    You --> Result

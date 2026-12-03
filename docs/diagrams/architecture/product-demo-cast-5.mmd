@@ -1,0 +1,6 @@
+flowchart LR
+    App["OpenFrame Frontend Application"] --> Package["openframe-frontend-core"]
+    Package --> CastModule["Product Demo Cast"]
+    CastModule --> React["React Runtime"]
+    CastModule --> Fixtures["Product Demo Shared Fixtures"]
+    CastModule --> Screens["Product Demo Screens"]

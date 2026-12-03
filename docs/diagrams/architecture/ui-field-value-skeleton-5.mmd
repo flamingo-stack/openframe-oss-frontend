@@ -1,0 +1,7 @@
+flowchart TD
+    Begin["Field Render"] --> Check{{"Value Ready?"}}
+    Check -->|"No"| Skeleton["FieldValueSkeleton"]
+    Check -->|"Yes"| Value["Real Field Value"]
+    Skeleton --> Slot["Value Slot"]
+    Value --> Slot
+    Slot --> End["Field Layout"]

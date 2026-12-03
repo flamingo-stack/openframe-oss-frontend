@@ -1,0 +1,12 @@
+stateDiagram-v2
+    [*] --> Initial
+    Initial --> Loading: fetchLogDetailsById
+    Loading --> Loaded: log returned
+    Loading --> Empty: no matching log
+    Loading --> Failed: request or GraphQL error
+    Loaded --> Loading: fetchLogDetailsById
+    Empty --> Loading: fetchLogDetailsById
+    Failed --> Loading: fetchLogDetailsById
+    Loaded --> Initial: clearLogDetails
+    Empty --> Initial: clearLogDetails
+    Failed --> Initial: clearLogDetails

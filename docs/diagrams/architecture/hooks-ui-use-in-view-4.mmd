@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Component
+    participant Hook as useInView
+    participant Observer as IntersectionObserver
+    participant Viewport as Browser Viewport
+    Component->>Hook: Attach ref to target element
+    Hook->>Observer: Create observer with step thresholds
+    Hook->>Observer: Observe target element
+    Viewport-->>Observer: Report intersection entry
+    Observer->>Hook: Evaluate latest entry
+    Hook-->>Component: Return updated inView value
+    Viewport-->>Observer: Report target leaving viewport
+    Observer->>Hook: Set inView to false
+    Hook-->>Component: Stop visible-only behavior

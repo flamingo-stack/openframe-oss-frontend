@@ -1,0 +1,9 @@
+flowchart TD
+    Wire["Wire contracts"] --> Resolution["HubSpot field resolution"]
+    Resolution --> Normalization["Field normalization"]
+    Normalization --> Registry["Control registry"]
+    Registry --> Strict["Strict booking schema"]
+    Registry --> Deferred["Deferred booking schema"]
+    Context["Booking context helpers"] --> HostNote["Host-side contextual note"]
+    Strict --> Booking["Booking request"]
+    Deferred --> Booking

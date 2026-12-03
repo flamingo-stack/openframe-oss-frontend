@@ -1,0 +1,7 @@
+flowchart LR
+    ChatSurface["Chat Header Or History Group"] --> ChatDayLabel["chatDayLabel"]
+    ChatDayLabel --> CalendarCheck["Local Calendar Boundary Check"]
+    ChatDayLabel --> FormatUtility["formatDateWithTimezone"]
+    FormatUtility --> ViewerZone["VIEWER_TIMEZONE"]
+    FormatUtility --> ViewerLocale["Viewer Locale Formatting"]
+    ChatDayLabel --> LabelResult["Today, Yesterday, Localized Date, Or null"]

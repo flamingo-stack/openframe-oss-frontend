@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Render archive"] --> Scope["Loading scope active?"]
+    Scope -->|"Yes"| Skeleton["Render page-sized skeleton"]
+    Scope -->|"No"| First["isLoading and no dialogs?"]
+    First -->|"Yes"| Skeleton
+    First -->|"No"| HasDialogs["dialogs length greater than zero?"]
+    HasDialogs -->|"Yes"| DialogRows["Render archived dialog rows"]
+    HasDialogs -->|"No"| EmptyState["Render No Archived Chats"]
+    DialogRows --> More["hasMore?"]
+    More -->|"Yes"| Sentinel["Render pagination sentinel"]
+    More -->|"No"| Complete["Archive list complete"]

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User as User
+    participant Banner as GuideModeBanner
+    participant Trigger as Help button
+    participant Tooltip as Tooltip content
+    User->>Banner: Opens a guide-mode chat
+    Banner->>Banner: Renders label and compass icon
+    alt Tooltip is provided
+        Banner->>Trigger: Renders accessible help control
+        User->>Trigger: Hovers or focuses the control
+        Trigger->>Tooltip: Opens explanatory content
+        Tooltip-->>User: Shows guide-mode limitations
+    else Tooltip is null
+        Banner->>Banner: Omits help control
+    end

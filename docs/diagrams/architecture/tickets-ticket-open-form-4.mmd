@@ -1,0 +1,9 @@
+flowchart TD
+    Form["Tickets Ticket Open Form"] --> FormState["Local React State"]
+    Form --> AttachHook["useChatAttachments"]
+    AttachHook --> AttachBar["Chat Attachment Controls"]
+    Form --> UiPrimitives["Card, Input, Label, Textarea, Button"]
+    Form --> TicketLimit["TICKET_TEXT_MAX_CHARS"]
+    Form --> Privacy["HubSpot Collection Opt-Out"]
+    Parent["Ticket Center Parent"] --> Form
+    Form --> Parent

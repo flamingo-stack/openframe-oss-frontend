@@ -1,0 +1,61 @@
+classDiagram
+    class DesignDoc {
+        +number id
+        +string title
+        +string slug
+        +DesignDocTier tier
+        +DesignDocSpecMode spec_mode
+        +string summary
+        +string content
+        +DesignDocParticipant[] participants
+        +DesignDocLink[] links
+        +DesignDocComment[] comments
+        +DesignDocCompletion completion
+        +DesignDocLifecycleStatus lifecycle_status
+        +DesignDocVocabularyDisplay readiness
+        +DesignDocPhaseSummary[] phases
+    }
+    class DesignDocParticipant {
+        +number id
+        +string department_id
+        +DepartmentRef department
+        +string assignee_id
+        +DesignDocParticipantStatus status
+        +string content
+        +DesignDocClickUpTask[] tasks
+        +DesignDocMedia[] media
+        +DesignDocComment[] comments
+    }
+    class DesignDocComment {
+        +number id
+        +number parent_comment_id
+        +DesignDocCommentType comment_type
+        +DesignDocCommentStatus status
+        +string body
+        +DesignDocComment[] replies
+    }
+    class DesignDocLink {
+        +DesignDocLinkType link_type
+        +string url
+        +string clickup_task_id
+        +RoadmapItem roadmap
+    }
+    class DesignDocMedia {
+        +DesignDocMediaType media_type
+        +string media_url
+        +string title
+    }
+    class DesignDocCompletion {
+        +number total
+        +number completed
+        +number blocked
+        +number openBlocking
+        +boolean isComplete
+    }
+    DesignDoc "1" --> "many" DesignDocParticipant
+    DesignDoc "1" --> "many" DesignDocComment
+    DesignDoc "1" --> "many" DesignDocLink
+    DesignDocParticipant "1" --> "many" DesignDocComment
+    DesignDocParticipant "1" --> "many" DesignDocMedia
+    DesignDocParticipant "1" --> "many" DesignDocClickUpTask
+    DesignDoc --> DesignDocCompletion

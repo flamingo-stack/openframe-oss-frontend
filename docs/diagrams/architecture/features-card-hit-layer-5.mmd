@@ -1,0 +1,7 @@
+flowchart LR
+    CorePackage["OpenFrame Frontend Core Package"] --> HitLayer["Features Card Hit Layer"]
+    HitLayer --> LinkShim["Embed Link Shim"]
+    HitLayer --> ClassMerge["Class Merge Utility"]
+    HitLayer --> Button["Shared Button Primitive"]
+    HitLayer -.-> OdsStyles["ODS Interaction Styles"]
+    HitLayer --> WebApp["Web Application Card Hosts"]

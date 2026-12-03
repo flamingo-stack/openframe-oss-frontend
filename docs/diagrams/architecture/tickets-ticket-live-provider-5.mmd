@@ -1,0 +1,10 @@
+flowchart TD
+    Provider["Tickets Ticket Live Provider"] --> Identity["useChatIdentity"]
+    Provider --> Runtime["useChatRuntime"]
+    Provider --> Fetch["embedAuthedFetch"]
+    Provider --> SSE["createSseSubscription"]
+    Provider --> QueryClient["React Query Query Client"]
+    Provider --> TicketTypes["Ticket Stream and Unread Types"]
+    SSE --> Lifecycle["Reconnect and Visibility Policies"]
+    Fetch --> ReadEndpoint["Ticket Read Endpoint"]
+    SSE --> StreamEndpoint["Ticket Stream Endpoint"]

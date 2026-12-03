@@ -1,0 +1,7 @@
+flowchart LR
+    State["Parent selection state"] --> Value["value"]
+    Items["Parent tab definitions"] --> ItemList["items"]
+    Value --> Selector["TabSelector"]
+    ItemList --> Selector
+    Selector --> Callback["onValueChange"]
+    Callback --> State

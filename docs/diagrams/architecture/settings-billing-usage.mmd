@@ -1,0 +1,14 @@
+flowchart TD
+    Page["Billing and Usage Page"] --> Billing["Billing and Subscription"]
+    Page --> AiBalance["AI Balance and Token Usage"]
+    Page --> Plan["Plan Selection and Checkout"]
+    Page --> Cancel["Cancellation Flow"]
+    Page --> TestClock["Development Test Clock"]
+    Billing --> Shared["Shared Relay Readers and Billing Helpers"]
+    AiBalance --> Shared
+    Plan --> Shared
+    Cancel --> Shared
+    Shared --> Relay["Relay GraphQL Store"]
+    Shared --> Stripe["Stripe Checkout, Portal, and Invoices"]
+    Cancel --> ChatGraph["AI-agent GraphQL"]
+    Cancel --> Fleet["Fleet REST API"]

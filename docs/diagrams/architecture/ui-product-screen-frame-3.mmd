@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Browser
+    participant Frame
+    participant Observer
+    participant Child
+    Browser->>Frame: Render frame and pending loading surface
+    Frame->>Frame: Measure client width in layout effect
+    Frame->>Frame: Set CSS scale variable
+    Frame->>Child: Switch to scaled or native mode
+    Frame->>Observer: Observe frame resize
+    Observer->>Frame: Report later width changes
+    Frame->>Frame: Update CSS scale or mode

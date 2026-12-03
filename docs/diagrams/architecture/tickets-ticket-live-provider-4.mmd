@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Surface as Ticket Creation Surface
+    participant Provider as Tickets Ticket Live Provider
+    participant Stream as SSE Client
+    participant Server as Ticket Server
+    Surface->>Server: Create ticket
+    Surface->>Provider: notifyTicketCreated()
+    Provider->>Stream: reconnectNow()
+    Stream->>Server: Open ticket stream
+    Server-->>Stream: Fresh ownership and summary
+    Stream-->>Provider: ticket-summary
+    Provider-->>Surface: Updated realtime context

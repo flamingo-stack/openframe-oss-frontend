@@ -1,0 +1,9 @@
+flowchart TD
+    Host["Mingo welcome or composer host"] --> Wall["MingoQuickActionWall"]
+    Wall --> Convert["Convert MingoQuickAction to QuickActionChip"]
+    Convert --> Set["QuickActionSet"]
+    Set --> Row["QuickActionRow"]
+    Set --> Topic["PageTopicLabel"]
+    Row --> Chip["Quick-action chips and All list"]
+    Chip --> Callback["Mingo action onClick"]
+    Set --> Topics["Page topics context"]

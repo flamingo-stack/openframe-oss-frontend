@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Caller as Page caller
+    participant Container as PageContainer
+    participant Scope as Loading scope
+    participant Header as Header renderer
+    participant Actions as PageActions
+    participant Content as Content area
+
+    Caller->>Container: Render with props and children
+    Container->>Container: Detect legacy or advanced contract
+    Container->>Scope: Read useLoadingScope()
+    Container->>Header: Build title, subtitle, and header controls
+    Header->>Actions: Render configured actions when present
+    Container->>Content: Apply variant classes and mobile spacing
+    Content-->>Caller: Render children inside page structure

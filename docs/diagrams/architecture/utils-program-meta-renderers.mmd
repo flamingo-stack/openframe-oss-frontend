@@ -1,0 +1,11 @@
+flowchart LR
+    App["OpenFrame Application"] --> Library["OpenFrame Frontend Core"]
+    Library --> Registry["PROGRAM META RENDERERS"]
+    Registry --> Date["formatProgramDate"]
+    Registry --> Duration["formatDurationCompact"]
+    Registry --> Webinar["formatWebinarTimeMeta"]
+    Consumer["programMetaLine"] --> Adapter["programMetaFormatters"]
+    Adapter --> Registry
+    Consumer --> Instant["programDateInstant"]
+    Consumer --> Timing["webinarTiming"]
+    Consumer --> Audience["eventAudience"]

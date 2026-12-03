@@ -1,0 +1,8 @@
+flowchart TD
+    LayoutSteps["Shared Layout Steps"] --> Breakpoints["Breakpoint Query Map"]
+    Breakpoints --> MediaHook["useMediaQuery"]
+    MediaHook --> MatchMedia["window.matchMedia"]
+    MatchMedia --> State["React Match State"]
+    State --> MdHook["useMdUp"]
+    State --> LgHook["useLgUp"]
+    MdHook --> SmAlias["useSmUp Compatibility Alias"]

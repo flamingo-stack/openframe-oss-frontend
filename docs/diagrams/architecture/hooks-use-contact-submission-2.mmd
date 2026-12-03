@@ -1,0 +1,16 @@
+flowchart TD
+    Start["Caller invokes submit"] --> Guard{{"Already submitting?"}}
+    Guard -->|"Yes"| Return["Return without a request"]
+    Guard -->|"No"| Busy["Set isSubmitting to true"]
+    Busy --> Build["Merge form data and user_id"]
+    Build --> Request["POST JSON to contactUrl"]
+    Request --> Status{{"Response is OK?"}}
+    Status -->|"No"| ReadError["Read failure JSON when available"]
+    ReadError --> Throw["Create API error and throw"]
+    Throw --> FailureToast["Show destructive failure toast"]
+    FailureToast --> Rethrow["Rethrow to caller"]
+    Status -->|"Yes"| Success["Set isSuccess to true"]
+    Success --> SuccessToast["Show success toast"]
+    SuccessToast --> Finish["Resolve submission"]
+    Rethrow --> Finally["Set isSubmitting to false"]
+    Finish --> Finally

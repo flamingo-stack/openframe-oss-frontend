@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Instrumented Test Starts"] --> Construct["Call Auth::new"]
+    Construct --> DefaultAuth["Invoke Auth::default"]
+    DefaultAuth --> EmptyState["Return Auth With Default Optional Fields"]
+    EmptyState --> Configure["Optional Caller Configuration"]
+    Configure --> Connection["Pass Auth To NATS Connection Setup"]
+    Connection --> TestOperation["Run OTA Test Operation"]

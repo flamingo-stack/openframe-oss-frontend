@@ -1,0 +1,15 @@
+flowchart TD
+    State["Current page state"] --> NextCheck{"Next page available?"}
+    NextCheck -->|"No"| NextDisabled["Next disabled"]
+    NextCheck -->|"Yes"| CursorCheck{"End cursor present?"}
+    CursorCheck -->|"No"| NextDisabled
+    CursorCheck -->|"Yes"| NextCallback["Call onNext(endCursor)"]
+    State --> PreviousCheck{"Previous navigation configured?"}
+    PreviousCheck -->|"No"| NoPrevious["Previous or reset not rendered"]
+    PreviousCheck -->|"Yes"| PreviousState{"Previous page available?"}
+    PreviousState -->|"No"| PreviousDisabled["Previous disabled"]
+    PreviousState -->|"Yes"| PreviousCursor["Require start cursor"]
+    PreviousCursor --> PreviousCallback["Call onPrevious(startCursor)"]
+    State --> ResetCheck{"Reset callback configured?"}
+    ResetCheck -->|"Yes"| ResetAction["Call onReset()"]
+    ResetCheck -->|"No"| PreviousCheck

@@ -1,0 +1,10 @@
+flowchart TD
+    Page["Detail Page"] --> BackButton["BackButton"]
+    BackButton --> Mode["Select button or link mode"]
+    BackButton --> Layout["Apply layout and label structure"]
+    Mode --> Button["Shared Button"]
+    Mode --> Link["Shared Next Link shim"]
+    Layout --> Icon["Chevron02LeftIcon"]
+    Layout --> Text["Label text"]
+    BackButton --> History["Same-site history check"]
+    History --> Browser["Browser Navigation API or History API"]

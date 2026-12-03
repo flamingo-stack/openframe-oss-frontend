@@ -1,0 +1,18 @@
+flowchart TD
+    Init["Initialize Hook"] --> Select["Choose initialScenario"]
+    Select --> InitialStep["Set Step 0 Or Start At End"]
+    InitialStep --> Check["Evaluate Autoplay Eligibility"]
+    Check -->|"not playable"| Wait["Wait Without Losing Elapsed Time"]
+    Wait --> Check
+    Check -->|"playable"| Mark["Latch started"]
+    Mark --> Duration{{"Which duration applies?"}}
+    Duration -->|"empty step 0"| Short["min(300ms, stepMs)"]
+    Duration -->|"ordinary step"| Step["stepMs"]
+    Duration -->|"final step"| Hold["holdMs"]
+    Short --> Advance["Advance Step"]
+    Step --> Advance
+    Advance --> Final{{"At final step?"}}
+    Final -->|"no"| Check
+    Final -->|"yes"| Hold
+    Hold --> Next["Advance Scenario Modulo scenarioCount"]
+    Next --> InitialStep

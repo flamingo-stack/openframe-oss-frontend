@@ -1,0 +1,9 @@
+flowchart TD
+    State["Interface State"] --> Positive["Positive State"]
+    State --> Negative["Negative State"]
+    State --> Neutral["Neutral State"]
+    Positive --> PlainCheck["CheckIcon"]
+    Positive --> FramedCheck["CheckCircleIcon"]
+    Negative --> PlainClose["XIcon"]
+    Negative --> FramedClose["XCircleIcon"]
+    Neutral --> PlainMinus["MinusIcon"]

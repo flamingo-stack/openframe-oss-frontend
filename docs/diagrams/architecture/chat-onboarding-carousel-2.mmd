@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> First
+    First --> Middle: "Next or Arrow Right"
+    Middle --> First: "Previous or Arrow Left"
+    Middle --> Middle: "Choose indicator"
+    Middle --> Last: "Next or Arrow Right"
+    Last --> Middle: "Previous or Arrow Left"
+    Last --> [*]: "Complete action"

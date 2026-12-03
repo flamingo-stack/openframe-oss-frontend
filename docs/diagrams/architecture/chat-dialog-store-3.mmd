@@ -1,0 +1,12 @@
+flowchart TD
+    Entry["ChatStreamEntry"] --> Apply["store.apply"]
+    Apply --> Selected["Selected side reducer.apply"]
+    Selected --> Sequence["Sequence idempotency gate"]
+    Sequence --> Chunks["Chunk handlers"]
+    Chunks --> Messages["Messages and streaming phase"]
+    Chunks --> Approvals["Approval status map"]
+    Chunks --> Echoes["Optimistic echo bookkeeping"]
+    Messages --> Change["Reducer onChange"]
+    Approvals --> Change
+    Echoes --> Park["Eviction parking data"]
+    Change --> Notify["Store subscribers"]

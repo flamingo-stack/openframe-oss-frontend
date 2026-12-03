@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Host as "Host page"
+    participant Page as "DevSectionPage"
+    participant Config as "Section registry"
+    participant Layout as "PageLayout"
+    participant View as "DevSectionView"
+    participant List as "List body"
+    participant Faq as "SharedPageFaq"
+
+    Host->>Page: Provide sectionKey, children, and options
+    Page->>Config: Resolve section metadata
+    Page->>Layout: Provide title, subtitle, and back callback
+    Layout->>View: Render controls without duplicate heading
+    View->>Config: Read search, filter, and mirror settings
+    View->>List: Render caller-provided children
+    Layout->>Faq: Render FAQ when an endpoint is configured
+    Page-->>Host: Return shell-wrapped page

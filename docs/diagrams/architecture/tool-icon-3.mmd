@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant Caller as UI Consumer
+    participant Component as ToolIcon
+    participant Cache as TOOL_ICONS Cache
+    participant Library as Icon Library
+    participant Icon as Resolved Icon
+    Caller->>Component: Render with toolType, size, className
+    Component->>Cache: Look up toolType
+    alt Cache hit
+        Cache-->>Component: Icon component or null
+    else Cache miss
+        Component->>Library: Resolve longest-prefix logo name
+        Library-->>Component: Icon component or null
+        Component->>Cache: Store result
+    end
+    alt Icon exists
+        Component->>Icon: createElement with size and className
+        Icon-->>Caller: Render currentColor logo mark
+    else Icon missing
+        Component-->>Caller: Render null
+    end

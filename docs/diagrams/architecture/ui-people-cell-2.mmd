@@ -1,0 +1,11 @@
+flowchart TD
+    Input["PeopleCell input"] --> Loading{"Loading scope active?"}
+    Loading -->|"Yes"| Skeleton["PersonCell skeleton"]
+    Loading -->|"No"| Count{"Number of people"}
+    Count -->|"Zero"| Single["PersonCell with fallback"]
+    Count -->|"One"| Single
+    Count -->|"More than one"| Multi["AvatarStack and first names"]
+    Single --> Secondary{"Two lines?"}
+    Secondary -->|"Yes"| Visible["Avatar, name, secondary line"]
+    Secondary -->|"No"| Compact["Name line and optional tooltip"]
+    Multi --> FullNames["Full-name tooltip"]

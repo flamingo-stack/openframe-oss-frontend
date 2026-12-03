@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Surface as Application Surface
+    participant Badge as ToolBadge
+    participant Runtime as Runtime Navigation
+    participant Browser as Browser
+    Surface->>Badge: Provide href and optional targetPlatform
+    Badge->>Badge: Resolve label and mark
+    alt targetPlatform is present
+        Badge->>Runtime: Render runtime-aware navigation
+        Runtime->>Browser: Navigate using shared platform rule
+    else targetPlatform is absent
+        Badge->>Browser: Open href in a new tab
+    else href is absent
+        Badge-->>Surface: Render plain badge
+    end

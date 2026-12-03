@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> Started
+    Started --> Collecting: "Form is mounted"
+    Collecting --> Submitted: "getSignals is called"
+    Submitted --> Collecting: "resetSignals after success"
+    Collecting --> Submitted: "Retry or repeated submit"

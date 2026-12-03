@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Receive Log Entry"] --> HasDetails{"Has details string?"}
+    HasDetails -->|"No"| Fallback["Build metadata fallback"]
+    HasDetails -->|"Yes"| Parse["Parse JSON"]
+    Parse -->|"Fails"| RawFallback["Build fallback with raw details"]
+    Parse -->|"Succeeds"| ScriptShape{"Has result.input?"}
+    ScriptShape -->|"No"| Generic["Keep parsed payload as Details"]
+    ScriptShape -->|"Yes"| Separate["Lift input and remove it from result"]
+    Fallback --> Details["Return Details panel"]
+    RawFallback --> Details
+    Generic --> Details
+    Separate --> Output["Return Input and Output panels"]

@@ -1,0 +1,10 @@
+flowchart LR
+    Rows["rows[]"] --> RowMap["Map By Stable Row ID"]
+    RowMap --> ContentCheck{{"Has Arbitrary Content?"}}
+    ContentCheck -->|"Yes"| ContentRow["Render Edge-To-Edge Content"]
+    ContentCheck -->|"No"| ColumnCount{{"One Column?"}}
+    ColumnCount -->|"Yes"| FullRow["Render Full-Width Row"]
+    ColumnCount -->|"No"| ColumnRow["Render Multi-Column Row"]
+    FullRow --> Card["Card"]
+    ColumnRow --> Card
+    ContentRow --> Card

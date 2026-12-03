@@ -1,0 +1,8 @@
+flowchart TD
+    Enabled["enabled"] --> Eligible{{"All autoplay conditions satisfied?"}}
+    Held["Pointer Or Keyboard Held"] --> Eligible
+    Tab["Tab Hidden"] --> Eligible
+    Motion["Reduced Motion Enabled"] --> Eligible
+    Count["scenarioCount > 0"] --> Eligible
+    Eligible -->|"yes"| Playing["Clock Runs"]
+    Eligible -->|"no"| Paused["Clock Pauses"]

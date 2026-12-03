@@ -1,0 +1,16 @@
+flowchart TD
+    Start["Receive current page and total pages"] --> Small{{"Five or fewer pages?"}}
+    Small -->|"Yes"| All["Return every page number"]
+    Small -->|"No"| Boundary["Add first page"]
+    Boundary --> Range["Calculate nearby range"]
+    Range --> Beginning{{"Near the beginning?"}}
+    Beginning -->|"Yes"| ExpandStart["Expand range through page four"]
+    Beginning -->|"No"| Ending{{"Near the end?"}}
+    Ending -->|"Yes"| ExpandEnd["Shift range toward the last page"]
+    Ending -->|"No"| EllipsisStart["Add leading ellipsis when needed"]
+    ExpandStart --> EllipsisEnd["Add trailing ellipsis when needed"]
+    ExpandEnd --> EllipsisStart
+    EllipsisStart --> Last["Add last page"]
+    EllipsisEnd --> Last
+    All --> Render["Render controls"]
+    Last --> Render

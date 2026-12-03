@@ -1,0 +1,7 @@
+flowchart TD
+    Url["Committed browser URL"] --> SearchString["Canonical search string"]
+    SearchString --> SchemaParser["parseSchemaParams"]
+    SchemaParser --> Coerce["Coerce and apply schema defaults"]
+    Coerce --> StableArrays["Reuse unchanged array references"]
+    StableArrays --> Params["Typed params"]
+    Params --> RequestParams["urlSearchParams"]

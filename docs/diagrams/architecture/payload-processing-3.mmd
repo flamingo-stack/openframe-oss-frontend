@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Query as "Data Retrieval"
+    participant Page as "Log Details Page"
+    participant Payload as "Payload Processing"
+    participant View as "JSON Presentation"
+    Query->>Page: "Provide LogEntry"
+    Page->>Payload: "Call splitLogDetails(log)"
+    Payload-->>Page: "Return LogPayloadSections"
+    Page->>View: "Render input and output values"
+    View-->>Page: "Display structured or fallback content"

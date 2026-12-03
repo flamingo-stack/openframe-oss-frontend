@@ -1,0 +1,9 @@
+flowchart TD
+    Page["Page loading region"] --> Scope["LoadingScope context"]
+    Scope --> Hook["useLoadingScope"]
+    Hook --> Skeleton["Component-owned skeleton"]
+    Scope --> Inert["Inert and hidden content"]
+    Scope --> Status["One polite LoadingStatus"]
+    Scope --> Items["LoadingItems list repetition"]
+    Props["data-* props"] --> ItemProps["loadingItemProps"]
+    ItemProps --> Skeleton

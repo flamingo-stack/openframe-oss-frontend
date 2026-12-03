@@ -1,0 +1,9 @@
+flowchart TD
+    Entry["Latest Intersection Entry"] --> Intersect["isIntersecting?"]
+    Entry --> ElementTest["intersectionRatio >= threshold"]
+    Entry --> ViewportTest["intersectionRect Height >= Viewport Height * threshold"]
+    Intersect --> Decision{{"Intersecting And Threshold Met?"}}
+    ElementTest --> Decision
+    ViewportTest --> Decision
+    Decision -->|"Yes"| Visible["inView = true"]
+    Decision -->|"No"| Hidden["inView = false"]

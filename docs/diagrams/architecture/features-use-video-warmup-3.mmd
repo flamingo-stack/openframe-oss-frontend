@@ -1,0 +1,15 @@
+flowchart TD
+    Render["Hook render"] --> Preconnect["Preconnect video origins"]
+    Render --> Observe["Observe consumer container"]
+    Observe --> Near{{"Near viewport?"}}
+    Near -->|"No"| Wait["Wait for proximity"]
+    Near -->|"Yes"| HasUrl{{"Video URL present?"}}
+    HasUrl -->|"No"| Skip["Skip preload"]
+    HasUrl -->|"Yes"| HasOrigin{{"Supabase origin resolved?"}}
+    HasOrigin -->|"No"| Skip
+    HasOrigin -->|"Yes"| SaveData{{"Save-Data enabled?"}}
+    SaveData -->|"Yes"| Skip
+    SaveData -->|"No"| SameOrigin{{"URL matches Supabase origin?"}}
+    SameOrigin -->|"No"| Skip
+    SameOrigin -->|"Yes"| Inject["Inject low-priority video preload"]
+    Inject --> Cleanup["Remove link on effect cleanup"]

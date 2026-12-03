@@ -1,0 +1,8 @@
+flowchart LR
+    Harness["Library and host gate tests"] --> Fixtures["RULE_EXAMPLES"]
+    Fixtures --> FailTree["Failing source tree"]
+    Fixtures --> PassTree["Passing source tree"]
+    FailTree --> Analyzer["Loading-standard analyzer"]
+    PassTree --> Analyzer
+    Analyzer --> Findings["Rule findings"]
+    Findings --> Assertions["Expected fail and pass assertions"]

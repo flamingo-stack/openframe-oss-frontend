@@ -1,0 +1,8 @@
+flowchart LR
+    Values["Parameter Values"] --> SchemaWrite["serializeSchemaParams"]
+    SchemaWrite --> Filter["Drop Empty and Default Values"]
+    Filter --> Encode["createSearchParams"]
+    Encode --> Query["Query String Without Question Mark"]
+    Path["Path"] --> Join["withQuery"]
+    Query --> Join
+    Join --> Url["Canonical URL"]

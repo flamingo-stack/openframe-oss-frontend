@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Header as Actions Menu Header
+    participant React as React Context
+    participant Control as Reusable Control
+    Header->>React: Provide header placement as true
+    React-->>Control: Resolve useIsInActionsMenuHeader()
+    Control->>Control: Select flush embedded styles
+    Header-->>React: Render outside menu with default placement
+    React-->>Control: Resolve header placement as false
+    Control->>Control: Select normal title bar styles

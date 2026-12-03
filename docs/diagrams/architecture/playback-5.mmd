@@ -1,0 +1,23 @@
+sequenceDiagram
+    participant Client
+    participant Player
+    participant Renderer
+    participant Loader
+
+    Client->>Player: seekToTime(wallClockMs)
+    Player->>Player: Compare with loaded last frame
+    alt Target is loaded
+        Player->>Player: Convert wall time to playback time
+        Player->>Renderer: Seek and rebuild target
+        Renderer-->>Player: Idle
+        Player-->>Client: Paused or playing
+    else Target is not loaded
+        Player->>Renderer: Seek to loaded boundary
+        Renderer-->>Player: Idle
+        Player-->>Client: Waiting
+        Loader->>Player: extend(longerRecording, complete)
+        Player->>Player: Retry pending wall-clock seek
+        Player->>Renderer: Rebuild target
+        Renderer-->>Player: Idle
+        Player-->>Client: Paused or playing
+    end

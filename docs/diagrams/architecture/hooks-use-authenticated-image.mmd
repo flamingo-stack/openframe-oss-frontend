@@ -1,0 +1,13 @@
+flowchart LR
+    App["OpenFrame OSS Frontend Application"] --> Config["configureAuthenticatedImage"]
+    Config --> GlobalConfig["Global Image Configuration"]
+    Consumer["React Consumer"] --> Hook["useAuthenticatedImage"]
+    GlobalConfig --> Hook
+    Hook --> Url["URL Normalization"]
+    Url --> Coordinator["Request Coordinator"]
+    Coordinator --> Cache["Image Cache"]
+    Coordinator --> Pending["Pending Request Deduplication"]
+    Coordinator --> Fetch["Authenticated Fetch"]
+    Fetch --> Blob["Blob Response"]
+    Blob --> ObjectUrl["Browser Object URL"]
+    ObjectUrl --> Consumer

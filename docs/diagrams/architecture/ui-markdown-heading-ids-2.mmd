@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Engine as Markdown Engine
+    participant Builder as Heading ID Builder
+    participant Provider as Heading ID Context
+    participant Node as Heading Renderer
+    participant DOM as Rendered Document
+    Engine->>Builder: Process current Markdown content
+    Builder->>Builder: Scan headings and normalize titles
+    Builder-->>Engine: Return line to ID map
+    Engine->>Provider: Publish map and line offset
+    Node->>Provider: Read map and offset
+    Node->>Node: Read node.position.start.line
+    Node->>Provider: Look up document-wide line
+    Provider-->>Node: Return deterministic heading ID
+    Node->>DOM: Render heading with anchor ID

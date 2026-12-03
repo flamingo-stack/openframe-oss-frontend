@@ -1,0 +1,9 @@
+flowchart LR
+    Page["Detail Page"] --> Strip["MediaGalleryStrip"]
+    Strip --> Classify["Classify Media Type"]
+    Classify --> ImageTile["Image Tile"]
+    Classify --> VideoTile["Video Tile"]
+    ImageTile --> Modal["ImageGalleryModal"]
+    VideoTile --> Video["Video"]
+    Strip --> Loading["Loading Scope"]
+    Loading --> Skeleton["UnifiedSkeleton"]

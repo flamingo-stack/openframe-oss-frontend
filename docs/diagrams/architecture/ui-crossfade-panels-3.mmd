@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> Inactive
+    Inactive --> FadingIn: id matches activeId
+    FadingIn --> Active: opacity reaches 100 percent
+    Active --> FadingOut: activeId changes
+    FadingOut --> Inactive: visibility becomes hidden

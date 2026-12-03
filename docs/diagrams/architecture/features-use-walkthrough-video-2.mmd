@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Hook invoked"] --> Enabled{{"Query enabled?"}}
+    Enabled -->|"No"| Idle["No request"]
+    Enabled -->|"Yes"| Fetch["GET endpoint"]
+    Fetch --> NotFound{{"Status 404?"}}
+    NotFound -->|"Yes"| Empty["Return null"]
+    NotFound -->|"No"| Ok{{"Response OK?"}}
+    Ok -->|"No"| Error["Throw request error"]
+    Ok -->|"Yes"| Parse["Parse raw JSON"]
+    Parse --> Shape["Read walkthroughVideo"]
+    Shape --> Cache["Cache by endpoint"]
+    Empty --> Cache
+    Cache --> Select["Apply observer captions transform"]
+    Select --> Return["Return video and loading state"]

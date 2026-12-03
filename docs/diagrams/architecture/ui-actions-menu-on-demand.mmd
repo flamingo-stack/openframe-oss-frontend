@@ -1,0 +1,9 @@
+flowchart LR
+    PageActions["Page Actions"] --> OnDemand["Actions Menu Dropdown On Demand"]
+    OnDemand --> Store["Module-Level Loaded Component"]
+    OnDemand --> Promise["Module-Level Import Promise"]
+    OnDemand --> Trigger["Actions Menu Trigger Button"]
+    OnDemand --> Inert["Inert While Loading"]
+    Promise --> Dropdown["Actions Menu Dropdown"]
+    Dropdown --> Menu["Actions Menu"]
+    Dropdown --> Floating["Radix, Popper, And Floating UI"]

@@ -1,0 +1,11 @@
+flowchart TD
+    Source["Source URL"] --> Width["Optional host resizer"]
+    Width --> Credential["Authenticated image hook"]
+    Credential --> NativeUrl["Native URL"]
+    Credential --> Blob["Credentialed blob"]
+    NativeUrl --> Draw["Resolved image props"]
+    Blob --> Draw
+    Draw --> NextImpl["Registered Next Image"]
+    Draw --> Img["Native image element"]
+    Scope["Loading scope"] --> Hold["Held image skeleton"]
+    Hold --> DrawLater["Retry after scope ends"]

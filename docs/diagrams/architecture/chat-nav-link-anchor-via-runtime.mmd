@@ -1,0 +1,15 @@
+flowchart LR
+    ChatSurface["Chat-rendered surface"] --> AnchorHook["useNavLinkViaRuntime"]
+    ChatSurface --> ImperativeHook["useNavigateViaRuntime"]
+    AnchorHook --> TargetRule["navLinkTarget"]
+    TargetRule --> Runtime["Required Chat Runtime"]
+    AnchorHook --> AnchorAttrs["newTabAnchorAttrs"]
+    AnchorHook --> AnchorExecutor["executeNavigation"]
+    ImperativeHook --> ClickRule["isModifierClick"]
+    ImperativeHook --> TabExecutor["executeNewTabNavigation"]
+    ImperativeHook --> ImperativeExecutor["executeNavigationImperative"]
+    AnchorExecutor --> HostNav["Host Navigation Policy"]
+    TabExecutor --> HostNav
+    ImperativeExecutor --> HostNav
+    AnchorHook --> Panel["Chat Panel Context"]
+    Panel --> Close["Close Chat On Same-Tab Navigation"]

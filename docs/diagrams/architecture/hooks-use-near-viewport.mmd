@@ -1,0 +1,9 @@
+flowchart TD
+    HookInstance["Hook instance"] --> CallbackRef["Callback ref"]
+    CallbackRef --> SubscriberMap["Element subscriber map"]
+    CallbackRef --> ObserverLookup["Observer lookup"]
+    ObserverLookup --> ObserverMap["Shared observer map"]
+    ObserverMap --> IntersectionObserver["IntersectionObserver"]
+    IntersectionObserver --> CallbackRef
+    CallbackRef --> NearState["isNear state"]
+    NearState --> HeavyContent["Deferred content"]

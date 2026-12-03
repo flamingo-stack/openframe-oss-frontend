@@ -1,0 +1,9 @@
+flowchart LR
+    Poller["Background Poller"] --> Guard["Read session health"]
+    Guard -->|"Healthy"| Request["Send gateway request"]
+    Guard -->|"Paused"| Stop["Stop background request"]
+    Guard -->|"Gone"| Local["Fail locally with SessionGoneError"]
+    Request --> Response["Receive gateway response"]
+    Response --> Observe["noteGatewayResponse"]
+    Observe --> Store["Update session health"]
+    User["User-driven request"] --> Request

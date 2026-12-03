@@ -1,0 +1,7 @@
+flowchart TD
+    Embedder["Embedder Provider"] --> Outer["Outer Context Value"]
+    Outer --> Hook["useOuterOrDefault"]
+    Hub["Hub Provider"] --> Hook
+    Factory["Fallback Factory"] --> Hook
+    Hook --> Runtime["Stable Runtime Value"]
+    Runtime --> Consumer["Runtime Consumers"]

@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Consumer as Feature Consumer
+    participant Indicator as AIGeneratedBadge
+    participant Badge as Shared Badge
+    participant Icon as Sparkles Icon
+    Consumer->>Indicator: Render with optional className
+    Indicator->>Indicator: Assemble flex, alignment, gap, and custom classes
+    Indicator->>Badge: Render secondary badge
+    Indicator->>Icon: Render compact sparkles icon
+    Badge-->>Consumer: Return composed AI Generated chip
+    Icon-->>Consumer: Contribute icon content

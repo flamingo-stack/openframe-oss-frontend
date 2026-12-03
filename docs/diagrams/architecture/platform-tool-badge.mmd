@@ -1,0 +1,9 @@
+flowchart LR
+    Caller["Application Surface"] --> Badge["ToolBadge"]
+    Badge --> Loading["Loading Scope"]
+    Badge --> Registry["Tool Label Registry"]
+    Badge --> Icon["ToolIcon"]
+    Badge --> Navigation["Navigation Wrapper"]
+    Loading --> Skeleton["ToolBadgeSkeleton"]
+    Navigation --> External["External Link"]
+    Navigation --> Runtime["Runtime Platform Navigation"]

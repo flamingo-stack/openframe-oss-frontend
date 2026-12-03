@@ -1,0 +1,8 @@
+flowchart LR
+    Component["React Component"] --> Hook["Nats Use Nats Subscription"]
+    Hook --> Provider["NATS Provider Context"]
+    Provider --> Client["Shared NATS Client"]
+    Client --> Broker["NATS Server"]
+    Broker --> Client
+    Client --> Hook
+    Hook --> Component

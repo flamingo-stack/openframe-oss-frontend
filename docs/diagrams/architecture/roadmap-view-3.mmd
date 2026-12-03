@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Render Roadmap View"] --> Read["Read URL Filters"]
+    Read --> Build["Build Request URL"]
+    Build --> Request["Fetch Roadmap Data"]
+    Request --> Failed{"Request Failed?"}
+    Failed -->|"Yes"| Error["Render Retryable Load Error"]
+    Failed -->|"No"| HasData{"Response Data Available?"}
+    HasData -->|"No"| Skeleton["Render Sync Line And Grid Skeleton"]
+    HasData -->|"Yes"| Render["Render Sync Line And Roadmap Grid"]
+    Render --> Filtered{"Search Or Status Active?"}
+    Filtered -->|"Yes"| Expand["Expand Matching Quarter Sections"]
+    Filtered -->|"No"| Collapse["Use Quarter Defaults"]
+    Render --> DeepLink["Resolve Hash After Card Mount"]

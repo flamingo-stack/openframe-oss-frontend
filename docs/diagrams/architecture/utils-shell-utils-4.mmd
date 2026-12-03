@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Receive Shell Identifier"] --> Label["Resolve Shell Label"]
+    Start --> Icon["Resolve Shell Icon"]
+    Label --> Text["Render Text Presentation"]
+    Icon --> HasIcon{{"Icon Available?"}}
+    HasIcon -->|"Yes"| RenderIcon["Render Shell Icon"]
+    HasIcon -->|"No"| Fallback["Render Text Or Generic Visual"]

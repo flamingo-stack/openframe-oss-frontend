@@ -1,0 +1,7 @@
+flowchart TD
+    Render["Render row"] --> Enabled{{"Drag and drop enabled?"}}
+    Enabled -->|"yes"| Handle["Render drag handle"]
+    Enabled -->|"no"| Buttons["Render move buttons"]
+    Handle --> Reorder["List reorder"]
+    Buttons --> Reorder
+    Reorder --> Live["Live announcement"]

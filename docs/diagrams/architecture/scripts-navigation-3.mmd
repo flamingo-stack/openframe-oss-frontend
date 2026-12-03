@@ -1,0 +1,5 @@
+flowchart TD
+    Render["Render ScriptsTabNavigation"] --> DockCheck{{"Inside Manhattan dock?"}}
+    DockCheck -->|"Yes"| Hidden["Return null"]
+    DockCheck -->|"No"| Visible["Render padded tab container"]
+    Visible --> TabControl["Render TabNavigation"]

@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Product Demo Request"] --> Identify["Identify Screen"]
+    Identify --> Load["Resolve Screen Component"]
+    Load --> Props["Build ProductScreenViewProps"]
+    Props --> Compact{{"Compact mode?"}}
+    Compact -->|"yes"| Narrow["Render narrow view"]
+    Compact -->|"no or omitted"| Standard["Render standard view"]
+    Narrow --> Complete["Screen output"]
+    Standard --> Complete

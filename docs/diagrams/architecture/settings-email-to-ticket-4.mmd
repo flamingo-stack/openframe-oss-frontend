@@ -1,0 +1,11 @@
+flowchart TD
+    Held["Held email row"] --> Choice{{"Technician chooses action"}}
+    Choice --> Discard["Discard held email"]
+    Choice --> Create["Open Create Ticket dialog"]
+    Create --> Customer["Choose customer"]
+    Customer --> Requester["Optionally choose requester"]
+    Requester --> Release["Release held email"]
+    Discard --> Queue["Mark held email list changed"]
+    Release --> Ticket["Create ticket through chat GraphQL"]
+    Ticket --> Queue
+    Queue --> Refresh["Refresh all held-email views"]

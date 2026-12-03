@@ -1,0 +1,10 @@
+flowchart TD
+    NativeLogin["Desktop browser sign-in caller"] --> Begin["beginDesktopSignInWait"]
+    Begin --> Store["Module-level current wait"]
+    Store --> Getter["getDesktopSignInWait"]
+    Store --> Publish["publish"]
+    Publish --> Listeners["Listener set"]
+    Listeners --> AuthScreens["Authentication screens"]
+    AuthScreens --> Getter
+    Begin --> Ender["Wait-specific end function"]
+    Ender --> Publish

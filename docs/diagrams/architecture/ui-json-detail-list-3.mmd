@@ -1,0 +1,16 @@
+flowchart TD
+    Input["Value And Depth"] --> Nullish{{"Null Or Undefined?"}}
+    Nullish -->|"Yes"| Empty["Render Em Dash"]
+    Nullish -->|"No"| String{{"String?"}}
+    String -->|"Yes"| Date{{"ISO-Style Date?"}}
+    Date -->|"Yes"| Relative["Render Relative Time With Original Tooltip"]
+    Date -->|"No"| Text["Render Preserved Text"]
+    String -->|"No"| Primitive{{"Number Or Boolean?"}}
+    Primitive -->|"Yes"| CodeValue["Render Code-Styled Scalar"]
+    Primitive -->|"No"| Array{{"Array?"}}
+    Array -->|"Yes"| SimpleArray{{"Only Strings Or Numbers?"}}
+    SimpleArray -->|"Yes"| Joined["Join With Commas"]
+    SimpleArray -->|"No"| ArrayItems["Render Each Item Recursively"]
+    Array -->|"No"| Nested{{"Object And Depth Below Three?"}}
+    Nested -->|"Yes"| NestedList["Render Nested JsonDetailList"]
+    Nested -->|"No"| Fallback["Render Formatted JSON Fallback"]

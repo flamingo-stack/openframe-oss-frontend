@@ -1,0 +1,7 @@
+flowchart TD
+    Target["Redirect target"] --> Resolve["new URL(target, origin)"]
+    Resolve --> Absolute{{"Explicit HTTP(S) URL?"}}
+    Absolute -->|"yes"| Allow["Return URL"]
+    Absolute -->|"no"| SameOrigin{{"Resolved origin matches?"}}
+    SameOrigin -->|"yes"| Allow
+    SameOrigin -->|"no"| Reject["Throw same-origin error"]

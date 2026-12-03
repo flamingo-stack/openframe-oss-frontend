@@ -1,0 +1,14 @@
+flowchart LR
+    ListingState["Knowledge Base Listing"] --> ListingArgs["Listing Arguments"]
+    ListingArgs --> GraphQLItems["knowledgeBaseItems Query"]
+    GraphQLItems --> ItemTable["Folder And Article Table"]
+    FolderAnswer["knowledgeBaseFolderTree Answer"] --> TreeBuilder["Folder Tree Builder"]
+    TreeBuilder --> FolderPicker["Folder Picker Data"]
+    ItemTable --> ActionsCell["Item Actions Cell"]
+    ActionsCell --> MoveDialog["Move To Folder Modal"]
+    ActionsCell --> NewFolderDialog["New Folder Modal"]
+    MoveDialog --> MoveMutation["moveFolder Mutation"]
+    NewFolderDialog --> CreateMutation["createFolder Mutation"]
+    MoveMutation --> ListRefresh["Knowledge Base List Refresh"]
+    CreateMutation --> FolderTreeCache["Relay Folder Tree Cache"]
+    CreateMutation --> ListRefresh

@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Page as "Parent Page"
+    participant Filter as "StatusFilterComponent"
+    participant Button as "Shared Button"
+    Page->>Filter: Pass selected value and options
+    Filter->>Button: Render selected and available states
+    Button-->>Filter: User selects an enabled value
+    Filter-->>Page: Call onStatusChange(value)
+    Page->>Page: Update filter state and data view
+    Page->>Filter: Re-render with the new selected value

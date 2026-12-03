@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant User as List User
+    participant List as Paginated List
+    participant Hook as Pagination Hook
+    participant Url as URL State
+    participant Api as Data API
+    User->>List: Request next page
+    List->>Hook: handleNextPage(endCursor, fetchFn)
+    Hook->>Url: Set cursor
+    Hook->>Api: Invoke fetchFn
+    Api-->>Hook: Page result
+    Hook-->>List: Set hasLoadedBeyondFirst true
+    User->>List: Return to first page
+    List->>Hook: handleResetToFirstPage(fetchFn)
+    Hook->>Url: Clear cursor
+    Hook->>Api: Invoke fetchFn
+    Api-->>Hook: First-page result
+    Hook-->>List: Set hasLoadedBeyondFirst false

@@ -1,0 +1,10 @@
+flowchart TD
+    Source["Content Record"] --> Parent["Parent Editor State"]
+    Parent --> Fields["SEO Field Props"]
+    Parent --> Upload["OG Image Upload Node"]
+    Parent --> Preview["OG Preview Node"]
+    Fields --> Editor["OGEditorPreview"]
+    Upload --> Editor
+    Preview --> Editor
+    Editor -->|"Field edits"| Parent
+    Parent -->|"Optional persistence"| Store["Content Persistence Layer"]

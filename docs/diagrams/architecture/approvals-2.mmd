@@ -1,0 +1,10 @@
+flowchart LR
+    N["Notification"] --> Normalize["Normalize Approval Metadata"]
+    D["Mingo Dialog"] --> Normalize
+    T["Tech Required Ticket"] --> Normalize
+    Normalize --> Key["Approval Request ID"]
+    Key --> Merge["Merge One Card Per Request"]
+    Merge --> Review["Copy Policy Review Details"]
+    Review --> Name["Choose Best Display Name"]
+    Name --> Sort["Newest First"]
+    Sort --> Inbox["Approval Inbox"]

@@ -1,0 +1,8 @@
+flowchart LR
+    Query["GraphQL Query"] --> Parser["GraphQL Variable Parser"]
+    Parser --> Variables["Variable Definitions"]
+    Variables --> Flatten["Hooks State Flatten Schema"]
+    Introspection["GraphQL Introspection"] --> Flatten
+    Flatten --> Schema["Flattened Parameter Schema"]
+    Schema --> Url["URL State Conversion"]
+    Schema --> Validation["Schema Validation"]

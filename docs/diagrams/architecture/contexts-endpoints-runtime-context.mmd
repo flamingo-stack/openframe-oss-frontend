@@ -1,0 +1,8 @@
+flowchart LR
+    HostApp["Host Application"] --> Provider["Endpoints Runtime Provider"]
+    Provider --> Context["Endpoints Runtime Context"]
+    Context --> Optional["Optional Consumers"]
+    Context --> Required["Required Consumers"]
+    Optional --> RequestA["Feature Fetches"]
+    Required --> RequestB["Required Submissions"]
+    Proxy["Reverse Proxy"] --> Provider

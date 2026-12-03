@@ -1,0 +1,9 @@
+flowchart TD
+    SourceData["Hub hydration and entity author joins"] --> EntityAuthor["EntityAuthor"]
+    EntityAuthor --> Metadata["Metadata-grid author cells"]
+    EntityAuthor --> Byline["Article author bylines"]
+    EntityAuthor --> AuthorHref["Public author-page href"]
+    DirectoryData["Author directory data"] --> AuthorProfile["AuthorProfile"]
+    SocialData["Profile social-link junction"] --> AuthorSocialLink["AuthorSocialLink"]
+    AuthorSocialLink --> AuthorProfile
+    AuthorProfile --> AuthorView["AuthorDetailView"]

@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Configuring
+    Configuring --> Running: start succeeds
+    Configuring --> [*]: validation or subscription failure
+    Running --> Running: add endpoint
+    Running --> Running: answer control request
+    Running --> Stopping: stop called
+    Stopping --> [*]: control task aborted

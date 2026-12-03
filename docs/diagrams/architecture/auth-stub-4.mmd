@@ -1,0 +1,11 @@
+flowchart TD
+    Register["Host Calls setRealAuthHook"] --> ModuleState["realUseAuth Reference"]
+    ModuleState --> Invoke["useAuth Invokes Hook"]
+    Invoke --> HostValue["Host AuthContextType"]
+    HostValue --> Selection{{"User Is Present?"}}
+    Selection -->|"Yes"| ReturnedHost["Return Host Value"]
+    Selection -->|"No"| ReturnedMock["Return Mock Value"]
+    Provider["AuthProvider"] --> Context["AuthContext Provider"]
+    Context --> Descendants["Provider Descendants"]
+    ReturnedHost --> Consumer["Calling Consumer"]
+    ReturnedMock --> Consumer

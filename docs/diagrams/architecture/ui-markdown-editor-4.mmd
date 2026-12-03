@@ -1,0 +1,8 @@
+flowchart LR
+    Click["Click Link Command"] --> Inspect["Inspect Selection or Existing Link"]
+    Inspect --> Dialog["Open MarkdownLinkDialog"]
+    Dialog -->|"Add or Save"| Format["Format Markdown Link"]
+    Dialog -->|"Remove"| Restore["Keep Link Text Only"]
+    Format --> Replace["Replace Selection Through Editor API"]
+    Restore --> Replace
+    Replace --> Change["onChange Receives Markdown"]

@@ -1,0 +1,18 @@
+flowchart TD
+    Start["Select or Drop Files"] --> Kind["Detect Media Type"]
+    Kind --> Supported{{"Supported Kind?"}}
+    Supported -->|"No"| Unsupported["Record Unsupported File"]
+    Supported -->|"Yes"| Hash["Compute Content Key"]
+    Hash --> Duplicate{{"Duplicate In Batch or Existing?"}}
+    Duplicate -->|"Yes"| Skipped["Record Duplicate"]
+    Duplicate -->|"No"| Queue["Queue File"]
+    Queue --> Upload["Upload One File"]
+    Upload --> Stored{{"Non-Empty URL?"}}
+    Stored -->|"No or Error"| Failed["Record Failure"]
+    Stored -->|"Yes"| Notify["Call onUploaded"]
+    Notify --> Next{{"More Files?"}}
+    Failed --> Next
+    Next -->|"Yes"| Upload
+    Next -->|"No"| Notice["Publish Notice and Clear Input"]
+    Unsupported --> Notice
+    Skipped --> Notice

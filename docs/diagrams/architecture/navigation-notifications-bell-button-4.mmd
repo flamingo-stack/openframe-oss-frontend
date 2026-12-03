@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User
+    participant Button as NotificationsBellButton
+    participant Header as HeaderButton
+    participant Context as NotificationsContext
+    participant Drawer as NotificationDrawer
+    User->>Header: Activate notification control
+    Header->>Button: Invoke configured click handler
+    Button->>Context: Call toggle()
+    Context->>Drawer: Open or close shared drawer
+    Context-->>Button: Update isOpen and unreadCount
+    Button->>Header: Re-render icon, active state, and dot

@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Incoming chat data"] --> PartKinds["Ordered ChatPart values"]
+    PartKinds --> Text["Text and reasoning"]
+    PartKinds --> Sources["Sources and citations"]
+    PartKinds --> Tools["Tool execution and approvals"]
+    PartKinds --> Data["Cards, asks, events, errors"]
+    PartKinds --> Files["File attachments"]
+    Text --> Stored["Storable history"]
+    Sources --> Stored
+    Data --> Stored
+    Tools --> LiveOnly["Live or transient state"]
+    Files --> Stored

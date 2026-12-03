@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Consumer as Frontend Consumer
+    participant Module as Utils App Config
+    participant Static as APP_CONFIG
+    participant Runtime as Build Environment
+    Consumer->>Module: getAppConfig()
+    Module->>Static: Return shared configuration
+    Static-->>Consumer: Identity and feature defaults
+    Consumer->>Module: getAppType()
+    Module->>Runtime: Read NEXT_PUBLIC_APP_TYPE
+    Runtime-->>Module: Value or unavailable environment
+    Module-->>Consumer: Configured type or openmsp

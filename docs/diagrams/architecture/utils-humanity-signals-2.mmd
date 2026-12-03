@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Receive unknown request body"] --> Extract["Extract honeypot and finite timing"]
+    Extract --> Filled{{"Honeypot filled?"}}
+    Filled -->|"No"| Timing{{"Timing present and below minimum?"}}
+    Filled -->|"Yes"| Copy["Search top-level and one nested level"]
+    Copy --> Source{{"Copy source found?"}}
+    Source -->|"No"| BlockHoneypot["Block: honeypot"]
+    Source -->|"Yes"| Timing
+    Timing -->|"Yes"| BlockFast["Block: too_fast"]
+    Timing -->|"No"| Allow["Allow with diagnostics"]
+    BlockHoneypot --> End["Return HumanityVerdict"]
+    BlockFast --> End
+    Allow --> End

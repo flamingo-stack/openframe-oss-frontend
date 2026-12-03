@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Receive MediaItem"] --> ReadType["Read media type"]
+    ReadType --> IsImage{"image?"}
+    IsImage -->|"yes"| ImageSurface["Use image surface"]
+    IsImage -->|"no"| IsVideo{"video?"}
+    IsVideo -->|"yes"| VideoSurface["Use video surface and optional poster"]
+    IsVideo -->|"no"| YouTubeSurface["Use YouTube surface"]
+    ImageSurface --> ReadSource["Read source"]
+    VideoSurface --> ReadSource
+    YouTubeSurface --> ReadSource
+    ReadSource --> Display["Display current slide"]

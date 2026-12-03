@@ -1,0 +1,5 @@
+flowchart LR
+    App["OpenFrame OSS Frontend App"] -->|"Consumes"| Library["OpenFrame Frontend Core Library"]
+    Library --> Component["Features Og Editor Preview"]
+    App -->|"Owns state and callbacks"| Component
+    App -->|"Owns upload and preview nodes"| Component

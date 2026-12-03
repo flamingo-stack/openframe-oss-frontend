@@ -1,0 +1,6 @@
+flowchart LR
+    EntryA["Utils Entry Point"] -->|"write or subscribe"| Shared["globalThis Shared State"]
+    EntryB["Chat Entry Point"] -->|"read or subscribe"| Shared
+    EntryC["Another Bundled Copy"] -->|"read or write"| Shared
+    Shared --> Adapter["One Current Adapter"]
+    Shared --> ListenerSet["One Listener Set"]

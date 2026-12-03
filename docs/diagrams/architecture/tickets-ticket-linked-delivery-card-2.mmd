@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant User as User
+    participant Card as TicketLinkedDeliveryCard
+    participant Row as DeliveryRow
+    participant List as Delivery List
+    User->>Card: Select linked delivery
+    Card->>Row: Provide item and delivery_href
+    Row->>List: Soft navigate to delivery_href
+    List->>List: Apply search using external ID
+    List-->>User: Show matching delivery task

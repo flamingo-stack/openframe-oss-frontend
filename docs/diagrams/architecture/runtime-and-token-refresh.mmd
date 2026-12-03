@@ -1,0 +1,7 @@
+flowchart LR
+    Callers["API clients and authenticated integrations"] --> Manager["Token Refresh Manager"]
+    Manager --> Store["Token Store"]
+    Manager --> Endpoint["Runtime Host and /oauth/refresh"]
+    Manager --> Lock["Web Lock and localStorage"]
+    Manager --> Native["Native Authentication Plugin"]
+    Manager --> Result["refreshed, transient, or terminal"]

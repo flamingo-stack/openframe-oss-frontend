@@ -1,0 +1,14 @@
+flowchart TD
+    Prepare["Create timeline"] --> Register["Register uneven beats"]
+    Register --> Ready["Scene ready"]
+    Ready --> Start["start()"]
+    Start --> Advance["Advance playing clock"]
+    Advance --> Due{{"Beat due?"}}
+    Due -->|"No"| Wait["Wait for next timer"]
+    Wait --> Advance
+    Due -->|"Yes"| Callback["Run callback"]
+    Callback --> Visual["Create or replace animation"]
+    Visual --> Advance
+    HostHold["Host hold policy"] --> Hold["setHeld(true or false)"]
+    Hold --> Advance
+    Stop["stop()"] --> Reset["Clear queue and animations"]

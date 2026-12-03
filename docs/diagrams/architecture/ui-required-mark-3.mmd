@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Consumer as Form consumer
+    participant React as React renderer
+    participant Mark as RequiredMark
+    participant Browser as Browser
+    Consumer->>React: Render label with RequiredMark
+    React->>Mark: Invoke component
+    Mark-->>React: Return decorative span with asterisk
+    React->>Browser: Commit span and className
+    Browser-->>Consumer: Display accent-colored mark

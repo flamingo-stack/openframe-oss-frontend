@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Stream as Chat Message Stream
+    participant Offer as Escalation Offer Message
+    participant Card as Approval Batch Message
+    participant Client as Client
+    participant Mutation as Ticket Escalation Mutation
+    Stream->>Offer: Provide escalation data and status
+    Offer->>Offer: Build one-row approval batch
+    Offer->>Card: Render client variant
+    Card-->>Client: Show escalation explanation and decision state
+    alt Client handlers are both available and status is pending
+        Client->>Card: Select Approve or Reject
+        Card->>Mutation: Invoke ticket-escalation handler
+        Mutation-->>Card: Resolve offer state
+    else Offer is read-only or already resolved
+        Card-->>Client: Hide pending actions or show resolved pill
+    end

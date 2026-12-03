@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User
+    participant Segment as DurationInput segment
+    participant Component as DurationInput
+    participant Form as Host form
+    User->>Segment: Type digits
+    Segment->>Component: onChange event
+    Component->>Component: Keep numeric digits and last two characters
+    Component->>Component: Clamp to segment maximum
+    Component->>Component: Compose HH:MM:SS
+    Component->>Form: Call onChange with normalized value
+    Form->>Component: Render updated value

@@ -1,0 +1,6 @@
+stateDiagram-v2
+    Closed --> Open: Toggle or host opens
+    Open --> Closed: Toggle, close, navigation, or drawer opens
+    Open --> Closed: Current path changes
+    Closed --> Closed: Drawer opens
+    Open --> Open: Host re-renders without state change

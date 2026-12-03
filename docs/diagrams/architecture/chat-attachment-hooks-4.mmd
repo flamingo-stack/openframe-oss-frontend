@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant User as "Chat Composer"
+    participant Hook as "Attachment Hook"
+    participant Detect as "Magic-Byte Detector"
+    participant API as "Upload URL Endpoint"
+    participant Store as "Signed Object Storage"
+    User->>Hook: Select files
+    Hook->>Detect: Inspect File blob
+    Detect-->>Hook: Detected MIME type
+    Hook->>API: POST file name, MIME, bucket, folder
+    API-->>Hook: Signed URL, token, path, view token
+    Hook->>Store: PUT bytes with bearer token
+    Store-->>Hook: Upload result and progress
+    Hook-->>User: Ready attachment or error

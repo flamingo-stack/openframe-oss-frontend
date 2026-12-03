@@ -1,0 +1,7 @@
+flowchart TD
+    Core["OpenFrame Frontend Core"] --> Utility["Utils Walkthrough Deep Link"]
+    Utility --> Constant["walkthrough Parameter"]
+    Utility --> Helper["withWalkthroughOpenParam"]
+    Constant --> Consumer["Floating Walkthrough Video Reader"]
+    Helper --> Host["URL-Minting Hosts"]
+    Helper --> Redirect["Redirect-Carrying Hosts"]

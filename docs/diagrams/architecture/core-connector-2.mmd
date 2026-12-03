@@ -1,0 +1,20 @@
+flowchart TD
+    Start["Start Connection"] --> Validate["Validate Addresses and TLS Configuration"]
+    Validate --> Callback["Ask Reconnect Callback"]
+    Callback --> Decision{{"Callback Selected Valid Server?"}}
+    Decision -->|"Yes"| Delay["Apply Callback or Backoff Delay"]
+    Decision -->|"No"| Order["Shuffle and Rank Pool"]
+    Order --> Candidate["Choose Next Eligible Server"]
+    Delay --> Candidate
+    Candidate --> Resolve["Resolve Server Address"]
+    Resolve --> Dial["Open TCP or WebSocket Transport"]
+    Dial --> Secure["Apply TLS When Required"]
+    Secure --> Info["Read Initial INFO"]
+    Info --> Connect["Send CONNECT and PING"]
+    Connect --> Pong["Wait for PONG"]
+    Pong --> Refresh["Refresh INFO and Discovery"]
+    Refresh --> Success["Publish Connected State"]
+    Candidate --> Failure["Attempt Fails"]
+    Failure --> Retry{{"More Candidates and Attempts Allowed?"}}
+    Retry -->|"Yes"| Candidate
+    Retry -->|"No"| Error["Return Connect Error"]

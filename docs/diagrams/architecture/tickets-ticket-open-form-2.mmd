@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Submit Attempt"] --> Submitting{"Already submitting?"}
+    Submitting -->|"Yes"| Reject["Keep Form Unsubmitted"]
+    Submitting -->|"No"| Available{"Support system available?"}
+    Available -->|"No"| Reject
+    Available -->|"Yes"| Uploads{"Uploads in flight?"}
+    Uploads -->|"Yes"| Reject
+    Uploads -->|"No"| Text{"Subject and message are non-empty after trim?"}
+    Text -->|"No"| Reject
+    Text -->|"Yes"| Length{"Message is within character cap?"}
+    Length -->|"No"| Reject
+    Length -->|"Yes"| Dispatch["Call Parent onSubmit"]
+    Dispatch --> Result{"Callback returns true?"}
+    Result -->|"Yes"| Reset["Clear text and attachments"]
+    Result -->|"No"| Preserve["Preserve entered values"]

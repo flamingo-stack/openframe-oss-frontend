@@ -1,0 +1,17 @@
+flowchart TD
+    Page["Customer Edit Page"] --> Ai["Customer AI Configuration"]
+    Page --> Guard["Customer AI Guardrails"]
+    Page --> Device["Customer Device Guardrails"]
+    Ai --> AiForm["Customer AI Configuration Form"]
+    Ai --> AiHooks["AI Settings Hooks"]
+    Guard --> GuardHooks["Guardrails Hooks"]
+    Device --> DeviceHooks["Remote Access Policy Hooks"]
+    Ai --> CoreUi["OpenFrame Frontend Core UI"]
+    Guard --> CoreUi
+    Device --> CoreUi
+    AiHooks --> TenantDefaults["Tenant Defaults"]
+    GuardHooks --> TenantDefaults
+    DeviceHooks --> TenantDefaults
+    AiHooks --> OrgOverrides["Organization Overrides"]
+    GuardHooks --> OrgOverrides
+    DeviceHooks --> OrgOverrides

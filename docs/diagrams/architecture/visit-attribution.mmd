@@ -1,0 +1,7 @@
+flowchart TD
+    Address["Current Address"] --> Handoff{"Structured Handoff?"}
+    Handoff -->|"Yes"| Merge["Merge By Time And Visit Type"]
+    Handoff -->|"No"| Arrival["Inspect Query And Referrer"]
+    Arrival --> Record["Record Visit And Clicks"]
+    Merge --> Storage["of_attr_ Local Storage"]
+    Record --> Storage

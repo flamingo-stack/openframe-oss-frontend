@@ -1,0 +1,8 @@
+flowchart LR
+    Page["List Page"] --> State["Pagination State"]
+    State --> Wrapper["PersistentPaginationWrapper"]
+    State --> Generic["PersistentPagination"]
+    Wrapper --> Unified["UnifiedPagination"]
+    Generic --> Controls["Caller Pagination Controls"]
+    State --> Data["List Data Request"]
+    Data --> State

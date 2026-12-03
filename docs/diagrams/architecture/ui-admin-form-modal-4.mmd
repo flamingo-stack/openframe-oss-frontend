@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant User
+    participant Form as AdminFormModal form
+    participant Parent as Caller
+    participant API as Caller mutation
+    User->>Form: Press Save or Enter
+    Form->>Form: Check canSave and saving
+    Form->>Parent: Invoke onSave
+    Parent->>API: Submit form values
+    API-->>Parent: Resolve or reject
+    Parent-->>Form: Update saving and error props

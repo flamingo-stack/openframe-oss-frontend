@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Receive snapshot, held index, and offset"] --> Centre["Compute dragged centre"]
+    Centre --> Held["Score currently held slot with stickiness"]
+    Held --> Candidates["Compare every other resting centre"]
+    Candidates --> Nearest{{"Is candidate closer?"}}
+    Nearest -->|"Yes"| Replace["Make candidate the best slot"]
+    Nearest -->|"No"| Continue["Keep current best slot"]
+    Replace --> More{{"More slots?"}}
+    Continue --> More
+    More -->|"Yes"| Candidates
+    More -->|"No"| Return["Return nearest slot"]

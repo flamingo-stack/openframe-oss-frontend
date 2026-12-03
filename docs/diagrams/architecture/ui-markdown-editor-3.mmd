@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Loading
+    Loading --> Ready: Editor module resolves
+    Loading --> Loading: Import still pending
+    Loading --> ReadyWithoutExtras: Toolbar extras fail
+    Ready --> Editing
+    ReadyWithoutExtras --> Editing
+    Editing --> Uploading: File upload starts
+    Uploading --> Editing: Upload succeeds or fails
+    Editing --> [*]: Component unmounts

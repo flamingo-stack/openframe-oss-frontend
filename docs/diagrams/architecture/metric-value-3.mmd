@@ -1,0 +1,5 @@
+flowchart LR
+    Value["Loaded Value"] -->|"Uses text-h4"| Layout["Shared Metric Layout"]
+    SkeletonValue["TextLineSkeleton type h4"] -->|"Uses matching value step"| Layout
+    LabelNode["Label text-h6"] --> Layout
+    Layout --> Stable["Stable Width And Alignment"]

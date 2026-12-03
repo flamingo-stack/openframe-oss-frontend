@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Parent as Ticket center parent
+    participant Row as Tickets Ticket Row
+    participant Tile as ChatTicketItem
+    participant Drawer as TicketDetailDrawer
+    Parent->>Row: Provide ticket, expanded state, and callbacks
+    Row->>Row: Derive summary data and optimistic state
+    Row->>Tile: Render summary tile
+    Tile-->>Row: User clicks summary tile
+    Row->>Parent: Call onToggle(ticket.id)
+    Row->>Tile: Update aria-expanded state
+    Row->>Drawer: Render detail content when expanded
+    Drawer-->>Parent: Invoke message or status callback
+    Parent-->>Row: Re-render with updated ticket state

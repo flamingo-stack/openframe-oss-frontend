@@ -1,0 +1,7 @@
+flowchart LR
+    Provider["Nats Provider"] --> Core["NATS Core"]
+    Provider --> Shared["Shared Connection"]
+    Shared --> Core
+    Consumer["Feature Consumer"] --> Provider
+    Consumer --> ClientApi["Publish, Request, Subscribe, JetStream"]
+    ClientApi --> Core

@@ -1,0 +1,10 @@
+flowchart TD
+    Entry["Observer entry"] --> Intersecting{"Intersecting?"}
+    Intersecting -->|"No"| Ignore["Ignore entry"]
+    Intersecting -->|"Yes"| Ratio{"Ratio meets threshold?"}
+    Ratio -->|"No"| Wait["Remain subscribed"]
+    Ratio -->|"Yes"| Subscriber{"Subscriber still registered?"}
+    Subscriber -->|"No"| IgnoreLate["Ignore late callback"]
+    Subscriber -->|"Yes"| Open["Set isNear to true"]
+    Open --> Stop["Unobserve target"]
+    Stop --> Remove["Delete subscriber"]

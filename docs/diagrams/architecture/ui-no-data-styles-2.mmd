@@ -1,0 +1,9 @@
+flowchart TD
+    EmptyState["Empty-state surface"] --> LeadingArea["Leading content area"]
+    EmptyState --> InfoGroup["Information or action group"]
+    LeadingArea --> IconSlot["noDataIconClasses"]
+    IconSlot --> MobileIcon["16-pixel icon slot"]
+    IconSlot --> DesktopIcon["24-pixel icon slot at content-md"]
+    InfoGroup --> ActionVariants["noDataActionsVariants"]
+    ActionVariants --> GroupShape["Rounded, clipped group"]
+    ActionVariants --> Outline["Outlined design-system surface"]

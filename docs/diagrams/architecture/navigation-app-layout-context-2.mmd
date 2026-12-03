@@ -1,0 +1,5 @@
+flowchart LR
+    Panel["Drawer Consumer"] --> Hook["useAppLayoutDrawerContainer"]
+    Hook --> Context["Drawer Container Context"]
+    Context --> Result["Main Area HTMLElement or null"]
+    Result --> Portal["Drawer Portal"]

@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant App as "Caller"
+    participant Store as "ObjectStore"
+    participant Reader as "AsyncRead"
+    participant JS as "JetStream"
+    App->>Store: put(metadata, reader)
+    Store->>Store: Allocate object nuid and chunk subject
+    loop Read until EOF
+        Store->>Reader: read_buf
+        Reader-->>Store: Chunk bytes
+        Store->>Store: Update size, count, and SHA-256
+        Store->>JS: Publish chunk and await acknowledgement
+    end
+    Store->>JS: Publish rolled-up ObjectInfo metadata
+    Store->>JS: Purge chunks from previous version
+    Store-->>App: ObjectInfo

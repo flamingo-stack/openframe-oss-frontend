@@ -1,0 +1,9 @@
+flowchart TD
+    Record["Announcement Record"] --> Surface["Surface Selection"]
+    Surface --> Web["Web"]
+    Surface --> Desktop["Desktop"]
+    Surface --> Mobile["Mobile"]
+    Record --> Excluded["Excluded Paths"]
+    Excluded --> Hidden["Bar Collapsed on Matching Path"]
+    Record --> Active["Active State"]
+    Active --> Visible["Candidate for Rendering"]

@@ -1,0 +1,14 @@
+flowchart TD
+    Inputs["Source Trees And Build Configuration"] --> IconPipeline["Icon Generation Pipeline"]
+    Inputs --> StylePipeline["Style Delivery Pipeline"]
+    Inputs --> StampPipeline["Source Stamp Pipeline"]
+    IconPipeline --> IconSet["Generated Icon Set"]
+    IconPipeline --> LoaderTable["Per-Icon Loader Table"]
+    IconPipeline --> NameTable["Icon Name Sets"]
+    StylePipeline --> RouteSheet["Route CSS"]
+    StylePipeline --> CompleteSheet["Complete CSS"]
+    StampPipeline --> StampFile["dist/source-stamp.json"]
+    LoaderTable --> AppRuntime["Application Runtime"]
+    NameTable --> AppRuntime
+    RouteSheet --> AppRuntime
+    CompleteSheet --> AppRuntime

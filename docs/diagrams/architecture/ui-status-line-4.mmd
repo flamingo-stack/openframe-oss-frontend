@@ -1,0 +1,12 @@
+stateDiagram-v2
+    [*] --> Working
+    Working --> Waiting: human action required
+    Working --> Success: operation completes
+    Working --> Error: operation fails or is refused
+    Working --> Muted: operation is cancelled
+    Waiting --> Working: work resumes
+    Waiting --> Success: approval completes
+    Waiting --> Error: request is refused
+    Success --> [*]
+    Error --> [*]
+    Muted --> [*]

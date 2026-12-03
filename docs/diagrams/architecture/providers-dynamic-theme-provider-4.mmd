@@ -1,0 +1,9 @@
+flowchart TD
+    Root["Application Root"] --> Provider["DynamicThemeProvider"]
+    Provider --> Shell["Application Shell"]
+    Shell --> Header["Theme Control or Header"]
+    Shell --> Page["Page Content"]
+    Header --> HookA["useDynamicTheme"]
+    Page --> HookB["useDynamicTheme"]
+    HookA --> Context["Shared Context Value"]
+    HookB --> Context

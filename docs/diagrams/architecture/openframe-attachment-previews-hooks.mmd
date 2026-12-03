@@ -1,0 +1,7 @@
+flowchart LR
+    HostResolver["Host Preview Resolver"] --> Hook["useOpenFrameAttachmentPreviews"]
+    Hook --> Store["Module-Level Attachment Store"]
+    Store --> Snapshot["Encoded External-Store Snapshot"]
+    Snapshot --> Consumer["Attachment Rendering Consumer"]
+    Consumer --> Retry["retryOpenFrameAttachmentPreview"]
+    Retry --> Store

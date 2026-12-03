@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Render ProgressBar"] --> Scope["Read Loading Scope"]
+    Scope --> LoadingCheck{"Loading?"}
+    LoadingCheck -->|"Yes"| Skeleton["Render ProgressBar Skeleton"]
+    LoadingCheck -->|"No"| Breakpoint["Resolve Content Breakpoint"]
+    Breakpoint --> Dimensions["Choose Width and Height"]
+    Dimensions --> Observe["Observe Container Width"]
+    Observe --> Count["Calculate Segment Count"]
+    Count --> Clamp["Clamp Progress to 0–100"]
+    Clamp --> Fill["Calculate Filled Segment Count"]
+    Fill --> Colour["Resolve Segment Colours"]
+    Colour --> Output["Render Segmented Bar"]

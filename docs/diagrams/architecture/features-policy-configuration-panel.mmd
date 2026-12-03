@@ -1,0 +1,7 @@
+flowchart LR
+    App["OpenFrame Web Application"] -->|"renders and configures"| Panel["PolicyConfigurationPanel"]
+    Panel -->|"reads"| Types["Permission Types"]
+    Panel -->|"uses"| Levels["Approval Level Controls"]
+    Panel -->|"uses"| Ui["Shared UI Primitives"]
+    Panel -->|"emits callbacks"| App
+    App -->|"persists changes"| Backend["Application Policy Service"]

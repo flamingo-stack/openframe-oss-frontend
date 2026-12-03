@@ -1,0 +1,9 @@
+flowchart LR
+    Script["Selected script defaults"] --> FormRow["ScriptParamsEntry"]
+    StoredOverride["Stored override by scriptId"] --> Lookup["customParamsByScriptId"]
+    Lookup --> FormRow
+    FormRow --> Effective["effectiveScriptParams"]
+    FormRow --> Collect["collectScriptCustomParams"]
+    Script --> Collect
+    Collect --> Sparse["Sparse replacement input"]
+    Sparse --> ScheduleMutation["Schedule mutation"]

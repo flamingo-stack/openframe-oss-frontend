@@ -1,0 +1,8 @@
+flowchart TD
+    Caller["Feature Or Page"] --> Grid["BenefitCardGrid"]
+    Caller --> Card["BenefitCard"]
+    Grid --> Border["benefitCardBorderClass"]
+    Grid --> Card
+    Card --> Merge["cn Class Merger"]
+    Grid --> Merge
+    Merge --> Render["Responsive Card Markup"]

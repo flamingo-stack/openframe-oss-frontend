@@ -1,0 +1,10 @@
+flowchart TD
+    Editor["Markdown Editor"] --> Finder["findMarkdownLinkAt"]
+    Finder --> Fields["MarkdownLinkFields"]
+    Fields --> Formatter["formatMarkdownLink"]
+    Formatter --> Markdown["Markdown Link Output"]
+    Formatter --> Anchor["HTML Anchor Output"]
+    Fields --> Authored["authoredRelTokens"]
+    Authored --> Nofollow["isNofollowRel"]
+    Authored --> Rendered["renderedLinkRel"]
+    Rendered --> Renderer["Markdown Renderer"]

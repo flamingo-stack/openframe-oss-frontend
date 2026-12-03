@@ -1,0 +1,9 @@
+flowchart LR
+    Host["Chat host component"] --> Hook["Nats Dialog Subscription Hook"]
+    Hook --> Shared["Shared NATS client"]
+    Hook --> Lifecycle["Connection lifecycle"]
+    Shared --> Gateway["NATS WebSocket endpoint"]
+    Gateway --> Subjects["chat.dialogId.topic subjects"]
+    Subjects --> Hook
+    Hook --> Callback["onEvent callback"]
+    Hook --> State["Connection and subscription state"]

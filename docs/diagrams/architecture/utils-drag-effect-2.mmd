@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Caller as "Application code"
+    participant Element as "Draggable element"
+    participant Browser as "Browser"
+    participant Transfer as "DataTransfer"
+    Caller->>Element: "Register holdMoveDragEffect"
+    Caller-->>Caller: "Keep returned cleanup function"
+    Browser->>Element: "Dispatch dragstart"
+    Element->>Transfer: "Set effectAllowed to move"
+    Transfer-->>Browser: "Initial operation is move"
+    Browser-->>Browser: "Render move-compatible drag feedback"
+    Caller->>Element: "Invoke cleanup when no longer needed"
+    Element-->>Element: "Remove dragstart listener"

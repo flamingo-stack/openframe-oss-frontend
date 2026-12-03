@@ -1,0 +1,9 @@
+flowchart TD
+    App["Application Root"] --> Provider["Nats Provider"]
+    Provider --> Context["Nats Context"]
+    Context --> Required["useNats"]
+    Context --> Optional["useOptionalNats"]
+    Provider --> Shared["Shared Connection"]
+    Shared --> Client["Nats Client"]
+    Client --> Transport["NATS WebSocket Transport"]
+    Provider --> Auth["URL and Reconnect Callbacks"]

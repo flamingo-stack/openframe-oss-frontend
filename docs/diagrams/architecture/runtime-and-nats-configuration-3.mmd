@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Auth as Auth or token store
+    participant Config as NatsAppConfig provider
+    participant Provider as Shared NATS provider
+    participant Socket as NATS WebSocket
+    Auth->>Config: Token or identity changes
+    Config->>Config: Update external-store snapshot and urlRevision
+    Config->>Provider: Expose revised connection configuration
+    Provider->>Config: Request getWsUrl()
+    Config->>Auth: Read current token synchronously
+    Config-->>Provider: Return URL with current bearer
+    Provider->>Socket: Acquire or replace connection

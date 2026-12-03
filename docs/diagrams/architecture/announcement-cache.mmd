@@ -1,0 +1,9 @@
+flowchart TD
+    Query["useActiveAnnouncement"] --> Store["storeAnnouncement"]
+    Store --> Storage["Browser localStorage"]
+    Storage --> Read["readStoredAnnouncement"]
+    Storage --> Seed["announcementSeedScript"]
+    Seed --> Document["Document head and html element"]
+    Document --> Shell["Announcement bar seed"]
+    Query --> Bar["Announcement bar runtime"]
+    Bar --> Store

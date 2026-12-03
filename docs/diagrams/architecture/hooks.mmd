@@ -1,14 +1,11 @@
-flowchart TD
-    UI["UI Components"] --> HookLayer["Hooks Module"]
-
-    HookLayer --> PaginationHook["useTablePagination"]
-    HookLayer --> ImageHook["useAuthenticatedImage"]
-
-    PaginationHook --> CursorProps["CursorPaginationProps"]
-    ImageHook --> BrowserFetch["fetch() with credentials"]
-    ImageHook --> ImageCache["Global Image Cache"]
-
-    ImageCache --> BlobURL["Blob Object URL"]
-    BrowserFetch --> BlobURL
-
-    BlobURL --> UI
+flowchart LR
+    Pages["Application pages and components"] --> DomainHooks["Domain-facing hooks"]
+    DomainHooks --> QueryHooks["Query and pagination hooks"]
+    DomainHooks --> InteractionHooks["Interaction hooks"]
+    DomainHooks --> EnvironmentHooks["Environment and configuration hooks"]
+    QueryHooks --> UrlState["URL parameter state"]
+    QueryHooks --> SessionState["Session and subscription state"]
+    QueryHooks --> QueryRuntime["React Query and Relay-compatible data"]
+    EnvironmentHooks --> GlobalStores["Zustand and feature-flag stores"]
+    InteractionHooks --> BrowserApis["Browser APIs and React state"]
+    DomainHooks --> CorePackage["OpenFrame frontend core"]

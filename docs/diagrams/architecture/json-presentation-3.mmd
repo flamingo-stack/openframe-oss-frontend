@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Page as Log Details Page
+    participant Section as DetailsSection
+    participant Splitter as splitLogDetails
+    participant Panel as JsonPanel
+    participant Formatter as formatJson
+    participant Tokenizer as tokenizeJson
+
+    Page->>Section: Provide optional LogEntry
+    Section->>Section: Check loading scope and log availability
+    Section->>Splitter: Split available log details
+    Splitter-->>Section: Return input, output, and title
+    Section->>Panel: Render selected payload card
+    Panel->>Formatter: Format payload with two-space indentation
+    Formatter-->>Panel: Return JSON text
+    Panel->>Tokenizer: Tokenize formatted JSON
+    Tokenizer-->>Panel: Return ordered JsonToken list
+    Panel-->>Page: Render formatted and syntax-coloured payload

@@ -1,0 +1,16 @@
+flowchart TD
+    Start["iconRefFor(name, options)"] --> Present{{"Name Present?"}}
+    Present -->|"No"| Null["Return null"]
+    Present -->|"Yes"| Variant{{"Brand Variant?"}}
+    Variant -->|"Yes"| Key["Normalize Key"]
+    Key --> BrandRegistry{{"Registry Entry?"}}
+    BrandRegistry -->|"Yes"| BrandRef["Return ICON_REGISTRY Reference"]
+    BrandRegistry -->|"No"| DesignResolve["Resolve Design Name"]
+    Variant -->|"No"| DesignResolve
+    DesignResolve --> AliasCheck{{"Alias Or Generated Set Match?"}}
+    AliasCheck -->|"Yes"| DesignRef["Return Design Reference"]
+    AliasCheck -->|"No"| LucideAllowed{{"Lucide Fallback Enabled?"}}
+    LucideAllowed -->|"No"| Null
+    LucideAllowed -->|"Yes"| LucideCheck{{"Known Lucide Name?"}}
+    LucideCheck -->|"Yes"| LucideRef["Return Lucide Reference"]
+    LucideCheck -->|"No"| Null

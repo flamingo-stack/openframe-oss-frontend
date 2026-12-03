@@ -1,0 +1,11 @@
+flowchart LR
+    Host["Chat or Entity Card Host"] --> Provider["MingoInfoCardActionProvider"]
+    Host --> Card["MingoInfoCard"]
+    Provider --> Card
+    Card --> Media["Card Media"]
+    Card --> Content["Title and Description"]
+    Card --> Status["Status Pill"]
+    Card --> Action["Host Action or Overflow Menu"]
+    Card --> Loading["Mingo Info Card Skeleton"]
+    Media --> Image["Image or Initials Fallback"]
+    Action --> SharedActions["Shared Action Menu and Button Primitives"]

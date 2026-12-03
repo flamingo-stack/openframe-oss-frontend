@@ -1,0 +1,7 @@
+flowchart LR
+    Base["PersistentFilterControls"] --> Search["PersistentSearchContainer"]
+    Base --> Sidebar["PersistentSidebar"]
+    Base --> Mobile["PersistentMobileDropdown"]
+    Search --> SearchBehavior["Interaction remains available"]
+    Sidebar --> DesktopBehavior["Sticky desktop sidebar"]
+    Mobile --> MobileBehavior["Mobile-only dropdown surface"]

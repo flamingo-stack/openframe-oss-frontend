@@ -1,0 +1,7 @@
+flowchart LR
+    Input["Search input"] --> LocalState["searchInput state"]
+    LocalState --> UrlWrite["setParams search and cursor"]
+    UrlWrite --> Url["URL"]
+    Url --> Parsed["params.search and params.cursor"]
+    Parsed --> Initial["Initial load"]
+    Parsed --> SearchEffect["Search-change detection"]

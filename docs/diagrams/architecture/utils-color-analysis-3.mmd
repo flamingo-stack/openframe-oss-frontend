@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Caller as Frontend Caller
+    participant Image as Browser Image
+    participant Canvas as Canvas Context
+    participant Analyzer as Color Analyzer
+    Caller->>Analyzer: analyzeImageColor(imageSrc)
+    Analyzer->>Image: Load with anonymous CORS mode
+    Image-->>Analyzer: Image loaded
+    Analyzer->>Canvas: Draw scaled image
+    Canvas-->>Analyzer: Pixel buffer
+    Analyzer->>Analyzer: Sample and bucket pixels
+    Analyzer->>Analyzer: Select dominant color
+    Analyzer->>Analyzer: Select contrasting design color
+    Analyzer-->>Caller: Promise of ColorPalette

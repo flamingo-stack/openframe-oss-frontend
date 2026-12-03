@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Source as "History And Live Source"
+    participant Reducer as "Chat Stream Reducer"
+    participant Display as "Thread Display"
+    participant Surface as "Chat Surface"
+    Source->>Reducer: "Apply chunks and optimistic sends"
+    Reducer-->>Display: "Chat messages"
+    Display->>Display: "Find pending gates"
+    Display->>Display: "Deduplicate and filter parts"
+    Display->>Display: "Resolve authors and reply status"
+    Display-->>Surface: "Renderable thread and display state"

@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Caller as Caller
+    participant Library as Icon Library
+    participant Refs as Icon References
+    participant Loader as Icon Loading
+    participant Set as Generated or Lucide Set
+    Caller->>Library: Request icon name
+    Library->>Refs: Resolve reference and variant
+    Refs-->>Library: Icon reference or null
+    Library->>Loader: Load component from reference
+    Loader->>Set: Load on demand when needed
+    Set-->>Loader: Component or unavailable
+    Loader-->>Library: Component or null
+    Library-->>Caller: Component or defined fallback

@@ -1,0 +1,6 @@
+flowchart LR
+    ClickupPayload["ClickUp task payload"] --> Resolver["getTaskTypeLabel"]
+    Constants["CUSTOM_ITEM_ID constants"] --> Resolver
+    Resolver --> ChatCard["Chat-inline card"]
+    Resolver --> ActivityFeed["Activity feed"]
+    Resolver --> Fallback["Generic Task fallback"]

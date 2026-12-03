@@ -1,0 +1,11 @@
+flowchart LR
+    ScrollEvent["Window Scroll"] --> Throttle["100 ms Timer"]
+    Throttle --> Position["scrollY + offset + 50"]
+    Position --> Scan["Scan Sections in Reverse"]
+    Scan --> Active["Set Active Section"]
+    Active --> Render["Update Navigation State"]
+    Click["Section Click"] --> Target["Find Element by ID"]
+    Target --> SetClick["Set Active Section Immediately"]
+    Target --> Smooth["Offset-Aware Smooth Scroll"]
+    SetClick --> Render
+    Smooth --> Pause["Pause Scroll Spy for 500 ms"]

@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Visitor
+    participant Form as ContactForm
+    participant Hook as useContactSubmission
+    participant Runtime as Endpoints runtime
+    participant API as Contact endpoint
+
+    Visitor->>Form: Submit valid fields
+    Form->>Hook: submit(payload)
+    Hook->>Runtime: Resolve contactUrl
+    Hook->>API: POST JSON payload
+    API-->>Hook: Success or failure response
+    Hook-->>Form: Submission state and toast
+    Form-->>Visitor: Success label or validation feedback

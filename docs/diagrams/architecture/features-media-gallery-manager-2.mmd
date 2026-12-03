@@ -1,0 +1,13 @@
+flowchart TD
+    Consumer["Feature Screen"] --> Gallery["MediaGalleryManager"]
+    Consumer --> Upload["onUpload Callback"]
+    Gallery --> Intake["useMediaIntake"]
+    Gallery --> Area["MediaUploadArea"]
+    Gallery --> Tiles["Media Tiles"]
+    Intake --> Picker["Hidden File Input"]
+    Intake --> Drop["Drop Handlers"]
+    Intake --> Upload
+    Intake --> Uploaded["onUploaded"]
+    Uploaded --> Change["onChange"]
+    Tiles --> Change
+    Area --> Intake

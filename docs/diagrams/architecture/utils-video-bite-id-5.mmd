@@ -1,0 +1,6 @@
+flowchart LR
+    Incoming["Incoming bite"] --> Predicate["matchBiteElement"]
+    Existing["Unconsumed existing bite"] --> Predicate
+    Predicate -->|"Match"| Consume["Consume existing element once"]
+    Predicate -->|"No match"| Continue["Try next existing element"]
+    Consume --> Preserve["Preserve or merge identity"]

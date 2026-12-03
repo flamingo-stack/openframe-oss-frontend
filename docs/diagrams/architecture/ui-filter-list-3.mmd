@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User
+    participant Row as FilterListItem
+    participant List as FilterList
+    participant Parent as Caller
+    User->>Row: Click row or press Enter or Space
+    Row->>List: onToggle(nextSelected)
+    List->>List: Apply selection policy
+    List->>Parent: onChange(nextSelectedIds)
+    Parent->>List: Render with updated selectedIds
+    List->>Row: Pass selected state
+    Row-->>User: Update row and checkbox appearance

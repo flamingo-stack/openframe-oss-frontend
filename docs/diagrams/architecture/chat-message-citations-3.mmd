@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Renderer as Message renderer
+    participant Hook as useMessageCitations
+    participant Protocol as Chat protocol helpers
+    participant Provider as MessageCitationsProvider
+    participant Child as Citation or record child
+
+    Renderer->>Hook: Pass message parts
+    Hook->>Protocol: Filter source parts
+    Hook->>Protocol: Calculate citation numbers
+    Protocol-->>Hook: Sources and source-id map
+    Hook-->>Renderer: Context value
+    Renderer->>Provider: Provide per-message value
+    Child->>Provider: Read citation context
+    Provider-->>Child: Sources and numbers
+    Child->>Protocol: Resolve record URI when needed
+    Protocol-->>Child: Matching source or null

@@ -1,0 +1,15 @@
+flowchart LR
+    Sources["Recording Segment Sources"] --> Loader["Session Segment Loader"]
+    Loader --> Parser["MCREC Parser"]
+    Parser --> Stitcher["Recording Stitcher"]
+    Stitcher --> Model["Parsed Recording"]
+    Model --> Player["McrecPlayer"]
+    Player --> Seek["Desktop Seek Reconstruction"]
+    Seek --> Frame["SeekFrame"]
+    Frame --> Desktop["Desktop Recording Renderer"]
+    Model --> Player
+    Player --> Desktop
+    Player --> Terminal["Terminal Recording Renderer"]
+    Desktop --> MeshDesktop["MeshDesktop Render-only Decoder"]
+    Desktop --> Canvas["Canvas"]
+    Terminal --> Xterm["Caller-owned xterm Terminal"]

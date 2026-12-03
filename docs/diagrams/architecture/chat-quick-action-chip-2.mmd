@@ -1,0 +1,8 @@
+flowchart LR
+    Input["Icon Prop"] --> SpecCheck{"Quick Action Icon Spec?"}
+    SpecCheck -->|"No"| Node["Use React Node As Is"]
+    SpecCheck -->|"Yes"| EmptyCheck{"Name Or URL Present?"}
+    EmptyCheck -->|"No"| None["Render No Icon"]
+    EmptyCheck -->|"Yes"| Tint["Resolve Accent Tint"]
+    Tint --> Props["Merge Tint And Explicit Icon Props"]
+    Props --> Entity["Render Through EntityIcon"]

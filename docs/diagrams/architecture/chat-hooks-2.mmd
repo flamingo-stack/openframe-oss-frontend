@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Surface as Chat Surface
+    participant Hook as Chat Hook
+    participant Runtime as Runtime Context
+    participant Transport as Chat Transport
+    participant Engine as Chat Engine
+    participant Server as Chat Backend
+
+    Surface->>Hook: Configure chat state
+    Hook->>Runtime: Read endpoints and identity
+    Hook->>Transport: Initialize active adapter
+    Transport->>Server: Fetch history or publish message
+    Server-->>Transport: Return history or stream events
+    Transport->>Engine: Normalize chat events
+    Engine-->>Hook: Update unified state
+    Hook-->>Surface: Expose messages and actions

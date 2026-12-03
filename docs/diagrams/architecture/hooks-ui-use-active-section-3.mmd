@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Start with no best match"] --> Menu["Read next menu"]
+    Menu --> Prefixes["Use match entries or href"]
+    Prefixes --> Normalize["Normalize each candidate"]
+    Normalize --> Boundary["Check path boundary"]
+    Boundary --> Longer{"Longer than current match?"}
+    Longer -->|"Yes"| Replace["Store menu id and prefix length"]
+    Longer -->|"No"| Continue["Keep current match"]
+    Replace --> More["More candidates?"]
+    Continue --> More
+    More -->|"Yes"| Menu
+    More -->|"No"| Result["Return best id or null"]

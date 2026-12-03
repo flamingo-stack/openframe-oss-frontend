@@ -1,0 +1,8 @@
+sequenceDiagram
+    participant User
+    participant Filter as TagKeyValueFilter
+    participant Parent
+    User->>Filter: Check a tag key
+    Filter->>Parent: onTagsChange([...selectedTags, "key:"])
+    Parent-->>Filter: Render updated selectedTags
+    Filter->>Filter: Derive active key and show values

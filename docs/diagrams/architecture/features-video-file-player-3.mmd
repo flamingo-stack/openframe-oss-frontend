@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant Host as Host surface
+    participant Player as FilePlayer
+    participant Mux as MuxPlayer
+    participant Sound as Playback sound
+    participant Health as Playback health
+    Host->>Player: Render with source and playback options
+    Player->>Mux: Mount source, poster, preload, and metadata
+    Player->>Sound: Register media reference
+    Player->>Health: Register media events when monitored
+    alt Autoplay requested
+        Sound->>Mux: Attempt muted or unmuted play
+        Mux-->>Sound: Playing or refusal
+        Sound-->>Player: Muted fallback state
+    else Hover requested
+        Host->>Player: Pointer enters or controlled hover becomes true
+        Player->>Sound: Start hover playback
+        Sound->>Mux: Attempt sound after interaction, otherwise muted
+        Mux-->>Sound: Playback result
+    end
+    Mux-->>Health: Error, waiting, stalled, playing, or time update
+    Health-->>Player: Failure state or recovered state

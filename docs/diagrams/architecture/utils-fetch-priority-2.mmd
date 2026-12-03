@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Call fetchPriorityProp"] --> ReadInput["Read Priority Input"]
+    ReadInput --> Normalize["Normalize Boolean Or Undefined"]
+    Normalize --> CheckVersion{"React Major Is 19 Or Later?"}
+    CheckVersion -->|"Yes"| CamelCase["Return fetchPriority"]
+    CheckVersion -->|"No"| LowerCase["Return fetchpriority"]
+    CamelCase --> Element["Spread Props Into Element"]
+    LowerCase --> Element
+    Element --> Browser["Browser Receives fetchpriority Hint"]

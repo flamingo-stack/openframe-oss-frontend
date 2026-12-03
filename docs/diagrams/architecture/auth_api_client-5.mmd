@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Form as "Registration Form"
+    participant Client as "Auth Api Client"
+    participant Captcha as "reCAPTCHA Provider"
+    participant Gateway as "Auth Gateway"
+
+    Form->>Client: "registerOrganization(payload)"
+    Client->>Captcha: "Request signup token"
+    Captcha-->>Client: "Optional reCAPTCHA header"
+    Client->>Gateway: "POST registration with JSON and attribution"
+    Gateway-->>Client: "Auth Api Response"
+    alt registration succeeds
+        Client->>Client: "Clear signup-started marker"
+        Client-->>Form: "Success"
+    else registration fails
+        Client-->>Form: "Response for field-aware message"
+    end

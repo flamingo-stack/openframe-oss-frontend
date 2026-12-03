@@ -1,0 +1,13 @@
+flowchart LR
+    Props["ContentLoader props"] --> Defaults["Apply defaults"]
+    Defaults --> Select["Select variant"]
+    Select --> Card["Card skeleton"]
+    Select --> Form["Form skeleton"]
+    Select --> Detail["Detail skeleton"]
+    Select --> List["List skeleton"]
+    Card --> Repeat["LoadingItems repetition"]
+    Form --> Repeat
+    Detail --> Repeat
+    List --> Repeat
+    Repeat --> Blocks["UnifiedSkeleton blocks"]
+    Blocks --> Region["LoadingRegion output"]

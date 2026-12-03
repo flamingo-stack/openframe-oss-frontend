@@ -1,0 +1,6 @@
+flowchart TD
+    ListRequest["DialogListRequest"] --> DialogService["Dialog List Service"]
+    DialogService --> DialogItems["Dialog Items"]
+    DialogItems --> Pagination["total, page, pageSize"]
+    DialogService --> ListResponse["DialogListResponse"]
+    Pagination --> ListResponse

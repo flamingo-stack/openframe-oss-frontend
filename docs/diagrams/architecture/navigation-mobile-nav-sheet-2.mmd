@@ -1,0 +1,7 @@
+flowchart LR
+    Pathname["Host Pathname"] --> Resolver["resolveActiveSection"]
+    Menus["Mobile Menus or Site Menus"] --> Resolver
+    Resolver --> ActiveGroup["Initially Open Group"]
+    ActiveGroup --> Accordion["Accordion State"]
+    User["User Click"] --> Accordion
+    Accordion --> LinkList["Expanded Link List"]

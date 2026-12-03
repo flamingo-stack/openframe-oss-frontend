@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Read Source Rows"] --> Duplicate{"Source ID Already Seen?"}
+    Duplicate -->|"Yes"| Skip["Skip Duplicate Row"]
+    Duplicate -->|"No"| Mark["Remember Source ID"]
+    Mark --> Parse["Parse Record URI"]
+    Parse --> Resolve["Resolve Document Type To Table"]
+    Resolve --> Existing{"Table Group Exists?"}
+    Existing -->|"Yes"| Append["Append Row To Existing Group"]
+    Existing -->|"No"| Create["Create Ordered Group"]
+    Create --> More{"More Rows?"}
+    Append --> More
+    Skip --> More
+    More -->|"Yes"| Duplicate
+    More -->|"No"| Label["Apply Table Labels And Counts"]
+    Label --> Result["Return Source Groups"]

@@ -1,0 +1,6 @@
+flowchart LR
+    Consumer["Consumer"] -->|"value and props"| MediaSelector["MediaTypeSelector"]
+    MediaSelector -->|"renders"| SelectUI["Select UI Primitive"]
+    MediaSelector -->|"renders"| IconSet["Lucide Icon Set"]
+    SelectUI -->|"next string"| MediaSelector
+    MediaSelector -->|"typed resource value"| Consumer

@@ -1,0 +1,7 @@
+flowchart LR
+    Source["Image Source"] --> Analyze["analyzeImageColor"]
+    Analyze --> Resize["Resize To Max 100 Pixels"]
+    Resize --> Dominant["extractDominantColor"]
+    Dominant --> Contrast["getBestContrastColor"]
+    Contrast --> Palette["ColorPalette Result"]
+    Palette --> Badge["Badge Or Accent Surface"]

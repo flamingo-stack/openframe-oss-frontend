@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Receive merge input"] --> Empty{{"History empty?"}}
+    Empty -->|"Yes"| ReturnExisting["Return existing messages"]
+    Empty -->|"No"| Watermark["Compute sequence coverage and role maxima"]
+    Watermark --> Trailing["Resolve partial trailing assistant"]
+    Trailing --> Window["Locate fetched history window"]
+    Window --> Classify["Classify existing rows"]
+    Classify --> Ticket["Remove persisted ticket-event parts"]
+    Ticket --> Assemble["Older rows, history rows, realtime rows"]
+    Assemble --> Result["Return chronological result"]

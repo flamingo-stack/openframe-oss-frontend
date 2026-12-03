@@ -1,0 +1,7 @@
+flowchart LR
+    Request["React Render Request"] --> Decision{{"SSR or Hydration?"}}
+    Decision -->|"Yes"| ServerValue["getServerSnapshot returns false"]
+    Decision -->|"No"| ClientValue["getSnapshot returns true"]
+    ServerValue --> HookValue["useIsHydrated result"]
+    ClientValue --> HookValue
+    HookValue --> Gate["Component rendering gate"]

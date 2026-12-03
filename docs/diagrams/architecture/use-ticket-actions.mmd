@@ -1,0 +1,8 @@
+flowchart TD
+    Submit["User Action"] --> FormGuard["Form Single Flight"]
+    FormGuard --> RowGuard["Per Row Mutex"]
+    RowGuard --> Queue["Depth One Mutation Queue"]
+    Queue --> Endpoint["Authenticated Ticket Action POST"]
+    Endpoint --> Result["Success Or Failure"]
+    Result --> Cache["Patch Or Invalidate Cache"]
+    Result --> Feedback["Toast And Inline Feedback"]

@@ -1,0 +1,9 @@
+flowchart TD
+    Input["Email and Access Code"] --> HookOperation["Hook Operation"]
+    HookOperation --> EndpointSelection["Select Runtime Endpoint"]
+    EndpointSelection --> Request["POST JSON Request"]
+    Request --> Server["Access-Code Service"]
+    Server --> Validity["Validity, Consumption, Message, Cohort"]
+    Validity --> ClientNormalization["Client Response Normalization"]
+    ClientNormalization --> Caller["Feature-Level Decision"]
+    Caller --> Registration["Continue Registration or Show Error"]

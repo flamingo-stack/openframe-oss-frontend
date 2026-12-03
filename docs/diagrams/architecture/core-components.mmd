@@ -1,0 +1,12 @@
+flowchart TD
+    AppShell["Application Shell"] --> Access["Session And Access Control"]
+    AppShell --> Manhattan["Manhattan Work Area"]
+    AppShell --> Navigation["Navigation And Mingo Shell"]
+    AppShell --> Shared["Shared Presentation"]
+    AppShell --> Async["Async Coordination"]
+    Access --> Relay["Relay And API Clients"]
+    Manhattan --> Chat["Mingo Chat Runtime"]
+    Navigation --> Chat
+    Shared --> CoreLib["OpenFrame Frontend Core"]
+    Async --> Relay
+    Async --> Nats["NATS Live Tail"]

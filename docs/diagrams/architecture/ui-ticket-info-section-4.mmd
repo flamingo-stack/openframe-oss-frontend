@@ -1,0 +1,12 @@
+flowchart LR
+    Artifact["openframe-frontend-core Artifact"] --> Section["TicketInfoSection"]
+    Section --> Identity["Identity Primitives"]
+    Section --> TicketControls["Assignment And Status Controls"]
+    Section --> DetailPrimitives["Ticket Detail Primitives"]
+    Identity --> Avatar["SquareAvatar"]
+    Identity --> Icons["Icons"]
+    TicketControls --> Assignee["AssigneeDropdown"]
+    TicketControls --> Status["TicketStatusTag"]
+    DetailPrimitives --> Markdown["SimpleMarkdownRenderer"]
+    DetailPrimitives --> Files["TicketAttachmentsList"]
+    DetailPrimitives --> Notes["TicketNotesSection"]

@@ -1,0 +1,7 @@
+flowchart TD
+    Tenant["Tenant"] --> Customer["Customers"]
+    Customer --> Licences["Licences"]
+    Licences --> Access["Access"]
+    Access --> Open["Open"]
+    Tablet["Tablet"] -.->|"Hides licences"| Licences
+    Phone["Phone"] -.->|"Keeps tenant, access tag, and open"| Access

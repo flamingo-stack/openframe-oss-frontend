@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Producer as Producer
+    participant Model as Media model
+    participant Consumer as Consumer
+    participant Viewer as Viewer
+    Producer->>Model: Create or receive id, type, and src
+    Model-->>Consumer: Pass shared Media value
+    Consumer->>Consumer: Narrow behavior using type
+    alt image media
+        Consumer->>Viewer: Render src with optional alt and dimensions
+    else video media
+        Consumer->>Viewer: Render src with optional poster and duration
+    end

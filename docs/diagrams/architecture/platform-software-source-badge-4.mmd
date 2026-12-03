@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant View as Software View
+    participant Badge as SoftwareSourceBadge
+    participant Map as Source Configuration
+    participant Icons as Icon Components
+    View->>Badge: Pass source and optional className
+    Badge->>Map: Look up source
+    Map-->>Badge: Return label and icon
+    Badge->>Icons: Render selected icon node
+    Icons-->>Badge: Provide icon markup
+    Badge-->>View: Return inline source badge

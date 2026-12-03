@@ -1,0 +1,10 @@
+flowchart TD
+    Consumer["Feature Page"] -->|"value and onValueChange"| ViewToggle["ViewToggle"]
+    ViewToggle -->|"single-selection interaction"| ToggleGroup["ToggleGroup"]
+    ToggleGroup --> GridItem["Grid Toggle Item"]
+    ToggleGroup --> TableItem["Table Toggle Item"]
+    GridItem --> GridIcon["Grid View Icon"]
+    TableItem --> TableIcon["Table View Icon"]
+    ViewToggle --> ClassNames["cn Class Combiner"]
+    ViewToggle --> OdsTokens["ODS Design Tokens"]
+    Consumer -->|"renders selected presentation"| Content["Grid Or Table Content"]

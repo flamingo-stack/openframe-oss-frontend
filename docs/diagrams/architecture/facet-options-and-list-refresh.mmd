@@ -1,0 +1,7 @@
+flowchart LR
+    Query["Server facet or paginated query"] --> Facets["Facet option helpers"]
+    Facets --> FacetUI["Facet controls"]
+    Mutation["Row or dialog mutation"] --> Refresh["List refresh store"]
+    Refresh --> FetchKey["List fetch key"]
+    FetchKey --> Query
+    FacetUI --> Query

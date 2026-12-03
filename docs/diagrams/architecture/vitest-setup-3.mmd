@@ -1,0 +1,8 @@
+flowchart LR
+    Test["Test"] --> MockControls["mockReplace, mockPush, mockSearchParams"]
+    MockControls --> Registered["registerNavigation"]
+    Registered --> Shim["Frontend Core Navigation Shim"]
+    Shim --> ApiParams["useApiParams"]
+    Shim --> QueryParams["useQueryParams"]
+    Shim --> Pagination["Unified Pagination"]
+    Shim --> Components["Other Navigation Consumers"]

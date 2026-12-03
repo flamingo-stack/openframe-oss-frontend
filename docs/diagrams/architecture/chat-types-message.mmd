@@ -1,0 +1,9 @@
+flowchart LR
+    Backend["Chat backend"] -->|"Live chunks and GraphQL rows"| Adapters["Protocol and history adapters"]
+    Adapters -->|"Normalized message parts"| MessageState["Chat message state"]
+    MessageState -->|"MessageData and action contracts"| Renderers["Chat message renderers"]
+    Renderers -->|"User decisions"| Actions["ChatMessageActions"]
+    Actions -->|"Approval, escalation, or suggestion requests"| Backend
+    Types["Chat Types Message"] -.->|"Defines shared contracts"| Adapters
+    Types -.->|"Defines shared contracts"| MessageState
+    Types -.->|"Defines shared contracts"| Renderers

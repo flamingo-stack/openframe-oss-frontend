@@ -1,0 +1,11 @@
+flowchart LR
+    Connect["Connect to NATS"] --> Context["Create JetStream Context"]
+    Context --> Stream["Get or Create Stream"]
+    Stream --> Build["Build Consumer Config"]
+    Build --> Create["Create or Retrieve Consumer"]
+    Create --> Consume["Consume Messages"]
+    Consume --> Ack["Acknowledge Messages"]
+    Ack --> Observe["Read Consumer Info"]
+    Observe --> Continue["Continue Processing"]
+    Observe --> Reset["Reset Delivery State"]
+    Reset --> Consume

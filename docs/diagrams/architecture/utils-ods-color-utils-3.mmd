@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Component
+    participant Utils as "Utils Ods Color Utils"
+    participant Root as "Document Root"
+    participant CSS as "Computed CSS"
+
+    Component->>Utils: getCurrentPlatform()
+    Utils->>Root: Read data-app-type
+    Root-->>Utils: Platform or no value
+    Utils-->>Component: PlatformName
+    Component->>Utils: switchPlatformTheme(platform)
+    Utils->>Root: Set data-app-type
+    Utils-->>Component: Dispatch platformThemeChanged
+    Component->>Utils: getSemanticColor(name)
+    Utils->>CSS: Read --color-name
+    CSS-->>Utils: Computed color value
+    Utils-->>Component: Trimmed color or undefined

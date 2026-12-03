@@ -1,0 +1,8 @@
+flowchart LR
+    App["OpenFrame application"] --> Core["OpenFrame Frontend Core"]
+    Core --> Utility["presentationFor"]
+    App --> Table["Read-only presentation map"]
+    App --> Wire["Wire-level key"]
+    Table --> Utility
+    Wire --> Utility
+    Utility --> Result["Mapped presentation value or undefined"]

@@ -1,0 +1,6 @@
+flowchart LR
+    A["GraphQL DocumentNode"] --> B["GraphQL AST Visitor"]
+    B --> C["Type Wrapper Parser"]
+    C --> D["GraphQL To JavaScript Mapper"]
+    D --> E["VariableDefinition Record"]
+    E --> F["URL State Handling"]

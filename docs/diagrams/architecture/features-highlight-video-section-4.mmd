@@ -1,0 +1,7 @@
+flowchart LR
+    Section["HighlightVideoSection"] --> AI["AIEnrichSection"]
+    Section --> Badge["AIGeneratedBadge"]
+    Section --> UI["Badge, Button, Label, Select"]
+    Section --> Video["Video"]
+    AI --> Required["AIRequiredField"]
+    Video --> Playback["File Playback Abstraction"]

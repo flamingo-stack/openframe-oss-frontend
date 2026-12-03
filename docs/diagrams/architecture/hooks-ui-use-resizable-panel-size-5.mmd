@@ -1,0 +1,11 @@
+flowchart TD
+    Measure["Measure Container"] --> Configure["Build Hook Arguments"]
+    Configure --> Use["Call useResizablePanelSize"]
+    Use --> Apply["Apply size to Panel"]
+    Apply --> Resize["User Resizes Panel"]
+    Resize --> Set["Call setSize"]
+    Set --> Apply
+    Apply --> Room["Room Changes"]
+    Room --> Measure
+    Reset["User Resets Panel"] --> Clear["Call resetSize"]
+    Clear --> Use

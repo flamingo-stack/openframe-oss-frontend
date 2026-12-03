@@ -1,0 +1,9 @@
+flowchart TD
+    Stored["Stored criteria or null"] --> FromStored["criteriaFromStored"]
+    FromStored --> Form["Normalized ScheduleCriteria"]
+    Form --> ToFilter["criteriaToFilter"]
+    Form --> ToInput["criteriaToInput"]
+    ToFilter --> Preview["Device preview query"]
+    ToInput --> Mutation["Schedule mutation"]
+    Form --> Unconstrained["isCriteriaUnconstrained"]
+    Form --> Equal["criteriaEqual"]

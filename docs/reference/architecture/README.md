@@ -1,348 +1,146 @@
-# OpenFrame OSS Frontend – Repository Overview
+# OpenFrame OSS Frontend
 
-**Repository:** https://github.com/flamingo-stack/openframe-oss-frontend  
-**Purpose:** Frontend application for the OpenFrame OSS platform (Flamingo Stack).
+OpenFrame OSS Frontend is the application layer for OpenFrame, an AI-driven MSP operations platform. It combines a Next.js web console, Android mobile shell, native desktop integration, shared frontend infrastructure, and NATS-based real-time capabilities.
 
-OpenFrame OSS Frontend is the primary web interface for the OpenFrame platform. It provides a unified, AI-driven UI for MSP operations including:
+The repository provides operational workflows for technicians and administrators, including device management, customers, tickets, incidents, monitoring, scripts, software, logs, knowledge management, billing, onboarding, notifications, approvals, and Mingo AI assistance.
 
-- Device and customer management  
-- Ticketing and knowledge base  
-- Logs, monitoring, and scripts  
-- AI assistant workflows (Mingo / Customer AI)  
-- Billing, onboarding, and tenant configuration  
+## Architecture Overview
 
-It is built with **Next.js (App Router) + React + TypeScript**, and integrates with backend services via **GraphQL and REST APIs**.
-
----
-
-# 1. Purpose of the Repository
-
-This repository implements the **presentation and orchestration layer** of OpenFrame. It:
-
-- Renders operational UI for MSP workflows  
-- Orchestrates AI interactions  
-- Manages authentication and token lifecycle  
-- Maintains client-side state (React Query + Zustand)  
-- Integrates with Fleet MDM and MeshCentral  
-- Provides a multi-tenant SaaS-ready frontend  
-
-It depends heavily on shared UI primitives from `openframe-frontend-core`.
-
----
-
-# 2. High-Level End-to-End Architecture
-
-The frontend interacts with multiple backend services:
-
-```mermaid
-flowchart LR
-    Browser["User Browser"] --> Frontend["OpenFrame OSS Frontend (Next.js)"]
-
-    Frontend -->|GraphQL /api/graphql| ApiService["API Service Core"]
-    Frontend -->|REST /chat/api| ChatService["Chat / AI Service"]
-    Frontend -->|OAuth| AuthService["Authorization Service"]
-    Frontend -->|/tools/fleetmdm-server| Fleet["Fleet MDM"]
-    Frontend -->|/tools/meshcentral| Mesh["MeshCentral"]
-
-    ApiService --> DataLayer["Mongo / Cassandra / Pinot"]
-    ChatService --> StreamLayer["Kafka / NATS"]
-```
-
-### Responsibilities in the Stack
-
-| Layer | Responsibility |
-|-------|----------------|
-| Frontend | UI rendering, state orchestration |
-| API Service Core | Business logic + persistence |
-| Authorization Service | OAuth, JWT, tenant scoping |
-| Stream Service | Event ingestion & AI orchestration |
-| Fleet / MeshCentral | Device management integrations |
-
----
-
-# 3. Application Structure
-
-The application is organized under `src/app` using Next.js App Router.
-
-## Domain-Based Structure
+The repository follows a host-and-platform architecture:
 
 ```mermaid
 flowchart TD
-    App["src/app"]
+    User["Technician or Administrator"] --> Auth["Authentication and Session Boundary"]
+    Auth --> Shell["OpenFrame Application Shell"]
+    Shell --> Features["Web Feature Modules"]
 
-    App --> Customers["customers/"]
-    App --> Devices["devices/"]
-    App --> Tickets["tickets/"]
-    App --> KnowledgeBase["knowledge-base/"]
-    App --> Logs["logs-page/"]
-    App --> Monitoring["monitoring/"]
-    App --> Scripts["scripts/"]
-    App --> Settings["settings/"]
-    App --> Mingo["mingo/"]
-    App --> Onboarding["onboarding/"]
+    Features --> Customers["Customers and Cloud Tenants"]
+    Features --> Devices["Devices and Remote Sessions"]
+    Features --> Tickets["Tickets and Client Chat"]
+    Features --> Operations["Monitoring, Scripts, Software, Logs, and Incidents"]
+    Features --> Knowledge["Knowledge Base and Onboarding"]
+    Features --> Mingo["Mingo AI Workspace"]
+    Features --> Settings["Settings, Billing, and Tenant Administration"]
 
-    App --> Shared["components/shared/"]
-    App --> Lib["src/lib/"]
-    App --> Stores["src/stores/"]
+    Features --> GraphQL["GraphQL and Relay Integration"]
+    Features --> Api["Authenticated and Fleet API Clients"]
+    Features --> Nats["NATS and JetStream Runtime"]
+    Features --> Core["OpenFrame Frontend Core"]
+
+    Shell --> Stores["Zustand Application Stores"]
+    Shell --> Lib["Shared Lib Infrastructure"]
+    Shell --> Native["Native Shell Integrations"]
+
+    Native --> Mobile["Android Mobile Core"]
+    Native --> Desktop["Desktop Runtime"]
+    Mobile --> Ota["Mobile OTA Validation and Update State"]
+
+    GraphQL --> Backend["OpenFrame Backend Services"]
+    Api --> Backend
+    Nats --> Backend
 ```
 
----
+## End-To-End Data Flow
 
-# 4. Core Feature Modules
-
-## 4.1 Customers
-
-Key capabilities:
-
-- Customer list with cursor-based pagination  
-- Device counts per organization  
-- AI assistant configuration per customer  
-- Guardrails and LLM overrides  
-
-Data flow:
+Application pages compose shared UI and domain features. Feature modules use Relay, GraphQL, REST, Fleet APIs, and NATS depending on the workflow. Shared infrastructure handles authentication, token refresh, runtime configuration, navigation, caching, native integration, and remote-session protocols.
 
 ```mermaid
-flowchart TD
-    UI["Customers Table"] --> Hook["useCustomers()"]
-    Hook --> ApiClient["apiClient.post (GraphQL)"]
-    ApiClient --> Backend["organizations query"]
-    Backend --> Hook
-    Hook --> UI
+sequenceDiagram
+    participant User as User
+    participant Web as Web Application
+    participant Auth as Auth and Token Services
+    participant Feature as Feature Module
+    participant Data as GraphQL or REST APIs
+    participant Live as NATS JetStream
+    participant Core as Frontend Core
+
+    User->>Web: Open an authenticated workflow
+    Web->>Auth: Verify session and refresh tokens
+    Auth-->>Web: Return session state
+    Web->>Feature: Render route and feature state
+    Feature->>Core: Use shared UI, hooks, types, and chat primitives
+    Feature->>Data: Query or mutate operational data
+    Data-->>Feature: Return normalized application data
+    Feature->>Live: Subscribe to live events when required
+    Live-->>Feature: Stream updates, chat events, or remote-session state
+    Feature-->>Web: Update views, stores, and notifications
+    Web-->>User: Present current operational state
 ```
 
----
+## Repository Structure
 
-## 4.2 Devices
+The repository is organized into several application and platform layers:
 
-Centralized `Device` type provides a unified model including:
+- `apps/web/src/app` contains authenticated and unauthenticated Next.js application routes and feature modules.
+- `apps/web/src/app/components` contains application-level composition components, approvals, billing notices, route guards, and shared shell behavior.
+- `apps/web/src/app/hooks` contains reusable hooks for query state, pagination, feature flags, deployment detection, navigation, and user interaction.
+- `apps/web/src/graphql` contains Relay fragments, GraphQL adapters, input normalization, domain mappers, and cache updates.
+- `apps/web/src/lib` contains API clients, authentication, token refresh, runtime configuration, navigation, native integration, MeshCentral protocols, recordings, analytics, and browser utilities.
+- `apps/web/src/stores` contains Zustand stores for devices, feature flags, onboarding, and desktop updates.
+- `apps/mobile/android/app/src/main/java/ai/openframe/mobile` contains the Android runtime shell and native Capacitor bridge.
+- `apps/mobile/android/app/src/main/java/ai/openframe/mobile/ota` contains signed OTA manifest validation, bundle safety, trial boots, rollback state, and cleanup utilities.
+- `apps/mobile/android/app/src/androidTest/java/ai/openframe/mobile` contains Android instrumentation coverage for the OTA lifecycle.
+- `nats.rs/async-nats/src` contains the asynchronous Rust NATS client used by the desktop runtime.
 
-- Hardware & OS metadata  
-- Installed tools  
-- Policies & tags  
-- Fleet + MeshCentral linkage  
+## Core Module Documentation
 
-Device actions are abstracted through:
+The following modules form the primary documentation and implementation boundaries:
 
-```mermaid
-flowchart LR
-    Row["Device Row"] --> Menu["useDeviceActionsMenu"]
-    Menu --> Utils["DeviceMenuItems"]
-    Menu --> Api["Mutations via apiClient"]
-```
+### Application And Shell Modules
 
-Supports archive, unarchive, delete, remote shell, file manager.
+- **Auth** — Authentication, SSO, tenant selection, session verification, logout, and persisted user identity under `apps/web/src/app/(auth)/auth`.
+- **Core Components** — Application-level shell composition, navigation, dialogs, tables, notifications, approvals, subscription locking, and Mingo integration under `apps/web/src/app/components`.
+- **Hooks** — Shared client-side orchestration patterns under `apps/web/src/app/hooks`.
+- **Stores** — Cross-route Zustand state under `apps/web/src/stores`.
+- **GraphQL** — Relay-backed data boundaries and normalization under `apps/web/src/graphql`.
+- **Lib** — Shared API, authentication, runtime, native, remote-session, and browser infrastructure under `apps/web/src/lib`.
 
----
+### Operational Feature Modules
 
-## 4.3 Tickets
+- **Customers** — Customer directory, workspaces, contacts, devices, tickets, policies, and customer-scoped AI configuration.
+- **Cloud Tenant Management** — Provider-neutral directory connection, consent, reconnect, pause, disconnect, and deletion flows.
+- **Dashboard** — Organization device visibility, fleet health, ticket statistics, and service outcomes.
+- **Devices** — Fleet inventory, installation, remote access, files, logs, software, vulnerabilities, incidents, sessions, and recordings.
+- **Tickets** — Service-desk workflows, board and table views, assignments, notes, attachments, approvals, email intake, and client chat.
+- **Mingo** — Technician-facing AI workspace backed by shared chat-engine capabilities and OpenFrame-specific transport and context.
+- **Monitoring** — Fleet policies, osquery queries, compliance, campaigns, and built-in insight checks.
+- **Scripts** — Script authoring, execution history, scheduling, targeting, testing, archiving, and restoration.
+- **Software** — Software inventory, vulnerabilities, automatic updates, install and update actions, scheduling, and execution results.
+- **Logs Page and Log Details** — Searchable operational logs, filtering, pagination, payload normalization, and JSON presentation.
+- **Incidents** — Incident views, snoozing, archiving, lifecycle transitions, transformation, and Mingo-assisted remediation.
+- **Knowledge Base** — Article and folder management, publishing, attachments, assignments, archiving, and restoration.
+- **Notifications and Approvals** — Notification inboxes, live refresh, approval requests, deduplication, and coordinated state updates.
 
-Ticket Service abstracts lifecycle, transitions, and chat integration.
+### Mobile And Native Modules
 
-```mermaid
-flowchart TD
-    TicketsUI["Ticket UI"] --> TicketService
-    TicketService --> ApiClient
-    ApiClient --> GraphQL["GraphQL API"]
-```
+- **Mobile Core** — Android application bootstrap, Capacitor bridge plugins, authentication, files, notifications, token lifecycle, and update selection. The implementation is under [`apps/mobile/android/app/src/main/java/ai/openframe/mobile`](https://github.com/flamingo-stack/openframe-oss-frontend/blob/main/apps/mobile/android/app/src/main/java/ai/openframe/mobile).
+- **Mobile OTA** — Signed release validation, bundle constraints, environment isolation, trial and rollback state, and portable security utilities. Its module documentation is referenced by the Mobile Core documentation through [Mobile OTA](mobile-ota.md).
+- **Mobile Tests** — Android instrumentation coverage for update-store state, bundle installation, validation, trial launches, rollback, and cleanup. Its module documentation is referenced through [Mobile Tests](mobile-tests.md).
+- **NATS Rust Client** — Asynchronous NATS, JetStream, service, protocol, and connection support under `nats.rs/async-nats/src`.
 
-Responsibilities:
+### Shared Frontend Core
 
-- Status transitions  
-- Kanban reorder  
-- Assignment handling  
-- Chat/AI message sending  
-- Approval workflows  
+OpenFrame OSS Frontend consumes `@flamingo-stack/openframe-frontend-core` from the OpenFrame OSS Library at preview version `0.0.977`. The shared package supplies:
 
----
+- Chat protocols, streaming, attachments, approvals, citations, and entity cards.
+- Navigation, layouts, responsive panels, headers, and sidebars.
+- UI primitives, forms, tables, filters, pagination, loading states, and accessibility behavior.
+- Device, ticket, script, software, notification, video, documentation, and knowledge-base features.
+- Runtime contexts, platform integration, endpoint routing, hooks, types, schemas, and utilities.
 
-## 4.4 Mingo AI (Chat)
+The dependency is consumed from the pinned preview package source:
 
-AI-driven dialog system with streaming support.
+- [OpenFrame Frontend Core source](https://github.com/flamingo-stack/openframe-oss-lib/tree/7a569d782b661df3a80986fb78063b66ec1c244b/openframe-frontend-core)
 
-```mermaid
-flowchart TD
-    Composer["User Input"] --> SendHook["useMingoDialog"]
-    SendHook --> ChatAPI["/chat/api/v1/messages"]
-    ChatAPI --> Stream["Streaming Chunks"]
-    Stream --> Store["MingoMessagesStore"]
-    Store --> UI["Chat UI"]
-```
+## Delivery And Dependencies
 
-Features:
+The repository publishes the Cargo artifact `openframe_console` at version `0.1.0`.
 
-- Context-aware entity references  
-- Incremental streaming  
-- Approval batch handling  
-- Zustand-based dialog state  
+Key upstream dependencies are:
 
----
+- `async_nats` from the [NATS Rust Client](https://github.com/flamingo-stack/nats.rs).
+- `@flamingo-stack/openframe-frontend-core` from the [OpenFrame OSS Library](https://github.com/flamingo-stack/openframe-oss-lib), consumed at preview version `0.0.977`.
 
-## 4.5 Monitoring & Logs
+CI workflows build the application container image at:
 
-Uses Relay-based pagination:
-
-```mermaid
-flowchart TD
-    LogsUI["LogsTable"] --> RelayQuery["logsTableRelayQuery"]
-    RelayQuery --> Backend["logs + filters"]
-    Backend --> RelayQuery
-    RelayQuery --> LogsUI
-```
-
-Supports:
-
-- Cursor pagination  
-- Date-range filtering  
-- Device/organization scoping  
-
----
-
-## 4.6 Scripts
-
-Supports:
-
-- Script creation and editing  
-- Device assignment  
-- Schedule configuration  
-- Execution monitoring  
-
-Integrated with device selector and Fleet MDM.
-
----
-
-## 4.7 Settings & Billing
-
-Includes:
-
-- AI provider + model configuration  
-- Quick actions editor  
-- Tenant info management  
-- Subscription cancellation preview  
-- Provisioning state polling  
-
-Override model:
-
-```mermaid
-flowchart TD
-    TenantDefault["Tenant Default Config"]
-    OrgOverride["Organization Override"]
-    Effective["Effective Runtime Config"]
-
-    TenantDefault --> Effective
-    OrgOverride --> Effective
-```
-
----
-
-# 5. Shared Infrastructure
-
-## 5.1 API Client Layer
-
-Located under `src/lib`.
-
-Responsibilities:
-
-- Inject auth headers  
-- Token refresh (single-flight)  
-- Multi-tenant base URL resolution  
-- Standardized `ApiResponse<T>` envelope  
-
-```mermaid
-flowchart LR
-    Component --> ApiClient
-    ApiClient --> Fetch
-    Fetch --> Backend
-
-    Fetch -->|401| Refresh["refreshAccessToken()"]
-    Refresh --> ApiClient
-```
-
----
-
-## 5.2 State Management
-
-| Tool | Purpose |
-|------|---------|
-| React Query | Server-state caching & pagination |
-| Relay | GraphQL fragments & streaming |
-| Zustand | UI/session state |
-
-Key stores:
-
-- `FeatureFlagsState`  
-- `OnboardingState`  
-- `MingoMessagesStore`  
-- `SubscriptionLockSignalState`  
-
----
-
-## 5.3 MeshCentral Integration
-
-Custom remote desktop client:
-
-- Binary frame decoding  
-- Tile rendering  
-- Keyboard/mouse event injection  
-- File manager support  
-
-Enables full remote control within the browser.
-
----
-
-# 6. Cross-Cutting Patterns
-
-## 6.1 Cursor-Based Pagination
-
-Used across:
-
-- Customers  
-- Devices  
-- Tickets  
-- Logs  
-- Dialog messages  
-
-## 6.2 Tenant-Aware URL Resolution
-
-Frontend adapts to:
-
-- Dedicated tenant domains  
-- Shared SaaS host  
-- Local development  
-
-## 6.3 Override + Inheritance Model
-
-Applied to:
-
-- AI configuration  
-- Customer assistant settings  
-- Billing plans  
-- Feature flags  
-
----
-
-# 7. Repository Role in the Platform
-
-OpenFrame OSS Frontend is the **human interface layer** connecting:
-
-- API Service Core  
-- Authorization Service  
-- Stream Service Core  
-- Fleet MDM  
-- MeshCentral  
-
-It orchestrates AI-first MSP workflows while maintaining strict tenant isolation and scalable SaaS compatibility.
-
----
-
-# Summary
-
-The **openframe-oss-frontend** repository implements a modular, multi-tenant, AI-driven Next.js application that:
-
-- Unifies device, ticket, script, and monitoring workflows  
-- Integrates deeply with Fleet MDM and MeshCentral  
-- Supports streaming AI conversations (Mingo)  
-- Provides SaaS-ready tenant isolation  
-- Enforces consistent API interaction patterns  
-- Maintains scalable cursor-based data access  
-
-It serves as the orchestration and presentation layer for the entire OpenFrame OSS ecosystem.
+`ghcr.io/flamingo-stack/openframe-oss-frontend/openframe-oss-frontend`

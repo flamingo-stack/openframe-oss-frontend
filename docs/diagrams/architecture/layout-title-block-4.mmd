@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Page as "Page"
+    participant Block as "Title Block"
+    participant Scope as "Loading Scope"
+    participant Actions as "Page Actions"
+    Page->>Block: "Pass title and loading flags"
+    Block->>Scope: "Read scoped loading state"
+    Scope-->>Block: "Resolve empty read values"
+    Block->>Block: "Render text or line-box skeleton"
+    Block->>Actions: "Render real actions or placeholders"
+    Actions-->>Page: "Keep header geometry stable"

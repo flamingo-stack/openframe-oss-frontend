@@ -1,0 +1,12 @@
+flowchart LR
+    App["Chat Application"] --> Contracts["Chat Types Api"]
+    Contracts --> Http["HTTP API Operations"]
+    Contracts --> Nats["NATS Dialog Subscription"]
+    Contracts --> JetStream["JetStream Dialog Subscription"]
+    Contracts --> Catchup["Chunk Catch-Up"]
+    Http --> Dialogs["Dialog And Settings Data"]
+    Nats --> Events["Live Chat Events"]
+    JetStream --> Events
+    Catchup --> Events
+    Events --> Processor["Chat Stream Processing"]
+    Processor --> App

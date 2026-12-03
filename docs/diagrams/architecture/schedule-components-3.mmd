@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> ACTIVE
+    ACTIVE --> ARCHIVED: Archive confirmation
+    ARCHIVED --> ACTIVE: Restore confirmation
+    ACTIVE --> ACTIVE: Cancel archive
+    ARCHIVED --> ARCHIVED: Cancel restore

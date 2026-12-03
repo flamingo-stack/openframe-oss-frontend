@@ -1,0 +1,11 @@
+flowchart LR
+    Trendline["Trendline"] --> Spark["Spark SVG"]
+    Trendline --> Format["formatTrendChange"]
+    Trendline --> Tone["trendToneClass"]
+    Trendline --> Tooltip["FloatingTooltip"]
+    Tooltip --> TrendDetails["TrendDetails"]
+    TrendDetails --> History["TrendHistory"]
+    TrendHistory --> Cell["TrendHistoryCell"]
+    Trendline --> LoadingScope["useLoadingScope"]
+    TrendHistory --> LoadingWhen["LoadingWhen"]
+    LoadingScope --> Skeleton["UnifiedSkeleton and TextLineSkeleton"]

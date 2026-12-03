@@ -1,0 +1,6 @@
+flowchart LR
+    App["OpenFrame OSS Frontend"] -->|"npm package 0.0.977"| Library["OpenFrame Frontend Core"]
+    Library --> Button["Shared UI Controls"]
+    Library --> Helpers["Confidence and Styling Helpers"]
+    App --> Workflow["Application Enrichment Workflow"]
+    Workflow --> App

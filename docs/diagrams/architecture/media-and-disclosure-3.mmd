@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Reader
+    participant Card as Chat card
+    participant Hook as Disclosure hook
+    participant Video as Chat video card
+    participant Section as Entity video section
+    Reader->>Card: Selects Watch video
+    Card->>Hook: Toggles open state
+    Hook->>Video: Mounts normalized ChatRef
+    Video->>Section: Supplies main, highlight, poster, and captions identity
+    Section->>Section: Chooses player and tab presentation
+    Section-->>Reader: Displays requested media
+    Reader->>Card: Selects Hide video
+    Card->>Hook: Toggles closed state
+    Hook->>Video: Collapses, then unmounts after transition

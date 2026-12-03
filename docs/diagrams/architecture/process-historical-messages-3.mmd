@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant History as Historical rows
+    participant Processor as Historical processor
+    participant Decoder as Mingo decoder
+    participant Reducer as Chunk reducer
+    History->>Processor: Assistant row A
+    Processor->>Decoder: Decode persisted parts
+    Decoder-->>Processor: UiChunk values
+    Processor->>Reducer: Apply chunks to turn A
+    History->>Processor: Assistant row B
+    Processor->>Decoder: Decode persisted parts
+    Decoder-->>Processor: UiChunk values
+    Processor->>Reducer: Extend same assistant turn
+    History->>Processor: User row
+    Processor->>Reducer: Flush and finalize turn
+    Processor-->>History: Reconstructed ChatMessage list

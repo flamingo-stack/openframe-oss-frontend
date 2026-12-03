@@ -1,0 +1,11 @@
+flowchart TD
+    Query["Current table query"] --> State["Build TablePagerState"]
+    State --> View["Render TablePagination"]
+    View -->|"Next with end cursor"| NextLoad["Load next window"]
+    View -->|"Previous with start cursor"| PreviousLoad["Load previous window"]
+    View -->|"First action"| FirstLoad["Load first window"]
+    View -->|"Page size change"| SizeLoad["Reset and load first window"]
+    NextLoad --> Query
+    PreviousLoad --> Query
+    FirstLoad --> Query
+    SizeLoad --> Query

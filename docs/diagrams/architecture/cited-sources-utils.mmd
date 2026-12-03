@@ -1,0 +1,11 @@
+flowchart LR
+    Parts["Chat parts"] --> Split["splitCitedSources"]
+    Split --> Citations["Citation numbers"]
+    Split --> Links["Record links"]
+    Split --> Cards["Data-record cards"]
+    Split --> Groups["Source groups"]
+    Groups --> Labels["groupedRowLabels"]
+    Parts --> Title["sourceTitleOf"]
+    Parts --> Row["sourceRowInputOf"]
+    Row --> CTA["Source row actions"]
+    Groups --> Strip["Cited sources strip"]

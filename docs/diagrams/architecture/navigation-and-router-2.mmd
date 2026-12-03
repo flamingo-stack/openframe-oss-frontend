@@ -1,0 +1,10 @@
+flowchart TD
+    TABLE["Paged Table Mounts"] --> ID["Select PagedListId"]
+    ID --> CAPS["Read PAGED_LISTS Entry"]
+    CAPS --> MODECHECK{{"SaaS Tenant?"}}
+    MODECHECK -->|"Yes"| SAAS["Use SaaS Capabilities"]
+    MODECHECK -->|"No"| OSS["Use OSS-Safe Fallback"]
+    SAAS --> PAGER["Configure Shared Cursor Pager"]
+    OSS --> PAGER
+    PAGER --> PREV["Server Previous Page When Supported"]
+    PAGER --> HISTORY["Browser History Backward Paging"]

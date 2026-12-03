@@ -1,0 +1,9 @@
+flowchart TD
+    Sections["Participant sign-offs"] --> Gate["Readiness gate"]
+    Comments["Open blocking root comments"] --> Gate
+    Gate --> Derived["Derived readiness"]
+    Person["Person sets lifecycle status"] --> Lifecycle["Lifecycle status"]
+    Lifecycle --> ActiveCheck{{"Lifecycle set?"}}
+    ActiveCheck -->|"yes"| LifecycleSurface["Surface lifecycle label"]
+    ActiveCheck -->|"no"| ReadinessSurface["Surface readiness label"]
+    Derived --> ReadinessSurface

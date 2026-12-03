@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Operator as Operator
+    participant Panel as PolicyConfigurationPanel
+    participant Row as PolicyRow
+    participant Level as ApprovalLevelView
+    participant Host as Host State
+    Operator->>Panel: Opens a category
+    Panel->>Row: Renders expanded policy rows
+    Operator->>Level: Chooses an approval level
+    Level->>Row: Calls onChange with the next level
+    Row->>Panel: Forwards category ID, policy ID, and level
+    Panel->>Host: Calls onPolicyPermissionChange
+    Host-->>Panel: Supplies refreshed categories
+    Panel-->>Operator: Displays the current level

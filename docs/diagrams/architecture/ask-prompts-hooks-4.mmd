@@ -1,0 +1,10 @@
+flowchart TD
+    Click["User selects a prompt"] --> CallbackCheck{"Surface onOpen exists?"}
+    CallbackCheck -->|"Yes"| SurfaceCallback["Call surface onOpen(full request)"]
+    CallbackCheck -->|"No"| RuntimeCallback{"Runtime open exists?"}
+    RuntimeCallback -->|"Yes"| RuntimeOpen["Call runtime.open(full request)"]
+    RuntimeCallback -->|"No"| LegacyOpen["Call openAskAi(source, request)"]
+    SurfaceCallback --> Report["reportAsk(prompt)"]
+    RuntimeOpen --> Report
+    LegacyOpen --> Report
+    Report --> OnAsk["Runtime onAsk with prompt ID and topic"]

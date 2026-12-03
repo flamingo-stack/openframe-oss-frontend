@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Unassigned
+    Unassigned --> Editing: click Assign User
+    Assigned --> Editing: click edit affordance
+    Editing --> Assigned: select user
+    Editing --> Unassigned: select empty or clear value
+    Assigned --> Assigned: display current user

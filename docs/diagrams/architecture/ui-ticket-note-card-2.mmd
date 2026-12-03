@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> ReadMode
+    ReadMode --> EditMode: edit action
+    EditMode --> ReadMode: save valid text
+    EditMode --> ReadMode: cancel action
+    EditMode --> ReadMode: Escape key
+    EditMode --> EditMode: save empty text
+    ReadMode --> ReadMode: delete action

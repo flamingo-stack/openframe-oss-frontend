@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Resolve vendor media"] --> LogoQuestion{{"Request is logo?"}}
+    LogoQuestion -->|"yes"| DirectUrl["Check logo_url"]
+    DirectUrl --> LegacyLogo["Check legacy logo"]
+    LegacyLogo --> MediaLogo["Check vendor_media logo"]
+    MediaLogo --> LogoResult["Return normalized logo or null"]
+    LogoQuestion -->|"no"| TypeQuestion{{"Request is image or video?"}}
+    TypeQuestion -->|"image"| ImageMatch["Find first image media"]
+    TypeQuestion -->|"video"| VideoMatch["Find first video media"]
+    ImageMatch --> AssetResult["Normalize URL and return asset or null"]
+    VideoMatch --> AssetResult

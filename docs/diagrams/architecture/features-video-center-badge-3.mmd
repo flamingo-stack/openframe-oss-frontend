@@ -1,0 +1,10 @@
+flowchart TD
+    Card["Interactive Card"] --> Cover["Relative Cover Slot"]
+    Cover --> Overlay["CardHoverPlay Overlay"]
+    Overlay --> Badge["VideoPlayBadge"]
+    Badge --> Glyph["PlayFilledIcon"]
+    Card --> State{{"Hovered or Focused?"}}
+    State -->|"Yes"| Visible["Opacity One and Optional Accent"]
+    State -->|"No"| Hidden["Opacity Zero"]
+    Visible --> Badge
+    Hidden --> Badge

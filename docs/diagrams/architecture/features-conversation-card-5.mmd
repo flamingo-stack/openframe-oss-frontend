@@ -1,0 +1,6 @@
+flowchart LR
+    HostState["Host data and selection state"] --> Inputs["Speaker, text, and optional sections"]
+    Inputs --> Render["ConversationCard render"]
+    Render --> Visual["Loaded or loading presentation"]
+    Visual --> ToggleEvent["Selection intent"]
+    ToggleEvent --> HostState

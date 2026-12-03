@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Driver as Driver marquee
+    participant Controller as Sync controller
+    participant Peer as Sibling marquee
+    Driver->>Controller: Register position writer
+    Peer->>Controller: Register position writer
+    Controller-->>Driver: Driver seat
+    Driver->>Controller: Publish position each frame
+    Controller->>Peer: Apply shared position
+    Driver->>Controller: Unregister on unmount
+    Controller-->>Peer: Re-elect surviving driver

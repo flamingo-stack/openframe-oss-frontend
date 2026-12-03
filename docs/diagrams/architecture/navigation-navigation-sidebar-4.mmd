@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Minimized
+    Minimized --> Expanded: Toggle or reveal signal
+    Expanded --> Minimized: Toggle or dismiss signal
+    Expanded --> Minimized: Tablet route commit or Escape
+    Minimized --> Resizing: Begin resize while expanded policy allows
+    Resizing --> Expanded: Commit or reset width
+    Expanded --> Expanded: Current path changes active item

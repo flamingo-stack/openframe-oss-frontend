@@ -1,0 +1,15 @@
+flowchart TD
+    Page["Customer Create or Edit Page"] --> Form["useCustomerForm"]
+    Page --> Logo["useCustomerLogo"]
+    Page --> Archive["Archive Customer Modal"]
+    Page --> Restore["Restore Customer Modal"]
+    Form --> Schema["Customer Form Schema"]
+    Form --> Mapper["Customer Form Mappers"]
+    Form --> Create["useCreateCustomer"]
+    Form --> Update["useUpdateCustomer"]
+    Form --> Panels["AI and Guardrail Handles"]
+    Form --> Cache["Customer Query Invalidation"]
+    Logo --> ImageApi["Organization Image API"]
+    Create --> OrgApi["Organization API"]
+    Update --> OrgApi
+    Archive --> DeviceGate["Active Device Check"]

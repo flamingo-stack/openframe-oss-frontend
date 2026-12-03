@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Hub as Hub data layer
+    participant Row as Content or detail row
+    participant Page as Author page model
+    participant View as AuthorDetailView
+    participant Social as SocialIconRow
+    Hub->>Row: Hydrate author fields
+    Row-->>Page: Provide author identity and profile data
+    Page->>View: Render AuthorProfile
+    View->>Social: Render ordered socialLinks
+    View-->>Page: Display biography, title, company, and topics

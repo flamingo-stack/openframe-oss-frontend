@@ -1,0 +1,16 @@
+flowchart TD
+    Props["Surface props"] --> Gate{"Controlled mount gate?"}
+    Gate -->|"Yes"| Controlled["Use playerMounted"]
+    Gate -->|"No"| Observer["Observe near viewport"]
+    Controlled --> Media{"Continuation mode?"}
+    Observer --> Media
+    Media -->|"Yes"| MediaOn["Render media layers"]
+    Media -->|"No"| Flat["Render flat card surface"]
+    MediaOn --> Poster{"Poster resolves?"}
+    Poster -->|"Yes"| Image["Render lazy or eager poster"]
+    Poster -->|"No"| Preload{"preload is none?"}
+    Preload -->|"Yes"| NoFetch["Render flat surface and optional badge"]
+    Preload -->|"No"| FirstFrame["Render first-frame facade"]
+    MediaOn --> Visitor["active, continuation, or visitor acted"]
+    Visitor -->|"Yes"| Player["Overlay chromeless Video player"]
+    Visitor -->|"No"| PosterOnly["Keep poster or facade visible"]

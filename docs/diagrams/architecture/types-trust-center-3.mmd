@@ -1,0 +1,7 @@
+flowchart LR
+    Endpoint["Trust Center endpoint"] --> Document["document URL helper"]
+    Endpoint --> Pdf["PDF URL helper"]
+    Endpoint --> Controls["controls URL helper"]
+    Document --> PublicLink["External URL or hub document route"]
+    Pdf --> PdfRoute["endpoint/pdf"]
+    Controls --> ControlsRoute["endpoint/controls?domain=...&q=..."]

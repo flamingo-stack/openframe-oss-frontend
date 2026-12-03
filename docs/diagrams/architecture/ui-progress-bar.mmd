@@ -1,0 +1,11 @@
+flowchart LR
+    Host["Feature or Page Host"] --> Progress["ProgressBar"]
+    Progress --> Breakpoint["Content Breakpoint Hook"]
+    Progress --> Loading["Loading Scope"]
+    Progress --> Resize["ResizeObserver"]
+    Progress --> Skeleton["Unified Skeleton"]
+    Progress --> Segments["Rendered Segments"]
+    Breakpoint --> Responsive["Responsive Width and Height"]
+    Resize --> Count["Segment Count"]
+    Count --> Segments
+    Loading --> Skeleton

@@ -1,0 +1,8 @@
+flowchart TD
+    Input["OS type strings"] --> BadgeGroup["OSTypeBadgeGroup"]
+    BadgeGroup --> Normalize["OSTypeBadge resolves case and aliases"]
+    Normalize --> Definition["OSTypeDefinition"]
+    Definition --> Icon["Platform icon"]
+    Definition --> Label["Platform label"]
+    BadgeGroup --> Layout["Flex wrapping and spacing"]
+    BadgeGroup --> Overflow["Hidden-count summary"]

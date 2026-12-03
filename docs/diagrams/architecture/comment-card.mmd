@@ -1,0 +1,10 @@
+flowchart LR
+    Host["Comment Surface"] --> Card["CommentCard"]
+    Host --> Footer["Footer and Nested Children"]
+    Card --> Auth["useAuth"]
+    Card --> Date["formatRelativeTime"]
+    Card --> User["UserSummary"]
+    Card --> Vendor["VendorDisplayButton"]
+    Card --> Loading["Loading Scope and Skeletons"]
+    Card --> Button["Button and Trash Icon"]
+    Card --> Output["Rendered Comment Tile"]

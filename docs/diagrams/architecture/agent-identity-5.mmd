@@ -1,0 +1,14 @@
+stateDiagram-v2
+    [*] --> ProviderMissing
+    ProviderMissing --> ProviderMounted: Mount provider
+    ProviderMounted --> WaitingForSession: enabled is false
+    ProviderMounted --> Fetching: enabled is true and no host map
+    ProviderMounted --> Ready: host map supplied
+    WaitingForSession --> Fetching: enabled becomes true
+    Fetching --> Ready: identities received
+    Fetching --> Retrying: timed failure
+    Retrying --> Fetching: retry or credential change
+    Fetching --> Failed: final or non retryable failure
+    Failed --> Fetching: allowed refetch event
+    Ready --> Ready: cached identity lookup
+    Ready --> [*]: Provider unmounts

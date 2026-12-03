@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Caller as "Parent component"
+    participant Grid as "HighlightCardGrid"
+    participant Card as "HighlightCard"
+    participant Browser as "Browser layout"
+    Caller->>Grid: Provide items and optional layout props
+    Grid->>Grid: Determine column count and row count
+    Grid->>Grid: Slice items into rows
+    Grid->>Card: Provide item and calculated border classes
+    Card->>Card: Calculate mobile and desktop strip widths
+    Card->>Browser: Render heading, strip, and responsive classes
+    Browser-->>Caller: Display one-column or multi-column layout

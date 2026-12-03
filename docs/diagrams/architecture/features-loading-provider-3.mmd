@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Consumer as "Feature Consumer"
+    participant Hook as "useLoading"
+    participant Provider as "LoadingProvider"
+    participant Bar as "LoadingBar"
+    participant View as "Progress View"
+    Consumer->>Hook: setIsLoading(true)
+    Hook->>Provider: update context state
+    Provider->>Bar: pass isLoading true
+    Bar->>View: render 10% bar
+    loop every 200 ms while loading
+        Bar->>View: update progress toward 90%
+    end
+    Consumer->>Hook: setIsLoading(false)
+    Hook->>Provider: update context state
+    Provider->>Bar: pass isLoading false
+    Bar->>View: render 100% completion state
+    Bar->>View: remove bar after 500 ms

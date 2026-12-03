@@ -1,0 +1,8 @@
+flowchart TD
+    Trigger["Host calls open()"] --> Dialog["Native file dialog"]
+    Dialog --> Change["Input change event"]
+    Change --> Read["Convert FileList to File array"]
+    Read --> Reset["Clear input value"]
+    Reset --> HasFiles{"Files selected?"}
+    HasFiles -->|"No"| Ignore["Ignore selection"]
+    HasFiles -->|"Yes"| Callback["Invoke onFiles"]

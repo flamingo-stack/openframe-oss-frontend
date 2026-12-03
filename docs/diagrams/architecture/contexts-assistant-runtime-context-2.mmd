@@ -1,0 +1,5 @@
+flowchart LR
+    Outer["Outer assistant runtime"] --> Region["Page or embedded region"]
+    Inner["Nearest regional runtime"] --> Region
+    Region --> Surface["AskCard, AskPrompts, or FAQ surface"]
+    Surface -->|"uses nearest value"| Inner

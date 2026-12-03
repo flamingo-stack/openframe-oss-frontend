@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Receive props"] --> Explicit{"Explicit loading?"}
+    Explicit -->|"Yes"| Loading["Render loading row"]
+    Explicit -->|"No"| Scope["Read loading scope"]
+    Scope --> Scoped{"Scope active and value empty?"}
+    Scoped -->|"Yes"| Loading
+    Scoped -->|"No"| Ready["Render supplied content"]
+    Loading --> SkeletonLabel["Skeleton label when label is empty"]
+    Loading --> SkeletonValue["Skeleton value bar"]
+    Loading --> SkeletonStatus["Skeleton status when status exists"]
+    Ready --> Content["Render label, value, and status"]

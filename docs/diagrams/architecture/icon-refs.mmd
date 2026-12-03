@@ -1,0 +1,15 @@
+flowchart LR
+    Source["Backend Names, Database Values, Product Names"] --> Normalize["normalizeIconKey"]
+    Normalize --> Resolver["iconRefFor"]
+    Resolver --> Alias["ICON_ALIASES"]
+    Resolver --> Registry["ICON_REGISTRY"]
+    Resolver --> Convention["Generated Naming Convention"]
+    Resolver --> Lucide["LUCIDE_ICON_NAMES"]
+    Product["Company Or Product Name"] --> Logo["brandLogoRefForName"]
+    Logo --> Generated["Generated Brand Logo Set"]
+    Alias --> Ref["IconRef Data"]
+    Registry --> Ref
+    Convention --> Ref
+    Lucide --> Ref
+    Generated --> Ref
+    Ref --> Render["Icon Renderers"]

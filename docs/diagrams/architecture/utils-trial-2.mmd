@@ -1,0 +1,9 @@
+flowchart TD
+    Plan["Billing Plan"] --> Read["Read Trial Duration"]
+    Read --> Known{{"Duration Known?"}}
+    Known -->|"Yes"| Format["trialLengthLabel"]
+    Known -->|"No"| Missing["Set length to null"]
+    Format --> Compose["Compose with TRIAL_TERMS"]
+    Missing --> Compose
+    Compose --> Labels["Trial Labels Object"]
+    Labels --> Surface["Render Trial Copy"]

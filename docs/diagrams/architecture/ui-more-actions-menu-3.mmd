@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant User
+    participant Trigger
+    participant Menu
+    participant Entry
+    participant Consumer
+    User->>Trigger: Activate ellipsis or custom trigger
+    Trigger->>Menu: Open dropdown
+    User->>Entry: Choose an item
+    Entry->>Menu: Dispatch menu selection
+    alt Item is disabled
+        Menu-->>Entry: Suppress activation
+    else Item is an action
+        Entry->>Consumer: Invoke onClick
+    else Item is a link
+        Entry->>Consumer: Invoke optional onClick
+        Entry-->>User: Navigate to href
+    end
+    Menu-->>Trigger: Restore focus on close

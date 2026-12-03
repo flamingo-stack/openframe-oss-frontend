@@ -1,0 +1,6 @@
+flowchart TD
+    Fence["Code Fence"] --> Language["Read language-* Class"]
+    Language --> Decision{{"Known Embed Language?"}}
+    Decision -->|"Yes"| Payload["Trim Fence Payload"]
+    Payload --> Embed["Render Matching Embed"]
+    Decision -->|"No"| Standard["Standard Code Renderer"]

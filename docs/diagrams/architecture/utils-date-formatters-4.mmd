@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant Caller as UI caller
+    participant Formatter as Utils Date Formatters
+    participant Parser as splitYmd
+    participant Shared as formatDateWithTimezone
+    Caller->>Formatter: Call a public formatter with dateString
+    Formatter->>Parser: Extract date head
+    alt Invalid date-head shape
+        Parser-->>Formatter: null
+        Formatter-->>Caller: Original input
+    else Three-part date head
+        Parser-->>Formatter: year, month, day
+        Formatter->>Shared: Format rebuilt date with selected style
+        alt Shared formatter returns empty result
+            Shared-->>Formatter: Falsy result
+            Formatter-->>Caller: Original input
+        else Shared formatter succeeds
+            Shared-->>Formatter: Formatted calendar date
+            Formatter-->>Caller: Formatted date
+        end
+    end

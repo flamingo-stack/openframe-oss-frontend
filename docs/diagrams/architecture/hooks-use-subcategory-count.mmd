@@ -1,0 +1,7 @@
+flowchart LR
+    Consumer["Web Application Consumer"] --> Hook["useSubcategoryCountByCategory"]
+    Hook --> Result["Hook Result"]
+    Result --> Count["data: 0"]
+    Result --> Loading["isLoading: false"]
+    Result --> Error["error: null"]
+    Core["OpenFrame Frontend Core Library"] --> Hook

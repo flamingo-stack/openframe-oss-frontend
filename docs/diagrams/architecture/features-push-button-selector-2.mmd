@@ -1,0 +1,9 @@
+flowchart TD
+    Click["User Clicks Option"] --> DisabledCheck{{"Option Disabled?"}}
+    DisabledCheck -->|"Yes and Not Selected"| Ignore["Ignore Click"]
+    DisabledCheck -->|"No or Already Selected"| ModeCheck{{"Multi-Select?"}}
+    ModeCheck -->|"Yes"| Toggle["Add or Remove Identifier"]
+    ModeCheck -->|"No"| Replace["Set Empty or Single Identifier"]
+    Toggle --> Notify["Call onSelectionChange"]
+    Replace --> Notify
+    Notify --> Parent["Parent Updates selectedIds"]

@@ -1,0 +1,11 @@
+flowchart TD
+    Start["User Selects Save"] --> Validate["Validate Form Schema"]
+    Validate -->|"Invalid"| Invalid["Toast Error and Scroll to Field"]
+    Validate -->|"Valid"| Build["Build Schedule Input"]
+    Build --> Trigger{{"Event Driven?"}}
+    Trigger -->|"Yes"| EventFields["Clear Timing and Use Skip"]
+    Trigger -->|"No"| TimeFields["Resolve Timing and Recurrence"]
+    EventFields --> Mutation["Create or Update Mutation"]
+    TimeFields --> Mutation
+    Mutation -->|"Success"| Success["Toast and Navigate"]
+    Mutation -->|"Failure"| Failure["Toast Relay Error"]

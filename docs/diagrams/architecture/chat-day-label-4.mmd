@@ -1,0 +1,9 @@
+flowchart TD
+    MessageTimestamp["Message Or Conversation Timestamp"] --> HistoryGroup["History Group Caption"]
+    ConversationTimestamp["Active Conversation Timestamp"] --> ChatHeader["Chat Header Caption"]
+    HistoryGroup --> SharedRule["chatDayLabel"]
+    ChatHeader --> SharedRule
+    SharedRule --> TodayOutput["Today"]
+    SharedRule --> YesterdayOutput["Yesterday"]
+    SharedRule --> LocalizedOutput["Viewer-Localized Date"]
+    SharedRule --> OmittedOutput["Omit Caption When null"]

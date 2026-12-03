@@ -1,0 +1,9 @@
+classDiagram
+    class LocalStorageUpdateDetail {
+        +string key
+        +string|null newValue
+    }
+    class Event {
+        +unknown detail
+    }
+    Event --> LocalStorageUpdateDetail : "decoded as"

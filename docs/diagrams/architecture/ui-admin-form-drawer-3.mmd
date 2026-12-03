@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User
+    participant Save as "Save button"
+    participant Form as "Admin form"
+    participant Caller as "Application callback"
+    User->>Save: Activate Save
+    Save->>Form: Submit associated form
+    Form->>Form: Prevent default navigation
+    Form->>Form: Check canSave and saving
+    alt Save is allowed
+        Form->>Caller: Call onSave()
+        Caller-->>Form: Update saving state
+    else Save is blocked
+        Form-->>User: Keep form unchanged
+    end

@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Host as Host application
+    participant Utility as Utils Model Token Rates
+    participant View as Rate presentation
+    Host->>Utility: Provide balance, rate, or token price
+    Utility->>Utility: Validate required numeric conditions
+    alt Valid balance and rate
+        Utility-->>View: Return balance divided by rate
+    else Invalid balance or rate
+        Utility-->>View: Return null
+    end
+    alt Valid token price
+        Utility-->>View: Return proportional USD cost
+    else Missing or invalid token price
+        Utility-->>View: Return null
+    end

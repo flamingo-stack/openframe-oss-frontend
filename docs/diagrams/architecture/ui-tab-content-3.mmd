@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Parent as Tab Controller
+    participant Content as TabContent
+    participant Panel as Active Panel
+    Parent->>Content: Pass activeTab and TabComponent
+    Parent->>Content: Pass optional componentProps
+    Content->>Content: Compose minHeight and className
+    alt panel exists
+        Content->>Panel: createElement with componentProps or null
+        Panel-->>Content: Render panel output
+    else panel missing
+        Content-->>Content: Render fallback title and description
+    end
+    Content-->>Parent: Rendered tab content

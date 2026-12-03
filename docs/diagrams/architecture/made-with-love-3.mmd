@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant User as User
+    participant View as Made With Love
+    participant Resolver as Platform URL Resolver
+    participant Browser as Browser
+    User->>View: Render attribution
+    View->>Resolver: Resolve Flamingo platform URL
+    Resolver-->>View: Return configured URL
+    View-->>User: Display brand label and Flamingo mark
+    User->>View: Move pointer over link
+    View-->>User: Underline link
+    User->>Browser: Activate link
+    Browser-->>User: Open Flamingo destination in a new tab

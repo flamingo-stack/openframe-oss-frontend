@@ -1,0 +1,5 @@
+flowchart LR
+    Action["router.back() or router.forward()"] --> Browser["Browser History"]
+    Browser --> Event["popstate"]
+    Event --> Subscription["useLocationSubscription"]
+    Subscription --> Render["Component Re-render"]

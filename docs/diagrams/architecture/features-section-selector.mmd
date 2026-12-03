@@ -1,0 +1,7 @@
+flowchart TD
+    Consumer["Consuming page"] -->|"sections and activeSection"| Selector["SectionSelector"]
+    Selector -->|"one item per section"| Button["SectionButton"]
+    Button --> SharedButton["Shared Button"]
+    Button --> Badge["StatusBadge when configured"]
+    Selector -->|"onSectionChange(sectionId)"| Consumer
+    Selector -->|"active tab focus and strip scrolling"| Browser["Browser interaction APIs"]

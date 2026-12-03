@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant Message as Chat message
+    participant Loader as ChatCardLoader
+    participant Destination as useRecordDestination
+    participant Registry as CHAT_CARD_REGISTRY
+    participant API as Entity API
+    participant Card as Card renderer
+    Message->>Loader: Provide ChatRef
+    Loader->>Registry: Find entry by type
+    Loader->>Destination: Resolve URL and navigation policy
+    Destination->>API: Fetch row when contentRefType exists
+    API-->>Destination: Return item or failure state
+    Destination-->>Loader: Return final ref and status
+    alt Loading
+        Loader->>Card: Render type skeleton
+    else Record available
+        Loader->>Card: Render compact card
+    else Source available but row unavailable
+        Loader->>Card: Render RecordChip fallback
+    else Fetch failed or record missing
+        Loader->>Card: Render visible failure card
+    end

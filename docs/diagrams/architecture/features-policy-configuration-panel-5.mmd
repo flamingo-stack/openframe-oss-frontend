@@ -1,0 +1,6 @@
+flowchart TD
+    Start["User activates category header"] --> ReadyCheck{"Category is loading?"}
+    ReadyCheck -->|"Yes"| Ignore["Ignore activation"]
+    ReadyCheck -->|"No"| Toggle["Toggle category ID in expanded set"]
+    Toggle --> Animate["Animate height and opacity"]
+    Animate --> Rows["Render or hide policy rows"]

@@ -1,0 +1,6 @@
+flowchart LR
+    Caller["Link or table-cell caller"] --> Factory["openInNewTab(href)"]
+    Factory --> Handler["Returned MouseEvent handler"]
+    Handler --> Prevent["preventDefault()"]
+    Handler --> Execute["executeNewTabNavigation"]
+    Execute --> Browser["Browser new-tab navigation"]

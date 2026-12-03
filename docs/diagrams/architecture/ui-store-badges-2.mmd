@@ -1,0 +1,6 @@
+flowchart LR
+    Height["Shared Rendered Height: 48px"] --> AppleSize["Apple Width Follows View Box"]
+    Height --> GoogleSize["Google Width Follows View Box"]
+    AppleSize --> Alignment["Equal-Height Visual Alignment"]
+    GoogleSize --> Alignment
+    Alignment --> Official["Preserve Official Artwork"]

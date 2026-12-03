@@ -1,0 +1,7 @@
+flowchart TD
+    Closed["Closed"] -->|"open becomes true"| Open["Open and Interactive"]
+    Open -->|"Scrim click or Escape"| Closed
+    Open -->|"Horizontal swipe reaches threshold"| Closed
+    Open -->|"Viewport reaches md"| Hidden["Hidden and Inactive"]
+    Hidden -->|"Viewport returns below md"| Closed
+    Closed -->|"Viewport reaches md"| Hidden

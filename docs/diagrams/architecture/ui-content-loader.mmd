@@ -1,0 +1,8 @@
+flowchart TD
+    Host["Loading screen"] --> Loader["ContentLoader"]
+    Loader --> Variant["Variant renderer"]
+    Variant --> Items["LoadingItems"]
+    Variant --> Skeleton["UnifiedSkeleton"]
+    Loader --> Region["LoadingRegion"]
+    Region --> Announce["Screen reader loading state"]
+    Skeleton --> Tokens["ODS design tokens"]

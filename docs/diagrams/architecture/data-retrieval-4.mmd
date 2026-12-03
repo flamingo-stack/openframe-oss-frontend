@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Start Lookup"] --> Loading["Set isLoading true"]
+    Loading --> ClearError["Clear Previous Error"]
+    ClearError --> Send["Post GraphQL Query"]
+    Send --> HttpCheck{{"HTTP Success?"}}
+    HttpCheck -->|"No"| Failure["Normalize Failure"]
+    HttpCheck -->|"Yes"| GraphqlCheck{{"GraphQL Errors?"}}
+    GraphqlCheck -->|"Yes"| Failure
+    GraphqlCheck -->|"No"| DataCheck{{"Data Envelope Present?"}}
+    DataCheck -->|"No"| Failure
+    DataCheck -->|"Yes"| Store["Store Log or Null"]
+    Failure --> Notify["Set Error and Show Toast"]
+    Store --> Finish["Set isLoading false and hasAnswered true"]
+    Notify --> Finish
+    Finish --> Complete["Resolve or Reject"]

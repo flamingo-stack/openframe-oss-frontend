@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Page as Page Component
+    participant Layout as PageLayout
+    participant Header as TitleBlock
+    participant Content as Page Content
+    Page->>Layout: Provide props and children
+    Layout->>Layout: Evaluate header and padding conditions
+    alt Header is present
+        Layout->>Header: Forward header and loading props
+        Header-->>Layout: Render page chrome
+    else Header is absent
+        Layout-->>Layout: Skip header
+    end
+    Layout->>Content: Render children in content column
+    Content-->>Page: Display page surface

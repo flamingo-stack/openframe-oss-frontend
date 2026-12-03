@@ -1,0 +1,9 @@
+flowchart LR
+    Scope["LoadingScope"] --> Hook["useLoadingScope"]
+    When["LoadingWhen"] --> Bare["bare LoadingScope"]
+    When --> Announced["AnnouncedLoadingScope"]
+    Announced --> Scope
+    Announced --> Status["LoadingStatus"]
+    Inert["InertWhileLoading"] --> Control["Static control"]
+    Items["LoadingItems"] --> Rows["Repeated skeleton rows"]
+    Markers["loadingItemProps"] --> Rows

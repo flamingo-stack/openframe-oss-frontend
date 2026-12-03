@@ -1,0 +1,14 @@
+flowchart TD
+    Chunk["Decoded Response Chunk"] --> Normalize["Normalize Line Endings"]
+    Normalize --> Buffer["Append To Buffer"]
+    Buffer --> Boundary{{"Blank-Line Boundary?"}}
+    Boundary -->|"No"| Buffer
+    Boundary -->|"Yes"| Fields["Read event And data Fields"]
+    Fields --> Comment{{"Comment Only?"}}
+    Comment -->|"Yes"| Next["Discard Frame"]
+    Comment -->|"No"| Json["Try JSON Parse"]
+    Json --> Status{{"Event Is status?"}}
+    Status -->|"Yes"| Policy["Apply Lifecycle Policy"]
+    Status -->|"No"| Deliver["Call onEvent"]
+    Policy --> Deliver
+    Deliver --> Boundary

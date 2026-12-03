@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> InspectGroups
+    InspectGroups --> Empty: No populated groups
+    InspectGroups --> FlatContent: One populated group
+    InspectGroups --> TabbedContent: Multiple populated groups
+    Empty --> [*]
+    FlatContent --> [*]
+    TabbedContent --> SwitchTab
+    SwitchTab --> TabbedContent

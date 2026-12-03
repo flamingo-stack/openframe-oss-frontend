@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Page as Sectioned Page
+    participant Hook as useSectionNavigation
+    participant Nav as StickySectionNav
+    participant DOM as Document
+    participant Scroll as Scroll Helper
+
+    Page->>Hook: Provide IDs and element refs
+    Hook-->>Page: activeSection and handleSectionClick
+    Page->>Nav: Provide sections, activeSection, callback
+    Nav-->>Page: Render vertical or horizontal navigation
+    Page->>Nav: User selects a section
+    Nav->>Page: Invoke onSectionClick(sectionId)
+    Page->>Hook: Call handleSectionClick(sectionId)
+    Hook->>DOM: Find target by ID
+    Hook->>Scroll: Scroll target with header offset
+    Scroll-->>DOM: Move target into view
+    Hook-->>Nav: Active section changes immediately
+    DOM-->>Hook: Scroll events
+    Hook-->>Nav: Scroll spy updates active section

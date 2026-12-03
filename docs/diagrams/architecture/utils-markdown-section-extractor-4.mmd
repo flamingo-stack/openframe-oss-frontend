@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Caller as Frontend Caller
+    participant Extractor as Section Extractor
+    participant Scanner as Heading Scanner
+    participant Helpers as Shared ID and Text Helpers
+    participant Renderer as Markdown Renderer
+    Caller->>Extractor: Provide Markdown and options
+    Extractor->>Scanner: Scan headings with block skipping
+    Scanner-->>Extractor: Return ordered heading records
+    loop Each scanned heading
+        Extractor->>Extractor: Apply maxLevel filter
+        Extractor->>Helpers: Clean title and derive slug
+        Helpers-->>Extractor: Return candidate ID
+        Extractor->>Helpers: Apply duplicate counter when enabled
+    end
+    Extractor-->>Caller: Return MarkdownSection array
+    Caller->>Renderer: Navigate to selected section
+    Renderer-->>Caller: Resolve matching rendered heading ID

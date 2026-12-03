@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant User as User
+    participant Trigger as Trigger
+    participant Dropdown as HoverDropdown
+    participant Panel as Portal panel
+    User->>Trigger: Pointer enters
+    Trigger->>Dropdown: show()
+    Dropdown->>Dropdown: Cancel hide timer
+    Dropdown->>Dropdown: Select portal host and open
+    Dropdown->>Panel: Render panel
+    User->>Panel: Pointer enters
+    Panel->>Dropdown: show()
+    User->>Panel: Pointer leaves
+    Panel->>Dropdown: hide()
+    Dropdown->>Dropdown: Wait hideDelay
+    Dropdown->>Panel: Close panel

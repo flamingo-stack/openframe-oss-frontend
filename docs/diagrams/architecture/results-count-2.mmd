@@ -1,0 +1,10 @@
+flowchart TD
+    Input["Pagination and List State"] --> LoadingCheck["Read Loading Scope"]
+    LoadingCheck -->|"loading"| LoadingRow["Render Loading Row"]
+    LoadingRow --> NumberBars["Render Two Text Skeletons"]
+    LoadingCheck -->|"ready"| TotalCheck["Check Total Results"]
+    TotalCheck -->|"zero"| EmptyOutput["Render Nothing"]
+    TotalCheck -->|"positive"| Range["Calculate Start and End"]
+    Range --> Label["Choose Singular or Plural Label"]
+    Label --> Sort["Append Optional Sorting Message"]
+    Sort --> ReadyOutput["Render Count Row"]

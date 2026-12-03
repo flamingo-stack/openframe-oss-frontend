@@ -1,0 +1,8 @@
+flowchart TD
+    Input["Receive expanded and className"] --> Base["Apply base icon classes"]
+    Base --> Decision{{"expanded is true?"}}
+    Decision -->|"Yes"| Rotate["Add rotate-180"]
+    Decision -->|"No"| Static["Keep down orientation"]
+    Rotate --> Merge["Merge classes with cn"]
+    Static --> Merge
+    Merge --> Render["Render Chevron02DownIcon"]

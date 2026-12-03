@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Server as Server Renderer
+    participant React as React Runtime
+    participant Hook as useIsHydrated
+    participant Component as Client Component
+    Server->>React: Render component for SSR
+    React->>Hook: Read getServerSnapshot()
+    Hook-->>React: false
+    React-->>Component: Render hydration-safe branch
+    React->>Hook: Read getServerSnapshot() during hydration
+    Hook-->>React: false
+    React->>Hook: Re-read getSnapshot() after hydration
+    Hook-->>React: true
+    React-->>Component: Re-render browser-dependent branch

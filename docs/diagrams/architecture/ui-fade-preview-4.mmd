@@ -1,0 +1,12 @@
+flowchart TD
+    FixedStart["Render fixed-height preview"] --> SetHeight["Set collapsed height"]
+    SetHeight --> ReadOverflow["Compare scrollHeight with clientHeight"]
+    ReadOverflow --> Overflow{"Content overflows?"}
+    Overflow -->|"No"| HiddenToggle["Keep toggle reserved but invisible"]
+    Overflow -->|"Yes"| VisibleToggle["Show toggle and bottom fade"]
+    HiddenToggle --> Resize["Observe content resize"]
+    VisibleToggle --> Resize
+    Resize --> ReadOverflow
+    VisibleToggle --> Expand["Reader activates toggle"]
+    Expand --> ExpandedHeight["Set height from scrollHeight"]
+    ExpandedHeight --> RemoveFade["Remove mask and show less label"]

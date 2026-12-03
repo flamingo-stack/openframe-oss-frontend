@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> ServerShape
+    ServerShape --> Hydrating
+    Hydrating --> ActiveGroupOnly
+    ActiveGroupOnly --> StoredGroupsLoaded: storage key and valid value
+    ActiveGroupOnly --> UserChosenSet: user toggles group
+    StoredGroupsLoaded --> UserChosenSet: user toggles group
+    StoredGroupsLoaded --> ActiveGroupAdded: route changes
+    ActiveGroupAdded --> UserChosenSet: active group was not open
+    UserChosenSet --> UserChosenSet: toggle and persist

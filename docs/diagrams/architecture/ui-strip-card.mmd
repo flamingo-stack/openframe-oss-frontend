@@ -1,0 +1,12 @@
+flowchart TD
+    Caller["Feature or Page Caller"] --> StripCard["StripCard"]
+    StripCard --> LoadingScope["Loading Scope Context"]
+    StripCard --> ClassMerge["cn Class Merge Utility"]
+    StripCard --> LoadedCard["Loaded Card Frame"]
+    LoadingScope --> LoadingDecision{"Loading Scope and Empty Title?"}
+    LoadingDecision -->|"No"| LoadedCard
+    LoadingDecision -->|"Yes"| SkeletonCard["Strip Card Skeleton"]
+    SkeletonCard --> TextSkeleton["Text Line Skeleton"]
+    Caller --> Body["Caller-Owned Body Content"]
+    LoadedCard --> Body
+    SkeletonCard --> InertBody["Inert Caller-Owned Body"]

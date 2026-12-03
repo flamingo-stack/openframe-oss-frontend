@@ -1,0 +1,11 @@
+flowchart TD
+    Caller["Label Component"] --> Hook["useClippedLabelTooltip"]
+    Hook --> Truncated["useIsTruncated"]
+    Hook --> Media["useMediaQuery"]
+    Truncated --> Ref["Element Ref"]
+    Truncated --> Clipped["isTruncated"]
+    Media --> Hover["canHover"]
+    Clipped --> Decision["enabled = isTruncated AND canHover"]
+    Hover --> Decision
+    Ref --> Label["Clipped Label Element"]
+    Decision --> Tooltip["Tooltip Enablement"]

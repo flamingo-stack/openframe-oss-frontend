@@ -1,0 +1,8 @@
+flowchart TD
+    Author["author"] --> Exists{{"Author Present?"}}
+    Exists -->|"No"| NoAuthor["No Author Cell"]
+    Exists -->|"Yes"| PhotoCheck{{"photoUrl Present?"}}
+    PhotoCheck -->|"Yes"| Photo["Render Author Photo"]
+    PhotoCheck -->|"No"| InitialsCheck{{"Explicit Initials Present?"}}
+    InitialsCheck -->|"Yes"| Explicit["Render Explicit Initials"]
+    InitialsCheck -->|"No"| Derived["Derive Initials From Name"]

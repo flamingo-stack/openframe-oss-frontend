@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Absent
+    [*] --> Probing
+    Probing --> Found: Probe succeeds
+    Probing --> Absent: Candidate missing or request fails
+    Found --> Found: Revalidation unchanged
+    Found --> Found: Revalidation returns new version
+    Found --> Absent: New URL has no mirror candidate
+    Absent --> Probing: New URL yields mirror candidate

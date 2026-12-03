@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant List as Parent List
+    participant LES as ListEmptyState
+    participant ES as EmptyState
+    participant User as User
+
+    List->>List: Resolve records and active filters
+    List->>LES: Render with isFiltered, copy, and callbacks
+    alt Filtered miss
+        LES->>ES: Render search type and secondary clear action
+        ES-->>User: Show filtered-miss message
+        User->>ES: Select clear action
+        ES->>List: Invoke onClearFilters
+        List->>List: Reset owned search and filter state
+    else Genuinely empty
+        LES->>ES: Render generic type and validated optional CTA
+        ES-->>User: Show empty-list message
+        opt Empty-list CTA is configured
+            User->>ES: Select CTA
+            ES->>List: Invoke onCtaClick or follow ctaHref
+        end
+    end

@@ -1,0 +1,8 @@
+flowchart LR
+    App["OpenFrame application"] --> Library["OpenFrame Frontend Core library"]
+    Library --> Lazy["LazyMount component"]
+    Lazy --> Hook["useNearViewport hook"]
+    Hook --> Observer["Shared IntersectionObserver"]
+    Lazy --> Box["Reserved layout box"]
+    Box --> Placeholder["Placeholder before visibility"]
+    Box --> Content["Children after visibility"]

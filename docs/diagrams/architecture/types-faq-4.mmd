@@ -1,0 +1,5 @@
+flowchart TD
+    Written["Written FAQ"] --> FaqContract["Faq"]
+    FaqContract --> Reader["Reader-Facing FAQ Surface"]
+    AskAction["Assistant Question"] --> PromptSource["AssistantRuntime.askPromptsUrl"]
+    PromptSource --> Chat["Assistant Chat Surface"]

@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Consumer as "Page Consumer"
+    participant Container as "ContentLoadingContainer"
+    participant Region as "LoadingRegion"
+    participant Content as "Actual Content"
+    Consumer->>Container: "Render with isLoading true"
+    Container->>Region: "Mount skeleton with loading label"
+    Container->>Content: "Set opacity to zero and aria-hidden true"
+    Consumer->>Container: "Render with isLoading false"
+    Container->>Region: "Unmount loading overlay"
+    Container->>Content: "Restore opacity and aria-hidden false"

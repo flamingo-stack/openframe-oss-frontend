@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Render Component"] --> Find["Find Left, Center, and Right Records"]
+    Find --> Decision{{"Selected Layout?"}}
+    Decision -->|"grid"| GridRender["Render Available Grid Cards"]
+    Decision -->|"boxed"| BoxedRender["Render Logo and Boxed Image Row"]
+    Decision -->|"non-boxed"| LayerRender["Render Layered Image Composition"]
+    GridRender --> Finish["Return Client-Side View"]
+    BoxedRender --> Finish
+    LayerRender --> Finish

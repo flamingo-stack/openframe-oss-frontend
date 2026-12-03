@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Receive Billing Plan"] --> Call["Call trialLabels"]
+    Call --> Terms["Copy Stable Trial Terms"]
+    Terms --> Check{{"days Is Missing?"}}
+    Check -->|"Yes"| NullLength["length = null"]
+    Check -->|"No"| Duration["Format Trial Duration"]
+    NullLength --> Return["Return Labels"]
+    Duration --> Return
+    Return --> Render["Render Consistent Trial Copy"]

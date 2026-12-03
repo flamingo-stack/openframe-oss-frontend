@@ -1,0 +1,13 @@
+flowchart LR
+    Host["Host Chat State"] --> Rail["MingoChatRail"]
+    Rail --> Variant{"Variant"}
+    Variant --> Panel["MingoChatRailPanel"]
+    Variant --> Section["MingoChatHistorySection"]
+    Panel --> Sidebar["ChatNavSidebar"]
+    Panel --> History["Chat History Rows"]
+    Panel --> Menus["Actions Menus"]
+    Panel --> Search["Chat Header Search Field"]
+    Panel --> Pager["Load More Sentinel"]
+    Section --> SectionHistory["Embedded History Section"]
+    Sidebar --> ChatItem["Chat List Item"]
+    History --> ChatItem

@@ -1,0 +1,11 @@
+flowchart TD
+    Host["OpenFrame OSS Frontend host"] --> Card["CategoryCard"]
+    Card --> Scope["useLoadingScope"]
+    Scope --> Decision{{"Loading?"}}
+    Decision -->|"yes"| Skeleton["CategoryCardSkeleton"]
+    Decision -->|"no"| Content["Populated card"]
+    Skeleton --> Loading["LoadingItems and UnifiedSkeleton"]
+    Skeleton --> Text["TextLineSkeleton"]
+    Content --> Icons["Optional icon nodes"]
+    Content --> Counts["Category and product counts"]
+    Content --> Action["Outline icon Button"]

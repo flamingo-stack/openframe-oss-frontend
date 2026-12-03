@@ -1,0 +1,11 @@
+flowchart TD
+    Base["MessageDataBase"] --> Union["MessageData"]
+    Union --> Text["Text and thinking"]
+    Union --> Sources["Attachments and record cards"]
+    Union --> Tools["Tool execution"]
+    Union --> Approval["Approval messages"]
+    Union --> Ticket["Escalation and ticket events"]
+    Union --> Meta["Metadata and token usage"]
+    Union --> System["System and direct messages"]
+    Union --> Email["Email envelope"]
+    Union --> Context["Context compaction"]

@@ -1,0 +1,5 @@
+flowchart LR
+    Source["Parent data model"] --> Format["Parent formatting logic"]
+    Format --> Props["InfoRow props"]
+    Props --> Render["InfoRow render"]
+    Render --> Surface["Detail or summary surface"]

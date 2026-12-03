@@ -1,0 +1,11 @@
+flowchart TD
+    Caller["OpenFrame caller"] --> TruncateText["TruncateText"]
+    TruncateText --> Measure["useIsTruncated"]
+    TruncateText --> Tooltip["FloatingTooltip"]
+    TruncateText --> LoadingScope["useLoadingScope"]
+    LoadingScope --> Skeleton["TextLineSkeleton"]
+    TruncateText --> Classes["ODS classes via cn"]
+    Measure --> Overflow["Overflow state"]
+    Overflow --> Tooltip
+    Tooltip --> Trigger["Configured trigger wrapper"]
+    Tooltip --> FullValue["Full tooltip content"]

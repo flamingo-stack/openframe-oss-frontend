@@ -1,0 +1,12 @@
+flowchart TD
+    Caller["Mingo Chat Surface"] --> Composite["ChatDialogModals"]
+    Composite --> Rename["RenameChatModal"]
+    Composite --> Archive["ArchiveChatModal"]
+    Composite --> Unarchive["UnarchiveChatModal"]
+    Rename --> Modal["ModalV2 Primitives"]
+    Archive --> Modal
+    Unarchive --> Modal
+    Rename --> Controls["Button and Label"]
+    Archive --> Controls
+    Unarchive --> Controls
+    Composite --> Manager["Chat Dialog Manager"]

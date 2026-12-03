@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Form as Release form
+    participant Sections as Sections manager
+    participant Editor as Section editor
+    Form->>Sections: Provide entries and change callbacks
+    Sections->>Editor: Provide one array, label, callback, expandAll
+    Editor->>Editor: User adds, edits, expands, or removes an entry
+    Editor-->>Sections: Invoke section-specific callback
+    Sections-->>Form: Forward updated ChangelogEntry[]
+    Form->>Sections: Re-render with updated state

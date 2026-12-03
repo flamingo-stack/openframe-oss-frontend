@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Component Renders"] --> Read["Read Loaded Component"]
+    Read --> Ready{{"Component Loaded?"}}
+    Ready -->|"Yes"| Real["Render Actions Menu Dropdown"]
+    Ready -->|"No"| Fallback["Render Inert Trigger Fallback"]
+    Fallback --> Effect["Effect Starts Shared Import"]
+    Effect --> Pending["Import Promise Remains Shared"]
+    Pending --> Resolve["Import Resolves"]
+    Resolve --> Save["Store Actions Menu Dropdown"]
+    Save --> Notify["Notify All Subscribers"]
+    Notify --> Rerender["Instances Re-render"]
+    Rerender --> Real

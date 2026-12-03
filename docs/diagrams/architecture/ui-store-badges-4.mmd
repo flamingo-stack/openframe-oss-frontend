@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Consumer as "Application"
+    participant BadgeLinks as "Store Badge Links"
+    participant Shim as "Link Shim"
+    participant Store as "App Store or Google Play"
+    Consumer->>BadgeLinks: Provide listing URL and openInNewTab
+    BadgeLinks->>BadgeLinks: Omit unavailable listings
+    BadgeLinks->>Shim: Render URL with target and rel
+    Shim->>Store: Navigate to listing
+    Store-->>Shim: Display official store page

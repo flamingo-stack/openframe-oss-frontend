@@ -1,0 +1,11 @@
+flowchart TD
+    Input["Heading ReactNode"] --> Kind{"Node kind"}
+    Kind -->|"string"| Split["Split sentence marks"]
+    Kind -->|"array"| Map["Process each child"]
+    Kind -->|"React element"| Clone["Clone and process children"]
+    Kind -->|"other"| Keep["Return unchanged"]
+    Split --> Mark["Wrap qualifying marks in accent span"]
+    Map --> Output["Processed heading node"]
+    Clone --> Output
+    Mark --> Output
+    Keep --> Output

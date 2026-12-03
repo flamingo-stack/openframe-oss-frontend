@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Visitor
+    participant Host
+    participant Endpoint
+    participant DownloadPage
+    participant Analytics
+    Visitor->>Host: Open download surface
+    Host->>Endpoint: GET /api/downloads
+    Endpoint-->>Host: DownloadsPublic
+    Host->>DownloadPage: Render desktop and mobile options
+    Visitor->>DownloadPage: Choose installer or command
+    DownloadPage->>Analytics: DownloadActionEvent
+    DownloadPage-->>Visitor: Start download or copy command

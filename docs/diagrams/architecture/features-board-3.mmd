@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Pointer as "Pointer or keyboard"
+    participant Aim as "Aim model"
+    participant Preview as "Insertion preview"
+    participant Resolve as "Drop resolver"
+    participant Host as "Host application"
+    Pointer->>Aim: Identify column and insertion index
+    Aim->>Preview: Draw line or keyboard target
+    Pointer->>Resolve: Commit the selected target
+    Resolve->>Aim: Convert target to the same slot model
+    Aim->>Host: Emit BoardChange
+    Host-->>Pointer: Return updated columns

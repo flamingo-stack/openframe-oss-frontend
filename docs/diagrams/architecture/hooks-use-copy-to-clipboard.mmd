@@ -1,0 +1,6 @@
+flowchart LR
+    Caller["React component"] --> Hook["useCopyToClipboard"]
+    Hook --> Clipboard["navigator.clipboard.writeText"]
+    Hook --> Toast["useToast"]
+    Hook --> State["copied state"]
+    State --> Caller

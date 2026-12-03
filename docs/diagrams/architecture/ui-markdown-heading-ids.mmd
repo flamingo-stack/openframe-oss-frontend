@@ -1,0 +1,14 @@
+flowchart TD
+    Source["Processed Markdown Source"] --> Scan["scanHeadings"]
+    Source --> Plain["stripInlineMarkdown"]
+    Sections["Optional Backend Sections"] --> Build["buildHeadingIdMap"]
+    Scan --> Build
+    Plain --> Build
+    Dedupe["createHeadingIdDeduper"] --> Build
+    Build --> Map["Line to Heading ID Map"]
+    Map --> Context["HeadingIdMapContext"]
+    Context --> Lookup["useHeadingId"]
+    Offset["HeadingLineOffsetContext"] --> Lookup
+    Lookup --> Renderer["Heading Renderer"]
+    Map --> Taken["useAssignedHeadingIds"]
+    Taken --> Fallback["resolveFallbackHeadingId"]

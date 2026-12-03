@@ -1,0 +1,7 @@
+flowchart TD
+    Record["Vendor API Record"] --> Selection["Logo Source Selection"]
+    Selection --> UrlPolicy["Image URL Policy"]
+    UrlPolicy --> VisualState["Image or Fallback State"]
+    Loading["Loading Boolean and data Attributes"] --> VisualState
+    VisualState --> Presentation["Square Avatar Presentation"]
+    Presentation --> Consumer["Table, Dropdown, Card, or Comparison View"]

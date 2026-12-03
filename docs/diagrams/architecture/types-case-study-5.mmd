@@ -1,0 +1,7 @@
+flowchart TD
+    Input["CaseStudyFilters"] --> Normalize["Normalize platform, tags, profile, and status criteria"]
+    Normalize --> Search["Apply search and discovery filters"]
+    Search --> Window["Apply limit, offset, or ids"]
+    Window --> Response["CaseStudyListResponse"]
+    Response --> Rows["data: CaseStudy[]"]
+    Response --> Count["count: number"]

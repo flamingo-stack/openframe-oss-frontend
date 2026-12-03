@@ -1,0 +1,6 @@
+flowchart LR
+    DialogSource["Mingo dialog list"] --> Grouping["groupDialogsByDay"]
+    Grouping --> Timestamp["dialogTimestamp"]
+    Grouping --> DayLabel["chatDayLabel"]
+    Grouping --> Groups["DialogDayGroup array"]
+    Groups --> History["Mingo history or archive presentation"]

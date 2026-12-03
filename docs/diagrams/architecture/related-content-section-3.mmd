@@ -1,0 +1,10 @@
+flowchart LR
+    Refs["Content References"] --> GroupByType["Group by Type"]
+    GroupByType --> Config["CONTENT_REF_GROUPS"]
+    Config --> LayoutChoice{"List or Grid?"}
+    LayoutChoice -->|"List"| List["Stacked Cards"]
+    LayoutChoice -->|"Grid"| Grid["Responsive Grid"]
+    Config --> Size["Card Size"]
+    GroupByType --> SameType["Hoist Host Type"]
+    SameType --> Ordered["Ordered Groups"]
+    Ordered --> LayoutChoice

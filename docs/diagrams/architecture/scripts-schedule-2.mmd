@@ -1,0 +1,9 @@
+flowchart LR
+    Schedule["Schedule details"] --> Trigger{{"Event-driven trigger?"}}
+    Trigger -->|"Yes"| Scripts["Scheduled Scripts"]
+    Trigger -->|"Yes"| Devices["Assigned Devices"]
+    Trigger -->|"Yes"| History["Execution History"]
+    Trigger -->|"No"| Runs["Schedule Runs"]
+    Trigger -->|"No"| History
+    Runs --> RunDetail["Run details"]
+    History --> Filters["Search, facets, and paging"]

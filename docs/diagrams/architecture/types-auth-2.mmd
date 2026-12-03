@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> loading
+    loading --> authenticated: Session resolved
+    loading --> unauthenticated: No valid session
+    authenticated --> unauthenticated: Sign out
+    unauthenticated --> loading: Start sign in
+    loading --> loading: Refresh session
+    authenticated --> loading: Revalidate session

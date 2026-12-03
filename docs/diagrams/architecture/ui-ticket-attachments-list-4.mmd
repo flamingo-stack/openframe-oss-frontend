@@ -1,0 +1,9 @@
+flowchart LR
+    Source["Ticket Data Source"] --> Normalize["Consumer Normalization"]
+    Normalize --> Props["TicketAttachment Props"]
+    Props --> Render["Rendered Attachment List"]
+    Render --> Interaction["User Interaction"]
+    Interaction --> Callback["Consumer Callback"]
+    Callback --> Mutation["Domain Mutation or Download"]
+    Mutation --> Refresh["Updated Consumer State"]
+    Refresh --> Props

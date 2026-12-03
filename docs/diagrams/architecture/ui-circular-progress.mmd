@@ -1,0 +1,10 @@
+flowchart LR
+    Host["Host feature"] -->|"percentage and display options"| Progress["CircularProgress"]
+    Progress -->|"variant color lookup"| Tokens["ODS color variables"]
+    Progress -->|"radius and circumference math"| Geometry["SVG ring geometry"]
+    Geometry --> Track["Track circle"]
+    Geometry --> Ring["Progress circle"]
+    Progress --> Label["Optional center label"]
+    Track --> Surface["Rendered progress indicator"]
+    Ring --> Surface
+    Label --> Surface

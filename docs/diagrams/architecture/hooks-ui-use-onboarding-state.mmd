@@ -1,0 +1,8 @@
+flowchart LR
+    Consumer["Onboarding UI Consumer"] --> Hook["useOnboardingState"]
+    Hook --> ReactState["React State"]
+    Hook --> Storage["Onboarding Storage Utilities"]
+    Storage --> LocalStorage["Browser localStorage"]
+    LocalStorage -.-> Event["localStorageUpdate Event"]
+    Event --> Hook
+    Config["OnboardingStepConfig"] --> Consumer

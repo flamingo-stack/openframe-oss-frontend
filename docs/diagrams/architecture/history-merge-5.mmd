@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Host as Host store
+    participant Stream as Realtime reducer
+    participant Query as History query
+    participant Merge as History Merge
+    Stream->>Host: Append synthetic chunks
+    Query->>Host: Deliver processed history snapshot
+    Host->>Merge: Pass history, existing rows, and active stream id
+    Merge->>Merge: Pin active or richer trailing twin
+    Merge->>Host: Return history plus live tail
+    Stream->>Host: Append later chunks to the same stream row

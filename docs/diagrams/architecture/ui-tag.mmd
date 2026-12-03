@@ -1,0 +1,9 @@
+flowchart TD
+    Caller["Feature Or Page"] --> Tag["Tag Component"]
+    Tag --> Variants["Variant And Size Classes"]
+    Tag --> Label["Label Presentation"]
+    Tag --> Loading["Loading Scope And Skeleton"]
+    Tag --> Close["Optional Close Button"]
+    Label --> Truncation["Truncation Detection"]
+    Label --> Tooltip["Floating Tooltip When Clipped"]
+    Variants --> Theme["OpenFrame Design Tokens"]

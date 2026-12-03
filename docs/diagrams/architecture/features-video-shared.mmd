@@ -1,0 +1,7 @@
+flowchart LR
+    Consumer["Application video surface"] --> Dispatcher["Video dispatcher"]
+    Dispatcher --> Shared["Features Video Shared"]
+    Shared --> YouTube["YouTube facade"]
+    Shared --> FilePlayer["File player"]
+    Shared --> Browser["Browser interaction state"]
+    Shared --> Failure["Failure event and retry UI"]

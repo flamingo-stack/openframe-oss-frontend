@@ -1,0 +1,7 @@
+flowchart LR
+    Empty["EmptyState"] --> NextShim["embed-shims/next-navigation"]
+    NextShim --> Push["push for destination navigation"]
+    NextShim --> Replace["replace for filter reset"]
+    Empty --> SharedButton["ui/button Button"]
+    Empty --> Lucide["lucide-react icons"]
+    BrowserState["window.location pathname, search, hash"] --> Empty

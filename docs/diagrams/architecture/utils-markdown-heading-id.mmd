@@ -1,0 +1,8 @@
+flowchart LR
+    Source["Markdown source"] --> Scan["scanHeadings"]
+    Scan --> Slug["slugifyHeadingText"]
+    Slug --> Deduper["createHeadingIdDeduper"]
+    Deduper --> Render["Rendered heading ids"]
+    Scan --> Sections["Section and table-of-contents metadata"]
+    Render --> DeepLinks["Deep links and scroll targets"]
+    Sections --> DeepLinks

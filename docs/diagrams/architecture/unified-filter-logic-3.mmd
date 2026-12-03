@@ -1,0 +1,12 @@
+flowchart TD
+    Chip["Chip Identifier"] --> Split["Split Type And Value"]
+    Split --> Category{{"Category?"}}
+    Split --> Subcategory{{"Subcategory?"}}
+    Split --> Tag{{"Tag?"}}
+    Split --> GenericFilter{{"Generic Filter?"}}
+    Split --> Pricing{{"Pricing?"}}
+    Category --> RemoveCategory["Remove Category"]
+    Subcategory --> RemoveSubcategory["Remove Subcategory"]
+    Tag --> RemoveTag["Remove Tag"]
+    GenericFilter --> RemoveGeneric["Remove Generic Filter"]
+    Pricing --> RemovePricing["Remove Pricing"]

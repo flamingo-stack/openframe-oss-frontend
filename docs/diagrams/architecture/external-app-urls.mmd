@@ -1,0 +1,6 @@
+flowchart LR
+    ChatData["Chat External Identifier"] --> UrlBuilder["clickupTaskUrl"]
+    UrlBuilder -->|"valid identifier"| ClickUpUrl["ClickUp Task URL"]
+    UrlBuilder -->|"missing identifier"| NoLink["null"]
+    ClickUpUrl --> ChatSurface["Chat Link Surface"]
+    ChatSurface --> ClickUp["ClickUp Web Application"]

@@ -1,0 +1,13 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Buffering: startInitialBuffering
+    Idle --> Fetching: catchUpChunks
+    Buffering --> Fetching: catchUpChunks
+    Fetching --> Fetching: another request queues parameters
+    Fetching --> Reconciling: fetch resolves for current run
+    Fetching --> Idle: dialog changed or run superseded
+    Reconciling --> Idle: merge and process complete
+    Reconciling --> Fetching: queued catch-up exists
+    Reconciling --> Idle: no queued request
+    Idle --> Buffering: resetAndCatchUp
+    Buffering --> Idle: fetcher unavailable and buffer flushes

@@ -1,0 +1,8 @@
+flowchart LR
+    Consumer["Dashboard or feature consumer"] --> Props["DashboardInfoCardProps"]
+    Props --> Card["Ui Dashboard Info Card"]
+    Card --> Progress["CircularProgress"]
+    Card --> Skeleton["UnifiedSkeleton and TextLineSkeleton"]
+    Card --> Feedback["Tag, FloatingTooltip, and QuestionCircleIcon"]
+    Card --> Navigation["Next navigation shim"]
+    Core["OpenFrame Frontend Core library"] --> Card

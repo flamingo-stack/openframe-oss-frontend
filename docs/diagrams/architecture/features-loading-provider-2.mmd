@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Active: setIsLoading(true)
+    Active --> Active: timer tick every 200 ms
+    Active --> Finishing: setIsLoading(false)
+    Finishing --> Idle: 500 ms timeout
+    Idle --> Idle: setIsLoading(false)

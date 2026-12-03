@@ -1,0 +1,7 @@
+flowchart TD
+    App["Host application"] --> Input["HistoryMergeInput"]
+    Input --> Core["History Merge utility"]
+    Core --> Output["ChatMessage list"]
+    Output --> App
+    Protocol["Chat protocol types and helpers"] --> Core
+    Attachments["OpenFrame attachment key helper"] --> Core

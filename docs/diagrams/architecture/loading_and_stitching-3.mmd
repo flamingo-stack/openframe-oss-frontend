@@ -1,0 +1,28 @@
+sequenceDiagram
+    participant Caller
+    participant Loader
+    participant Source
+    participant Parser
+    participant Stitcher
+    participant Sink
+    Caller->>Loader: loadSessionSegments(sources, sink)
+    Loader->>Source: Invoke next source
+    Source-->>Loader: ArrayBuffer or error
+    Loader->>Parser: parseMcrec(bytes)
+    Parser-->>Loader: ParsedRecording
+    Loader->>Stitcher: stitchRecordings(previous, next)
+    Stitcher-->>Loader: Combined ParsedRecording
+    Loader->>Sink: isCurrent()
+    Sink-->>Loader: true or false
+    alt first successful segment
+        Loader->>Sink: start(recording, complete)
+        Sink-->>Loader: completion
+        Loader->>Sink: isCurrent()
+    else later successful segment
+        Loader->>Sink: extend(recording, complete)
+    end
+    alt more sources remain
+        Loader->>Source: Invoke next source
+    else loading is finished
+        Loader-->>Caller: { failed }
+    end

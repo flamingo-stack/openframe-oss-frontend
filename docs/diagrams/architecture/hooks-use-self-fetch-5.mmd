@@ -1,0 +1,6 @@
+flowchart LR
+    App["OpenFrame OSS Frontend"] --> Package["openframe-frontend-core 0.0.977"]
+    Package --> Hook["useSelfFetch"]
+    Hook --> Loading["useLoadingScope"]
+    Hook --> Content["contentFetch"]
+    Content --> Transport["Embed Content Transport"]

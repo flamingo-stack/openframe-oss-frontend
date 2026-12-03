@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Feature as Page feature
+    participant Any as pathMatchesAny
+    participant Match as matchesPathPattern
+    participant Compiler as Pattern compiler
+    Feature->>Any: pathname and pattern list
+    Any->>Match: evaluate next pattern
+    Match->>Compiler: trim and compile pattern
+    Compiler-->>Match: regular expression or null
+    Match-->>Any: true or false
+    Any-->>Feature: first match result or false

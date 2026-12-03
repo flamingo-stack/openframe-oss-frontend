@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Chat Turn Starts"] --> Live["Live Transport Delivers Chunk"]
+    Live --> Decode["Decode Into ChunkData"]
+    Decode --> Classify["Associate NATS Message Type When Applicable"]
+    Classify --> Buffer["Buffer As BufferedChunk"]
+    Buffer --> Apply["Apply To Chat State"]
+    Apply --> Render["Render Text, Tool, Or Approval State"]
+    Live --> Missing{{"Sequence Gap?"}}
+    Missing -->|"Yes"| Fetch["Call FetchChunksFunction"]
+    Fetch --> History["Receive ChunkData Array"]
+    History --> Apply
+    Missing -->|"No"| Render

@@ -1,0 +1,9 @@
+flowchart TD
+    Click["User selects an ask action"] --> Check["Runtime available?"]
+    Check -->|"No"| Hidden["Render no ask action"]
+    Check -->|"Yes"| Custom["Runtime open callback present?"]
+    Custom -->|"Yes"| Callback["Call open request"]
+    Custom -->|"No"| Event["Dispatch default ask-ai open event"]
+    Callback --> Prompt["Optionally submit prompt"]
+    Event --> Prompt
+    Prompt --> Report["Invoke onAsk after send"]

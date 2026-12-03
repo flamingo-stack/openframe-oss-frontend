@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Ready
+    Ready --> Loading: actions are being read
+    Loading --> Ready: actions arrive
+    Ready --> Empty: no actions
+    Empty --> Reserved: reserve is enabled
+    Empty --> Hidden: reserve is disabled
+    Reserved --> Ready: actions become available
+    Hidden --> Ready: actions become available

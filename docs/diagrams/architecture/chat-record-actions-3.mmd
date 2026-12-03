@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Host as Chat Host
+    participant Provider as RecordActionsProvider
+    participant Surface as Record Surface
+    participant Hook as useRecordActions
+    participant Handler as Host Handler
+
+    Host->>Provider: Provide RecordActionHandlers
+    Provider->>Surface: Expose context to descendants
+    Surface->>Hook: Read action context
+    Hook-->>Surface: Return onDiscuss, onDisplay, and held
+    Surface->>Handler: Invoke selected callback with ChatRef
+    Handler-->>Surface: Update the open conversation or display record

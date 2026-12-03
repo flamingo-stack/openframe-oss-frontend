@@ -1,0 +1,7 @@
+flowchart TD
+    Q["GraphQL Query Definition"] --> P["Extract Variable Metadata"]
+    P --> S{{"Scalar or Input Object?"}}
+    S -->|"Scalar"| U["Coerce URL Value"]
+    S -->|"Input Object"| I["Use Schema-Aware Flattening"]
+    U --> R["Read or Write URL State"]
+    I --> R

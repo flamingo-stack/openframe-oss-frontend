@@ -1,0 +1,6 @@
+flowchart LR
+    Host["Entity-specific host"] --> State["Processing state and callbacks"]
+    State --> Section["TranscribeSummarizeSection"]
+    Section --> Enrich["Shared AIEnrichSection"]
+    Enrich --> User["Generate, regenerate, or cancel interaction"]
+    User --> Host

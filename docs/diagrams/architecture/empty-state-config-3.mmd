@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Chat as Chat Surface
+    participant Hook as Empty State Hook
+    participant Topic as Page Topic Context
+    participant Query as React Query
+    participant Fetch as Authenticated Fetch
+    participant Host as Host Endpoint
+    Chat->>Hook: Request configuration with emptyStateUrl
+    Hook->>Topic: Read current topic
+    Topic-->>Hook: Topic or no topic
+    Hook->>Query: Query by topic-aware URL
+    Query->>Fetch: Fetch configuration with abort signal
+    Fetch->>Host: GET empty-state URL
+    Host-->>Fetch: Configuration or non-success response
+    Fetch-->>Query: Normalized config or neutral fallback
+    Query-->>Hook: Data and loading state
+    Hook-->>Chat: Config, loading, and loaded

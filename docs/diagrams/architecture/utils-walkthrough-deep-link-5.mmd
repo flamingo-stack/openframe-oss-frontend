@@ -1,0 +1,6 @@
+flowchart LR
+    Input["Absolute or Relative URL"] --> Delimiter["Select ? or &"]
+    Delimiter --> Param["Append walkthrough=1"]
+    Param --> Output["Deep-Link URL"]
+    Output --> Page["Target Page"]
+    Page --> Read["Widget Reads Parameter Presence"]

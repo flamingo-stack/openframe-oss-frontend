@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Store Starts"] --> Waiting["isLoaded False, No Flag Values"]
+    Waiting --> Response["Server Response"]
+    Response --> Values["setFlags: Replace Map"]
+    Response --> Empty["setLoaded: Mark Terminal"]
+    Values --> Ready["isLoaded True"]
+    Empty --> Ready
+    Ready --> Reset["reset"]
+    Reset --> Waiting

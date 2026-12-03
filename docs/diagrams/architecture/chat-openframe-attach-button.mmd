@@ -1,0 +1,7 @@
+flowchart LR
+    Composer["Chat Composer"] -->|"onClick callback"| AttachButton["Chat Openframe Attach Button"]
+    AttachButton -->|"click event"| FilePicker["File Picker Workflow"]
+    FilePicker --> AttachmentState["Attachment State and Upload Handling"]
+    AttachmentState --> PreviewSurface["Attachment Preview Surface"]
+    AttachButton --> ButtonPrimitive["Button Primitive"]
+    AttachButton --> PlusIcon["Plus Icon"]

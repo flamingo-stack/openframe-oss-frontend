@@ -1,0 +1,11 @@
+flowchart LR
+    Value["Classification Value"] --> Lookup["vendorClassificationCopy"]
+    Lookup --> HasIcon{{"Configured Icon?"}}
+    HasIcon -->|"No"| Empty["No Icon"]
+    HasIcon -->|"Yes"| Resolve["resolveIcon By Name"]
+    Resolve --> Group{{"License Group?"}}
+    Group -->|"No"| Bare["Bare Tone-Aware Icon"]
+    Group -->|"Yes"| Tile["Icon Tile"]
+    Tile --> Accent{{"Accent Tone?"}}
+    Accent -->|"Yes"| Tint["Apply Optional Accent Color"]
+    Accent -->|"No"| Neutral["Use Border Tile"]

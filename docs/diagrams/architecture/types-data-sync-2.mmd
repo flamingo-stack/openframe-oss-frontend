@@ -1,0 +1,7 @@
+flowchart TD
+    Input["Unknown Runtime Value"] --> StringCheck{"Is the value a string?"}
+    StringCheck -->|"No"| Invalid["Invalid DataSyncSource"]
+    StringCheck -->|"Yes"| KeyCheck{"Is it an own registry key?"}
+    KeyCheck -->|"No"| Invalid
+    KeyCheck -->|"Yes"| Valid["Narrowed DataSyncSource"]
+    Valid --> Build["Build or Accept DataSync"]

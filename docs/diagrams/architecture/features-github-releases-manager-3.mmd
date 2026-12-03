@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Displaying
+    Displaying --> Editing: User changes an entry
+    Editing --> ParentUpdate: onChange receives next list
+    ParentUpdate --> Displaying: Parent supplies updated releases
+    Displaying --> Empty: List has no entries
+    Empty --> Editing: User adds a release

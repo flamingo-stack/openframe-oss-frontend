@@ -1,0 +1,9 @@
+flowchart TD
+    Consumer["Avatar, Entity Image, or Markdown Image"] --> ImageSrc["useAuthedImageSrc"]
+    Consumer --> Image["useAuthedImage"]
+    ImageSrc --> Image
+    Image --> Asset["useAuthedAsset"]
+    Asset --> Contract["AuthedAsset and AuthedAssetStatus"]
+    Asset --> Cache["clearAuthedAssetCache"]
+    ImageCache["clearAuthedImageCache"] --> Cache
+    Asset --> Adapter["EmbedAuthAdapter"]

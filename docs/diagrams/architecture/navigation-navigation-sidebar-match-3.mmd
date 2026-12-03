@@ -1,0 +1,12 @@
+flowchart TD
+    Candidate["Candidate Item"] --> Explicit{{"Explicit isActive?"}}
+    Explicit -->|"true"| Winner["Highest Priority"]
+    Explicit -->|"false"| Reject["Reject Item"]
+    Explicit -->|"unset"| Match["Evaluate match or path"]
+    Match --> Function{{"Functional Match?"}}
+    Function -->|"yes"| FunctionScore["Function Score"]
+    Function -->|"no or declarative"| Rules["Evaluate Rules"]
+    Rules --> Specificity["Path, Query, Exactness"]
+    FunctionScore --> Rank["Compare Candidates"]
+    Specificity --> Rank
+    Rank --> Winner

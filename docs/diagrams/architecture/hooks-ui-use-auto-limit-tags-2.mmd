@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Consumer
+    participant Hook
+    participant Observer
+    participant Browser
+    Consumer->>Hook: Render with options and returned refs
+    Consumer->>Browser: Attach middle, tag-copy, placeholder, badge, and input elements
+    Hook->>Observer: Observe middle zone
+    Observer->>Hook: Report initial or resized layout
+    Hook->>Browser: Read CSS metrics and element widths
+    Browser-->>Hook: Return width, padding, gap, and min-width values
+    Hook->>Hook: Derive the fitting tag count
+    Hook-->>Consumer: Expose updated visibleCount

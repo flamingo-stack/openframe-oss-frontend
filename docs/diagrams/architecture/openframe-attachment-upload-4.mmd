@@ -1,0 +1,15 @@
+stateDiagram-v2
+    [*] --> Waiting
+    Waiting --> Uploading: queue starts run
+    Uploading --> DraftCreated: createUpload succeeds
+    DraftCreated --> Uploading: PUT begins
+    Uploading --> Checking: PUT succeeds
+    Checking --> Ready: completeUpload returns usable status
+    Checking --> Processing: completeUpload starts server checks
+    Processing --> Ready: surrounding status handling
+    Uploading --> Failed: non-abort error
+    Checking --> Failed: non-abort error
+    Waiting --> Removed: queue removal
+    Uploading --> Cancelled: signal aborted
+    Checking --> Cancelled: signal aborted
+    DraftCreated --> Cancelled: signal aborted

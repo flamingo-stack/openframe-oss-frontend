@@ -1,0 +1,14 @@
+flowchart TD
+    Client["NATS Client"] --> Ext["ServiceExt"]
+    Ext --> Builder["ServiceBuilder"]
+    Builder --> Service["Service"]
+    Service --> Group["Group"]
+    Service --> EndpointBuilder["EndpointBuilder"]
+    Group --> EndpointBuilder
+    EndpointBuilder --> Endpoint["Endpoint"]
+    Endpoint --> Request["Request"]
+    Request --> Response["NATS Response"]
+    Service --> Control["Control Verb Handler"]
+    Control --> Ping["PingResponse"]
+    Control --> Info["Info"]
+    Control --> Stats["Stats"]

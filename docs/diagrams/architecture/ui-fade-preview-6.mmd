@@ -1,0 +1,11 @@
+flowchart LR
+    Input["Children and props"] --> Mode["Resolve rendering mode"]
+    Mode --> Height["Resolve collapsed height"]
+    Mode --> Need["Resolve fade and toggle need"]
+    Height --> Layout["Apply DOM height or max-height"]
+    Layout --> Observe["Read scrollHeight, clientHeight, and item bounds"]
+    Observe --> State["Update measurement state"]
+    State --> Layout
+    Need --> Visuals["Apply mask and toggle visibility"]
+    State --> Visuals
+    Visuals --> Reader["Reader sees stable preview"]

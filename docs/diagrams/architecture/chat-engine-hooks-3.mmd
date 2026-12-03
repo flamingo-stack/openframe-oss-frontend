@@ -1,0 +1,9 @@
+flowchart TD
+    Select["Dialog selected"] --> Read["Read first history page"]
+    Read --> Guard["Verify dialog and load sequence"]
+    Guard --> Process["Process historical messages"]
+    Process --> Hydrate["Hydrate thread store"]
+    Hydrate --> Resume["Resume tail from sequence"]
+    Hydrate --> Older["Expose older-message cursor"]
+    Older --> Page["Load older page"]
+    Page --> Prepend["Prepend processed messages"]

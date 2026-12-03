@@ -1,0 +1,8 @@
+flowchart TD
+    App["OpenFrame web application"] --> Wrapper["FieldWrapper"]
+    Wrapper --> Control["Child control"]
+    Wrapper --> Label["Label"]
+    Wrapper --> Required["RequiredMark"]
+    Wrapper --> Classes["cn class-name utility"]
+    Wrapper --> Status["Positioned status message"]
+    Library["openframe-frontend-core library"] --> Wrapper

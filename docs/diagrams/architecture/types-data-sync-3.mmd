@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Mirror as Mirror
+    participant Host as Page Host
+    participant API as Page Endpoint
+    participant UI as Shared Page UI
+    Mirror->>Host: Read records from source
+    Host->>Host: Record successful read time
+    UI->>API: Request records and sync metadata
+    API-->>UI: Records plus DataSync
+    UI->>UI: Resolve source display name
+    UI-->>UI: Render source and last-read status

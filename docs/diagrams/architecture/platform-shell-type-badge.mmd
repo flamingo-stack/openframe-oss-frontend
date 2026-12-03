@@ -1,0 +1,10 @@
+flowchart LR
+    App["Frontend application"] --> Badge["ShellTypeBadge"]
+    Badge --> Normalize["Normalize shell type"]
+    Normalize --> Labels["getShellLabel and shellLabels"]
+    Normalize --> IconMap["Typed shell icon map"]
+    IconMap --> Icons["Brand icon components"]
+    Badge --> Classes["cn class merger"]
+    Labels --> Render["Icon plus text label"]
+    Icons --> Render
+    Classes --> Render

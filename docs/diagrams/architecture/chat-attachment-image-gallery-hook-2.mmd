@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Click inside chat content"] --> Target["Read event target"]
+    Target --> Image["Find nearest img element"]
+    Image --> Match{"Attachment view prefix matches?"}
+    Match -->|"No"| Ignore["Ignore click"]
+    Match -->|"Yes"| Boundary["Find nearest data-message-role ancestor"]
+    Boundary --> Fallback{"Message boundary exists?"}
+    Fallback -->|"No"| Single["Open gallery with clicked image"]
+    Fallback -->|"Yes"| Collect["Collect images in DOM order"]
+    Collect --> Filter["Keep images with matching attachment prefix"]
+    Filter --> Any{"Matching images remain?"}
+    Any -->|"No"| Ignore
+    Any -->|"Yes"| Index["Compute clicked image index"]
+    Index --> Open["Open gallery at initial index"]

@@ -1,0 +1,6 @@
+flowchart TD
+    Hub["Hub Application"] --> HubProvider["Canonical Runtime Value"]
+    Embed["Embedded Application"] --> EmbedProvider["Proxied Runtime Value"]
+    HubProvider --> Shared["Shared Library Consumers"]
+    EmbedProvider --> Shared
+    Shared --> HostRoute["Host-Owned Endpoint"]

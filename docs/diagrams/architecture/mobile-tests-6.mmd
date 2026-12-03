@@ -1,0 +1,10 @@
+flowchart LR
+    Assets["Instrumentation Assets"] --> Shared["SharedCases"]
+    Cache["Target Cache Directory"] --> Shared
+    Shared --> Manifest["Manifest Cases"]
+    Shared --> Bundle["Bundle Cases"]
+    Shared --> Environment["Environment Cases"]
+    Shared --> Decisions["Decision Cases"]
+    Shared --> Keys["Key ID Cases"]
+    Android["Android Security Provider And ART"] --> Bundle
+    Android --> Keys

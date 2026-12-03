@@ -1,0 +1,13 @@
+flowchart TD
+    Host["Host Page"] --> Profile["AuthorProfile Data"]
+    Host --> View["AuthorDetailView"]
+    Host --> Slot["children Slot"]
+    Profile --> View
+    View --> Identity["Identity Header"]
+    View --> Biography["Biography"]
+    View --> Topics["Expertise Badges"]
+    View --> Slot
+    View --> Avatar["Avatar Resolution"]
+    Avatar --> Proxy["Injected Proxy Mapper"]
+    Avatar --> Runtime["Optional Chat Runtime"]
+    Avatar --> Raw["Original Avatar URL"]

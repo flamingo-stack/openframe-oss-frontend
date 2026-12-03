@@ -1,0 +1,13 @@
+flowchart TD
+    Root["Customer Interview"] --> Identity["Identity and Editorial Fields"]
+    Root --> Customer["Customer and Organization"]
+    Root --> Media["Video and Subtitle Data"]
+    Root --> AI["AI Processing and Generated Content"]
+    Root --> Publishing["Publishing and SEO"]
+    Root --> Relations["Optional Joined Relations"]
+    Identity --> IdFields["id, title, slug, timestamps"]
+    Customer --> CustomerFields["user_id, user, msp"]
+    Media --> MediaFields["main video, highlight video, teasers, quotes"]
+    AI --> AIFields["transcript, summary, speakers, clips, confidence"]
+    Publishing --> PublishFields["status, completed_at, author, SEO fields"]
+    Relations --> RelationFields["platforms, author, case study, associations"]

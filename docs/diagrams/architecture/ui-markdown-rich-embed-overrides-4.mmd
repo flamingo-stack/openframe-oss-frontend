@@ -1,0 +1,7 @@
+flowchart LR
+    Iframe["Raw Iframe"] --> Source["Check And Trim Source"]
+    Source --> Empty{{"Renderable Source?"}}
+    Empty -->|"No"| Nothing["Render Nothing"]
+    Empty -->|"Yes"| Youtube{{"YouTube URL?"}}
+    Youtube -->|"Yes"| Facade["Shared YouTube Video Facade"]
+    Youtube -->|"No"| Lazy["Lazy-Loaded Iframe"]

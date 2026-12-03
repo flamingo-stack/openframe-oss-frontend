@@ -1,0 +1,10 @@
+flowchart TD
+    Input["Host supplies props"] --> LoadingCheck{"loading value"}
+    LoadingCheck -->|"true or loading object"| LoadingView["Render real number and skeleton bars"]
+    LoadingCheck -->|"false or omitted"| CurrentCheck{"current?"}
+    CurrentCheck -->|"Yes"| AccentCheck{"accent supplied?"}
+    CurrentCheck -->|"No"| RestView["Secondary marker, primary title, secondary description"]
+    AccentCheck -->|"Yes"| ExplicitAccent["Inline accent color"]
+    AccentCheck -->|"No"| PlatformAccent["ODS accent classes"]
+    ExplicitAccent --> ActiveView["Current marker and title use accent"]
+    PlatformAccent --> ActiveView

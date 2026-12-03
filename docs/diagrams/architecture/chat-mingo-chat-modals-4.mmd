@@ -1,0 +1,10 @@
+flowchart LR
+    RenameTarget["renameTarget"] --> RenameOpen["isOpen = target exists"]
+    ArchiveTarget["archiveTarget"] --> ArchiveOpen["isOpen = target exists"]
+    RestoreTarget["restoreTarget"] --> RestoreOpen["isOpen = target exists"]
+    RenameOpen --> RenameModal["RenameChatModal"]
+    ArchiveOpen --> ArchiveModal["ArchiveChatModal"]
+    RestoreOpen --> RestoreModal["UnarchiveChatModal"]
+    RenameModal --> RenameClose["setRenameTarget(null)"]
+    ArchiveModal --> ArchiveClose["setArchiveTarget(null)"]
+    RestoreModal --> RestoreClose["setRestoreTarget(null)"]

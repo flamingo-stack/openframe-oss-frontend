@@ -1,0 +1,12 @@
+flowchart TD
+    Parent["Help Center List"] --> Card["Help Center Card"]
+    Card --> Scope["Loading Scope"]
+    Scope --> Skeleton["Help Center Card Skeleton"]
+    Card --> Loaded["Loaded Card"]
+    Loaded --> Summary["Summary Button"]
+    Summary --> Content["Shared Card Row Content"]
+    Loaded --> Live["Optional Ticket Live Provider"]
+    Live --> Badges["Unread Badge"]
+    Loaded --> Detail["Ticket Detail Drawer"]
+    Detail --> Timeline["Ticket Timeline and Composer"]
+    Detail --> Actions["Close and Reopen Actions"]

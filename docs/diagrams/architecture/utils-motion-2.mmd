@@ -1,0 +1,10 @@
+flowchart TD
+    Intent["Semantic Motion Intent"] --> Decision{"What Is Happening?"}
+    Decision -->|"Arriving"| Enter["enter easing and 450 ms"]
+    Decision -->|"Leaving"| Exit["exit easing and 220 ms"]
+    Decision -->|"Replacing Content"| Swap["swap duration of 160 ms"]
+    Decision -->|"Traveling"| Travel["move easing"]
+    Travel --> Short["moveShort: 600 ms"]
+    Travel --> Long["moveLong: 1200 ms"]
+    Decision -->|"Group Arrival"| Stagger["90 ms stagger interval"]
+    Decision -->|"Idle Atmosphere"| Drift["4 px maximum drift"]

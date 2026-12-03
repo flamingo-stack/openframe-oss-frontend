@@ -1,0 +1,9 @@
+flowchart LR
+    HostApp["Host application"] --> Section["EntityVideoSection"]
+    Section --> CaptionHook["useCaptions"]
+    Section --> LoadingScope["useLoadingScope"]
+    Section --> Video["Video playback primitive"]
+    Section --> Bites["VideoBitesStrip"]
+    Section --> Markdown["Injected Markdown renderer"]
+    Video --> Sources["YouTube, Mux HLS, or MP4"]
+    Bites --> Teasers["Video teaser data"]

@@ -1,0 +1,7 @@
+flowchart TD
+    Input["Category Identifier"] --> Hook["useSubcategoryCountByCategory"]
+    Hook --> Ignore["Identifier Not Used"]
+    Ignore --> Output["Return Result"]
+    Output --> Count["data = 0"]
+    Output --> Ready["isLoading = false"]
+    Output --> NoError["error = null"]

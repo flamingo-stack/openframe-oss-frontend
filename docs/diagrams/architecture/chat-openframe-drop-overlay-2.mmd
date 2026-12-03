@@ -1,0 +1,7 @@
+flowchart TD
+    React["React runtime"] --> Overlay["OpenFrameDropOverlay"]
+    Types["OpenFrameDropOverlayProps"] --> Overlay
+    Tokens["OpenFrame design-system classes"] --> Overlay
+    Overlay --> Surface["Rendered overlay surface"]
+    Events["Host drag state"] --> Parent["Parent chat surface"]
+    Parent --> Overlay

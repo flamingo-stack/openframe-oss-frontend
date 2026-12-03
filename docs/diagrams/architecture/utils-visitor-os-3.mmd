@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Document as Document
+    participant Script as Before-Paint Script
+    participant Navigator as Navigator
+    participant CSS as Host CSS
+    Document->>Script: Execute before first paint
+    Script->>Navigator: Read platform hint, User-Agent, and touch points
+    Navigator-->>Script: Browser signals
+    Script->>Script: Apply visitor OS detection rule
+    alt Desktop system detected
+        Script->>Document: Set supplied attribute to mac, windows, or linux
+        Document->>CSS: Expose desktop attribute selector
+        CSS-->>Document: Show matching system variant
+    else Mobile or unknown system
+        Script->>Document: Leave attribute absent
+        CSS-->>Document: Show fallback variant
+    end

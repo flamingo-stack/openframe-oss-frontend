@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Receive Stream Entry"] --> Push["Call push(entry, key)"]
+    Push --> Accepted{\"Queued?\"}
+    Accepted -->|"No"| FlushRejected["Flush Pending Deltas"]
+    FlushRejected --> ApplyRejected["Apply Rejected Entry Synchronously"]
+    Accepted -->|"Yes"| Coalesce["Coalesce When Safe"]
+    Coalesce --> Wait["Wait for Frame or Fallback Timer"]
+    Wait --> Flush["Flush in Queue Order"]
+    Flush --> Apply["Call applyOne for Each Entry"]
+    Apply --> Report["Call onFlushed When Configured"]
+    ApplyRejected --> Continue["Continue Stream Processing"]
+    Report --> Continue

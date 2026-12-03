@@ -1,0 +1,8 @@
+flowchart LR
+    Caller["Registration Flow"] --> Client["Utils Access Code Client"]
+    Client --> Validate["Validation Endpoint"]
+    Client --> Consume["Consumption Endpoint"]
+    Client --> Types["Access Code Response Types"]
+    Runtime["Endpoints Runtime"] --> Adapter["React Integration Hook"]
+    Adapter --> Client
+    Adapter --> Caller

@@ -1,0 +1,10 @@
+flowchart TD
+    Caller["React Component"] --> Hook["useLocalStorage Hook"]
+    Hook --> State["React State"]
+    Hook --> Adapter["createLocalStorageAdapter"]
+    Adapter --> Browser["Browser Web Storage"]
+    Browser --> Native["Native storage Event"]
+    App["Application Storage Writer"] --> Custom["localStorageUpdate Event"]
+    Native --> Hook
+    Custom --> Parser["readLocalStorageUpdateDetail"]
+    Parser --> Hook

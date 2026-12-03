@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant UI as File manager UI
+    participant M as MeshCentralFileManager
+    participant T as MeshTunnel
+    participant A as MeshCentral agent
+    UI->>M: Request directory or transfer
+    M->>T: Send JSON operation
+    T->>A: Relay operation
+    A-->>T: JSON response or binary frame
+    T-->>M: Route text or bytes
+    M->>M: Correlate request or decode transfer
+    M-->>UI: Listing, progress, result, or error

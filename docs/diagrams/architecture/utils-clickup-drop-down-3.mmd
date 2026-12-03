@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Caller as Caller
+    participant Reader as Drop Down Reader
+    participant Fields as Task Fields
+    Caller->>Reader: Provide fields and field ID
+    Reader->>Fields: Find field by ID
+    Fields-->>Reader: Field or no match
+    Reader->>Reader: Check value and option configuration
+    Reader->>Reader: Try stable option ID
+    Reader->>Reader: Try numeric order index when needed
+    Reader-->>Caller: Selected ID and trimmed name, or null

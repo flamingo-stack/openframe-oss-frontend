@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Effect starts"] --> Read["Read current time"]
+    Read --> Elapsed["Compute elapsed time"]
+    Elapsed --> Eligible{"Elapsed time meets limit?"}
+    Eligible -->|"Yes"| Commit["Set throttled value"]
+    Commit --> Stamp["Record current time"]
+    Stamp --> Finish["Effect finishes"]
+    Eligible -->|"No"| Delay["Compute remaining delay"]
+    Delay --> Schedule["Create timeout"]
+    Schedule --> Cleanup["Cleanup clears timeout if needed"]
+    Schedule --> Fire["Timeout callback runs"]
+    Fire --> Commit

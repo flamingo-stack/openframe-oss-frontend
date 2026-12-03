@@ -1,0 +1,10 @@
+flowchart TD
+    Directory["EmployeeDirectoryRow"] --> Identity["Identity: id and full_name"]
+    Directory --> Optional["Optional list columns"]
+    Optional --> Contact["email and avatar_url"]
+    Optional --> Organization["department_id and department"]
+    Complete["Employee"] --> IdentityFields["Complete identity and profile fields"]
+    Complete --> OrganizationFields["Required department relationship"]
+    Profile["EmployeeProfileData"] --> ProfileFields["Profile identity and role fields"]
+    OrganizationFields --> DepartmentRef["DepartmentRef"]
+    ProfileFields --> DepartmentRef

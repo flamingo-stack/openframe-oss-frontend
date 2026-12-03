@@ -1,0 +1,27 @@
+sequenceDiagram
+    participant Caller
+    participant Card as InfoCard
+    participant Scope as Loading Scope
+    participant Rows as Value Rows
+    participant Clipboard as Copy Hook
+    participant Progress as Progress Bar
+
+    Caller->>Card: Provide data, shape, and loading option
+    Card->>Scope: Read ambient loading state
+    Scope-->>Card: Scope state
+    Card->>Card: Resolve effective loading state
+    alt Loading
+        Card->>Card: Build rows from skeleton shape
+        Card->>Rows: Render label and value skeletons
+        Card->>Progress: Render loading progress when requested
+    else Loaded
+        Card->>Card: Flatten item values into rows
+        Card->>Rows: Render labels, values, icons, and actions
+        opt Progress configured
+            Card->>Progress: Render value and thresholds
+        end
+    end
+    opt Value is copyable
+        Rows->>Clipboard: Copy selected value
+        Clipboard-->>Rows: Copied state
+    end

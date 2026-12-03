@@ -1,0 +1,7 @@
+flowchart LR
+    Caller["Chat disclosure caller"] --> State["Expanded state"]
+    State --> Chevron["ExpandChevron"]
+    Chevron --> Icon["Chevron02DownIcon"]
+    Chevron --> Classes["cn class composition"]
+    Icon --> Surface["Rendered chat surface"]
+    Classes --> Surface

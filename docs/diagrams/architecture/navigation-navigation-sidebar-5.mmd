@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant User as User
+    participant Sidebar as Navigation Sidebar
+    participant Host as Host Router
+    participant Path as Current Path
+
+    User->>Sidebar: Click navigation item
+    alt Modified or middle click
+        Sidebar-->>User: Preserve native anchor behavior
+    else Item callback exists
+        Sidebar->>Sidebar: Run item callback
+        Sidebar->>Sidebar: Close tablet overlay
+    else Host navigation callback exists
+        Sidebar->>Sidebar: Mark item pending
+        Sidebar->>Host: Call onNavigate(path)
+        Host->>Path: Commit route
+        Path-->>Sidebar: New currentPath
+        Sidebar->>Sidebar: Resolve committed active item
+        Sidebar->>Sidebar: Clear pending item
+    else No host navigation callback
+        Sidebar-->>User: Allow anchor default navigation
+    end

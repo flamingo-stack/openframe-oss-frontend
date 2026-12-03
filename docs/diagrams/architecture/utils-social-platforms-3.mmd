@@ -1,0 +1,11 @@
+flowchart TD
+    Url["URL or URL-like value"] --> Parse["Extract hostname"]
+    Parse --> Valid{"Hostname parsed?"}
+    Valid -->|"No"| Invalid["Return null"]
+    Valid -->|"Yes"| Iterate["Inspect supplied platform rows"]
+    Iterate --> Domains["Build primary and alternate hosts"]
+    Domains --> Match{"Host matches?"}
+    Match -->|"Yes"| Name["Return platform name"]
+    Match -->|"No"| More{"More rows?"}
+    More -->|"Yes"| Iterate
+    More -->|"No"| Website["Return website"]

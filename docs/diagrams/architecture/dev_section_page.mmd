@@ -1,0 +1,13 @@
+flowchart TD
+    Caller["Section page or embedding surface"] --> DevPage["DevSectionPage"]
+    DevPage --> Registry["OPENFRAME_DEV_SECTIONS"]
+    DevPage --> Router["Navigation router"]
+    DevPage --> ShellDecision{"Standalone shell?"}
+    ShellDecision -->|"yes"| PageShell["PageShell"]
+    ShellDecision -->|"no"| Content["page-shell-content"]
+    PageShell --> Layout["PageLayout"]
+    Content --> Layout
+    Layout --> View["DevSectionView"]
+    View --> Controls["Search and filter controls"]
+    View --> List["Caller-provided list body"]
+    Layout --> Faq["SharedPageFaq"]

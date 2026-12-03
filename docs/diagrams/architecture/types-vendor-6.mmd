@@ -1,0 +1,9 @@
+flowchart TD
+    Source["API or persisted data"] --> Normalize["Normalize vendor and feature records"]
+    Normalize --> VendorView["Vendor detail view"]
+    Normalize --> SearchView["Search and related-vendor view"]
+    Normalize --> CompareView["Comparison view"]
+    Normalize --> MatrixView["Category feature matrix"]
+    VendorView --> Media["Media and metadata presentation"]
+    CompareView --> ProsCons["Pros and cons"]
+    MatrixView --> Importance["Importance and coverage display"]

@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Incoming URL"] --> Read["Read First Scalar or All Array Values"]
+    Read --> Schema["Apply Parameter Schema"]
+    Schema --> Type["Coerce by Declared Type"]
+    Type --> Default["Use Declared Default or Absent Value"]
+    Default --> State["Application State"]
+    State --> Change["User Changes Filters or Pagination"]
+    Change --> Include["Apply Omission Rule"]
+    Include --> Encode["Encode Scalars, Arrays, and Objects"]
+    Encode --> Result["Updated Query String"]

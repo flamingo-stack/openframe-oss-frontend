@@ -1,0 +1,11 @@
+flowchart TD
+    Heading["Heading Node"] --> Authored{"Authored ID?"}
+    Authored -->|"yes"| Keep["Keep Authored ID"]
+    Authored -->|"no"| Mapped{"Mapped Source ID?"}
+    Mapped -->|"yes"| UseMap["Use Mapped ID"]
+    Mapped -->|"no"| Fallback["Slugify And Deduplicate"]
+    Keep --> Tag{"Demote H1?"}
+    UseMap --> Tag
+    Fallback --> Tag
+    Tag -->|"yes"| H2["Render H2"]
+    Tag -->|"no"| Original["Render Original Heading"]

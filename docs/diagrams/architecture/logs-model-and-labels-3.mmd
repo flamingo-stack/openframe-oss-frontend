@@ -1,0 +1,35 @@
+classDiagram
+    class UiLogEntry {
+        +string id
+        +string logId
+        +string timestamp
+        +status label and variant
+        +source name, toolType and icon
+        +device name and organization
+        +description title and details
+    }
+    class LogStatusVariant {
+        <<union>>
+        success
+        warning
+        error
+        grey
+        critical
+    }
+    class LogsTableFacets {
+        +severities
+        +toolTypes
+        +organizations
+    }
+    class LogsTableFilterOption {
+        +string id
+        +string label
+        +string value
+    }
+    class LogsTableDateFilter {
+        +sortDirection
+        +range
+        +onApply
+    }
+    UiLogEntry --> LogStatusVariant
+    LogsTableFacets --> LogsTableFilterOption

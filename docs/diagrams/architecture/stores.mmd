@@ -1,0 +1,10 @@
+flowchart LR
+    Shell["Application Shell"] --> Update["Desktop Update Store"]
+    DeviceViews["Device Views"] --> Devices["Devices Store"]
+    FeatureConsumers["Feature-Gated UI"] --> Flags["Feature Flags Store"]
+    OnboardingViews["Onboarding Surfaces"] --> Onboarding["Onboarding Store"]
+    NativeShell["Tauri Desktop Shell"] --> Update
+    DeviceApi["Device Data Boundary"] --> Devices
+    FlagQuery["Server Feature Flag Query"] --> Flags
+    ProgressHydrator["Onboarding Progress Hydrator"] --> Onboarding
+    OnboardingMutations["Onboarding Mutation Hooks"] --> Onboarding

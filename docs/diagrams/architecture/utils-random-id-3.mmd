@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant App as "Application"
+    participant Id as "randomId"
+    participant Crypto as "Web Crypto"
+    App->>Id: "Call randomId()"
+    Id->>Crypto: "getRandomValues(16 bytes)"
+    Crypto-->>Id: "Random byte array"
+    Id->>Id: "Set version and variant bits"
+    Id->>Id: "Encode and group hexadecimal bytes"
+    Id-->>App: "Version 4 UUID string"

@@ -1,0 +1,8 @@
+flowchart LR
+    App["Desktop Application"] --> Client["Core Client"]
+    Client --> Command["Command Channel"]
+    Command --> Handler["Connection Handler"]
+    Handler --> Server["NATS Server"]
+    Server --> Handler
+    Handler --> Events["Messages and Connection Events"]
+    Events --> Client

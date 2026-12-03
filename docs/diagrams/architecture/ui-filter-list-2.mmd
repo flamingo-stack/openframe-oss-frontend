@@ -1,0 +1,9 @@
+flowchart LR
+    State["Caller selectedIds"] --> Render["FilterList renders rows"]
+    Render --> Toggle["User toggles an item"]
+    Toggle --> Policy{"Multiple?"}
+    Policy -->|"Yes"| AddRemove["Add id or remove id"]
+    Policy -->|"No"| Replace["Use id or empty array"]
+    AddRemove --> Notify["onChange(nextIds)"]
+    Replace --> Notify
+    Notify --> State

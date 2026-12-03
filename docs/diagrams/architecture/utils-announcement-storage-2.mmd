@@ -1,0 +1,12 @@
+flowchart LR
+    Consumer["Announcement consumer"] --> Check["isAnnouncementDismissed"]
+    Consumer --> Dismiss["dismissAnnouncement"]
+    Test["Test or story reset"] --> Clear["clearAnnouncementDismissals"]
+    Mount["Announcement bar mount effect"] --> Cleanup["clearLegacyAnnouncementCache"]
+    Check --> Read["readDismissCookie"]
+    Read --> Compare["isDismissedCookieValue"]
+    Check --> LegacyRead["Legacy local-storage read"]
+    Dismiss --> Write["writeDismissCookie"]
+    Clear --> ClearCookie["clearDismissCookie"]
+    Clear --> Prefix["Platform prefix sweep"]
+    Cleanup --> CacheKey["Remove cache key"]

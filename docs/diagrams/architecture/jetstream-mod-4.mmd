@@ -1,0 +1,6 @@
+flowchart TD
+    Input["Candidate JetStream Name"] --> NonEmpty{{"Non-empty?"}}
+    NonEmpty -->|"No"| Invalid["Reject Name"]
+    NonEmpty -->|"Yes"| Characters{{"Contains Whitespace or Subject Wildcards?"}}
+    Characters -->|"Yes"| Invalid
+    Characters -->|"No"| Valid["Accept Name"]

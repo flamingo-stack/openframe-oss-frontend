@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Surface as Chat Surface
+    participant Label as chatDayLabel
+    participant Date as JavaScript Date
+    participant Formatter as Shared Date Formatter
+    Surface->>Label: Provide timestamp and optional now
+    Label->>Date: Parse string or use Date instance
+    Date-->>Label: Millisecond timestamp
+    alt Missing or invalid timestamp
+        Label-->>Surface: null
+    else Timestamp is today
+        Label-->>Surface: Today
+    else Timestamp is yesterday
+        Label-->>Surface: Yesterday
+    else Older timestamp
+        Label->>Formatter: Format date with viewer zone and locale
+        Formatter-->>Label: Localized date text
+        Label-->>Surface: Localized date text
+    end

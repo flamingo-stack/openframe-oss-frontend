@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Caller Chooses Surface"] --> Kind{"Chip Or Action Button?"}
+    Kind -->|"Chip"| ChipInputs["Provide Tone And Optional Density"]
+    ChipInputs --> Build["chatChipClass Builds Shared Classes"]
+    Build --> DensityCheck{"Card Row Density?"}
+    DensityCheck -->|"Yes"| NoFrame["Use No-Frame Card Row"]
+    DensityCheck -->|"No"| Framed["Use Card Background And Border"]
+    NoFrame --> Hover["Apply Shared Hover And Transition"]
+    Framed --> Hover
+    Kind -->|"Action Button"| Fixed["Use CHIP_ACTION_BUTTON_CLASS"]
+    Fixed --> Focus["Apply Hover And Keyboard Focus Ring"]
+    Hover --> Render["Render Compact Chat Control"]
+    Focus --> Render

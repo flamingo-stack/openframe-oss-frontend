@@ -1,0 +1,16 @@
+flowchart TD
+    Start["Navigation request"] --> Empty{{"href is empty?"}}
+    Empty -->|"yes"| Handled["Prevent default and report handled"]
+    Empty -->|"no"| ClickForm{{"Click form?"}}
+    ClickForm -->|"yes"| Native{{"Modifier or non-primary click?"}}
+    ClickForm -->|"no"| Target
+    Native -->|"yes"| NativeBrowser["Return false and let browser act"]
+    Native -->|"no"| Target["Evaluate navLinkTarget"]
+    Target --> NewTab{{"isNewTab?"}}
+    NewTab -->|"yes"| Open["Open through host or browser"]
+    NewTab -->|"no"| Resolve["Resolve same-tab target"]
+    Resolve --> Hash{{"Same-page hash target?"}}
+    Hash -->|"yes"| HashNav["navigateSamePageHash"]
+    Hash -->|"no"| Host{{"Host accepts navigation?"}}
+    Host -->|"yes"| HostRoute["runtime.navigation.navigate"]
+    Host -->|"no"| Assign["window.location.assign"]

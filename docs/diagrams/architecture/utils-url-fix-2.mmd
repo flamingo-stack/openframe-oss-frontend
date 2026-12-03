@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Input URL"] --> Empty{{"URL is empty?"}}
+    Empty -->|"Yes"| ReturnEmpty["Return input unchanged"]
+    Empty -->|"No"| Storage["Contains /storage/v1/object/public/?"]
+    Storage -->|"No"| ReturnOriginal["Return original URL"]
+    Storage -->|"Yes"| Protocol["Detect http or https protocol"]
+    Protocol --> Preserve["Preserve protocol separator"]
+    Preserve --> Collapse["Collapse repeated slashes in remaining text"]
+    Collapse --> ReturnFixed["Return normalized URL"]

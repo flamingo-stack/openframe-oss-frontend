@@ -1,0 +1,11 @@
+flowchart TD
+    Input["Items Input"] --> Check["Check Item Shape"]
+    Check -->|"string"| StringItem["Create Text Item"]
+    Check -->|"BulletListItem"| ObjectItem["Keep Text And Id"]
+    StringItem --> Normalized["Normalized Items"]
+    ObjectItem --> Normalized
+    Normalized --> Spacing["Resolve Spacing Class"]
+    Spacing --> Map["Map Items To Rows"]
+    Map --> Key["Use Id Or Index Key"]
+    Key --> RenderIcon["Render Bullet Icon"]
+    Key --> RenderText["Render Item Text"]

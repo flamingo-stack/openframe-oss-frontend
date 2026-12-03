@@ -1,0 +1,12 @@
+flowchart TD
+    TestRunner["Vitest Test Runner"] --> Bootstrap["Vitest Setup Bootstrap"]
+    Bootstrap --> MatchMedia["matchMedia Fallback"]
+    Bootstrap --> ResizeObserver["ResizeObserver Fallback"]
+    Bootstrap --> Storage["localStorage Compatibility Layer"]
+    Bootstrap --> Navigation["Registered Navigation Implementation"]
+    Navigation --> RouterHooks["Router And Search Hooks"]
+    Navigation --> Redirects["Redirect And Not Found Stubs"]
+    Bootstrap --> Location["window.location Test Object"]
+    Bootstrap --> Cleanup["beforeEach Cleanup"]
+    RouterHooks --> Consumers["Navigation-Aware Hooks And Components"]
+    Cleanup --> Consumers

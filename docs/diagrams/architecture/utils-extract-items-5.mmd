@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Loader as Card Loader
+    participant Normalizer as Utils Extract Items
+    participant Endpoint as API Endpoint
+    Loader->>Endpoint: Fetch record payload
+    Endpoint-->>Loader: Return endpoint-specific shape
+    Loader->>Normalizer: extractCardItems(type, payload)
+    Normalizer->>Normalizer: Select list or single-record path
+    Normalizer-->>Loader: Return normalized item array
+    Loader->>Normalizer: extractItemId(type, item)
+    Normalizer-->>Loader: Return stable ID or null
+    Loader->>Loader: Match ID to card record

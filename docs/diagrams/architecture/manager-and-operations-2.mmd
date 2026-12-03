@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> disconnected
+    disconnected --> connecting: start tunnel
+    connecting --> connected_to_server: server connection
+    connected_to_server --> connected_end_to_end: agent and relay paired
+    connected_end_to_end --> disconnected: disconnect
+    connected_end_to_end --> connecting: tunnel reconnect
+    connecting --> failed: reconnect timeout
+    failed --> disconnected: cleanup

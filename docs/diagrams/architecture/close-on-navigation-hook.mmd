@@ -1,0 +1,7 @@
+flowchart LR
+    Router["Application Router"] -->|"Current pathname"| Hook["useCloseOnNavigation"]
+    Hook -->|"close() on pathname change"| Overlay["Persistent Overlay"]
+    Overlay -->|"Normal close lifecycle"| Cleanup["Body Style and Backdrop Cleanup"]
+    Page["New Route Content"] --> Layout["Persistent Root Layout"]
+    Overlay --> Layout
+    Router --> Page

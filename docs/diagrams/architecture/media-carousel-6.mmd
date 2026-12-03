@@ -1,0 +1,11 @@
+flowchart LR
+    Input["MediaItem Array"] --> Resolver["Current Item Resolver"]
+    Resolver --> Renderer["Media Type Renderer"]
+    Renderer -->|"image"| ImageState["Image Load And Failure State"]
+    Renderer -->|"video"| VideoState["Shared Video Lifecycle"]
+    Renderer -->|"youtube"| VideoState
+    UserInput["Arrow, Dot, Or Swipe Input"] --> Navigation["Navigation Callbacks"]
+    Navigation --> Index["Requested And Clamped Index"]
+    Index --> Resolver
+    ImageState --> Viewport["Viewport"]
+    VideoState --> Viewport

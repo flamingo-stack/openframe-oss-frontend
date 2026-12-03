@@ -1,0 +1,11 @@
+flowchart TD
+    Search["Trim Search Value"] --> Valid{{"Has Search Text?"}}
+    Valid -->|"No"| Hidden["Hide Create Option"]
+    Valid -->|"Yes"| Duplicate{{"Existing Name Match?"}}
+    Duplicate -->|"Yes"| Hidden
+    Duplicate -->|"No"| Create["Show Create Option"]
+    Create --> Callback["Await onCreateTag(name)"]
+    Callback --> Result{{"Created Tag Has ID?"}}
+    Result -->|"Yes"| Select["Append ID and Clear Search"]
+    Result -->|"No"| Keep["Keep Current Input State"]
+    Callback --> Failure["On Error, Preserve Typed Name"]

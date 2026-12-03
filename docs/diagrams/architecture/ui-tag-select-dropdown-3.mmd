@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant User
+    participant Trigger
+    participant Dropdown
+    participant Caller
+    User->>Trigger: Click Add Tags
+    Trigger->>Dropdown: Open popover
+    Dropdown->>Dropdown: Focus search field
+    User->>Dropdown: Type query
+    Dropdown->>Dropdown: Filter and reorder options
+    User->>Dropdown: Toggle option
+    Dropdown->>Caller: onChange(nextIds)
+    Caller-->>Dropdown: Render updated selectedIds
+    User->>Dropdown: Choose create row
+    Dropdown->>Caller: onCreate(query)
+    Caller-->>Dropdown: Refresh options after persistence

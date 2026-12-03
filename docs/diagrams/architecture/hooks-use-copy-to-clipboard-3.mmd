@@ -1,0 +1,8 @@
+flowchart TD
+    Options["Hook options"] --> Callback["Memoized copy callback"]
+    Text["Text argument"] --> Callback
+    Callback --> Clipboard["Browser Clipboard API"]
+    ToastHook["useToast"] --> Callback
+    Callback --> Success["Success toast"]
+    Callback --> Failure["Destructive error toast"]
+    Callback --> CopiedState["copied boolean"]

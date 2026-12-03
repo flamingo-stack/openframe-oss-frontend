@@ -1,0 +1,8 @@
+flowchart LR
+    Surface["Entity Card or Other Surface"] --> Hook["useOgPlaceholderUrl"]
+    Hook --> Runtime["Chat Runtime Context"]
+    Runtime --> Endpoints["Runtime Endpoints"]
+    Hook --> Builder["buildOgPlaceholderUrl"]
+    Endpoints --> Builder
+    Builder --> Route["OG Placeholder Route"]
+    Route --> Image["Branded Placeholder Image"]

@@ -1,0 +1,16 @@
+flowchart LR
+    Form["Protected Form"] --> Enabled["isRecaptchaEnabled()"]
+    Form --> Preload["preloadRecaptcha()"]
+    Form --> Headers["recaptchaHeaders(action)"]
+    Runtime["runtimeEnv.recaptchaSiteKey()"] --> SiteKey["Site Key Resolution"]
+    Shell["App Shell Detection"] --> SiteKey
+    SiteKey --> Enabled
+    SiteKey --> Preload
+    SiteKey --> Headers
+    Headers --> Loader["Shared Script Loader"]
+    Loader --> Google["Google reCAPTCHA Enterprise"]
+    Google --> Token["Single-Use Action Token"]
+    Token --> Header["X-Recaptcha-Token Header"]
+    Header --> Edge["Edge Firewall"]
+    Headers --> Empty["Empty Headers on Failure"]
+    Empty --> Edge

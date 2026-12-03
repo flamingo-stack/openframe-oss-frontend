@@ -1,0 +1,7 @@
+flowchart TD
+    Config["Navigation or profile data"] --> Gate["Caller access and visibility gate"]
+    Gate --> Adapt["Optional siteNavSocialLinks adapter"]
+    Adapt --> Props["SocialIconRow props"]
+    Props --> Resolve["Normalize platform and resolve icon"]
+    Resolve --> Present["Apply layout and Button props"]
+    Present --> Destination["Navigate or invoke action"]

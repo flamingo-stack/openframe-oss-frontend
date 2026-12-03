@@ -1,0 +1,8 @@
+flowchart TD
+    Consumer["Feature loading state"] --> Presets["Text, interactive, or media presets"]
+    Consumer --> Base["UnifiedSkeleton"]
+    Presets --> Base
+    Base --> Surface["One ODS skeleton surface and pulse"]
+    Base --> Semantics["ARIA and reduced-motion behavior"]
+    Base --> Geometry["Variant, width, height, and display geometry"]
+    Geometry --> Loaded["Loaded-content space reservation"]

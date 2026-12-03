@@ -1,0 +1,7 @@
+flowchart TD
+    Rows["Total Rows"] --> Count["pageCount"]
+    Size["Page Size"] --> Count
+    Count --> Total["At Least One Total Page"]
+    Requested["Requested Page"] --> Clamp["clampPageToTotal"]
+    Total --> Clamp
+    Clamp --> Safe["Page in 1..Total Pages"]

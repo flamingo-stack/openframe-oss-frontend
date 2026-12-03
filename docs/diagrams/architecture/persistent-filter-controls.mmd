@@ -1,0 +1,10 @@
+flowchart TD
+    Consumer["Feature page or list view"] --> State["Consumer-owned loading state"]
+    State --> Controls["PersistentFilterControls"]
+    Controls --> Search["PersistentSearchContainer"]
+    Controls --> Sidebar["PersistentSidebar"]
+    Controls --> Mobile["PersistentMobileDropdown"]
+    Search --> ChildSearch["Search control children"]
+    Sidebar --> ChildSidebar["Desktop filter children"]
+    Mobile --> ChildMobile["Mobile filter children"]
+    Controls --> Utility["cn utility"]

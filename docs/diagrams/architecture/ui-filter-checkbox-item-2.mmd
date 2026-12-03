@@ -1,0 +1,9 @@
+flowchart LR
+    Props["FilterCheckboxItemProps"] --> Component["FilterCheckboxItem"]
+    Component --> Scope["useLoadingScope"]
+    Scope -->|"Interactive"| Row["Filter Row"]
+    Scope -->|"Loading"| Skeleton["Skeleton Row"]
+    Row --> Radix["Radix Checkbox Root"]
+    Radix --> Icon["Checkbox Checkmark Icon"]
+    Skeleton --> TextSkeleton["Text Line Skeleton"]
+    Component --> Classes["Shared Size And Class Utilities"]

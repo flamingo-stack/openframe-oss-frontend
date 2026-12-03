@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Feature as Feature Caller
+    participant Client as Api Client
+    participant Session as Session Ready
+    participant Subscription as Subscription Gate
+    participant Gateway as Tenant Gateway
+
+    Feature->>Client: request(path)
+    Client->>Session: waitForSessionReady()
+    Session-->>Client: Session answer
+    Client->>Subscription: waitForSubscriptionGate()
+    Subscription-->>Client: Subscription answer
+    Client->>Gateway: fetch(path)
+    Gateway-->>Client: HTTP response
+    Client-->>Feature: ApiResponse

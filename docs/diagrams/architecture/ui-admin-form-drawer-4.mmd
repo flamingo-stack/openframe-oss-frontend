@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Loading
+    Loading --> Ready: "loading becomes false"
+    Loading --> LoadingError: "error is present"
+    Ready --> Saving: "valid submit"
+    Saving --> Ready: "save succeeds"
+    Saving --> SaveError: "save fails"
+    SaveError --> Ready: "caller clears saving state"
+    LoadingError --> Ready: "caller provides usable data"

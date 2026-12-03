@@ -1,0 +1,7 @@
+flowchart LR
+    Parent["Parent Feature"] -->|"value and onChange"| TagsInput["TagsInput"]
+    TagsInput -->|"onChange next tag list"| Parent
+    TagsInput --> Input["Text Input"]
+    TagsInput --> Add["Add Button"]
+    TagsInput --> Badges["Tag Badges"]
+    TagsInput --> Loading["Loading Skeleton"]

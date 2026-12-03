@@ -1,0 +1,11 @@
+flowchart TD
+    Input["Current IANA value"] --> Options["timezoneOptions"]
+    Options --> Discover["Discover runtime time zones"]
+    Discover --> Preserve["Preserve current value if absent"]
+    Preserve --> Label["timezoneLabel for each zone"]
+    Label --> Items["value and label options"]
+    Items --> Auto["Autocomplete"]
+    Loading["Explicit loading or loading scope"] --> Field["fieldLoading"]
+    Field --> Auto
+    Auto --> Change["Selected value or clear"]
+    Change --> Callback["onChange"]

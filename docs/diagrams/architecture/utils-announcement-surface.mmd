@@ -1,0 +1,5 @@
+flowchart LR
+    AnnouncementData["Announcement data"] --> SurfacePredicate["isAnnouncementOnSurface"]
+    RequestedSurface["Requested announcement surface"] --> SurfacePredicate
+    SurfacePredicate --> Eligibility["Render eligibility"]
+    Eligibility --> SurfaceRenderer["Surface-specific renderer"]

@@ -1,0 +1,13 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Idle: announce unavailable
+    Idle --> Offered: announce available release
+    Offered --> Offered: dismiss
+    Offered --> Downloading: startApply
+    Downloading --> Downloading: setProgress
+    Downloading --> Installing: setInstalling
+    Downloading --> Error: fail ordinary error
+    Installing --> [*]: shell completes or restarts
+    Error --> Offered: openModal
+    Offered --> Offered: announce newer release
+    Offered --> Idle: fail gone

@@ -1,0 +1,7 @@
+flowchart LR
+    Transport["Chat transport"] --> Adapter["Chat stream adapter"]
+    Adapter --> Store["Chat Dialog Store"]
+    Store --> Reducer["Chat Stream Reducer"]
+    Reducer --> Snapshot["Immutable thread snapshot"]
+    Snapshot --> Consumer["Chat thread consumer"]
+    Consumer --> View["Chat UI"]

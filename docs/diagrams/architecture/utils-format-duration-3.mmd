@@ -1,0 +1,8 @@
+sequenceDiagram
+    participant Caller
+    participant Formatter
+    Caller->>Formatter: formatDuration(milliseconds)
+    Formatter->>Formatter: Divide by 60000 and floor
+    Formatter->>Formatter: Take remainder and divide by 1000
+    Formatter->>Formatter: Pad seconds to two characters
+    Formatter-->>Caller: Return minutes:seconds

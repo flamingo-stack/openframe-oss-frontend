@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Initial
+    Initial --> LoadingFirstPage: isLoading
+    LoadingFirstPage --> Empty: no dialogs and no more rows
+    LoadingFirstPage --> ShowingRows: dialogs received
+    ShowingRows --> LoadingNextPage: sentinel intersects and hasMore
+    LoadingNextPage --> ShowingRows: next page received
+    ShowingRows --> Complete: hasMore becomes false
+    Empty --> LoadingFirstPage: archive reload requested
+    Complete --> LoadingFirstPage: archive reload requested

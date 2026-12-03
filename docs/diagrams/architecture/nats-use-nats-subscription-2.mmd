@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Waiting
+    Waiting --> Subscribed: client, ready, subject, enabled
+    Subscribed --> Waiting: subject cleared or disabled
+    Subscribed --> Subscribed: reconnection count changes
+    Subscribed --> Waiting: client or readiness changes
+    Waiting --> [*]: component unmounts
+    Subscribed --> [*]: component unmounts

@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Create Auth"] --> Empty["Auth::default()"]
+    Empty --> Populate["Populate Optional Credentials"]
+    Populate --> Validate["Validate Combination in Caller"]
+    Validate --> Consume["NATS Client Consumes Auth"]
+    Consume --> Exchange["Perform Authentication Exchange"]
+    Exchange --> Result["Connected or Authentication Error"]

@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant View as "React Consumer"
+    participant Hook as "Hook"
+    participant Store as "Asset Store"
+    participant Fetch as "embedAuthedFetch"
+    participant Browser as "Browser URL API"
+    View->>Hook: render source and accept
+    Hook->>Store: read encoded snapshot
+    Hook->>Store: acquire resolved URL in layout effect
+    Store->>Fetch: authenticated GET with Accept
+    Fetch-->>Store: response
+    Store->>Store: reject non-2xx or text/html
+    Store->>Browser: create object URL from blob
+    Browser-->>Store: blob URL
+    Store-->>Hook: notify external-store subscribers
+    Hook-->>View: return ready src

@@ -1,0 +1,12 @@
+flowchart TD
+    Start["SeekFrame arrives"] --> Check["Check ImageBitmap and 2D context"]
+    Check --> Reset["Reset decoder and capture generation"]
+    Reset --> Decode["Decode JPEG tiles with up to eight workers"]
+    Decode --> Generation{"Generation still current?"}
+    Generation -->|"No"| Discard["Discard obsolete result"]
+    Generation -->|"Yes"| Complete{"Every tile decoded?"}
+    Complete -->|"No"| Fail["Reject paint and keep old canvas"]
+    Complete -->|"Yes"| Resize["Set canvas width and height"]
+    Resize --> Draw["Draw tiles in frame order"]
+    Draw --> Close["Close ImageBitmap resources"]
+    Discard --> Close

@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Caller
+    participant Resolver as resolveMobileStoreUrl
+    participant Detector as detectVisitorOs
+    Caller->>Resolver: links, userAgent, maxTouchPoints
+    Resolver->>Detector: userAgent and touch hint
+    Detector-->>Resolver: iOS, Android, or another OS
+    alt iOS
+        Resolver-->>Caller: appStoreUrl
+    else Android
+        Resolver-->>Caller: googlePlayUrl
+    else Other or unknown
+        Resolver-->>Caller: null
+    end

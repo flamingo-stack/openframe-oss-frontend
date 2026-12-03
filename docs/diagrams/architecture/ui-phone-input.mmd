@@ -1,0 +1,7 @@
+flowchart LR
+    ParentForm["Parent Form"] -->|"value and countryCode"| PhoneInput["PhoneInput"]
+    PhoneInput -->|"onPhoneChange and onCountryChange"| ParentForm
+    PhoneInput -->|"country metadata"| CountryUtils["Country Phone Utilities"]
+    PhoneInput -->|"phone validation"| CountryUtils
+    PhoneInput --> SelectPrimitive["Select Primitives"]
+    PhoneInput --> InputPrimitive["Input Primitive"]

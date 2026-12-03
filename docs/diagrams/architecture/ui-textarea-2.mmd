@@ -1,0 +1,8 @@
+flowchart TD
+    Mode{"Adornment present?"}
+    Mode -->|"No"| Plain["Native textarea owns field chrome"]
+    Mode -->|"Yes"| Surface["Surface label owns field chrome"]
+    Plain --> Rows["Caller rows and resize-y"]
+    Surface --> Start["Optional start adornment"]
+    Surface --> Grow["Flexible auto-growing textarea"]
+    Surface --> End["Optional end adornment or button"]

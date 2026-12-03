@@ -1,0 +1,8 @@
+flowchart TD
+    Event["Tool event or directory row"] --> Identifier["Canonical tool identifier"]
+    Identifier --> Badge["Tool badge or icon"]
+    Identifier --> Log["Log presentation"]
+    Identifier --> Tenant["Tenant management presentation"]
+    Badge --> Label["toolLabels lookup"]
+    Log --> Label
+    Tenant --> Label

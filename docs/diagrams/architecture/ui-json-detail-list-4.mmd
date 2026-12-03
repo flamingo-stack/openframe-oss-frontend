@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant Caller as Application Caller
+    participant List as JsonDetailList
+    participant Value as Value Renderer
+    participant Date as formatRelativeTime
+    participant Class as cn Utility
+    Caller->>List: Pass data and optional depth
+    List->>List: Parse string input when applicable
+    List->>Class: Compose list classes
+    alt Input is an object
+        List->>List: Humanize each object key
+        List->>Value: Render each field value
+        Value-->>List: Return field presentation
+    else Input is a scalar or array
+        List->>Value: Render normalized value
+        alt Value is an ISO-style date string
+            Value->>Date: Format original date
+            Date-->>Value: Return relative label
+        end
+        Value-->>List: Return scalar or recursive presentation
+    end
+    List-->>Caller: Return rendered detail content

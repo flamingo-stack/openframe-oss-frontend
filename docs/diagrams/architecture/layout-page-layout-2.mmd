@@ -1,0 +1,8 @@
+flowchart LR
+    PageLayout["PageLayout"] -->|"renders when header exists"| TitleBlock["TitleBlock"]
+    PageLayout -->|"merges classes"| ClassNames["cn Helper"]
+    PageLayout -.->|"type only"| ActionTypes["PageActionButton And ActionsMenuGroup"]
+    PageLayout -.->|"type only"| SkeletonTypes["TextLinesByBreakpoint"]
+    TitleBlock -->|"renders"| Actions["PageActions"]
+    TitleBlock -->|"renders"| Back["BackButton"]
+    TitleBlock -->|"uses"| TitleSupport["Title, Image, Tooltip, And Skeleton Primitives"]

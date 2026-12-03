@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant User as User
+    participant Trigger as Tooltip Trigger
+    participant Wrapper as Ui Touch Friendly Tooltip
+    participant Root as Tooltip Root
+    participant Registry as Module-Level Dismissal
+    User->>Trigger: Tap
+    Trigger->>Wrapper: pointerdown with touch pointer
+    Wrapper->>Trigger: Prevent default behavior
+    Wrapper->>Root: Toggle controlled open state
+    Root-->>User: Show or hide tooltip content
+    Wrapper->>Registry: Register current close callback when opening
+    Trigger->>Wrapper: Follow-up focus or click
+    Wrapper->>Trigger: Prevent duplicate touch activation

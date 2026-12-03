@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Host as Host
+    participant Product as ProductScreen
+    participant Registry as Loader Registry
+    participant Frame as Product Screen Frame
+    participant Screen as Loaded Screen
+    Host->>Product: Provide screen and frame props
+    Product->>Product: Read loading scope
+    Product->>Frame: Mount stable frame and loading view
+    Product->>Registry: Request selected module when allowed
+    Registry-->>Product: Resolve default screen component
+    Product->>Product: Cache component and signal arrival
+    Product->>Screen: Render selected screen with compact flag
+    Frame->>Frame: Measure and scale or render natively

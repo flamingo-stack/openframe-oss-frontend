@@ -1,0 +1,11 @@
+flowchart TD
+    Host["Application Layout Host"] --> WorkArea["AppLayoutWorkArea"]
+    WorkArea --> ChatColumn["Chat Column"]
+    WorkArea --> Divider["Panel Resize Handle"]
+    WorkArea --> PageColumn["Page Column"]
+    ChatColumn --> ChatContext["WorkAreaColumnContext"]
+    PageColumn --> PageContext["WorkAreaColumnContext"]
+    ChatColumn --> ChatWidth["Content Width Context"]
+    WorkArea --> Storage["Validated Local Storage"]
+    WorkArea --> Resize["Resize Observer Measurements"]
+    Divider --> WorkArea

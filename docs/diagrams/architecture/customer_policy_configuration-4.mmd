@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Page as Customer Edit Page
+    participant Block as Device Guardrails Block
+    participant Queries as Policy Queries
+    participant Policy as Policy Service
+    Page->>Block: Render with organizationId
+    Block->>Queries: Load tenant and organization policies
+    Queries-->>Block: Tenant mode and nullable organization mode
+    Block-->>Page: Render inherited value or editable mode
+    Page->>Block: Call commit on Save Customer
+    Block->>Policy: Set organization mode or null
+    Policy-->>Block: Persisted result
+    Block-->>Page: Resolve commit promise

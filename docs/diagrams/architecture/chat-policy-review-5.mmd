@@ -1,0 +1,10 @@
+flowchart TD
+    Review["Review"] --> Escalated["isPolicyEscalated"]
+    Escalated -->|"False"| NoAlert["Render Nothing"]
+    Escalated -->|"True"| Reason["Reason Present?"]
+    Reason -->|"Yes"| ExplicitReason["Use Review Reason"]
+    Reason -->|"No"| RuleLabels["Join Matched Rule Labels"]
+    ExplicitReason --> Note["Mingo Escalated Note"]
+    RuleLabels --> Note
+    Note --> Icon["Warning Icon"]
+    Note --> Description["Escalation Description"]

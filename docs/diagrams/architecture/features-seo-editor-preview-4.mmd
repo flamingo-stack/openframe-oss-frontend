@@ -1,0 +1,20 @@
+flowchart TD
+    Start["Render Preview"] --> CheckTitle{{"SEO title present?"}}
+    CheckTitle -->|"Yes"| UseSeoTitle["Use SEO title"]
+    CheckTitle -->|"No"| CheckSourceTitle{{"Content title present?"}}
+    CheckSourceTitle -->|"Yes"| UseContentTitle["Use content title"]
+    CheckSourceTitle -->|"No"| UseUntitled["Use Untitled"]
+    UseSeoTitle --> CheckDescription{{"SEO description present?"}}
+    UseContentTitle --> CheckDescription
+    UseUntitled --> CheckDescription
+    CheckDescription -->|"Yes"| UseSeoDescription["Use SEO description"]
+    CheckDescription -->|"No"| CheckSummary{{"Summary present?"}}
+    CheckSummary -->|"Yes"| UseSummary["Use summary"]
+    CheckSummary -->|"No"| UseNoDescription["Use No description"]
+    UseSeoDescription --> CheckImage{{"OG image present?"}}
+    UseSummary --> CheckImage
+    UseNoDescription --> CheckImage
+    CheckImage -->|"Yes"| UseOgImage["Use OG image"]
+    CheckImage -->|"No"| UseFeaturedImage{{"Featured image present?"}}
+    UseFeaturedImage -->|"Yes"| UseFeatured["Use featured image"]
+    UseFeaturedImage -->|"No"| NoImage["Render no image state"]

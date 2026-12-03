@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant User
+    participant Button as SourceActionButton
+    participant Parent as Parent card or source row
+    participant Action as CardDiscussAction
+    User->>Button: Click action
+    Button->>Parent: Prevent default and stop propagation
+    Button->>Action: Check disabled state
+    alt Action is enabled
+        Button->>Action: Run callback
+        Action-->>User: Caller-owned operation begins
+    else Action is disabled
+        Button-->>User: No operation
+    end

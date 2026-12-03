@@ -1,0 +1,7 @@
+flowchart LR
+    DefaultState["Defaults Enabled"] --> Preview["Dimmed Default Preview"]
+    Preview -->|"Disable defaults"| Seed["Seed Editable Rows"]
+    Seed --> Edit["Edit, Reorder, or Delete"]
+    Edit --> SaveCustom["Save Custom Actions"]
+    Edit -->|"Enable defaults"| Confirm["Confirm Replacement"]
+    Confirm --> DefaultState

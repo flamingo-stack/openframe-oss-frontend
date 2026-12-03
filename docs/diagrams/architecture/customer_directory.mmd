@@ -1,0 +1,12 @@
+flowchart TD
+    TabNavigation["Customers Tab Navigation"] --> ActiveList["Active Customers List"]
+    TabNavigation --> ArchivedList["Archived Customers List"]
+    ActiveList --> ListBoundary["Loading and Cursor Boundary"]
+    ArchivedList --> ListBoundary
+    ListBoundary --> RelayQuery["Relay Organizations Query"]
+    RelayQuery --> RowMapper["Customer Row Mapper"]
+    RowMapper --> TableBody["Customers Table Body"]
+    TableBody --> Columns["Responsive Customer Columns"]
+    TableBody --> DeviceCounts["Customer Device Counts"]
+    Columns --> SharedUi["Shared UI Components"]
+    TableBody --> CustomerRoute["Customer Detail Route"]

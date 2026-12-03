@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Receive component props"] --> Read["Read label and value"]
+    Read --> Build["Create full-width row"]
+    Build --> Label["Render label"]
+    Build --> Line["Render flexible separator"]
+    Build --> Display["Render value"]
+    Display --> HasIcon{{"Icon provided?"}}
+    HasIcon -->|"Yes"| AddIcon["Render icon after value"]
+    HasIcon -->|"No"| Finish["Complete row"]
+    AddIcon --> Finish

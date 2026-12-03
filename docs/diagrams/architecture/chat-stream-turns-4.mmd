@@ -1,0 +1,12 @@
+flowchart TD
+    Input["User text and attachments"] --> Options["StreamTurnSend"]
+    Options --> Files["Transport file conversion"]
+    Files --> Turn["ChatStreamTurn"]
+    Turn --> OpenTurn["transport.openTurn"]
+    OpenTurn --> Async["Async chunk iterable"]
+    Async --> Dialog["Optional dialog ID extraction"]
+    Async --> Apply["thread.apply"]
+    Apply --> Pending["Pending deltas"]
+    Pending --> Flush["store.flush"]
+    Flush --> State["Reducer state"]
+    State --> Callback["onMinted or onSettled"]

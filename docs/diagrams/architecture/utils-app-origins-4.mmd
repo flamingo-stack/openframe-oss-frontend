@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Input String and Optional Snapshot"] --> Read["Use Supplied Origins or Read Current Origins"]
+    Read --> Parse["Resolve URL Against Page Root"]
+    Parse --> Parsed{"URL Parses?"}
+    Parsed -->|"No"| Null["Return Null or False"]
+    Parsed -->|"Yes"| Origin{"Page or Allowed Origin?"}
+    Origin -->|"No"| Null
+    Origin -->|"Yes"| Protocol{"HTTP, HTTPS, or Page Scheme?"}
+    Protocol -->|"No"| Null
+    Protocol -->|"Yes"| Path["Inspect Normalized Path"]
+    Path --> Result["Return URL, Boolean, or Notice Target"]

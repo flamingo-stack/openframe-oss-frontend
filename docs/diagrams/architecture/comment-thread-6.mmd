@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Collapsed
+    Collapsed --> Expanded: User opens block
+    Expanded --> Collapsed: User closes block
+    Collapsed --> Expanded: defaultOpen changes to true
+    Expanded --> Expanded: New activity while already open
+    Collapsed --> Loading: Loading scope active
+    Expanded --> Loading: Loading scope active
+    Loading --> Collapsed: Open state is false
+    Loading --> Expanded: Open state is true

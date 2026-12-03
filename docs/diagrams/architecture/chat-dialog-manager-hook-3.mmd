@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Panel as Chat Panel
+    participant Hook as Dialog Manager Hook
+    participant Host as Host Fetcher
+    Panel->>Hook: Open archive
+    Hook->>Hook: Keep cached rows and mark pending
+    Hook->>Host: Fetch page one with limit
+    alt Response before 120 milliseconds
+        Host-->>Hook: Rows and next cursor
+        Hook->>Hook: Replace cache and skip skeleton
+    else Response after 120 milliseconds
+        Hook->>Hook: Show initial loading state
+        Host-->>Hook: Rows and next cursor
+        Hook->>Hook: Replace cache and hide loading state
+    end
+    Panel->>Hook: Request next page with cursor
+    Hook->>Host: Fetch next page
+    Host-->>Hook: More rows and next cursor
+    Hook->>Hook: Append rows and update cursor

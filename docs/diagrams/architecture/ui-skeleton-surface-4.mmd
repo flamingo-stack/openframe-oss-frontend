@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Consumer as Consumer Component
+    participant Module as Ui Skeleton Surface
+    participant CSS as Generated CSS
+    participant Browser as Browser
+    Consumer->>Module: Import class constant
+    Module-->>Consumer: Return static class string
+    Consumer->>Browser: Render element with class string
+    Browser->>CSS: Resolve utility classes
+    CSS-->>Browser: Apply surface and motion rules
+    Browser-->>Consumer: Display loading or live state

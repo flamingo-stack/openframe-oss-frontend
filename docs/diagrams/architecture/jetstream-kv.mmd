@@ -1,0 +1,13 @@
+flowchart TD
+    App["Desktop Tauri Backend"] --> Client["async_nats Client"]
+    Client --> Context["JetStream Context"]
+    Context --> Store["Jetstream Kv Store"]
+    Store --> Stream["JetStream Stream"]
+    Stream --> Messages["Stream Messages"]
+    Stream --> Consumers["Ordered Consumers"]
+    Store --> Reads["Point Reads"]
+    Store --> Writes["Revision-Aware Writes"]
+    Store --> Watches["Watch, History, And Keys"]
+    Reads --> Entries["Entry Values"]
+    Writes --> Messages
+    Watches --> Consumers

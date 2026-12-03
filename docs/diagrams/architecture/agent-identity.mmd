@@ -1,0 +1,11 @@
+flowchart LR
+    Host["Host Application"] --> Provider["Agent Identity Provider"]
+    Provider --> Source["Provided Identity Map"]
+    Provider --> Query["useAgentIdentities Query"]
+    Query --> Endpoint["Identity HTTP Endpoint"]
+    Provider --> Context["Slug Indexed React Context"]
+    Context --> IconHook["useAgentIdentityIcon"]
+    Context --> AccentHook["useAgentAccents"]
+    IconHook --> Mark["Agent Mark or Avatar"]
+    AccentHook --> TintHook["useAgentTint"]
+    TintHook --> Surface["Agent Owned Surface"]

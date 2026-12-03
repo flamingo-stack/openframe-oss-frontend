@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Select one rule example"] --> Build["Build synthetic project from fail or pass map"]
+    Build --> Scope["Resolve relative file paths and reportable trees"]
+    Scope --> Rules["Enable the example rule"]
+    Rules --> Analyze["Analyze each selected source file"]
+    Analyze --> Match["Match syntax and component relationships"]
+    Match --> Result["Return findings"]
+    Result --> Expect["Compare result with expected fail or pass outcome"]

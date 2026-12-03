@@ -1,0 +1,12 @@
+flowchart LR
+    Value["Unknown Value"] --> Pretty["Two-Space JSON Text"]
+    Pretty --> Scan["Regex Scan"]
+    Scan --> Key["Key Tokens"]
+    Scan --> String["String Tokens"]
+    Scan --> Scalar["Scalar Tokens"]
+    Scan --> Punct["Punctuation Tokens"]
+    Key --> TokenStream["Ordered Token Stream"]
+    String --> TokenStream
+    Scalar --> TokenStream
+    Punct --> TokenStream
+    TokenStream --> Renderer["JSON Panel Renderer"]

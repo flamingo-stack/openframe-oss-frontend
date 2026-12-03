@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Page as "Device detail"
+    participant Query as "Device query layer"
+    participant Fleet as "Fleet MDM"
+    participant Mesh as "MeshCentral"
+    participant Model as "Device model"
+    Page->>Query: Load machine and unsupported tools
+    Query->>Fleet: Fetch host when Fleet is live
+    Fleet-->>Query: Host inventory or source outcome
+    Query->>Mesh: Fetch status when MeshCentral is live
+    Mesh-->>Query: Agent status and last seen
+    Query->>Model: Merge node and tool data
+    Model-->>Page: Enriched Device

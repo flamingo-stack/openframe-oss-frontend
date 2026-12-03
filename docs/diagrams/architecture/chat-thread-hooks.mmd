@@ -1,0 +1,10 @@
+flowchart LR
+    Component["Chat UI Component"] --> Hook["useChatThread"]
+    Hook -->|"snapshotOf(key)"| ThreadStore["ChatThreadStore"]
+    Hook -->|"subscribe(listener)"| ThreadStore
+    Hook -->|"identityOf(key)"| Identity["Dialog Identity"]
+    Hook -->|"retain(dialogId, side)"| DialogStore["ChatDialogStore"]
+    ThreadStore --> Reducer["Chat Stream Reducer"]
+    ThreadStore --> DialogStore
+    Reducer --> Snapshot["ChatThreadSnapshot"]
+    Snapshot --> Hook

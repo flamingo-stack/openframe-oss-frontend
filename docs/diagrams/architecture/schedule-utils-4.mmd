@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Script and optional override"] --> ArgsCheck{{"Custom args present?"}}
+    ArgsCheck -->|"yes, including empty list"| CustomArgs["Use custom args"]
+    ArgsCheck -->|"no, null or undefined"| DefaultArgs["Use default args"]
+    Start --> EnvCheck{{"Custom env vars present?"}}
+    EnvCheck -->|"yes, including empty list"| CustomEnv["Use custom env vars"]
+    EnvCheck -->|"no, null or undefined"| DefaultEnv["Convert default env vars"]
+    CustomArgs --> Result["Effective script parameters"]
+    DefaultArgs --> Result
+    CustomEnv --> Result
+    DefaultEnv --> Result

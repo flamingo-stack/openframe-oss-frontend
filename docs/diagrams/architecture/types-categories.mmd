@@ -1,0 +1,10 @@
+flowchart LR
+    Provider["API or database provider"] --> Models["Category models"]
+    Models --> Normalized["Category"]
+    Models --> Persisted["RealCategory"]
+    Persisted --> Stats["CategoryWithStats"]
+    Normalized --> LegacyCard["Legacy category card"]
+    Persisted --> RealCard["Real category card"]
+    Stats --> RealCard
+    Models --> Hooks["Category data hooks"]
+    Hooks --> Cards["Category presentation"]

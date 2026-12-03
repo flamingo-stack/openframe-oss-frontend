@@ -1,0 +1,12 @@
+flowchart TD
+    Draft["Create Draft"] --> Configure["Apply Interview Configuration"]
+    Configure --> Source["Attach Customer and Platform IDs"]
+    Source --> Process["Run Transcription and Video Processing"]
+    Process --> Transcript["Store Transcript and Speaker Data"]
+    Process --> Summary["Store Summary and Confidence"]
+    Process --> Clips["Store Teasers, Quotes, and Clips"]
+    Transcript --> Review["Editorial Review"]
+    Summary --> Review
+    Clips --> Review
+    Review --> Publish["Mark Completed"]
+    Publish --> List["Expose in Filtered Lists"]

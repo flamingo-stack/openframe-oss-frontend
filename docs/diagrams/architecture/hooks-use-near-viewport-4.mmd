@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Component
+    participant Hook
+    participant Registry
+    participant Browser
+    Component->>Hook: Call useNearViewport()
+    Hook-->>Component: Return ref and isNear=false
+    Component->>Hook: Attach ref to target element
+    Hook->>Registry: Register callback for target
+    Registry->>Browser: Observe target with shared observer
+    Browser-->>Registry: Deliver intersection entry
+    Registry->>Registry: Check intersection and threshold
+    Registry->>Hook: Invoke target callback
+    Hook-->>Component: Update isNear=true
+    Registry->>Browser: Unobserve target
+    Component->>Component: Render deferred content

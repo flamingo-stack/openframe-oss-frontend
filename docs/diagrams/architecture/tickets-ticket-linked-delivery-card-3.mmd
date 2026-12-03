@@ -1,0 +1,8 @@
+flowchart TD
+    Source["TicketClickupSummary"] --> Fields["Optional ClickUp Fields"]
+    Fields --> Defaults["Apply Display Defaults"]
+    Defaults --> Item["DeliveryItem"]
+    Item --> Row["DeliveryRow"]
+    Source --> Href["delivery_href"]
+    Href --> Row
+    Row --> Destination["Delivery List With Search Filter"]

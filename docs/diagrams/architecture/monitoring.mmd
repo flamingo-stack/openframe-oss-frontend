@@ -1,0 +1,14 @@
+flowchart TD
+    Monitoring["Monitoring"] --> Navigation["Policies and Queries Navigation"]
+    Monitoring --> Policies["Policy Management"]
+    Monitoring --> Queries["Query Management"]
+    Monitoring --> Checks["Insight Checks"]
+    Policies --> Fleet["Fleet API"]
+    Queries --> Fleet
+    Policies --> Campaign["Live Query Campaign"]
+    Queries --> Campaign
+    Checks --> Relay["Relay GraphQL Store"]
+    Campaign --> Socket["SockJS Framed WebSocket"]
+    Socket --> Fleet
+    Policies --> Devices["Device Registry"]
+    Queries --> Devices

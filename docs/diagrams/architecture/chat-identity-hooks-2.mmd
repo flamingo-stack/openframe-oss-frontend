@@ -1,0 +1,6 @@
+flowchart LR
+    App["OpenFrame Application"] --> Core["OpenFrame Frontend Core"]
+    Core --> Hook["Chat Identity Hooks"]
+    Hook --> Runtime["Chat Runtime Configuration"]
+    Runtime --> Endpoint["Configured Identity Endpoint"]
+    Endpoint --> Response["Chat Identity Response"]

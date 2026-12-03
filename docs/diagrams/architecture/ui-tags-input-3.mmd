@@ -1,0 +1,11 @@
+flowchart TD
+    Start["User enters text"] --> Submit["Click Add or press Enter"]
+    Submit --> Trim["Trim draft value"]
+    Trim --> Empty{{"Value empty?"}}
+    Empty -->|"yes"| Stop["No change"]
+    Empty -->|"no"| Duplicate{{"Exact tag exists?"}}
+    Duplicate -->|"yes"| Clear["Clear draft"]
+    Duplicate -->|"no"| Limit{{"Maximum reached?"}}
+    Limit -->|"yes"| Stop
+    Limit -->|"no"| Emit["Emit existing tags plus new tag"]
+    Emit --> ClearSuccess["Clear draft"]

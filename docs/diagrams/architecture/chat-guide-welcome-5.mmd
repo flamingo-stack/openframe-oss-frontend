@@ -1,0 +1,13 @@
+flowchart TD
+    Input["Host Configuration"] --> Resolve["Resolve Loading And Defaults"]
+    Resolve --> IdentityChoice{{"Configured Identity?"}}
+    IdentityChoice -->|"Yes"| CustomIcon["Render EntityIcon"]
+    IdentityChoice -->|"No"| DefaultIcon["Render Mingo AgentMark"]
+    Resolve --> SubtitleChoice{{"Subtitle Loading?"}}
+    SubtitleChoice -->|"Yes"| SubtitleSkeleton["Render TextLineSkeleton"]
+    SubtitleChoice -->|"No"| SubtitleText["Render Subtitle Or Nothing"]
+    Input --> ActionMap["Memoize Chip Mapping"]
+    ActionMap --> ActionChoice{{"Actions Or Loading?"}}
+    ActionChoice -->|"Yes"| ActionSet["Render QuickActionSet"]
+    ActionChoice -->|"No"| Omit["Omit Action Row"]
+    ActionSet --> Activation["Host Handles Activation"]

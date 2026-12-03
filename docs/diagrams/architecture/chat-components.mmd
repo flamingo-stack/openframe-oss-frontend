@@ -1,27 +1,15 @@
 flowchart TD
-    EmbeddableChat["EmbeddableChat"]
-
-    ChatPanelHeader["Chat Panel Header"]
-    ChatMessageList["Chat Message List"]
-    ChatComposer["Chat Composer"]
-    HistoryRail["Mingo History Rail"]
-
-    EntityDispatch["Entity Card Dispatch"]
-    ApprovalBlock["Approval Batch Message"]
-    QuickActions["Quick Action Wall"]
-
-    Runtime["Chat Runtime Context"]
-    UnifiedChat["useUnifiedChat Adapter"]
-
-    EmbeddableChat --> ChatPanelHeader
-    EmbeddableChat --> ChatMessageList
-    EmbeddableChat --> ChatComposer
-    EmbeddableChat --> HistoryRail
-
-    ChatMessageList --> EntityDispatch
-    ChatMessageList --> ApprovalBlock
-
-    ChatComposer --> QuickActions
-
-    EmbeddableChat --> Runtime
-    EmbeddableChat --> UnifiedChat
+    Host["Host Application"] --> Runtime["Chat Runtime"]
+    Runtime --> Shell["Embeddable Chat Shell"]
+    Shell --> History["Dialog History and Archive"]
+    Shell --> Thread["Message Thread"]
+    Shell --> Composer["Chat Composer"]
+    Thread --> Parts["Message Parts and Entity Cards"]
+    Thread --> Sources["Citations and Sources"]
+    Composer --> Attachments["Attachments"]
+    Composer --> Context["Entity Context and Memory"]
+    Composer --> Prompts["Quick Actions and Ask Prompts"]
+    Runtime --> Transports["SSE and NATS Transports"]
+    Transports --> Thread
+    Contracts["Chat Protocol and Type Contracts"] --> Thread
+    Contracts --> Composer

@@ -1,0 +1,7 @@
+flowchart LR
+    App["OpenFrame OSS Frontend App"] --> Auth["Authentication Flow"]
+    Auth --> Provider["ProviderButton"]
+    Provider --> Button["Shared Button Primitive"]
+    Provider --> Icons["Deferred Icon Loader"]
+    Auth --> Callback["Provider Sign-In Callback"]
+    Callback --> Identity["Identity Provider Flow"]

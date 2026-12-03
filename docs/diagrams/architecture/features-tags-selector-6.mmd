@@ -1,0 +1,7 @@
+flowchart LR
+    Repository["Tag repository or API"] --> Parent["Parent editor state"]
+    Parent -->|"availableTags"| Selector["TagsSelector"]
+    Parent -->|"selectedTagIds"| Selector
+    Selector -->|"onTagsChange"| Parent
+    Selector -->|"onCreateTag"| Parent
+    Parent --> Repository

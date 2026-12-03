@@ -1,0 +1,7 @@
+flowchart LR
+    App["Application Feature"] --> Clips["VideoClipsSection"]
+    Clips --> AI["AIEnrichSection"]
+    Clips --> Types["AIRequiredField Type"]
+    Clips --> Spark["Lucide Sparkles"]
+    App --> Callback["onExtractClips Callback"]
+    Callback --> Service["Application-Owned Clip Extraction"]

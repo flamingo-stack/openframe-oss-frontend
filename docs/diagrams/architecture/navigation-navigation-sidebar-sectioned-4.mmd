@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Host as Sidebar Host
+    participant Hook as Fold State Hook
+    participant Storage as Local Storage
+    participant User as User
+    Host->>Hook: Provide active section and storage key
+    Hook->>Hook: Wait for hydration
+    Hook->>Storage: Load validated folded identifiers
+    Hook-->>Host: Return folded set and toggle callback
+    User->>Host: Select section category
+    Host->>Hook: Toggle section identifier
+    Hook->>Hook: Add or remove identifier
+    Hook->>Storage: Save updated identifiers
+    Hook-->>Host: Return updated folded set
+    Host->>Host: Render folded or expanded rows

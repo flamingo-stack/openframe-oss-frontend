@@ -1,0 +1,27 @@
+classDiagram
+    class HeaderMap {
+        +new() HeaderMap
+        +insert(name, value)
+        +append(name, value)
+        +get(name) Option~HeaderValue~
+        +get_last(name) Option~HeaderValue~
+        +get_all(name) GetAll
+        +iter() Iterator
+        +len() usize
+        +is_empty() bool
+    }
+    class HeaderName {
+        +from_static(value) HeaderName
+        +as_str() str
+    }
+    class HeaderValue {
+        +new() HeaderValue
+        +from_lossy(value) HeaderValue
+        +as_str() str
+    }
+    class GetAll {
+        +next() Option~HeaderValue~
+    }
+    HeaderMap "1" *-- "0..*" HeaderName
+    HeaderMap "1" *-- "0..*" HeaderValue
+    HeaderMap --> GetAll

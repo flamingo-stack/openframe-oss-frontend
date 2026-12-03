@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Render CommandBox"] --> Scope["Loading Scope Active?"]
+    Scope -->|"Yes"| Skeleton["Render CommandBoxSkeleton"]
+    Scope -->|"No"| Prop["loading Prop True?"]
+    Prop -->|"Yes"| Skeleton
+    Prop -->|"No"| Fixed["Positive visibleLines?"]
+    Fixed -->|"Yes"| Expandable["Render FadePreview"]
+    Fixed -->|"No"| Clamp["Apply Optional Line Clamp"]
+    Expandable --> Frame["Render Actions And Copy"]
+    Clamp --> Frame
+    Skeleton --> End["Stable Command Box Surface"]
+    Frame --> End

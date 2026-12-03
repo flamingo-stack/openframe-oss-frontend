@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Page as "Page or Feature"
+    participant Card as "StripCard"
+    participant Scope as "Loading Scope"
+    participant Skeleton as "TextLineSkeleton"
+
+    Page->>Card: Provide title, optional lead, caption, and children
+    Card->>Scope: Read loading state
+    alt Loading scope active and title empty
+        Card->>Skeleton: Request h3 title bar
+        Card->>Skeleton: Request h6 caption bar when applicable
+        Card-->>Page: Return preserved frame with inert body
+    else Content available
+        Card-->>Page: Return live head and body
+    end

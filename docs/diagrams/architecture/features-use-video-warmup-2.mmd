@@ -1,0 +1,9 @@
+flowchart LR
+    Input["Explicit Supabase origin"] --> Resolve["Resolve effective origin"]
+    Runtime["ChatRuntime Supabase origin"] --> Resolve
+    Resolve --> MuxStream["Mux stream origin"]
+    Resolve --> MuxImage["Mux image origin"]
+    Resolve --> Supabase["Resolved Supabase origin"]
+    MuxStream --> Preconnects["Anonymous preconnect hints"]
+    MuxImage --> Preconnects
+    Supabase --> Preconnects

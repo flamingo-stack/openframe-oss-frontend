@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant User
+    participant Chip as QuickActionChipButton
+    participant Display as SuggestionsDisplay
+    participant Callback as Parent callback
+    participant Panel as Chat panel
+
+    User->>Chip: Select prompt chip
+    Chip->>Display: Invoke onSelect
+    alt explicit onPick is provided
+        Display->>Callback: onPick(prompt value)
+    else no onPick, panel is available
+        Display->>Panel: sendPrompt(prompt value)
+    else no handler is available
+        Display-->>User: No prompt is submitted
+    end

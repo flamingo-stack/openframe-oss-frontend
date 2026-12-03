@@ -1,0 +1,18 @@
+flowchart TD
+    Page["Troubleshooting Page"] --> Toolbar["Troubleshooting Toolbar"]
+    Toolbar --> Customer["Organization Filter"]
+    Toolbar --> Device["Device Filter"]
+    Toolbar --> Range["Device Log Range Select"]
+    Toolbar --> Auto["Auto-Update Checkbox"]
+    Toolbar --> Search["Log Search Input"]
+    Toolbar --> Levels["Device Log Level Chips"]
+    Customer --> Scope["Customer Scope"]
+    Scope --> Device
+    Device --> Query["React Query Device Page Query"]
+    Query --> API["Device Page API"]
+    Device --> Options["Device Options and Status Display"]
+    Search --> LogFilters["Device Log Filters"]
+    Range --> LogFilters
+    Levels --> LogFilters
+    LogFilters --> LogList["Troubleshooting Log List"]
+    Auto --> Refresh["Parent Refresh Behavior"]

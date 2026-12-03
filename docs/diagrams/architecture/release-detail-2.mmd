@@ -1,0 +1,26 @@
+sequenceDiagram
+    participant Host as Host Application
+    participant Page as Release Detail Page
+    participant Release as Release Endpoint
+    participant Roadmap as Roadmap Endpoint
+    participant Delivery as Delivery Endpoint
+    participant View as Page Sections
+    Host->>Page: Provide slug or initial data
+    alt Prefetched data exists
+        Page->>View: Render seeded release without initial fetch
+    else Slug exists
+        Page->>Release: Fetch encoded slug
+        Release-->>Page: Release record or error
+    else No slug and no seed
+        Page->>View: Render not-found state
+    end
+    Page->>Page: Inspect linked roadmap and delivery task IDs
+    opt Roadmap section and linked tasks exist
+        Page->>Roadmap: Fetch task IDs
+        Roadmap-->>Page: Roadmap items
+    end
+    opt Delivery section and linked tasks exist
+        Page->>Delivery: Fetch task IDs
+        Delivery-->>Page: Completed and in-progress items
+    end
+    Page->>View: Render metadata, content, media, and links

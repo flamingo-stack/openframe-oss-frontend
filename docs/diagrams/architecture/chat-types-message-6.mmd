@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Turn begins"] --> Request["MESSAGE_REQUEST or user text"]
+    Request --> Thinking["THINKING and metadata parts"]
+    Thinking --> Tool["Optional tool and approval parts"]
+    Tool --> Answer["TEXT, ASK, attachments, or cards"]
+    Answer --> Usage["TOKEN_USAGE and context metadata"]
+    Usage --> End["MESSAGE_END"]
+    Tool --> Escalate["Optional escalation offer"]
+    Escalate --> Receipt["Ticket escalated or ticket event"]

@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Pending
+    Pending --> Approved: Approve
+    Pending --> Rejected: Reject
+    Pending --> Cancelled: Superseded by send
+    Approved --> Pending: Transport failure
+    Rejected --> Pending: Transport failure

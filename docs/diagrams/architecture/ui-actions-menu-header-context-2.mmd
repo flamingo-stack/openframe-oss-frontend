@@ -1,0 +1,6 @@
+flowchart TD
+    Provider["Actions Menu Header Provider"] --> State["Boolean Placement State"]
+    State --> Reader["useIsInActionsMenuHeader"]
+    Reader --> Variant["Control Style Variant"]
+    Variant --> Normal["Normal Title Bar Frame"]
+    Variant --> Flush["Flush Menu Header Frame"]

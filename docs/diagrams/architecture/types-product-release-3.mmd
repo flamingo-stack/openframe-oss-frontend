@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Draft
+    Draft --> Published: "Publish release"
+    Published --> Archived: "Archive release"
+    Archived --> Published: "Restore release"
+    Published --> Draft: "Unpublish release"
+    Draft --> [*]
+    Archived --> [*]

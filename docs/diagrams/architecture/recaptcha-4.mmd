@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Form as Protected Form
+    participant Module as Recaptcha Module
+    participant Loader as Shared Script Loader
+    participant Google as Google Enterprise
+    participant Edge as Edge Firewall
+    Form->>Module: recaptchaHeaders(action)
+    Module->>Module: Resolve browser, shell, and site key
+    alt No site key
+        Module-->>Form: Empty headers
+    else Site key available
+        Module->>Loader: Load or reuse Enterprise client
+        Loader->>Google: Load script and wait for ready
+        Google-->>Loader: Enterprise client
+        Module->>Google: execute(site key, action)
+        Google-->>Module: Fresh token
+        Module-->>Form: X-Recaptcha-Token header
+    end
+    Form->>Edge: Protected POST with returned headers
+    Edge->>Edge: Read token and apply score policy

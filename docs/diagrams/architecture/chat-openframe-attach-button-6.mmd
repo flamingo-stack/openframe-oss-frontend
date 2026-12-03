@@ -1,0 +1,7 @@
+flowchart LR
+    App["OpenFrame OSS Frontend"] --> Package["OpenFrame Frontend Core Package"]
+    Package --> Component["OpenFrame Attach Button"]
+    Component --> Button["Shared Button Primitive"]
+    Component --> Icon["Generated Plus Icon"]
+    Component --> Callback["Consumer onClick Callback"]
+    Callback --> Workflow["Application Attachment Workflow"]

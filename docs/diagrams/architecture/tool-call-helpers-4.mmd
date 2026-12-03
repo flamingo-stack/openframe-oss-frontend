@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Receive Arguments"] --> ObjectCheck{{"Arguments Object?"}}
+    ObjectCheck -->|"No"| TitleCheck["Check Title"]
+    ObjectCheck -->|"Yes"| Keys["Check command, query, script, scriptContent, code"]
+    Keys --> Candidate{{"Non-Empty String Found?"}}
+    Candidate -->|"Yes"| ReturnCandidate["Return Candidate"]
+    Candidate -->|"No"| TitleCheck
+    TitleCheck --> NameCheck{{"Title Present?"}}
+    NameCheck -->|"Yes"| ReturnTitle["Return Title"]
+    NameCheck -->|"No"| NameFallback["Check Name"]
+    NameFallback --> Generic["Return Name Or Tool call"]

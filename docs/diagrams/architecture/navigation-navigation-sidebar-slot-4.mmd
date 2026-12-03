@@ -1,0 +1,10 @@
+flowchart TD
+    Sidebar["Navigation Sidebar"] --> Top["Top Slot"]
+    Sidebar --> Primary["Primary Navigation"]
+    Sidebar --> Section["Section Slot"]
+    Sidebar --> Secondary["Secondary Navigation"]
+    Sidebar --> Footer["Footer Slot"]
+    Section --> Guard["hasNavigationSidebarSlot"]
+    Footer --> Guard
+    Guard --> Renderer["renderNavigationSidebarSlot"]
+    Renderer --> Region["Rendered Slot Content"]

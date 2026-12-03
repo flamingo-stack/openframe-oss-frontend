@@ -1,0 +1,25 @@
+classDiagram
+    class OpenFrameAttachmentTile {
+        +item: OpenFrameAttachmentItem
+        +profile: OpenFrameAttachmentProfile
+        +onRemove?: (id: string) => void
+        +onOpen?: () => void
+        +hideTokenEstimate?: boolean
+        +caption?: string
+        +className?: string
+    }
+    class TileLeading {
+        +render(item)
+    }
+    class TileFileName {
+        +render(name)
+    }
+    class AttachmentViewUtilities {
+        +attachmentAccessibleName(item, profile)
+        +attachmentCaption(item, profile)
+        +isImageAttachment(item)
+        +splitFileNameForTile(name)
+    }
+    OpenFrameAttachmentTile --> TileLeading
+    OpenFrameAttachmentTile --> TileFileName
+    OpenFrameAttachmentTile --> AttachmentViewUtilities

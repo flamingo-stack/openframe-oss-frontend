@@ -1,0 +1,10 @@
+flowchart LR
+    Consumer["Tab Orchestrator"] --> Props["CrossfadePanelsProps"]
+    Props --> Container["CrossfadePanels"]
+    Container --> PanelA["Panel Wrapper A"]
+    Container --> PanelB["Panel Wrapper B"]
+    Container --> PanelN["Panel Wrapper N"]
+    PanelA --> Content["React Panel Content"]
+    PanelB --> Content
+    PanelN --> Content
+    Container --> Utility["cn Class Merger"]

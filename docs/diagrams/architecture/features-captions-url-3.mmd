@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant View as Video view
+    participant Core as Features Captions Url
+    participant Runtime as Runtime endpoints
+    participant Track as Track consumer
+    participant Api as Captions API
+    View->>Core: Provide entity type, entity row, and endpoints
+    Core->>Runtime: Read captionsUrlPrefix
+    Runtime-->>Core: Return configured prefix or none
+    Core-->>View: Return main and highlight URLs
+    View->>Track: Assign selected URL to caption track
+    Track->>Api: Request caption resource
+    Api-->>Track: Return caption content or not found

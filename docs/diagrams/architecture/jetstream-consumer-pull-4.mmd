@@ -1,0 +1,13 @@
+stateDiagram-v2
+    [*] --> Active
+    Active --> Active: Message sequence is contiguous
+    Active --> Suspect: First heartbeat missed
+    Suspect --> Active: Heartbeat received
+    Suspect --> Recreate: Second heartbeat missed
+    Active --> Recreate: Sequence mismatch
+    Active --> Recreate: Consumer deleted or no responders
+    Active --> Recreate: Request limit rejected once
+    Recreate --> Active: New consumer created
+    Recreate --> Failed: Recreation error
+    Active --> Failed: Repeated request limit rejection
+    Failed --> [*]

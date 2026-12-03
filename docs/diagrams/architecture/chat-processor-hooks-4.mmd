@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> BoundReducer
+    BoundReducer --> Evicted: reducer instance evicted
+    Evicted --> ReplacementReducer: eviction epoch advances
+    ReplacementReducer --> ApprovalStateMerged: persisted statuses merged
+    ApprovalStateMerged --> MessagesHydrated: parked messages available
+    MessagesHydrated --> BoundReducer: continue subscription processing
+    ReplacementReducer --> BoundReducer: no parked messages

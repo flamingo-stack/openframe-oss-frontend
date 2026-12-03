@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant User as User
+    participant Input as Chat Input
+    participant Composer as Tickets Ticket Reply Composer
+    participant Parent as Ticket Parent
+    participant System as Ticket Service
+    User->>Input: Enter text or prepare attachments
+    Input->>Composer: Call handleSend(text)
+    Composer->>Parent: onSendMessage(ticketRef, trimmedText, readyAttachments)
+    Parent->>System: Persist combined reply engagement
+    System-->>Parent: Return success or failure
+    Parent-->>Composer: Resolve callback result
+    alt send succeeds
+        Composer->>Composer: Clear staged attachments
+        Composer-->>Input: Return true
+        Input-->>User: Reset completed input
+    else send fails
+        Composer-->>Input: Return false
+        Input-->>User: Preserve draft and attachments
+    end

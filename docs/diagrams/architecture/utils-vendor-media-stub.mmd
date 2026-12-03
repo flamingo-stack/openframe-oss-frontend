@@ -1,0 +1,13 @@
+flowchart LR
+    VendorPayload["Vendor payload"] --> VendorShape["VendorWithMedia"]
+    VendorShape --> LogoResolver["getVendorLogo"]
+    VendorShape --> ImageResolver["getVendorImage"]
+    VendorShape --> VideoResolver["getVendorVideo"]
+    VendorShape --> CollectionHelpers["Collection and mutation helpers"]
+    LogoResolver --> UrlFix["fixSupabaseStorageUrl"]
+    ImageResolver --> MediaClassifier["isImageMedia"]
+    VideoResolver --> MediaClassifier
+    CollectionHelpers --> MediaClassifier
+    ImageResolver --> UrlFix
+    VideoResolver --> UrlFix
+    CollectionHelpers --> UrlFix

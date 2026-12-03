@@ -1,0 +1,4 @@
+flowchart LR
+    App["OpenFrame Frontend App"] --> Package["openframe-frontend-core artifact"]
+    Package --> Hook["Hooks Ui Use Is Hydrated"]
+    Hook --> React["React useSyncExternalStore"]

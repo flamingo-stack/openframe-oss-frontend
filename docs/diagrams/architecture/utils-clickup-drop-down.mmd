@@ -1,0 +1,11 @@
+flowchart LR
+    TaskPayload["ClickUp Task Payload"] --> FieldLookup["Field Lookup"]
+    FieldLookup --> ValueRead["Read Custom Field Value"]
+    ValueRead --> OptionConfig["Read Field Option Configuration"]
+    OptionConfig --> IdentifierMatch["Match By Option ID"]
+    OptionConfig --> PositionMatch["Match By Order Index"]
+    IdentifierMatch --> NormalizedResult["Normalized Option Result"]
+    PositionMatch --> NormalizedResult
+    ValueRead --> EmptyResult["Null Result"]
+    IdentifierMatch --> EmptyResult
+    PositionMatch --> EmptyResult

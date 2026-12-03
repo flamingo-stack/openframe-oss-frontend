@@ -1,0 +1,5 @@
+flowchart LR
+    SchemaA["search"] --> UrlA["cveSearch"]
+    SchemaB["search"] --> UrlB["softwareSearch"]
+    UrlA --> Query["One shared query string"]
+    UrlB --> Query

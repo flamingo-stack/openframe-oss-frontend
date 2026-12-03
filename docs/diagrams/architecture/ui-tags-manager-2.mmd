@@ -1,0 +1,7 @@
+flowchart LR
+    Tags["Available Tags"] --> Selected["Filter By selectedIds"]
+    Ids["selectedIds"] --> Selected
+    Selected --> Chips["Selected Tag Chips"]
+    User["User Selection"] --> Change["onChange(nextIds)"]
+    Change --> HostState["Host Selection State"]
+    HostState --> Ids

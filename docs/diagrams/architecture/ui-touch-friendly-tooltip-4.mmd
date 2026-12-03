@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Closed
+    Closed --> Open: Touch trigger toggles on
+    Open --> Closed: Same trigger toggles off
+    Open --> Open: Another trigger opens
+    Open --> Closed: Registered close callback runs
+    Closed --> [*]

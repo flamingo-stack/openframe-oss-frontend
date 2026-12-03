@@ -1,0 +1,9 @@
+flowchart TD
+    Type["Content reference type"] --> Lookup["CONTENT_REF_GROUPS lookup"]
+    Lookup --> Known{{"Registered?"}}
+    Known -->|"yes"| Metadata["Label, order, layout, card size"]
+    Known -->|"no"| Fallback["Title-cased fallback label"]
+    Metadata --> ListOrGrid{{"List or grid?"}}
+    ListOrGrid --> List["One card per row"]
+    ListOrGrid --> Grid["Responsive card grid"]
+    Fallback --> UnknownGroup["Unregistered group"]

@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Closed
+    Closed --> Opened: isOpen becomes true
+    Opened --> Editing: seed initial values and clear reason
+    Editing --> Editing: change status, assignee, or reason
+    Editing --> Pending: confirm valid selection
+    Pending --> Pending: keep modal open and lock dismissal
+    Pending --> Closed: consumer completes and sets isOpen false
+    Editing --> Closed: close requested

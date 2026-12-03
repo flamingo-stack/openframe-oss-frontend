@@ -1,0 +1,9 @@
+flowchart LR
+    Host["Host Application"] -->|"ProductDemoCast"| Provider["ProductDemoCastProvider"]
+    Provider --> Context["React Context"]
+    Context --> Hook["useProductDemoCast"]
+    Hook --> Resolver["resolveProductDemoCast"]
+    Fixtures["Shared Demo Fixtures"] --> Resolver
+    Host --> Resolver
+    Resolver --> Cast["Resolved DemoCast"]
+    Cast --> Screens["Product Demo Screens"]

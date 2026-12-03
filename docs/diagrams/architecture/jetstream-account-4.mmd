@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Client as JetStream Client
+    participant Server as JetStream Server
+    participant Decoder as Serde Decoder
+    participant Consumer as Application Consumer
+    Client->>Server: Request account information
+    Server-->>Client: Account response payload
+    Client->>Decoder: Deserialize payload
+    Decoder->>Decoder: Normalize negative optional limits
+    Decoder-->>Client: Account model
+    Client-->>Consumer: Expose usage, limits, requests, and tiers

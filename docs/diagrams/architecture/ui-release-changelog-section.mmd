@@ -1,0 +1,7 @@
+flowchart LR
+    Host["Release detail host"] --> Section["ReleaseChangelogSection"]
+    Section --> Entries["ChangelogEntry array"]
+    Section --> Markdown["Markdown renderer"]
+    Section --> Disclosure["Collapse or preview disclosure"]
+    Section --> Loading["Loading scope and skeleton"]
+    Section --> UI["Rendered changelog section"]

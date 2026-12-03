@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Component as Image Component
+    participant Policy as Styles Image Sizes
+    participant Browser as Browser
+    participant Host as Image Host
+    participant Cache as Resize Cache
+    Component->>Policy: Select semantic slot or fixed box
+    Policy-->>Component: Return sizes expression or pixel slot
+    Component->>Browser: Render image with shared policy values
+    Browser->>Host: Request an available ladder width
+    Host->>Cache: Look up exact resized image URL
+    Cache-->>Host: Return cached image or create resize
+    Host-->>Browser: Return image response

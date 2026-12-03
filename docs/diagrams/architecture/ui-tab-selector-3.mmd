@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Receive props"] --> Frame["Build root frame"]
+    Frame --> Heading{"Label provided?"}
+    Heading -->|"Yes"| RenderLabel["Render large label"]
+    Heading -->|"No"| SelectorFrame["Build selector frame"]
+    RenderLabel --> SelectorFrame
+    SelectorFrame --> Items["Iterate over items"]
+    Items --> Active["Compare value with item id"]
+    Active --> Disabled["Combine selector and item disabled state"]
+    Disabled --> Segment["Render segment button"]
+    Segment --> Content["Render icon, label, and badge"]
+    Content --> Complete["Return control"]

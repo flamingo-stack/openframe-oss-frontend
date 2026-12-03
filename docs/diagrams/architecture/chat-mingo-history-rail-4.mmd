@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Host as Host chat layout
+    participant Rail as Chat Mingo History Rail
+    participant List as Mingo Chat History
+    participant Service as Dialog data service
+    Host->>Service: Fetch first dialog page
+    Service-->>Host: Dialog items and cursor state
+    Host->>Rail: Render dialogs and state props
+    Rail->>List: Render sorted dialog rows
+    User->>List: Select, paginate, or invoke row action
+    List->>Rail: Invoke supplied callback
+    Rail->>Host: Forward dialog id or dialog item
+    Host->>Service: Apply navigation, mutation, or next-page request
+    Service-->>Host: Updated dialog state
+    Host->>Rail: Re-render with new props

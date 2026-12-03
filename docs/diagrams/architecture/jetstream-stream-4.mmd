@@ -1,0 +1,9 @@
+flowchart LR
+    Builder["Purge builder"] --> Filter["Optional subject filter"]
+    Builder --> Sequence["Sequence limit"]
+    Builder --> Keep["Messages to keep"]
+    Filter --> Request["Purge request"]
+    Sequence --> Request
+    Keep --> Request
+    Request --> Server["JetStream server"]
+    Server --> Result["Purge response"]

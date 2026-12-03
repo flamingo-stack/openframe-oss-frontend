@@ -1,0 +1,6 @@
+flowchart LR
+    Hash["FAQ hash"] --> AnchorUtility["faqItemAnchor(id)"]
+    AnchorUtility --> RowId["Row id"]
+    RowId --> Browser["Native hash scroll"]
+    RowId --> Section["Higher-level FAQ navigation"]
+    RowId --> Offset["scroll-mt-24 offset"]

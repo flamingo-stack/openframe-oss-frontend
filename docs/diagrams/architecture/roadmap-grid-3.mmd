@@ -1,0 +1,10 @@
+flowchart TD
+    Input["Roadmap items"] --> Missing["Missing quarter"]
+    Input --> Known["Quarter value"]
+    Missing --> Backlog["Backlog bucket"]
+    Known --> Buckets["Quarter buckets"]
+    Backlog --> Buckets
+    Buckets --> StatusSort["Sort by status priority"]
+    StatusSort --> QuarterSort["Sort quarters chronologically"]
+    QuarterSort --> Sections["Accordion sections"]
+    Sections --> Cards["Roadmap cards"]

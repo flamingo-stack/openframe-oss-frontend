@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Reason
+    Reason --> Offer: "Reason selected"
+    Offer --> Reason: "Keep subscription"
+    Offer --> Cancelled: "Confirm cancellation"
+    Offer --> PlanChange: "Compare plans"
+    Cancelled --> [*]: "Close"
+    PlanChange --> [*]: "Continue in plan picker"

@@ -1,0 +1,8 @@
+flowchart TD
+    Candidates["Ordered image candidates"] --> Hook["useImageFallback"]
+    Hook --> Failed["Failed URL set"]
+    Hook --> Current["First usable source"]
+    Current --> Image["Rendered image"]
+    Image -->|"Load error"| Error["onError callback"]
+    Error --> Hook
+    Current -->|"No usable source"| Placeholder["Consumer-owned fallback"]

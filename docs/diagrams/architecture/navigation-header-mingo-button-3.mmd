@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Render HeaderMingoButton"] --> Mode{{"iconOnly?"}}
+    Mode -->|"Yes"| Compact["Use top-navigation cell width"]
+    Mode -->|"No"| Full["Use 140px width from md breakpoint"]
+    Compact --> Active{{"isActive?"}}
+    Full --> Active
+    Active -->|"No"| Mingo["Show Mingo mark"]
+    Active -->|"Yes and close mode"| Close["Show close X icon"]
+    Active -->|"Yes without close mode"| Mingo
+    Full --> Wordmark["Render Mingo AI wordmark"]

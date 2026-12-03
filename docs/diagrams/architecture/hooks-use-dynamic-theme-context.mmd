@@ -1,0 +1,5 @@
+flowchart LR
+    Consumer["Theme-aware consumer"] --> Hook["useDynamicThemeContext"]
+    Hook --> Contract["DynamicThemeContext contract"]
+    Contract --> Snapshot["Deterministic light-theme stub"]
+    Snapshot --> Consumer

@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant A as Reddit Embed A
+    participant B as Reddit Embed B
+    participant C as Social Cache
+    participant P as Proxy
+    A->>C: fetchWithHierarchy(url)
+    C->>P: GET proxy?url=encoded-url
+    B->>C: fetchWithHierarchy(url)
+    C-->>B: Share existing in-flight promise
+    P-->>C: JSON payload
+    C-->>A: Validated payload
+    C-->>B: Re-validate and return payload
+    C->>C: Delete in-flight entry in finally

@@ -1,0 +1,8 @@
+flowchart LR
+    Source["Design Document Data"] --> Status["designDocStatusDisplay"]
+    Source --> Completion["DesignDocCompletion"]
+    Completion --> Basic["formatCompletionLabel"]
+    Completion --> Detailed["formatCompletionLabelWithBlockers"]
+    Status --> Surfaces["Design Document Surfaces"]
+    Basic --> Surfaces
+    Detailed --> Surfaces

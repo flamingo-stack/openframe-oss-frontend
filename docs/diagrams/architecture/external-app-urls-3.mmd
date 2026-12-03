@@ -1,0 +1,17 @@
+classDiagram
+    class ExternalAppUrls {
+        -CLICKUP_APP_BASE: string
+        +clickupTaskUrl(externalId: string | null | undefined): string | null
+    }
+    class ChatChip {
+        +renderExternalAction()
+    }
+    class InlineCardRow {
+        +renderTrackingLink()
+    }
+    class ClickUp {
+        +displayTask(taskId: string)
+    }
+    ChatChip ..> ExternalAppUrls : calls
+    InlineCardRow ..> ExternalAppUrls : calls
+    ExternalAppUrls ..> ClickUp : targets

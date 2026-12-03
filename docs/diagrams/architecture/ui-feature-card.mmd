@@ -1,0 +1,12 @@
+flowchart TD
+    Caller["OpenFrame page or feature section"] --> Grid["FeatureCardGrid"]
+    Grid --> Scope["useLoadingScope"]
+    Scope --> Decision{"""Loading scope active and items empty?"""}
+    Decision -->|"Yes"| Skeleton["FeatureCardGridSkeleton"]
+    Decision -->|"No"| View["FeatureCardGridView"]
+    Skeleton --> View
+    View --> Card["Card surface"]
+    View --> Badge["StatusBadge"]
+    View --> Lines["TextLineSkeleton"]
+    View --> Box["UnifiedSkeleton"]
+    View --> Cells["Responsive feature cells"]

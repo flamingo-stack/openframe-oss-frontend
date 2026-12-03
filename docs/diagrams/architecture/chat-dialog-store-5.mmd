@@ -1,0 +1,11 @@
+flowchart TD
+    Lookup["Reducer lookup"] --> Capacity{"Above LRU cap?"}
+    Capacity -->|"No"| Ready["Return reducer"]
+    Capacity -->|"Yes"| Scan["Scan oldest keys"]
+    Scan --> Protected{"Retained, active, or pending?"}
+    Protected -->|"Yes"| Next["Inspect next key"]
+    Protected -->|"No"| Park["Capture parked state"]
+    Park --> Drop["Drop reducer"]
+    Drop --> Callback["Call onEvict"]
+    Callback --> Deferred["Defer subscriber notification"]
+    Next --> Scan

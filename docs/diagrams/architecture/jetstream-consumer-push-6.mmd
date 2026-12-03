@@ -1,0 +1,14 @@
+flowchart LR
+    Publish["Publisher"] --> Stored["JetStream Stream"]
+    Stored --> ServerConsumer["Configured Push Consumer"]
+    ServerConsumer --> Delivery["Delivery Subject or Inbox"]
+    Delivery --> Receiver["NATS Subscriber Receiver"]
+    Receiver --> Normal["Messages Stream"]
+    Receiver --> OrderedStream["Ordered Stream"]
+    Normal --> App["Application Processing"]
+    OrderedStream --> App
+    App --> Ack["Message Acknowledgement"]
+    Ack --> ServerConsumer
+    OrderedStream --> Health["Heartbeat and Sequence Checks"]
+    Health --> Recovery["Consumer Recreation"]
+    Recovery --> Delivery

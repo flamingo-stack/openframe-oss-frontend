@@ -1,0 +1,8 @@
+flowchart LR
+    Stored["HistoricalMessage row"] --> Parts["parts: MessageData[]"]
+    Live["Realtime chunks"] --> Decoder["Shared decoder"]
+    Parts --> Merge["History and realtime merge"]
+    Decoder --> Merge
+    Stored --> Sequence["lastChunkStreamSeq"]
+    Sequence --> Merge
+    Merge --> Conversation["Renderable conversation"]

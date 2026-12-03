@@ -1,0 +1,8 @@
+flowchart LR
+    Page["Dashboard Or List Page"] --> State["Selected Facet State"]
+    State --> Filter["StatusFilterComponent"]
+    Filter --> Button["Shared Button"]
+    Filter --> Loading["Loading Skeletons"]
+    Filter --> Callback["onStatusChange Callback"]
+    Callback --> State
+    Core["OpenFrame Frontend Core"] --> Filter

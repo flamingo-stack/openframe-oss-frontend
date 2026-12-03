@@ -1,0 +1,8 @@
+flowchart TD
+    Parent["Parent Entity Form"] --> Editor["EntitySummaryEditor"]
+    Editor --> Label["Label"]
+    Editor --> Badge["AIGeneratedBadge"]
+    Editor --> Confidence["ConfidenceBadge"]
+    Editor --> Textarea["Textarea"]
+    Editor --> Callback["onSummaryChange callback"]
+    Callback --> Parent

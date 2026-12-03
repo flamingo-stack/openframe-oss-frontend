@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Host as Chat host
+    participant Welcome as MingoWelcome
+    participant Storage as Browser storage
+    participant Wall as Quick-action wall
+    participant History as Chat history
+    Host->>Welcome: Provide props and loading state
+    Welcome->>Welcome: Resolve history precedence
+    alt First page loading
+        Welcome->>History: Render empty dialogs with loading enabled
+        History-->>Welcome: Render skeleton rows
+    else Load error without cached history
+        Welcome->>Welcome: Render retry panel
+    else Resolved empty or returning state
+        Welcome->>Storage: Read dismissal after hydration
+        Welcome->>Wall: Render pinned promo and actions
+    end
+    Host->>Welcome: Click Guide or retry
+    Welcome->>Host: Invoke supplied callback

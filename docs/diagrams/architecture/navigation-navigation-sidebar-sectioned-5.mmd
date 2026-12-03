@@ -1,0 +1,9 @@
+flowchart TD
+    Category["Category Button"] --> Fold["Toggle Fold State"]
+    Fold --> Rows["Rows Group"]
+    Rows --> Child["Child Entry Row"]
+    Child --> Destination{{"Disabled, Pathless, Or Has Click Handler?"}}
+    Destination -->|"Yes"| Button["Button"]
+    Destination -->|"No"| NavLink["Link"]
+    Button --> Callback["Host Item Callback"]
+    NavLink --> Callback

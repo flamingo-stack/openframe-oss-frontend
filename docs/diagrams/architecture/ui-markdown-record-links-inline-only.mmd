@@ -1,0 +1,7 @@
+flowchart LR
+    Markdown["Markdown source"] --> Parser["MDAST parser"]
+    Parser --> Transformer["remarkRecordLinksInlineOnly"]
+    Transformer --> Renderer["Markdown renderer"]
+    Renderer --> Output["Rendered content"]
+    Protocol["Record-link scheme definition"] --> Transformer
+    Sanitizer["Later URL and HTML sanitization"] --> Output

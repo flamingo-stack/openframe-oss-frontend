@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant User
+    participant View as DevSectionView
+    participant Router
+    participant List
+    User->>View: Type a query
+    View->>View: Update controlled searchValue
+    User->>View: Submit the search
+    View->>View: Trim and write the configured parameter
+    View->>Router: Replace URL without scrolling
+    Router-->>View: Expose updated search parameters
+    Router-->>List: Expose the committed URL contract
+    List->>List: Refetch or filter records
+    List-->>User: Render matching section content

@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant User
+    participant Picker as DateTimePicker
+    participant Library as react-datepicker
+    participant Form as Parent Form
+
+    User->>Library: Select date or time
+    Library->>Picker: Invoke onChange with Date or null
+    Picker->>Form: Forward Date or null
+    Form->>Picker: Render with updated value
+    Picker->>Library: Pass selected value

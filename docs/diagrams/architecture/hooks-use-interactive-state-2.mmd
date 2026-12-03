@@ -1,0 +1,14 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Hovered: mouse enter
+    Hovered --> Idle: mouse leave
+    Idle --> Focused: focus
+    Focused --> Idle: blur
+    Idle --> Pressed: mouse down
+    Pressed --> Idle: mouse up
+    Idle --> Active: setActive(true)
+    Active --> Idle: setActive(false)
+    Hovered --> HoveredFocused: focus
+    HoveredFocused --> Hovered: blur
+    Hovered --> HoveredPressed: mouse down
+    HoveredPressed --> Hovered: mouse up

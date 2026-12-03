@@ -1,0 +1,6 @@
+flowchart TD
+    TopBar["Phone Top Bar"] --> OverlayLayer["Mobile Side Panel Layer"]
+    OverlayLayer --> ScrimLayer["Scrim"]
+    OverlayLayer --> PanelLayer["Sliding Panel"]
+    PanelLayer --> PortalHost["Portal Host"]
+    PortalHost --> ChildOverlay["Child Popovers and Menus"]

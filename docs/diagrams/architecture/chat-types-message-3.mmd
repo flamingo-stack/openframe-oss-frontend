@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Backend as Chat backend
+    participant Decoder as Message decoder
+    participant State as Chat state
+    participant Card as Tool card
+    Backend->>Decoder: EXECUTING_TOOL with request identifier
+    Decoder->>State: Active ToolExecutionData
+    State->>Card: Render title, explanation, and policy review
+    Backend->>Decoder: EXECUTED_TOOL with matching identifier
+    Decoder->>State: Completed result and success state
+    State->>Card: Render result, status, or failure

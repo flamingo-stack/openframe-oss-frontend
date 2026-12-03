@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Host as "Host Card or Player"
+    participant Badge as "Badge Component"
+    participant Icon as "Generated Icon"
+    Host->>Badge: Render with semantic size
+    Badge->>Icon: Pass mapped pixels and currentColor
+    Icon-->>Badge: Render filled media glyph
+    Badge-->>Host: Return decorative presentation
+    Host->>Badge: Apply hover or focus state
+    Badge-->>Host: Reveal or accent the glyph through CSS

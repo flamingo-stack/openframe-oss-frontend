@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Hook as Active announcement hook
+    participant Cache as Announcement Cache
+    participant Store as Browser storage
+    participant Layout as Root layout
+    participant Head as Document head
+    participant Bar as Announcement bar
+    Hook->>Cache: Store fetched announcement answer
+    Cache->>Store: Serialize versioned record
+    Layout->>Cache: Generate pre-paint seed script
+    Head->>Store: Read cached record before paint
+    Head->>Head: Check freshness, surface, path, and dismissal
+    Head->>Head: Set seed attribute and background variable when eligible
+    Bar->>Cache: Read fresh cached answer during client startup
+    Bar->>Cache: Store the current answer after the query resolves
+    Bar->>Head: Mount over the reserved shell space

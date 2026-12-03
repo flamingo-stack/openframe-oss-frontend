@@ -1,0 +1,15 @@
+flowchart LR
+    Registry["Source Registry"] --> Adapter["DocSourceDal"]
+    Adapter --> Tree["DocNode Tree"]
+    Tree --> Navigation["Tree Navigation"]
+    Navigation --> Path["Selected Path"]
+    Path --> Fetch["getContent"]
+    Fetch --> Payload["DocContent"]
+    Payload --> Type{"Document Type"}
+    Type -->|"markdown"| MarkdownRenderer["Markdown Renderer"]
+    Type -->|"pdf"| PdfRenderer["PDF Renderer"]
+    Type -->|"google_sheet"| SheetRenderer["Google Sheets Renderer"]
+    Type -->|"figma"| FigmaRenderer["Figma Renderer"]
+    Type -->|"file"| FileRenderer["File Renderer"]
+    MarkdownRenderer --> Handlers["DocRenderHandlers"]
+    Handlers --> Navigation

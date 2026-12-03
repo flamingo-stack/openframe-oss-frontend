@@ -1,0 +1,16 @@
+flowchart TD
+    Start["Content input"] --> Canonical["Canonicalize content type"]
+    Canonical --> Override{"Explicit override?"}
+    Override -->|"Yes"| OverrideHref["Build host list or detail href"]
+    Override -->|"No"| Markdown{"Markdown with knowledge-base route?"}
+    Markdown -->|"Yes"| DocHref["Sanitize document path and build viewer href"]
+    Markdown -->|"No"| Detail{"Host detail route exists?"}
+    Detail -->|"Yes"| DetailHref["Recover slug and build host href"]
+    Detail -->|"No"| ServerUrl{"Server external URL exists?"}
+    ServerUrl -->|"Yes"| ExternalHref["Use server URL"]
+    ServerUrl -->|"No"| OriginHref["Use content origin"]
+    OverrideHref --> Result["Return href and targetPlatform"]
+    DocHref --> Result
+    DetailHref --> Result
+    ExternalHref --> Result
+    OriginHref --> Result

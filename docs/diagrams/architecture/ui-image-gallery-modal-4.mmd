@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Render request"] --> OpenCheck{"Gallery open?"}
+    OpenCheck -->|"No"| Empty["Render nothing"]
+    OpenCheck -->|"Yes"| ImageCheck{"Images available?"}
+    ImageCheck -->|"No"| Empty
+    ImageCheck -->|"Yes"| Surface["Render black modal surface"]
+    Surface --> Actions["Render optional actions"]
+    Actions --> Navigation["Render navigation when needed"]
+    Navigation --> Selected["Render selected image"]
+    Selected --> ErrorPath["Attach image error handler"]
+    ErrorPath --> Counter["Render counter when needed"]

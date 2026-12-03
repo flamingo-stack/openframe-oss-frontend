@@ -1,0 +1,10 @@
+flowchart TD
+    Input["Caller props and child control"] --> Normalize["Apply defaults"]
+    Normalize --> ChromeCheck["Determine hasChrome"]
+    ChromeCheck --> WrapperShape["Choose fragment, contents, or box"]
+    WrapperShape --> LabelStep["Optionally create labelled Label"]
+    LabelStep --> ChildStep["Render unchanged children"]
+    ChildStep --> StatusCheck["Check error text"]
+    StatusCheck -->|"Empty"| FieldOutput["Field output without message"]
+    StatusCheck -->|"Present"| StatusStep["Add truncated positioned message"]
+    StatusStep --> FieldOutput

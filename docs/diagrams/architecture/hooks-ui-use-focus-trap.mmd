@@ -1,0 +1,8 @@
+flowchart LR
+    Consumer["Overlay component"] --> Hook["useFocusTrap hook"]
+    Hook --> Ref["Container RefObject"]
+    Hook --> Effects["React effects"]
+    Effects --> Focus["Initial and restored focus"]
+    Effects --> Listener["Container keydown listener"]
+    Listener --> Selector["Focusable element query"]
+    Library["OpenFrame Frontend Core library"] --> Hook

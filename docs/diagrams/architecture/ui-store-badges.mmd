@@ -1,0 +1,8 @@
+flowchart TD
+    Consumer["Application Consumer"] --> Links["StoreBadgeLinks"]
+    Links --> AppleLink["App Store Link"]
+    Links --> GoogleLink["Google Play Link"]
+    AppleLink --> AppleBadge["AppStoreBadge SVG"]
+    GoogleLink --> GoogleBadge["GooglePlayBadge SVG"]
+    Links --> Layout["Responsive Flex Row"]
+    Links --> Navigation["Link Shim"]

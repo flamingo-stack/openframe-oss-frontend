@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Page as "Inline video component"
+    participant Hook as "Claim hook"
+    participant Store as "Signal store"
+    participant Shell as "App shell"
+    Page->>Hook: "Render with active=true"
+    Hook->>Store: "claim()"
+    Store-->>Shell: "claims > 0"
+    Shell-->>Shell: "Suppress floating card"
+    Page->>Hook: "Unmount or active becomes false"
+    Hook->>Store: "release()"
+    Store-->>Shell: "Recompute presence"
+    Shell-->>Shell: "Allow card when claims reach zero"

@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant User
+    participant SelectButton
+    participant Parent
+    User->>SelectButton: Activate option
+    SelectButton->>Parent: onClick()
+    Parent->>Parent: Update selected value
+    Parent-->>SelectButton: Render selected state
+    SelectButton-->>User: Accent styling and check icon

@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Render reserved box"] --> Size["Apply final aspect ratio or minimum height"]
+    Size --> Gate["Wait for near-viewport signal"]
+    Gate --> Placeholder["Show placeholder while waiting"]
+    Gate --> Mount["Mount children when near"]
+    Mount --> Stable["Keep children mounted in the same box"]

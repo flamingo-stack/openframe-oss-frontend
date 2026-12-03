@@ -1,0 +1,17 @@
+flowchart TD
+    Host["Host Application"] --> Providers["Query Client and Chat Runtime Providers"]
+    Host --> Center["TicketCenter"]
+    Center --> Scope["Host Loading Scope"]
+    Center --> Identity["Chat Identity"]
+    Identity --> Gate["Identity Gate"]
+    Gate --> Anonymous["Sign-In Empty State"]
+    Gate --> Authenticated["Authenticated Ticket Center"]
+    Authenticated --> ListHook["Tickets List Hook"]
+    Authenticated --> ActionHook["Ticket Actions Hook"]
+    Authenticated --> View["Ticket Center View"]
+    View --> Form["Ticket Open Form"]
+    View --> Header["Ticket List Header"]
+    View --> List["Ticket List"]
+    List --> Rows["Ticket Rows"]
+    ActionHook --> Cache["React Query Ticket Cache"]
+    ListHook --> Cache

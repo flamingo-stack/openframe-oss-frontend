@@ -1,0 +1,6 @@
+flowchart LR
+    Frame["Command Frame"] --> Secondary["Secondary Action"]
+    Secondary --> Primary["Primary Action"]
+    Frame --> CopyButton["Optional Copy Button"]
+    Secondary -->|"outline by default"| ButtonSystem["Shared Button System"]
+    Primary -->|"accent by default"| ButtonSystem

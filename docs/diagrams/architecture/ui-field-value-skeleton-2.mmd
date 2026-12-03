@@ -1,0 +1,6 @@
+flowchart LR
+    Loading["Loading State"] --> Render["Render FieldValueSkeleton"]
+    Render --> Configure["type = h4"]
+    Configure --> Compose["Compose TextLineSkeleton and Field Style"]
+    Compose --> Placeholder["Value Slot Placeholder"]
+    Placeholder -.-> Loaded["Loaded Field Value"]

@@ -1,0 +1,10 @@
+flowchart TD
+    Parent["Parent View"] --> Display["MSPDisplay"]
+    Display --> Loading["useLoadingScope"]
+    Display --> Proxy["useProxiedImageUrl"]
+    Display --> Avatar["SquareAvatar"]
+    Display --> Classes["cn"]
+    Display --> Name["MSP Name Heading"]
+    Loading --> Skeleton["MSPDisplaySkeleton"]
+    Skeleton --> AvatarSkeleton["SquareAvatar Loading State"]
+    Skeleton --> TextSkeleton["TextLineSkeleton"]

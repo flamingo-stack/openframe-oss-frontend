@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Visitor
+    participant Scheduler
+    participant Hook
+    participant Proxy
+    participant BookingService
+    Visitor->>Scheduler: Select slot and submit form
+    Scheduler->>Hook: book(payload)
+    Hook->>Hook: Acquire submit token
+    Hook->>Proxy: POST /api/meetings/book
+    Proxy->>BookingService: Forward booking request
+    BookingService-->>Proxy: Confirmation or typed failure
+    Proxy-->>Hook: HTTP response
+    Hook->>Hook: Normalize response
+    Hook-->>Scheduler: BookingResult
+    Scheduler-->>Visitor: Confirmation or recovery UI

@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Host as Host Page
+    participant Context as Page Topics Context
+    participant Label as Page Topic Label
+    participant DOM as Browser DOM
+    Host->>Context: Provide pathname and optional base path
+    Label->>Context: Request page topic
+    Context-->>Label: Return resolved topic
+    Label->>Context: Request page address
+    Context-->>Label: Return resolved address
+    alt Topic or address is absent
+        Label-->>Host: Render nothing
+    else Both values are present
+        Label->>Label: Compare address with topic
+        Label->>DOM: Render paragraph with address and data attributes
+    end

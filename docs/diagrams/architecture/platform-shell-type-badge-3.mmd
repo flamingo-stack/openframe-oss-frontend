@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Parent as "Parent component"
+    participant Badge as "ShellTypeBadge"
+    participant Label as "getShellLabel"
+    participant Map as "shellIconMap"
+    participant Icon as "Icon component"
+    Parent->>Badge: Pass shellType and optional classes
+    Badge->>Badge: Uppercase shellType
+    Badge->>Label: Resolve normalized label
+    Label-->>Badge: Return display label
+    Badge->>Map: Find icon configuration
+    Map-->>Badge: Return specific or default configuration
+    Badge->>Icon: Render at size 16 with merged classes
+    Icon-->>Parent: Display icon and label

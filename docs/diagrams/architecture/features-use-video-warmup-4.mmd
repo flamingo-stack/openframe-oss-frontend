@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Consumer as Video consumer
+    participant Hook as Warmup hook
+    participant Browser as Browser document
+    participant CDN as Supabase Storage
+    Consumer->>Hook: Render with video URL and container ref
+    Hook->>Hook: Preconnect Mux and Supabase origins
+    Hook->>Hook: Receive near viewport state
+    alt Preload gates pass
+        Hook->>Browser: Append low-priority video preload link
+        Browser->>CDN: Request video bytes
+        Hook-->>Consumer: Return ref and isNear true
+    else A gate fails
+        Hook-->>Consumer: Return ref and isNear state
+    end
+    Consumer->>Hook: Unmount or change URL
+    Hook->>Browser: Remove managed preload link

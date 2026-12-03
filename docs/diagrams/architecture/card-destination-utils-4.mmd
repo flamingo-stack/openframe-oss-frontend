@@ -1,0 +1,26 @@
+classDiagram
+    class CardDestination {
+        +string url
+        +string targetPlatform
+        +string path
+        +boolean hostRoute
+    }
+    class CardDestinationInput {
+        +ChatRef chatRef
+        +unknown item
+        +SourceRowContext ctx
+    }
+    class RecordDestination {
+        +boolean isNewTab
+        +SourceRowCTA cta
+    }
+    class RecordLinkTarget {
+        +string url
+        +string targetPlatform
+        +string path
+        +boolean hostRoute
+        +boolean isNewTab
+    }
+    CardDestination <|-- RecordDestination
+    RecordDestination --> RecordLinkTarget
+    CardDestinationInput --> CardDestination

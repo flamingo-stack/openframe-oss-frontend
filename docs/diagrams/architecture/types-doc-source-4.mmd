@@ -1,0 +1,8 @@
+flowchart TD
+    Markdown["Rendered Markdown Link"] --> Handler["onResolveLink"]
+    Handler --> Endpoint["Resolve Link Endpoint"]
+    Endpoint --> Decision{"Resolved?"}
+    Decision -->|"yes"| Result["resolvedPath and action"]
+    Decision -->|"no"| Failure["error or message"]
+    Result --> Navigate["Navigate or Expand Folder"]
+    Failure --> Broken["Show Broken Link State"]

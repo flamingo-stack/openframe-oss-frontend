@@ -1,0 +1,18 @@
+classDiagram
+    class DemoClockOptions {
+        +number count
+        +number fromHour
+        +number toHour
+        +number maxGapMinutes
+    }
+    class DemoClock {
+        +formatDemoClock(minutesOfDay) string
+        +demoClockTimes(seed, options) string[]
+    }
+    class SeededGenerator {
+        -hashSeed(seed) number
+        +next() number
+    }
+    DemoClock ..> DemoClockOptions : accepts
+    DemoClock --> SeededGenerator : creates per call
+    DemoClock --> DemoClock : formats each turn

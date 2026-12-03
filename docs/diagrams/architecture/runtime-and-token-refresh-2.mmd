@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Refresh requested"] --> Attempt["POST /oauth/refresh"]
+    Attempt --> Status{"Response classification"}
+    Status -->|"Success"| Refreshed["Store or adopt rotation"]
+    Status -->|"401"| CredentialChanged{"Credential changed while waiting?"}
+    CredentialChanged -->|"Yes"| Refreshed
+    CredentialChanged -->|"No"| Terminal["Clear credentials and return terminal"]
+    Status -->|"5xx, 408, or 429"| Budget{"Retry delay fits cycle budget?"}
+    Budget -->|"Yes"| Delay["Wait 1 s or 2.5 s"]
+    Delay --> Attempt
+    Budget -->|"No"| Transient["Arm backoff and return transient"]
+    Status -->|"Transport, timeout, or other response"| Transient

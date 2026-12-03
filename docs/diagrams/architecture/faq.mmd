@@ -1,0 +1,12 @@
+flowchart TD
+    Host["OpenFrame host application"] --> Page["FaqDocumentPage"]
+    Host --> Section["FaqSection"]
+    Page --> Section
+    Section --> Fetch["Initial data or self-fetch"]
+    Fetch --> Group["Group by FAQ section"]
+    Group --> Nav["Category navigation"]
+    Group --> Accordion["FaqAccordion"]
+    Section --> Ask["FaqAskCard"]
+    Ask --> Assistant["Assistant ask prompts"]
+    Section --> Schema["FAQPage JSON-LD"]
+    Section --> Runtime["Endpoint, topic, and loading runtimes"]

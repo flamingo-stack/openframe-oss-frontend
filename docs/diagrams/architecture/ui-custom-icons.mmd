@@ -1,0 +1,9 @@
+flowchart LR
+    App["OpenFrame Frontend Application"] --> Package["OpenFrame Frontend Core Package"]
+    Package --> Module["Ui Custom Icons Module"]
+    Module --> Check["CheckIcon"]
+    Module --> Close["XIcon"]
+    Module --> Minus["MinusIcon"]
+    Module --> CheckCircle["CheckCircleIcon"]
+    Module --> CloseCircle["XCircleIcon"]
+    ConsumerStyles["Consumer CSS Class"] --> Module

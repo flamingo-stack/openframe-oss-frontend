@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Player as Video Player
+    participant Metadata as Server Metadata
+    participant Utility as youtubePosterUrl
+    participant YouTube as YouTube Image Host
+    Player->>Utility: Provide video identifier
+    Utility-->>Player: Return canonical hqdefault JPEG URL
+    Metadata->>Utility: Provide video identifier
+    Utility-->>Metadata: Return canonical hqdefault JPEG URL
+    Player->>YouTube: Request poster when needed
+    Metadata-->>YouTube: Reference poster URL in generated output

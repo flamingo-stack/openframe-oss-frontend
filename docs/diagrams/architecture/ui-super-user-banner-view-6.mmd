@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Host as Host application
+    participant Banner as SuperUserBannerView
+    participant Scope as Loading scope
+    participant Bar as AnnouncementBarView
+    participant User as Operator
+    Host->>Banner: Render tenant context props
+    Banner->>Scope: Read ambient loading state
+    Scope-->>Banner: Loading state
+    Banner->>Bar: Render warning strip and slots
+    Bar-->>User: Show tenant skeleton or tenant name
+    Host->>Banner: Update tenantName or loading
+    Banner->>Bar: Re-render tenant context
+    Bar-->>User: Show current tenant context

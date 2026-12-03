@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Host as Application host
+    participant Strip as CardsStrip
+    participant Layout as Browser layout APIs
+    participant Track as Scroll track
+    Host->>Strip: Provide items or children
+    Strip->>Strip: Normalize input mode and keys
+    Strip->>Track: Render one or two copies
+    Strip->>Layout: Read wrapper and track dimensions
+    Layout-->>Strip: Return overflow and width measurements
+    Strip->>Track: Apply width, mask, gap, and bleed styles
+    Track-->>Strip: Emit scroll, pointer, wheel, or focus events
+    Strip->>Strip: Update activation, suppression, and seam state

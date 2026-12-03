@@ -1,0 +1,6 @@
+flowchart LR
+    Consumer["Application Feature"] --> Hook["useLoading"]
+    Hook --> Provider["LoadingProvider"]
+    Provider --> Bar["LoadingBar"]
+    Bar --> Progress["Shared Progress UI"]
+    Provider -.-> State["React Context State"]

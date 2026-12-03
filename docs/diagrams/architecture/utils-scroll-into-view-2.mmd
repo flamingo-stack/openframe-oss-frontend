@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Target element"] --> Walk["Walk parent elements"]
+    Walk --> Style["Read overflow-y"]
+    Style --> Eligible{"Auto, scroll, or overlay?"}
+    Eligible -->|"No"| Next["Continue to parent"]
+    Next --> Walk
+    Eligible -->|"Yes"| Capacity{"scrollHeight greater than clientHeight?"}
+    Capacity -->|"No"| Next
+    Capacity -->|"Yes"| UseAncestor["Use ancestor scrollTop"]
+    Walk --> None["No qualifying ancestor"]
+    None --> UseWindow["Use window scrollY and scrollTo"]

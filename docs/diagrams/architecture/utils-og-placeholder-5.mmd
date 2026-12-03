@@ -1,0 +1,8 @@
+flowchart LR
+    Entity["Entity Without Image"] --> Surface["Card or Detail Surface"]
+    Surface --> Builder["buildOgPlaceholderUrl"]
+    Builder --> Url["Relative or Absolute URL"]
+    Url --> Img["Image Component"]
+    Img --> Route["OG Placeholder Endpoint"]
+    Route --> Placeholder["Branded Placeholder Image"]
+    Img -.-> Recovery["Consumer Image Error Recovery"]

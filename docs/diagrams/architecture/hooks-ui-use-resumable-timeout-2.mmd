@@ -1,0 +1,10 @@
+flowchart LR
+    Consumer["Carousel or timed UI"] --> Hook["useResumableTimeout"]
+    Hook --> Ref["banked ref\nclock memory"]
+    Hook --> Shown["shown state\nrendered progress"]
+    Hook --> Timer["setTimeout"]
+    Timer --> Callback["onElapsed callback"]
+    Hook --> React["React effect lifecycle"]
+    React --> Timer
+    React --> Ref
+    React --> Shown

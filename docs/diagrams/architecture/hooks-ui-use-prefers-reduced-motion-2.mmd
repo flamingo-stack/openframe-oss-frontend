@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Component as "Motion-Aware Component"
+    participant Hook as "Reduced Motion Hook"
+    participant Query as "useMediaQuery"
+    participant Browser as "Browser Media Query"
+    Component->>Hook: Render hook
+    Hook->>Query: Read reduced-motion query
+    Query-->>Hook: undefined during initial render
+    Hook-->>Component: false or undefined
+    Query->>Browser: Read matchMedia result in client effect
+    Browser-->>Query: Query match state
+    Query-->>Hook: true or false
+    Hook-->>Component: Resolved preference

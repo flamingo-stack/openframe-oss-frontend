@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Closed
+    Closed --> Connecting: URL becomes available
+    Connecting --> Connected: Connection succeeds
+    Connecting --> Disconnected: Initial dial fails
+    Connected --> Disconnected: Transport becomes unavailable
+    Disconnected --> Connecting: Retry is scheduled
+    Connecting --> Connected: Retry succeeds
+    Disconnected --> Terminal: Reconnect verdict is terminal
+    Terminal --> Closed: Provider releases connection
+    Connected --> Closed: Provider cleanup

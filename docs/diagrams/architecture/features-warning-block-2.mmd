@@ -1,0 +1,11 @@
+flowchart TD
+    Start["WarningBlock Props"] --> Card["Outer Card Container"]
+    Card --> Banner["Warning Banner Header"]
+    Banner --> IconCheck{{"Icon Provided?"}}
+    IconCheck -->|"yes"| CustomIcon["Provided Icon"]
+    IconCheck -->|"no, omitted"| DefaultIcon["Default AlertTriangle"]
+    IconCheck -->|"null"| NoIcon["No Icon"]
+    CustomIcon --> Title["Title"]
+    DefaultIcon --> Title
+    NoIcon --> Title
+    Title --> Body["Optional Children"]

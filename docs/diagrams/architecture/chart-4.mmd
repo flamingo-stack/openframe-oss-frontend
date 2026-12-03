@@ -1,0 +1,8 @@
+flowchart TD
+    Rows["Chart Data Rows"] --> Plot["Recharts Plot"]
+    Config["ChartConfig"] --> Style["Theme CSS Variables"]
+    Config --> Resolver["Payload Config Resolver"]
+    Plot --> Payload["Tooltip Or Legend Payload"]
+    Payload --> Resolver
+    Resolver --> Presentation["Styled Tooltip Or Legend"]
+    Style --> Presentation

@@ -1,0 +1,7 @@
+flowchart LR
+    Caller["Page or Feature"] --> Contract["PageActionButton and PageActionsProps"]
+    Contract --> Core["OpenFrame Frontend Core"]
+    Core --> Controls["Button Primitives"]
+    Core --> Menus["Actions Menu Primitives"]
+    Core --> State["Loading and Layout Hooks"]
+    Core --> Surface["Responsive Page Action Surface"]

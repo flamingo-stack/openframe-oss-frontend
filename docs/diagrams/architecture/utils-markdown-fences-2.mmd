@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Text
+    Text --> Open: Valid opener
+    Text --> Text: Non-fence line
+    Open --> Inside: Any non-closing line
+    Open --> Close: Valid matching closer
+    Inside --> Inside: Content or invalid delimiter
+    Inside --> Close: Valid matching closer
+    Close --> Text: Fence state cleared

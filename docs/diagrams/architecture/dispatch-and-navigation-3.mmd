@@ -1,0 +1,16 @@
+flowchart LR
+    Record["Record reference"] --> Resolve["Resolve destination"]
+    Resolve --> Href["Canonical href"]
+    Resolve --> Platform["Target platform"]
+    Resolve --> Tab["New-tab decision"]
+    Resolve --> Path["Document path"]
+    Href --> Visible["Visible anchor"]
+    Platform --> Visible
+    Tab --> Visible
+    Path --> RuntimeNav["Runtime navigation"]
+    Visible --> Capture["RecordNavWrap"]
+    Capture --> RuntimeNav
+    Actions["Discuss or display handler"] --> Menu["Record menu"]
+    Href --> Menu
+    Menu --> Same["Open details"]
+    Menu --> External["Open external app"]

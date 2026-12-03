@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Empty
+    Empty --> Uploading: User selects file
+    Empty --> Generating: User starts AI generation
+    Uploading --> Previewing: Upload resolves
+    Uploading --> Empty: Upload rejects
+    Generating --> Previewing: Generation succeeds
+    Generating --> Empty: Generation fails or is cancelled
+    Previewing --> Generating: User regenerates
+    Previewing --> Uploading: User uploads replacement
+    Previewing --> Empty: User deletes highlight

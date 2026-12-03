@@ -1,0 +1,8 @@
+flowchart TD
+    Registry["APPROVAL_LEVEL_META and APPROVAL_LEVELS"] --> View["ApprovalLevelView"]
+    View --> ReadOnly["Read-Only Presentation"]
+    View --> Editable["Editable Presentation"]
+    View --> Loading["Approval-Level Skeleton"]
+    Editable --> Selector["TabSelector"]
+    Loading --> Skeleton["UnifiedSkeleton and TextHold"]
+    View --> Tooltip["TouchFriendlyTooltip"]

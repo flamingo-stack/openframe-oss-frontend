@@ -1,0 +1,11 @@
+flowchart LR
+    Options["Hook options"] --> Hook["useAutoLimitTags"]
+    Middle["Constrained tag zone"] --> Hook
+    Copies["Hidden copies of all tags"] --> Hook
+    Placeholder["Hidden placeholder span"] --> Hook
+    Badge["Overflow badge"] --> Hook
+    Input["Autocomplete input"] --> Hook
+    Hook --> Count["visibleCount"]
+    Hook --> Refs["Measurement refs"]
+    Count --> Visible["Consumer renders visible tags"]
+    Refs --> DOM["Consumer attaches refs to DOM"]

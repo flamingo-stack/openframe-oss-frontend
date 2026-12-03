@@ -1,0 +1,7 @@
+flowchart LR
+    Input["Generation Number"] --> Opacity["genBadgeBgOpacity"]
+    Opacity --> Mix["CSS color-mix With ODS Accent"]
+    Mix --> Text["Constant Accent Text"]
+    Mix --> Background["Generation-Specific Background"]
+    Text --> Chip["Generation Badge"]
+    Background --> Chip

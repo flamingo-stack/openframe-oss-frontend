@@ -1,0 +1,9 @@
+flowchart LR
+    Parent["Feature or Entity Form"] -->|"values and callbacks"| Editor["Transcript Summary Editor"]
+    Editor --> Summary["Video Summary Textarea"]
+    Editor --> Transcript["Transcript Textarea"]
+    Editor --> Subtitles["Shared Subtitles Editor"]
+    Editor --> Badges["AI and Confidence Indicators"]
+    Summary -->|"onVideoSummaryChange"| Parent
+    Transcript -->|"onTranscriptChange"| Parent
+    Subtitles -->|"onSubtitlesChange"| Parent

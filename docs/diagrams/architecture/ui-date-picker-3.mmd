@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant User
+    participant Menu as DateFilterMenu
+    participant Panel as DateFilterPanel
+    participant Consumer
+
+    User->>Menu: Open filter
+    Menu->>Menu: Copy applied sort and date values to draft state
+    User->>Panel: Change sort or calendar selection
+    Panel->>Menu: Report draft change
+    User->>Menu: Press Apply
+    Menu->>Consumer: onApply drafted DateFilterResult
+    Menu->>Menu: Close popover

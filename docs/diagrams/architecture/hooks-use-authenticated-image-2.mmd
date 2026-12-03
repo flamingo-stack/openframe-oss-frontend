@@ -1,0 +1,12 @@
+flowchart TD
+    Input["Optional Image URL"] --> Present{{"URL Present?"}}
+    Present -->|"No"| NoFetch["No Request"]
+    Present -->|"Yes"| Absolute{{"Absolute HTTP URL?"}}
+    Absolute -->|"Yes"| Keep["Keep URL"]
+    Absolute -->|"No"| ApiPath{{"Starts With /api/?"}}
+    ApiPath -->|"Yes"| AddHost["Prefix Tenant Host"]
+    ApiPath -->|"No"| Relative["Prefix Tenant Host And /api"]
+    Keep --> Version["Apply Optional Refresh Key"]
+    AddHost --> Version
+    Relative --> Version
+    Version --> Key["Cache Key"]

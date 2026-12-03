@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Visitor as Visitor
+    participant Page as Page Runtime
+    participant Storage as Session Storage
+    participant Form as Form Handler
+    participant Api as Application API
+    Visitor->>Page: Open URL with campaign parameters
+    Page->>Storage: Load existing first-touch record
+    Storage-->>Page: Empty or existing record
+    Page->>Storage: Save first record when empty
+    Visitor->>Form: Submit form later
+    Form->>Storage: Read first-touch record
+    Storage-->>Form: Stored attribution
+    Form->>Form: Merge stored values, then apply explicit body values
+    Form->>Api: Send enriched submit body

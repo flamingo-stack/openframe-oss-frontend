@@ -1,0 +1,22 @@
+flowchart TD
+    App["OpenFrame Application"] --> Activity["Main Activity"]
+    App --> Lifecycle["Token Lifecycle"]
+    App --> Notifications["Notification Channels"]
+    Activity --> Bridge["Capacitor Bridge"]
+    Bridge --> Auth["Native Auth Plugin"]
+    Bridge --> Files["Native Files Plugin"]
+    Bridge --> Links["External Links Plugin"]
+    Bridge --> Updates["Native Update Plugin"]
+    Auth --> Lifecycle
+    Activity --> Boot["Boot Directory Selection"]
+    Boot --> WebView["OpenFrame Web Bundle"]
+    Lifecycle --> SecureStore["Secure Token Store"]
+    Lifecycle --> Gateway["Shared Auth Gateway"]
+    Fcm["Firebase Messaging Service"] --> Push["Push Notifications"]
+    Push --> Receiver["Notification Action Receiver"]
+    Receiver --> Worker["Notification Action Worker"]
+    Worker --> Lifecycle
+    Worker --> Tenant["Tenant GraphQL Gateway"]
+    Updates --> Checker["Update Checker"]
+    Checker --> Ota["Signed OTA Bundle"]
+    Ota --> Boot

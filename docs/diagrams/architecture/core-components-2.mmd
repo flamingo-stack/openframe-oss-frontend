@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Browser
+    participant Shell as "Application Shell"
+    participant Guard as "Subscription Guard"
+    participant Centre as "Manhattan Centre"
+    participant Chat as "Mingo Runtime"
+    participant Page as "Feature Page"
+    participant Data as "Relay Or API"
+
+    Browser->>Shell: Start application
+    Shell->>Guard: Mount fixed shell tree
+    Guard->>Data: Resolve subscription status
+    Guard-->>Shell: Publish access state and network gate
+    Shell->>Centre: Classify route and viewport
+    Centre->>Chat: Select chat column or page column
+    Centre->>Page: Render page slots
+    Page->>Data: Read feature data
+    Data-->>Page: Resolve data or loading state
+    Chat-->>Centre: Publish active conversation and thread state
+    Centre-->>Browser: Show page, chat, or split work area

@@ -1,0 +1,18 @@
+flowchart TD
+    Start["Receive Unknown Payload"] --> IsObject{"Object or Array?"}
+    IsObject -->|"No"| Empty["Return Empty Array"]
+    IsObject -->|"Yes"| Items["Read items"]
+    Items -->|"Missing"| Posts["Read posts"]
+    Posts -->|"Missing"| Campaigns["Read campaigns"]
+    Campaigns -->|"Missing"| Faqs["Read faqs"]
+    Faqs -->|"Missing"| Delivery["Flatten completed and inProgress"]
+    Delivery -->|"Missing"| Data["Read data"]
+    Data -->|"Missing"| ArrayPayload["Use Payload When It Is an Array"]
+    ArrayPayload -->|"Missing"| Empty
+    Items -->|"Found"| Result["Return Normalized Items"]
+    Posts -->|"Found"| Result
+    Campaigns -->|"Found"| Result
+    Faqs -->|"Found"| Result
+    Delivery -->|"Found"| Result
+    Data -->|"Found"| Result
+    ArrayPayload -->|"Found"| Result

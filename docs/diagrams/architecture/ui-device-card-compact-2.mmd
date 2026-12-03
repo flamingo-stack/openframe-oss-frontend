@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Receive props"] --> NameCheck{"Valid device name?"}
+    Start --> OrgCheck{"Valid organization?"}
+    NameCheck --> Decision{"At least one valid value?"}
+    OrgCheck --> Decision
+    Decision -->|"No"| Empty["Return empty fragment"]
+    Decision -->|"Yes"| Root["Render compact root div"]
+    Root --> NameLine["Render device name when valid"]
+    Root --> OrgLine["Render organization when valid"]

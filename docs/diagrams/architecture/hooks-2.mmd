@@ -1,13 +1,16 @@
-flowchart TD
-    Start["useTablePagination Called"] --> NullCheck{"Config Exists?"}
+sequenceDiagram
+    participant User
+    participant Controls as "Table controls"
+    participant Pager as "Cursor pager"
+    participant Query as "Query page hook"
+    participant API as "Page API"
+    participant Table as "Table view"
 
-    NullCheck -->|No| ReturnUndefined["Return undefined"]
-    NullCheck -->|Yes| TypeCheck{"Client or Server?"}
-
-    TypeCheck -->|Client| ClientFlow["Compute page-based state"]
-    TypeCheck -->|Server| ServerFlow["Map cursor-based state"]
-
-    ClientFlow --> Normalize["Return CursorPaginationProps"]
-    ServerFlow --> Normalize
-
-    Normalize --> End["Memoized Result"]
+    User->>Controls: Change filter or page
+    Controls->>Pager: Update URL variables
+    Pager->>Query: Provide page variables
+    Query->>Table: Keep previous rows visible
+    Query->>API: Fetch requested page
+    API-->>Query: Return page or cursor error
+    Query->>Pager: Validate page information
+    Pager-->>Table: Render rows, pager, or first page

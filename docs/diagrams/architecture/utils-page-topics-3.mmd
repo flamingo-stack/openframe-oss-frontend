@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Page as Page Surface
+    participant Topics as Utils Page Topics
+    participant Store as Tagged Content Store
+    participant Surface as Content Surface
+    Page->>Topics: pageTopicFor(pathname, basePath)
+    Topics-->>Page: normalized page topic
+    Page->>Topics: sectionTopicFor(pathname, anchor, options)
+    Topics-->>Page: section topic when needed
+    Page->>Topics: topicCandidates(place)
+    Topics-->>Page: deepest-first candidate topics
+    Page->>Store: query rows by candidate topics
+    Store-->>Page: tagged rows
+    Page->>Topics: deepestTopic(tags, place)
+    Topics-->>Page: most specific matching tag
+    Page->>Surface: render resolved content

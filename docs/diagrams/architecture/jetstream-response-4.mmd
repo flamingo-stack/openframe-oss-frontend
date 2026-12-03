@@ -1,0 +1,9 @@
+classDiagram
+    class Response~T~ {
+        +Ok(T)
+        +Err(Error error)
+    }
+    class Error {
+        JetStream error details
+    }
+    Response~T~ --> Error : contains on failure

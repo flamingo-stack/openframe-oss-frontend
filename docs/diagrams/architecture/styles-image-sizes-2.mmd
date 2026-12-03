@@ -1,0 +1,13 @@
+flowchart TD
+    Layout["Component Layout Role"] --> Slot["Named Image Slot"]
+    Slot --> Sizes["HTML sizes Expression"]
+    Sizes --> Browser["Browser Estimates Drawn Width"]
+    Browser --> SourceSet["Browser Selects IMAGE_WIDTHS Entry"]
+    SourceSet --> Request["Image URL Request"]
+    Request --> Cache["Resize Cache"]
+    Box["Fixed Image Box"] --> FixedSlot["fixedImageSlot"]
+    FixedSlot --> FixedRequest["Fixed-Box Image Request"]
+    FixedRequest --> Cache
+    Measured["Measured Slot Width"] --> Width["imageWidthFor"]
+    Width --> DirectRequest["Single URL On Shared Ladder"]
+    DirectRequest --> Cache

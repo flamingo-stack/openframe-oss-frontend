@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Host as "Vendor Surface"
+    participant Tag as "VendorTag"
+    participant Scope as "Loading Scope"
+    participant Config as "Classification Config"
+    participant View as "Rendered Tag"
+    Host->>Tag: Render props
+    Tag->>Scope: Read loading state
+    alt Loading
+        Scope-->>Tag: true
+        Tag-->>View: Render matching skeleton
+    else Ready
+        Scope-->>Tag: false
+        Tag->>Config: Resolve classification when required
+        Config-->>Tag: Label and icon metadata
+        Tag-->>View: Render label and icon
+    end

@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Host as "Release host"
+    participant Section as "ReleaseChangelogSection"
+    participant Scope as "Loading scope"
+    participant Renderer as "Markdown renderer"
+
+    Host->>Section: "Provide title and entries"
+    Section->>Scope: "Read loading state"
+    alt "Loading is active"
+        Scope-->>Section: "Loading"
+        Section-->>Host: "Render section skeleton"
+    else "Loading is complete"
+        Scope-->>Section: "Ready"
+        Section->>Renderer: "Render entry title and description"
+        Renderer-->>Section: "Rendered markdown content"
+        Section-->>Host: "Render changelog section"
+    end

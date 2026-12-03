@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Viewer as Viewer
+    participant PathUtils as PathUtils
+    participant Router as Router
+    participant Tree as DocumentTree
+    Viewer->>PathUtils: Build route from viewer prefix and tree path
+    PathUtils-->>Viewer: Encoded route path
+    Viewer->>Router: Navigate to route
+    Router->>PathUtils: Provide encoded route tail
+    PathUtils-->>Router: Decoded tree path
+    Router->>PathUtils: Normalize route segments
+    PathUtils-->>Router: Lowercase path without folder index
+    Router->>Tree: Resolve normalized path
+    Tree-->>Viewer: Document node or not found result

@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User as User
+    participant Page as Trust Center page
+    participant API as Controls endpoint
+    participant Data as Published controls
+    User->>Page: Enter search text
+    Page->>Page: Trim, cap, and debounce query
+    Page->>API: GET controls with domain and q
+    API->>Data: Match names and descriptions
+    Data-->>API: Filtered domains and controls
+    API-->>Page: TrustCenterControlsPage
+    Page-->>User: Render categories and selected controls

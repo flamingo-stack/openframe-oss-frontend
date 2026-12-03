@@ -1,0 +1,8 @@
+flowchart TD
+    ActiveId["Active Dialog ID"] --> CurrentLookup["Look Up In Current Dialogs"]
+    CurrentLookup -->|"Found"| Resolved["Resolved Active Dialog"]
+    CurrentLookup -->|"Not Found"| ArchiveLookup["Look Up In Archived Cache"]
+    ArchiveLookup -->|"Found"| Resolved
+    ArchiveLookup -->|"Not Found"| HostLookup["Check Matching Host Dialog"]
+    HostLookup -->|"Found"| Resolved
+    HostLookup -->|"Not Found"| Empty["No Resolved Dialog"]

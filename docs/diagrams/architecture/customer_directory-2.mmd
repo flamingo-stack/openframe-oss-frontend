@@ -1,0 +1,9 @@
+flowchart LR
+    Start["Customers Page"] --> Resolve["Resolve Active Tab"]
+    Resolve -->|"active"| Active["CustomersTable status ACTIVE"]
+    Resolve -->|"archived"| Archived["CustomersTable status ARCHIVED"]
+    Active --> List["Customer Directory List"]
+    Archived --> List
+    List --> Change["User Changes Tab"]
+    Change --> Handler["Custom Handler or Router Replace"]
+    Handler --> Resolve

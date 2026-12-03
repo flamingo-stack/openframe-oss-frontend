@@ -1,0 +1,6 @@
+flowchart LR
+    Props["ResponsiveIconsBlockProps"] --> Children["children"]
+    Props --> ClassName["className"]
+    Children --> Wrapper["Rendered div"]
+    ClassName --> Wrapper
+    Wrapper --> Browser["Browser DOM"]

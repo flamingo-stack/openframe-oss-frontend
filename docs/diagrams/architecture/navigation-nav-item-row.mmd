@@ -1,0 +1,8 @@
+flowchart LR
+    Config["Navigation Configuration"] --> Link["NavLink"]
+    Link --> Row["NavItemRow"]
+    Row --> Label["navLinkLabel"]
+    Row --> Glyph["Row Glyph"]
+    Row --> Badge["Unread Count Badge"]
+    Row --> Renderer["Site Navigation Link Renderer"]
+    Renderer --> Destination["Application Route or Link"]

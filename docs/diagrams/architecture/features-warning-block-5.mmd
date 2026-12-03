@@ -1,0 +1,9 @@
+flowchart TD
+    Receive["Receive Props"] --> Resolve["Resolve Default Values"]
+    Resolve --> MergeClasses["Merge Outer Classes"]
+    MergeClasses --> RenderCard["Render Card Container"]
+    RenderCard --> RenderBanner["Render Warning Banner"]
+    RenderBanner --> RenderIcon["Render Icon When Not Null"]
+    RenderBanner --> RenderTitle["Render Title"]
+    RenderTitle --> RenderChildren["Render Children When Present"]
+    RenderChildren --> Complete["Complete Render"]

@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Host as Embedded Host
+    participant Registry as Registry
+    participant Consumer as Auth Consumer
+    Host->>Registry: writeRegisteredAdapter(adapter)
+    Registry->>Registry: Store adapter on globalThis
+    Registry-->>Consumer: Invoke subscribed listener
+    Consumer->>Registry: readRegisteredAdapter()
+    Registry-->>Consumer: Return current adapter
+    Host->>Registry: writeRegisteredAdapter(null)
+    Registry-->>Consumer: Invoke listener for clear
+    Consumer->>Registry: readRegisteredAdapter()
+    Registry-->>Consumer: Return null

@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Owner as Header Menu Owner
+    participant Panel as NavPanel
+    participant Classifier as isMegaMenu
+    participant Row as NavItemRow
+    participant Renderer as SiteNavLinkRenderer
+    participant Loader as Feature Card Loader
+    Owner->>Panel: Render menu and open state
+    Panel->>Classifier: Classify columns, features, and side links
+    Classifier-->>Panel: Dropdown or mega-menu shape
+    Panel->>Row: Render each configured link
+    Row->>Renderer: Render internal or external anchor
+    Panel->>Loader: Subscribe when feature cards are present
+    Loader-->>Panel: Provide CaseStudyCard after idle load or first open
+    Owner->>Panel: Activate a link
+    Panel-->>Owner: Invoke onNavigate

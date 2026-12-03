@@ -1,0 +1,11 @@
+flowchart TD
+    Input["Opaque Vendor Input"] --> Function["getStructuredPricingSummary"]
+    Pricing["ComparisonPricing Shape"] --> Function
+    Function --> Ranges["ranges: One Fixed Pricing Entry"]
+    Function --> Model["primaryModel: subscription"]
+    Function --> FreeTier["hasFreeTier: false"]
+    Function --> Classification["classification: commercial"]
+    Ranges --> Output["StructuredPricingSummary"]
+    Model --> Output
+    FreeTier --> Output
+    Classification --> Output

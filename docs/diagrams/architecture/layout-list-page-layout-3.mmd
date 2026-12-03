@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant User
+    participant Layout as ListPageLayout
+    participant Parent as Parent page
+    User->>Layout: Types a search term
+    Layout->>Layout: Updates localSearchValue
+    Layout->>Layout: Waits 500 ms through useDebounce
+    Layout->>Parent: Calls onSearch(debounced term)
+    Parent->>Layout: Renders updated searchValue
+    Layout->>Layout: Synchronizes local input value

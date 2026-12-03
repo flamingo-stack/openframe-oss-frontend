@@ -1,0 +1,11 @@
+flowchart TD
+    Form["Script Create or Edit Form"] --> Mapper["Script Mappers"]
+    Mapper --> GraphQL["GraphQL Script Model"]
+    GraphQL --> Mapper
+    Mapper --> Form
+    Form --> Editor["Script Editor View"]
+    Form --> Params["Script Parameter Rows"]
+    Editor --> CodeMirror["CodeMirror Editor State"]
+    Params --> SharedUI["Shared UI Components"]
+    Mapper --> KeyValues["Script Key-Value Utilities"]
+    Mapper --> Enums["Generated Schema Enums"]

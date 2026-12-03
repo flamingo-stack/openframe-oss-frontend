@@ -1,0 +1,11 @@
+flowchart TD
+    Set["setEmbedProxyAuth"] --> Normalize["Trim and lowercase required identity"]
+    Normalize --> Optional["Normalize optional fields"]
+    Optional --> Save["Adapter save"]
+    Save --> Browser["Namespaced localStorage"]
+    Read["getEmbedProxyAuth"] --> Load["Adapter load"]
+    Load --> Validate["Validate persisted shape"]
+    Validate --> NormalizeRead["Normalize returned value"]
+    NormalizeRead --> Consumer["Embedded consumer"]
+    Consumer --> Apply["applyProxyAuth"]
+    Apply --> Headers["Authorization and X-Chat headers"]

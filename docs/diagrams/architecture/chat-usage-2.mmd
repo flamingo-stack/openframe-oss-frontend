@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Context values received"] --> Valid["Are used and limit numeric?"]
+    Valid -->|"No"| Default["Use default tone and unknown display"]
+    Valid -->|"Yes"| Limit["Is limit positive and used non-negative?"]
+    Limit -->|"No"| Default
+    Limit -->|"Yes"| Ratio["Calculate used divided by limit"]
+    Ratio --> Threshold["Resolve compaction threshold"]
+    Threshold --> Error["Ratio above threshold"]
+    Threshold --> Warning["Ratio within ten points before threshold"]
+    Threshold --> Normal["Ratio below warning band"]
+    Error --> Red["Error tone"]
+    Warning --> Yellow["Warning tone"]
+    Normal --> Blue["Default tone"]

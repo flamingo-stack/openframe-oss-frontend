@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Parent as Loading container
+    participant Bar as Unified Skeleton
+    participant Assistive as Assistive technology
+    Parent->>Bar: Render decorative placeholder
+    Bar-->>Assistive: aria-hidden true
+    Parent-->>Assistive: Announce loading once
+    Parent->>Bar: Render standalone named placeholder
+    Bar-->>Assistive: role status and aria-label

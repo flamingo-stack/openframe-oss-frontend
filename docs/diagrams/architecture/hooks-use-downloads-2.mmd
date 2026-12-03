@@ -1,0 +1,9 @@
+flowchart TD
+    CallerA["Download Button A"] --> Store["Endpoint Entry"]
+    CallerB["Download Button B"] --> Store
+    CallerC["Download Prompt C"] --> Store
+    Store --> Request["One In-Flight Request"]
+    Request --> Answer["One Shared Answer"]
+    Answer --> CallerA
+    Answer --> CallerB
+    Answer --> CallerC

@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant Layout as Server Layout
+    participant Bar as Announcement Bar
+    participant Store as Storage Module
+    participant Primitive as Dismissal Cookie Primitive
+    participant Browser as Browser Storage
+    Layout->>Store: Build canonical cookie name
+    Layout->>Browser: Read cookie during request
+    Layout-->>Bar: SSR-seed bar only when needed
+    Bar->>Store: Check announcement ID after mount
+    Store->>Primitive: Read canonical dismissal value
+    Primitive->>Browser: Read cookie or fallback storage
+    alt Canonical value exists
+        Store-->>Bar: Return identifier match
+    else Canonical value is empty
+        Store->>Browser: Read legacy per-ID key
+        Store-->>Bar: Return legacy presence result
+    end
+    Bar->>Store: Dismiss announcement
+    Store->>Primitive: Write canonical ID
+    Primitive->>Browser: Persist for one year or use fallback

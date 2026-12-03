@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Responsive Hook Called"] --> ReadContext["Read Content Area Width"]
+    ReadContext --> HasContent{{"Content Width Present?"}}
+    HasContent -->|"Yes"| MapContent["Map Width Against Content Thresholds"]
+    HasContent -->|"No"| ReadViewport["Read Viewport Media Queries"]
+    MapContent --> Semantic["Return Content Breakpoint"]
+    ReadViewport --> ViewportKnown{{"Viewport State Known?"}}
+    ViewportKnown -->|"No"| Unknown["Return Undefined"]
+    ViewportKnown -->|"Yes"| MapViewport["Map md and lg State"]
+    MapViewport --> Semantic

@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant User as "User"
+    participant Row as "Horizontal row"
+    participant Fade as "Scroll fade observer"
+    participant Chip as "Quick action chip"
+
+    User->>Row: "Scroll, wheel, or move focus"
+    Row->>Row: "Check available horizontal room"
+    alt "Vertical mouse wheel with room"
+        Row->>Row: "Convert wheel delta to scrollLeft"
+        Row->>Fade: "Update edge state"
+    else "Touch, trackpad, keyboard, or boundary"
+        Row->>Row: "Use native scrolling behavior"
+        Row->>Fade: "Update edge state"
+    end
+    Fade-->>Row: "Set left and right fade visibility"
+    User->>Chip: "Activate or focus an action"
+    Chip-->>Row: "Invoke supplied callback"

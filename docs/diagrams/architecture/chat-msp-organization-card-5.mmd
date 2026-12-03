@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> Loaded
+    Loaded --> Loading: Context or prop requests loading
+    Loading --> Loaded: Both loading sources clear
+    Loaded: Real avatar and organization content
+    Loading: Skeleton content and inert action

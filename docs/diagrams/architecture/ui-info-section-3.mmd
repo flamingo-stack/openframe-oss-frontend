@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Ready
+    Ready --> Loading: loading prop or parent scope
+    Loading --> TextSkeleton: text value
+    Loading --> ControlSkeleton: assignee or status value
+    Loading --> CustomContent: custom non-text node
+    TextSkeleton --> Ready: value available
+    ControlSkeleton --> Ready: control value available
+    CustomContent --> Ready: custom node resolves

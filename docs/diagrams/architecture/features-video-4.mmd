@@ -1,0 +1,9 @@
+flowchart LR
+    App["OpenFrame OSS Frontend"] --> Artifact["Frontend core artifact"]
+    Artifact --> Video["Features Video"]
+    Video --> Types["Shared video types"]
+    Video --> Runtime["Endpoint runtime"]
+    Video --> Viewport["Near-viewport hook"]
+    Video --> Image["Image and poster utilities"]
+    Video --> File["Lazy file player"]
+    Video --> Badge["Shared play badge"]

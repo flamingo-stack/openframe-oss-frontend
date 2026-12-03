@@ -1,0 +1,10 @@
+flowchart LR
+    Caller["Logs Feature or Table"] --> Dot["LogSeverityDot"]
+    Dot --> Decision["Loading Decision"]
+    Decision --> Loaded["Loaded Dot"]
+    Decision --> Skeleton["Circular Skeleton"]
+    Metadata["Log Severity Metadata"] --> Loaded
+    LoadingScope["Loading Scope Context"] --> Decision
+    Unified["UnifiedSkeleton"] --> Skeleton
+    ClassNames["cn Class Utility"] --> Loaded
+    ClassNames --> Skeleton

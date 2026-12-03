@@ -1,0 +1,9 @@
+flowchart TD
+    StatusSnapshot["Status Snapshot"] --> ListParams["Resolved List Parameters"]
+    Filters["Search, Status, Customer, Device, Assignee, Tags, Unread"] --> ListParams
+    ListParams --> CursorPage["Cursor Page Query"]
+    CursorPage --> Previous["Keep Previous Page While Loading"]
+    Previous --> TableBody["TicketTableBody"]
+    TableBody --> CardRows["Card Layout"]
+    TableBody --> GridRows["Grid Layout"]
+    TableBody --> Pager["Cursor Pager And Refresh"]

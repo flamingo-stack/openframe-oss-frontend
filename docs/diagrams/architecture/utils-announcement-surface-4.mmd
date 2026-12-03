@@ -1,0 +1,8 @@
+flowchart TD
+    Announcement["Announcement"] --> SurfaceBar["Announcement bar"]
+    Announcement --> HeroPill["Hero news pill"]
+    Announcement --> OtherSurface["Other announcement surface"]
+    SurfaceBar --> SharedPredicate["isAnnouncementOnSurface"]
+    HeroPill --> SharedPredicate
+    OtherSurface --> SharedPredicate
+    SharedPredicate --> SurfaceDecision["Surface eligibility decision"]

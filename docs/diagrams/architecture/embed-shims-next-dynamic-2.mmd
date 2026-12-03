@@ -1,0 +1,8 @@
+flowchart TD
+    Caller["Shared Component Caller"] --> Public["dynamic(loader, options)"]
+    Public --> Implementation["Active DynamicFn"]
+    Implementation --> Fallback["fallback"]
+    Implementation --> NextImplementation["Registered next/dynamic"]
+    Fallback --> Normalize["Normalize Loader Result"]
+    Normalize --> Lazy["React.lazy"]
+    Register["registerDynamic(nextDynamic)"] --> Implementation
