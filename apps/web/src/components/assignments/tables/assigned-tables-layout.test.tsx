@@ -6,7 +6,8 @@
  * rows.
  *
  * The grid (the flag on): the lib's grid table at its natural height (the panel is a section of a longer page), with
- * the gear of its saved column settings, the open action as an action column and one line in every cell.
+ * the gear of its saved column settings, the open action as an action column, and a cell's detail (a summary, a time,
+ * a ticket's number, a customer) on a second line under its text when it has one.
  */
 
 import { act } from 'react';
@@ -16,16 +17,19 @@ import { mount, unmountAll } from '@/app/components/shared/live-table.fixtures';
 import {
   fixedViewport,
   gridBodyText,
+  gridColumnLines,
+  gridLineParts,
   gridColumns,
   gridRoot,
+  handBuiltStacks,
   loadingHeaderCells,
   metaRow,
   saveHiddenColumn,
   settingsGear,
   setTableGridFlag,
   stubTableBrowserApis,
-  twoLineCells,
 } from '@/app/components/shared/table-grid-flag.fixtures';
+import { EMPTY_VALUE } from '@/lib/empty-value';
 import { type AssignedArticle, KnowledgeBaseAssignedTable } from './knowledge-base-assigned-table';
 import { TicketsAssignedTable } from './tickets-assigned-table';
 
@@ -137,7 +141,7 @@ const openButtons = (scope: ParentNode) =>
   scope.querySelectorAll('[data-grid-body] button[aria-label="Open in new tab"]');
 
 describe('assignments tables, the grid (the flag on)', () => {
-  it('assigned articles: one line in every cell, the count above the table, the panel’s natural height', () => {
+  it('assigned articles: the summary and the time on a second line when an article has them, the count above the table, the panel’s natural height', () => {
     setTableGridFlag('on');
     const { container } = mount(<KnowledgeBaseAssignedTable articles={ARTICLES} />);
 
@@ -145,11 +149,22 @@ describe('assignments tables, the grid (the flag on)', () => {
     expect(gridColumns(container)).toEqual(['name', 'created']);
     expect(settingsGear(container)).not.toBeNull();
     expect(fixedViewport(container)).toBeNull();
-    expect(twoLineCells(container)).toHaveLength(0);
+    expect(handBuiltStacks(container)).toHaveLength(0);
     expect(metaRow(container)?.textContent).toContain('2');
     expect(gridBodyText(container)).toContain('Reset a user password');
     expect(gridBodyText(container)).toContain('Steps for the service desk');
     expect(gridBodyText(container)).toContain('DRAFT');
+    // A draft's status tag beside its name; an article's summary under the name. An article with no creation time
+    // leaves its cell empty.
+    expect(gridColumnLines(container, 'name')).toEqual([
+      ['Reset a user password', 'Steps for the service desk when a user is locked out of their account'],
+      ['VPN setupDRAFT', null],
+    ]);
+    expect(gridLineParts(container, 'name', 'tag')).toEqual([null, 'DRAFT']);
+    expect(gridColumnLines(container, 'created')).toEqual([
+      ['1/12/26', '2:05 PM'],
+      ['', null],
+    ]);
     expect(openButtons(container)).toHaveLength(2);
     // The search above the table stays.
     expect(container.querySelector('input[placeholder="Search for Knowledge Article"]')).not.toBeNull();
@@ -171,9 +186,28 @@ describe('assignments tables, the grid (the flag on)', () => {
     expect(gridColumns(container)).toEqual(['title', 'source', 'assignee', 'status']);
     expect(settingsGear(container)).not.toBeNull();
     expect(fixedViewport(container)).toBeNull();
-    expect(twoLineCells(container)).toHaveLength(0);
+    expect(handBuiltStacks(container)).toHaveLength(0);
     expect(gridBodyText(container)).toContain('3891 • 5 min ago');
     expect(openButtons(container)).toHaveLength(2);
+    expect(gridColumnLines(container, 'title')).toEqual([
+      ['Printer on the second floor prints blank pages', '3891 • 5 min ago'],
+      ['VPN drops every hour', '3890 • 01/14/2026'],
+    ]);
+    // A ticket with no device and no customer: the empty mark, and no second line.
+    expect(gridColumnLines(container, 'source')).toEqual([
+      ['front-desk-pc', 'Acme Corp'],
+      [EMPTY_VALUE, null],
+    ]);
+    // An unassigned ticket's cell is the first-assignment picker.
+    expect(gridColumnLines(container, 'assignee')).toEqual([
+      ['Maya Chen', null],
+      ['Unassigned', null],
+    ]);
+    expect(container.querySelectorAll('[data-grid-body] [data-grid-col="assignee"] [data-unassigned]')).toHaveLength(1);
+    expect(gridColumnLines(container, 'status')).toEqual([
+      ['In progress', null],
+      ['New', null],
+    ]);
   });
 
   it('keeps a column layout per table', () => {

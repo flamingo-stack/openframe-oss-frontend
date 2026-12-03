@@ -31,7 +31,6 @@ import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-
 import { openRowColumn } from '@/app/components/shared/open-row-column';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
-import { forwardPage } from '@/app/hooks/forward-page';
 import { usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { routes } from '@/lib/routes';
@@ -60,8 +59,10 @@ const softwareDevicesTableQuery = graphql`
     $filter: SoftwareOnDeviceFilterInput
     $search: String
     $sort: SortInput
-    $first: Int!
+    $first: Int
     $after: String
+    $last: Int
+    $before: String
   ) {
     softwareDevices(
       softwareId: $softwareId
@@ -70,6 +71,8 @@ const softwareDevicesTableQuery = graphql`
       sort: $sort
       first: $first
       after: $after
+      last: $last
+      before: $before
     ) {
       filteredCount
       edges {
@@ -108,8 +111,10 @@ const softwareDevicesTableAdoptQuery = graphql`
     $filter: SoftwareOnDeviceFilterInput
     $search: String
     $sort: SortInput
-    $first: Int!
+    $first: Int
     $after: String
+    $last: Int
+    $before: String
   ) {
     softwareDevices(
       softwareId: $softwareId
@@ -118,6 +123,8 @@ const softwareDevicesTableAdoptQuery = graphql`
       sort: $sort
       first: $first
       after: $after
+      last: $last
+      before: $before
     ) {
       filteredCount
       edges {
@@ -303,7 +310,7 @@ function devicesVariables({
     filter: backendFilters,
     search: debouncedSearch || null,
     sort,
-    ...forwardPage(pageVariables, SOFTWARE_DEVICES_PAGE_SIZE),
+    ...pageVariables,
   };
 }
 

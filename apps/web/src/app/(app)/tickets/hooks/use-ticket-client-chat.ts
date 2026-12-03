@@ -28,7 +28,7 @@ import {
 } from '@/app/(app)/settings/ai-settings/hooks/use-supported-models';
 import type { AiModel } from '@/app/hooks/use-ai-model';
 import { DISPLAY_APPROVAL_TYPES } from '@/lib/chat-approval-tiers';
-import { featureFlags } from '@/lib/feature-flags';
+import { featureFlags, waitForFeatureFlags } from '@/lib/feature-flags';
 import { useNatsAppConfig } from '@/lib/nats/nats-app-config';
 import { useAuthStore } from '@/stores';
 import { postMingoGraphql } from '../../mingo/hooks/use-mingo-unified-chat-state';
@@ -36,13 +36,35 @@ import { ASSISTANT_CONFIG, CHAT_TYPE, NATS_TOPICS, OWNER_TYPE } from '../constan
 import { ticketService } from '../services';
 import { ticketChatStore } from '../stores/ticket-chat-store';
 
-/** One page of the client chat's persisted messages, oldest first. */
-const fetchClientChatHistory = createMingoGraphqlHistory(postMingoGraphql, { chatType: CHAT_TYPE.CLIENT });
-/** The same, with emails read as emails (email-to-ticket): their sender and envelope. */
-const fetchClientChatHistoryWithEmail = createMingoGraphqlHistory(postMingoGraphql, {
+/**
+ * The files the end user sent from Fae, drawn under their messages: asked for page by page while
+ * `mingo-chat-attachments` is on (the flag the backend's chat files ship behind), since a backend without the field
+ * refuses the whole query.
+ */
+const attachments = () => featureFlags.mingoChatAttachments.enabled();
+
+const readClientChatHistory = createMingoGraphqlHistory(postMingoGraphql, { chatType: CHAT_TYPE.CLIENT, attachments });
+const readClientChatHistoryWithEmail = createMingoGraphqlHistory(postMingoGraphql, {
   chatType: CHAT_TYPE.CLIENT,
   email: true,
+  attachments,
 });
+
+/**
+ * One page of the client chat's persisted messages, oldest first. A page waits for the flags (a few seconds at most,
+ * `waitForFeatureFlags`): read before them, it would leave out the messages' files (and a message of files alone) for
+ * good.
+ */
+async function fetchClientChatHistory(...args: Parameters<typeof readClientChatHistory>) {
+  await waitForFeatureFlags();
+  return readClientChatHistory(...args);
+}
+
+/** The same, with emails read as emails (email-to-ticket): their sender and envelope. */
+async function fetchClientChatHistoryWithEmail(...args: Parameters<typeof readClientChatHistoryWithEmail>) {
+  await waitForFeatureFlags();
+  return readClientChatHistoryWithEmail(...args);
+}
 
 /** The technician's own direct message comes back as theirs: an ADMIN row that names them, or no one. */
 const ownUserId = () => useAuthStore.getState().user?.id;

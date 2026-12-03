@@ -24,7 +24,6 @@ import { liveColumnMeta, NO_ITEMS, oneLineEmptyState, useRetryKey } from '@/app/
 import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-table';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useRowDialog } from '@/app/components/shared/use-row-dialog';
-import { forwardPage } from '@/app/hooks/forward-page';
 import { usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useGridTableProps } from '@/app/hooks/use-table-layout';
@@ -46,11 +45,18 @@ import { ARCHIVED_COLUMN } from './archived-articles-columns';
 /**
  * Every archived article of the knowledge base, whichever folder it was archived from — newest first. One page per
  * request, its cursor in the URL (`cursor`; no `@connection`: a cursor from a link must read exactly its page).
- * `archivedArticles` pages forward only (`first` / `after`).
+ * `archivedArticles` pages back on the server in SaaS mode (`PAGED_LISTS.archivedArticles`).
  */
 const archivedArticlesTableQuery = graphql`
-  query archivedArticlesTableQuery($search: String, $tagIds: [ID], $first: Int!, $after: String) {
-    archivedArticles(search: $search, tagIds: $tagIds, first: $first, after: $after) {
+  query archivedArticlesTableQuery(
+    $search: String
+    $tagIds: [ID]
+    $first: Int
+    $after: String
+    $last: Int
+    $before: String
+  ) {
+    archivedArticles(search: $search, tagIds: $tagIds, first: $first, after: $after, last: $last, before: $before) {
       filteredCount
       edges {
         node {
@@ -176,7 +182,7 @@ function ArchivedArticlesTableQuery({ pager, pageVariables, ...props }: Archived
   const variables: ArchivedArticlesTableQueryType['variables'] = {
     search: search || null,
     tagIds: tagIds.length > 0 ? [...tagIds] : null,
-    ...forwardPage(pageVariables, KNOWLEDGE_BASE_PAGE_SIZE),
+    ...pageVariables,
   };
   const queryData = useLazyLoadQuery<ArchivedArticlesTableQueryType>(archivedArticlesTableQuery, variables, {
     fetchPolicy: 'store-and-network',

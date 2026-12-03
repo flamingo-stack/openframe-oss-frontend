@@ -6,12 +6,10 @@ import type { ReactNode } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { deviceVulnerabilitiesTableQuery as DeviceVulnerabilitiesTableQueryType } from '@/__generated__/deviceVulnerabilitiesTableQuery.graphql';
 import type { SoftwareListFrameRenderProps } from '@/app/(app)/software/components/shared/software-list-frame';
-import { VULNERABILITY_LIST_PAGE_SIZE } from '@/app/(app)/software/components/vulnerability-list/vulnerability-list-columns';
 import { VulnerabilityTable } from '@/app/(app)/software/components/vulnerability-list/vulnerability-table';
 import { useRetryKey } from '@/app/components/shared';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
-import { forwardPage } from '@/app/hooks/forward-page';
 import { usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 
@@ -22,8 +20,22 @@ import { useRefetchPage } from '@/app/hooks/use-refetch-page';
  * (`cveCursor`).
  */
 const deviceVulnerabilitiesTableQuery = graphql`
-  query deviceVulnerabilitiesTableQuery($machineId: String!, $search: String, $first: Int!, $after: String) {
-    deviceVulnerabilities(machineId: $machineId, search: $search, first: $first, after: $after) {
+  query deviceVulnerabilitiesTableQuery(
+    $machineId: String!
+    $search: String
+    $first: Int
+    $after: String
+    $last: Int
+    $before: String
+  ) {
+    deviceVulnerabilities(
+      machineId: $machineId
+      search: $search
+      first: $first
+      after: $after
+      last: $last
+      before: $before
+    ) {
       filteredCount
       edges {
         node {
@@ -110,7 +122,7 @@ function DeviceVulnerabilitiesTableQuery({
   const variables = {
     machineId,
     search: debouncedSearch || null,
-    ...forwardPage(pageVariables, VULNERABILITY_LIST_PAGE_SIZE),
+    ...pageVariables,
   };
   const data = useLazyLoadQuery<DeviceVulnerabilitiesTableQueryType>(deviceVulnerabilitiesTableQuery, variables, {
     fetchPolicy: 'store-or-network',

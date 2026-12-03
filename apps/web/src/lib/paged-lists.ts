@@ -1,22 +1,22 @@
 /**
  * What each paged list's API can do for the Prev / Next pager (`useCursorPager` in the core lib). One place, so a list
- * gains server-side Prev in one line when the backend task CU-17tkuw68auf lands for it.
+ * gains server-side Prev in one line once its backend pages back.
  *
  * - `serverPrev`: `last` / `before` return the page BEFORE the cursor, in display order. Off where the API pages
- *   forward only (no `last/before` in the schema), where `before: startCursor` reloads the same page (page-index
- *   cursors, `PageCursors`), and where `before` is accepted but the NEXT page comes back (devices, assignedDevices,
- *   availableDevices, logs: `before` must never be sent there until the backend fix).
+ *   forward only (no `last/before` in the schema), and on the OSS tenant wherever its older oss-lib answers `before`
+ *   with the wrong page. A list with it on declares `$last` / `$before` in its query and spreads the pager's variables
+ *   whole; one without it reads through `forwardPage`.
  * - `reliableHasPrev`: `hasPreviousPage` is false on a forward page 2+ only when the server ignored the cursor and
  *   answered page 1, so the pager can catch that silent fallback (`isStaleCursorPage`). On where the backend code was
  *   read to set it from the page index; off elsewhere until checked.
  *
  * The pager pages back through browser history everywhere; these only decide Prev on a shared link.
  *
- * Backend task CU-17tkuw68auf (backward paging and an `INVALID_CURSOR` error on the list APIs) runs on SaaS (qa,
- * stage and prod since 2026-11-26). The OSS tenant pins an older oss-lib, where `before` on devices still returns the
- * NEXT page, so an oss-lib list it fixed pages back on the server only in SaaS mode (`saasOnly`). A row flips to
- * `serverPrev` here, list by list, after the deployed schema shows `last` / `before` on that list and a page back
- * returns the rows before the cursor.
+ * Backward paging and an `INVALID_CURSOR` error on the list APIs (CU-17tkuw68auf: oss-lib 7.3.44, saas-lib 4.8.12,
+ * saas-tenant 1.7.84) run on SaaS. The OSS tenant pins an older oss-lib (7.0.x) where `before` on devices, logs and
+ * assigned devices returns the NEXT page and `before` on the page-index lists reloads the same page, so an oss-lib list
+ * pages back on the server only in SaaS mode (`saasOnly`); the pager leaves `last` / `before` null there. The OSS
+ * tenant is no longer supported, so its schema does not bound what these queries declare.
  */
 
 import { isSaasTenantMode } from './app-mode';
@@ -34,13 +34,15 @@ const SERVER_PREV: PagedListCaps = { serverPrev: true, reliableHasPrev: false };
  * `TenantSoftwareReadModelQuery`, `SoftwareActionService`), so page 2+ saying "nothing before" is that fallback.
  */
 const PAGE_INDEX: PagedListCaps = { serverPrev: false, reliableHasPrev: true };
+/** A page-index list that pages back: `last` / `before: startCursor` reads the page before (`last` needs `before`). */
+const PAGE_INDEX_BACK: PagedListCaps = { serverPrev: true, reliableHasPrev: true };
 
 /**
- * A list CU-17tkuw68auf fixed in oss-lib: back on the server in SaaS mode only (the OSS tenant's older oss-lib
- * answers `before` with the next page). Read when a table mounts, so the mode is known by then.
+ * A list CU-17tkuw68auf fixed in oss-lib: `caps` in SaaS mode, `oss` on the OSS tenant, whose older oss-lib answers
+ * `before` with the wrong page. Read when a table mounts (the getters below), so the mode is known by then.
  */
-function saasOnly(caps: PagedListCaps): PagedListCaps {
-  return isSaasTenantMode() ? caps : FORWARD_ONLY;
+function saasOnly(caps: PagedListCaps, oss: PagedListCaps = FORWARD_ONLY): PagedListCaps {
+  return isSaasTenantMode() ? caps : oss;
 }
 
 export const PAGED_LISTS = {
@@ -57,30 +59,64 @@ export const PAGED_LISTS = {
   notifications: { serverPrev: true, reliableHasPrev: true },
   // `/chat/graphql` (SaaS only): keyset cursors carry the sort, and one from another sort is `INVALID_CURSOR`.
   tickets: SERVER_PREV,
-  // Group B: page-index cursors; `before: startCursor` reloads the same page until the backend fix.
-  softwares: PAGE_INDEX,
-  vulnerabilities: PAGE_INDEX,
-  softwareActions: PAGE_INDEX,
-  softwareDevices: PAGE_INDEX,
-  softwareVulnerabilities: PAGE_INDEX,
-  vulnerabilityDevices: PAGE_INDEX,
-  deviceSoftware: PAGE_INDEX,
-  deviceVulnerabilities: PAGE_INDEX,
-  // Group C: `before` returns the NEXT page on the OSS tenant's oss-lib. Never send it there.
+  // Page-index cursors (CU-17tkuw68auf): `before: startCursor` reads the page before it in SaaS mode; the OSS tenant's
+  // oss-lib reloads the same page.
+  get softwares(): PagedListCaps {
+    return saasOnly(PAGE_INDEX_BACK, PAGE_INDEX);
+  },
+  get vulnerabilities(): PagedListCaps {
+    return saasOnly(PAGE_INDEX_BACK, PAGE_INDEX);
+  },
+  get softwareActions(): PagedListCaps {
+    return saasOnly(PAGE_INDEX_BACK, PAGE_INDEX);
+  },
+  get softwareDevices(): PagedListCaps {
+    return saasOnly(PAGE_INDEX_BACK, PAGE_INDEX);
+  },
+  get softwareVulnerabilities(): PagedListCaps {
+    return saasOnly(PAGE_INDEX_BACK, PAGE_INDEX);
+  },
+  get vulnerabilityDevices(): PagedListCaps {
+    return saasOnly(PAGE_INDEX_BACK, PAGE_INDEX);
+  },
+  get deviceSoftware(): PagedListCaps {
+    return saasOnly(PAGE_INDEX_BACK, PAGE_INDEX);
+  },
+  get deviceVulnerabilities(): PagedListCaps {
+    return saasOnly(PAGE_INDEX_BACK, PAGE_INDEX);
+  },
+  // Keyset lists in oss-lib: on the OSS tenant `before` returns the NEXT page there, or is not in its schema at all.
   get devices(): PagedListCaps {
     return saasOnly(SERVER_PREV);
   },
-  assignedDevices: FORWARD_ONLY,
-  logs: FORWARD_ONLY,
-  // Group D: forward only in the schema.
-  users: FORWARD_ONLY,
-  timeEntries: FORWARD_ONLY,
-  remoteSessions: FORWARD_ONLY,
-  invitations: FORWARD_ONLY,
-  knowledgeBaseItems: FORWARD_ONLY,
-  archivedArticles: FORWARD_ONLY,
-  assignedItems: FORWARD_ONLY,
-  insights: FORWARD_ONLY,
+  get assignedDevices(): PagedListCaps {
+    return saasOnly(SERVER_PREV);
+  },
+  get logs(): PagedListCaps {
+    return saasOnly(SERVER_PREV);
+  },
+  get users(): PagedListCaps {
+    return saasOnly(SERVER_PREV);
+  },
+  get invitations(): PagedListCaps {
+    return saasOnly(SERVER_PREV);
+  },
+  get timeEntries(): PagedListCaps {
+    return saasOnly(SERVER_PREV);
+  },
+  get knowledgeBaseItems(): PagedListCaps {
+    return saasOnly(SERVER_PREV);
+  },
+  get archivedArticles(): PagedListCaps {
+    return saasOnly(SERVER_PREV);
+  },
+  get assignedItems(): PagedListCaps {
+    return saasOnly(SERVER_PREV);
+  },
+  // SaaS only (saas-tenant's schema).
+  remoteSessions: SERVER_PREV,
+  insights: SERVER_PREV,
+  // Forward only in the schema.
   directoryConnections: FORWARD_ONLY,
   directoryUsers: FORWARD_ONLY,
   directoryGroups: FORWARD_ONLY,

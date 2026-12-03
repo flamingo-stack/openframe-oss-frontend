@@ -51,7 +51,6 @@ import { DeviceGridCell } from '@/app/components/shared/device-grid-cell';
 import { LiveTable } from '@/app/components/shared/live-table';
 import { OpenRowButton } from '@/app/components/shared/open-row-button';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
-import { forwardPage } from '@/app/hooks/forward-page';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
@@ -100,8 +99,8 @@ const PAGE_SIZE = 20;
 
 /**
  * One page of incidents per request, its cursor in the URL (no `@connection`: a cursor from a link must read exactly
- * its page). `insights` pages forward only (`first` / `after`) and carries no count of its own: the range's total is
- * the facets' `filteredCount`.
+ * its page). `insights` pages back on the server (`last` / `before`, `PAGED_LISTS.insights`) and carries no count of
+ * its own: the range's total is the facets' `filteredCount`.
  *
  * The filter facets (`insightFilters`) ride the SAME operation, so each filter interaction is a single round-trip and
  * the dropdown options update atomically with the rows; a page move asks for them again with the same filter (the
@@ -110,8 +109,15 @@ const PAGE_SIZE = 20;
  * `unreadNotificationCount` sits beside the shared row fragment, not in it: only this table draws a row's unread count.
  */
 const incidentsTableQuery = graphql`
-  query incidentsTableQuery($filter: InsightFilter, $search: String, $first: Int!, $after: String) {
-    insights(filter: $filter, search: $search, first: $first, after: $after) {
+  query incidentsTableQuery(
+    $filter: InsightFilter
+    $search: String
+    $first: Int
+    $after: String
+    $last: Int
+    $before: String
+  ) {
+    insights(filter: $filter, search: $search, first: $first, after: $after, last: $last, before: $before) {
       edges {
         node {
           ...insightRowFields_insight
@@ -642,7 +648,7 @@ function IncidentsTableContentLive({
   const variables: IncidentsTableQueryType['variables'] = {
     filter: backendFilters,
     search: search || null,
-    ...forwardPage(pageVariables, PAGE_SIZE),
+    ...pageVariables,
   };
   const queryData = useLazyLoadQuery<IncidentsTableQueryType>(incidentsTableQuery, variables, {
     fetchPolicy: 'store-and-network',

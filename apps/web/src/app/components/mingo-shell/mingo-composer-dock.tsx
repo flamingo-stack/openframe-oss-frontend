@@ -102,6 +102,7 @@ import { useChatBehindPage } from './use-chat-behind-page';
 import { useComposerLauncherDrain, usePublishComposerDock } from './use-composer-launcher-drain';
 import { followsToChatPage, useComposerTarget } from './use-composer-target';
 import { useDockComposerInset } from './use-dock-composer-inset';
+import { useMingoAttachments } from './use-mingo-attachments';
 import { useOpenframeChatProps } from './use-openframe-chat-props';
 import { usePageChip } from './use-page-chip';
 
@@ -389,7 +390,7 @@ function DockChat({ route, chat }: DockChatProps) {
       const context = snapshotSendContext();
       const dialogId = await startNewDialog({ title: 'Check this file' });
       if (!dialogId) throw new Error('Could not start a chat for the profile file check.');
-      await publishMingoMessage(dialogId, prompt, context, windowsMdmProfileXml);
+      await publishMingoMessage(dialogId, prompt, context, { windowsMdmProfileXml });
       return dialogId;
     },
     createIntentDialog: intent => startNewDialog({ intent }),
@@ -434,6 +435,7 @@ function DockChat({ route, chat }: DockChatProps) {
     dialogStatusOf: chat.dialogStatusOf,
     profileQuickActionPage: profilePage,
   });
+  const attachments = useMingoAttachments(chat.state);
 
   function sendQuickAction(text: string) {
     if (text === OPEN_PROFILE_COMPOSER) {
@@ -696,6 +698,7 @@ function DockChat({ route, chat }: DockChatProps) {
           safeAreaBottom={!isMobileShell()}
           // Mingo's edge light around the input, the hub launcher's: the one place to ask Mingo.
           composerEdgeLight
+          openframeAttachments={attachments}
         />
       </ChatEngineProvider>
       <ResetOnboardingDialog

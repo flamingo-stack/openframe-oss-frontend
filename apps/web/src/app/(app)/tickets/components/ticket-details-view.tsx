@@ -66,6 +66,7 @@ import { useAuthStore } from '@/stores';
 import { useDeviceActionsMenu } from '../../devices/hooks/use-device-actions-menu';
 import { useDeviceDetails } from '../../devices/hooks/use-device-details';
 import { WATCH_LIVE_ITEM_ID } from '../../devices/utils/device-menu-items';
+import { useSentChatFiles } from '../../mingo/attachments/use-sent-chat-files';
 import { useTrackOpenView } from '../../mingo/context/use-track-open-view';
 import { ASSISTANT_CONFIG, CHAT_TYPE, CREATION_SOURCE } from '../constants';
 import { EmailReplyComposer } from '../email/email-reply-composer';
@@ -333,6 +334,8 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
   });
   const clientMessages = clientChat.messages;
   const isClientChatTyping = clientChat.streamingPhase !== 'idle';
+  // The files the end user sent from Fae open as Mingo's do.
+  const clientChatFiles = useSentChatFiles();
   // Re-arms the shared unread-message mark (TicketNotificationsAutoReader) on every
   // end-user row the chat shows; technician and assistant rows do not move it.
   const newestClientMessageId = lastClientMessageId(clientMessages);
@@ -747,6 +750,8 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
           hasNextPage={clientChat.hasMoreMessages}
           isFetchingNextPage={clientChat.isMessagesLoading && clientMessages.length > 0}
           onLoadMore={clientChat.loadMoreMessages}
+          onOpenAttachment={clientChatFiles.onOpenAttachment}
+          resolveAttachmentPreview={clientChatFiles.resolveAttachmentPreview}
           contentClassName="!max-w-full px-[var(--spacing-system-mf)]"
         />
       </div>

@@ -4,7 +4,7 @@ import { graphql } from 'react-relay';
  * Single schedule query (v2). Resolves the schedule itself and the scripts it
  * runs (in run order) — everything the detail and edit pages need EXCEPT the
  * assigned machines. `assignedDevices` deliberately lives in its own query
- * (`script-schedule-devices-relay.ts`): the per-machine resolution is heavy
+ * (`scheduleDevicesTabQuery` in `schedule-devices-tab.tsx`): the per-machine resolution is heavy
  * enough to 504 on real fleets, so only the views that actually render devices
  * pay for it.
  *

@@ -2,8 +2,9 @@
  * The action cell of the notifications table for an announcement's link. Nothing reads an
  * announcement by arriving somewhere, so the cell's own click is what reads the row.
  *
- * And the columns' grid form: one line per cell, the open action as a bare icon button in its own action column, and
- * the card layout's columns left as they were.
+ * And the columns' grid form: the notification on one line, the kind with the description (when it has one) on a
+ * second line under it, the open action as a bare icon button in its own action column, and the card layout's columns
+ * left as they were.
  */
 
 import type { Notification } from '@flamingo-stack/openframe-frontend-core';
@@ -19,6 +20,7 @@ vi.mock('@/app/components/notifications/open-mingo-dialog', () => ({
 }));
 
 import { resolveNotificationAction } from '@/app/components/notifications/notification-navigation';
+import { gridColumnLines, handBuiltStacks } from '@/app/components/shared/table-grid-flag.fixtures';
 import { stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
 import { buildNotificationColumns, type NotificationRow } from './notifications-columns';
 
@@ -52,13 +54,19 @@ let onDelete: ReturnType<typeof vi.fn<(id: string) => void>>;
 
 type CellRenderer = (context: { row: { original: NotificationRow } }) => ReactNode;
 
-/** One column's grid cell, drawn for a row. */
+/** One column's grid cell, drawn for a row in the grid body's cell frame, which the shared grid helpers read. */
 function renderGridCell(columnId: string, original: NotificationRow, rowVariant: 'unread' | 'read' = 'unread') {
   const column = buildNotificationColumns({ rowVariant, onMarkRead, onDelete, layout: 'grid' }).find(
     c => c.id === columnId,
   );
   const cell = (column?.meta as { gridCell?: CellRenderer } | undefined)?.gridCell;
-  act(() => root.render(<>{cell?.({ row: { original } })}</>));
+  act(() =>
+    root.render(
+      <div data-grid-body>
+        <div data-grid-col={columnId}>{cell?.({ row: { original } })}</div>
+      </div>,
+    ),
+  );
   return container;
 }
 
@@ -202,14 +210,22 @@ describe('the grid form of the columns', () => {
     expect(cell.innerHTML).not.toContain('flex-col');
   });
 
-  it('prints the kind and the description on one line', () => {
-    const original = { ...row(APP_LINK), description: 'Version 1.5.81 is out.\nSee what changed.' };
+  it('prints the kind, and the description on a second line under it', () => {
+    const description = 'Version 1.5.81 is out.\nSee what changed.';
+    const original = { ...row(APP_LINK), description };
     original.notification = { ...original.notification, type: 'Announcement' } as Notification;
     const cell = renderGridCell('details', original);
 
     expect(cell.textContent).toContain('Announcement');
     expect(cell.textContent).toContain('Version 1.5.81 is out.');
-    expect(cell.innerHTML).not.toContain('flex-col');
+    expect(gridColumnLines(cell, 'details')).toEqual([['Announcement', description]]);
+    expect(handBuiltStacks(cell)).toEqual([]);
+    const line = cell.querySelector('[data-part="line"]');
+    // Each line is cut with an ellipsis, never clamped to the card row's two lines of description.
+    expect(line?.querySelector('.truncate')?.className).toContain('text-h4');
+    const secondText = cell.querySelector('[data-part="secondary"] .truncate');
+    expect(secondText?.className).toContain('text-h6');
+    expect(secondText?.className).toContain('text-ods-text-secondary');
     expect(cell.innerHTML).not.toContain('line-clamp');
   });
 });

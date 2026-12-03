@@ -6,7 +6,8 @@
  * only for a change that means to alter the card rows.
  *
  * The grid (the flag on, under a page's `TableLayoutScope`): the lib's grid table with the gear of its saved column
- * settings, the open button as an action column, and one line in every cell of the customers list.
+ * settings, the open button as an action column, and in the customers list each cell's detail, when it has one, on a
+ * second line under its text.
  */
 
 import { act, type ReactElement } from 'react';
@@ -16,13 +17,14 @@ import { mount, SentinelObserver, unmountAll } from '@/app/components/shared/liv
 import {
   fixedViewport,
   gridBodyText,
+  gridColumnLines,
   gridColumns,
   gridRoot,
+  handBuiltStacks,
   loadingHeaderCells,
   mountInScope,
   setTableGridFlag,
   settingsGear,
-  twoLineCells,
 } from '@/app/components/shared/table-layout-scope.fixtures';
 import { FIRST_PAGE_FOOTER } from '@/app/hooks/cursor-pager.fixtures';
 import type { Dialog } from '../../tickets/types/dialog.types';
@@ -245,13 +247,22 @@ describe('Customers list', () => {
     expect(gridColumns(container)).toEqual(['name', 'deviceCount', 'lastActivityDate']);
     expect(fixedViewport(container)).not.toBeNull();
     expect(settingsGear(container)).not.toBeNull();
-    expect(twoLineCells(container)).toHaveLength(0);
-    // The second lines of the card cells sit on the row's one line.
-    expect(gridBodyText(container)).toContain('Acme Corpops@acme.test');
-    expect(gridBodyText(container)).toContain('5 devices12 users');
-    expect(gridBodyText(container)).toContain('3/10/26 9:30 AM2h ago');
-    // No email, no device count answered: the name alone, and the empty mark before the users.
-    expect(gridBodyText(container)).toContain('Globex—1 user');
+    // No card cell's own two-line column: every stack of lines in the rows is the lib cell's.
+    expect(handBuiltStacks(container)).toEqual([]);
+    // The card cells' second lines are the grid cells' second lines: under the text, never beside it on its line.
+    // No email, no device count answered: the name alone, and the empty mark over the users.
+    expect(gridColumnLines(container, 'name')).toEqual([
+      ['Acme Corp', 'ops@acme.test'],
+      ['Globex', null],
+    ]);
+    expect(gridColumnLines(container, 'deviceCount')).toEqual([
+      ['5 devices', '12 users'],
+      ['—', '1 user'],
+    ]);
+    expect(gridColumnLines(container, 'lastActivityDate')).toEqual([
+      ['3/10/26 9:30 AM', '2h ago'],
+      ['3/8/26 12:00 PM', '2d ago'],
+    ]);
     // The open action in its grid form: the bare button, the column its box.
     const open = [...container.querySelectorAll('[data-grid-body] button[aria-label="Open in new tab"]')];
     expect(open).toHaveLength(2);
@@ -272,15 +283,15 @@ describe('Customers list', () => {
     expect(dateHeaderControl(container)).toBeUndefined();
   });
 
-  it('draws the first page’s loading rows in the grid: one line of bars, the open action inert', () => {
+  it('draws the first page’s loading rows in the grid: a bar in every data cell, the open action inert', () => {
     setTableGridFlag('on');
     const { container } = mountInScope(customersTable({ dateFilter: DATE_FILTER, isLoading: true }), { fill: true });
 
     expect(gridRoot(container)).not.toBeNull();
-    // Every data cell is one bar on the row's line (a bar is a `span`): no card cell's two-line column, and the logo's
-    // box before the name.
-    expect(container.querySelectorAll('[data-grid-body] div.flex-col')).toHaveLength(0);
-    expect(container.querySelectorAll('[data-grid-body] span.text-h4')).toHaveLength(60);
+    // A bar (a `span`) in every data cell, each the lib cell's line (no card cell's), and the logo's box before the name.
+    const bars = [...container.querySelectorAll('[data-grid-body] span.text-h4')];
+    expect(bars).toHaveLength(60);
+    expect(bars.filter(bar => !bar.closest('[data-part="line"]'))).toEqual([]);
     expect(container.querySelectorAll('[data-grid-body] [data-part="leading"]')).toHaveLength(20);
     // A loading table names no column and offers no control.
     expect(gridColumns(container)).toEqual([]);

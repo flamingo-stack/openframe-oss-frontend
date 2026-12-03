@@ -1,6 +1,11 @@
 import type { IconRef } from '@flamingo-stack/openframe-frontend-core/components';
 import type { AIProvider, AnswerStyle } from '../types/ai-settings';
 
+export const MINGO_DEFAULT_MODEL_LABELS = {
+  providerLabel: 'Default Model Provider',
+  modelLabel: 'Default Model',
+} as const;
+
 export const LLM_PROVIDER_LABEL: Record<AIProvider, string> = {
   ANTHROPIC: 'Anthropic',
   OPENAI: 'OpenAI',

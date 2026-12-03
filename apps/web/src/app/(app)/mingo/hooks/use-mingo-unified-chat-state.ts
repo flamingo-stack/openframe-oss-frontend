@@ -20,7 +20,11 @@
  * second dialog list and a second live tail.
  */
 
-import { type MingoChatType, OPENFRAME_RECORD_KIND } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
+import {
+  isOpenFrameSendRefusal,
+  type MingoChatType,
+  OPENFRAME_RECORD_KIND,
+} from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import {
   type ChatContextItem,
   type ChatEngineRefresh,
@@ -50,7 +54,7 @@ import { isMobileViewportNow } from '@/app/hooks/use-is-mobile-viewport';
 import { EVENT_SUBTYPE, trackDashboardActivity } from '@/lib/analytics';
 import { apiClient } from '@/lib/api-client';
 import { DISPLAY_APPROVAL_TYPES } from '@/lib/chat-approval-tiers';
-import { featureFlags } from '@/lib/feature-flags';
+import { featureFlags, waitForFeatureFlags } from '@/lib/feature-flags';
 import { getFullImageUrl } from '@/lib/image-url';
 import { useNatsAppConfig } from '@/lib/nats/nats-app-config';
 import { getQueryClient } from '@/lib/query-client';
@@ -60,7 +64,7 @@ import { sessionPollsAllowed } from '@/lib/session-poll';
 import { linkedInsightId } from '../../incidents/utils/fix-with-mingo-draft';
 import { CHAT_TYPE, type DialogIntent, NATS_TOPICS } from '../../tickets/constants';
 import { ticketService } from '../../tickets/services';
-import type { MessageListRef, MessagePageRef } from '../../tickets/services/ticket-service.types';
+import type { MessageListRef, MessagePageRef, SendMessageContext } from '../../tickets/services/ticket-service.types';
 import type { GraphQlResponse } from '../../tickets/utils/graphql';
 import { CONTEXT_ITEMS_MAX, MDM_PROFILE_CONTEXT_KIND, RECENT_VIEWS_MAX } from '../context/context-types';
 import { pageContextHref, resolvePageContext } from '../context/page-context';
@@ -180,13 +184,34 @@ export const mingoDialogs = createMingoGraphqlDialogs(postMingoGraphql, {
   imageUrlOf: image => getFullImageUrl(image.imageUrl, image.hash) ?? null,
   // The Usage panel's breakdown and compaction zone; a backend without the fields still opens the dialog.
   tokenUsageSplit: true,
+  // The files the whole chat holds (the composer's chat limit, however little of the thread is loaded), asked for while
+  // `mingo-chat-attachments` is on: a backend without the field refuses the whole record.
+  attachments: () => featureFlags.mingoChatAttachments.enabled(),
 });
 
-/** The open dialog's history, a page at a time; a failed read tries again (`retryingRead`). */
-const fetchMingoHistory = retryingRead(createMingoGraphqlHistory(postMingoGraphql, { chatType: ADMIN_CHAT_TYPE }));
+const readMingoHistory = createMingoGraphqlHistory(postMingoGraphql, {
+  chatType: ADMIN_CHAT_TYPE,
+  // The messages' files, asked for page by page while `mingo-chat-attachments` is on: a backend without the field
+  // refuses the whole query, so off asks for nothing new.
+  attachments: () => featureFlags.mingoChatAttachments.enabled(),
+});
 
-/** The open dialog's record; a dialog that does not resolve is noted, so the app can tell "gone" from "failed". */
+/**
+ * The open dialog's history, a page at a time; a failed read tries again (`retryingRead`). A page waits for the flags (a
+ * few seconds at most, `waitForFeatureFlags`): read before them, it would leave out the messages' files (and a message
+ * of files alone) for good.
+ */
+const fetchMingoHistory = retryingRead(async (...args: Parameters<typeof readMingoHistory>) => {
+  await waitForFeatureFlags();
+  return readMingoHistory(...args);
+});
+
+/**
+ * The open dialog's record; a dialog that does not resolve is noted, so the app can tell "gone" from "failed". It waits
+ * for the flags like a history page, or a cold start reads it without the chat's file count until the next re-read.
+ */
 const fetchMingoDialog = retryingRead(async (dialogId: string) => {
+  await waitForFeatureFlags();
   const record = await mingoDialogs.fetchDialog(dialogId);
   if (!record) noteMingoDialogMissing(dialogId);
   return record;
@@ -253,7 +278,7 @@ export async function publishMingoMessage(
   dialogId: string,
   text: string,
   { contextItems, openView, recentViews, currentPage, currentList }: MingoSendContext,
-  windowsMdmProfileXml?: string,
+  payload?: Pick<SendMessageContext, 'attachmentIds' | 'windowsMdmProfileXml'>,
 ): Promise<void> {
   await ticketService.sendMessage(dialogId, text.trim(), CHAT_TYPE.ADMIN, {
     contextItems: contextItems?.map(item => ({ type: item.type, id: item.id })),
@@ -261,7 +286,7 @@ export async function publishMingoMessage(
     recentViews,
     currentPage,
     currentList,
-    ...(windowsMdmProfileXml === undefined ? {} : { windowsMdmProfileXml }),
+    ...payload,
   });
   trackDashboardActivity(EVENT_SUBTYPE.SEND_MINGO_MESSAGE);
 }
@@ -279,7 +304,9 @@ function useMingoTransport(): ChatTransport {
       }),
       publish: async (text, options) => {
         if (!options.dialogId) return false;
-        await publishMingoMessage(options.dialogId, text, snapshotSendContext(options));
+        await publishMingoMessage(options.dialogId, text, snapshotSendContext(options), {
+          attachmentIds: options.openframeAttachments?.map(file => file.id),
+        });
         return true;
       },
       stop: dialogId => ticketService.stopDialogGeneration(dialogId, CHAT_TYPE.ADMIN),
@@ -437,6 +464,9 @@ export function useMingoUnifiedChatState({ onScreen }: { onScreen: boolean }): M
     refresh,
     // A send the server refused reads as plain words in the thread, never the raw validation path.
     sendFailureText: mingoSendFailureText,
+    // A message the server refused before storing it (a check of its files) leaves no row: the composer gets the draft
+    // and its files back, and says why under the tray (`useMingoAttachments`).
+    sendRefused: isOpenFrameSendRefusal,
     // An approval the server refused (no AI budget left, already answered elsewhere): the card goes back to pending, and
     // the user is told why instead of facing the same buttons again.
     onActionError: (action, error) =>

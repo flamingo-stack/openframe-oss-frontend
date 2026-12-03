@@ -6,13 +6,15 @@
  * only for a change that means to alter the card rows.
  *
  * The grid (`tableLayout="grid"`): the lib's grid table with the gear of its saved column settings, one action column
- * per row action, a one-line cell in every data column, and loading rows that draw bars rather than blanks.
+ * per row action, the lines of the pinned columns' cells (the text, and its detail on the line under it when it has
+ * one), no hand-built stack of lines in a loaded row, and loading rows that draw bars rather than blanks.
  */
 
 import { DataTable, LoadingWhen, useDataTable } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { gridColumnLines, handBuiltStacks } from '@/app/components/shared/table-grid-flag.fixtures';
 import type { TableLayout } from '@/app/hooks/use-table-layout';
 import type { Device } from '../types/device.types';
 import type { RecordingSummary } from '../types/session-recording';
@@ -304,19 +306,20 @@ describe('card rows (the default layout): the markup recorded before the grid', 
 });
 
 describe('the grid layout', () => {
-  /** No grid cell stacks two lines: a card cell's `flex-col` never reaches the grid. */
-  const expectOneLineCells = () =>
-    expect(container.querySelectorAll('[data-grid-root] [data-grid-col] .flex-col')).toHaveLength(0);
-
-  it('Device > Users: every column, the role beside the name, the gear', () => {
+  it('Device > Users: every column, the role under the name, the gear', () => {
     render(<UsersTab device={DEVICE} tableLayout="grid" />);
     expect(gridRoot()).not.toBeNull();
     expect(gear()).not.toBeNull();
     expect(gridColumns()).toEqual(['username', 'uid', 'type', 'groupname', 'shell', 'status']);
     expect(columnTexts('username')).toEqual(['romanActive session', '_spotlightservice account', 'guestSystem user']);
+    expect(gridColumnLines(container, 'username')).toEqual([
+      ['roman', 'Active session'],
+      ['_spotlight', 'service account'],
+      ['guest', 'System user'],
+    ]);
     expect(columnTexts('type')).toEqual(['Person', 'Service', '—']);
     expect(columnTexts('status')).toEqual(['ACTIVE', '—', '—']);
-    expectOneLineCells();
+    expect(handBuiltStacks(container)).toEqual([]);
   });
 
   it('Device > Users, loading: the grid with its loading rows, no blank or broken cell', () => {
@@ -326,9 +329,8 @@ describe('the grid layout', () => {
       </LoadingWhen>,
     );
     expect(gridRoot()).not.toBeNull();
-    // Ten loading rows under the header, each cell its own bar: no text, and no role beside a name not read yet.
-    // Ten loading rows, each cell its own bar: no text, and no role beside a name not read yet. The loading header
-    // names no column.
+    // Ten loading rows under the header, each cell its own bar and no text: no name or role is read yet. The loading
+    // header names no column.
     const cells = Array.from(container.querySelectorAll('[data-grid-col="username"]'));
     expect(cells).toHaveLength(10);
     expect(cells.map(cell => cell.textContent).join('')).toBe('');
@@ -336,29 +338,42 @@ describe('the grid layout', () => {
     expect(container.textContent).not.toContain('undefined');
   });
 
-  it('Device > Software (Fleet): the version beside the title', () => {
+  it('Device > Software (Fleet): the version under the title', () => {
     render(<FleetSoftwareTab device={DEVICE} tableLayout="grid" />);
     expect(gridRoot()).not.toBeNull();
     expect(gear()).not.toBeNull();
     expect(gridColumns()).toEqual(['name', 'source', 'vulnerabilities', 'file_path', 'last_opened_at']);
     expect(columnTexts('name')).toEqual(['Google Chrome130.0.6723.92', 'requests']);
+    // A title with no version has no second line.
+    expect(gridColumnLines(container, 'name')).toEqual([
+      ['Google Chrome', '130.0.6723.92'],
+      ['requests', null],
+    ]);
     expect(columnTexts('source')).toEqual(['Application', 'Python Package']);
     expect(columnTexts('file_path')).toEqual(['/Applications/Google Chrome.app', '—']);
-    expectOneLineCells();
+    expect(handBuiltStacks(container)).toEqual([]);
   });
 
-  it('Device > Vulnerabilities (Fleet): the package in its own column, the age beside the date, open as an action', () => {
+  it('Device > Vulnerabilities (Fleet): the package in its own column, the age under the date, open as an action', () => {
     render(<FleetVulnerabilitiesTab device={DEVICE} tableLayout="grid" />);
     expect(gridRoot()).not.toBeNull();
     expect(gear()).not.toBeNull();
     expect(gridColumns()).toEqual(['cve', 'severity', 'software_name', 'created_at']);
     expect(columnTexts('cve')).toEqual(['CVE-2026-1001', 'CVE-2026-1002']);
     expect(columnTexts('software_name')).toEqual(['Google Chrome130.0.6723.92', 'Google Chrome130.0.6723.92']);
+    expect(gridColumnLines(container, 'software_name')).toEqual([
+      ['Google Chrome', '130.0.6723.92'],
+      ['Google Chrome', '130.0.6723.92'],
+    ]);
     expect(columnTexts('created_at')).toEqual(['10/1/2642 days', '11/10/262 days']);
+    expect(gridColumnLines(container, 'created_at')).toEqual([
+      ['10/1/26', '42 days'],
+      ['11/10/26', '2 days'],
+    ]);
     // A CVE with no details link keeps its action column: the button is drawn and inert.
     expect(button('Open CVE-2026-1001 details')?.disabled).toBe(false);
     expect(button('Open CVE-2026-1002 details')?.disabled).toBe(true);
-    expectOneLineCells();
+    expect(handBuiltStacks(container)).toEqual([]);
   });
 
   it('Device > Vulnerabilities (Fleet): the open action follows the details link in a new tab', () => {
@@ -373,21 +388,46 @@ describe('the grid layout', () => {
     open.mockRestore();
   });
 
-  it('Device > Remote sessions: Delete and Open are a column each, each cell one line', () => {
+  it('Device > Remote sessions: Delete and Open are a column each, a detail on the line under its text', () => {
     render(<DeviceSessionsTable layout="grid" />);
     expect(gridColumns()).toEqual(['session', 'employee', 'duration', 'expires']);
     // Two action cells in a row, one button each: the card rows' one cell with both buttons is not drawn.
     expect(container.querySelectorAll('[data-grid-root] [data-no-row-click] > [data-no-row-click]')).toHaveLength(8);
+    // The status tag stays on the first line beside the date; the time is the line under it.
+    expect(gridColumnLines(container, 'session')).toEqual([
+      ['11/10/26', '9:30 AM'],
+      ['11/9/26', '2:05 PM'],
+      ['10/1/26', '8:00 AM'],
+      ['11/12/26Processing', '11:55 AM'],
+    ]);
     expect(columnTexts('employee')).toEqual([
       'JPJerome ParkAdmin',
       'RSRoman Smith',
       'JPJerome ParkAdmin',
       'JPJerome ParkAdmin',
     ]);
+    expect(gridColumnLines(container, 'employee')).toEqual([
+      ['Jerome Park', 'Admin'],
+      ['Roman Smith', null],
+      ['Jerome Park', 'Admin'],
+      ['Jerome Park', 'Admin'],
+    ]);
+    expect(gridColumnLines(container, 'duration')).toEqual([
+      ['12:34', '5 MB'],
+      ['12:34', '5 MB'],
+      ['12:34', '5 MB'],
+      ['—', null],
+    ]);
     expect(columnTexts('expires')[1]).toBe('Keptby Roman Smith · Legal hold until the audit closes');
     expect(columnTexts('expires')[2]).toBe('Expired');
+    expect(gridColumnLines(container, 'expires')).toEqual([
+      ['11/12/26', 'Expires in 6 hours'],
+      ['Kept', 'by Roman Smith · Legal hold until the audit closes'],
+      ['Expired', null],
+      ['—', null],
+    ]);
     expect(columnTexts('duration')[3]).toBe('—');
-    expectOneLineCells();
+    expect(handBuiltStacks(container)).toEqual([]);
 
     const deletes = buttons('Delete session');
     // A kept session and one still processing cannot be deleted.
@@ -406,7 +446,7 @@ describe('the grid layout', () => {
     expect(sessions[0].querySelector('.truncate')?.className).toContain('text-ods-text-primary');
   });
 
-  it('Remote Sessions list: the device and the customer on one line, the same two action columns', () => {
+  it('Remote Sessions list: the hostname under the device, the customer on one line, the same two action columns', () => {
     render(<TenantSessionsTable layout="grid" />);
     expect(gridColumns()).toEqual(['session', 'device', 'customer', 'expires']);
     expect(buttons('Delete session')).toHaveLength(4);
@@ -417,9 +457,21 @@ describe('the grid layout', () => {
       '—',
       'Romans-MacBook-Proromans-mbp.local',
     ]);
+    expect(gridColumnLines(container, 'device')).toEqual([
+      ['Romans-MacBook-Pro', 'romans-mbp.local'],
+      ['Romans-MacBook-Pro', 'romans-mbp.local'],
+      ['—', null],
+      ['Romans-MacBook-Pro', 'romans-mbp.local'],
+    ]);
     expect(columnTexts('customer')[1]).toBe('—');
     expect(columnTexts('customer')[0]).toContain('Green Valley Manufacturing');
-    expectOneLineCells();
+    expect(gridColumnLines(container, 'customer')).toEqual([
+      ['Green Valley Manufacturing', null],
+      ['—', null],
+      ['Green Valley Manufacturing', null],
+      ['Green Valley Manufacturing', null],
+    ]);
+    expect(handBuiltStacks(container)).toEqual([]);
   });
 
   it('Recording > Assigned tickets: Unassign and Open are a column each, the count above the table', () => {
@@ -430,9 +482,13 @@ describe('the grid layout', () => {
     expect(gridColumns()).toEqual(['ticket', 'assigned', 'status']);
     expect(container.querySelectorAll('[data-grid-root] [data-no-row-click] > [data-no-row-click]')).toHaveLength(4);
     expect(columnTexts('ticket')[1]).toBe('Printer offline3902');
+    expect(gridColumnLines(container, 'ticket')).toEqual([
+      ['Page not found error', '3891 • 1 hour ago'],
+      ['Printer offline', '3902'],
+    ]);
     expect(columnTexts('assigned')).toEqual(['RSRoman Smith', '—']);
     expect(container.textContent).toContain('2 results');
-    expectOneLineCells();
+    expect(handBuiltStacks(container)).toEqual([]);
 
     act(() => buttons('Unassign ticket')[1].click());
     expect(onUnassign).toHaveBeenCalledWith(TICKETS[1]);

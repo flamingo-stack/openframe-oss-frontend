@@ -1,8 +1,14 @@
 /**
  * `sendMessage` carries the page a Mingo message was sent from (`currentPage`) and the
- * list on it (`currentList`) beside the entity context, and nothing it was not given.
+ * list on it (`currentList`) beside the entity context, and nothing it was not given. With files it asks which file
+ * a refusal is about, and throws that refusal with its code and file.
  */
+import {
+  MINGO_SEND_MESSAGE_MUTATION,
+  MINGO_SEND_MESSAGE_WITH_FILES_MUTATION,
+} from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { CHAT_FILE_REQUEST_TIMEOUT_MS } from '../constants';
 import { ticketService } from './index';
 
 const spies = vi.hoisted(() => ({ post: vi.fn() }));
@@ -11,6 +17,10 @@ vi.mock('@/lib/api-client', () => ({
   apiClient: { post: spies.post, put: vi.fn(), get: vi.fn() },
   REQUEST_TIMEOUT_MS: 30_000,
 }));
+
+function sentQuery(): string {
+  return (spies.post.mock.calls.at(-1)?.[1] as { query: string }).query;
+}
 
 function sentInput(): Record<string, unknown> {
   const body = spies.post.mock.calls.at(-1)?.[1] as { variables: { input: Record<string, unknown> } };
@@ -36,6 +46,51 @@ describe('ticketService.sendMessage', () => {
       currentPage: { kind: 'LIST', title: 'Devices' },
       currentList: { module: 'DEVICES', filters: [{ field: 'statuses', values: ['OFFLINE'] }] },
     });
+  });
+
+  it("sends a message's files by their ids, also with no text", async () => {
+    await ticketService.sendMessage('d-1', '', 'ADMIN_AI_CHAT', { attachmentIds: ['att_1', 'att_2'] });
+
+    expect(sentInput()).toEqual({
+      dialogId: 'd-1',
+      content: '',
+      chatType: 'ADMIN_AI_CHAT',
+      attachmentIds: ['att_1', 'att_2'],
+    });
+  });
+
+  it('sends no file field for a message without files', async () => {
+    await ticketService.sendMessage('d-1', 'hi', 'ADMIN_AI_CHAT', { attachmentIds: [] });
+
+    expect(sentInput()).not.toHaveProperty('attachmentIds');
+    expect(sentQuery()).toBe(MINGO_SEND_MESSAGE_MUTATION);
+  });
+
+  it('asks which file a refusal is about, and waits for the server to read the files, only with files', async () => {
+    await ticketService.sendMessage('d-1', '', 'ADMIN_AI_CHAT', { attachmentIds: ['att_1'] });
+    expect(sentQuery()).toBe(MINGO_SEND_MESSAGE_WITH_FILES_MUTATION);
+    expect(spies.post.mock.calls.at(-1)?.[2]).toEqual({ timeoutMs: CHAT_FILE_REQUEST_TIMEOUT_MS });
+
+    await ticketService.sendMessage('d-1', 'hi', 'ADMIN_AI_CHAT');
+    expect(sentQuery()).toBe(MINGO_SEND_MESSAGE_MUTATION);
+    expect(spies.post.mock.calls.at(-1)?.[2]).toBeUndefined();
+  });
+
+  it("throws the server's refusal of a file with its code and the file's id", async () => {
+    spies.post.mockResolvedValue({
+      ok: true,
+      data: {
+        data: {
+          sendMessage: {
+            userErrors: [{ field: null, message: 'Attachment not found', code: 'NOT_FOUND', attachmentId: 'att_2' }],
+          },
+        },
+      },
+    });
+
+    await expect(
+      ticketService.sendMessage('d-1', '', 'ADMIN_AI_CHAT', { attachmentIds: ['att_1', 'att_2'] }),
+    ).rejects.toMatchObject({ message: 'Attachment not found', code: 'NOT_FOUND', attachmentId: 'att_2' });
   });
 
   it('sends neither without them: a server without the fields still takes the message', async () => {

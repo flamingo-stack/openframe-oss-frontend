@@ -94,7 +94,7 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
   // doesn't have are excluded automatically. Otherwise a URL like `?tab=queries`
   // would pass validation but render a blank panel (no component).
   const directoryGate = useDirectoryGate();
-  const { deviceDetails, isLoading, error } = useDeviceDetails(deviceId);
+  const { deviceDetails, isLoading, error, refreshError } = useDeviceDetails(deviceId);
   const deviceTabs = useDeviceTabs(directoryGate, deviceDetails?.osType);
   const deviceTabIds = deviceTabs.map(tab => tab.id);
 
@@ -235,11 +235,10 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
   // While the device is read the title and the subtitle are empty: the header draws their bars in the scope.
   const title = normalizedDevice ? getDeviceName(normalizedDevice) || 'Unknown Device' : '';
   const lastUpdated = normalizedDevice?.updatedAt || normalizedDevice?.lastSeen;
-  const headerStatus = deviceHeaderStatus(
-    normalizedDevice?.status,
-    statusDisplay,
-    lastUpdated ? `Updated ${formatRelativeTime(lastUpdated)}` : undefined,
-  );
+  const updated = lastUpdated ? `Updated ${formatRelativeTime(lastUpdated)}` : undefined;
+  // A refresh that failed leaves the loaded device on screen; the subtitle says it is not current until one works.
+  const freshness = refreshError ? [updated, "Couldn't refresh"].filter(Boolean).join(' · ') : updated;
+  const headerStatus = deviceHeaderStatus(normalizedDevice?.status, statusDisplay, freshness);
   const subtitle = normalizedDevice ? headerStatus.subtitle : '';
 
   return (

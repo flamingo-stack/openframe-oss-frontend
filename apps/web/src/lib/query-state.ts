@@ -42,6 +42,12 @@ export interface QueryState {
   /** Terminal failure with no data. Render an error with a working Retry. */
   error: string | null;
   /**
+   * The last refetch failed while earlier data is still on screen: the data is
+   * stale, not missing. Say so beside it, never instead of it. Cleared by the
+   * next read that works.
+   */
+  refreshError: string | null;
+  /**
    * The query produced DATA. The only safe precondition for prefilling a form or
    * enabling a Save that overwrites a record, because those need the record
    * itself, not merely an answer about it.
@@ -81,14 +87,12 @@ interface QueryLike {
 export function queryState(query: QueryLike, gate: QueryGate = 'open'): QueryState {
   const isOffline = query.isPending && query.isPaused;
   const isLoading = query.isPending && !query.isPaused && gate === 'open';
-  // Only a failure with NO data: a background refetch that fails while cached
-  // rows are on screen is not an error state, it is stale data. The cost is that
-  // a query which succeeded once and then fails every refetch reports `null`
-  // forever — nothing here signals staleness, and no surface asks for it yet.
-  const error = query.isError && query.data === undefined ? query.error?.message || 'Request failed' : null;
   const hasData = query.data !== undefined;
+  const failure = query.isError ? query.error?.message || 'Request failed' : null;
+  const error = hasData ? null : failure;
+  const refreshError = hasData ? failure : null;
 
-  return { isLoading, isOffline, error, hasData, canClaimEmpty: hasData && !error && !isOffline };
+  return { isLoading, isOffline, error, refreshError, hasData, canClaimEmpty: hasData && !error && !isOffline };
 }
 
 /**

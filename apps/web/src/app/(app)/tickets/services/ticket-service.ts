@@ -2,6 +2,7 @@ import {
   MINGO_CREATE_DIALOG_MUTATION,
   MINGO_RESOLVE_APPROVAL_REQUEST_MUTATION,
   MINGO_SEND_MESSAGE_MUTATION,
+  MINGO_SEND_MESSAGE_WITH_FILES_MUTATION,
   MINGO_STOP_DIALOG_GENERATION_MUTATION,
   MINGO_UPDATE_DIALOG_MODE_MUTATION,
   type MingoCreateDialogInput,
@@ -13,10 +14,10 @@ import {
   throwOnUserErrors,
 } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { noteApprovalDecision } from '@/app/components/approvals/approval-decisions';
-import { apiClient } from '@/lib/api-client';
+import { type ApiRequestOptions, apiClient } from '@/lib/api-client';
 import { type DialogMessagesPage, fetchDialogMessagesPage } from '@/lib/dialog-messages-page';
 import type { ChatType, DialogModeValue } from '../constants';
-import { API_ENDPOINTS } from '../constants';
+import { API_ENDPOINTS, CHAT_FILE_REQUEST_TIMEOUT_MS } from '../constants';
 import {
   GET_TICKET_QUERY,
   GET_TICKET_STATUS_TRANSITION_RULES_QUERY,
@@ -164,11 +165,13 @@ async function runCommand<P extends MingoUserErrors = MingoUserErrors>(
   field: string,
   query: string,
   input: object,
+  options?: Pick<ApiRequestOptions, 'timeoutMs'>,
 ): Promise<P> {
-  const response = await apiClient.post<GraphQlResponse<Record<string, P>>>(API_ENDPOINTS.GRAPHQL, {
-    query,
-    variables: { input },
-  });
+  const response = await apiClient.post<GraphQlResponse<Record<string, P>>>(
+    API_ENDPOINTS.GRAPHQL,
+    { query, variables: { input } },
+    options,
+  );
 
   const payload = extractGraphQlData(response)[field];
   throwOnUserErrors(payload);
@@ -501,7 +504,9 @@ export class TicketService implements TicketServiceInterface {
     chatType: ChatType,
     context?: SendMessageContext,
   ): Promise<void> {
-    const { contextItems, currentView, recentViews, currentPage, currentList, windowsMdmProfileXml } = context ?? {};
+    const { contextItems, currentView, recentViews, currentPage, currentList, attachmentIds, windowsMdmProfileXml } =
+      context ?? {};
+    const withFiles = !!attachmentIds?.length;
     const input: MingoSendMessageInput & Pick<SendMessageContext, 'windowsMdmProfileXml'> = {
       dialogId,
       content,
@@ -512,8 +517,18 @@ export class TicketService implements TicketServiceInterface {
       ...(currentPage ? { currentPage } : {}),
       ...(currentList ? { currentList } : {}),
       ...(windowsMdmProfileXml !== undefined ? { windowsMdmProfileXml } : {}),
+      // A backend without the field refuses the message: sent only with files, which only the flag lets stage.
+      ...(withFiles ? { attachmentIds } : {}),
     };
-    await runCommand('sendMessage', MINGO_SEND_MESSAGE_MUTATION, input);
+    if (!withFiles) {
+      await runCommand('sendMessage', MINGO_SEND_MESSAGE_MUTATION, input);
+      return;
+    }
+    // With files: the document that also asks which file a refusal is about (`userErrors.attachmentId`), behind the same
+    // backend gate as the field, and the time the server takes to read the chat's files before it accepts the message.
+    await runCommand('sendMessage', MINGO_SEND_MESSAGE_WITH_FILES_MUTATION, input, {
+      timeoutMs: CHAT_FILE_REQUEST_TIMEOUT_MS,
+    });
   }
 
   async resolveApprovalRequest(requestId: string, approve: boolean): Promise<void> {

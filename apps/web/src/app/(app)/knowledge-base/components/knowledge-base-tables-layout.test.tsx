@@ -8,7 +8,9 @@
  * the header's count and the infinite scroll's footer.
  *
  * The grid (the flag on): the lib's grid table with the gear of its saved column settings, the row menu and the open
- * action as action columns, and one line in every cell. A level's items and the archive are their page's scroll
+ * action as action columns, and the lib's cell in every data cell that has content (a folder's date is empty): its
+ * text (and a draft's or an archived article's tag) on the first line, its detail (the folder and the summary, the
+ * time of a date) on a second line under it when it has one. A level's items and the archive are their page's scroll
  * area; the Assigned Articles tab is a section of a longer page.
  *
  * Every table is mounted through its own reader: the queries answer from `ANSWER` below.
@@ -21,15 +23,17 @@ import { mount, unmountAll } from '@/app/components/shared/live-table.fixtures';
 import {
   fixedViewport,
   gridBodyText,
+  gridColumnLines,
+  gridLineParts,
   gridColumns,
   gridRoot,
+  handBuiltStacks,
   loadingHeaderCells,
   metaRow,
   saveHiddenColumn,
   settingsGear,
   setTableGridFlag,
   stubTableBrowserApis,
-  twoLineCells,
 } from '@/app/components/shared/table-grid-flag.fixtures';
 import { firstPagePager, firstPageProps, firstPageVariables } from '@/app/hooks/cursor-pager.fixtures';
 import { ArchivedArticlesTable } from './archive/archived-articles-table';
@@ -196,9 +200,10 @@ const openButtons = (scope: ParentNode) =>
   scope.querySelectorAll('[data-grid-body] button[aria-label="Open in new tab"]');
 /** Every button in a grid table's rows: each row has its menu's trigger and its open button. */
 const rowButtons = (scope: ParentNode) => scope.querySelectorAll('[data-grid-body] button');
+const SUMMARY = ARTICLE.summary;
 
 describe('knowledge base tables, the grid (the flag on)', () => {
-  it('a level’s items: one line in every cell, the menu and the open action in every row, the page’s scroll area', () => {
+  it('a level’s items: an article’s summary under its name, the time under the day, the menu and the open action in every row, the page’s scroll area', () => {
     setTableGridFlag('on');
     const { container } = mount(items());
 
@@ -206,26 +211,43 @@ describe('knowledge base tables, the grid (the flag on)', () => {
     expect(gridColumns(container)).toEqual(['name', 'created']);
     expect(settingsGear(container)).not.toBeNull();
     expect(fixedViewport(container)).not.toBeNull();
-    expect(twoLineCells(container)).toHaveLength(0);
+    expect(handBuiltStacks(container)).toHaveLength(0);
     expect(metaRow(container)?.textContent).toContain('3');
 
     const body = gridBodyText(container);
     expect(body).toContain('Onboarding');
     expect(body).toContain('Reset a user password');
-    expect(body).toContain('Steps for the service desk when a user is locked out of their account');
+    expect(body).toContain(SUMMARY);
     expect(body).toContain('DRAFT');
-    // The day and its time are one line.
-    expect(body).toContain('2:05 PM');
+    // A folder is its name alone; an article's summary is the line under its name; a draft's tag sits beside its name.
+    expect(gridColumnLines(container, 'name')).toEqual([
+      ['Onboarding', null],
+      ['Reset a user password', SUMMARY],
+      ['VPN setupDRAFT', null],
+    ]);
+    expect(gridLineParts(container, 'name', 'tag')).toEqual([null, null, 'DRAFT']);
+    // A folder's row has no date; an article's day is over its time.
+    expect(gridColumnLines(container, 'created')).toEqual([
+      ['', null],
+      ['1/12/26', '2:05 PM'],
+      ['1/14/26', '4:45 PM'],
+    ]);
     // Two action columns: a menu trigger and an open button in each of the three rows.
     expect(openButtons(container)).toHaveLength(3);
     expect(rowButtons(container)).toHaveLength(6);
   });
 
-  it('a search: the folder sits beside the summary on the name’s line', () => {
+  it('a search: the folder, then the summary, on the line under the name', () => {
     setTableGridFlag('on');
     const { container } = mount(items({ parentId: null, search: 'password', tagIds: [] }));
     expect(gridBodyText(container)).toContain('Onboarding · Steps for the service desk');
-    expect(twoLineCells(container)).toHaveLength(0);
+    expect(handBuiltStacks(container)).toHaveLength(0);
+    expect(gridColumnLines(container, 'name')).toEqual([
+      ['Onboarding', 'Knowledge Base'],
+      ['Reset a user password', `Onboarding · ${SUMMARY}`],
+      ['VPN setupDRAFT', 'Knowledge Base'],
+    ]);
+    expect(gridLineParts(container, 'name', 'tag')).toEqual([null, null, 'DRAFT']);
   });
 
   it('the Assigned Articles tab: the grid at its natural height (a section of a details page)', () => {
@@ -235,7 +257,18 @@ describe('knowledge base tables, the grid (the flag on)', () => {
     expect(gridColumns(container)).toEqual(['name', 'created']);
     expect(settingsGear(container)).not.toBeNull();
     expect(fixedViewport(container)).toBeNull();
-    expect(twoLineCells(container)).toHaveLength(0);
+    expect(handBuiltStacks(container)).toHaveLength(0);
+    expect(gridColumnLines(container, 'name')).toEqual([
+      ['Onboarding', null],
+      ['Reset a user password', SUMMARY],
+      ['VPN setupDRAFT', null],
+    ]);
+    expect(gridLineParts(container, 'name', 'tag')).toEqual([null, null, 'DRAFT']);
+    expect(gridColumnLines(container, 'created')).toEqual([
+      ['', null],
+      ['1/12/26', '2:05 PM'],
+      ['1/14/26', '4:45 PM'],
+    ]);
     expect(openButtons(container)).toHaveLength(3);
     expect(rowButtons(container)).toHaveLength(6);
   });
@@ -246,9 +279,13 @@ describe('knowledge base tables, the grid (the flag on)', () => {
     expect(gridRoot(container)).not.toBeNull();
     expect(gridColumns(container)).toEqual(['name', 'archived']);
     expect(fixedViewport(container)).not.toBeNull();
-    expect(twoLineCells(container)).toHaveLength(0);
+    expect(handBuiltStacks(container)).toHaveLength(0);
     expect(gridBodyText(container)).toContain('Old printer guide');
     expect(gridBodyText(container)).toContain('ARCHIVED');
+    expect(gridColumnLines(container, 'name')).toEqual([['Old printer guideARCHIVED', SUMMARY]]);
+    expect(gridLineParts(container, 'name', 'tag')).toEqual(['ARCHIVED']);
+    // When it was archived: its last change, the day over the time.
+    expect(gridColumnLines(container, 'archived')).toEqual([['1/13/26', '8:00 AM']]);
     expect(rowButtons(container)).toHaveLength(2);
   });
 

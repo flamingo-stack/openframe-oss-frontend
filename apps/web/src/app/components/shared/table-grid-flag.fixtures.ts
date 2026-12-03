@@ -28,8 +28,34 @@ export const fixedViewport = (scope: ParentNode) => scope.querySelector('[style*
 export const metaRow = (scope: ParentNode) => scope.querySelector('[data-grid-meta]');
 /** The text of a grid table's body. */
 export const gridBodyText = (scope: ParentNode) => scope.querySelector('[data-grid-body]')?.textContent ?? '';
-/** No second line anywhere in the grid's rows: every card cell's two-line column is gone. */
-export const twoLineCells = (scope: ParentNode) => scope.querySelectorAll('[data-grid-body] .flex-col');
+/**
+ * A grid column's body cells, row by row, as the lib's `DataTable.Cell` draws them: the text of its first line (the
+ * text, a tag, `+N`, and a detail beside a tag when the cell has no text) and the text of its second line, the detail
+ * under the text (`null`: none). A cell not drawn by `DataTable.Cell` (a card cell clipped to one line) is its text.
+ */
+export const gridColumnLines = (scope: ParentNode, columnId: string): Array<[string | null, string | null]> =>
+  [...scope.querySelectorAll(`[data-grid-body] [data-grid-col="${columnId}"]`)].map(cell => {
+    const line = cell.querySelector('[data-part="line"]');
+    if (!line) return [cell.textContent, null];
+    const under = line.nextElementSibling;
+    return [line.textContent, under?.matches('[data-part="secondary"]') ? under.textContent : null];
+  });
+/**
+ * A grid column's body cells, row by row: the text of one part of a cell's first line, its tag or the detail beside the
+ * tag of a cell that has no text (`null`: the line has none).
+ */
+export const gridLineParts = (scope: ParentNode, columnId: string, part: 'tag' | 'secondary'): Array<string | null> =>
+  [...scope.querySelectorAll(`[data-grid-body] [data-grid-col="${columnId}"]`)].map(
+    cell => cell.querySelector(`[data-part="line"] > [data-part="${part}"]`)?.textContent ?? null,
+  );
+/**
+ * Stacks of lines in the grid's loaded rows that are not a `DataTable.Cell`'s (its first line, and at most its second
+ * line under it): a card cell's own two-line column drawn in the grid, which the grid's contract forbids.
+ */
+export const handBuiltStacks = (scope: ParentNode) =>
+  [...scope.querySelectorAll('[data-grid-body] .flex-col')].filter(
+    stack => !/^line( secondary)?$/.test([...stack.children].map(part => part.getAttribute('data-part')).join(' ')),
+  );
 
 /**
  * A viewer's saved column layout under a table's `storageKey`, with one column hidden: a table that keeps its layout
