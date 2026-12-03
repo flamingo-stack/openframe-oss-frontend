@@ -20,7 +20,11 @@
  * second dialog list and a second live tail.
  */
 
-import { type MingoChatType, OPENFRAME_RECORD_KIND } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
+import {
+  isOpenFrameSendRefusal,
+  type MingoChatType,
+  OPENFRAME_RECORD_KIND,
+} from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import {
   type ChatContextItem,
   type ChatEngineRefresh,
@@ -50,7 +54,7 @@ import { isMobileViewportNow } from '@/app/hooks/use-is-mobile-viewport';
 import { EVENT_SUBTYPE, trackDashboardActivity } from '@/lib/analytics';
 import { apiClient } from '@/lib/api-client';
 import { DISPLAY_APPROVAL_TYPES } from '@/lib/chat-approval-tiers';
-import { featureFlags } from '@/lib/feature-flags';
+import { featureFlags, waitForFeatureFlags } from '@/lib/feature-flags';
 import { getFullImageUrl } from '@/lib/image-url';
 import { useNatsAppConfig } from '@/lib/nats/nats-app-config';
 import { getQueryClient } from '@/lib/query-client';
@@ -180,13 +184,34 @@ export const mingoDialogs = createMingoGraphqlDialogs(postMingoGraphql, {
   imageUrlOf: image => getFullImageUrl(image.imageUrl, image.hash) ?? null,
   // The Usage panel's breakdown and compaction zone; a backend without the fields still opens the dialog.
   tokenUsageSplit: true,
+  // The files the whole chat holds (the composer's chat limit, however little of the thread is loaded), asked for while
+  // `mingo-chat-attachments` is on: a backend without the field refuses the whole record.
+  attachments: () => featureFlags.mingoChatAttachments.enabled(),
 });
 
-/** The open dialog's history, a page at a time; a failed read tries again (`retryingRead`). */
-const fetchMingoHistory = retryingRead(createMingoGraphqlHistory(postMingoGraphql, { chatType: ADMIN_CHAT_TYPE }));
+const readMingoHistory = createMingoGraphqlHistory(postMingoGraphql, {
+  chatType: ADMIN_CHAT_TYPE,
+  // The messages' files, asked for page by page while `mingo-chat-attachments` is on: a backend without the field
+  // refuses the whole query, so off asks for nothing new.
+  attachments: () => featureFlags.mingoChatAttachments.enabled(),
+});
 
-/** The open dialog's record; a dialog that does not resolve is noted, so the app can tell "gone" from "failed". */
+/**
+ * The open dialog's history, a page at a time; a failed read tries again (`retryingRead`). A page waits for the flags (a
+ * few seconds at most, `waitForFeatureFlags`): read before them, it would leave out the messages' files (and a message
+ * of files alone) for good.
+ */
+const fetchMingoHistory = retryingRead(async (...args: Parameters<typeof readMingoHistory>) => {
+  await waitForFeatureFlags();
+  return readMingoHistory(...args);
+});
+
+/**
+ * The open dialog's record; a dialog that does not resolve is noted, so the app can tell "gone" from "failed". It waits
+ * for the flags like a history page, or a cold start reads it without the chat's file count until the next re-read.
+ */
 const fetchMingoDialog = retryingRead(async (dialogId: string) => {
+  await waitForFeatureFlags();
   const record = await mingoDialogs.fetchDialog(dialogId);
   if (!record) noteMingoDialogMissing(dialogId);
   return record;
@@ -263,6 +288,8 @@ function useMingoTransport(): ChatTransport {
           recentViews,
           currentPage,
           currentList,
+          // The files the composer handed over on Send (`useMingoAttachments`), by the server's ids.
+          attachmentIds: options.openframeAttachments?.map(file => file.id),
         });
         // A successful send is a tracked dashboard-activity event (relayed to HubSpot by the backend).
         trackDashboardActivity(EVENT_SUBTYPE.SEND_MINGO_MESSAGE);
@@ -423,6 +450,9 @@ export function useMingoUnifiedChatState({ onScreen }: { onScreen: boolean }): M
     refresh,
     // A send the server refused reads as plain words in the thread, never the raw validation path.
     sendFailureText: mingoSendFailureText,
+    // A message the server refused before storing it (a check of its files) leaves no row: the composer gets the draft
+    // and its files back, and says why under the tray (`useMingoAttachments`).
+    sendRefused: isOpenFrameSendRefusal,
     // An approval the server refused (no AI budget left, already answered elsewhere): the card goes back to pending, and
     // the user is told why instead of facing the same buttons again.
     onActionError: (action, error) =>

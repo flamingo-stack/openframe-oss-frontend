@@ -4,12 +4,15 @@
  * refresh. The engine draws all of them; this pins only that Mingo names them.
  */
 
+import { MingoUserError } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import type { UseChatEngineConfig } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { apiClient } from '@/lib/api-client';
 import { getQueryClient } from '@/lib/query-client';
 import { mingoDialogLink } from '@/lib/routes';
+import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 import { ticketService } from '../../tickets/services';
 import { dialogModelQueryKey } from '../models/dialog-model-api';
 import { useMingoModelDraftStore } from '../models/mingo-model-draft-store';
@@ -88,6 +91,7 @@ describe('useMingoUnifiedChatState: the engine config', () => {
     last.chat = null;
     tenantHost.url = 'https://acme.openframe.ai';
     useMingoCompactionStore.setState({ compactingDialogIds: [] });
+    useFeatureFlagsStore.getState().reset();
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
@@ -97,6 +101,7 @@ describe('useMingoUnifiedChatState: the engine config', () => {
     act(() => root.unmount());
     container.remove();
     vi.unstubAllGlobals();
+    useFeatureFlagsStore.getState().reset();
   });
 
   it('hands the engine the catalog, the faces of history rows and its refresh', () => {
@@ -124,6 +129,124 @@ describe('useMingoUnifiedChatState: the engine config', () => {
     expect(toast).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'Rejection Failed', description: 'Unable to resolve request' }),
     );
+  });
+
+  it("takes back a message the server refused before storing it, and only such a message's", () => {
+    render();
+    const refused = config().sendRefused;
+    expect(refused?.(new MingoUserError([{ message: 'Files do not fit', code: 'CONTEXT_LIMIT' }]))).toBe(true);
+    expect(refused?.(new MingoUserError([{ message: 'Not ready', code: 'NOT_READY', attachmentId: 'a' }]))).toBe(true);
+    // The answer that failed to start comes after the message was stored, and a lost connection says nothing.
+    expect(refused?.(new MingoUserError([{ message: 'Assistant failed', code: 'AI_ERROR' }]))).toBe(false);
+    expect(refused?.(new Error('Request timed out'))).toBe(false);
+  });
+
+  it('sends the files the composer handed over by their server ids, and none on a message without', async () => {
+    const sendMessage = vi.spyOn(ticketService, 'sendMessage').mockResolvedValue();
+    render();
+    const transport = config().transport as Extract<UseChatEngineConfig['transport'], { publish: unknown }>;
+
+    await transport.publish('', {
+      dialogId: 'd-1',
+      openframeAttachments: [{ id: 'att_1', name: 'disk.log', mediaType: 'text/plain' }],
+    });
+    expect(sendMessage).toHaveBeenLastCalledWith(
+      'd-1',
+      '',
+      'ADMIN_AI_CHAT',
+      expect.objectContaining({ attachmentIds: ['att_1'] }),
+    );
+
+    await transport.publish('hi', { dialogId: 'd-1' });
+    expect(sendMessage).toHaveBeenLastCalledWith(
+      'd-1',
+      'hi',
+      'ADMIN_AI_CHAT',
+      expect.objectContaining({ attachmentIds: undefined }),
+    );
+  });
+
+  it("asks each history page for the messages' files only while their flag is on", async () => {
+    const post = vi
+      .spyOn(apiClient, 'post')
+      .mockResolvedValue({ ok: true, status: 200, data: { data: { messages: null } } });
+    render();
+    const read = () => {
+      const readPage = config().history?.fetchDialogMessages;
+      if (!readPage) throw new Error('the history has no page read');
+      return readPage({ dialogId: 'd-1' });
+    };
+    const askedFiles = () => /attachments \{/.test((post.mock.calls.at(-1)?.[1] as { query: string }).query);
+
+    useFeatureFlagsStore.getState().setFlags([]);
+    await read();
+    expect(askedFiles()).toBe(false);
+
+    useFeatureFlagsStore.getState().setFlags([{ name: 'mingo-chat-attachments', enabled: true }]);
+    await read();
+    expect(askedFiles()).toBe(true);
+  });
+
+  it('holds a history page until the flags answer, so the first page asks for the files too', async () => {
+    const post = vi
+      .spyOn(apiClient, 'post')
+      .mockResolvedValue({ ok: true, status: 200, data: { data: { messages: null } } });
+    render();
+    const readPage = config().history?.fetchDialogMessages;
+    if (!readPage) throw new Error('the history has no page read');
+
+    const page = readPage({ dialogId: 'd-1' });
+    await Promise.resolve();
+    expect(post).not.toHaveBeenCalled();
+
+    useFeatureFlagsStore.getState().setFlags([{ name: 'mingo-chat-attachments', enabled: true }]);
+    await page;
+    expect((post.mock.calls.at(-1)?.[1] as { query: string }).query).toMatch(/attachments \{/);
+  });
+
+  describe("the open dialog's record", () => {
+    const recordReads = (post: { mock: { calls: unknown[][] } }) =>
+      post.mock.calls
+        .map(([, body]) => (body as { query: string }).query)
+        .filter(query => /query GetDialog\(/.test(query));
+    const readRecord = (dialogId: string) => {
+      const read = config().history?.fetchDialog;
+      if (!read) throw new Error('the history has no record read');
+      return read(dialogId);
+    };
+
+    it("asks for the chat's file count only while the files' flag is on", async () => {
+      const post = vi.spyOn(apiClient, 'post').mockResolvedValue({
+        ok: true,
+        status: 200,
+        data: { data: { dialog: { id: 'd-1', title: 'Disk', attachmentCount: 7 } } },
+      });
+      render();
+
+      useFeatureFlagsStore.getState().setFlags([]);
+      await readRecord('d-1');
+      expect(recordReads(post).at(-1)).not.toMatch(/attachmentCount/);
+
+      useFeatureFlagsStore.getState().setFlags([{ name: 'mingo-chat-attachments', enabled: true }]);
+      const record = await readRecord('d-1');
+      expect(recordReads(post).at(-1)).toMatch(/attachmentCount/);
+      expect(record?.dialog.attachmentCount).toBe(7);
+    });
+
+    it('holds the read until the flags answer, so a cold start asks for the count too', async () => {
+      const post = vi
+        .spyOn(apiClient, 'post')
+        .mockResolvedValue({ ok: true, status: 200, data: { data: { dialog: { id: 'd-1', title: 'Disk' } } } });
+      render();
+
+      const record = readRecord('d-1');
+      await Promise.resolve();
+      expect(post).not.toHaveBeenCalled();
+
+      useFeatureFlagsStore.getState().setFlags([{ name: 'mingo-chat-attachments', enabled: true }]);
+      await record;
+      expect(recordReads(post).at(-1)).toMatch(/attachmentCount/);
+    });
   });
 
   it("creates a new chat on the draft's model behind its flag, then lets the draft go", async () => {

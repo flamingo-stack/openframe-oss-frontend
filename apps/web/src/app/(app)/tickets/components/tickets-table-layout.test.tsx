@@ -7,7 +7,8 @@
  * only for a change that means to alter the card rows.
  *
  * The grid (the flag on): the lib's grid table with the gear of its saved column settings, the open action as an
- * action column, one line in every cell, and the page's scroll area on the list and the archive.
+ * action column, the ticket's number and time under its title and the customer, when it has one, under the device (the
+ * cells' second lines), and the page's scroll area on the list and the archive.
  */
 
 import type { ColumnDef } from '@flamingo-stack/openframe-frontend-core/components/ui';
@@ -17,14 +18,15 @@ import { mount, unmountAll } from '@/app/components/shared/live-table.fixtures';
 import {
   fixedViewport,
   gridBodyText,
+  gridColumnLines,
   gridColumns,
   gridRoot,
+  handBuiltStacks,
   loadingHeaderCells,
   saveHiddenColumn,
   settingsGear,
   setTableGridFlag,
   stubTableBrowserApis,
-  twoLineCells,
 } from '@/app/components/shared/table-grid-flag.fixtures';
 import { FIRST_PAGE_FOOTER, firstPagePager } from '@/app/hooks/cursor-pager.fixtures';
 import type { Dialog } from '../types/dialog.types';
@@ -186,7 +188,7 @@ const openButtons = (scope: ParentNode) =>
   scope.querySelectorAll('[data-grid-body] button[aria-label="Open in new tab"]');
 
 describe('ticket tables, the grid (the flag on)', () => {
-  it('the /tickets list: one line in every cell, the open action in every row, the page’s scroll area', () => {
+  it('the /tickets list: the number and time under the title, the customer (when it has one) under the device, the open action in every row, the page’s scroll area', () => {
     setTableGridFlag('on');
     const { container } = mount(list());
 
@@ -194,7 +196,33 @@ describe('ticket tables, the grid (the flag on)', () => {
     expect(gridColumns(container)).toEqual(['title', 'source', 'assignee', 'status']);
     expect(settingsGear(container)).not.toBeNull();
     expect(fixedViewport(container)).not.toBeNull();
-    expect(twoLineCells(container)).toHaveLength(0);
+
+    expect(gridColumnLines(container, 'title')).toEqual([
+      ['Printer on the second floor prints blank pages', '3891 • 5 min ago'],
+      ['VPN drops every hour', '3890 • 01/14/2026'],
+      ['Licence renewal', '3889 • 01/14/2026'],
+    ]);
+    // A ticket with no device draws the empty mark, and with no customer no second line.
+    expect(gridColumnLines(container, 'source')).toEqual([
+      ['front-desk-pc', 'Acme Corp'],
+      ['—', null],
+      ['—', null],
+    ]);
+    // An unassigned row draws the first-assignment picker (mocked here), not a `DataTable.Cell`.
+    expect(gridColumnLines(container, 'assignee')).toEqual([
+      ['Maya Chen', null],
+      ['Unassigned', null],
+      ['Sam Reed', null],
+    ]);
+    const unassigned = container.querySelector('[data-grid-body] [data-unassigned]')?.closest('[data-grid-col]');
+    expect(unassigned?.getAttribute('data-grid-col')).toBe('assignee');
+    expect(unassigned?.querySelector('[data-part="line"]')).toBeNull();
+    expect(gridColumnLines(container, 'status')).toEqual([
+      ['In progress', null],
+      ['New', null],
+      ['New', null],
+    ]);
+    expect(handBuiltStacks(container)).toEqual([]);
 
     const body = gridBodyText(container);
     expect(body).toContain('Printer on the second floor prints blank pages');

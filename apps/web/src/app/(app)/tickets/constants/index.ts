@@ -81,6 +81,13 @@ export const API_ENDPOINTS = {
   GRAPHQL: '/chat/graphql',
 } as const;
 
+/**
+ * How long a chat request about files may take: the ai-agent reads files whole (up to 20 MB each) before it answers
+ * `complete` (the one file) and a send with files (every file the chat's model sees), which the client's default 30 s
+ * does not always cover. Past it the client would report a failure for a request the server goes on to accept.
+ */
+export const CHAT_FILE_REQUEST_TIMEOUT_MS = 120_000;
+
 export const NATS_TOPICS = {
   MESSAGE: 'message',
   ADMIN_MESSAGE: 'admin-message',
