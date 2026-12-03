@@ -7,6 +7,7 @@ import {
   DEVICE_CONNECTIVITY_FILTER_SECTION,
   deviceStatusFilterGroups,
   type DeviceFilterInput,
+  offersManagedStatus,
   splitStatusFilterValue,
   useDeviceStatusDisplay,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
@@ -29,6 +30,7 @@ interface UseDevicesUrlParamsOptions {
    * all. Omitted: the Devices list's, `DEFAULT_VISIBLE_STATUSES` (Managed, Pending), listing
    * `DEFAULT_DEVICES_LIST_STATUSES` (Managed) with none picked. A pick outside them (an old or hand-written
    * `?statuses=PENDING_DELETION`) is ignored: no funnel could show it, so the rows would narrow with no explanation.
+   * Without Managed among them (the Trash), `connectivity` and `agentVersion` in the address narrow nothing either.
    */
   statusOptions?: readonly string[];
   /**
@@ -43,6 +45,7 @@ interface UseDevicesUrlParamsOptions {
   prefix?: string;
 }
 
+/** A filter in the address the list does not apply: one stable empty value, so the memos over it hold. */
 const NOT_APPLIED: string[] = [];
 
 /**
@@ -115,9 +118,50 @@ export function useNarrowedDeviceFilters(narrowing: AgentVersionNarrowing, other
   return { filters, outdatedFacetFilters };
 }
 
+/**
+ * The list's status, connectivity and agent version picks as the address holds them, within its status scope
+ * (`UseDevicesUrlParamsOptions.statusOptions`), and the statuses it lists with none picked. Old links are read in
+ * today's terms. `normalizeStatuses` (on read and on Apply) drops a status the list does not offer, and reads exactly
+ * the defaults as no pick, so `?statuses=` stays out of the URL and nothing looks checked. Shared by both panels' URL
+ * hooks.
+ */
+export function useDeviceStatusPicks(
+  statusOptions: readonly string[] | undefined,
+  address: { statuses: string[]; connectivity: string[]; agentVersion: string[] },
+) {
+  const offeredStatuses: readonly string[] = statusOptions ?? DEFAULT_VISIBLE_STATUSES;
+  const defaultStatuses: readonly string[] = statusOptions ?? DEFAULT_DEVICES_LIST_STATUSES;
+  const normalizeStatuses = useCallback(
+    (picked: string[]) => {
+      const statuses = picked.filter(s => offeredStatuses.includes(s));
+      const isDefault = statuses.length === defaultStatuses.length && defaultStatuses.every(s => statuses.includes(s));
+      return isDefault ? [] : statuses;
+    },
+    [defaultStatuses, offeredStatuses],
+  );
+
+  const legacy = useMemo(
+    () => translateLegacyDeviceStatuses(address.statuses, address.connectivity),
+    [address.statuses, address.connectivity],
+  );
+  const linked = useMemo(
+    () => readAgentVersionParams(legacy.statuses, address.agentVersion),
+    [legacy.statuses, address.agentVersion],
+  );
+  const selectedStatuses = useMemo(() => normalizeStatuses(linked.statuses), [linked.statuses, normalizeStatuses]);
+  // A list without Managed (the Trash) draws no Connectivity or Agent version group: nothing could show or clear them.
+  const offersManaged = offersManagedStatus(offeredStatuses);
+
+  return {
+    defaultStatuses,
+    normalizeStatuses,
+    selectedStatuses,
+    selectedConnectivity: offersManaged ? legacy.connectivity : NOT_APPLIED,
+    selectedAgentVersion: offersManaged ? linked.agentVersion : NOT_APPLIED,
+  };
+}
+
 export function useDevicesUrlParams(options: UseDevicesUrlParamsOptions = {}) {
-  const offeredStatuses: readonly string[] = options.statusOptions ?? DEFAULT_VISIBLE_STATUSES;
-  const defaultStatuses: readonly string[] = options.statusOptions ?? DEFAULT_DEVICES_LIST_STATUSES;
   const statusDisplay = useDeviceStatusDisplay();
 
   const { params, setParam, setParams } = useApiParams(DEVICES_LIST_SCHEMA, {
@@ -145,30 +189,8 @@ export function useDevicesUrlParams(options: UseDevicesUrlParamsOptions = {}) {
     [params.tags],
   );
 
-  // Selecting exactly the default status set is the same as no selection —
-  // collapse it to [] so the URL stays clean (`?statuses=` is dropped) and it
-  // never reads as an active filter. Applied on both read (a URL that spells
-  // out the defaults) and write (Apply with all defaults checked).
-  const normalizeStatuses = useCallback(
-    (picked: string[]) => {
-      const statuses = picked.filter(s => offeredStatuses.includes(s));
-      const isDefault = statuses.length === defaultStatuses.length && defaultStatuses.every(s => statuses.includes(s));
-      return isDefault ? [] : statuses;
-    },
-    [defaultStatuses, offeredStatuses],
-  );
-
-  const legacy = useMemo(
-    () => translateLegacyDeviceStatuses(params.statuses, params.connectivity ?? []),
-    [params.statuses, params.connectivity],
-  );
-  const linked = useMemo(
-    () => readAgentVersionParams(legacy.statuses, params.agentVersion),
-    [legacy.statuses, params.agentVersion],
-  );
-  const selectedStatuses = useMemo(() => normalizeStatuses(linked.statuses), [linked.statuses, normalizeStatuses]);
-  const selectedConnectivity = legacy.connectivity;
-  const selectedAgentVersion = linked.agentVersion;
+  const { defaultStatuses, normalizeStatuses, selectedStatuses, selectedConnectivity, selectedAgentVersion } =
+    useDeviceStatusPicks(options.statusOptions, params);
 
   const userLinks = options.directoryColumns ? params.userLinks : NOT_APPLIED;
   const directorySources = options.directoryColumns ? params.directorySources : NOT_APPLIED;
@@ -193,7 +215,7 @@ export function useDevicesUrlParams(options: UseDevicesUrlParamsOptions = {}) {
   );
 
   // When the user hasn't explicitly picked statuses, the QUERY falls back to the
-  // defaults (online/offline). This is query-only: the filter UI shows just the
+  // defaults (`defaultStatuses`). This is query-only: the filter UI shows just the
   // explicit selection (`selectedStatuses`), so nothing looks checked in the
   // default state. An agent version pick goes out as `clientOutdated` and leaves out the statuses whose devices never
   // show the outdated mark (`agentVersionNarrowing`).

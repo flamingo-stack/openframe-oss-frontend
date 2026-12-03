@@ -4,6 +4,8 @@ import {
   DEFAULT_DASHBOARD_STATUSES,
   DEVICE_CONNECTIVITY,
   DEVICE_STATUS,
+  expandDeviceStatuses,
+  TRASH_STATUSES,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { apiClient } from '@/lib/api-client';
 import { EMPTY_VALUE } from '@/lib/empty-value';
@@ -94,10 +96,9 @@ class DashboardApiService {
       const active = managed.byConnectivity.get(DEVICE_CONNECTIVITY.ONLINE) ?? 0;
       const inactive = managed.byConnectivity.get(DEVICE_CONNECTIVITY.OFFLINE) ?? 0;
       const pending = countFor(DEVICE_STATUS.PENDING);
-      // The Trash card counts what the Trash lists: devices waiting to be deleted, deleted ones, and the legacy
-      // ARCHIVED records from before the delete rework, which read as deleted.
-      const trash =
-        countFor(DEVICE_STATUS.PENDING_DELETION) + countFor(DEVICE_STATUS.DELETED) + countFor(DEVICE_STATUS.ARCHIVED);
+      // The Trash card counts what the Trash lists, in backend values (DELETED stands for the legacy ARCHIVED too).
+      // `managedSupported` only decides whether MANAGED itself goes out in a filter; a count sums every value: `true`.
+      const trash = expandDeviceStatuses(TRASH_STATUSES, true).reduce((sum, status) => sum + countFor(status), 0);
 
       return {
         total,

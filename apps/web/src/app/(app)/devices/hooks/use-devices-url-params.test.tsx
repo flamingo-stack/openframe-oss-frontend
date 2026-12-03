@@ -3,6 +3,7 @@
  * there is no funnel to show or clear them, so they must narrow nothing rather than hide rows with no explanation.
  */
 
+import { TRASH_STATUSES } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -48,8 +49,8 @@ let container: HTMLDivElement;
 let root: Root;
 let latest: ReturnType<typeof useDevicesUrlParams> | null;
 
-function Probe({ directoryColumns }: { directoryColumns?: boolean }) {
-  const result = useDevicesUrlParams({ directoryColumns });
+function Probe({ directoryColumns, statusOptions }: { directoryColumns?: boolean; statusOptions?: readonly string[] }) {
+  const result = useDevicesUrlParams({ directoryColumns, statusOptions });
   // Recorded after the commit, never during render (react-hooks/globals).
   useEffect(() => {
     latest = result;
@@ -57,9 +58,9 @@ function Probe({ directoryColumns }: { directoryColumns?: boolean }) {
   return null;
 }
 
-function render(directoryColumns?: boolean) {
+function render(directoryColumns?: boolean, statusOptions?: readonly string[]) {
   act(() => {
-    root.render(<Probe directoryColumns={directoryColumns} />);
+    root.render(<Probe directoryColumns={directoryColumns} statusOptions={statusOptions} />);
   });
   return latest as ReturnType<typeof useDevicesUrlParams>;
 }
@@ -107,6 +108,7 @@ describe('useDevicesUrlParams, lifecycle and connectivity', () => {
     container.remove();
     url.params.statuses = [];
     url.params.connectivity = [];
+    url.params.agentVersion = [];
     url.statusDisplay = 'lifecycle';
   });
 
@@ -146,6 +148,18 @@ describe('useDevicesUrlParams, lifecycle and connectivity', () => {
     expect(filters).toMatchObject({ statuses: ['MANAGED'], connectivity: ['ONLINE'] });
     expect(tableFilters).toMatchObject({ status: ['connectivity:ONLINE'] });
     expect(tableFilters).not.toHaveProperty('connectivity');
+  });
+
+  // The Trash offers no Managed, so it draws no Connectivity or Agent version group: an address that still carries
+  // them (a link from the Devices list, a hand-written one) must not narrow it, as nothing could show or clear them.
+  it('ignores connectivity and agent version in the address of a list without Managed (the Trash)', () => {
+    url.params.connectivity = ['ONLINE'];
+    url.params.agentVersion = ['OUTDATED'];
+    const { filters, params } = render(undefined, TRASH_STATUSES);
+    expect(filters).toMatchObject({ statuses: ['PENDING_DELETION', 'DELETED'] });
+    expect(filters).not.toHaveProperty('connectivity');
+    expect(filters).not.toHaveProperty('clientOutdated');
+    expect(params).toMatchObject({ connectivity: [], agentVersion: [] });
   });
 });
 

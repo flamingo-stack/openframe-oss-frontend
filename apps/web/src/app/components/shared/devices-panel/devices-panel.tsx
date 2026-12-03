@@ -5,19 +5,18 @@ import {
   buildDevicePanelActions,
   DEVICE_AGENT_VERSION_FILTER_SECTION,
   DEVICE_CONNECTIVITY_FILTER_SECTION,
-  DEVICE_STATUS,
   type DeviceFilterInput,
   type DeviceFilters,
   DevicesPanelView,
   getDeviceActionsColumn,
   getDeviceFilterColumns,
   joinStatusFilterValue,
+  offersManagedStatus,
   useDeviceStatusDisplay,
   useTagFilterModal,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
 import {
   AutoRefreshControl,
-  type ColumnDef,
   type ColumnFiltersState,
   type DataTableSettings,
   type OnChangeFn,
@@ -100,9 +99,11 @@ function renderDeviceRowActions(device: Device): ReactNode {
   return <DeviceActionsDropdown device={device} context="table" />;
 }
 
+const ACTIONS_COLUMN = getDeviceActionsColumn<Device>(renderDeviceRowActions);
+
 /** The Agent version group is offered: the status filter is shown and offers MANAGED (the Trash's does not). */
 function offersAgentVersion(panel: DevicesPanelProps): boolean {
-  return !panel.hideFilters?.includes('status') && (panel.statusOptions?.includes(DEVICE_STATUS.MANAGED) ?? true);
+  return !panel.hideFilters?.includes('status') && offersManagedStatus(panel.statusOptions);
 }
 
 export interface DevicesPanelProps {
@@ -365,8 +366,9 @@ function DevicesPanelLoaded({
   }, [deviceFilters, hideFilters, hideColumns, directoryColumns, viewMode, statusDisplay, statusOptions]);
   // Post-action list refresh is handled centrally: useDeviceActions invalidates
   // the device query roots, so no per-row refetch callback is needed.
-  // The row menus disable Remote Control on DENY_ACCESS; only the table has them.
-  useRowRemoteAccessPolicies(viewMode !== 'table' ? [] : devices);
+  // The row menus disable Remote Control on DENY_ACCESS; only the table has them, and a list without Managed (the
+  // Trash) has no row a remote action could reach.
+  useRowRemoteAccessPolicies(viewMode !== 'table' || !offersManagedStatus(statusOptions) ? [] : devices);
 
   const onColumnFiltersChange = useCallback<OnChangeFn<ColumnFiltersState>>(
     updater => {
@@ -375,8 +377,6 @@ function DevicesPanelLoaded({
     },
     [columnFilters, handleFilterChange],
   );
-
-  const actionsColumn = useMemo<ColumnDef<Device>>(() => getDeviceActionsColumn<Device>(renderDeviceRowActions), []);
 
   const {
     isOpen: filterModalOpen,
@@ -451,7 +451,7 @@ function DevicesPanelLoaded({
       onColumnFiltersChange={onColumnFiltersChange}
       gridFilters={tableFilters}
       onGridFiltersChange={handleFilterChange}
-      actionsColumn={actionsColumn}
+      actionsColumn={ACTIONS_COLUMN}
       hideColumns={hideColumns}
       tableLayout={tableLayout}
       // The grid table's height and settings key, the same in the loading form (`devicesTableGridProps`).

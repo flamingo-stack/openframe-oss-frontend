@@ -51,7 +51,7 @@ export interface DeviceActionsMenuItems {
   remoteControl: ActionsMenuItem | null;
   manageFiles: ActionsMenuItem;
   runScript: ActionsMenuItem;
-  /** Null on read-only archive records (DELETED / legacy ARCHIVED). */
+  /** Null on every device in the Trash (pending deletion, deleted, legacy ARCHIVED). */
   editDisplayName: ActionsMenuItem | null;
   reboot: ActionsMenuItem | null;
   deviceLogs: ActionsMenuItem;

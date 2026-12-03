@@ -4,19 +4,18 @@
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import {
   buildDevicePanelActions,
-  DEVICE_STATUS,
   type DeviceFilterInput,
   type DeviceFilters,
   DevicesPanelView,
   getDeviceActionsColumn,
   getDeviceFilterColumns,
+  offersManagedStatus,
   useDeviceStatusDisplay,
   useTagFilterModal,
   joinStatusFilterValue,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
 import {
   AutoRefreshControl,
-  type ColumnDef,
   type ColumnFiltersState,
   type DataTableSettings,
   type OnChangeFn,
@@ -73,9 +72,11 @@ function renderDeviceRowActions(device: Device): ReactNode {
   return <DeviceActionsDropdown device={device} context="table" />;
 }
 
+const ACTIONS_COLUMN = getDeviceActionsColumn<Device>(renderDeviceRowActions);
+
 /** The Agent version group is offered: the status filter is shown and offers MANAGED (the Trash's does not). */
 function offersAgentVersion(panel: DevicesPanelPropsV1): boolean {
-  return !panel.hideFilters?.includes('status') && (panel.statusOptions?.includes(DEVICE_STATUS.MANAGED) ?? true);
+  return !panel.hideFilters?.includes('status') && offersManagedStatus(panel.statusOptions);
 }
 
 export interface DevicesPanelPropsV1 {
@@ -267,8 +268,9 @@ function DevicesPanelLoaded({ panel, urlParams, list, paged, isNarrowing, device
   }, [deviceFilters, hideFilters, statusDisplay, statusOptions]);
   // Post-action list refresh is handled centrally: useDeviceActions invalidates
   // the device query roots, so no per-row refetch callback is needed.
-  // The row menus disable Remote Control on DENY_ACCESS; only the table has them.
-  useRowRemoteAccessPolicies(viewMode !== 'table' ? [] : devices);
+  // The row menus disable Remote Control on DENY_ACCESS; only the table has them, and a list without Managed (the
+  // Trash) has no row a remote action could reach.
+  useRowRemoteAccessPolicies(viewMode !== 'table' || !offersManagedStatus(statusOptions) ? [] : devices);
 
   // The status column reflects only the user's explicit selection — the default
   // statuses are a query-side fallback and must not render as checked filters.
@@ -288,8 +290,6 @@ function DevicesPanelLoaded({ panel, urlParams, list, paged, isNarrowing, device
     },
     [columnFilters, handleFilterChange],
   );
-
-  const actionsColumn = useMemo<ColumnDef<Device>>(() => getDeviceActionsColumn<Device>(renderDeviceRowActions), []);
 
   const {
     isOpen: filterModalOpen,
@@ -364,7 +364,7 @@ function DevicesPanelLoaded({ panel, urlParams, list, paged, isNarrowing, device
       onColumnFiltersChange={onColumnFiltersChange}
       gridFilters={tableFilters}
       onGridFiltersChange={handleFilterChange}
-      actionsColumn={actionsColumn}
+      actionsColumn={ACTIONS_COLUMN}
       hideColumns={hideColumns}
       tableLayout={tableLayout}
       {...devicesTableGridProps(panel)}

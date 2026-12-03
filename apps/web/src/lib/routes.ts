@@ -374,7 +374,7 @@ export const routes = {
      * The Devices list narrowed to some customers and statuses (`?organizationIds=`,
      * `?statuses=`, what `useDevicesUrlParams` reads). `organizationIds` are the RAW
      * `Organization.organizationId` values. An empty list means the page default (every
-     * customer; managed + pending deletion), so it is dropped like an absent option.
+     * customer; managed devices), so it is dropped like an absent option.
      * `connectivity` narrows to devices online or offline right now (`?connectivity=`).
      * `sort: 'clientOutdated'` lists devices with an outdated OpenFrame client first (`?sort=`, what
      * `parseDeviceListSort` reads), without narrowing the list to them.
