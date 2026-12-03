@@ -3,7 +3,6 @@
 import { ExternalLinkIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button, Tag, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { InvoiceRow } from '@/app/(app)/settings/billing-usage/components/shared/invoice-row';
-import { InvoiceStatus } from '@/generated/schema-enums';
 import { formatCurrency } from '@/lib/format-currency';
 import { formatDate } from '@/lib/format-date';
 import { InfoCell } from '../shared/info-cell';
@@ -65,12 +64,8 @@ export function OutstandingInvoiceRow({ invoice }: { invoice: InvoiceRow | null 
   );
 }
 
-/**
- * Past its due date. An invoice Stripe auto-charges carries no due date, so it is simply unpaid until Stripe
- * gives up on it (uncollectible), which is overdue by definition.
- */
-export function isOverdue(invoice: Pick<InvoiceRow, 'status' | 'dueDate'>): boolean {
-  if (invoice.status === InvoiceStatus.UNCOLLECTIBLE) return true;
+/** Past its due date. An invoice Stripe auto-charges carries no due date, so it is simply unpaid. */
+export function isOverdue(invoice: Pick<InvoiceRow, 'dueDate'>): boolean {
   if (!invoice.dueDate) return false;
   const due = new Date(invoice.dueDate).getTime();
   return Number.isFinite(due) && due < Date.now();
