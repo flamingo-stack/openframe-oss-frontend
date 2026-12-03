@@ -2,6 +2,7 @@
 
 import { FlamingoMarkIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
+import { BRAND_NAME } from '@flamingo-stack/openframe-frontend-core/utils/platform-identity';
 import { useIsMobileShell } from '@/app/hooks/use-is-mobile-shell';
 
 /**
@@ -26,7 +27,7 @@ export function PoweredByFlamingo({ className }: { className?: string }) {
     <>
       <span className="text-h6">Powered by</span>
       <FlamingoMarkIcon className="h-5 w-5" color="currentColor" />
-      <span className="font-semibold text-code">Flamingo</span>
+      <span className="font-semibold text-code">{BRAND_NAME}</span>
     </>
   );
 

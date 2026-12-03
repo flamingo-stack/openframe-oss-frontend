@@ -37,7 +37,9 @@ const UNPAID: StatusTag = { variant: 'warning', label: 'Unpaid' };
  *
  * OPEN is spelled out rather than left to the fallback — it is the one status
  * that genuinely means unpaid, and conflating it with "unknown" is what hid the
- * distinction before.
+ * distinction before. UNCOLLECTIBLE reads "Unpaid" too: it is where a failed
+ * auto-charge ends after Stripe's retries, the debt is never written off and the
+ * customer can still pay it.
  *
  * VOID reads "Canceled": `void` is Stripe's own word for an invoice withdrawn
  * before it was ever paid, and the only way a customer's invoice gets there is a
@@ -49,7 +51,7 @@ const INVOICE_STATUS_TAGS = {
   [InvoiceStatus.OPEN]: UNPAID,
   [InvoiceStatus.PAID]: { variant: 'success', label: 'Paid' },
   [InvoiceStatus.VOID]: { variant: 'error', label: 'Canceled' },
-  [InvoiceStatus.UNCOLLECTIBLE]: { variant: 'error', label: 'Uncollectible' },
+  [InvoiceStatus.UNCOLLECTIBLE]: UNPAID,
 } satisfies Record<InvoiceStatus, StatusTag>;
 
 /** Tag styling + label for a lifecycle status; null (legacy) reads as unpaid. */
