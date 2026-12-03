@@ -43,7 +43,8 @@ vi.mock('@/app/hooks/use-search-param', () => ({
   useSearchParam: () => ({ search: '', setSearch: vi.fn(), debouncedSearch: '' }),
 }));
 
-import { translateLegacyDeviceStatuses, useDevicesUrlParams } from './use-devices-url-params';
+import { translateLegacyDeviceStatuses } from '../utils/device-status-picks';
+import { useDevicesUrlParams } from './use-devices-url-params';
 
 let container: HTMLDivElement;
 let root: Root;

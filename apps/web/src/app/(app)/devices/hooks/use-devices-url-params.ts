@@ -1,13 +1,10 @@
 'use client';
 
 import {
-  DEFAULT_DEVICES_LIST_STATUSES,
-  DEFAULT_VISIBLE_STATUSES,
   DEVICE_AGENT_VERSION_FILTER_SECTION,
   DEVICE_CONNECTIVITY_FILTER_SECTION,
   deviceStatusFilterGroups,
   type DeviceFilterInput,
-  offersManagedStatus,
   splitStatusFilterValue,
   useDeviceStatusDisplay,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
@@ -17,11 +14,16 @@ import { defineParamSchema } from '@flamingo-stack/openframe-frontend-core/utils
 import { useCallback, useMemo } from 'react';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import {
+  defaultDeviceStatuses,
+  normalizeDeviceStatuses,
+  NOT_APPLIED,
+  readDeviceStatusPicks,
+} from '../utils/device-status-picks';
+import {
   agentVersionNarrowing,
   type AgentVersionNarrowing,
   type DeviceListSort,
   parseDeviceListSort,
-  readAgentVersionParams,
 } from '../utils/outdated-client-list';
 
 interface UseDevicesUrlParamsOptions {
@@ -44,9 +46,6 @@ interface UseDevicesUrlParamsOptions {
    */
   prefix?: string;
 }
-
-/** A filter in the address the list does not apply: one stable empty value, so the memos over it hold. */
-const NOT_APPLIED: string[] = [];
 
 /**
  * The list's narrowing in the URL: everything the page's cursor depends on. A change to any of them drops the pager's
@@ -77,24 +76,6 @@ export function useDevicesViewParam(prefix: string | undefined) {
 }
 
 /**
- * A link from before the lifecycle / connectivity split (`?statuses=ONLINE`, from a bookmark, a dashboard card or a
- * notification) read in today's terms: ONLINE / OFFLINE are the status MANAGED plus that connectivity. Both of them
- * name every managed device, so connectivity stays open then. An explicit `connectivity` wins.
- */
-export function translateLegacyDeviceStatuses(
-  statuses: readonly string[],
-  connectivity: readonly string[],
-): { statuses: string[]; connectivity: string[] } {
-  const legacy = statuses.filter(s => s === 'ONLINE' || s === 'OFFLINE');
-  if (legacy.length === 0) return { statuses: [...statuses], connectivity: [...connectivity] };
-  const rest = statuses.filter(s => s !== 'ONLINE' && s !== 'OFFLINE');
-  return {
-    statuses: rest.includes('MANAGED') ? rest : [...rest, 'MANAGED'],
-    connectivity: connectivity.length > 0 || legacy.length === 2 ? [...connectivity] : legacy,
-  };
-}
-
-/**
  * The list's query filters, and what its Outdated / Up to date counts are taken under: the same narrowing without the
  * list's own agent version pick, over the statuses either pick would list, so a count says what ticking that side
  * lists. Shared by both panels' URL hooks.
@@ -119,45 +100,29 @@ export function useNarrowedDeviceFilters(narrowing: AgentVersionNarrowing, other
 }
 
 /**
- * The list's status, connectivity and agent version picks as the address holds them, within its status scope
- * (`UseDevicesUrlParamsOptions.statusOptions`), and the statuses it lists with none picked. Old links are read in
- * today's terms. `normalizeStatuses` (on read and on Apply) drops a status the list does not offer, and reads exactly
- * the defaults as no pick, so `?statuses=` stays out of the URL and nothing looks checked. Shared by both panels' URL
- * hooks.
+ * The list's status, connectivity and agent version picks as it applies them (`readDeviceStatusPicks`), within its
+ * status scope (`UseDevicesUrlParamsOptions.statusOptions`), and the statuses it lists with none picked.
+ * `normalizeStatuses` is the same reading of the statuses for Apply. Shared by both panels' URL hooks.
  */
 export function useDeviceStatusPicks(
   statusOptions: readonly string[] | undefined,
-  address: { statuses: string[]; connectivity: string[]; agentVersion: string[] },
+  { statuses, connectivity, agentVersion }: { statuses: string[]; connectivity: string[]; agentVersion: string[] },
 ) {
-  const offeredStatuses: readonly string[] = statusOptions ?? DEFAULT_VISIBLE_STATUSES;
-  const defaultStatuses: readonly string[] = statusOptions ?? DEFAULT_DEVICES_LIST_STATUSES;
   const normalizeStatuses = useCallback(
-    (picked: string[]) => {
-      const statuses = picked.filter(s => offeredStatuses.includes(s));
-      const isDefault = statuses.length === defaultStatuses.length && defaultStatuses.every(s => statuses.includes(s));
-      return isDefault ? [] : statuses;
-    },
-    [defaultStatuses, offeredStatuses],
+    (picked: string[]) => normalizeDeviceStatuses(picked, statusOptions),
+    [statusOptions],
   );
-
-  const legacy = useMemo(
-    () => translateLegacyDeviceStatuses(address.statuses, address.connectivity),
-    [address.statuses, address.connectivity],
+  const picks = useMemo(
+    () => readDeviceStatusPicks(statusOptions, { statuses, connectivity, agentVersion }),
+    [statusOptions, statuses, connectivity, agentVersion],
   );
-  const linked = useMemo(
-    () => readAgentVersionParams(legacy.statuses, address.agentVersion),
-    [legacy.statuses, address.agentVersion],
-  );
-  const selectedStatuses = useMemo(() => normalizeStatuses(linked.statuses), [linked.statuses, normalizeStatuses]);
-  // A list without Managed (the Trash) draws no Connectivity or Agent version group: nothing could show or clear them.
-  const offersManaged = offersManagedStatus(offeredStatuses);
 
   return {
-    defaultStatuses,
+    defaultStatuses: defaultDeviceStatuses(statusOptions),
     normalizeStatuses,
-    selectedStatuses,
-    selectedConnectivity: offersManaged ? legacy.connectivity : NOT_APPLIED,
-    selectedAgentVersion: offersManaged ? linked.agentVersion : NOT_APPLIED,
+    selectedStatuses: picks.statuses,
+    selectedConnectivity: picks.connectivity,
+    selectedAgentVersion: picks.agentVersion,
   };
 }
 
