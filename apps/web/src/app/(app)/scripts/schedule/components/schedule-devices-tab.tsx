@@ -21,14 +21,13 @@ import {
   type UseCursorPagerReturn,
 } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { memo, useMemo } from 'react';
-import { useLazyLoadQuery } from 'react-relay';
+import { graphql, useLazyLoadQuery } from 'react-relay';
+import type { scheduleDevicesTabQuery as ScheduleDevicesQueryType } from '@/__generated__/scheduleDevicesTabQuery.graphql';
 import type { scriptScheduleDetailRelayQuery as ScheduleDetailQueryType } from '@/__generated__/scriptScheduleDetailRelayQuery.graphql';
-import type { scriptScheduleDevicesRelayQuery as ScheduleDevicesQueryType } from '@/__generated__/scriptScheduleDevicesRelayQuery.graphql';
 import type { Device } from '@/app/(app)/devices/types/device.types';
 import { machineRowToDevice } from '@/app/(app)/devices/utils/device-transform';
 import { ContentErrorBoundary, NO_ITEMS, useRetryKey } from '@/app/components/shared';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
-import { forwardPage } from '@/app/hooks/forward-page';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
@@ -37,11 +36,57 @@ import { type TableLayout, tableLayoutFor, useTableGridGate } from '@/app/hooks/
 import { type DeviceConnectivity, type DeviceStatus, ScheduleDeviceSelectionMode } from '@/generated/schema-enums';
 import { toRelayDeviceFilter } from '@/graphql/devices/to-relay-device-filter';
 import { scriptScheduleDetailRelayQuery } from '@/graphql/scripts/script-schedule-detail-relay';
-import { scriptScheduleDevicesRelayQuery } from '@/graphql/scripts/script-schedule-devices-relay';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { criteriaFromStored } from '../utils/schedule-criteria';
 import { ScheduleCriteriaSummary } from './schedule-criteria-fields';
 import { ScheduleDeviceFacets } from './schedule-device-facets';
+
+/**
+ * The machines assigned to a schedule, split out of `scriptScheduleDetailRelayQuery` because the per-machine
+ * resolution is the schedule's slowest field (observed 504 via the LB on test-dev), so only this tab mounts it.
+ *
+ * The selection is dictated by `DevicesTableBody`: the tab renders the same table as the Devices page. `organization`
+ * (inside the row fragment) fans out one lookup per machine, on top of a field that has already timed out once on
+ * test-dev; CUSTOMER is a column of that shared table, so the tab cannot render without it. If this page starts timing
+ * out, that selection is the first suspect: the fix is a batched org resolver on the backend, not dropping the column.
+ *
+ * `assignedDevices` takes the same filter/search/sort/pagination as the top-level `devices` query, scoped to this
+ * schedule's assignments. One page per request, its cursor in the URL (`deviceCursor`): no `@connection`, so a cursor
+ * from a link reads exactly its page. It declares all four page arguments: in SaaS mode the list pages back on the
+ * server (`last` / `before`); on the OSS tenant, whose oss-lib answers `before` with the NEXT page, the pager never
+ * sets them (`PAGED_LISTS.assignedDevices`).
+ */
+const scheduleDevicesTabQuery = graphql`
+  query scheduleDevicesTabQuery(
+    $id: ID!
+    $first: Int
+    $after: String
+    $last: Int
+    $before: String
+    $filter: DeviceFilterInput
+    $search: String
+  ) {
+    scriptSchedule(id: $id) {
+      id
+      deviceCount
+      assignedDevices(first: $first, after: $after, last: $last, before: $before, filter: $filter, search: $search) {
+        filteredCount
+        edges {
+          node {
+            # The narrowest step of the device field ladder (device-row-fields.ts): a table row and nothing more.
+            ...deviceRowFields_machine
+          }
+        }
+        pageInfo {
+          hasNextPage
+          hasPreviousPage
+          startCursor
+          endCursor
+        }
+      }
+    }
+  }
+`;
 
 /** How many assigned devices a page holds. */
 const PAGE_SIZE = 20;
@@ -165,13 +210,13 @@ function ScheduleDevicesTabContent({
     { fetchPolicy: 'store-or-network', fetchKey: retryKey },
   );
 
-  // One page per request, its cursor in the URL (`deviceCursor`); forward only (see the query).
-  const variables = { id: scheduleId, filter, search: search || null, ...forwardPage(pageVariables, PAGE_SIZE) };
-  const queryData = useLazyLoadQuery<ScheduleDevicesQueryType>(scriptScheduleDevicesRelayQuery, variables, {
+  // One page per request, its cursor in the URL (`deviceCursor`), read forward or back (see the query).
+  const variables = { id: scheduleId, filter, search: search || null, ...pageVariables };
+  const queryData = useLazyLoadQuery<ScheduleDevicesQueryType>(scheduleDevicesTabQuery, variables, {
     fetchPolicy: 'store-and-network',
     fetchKey: retryKey,
   });
-  const refetch = useRefetchPage<ScheduleDevicesQueryType>(scriptScheduleDevicesRelayQuery, variables);
+  const refetch = useRefetchPage<ScheduleDevicesQueryType>(scheduleDevicesTabQuery, variables);
 
   const assigned = queryData.scriptSchedule?.assignedDevices;
   const edges = assigned?.edges ?? NO_ITEMS;

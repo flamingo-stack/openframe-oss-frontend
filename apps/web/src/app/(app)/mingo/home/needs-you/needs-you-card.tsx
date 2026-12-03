@@ -90,7 +90,7 @@ export function useNeedsYou(): NeedsYouState {
   const techRequiredStatusIds = useTechRequiredStatusIds(gates.tickets);
   // The Approval requests quick action counts every request waiting for a decision, as the server
   // counts them for the sidebar's "Needs approval" badge (same queries, same cache); the source's
-  // rows are only the notifications' first page. Where the server does not count (an OSS tenant)
+  // rows are the Needs approval page's first pages. Where the server does not count (an OSS tenant)
   // or its count failed, the rows count instead.
   const approvalsCount = usePendingApprovalCountState();
   const approvalsReport = reports.approvals;

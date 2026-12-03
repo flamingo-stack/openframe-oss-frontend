@@ -209,6 +209,10 @@ export default defineConfig([
     //  - `vulnerability-devices-table` is the same shape once more: its rows are
     //    `Machine` nodes drawn by the shared devices table, so it spreads the
     //    ladder's row step for `machineRowToDevice` and reads nothing itself.
+    //  - `schedule-devices-tab` (a schedule's Assigned Devices) is that shape too: the
+    //    ladder's row step for `machineRowToDevice`, drawn by the shared devices table.
+    //  - `tenant-sessions-table` (Remote Sessions) spreads the session row step
+    //    (`@inline`) for `toTenantSessionRow` in `tenant-session-columns.tsx`.
     //  - `adopt-device-picker` (Adopt <software>) spreads the ladder's selector step
     //    for `machineSelectorToDevice` and hands the rows to the core lib's picker.
     //  - `needs-you-insights-source` (Mingo's home) spreads the Incidents table's row
@@ -228,6 +232,8 @@ export default defineConfig([
       'src/graphql/**/*.ts',
       'src/app/(app)/software/components/action-form/*-picker-lists.tsx',
       'src/app/(app)/software/components/vulnerability-detail/vulnerability-devices-table.tsx',
+      'src/app/(app)/scripts/schedule/components/schedule-devices-tab.tsx',
+      'src/app/(app)/devices/components/remote-sessions/tenant-sessions-table.tsx',
       'src/app/(app)/software/components/adopt/adopt-device-picker.tsx',
       'src/app/(app)/mingo/home/needs-you/needs-you-insights-source.tsx',
       'src/app/(app)/incidents/components/incidents-table.tsx',

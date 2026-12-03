@@ -19,15 +19,21 @@ interface AiConfigCellsOptions {
   /** Display name for `aiConfig.providerModel` (which stores the backend model name). */
   providerModelLabel?: string;
   loading: boolean;
-  /** The provider cell's label ("LLM Provider", "Mingo LLM Provider"). */
   providerLabel: string;
+  modelLabel?: string;
 }
 
 /**
  * The AI-logic cells both summary cards show (LLM provider with its icon, provider model, answer style), in that
  * order. Each is an `InfoCell`: while loading its label is real and its value a bar, the provider icon an icon box.
  */
-export function aiConfigCells({ aiConfig, providerModelLabel, loading, providerLabel }: AiConfigCellsOptions) {
+export function aiConfigCells({
+  aiConfig,
+  providerModelLabel,
+  loading,
+  providerLabel,
+  modelLabel = 'Provider Model',
+}: AiConfigCellsOptions) {
   return [
     <InfoCell
       key="llm-provider"
@@ -47,7 +53,7 @@ export function aiConfigCells({ aiConfig, providerModelLabel, loading, providerL
       loading={loading}
       skeletonWidth={AI_CONFIG_VALUE_SKELETON_WIDTH}
       value={providerModelLabel || aiConfig?.providerModel || EMPTY_VALUE}
-      label="Provider Model"
+      label={modelLabel}
     />,
     <InfoCell
       key="answer-style"

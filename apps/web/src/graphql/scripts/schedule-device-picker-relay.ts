@@ -84,7 +84,7 @@ export const scheduleDevicePickerRelayFragment = graphql`
  * picker's own search and filters applied server-side.
  *
  * A second connection over `assignedDevices` next to the one in
- * `script-schedule-devices-relay.ts` on purpose: that one backs the read-only
+ * `scheduleDevicesTabQuery` in `schedule-devices-tab.tsx` on purpose: that one backs the read-only
  * tab on the details page and is narrowed by that page's controls, this one is
  * narrowed by the picker's. Separate `@connection` keys keep the two lists from
  * overwriting each other's pages in the store.

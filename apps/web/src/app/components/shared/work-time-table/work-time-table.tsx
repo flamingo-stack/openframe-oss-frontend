@@ -42,9 +42,9 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { format, isValid, parseISO } from 'date-fns';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
-import { useLazyLoadQuery, useMutation } from 'react-relay';
+import { graphql, useLazyLoadQuery, useMutation } from 'react-relay';
 import type { deleteTimeEntryMutation as DeleteTimeEntryMutationType } from '@/__generated__/deleteTimeEntryMutation.graphql';
-import type { employeeWorkTimeRelayQuery as EmployeeWorkTimeRelayQueryType } from '@/__generated__/employeeWorkTimeRelayQuery.graphql';
+import type { workTimeTableQuery as WorkTimeTableQueryType } from '@/__generated__/workTimeTableQuery.graphql';
 import { customerContactEmail } from '@/app/(app)/customers/utils/customer-contact-email';
 import { ASSIGNEE_FILTER_PAGE_SIZE, useAssigneeOptions } from '@/app/(app)/tickets/hooks/use-assignee-options';
 import { useOrganizationOptions } from '@/app/(app)/tickets/hooks/use-ticket-options';
@@ -53,14 +53,12 @@ import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
 import { DeletedUserAvatar, isDeletedUserStatus, isSelfDeletedUserStatus } from '@/app/components/shared/deleted-user';
 import { EmptyState, oneLineEmptyState } from '@/app/components/shared/empty-state';
 import { StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
-import { forwardPage } from '@/app/hooks/forward-page';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { useGridTableProps, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { deleteTimeEntryMutation } from '@/graphql/time-tracker/delete-time-entry-mutation';
-import { employeeWorkTimeRelayQuery } from '@/graphql/time-tracker/employee-work-time-relay';
 import {
   formatDurationLabel,
   makeDeleteTimeEntryUpdater,
@@ -75,6 +73,70 @@ import { PAGED_LISTS } from '@/lib/paged-lists';
 import { decodeGlobalId, ensureGlobalIdForType } from '@/lib/relay-id';
 import { LiveTable, loadingPlaceholderRows } from '../live-table';
 import { NO_ITEMS, noop } from '../no-next-page';
+
+/**
+ * The table's page and the stats above it. One page of entries per request, its cursor in the URL (`cursor`, or
+ * under the host's prefix): no `@connection`, so a cursor from a link reads exactly its page. `employeeTimeEntries`
+ * pages back on the server (`last` / `before`, `PAGED_LISTS.timeEntries`). The stats ride along: a page move asks for
+ * them again with the same filter (the same answer).
+ */
+const workTimeTableQuery = graphql`
+  query workTimeTableQuery(
+    $filter: TimeEntryFilterInput
+    $search: String
+    $first: Int
+    $after: String
+    $last: Int
+    $before: String
+  ) {
+    employeeTimeStats(filter: $filter) {
+      todayTotalSeconds
+      todayEntryCount
+      periodTotalSeconds
+      periodEntryCount
+      averagePerDaySeconds
+    }
+    employeeTimeEntries(filter: $filter, search: $search, first: $first, after: $after, last: $last, before: $before) {
+      filteredCount
+      edges {
+        node {
+          ...timeEntryFields_timeEntry @relay(mask: false)
+          user {
+            id
+            firstName
+            lastName
+            email
+            status
+            image {
+              imageUrl
+              hash
+            }
+          }
+          organization {
+            id
+            organizationId
+            name
+            image {
+              imageUrl
+              hash
+            }
+            contactInformation {
+              contacts {
+                email
+              }
+            }
+          }
+        }
+      }
+      pageInfo {
+        hasNextPage
+        hasPreviousPage
+        startCursor
+        endCursor
+      }
+    }
+  }
+`;
 
 /** Entries per page. */
 const PAGE_SIZE = 20;
@@ -146,8 +208,10 @@ interface WorkTimeFilter {
 interface QueryVars {
   filter: WorkTimeFilter;
   search: string | null;
-  first: number;
+  first: number | null;
   after: string | null;
+  last: number | null;
+  before: string | null;
 }
 
 function EmployeeCell({ row }: { row: WorkTimeRow }) {
@@ -553,7 +617,7 @@ function WorkTimeTableDataReader(props: WorkTimeTableDataProps) {
  * its footer and its auto-refresh.
  */
 function WorkTimeTableDataLive({ vars, refetch, pager, paramPrefix, ...viewProps }: WorkTimeTableDataProps) {
-  const queryData = useLazyLoadQuery<EmployeeWorkTimeRelayQueryType>(employeeWorkTimeRelayQuery, vars, {
+  const queryData = useLazyLoadQuery<WorkTimeTableQueryType>(workTimeTableQuery, vars, {
     fetchPolicy: 'store-and-network',
   });
   const entries = queryData.employeeTimeEntries;
@@ -969,17 +1033,17 @@ function LiveWorkTimeTable({
     params.search,
     pager.variables,
   );
-  // One page per request, its cursor in the URL; forward only. Memoized for its identity: the page refetch below is
-  // built on it, and the timer's subscription depends on that.
+  // One page per request, its cursor in the URL, read forward or back. Memoized for its identity: the page refetch
+  // below is built on it, and the timer's subscription depends on that.
   const vars = useMemo<QueryVars>(
-    () => ({ filter: deferredFilters, search: deferredSearch || null, ...forwardPage(deferredPage, PAGE_SIZE) }),
+    () => ({ filter: deferredFilters, search: deferredSearch || null, ...deferredPage }),
     [deferredFilters, deferredSearch, deferredPage],
   );
 
   // An entry added, edited or deleted here, or by the timer elsewhere, reads the page on screen again (the stats with
   // it): the page has no connection to edit in place. A failed refetch keeps the page as it was; the next one, or the
   // auto-refresh, corrects it.
-  const refetch = useRefetchPage<EmployeeWorkTimeRelayQueryType>(employeeWorkTimeRelayQuery, vars);
+  const refetch = useRefetchPage<WorkTimeTableQueryType>(workTimeTableQuery, vars);
   const refetchPage = useCallback(() => {
     refetch().catch(noop);
   }, [refetch]);

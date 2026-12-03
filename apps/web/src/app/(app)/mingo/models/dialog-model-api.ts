@@ -43,7 +43,8 @@ const UPDATE_DIALOG_MODEL_MUTATION = `
   }
 `;
 
-export const dialogModelQueryKey = (dialogId: string) => ['mingo-dialog-model', dialogId] as const;
+export const DIALOG_MODEL_QUERY_PREFIX = ['mingo-dialog-model'] as const;
+export const dialogModelQueryKey = (dialogId: string) => [...DIALOG_MODEL_QUERY_PREFIX, dialogId] as const;
 
 export async function fetchDialogModel(dialogId: string): Promise<DialogModelState> {
   const response = await apiClient.post<GraphQlResponse<{ dialog: DialogModelState | null }>>(API_ENDPOINTS.GRAPHQL, {

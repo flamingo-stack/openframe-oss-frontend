@@ -10,6 +10,7 @@ import {
   parseMeshCentralDeviceStatus,
   parseMeshCentralLastSeen,
 } from '@/lib/meshcentral/meshcentral-api';
+import { queryState } from '@/lib/query-state';
 import { fetchDeviceNode } from '../queries/devices-api';
 import type {
   Battery,
@@ -415,25 +416,26 @@ export function useDeviceDetails(machineId: string | null | undefined, options?:
       : false,
   });
 
+  // The pages turn `error` into a full-page error, so a failed refetch over a loaded device must not set it:
+  // `queryState` reports that one as `refreshError`.
+  const { error, refreshError } = queryState(query);
+
   // Toast only on initial load failure (no cached data)
   useEffect(() => {
-    if (query.error && !query.data && !toastShownRef.current) {
+    if (error && !toastShownRef.current) {
       toastShownRef.current = true;
-      toast({
-        title: 'Failed to Load Device Details',
-        description: query.error instanceof Error ? query.error.message : 'Failed to fetch device details',
-        variant: 'destructive',
-      });
+      toast({ title: 'Failed to Load Device Details', description: error, variant: 'destructive' });
     }
-    if (!query.error) {
+    if (!error) {
       toastShownRef.current = false;
     }
-  }, [query.error, query.data, toast]);
+  }, [error, toast]);
 
   return {
     deviceDetails: query.data ?? null,
     isLoading: query.isLoading,
-    error: query.error?.message ?? null,
+    error,
+    refreshError,
     refetch: query.refetch,
     lastUpdated: query.dataUpdatedAt || null,
   };

@@ -7,7 +7,6 @@ import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { usersListTableQuery } from '@/__generated__/usersListTableQuery.graphql';
 import { NO_ITEMS, useRetryKey } from '@/app/components/shared';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
-import { forwardPage } from '@/app/hooks/forward-page';
 import { usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { type TableLayout, tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
@@ -17,17 +16,23 @@ import {
   toUserFilter,
   userFilterOptions,
 } from './employee-filters';
-import { USERS_PAGE_SIZE } from './employees-columns';
 import { UsersTable } from './users-table';
 
 /**
  * One page of the tenant's users per request, its cursor in the URL (`cursor`; no `@connection`: a cursor from a link
- * must read exactly its page). `users` pages forward only (`first` / `after`). The funnels' counts ride along: a page
- * move asks for them again with the same scope (the same answer).
+ * must read exactly its page). `users` pages back on the server in SaaS mode (`PAGED_LISTS.users`). The funnels'
+ * counts ride along: a page move asks for them again with the same scope (the same answer).
  */
 const usersListTableQueryNode = graphql`
-  query usersListTableQuery($filter: UserFilterInput, $search: String, $first: Int!, $after: String) {
-    users(filter: $filter, search: $search, first: $first, after: $after) {
+  query usersListTableQuery(
+    $filter: UserFilterInput
+    $search: String
+    $first: Int
+    $after: String
+    $last: Int
+    $before: String
+  ) {
+    users(filter: $filter, search: $search, first: $first, after: $after, last: $last, before: $before) {
       filteredCount
       edges {
         node {
@@ -141,7 +146,7 @@ function UsersListQuery({
 }: UsersListReaderProps) {
   const retryKey = useRetryKey();
   const filter = toUserFilter(backendSelections);
-  const variables = { filter, search: search || null, ...forwardPage(pageVariables, USERS_PAGE_SIZE) };
+  const variables = { filter, search: search || null, ...pageVariables };
   const queryData = useLazyLoadQuery<usersListTableQuery>(usersListTableQueryNode, variables, {
     fetchPolicy: 'store-and-network',
     fetchKey: retryKey,

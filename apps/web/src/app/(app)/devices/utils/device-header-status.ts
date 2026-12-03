@@ -5,7 +5,7 @@ import { type DeviceStatusDisplay, isManagedStatus } from '@flamingo-stack/openf
  * In the lifecycle display a managed device carries no tag beside its title: the subtitle says "Managed · Updated …",
  * as its grid card says "Managed · Last seen …". Every other status keeps its tag, and so does the legacy display,
  * whose tag (ONLINE / OFFLINE) is its only connectivity signal. `updated` is the subtitle without the lifecycle
- * ("Updated 3 days ago"), or nothing when the device never reported.
+ * ("Updated 3 days ago"), or nothing.
  */
 export function deviceHeaderStatus(
   status: string | null | undefined,

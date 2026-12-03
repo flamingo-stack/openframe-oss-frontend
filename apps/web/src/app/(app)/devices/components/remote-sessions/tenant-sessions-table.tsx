@@ -28,21 +28,19 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
-import { useLazyLoadQuery } from 'react-relay';
-import type { tenantRemoteSessionsRelayQuery as TenantSessionsQuery } from '@/__generated__/tenantRemoteSessionsRelayQuery.graphql';
+import { graphql, useLazyLoadQuery } from 'react-relay';
+import type { tenantSessionsTableQuery as TenantSessionsQuery } from '@/__generated__/tenantSessionsTableQuery.graphql';
 import { multiColumnFilter } from '@/app/(app)/software/components/shared/column-filters';
 import { NO_ITEMS, noop, useRetryKey } from '@/app/components/shared';
 import type { TableDateFilter } from '@/app/components/shared/date-column-header';
 import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-table';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
-import { forwardPage } from '@/app/hooks/forward-page';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useNow } from '@/app/hooks/use-now';
 import { usePagedTable } from '@/app/hooks/use-paged-table';
 import { useQueuedParamsWrite } from '@/app/hooks/use-queued-params-write';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import type { TableLayout } from '@/app/hooks/use-table-layout';
-import { tenantRemoteSessionsRelayQuery } from '@/graphql/remote-sessions/tenant-remote-sessions-relay';
 import { dateRangeFromParams, toDayParam } from '@/lib/date-filter-params';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { useLiveRows } from '../../hooks/use-remote-session-watch-gate';
@@ -62,6 +60,44 @@ import {
   tenantSessionsVariables,
   toTenantSessionRow,
 } from './tenant-session-columns';
+
+/**
+ * The tenant's remote sessions on every device (the Devices page's Remote Sessions tab). One `remoteSessions`
+ * connection, filtered and sorted on the server: devices, customer, recording state and the session-date range travel
+ * in `filter`, the date order in `sort`. One page per request, its cursor in the URL (`cursor`): no `@connection`, so
+ * a cursor from a link reads exactly its page. It pages back on the server (`last` / `before`,
+ * `PAGED_LISTS.remoteSessions`). A cursor is only valid under the sort it was issued for, so a changed filter or sort
+ * drops it from the URL in the same write (the list's `resetKeys`).
+ *
+ * The first page starts with the running sessions (at most 100, newest first under every sort, extra to `first`), and
+ * so does a page read backward that reaches the start of the list; other pages never hold one, and `pageInfo` covers
+ * the paged rows only. So the footer shows the count and no "21–40" range: page 1 holds more rows than `first`.
+ */
+const tenantSessionsTableQuery = graphql`
+  query tenantSessionsTableQuery(
+    $filter: RemoteSessionFilter
+    $sort: RemoteSessionSort
+    $first: Int
+    $after: String
+    $last: Int
+    $before: String
+  ) {
+    remoteSessions(filter: $filter, sort: $sort, first: $first, after: $after, last: $last, before: $before) {
+      totalCount
+      edges {
+        node {
+          ...tenantRemoteSessionsRelay_row
+        }
+      }
+      pageInfo {
+        hasNextPage
+        hasPreviousPage
+        startCursor
+        endCursor
+      }
+    }
+  }
+`;
 
 /** Rows per page past the running sessions (page 1 carries those on top of it). */
 const PAGE_SIZE = 20;
@@ -347,15 +383,15 @@ function TenantSessionsContentReader(props: TenantSessionsContentProps) {
 
 function TenantSessionsContentQuery({ variables, pager, pageVariables, ...tableProps }: TenantSessionsContentProps) {
   const retryKey = useRetryKey();
-  // One page per request, its cursor in the URL (`cursor`); forward only.
-  const queryVariables = { ...variables, ...forwardPage(pageVariables, PAGE_SIZE) };
-  const queryData = useLazyLoadQuery<TenantSessionsQuery>(tenantRemoteSessionsRelayQuery, queryVariables, {
+  // One page per request, its cursor in the URL (`cursor`), read forward or back.
+  const queryVariables = { ...variables, ...pageVariables };
+  const queryData = useLazyLoadQuery<TenantSessionsQuery>(tenantSessionsTableQuery, queryVariables, {
     fetchPolicy: 'store-and-network',
     fetchKey: retryKey,
   });
   // A delete, or a running row that ended, reads the page on screen again: the row goes on the server's word. A failed
   // refetch keeps the page as it was; the next one, or the auto-refresh, corrects it.
-  const refetch = useRefetchPage<TenantSessionsQuery>(tenantRemoteSessionsRelayQuery, queryVariables);
+  const refetch = useRefetchPage<TenantSessionsQuery>(tenantSessionsTableQuery, queryVariables);
   const refetchPage = () => {
     refetch().catch(noop);
   };

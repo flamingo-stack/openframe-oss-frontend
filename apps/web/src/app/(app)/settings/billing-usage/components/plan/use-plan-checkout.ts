@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { graphql, useFragment } from 'react-relay';
 import type { usePlanCheckout_query$key } from '@/__generated__/usePlanCheckout_query.graphql';
 import { OpenframeProduct } from '@/generated/schema-enums';
+import type { IsoCountryCode } from '@/lib/iso-countries';
 import { type AiTopUp, NO_TOP_UP, TOP_UP_PRESETS_USD, useAiTopUp } from '../ai-balance/use-ai-top-up';
 import { aiTokenPrice } from '../shared/ai-token-price';
 import type { ProductUpdates, SelectionTotal } from './plan-selection';
@@ -109,6 +110,13 @@ export interface PlanCheckout {
    * it on beside no amount.
    */
   canAutoTopUp: boolean;
+  /**
+   * The buyer's country (`CheckoutInput.billingCountry`), asked before Checkout:
+   * it decides whether Stripe requires a tax ID and starts the address there.
+   * Nothing is chosen up front, and the checkout waits for it.
+   */
+  billingCountry: IsoCountryCode | null;
+  setBillingCountry: (country: IsoCountryCode) => void;
   /** ADD/CANCEL diff, for an existing subscription. */
   packageUpdates: PackageUpdateInput[];
   /** The whole target plan, for a checkout. */
@@ -183,6 +191,7 @@ export function usePlanCheckout(query: usePlanCheckout_query$key | null): PlanCh
     allowNone: prepaidYear || !purchaseRequired,
   });
   const [autoTopUp, setAutoTopUp] = useState(false);
+  const [billingCountry, setBillingCountry] = useState<IsoCountryCode | null>(null);
   const topUpUsd = topUp.amountUsd != null && topUp.amountUsd > 0 ? topUp.amountUsd : null;
 
   /**
@@ -221,6 +230,8 @@ export function usePlanCheckout(query: usePlanCheckout_query$key | null): PlanCh
     autoTopUp,
     setAutoTopUp,
     canAutoTopUp: topUp.amountUsd !== 0,
+    billingCountry,
+    setBillingCountry,
     packageUpdates: deviceUpdates?.packageUpdates ?? [],
     checkoutProducts: deviceUpdates?.checkout ? [deviceUpdates.checkout, ...otherProducts] : [],
     hasInvalidCustom: deviceUpdates != null && !deviceUpdates.valid,

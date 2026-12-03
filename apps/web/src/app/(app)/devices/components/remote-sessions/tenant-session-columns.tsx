@@ -13,7 +13,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { readInlineData } from 'relay-runtime';
 import type { tenantRemoteSessionsRelay_row$key as TenantSessionRowKey } from '@/__generated__/tenantRemoteSessionsRelay_row.graphql';
-import type { tenantRemoteSessionsRelayQuery$variables as TenantSessionsVariables } from '@/__generated__/tenantRemoteSessionsRelayQuery.graphql';
+import type { tenantSessionsTableQuery$variables as TenantSessionsVariables } from '@/__generated__/tenantSessionsTableQuery.graphql';
 import type { TableDateFilter } from '@/app/components/shared/date-column-header';
 import { liveColumnMeta, type TableSkeletonColumn } from '@/app/components/shared/table-column-layout';
 import { ValueGridCell } from '@/app/components/shared/value-grid-cell';

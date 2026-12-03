@@ -14,6 +14,13 @@ export const FEATURE_FLAG_NAMES = [
   'cancel-subscription',
   // Starting a paid subscription: the Activate Subscription button and the paywall checkout.
   'billing-activation',
+  // The billing country before Stripe Checkout (CU-17tkuw6b308): the field
+  // beside "Proceed to Payment", required there, sent as
+  // `CheckoutInput.billingCountry`. Needs saas-tenant 1.7.93 or later, which
+  // has the field: an older one rejects the whole input. Off = the checkout
+  // as before, no field and nothing sent. On for dev / qa, absent elsewhere,
+  // which reads as off.
+  'billing-country-step',
   // Billing runs on the live Stripe account: hides the "Test mode" banner on
   // Settings → Billing & Usage. Absent = the sandbox, banner shown.
   'billing-live-mode',
