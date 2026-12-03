@@ -42,10 +42,14 @@ export function toInvoiceRow(ref: invoiceRow_invoice$key): InvoiceRow {
 
 /**
  * Still owed. `OPEN` is Stripe's own "finalized and awaiting payment"; `null` is
- * a legacy entry not yet reconciled, which both lists read as unpaid. Everything
- * else — DRAFT, PAID, VOID, UNCOLLECTIBLE — is either not payable or already
- * settled, and offering to pay it would be a dead link.
+ * a legacy entry not yet reconciled, which both lists read as unpaid.
+ * `UNCOLLECTIBLE` is where an auto-charged invoice ends after the retries fail:
+ * Stripe stops collecting but its hosted page still takes payment, so it is the
+ * debt the PAST_DUE lock counts from. Only with money on it: cancelling a
+ * subscription marks its $0 metered draft uncollectible too. DRAFT, PAID and
+ * VOID are not payable or already settled.
  */
-export function isOutstandingInvoice(invoice: Pick<InvoiceRow, 'status'>): boolean {
+export function isOutstandingInvoice(invoice: Pick<InvoiceRow, 'status' | 'amountDue'>): boolean {
+  if (invoice.status === InvoiceStatus.UNCOLLECTIBLE) return invoice.amountDue > 0;
   return invoice.status == null || invoice.status === InvoiceStatus.OPEN;
 }
