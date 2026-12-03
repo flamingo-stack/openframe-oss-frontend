@@ -1,10 +1,12 @@
 /**
  * Device > Users on a tenant with directories, in its two layouts: card rows by default, and the lib's grid table
- * where the grid is asked for, with a one-line cell in every data column and the open action in a column of its own.
+ * where the grid is asked for: the lib's grid cell in the user, status and customer columns (a second line under the
+ * user and the customer), the group column's card cell on its one line, and the open action in a column of its own.
  */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { gridColumnLines, gridLineParts, handBuiltStacks } from '@/app/components/shared/table-grid-flag.fixtures';
 import type { Device } from '../../types/device.types';
 import { DirectoryUsersTab } from './directory-users-tab';
 
@@ -120,19 +122,35 @@ describe('DirectoryUsersTab', () => {
     expect(container.textContent).toContain('2 results');
   });
 
-  it('puts each card cell on one line: the role tag and the email beside the name, the sign-in beside the status', () => {
+  it('puts the email under the name and its role tag, the tenant under the customer, the sign-in beside the status', () => {
     render('grid');
     expect(columnTexts('user')[0]).toContain('Roman Khutornoy');
     expect(columnTexts('user')[0]).toContain('Primary user');
     expect(columnTexts('user')[0]).toContain('roman@greenvalley.example');
     // An account with no email shows the empty mark, as its card row does.
     expect(columnTexts('user')[1]).toMatch(/Jerome Park—$/);
+    expect(gridColumnLines(container, 'user')).toEqual([
+      ['Roman KhutornoyPrimary user', 'roman@greenvalley.example'],
+      ['Jerome Park', '—'],
+    ]);
+    expect(gridLineParts(container, 'user', 'tag')).toEqual(['Primary user', null]);
     expect(columnTexts('status')[0]).toContain('Last sign-in:');
+    // The status cell has no main text, so its sign-in stays beside the tag on its one line.
+    expect(gridLineParts(container, 'status', 'secondary')).toEqual(['Last sign-in: Never', 'Last sign-in: Never']);
+    expect(gridColumnLines(container, 'status')).toEqual([
+      ['ActiveLast sign-in: Never', null],
+      ['ActiveLast sign-in: Never', null],
+    ]);
     // The first customer (its logo, or its initials) and name, then how many more and the tenant the account is in.
     expect(columnTexts('customer')[0]).toMatch(/Green Valley Manufacturing\+1 · Green Valley M365$/);
     expect(columnTexts('customer')[1]).toBe('—Added in OpenFrame');
+    expect(gridColumnLines(container, 'customer')).toEqual([
+      ['Green Valley Manufacturing', '+1 · Green Valley M365'],
+      ['—', 'Added in OpenFrame'],
+    ]);
     expect(columnTexts('group')).toEqual(['Finance+1', '—']);
-    expect(container.querySelectorAll('[data-grid-root] [data-grid-col] .flex-col')).toHaveLength(0);
+    // Every stack of lines is a lib cell's own (its line, and a second line under it, if any): none is built by hand.
+    expect(handBuiltStacks(container)).toEqual([]);
   });
 
   it('keeps the open action in a column of its own, inert for an account with no page', () => {

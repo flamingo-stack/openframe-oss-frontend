@@ -6,7 +6,9 @@
  * only for a change that means to alter the card rows.
  *
  * The grid (the flag on, under a page's `TableLayoutScope`): the lib's grid table with the gear of its saved column
- * settings, the open button as an action column, and one line in every cell.
+ * settings, and the open button as an action column. A column with a `meta.gridCell` draws the lib's `DataTable.Cell`:
+ * a detail is the second line under the cell's text, or sits beside the tag of a cell that has no text. The other
+ * columns draw their card cell, and no cell stacks lines of its own.
  */
 
 import { act } from 'react';
@@ -15,12 +17,14 @@ import { mount, SentinelObserver, unmountAll } from '@/app/components/shared/liv
 import {
   fixedViewport,
   gridBodyText,
+  gridColumnLines,
   gridColumns,
+  gridLineParts,
   gridRoot,
+  handBuiltStacks,
   mountInScope,
   setTableGridFlag,
   settingsGear,
-  twoLineCells,
 } from '@/app/components/shared/table-layout-scope.fixtures';
 import { FIRST_PAGE_FOOTER, firstPageProps } from '@/app/hooks/cursor-pager.fixtures';
 import { SoftwareLogsRows } from './action-detail/software-logs-table';
@@ -176,10 +180,16 @@ describe('Software list', () => {
     expect(gridColumns(container)).toEqual(['name', 'currentVersion', 'os', 'engine', 'autoUpdate']);
     expect(fixedViewport(container)).not.toBeNull();
     expect(settingsGear(container)).not.toBeNull();
-    expect(twoLineCells(container)).toHaveLength(0);
-    // The second lines of the card cells sit on the row's one line.
-    expect(gridBodyText(container)).toContain('Google ChromeGoogle LLC');
-    expect(gridBodyText(container)).toContain('+2 older versions');
+    expect(handBuiltStacks(container)).toEqual([]);
+    // A title's publisher and its older versions' count are their cells' second lines, under the name and the version.
+    expect(gridColumnLines(container, 'name')).toEqual([
+      ['Google Chrome', 'Google LLC'],
+      ['requests', null],
+    ]);
+    expect(gridColumnLines(container, 'currentVersion')).toEqual([
+      ['130.0.6723.92Outdated', '+2 older versions'],
+      ['—', null],
+    ]);
     expect(container.querySelectorAll('[data-grid-body] button[aria-label="Open in new tab"]')).toHaveLength(2);
   });
 
@@ -192,6 +202,10 @@ describe('Software list', () => {
     expect(fixedViewport(container)).toBeNull();
     expect(gridBodyText(container)).toContain('3 CVEs');
     expect(gridBodyText(container)).toContain('no CPE match');
+    expect(gridColumnLines(container, 'cveCount')).toEqual([
+      ['3 CVEs', null],
+      ['—', 'no CPE match'],
+    ]);
   });
 
   it('draws its loading form while the flag is read, then the answered layout', () => {
@@ -445,42 +459,87 @@ function softwareLogsTable() {
 }
 
 /**
- * Each table with what its grid form must show: its data columns, and text that a card row keeps on a second line.
+ * Each table with what its grid form must show: its data columns; per grid-cell column, each row's first line and the
+ * second line under it (a card row's second line); the detail a cell with no text keeps beside its tag; and a loaded
+ * row's detail, which the table does not draw while the flag is read.
  */
 const TABLES = [
   {
     name: 'a software title’s devices',
     table: softwareDevicesTable,
     columns: ['device', 'softwareVersion', 'installedBy', 'autoUpdate'],
-    oneLine: ['Acme Corp'],
+    lines: {
+      device: [
+        ['Front deskPENDING', 'Acme Corp'],
+        ['server-02PENDING', null],
+      ],
+    },
+    besideTag: {},
+    detail: 'Acme Corp',
     actions: 2,
   },
   {
     name: 'a software title’s vulnerabilities',
     table: softwareVulnerabilitiesTable,
     columns: ['cveId', 'affectedVersion', 'discoveredAt'],
-    oneLine: ['10 days'],
+    lines: {
+      discoveredAt: [
+        ['11/8/26', '10 days'],
+        ['—', null],
+      ],
+    },
+    besideTag: {},
+    detail: '10 days',
     actions: 2,
   },
   {
     name: 'the vulnerability list',
     table: vulnerabilityTable,
     columns: ['cveId', 'discoveredAt'],
-    oneLine: ['10 days'],
+    lines: {
+      discoveredAt: [
+        ['11/8/26', '10 days'],
+        ['—', null],
+      ],
+    },
+    besideTag: {},
+    detail: '10 days',
     actions: 2,
   },
   {
     name: 'a vulnerability’s affected software',
     table: affectedSoftwareTable,
     columns: ['name', 'version', 'resolvedInVersion'],
-    oneLine: ['Google ChromeChocolatey'],
+    lines: {
+      name: [
+        ['Google Chrome', 'Chocolatey'],
+        ['requests', null],
+      ],
+    },
+    besideTag: {},
+    detail: 'Chocolatey',
     actions: 2,
   },
   {
     name: 'the software actions list',
     table: softwareActionsTable,
     columns: ['software', 'action', 'engine', 'status', 'processedDevices'],
-    oneLine: ['Update130.0.0', 'Device local'],
+    lines: {
+      software: [
+        ['googlechrome', null],
+        ['firefox', null],
+      ],
+      action: [
+        ['Update', '130.0.0'],
+        ['Install', null],
+      ],
+      status: [
+        ['Success', null],
+        ['Scheduled11/20/26, 9:30 AM, Device local', null],
+      ],
+    },
+    besideTag: { status: [null, '11/20/26, 9:30 AM, Device local'] },
+    detail: '130.0.0',
     // A run still waiting on its schedule has nothing to open.
     actions: 1,
   },
@@ -488,7 +547,18 @@ const TABLES = [
     name: 'a software action’s log',
     table: softwareLogsTable,
     columns: ['device', 'customer', 'status'],
-    oneLine: ['Last Online: 1h ago', '11/18/26 9:05 AM'],
+    lines: {
+      device: [
+        ['laptop-01PENDING', 'Last Online: 1h ago'],
+        ['machine-2', 'Last Online: —'],
+      ],
+      status: [
+        ['Success11/18/26 9:05 AM', null],
+        ['Scheduled', null],
+      ],
+    },
+    besideTag: { status: ['11/18/26 9:05 AM', null] },
+    detail: 'Last Online: 1h ago',
     actions: 2,
   },
 ] as const;
@@ -522,7 +592,7 @@ describe('Software tables, card rows', () => {
 describe('Software tables, grid layout (the flag on)', () => {
   beforeEach(() => setTableGridFlag('on'));
 
-  it.each(TABLES)('$name draws the grid: sized columns, one line a cell, its own saved settings', spec => {
+  it.each(TABLES)('$name draws the grid: sized columns, a detail under the text, its own saved settings', spec => {
     const { container } = mountInScope(spec.table());
 
     expect(gridRoot(container)).not.toBeNull();
@@ -530,8 +600,11 @@ describe('Software tables, grid layout (the flag on)', () => {
     expect(settingsGear(container)).not.toBeNull();
     // A tab or a section of a longer page: the page scrolls, not the table.
     expect(fixedViewport(container)).toBeNull();
-    expect(twoLineCells(container)).toHaveLength(0);
-    for (const text of spec.oneLine) expect(gridBodyText(container)).toContain(text);
+    expect(handBuiltStacks(container)).toEqual([]);
+    for (const [column, lines] of Object.entries(spec.lines)) expect(gridColumnLines(container, column)).toEqual(lines);
+    for (const [column, details] of Object.entries(spec.besideTag)) {
+      expect(gridLineParts(container, column, 'secondary')).toEqual(details);
+    }
     expect(container.querySelectorAll('[data-grid-body] [data-no-row-click] button')).toHaveLength(spec.actions);
   });
 
@@ -581,7 +654,7 @@ describe('Software tables, grid layout (the flag on)', () => {
     setTableGridFlag('loading');
     const { container } = mountInScope(spec.table());
     expect(gridRoot(container)).toBeNull();
-    expect(container.textContent).not.toContain(spec.oneLine[0]);
+    expect(container.textContent).not.toContain(spec.detail);
 
     act(() => setTableGridFlag('on'));
     expect(gridRoot(container)).not.toBeNull();
