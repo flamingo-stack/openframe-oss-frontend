@@ -181,7 +181,7 @@ function buildSections(device: Device): SecuritySection[] {
 
   // Security agents — one card per agent that reports a version.
   // Versions come from the OpenFrame agent registry (installedAgents) first — Fleet's own
-  // host fields (orbit_version) report "unknown" for the flamingo fleetmdm fork agent.
+  // host fields (orbit_version) report "unknown" for the Flamingo fleetmdm fork agent.
   const agentCards: SecurityCard[] = [];
   const installedVersion = (agentType: string): string | undefined =>
     normalizeVersion(device.installedAgents?.find(agent => agent.agentType === agentType)?.version);

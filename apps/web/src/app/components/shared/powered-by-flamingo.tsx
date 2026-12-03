@@ -3,9 +3,10 @@
 import { FlamingoMarkIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useIsMobileShell } from '@/app/hooks/use-is-mobile-shell';
+import { BRAND_NAME } from '@flamingo-stack/openframe-frontend-core/utils/platform-identity';
 
 /**
- * The "Powered by flamingo" footer the full-screen surfaces share (the setup wizard, the auth status pages, the
+ * The "Powered by Flamingo" footer the full-screen surfaces share (the setup wizard, the auth status pages, the
  * inactive, deleted and unverified-session screens, the root error screen and the account deletion pages).
  *
  * A link everywhere but the phone apps, where it is the same mark with nothing to tap: flamingo.run carries pricing
@@ -26,7 +27,7 @@ export function PoweredByFlamingo({ className }: { className?: string }) {
     <>
       <span className="text-h6">Powered by</span>
       <FlamingoMarkIcon className="h-5 w-5" color="currentColor" />
-      <span className="font-semibold text-code">flamingo</span>
+      <span className="font-semibold text-code">{BRAND_NAME}</span>
     </>
   );
 

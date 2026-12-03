@@ -1,36 +1,36 @@
-# flamingo AI Privacy Policy
+# Flamingo AI Privacy Policy
 
 **Effective Date: 2025**  
-**Applies to: All flamingo AI products, including OpenFrame, OpenMSP, and the flamingo Website**
+**Applies to: All Flamingo AI products, including OpenFrame, OpenMSP, and the Flamingo Website**
 
 
 ## 1. Definitions
 
-**“flamingo Software”** means all software products developed and released by Flamingo AI, Inc., including but not limited to OpenFrame, OpenMSP, related agents, integrations, orchestration layers, user interfaces, binaries, and documentation.  
+**“Flamingo Software”** means all software products developed and released by Flamingo AI, Inc., including but not limited to OpenFrame, OpenMSP, related agents, integrations, orchestration layers, user interfaces, binaries, and documentation.  
 
-**“OpenFrame”** refers to the self-hosted remote monitoring and management (RMM) platform released by flamingo AI.  
+**“OpenFrame”** refers to the self-hosted remote monitoring and management (RMM) platform released by Flamingo AI.  
 
-**“OpenMSP”** refers to the community knowledge base, documentation, and related collaborative content contributed by users and curated by flamingo AI.  
+**“OpenMSP”** refers to the community knowledge base, documentation, and related collaborative content contributed by users and curated by Flamingo AI.  
 
-**“flamingo Website”** refers to flamingo.cx and related domains controlled by flamingo AI.  
+**“Flamingo Website”** refers to flamingo.cx and related domains controlled by Flamingo AI.  
 
 
 ## 2. Scope
 
-This Privacy Policy explains how Flamingo AI, Inc. (“flamingo AI”) collects, uses, and protects personal data in connection with flamingo Software, including OpenFrame, OpenMSP, and the flamingo Website.  
+This Privacy Policy explains how Flamingo AI, Inc. (“Flamingo AI”) collects, uses, and protects personal data in connection with Flamingo Software, including OpenFrame, OpenMSP, and the Flamingo Website.  
 
 
 ## 3. Data Collection
 
-- **Self-Hosted Deployments (OpenFrame):** flamingo AI does not access or collect customer data. All data remains fully under customer control.  
-- **OpenMSP (Community):** flamingo AI collects account registration details (username, email), and any content you voluntarily submit (posts, documentation, comments). Metadata (such as IP addresses and logs) may be collected for security, fraud prevention, and moderation.  
+- **Self-Hosted Deployments (OpenFrame):** Flamingo AI does not access or collect customer data. All data remains fully under customer control.  
+- **OpenMSP (Community):** Flamingo AI collects account registration details (username, email), and any content you voluntarily submit (posts, documentation, comments). Metadata (such as IP addresses and logs) may be collected for security, fraud prevention, and moderation.  
 - **Website:** Limited analytics (IP addresses, device/browser data, cookies) are collected for performance, security, and improvements.  
 - **Support Engagements:** Customers may voluntarily provide logs or diagnostic data for troubleshooting. Such data is deleted promptly after resolution.  
 
 
 ## 4. Legal Basis for Processing (GDPR)
 
-flamingo AI processes personal data only when:  
+Flamingo AI processes personal data only when:  
 - You have given consent (e.g., submitting community contributions to OpenMSP, website cookies).  
 - Processing is necessary for the performance of a contract (e.g., account creation, support requests).  
 - Processing is required by law.  
@@ -54,8 +54,8 @@ Requests can be submitted to **privacy@flamingo.so**.
 
 ## 6. Data Transfers
 
-- flamingo AI does not transfer customer data from self-hosted deployments.  
-- If personal data must cross borders (e.g., for support or OpenMSP account services), flamingo AI uses safeguards such as Standard Contractual Clauses.  
+- Flamingo AI does not transfer customer data from self-hosted deployments.  
+- If personal data must cross borders (e.g., for support or OpenMSP account services), Flamingo AI uses safeguards such as Standard Contractual Clauses.  
 
 
 ## 7. Data Retention
@@ -68,17 +68,17 @@ Requests can be submitted to **privacy@flamingo.so**.
 
 ## 8. Children’s Privacy
 
-flamingo AI products are not directed to children under 16 in the EU/UK or under 13 in the US. flamingo AI does not knowingly collect data from minors.  
+Flamingo AI products are not directed to children under 16 in the EU/UK or under 13 in the US. Flamingo AI does not knowingly collect data from minors.  
 
 
 ## 9. Security
 
-flamingo AI implements reasonable technical and organizational safeguards, but **customers remain fully responsible for the security of their own infrastructure**.  
+Flamingo AI implements reasonable technical and organizational safeguards, but **customers remain fully responsible for the security of their own infrastructure**.  
 
 
 ## 10. Responsibility Disclaimer
 
-Use of flamingo AI products is entirely at your own risk. Customers are solely responsible for compliance with applicable data protection laws when deploying flamingo AI software or participating in OpenMSP.  
+Use of Flamingo AI products is entirely at your own risk. Customers are solely responsible for compliance with applicable data protection laws when deploying Flamingo AI software or participating in OpenMSP.  
 
 
 ## 11. Text Messaging Opt-In Data
@@ -93,5 +93,5 @@ Text messaging originator opt-in data and consent will not be shared with any th
 
 ---
 
-*By using flamingo AI products, you acknowledge and agree to this Privacy Policy.*  
+*By using Flamingo AI products, you acknowledge and agree to this Privacy Policy.*  
 

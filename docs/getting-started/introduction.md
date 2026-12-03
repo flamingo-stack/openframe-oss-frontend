@@ -3,7 +3,7 @@
 
 ## What is OpenFrame OSS Frontend?
 
-**OpenFrame OSS Frontend** is the web interface for [OpenFrame](https://openframe.ai), the unified MSP (Managed Service Provider) platform from [flamingo](https://flamingo.run). flamingo builds an AI-powered MSP stack that replaces expensive proprietary tools with open-source alternatives enhanced by intelligent automation — Mingo AI for technicians, Fae for clients. OpenFrame is the product that ties those tools into a single, AI-driven interface.
+**OpenFrame OSS Frontend** is the web interface for [OpenFrame](https://openframe.ai), the unified MSP (Managed Service Provider) platform from [Flamingo](https://flamingo.run). Flamingo builds an AI-powered MSP stack that replaces expensive proprietary tools with open-source alternatives enhanced by intelligent automation — Mingo AI for technicians, Fae for clients. OpenFrame is the product that ties those tools into a single, AI-driven interface.
 
 This repository implements the **presentation and orchestration layer** of OpenFrame: the Next.js (App Router) + React + TypeScript application that MSP technicians and administrators use every day to manage customers, devices, tickets, knowledge base content, logs, and AI-assisted workflows.
 
@@ -77,7 +77,7 @@ It depends on `@flamingo-stack/openframe-frontend-core`, a shared UI primitives 
 
 ## License
 
-This repository is licensed under **The Flamingo AI Unified License v1.0** (© 2025 Flamingo AI, Inc.), as stated in `LICENSE.md`. The license covers all flamingo AI products, including OpenFrame, and serves as both the license and terms of use. It notes that upstream components bundled with flamingo software (for example Fleet, Osquery, and the MeshCentral Agent) remain under their own original licenses, listed in the license's appendix.
+This repository is licensed under **The Flamingo AI Unified License v1.0** (© 2025 Flamingo AI, Inc.), as stated in `LICENSE.md`. The license covers all Flamingo AI products, including OpenFrame, and serves as both the license and terms of use. It notes that upstream components bundled with Flamingo software (for example Fleet, Osquery, and the MeshCentral Agent) remain under their own original licenses, listed in the license's appendix.
 
 ## Where to Go Next
 

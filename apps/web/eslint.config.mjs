@@ -35,7 +35,7 @@ const NOT_APP_SOURCE = ['**/*.test.{ts,tsx}', '**/__tests__/**', 'src/__generate
  *
  * Every rule comes from the shared config in
  * `@flamingo-stack/openframe-frontend-core/eslint-config` — the same one the
- * library and the other flamingo frontends load. Nothing is restated here;
+ * library and the other Flamingo frontends load. Nothing is restated here;
  * only what is genuinely local to this repo belongs below, and each block says
  * why it exists.
  *
@@ -449,7 +449,7 @@ export default defineConfig([
 
   {
     // One field-label scale across the dashboard: the lib's `large` (text-h4), as the script forms have it. The lib
-    // keeps text-h6 as its default for the other flamingo apps, so every call site here opts in, and this rule (which
+    // keeps text-h6 as its default for the other Flamingo apps, so every call site here opts in, and this rule (which
     // fixes it) keeps a new form from starting on the small default. The auth pages are their own layout and keep the
     // lib default.
     name: 'openframe-frontend/form-label-scale',

@@ -2,7 +2,7 @@
 
 /**
  * App-shell mount of the lib's `<FloatingWalkthroughVideo>` — the same floating
- * demo-video widget every other flamingo platform ships (multi-platform-hub
+ * demo-video widget every other Flamingo platform ships (multi-platform-hub
  * mounts it in its root layout; see `react-embedding-example` for the reference
  * embed). All UI lives in the core lib; this host only supplies the data and
  * the app-specific placement.

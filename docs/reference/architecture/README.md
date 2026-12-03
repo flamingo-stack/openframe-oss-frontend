@@ -1,7 +1,7 @@
 # OpenFrame OSS Frontend – Repository Overview
 
 **Repository:** https://github.com/flamingo-stack/openframe-oss-frontend  
-**Purpose:** Frontend application for the OpenFrame OSS platform (flamingo Stack).
+**Purpose:** Frontend application for the OpenFrame OSS platform (Flamingo Stack).
 
 OpenFrame OSS Frontend is the primary web interface for the OpenFrame platform. It provides a unified, AI-driven UI for MSP operations including:
 

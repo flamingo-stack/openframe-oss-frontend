@@ -1,7 +1,7 @@
 import type { InfoCardFooterData } from '@flamingo-stack/openframe-frontend-core';
 import { FlamingoMarkIcon, ShieldCheckIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { BRAND_NAME } from '@flamingo-stack/openframe-frontend-core/utils/platform-identity';
 import type { ToolType } from '../types/device.types';
+import { BRAND_NAME } from '@flamingo-stack/openframe-frontend-core/utils/platform-identity';
 
 /** External repository links per tool type; agents without an entry get no footer */
 const AGENT_REPO_LINKS: Record<ToolType, string> = {

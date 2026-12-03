@@ -323,7 +323,7 @@ Platform configuration drives:
 - Chat enablement
 - Universal viewer behavior
 
-This type layer underpins multi-platform rendering across OpenMSP, flamingo, OpenFrame, and hub variants.
+This type layer underpins multi-platform rendering across OpenMSP, Flamingo, OpenFrame, and hub variants.
 
 ---
 

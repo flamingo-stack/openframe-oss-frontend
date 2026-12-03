@@ -209,7 +209,7 @@ install (`npm ci`); the exact pins make `package.json` say the same thing, so an
 to a full version tag for the same reason.
 
 - **To bump:** change the version, run `npm install`, and check the Trivy rows of the pull request's
-  `flamingo Code Review / tests and checks` check: Trivy over `package-lock.json` and the Dockerfile's
+  `Flamingo Code Review / tests and checks` check: Trivy over `package-lock.json` and the Dockerfile's
   base images, reporting any HIGH/CRITICAL that has a fix. The `Test Frontend` job scans the image the
   change builds and fails on such a finding.
 - **A transitive finding** is fixed with `npm update <pkg>` when the parent's range allows the
@@ -222,14 +222,14 @@ to a full version tag for the same reason.
 
 ### Core Library is External
 
-`@flamingo-stack/openframe-frontend-core` is **NOT part of OpenFrame** — it is a **separate, external library** shared across the flamingo Stack.
+`@flamingo-stack/openframe-frontend-core` is **NOT part of OpenFrame** — it is a **separate, external library** shared across the Flamingo Stack.
 
 **Key Facts:**
 - **Source repo**: `openframe-oss-lib/openframe-frontend-core/`
-- **Ownership**: Shared across flamingo Stack projects (OpenFrame, OpenMSP, flamingo, TMCG, hubs, openframe-chat)
+- **Ownership**: Shared across Flamingo Stack projects (OpenFrame, OpenMSP, Flamingo, TMCG, hubs, openframe-chat)
 - **Normal state**: installed from the **npm registry** (`"@flamingo-stack/openframe-frontend-core": "0.0.657"`); the lib repo's own `package.json` version lags the registry (CI bumps at publish)
 - **Local lib development**: link via **yalc** — `npm run core:link` here, and in the lib repo `npm run build && yalc push` after every change (consumers see `dist/`, not `src/`)
-- **Updates**: Changes affect ALL flamingo Stack projects
+- **Updates**: Changes affect ALL Flamingo Stack projects
 
 **yalc Workflow:**
 ```bash
@@ -1016,7 +1016,7 @@ export const useMyStore = create<MyState>()(
 
 Biome was removed on 2026-09-01. **ESLint owns the rules, Prettier owns the formatting**, and
 neither rule set lives in this repo: both come from the shared config shipped inside the core
-library, the same one the library and every other flamingo frontend loads.
+library, the same one the library and every other Flamingo frontend loads.
 
 ```
 eslint.config.mjs   next + relay + tests + prettier-compat  ← the fast pass, what the editor loads

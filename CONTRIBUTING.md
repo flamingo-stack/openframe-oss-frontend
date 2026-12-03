@@ -95,7 +95,7 @@ import type { Device } from '../types/device.types';
 
 [ESLint](https://eslint.org/) owns the rules, [Prettier](https://prettier.io/) owns the formatting.
 Neither rule set lives in this repo: both come from the shared config shipped inside
-`@flamingo-stack/openframe-frontend-core` (`eslint-config/`), the same one every flamingo frontend
+`@flamingo-stack/openframe-frontend-core` (`eslint-config/`), the same one every Flamingo frontend
 loads. Its README is the reference.
 
 ```bash

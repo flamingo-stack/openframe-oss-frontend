@@ -1,7 +1,7 @@
 /**
  * Every field label in the dashboard is on one scale: the lib's `large` (`text-h4`), as the script forms are.
  *
- * The lib's default field label is `text-h6`, kept small on purpose for the other flamingo apps, and each control
+ * The lib's default field label is `text-h6`, kept small on purpose for the other Flamingo apps, and each control
  * opts into the large scale per call site (`labelVariant="large"`, `<Label variant="large">`). Without a check every new
  * form starts on the small default, which is how the policy and ticket forms ended up a size below the script forms
  * next to them. The fix is mechanical, so the rule fixes it.

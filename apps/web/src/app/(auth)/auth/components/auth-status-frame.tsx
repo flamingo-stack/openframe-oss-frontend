@@ -6,7 +6,7 @@ import { PoweredByFlamingo } from '@/app/components/shared/powered-by-flamingo';
 
 /**
  * The frame of the standalone auth status pages (`/auth/error`, `/auth/verify`): the logo on top, the page's content
- * centered, "Powered by flamingo" at the foot.
+ * centered, "Powered by Flamingo" at the foot.
  */
 export function AuthStatusFrame({ children }: { children: ReactNode }) {
   return (

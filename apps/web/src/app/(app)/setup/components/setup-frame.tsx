@@ -44,7 +44,7 @@ function SetupProgress({ step }: { step: SetupStep }) {
 /**
  * The wizard's page frame: progress bar, the screen centred in the remaining
  * height from the tablet step up (the phone reads from the top), and the
- * footer row with "Need Help?", the flamingo credit and, on dev and QA, the
+ * footer row with "Need Help?", the Flamingo credit and, on dev and QA, the
  * tester's "Skip onboarding (dev)". The bare app shell
  * around it already owns the viewport and the native insets. Each step keeps
  * its body at the design's 600px; the heading above it is wider.

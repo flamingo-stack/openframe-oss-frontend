@@ -6,6 +6,7 @@ import { useTenantLogoUpload } from '@/app/(app)/onboarding/hooks/use-tenant-log
 import { useTenantInfo, useUpdateTenantInfo } from '@/app/(app)/settings/hooks/use-tenant-info';
 import { getFullImageUrl } from '@/lib/image-url';
 import { SetupHeading } from '../components/setup-heading';
+import { BRAND_NAME } from '@flamingo-stack/openframe-frontend-core/utils/platform-identity';
 
 type Action = 'skip' | 'continue';
 
@@ -82,7 +83,7 @@ export function OrganizationStep({
             value={name}
             onChange={event => setName(event.target.value)}
             disabled={busy}
-            placeholder="flamingo"
+            placeholder={BRAND_NAME}
           />
           <Input
             id="setup-org-website"

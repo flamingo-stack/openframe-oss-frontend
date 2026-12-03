@@ -96,5 +96,5 @@ Android support is added via `npx cap add android`, using a parallel Gradle proj
 
 ---
 <div align="center">
-  Built with 💛 by the <a href="https://www.flamingo.run/about"><b>flamingo</b></a> team
+  Built with 💛 by the <a href="https://www.flamingo.run/about"><b>Flamingo</b></a> team
 </div>
