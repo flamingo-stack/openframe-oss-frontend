@@ -65,7 +65,7 @@ export function OutstandingInvoiceRow({ invoice }: { invoice: InvoiceRow | null 
 }
 
 /** Past its due date. An invoice Stripe auto-charges carries no due date, so it is simply unpaid. */
-function isOverdue(invoice: InvoiceRow): boolean {
+export function isOverdue(invoice: Pick<InvoiceRow, 'dueDate'>): boolean {
   if (!invoice.dueDate) return false;
   const due = new Date(invoice.dueDate).getTime();
   return Number.isFinite(due) && due < Date.now();

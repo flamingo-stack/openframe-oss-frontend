@@ -9,12 +9,14 @@ import { TableLayoutScope } from './table-layout-scope';
 export {
   fixedViewport,
   gridBodyText,
+  gridColumnLines,
   gridColumns,
+  gridLineParts,
   gridRoot,
+  handBuiltStacks,
   loadingHeaderCells,
   setTableGridFlag,
   settingsGear,
-  twoLineCells,
 } from './table-grid-flag.fixtures';
 
 /** Mounts a table the way its page does: under the page's scope. `fill`: a list page, whose table is its content. */

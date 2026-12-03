@@ -8,7 +8,8 @@
  * the auto-refresh picker after it; no footer under the rows.
  *
  * The grid (the flag on): the lib's grid table at its natural height (the stat cards and the filters sit above it),
- * with the gear of its saved column settings, delete and edit as two action columns and one line in every cell.
+ * with the gear of its saved column settings, delete and edit as two action columns, and in every cell its text, with
+ * the cell's detail (an email, the day, the notes) on a second line under it when it has one.
  *
  * The table is mounted through its own reader: the query answers from `ANSWER` below, as the first page of the
  * pager in the row above the table (the URL is empty here).
@@ -21,15 +22,16 @@ import { mount, unmountAll } from '../live-table.fixtures';
 import {
   fixedViewport,
   gridBodyText,
+  gridColumnLines,
   gridColumns,
   gridRoot,
+  handBuiltStacks,
   loadingHeaderCells,
   metaRow,
   saveHiddenColumn,
   settingsGear,
   setTableGridFlag,
   stubTableBrowserApis,
-  twoLineCells,
 } from '../table-grid-flag.fixtures';
 import { WorkTimeTable } from './work-time-table';
 
@@ -172,7 +174,7 @@ const actionButtons = (scope: ParentNode, label: string) =>
   scope.querySelectorAll(`[data-grid-body] button[aria-label="${label}"]`);
 
 describe('work time table, the grid (the flag on)', () => {
-  it('the Worktime page: one line in every cell, delete and edit in every row, the page scrolls', () => {
+  it('the Worktime page: each detail on a second line under its text, delete and edit in every row, the page scrolls', () => {
     setTableGridFlag('on');
     const { container } = mount(worktimePage());
 
@@ -181,7 +183,24 @@ describe('work time table, the grid (the flag on)', () => {
     expect(settingsGear(container)).not.toBeNull();
     // The stat cards and the filters sit above the table: it keeps its natural height.
     expect(fixedViewport(container)).toBeNull();
-    expect(twoLineCells(container)).toHaveLength(0);
+    // A cell with a detail draws it under its text; a cell without one keeps one line.
+    expect(gridColumnLines(container, 'employee')).toEqual([
+      ['Maya Chen', 'maya@msp.test'],
+      ['Sam Reed', 'sam@msp.test'],
+    ]);
+    expect(gridColumnLines(container, 'time')).toEqual([
+      ['01:30:00', '1/15/26'],
+      ['00:15:00', '1/14/26'],
+    ]);
+    expect(gridColumnLines(container, 'customer')).toEqual([
+      ['Acme Corp', 'it@acme.test'],
+      ['–', null],
+    ]);
+    expect(gridColumnLines(container, 'ticketNotes')).toEqual([
+      ['3891 – Printer on the second floor prints blank pages', 'Replaced the toner and ran the cleaning cycle twice'],
+      ['–', null],
+    ]);
+    expect(handBuiltStacks(container)).toEqual([]);
     expect(metaRow(container)?.textContent).toContain('2');
 
     const body = gridBodyText(container);

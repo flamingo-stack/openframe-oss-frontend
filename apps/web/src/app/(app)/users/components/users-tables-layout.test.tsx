@@ -8,7 +8,8 @@
  * the header's count and the infinite scroll's footer.
  *
  * The grid (the flag on, under a page's `TableLayoutScope`): the lib's grid table with the gear of its saved column
- * settings, the row actions as action columns, and one line in every cell.
+ * settings, the row actions as action columns, and the lib's cell in every column that had two lines: its detail, when
+ * it has one, is the cell's second line, under its text, and a cell with no text keeps its detail beside its tag.
  *
  * Every table is mounted LOADED, through its own reader: the queries answer from `ANSWER` below.
  */
@@ -20,12 +21,13 @@ import { mount, SentinelObserver, unmountAll } from '@/app/components/shared/liv
 import {
   fixedViewport,
   gridBodyText,
+  gridColumnLines,
   gridColumns,
   gridRoot,
+  handBuiltStacks,
   mountInScope,
   setTableGridFlag,
   settingsGear,
-  twoLineCells,
 } from '@/app/components/shared/table-layout-scope.fixtures';
 import { firstPageProps } from '@/app/hooks/cursor-pager.fixtures';
 import { GroupMembersSection } from './group-detail/group-members-table';
@@ -456,8 +458,8 @@ function mountGrid(name: string, options?: { fill?: boolean }) {
   const { container } = mountInScope(TABLES[name](), options);
   for (const root of container.querySelectorAll('[data-grid-root]')) {
     expect(settingsGear(root)).not.toBeNull();
-    // Every card cell's second line is on the row's one line.
-    expect(twoLineCells(root)).toHaveLength(0);
+    // A second line in a row is the lib cell's, under its first: never a card cell's own stack of lines.
+    expect(handBuiltStacks(root)).toEqual([]);
   }
   return container;
 }
@@ -470,7 +472,9 @@ describe('Users tables, the grid', () => {
     expect(gridColumns(container)).toEqual(['user', 'customer', 'devices', 'status']);
     expect(fixedViewport(container)).not.toBeNull();
     const body = gridBodyText(container);
-    // The name, the role tag and the address on one line; the customer with the others counted, then the tenant.
+    // The name and the role tag, the address under them; the customer with the others counted, the tenant under it;
+    // the status tag with the last sign-in beside it, on its one line (the cell has no main text, so its detail stays
+    // beside the tag).
     expect(body).toContain('Olivia GrantGlobal adminolivia@acme.test');
     expect(body).toContain('Acme Corp+1Acme tenant');
     expect(body).toContain('OLIVIA-LAPTOP+1');
@@ -479,6 +483,22 @@ describe('Users tables, the grid', () => {
     expect(body).toContain('Sam Reed—');
     expect(body).toContain('—Added in OpenFrame');
     expect(body).toContain('SuspendedLast sign-in: Never');
+    expect(gridColumnLines(container, 'user')).toEqual([
+      ['Olivia GrantGlobal admin', 'olivia@acme.test'],
+      ['Sam Reed', '—'],
+    ]);
+    expect(gridColumnLines(container, 'customer')).toEqual([
+      ['Acme Corp+1', 'Acme tenant'],
+      ['—', 'Added in OpenFrame'],
+    ]);
+    expect(gridColumnLines(container, 'devices')).toEqual([
+      ['OLIVIA-LAPTOP+1', null],
+      ['—', null],
+    ]);
+    expect(gridColumnLines(container, 'status')).toEqual([
+      ['ActiveLast sign-in: 5 min', null],
+      ['SuspendedLast sign-in: Never', null],
+    ]);
     expect(bodyButtons(container, 'Open Olivia Grant in new tab')).toHaveLength(1);
     expect(bodyButtons(container, 'Open Sam Reed in new tab')).toHaveLength(0);
     // The row still links to the user's page.
@@ -491,6 +511,14 @@ describe('Users tables, the grid', () => {
     expect(gridColumns(container)).toEqual(['user', 'devices', 'status', 'license']);
     expect(fixedViewport(container)).toBeNull();
     expect(gridBodyText(container)).toContain('Microsoft 365 E3+1');
+    expect(gridColumnLines(container, 'user')).toEqual([
+      ['Olivia GrantGlobal admin', 'olivia@acme.test'],
+      ['Sam Reed', '—'],
+    ]);
+    expect(gridColumnLines(container, 'status')).toEqual([
+      ['ActiveLast sign-in: 5 min', null],
+      ['SuspendedLast sign-in: Never', null],
+    ]);
     expect(bodyButtons(container, 'Open Olivia Grant in new tab')).toHaveLength(1);
   });
 
@@ -541,6 +569,19 @@ describe('Users tables, the grid', () => {
     expect(body).toContain('DESKTOP-7QKEntra ID, last seen 20 minutes ago');
     expect(body).toContain('Olivia iPhoneIntune');
     expect(body).toContain('Acme CorpAcme tenant');
+    // The device's detail and the customer's tenant are each the cell's second line.
+    expect(gridColumnLines(devices, 'device')).toEqual([
+      ['OLIVIA-LAPTOP', 'olivia-laptop'],
+      ['DESKTOP-7QK', 'Entra ID, last seen 20 minutes ago'],
+      ['LAB-PC', 'Entra ID'],
+      ['Olivia iPhone', 'Intune'],
+    ]);
+    expect(gridColumnLines(devices, 'customer')).toEqual([
+      ['Acme Corp', 'Acme tenant'],
+      ['Acme Corp', 'Acme tenant'],
+      ['Acme Corp', 'Acme tenant'],
+      ['—', 'Acme tenant'],
+    ]);
     // Open: live on the machine's row, inert on a record no machine is linked to.
     const open = bodyButtons(devices, 'Open OLIVIA-LAPTOP in new tab');
     expect(open).toHaveLength(1);
@@ -556,6 +597,14 @@ describe('Users tables, the grid', () => {
     expect(matchesBody).toContain('DESKTOP-7QKEntra ID, last seen 20 minutes ago');
     expect(matchesBody).toContain('DESKTOP-7QKManaged by OpenFrame');
     expect(matchesBody).toContain('Hostname, OS');
+    expect(gridColumnLines(matches, 'device')).toEqual([
+      ['DESKTOP-7QK', 'Entra ID, last seen 20 minutes ago'],
+      ['LAB-PC', 'Entra ID'],
+    ]);
+    expect(gridColumnLines(matches, 'match')).toEqual([
+      ['DESKTOP-7QK', 'Managed by OpenFrame'],
+      ['OLIVIA-LAPTOP', 'Managed by OpenFrame'],
+    ]);
     // The phone's second line ("May be …") belongs to the card rows, which have no match column there.
     expect(matchesBody).not.toContain('May be');
     expect(bodyButtons(matches, 'Link DESKTOP-7QK')).toHaveLength(1);
@@ -570,7 +619,7 @@ describe('Users tables, the grid', () => {
     expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain('DESKTOP-7QK');
   });
 
-  it.each(['user groups', 'groups'])('draws the %s list with the tenant on the group’s line', name => {
+  it.each(['user groups', 'groups'])('draws the %s list with the tenant under the group’s name', name => {
     const container = mountGrid(name);
 
     expect(gridRoot(container)).not.toBeNull();
@@ -579,6 +628,14 @@ describe('Users tables, the grid', () => {
     const body = gridBodyText(container);
     expect(body).toContain('FinanceAcme tenant');
     expect(body).toContain('All staffGlobex Workspace');
+    expect(gridColumnLines(container, 'group')).toEqual([
+      ['Finance', 'Acme tenant'],
+      ['All staff', 'Globex Workspace'],
+    ]);
+    expect(gridColumnLines(container, 'members')).toEqual([
+      ['12', null],
+      ['0', null],
+    ]);
     expect(body).toContain('12');
     expect(body).toContain('Live');
     expect(bodyButtons(container, 'Open Finance in new tab')).toHaveLength(1);
@@ -594,11 +651,17 @@ describe('Users tables, the grid', () => {
     expect(body).toContain('Microsoft 365 E3DirectVia group');
     expect(body).toContain('Power BI ProVia group');
     expect(body).toContain('Visio Plan 2Direct');
+    // The tags are the cell's one line: nothing under them.
+    expect(gridColumnLines(container, 'assignment')).toEqual([
+      ['DirectVia group', null],
+      ['Via group', null],
+      ['Direct', null],
+    ]);
     // The card rows' action gutter is the gear's column: no button in a row.
     expect(container.querySelectorAll('[data-grid-body] button')).toHaveLength(0);
   });
 
-  it('draws a group’s members: users, subgroups and devices, each on one line', () => {
+  it('draws a group’s members: users, subgroups and devices, each with its detail under its name', () => {
     const container = mountGrid('group members');
 
     expect(gridRoot(container)).not.toBeNull();
@@ -613,7 +676,29 @@ describe('Users tables, the grid', () => {
     expect(body).toContain('Counted through its members');
     expect(body).toContain('OLIVIA-LAPTOPEntra device');
     expect(body).toContain('Olivia iPhoneIntune device');
+    expect(gridColumnLines(container, 'member')).toEqual([
+      ['Olivia GrantGlobal admin', 'olivia@acme.test'],
+      ['Sam Reed', '—'],
+      ['Contractors', 'Security group, nested'],
+      ['OLIVIA-LAPTOP', 'Entra device'],
+      ['Olivia iPhone', 'Intune device'],
+    ]);
+    // Only a nested member has a second line: the group it comes through.
+    expect(gridColumnLines(container, 'type')).toEqual([
+      ['User', 'via Finance leads'],
+      ['User', null],
+      ['Group', null],
+      ['Device', null],
+      ['Device', null],
+    ]);
     // A member's customers carry no tenant line here.
+    expect(gridColumnLines(container, 'customer')).toEqual([
+      ['Acme Corp+1', null],
+      ['—', null],
+      ['Counted through its members', null],
+      ['Acme Corp', null],
+      ['—', null],
+    ]);
     expect(body).not.toContain('Added in OpenFrame');
     expect(bodyButtons(container, 'Open Olivia Grant in new tab')).toHaveLength(1);
     expect(bodyButtons(container, 'Open Contractors in new tab')).toHaveLength(1);
@@ -642,13 +727,14 @@ describe('Users tables, the grid', () => {
   it.each(TABLE_NAMES)('draws its own loading rows in the grid while its rows are read (%s)', name => {
     setTableGridFlag('on');
     const { container } = mountInScope(<LoadingScope>{TABLES[name]()}</LoadingScope>);
-    // The grid's rows with every cell in its loading form: no row text, nothing to press, and one text bar at most in
-    // a cell (the lib's bar is the one `flex-col` a loading cell holds: a second one would be a second line).
+    // The grid's rows with every cell in its loading form: no row text, nothing to press, and one bar at most in a cell
+    // (the lib's `TextLineSkeleton`): no column here declares `meta.gridSecondLine` yet, so no second, shorter bar, and
+    // a card cell's two-line loading form would show as a second bar.
     expect(gridRoot(container)).not.toBeNull();
     const cells = [...container.querySelectorAll('[data-grid-body] [data-grid-col]')];
     expect(cells.length).toBeGreaterThan(0);
     expect(gridBodyText(container)).toBe('');
-    expect(cells.filter(cell => cell.querySelectorAll('.flex-col').length > 1)).toHaveLength(0);
+    expect(cells.filter(cell => cell.querySelectorAll('[aria-hidden="true"].flex-col').length > 1)).toHaveLength(0);
     expect(container.querySelectorAll('[data-grid-body] button:not([disabled])')).toHaveLength(0);
   });
 });

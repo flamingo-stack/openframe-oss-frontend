@@ -1,13 +1,15 @@
 /**
  * What a ticket's client chat hands the lib's chat engine: the client side of the dialog's two sides, the direct-mode
- * barrier, the technician's own direct echo, and the commands it sends. The engine does the rest; this pins only that
- * the ticket names them.
+ * barrier, the technician's own direct echo, the commands it sends, and the history pages it reads (with the end
+ * user's files behind their flag). The engine does the rest; this pins only that the ticket names them.
  */
 
 import type { UseChatEngineConfig } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { apiClient } from '@/lib/api-client';
+import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 import { ticketChatStore } from '../stores/ticket-chat-store';
 import { useTicketClientChat } from './use-ticket-client-chat';
 
@@ -35,7 +37,7 @@ let container: HTMLDivElement;
 let root: Root;
 const onApprovalAnswered = vi.fn();
 
-function Probe({ dialogId, isDirectMode }: { dialogId: string | null; isDirectMode: boolean }) {
+function Probe({ dialogId, isDirectMode, email }: { dialogId: string | null; isDirectMode: boolean; email: boolean }) {
   useTicketClientChat({
     dialogId,
     isDirectMode,
@@ -43,6 +45,7 @@ function Probe({ dialogId, isDirectMode }: { dialogId: string | null; isDirectMo
     baselineModel: { provider: 'Claude', modelName: 'claude-sonnet', displayName: 'Sonnet' },
     modelsByProvider: undefined,
     onApprovalAnswered,
+    email,
   });
   return null;
 }
@@ -52,8 +55,8 @@ function config(): UseChatEngineConfig {
   return captured.config;
 }
 
-function render(dialogId: string | null, isDirectMode = true) {
-  act(() => root.render(<Probe dialogId={dialogId} isDirectMode={isDirectMode} />));
+function render(dialogId: string | null, isDirectMode = true, email = false) {
+  act(() => root.render(<Probe dialogId={dialogId} isDirectMode={isDirectMode} email={email} />));
 }
 
 describe('useTicketClientChat: the engine config', () => {
@@ -108,5 +111,88 @@ describe('useTicketClientChat: the engine config', () => {
     expect(service.resolveApprovalRequest).toHaveBeenNthCalledWith(1, 'request-1', true);
     expect(service.resolveApprovalRequest).toHaveBeenNthCalledWith(2, 'request-2', false);
     expect(onApprovalAnswered).toHaveBeenCalledTimes(2);
+  });
+
+  describe('the history pages', () => {
+    const ATTACHMENTS = /attachments \{/;
+    const EMAIL = /\.\.\. on EmailData/;
+
+    beforeEach(() => {
+      useFeatureFlagsStore.getState().reset();
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+      useFeatureFlagsStore.getState().reset();
+    });
+
+    function postedQueries() {
+      return vi
+        .spyOn(apiClient, 'post')
+        .mockResolvedValue({ ok: true, status: 200, data: { data: { messages: null } } });
+    }
+    const lastQuery = (post: ReturnType<typeof postedQueries>) =>
+      (post.mock.calls.at(-1)?.[1] as { query: string }).query;
+    function readPage() {
+      const read = config().history?.fetchDialogMessages;
+      if (!read) throw new Error('the history has no page read');
+      return read({ dialogId: 'dialog-1' });
+    }
+    const flags = (enabled: boolean) =>
+      useFeatureFlagsStore.getState().setFlags([{ name: 'mingo-chat-attachments', enabled }]);
+
+    it("asks for the end user's files only while their flag is on", async () => {
+      const post = postedQueries();
+      render('dialog-1');
+
+      flags(false);
+      await readPage();
+      expect(lastQuery(post)).not.toMatch(ATTACHMENTS);
+
+      flags(true);
+      await readPage();
+      expect(lastQuery(post)).toMatch(ATTACHMENTS);
+      expect(lastQuery(post)).not.toMatch(EMAIL);
+    });
+
+    it('asks for the files beside the emails on an email-to-ticket chat', async () => {
+      const post = postedQueries();
+      render('dialog-1', true, true);
+
+      flags(true);
+      await readPage();
+      expect(lastQuery(post)).toMatch(ATTACHMENTS);
+      expect(lastQuery(post)).toMatch(EMAIL);
+    });
+
+    it('holds a page until the flags answer, so the first page asks for the files too', async () => {
+      const post = postedQueries();
+      render('dialog-1');
+
+      const page = readPage();
+      await Promise.resolve();
+      expect(post).not.toHaveBeenCalled();
+
+      flags(true);
+      await page;
+      expect(lastQuery(post)).toMatch(ATTACHMENTS);
+    });
+
+    it('reads the page without the files when the flags never answer', async () => {
+      vi.useFakeTimers();
+      try {
+        const post = postedQueries();
+        render('dialog-1');
+
+        const page = readPage();
+        await vi.advanceTimersByTimeAsync(4_999);
+        expect(post).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(1);
+        await page;
+        expect(lastQuery(post)).not.toMatch(ATTACHMENTS);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 });

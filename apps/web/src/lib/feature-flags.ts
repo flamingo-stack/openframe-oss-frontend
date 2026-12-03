@@ -181,6 +181,31 @@ function getFlagValue(flagName: string, envFallback: () => boolean): boolean {
   return envFallback();
 }
 
+/**
+ * How long a read waits for the flags before it goes on with their defaults. Well under the chat engine's 30 s wait for a
+ * dialog's first page: a slow or failing flags call (two 30 s attempts) must not fail the page that waits on it.
+ */
+export const FEATURE_FLAGS_WAIT_MS = 5_000;
+
+/**
+ * Resolves once the server has answered the flags (or terminally failed), or after `timeoutMs`: for a read that must ask
+ * for a flag-gated field from its first request, where the env fallback is only the last resort.
+ */
+export function waitForFeatureFlags(timeoutMs = FEATURE_FLAGS_WAIT_MS): Promise<void> {
+  if (useFeatureFlagsStore.getState().isLoaded) return Promise.resolve();
+  return new Promise(resolve => {
+    const unsubscribe = useFeatureFlagsStore.subscribe(state => {
+      if (state.isLoaded) finish();
+    });
+    const timer = setTimeout(finish, timeoutMs);
+    function finish() {
+      clearTimeout(timer);
+      unsubscribe();
+      resolve();
+    }
+  });
+}
+
 /** localStorage key that turns the chunk-stream console log on for THIS browser. */
 export const DEBUG_NATS_CHUNKS_KEY = 'debug-nats-chunks';
 
@@ -228,6 +253,12 @@ export const featureFlags = {
   cancelSubscription: {
     enabled(): boolean {
       return getFlagValue('cancel-subscription', () => false);
+    },
+  },
+  /** Mingo chat files: each history page asks for the messages' files only while it is on. */
+  mingoChatAttachments: {
+    enabled(): boolean {
+      return getFlagValue('mingo-chat-attachments', () => false);
     },
   },
   /**
