@@ -330,7 +330,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
     baselineModel: orgClientModel,
     modelsByProvider,
     onApprovalAnswered: refetchDialog,
-    email: emailSide.gate === 'on',
+    email: emailSide.chat,
   });
   const clientMessages = clientChat.messages;
   const isClientChatTyping = clientChat.streamingPhase !== 'idle';
@@ -781,7 +781,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
       {(loading || (!isClosed && isDirectMode)) &&
         (emailSide.gate === 'on' ? (
           <EmailReplyComposer
-            channels={emailSide.replyChannels}
+            reply={emailSide.reply}
             loading={loading}
             appearance={clientChatAppearance}
             onSend={text => void clientChat.sendMessage(text)}

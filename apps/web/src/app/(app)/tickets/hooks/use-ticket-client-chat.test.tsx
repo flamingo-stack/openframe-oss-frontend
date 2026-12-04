@@ -13,9 +13,10 @@ import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 import { ticketChatStore } from '../stores/ticket-chat-store';
 import { useTicketClientChat } from './use-ticket-client-chat';
 
-const { captured, service } = vi.hoisted(() => ({
+const { captured, service, publishEmail } = vi.hoisted(() => ({
   captured: { config: null as UseChatEngineConfig | null, active: undefined as boolean | undefined },
   service: { sendMessage: vi.fn(), resolveApprovalRequest: vi.fn() },
+  publishEmail: vi.fn(),
 }));
 
 vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', async importOriginal => ({
@@ -32,12 +33,23 @@ vi.mock('@/lib/nats/nats-app-config', () => ({
   useNatsAppConfig: () => ({ getWsUrl: () => 'wss://nats.test', onBeforeReconnect: undefined }),
 }));
 vi.mock('../services', () => ({ ticketService: service }));
+vi.mock('../email/use-email-reply-publisher', () => ({ useEmailReplyPublisher: () => publishEmail }));
 
 let container: HTMLDivElement;
 let root: Root;
 const onApprovalAnswered = vi.fn();
 
-function Probe({ dialogId, isDirectMode, email }: { dialogId: string | null; isDirectMode: boolean; email: boolean }) {
+const EMAIL_TARGET = { ticketId: 'ticket-1', mailboxId: 'mailbox-2' };
+
+interface ProbeProps {
+  dialogId: string | null;
+  isDirectMode: boolean;
+  email: boolean;
+  /** The composer is on Reply by Email. */
+  byEmail?: boolean;
+}
+
+function Probe({ dialogId, isDirectMode, email, byEmail = false }: ProbeProps) {
   useTicketClientChat({
     dialogId,
     isDirectMode,
@@ -45,7 +57,7 @@ function Probe({ dialogId, isDirectMode, email }: { dialogId: string | null; isD
     baselineModel: { provider: 'Claude', modelName: 'claude-sonnet', displayName: 'Sonnet' },
     modelsByProvider: undefined,
     onApprovalAnswered,
-    email,
+    email: { enabled: email, replyTarget: () => (byEmail ? EMAIL_TARGET : null) },
   });
   return null;
 }
@@ -55,8 +67,8 @@ function config(): UseChatEngineConfig {
   return captured.config;
 }
 
-function render(dialogId: string | null, isDirectMode = true, email = false) {
-  act(() => root.render(<Probe dialogId={dialogId} isDirectMode={isDirectMode} email={email} />));
+function render(dialogId: string | null, isDirectMode = true, email = false, byEmail = false) {
+  act(() => root.render(<Probe dialogId={dialogId} isDirectMode={isDirectMode} email={email} byEmail={byEmail} />));
 }
 
 describe('useTicketClientChat: the engine config', () => {
@@ -111,6 +123,28 @@ describe('useTicketClientChat: the engine config', () => {
     expect(service.resolveApprovalRequest).toHaveBeenNthCalledWith(1, 'request-1', true);
     expect(service.resolveApprovalRequest).toHaveBeenNthCalledWith(2, 'request-2', false);
     expect(onApprovalAnswered).toHaveBeenCalledTimes(2);
+  });
+
+  it('sends by email while the composer is on Reply by Email, and takes back a refused reply', async () => {
+    render('dialog-1', true, true, true);
+    const transport = config().transport;
+    if (transport.kind === 'stream') throw new Error('expected a live-tail transport');
+    publishEmail.mockResolvedValueOnce(true);
+    await expect(transport.publish('  hello  ', { dialogId: 'dialog-1' })).resolves.toBe(true);
+    expect(publishEmail).toHaveBeenCalledWith(EMAIL_TARGET, 'hello');
+    expect(service.sendMessage).not.toHaveBeenCalled();
+    expect(config().sendRefused).toBeTypeOf('function');
+  });
+
+  it('reads the channel when the message goes, not when the chat was built', async () => {
+    render('dialog-1', true, true, false);
+    const transport = config().transport;
+    if (transport.kind === 'stream') throw new Error('expected a live-tail transport');
+    render('dialog-1', true, true, true);
+    publishEmail.mockResolvedValueOnce(true);
+    await transport.publish('hello', { dialogId: 'dialog-1' });
+    expect(publishEmail).toHaveBeenCalledTimes(1);
+    expect(service.sendMessage).not.toHaveBeenCalled();
   });
 
   describe('the history pages', () => {

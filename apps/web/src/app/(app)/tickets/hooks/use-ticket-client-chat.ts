@@ -21,7 +21,7 @@ import {
   useChatEngine,
 } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   type SupportedModelsByProvider,
   getModelLabelByName,
@@ -33,6 +33,9 @@ import { useNatsAppConfig } from '@/lib/nats/nats-app-config';
 import { useAuthStore } from '@/stores';
 import { postMingoGraphql } from '../../mingo/hooks/use-mingo-unified-chat-state';
 import { ASSISTANT_CONFIG, CHAT_TYPE, NATS_TOPICS, OWNER_TYPE } from '../constants';
+import { isEmailReplyRefusal } from '../email/send-ticket-reply';
+import { useEmailReplyPublisher } from '../email/use-email-reply-publisher';
+import type { TicketChatEmail } from '../email/use-ticket-email-side';
 import { ticketService } from '../services';
 import { ticketChatStore } from '../stores/ticket-chat-store';
 
@@ -81,8 +84,11 @@ interface UseTicketClientChatOptions {
   modelsByProvider: SupportedModelsByProvider | undefined;
   /** An approval was answered: the ticket's status lock and transitions moved. */
   onApprovalAnswered: () => void;
-  /** Emails draw as emails. Only where the backend runs email-to-ticket (the `email-to-ticket` flag). */
-  email?: boolean;
+  /**
+   * Email-to-ticket (the `email-to-ticket` flag): emails draw as emails, and a message the composer sends by email goes
+   * out as a reply by email (`sendTicketReply`) instead of a chat message.
+   */
+  email?: TicketChatEmail;
 }
 
 export function useTicketClientChat({
@@ -92,16 +98,24 @@ export function useTicketClientChat({
   baselineModel,
   modelsByProvider,
   onApprovalAnswered,
-  email = false,
+  email,
 }: UseTicketClientChatOptions): UnifiedChatState {
   const { toast } = useToast();
   const { getWsUrl, onBeforeReconnect } = useNatsAppConfig();
+  const publishEmail = useEmailReplyPublisher();
+  // Read at send time, so the transport (and the live tail under it) is not rebuilt when the composer's channel moves.
+  const emailSend = useRef({ replyTarget: email?.replyTarget, publishEmail });
+  useEffect(() => {
+    emailSend.current = { replyTarget: email?.replyTarget, publishEmail };
+  });
 
   const transport = useMemo<ChatTransport>(
     () => ({
       replays: true,
       useLiveTail: jetStreamLiveTail({ getNatsWsUrl: getWsUrl, topic: NATS_TOPICS.MESSAGE, onBeforeReconnect }),
       publish: async (text, options) => {
+        const target = emailSend.current.replyTarget?.();
+        if (target) return emailSend.current.publishEmail(target, text.trim());
         if (!options.dialogId) return false;
         await ticketService.sendMessage(options.dialogId, text.trim(), CHAT_TYPE.CLIENT);
         return true;
@@ -126,7 +140,7 @@ export function useTicketClientChat({
   return useChatEngine(
     {
       transport,
-      history: { fetchDialogMessages: email ? fetchClientChatHistoryWithEmail : fetchClientChatHistory },
+      history: { fetchDialogMessages: email?.enabled ? fetchClientChatHistoryWithEmail : fetchClientChatHistory },
       store: ticketChatStore,
       side: 'client',
       dialogId,
@@ -137,6 +151,8 @@ export function useTicketClientChat({
       directMode: isDirectMode,
       directMessages: { ownDirectOwnerType: OWNER_TYPE.ADMIN, ownUserId },
       sendSupersedesPending: true,
+      // A reply by email the server refused stored nothing: its bubble is taken back (the toast says why).
+      sendRefused: isEmailReplyRefusal,
       historyModelLabel,
       modelProvider: baselineModel?.provider ?? null,
       modelLabel: baselineModel?.displayName ?? null,
