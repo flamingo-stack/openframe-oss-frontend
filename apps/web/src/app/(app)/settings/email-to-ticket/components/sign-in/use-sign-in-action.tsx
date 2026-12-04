@@ -45,6 +45,7 @@ export function useSignInAction(
     pollQuery,
     outcome: data?.sendAsSignIn?.outcome,
     checking,
+    showsRefusal: false,
   });
   if (!data || !(data.actions.includes(MailboxAction.SIGN_IN) || awaiting)) return undefined;
   return {

@@ -35,19 +35,21 @@ const POLL_QUERY = { kind: 'Request' } as never;
 interface Props {
   outcome: string | null;
   checking: boolean;
+  showsRefusal?: boolean;
 }
 
 let container: HTMLDivElement;
 let root: Root;
 const seen: { awaiting?: boolean } = {};
 
-function Probe({ outcome, checking }: Props) {
+function Probe({ outcome, checking, showsRefusal = true }: Props) {
   const { awaiting } = useSendAsSignInCheck({
     mailboxId: 'TWFpbGJveDox',
     supportAddress: 'support@acme.test',
     pollQuery: POLL_QUERY,
     outcome,
     checking,
+    showsRefusal,
   });
   useEffect(() => {
     seen.awaiting = awaiting;
@@ -113,6 +115,16 @@ describe('useSendAsSignInCheck', () => {
     expect(relay.fetchQuery).toHaveBeenCalledTimes(2);
     await render({ outcome: 'GRANTED', checking: false });
     expect(toast).toHaveBeenCalledTimes(1);
+  });
+
+  it('on a page without the card, says a refused Send As in a toast', async () => {
+    openAt('?id=TWFpbGJveDox&emailSignIn=PENDING');
+    await render({ outcome: null, checking: false, showsRefusal: false });
+    openAt('?id=TWFpbGJveDox');
+    await render({ outcome: 'SEND_AS_DENIED', checking: false, showsRefusal: false });
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "This account can't send as support@acme.test", variant: 'destructive' }),
+    );
   });
 
   it('gives up after 2 minutes and says the check is still running', async () => {

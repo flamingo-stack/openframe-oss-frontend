@@ -107,6 +107,7 @@ describe('SendAsSignInView', () => {
     const locked = container.querySelector('button');
     expect(locked?.disabled).toBe(true);
     expect(locked?.textContent?.trim()).toBe('');
+    expect(locked?.getAttribute('aria-label')).toBe('Sign in');
   });
 
   it('starting: the button is locked while the page leaves for the provider', async () => {

@@ -100,14 +100,21 @@ describe('the way back', () => {
     expect(returnToast('ERROR')?.variant).toBe('destructive');
   });
 
-  it('says how the check ended; a refused Send As is the alert, not a toast', () => {
-    expect(outcomeToast('GRANTED', 'support@acme.test')).toEqual({
+  it('says how the check ended; a refused Send As is the alert where the page has the card', () => {
+    expect(outcomeToast('GRANTED', 'support@acme.test', true)).toEqual({
       title: 'Signed in',
       description: 'Replies by email now leave as support@acme.test.',
       variant: 'success',
     });
-    expect(outcomeToast('SEND_AS_DENIED', 'support@acme.test')).toBeNull();
-    expect(outcomeToast('EXPIRED', 'support@acme.test')?.title).toBe('Sign-in expired');
+    expect(outcomeToast('SEND_AS_DENIED', 'support@acme.test', true)).toBeNull();
+    expect(outcomeToast('EXPIRED', 'support@acme.test', true)?.title).toBe('Sign-in expired');
+  });
+
+  it('says a refused Send As in a toast on a page without the card (the Mailbox page)', () => {
+    expect(outcomeToast('SEND_AS_DENIED', 'support@acme.test', false)).toMatchObject({
+      title: "This account can't send as support@acme.test",
+      variant: 'destructive',
+    });
   });
 
   it('returns to this https page without an earlier answer, keeping its other params', () => {

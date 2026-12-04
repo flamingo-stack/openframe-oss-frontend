@@ -129,10 +129,22 @@ export function returnToast(value: EmailSignInReturn): SignInToast | null {
   return null;
 }
 
-/** What the page says when the check it waited for decides. A refused Send As is the card's red alert, no toast. */
-export function outcomeToast(outcome: string, supportAddress: string): SignInToast | null {
+/**
+ * What the page says when the check it waited for decides. A refused Send As is said by the card's red alert where the
+ * page has the card (`showsRefusal`); the Mailbox page has none, so it says it here.
+ */
+export function outcomeToast(outcome: string, supportAddress: string, showsRefusal: boolean): SignInToast | null {
   if (outcome === SendAsSignInOutcome.GRANTED) {
     return { title: 'Signed in', description: `Replies by email now leave as ${supportAddress}.`, variant: 'success' };
+  }
+  if (outcome === SendAsSignInOutcome.SEND_AS_DENIED) {
+    return showsRefusal
+      ? null
+      : {
+          title: `This account can't send as ${supportAddress}`,
+          description: 'Ask your admin to give it Send As permission for the mailbox, then sign in again.',
+          variant: 'destructive',
+        };
   }
   if (outcome === SendAsSignInOutcome.CONSENT_DECLINED) return DECLINED;
   if (outcome === SendAsSignInOutcome.EXPIRED) return EXPIRED;

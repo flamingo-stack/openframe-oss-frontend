@@ -28,6 +28,8 @@ interface UseSendAsSignInCheckArgs {
   outcome: string | null | undefined;
   /** The stored attempt is being checked (its token is in, no outcome yet). */
   checking: boolean;
+  /** The page draws a refused Send As itself (the card's red alert); without the card it is said in a toast. */
+  showsRefusal: boolean;
 }
 
 /**
@@ -42,6 +44,7 @@ export function useSendAsSignInCheck({
   pollQuery,
   outcome,
   checking,
+  showsRefusal,
 }: UseSendAsSignInCheckArgs) {
   const environment = useRelayEnvironment();
   const { toast } = useToast();
@@ -71,9 +74,9 @@ export function useSendAsSignInCheck({
   useEffect(() => {
     if (!returnedPending || !outcome || told.current) return;
     told.current = true;
-    const message = outcomeToast(outcome, supportAddress ?? 'the mailbox');
+    const message = outcomeToast(outcome, supportAddress ?? 'the mailbox', showsRefusal);
     if (message) toast(message);
-  }, [returnedPending, outcome, supportAddress, toast]);
+  }, [returnedPending, outcome, supportAddress, showsRefusal, toast]);
 
   useEffect(() => {
     if (!following || decided || !mailboxId) return undefined;

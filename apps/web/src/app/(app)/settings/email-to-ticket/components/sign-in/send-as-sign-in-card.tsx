@@ -82,6 +82,7 @@ export function SendAsSignInCard({ mailbox, disabled = false, loading: loadingPr
     pollQuery: sendAsSignInCardPollQuery,
     outcome: data?.sendAsSignIn?.outcome,
     checking: stored ? sendAsCardForm(stored, false) === 'checking' : false,
+    showsRefusal: true,
   });
   const form = stored ? sendAsCardForm(stored, awaiting) : null;
   // Denied keeps its alert and the hint; Sign Out on it brings the sign-in back (Figma 4527:132567).

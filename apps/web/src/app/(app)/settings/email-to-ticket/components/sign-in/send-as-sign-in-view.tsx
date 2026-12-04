@@ -1,10 +1,14 @@
 'use client';
 
 import { TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
-import { AlertTriangleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import {
+  AlertTriangleIcon,
+  CheckCircleIcon,
+  HourglassIcon,
+} from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Alert, Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
-import type { ReactNode } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import { SEND_AS_INTRO, type SendAsAlertCopy } from '../../utils/send-as-presentation';
 
 export type SendAsAlertTone = 'success' | 'error' | 'progress';
@@ -15,11 +19,22 @@ export interface SendAsAlert extends SendAsAlertCopy {
   signOut: boolean;
 }
 
-// ODS's Alert has no success variant: the granted alert takes the success tokens itself (Figma 4527:132509).
-const TONE_CLASSES: Record<SendAsAlertTone, { variant: 'error' | 'warning' | undefined; className?: string }> = {
-  success: { variant: undefined, className: 'border-transparent bg-ods-success-secondary text-ods-success' },
-  error: { variant: 'error' },
-  progress: { variant: 'warning' },
+interface ToneLook {
+  variant: 'error' | 'warning' | undefined;
+  className?: string;
+  Icon: ComponentType<{ size?: number; 'aria-hidden'?: boolean }>;
+}
+
+// ODS's Alert has no success variant: the granted alert takes the success tokens itself (Figma 4527:132509). Each tone
+// has its own mark: a check for granted, the warning triangle for a refusal, an hourglass while it is checked.
+const TONE_LOOK: Record<SendAsAlertTone, ToneLook> = {
+  success: {
+    variant: undefined,
+    className: 'border-transparent bg-ods-success-secondary text-ods-success',
+    Icon: CheckCircleIcon,
+  },
+  error: { variant: 'error', Icon: AlertTriangleIcon },
+  progress: { variant: 'warning', Icon: HourglassIcon },
 };
 
 interface SendAsSignInViewProps {
@@ -39,7 +54,7 @@ interface SendAsSignInViewProps {
 
 /** One alert of the card: its icon, its two lines and, on granted and denied, Sign Out. */
 function SignInAlert({ alert, busy, onSignOut }: { alert: SendAsAlert; busy: boolean; onSignOut: () => void }) {
-  const tone = TONE_CLASSES[alert.tone];
+  const tone = TONE_LOOK[alert.tone];
   return (
     <Alert
       variant={tone.variant}
@@ -50,7 +65,7 @@ function SignInAlert({ alert, busy, onSignOut }: { alert: SendAsAlert; busy: boo
     >
       <div className="flex min-w-0 flex-1 items-start gap-[var(--spacing-system-m)]">
         <span className="shrink-0 pt-[var(--spacing-system-xxs)]">
-          <AlertTriangleIcon size={20} aria-hidden />
+          <tone.Icon size={20} aria-hidden />
         </span>
         <div className="grid min-w-0 grid-cols-1 gap-[var(--spacing-system-xxs)]">
           <p className="break-words text-h6">{alert.title}</p>
@@ -95,6 +110,8 @@ export function SendAsSignInView({
             onClick={onSignIn}
             disabled={locked}
             loading={starting}
+            // While the mailbox is read the label is a bar: the button still says what it is.
+            aria-label={signIn ? undefined : 'Sign in'}
             className="w-full content-md:w-auto"
           >
             {signIn ? signIn.label : <TextLineSkeleton as="span" type="h6" className="w-40" />}
