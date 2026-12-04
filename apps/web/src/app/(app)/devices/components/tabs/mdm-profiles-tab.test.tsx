@@ -8,12 +8,14 @@ import { MdmProfilesTab } from './mdm-profiles-tab';
 
 vi.mock('@/app/(app)/monitoring/profiles/profile-device-results', () => ({ ProfileResultsTable: () => null }));
 const enrolledAt = vi.hoisted(() => '2026-12-01T22:00:00Z');
+const useMachineProfiles = vi.hoisted(() => vi.fn());
 vi.mock('@/app/(app)/monitoring/profiles/use-profiles', () => ({
-  useMachineProfiles: () => ({ data: { state: 'MANAGED', enrolledAt, profiles: [] }, isSuccess: true }),
+  useMachineProfiles,
 }));
 vi.mock('@/app/components/shared', () => ({ SectionLoadError: () => null }));
 
 it('shows enrollment and links from the device to all configuration profiles', () => {
+  useMachineProfiles.mockReturnValue({ data: { state: 'MANAGED', enrolledAt, profiles: [] }, isSuccess: true });
   const container = document.createElement('div');
   const root = createRoot(container);
   try {
@@ -29,4 +31,12 @@ it('shows enrollment and links from the device to all configuration profiles', (
   } finally {
     act(() => root.unmount());
   }
+});
+
+it('distinguishes an unavailable enrollment state from a confirmed unenrolled device', () => {
+  useMachineProfiles.mockReturnValue({ data: null, isSuccess: true });
+  expect(renderToString(<MdmProfilesTab device={null} />)).toContain('Windows MDM enrollment status is unavailable.');
+
+  useMachineProfiles.mockReturnValue({ data: { state: 'UNENROLLED', profiles: [] }, isSuccess: true });
+  expect(renderToString(<MdmProfilesTab device={null} />)).toContain('Not enrolled');
 });

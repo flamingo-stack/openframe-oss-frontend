@@ -66,7 +66,7 @@ export function MdmProfilesTab({ device }: { device: Device | null }) {
           </dl>
         </Card>
       ) : (
-        query.isSuccess && <p className="text-ods-text-secondary">This PC is not enrolled in Windows MDM.</p>
+        query.isSuccess && <p className="text-ods-text-secondary">Windows MDM enrollment status is unavailable.</p>
       )}
       <div className="flex flex-wrap items-center justify-between gap-[var(--spacing-system-s)]">
         <h2 className="text-h3">Configuration Profiles</h2>
