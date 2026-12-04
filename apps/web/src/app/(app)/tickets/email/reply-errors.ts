@@ -2,6 +2,7 @@
 // the server's own sentences (`deliveryFailureReason`); a refusal's code gets one here, the server's message otherwise.
 // The copy is working text until the PM's (Q18).
 
+import { TICKET_CLOSED_REPLY } from './reply-channels';
 import type { EmailReplyDelivery } from './send-ticket-reply';
 
 export interface ReplyToast {
@@ -11,7 +12,7 @@ export interface ReplyToast {
 }
 
 const REFUSAL_COPY: Record<string, string> = {
-  EMAIL_REPLY_TICKET_CLOSED: 'The ticket is closed. Reopen it to reply.',
+  EMAIL_REPLY_TICKET_CLOSED: TICKET_CLOSED_REPLY,
   EMAIL_REPLY_NOT_AVAILABLE: 'Replies by email are off for this mailbox: someone has to sign in to it again.',
   EMAIL_REPLY_NO_MAILBOX: 'No support mailbox can send this reply.',
   EMAIL_REPLY_MAILBOX_NOT_ALLOWED: 'This mailbox cannot send replies for this ticket.',

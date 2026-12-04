@@ -1,10 +1,13 @@
 import type { TicketEmail, TicketEmailReply, TicketEmailReplyUnavailableReason } from './ticket-email-query';
 
+/** A closed ticket takes no reply by email: said on the email channel and on a refused send alike. */
+export const TICKET_CLOSED_REPLY = 'The ticket is closed. Reopen it to reply.';
+
 const EMAIL_UNAVAILABLE: Record<TicketEmailReplyUnavailableReason, string> = {
   NO_MAILBOX: 'No support mailbox is connected. Connect one in Settings → Email to ticket.',
   MAILBOX_CANNOT_SEND: "Replies by email are off: nobody has signed in to reply from this ticket's mailbox.",
   NO_RECIPIENT: 'There is no email address to reply to.',
-  TICKET_CLOSED: 'The ticket is closed. Reopen it to reply.',
+  TICKET_CLOSED: TICKET_CLOSED_REPLY,
 };
 
 /**
