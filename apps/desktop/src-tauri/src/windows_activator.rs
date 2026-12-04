@@ -71,6 +71,10 @@ pub(crate) fn init(app: &AppHandle) {
 }
 
 fn register(app: &AppHandle) {
+    use openframe_common::notify::{
+        self,
+        windows::{register_app_id, AppId},
+    };
     use winreg::{enums::*, RegKey};
 
     let Ok(exe) = std::env::current_exe() else {
@@ -87,29 +91,23 @@ fn register(app: &AppHandle) {
     // serve a press, and without CustomActivator the buttons resolve no activator
     // at all. A half-written registration is silent — every button simply does
     // nothing — so it must not be reported as success.
+    // DisplayName and IconUri are cosmetic and never fail it. A shortcut with the
+    // AUMID does not give toasts the icon; only `IconUri` does (seen on an MSI install).
     let command = format!("\"{}\" {TOAST_ACTIVATED_ARG}", exe.display());
     let server = format!(r"Software\Classes\CLSID\{clsid}\LocalServer32");
     let config = app.config();
-    let aumid = format!(r"Software\Classes\AppUserModelId\{}", config.identifier);
     let written = hkcu
         .create_subkey(&server)
         .and_then(|(key, _)| key.set_value("", &command))
-        .and_then(|()| hkcu.create_subkey(&aumid))
-        .and_then(|(key, _)| {
-            // The notification's identity: the name beside the header icon, and
-            // the header icon itself. Cosmetic, so neither is allowed to fail the
-            // registration that makes the buttons work.
-            //
-            // A shortcut carrying the AUMID is not enough for the icon even when
-            // it has the right one — verified on an MSI install whose Start Menu
-            // shortcut points at the app's own `icon.ico` and whose toasts came
-            // up blank until `IconUri` was set.
-            let display_name = config.product_name.as_deref().unwrap_or("OpenFrame");
-            let _ = key.set_value("DisplayName", &display_name);
-            if let Some(logo) = logo {
-                let _ = key.set_value("IconUri", &logo.display().to_string());
-            }
-            key.set_value("CustomActivator", &clsid)
+        .map_err(notify::Error::from)
+        .and_then(|()| {
+            register_app_id(&AppId {
+                id: &config.identifier,
+                display_name: config.product_name.as_deref().unwrap_or("OpenFrame"),
+                icon: logo,
+                icon_background: None,
+                custom_activator: Some(&clsid),
+            })
         });
     match written {
         Ok(()) => log::info!("[notifications] toast activator registered as {clsid}"),
