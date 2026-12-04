@@ -1,7 +1,5 @@
-'use no memo';
-
 /**
- * The sign-in card's forms (Figma 4527:132452 not signed in, 4527:132509 granted, 4527:132567 denied): what each draws
+ * The sign-in card's forms (Figma 4527-132452 not signed in, 4527-132509 granted, 4527-132567 denied): what each draws
  * and which control acts, and the locked card while the mailbox is read.
  */
 

@@ -3,6 +3,7 @@
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import {
   Link01BreakIcon,
+  Login01Icon,
   PenEditIcon,
   Refresh01LeftIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
@@ -13,7 +14,7 @@ import {
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { graphql, useFragment, useLazyLoadQuery } from 'react-relay';
 import type { mailboxDetailView_forwarding$key } from '@/__generated__/mailboxDetailView_forwarding.graphql';
 import type { mailboxDetailViewQuery as MailboxDetailViewQueryType } from '@/__generated__/mailboxDetailViewQuery.graphql';
@@ -22,7 +23,7 @@ import { MailboxAction } from '@/generated/schema-enums';
 import { routes } from '@/lib/routes';
 import { useForwardingTest } from '../forwarding/use-forwarding-test';
 import { MailboxPageFrame } from '../shared/mailbox-page-frame';
-import { useSignInAction } from '../sign-in/use-sign-in-action';
+import { type RunningAction, useSignInAction } from '../sign-in/use-sign-in-action';
 import { DisconnectMailboxDialog } from './disconnect-mailbox-dialog';
 import { MailboxDetailTabs } from './mailbox-detail-tabs';
 import { MailboxStats } from './mailbox-stats';
@@ -60,17 +61,22 @@ const mailboxDetailViewForwardingFragment = graphql`
 
 const ACTION_ICON_CLASS = 'h-5 w-5 text-ods-text-secondary';
 
-interface CheckForwardingAction {
-  onClick: () => void;
-  /** A run is starting or waiting for its email: the button spins until the run is decided. */
-  running: boolean;
+function runningButton(label: string, icon: ReactNode, action: RunningAction): PageActionButton {
+  return {
+    label,
+    variant: 'outline',
+    icon,
+    onClick: action.onClick,
+    loading: action.running,
+    disabled: action.running,
+  };
 }
 
 function actionsFor(
   id: string,
   onDisconnect: () => void,
-  checkForwarding?: CheckForwardingAction,
-  signIn?: PageActionButton,
+  checkForwarding?: RunningAction,
+  signIn?: RunningAction,
 ): PageActionButton[] {
   const actions: PageActionButton[] = [
     {
@@ -87,24 +93,19 @@ function actionsFor(
     },
   ];
   if (checkForwarding) {
-    actions.push({
-      label: 'Check Forwarding',
-      variant: 'outline',
-      icon: <Refresh01LeftIcon className={ACTION_ICON_CLASS} />,
-      onClick: checkForwarding.onClick,
-      loading: checkForwarding.running,
-      disabled: checkForwarding.running,
-    });
+    actions.push(
+      runningButton('Check Forwarding', <Refresh01LeftIcon className={ACTION_ICON_CLASS} />, checkForwarding),
+    );
   }
-  if (signIn) actions.push(signIn);
+  if (signIn) actions.push(runningButton('Sign In', <Login01Icon className={ACTION_ICON_CLASS} />, signIn));
   return actions;
 }
 
 /**
  * `/settings/email-to-ticket/details?id=` (Figma 4527-132198): the mailbox's card and its 30-day counters, with
- * Disconnect and Edit Mailbox, and Check Forwarding on a NOT RECEIVING mailbox (Figma 4631-6900): the test's result
- * moves the receiving state in the card. Under them, Tickets on Hold and Block List (`?tab=`).
- * Sign In while replies by email are off (Figma 4631-7277).
+ * Disconnect and Edit Mailbox, Check Forwarding on a NOT RECEIVING mailbox (Figma 4631-6900; the test's result moves
+ * the receiving state in the card) and Sign In while replies by email are off (Figma 4631-7277). Under them, Tickets
+ * on Hold and Block List (`?tab=`).
  */
 export function MailboxDetailView({ id, loading = false }: { id: string; loading?: boolean }) {
   return (

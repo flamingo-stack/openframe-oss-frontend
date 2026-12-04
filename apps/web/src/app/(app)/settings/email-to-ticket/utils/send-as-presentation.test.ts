@@ -1,6 +1,6 @@
 /**
- * The send-only sign-in card's form and copy (contract part A, F20, F83, D45; Figma 4527:132452, 4527:132509,
- * 4527:132567), and the address the provider sends the admin back to.
+ * The send-only sign-in card's form and copy (contract part A, F20, F83, D45; Figma 4527-132452, 4527-132509,
+ * 4527-132567), and the address the provider sends the admin back to.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -82,6 +82,11 @@ describe('copy', () => {
     for (const state of ['NOT_CONNECTED', 'CANNOT_SEND']) expect(signInHint(state)).not.toMatch(/OpenFrame/);
     expect(signInHint('CANNOT_SEND')).toMatch(/stopped working/);
   });
+
+  it('says nothing while replies by email are on, and reads a state it does not know as off', () => {
+    expect(signInHint('CONNECTED')).toBeNull();
+    expect(signInHint('SOMETHING_NEW')).toBe(signInHint('NOT_CONNECTED'));
+  });
 });
 
 describe('the way back', () => {
@@ -100,19 +105,21 @@ describe('the way back', () => {
     expect(returnToast('ERROR')?.variant).toBe('destructive');
   });
 
+  const microsoft = { provider: 'MICROSOFT_365', supportAddress: 'support@acme.test', account: 'kai@acme.test' };
+
   it('says how the check ended; a refused Send As is the alert where the page has the card', () => {
-    expect(outcomeToast('GRANTED', 'support@acme.test', true)).toEqual({
+    expect(outcomeToast('GRANTED', microsoft, true)).toEqual({
       title: 'Signed in',
       description: 'Replies by email now leave as support@acme.test.',
       variant: 'success',
     });
-    expect(outcomeToast('SEND_AS_DENIED', 'support@acme.test', true)).toBeNull();
-    expect(outcomeToast('EXPIRED', 'support@acme.test', true)?.title).toBe('Sign-in expired');
+    expect(outcomeToast('SEND_AS_DENIED', microsoft, true)).toBeNull();
+    expect(outcomeToast('EXPIRED', microsoft, true)?.title).toBe('Sign-in expired');
   });
 
-  it('says a refused Send As in a toast on a page without the card (the Mailbox page)', () => {
-    expect(outcomeToast('SEND_AS_DENIED', 'support@acme.test', false)).toMatchObject({
-      title: "This account can't send as support@acme.test",
+  it('says a refused Send As in a toast on a page without the card (the Mailbox page), as the card says it', () => {
+    expect(outcomeToast('SEND_AS_DENIED', microsoft, false)).toEqual({
+      ...deniedAlert(microsoft),
       variant: 'destructive',
     });
   });
@@ -130,7 +137,7 @@ describe('the way back', () => {
     );
   });
 
-  it('leaves the return to the server off https (local development, an app shell)', () => {
+  it('leaves the return to the server off https (local development)', () => {
     expect(
       signInReturnUrl({ protocol: 'http:', origin: 'http://localhost:3000', pathname: '/x', search: '' }),
     ).toBeNull();

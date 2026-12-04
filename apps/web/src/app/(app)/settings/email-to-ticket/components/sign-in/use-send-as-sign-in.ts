@@ -1,11 +1,12 @@
 'use client';
 
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { graphql, useMutation } from 'react-relay';
 import type { useSendAsSignInSignOutMutation as SignOutMutationType } from '@/__generated__/useSendAsSignInSignOutMutation.graphql';
 import type { useSendAsSignInStartMutation as StartMutationType } from '@/__generated__/useSendAsSignInStartMutation.graphql';
 import { getRelayErrorCodes } from '@/lib/handle-api-error';
+import { isAppShell } from '@/lib/platform';
 import { mailboxRequestErrorMessage, mailboxUserErrorMessage } from '../../utils/mailbox-errors';
 import { signInReturnUrl } from '../../utils/send-as-presentation';
 
@@ -40,26 +41,41 @@ const signOutMutation = graphql`
   }
 `;
 
-/** The provider's client is not set up on this workspace's backend (contract part A, a top-level 5xx). */
-const NOT_CONFIGURED = 'INTERNAL_ERROR';
+/**
+ * A top-level failure of the server: the provider's client not set up on this workspace's backend (contract part A),
+ * or any other failure of its own. The code does not tell them apart, so the message names both.
+ */
+const SERVER_FAILED = 'INTERNAL_ERROR';
 
 /**
  * Sign in and Sign Out of the send-only sign-in (contract part A, `startSendAsSignIn`, `signOutSendAs`). Sign in opens
  * an attempt and leaves for the provider's consent page in this window; the provider sends the admin back to this page
- * with `emailSignIn`, which `useSendAsSignInCheck` reads. The button keeps spinning until the page is gone.
+ * with `emailSignIn`, which `useSendAsSignInCheck` reads. The button keeps spinning until the page is gone, except in
+ * an app shell, whose page stays.
  */
 export function useSendAsSignIn(mailboxId: string | null) {
   const { toast } = useToast();
   const [commitStart, isStarting] = useMutation<StartMutationType>(startMutation);
   const [commitSignOut, isSigningOut] = useMutation<SignOutMutationType>(signOutMutation);
   const [leaving, setLeaving] = useState(false);
+  // Back from the provider's page, a page the browser kept comes back as it was left, spinning.
+  useEffect(() => {
+    const back = (event: PageTransitionEvent) => {
+      if (event.persisted) setLeaving(false);
+    };
+    window.addEventListener('pageshow', back);
+    return () => window.removeEventListener('pageshow', back);
+  }, []);
 
   const start = () => {
     if (!mailboxId) return;
     const fail = (description: string) => {
       toast({ title: 'Could not start the sign-in', description, variant: 'destructive' });
     };
-    const returnUrl = signInReturnUrl(window.location);
+    // An app shell takes the server's default return: its own origin is no OpenFrame host (Android's is
+    // `https://localhost`), and the mobile shells hand the provider's page to the system browser, so this page stays.
+    const shell = isAppShell();
+    const returnUrl = shell ? null : signInReturnUrl(window.location);
     commitStart({
       variables: { input: { mailboxId, ...(returnUrl ? { returnUrl } : {}) } },
       onCompleted: ({ startSendAsSignIn: { authorizeUrl, userErrors } }) => {
@@ -72,13 +88,13 @@ export function useSendAsSignIn(mailboxId: string | null) {
           fail('Try again in a moment.');
           return;
         }
-        setLeaving(true);
+        if (!shell) setLeaving(true);
         window.location.assign(authorizeUrl);
       },
       onError: error =>
         fail(
-          getRelayErrorCodes(error).includes(NOT_CONFIGURED)
-            ? 'Sign-in for this provider is not set up on this workspace yet.'
+          getRelayErrorCodes(error).includes(SERVER_FAILED)
+            ? 'Try again in a moment. If it keeps failing, sign-in for this provider may not be set up on this workspace yet.'
             : mailboxRequestErrorMessage(error),
         ),
     });

@@ -12,7 +12,6 @@ import {
   deniedAlert,
   grantedAlert,
   type SendAsCardForm,
-  sendAsCardForm,
   signInHint,
   signInLabel,
 } from '../../utils/send-as-presentation';
@@ -28,9 +27,9 @@ const sendAsSignInCardFragment = graphql`
     replyState
     signedInAccount
     sendAsSignIn {
-      outcome
       account
     }
+    ...useSendAsSignInCheck_mailbox
   }
 `;
 
@@ -61,31 +60,23 @@ interface SendAsSignInCardProps {
   mailbox: sendAsSignInCard_mailbox$key | null;
   /** The page around it is saving or leaving. */
   disabled?: boolean;
-  loading?: boolean;
 }
 
 /**
  * The send-only sign-in of a mailbox (contract part A, F20, F83): sign in with the provider, follow the check at consent
  * when the provider sends the admin back, sign out. Used on the setup page and on Edit Mailbox.
  */
-export function SendAsSignInCard({ mailbox, disabled = false, loading: loadingProp = false }: SendAsSignInCardProps) {
+export function SendAsSignInCard({ mailbox, disabled = false }: SendAsSignInCardProps) {
   const scoped = useLoadingScope();
   const fragment = useFragment(sendAsSignInCardFragment, mailbox);
-  const data = scoped || loadingProp ? null : fragment;
+  const data = scoped ? null : fragment;
   const { start, signOut, isStarting, isSigningOut } = useSendAsSignIn(data?.id ?? null);
-  const stored = data
-    ? { replyState: data.replyState, outcome: data.sendAsSignIn?.outcome, account: data.sendAsSignIn?.account }
-    : null;
-  const { awaiting } = useSendAsSignInCheck({
-    mailboxId: data?.id ?? null,
-    supportAddress: data?.supportAddress ?? null,
+  const { form } = useSendAsSignInCheck({
+    mailbox: data ?? null,
     pollQuery: sendAsSignInCardPollQuery,
-    outcome: data?.sendAsSignIn?.outcome,
-    checking: stored ? sendAsCardForm(stored, false) === 'checking' : false,
     showsRefusal: true,
   });
-  const form = stored ? sendAsCardForm(stored, awaiting) : null;
-  // Denied keeps its alert and the hint; Sign Out on it brings the sign-in back (Figma 4527:132567).
+  // Denied keeps its alert and the hint; Sign Out on it brings the sign-in back (Figma 4527-132567).
   const offersSignIn = form === 'sign-in';
   const replyOff = form === 'sign-in' || form === 'denied';
   const provider = data ? mailboxProviderPresentation(data.provider) : null;

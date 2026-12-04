@@ -48,9 +48,9 @@ interface EditMailboxFormProps {
 }
 
 /**
- * Edit Mailbox (Figma 4679:130269): the send-only sign-in, the routing defaults and the Block list of a saved mailbox. With no mailbox
- * (the record is still being read, or the page is on its way elsewhere) it is the same form, locked: nothing fetches
- * and nothing submits.
+ * Edit Mailbox (Figma 4679-130269): the send-only sign-in, the routing defaults and the Block list of a saved mailbox.
+ * With no mailbox (the record is still being read, or the page is on its way elsewhere) it is the same form, locked:
+ * nothing fetches and nothing submits.
  */
 export function EditMailboxForm({ mailbox, blockList }: EditMailboxFormProps) {
   const data = useFragment(editMailboxFormFragment, mailbox);

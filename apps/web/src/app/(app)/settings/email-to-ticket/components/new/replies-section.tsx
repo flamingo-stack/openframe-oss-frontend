@@ -10,7 +10,7 @@ const repliesSectionFragment = graphql`
   }
 `;
 
-/** Replies on the setup page (Figma 4527:132452): the heading over the send-only sign-in. */
+/** Replies on the setup page (Figma 4527-132452): the heading over the send-only sign-in. */
 export function RepliesSection({ mailbox, disabled }: { mailbox: repliesSection_mailbox$key; disabled: boolean }) {
   const data = useFragment(repliesSectionFragment, mailbox);
   return (

@@ -80,8 +80,9 @@ interface PendingMailboxFormProps {
 
 /**
  * The setup of a mailbox not saved yet: provider, its forwarding address, steps and test, the send-only sign-in, the
- * routing defaults, the Block list, Save Mailbox and Disconnect. Save takes no passed test and leaves the receiving state as the test left it
- * (D52): a mailbox saved untested stays NOT RECEIVING until Check Forwarding on its details page passes.
+ * routing defaults, the Block list, Save Mailbox and Disconnect. Save takes no passed test and leaves the receiving
+ * state as the test left it (D52): a mailbox saved untested stays NOT RECEIVING until Check Forwarding on its details
+ * page passes.
  */
 export function PendingMailboxForm({ mailbox, onLeavingChange }: PendingMailboxFormProps) {
   const data = useFragment(pendingMailboxFormFragment, mailbox);
