@@ -22,6 +22,7 @@ import { MailboxAction } from '@/generated/schema-enums';
 import { routes } from '@/lib/routes';
 import { useForwardingTest } from '../forwarding/use-forwarding-test';
 import { MailboxPageFrame } from '../shared/mailbox-page-frame';
+import { useSignInAction } from '../sign-in/use-sign-in-action';
 import { DisconnectMailboxDialog } from './disconnect-mailbox-dialog';
 import { MailboxDetailTabs } from './mailbox-detail-tabs';
 import { MailboxStats } from './mailbox-stats';
@@ -40,6 +41,7 @@ const mailboxDetailViewQuery = graphql`
       ...mailboxSummaryCard_mailbox
       ...mailboxStats_mailbox
       ...disconnectMailboxDialog_mailbox
+      ...useSignInAction_mailbox
     }
   }
 `;
@@ -64,7 +66,12 @@ interface CheckForwardingAction {
   running: boolean;
 }
 
-function actionsFor(id: string, onDisconnect: () => void, checkForwarding?: CheckForwardingAction): PageActionButton[] {
+function actionsFor(
+  id: string,
+  onDisconnect: () => void,
+  checkForwarding?: CheckForwardingAction,
+  signIn?: PageActionButton,
+): PageActionButton[] {
   const actions: PageActionButton[] = [
     {
       label: 'Disconnect',
@@ -89,6 +96,7 @@ function actionsFor(id: string, onDisconnect: () => void, checkForwarding?: Chec
       disabled: checkForwarding.running,
     });
   }
+  if (signIn) actions.push(signIn);
   return actions;
 }
 
@@ -96,9 +104,7 @@ function actionsFor(id: string, onDisconnect: () => void, checkForwarding?: Chec
  * `/settings/email-to-ticket/details?id=` (Figma 4527-132198): the mailbox's card and its 30-day counters, with
  * Disconnect and Edit Mailbox, and Check Forwarding on a NOT RECEIVING mailbox (Figma 4631-6900): the test's result
  * moves the receiving state in the card. Under them, Tickets on Hold and Block List (`?tab=`).
- *
- * Not drawn yet, waiting on the backend: the Sign In status action (`startSendAsSignIn` answers NOT_IMPLEMENTED until
- * CU-17tkuw66n95).
+ * Sign In while replies by email are off (Figma 4631-7277).
  */
 export function MailboxDetailView({ id, loading = false }: { id: string; loading?: boolean }) {
   return (
@@ -137,6 +143,7 @@ function MailboxDetailQuery({ id }: { id: string }) {
     { fetchPolicy: 'store-and-network', fetchKey: retryKey },
   );
   const forwarding = useFragment<mailboxDetailView_forwarding$key>(mailboxDetailViewForwardingFragment, mailbox);
+  const signIn = useSignInAction(mailbox ?? null, mailboxDetailViewQuery);
   const forwardingTest = useForwardingTest({
     mailboxId: id,
     pollQuery: mailboxDetailViewQuery,
@@ -167,7 +174,7 @@ function MailboxDetailQuery({ id }: { id: string }) {
   return (
     <MailboxPageFrame
       title={mailbox.supportAddress}
-      actions={actionsFor(mailbox.id, () => setDisconnectOpen(true), checkForwarding)}
+      actions={actionsFor(mailbox.id, () => setDisconnectOpen(true), checkForwarding, signIn)}
     >
       <MailboxSummaryCard mailbox={mailbox} />
       <MailboxStats mailbox={mailbox} />

@@ -25,10 +25,8 @@ const editMailboxViewQuery = graphql`
 `;
 
 /**
- * `/settings/email-to-ticket/edit?id=` (Figma 4679-130269): the routing defaults of new tickets and the Block list.
- *
- * Not drawn yet, waiting on the backend: the send-only sign-in card (`startSendAsSignIn` / `signOutSendAs` answer
- * NOT_IMPLEMENTED until CU-17tkuw66n95).
+ * `/settings/email-to-ticket/edit?id=` (Figma 4679-130269): the send-only sign-in, the routing defaults of new tickets
+ * and the Block list.
  */
 export function EditMailboxView({ id, loading = false }: { id: string; loading?: boolean }) {
   return (

@@ -30,6 +30,7 @@ import { SAVE_MAILBOX_ACTION } from '../shared/mailbox-page-frame';
 import { ForwardingCard } from './forwarding-card';
 import { IdentityFields, supportAddressSchema } from './identity-fields';
 import { GENERATE_LABEL, NewMailboxFrame } from './new-mailbox-frame';
+import { RepliesSection } from './replies-section';
 import { useGenerateMailbox } from './use-generate-mailbox';
 
 const pendingMailboxFormFragment = graphql`
@@ -38,6 +39,7 @@ const pendingMailboxFormFragment = graphql`
     supportAddress
     provider
     ...forwardingCard_mailbox
+    ...repliesSection_mailbox
     ...disconnectMailboxDialog_mailbox
   }
 `;
@@ -77,8 +79,8 @@ interface PendingMailboxFormProps {
 }
 
 /**
- * The setup of a mailbox not saved yet: provider, its forwarding address, steps and test, the routing defaults, the
- * Block list, Save Mailbox and Disconnect. Save takes no passed test and leaves the receiving state as the test left it
+ * The setup of a mailbox not saved yet: provider, its forwarding address, steps and test, the send-only sign-in, the
+ * routing defaults, the Block list, Save Mailbox and Disconnect. Save takes no passed test and leaves the receiving state as the test left it
  * (D52): a mailbox saved untested stays NOT RECEIVING until Check Forwarding on its details page passes.
  */
 export function PendingMailboxForm({ mailbox, onLeavingChange }: PendingMailboxFormProps) {
@@ -185,6 +187,8 @@ export function PendingMailboxForm({ mailbox, onLeavingChange }: PendingMailboxF
       ) : (
         <ForwardingCard mailbox={data} disabled={busy} />
       )}
+      {/* The sign-in belongs to this mailbox: an address changed and not generated again has none yet. */}
+      {!addressChanged && <RepliesSection mailbox={data} disabled={busy} />}
       <MailboxDefaultsFields control={form.control} setValue={form.setValue} disabled={busy} />
       <BlockListFields control={form.control} disabled={busy} />
       <DisconnectMailboxDialog
