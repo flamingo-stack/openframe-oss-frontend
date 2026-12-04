@@ -1,12 +1,18 @@
+import { presentationFor } from '@/lib/exhaustive-map';
 import type { TicketEmail, TicketEmailReply, TicketEmailReplyUnavailableReason } from './ticket-email-query';
 
-/** A closed ticket takes no reply by email: said on the email channel and on a refused send alike. */
+// Said on the email channel and on a refused send alike: the ticket closed, no address to answer, the mailbox's sign-in
+// missing, no mailbox able to send.
 export const TICKET_CLOSED_REPLY = 'The ticket is closed. Reopen it to reply.';
+export const NO_RECIPIENT_REPLY = 'There is no email address to reply to.';
+export const MAILBOX_CANNOT_SEND_REPLY =
+  "Replies by email are off: nobody has signed in to reply from this ticket's mailbox.";
+export const NO_MAILBOX_REPLY = 'No support mailbox can send this reply.';
 
 const EMAIL_UNAVAILABLE: Record<TicketEmailReplyUnavailableReason, string> = {
   NO_MAILBOX: 'No support mailbox is connected. Connect one in Settings → Email to ticket.',
-  MAILBOX_CANNOT_SEND: "Replies by email are off: nobody has signed in to reply from this ticket's mailbox.",
-  NO_RECIPIENT: 'There is no email address to reply to.',
+  MAILBOX_CANNOT_SEND: MAILBOX_CANNOT_SEND_REPLY,
+  NO_RECIPIENT: NO_RECIPIENT_REPLY,
   TICKET_CLOSED: TICKET_CLOSED_REPLY,
 };
 
@@ -16,9 +22,6 @@ const EMAIL_UNAVAILABLE: Record<TicketEmailReplyUnavailableReason, string> = {
  */
 const RECIPIENT_NOT_PICKED =
   'Several people use this device and none is the main user, so who gets the reply cannot be chosen here yet.';
-
-/** The API says email is available but gives no mailbox to leave through: not expected, said rather than sent. */
-const NO_MAILBOX_OFFERED = 'No mailbox can send this reply right now.';
 
 export type ReplyChannel = 'email' | 'chat';
 
@@ -55,11 +58,13 @@ function chatUnavailableReason(email: TicketEmail, closed: boolean): string {
 function emailChannel(reply: TicketEmailReply | null): ReplyChannels['email'] {
   if (!reply?.available) {
     const reason = reply?.unavailableReason;
-    return { available: false, reason: reason ? EMAIL_UNAVAILABLE[reason] : NO_MAILBOX_OFFERED };
+    return { available: false, reason: presentationFor(EMAIL_UNAVAILABLE, reason) ?? NO_MAILBOX_REPLY };
   }
-  const mailbox = reply.mailboxes.find(entry => entry.suggested) ?? reply.mailboxes[0];
-  if (!mailbox) return { available: false, reason: NO_MAILBOX_OFFERED };
-  const route: EmailReplyRoute = reply.mailboxes.length > 1 ? { mailboxId: mailbox.mailbox.id } : {};
+  // No mailbox offered, or several and none suggested: not expected, said rather than sent from a mailbox nobody chose.
+  const several = reply.mailboxes.length > 1;
+  const mailbox = several ? reply.mailboxes.find(entry => entry.suggested) : reply.mailboxes[0];
+  if (!mailbox) return { available: false, reason: NO_MAILBOX_REPLY };
+  const route: EmailReplyRoute = several ? { mailboxId: mailbox.mailbox.id } : {};
   if (reply.toOptions.length === 0) return { available: true, route };
   const picked = reply.toOptions.find(option => option.suggested);
   return picked
@@ -92,4 +97,9 @@ export function defaultReplyChannel(channels: ReplyChannels): ReplyChannel {
 export function activeReplyChannel(channels: ReplyChannels, picked: ReplyChannel | null): ReplyChannel {
   if (picked && channels[picked].available) return picked;
   return defaultReplyChannel(channels);
+}
+
+/** The route a send goes by while the composer is on email and email can reach the requester; null for chat. */
+export function emailRouteOf(channels: ReplyChannels | null, channel: ReplyChannel): EmailReplyRoute | null {
+  return channels && channel === 'email' && channels.email.available ? channels.email.route : null;
 }

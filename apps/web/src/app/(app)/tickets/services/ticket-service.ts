@@ -160,8 +160,8 @@ interface MarkDialogMessagesReadPayload {
   userErrors: Array<{ field?: string[]; message: string }>;
 }
 
-/** One of the ai-agent's chat commands (the lib's documents): its payload, or the first user error it refused with. */
-async function runCommand<P extends MingoUserErrors = MingoUserErrors>(
+/** One of the ai-agent's chat commands: its payload, or a `MingoUserError` carrying the user errors it refused with. */
+export async function runCommand<P extends MingoUserErrors = MingoUserErrors>(
   field: string,
   query: string,
   input: object,

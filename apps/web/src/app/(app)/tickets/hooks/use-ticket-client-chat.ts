@@ -2,12 +2,14 @@
 
 /**
  * useTicketClientChat: a ticket's client chat (the end user, Fae and the technicians) on the lib's chat engine, the one
- * web chat every app runs. This file is the engine's configuration and nothing else:
+ * web chat every app runs. This file is the engine's configuration, and what of the engine it hands the page:
  *
  *   transport  the JetStream live tail of the dialog's `message` subject (it replays a gap and drops a redelivery
- *              itself), and the ai-agent's send / approve / reject commands;
+ *              itself), and the ai-agent's send / approve / reject commands; with email-to-ticket a send goes by email
+ *              while the composer is on it, and a refused reply is taken back (`sendRefused`);
  *   history    the dialog's persisted client-chat pages, read with the lib's GraphQL document;
- *   store      `ticketChatStore`, the client side of the dialog's two sides.
+ *   store      `ticketChatStore`, the client side of the dialog's two sides;
+ *   actions    the engine's, without the thread's ask and suggestion answers while a send would go by email.
  *
  * The engine applies the direct-mode barrier, rejects a pending approval when the technician writes over it, closes the
  * turn on the technician's own direct echo and reads the model badge from the newest answer of the history.
@@ -88,7 +90,7 @@ interface UseTicketClientChatOptions {
    * Email-to-ticket (the `email-to-ticket` flag): emails draw as emails, and a message the composer sends by email goes
    * out as a reply by email (`sendTicketReply`) instead of a chat message.
    */
-  email?: TicketChatEmail;
+  email: TicketChatEmail;
 }
 
 export function useTicketClientChat({
@@ -102,11 +104,11 @@ export function useTicketClientChat({
 }: UseTicketClientChatOptions): UnifiedChatState {
   const { toast } = useToast();
   const { getWsUrl, onBeforeReconnect } = useNatsAppConfig();
-  const publishEmail = useEmailReplyPublisher();
+  const publisher = useEmailReplyPublisher();
   // Read at send time, so the transport (and the live tail under it) is not rebuilt when the composer's channel moves.
-  const emailSend = useRef({ replyTarget: email?.replyTarget, publishEmail });
+  const emailSend = useRef({ email, publisher });
   useEffect(() => {
-    emailSend.current = { replyTarget: email?.replyTarget, publishEmail };
+    emailSend.current = { email, publisher };
   });
 
   const transport = useMemo<ChatTransport>(
@@ -114,10 +116,15 @@ export function useTicketClientChat({
       replays: true,
       useLiveTail: jetStreamLiveTail({ getNatsWsUrl: getWsUrl, topic: NATS_TOPICS.MESSAGE, onBeforeReconnect }),
       publish: async (text, options) => {
-        const target = emailSend.current.replyTarget?.();
-        if (target) return emailSend.current.publishEmail(target, text.trim());
+        const { email: side, publisher: replies } = emailSend.current;
+        const route = side.replyRoute;
+        if (route) return replies.publishEmail(side.ticketId, route, text.trim());
         if (!options.dialogId) return false;
-        await ticketService.sendMessage(options.dialogId, text.trim(), CHAT_TYPE.CLIENT);
+        try {
+          await ticketService.sendMessage(options.dialogId, text.trim(), CHAT_TYPE.CLIENT);
+        } catch (error) {
+          throw side.enabled ? replies.chatSendFailure(side.ticketId, error) : error;
+        }
         return true;
       },
       approve: async requestId => {
@@ -137,10 +144,10 @@ export function useTicketClientChat({
     [modelsByProvider],
   );
 
-  return useChatEngine(
+  const chat = useChatEngine(
     {
       transport,
-      history: { fetchDialogMessages: email?.enabled ? fetchClientChatHistoryWithEmail : fetchClientChatHistory },
+      history: { fetchDialogMessages: email.enabled ? fetchClientChatHistoryWithEmail : fetchClientChatHistory },
       store: ticketChatStore,
       side: 'client',
       dialogId,
@@ -151,7 +158,8 @@ export function useTicketClientChat({
       directMode: isDirectMode,
       directMessages: { ownDirectOwnerType: OWNER_TYPE.ADMIN, ownUserId },
       sendSupersedesPending: true,
-      // A reply by email the server refused stored nothing: its bubble is taken back (the toast says why).
+      // A reply the server refused (by email, or by chat that cannot reach the requester) stored nothing: its bubble is
+      // taken back (the toast says why).
       sendRefused: isEmailReplyRefusal,
       historyModelLabel,
       modelProvider: baselineModel?.provider ?? null,
@@ -167,4 +175,9 @@ export function useTicketClientChat({
     },
     { active: !!dialogId },
   );
+  // An ask card's answer and a suggestion's prompt are sends of the engine too, so on email they would reach the
+  // requester as a reply by email. The lib has no read-only form for them: without its action an ask card is locked
+  // under its "already answered" hint, and a suggestion chip is still drawn but does nothing.
+  if (!email.replyRoute) return chat;
+  return { ...chat, actions: { ...chat.actions, selectAsk: undefined, pickSuggestion: undefined } };
 }

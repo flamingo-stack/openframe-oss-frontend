@@ -1,22 +1,32 @@
 /**
  * What a ticket's client chat hands the lib's chat engine: the client side of the dialog's two sides, the direct-mode
  * barrier, the technician's own direct echo, the commands it sends, and the history pages it reads (with the end
- * user's files behind their flag). The engine does the rest; this pins only that the ticket names them.
+ * user's files behind their flag), and with email-to-ticket where a send goes and which refusals it takes back. What
+ * it hands the page leaves out the thread's ask and suggestion answers while a send would go by email. The engine
+ * does the rest; this pins only that the ticket names them.
  */
 
-import type { UseChatEngineConfig } from '@flamingo-stack/openframe-frontend-core/components/chat';
-import { act } from 'react';
+import { MingoUserError } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
+import type { UnifiedChatState, UseChatEngineConfig } from '@flamingo-stack/openframe-frontend-core/components/chat';
+import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '@/lib/api-client';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
+import { EmailReplyRefusedError } from '../email/send-ticket-reply';
 import { ticketChatStore } from '../stores/ticket-chat-store';
 import { useTicketClientChat } from './use-ticket-client-chat';
 
-const { captured, service, publishEmail } = vi.hoisted(() => ({
-  captured: { config: null as UseChatEngineConfig | null, active: undefined as boolean | undefined },
+const { captured, engineActions, service, publishEmail, chatSendFailure } = vi.hoisted(() => ({
+  captured: {
+    config: null as UseChatEngineConfig | null,
+    active: undefined as boolean | undefined,
+    chat: null as UnifiedChatState | null,
+  },
+  engineActions: { approve: vi.fn(), selectAsk: vi.fn(), pickSuggestion: vi.fn() },
   service: { sendMessage: vi.fn(), resolveApprovalRequest: vi.fn() },
   publishEmail: vi.fn(),
+  chatSendFailure: vi.fn(),
 }));
 
 vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', async importOriginal => ({
@@ -24,7 +34,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', async importO
   useChatEngine: (engineConfig: UseChatEngineConfig, options?: { active?: boolean }) => {
     captured.config = engineConfig;
     captured.active = options?.active;
-    return { messages: [], streamingPhase: 'idle' };
+    return { messages: [], streamingPhase: 'idle', actions: engineActions };
   },
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({ useToast: () => ({ toast: vi.fn() }) }));
@@ -33,13 +43,15 @@ vi.mock('@/lib/nats/nats-app-config', () => ({
   useNatsAppConfig: () => ({ getWsUrl: () => 'wss://nats.test', onBeforeReconnect: undefined }),
 }));
 vi.mock('../services', () => ({ ticketService: service }));
-vi.mock('../email/use-email-reply-publisher', () => ({ useEmailReplyPublisher: () => publishEmail }));
+vi.mock('../email/use-email-reply-publisher', () => ({
+  useEmailReplyPublisher: () => ({ publishEmail, chatSendFailure }),
+}));
 
 let container: HTMLDivElement;
 let root: Root;
 const onApprovalAnswered = vi.fn();
 
-const EMAIL_TARGET = { ticketId: 'ticket-1', mailboxId: 'mailbox-2' };
+const EMAIL_ROUTE = { mailboxId: 'mailbox-2' };
 
 interface ProbeProps {
   dialogId: string | null;
@@ -50,14 +62,17 @@ interface ProbeProps {
 }
 
 function Probe({ dialogId, isDirectMode, email, byEmail = false }: ProbeProps) {
-  useTicketClientChat({
+  const chat = useTicketClientChat({
     dialogId,
     isDirectMode,
     assistantName: 'Fae',
     baselineModel: { provider: 'Claude', modelName: 'claude-sonnet', displayName: 'Sonnet' },
     modelsByProvider: undefined,
     onApprovalAnswered,
-    email: { enabled: email, replyTarget: () => (byEmail ? EMAIL_TARGET : null) },
+    email: { enabled: email, ticketId: 'ticket-1', replyRoute: byEmail ? EMAIL_ROUTE : null },
+  });
+  useEffect(() => {
+    captured.chat = chat;
   });
   return null;
 }
@@ -65,6 +80,12 @@ function Probe({ dialogId, isDirectMode, email, byEmail = false }: ProbeProps) {
 function config(): UseChatEngineConfig {
   if (!captured.config) throw new Error('the engine was not configured');
   return captured.config;
+}
+
+function liveTail() {
+  const { transport } = config();
+  if (transport.kind === 'stream') throw new Error('expected a live-tail transport');
+  return transport;
 }
 
 function render(dialogId: string | null, isDirectMode = true, email = false, byEmail = false) {
@@ -110,8 +131,7 @@ describe('useTicketClientChat: the engine config', () => {
 
   it("sends into the dialog's client chat, and answers an approval then refreshes the ticket", async () => {
     render('dialog-1');
-    const transport = config().transport;
-    if (transport.kind === 'stream') throw new Error('expected a live-tail transport');
+    const transport = liveTail();
     service.sendMessage.mockResolvedValueOnce(undefined);
     await expect(transport.publish('  hello  ', { dialogId: 'dialog-1' })).resolves.toBe(true);
     expect(service.sendMessage).toHaveBeenCalledWith('dialog-1', 'hello', 'CLIENT_CHAT');
@@ -127,24 +147,53 @@ describe('useTicketClientChat: the engine config', () => {
 
   it('sends by email while the composer is on Reply by Email, and takes back a refused reply', async () => {
     render('dialog-1', true, true, true);
-    const transport = config().transport;
-    if (transport.kind === 'stream') throw new Error('expected a live-tail transport');
+    const transport = liveTail();
     publishEmail.mockResolvedValueOnce(true);
     await expect(transport.publish('  hello  ', { dialogId: 'dialog-1' })).resolves.toBe(true);
-    expect(publishEmail).toHaveBeenCalledWith(EMAIL_TARGET, 'hello');
+    expect(publishEmail).toHaveBeenCalledWith('ticket-1', EMAIL_ROUTE, 'hello');
     expect(service.sendMessage).not.toHaveBeenCalled();
-    expect(config().sendRefused).toBeTypeOf('function');
+    expect(config().sendRefused?.(new EmailReplyRefusedError([{ message: 'Too large.' }]))).toBe(true);
+    expect(config().sendRefused?.(new Error('No answer.'))).toBe(false);
+  });
+
+  it('hands a failed chat message to the email side behind the flag, which may throw it as a refusal', async () => {
+    const failed = new MingoUserError([{ code: 'EMAIL_REPLY_CHAT_NOT_AVAILABLE', message: 'Chat is not available.' }]);
+    const refusal = new EmailReplyRefusedError(failed.errors);
+    service.sendMessage.mockRejectedValueOnce(failed).mockRejectedValueOnce(failed);
+    chatSendFailure.mockReturnValueOnce(refusal);
+    render('dialog-1', true, true, false);
+    const transport = liveTail();
+
+    await expect(transport.publish('hello', { dialogId: 'dialog-1' })).rejects.toBe(refusal);
+    expect(chatSendFailure).toHaveBeenCalledWith('ticket-1', failed);
+    expect(config().sendRefused?.(refusal)).toBe(true);
+
+    chatSendFailure.mockClear();
+    render('dialog-1', true, false, false);
+    await expect(transport.publish('hello', { dialogId: 'dialog-1' })).rejects.toBe(failed);
+    expect(chatSendFailure).not.toHaveBeenCalled();
   });
 
   it('reads the channel when the message goes, not when the chat was built', async () => {
     render('dialog-1', true, true, false);
-    const transport = config().transport;
-    if (transport.kind === 'stream') throw new Error('expected a live-tail transport');
+    const transport = liveTail();
     render('dialog-1', true, true, true);
     publishEmail.mockResolvedValueOnce(true);
     await transport.publish('hello', { dialogId: 'dialog-1' });
     expect(publishEmail).toHaveBeenCalledTimes(1);
     expect(service.sendMessage).not.toHaveBeenCalled();
+  });
+
+  describe('what it hands the page', () => {
+    it("leaves out the thread's ask and suggestion answers while a send would go by email", () => {
+      render('dialog-1', true, true, false);
+      expect(captured.chat?.actions).toBe(engineActions);
+
+      render('dialog-1', true, true, true);
+      expect(captured.chat?.actions.selectAsk).toBeUndefined();
+      expect(captured.chat?.actions.pickSuggestion).toBeUndefined();
+      expect(captured.chat?.actions.approve).toBe(engineActions.approve);
+    });
   });
 
   describe('the history pages', () => {

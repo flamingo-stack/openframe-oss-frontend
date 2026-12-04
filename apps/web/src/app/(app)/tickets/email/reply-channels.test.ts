@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { activeReplyChannel, defaultReplyChannel, replyChannelsOf } from './reply-channels';
+import { activeReplyChannel, defaultReplyChannel, emailRouteOf, replyChannelsOf } from './reply-channels';
 import type { TicketEmail, TicketEmailReply } from './ticket-email-query';
 
 const OFF: TicketEmailReply = {
   available: false,
   unavailableReason: 'MAILBOX_CANNOT_SEND',
-  to: null,
   toOptions: [],
   mailboxes: [],
 };
@@ -13,7 +12,6 @@ const OFF: TicketEmailReply = {
 const ONE_MAILBOX: TicketEmailReply = {
   available: true,
   unavailableReason: null,
-  to: 'jane@customer.test',
   toOptions: [],
   mailboxes: [{ suggested: true, mailbox: { id: 'mailbox-1' } }],
 };
@@ -90,10 +88,23 @@ describe('the channels a reply can take', () => {
     });
   });
 
+  it('holds email back rather than pick a mailbox when several can send and none is suggested', () => {
+    const reply = {
+      ...ONE_MAILBOX,
+      mailboxes: [
+        { suggested: false, mailbox: { id: 'mailbox-1' } },
+        { suggested: false, mailbox: { id: 'mailbox-2' } },
+      ],
+    };
+    expect(replyChannelsOf({ ...FROM_EMAIL, emailReply: reply }, false).email).toEqual({
+      available: false,
+      reason: 'No support mailbox can send this reply.',
+    });
+  });
+
   it('sends to the suggested person of a device several people use (D33)', () => {
     const reply = {
       ...ONE_MAILBOX,
-      to: null,
       toOptions: [
         { address: 'a@customer.test', suggested: false },
         { address: 'b@customer.test', suggested: true },
@@ -106,7 +117,7 @@ describe('the channels a reply can take', () => {
   });
 
   it('holds email back when several people use the device and none is suggested', () => {
-    const reply = { ...ONE_MAILBOX, to: null, toOptions: [{ address: 'a@customer.test', suggested: false }] };
+    const reply = { ...ONE_MAILBOX, toOptions: [{ address: 'a@customer.test', suggested: false }] };
     expect(replyChannelsOf({ ...FROM_EMAIL, emailReply: reply }, false).email).toMatchObject({
       available: false,
       reason: expect.stringMatching(/Several people use this device/),
@@ -151,5 +162,12 @@ describe('the channel the composer is on', () => {
     expect(activeReplyChannel(both(true), 'chat')).toBe('chat');
     const emailOnly = replyChannelsOf({ ...FROM_EMAIL, emailReply: ONE_MAILBOX }, false);
     expect(activeReplyChannel(emailOnly, 'chat')).toBe('email');
+  });
+
+  it('sends by email only while the composer is on email and email can reach the requester', () => {
+    expect(emailRouteOf(both(true), 'email')).toEqual({});
+    expect(emailRouteOf(both(true), 'chat')).toBeNull();
+    expect(emailRouteOf(replyChannelsOf(FROM_EMAIL, false), 'email')).toBeNull();
+    expect(emailRouteOf(null, 'email')).toBeNull();
   });
 });

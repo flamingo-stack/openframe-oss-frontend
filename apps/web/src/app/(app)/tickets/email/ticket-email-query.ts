@@ -23,7 +23,6 @@ export const GET_TICKET_EMAIL_QUERY = `
       emailReply {
         available
         unavailableReason
-        to
         toOptions {
           address
           suggested
@@ -43,14 +42,14 @@ export const GET_TICKET_EMAIL_QUERY = `
 export type TicketEmailReplyUnavailableReason = 'NO_MAILBOX' | 'MAILBOX_CANNOT_SEND' | 'NO_RECIPIENT' | 'TICKET_CLOSED';
 
 /**
- * How a reply by email would leave (contract part C, rules behind `emailReply`): who it goes to (`to`, or a pick from
- * `toOptions` when the ticket's device is linked to several people, D33) and the mailboxes it may leave through, one of
- * them suggested. Only the mailbox's id is asked for: the ai-agent knows nothing else of it without the router.
+ * How a reply by email would leave (contract part C, rules behind `emailReply`): the people it may go to when the
+ * ticket's device is linked to several (`toOptions`, D33; else the server's own recipient, which the send leaves to
+ * it) and the mailboxes it may leave through, one of them suggested. Only the mailbox's id is asked for: the ai-agent
+ * knows nothing else of it without the router.
  */
 export interface TicketEmailReply {
   available: boolean;
   unavailableReason: TicketEmailReplyUnavailableReason | null;
-  to: string | null;
   toOptions: Array<{ address: string; suggested: boolean }>;
   mailboxes: Array<{ suggested: boolean; mailbox: { id: string } }>;
 }

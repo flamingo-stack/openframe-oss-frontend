@@ -14,7 +14,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import type { ReplyChannel, ReplyChannels } from './reply-channels';
+import { emailRouteOf, type ReplyChannel, type ReplyChannels } from './reply-channels';
 import type { ReplyComposerState } from './use-ticket-email-side';
 
 /** A channel the composer does not offer: its name, and why on hover or focus. */
@@ -42,7 +42,7 @@ function UnavailableChannel({ label, reason }: { label: string; reason: string }
 
 /** Where the reply goes, in the words of Figma tickets 9355-67458 to 9355-68705. */
 function lineOf(channels: ReplyChannels, channel: ReplyChannel): string {
-  if (channel === 'email' && channels.email.available) {
+  if (emailRouteOf(channels, channel) != null) {
     return channels.fromEmail ? 'Reply is sent by email to the thread' : 'Reply is sent by email';
   }
   if (channels.chat.available) return "Reply goes to the user's device chat";
@@ -57,7 +57,7 @@ function lineOf(channels: ReplyChannels, channel: ReplyChannel): string {
 export function ReplyChannelBar({ reply }: { reply: ReplyComposerState }) {
   const { channels, channel, onChannelChange } = reply;
   const both = !!channels?.email.available && !!channels.chat.available;
-  const emailLine = channels != null && channel === 'email' && channels.email.available;
+  const emailLine = emailRouteOf(channels, channel) != null;
   const Icon = emailLine ? EmailIcon : channels && !channels.chat.available ? ChatOffIcon : ChatsIcon;
   return (
     <div className="flex min-w-0 items-center gap-[var(--spacing-system-xsf)] border-b border-ods-border px-[var(--spacing-system-sf)] py-[var(--spacing-system-xsf)] text-h6">

@@ -2,8 +2,9 @@
 // the server's own sentences (`deliveryFailureReason`); a refusal's code gets one here, the server's message otherwise.
 // The copy is working text until the PM's (Q18).
 
-import { TICKET_CLOSED_REPLY } from './reply-channels';
-import type { EmailReplyDelivery } from './send-ticket-reply';
+import { presentationFor } from '@/lib/exhaustive-map';
+import { MAILBOX_CANNOT_SEND_REPLY, NO_MAILBOX_REPLY, NO_RECIPIENT_REPLY, TICKET_CLOSED_REPLY } from './reply-channels';
+import { CHAT_NOT_AVAILABLE_REFUSAL, type EmailReplyDelivery } from './send-ticket-reply';
 
 export interface ReplyToast {
   title: string;
@@ -11,47 +12,40 @@ export interface ReplyToast {
   variant: 'success' | 'destructive' | 'default';
 }
 
-const REFUSAL_COPY: Record<string, string> = {
+const REFUSAL_COPY = {
   EMAIL_REPLY_TICKET_CLOSED: TICKET_CLOSED_REPLY,
-  EMAIL_REPLY_NOT_AVAILABLE: 'Replies by email are off for this mailbox: someone has to sign in to it again.',
-  EMAIL_REPLY_NO_MAILBOX: 'No support mailbox can send this reply.',
+  EMAIL_REPLY_NOT_AVAILABLE: MAILBOX_CANNOT_SEND_REPLY,
+  EMAIL_REPLY_NO_MAILBOX: NO_MAILBOX_REPLY,
   EMAIL_REPLY_MAILBOX_NOT_ALLOWED: 'This mailbox cannot send replies for this ticket.',
   EMAIL_REPLY_MAILBOX_REQUIRED: 'Choose the mailbox the reply leaves from.',
-  EMAIL_REPLY_NO_RECIPIENT: 'There is no email address to reply to.',
+  EMAIL_REPLY_NO_RECIPIENT: NO_RECIPIENT_REPLY,
   EMAIL_REPLY_RECIPIENT_REQUIRED: 'Choose who gets the reply.',
   EMAIL_REPLY_RECIPIENT_NOT_ALLOWED: 'That address cannot get a reply on this ticket.',
   EMAIL_REPLY_TOO_LARGE: 'The email is larger than the mailbox can send (3 MB for Microsoft 365, 25 MB for Gmail).',
-  EMAIL_REPLY_CHAT_NOT_AVAILABLE: 'Chat cannot reach the requester on this ticket. Reply by email instead.',
+  [CHAT_NOT_AVAILABLE_REFUSAL]: 'Chat cannot reach the requester on this ticket. Reply by email if it is offered.',
   MAILBOX_NOT_FOUND: 'The mailbox no longer exists.',
   MAILBOX_REMOVED: 'The mailbox was disconnected.',
   TICKET_NOT_FOUND: 'This ticket no longer exists.',
-};
+} satisfies Record<string, string>;
 
-/** Refusals that mean the page's picture of the email side is out of date: it is read again. */
-const STALE_SIDE_CODES = new Set([
-  'EMAIL_REPLY_TICKET_CLOSED',
-  'EMAIL_REPLY_NOT_AVAILABLE',
-  'EMAIL_REPLY_NO_MAILBOX',
-  'EMAIL_REPLY_MAILBOX_NOT_ALLOWED',
-  'EMAIL_REPLY_MAILBOX_REQUIRED',
-  'EMAIL_REPLY_NO_RECIPIENT',
-  'EMAIL_REPLY_RECIPIENT_REQUIRED',
-  'EMAIL_REPLY_RECIPIENT_NOT_ALLOWED',
-  'EMAIL_REPLY_CHAT_NOT_AVAILABLE',
-  'MAILBOX_NOT_FOUND',
-  'MAILBOX_REMOVED',
-]);
+type RefusalCode = keyof typeof REFUSAL_COPY;
+
+/**
+ * Known refusals about the reply or the ticket alone. Every other known refusal means the page's picture of the email
+ * side is out of date, and it is read again.
+ */
+const REPLY_ONLY_REFUSALS = new Set<string>(['EMAIL_REPLY_TOO_LARGE', 'TICKET_NOT_FOUND'] satisfies RefusalCode[]);
 
 export function refusalToast(code: string | undefined, message: string): ReplyToast {
   return {
     title: 'Reply not sent',
-    description: (code && REFUSAL_COPY[code]) || message || 'Try again in a moment.',
+    description: presentationFor(REFUSAL_COPY, code) || message || 'Try again in a moment.',
     variant: 'destructive',
   };
 }
 
 export function refusalMakesSideStale(code: string | undefined): boolean {
-  return !!code && STALE_SIDE_CODES.has(code);
+  return code != null && presentationFor(REFUSAL_COPY, code) !== undefined && !REPLY_ONLY_REFUSALS.has(code);
 }
 
 /** What a stored reply's state says: nothing for a delivered one. */
