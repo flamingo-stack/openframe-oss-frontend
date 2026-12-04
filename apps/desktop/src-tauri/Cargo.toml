@@ -81,30 +81,14 @@ rfd = { version = "0.16", default-features = false }
 [target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
 libc = "0.2"
 
-# UNUserNotificationCenter backend (clicks survive the process, unlike the
-# deprecated NSUserNotificationCenter path), plus the NSWorkspace wake
-# notification the token refresh hangs off.
+# The NSWorkspace wake notification the token refresh hangs off (notifications
+# come from openframe-common).
 [target.'cfg(target_os = "macos")'.dependencies]
 block2 = "0.6"
 objc2 = "0.6.4"
 objc2-app-kit = { version = "0.3.2", features = ["NSWorkspace"] }
 objc2-foundation = { version = "0.3.2", features = [
-    "NSArray",
-    "NSBundle",
-    "NSDictionary",
-    "NSError",
     "NSNotification",
     "NSOperation",
-    "NSSet",
     "NSString",
-] }
-objc2-user-notifications = { version = "0.3.2", features = [
-    "UNNotification",
-    "UNNotificationAction",
-    "UNNotificationCategory",
-    "UNNotificationContent",
-    "UNNotificationRequest",
-    "UNNotificationResponse",
-    "UNNotificationTrigger",
-    "UNUserNotificationCenter",
 ] }
