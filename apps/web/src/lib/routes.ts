@@ -53,6 +53,7 @@ export const TAB_IDS = {
     'policies',
     'queries',
     'security',
+    'mdm',
     'agents',
     'tickets',
     'incidents',
@@ -70,7 +71,7 @@ export const TAB_IDS = {
   scriptDetails: ['details', 'executions'],
   softwareDetails: ['devices', 'vulnerabilities'],
   scheduleDetails: ['scripts', 'devices', 'runs', 'executions'],
-  monitoring: ['policies', 'queries'],
+  monitoring: ['policies', 'queries', 'profiles'],
   /** Query detail page (`/monitoring/query?id=`) — the panel under its tab bar. */
   queryDetails: ['results', 'devices'],
   settings: ['ai-settings', 'architecture', 'company-and-users', 'api-keys', 'sso-configuration', 'profile'],
@@ -232,6 +233,7 @@ export function isMingoWhatToAsk(query: Pick<URLSearchParams, 'get'>): boolean {
 const DEVICES_LIST_PATH = '/devices';
 const TICKETS_LIST_PATH = '/tickets';
 const INCIDENTS_LIST_PATH = '/incidents';
+const PROFILE_DETAILS_PATH = '/monitoring/profiles/details';
 
 export const routes = {
   root: '/',
@@ -476,6 +478,10 @@ export const routes = {
     check: (check: string) => withQuery('/monitoring/check', { id: check }),
     policyNew: '/monitoring/policy/new',
     policyEdit: (id: string | number) => withQuery('/monitoring/policy/edit', { id }),
+    profileDetails: PROFILE_DETAILS_PATH,
+    profile: (id: string, options?: { status?: string }) =>
+      withQuery(PROFILE_DETAILS_PATH, { id, status: options?.status }),
+    profileNew: '/monitoring/profiles/new',
   },
 
   tickets: {

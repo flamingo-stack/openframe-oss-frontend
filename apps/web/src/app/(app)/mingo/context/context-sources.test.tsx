@@ -8,6 +8,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 import { MINGO_CONTEXT_ENTITY_TYPES, useMingoContextEntityTypes } from './context-sources';
+import { MDM_PROFILE_CONTEXT_KIND } from './context-types';
 
 let container: HTMLDivElement;
 let root: Root;
@@ -29,11 +30,13 @@ const GATED = new Set<string>([
   OPENFRAME_RECORD_KIND.INSIGHT,
   OPENFRAME_RECORD_KIND.SOFTWARE,
   OPENFRAME_RECORD_KIND.VULNERABILITY,
+  MDM_PROFILE_CONTEXT_KIND,
 ]);
 const ALWAYS_ON = MINGO_CONTEXT_ENTITY_TYPES.map(t => t.type).filter(kind => !GATED.has(kind));
 
 describe('useMingoContextEntityTypes', () => {
   beforeEach(() => {
+    window.__ENV = { NODE_ENV: 'test', NEXT_PUBLIC_APP_MODE: 'oss-tenant' } as typeof window.__ENV;
     useFeatureFlagsStore.getState().reset();
     container = document.createElement('div');
     document.body.appendChild(container);
@@ -47,6 +50,7 @@ describe('useMingoContextEntityTypes', () => {
     act(() => root.unmount());
     container.remove();
     latest = null;
+    window.__ENV = { NODE_ENV: 'test' };
   });
 
   it('offers only the always-on kinds until the flags have answered', () => {
@@ -70,7 +74,22 @@ describe('useMingoContextEntityTypes', () => {
         { name: 'software-management', enabled: true },
       ]),
     );
-    expect(kinds()).toEqual(MINGO_CONTEXT_ENTITY_TYPES.map(t => t.type));
+    expect(kinds()).toEqual(
+      MINGO_CONTEXT_ENTITY_TYPES.map(t => t.type).filter(type => type !== MDM_PROFILE_CONTEXT_KIND),
+    );
+  });
+
+  it('offers configuration profiles only in SaaS tenant mode with the flag enabled', () => {
+    expect(kinds()).not.toContain(MDM_PROFILE_CONTEXT_KIND);
+    window.__ENV = { NODE_ENV: 'test', NEXT_PUBLIC_APP_MODE: 'saas-tenant' } as typeof window.__ENV;
+    act(() => root.render(<Probe />));
+    expect(kinds()).not.toContain(MDM_PROFILE_CONTEXT_KIND);
+
+    act(() => useFeatureFlagsStore.getState().setFlags([{ name: 'windows-mdm-profiles', enabled: true }]));
+    expect(kinds()).toContain(MDM_PROFILE_CONTEXT_KIND);
+
+    act(() => useFeatureFlagsStore.getState().setFlags([{ name: 'windows-mdm-profiles', enabled: false }]));
+    expect(kinds()).not.toContain(MDM_PROFILE_CONTEXT_KIND);
   });
 
   it('drops Incident again on an explicit server "off"', () => {

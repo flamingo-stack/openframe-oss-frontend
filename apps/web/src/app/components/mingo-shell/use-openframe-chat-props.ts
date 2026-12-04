@@ -11,6 +11,10 @@ import { renderMingoContextItem, renderMingoRecordChip } from '@/app/(app)/mingo
 import { renderMingoContextItems } from '@/app/(app)/mingo/context/render-context-items';
 import { useMingoContextMemory } from '@/app/(app)/mingo/context/use-context-memory';
 import { MINGO_DIALOGS_PAGE_SIZE, type MingoUnifiedChat } from '@/app/(app)/mingo/hooks/use-mingo-unified-chat-state';
+import {
+  type ProfileQuickActionPage,
+  withProfileQuickActions,
+} from '@/app/(app)/monitoring/profiles/profile-quick-actions';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
 import { getFullImageUrl } from '@/lib/image-url';
 import { OPENFRAME_QUICK_ACTION_ACCENT, useMingoQuickActionChips } from './use-mingo-quick-action-chips';
@@ -39,7 +43,8 @@ export type OpenframeChatProps = Pick<
 /** Builds {@link OpenframeChatProps} from the session's chat state. */
 export function useOpenframeChatProps({
   dialogStatusOf,
-}: Pick<MingoUnifiedChat, 'dialogStatusOf'>): OpenframeChatProps {
+  profileQuickActionPage,
+}: Pick<MingoUnifiedChat, 'dialogStatusOf'> & { profileQuickActionPage?: ProfileQuickActionPage }): OpenframeChatProps {
   // Signed-in user's display name for the chat header sub-line. The lib prefers
   // its server-resolved chat identity; this is the reliable host fallback (the
   // tenant identity route may not return a name) sourced from the auth store.
@@ -76,6 +81,7 @@ export function useOpenframeChatProps({
   // Admin-configured Mingo quick actions become starter chips in the empty state. The chat
   // puts a clicked one's instructions into its composer to edit and send.
   const { chips: mingoQuickActions, loading: mingoQuickActionsLoading } = useMingoQuickActionChips();
+  const quickActions = withProfileQuickActions(mingoQuickActions, profileQuickActionPage);
 
   return {
     dialogStatusOf,
@@ -97,9 +103,9 @@ export function useOpenframeChatProps({
     // form), so the empty state keeps its height when they land. Omitted when none are
     // configured so the lib keeps its default welcome content.
     mingoWelcome:
-      mingoQuickActions.length > 0 || mingoQuickActionsLoading
+      quickActions.length > 0 || mingoQuickActionsLoading
         ? {
-            quickActions: mingoQuickActions,
+            quickActions,
             quickActionsLoading: mingoQuickActionsLoading,
             quickActionAccent: OPENFRAME_QUICK_ACTION_ACCENT,
           }

@@ -48,9 +48,13 @@ export const CONTEXT_RELAY_TYPENAME: Partial<Record<OpenFrameRecordKind, string>
   INSIGHT: 'Insight',
 };
 
+export const MDM_PROFILE_CONTEXT_KIND = 'MDM_PROFILE';
+export const MDM_PROFILE_RECORD_TYPE = 'mdm-profile';
+export type ContextEntityKind = OpenFrameRecordKind | typeof MDM_PROFILE_CONTEXT_KIND;
+
 /** Minimal wire shape for `contextItems` / `currentView` / `recentViews`. */
 export interface ContextRef {
-  type: OpenFrameRecordKind;
+  type: ContextEntityKind;
   id: string;
 }
 

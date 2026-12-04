@@ -39,7 +39,7 @@ interface ComposerTargetOptions {
   route: ComposerRoute;
   state: UnifiedChatState;
   /** A new chat sent `text` at once (`UnifiedChatState.startNewDialog({ prompt })`). */
-  sendInNewDialog: (text: string) => Promise<string | null>;
+  sendInNewDialog: (text: string, windowsMdmProfileXml?: string) => Promise<string | null>;
   /** A new chat created to make one entity (`UnifiedChatState.startNewDialog({ intent })`). */
   createIntentDialog: (intent: DialogIntent) => Promise<string | null>;
   navigate: (href: string) => void;
@@ -55,7 +55,7 @@ interface ComposerTarget {
   /** A send from the panel went out (`EmbeddableChat.onMessageSent`): the chat it goes into, or null for a new one. */
   onMessageSent: (send: { dialogId: string | null }) => void;
   /** `sendInNewDialog` that follows the chat it creates. */
-  sendInNewDialog: (text: string) => Promise<string | null>;
+  sendInNewDialog: (text: string, windowsMdmProfileXml?: string) => Promise<string | null>;
   /** `createIntentDialog` that follows the chat it creates. */
   createIntentDialog: (intent: DialogIntent) => Promise<string | null>;
 }
@@ -189,9 +189,16 @@ export function useComposerTarget({
     if (route !== 'chat') openChat(dialogId, { phone, navigate, openSheet });
   };
 
+  function sendWithOptionalProfile(text: string, windowsMdmProfileXml?: string) {
+    return following(() => {
+      if (windowsMdmProfileXml === undefined) return sendInNewDialog(text);
+      return sendInNewDialog(text, windowsMdmProfileXml);
+    });
+  }
+
   return {
     onMessageSent,
-    sendInNewDialog: text => following(() => sendInNewDialog(text)),
+    sendInNewDialog: sendWithOptionalProfile,
     createIntentDialog: intent => following(() => createIntentDialog(intent)),
   };
 }
