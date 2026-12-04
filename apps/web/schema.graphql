@@ -2744,10 +2744,8 @@ type Mutation {
   """ STUB until CU-17tkuw66n94: always a top-level NOT_IMPLEMENTED error"""
   runForwardingTest(input: MailboxIdInput!): MailboxPayload!
 
-  """ STUB until CU-17tkuw66n95: always a top-level NOT_IMPLEMENTED error"""
   startSendAsSignIn(input: StartSendAsSignInInput!): StartSendAsSignInPayload!
 
-  """ STUB until CU-17tkuw66n95: always a top-level NOT_IMPLEMENTED error"""
   signOutSendAs(input: MailboxIdInput!): MailboxPayload!
   activateMailbox(input: ActivateMailboxInput!): MailboxPayload!
   updateMailbox(input: UpdateMailboxInput!): MailboxPayload!
