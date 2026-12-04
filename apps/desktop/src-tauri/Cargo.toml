@@ -28,6 +28,8 @@ tauri-plugin-updater = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 log = "0.4"
+# Forward async-nats tracing events to the log plugin.
+tracing = { version = "0.1", features = ["log"] }
 url = "2"
 # NativeAuth bridge: native dev-ticket exchange (reads tokens off response
 # headers, so the refresh token stays in the shell) + the oneshot that parks
@@ -39,7 +41,7 @@ base64 = "0.22"
 # Background notification plane (NATS user.<id>.notification -> OS toasts).
 # The flamingo fork adds auth_url_callback — async-nats re-invokes it on every
 # reconnect so the expiring bearer riding on the WS URL can be re-supplied.
-async-nats = { git = "https://github.com/flamingo-stack/nats.rs.git", branch = "main", features = ["websockets"] }
+async-nats = { git = "https://github.com/flamingo-stack/nats.rs.git", branch = "main", version = "0.53.1", features = ["websockets"] }
 futures = "0.3"
 rand = "0.8"
 percent-encoding = "2"

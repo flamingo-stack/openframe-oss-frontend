@@ -150,8 +150,8 @@ dependencies = [
 
 [[package]]
 name = "async-nats"
-version = "0.53.0"
-source = "git+https://github.com/flamingo-stack/nats.rs.git?branch=main#e64d6b858758dd7e38f9024dd8e9b71d0a62cbf4"
+version = "0.53.1"
+source = "git+https://github.com/flamingo-stack/nats.rs.git?branch=main#54d884cad95605a101fd094c89fdea6916a12f28"
 dependencies = [
  "base64 0.22.1",
  "bytes",
@@ -2791,6 +2791,7 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
  "tokio",
+ "tracing",
  "url",
  "uuid",
  "windows 0.61.3",
@@ -5025,6 +5026,7 @@ version = "0.1.44"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "63e71662fa4b2a2c3a26f570f037eb95bb1f85397f3cd8076caed2f026a6d100"
 dependencies = [
+ "log",
  "pin-project-lite",
  "tracing-attributes",
  "tracing-core",
