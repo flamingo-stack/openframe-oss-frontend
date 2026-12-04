@@ -1651,6 +1651,7 @@ pub fn run() {
                     tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::Webview),
                 ])
                 .level(log::LevelFilter::Info)
+                .level_for("async_nats", log::LevelFilter::Warn)
                 // The 40KB default rotated away the evidence the first time a
                 // token incident needed post-mortem — keep a real window.
                 .max_file_size(5_000_000)
