@@ -443,7 +443,7 @@ exports[`work time table, card rows (the flag off) > a customer’s tab: no cust
                       class="min-w-0 max-w-full"
                     >
                       <span
-                        class="text-h6 text-ods-text-secondary [font-family:var(--font-family-heading)] truncate block"
+                        class="text-h6 text-ods-text-secondary font-mono truncate block"
                       >
                         maya@msp.test
                       </span>
@@ -613,7 +613,7 @@ exports[`work time table, card rows (the flag off) > a customer’s tab: no cust
                       class="min-w-0 max-w-full"
                     >
                       <span
-                        class="text-h6 text-ods-text-secondary [font-family:var(--font-family-heading)] truncate block"
+                        class="text-h6 text-ods-text-secondary font-mono truncate block"
                       >
                         sam@msp.test
                       </span>
@@ -1191,7 +1191,7 @@ exports[`work time table, card rows (the flag off) > an employee’s page: no em
                       class="min-w-0 max-w-full"
                     >
                       <span
-                        class="text-h6 text-ods-text-secondary [font-family:var(--font-family-heading)] truncate block"
+                        class="text-h6 text-ods-text-secondary font-mono truncate block"
                       >
                         it@acme.test
                       </span>
@@ -6961,7 +6961,7 @@ exports[`work time table, card rows (the flag off) > the Worktime page: employee
                       class="min-w-0 max-w-full"
                     >
                       <span
-                        class="text-h6 text-ods-text-secondary [font-family:var(--font-family-heading)] truncate block"
+                        class="text-h6 text-ods-text-secondary font-mono truncate block"
                       >
                         maya@msp.test
                       </span>
@@ -7015,7 +7015,7 @@ exports[`work time table, card rows (the flag off) > the Worktime page: employee
                       class="min-w-0 max-w-full"
                     >
                       <span
-                        class="text-h6 text-ods-text-secondary [font-family:var(--font-family-heading)] truncate block"
+                        class="text-h6 text-ods-text-secondary font-mono truncate block"
                       >
                         it@acme.test
                       </span>
@@ -7167,7 +7167,7 @@ exports[`work time table, card rows (the flag off) > the Worktime page: employee
                       class="min-w-0 max-w-full"
                     >
                       <span
-                        class="text-h6 text-ods-text-secondary [font-family:var(--font-family-heading)] truncate block"
+                        class="text-h6 text-ods-text-secondary font-mono truncate block"
                       >
                         sam@msp.test
                       </span>
