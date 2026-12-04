@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Detection Request"] --> Hint["Client Hints Platform Present?"]
+    Hint -->|"yes"| Map["Normalize and Map Hint"]
+    Hint -->|"no"| UserAgent["Inspect User-Agent"]
+    Map --> Recognized["Recognized Platform?"]
+    Recognized -->|"yes"| Touch["Mac Platform with More Than One Touch Point?"]
+    Recognized -->|"no"| UserAgent
+    UserAgent --> Mobile["iOS or Android Signature?"]
+    Mobile -->|"yes"| MobileResult["Return Mobile OS"]
+    Mobile -->|"no"| DesktopMatch["Windows, Mac, or Linux Signature?"]
+    DesktopMatch -->|"yes"| Touch
+    DesktopMatch -->|"no"| Unknown["Return null"]
+    Touch -->|"yes and Mac"| Ios["Return ios"]
+    Touch -->|"no or Not Mac"| Platform["Return Normalized OS"]

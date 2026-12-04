@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Render Card"] --> Explicit{"Explicit Loading?"}
+    Explicit -->|"Yes"| Loading["Use Skeleton Shape"]
+    Explicit -->|"No"| Scope{"Loading Scope And No Items?"}
+    Scope -->|"Yes"| Loading
+    Scope -->|"No"| Loaded["Render Data Items"]
+    Loading --> Stable["Preserve Card Structure"]
+    Loaded --> Stable

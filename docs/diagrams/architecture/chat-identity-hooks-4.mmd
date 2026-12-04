@@ -1,0 +1,7 @@
+flowchart TD
+    Request["Identity Request"] --> Auth["Server Auth Chain"]
+    Auth --> Tier["Resolve Auth Tier"]
+    Tier --> Source["Resolve Identity Source"]
+    Source --> Attachments["Compute Attachment Eligibility"]
+    Attachments --> Payload["Return attachmentsEnabled"]
+    Payload --> UI["Gate Attachment UI"]

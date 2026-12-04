@@ -1,0 +1,23 @@
+sequenceDiagram
+    participant Visitor
+    participant UI as "Meeting Scheduler"
+    participant Proxy as "Host Proxy"
+    participant HubSpot
+
+    Visitor->>UI: Open directory or booking page
+    UI->>Proxy: GET /api/meetings
+    Proxy->>HubSpot: Read published meeting links
+    HubSpot-->>Proxy: Link directory data
+    Proxy-->>UI: Scheduling links
+    Visitor->>UI: Select meeting link
+    UI->>Proxy: GET /api/meetings/availability
+    Proxy->>HubSpot: Read availability and form metadata
+    HubSpot-->>Proxy: Slots, hosts, fields, consent
+    Proxy-->>UI: Meeting availability
+    Visitor->>UI: Choose duration, timezone, day, and time
+    Visitor->>UI: Submit attendee details
+    UI->>Proxy: POST /api/meetings/book
+    Proxy->>HubSpot: Create meeting booking
+    HubSpot-->>Proxy: Confirmation or booking error
+    Proxy-->>UI: Booking result
+    UI-->>Visitor: Confirmation or recovery state

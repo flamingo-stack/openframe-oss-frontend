@@ -1,0 +1,5 @@
+flowchart LR
+    Props["ExpandChevron props"] --> Compose["cn class composition"]
+    Compose --> IconProps["Icon className"]
+    IconModule["Generated Chevron02DownIcon"] --> IconProps
+    IconProps --> DOM["Client-rendered SVG icon"]

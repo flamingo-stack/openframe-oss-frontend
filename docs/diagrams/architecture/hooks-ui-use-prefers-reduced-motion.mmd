@@ -1,0 +1,7 @@
+flowchart TD
+    Browser["Browser Media Preference"] -->|"matches (prefers-reduced-motion: reduce)"| MediaQuery["useMediaQuery"]
+    MediaQuery --> StableHook["usePrefersReducedMotion"]
+    MediaQuery --> StateHook["usePrefersReducedMotionState"]
+    StableHook --> MotionConsumer["Motion-Aware Component"]
+    StateHook --> MotionGate["Motion Start Gate"]
+    MotionGate --> MotionConsumer

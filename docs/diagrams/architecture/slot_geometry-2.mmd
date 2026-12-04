@@ -1,0 +1,8 @@
+sequenceDiagram
+    participant Controller as Drag controller
+    participant DOM as List elements
+    participant Geometry as Slot Geometry
+    Controller->>DOM: Read bounding rectangles
+    DOM-->>Geometry: Top, bottom, and height values
+    Geometry->>Geometry: Subtract list origin
+    Geometry-->>Controller: Return DragSlots snapshot

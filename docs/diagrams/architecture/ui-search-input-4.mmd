@@ -1,0 +1,8 @@
+flowchart LR
+    Chips["All Filter Chips"] --> Measure["Measure Available Width"]
+    Measure --> Visible["Visible Chips"]
+    Measure --> Hidden["Hidden Chips"]
+    Hidden --> Badge["+N Overflow Button"]
+    Badge --> Popup["Hidden Tags Popup"]
+    Popup --> Remove["onFilterRemove(id)"]
+    Visible --> Input["Search Input"]

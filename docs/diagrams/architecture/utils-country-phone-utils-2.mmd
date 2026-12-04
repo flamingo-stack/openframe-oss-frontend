@@ -1,0 +1,10 @@
+flowchart TD
+    Start["First Catalog Request"] --> DisplayNames["Create English Region Names"]
+    DisplayNames --> Codes["Read Supported Country Codes"]
+    Codes --> Records["Build CountryPhoneData Records"]
+    Records --> Priority["Extract US, CA, GB, AU"]
+    Records --> Remaining["Filter Remaining Countries"]
+    Remaining --> Sort["Sort By English Name"]
+    Priority --> Result["Return Priority And Others"]
+    Sort --> Result
+    Result --> Cache["Store Module Cache"]

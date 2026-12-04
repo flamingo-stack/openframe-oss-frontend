@@ -1,0 +1,11 @@
+flowchart LR
+    State["Parent step state"] --> Boundary["Boundary or loading decision"]
+    Boundary --> Props["direction, disabled, aria-label, onClick"]
+    Props --> Control["StepArrowButton"]
+    Control --> Select["Select previous or next chevron"]
+    Control --> Override["Use custom glyph when supplied"]
+    Select --> Surface["Stepper button surface"]
+    Override --> Surface
+    Surface --> Event["User click"]
+    Event --> Callback["Parent onClick"]
+    Callback --> State

@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Board receives columns"] --> Query["Evaluate drag-and-drop media query"]
+    Query --> Unknown{{"Capability known?"}}
+    Unknown -->|"No"| Shell["Inert pre-hydration board shell"]
+    Unknown -->|"Yes"| Desktop{{"Pointer, hover, and width support drag?"}}
+    Desktop -->|"Yes"| Drag["Drag board"]
+    Desktop -->|"No"| Touch["Touch board"]
+    Shell --> Hydrate["Hydration completes"]
+    Hydrate --> Query

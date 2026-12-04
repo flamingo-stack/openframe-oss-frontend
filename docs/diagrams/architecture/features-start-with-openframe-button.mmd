@@ -1,0 +1,11 @@
+flowchart LR
+    Caller["Feature or Header Caller"] --> Props["StartWithOpenFrameButtonProps"]
+    Props --> Component["StartWithOpenFrameButton"]
+    Component --> Mode["Mode and Size Mapping"]
+    Component --> Logo["OpenframeLogoIcon"]
+    Component --> Button["Shared Button"]
+    Component --> Badge["StatusBadge: Beta"]
+    Mode --> Button
+    Logo --> Button
+    Badge --> Button
+    Button --> User["Rendered Call To Action"]

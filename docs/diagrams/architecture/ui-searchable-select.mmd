@@ -1,0 +1,12 @@
+flowchart TD
+    Host["Application host"] --> Props["SearchableSelectProps"]
+    Props --> Select["SearchableSelect"]
+    Select --> Trigger["Trigger button or custom trigger"]
+    Select --> Popover["Radix popover"]
+    Popover --> Search["Search input"]
+    Popover --> Options["Option list or grid"]
+    Popover --> Loading["Loading presentation"]
+    Select --> Viewport["Viewport collision padding"]
+    Select --> Portal["Portal container"]
+    Options --> Change["onValueChange"]
+    Change --> Host

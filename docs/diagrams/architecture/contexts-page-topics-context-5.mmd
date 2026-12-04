@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Page Renders"] --> ProviderCheck{{"Provider Available?"}}
+    ProviderCheck -->|"No"| Undefined["Return Undefined or False"]
+    ProviderCheck -->|"Yes"| PathChoice{{"Explicit Pathname?"}}
+    PathChoice -->|"Yes"| Explicit["Use Provider Pathname"]
+    PathChoice -->|"No"| RouterPath["Use Router Pathname"]
+    Explicit --> Address["Resolve Page Address"]
+    RouterPath --> Address
+    Address --> Topic["Resolve Page Topic"]
+    Topic --> Surface["Render Page-Aware Surface"]

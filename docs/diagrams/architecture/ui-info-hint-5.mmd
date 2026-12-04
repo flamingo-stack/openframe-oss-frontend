@@ -1,0 +1,10 @@
+flowchart LR
+    Props["InfoHintProps"] --> Content["children definition"]
+    Props --> Placement["side"]
+    Props --> Label["label"]
+    Props --> Wrapper["className"]
+    Content --> Tooltip["FloatingTooltip content"]
+    Content --> A11y["Hidden accessible copy"]
+    Placement --> Tooltip
+    Label --> AriaName["aria-label"]
+    Wrapper --> Outer["Outer wrapper"]

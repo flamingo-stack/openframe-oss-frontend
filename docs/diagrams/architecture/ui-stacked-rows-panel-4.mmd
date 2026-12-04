@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Host as "Host Feature"
+    participant Panel as "StackedRowsPanel"
+    participant Preview as "FadePreview"
+    participant Rows as "Rows Or Skeletons"
+
+    Host->>Panel: Provide rows, loading, and previewRows
+    Panel->>Rows: Select loading or loaded card
+    Panel->>Preview: Wrap card when previewRows exists
+    Preview->>Preview: Measure visible item height
+    Preview-->>Panel: Render visible rows and fade remainder
+    Panel-->>Host: Return stable panel layout

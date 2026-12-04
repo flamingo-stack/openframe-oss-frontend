@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Original image URL"] --> Absolute{"Absolute URL?"}
+    Absolute -->|"Yes"| Keep["Keep URL"]
+    Absolute -->|"No"| ApiPath{"Starts with /api/?"}
+    ApiPath -->|"Yes"| ApiHost["Prepend tenant host"]
+    ApiPath -->|"No"| SlashPath{"Starts with /?"}
+    SlashPath -->|"Yes"| AddApi["Prepend tenant host and /api"]
+    SlashPath -->|"No"| AddApiPath["Prepend tenant host and /api/"]
+    Keep --> Cache["Append timestamp cache buster"]
+    ApiHost --> Cache
+    AddApi --> Cache
+    AddApiPath --> Cache
+    Cache --> Request["Issue authenticated GET request"]

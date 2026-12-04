@@ -1,0 +1,8 @@
+flowchart TD
+    Event["Feature Event"] --> Decision{"User Feedback Needed?"}
+    Decision -->|"No"| Return["Continue Feature Flow"]
+    Decision -->|"Yes"| Build["Build Toast Input"]
+    Build --> Adapter["Hooks Use Toast"]
+    Adapter --> Normalize["Normalize Variant"]
+    Normalize --> Render["Shared Toaster Rendering"]
+    Render --> Feedback["User Sees Feedback"]

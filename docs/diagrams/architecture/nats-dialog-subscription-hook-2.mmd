@@ -1,0 +1,10 @@
+flowchart TD
+    Base["API base URL"] --> Build["buildNatsWsUrl"]
+    Source{"Dashboard source?"} -->|"yes"| Dashboard["/ws/nats-api"]
+    Source -->|"no"| Default["/ws/nats"]
+    Dashboard --> Protocol["Convert HTTP scheme to WebSocket scheme"]
+    Default --> Protocol
+    Token{"Auth parameter enabled and token present?"} -->|"yes"| Auth["Add authorization query parameter"]
+    Token -->|"no"| Ready["Return WebSocket URL"]
+    Protocol --> Token
+    Auth --> Ready

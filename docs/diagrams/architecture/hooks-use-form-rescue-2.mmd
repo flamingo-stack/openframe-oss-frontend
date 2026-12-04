@@ -1,0 +1,10 @@
+flowchart TD
+    Change["Form value changes"] --> Visible["Select configured visible fields"]
+    Visible --> Filled["Find filled rescue fields"]
+    Filled --> Empty{{"Any eligible value?"}}
+    Empty -->|"No"| Ignore["Ignore change"]
+    Empty -->|"Yes"| Clean["Sanitize values and metadata"]
+    Clean --> Local["Write local draft"]
+    Clean --> Dirty["Mark progress dirty"]
+    Dirty --> Debounce["Schedule debounced remote save"]
+    Debounce --> Save["Send draft when timer fires"]

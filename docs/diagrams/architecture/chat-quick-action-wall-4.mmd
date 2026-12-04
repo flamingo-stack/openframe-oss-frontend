@@ -1,0 +1,10 @@
+flowchart TD
+    Chips["Ordered Original Chips"] --> Cap["Resolve Row Cap"]
+    Cap --> Agent{"Built-In Agent?"}
+    Agent -->|"fae or mingo"| Two["Cap At Two Rows"]
+    Agent -->|"Other or Unset"| Config["Use Configured Rows"]
+    Two --> Split["Assign By Index Modulo Row Count"]
+    Config --> Split
+    Split --> Measure["Resolve Per-Row Target"]
+    Measure --> Repeat["Repeat Only Each Row's Own Chips"]
+    Repeat --> TrackRows["Render Independent Tracks"]

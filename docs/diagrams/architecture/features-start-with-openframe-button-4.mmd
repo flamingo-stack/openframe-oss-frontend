@@ -1,0 +1,14 @@
+flowchart TD
+    Input["Caller Props"] --> Defaults["Apply Defaults"]
+    Defaults --> ModeState["Resolve Mode Flags"]
+    Defaults --> SizeState["Map Button Size"]
+    Defaults --> LoadingState["Resolve Loading Presentation"]
+    ModeState --> Classes["Variant and Mode Classes"]
+    ModeState --> IconColors["Logo Path Colors"]
+    Defaults --> CustomColors["Optional Cyan Inline Style"]
+    SizeState --> Render["Compose Shared Button"]
+    LoadingState --> Render
+    Classes --> Render
+    IconColors --> Render
+    CustomColors --> Render
+    Render --> Output["Button with Logo, Label, and Beta Badge"]

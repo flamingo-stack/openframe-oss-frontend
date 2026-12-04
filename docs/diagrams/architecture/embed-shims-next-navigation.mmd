@@ -1,0 +1,9 @@
+flowchart TD
+    Host["Application Host"] -->|"Optional registerNavigation()"| Registry["Navigation Implementation Registry"]
+    Shared["Shared OpenFrame Components"] -->|"useRouter, usePathname, and related exports"| Public["Public Shim Exports"]
+    Public -->|"Registered implementation exists"| Registry
+    Public -->|"No registered implementation"| Fallback["Browser Fallbacks"]
+    Registry --> Next["Real Next.js App Router"]
+    Fallback --> Location["window.location"]
+    Fallback --> History["History API"]
+    Fallback --> Params["URLSearchParams"]

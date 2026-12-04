@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Render Hook"] --> Attach["Callback Ref Receives Element"]
+    Attach --> Initial["Run Initial Measurement"]
+    Initial --> Result["Publish isTruncated"]
+    Result --> Size["Element Resizes"]
+    Result --> Text["Value Changes"]
+    Result --> Swap["Measured Element Changes"]
+    Size --> Recheck["Run Measurement"]
+    Text --> Recheck
+    Swap --> Cleanup["Disconnect Old Observer"]
+    Cleanup --> Recheck
+    Recheck --> Result
+    Result --> Detach["Element Detaches"]
+    Detach --> False["Return false While Unattached"]

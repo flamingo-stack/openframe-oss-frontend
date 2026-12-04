@@ -1,0 +1,12 @@
+flowchart LR
+    Record["Device record"] --> Normalize["Host maps record to Device"]
+    Normalize --> Props["DeviceCardProps"]
+    Props --> Identity["Identity rendering"]
+    Props --> StatusData["statusTag, statusLine, connectivity"]
+    StatusData --> StatusView["Status rendering"]
+    Props --> ActionData["Action configuration"]
+    ActionData --> ActionView["Action rendering"]
+    Identity --> Surface["Rendered card"]
+    StatusView --> Surface
+    ActionView --> Surface
+    Surface --> Events["Host callbacks"]

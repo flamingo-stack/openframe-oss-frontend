@@ -1,0 +1,7 @@
+flowchart LR
+    Surface["Embedded Surface"] -->|"get, set, or clear credentials"| Storage["Utils Embed Proxy Auth Storage"]
+    Storage -->|"namespace and application type"| AppConfig["Application Configuration"]
+    Storage -->|"load, save, validate, and clear"| Adapter["Local Storage Adapter"]
+    Storage -->|"Bearer and X-Chat headers"| Fetch["Embedded Fetch Call"]
+    Fetch --> Gateway["Chat or Ticket Gateway"]
+    Gateway --> Verify["Server-Side Key and Act-As Verification"]

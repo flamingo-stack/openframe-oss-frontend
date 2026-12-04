@@ -1,0 +1,7 @@
+flowchart LR
+    App["OpenFrame OSS Frontend apps/web"] --> Package["openframe-frontend-core 0.0.977"]
+    Package --> Strip["MediaGalleryStrip"]
+    Strip --> Image["Image shim"]
+    Strip --> Video["Video feature"]
+    Strip --> Modal["Image gallery modal"]
+    Strip --> Loading["Loading scope and skeleton"]

@@ -1,0 +1,11 @@
+flowchart TD
+    Parent["Mingo archive container"] -->|"dialogs and state"| Archive["MingoArchiveList"]
+    Parent -->|"onSelectDialog"| Archive
+    Parent -->|"onLoadMore"| Archive
+    Archive --> Rows["ChatListItem"]
+    Archive --> Loading["ChatListItemLoadingPage"]
+    Archive --> Empty["ChatListEmptyState"]
+    Archive --> Avatar["SquareAvatar"]
+    Archive --> Time["formatRelativeTime"]
+    Archive --> Icon["BoxArchiveIcon"]
+    Archive --> Observer["IntersectionObserver"]

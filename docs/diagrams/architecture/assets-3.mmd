@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant App as Application
+    participant Module as Assets Module
+    participant Browser as Browser
+    App->>Module: Import SAD_FLAMINGO_SVG_DATA_URI
+    Module-->>App: Return encoded string
+    App->>Browser: Assign string to image source
+    Browser->>Browser: Decode SVG data URI
+    Browser->>Browser: Decode embedded PNG payload
+    Browser-->>App: Render illustration

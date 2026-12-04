@@ -1,0 +1,5 @@
+flowchart LR
+    Parent["Parent Feature"] -->|"releases and onChange"| Manager["GitHubReleasesManager"]
+    Manager -->|"GitHub-specific configuration"| ArrayManager["ArrayEntryManager"]
+    ArrayManager -->|"controlled updates"| Parent
+    ArrayManager -->|"shared UI primitives"| SharedUi["OpenFrame Frontend Core UI"]

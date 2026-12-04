@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Consumer as "Consumer"
+    participant Field as "Field"
+    participant Control as "Form Control"
+    participant Assistive as "Assistive Technology"
+    Consumer->>Field: "Provide label, state, and render function"
+    Field->>Field: "Generate control id and error id"
+    Field->>Consumer: "Invoke children with FieldRenderProps"
+    Consumer->>Control: "Spread id and ARIA props"
+    Field->>Control: "Associate label through htmlFor"
+    Field->>Control: "Reference error through aria-describedby"
+    Control->>Assistive: "Expose name, required state, and validity"
+    Field->>Assistive: "Announce error with role alert"

@@ -1,0 +1,16 @@
+flowchart LR
+    Features["OpenFrame Feature Modules"] --> Lib["Lib Shared Infrastructure"]
+
+    Lib --> Config["Configuration and Navigation"]
+    Lib --> Auth["Authentication and Token Refresh"]
+    Lib --> Network["API, GraphQL, Relay, and NATS"]
+    Lib --> Native["Native Shell Integration"]
+    Lib --> Remote["MeshCentral Remote Sessions"]
+    Lib --> Utilities["Browser Utilities and Signals"]
+
+    Config --> Runtime["Browser and Runtime Environment"]
+    Auth --> Services["Authentication Services"]
+    Network --> Backend["Tenant and Shared Backends"]
+    Native --> Shells["Mobile and Desktop Shells"]
+    Remote --> MeshCentral["MeshCentral Gateway"]
+    Utilities --> Browser["Browser APIs"]

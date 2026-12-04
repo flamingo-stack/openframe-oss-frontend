@@ -1,0 +1,10 @@
+flowchart TD
+    StatusInput["IncidentStatus"] --> Mapping["INCIDENT_TONE mapping"]
+    Mapping --> Working["working -> working tone"]
+    Mapping --> Waiting["waiting -> waiting tone"]
+    Mapping --> Fixed["fixed -> success tone"]
+    Mapping --> Approved["approved -> success tone"]
+    Working --> Shared["StatusLine"]
+    Waiting --> Shared
+    Fixed --> Shared
+    Approved --> Shared

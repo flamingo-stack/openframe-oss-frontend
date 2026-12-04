@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Consumer as Stream Consumer
+    participant Client as SSE Client
+    participant Server as SSE Server
+
+    Consumer->>Client: createSseSubscription(options)
+    Client->>Server: GET with Accept text/event-stream
+    Server-->>Client: HTTP stream opened
+    Client-->>Consumer: status open
+    Client->>Client: Start 15 second confirmation timer
+    Server-->>Client: event status, data subscribed
+    Client-->>Consumer: connected true
+    Server-->>Client: event message, data payload
+    Client-->>Consumer: onEvent(message, payload)
+    Server-->>Client: event status, data retrying
+    Client-->>Consumer: connected false
+    Client->>Client: Wait up to 90 seconds for server recovery

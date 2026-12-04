@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant User as User Interface
+    participant App as Application API Layer
+    participant AI as AI Processing Services
+    participant Status as Status Display
+    User->>App: Submit AIProcessingRequest
+    App-->>User: AIProcessingResponse with jobId
+    App->>AI: Start selected processing tasks
+    loop Until all selected tasks settle
+        User->>App: Request status for jobId
+        App-->>Status: AIStatusResponse
+        Status-->>User: Show per-task and overall progress
+    end
+    AI-->>App: Completed results or errors

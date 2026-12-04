@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User
+    participant Trigger as InputTrigger
+    participant Popup as Popup Controller
+    participant Options as Popup Content
+
+    User->>Trigger: Click or keyboard activation
+    Trigger->>Popup: Forward native trigger event
+    Popup->>Options: Open popup content
+    User->>Options: Choose or edit a value
+    Options-->>Popup: Report selection
+    Popup-->>Trigger: Re-render selectedLabel

@@ -1,0 +1,11 @@
+flowchart LR
+    Input["No Arguments"] --> Detect["Detect Available Randomness API"]
+    Detect --> SecureNative["Native Secure UUID"]
+    Detect --> SecureBytes["Secure Random Bytes"]
+    Detect --> Compatibility["Compatibility Random Nibbles"]
+    SecureNative --> Output["UUID String"]
+    SecureBytes --> Normalize["Normalize Version and Variant"]
+    Normalize --> Output
+    Compatibility --> Shape["Preserve UUID Shape"]
+    Shape --> Output
+    Output --> Consumer["Caller Stores or Displays Identifier"]

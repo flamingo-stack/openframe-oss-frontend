@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Parts as Source Parts
+    participant Grouping as Utils Source Grouping
+    participant Parser as Record-Link Parser
+    participant Icons as Source-Icon Metadata
+    participant Strip as Sources Strip
+    Parts->>Grouping: Provide flat source rows
+    Grouping->>Grouping: Remove repeated source IDs
+    Grouping->>Parser: Parse each source URI
+    Parser-->>Grouping: Return record type and ID
+    Grouping->>Icons: Resolve table ID and source label
+    Icons-->>Grouping: Return table metadata
+    Grouping->>Grouping: Append rows or create ordered groups
+    Grouping-->>Strip: Return labeled source groups

@@ -1,0 +1,11 @@
+flowchart TD
+    Consumer["Embed component or document editor"] --> Converters["Utils Embed Url Converters"]
+    Converters --> Sheets["Google Sheets URL forms"]
+    Converters --> Figma["Figma URL forms"]
+    Converters --> Claude["Claude published artifact forms"]
+    Runtime["Endpoints runtime configuration"] --> Mirror["Claude mirror path derivation"]
+    Claude --> Mirror
+    Sheets --> Viewer["Provider viewer"]
+    Figma --> Viewer
+    Claude --> Viewer
+    Mirror --> Viewer

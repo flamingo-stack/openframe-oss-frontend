@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant User as User
+    participant Button as Indicator Button
+    participant Handler as Open Handler
+    participant Runtime as Chat Runtime
+    participant Executor as Navigation Executor
+    participant Destination as Notification Destination
+    User->>Button: Click indicator
+    Button->>Handler: Invoke click handler
+    Handler->>Handler: Prevent default and stop propagation
+    alt Modifier click
+        Handler->>Executor: Execute new-tab navigation
+    else Regular click
+        Handler->>Executor: Execute imperative navigation
+    end
+    Executor->>Runtime: Resolve host navigation behavior
+    Runtime->>Destination: Open href

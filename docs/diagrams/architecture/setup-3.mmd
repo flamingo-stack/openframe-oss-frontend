@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Screen as "Setup Screen"
+    participant Hook as "Local Install Hook"
+    participant Shell as "Native Shell"
+    participant Parser as "Install Log Parser"
+
+    Screen->>Hook: Call start with install request
+    Hook->>Shell: Start elevated local installation
+    Shell-->>Hook: Emit output batch
+    Hook-->>Screen: Append received lines
+    Screen->>Parser: Convert lines to log rows
+    Parser-->>Screen: Return time, level, and message rows
+    alt Installation succeeds
+        Shell-->>Hook: Emit successful completion
+        Hook-->>Screen: Set status to succeeded
+    else Installation fails
+        Shell-->>Hook: Emit failure and error
+        Hook-->>Screen: Set status to failed
+    end

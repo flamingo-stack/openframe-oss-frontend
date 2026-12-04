@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Caller
+    participant Store
+    participant Stream
+    participant Consumer
+    participant AppStream
+    Caller->>Store: watch, history, or keys
+    Store->>Stream: Create ordered push consumer
+    Stream->>Consumer: Apply subject and delivery policy
+    Consumer-->>Store: Consumer subscription
+    Store-->>Caller: Async stream handle
+    Stream-->>Consumer: Publish entries and markers
+    Consumer-->>AppStream: Ordered messages
+    AppStream-->>Caller: Entry or key result

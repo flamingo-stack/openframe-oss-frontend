@@ -1,0 +1,17 @@
+flowchart TD
+    List["Devices list"] --> Params["URL filters and pagination"]
+    Params --> RelayList["Relay device query"]
+    RelayList --> DeviceRows["Device rows and cards"]
+    Detail["Device detail"] --> DeviceQuery["Device detail query"]
+    DeviceQuery --> Enrichment["Fleet and MeshCentral enrichment"]
+    Enrichment --> Tabs["Overview and device tabs"]
+    DeviceRows --> Actions["Device actions"]
+    Tabs --> Actions
+    Actions --> Remote["Remote operations"]
+    Actions --> Mutations["Lifecycle mutations"]
+    Remote --> Mesh["MeshCentral relays"]
+    Remote --> Approval["Remote-access approval and policy"]
+    Approval --> NATS["NATS notification events"]
+    Tabs --> Logs["Logs, software, vulnerabilities, incidents"]
+    Sessions["Remote sessions"] --> Recordings["Recordings and playback"]
+    Sessions --> Chat["Session chat"]

@@ -1,0 +1,11 @@
+flowchart TD
+    Host["Sized video-card host"] --> Surface["VideoHoverPreviewSurface"]
+    Host --> State["Controlled active and player-mounted state"]
+    Surface --> Mount["Media mount gate"]
+    Mount --> Poster["Poster fallback chain"]
+    Mount --> Facade["First-frame Video facade"]
+    Mount --> Player["Chromeless hover Video player"]
+    Surface --> Badge["VideoPlayBadge"]
+    Surface --> Cap["Mux preview URL cap"]
+    Cap --> Facade
+    Cap --> Player

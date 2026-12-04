@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant User
+    participant Section as "AIEnrichSection"
+    participant Host as "Host Form"
+    participant Workflow as "AI Workflow"
+
+    User->>Section: Click AI Enrich
+    Section->>Host: onEnrich()
+    Host->>Workflow: Start enrichment
+    Workflow-->>Host: loading and status message
+    Host-->>Section: Render loading state
+    Workflow-->>Host: success, confidence, warnings, results
+    Host-->>Section: Render result state
+    User->>Section: Clear Results
+    Section->>Host: onClear()
+    Host-->>Section: Reset status and results

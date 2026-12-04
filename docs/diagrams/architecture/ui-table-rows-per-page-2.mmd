@@ -1,0 +1,8 @@
+flowchart TD
+    State["Host page-size state"] --> Props["TableRowsPerPage props"]
+    Props --> Build["Build one item per option"]
+    Build --> Mark["Mark option equal to pageSize as checked"]
+    Mark --> Menu["Render DropdownButton menu"]
+    Menu --> Choice["User chooses a row count"]
+    Choice --> Callback["Call onChange(option)"]
+    Callback --> State

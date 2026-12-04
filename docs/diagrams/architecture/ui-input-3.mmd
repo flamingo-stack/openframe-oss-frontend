@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Input receives type"] --> Range{{"type is range?"}}
+    Range -->|"Yes"| Slider["Render range slider"]
+    Range -->|"No"| Surface["Render labeled field surface"]
+    Slider --> LabelCheck{{"Label supplied?"}}
+    LabelCheck -->|"Yes"| SliderWrapper["Wrap slider with FieldWrapper"]
+    LabelCheck -->|"No"| SliderOnly["Return slider directly"]
+    Surface --> FieldOutput["Return FieldWrapper with input surface"]

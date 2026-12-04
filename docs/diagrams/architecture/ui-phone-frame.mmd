@@ -1,0 +1,9 @@
+flowchart TD
+    Caller["Calling Page"] --> PhoneFrame["PhoneFrame"]
+    PhoneFrame --> Props["PhoneFrameProps"]
+    PhoneFrame --> Clock["Browser Clock Subscription"]
+    PhoneFrame --> Wallpaper["DEVICE_WALLPAPER_CLASS"]
+    PhoneFrame --> Status["StatusBarGlyphs"]
+    PhoneFrame --> Flashlight["LockFlashlightGlyph"]
+    PhoneFrame --> Camera["LockCameraGlyph"]
+    Caller --> Notifications["children Notification Content"]

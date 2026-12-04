@@ -1,0 +1,8 @@
+flowchart TD
+    Surface["Surface With Moving Ground"] --> Provider["OverlayOpenRegistryProvider"]
+    Provider --> Context["OverlayOpenRegistryContext"]
+    Context --> Hook["useReportOverlayOpen"]
+    Hook --> OverlayA["Overlay A"]
+    Hook --> OverlayB["Overlay B"]
+    Provider --> Callback["onOpenChange Callback"]
+    Callback --> SurfacePolicy["Surface Movement Policy"]

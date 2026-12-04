@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Host as Host Form
+    participant Editor as MarkdownEditor
+    participant Vendor as Markdown Editor
+    Host->>Editor: Pass value
+    Editor->>Vendor: Render value
+    Vendor-->>Editor: User edit
+    Editor->>Editor: Normalize undefined to empty string
+    Editor-->>Host: onChange(markdown)
+    Host->>Editor: Render updated value

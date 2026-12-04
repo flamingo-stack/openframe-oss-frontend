@@ -1,0 +1,8 @@
+flowchart LR
+    Builder["Service Configuration"] --> Endpoint["Service Endpoint"]
+    Endpoint --> Subscription["NATS Subscription"]
+    Subscription --> Request["Service Request"]
+    Request --> Handler["Service Handler"]
+    Handler --> Stats["Endpoint Statistics"]
+    Client["NATS Client"] --> Subscription
+    Stop["Stop Signal"] --> Endpoint

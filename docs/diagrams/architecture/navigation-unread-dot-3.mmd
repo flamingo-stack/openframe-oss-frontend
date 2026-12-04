@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Consumer as Navigation Consumer
+    participant Indicator as Unread Indicator
+    participant DOM as Browser DOM
+    Consumer->>Indicator: Provide props
+    alt Dot indicator
+        Indicator-->>DOM: Render positioned warning dot
+    else Count indicator
+        Indicator->>Indicator: Check whether count is positive
+        alt Count is zero or negative
+            Indicator-->>DOM: Render nothing
+        else Count is positive
+            Indicator->>Indicator: Clamp display value above 9 to 9+
+            Indicator-->>DOM: Render positioned accent pill
+        end
+    end

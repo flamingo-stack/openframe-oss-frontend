@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant App as "Application config"
+    participant ESLint as "ESLint"
+    participant Module as "Framework Integrations"
+    participant Preset as "Framework preset"
+    participant File as "Source file"
+    App->>Module: Select next or react
+    Module-->>App: Return ordered flat-config array
+    App->>ESLint: Register configuration
+    ESLint->>Preset: Resolve framework rules
+    ESLint->>File: Match file globs
+    File-->>ESLint: JavaScript or TypeScript source
+    ESLint-->>App: Report effective diagnostics

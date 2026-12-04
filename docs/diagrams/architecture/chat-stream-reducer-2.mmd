@@ -1,0 +1,18 @@
+flowchart TD
+    Input["Stream Entry"] --> Gate{"Sequence Already Applied?"}
+    Gate -->|"Yes"| Drop["Drop Entry"]
+    Gate -->|"No"| Chunks["Process Entry Chunks"]
+    Chunks --> Barrier{"Direct Mode Barrier"}
+    Barrier -->|"Blocked Assistant Chunk"| Close["Close AI Activity"]
+    Barrier -->|"Allowed Chunk"| Dispatch["Dispatch By Chunk Type"]
+    Dispatch --> Turn["Start, Finish, Abort, or Error"]
+    Dispatch --> Content["Text, Reasoning, Tool, or Metadata"]
+    Dispatch --> Participant["Participant or System Row"]
+    Dispatch --> Usage["Token Usage"]
+    Turn --> Wire["Wire State and Phase"]
+    Content --> Wire
+    Participant --> Dedup["Echo and Replay Deduplication"]
+    Dedup --> Messages["Message List"]
+    Usage --> Snapshot["State Snapshot"]
+    Wire --> Messages
+    Messages --> Snapshot

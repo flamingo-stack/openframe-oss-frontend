@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Record link document type"] --> Forward["defaultTableIdForDocumentType"]
+    Forward --> Known{"Known document type?"}
+    Known -->|"Yes"| Table["RAG table ID"]
+    Known -->|"No"| Null["null and graceful short circuit"]
+    Table --> Icon["getSourceIconName"]
+    Table --> Label["getSourceLabel"]
+    Icon --> Presentation["Source presentation"]
+    Label --> Presentation

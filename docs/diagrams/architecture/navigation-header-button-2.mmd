@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Receive HeaderButton Props"] --> Defaults["Apply Defaults"]
+    Defaults --> Mode{"Compact Size?"}
+    Mode -->|"No"| Cell["Use Top Navigation Cell Classes"]
+    Mode -->|"Yes"| Compact["Use Sidebar Compact Classes"]
+    Cell --> Indicator{"Show Unread Dot?"}
+    Compact --> Indicator
+    Indicator -->|"No"| Icon["Render Icon"]
+    Indicator -->|"Yes"| Wrap["Wrap Icon in Relative Inline Flex"]
+    Wrap --> Dot["Render Unread Dot"]
+    Icon --> Output["Render Shared Cell Button"]
+    Dot --> Output

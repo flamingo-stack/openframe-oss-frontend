@@ -1,0 +1,5 @@
+flowchart LR
+    Host["URL-Minting Host"] -->|"withWalkthroughOpenParam"| Link["Deep-Link URL"]
+    Redirect["Auth-Wall Proxy"] -->|"Carries walkthrough parameter"| Link
+    Link --> Widget["Floating Walkthrough Video"]
+    Widget --> Theater["Theater Full-Screen, Paused"]

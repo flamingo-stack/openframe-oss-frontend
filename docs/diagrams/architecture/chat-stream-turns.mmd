@@ -1,0 +1,9 @@
+flowchart LR
+    Engine["Chat Engine"] --> Hook["Chat Stream Turns"]
+    Hook --> Transport["Chat Stream Transport"]
+    Transport --> Chunks["Stream Chunks"]
+    Chunks --> Store["Chat Thread Store"]
+    Store --> Reducer["Thread Reducers"]
+    Hook --> Callbacks["Minted And Settled Callbacks"]
+    Hook --> Approval["Approval Continuation"]
+    Approval --> Transport

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Vitest as "Vitest"
+    participant Setup as "Vitest Setup"
+    participant Browser as "jsdom Browser APIs"
+    participant Shim as "Navigation Shim"
+    participant Test as "Test Case"
+    Vitest->>Setup: Import setup module
+    Setup->>Browser: Install missing browser fallbacks
+    Setup->>Setup: Check localStorage usability
+    Setup->>Shim: registerNavigation(test implementation)
+    Setup->>Browser: Replace window.location
+    Vitest->>Setup: Run beforeEach
+    Setup->>Setup: Clear calls and search parameters
+    Vitest->>Test: Execute isolated test
+    Test->>Shim: Read or invoke navigation hooks

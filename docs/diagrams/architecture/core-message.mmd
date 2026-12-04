@@ -1,0 +1,9 @@
+flowchart LR
+    App["OpenFrame Desktop Application"] --> Client["async_nats Client"]
+    Client --> Transport["NATS Transport"]
+    Transport --> Message["Message"]
+    Client --> Outbound["OutboundMessage"]
+    Outbound --> Transport
+    Message --> Subject["Subject"]
+    Message --> Headers["HeaderMap"]
+    Message --> Status["StatusCode"]

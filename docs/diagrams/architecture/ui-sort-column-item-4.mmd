@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant User
+    participant Item as SortColumnItem
+    participant Owner as Parent State Owner
+    participant Data as Data Or Query Layer
+    User->>Item: Click row
+    Item->>Item: Read currentDirection
+    alt No direction
+        Item->>Owner: onSort(asc)
+    else Ascending
+        Item->>Owner: onSort(desc)
+    else Descending with onClear
+        Item->>Owner: onClear()
+    else Descending without onClear
+        Item->>Owner: onSort(asc)
+    end
+    Owner->>Data: Apply or request new ordering
+    Data-->>Owner: Updated rows or query state
+    Owner-->>Item: Render next currentDirection

@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Search requested"] --> Debounce["Wait for debounce interval"]
+    Debounce --> Existing{{"Existing search?"}}
+    Existing -->|"Yes"| Cancel["Send cancellation and reject old request"]
+    Existing -->|"No"| Build["Build findfile request"]
+    Cancel --> Build
+    Build --> Stream["Receive streamed matches"]
+    Stream --> Terminal{{"Terminal result received?"}}
+    Terminal -->|"No"| Stream
+    Terminal -->|"Yes"| Complete["Resolve results and notify consumer"]

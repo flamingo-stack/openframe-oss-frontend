@@ -1,0 +1,13 @@
+flowchart LR
+    Row["tenant-row.ts"] --> Presentation["tenant-presentation.ts"]
+    Presentation --> TenantCell["TenantCell"]
+    Presentation --> CustomerCell["TenantCustomerCell"]
+    Presentation --> AccessCell["TenantAccessCell"]
+    Presentation --> LicenceCell["TenantLicensesCell"]
+    Presentation --> GridCells["Grid Cells"]
+    Columns["tenants-table-columns.ts"] --> Table["SingleCustomerTenantsTableView"]
+    TenantCell --> Table
+    CustomerCell --> Table
+    AccessCell --> Table
+    GridCells --> Table
+    Table --> DataTable["Shared DataTable"]

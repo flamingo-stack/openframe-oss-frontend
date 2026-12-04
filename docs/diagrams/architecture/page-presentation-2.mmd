@@ -1,0 +1,6 @@
+flowchart TD
+    App["OpenFrame Frontend Application"] --> Package["openframe-frontend-core package"]
+    Package --> LegalPage["LegalDocumentPage"]
+    LegalPage --> Retrieval["Legal document retrieval hooks"]
+    LegalPage --> SharedUi["Shared page and Markdown UI"]
+    Retrieval --> Backend["Configured legal-document API"]

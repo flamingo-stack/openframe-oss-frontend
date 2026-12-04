@@ -1,0 +1,7 @@
+flowchart TD
+    Consumer["Carousel or presentation consumer"] --> StepArrow["StepArrowButton"]
+    StepArrow --> Direction["Direction selection"]
+    StepArrow --> Glyph["Default chevron or custom glyph"]
+    StepArrow --> Button["Shared Button with stepper variant"]
+    Button --> Native["Native HTML button"]
+    Consumer --> Handler["Parent-owned click and navigation state"]

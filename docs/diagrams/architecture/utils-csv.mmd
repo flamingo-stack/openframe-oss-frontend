@@ -1,0 +1,7 @@
+flowchart LR
+    App["OpenFrame Web Application"] --> Core["OpenFrame Frontend Core"]
+    Core --> Utils["Utils Csv"]
+    Utils --> Export["CSV Export"]
+    Utils --> Import["CSV Import"]
+    Export --> Spreadsheet["Spreadsheet or File Consumer"]
+    File["CSV File or Text Input"] --> Import

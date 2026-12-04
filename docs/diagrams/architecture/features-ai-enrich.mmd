@@ -1,0 +1,9 @@
+flowchart LR
+    Host["Host Form or Page"] -->|"props and callbacks"| Section["AIEnrichSection"]
+    Section --> Button["AIEnrichButton"]
+    Section --> Required["AIRequiredBadge"]
+    Section --> Status["AIStatusIndicator"]
+    Section --> Warnings["AIWarningsSection"]
+    Section --> Confidence["ConfidenceBadge"]
+    Host -->|"enrichment request"| Service["Application AI Workflow"]
+    Service -->|"status, warnings, confidence, results"| Host

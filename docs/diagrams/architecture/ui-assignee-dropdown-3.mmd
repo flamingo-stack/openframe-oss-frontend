@@ -1,0 +1,9 @@
+flowchart TD
+    Trigger["Compact trigger clicked"] --> Intercept{"onTriggerClick supplied?"}
+    Intercept -->|"yes"| Suppress["Prevent default and stop propagation"]
+    Suppress --> Callback["Call host trigger callback"]
+    Intercept -->|"no"| Open["Open SearchableSelect"]
+    Open --> Pick["Select user"]
+    Pick --> Same{"Selected ID equals current ID?"}
+    Same -->|"yes"| Clear["onAssign(null)"]
+    Same -->|"no"| Set["onAssign(selected ID)"]

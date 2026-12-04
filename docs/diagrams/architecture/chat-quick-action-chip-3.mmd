@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Surface as Quick Action Surface
+    participant Chip as QuickActionChipButton
+    participant Scope as Loading Scope
+    participant Skeleton as Chip Skeleton
+    participant Tag as Tag
+    Surface->>Chip: Render props and data markers
+    Chip->>Scope: Read loading state
+    alt Loading is active
+        Scope-->>Chip: Loading
+        Chip->>Skeleton: Render matching placeholder
+        Skeleton->>Tag: Render real Tag geometry
+    else Loading is inactive
+        Scope-->>Chip: Ready
+        Chip->>Tag: Render label, icon, and state
+    end

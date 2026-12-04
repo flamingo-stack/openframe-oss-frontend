@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Producer as Log Producer
+    participant Host as Page Host
+    participant List as Logs List View
+    participant User as User
+    participant Detail as Log Detail View
+    Producer->>Host: Provide records
+    Host->>List: Pass logs and presentation props
+    List->>List: Render rows and severity indicators
+    User->>List: Select a row
+    List-->>Host: Invoke onLogClick with LogEntry
+    Host->>Detail: Open selected entry
+    Detail->>Detail: Read message and metadata when present

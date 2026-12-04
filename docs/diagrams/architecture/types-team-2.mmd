@@ -1,0 +1,9 @@
+flowchart TD
+    Options["GetTeamOptions"] --> Query["Team Retrieval"]
+    Query --> Members["TeamMember Records"]
+    Members --> Resolve["Resolve Departments"]
+    Resolve --> Sections["TeamSection Groups"]
+    Members --> Founder["Founder Selection"]
+    Founder --> Aggregate["TeamData"]
+    Sections --> Aggregate
+    Aggregate --> View["Team Directory or Profile View"]

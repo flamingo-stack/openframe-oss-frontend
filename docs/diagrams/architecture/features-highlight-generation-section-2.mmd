@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Parent as Parent Component
+    participant Section as Highlight Generation Section
+    participant Enrich as AI Enrich Section
+    participant Workflow as Generation Workflow
+
+    Parent->>Section: Provide props and operation state
+    Section->>Section: Derive label and description defaults
+    Section->>Enrich: Forward normalized configuration
+    Enrich-->>Parent: Render eligibility and status
+    Parent->>Workflow: Start generation through callback
+    Workflow-->>Parent: Update processing, status, and result state
+    Parent->>Section: Re-render with updated state
+    Enrich-->>Parent: Offer cancellation when enabled
+    Parent->>Workflow: Cancel generation through callback

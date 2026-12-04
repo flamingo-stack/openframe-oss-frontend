@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant View as Comparison view
+    participant Data as Vendor data
+    participant Feature as Feature model
+    View->>Data: Load current vendor
+    View->>Feature: Load feature values
+    Feature-->>View: Return current vendor capability
+    Feature-->>View: Return vendors with capability
+    Feature-->>View: Return vendors without capability
+    View->>View: Classify advantage, disadvantage, or neutral
+    View-->>View: Render comparison result

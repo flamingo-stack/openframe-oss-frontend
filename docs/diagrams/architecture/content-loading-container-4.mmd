@@ -1,0 +1,8 @@
+flowchart LR
+    App["OpenFrame OSS Frontend App"] --> Artifact["OpenFrame Frontend Core Artifact"]
+    Artifact --> Module["Content Loading Container"]
+    Module --> ClassNames["cn Utility"]
+    Module --> Loading["LoadingRegion"]
+    Consumer["Feature Consumer"] --> Module
+    Consumer --> Skeleton["Feature Skeleton"]
+    Skeleton --> Module

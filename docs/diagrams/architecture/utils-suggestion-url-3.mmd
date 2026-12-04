@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Section as Suggestion Section
+    participant Builder as buildSuggestionUrl
+    participant Params as URLSearchParams
+    participant Server as Suggestion Endpoint
+    Section->>Builder: Provide path and options
+    Builder->>Params: Add complete entity scope
+    Builder->>Params: Add count when defined
+    Builder->>Params: Add non-empty extra parameters
+    Params-->>Builder: Serialized query string
+    Builder-->>Section: Base URL plus path and query
+    Section->>Server: Fetch composed URL

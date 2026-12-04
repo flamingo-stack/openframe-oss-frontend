@@ -1,0 +1,10 @@
+flowchart LR
+    Consumer["Ticket workflow consumer"] --> Modal["Take Over Ticket Modal"]
+    Modal --> Status["Status Autocomplete"]
+    Modal --> Assignee["Assigned Autocomplete"]
+    Modal --> Dialog["Modal V2"]
+    Status --> StatusRows["Status option renderer"]
+    Assignee --> AssigneeRows["Assignee option renderer"]
+    Assignee --> Search["Optional server search callback"]
+    Modal --> Confirm["onConfirm selection"]
+    Confirm --> Workflow["Status, assignment, and chat transition"]

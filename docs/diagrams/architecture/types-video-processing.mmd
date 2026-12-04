@@ -1,0 +1,12 @@
+flowchart LR
+    Source["Uploaded Or Recorded Video"] --> Processing["Transcription And AI Processing"]
+    Processing --> Fields["VideoProcessingFields"]
+    Processing --> Clip["VideoClip"]
+    Fields --> Transcript["Transcript And Speaker Data"]
+    Fields --> Highlight["Highlight Video Metadata"]
+    Fields --> Teaser["VideoTeaser Persistence Shape"]
+    Transcript --> Quote["EntityQuote"]
+    Clip --> Teaser
+    Fields --> Entity["Video-Enabled Entity"]
+    Teaser --> Entity
+    Quote --> Entity

@@ -1,0 +1,8 @@
+flowchart TD
+    Message["Incoming Request"] --> Start["Record Start Instant"]
+    Start --> Handler["Application Handler"]
+    Handler --> Success["Publish Success"]
+    Handler --> Failure["Publish Error Headers"]
+    Success --> Update["Update Endpoint Statistics"]
+    Failure --> Update
+    Update --> Snapshot["Stats Or Control Response"]

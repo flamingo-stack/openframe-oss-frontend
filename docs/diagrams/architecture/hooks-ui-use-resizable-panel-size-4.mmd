@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant User as "User"
+    participant Hook as "Resizable Hook"
+    participant Store as "Local Storage"
+    participant Layout as "Panel Layout"
+    User->>Layout: Drag or press resize handle
+    Layout->>Hook: setSize(next)
+    Hook->>Hook: Clamp and round next
+    Hook->>Store: Save { size }
+    Hook-->>Layout: Return selected rendered size
+    Layout->>Hook: Report changed available room
+    Hook->>Hook: Recompute rendered size only
+    Hook-->>Layout: Temporarily fit current room

@@ -1,0 +1,28 @@
+sequenceDiagram
+    participant Screen as "Auth Screen"
+    participant Client as "Auth Api Client"
+    participant Store as "Token Store"
+    participant Gateway as "Auth Gateway"
+    participant Refresh as "Token Refresh Manager"
+
+    Screen->>Client: "Call authenticated operation"
+    Client->>Store: "Read bearer token and epoch"
+    Client->>Gateway: "Request with cookies and optional bearer"
+    alt response is successful
+        Gateway-->>Client: "JSON or empty success"
+        Client-->>Screen: "Auth Api Response ok"
+    else response is 401
+        Client->>Refresh: "Refresh observed epoch"
+        alt refresh succeeds
+            Refresh-->>Client: "New credential"
+            Client->>Gateway: "Retry with updated bearer"
+            Gateway-->>Client: "Retry response"
+            Client-->>Screen: "Auth Api Response"
+        else refresh is transient
+            Refresh-->>Client: "Transient outcome"
+            Client-->>Screen: "Temporary authentication failure"
+        else refresh fails
+            Client->>Client: "Force logout"
+            Client-->>Screen: "Authentication failure"
+        end
+    end

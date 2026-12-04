@@ -1,0 +1,11 @@
+flowchart TD
+    Value["Input value"] --> Padding["Restore Base64 padding"]
+    Padding --> Decode["Decode Base64"]
+    Decode --> Valid["Decoded text"]
+    Decode --> Invalid["Decode failure"]
+    Valid --> Colon["Find first colon"]
+    Colon --> Fields["Extract typename and rawId"]
+    Fields --> NonEmpty{{"Both fields non-empty?"}}
+    NonEmpty -->|"Yes"| Result["DecodedGlobalId"]
+    NonEmpty -->|"No"| Null["null"]
+    Invalid --> Null

@@ -1,0 +1,10 @@
+flowchart TD
+    Surface["Overlay Surface"] --> Provider["Application Provider"]
+    Provider --> PortalContext["PortalContainerContext"]
+    Provider --> BoundaryContext["CollisionBoundaryContext"]
+    PortalContext --> PortalHook["usePortalContainer"]
+    BoundaryContext --> BoundaryHook["useCollisionBoundary"]
+    PortalHook --> RadixPortal["Radix Portal Target"]
+    BoundaryHook --> RadixPositioning["Radix Collision Positioning"]
+    RadixPortal --> Overlay["Dropdown, Tooltip, Or Menu"]
+    RadixPositioning --> Overlay

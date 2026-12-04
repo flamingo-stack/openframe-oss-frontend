@@ -1,0 +1,15 @@
+flowchart TD
+    Consumer["Component or Application Consumer"] --> Invoke["Invoke useThemeAware()"]
+    Invoke --> Construct["Construct Result Object"]
+    Construct --> Colors["themeColors: Empty Object"]
+    Construct --> Context["platformContext: default"]
+    Construct --> Mode["isDarkMode: false"]
+    Construct --> Platform["platform: default"]
+    Construct --> Dark["isDark: false"]
+    Construct --> Accent["accentColor: #FFC008"]
+    Colors --> Return["Return Theme-Aware Result"]
+    Context --> Return
+    Mode --> Return
+    Platform --> Return
+    Dark --> Return
+    Accent --> Return

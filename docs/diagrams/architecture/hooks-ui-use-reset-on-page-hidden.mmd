@@ -1,0 +1,7 @@
+flowchart LR
+    Browser["Browser lifecycle"] --> WindowBlur["Window blur"]
+    Browser --> Visibility["Document visibilitychange"]
+    WindowBlur --> Hook["useResetOnPageHidden"]
+    Visibility --> Hook
+    Hook --> Reset["Consumer reset callback"]
+    Reset --> Surface["Hover or marquee surface"]

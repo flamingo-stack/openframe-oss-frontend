@@ -1,0 +1,9 @@
+flowchart LR
+    Parent["Consuming Screen"] -->|"tags, searchValue, callbacks"| Input["TagSearchInput"]
+    Input --> Limit["useAutoLimitTags"]
+    Limit -->|"visibleCount and element refs"| Input
+    Input --> Tag["Tag chips"]
+    Input --> Popup["HiddenTagsPopup"]
+    Input --> Button["Button primitives"]
+    Input --> Icon["Search and clear icons"]
+    Input -->|"onSearchChange, onTagRemove, onSubmit"| Parent

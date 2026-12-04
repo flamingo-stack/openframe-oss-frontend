@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Receive StatusIndicator Props"] --> Scope["Loading Scope Active?"]
+    Scope -->|"Yes"| LoadingView["Render StatusIndicatorSkeleton"]
+    Scope -->|"No"| Color["Resolve Dot And Label Colors"]
+    Color --> Build["Build Dot And Label Row"]
+    Build --> Destination["Href Provided?"]
+    Destination -->|"Yes"| External["Wrap Row In New-Tab Link"]
+    Destination -->|"No"| Plain["Return Row"]
+    LoadingView --> Finish["Return UI"]
+    External --> Finish
+    Plain --> Finish

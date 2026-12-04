@@ -1,0 +1,8 @@
+flowchart TD
+    App["OpenFrame OSS Frontend app"] --> Core["openframe-frontend-core artifact"]
+    Core --> MarqueeModule["Chat Quick Action Marquee"]
+    MarqueeModule --> WallModule["Quick Action Wall"]
+    WallModule --> ChipModule["Quick Action Chip"]
+    WallModule --> MarqueeModuleBase["Marquee Wall"]
+    MarqueeModuleBase --> EngineModule["Marquee Engine"]
+    MarqueeModuleBase --> MotionHooks["Viewport and motion hooks"]

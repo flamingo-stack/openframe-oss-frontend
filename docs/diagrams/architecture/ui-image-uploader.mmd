@@ -1,0 +1,13 @@
+flowchart LR
+    Consumer["Application Form"] --> Props["ImageUploaderProps"]
+    Props --> Uploader["ImageUploader"]
+    Uploader --> Input["Hidden File Input"]
+    Uploader --> Dropzone["Dropzone And Preview"]
+    Uploader --> AuthImage["Authenticated Image Resolver"]
+    Uploader --> Field["Field Wrapper"]
+    Input --> Validation["Type And Size Validation"]
+    Dropzone --> Validation
+    Validation -->|"valid File"| Change["onChange Callback"]
+    Change --> Upload["Application Upload Logic"]
+    Upload --> Value["Updated value"]
+    Value --> Uploader

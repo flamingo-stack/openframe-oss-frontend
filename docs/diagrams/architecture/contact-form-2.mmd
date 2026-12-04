@@ -1,0 +1,8 @@
+flowchart LR
+    Values["Default and prefilled values"] --> RHF["React Hook Form"]
+    RHF --> Zod["Zod resolver"]
+    Zod -->|"Valid"| Payload["Submission payload"]
+    Zod -->|"Invalid"| Errors["Inline errors and warning log"]
+    Payload --> Signals["Humanity signals"]
+    Signals --> RescueFields["Rescue fields"]
+    RescueFields --> Submit["Active submit path"]

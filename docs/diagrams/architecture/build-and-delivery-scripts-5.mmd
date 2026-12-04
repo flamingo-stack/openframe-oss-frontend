@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Server as Server Render
+    participant Route as RouteStyle
+    participant Document as Browser Document
+    participant Sheet as Complete Stylesheet
+    Server->>Route: Resolve CSS for pathname
+    Route->>Document: Emit route style and low-priority loader
+    Document->>Sheet: Load complete sheet after HTML reaches browser
+    Route->>Route: Check existing sheet during hydration
+    Route->>Document: Reuse stable build-scoped style identity
+    Document->>Sheet: Load complete sheet after client navigation when needed
+    Sheet-->>Document: Provide remaining route utilities

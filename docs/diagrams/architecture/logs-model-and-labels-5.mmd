@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant User as User
+    participant Controls as Filter Controls
+    participant Model as Logs Model And Labels
+    participant Table as Logs Table
+    User->>Controls: Select severity, tool, organization, or date range
+    Controls->>Model: Build LogsTableFilterOption or DateFilterResult
+    Model-->>Controls: Apply typed filter contract
+    Controls->>Table: Commit filters and sort direction
+    Table-->>User: Render filtered display rows

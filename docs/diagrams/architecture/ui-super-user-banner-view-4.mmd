@@ -1,0 +1,6 @@
+flowchart LR
+    Viewport["Viewport width"] --> Breakpoint{"At least md?"}
+    Breakpoint -->|"Yes"| Full["Show tenant name and environment chip when supplied"]
+    Breakpoint -->|"No"| Compact["Prioritize tenant name and hide environment chip"]
+    Full --> Shared["AnnouncementBarView layout rules"]
+    Compact --> Shared

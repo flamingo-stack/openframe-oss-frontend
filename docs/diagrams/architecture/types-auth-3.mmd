@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant User as User
+    participant UI as Sign-In UI
+    participant Context as Auth Context
+    participant SSO as SSO Provider
+    participant Session as Session Store
+    User->>UI: Selects an SSO provider
+    UI->>Context: signInWithSSO(provider)
+    Context->>SSO: Start provider authentication
+    SSO-->>Context: Return identity and token
+    Context->>Session: Resolve and store session
+    Context-->>UI: status authenticated and user
+    UI-->>User: Render authenticated experience

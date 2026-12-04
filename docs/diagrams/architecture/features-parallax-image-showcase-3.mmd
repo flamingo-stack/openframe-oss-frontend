@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Browser
+    participant Component
+    participant Motion
+    participant Images
+    Browser->>Component: Mount showcase
+    Component->>Component: Measure container rectangle
+    Component->>Browser: Register resize and scroll listeners
+    Component->>Browser: Register global mouse listener
+    Browser->>Component: Scroll or pointer event
+    Component->>Motion: Update scroll or pointer motion values
+    Motion->>Images: Apply translated and rotated styles
+    Browser->>Component: Unmount showcase
+    Component->>Browser: Remove registered listeners

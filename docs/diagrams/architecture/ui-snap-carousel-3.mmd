@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Waiting
+    Waiting --> Playing: Visible and eligible
+    Playing --> Paused: Hold, hidden, tab inactive, or hook pause
+    Paused --> Playing: Eligibility restored
+    Playing --> Navigating: Interval elapsed
+    Navigating --> Waiting: New index and full interval
+    Waiting --> ManualNavigation: Arrow or swipe
+    ManualNavigation --> Waiting: New index and full interval

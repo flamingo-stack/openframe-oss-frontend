@@ -1,0 +1,5 @@
+flowchart LR
+    React["React type definitions"] --> SharedLibrary["OpenFrame Frontend Core"]
+    SharedLibrary --> Frontend["OpenFrame Frontend application"]
+    Frontend --> IconConsumers["Concrete icon consumers"]
+    IconConsumers --> Browser["Rendered SVG output"]

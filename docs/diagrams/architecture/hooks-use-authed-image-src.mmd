@@ -1,0 +1,9 @@
+flowchart LR
+    Consumer["Image Consumer"] --> ImageHook["useAuthedImage or useAuthedImageSrc"]
+    ImageHook --> AssetHook["useAuthedAsset"]
+    AssetHook --> Store["Shared Authenticated Asset Store"]
+    Store --> Adapter["Registered EmbedAuthAdapter"]
+    Store --> Drawable["Native URL or Blob URL"]
+    Drawable --> Consumer
+    Logout["Logout or Forced Re-login"] --> Clear["clearAuthedImageCache"]
+    Clear --> Store

@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Approved Tool Call"] --> Create{{"toolName is create_ticket?"}}
+    Create -->|"Yes"| CreateQuestions["Ask 2-4 short diagnostic questions"]
+    Create -->|"No"| Closed{{"update_ticket and status is CLOSED?"}}
+    Closed -->|"Yes"| Resolution["Ask one resolution question"]
+    Closed -->|"No"| UpdateAck["Acknowledge the update in one sentence"]
+    CreateQuestions --> NoTools["Disable tools for this turn"]
+    Resolution --> NoTools
+    UpdateAck --> NoTools

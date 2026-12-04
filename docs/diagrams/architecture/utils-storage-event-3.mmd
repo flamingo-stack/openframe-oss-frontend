@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Receive Event"] --> HasDetail{"Has detail property?"}
+    HasDetail -->|"No"| Reject["Return null"]
+    HasDetail -->|"Yes"| ObjectDetail{"Is detail a non-null object?"}
+    ObjectDetail -->|"No"| Reject
+    ObjectDetail -->|"Yes"| KeyValid{"Is key a string?"}
+    KeyValid -->|"No"| Reject
+    KeyValid -->|"Yes"| ValueValid{"Is newValue string, null, or undefined?"}
+    ValueValid -->|"No"| Reject
+    ValueValid -->|"Yes"| Normalize["Normalize undefined to null"]
+    Normalize --> Accept["Return validated detail"]

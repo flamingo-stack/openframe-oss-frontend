@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Three request results"] --> HasOrgs{{"Organizations returned?"}}
+    HasOrgs -->|"No"| Empty["Return empty rows and total count"]
+    HasOrgs -->|"Yes"| Map["Map organizations to overview rows"]
+    Map --> Counts["Read online and offline counts"]
+    Counts --> Metrics["Calculate total and percentages"]
+    Metrics --> Sort["Sort by total descending"]
+    Sort --> Limit["Take the configured limit"]
+    Limit --> Result["Return dashboard rows"]

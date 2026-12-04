@@ -1,0 +1,12 @@
+flowchart TD
+    Input["Tool Call Data"] --> Identity["Identity Selection"]
+    Identity --> Title["Title Or Command Preview"]
+    Identity --> Body["Raw Command Body"]
+    Input --> ArgFormat["Argument Classification"]
+    Input --> ResultFormat["Result Classification"]
+    ArgFormat --> JsonCheck["JSON-Like Value Check"]
+    ResultFormat --> Fence["Remove One Surrounding Fence"]
+    Fence --> ResultJson["JSON-Like Result Check"]
+    JsonCheck --> Render["Inline Or Block Value"]
+    ResultJson --> Render
+    Body --> Render

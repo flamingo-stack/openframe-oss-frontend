@@ -1,0 +1,9 @@
+flowchart LR
+    Caller["Application Surface"] --> FeatureList["FeatureList"]
+    FeatureList --> LoadingScope["Loading Scope"]
+    FeatureList --> NumberedStep["NumberedStep"]
+    FeatureList --> Button["Button"]
+    FeatureList --> Skeleton["Unified Skeleton"]
+    FeatureList --> TextSkeleton["Text Line Skeleton"]
+    Caller --> ItemData["Feature List Item Data"]
+    ItemData --> FeatureList

@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Connection Attempt"] --> Challenge["Server Requests Authentication"]
+    Challenge --> Static["Use Configured Token, User Credentials, NKey, JWT, Or Credentials"]
+    Challenge --> Dynamic["Invoke Authentication Callback"]
+    Static --> Handshake["Complete NATS Handshake"]
+    Dynamic --> Handshake
+    Handshake --> Accepted["Connection Accepted"]
+    Handshake --> Rejected["Credentials Rejected"]
+    Rejected --> Refresh["Invoke Auth URL Callback When Configured"]
+    Refresh --> Retry["Retry With Replacement URL"]

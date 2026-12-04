@@ -1,0 +1,8 @@
+flowchart LR
+    Editor["Markdown Editor"] --> Hook["useMarkdownLinkCommand"]
+    Hook --> Vendor["Vendor Toolbar Commands"]
+    Hook --> Detector["findMarkdownLinkAt"]
+    Hook --> Dialog["MarkdownLinkDialog"]
+    Dialog --> Formatter["formatMarkdownLink"]
+    Hook --> TextApi["TextAreaTextApi"]
+    TextApi --> Editor

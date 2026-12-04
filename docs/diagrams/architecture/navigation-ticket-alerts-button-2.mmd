@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Hidden
+    Hidden --> Visible: "Provider exists, viewer authenticated, unread total greater than zero"
+    Visible --> Hidden: "Provider missing"
+    Visible --> Hidden: "Viewer signed out"
+    Visible --> Hidden: "Unread total becomes zero"
+    Visible --> Visible: "Unread total or next target changes"

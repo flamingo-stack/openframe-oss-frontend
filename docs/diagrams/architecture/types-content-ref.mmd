@@ -1,0 +1,9 @@
+flowchart LR
+    Storage["JSONB Content Records"] --> Contract["ContentRef Contract"]
+    Suggestion["Related Content Service"] --> Extended["ContentRefWithReason"]
+    Contract --> Rail["Related Content Rail"]
+    Extended --> Rail
+    Contract --> Chat["Chat Content Consumers"]
+    Library["OpenFrame Frontend Core"] --> Contract
+    Library --> Extended
+    App["OpenFrame Web App"] --> Library

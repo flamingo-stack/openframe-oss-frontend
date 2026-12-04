@@ -1,0 +1,5 @@
+flowchart LR
+    App["OpenFrame OSS Frontend App"] --> Package["openframe-frontend-core Package"]
+    Package --> Hook["Hooks Use Interactive State"]
+    Hook --> React["React useState, useCallback, useRef"]
+    Hook -.-> Browser["Element Events"]

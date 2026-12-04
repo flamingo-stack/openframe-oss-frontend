@@ -1,0 +1,18 @@
+flowchart TD
+    Start["Render Hook"] --> Enabled{{"Enabled And URL Available?"}}
+    Enabled -->|"No"| Release["Release Shared Client"]
+    Enabled -->|"Yes"| Acquire["Acquire Shared NATS Client"]
+    Acquire --> Connected{{"Connected?"}}
+    Connected -->|"No"| Wait["Wait For Lifecycle Status"]
+    Connected -->|"Yes"| Inputs{{"Dialog And Topic Available?"}}
+    Inputs -->|"No"| NoConsumer["No Consumer"]
+    Inputs -->|"Yes"| Create["Create Ordered Consumer"]
+    Create --> Active["Deliver And Enrich Events"]
+    Active --> Recovery{{"Disconnect, Recovery, Or Resync?"}}
+    Recovery -->|"Disconnect"| Reconnect["Reconnect Client"]
+    Recovery -->|"Recovery Or Resync"| Recreate["Recreate Consumer"]
+    Reconnect --> Create
+    Recreate --> Create
+    Release --> Finish["Inactive"]
+    NoConsumer --> Finish
+    Wait --> Connected

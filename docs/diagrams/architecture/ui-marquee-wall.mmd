@@ -1,0 +1,13 @@
+flowchart LR
+    App["Application Surface"] --> Wall["MarqueeWall"]
+    Wall --> Measure["Overflow and Seam Measurement"]
+    Wall --> Engine["useMarqueeEngine"]
+    Wall --> Gates["Viewport, Tab, Hover, Motion Gates"]
+    Wall --> Track["Primary and Clone Track"]
+    Wall --> Fades["MarqueeWallFades"]
+    Engine --> Transform["translate3d Transform"]
+    Track --> Transform
+    Sync["MarqueeSyncController"] --> Engine
+    Sync --> Peer["Synchronized Peer Wall"]
+    Morph["FLIP or Morph Consumer"] --> Offset["Track Offset Helpers"]
+    Offset --> Wall

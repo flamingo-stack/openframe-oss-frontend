@@ -1,0 +1,9 @@
+flowchart TD
+    Config["Consumer Config"] --> Decision{{"deliver_subject set?"}}
+    Decision -->|"Yes"| Push["Push Consumer"]
+    Decision -->|"No"| Pull["Pull Consumer"]
+    Push --> PushSubject["Server publishes to delivery subject"]
+    Pull --> PullRequest["Application requests a batch or stream"]
+    PushSubject --> Processing["Application processes messages"]
+    PullRequest --> Processing
+    Processing --> Acknowledge["Apply acknowledgment policy"]

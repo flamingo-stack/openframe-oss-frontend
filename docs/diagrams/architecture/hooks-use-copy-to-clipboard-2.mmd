@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Component as React component
+    participant Hook as useCopyToClipboard
+    participant Browser as Clipboard API
+    participant Toast as Toast service
+    Component->>Hook: copy(text)
+    Hook->>Browser: writeText(text)
+    alt write succeeds
+        Browser-->>Hook: resolved Promise
+        Hook->>Hook: set copied to true
+        Hook->>Toast: success toast
+        Hook-->>Component: resolved Promise
+        Hook->>Hook: reset copied after delay
+    else write fails
+        Browser-->>Hook: rejected Promise
+        Hook->>Toast: destructive error toast
+        Hook-->>Component: resolved Promise
+    end

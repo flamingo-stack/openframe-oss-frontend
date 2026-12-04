@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User as User
+    participant Manager as ChangelogManager
+    participant Parent as Parent State Owner
+    participant Backend as Persistence Layer
+    User->>Manager: Add, edit, toggle visibility, or delete
+    Manager->>Manager: Build updated entry array
+    Manager->>Parent: onChange(updated entries)
+    Parent->>Parent: Validate or transform form state
+    Parent->>Backend: Persist when form workflow submits
+    Backend-->>Parent: Save result
+    Parent-->>Manager: Render updated entries

@@ -1,0 +1,9 @@
+flowchart TD
+    Start["List Result Is Empty"] --> Filtered{{"Search or Filter Active?"}}
+    Filtered -->|"yes"| FilteredCopy["Use filtered.title and filtered.description"]
+    FilteredCopy --> ClearLabel["Use clearText or Clear filters"]
+    ClearLabel --> Secondary["Render Secondary Clear Action"]
+    Filtered -->|"no"| EmptyCopy["Use empty.title and empty.description"]
+    EmptyCopy --> HasAction{{"CTA Text and Handler or Link?"}}
+    HasAction -->|"yes"| Primary["Render Optional Primary Action"]
+    HasAction -->|"no"| NoAction["Render Without CTA"]

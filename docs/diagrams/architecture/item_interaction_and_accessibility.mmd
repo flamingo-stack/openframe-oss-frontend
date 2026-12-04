@@ -1,0 +1,9 @@
+flowchart LR
+    Context["Sortable list context"] --> Hook["useSortableItem"]
+    Hook --> Root["Sortable row root"]
+    Hook --> Grip["SortableDragHandle"]
+    Hook --> Gate["dragAndDropEnabled"]
+    Gate --> Buttons["SortableMoveButtons"]
+    Grip --> Reorder["Shared reorder"]
+    Buttons --> Reorder
+    Hook --> Reorder

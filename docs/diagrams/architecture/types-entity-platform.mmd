@@ -1,0 +1,7 @@
+flowchart LR
+    Hub["Hub platform attachment process"] -->|"Hydrates junction rows"| Assoc["EntityPlatformAssoc"]
+    Assoc --> CaseStudy["Case study platform associations"]
+    Assoc --> BlogPost["Blog post platform associations"]
+    Assoc --> Interview["Customer interview platform associations"]
+    Assoc --> Urls["Platform-aware URL composition"]
+    Assoc --> Admin["Administrative entity fetches"]

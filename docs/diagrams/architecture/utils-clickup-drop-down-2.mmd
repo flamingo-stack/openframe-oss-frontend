@@ -1,0 +1,20 @@
+flowchart TD
+    Start["Start With Fields And Field ID"] --> IsArray{{"Fields Array?"}}
+    IsArray -->|"No"| ReturnNull["Return Null"]
+    IsArray -->|"Yes"| FindField["Find Field By ID"]
+    FindField --> HasField{{"Field Found?"}}
+    HasField -->|"No"| ReturnNull
+    HasField -->|"Yes"| ReadValue["Read Value"]
+    ReadValue --> HasValue{{"Value Present?"}}
+    HasValue -->|"No"| ReturnNull
+    HasValue -->|"Yes"| ReadOptions["Read Options Or Empty List"]
+    ReadOptions --> StringValue{{"Value Is String?"}}
+    StringValue -->|"Yes"| MatchID["Try Option ID Match"]
+    StringValue -->|"No"| ConvertPosition["Convert Value To Number"]
+    MatchID --> ConvertPosition
+    ConvertPosition --> MatchPosition["Try Order Index Match"]
+    MatchPosition --> SelectMatch["Prefer ID Match, Then Position Match"]
+    SelectMatch --> HasOption{{"Option Has ID?"}}
+    HasOption -->|"No"| ReturnNull
+    HasOption -->|"Yes"| NormalizeName["Trim Name Or Use Null"]
+    NormalizeName --> ReturnOption["Return ID And Name"]

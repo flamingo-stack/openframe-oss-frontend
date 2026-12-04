@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Caller
+    participant Region as LoadingRegion
+    participant Scope as Loading scope context
+    participant Assistive as Assistive technology
+    Caller->>Region: Render children and props
+    Region->>Scope: Read useLoadingScope()
+    Scope-->>Region: In-scope or outside-scope boolean
+    Region->>Region: Compute announcement eligibility
+    Region-->>Caller: Render selected container around children
+    Region-->>Assistive: Expose aria-busy when eligible
+    Region-->>Assistive: Announce label through polite status when enabled
+    Caller->>Region: Replace loading children with loaded content
+    Region-->>Assistive: Remove loading status with the loading state

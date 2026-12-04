@@ -1,0 +1,9 @@
+flowchart TD
+    Rates["Ordered model rates"] --> Iterate["Read each rate"]
+    Iterate --> Existing{{"Provider group exists?"}}
+    Existing -->|"yes"| Append["Append rate to existing group"]
+    Existing -->|"no"| Create["Create group at first appearance"]
+    Append --> More{{"More rates?"}}
+    Create --> More
+    More -->|"yes"| Iterate
+    More -->|"no"| Result["Provider groups with stable order"]

@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Measure Scroll Element"] --> Axis["Apply Selected Axis"]
+    Axis --> Vertical["Read scrollTop, scrollHeight, clientHeight"]
+    Axis --> Horizontal["Read scrollLeft, scrollWidth, clientWidth"]
+    Vertical --> Top["Compute Top Flag"]
+    Vertical --> Bottom["Compute Bottom Flag"]
+    Horizontal --> Left["Compute Left Flag"]
+    Horizontal --> Right["Compute Right Flag"]
+    Top --> Compare["Compare With Previous State"]
+    Bottom --> Compare
+    Left --> Compare
+    Right --> Compare
+    Compare -->|"Changed"| Render["Render Updated Fade"]
+    Compare -->|"Unchanged"| Stable["Keep Existing State"]

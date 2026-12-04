@@ -1,0 +1,23 @@
+sequenceDiagram
+    participant User as "User"
+    participant Anchor as "Runtime Anchor"
+    participant Caller as "Caller onClick"
+    participant Executor as "executeNavigation"
+    participant Panel as "Chat Panel"
+    participant Destination as "Destination"
+    User->>Anchor: "Click link"
+    Anchor->>Caller: "Run callback first"
+    alt "Callback prevents default"
+        Caller-->>Anchor: "defaultPrevented"
+        Anchor-->>User: "No navigation"
+    else "Navigation allowed"
+        Anchor->>Executor: "Execute resolved destination"
+        Executor-->>Anchor: "Handled and tab decision"
+        alt "Same-tab navigation"
+            Anchor->>Panel: "Close chat panel"
+            Executor->>Destination: "Navigate in current tab"
+        else "New-tab navigation"
+            Executor->>Destination: "Open destination in new tab"
+            Note over Panel: "Chat panel remains open"
+        end
+    end

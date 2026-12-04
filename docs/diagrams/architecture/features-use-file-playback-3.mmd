@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> HoverStarting: pointer enter or controlled true
+    HoverStarting --> Playing: play succeeds
+    HoverStarting --> MutedPlaying: no prior gesture or sound refused
+    HoverStarting --> HoverStarting: interrupted and retry remains
+    Playing --> Idle: pointer leave or controlled false
+    MutedPlaying --> Playing: first gesture enables sound
+    MutedPlaying --> Idle: pointer leave or controlled false
+    Playing --> [*]: player unmounts
+    MutedPlaying --> [*]: player unmounts

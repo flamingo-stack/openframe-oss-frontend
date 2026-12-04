@@ -1,0 +1,11 @@
+flowchart TD
+    Host["Host surface"] --> Form["ContactForm"]
+    Form --> Schema["ContactSchema"]
+    Form --> Humanity["Humanity signals"]
+    Form --> Rescue["Optional form rescue"]
+    Form --> Attachments["Optional attachment staging"]
+    Form --> BuiltIn["Built-in submission"]
+    Form --> Custom["Custom submission"]
+    BuiltIn --> Endpoint["Endpoints runtime contactUrl"]
+    Custom --> Sink["Host-owned sink"]
+    Attachments --> Storage["Attachment upload endpoint"]

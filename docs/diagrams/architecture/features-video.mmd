@@ -1,0 +1,13 @@
+flowchart TD
+    Caller["Feature or page caller"] --> Video["Video boundary"]
+    Video --> Classifier["Source classification"]
+    Video --> Viewport["Near-viewport gate"]
+    Video --> Layout["Layout wrapper"]
+    Classifier --> YouTube["YouTube facade"]
+    Classifier --> File["File player"]
+    File --> Mux["Mux player for HLS or MP4"]
+    YouTube --> Iframe["YouTube privacy-enhanced iframe"]
+    Video --> Poster["Poster or skeleton"]
+    File --> Captions["Native captions track"]
+    YouTube --> Failure["Playback failure overlay"]
+    File --> Failure

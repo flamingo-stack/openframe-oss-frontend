@@ -1,0 +1,14 @@
+flowchart TD
+    App["Frontend Application"] --> Package["@flamingo-stack/openframe-frontend-core"]
+    Package --> Base["Base Configuration"]
+    Package --> Framework["Framework Integrations"]
+    Package --> Specialized["Specialized Checks"]
+    Specialized --> Relay["Relay Layer"]
+    Specialized --> Storybook["Storybook Layer"]
+    Specialized --> Tests["Test Layer"]
+    Specialized --> Types["Type-Checked Layer"]
+    Specialized --> Prettier["Prettier Configuration"]
+    Base --> Lint["ESLint Flat Configuration"]
+    Framework --> Lint
+    Specialized --> Lint
+    Prettier --> Format["Prettier Formatting"]

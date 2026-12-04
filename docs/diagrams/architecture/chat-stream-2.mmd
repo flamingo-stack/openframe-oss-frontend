@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Source as "Stream source"
+    participant Batch as "Delta batcher"
+    participant Store as "Dialog store"
+    participant Reduce as "Stream reducer"
+    participant View as "Chat view"
+
+    Source->>Batch: Emit stream entry
+    Batch->>Batch: Coalesce consecutive deltas
+    Batch->>Store: Apply ordered entry
+    Store->>Reduce: Apply to dialog and side
+    Reduce->>Reduce: Gate sequence and reduce chunks
+    Reduce->>View: Notify snapshot subscribers
+    View->>View: Render messages and activity state

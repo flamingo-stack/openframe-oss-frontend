@@ -1,0 +1,10 @@
+flowchart TD
+    CohortAdmin["Cohort Administration"] --> Cohort["AccessCodeCohort"]
+    CohortAdmin --> Create["CreateAccessCodeCohort"]
+    CohortAdmin --> Update["UpdateAccessCodeCohort"]
+    Cohort --> Stats["CohortWithStats"]
+    Cohort --> Code["AccessCode"]
+    Code --> Membership["CohortMembership"]
+    Validation["AccessCodeValidation"] --> ValidationResult["AccessCodeValidationResponse"]
+    Code --> ValidationResult
+    ValidationResult --> Consumption["AccessCodeConsumptionResponse"]

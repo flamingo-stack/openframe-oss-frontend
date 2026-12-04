@@ -1,0 +1,10 @@
+flowchart LR
+    Caller["Feature or page"] --> Button["VendorDisplayButton"]
+    Button --> Vendor["VendorWithMedia"]
+    Button --> Logo["getVendorLogo"]
+    Logo --> ImageUrl["useProxiedImageUrl"]
+    ImageUrl --> Image["Shared Image component"]
+    Button --> Surface["Shared chip Button"]
+    Button --> Runtime["Chat runtime"]
+    Runtime --> Navigation["New-tab navigation"]
+    Button --> Callback["onClick callback"]

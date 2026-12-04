@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Card needs media"] --> Own{"Entity media exists?"}
+    Own -->|"Yes"| Render["Render entity media"]
+    Own -->|"No"| Placeholder{"Placeholder available?"}
+    Placeholder -->|"Yes"| RenderPlaceholder["Render placeholder"]
+    Placeholder -->|"No"| Fallback["Render background or type glyph"]
+    Render --> Error{"Media load error?"}
+    Error -->|"Yes"| Hide["Hide or advance fallback"]
+    Error -->|"No"| Complete["Keep media visible"]
+    RenderPlaceholder --> Complete
+    Fallback --> Complete
+    Hide --> Complete

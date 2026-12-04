@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Consumer as Page Consumer
+    participant Layout as Layout Component
+    participant Merge as cn Utility
+    participant DOM as Rendered Document
+    Consumer->>Layout: Provide children and optional props
+    Layout->>Merge: Merge default classes with override
+    Merge-->>Layout: Resolved class string
+    Layout->>DOM: Render one main landmark
+    Layout->>DOM: Render optional schemas
+    Layout->>DOM: Render children in the selected structure

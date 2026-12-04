@@ -1,0 +1,9 @@
+flowchart TD
+    Record["Live EditUserRecord"] --> Lock["Determine field capability"]
+    Record --> Seed["Seed normalized form"]
+    Seed --> Validate["Validate and normalize values"]
+    Validate --> Diff["Compare with stored values"]
+    Lock --> Diff
+    Diff --> Empty["No changes"]
+    Diff --> Input["Minimal UpdateDirectoryUserInput"]
+    Input --> Save["Directory mutation"]

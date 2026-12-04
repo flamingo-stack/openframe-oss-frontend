@@ -1,0 +1,12 @@
+flowchart TD
+    Consumer["Script Detail Consumer"] --> Props["ScriptInfoSectionProps"]
+    Props --> Section["ScriptInfoSection"]
+    Section --> Formatter["Platform Formatter"]
+    Section --> Cell["InfoCell"]
+    Cell --> Avatar["Author Avatar"]
+    Section --> Header["Headline and Description"]
+    Section --> Details["Metadata Grid"]
+    Formatter --> OSUtils["Operating-System Label Utility"]
+    Section --> ShellUtils["Shell Label Utility"]
+    Avatar --> ImageShim["Next Image Shim"]
+    Section --> ClassNames["Class Name Utility"]

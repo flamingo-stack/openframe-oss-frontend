@@ -1,0 +1,6 @@
+flowchart LR
+    App["OpenFrame Web Application"] --> Core["openframe-frontend-core artifact"]
+    Core --> Top["TopNavigation"]
+    Top --> Zones["Leading, logo, center, CTA, side actions"]
+    Zones --> Controls["Consumer-provided navigation controls"]
+    Top --> Styles["Tailwind classes and ODS design tokens"]

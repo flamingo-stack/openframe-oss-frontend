@@ -1,0 +1,11 @@
+flowchart LR
+    State["Host-owned form state"] --> Values["Controlled values"]
+    Values --> Fields["Input and checkbox controls"]
+    Fields --> Changes["Change callbacks"]
+    Changes --> State
+    State --> Validation["Validation and status props"]
+    Validation --> Errors["Deferred errors and status text"]
+    Fields --> Submit["Submit and navigation callbacks"]
+    Submit --> State
+    State --> Loading["Loading and disabled props"]
+    Loading --> Fields

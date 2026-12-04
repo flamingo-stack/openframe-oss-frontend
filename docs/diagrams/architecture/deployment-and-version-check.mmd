@@ -1,0 +1,15 @@
+flowchart TD
+    Host["Browser hostname"] --> Detector["Deployment detector"]
+    Detector --> Classification["Cloud, self-hosted, or development"]
+
+    Mobile["Mobile shell"] --> Refresh["Refresh version policy"]
+    Refresh --> SharedHost["Shared host version-policy endpoint"]
+    SharedHost --> Policy["Parsed version policy"]
+    Policy --> ShellCheck["Compare shell version"]
+    Policy --> BundleCheck["Compare client bundle version"]
+    Gateway["Tenant gateway response"] --> StatusCheck["Check HTTP 426"]
+    StatusCheck --> Required["Required update state"]
+    BundleCheck --> Required
+    ShellCheck --> Available["Available update nudge"]
+    Required --> Actions["Restart pending bundle or open store"]
+    Available --> Snooze["Dismiss for 24 hours"]

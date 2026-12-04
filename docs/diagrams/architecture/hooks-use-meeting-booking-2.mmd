@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Loading: "Query enabled"
+    Loading --> Available: "Availability response succeeds"
+    Loading --> Failed: "Availability response fails"
+    Available --> Revalidating: "Month is shown again"
+    Revalidating --> Available: "Fresh response succeeds"
+    Revalidating --> Failed: "Refresh fails"
+    Failed --> Loading: "Query retries through caller navigation"
+    Available --> Idle: "Loading scope disables query"

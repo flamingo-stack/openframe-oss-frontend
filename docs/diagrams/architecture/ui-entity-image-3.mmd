@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant View as Entity Record View
+    participant Image as EntityImage
+    participant Auth as Authenticated Image Hook
+    participant Failure as Image Fallback Hook
+    participant Surface as Image Surface
+    View->>Image: Provide src, alt, and sizing props
+    Image->>Auth: Resolve src for image/*
+    Auth-->>Image: Return authenticated source or null
+    Image->>Failure: Register resolved source as candidate
+    Failure-->>Image: Return source and onError handler
+    Image->>Surface: Render resolved source
+    Surface-->>Failure: Report load failure
+    Failure-->>Image: Exclude failed source
+    Image->>Image: Render initials when no candidate remains

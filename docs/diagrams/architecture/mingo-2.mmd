@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Layout as "Application layout"
+    participant Provider as "Mingo provider"
+    participant Surface as "Chat surface"
+    participant Runner as "Chat runner"
+    participant Agent as "AI agent"
+    Layout->>Provider: Mount with workspace and identity gates
+    Surface->>Provider: Register visible surface
+    Provider->>Runner: Mount one runner
+    Runner->>Agent: Read dialogs and selected history
+    Runner->>Agent: Subscribe to administrator message subject
+    Agent-->>Runner: Stream conversation chunks
+    Runner-->>Provider: Publish unified chat state
+    Provider-->>Surface: Expose shared state
+    Surface->>Provider: Unregister when hidden
+    Provider->>Runner: Unmount after last surface leaves

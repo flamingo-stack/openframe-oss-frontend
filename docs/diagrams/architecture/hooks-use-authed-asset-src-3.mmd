@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Loading: first consumer and credential
+    Loading --> Ready: valid asset response
+    Loading --> Failed: request or response failure
+    Failed --> Loading: permitted trigger
+    Ready --> Ready: additional consumer
+    Ready --> Releasing: last consumer releases
+    Releasing --> Ready: remount within delay
+    Releasing --> [*]: delay expires and blob revoked

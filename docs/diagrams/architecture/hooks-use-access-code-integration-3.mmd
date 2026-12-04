@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant View as React View
+    participant Hook as Access-Code Hook
+    participant Client as Access-Code Client
+    participant API as Access-Code API
+    View->>Hook: validateAndConsume(email, code)
+    Hook->>Client: validateAndConsumeAccessCode(...)
+    Client->>API: POST validation request
+    API-->>Client: validation response
+    alt code is invalid
+        Client-->>Hook: valid false
+        Hook-->>View: validation result
+    else code is valid
+        Client->>API: POST consumption request
+        API-->>Client: consumption response
+        Client-->>Hook: validation and consumption result
+        Hook-->>View: combined result
+    end

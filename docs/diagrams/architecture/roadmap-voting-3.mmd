@@ -1,0 +1,15 @@
+flowchart TD
+    Start["User selects a vote"] --> ReadCurrent["Read current task vote"]
+    ReadCurrent --> SameVote{"Same direction?"}
+    SameVote -->|"Yes"| RemoveAction["Set new vote to null and action to remove"]
+    SameVote -->|"No"| OppositeVote{"Existing opposite vote?"}
+    OppositeVote -->|"Yes"| RemoveOpposite["POST removal for existing direction"]
+    OppositeVote -->|"No"| AddAction["Set new vote to selected direction"]
+    RemoveOpposite --> AddAction
+    RemoveAction --> OptimisticUpdate["Update local state optimistically"]
+    AddAction --> OptimisticUpdate
+    OptimisticUpdate --> PostVote["POST selected vote and action"]
+    PostVote --> ResponseOK{"Response OK?"}
+    ResponseOK -->|"Yes"| Success["Return success"]
+    ResponseOK -->|"No"| Rollback["Restore previous task vote"]
+    Rollback --> Failure["Return failure"]

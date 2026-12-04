@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User
+    participant Header as App Header
+    participant Button as HeaderMingoButton
+    participant Drawer as Mingo Drawer
+
+    User->>Button: Activates Mingo AI control
+    Button->>Header: Invokes caller onClick handler
+    Header->>Drawer: Opens or closes drawer
+    Drawer-->>Header: Reports current open state
+    Header->>Button: Renders with isActive
+    Button-->>User: Updates aria-pressed, label, and icon

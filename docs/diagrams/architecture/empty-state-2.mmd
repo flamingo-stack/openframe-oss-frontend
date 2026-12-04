@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Render EmptyState"] --> Visible{"CTA visible?"}
+    Visible -->|"No"| NoCta["Render no CTA"]
+    Visible -->|"Yes"| Link{"ctaHref provided?"}
+    Link -->|"Yes"| LinkCta["Render Button link"]
+    Link -->|"No"| Custom{"ctaText and onCtaClick provided?"}
+    Custom -->|"Yes"| CustomCta["Render custom callback CTA"]
+    Custom -->|"No"| Smart["Resolve smart CTA from type and path"]
+    Smart --> Reset{"Filter reset context?"}
+    Reset -->|"Yes"| ResetCta["Delete owned query parameters"]
+    Reset -->|"No"| Navigate["Navigate to a content route"]

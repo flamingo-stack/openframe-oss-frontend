@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Caller
+    participant Wrapper as InteractiveWrapper
+    participant Hook as useInteractiveState
+    participant DOM as Selected element
+
+    Caller->>Wrapper: Render with props
+    Wrapper->>Hook: Create state and handlers
+    Wrapper->>DOM: Attach ref, classes, styles, ARIA, and handlers
+    DOM-->>Hook: Emit hover, focus, and press events
+    Hook-->>Wrapper: Update InteractiveState
+    Wrapper-->>Caller: Invoke onStateChange
+    Wrapper->>DOM: Render ripple or loading overlay when configured

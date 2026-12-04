@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Feature as Application Feature
+    participant Hook as Hooks Use Toast
+    participant Shared as Shared showToast
+    participant Sonner as Sonner
+    participant Surface as Toast Card Surface
+    Feature->>Hook: Call toast with string or options
+    Hook->>Hook: Normalize variant
+    Hook->>Shared: Pass normalized options
+    Shared->>Sonner: Create custom toast
+    Sonner->>Surface: Mount Toast Card
+    Surface-->>Feature: Display notification to user

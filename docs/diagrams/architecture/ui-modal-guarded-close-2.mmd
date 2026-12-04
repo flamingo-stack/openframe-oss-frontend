@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> AwaitingDecision: ask(title, body)
+    AwaitingDecision --> Confirmed: Confirm
+    AwaitingDecision --> Cancelled: Cancel or modal dismissal
+    AwaitingDecision --> Cancelled: Host unmounts
+    AwaitingDecision --> RejectedRequest: Second ask
+    Confirmed --> Idle: Resolve true
+    Cancelled --> Idle: Resolve false
+    RejectedRequest --> Idle: Resolve false immediately

@@ -1,0 +1,7 @@
+flowchart LR
+    Providers["authProviders"] --> Normalize["Convert provider to lowercase"]
+    Normalize --> Match{"Recognized provider?"}
+    Match -->|"Google"| Google["Google logo"]
+    Match -->|"Microsoft or Azure"| Microsoft["Microsoft logo"]
+    Match -->|"Slack or Slack OIDC"| Neutral["Neutral indicator"]
+    Match -->|"Other"| Neutral

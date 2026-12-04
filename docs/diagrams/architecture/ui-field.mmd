@@ -1,0 +1,10 @@
+flowchart TD
+    Parent["Form or Feature Component"] --> Field["Field Component"]
+    Field --> Label["Label Primitive"]
+    Field --> Hint["InfoHint Primitive"]
+    Field --> Required["RequiredMark Primitive"]
+    Field --> Render["Control Render Function"]
+    Render --> Control["Input, Select, or Textarea"]
+    Field --> Error["Accessible Error Message"]
+    Control --> FormState["Form Value and Validation State"]
+    FormState --> Parent

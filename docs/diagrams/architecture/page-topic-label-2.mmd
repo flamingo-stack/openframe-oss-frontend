@@ -1,0 +1,10 @@
+flowchart LR
+    Context["Page Topics Context"] --> Path["Explicit Pathname or Router Pathname"]
+    Context --> Base["Optional Base Path"]
+    Path --> AddressRule["Page Address Resolution"]
+    Path --> TopicRule["Page Topic Resolution"]
+    Base --> TopicRule
+    AddressRule --> Address["Address"]
+    TopicRule --> Topic["Topic"]
+    Address --> Component["Page Topic Label"]
+    Topic --> Component

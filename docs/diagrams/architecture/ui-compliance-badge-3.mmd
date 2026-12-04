@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Caller as Application Caller
+    participant Logo as ComplianceLogo
+    participant Resolver as Standard Resolver
+    participant Catalog as Standards Catalog
+    participant View as Rendered Surface
+    Caller->>Logo: Provide candidate names
+    Logo->>Resolver: Resolve names in order
+    Resolver->>Catalog: Compare folded aliases
+    Catalog-->>Resolver: Standard or no match
+    alt Standard is unknown
+        Resolver-->>Logo: null
+        Logo-->>View: Render fallback
+    else Official mark exists
+        Resolver-->>Logo: Standard with logo key
+        Logo-->>View: Render generated official icon
+    else No official mark exists
+        Resolver-->>Logo: Standard without logo key
+        Logo-->>View: Render circular text badge
+    end

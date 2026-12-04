@@ -1,0 +1,9 @@
+flowchart LR
+    Consumer["Frontend Consumer"] --> Metadata["Utils Ods Spacing Metadata"]
+    Metadata --> Tokens["ODS Spacing Tokens"]
+    Metadata --> Props["ODS Spacing Properties"]
+    Metadata --> Mapping["Tailwind Step Mapping"]
+    Consumer --> Literal["Literal JSX Arbitrary-Value Class"]
+    Literal --> CSS["Generated Tailwind CSS"]
+    Tokens --> Variables["ODS Spacing CSS Variables"]
+    Variables --> CSS

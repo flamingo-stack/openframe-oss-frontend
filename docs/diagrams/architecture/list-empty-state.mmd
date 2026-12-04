@@ -1,0 +1,8 @@
+flowchart TD
+    ParentList["Searchable or Filterable List"] --> State["List State and Filter Ownership"]
+    State --> ListEmpty["ListEmptyState"]
+    ListEmpty --> Decision{{"isFiltered?"}}
+    Decision -->|"yes"| SearchMode["EmptyState type search"]
+    Decision -->|"no"| GenericMode["EmptyState type generic"]
+    SearchMode --> SearchAction["Secondary Clear Filters Action"]
+    GenericMode --> EmptyAction["Optional Primary Empty-List Action"]

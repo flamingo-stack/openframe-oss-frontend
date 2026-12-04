@@ -1,7 +1,10 @@
 flowchart TD
-    Pending["Pending"] --> Approved["Approved"]
-    Pending --> Rejected["Rejected"]
-
-    Approved --> Executing["Executing"]
-    Executing --> Success["Success"]
-    Executing --> Failure["Failure"]
+    Composer["Composer"] --> Unified["Unified Chat State"]
+    Unified --> Guide["Guide SSE Adapter"]
+    Unified --> Mingo["Mingo NATS Adapter"]
+    Guide --> Chunks["Buffered Chunks"]
+    Mingo --> Chunks
+    Chunks --> Processor["Chunk Processor"]
+    Processor --> Reducer["Chat Stream Reducer"]
+    Reducer --> Messages["Chat Messages"]
+    Messages --> List["Chat Message List"]

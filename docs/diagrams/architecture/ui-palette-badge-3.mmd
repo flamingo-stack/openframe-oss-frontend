@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Consumer as Consumer
+    participant Badge as PaletteBadge
+    participant Guard as isBadgePaletteKey
+    participant Renderer as StatusBadge
+    Consumer->>Badge: Provide text, color, variant, and className
+    Badge->>Guard: Validate color candidate
+    Guard-->>Badge: Return valid key or false
+    Badge->>Renderer: Forward text, normalized colorScheme, variant, and className
+    Renderer-->>Consumer: Render the standardized badge

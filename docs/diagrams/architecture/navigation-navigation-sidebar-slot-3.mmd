@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Host as Sidebar Host
+    participant Sidebar as Navigation Sidebar
+    participant Guard as Slot Presence Guard
+    participant Render as Slot Renderer
+    participant React as React Tree
+    Host->>Sidebar: Provide optional slot
+    Sidebar->>Guard: Check slot value
+    alt Slot is absent
+        Guard-->>Sidebar: false
+        Sidebar->>React: Omit slot region
+    else Slot is present
+        Guard-->>Sidebar: true
+        Sidebar->>Render: Pass slot and current state
+        Render-->>Sidebar: Return or evaluate slot
+        Sidebar->>React: Mount returned ReactNode
+    end

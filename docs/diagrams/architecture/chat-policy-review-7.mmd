@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Stream as Chat Stream
+    participant Message as Command Message
+    participant Rows as Policy Review Rows
+    participant Alert as Policy Escalation Alert
+    Stream->>Message: Attach policy review data
+    Message->>Rows: Pass review to row renderer
+    Rows->>Rows: Resolve level and operation rows
+    Rows-->>Message: Render policy metadata when present
+    Message->>Alert: Pass review to escalation renderer
+    Alert->>Alert: Check decision and matched rules
+    Alert-->>Message: Render warning note when escalated

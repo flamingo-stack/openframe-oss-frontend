@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Caller as "Caller"
+    participant Display as "UserDisplay"
+    participant Proxy as "useProxiedImageUrl"
+    participant Scope as "useLoadingScope"
+    participant View as "SquareAvatar and text"
+
+    Caller->>Display: "Pass name, avatarUrl, subtitle, and visual options"
+    Display->>Proxy: "Resolve avatarUrl"
+    Proxy-->>Display: "Return proxied or empty source"
+    Display->>Scope: "Read loading-scope state"
+    Scope-->>Display: "Return active or inactive state"
+    alt "Loading is active"
+        Display->>View: "Render loading avatar and text bars"
+    else "Loading is inactive"
+        Display->>View: "Render avatar, name, and optional subtitle"
+    end

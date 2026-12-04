@@ -1,0 +1,9 @@
+flowchart LR
+    Props["Shared step props"] --> Marker["StepNumber"]
+    Props --> Row["NumberedStep"]
+    Row --> Marker
+    Row --> Title["Configured title element"]
+    Row --> Description["Optional description"]
+    Row --> SkeletonBranch["Loading branch"]
+    SkeletonBranch --> Marker
+    SkeletonBranch --> Bars["Title and description bars"]

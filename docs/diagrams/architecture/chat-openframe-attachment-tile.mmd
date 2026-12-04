@@ -1,0 +1,9 @@
+flowchart LR
+    Host["Chat host or attachment tray"] --> Tile["OpenFrameAttachmentTile"]
+    Protocol["Attachment item and profile"] --> Tile
+    ViewUtils["Attachment view utilities"] --> Tile
+    Tile --> Leading["TileLeading"]
+    Tile --> FileName["TileFileName"]
+    Tile --> Actions["Open and remove actions"]
+    Tile --> Browser["Rendered chat UI"]
+    Actions --> Host

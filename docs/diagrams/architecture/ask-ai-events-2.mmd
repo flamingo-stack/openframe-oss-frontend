@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Holding: holdAskAiOpens
+    Holding --> Holding: open event captured
+    Holding --> Listening: chatListensForAskAiOpens
+    Idle --> Listening: chatListensForAskAiOpens
+    Listening --> Listening: additional listener registers
+    Listening --> Idle: final listener cleanup
+    Holding --> Idle: no replay and holding stopped

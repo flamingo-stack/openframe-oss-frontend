@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Parent as Workflow owner
+    participant Section as HighlightConfigSection
+    participant Select as Select control
+    Parent->>Section: Provide targetDurationSeconds
+    Section->>Select: Render matching string value
+    Parent->>Select: Choose duration option
+    Select->>Section: Emit selected string value
+    Section->>Section: Parse value as integer seconds
+    Section-->>Parent: Call onTargetDurationChange(seconds)
+    Parent->>Section: Re-render with updated duration

@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Initial State"] --> Healthy["Healthy"]
+    Healthy -->|"Refresh failure or rejected authentication"| Paused["Paused"]
+    Paused -->|"Gateway 2xx or transient token rotation"| Healthy
+    Healthy -->|"HTML 410 from tenant gateway"| Gone["Gone"]
+    Paused -->|"HTML 410 from tenant gateway"| Gone
+    Gone -->|"Sign-out or tenant change"| Start
+    Errors["GraphQL Error List"] --> Expired["Trial Expired Signal"]
+    Expired --> Reset["Signal Reset"]

@@ -1,0 +1,11 @@
+flowchart TD
+    Source["Profile Type Definitions"] --> Domain["Domain Models"]
+    Source --> Envelopes["API Response Envelopes"]
+    Source --> Props["Component Props"]
+    Source --> Loading["Profile Loading State"]
+    Domain --> Aggregate["Profile Data Aggregate"]
+    Envelopes --> Collections["Profile Collections"]
+    Aggregate --> ProfileView["Profile Experience"]
+    Collections --> ProfileView
+    Props --> ProfileView
+    Loading --> ProfileView

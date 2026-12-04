@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Caller as "Caller"
+    participant Truncate as "TruncateText"
+    participant Measure as "useIsTruncated"
+    participant Tooltip as "FloatingTooltip"
+    participant Layout as "Browser layout"
+    Caller->>Truncate: "Render string and options"
+    Truncate->>Measure: "Attach ref and pass value"
+    Measure->>Layout: "Read client and scroll dimensions"
+    Layout-->>Measure: "Return rendered dimensions"
+    Measure-->>Truncate: "Return isTruncated"
+    Truncate->>Tooltip: "Enable or disable tooltip"
+    Tooltip-->>Caller: "Render text and optional tooltip"

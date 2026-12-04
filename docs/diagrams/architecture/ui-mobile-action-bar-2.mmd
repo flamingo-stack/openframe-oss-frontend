@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Page as Page
+    participant Bar as Action Bar
+    participant Observer as ResizeObserver
+    participant Store as Module Store
+    participant Consumer as Layout Consumer
+    Page->>Bar: Mount with a ref
+    Bar->>Observer: Register the element
+    Observer->>Store: Report measured height
+    Store->>Store: Recalculate tallest height
+    Store-->>Consumer: Notify external-store subscribers
+    Consumer->>Store: Read current height
+    Consumer-->>Page: Reserve clearance above the bar
+    Note over Bar,Store: Unmounting disconnects observation and removes the element

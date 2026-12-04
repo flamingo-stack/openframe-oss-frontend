@@ -1,0 +1,24 @@
+sequenceDiagram
+    participant Host as Markdown host
+    participant View as MermaidDiagramView
+    participant Mermaid as Mermaid runtime
+    participant DOM as Temporary DOM
+
+    Host->>View: Chart update
+    View->>View: Create monotonic render ID
+    View->>Mermaid: Dynamic import and initialize
+    View->>Mermaid: Render with timeout
+    Mermaid->>DOM: Create working container
+    alt Render completes first
+        Mermaid-->>View: SVG result
+        View->>View: Check cancellation flag
+        View->>View: Store SVG and reset zoom
+        View->>DOM: Remove temporary container
+    else Chart is superseded
+        View->>View: Mark effect cancelled
+        View->>DOM: Remove owned temporary nodes
+        Mermaid-->>View: Discard late result
+    else Render exceeds timeout
+        View->>View: Set diagram error
+        View->>DOM: Remove owned temporary nodes
+    end

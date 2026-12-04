@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant FCM as "FCM"
+    participant Service as "Messaging Service"
+    participant Tray as "Notification Tray"
+    participant Receiver as "Action Receiver"
+    participant Worker as "Action Worker"
+    participant Auth as "Token Lifecycle"
+    participant Gateway as "Tenant Gateway"
+    FCM->>Service: Data-only push
+    Service->>Tray: Render notification when backgrounded
+    Tray->>Receiver: Approve, reject, or reply
+    Receiver->>Tray: Replace buttons with progress
+    Receiver->>Worker: Enqueue unique expedited work
+    Worker->>Auth: Ensure fresh session
+    Auth-->>Worker: Access token or outcome
+    Worker->>Gateway: GraphQL mutation
+    Gateway-->>Worker: Result or error code
+    Worker->>Tray: Replace with outcome and optional retry

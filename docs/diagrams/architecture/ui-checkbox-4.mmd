@@ -1,0 +1,9 @@
+flowchart TD
+    Props["Checkbox Props"] --> Component["Checkbox Component"]
+    Component --> Primitive["@radix-ui/react-checkbox"]
+    Component --> LoadingScope["useLoadingScope"]
+    Component --> UnifiedSkeleton["UnifiedSkeleton"]
+    Component --> Checkmark["Checkbox Checkmark Icon"]
+    Component --> ControlSize["CONTROL_SIZE.checkbox"]
+    Component --> ClassNames["cn Utility"]
+    Primitive --> Tokens["OpenFrame Design Token Classes"]

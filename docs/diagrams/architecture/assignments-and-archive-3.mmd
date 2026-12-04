@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant User
+    participant Modal as Assign Article Modal
+    participant Search as Assignment Search
+    participant Relay
+    participant API as Knowledge Base API
+    participant Lists as Assigned Article Lists
+    User->>Modal: Open modal
+    Modal->>Search: Search knowledge articles
+    Search-->>Modal: Return article options
+    User->>Modal: Select one or more articles
+    User->>Modal: Click Assign
+    Modal->>Relay: Start one assignItem request per article
+    Relay->>API: Submit assignment mutations together
+    API-->>Relay: Return successes and failures
+    Relay-->>Modal: Settle all requests
+    Modal->>Lists: Mark assignedItems changed when any succeeds
+    Modal-->>User: Show success or partial-failure toast
+    Modal->>Lists: Invoke onAssigned after any success

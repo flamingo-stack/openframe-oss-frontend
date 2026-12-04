@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Host as Host Application
+    participant Extractor as Extract Incomplete Message State
+    participant Reducer as Chat Stream Reducer
+    participant Agent as Realtime Agent
+    Host->>Extractor: Provide persisted messages
+    Extractor->>Extractor: Find trailing assistant run
+    Extractor->>Extractor: Classify tools, approvals, and compaction
+    Extractor-->>Host: Return undefined, empty state, or busy state
+    Host->>Reducer: Initialize messages and extras
+    Reducer->>Agent: Resume only when active work is indicated
+    Agent-->>Reducer: Deliver subsequent stream events
+    Reducer-->>Host: Update conversation and activity state

@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Server as JetStream Server
+    participant Subscriber as NATS Subscription
+    participant Stream as Messages Stream
+    participant App as Application
+
+    Server->>Subscriber: Push delivery or status message
+    Subscriber->>Stream: Poll receiver
+    alt Application message
+        Stream->>App: Yield JetStream Message
+        App->>Server: Acknowledge according to AckPolicy
+    else Idle heartbeat with reply subject
+        Stream->>Server: Publish empty flow-control response
+        Stream->>Stream: Reset heartbeat timer
+    else Heartbeat deadline missed
+        Stream->>App: Yield MissingHeartbeat error
+    end

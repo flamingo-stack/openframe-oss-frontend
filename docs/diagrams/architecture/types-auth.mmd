@@ -1,0 +1,9 @@
+flowchart LR
+    IdentityProvider["Identity Provider"] --> AuthAdapter["Authentication Adapter"]
+    AuthAdapter --> AuthContext["Auth Context"]
+    AuthContext --> AuthUser["AuthUser"]
+    AuthContext --> AuthStatus["AuthStatus"]
+    AuthContext --> RouteGuard["Route Guard"]
+    AuthContext --> UserInterface["Authenticated User Interface"]
+    TokenService["Token Service"] --> JWTClaims["JWTClaims"]
+    JWTClaims --> AuthAdapter

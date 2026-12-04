@@ -1,0 +1,7 @@
+flowchart TD
+    TicketNode["GraphQL Ticket Node"] --> Normalizer["normalizeTicketToDialog"]
+    Normalizer --> DialogModel["Dialog View Model"]
+    DialogModel --> Table["Ticket Tables"]
+    DialogModel --> Board["Ticket Board"]
+    DialogModel --> Detail["Ticket Detail"]
+    DialogModel --> ChatView["Client Chat"]

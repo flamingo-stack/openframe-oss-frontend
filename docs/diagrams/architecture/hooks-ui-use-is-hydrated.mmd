@@ -1,0 +1,7 @@
+flowchart TD
+    Component["Client Component"] --> Hook["useIsHydrated"]
+    Hook --> StoreApi["useSyncExternalStore"]
+    StoreApi --> Subscribe["subscribe: no-op"]
+    StoreApi --> ClientSnapshot["getSnapshot: true"]
+    StoreApi --> ServerSnapshot["getServerSnapshot: false"]
+    StoreApi --> Result["Hydration Boolean"]

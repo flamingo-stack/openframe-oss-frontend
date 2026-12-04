@@ -1,0 +1,7 @@
+flowchart TD
+    Name["Scheduling Link Name"] --> Parse["parseSchedulingLinkName"]
+    Parse --> Audience["Audience Label"]
+    Audience --> Key["schedulingAudienceKey"]
+    Key --> Decision{{"Non-Null Key?"}}
+    Decision -->|"Yes"| Listed["List Link and Group by Key"]
+    Decision -->|"No"| Unlisted["Keep Unlisted, Allow Deep-Link Booking"]

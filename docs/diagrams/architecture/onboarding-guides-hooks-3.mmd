@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Detail hook receives slug"] --> Gate{{"Slug and loading scope valid?"}}
+    Gate -->|"No"| Disabled["Query disabled"]
+    Gate -->|"Yes"| Key["Build detail key with slug"]
+    Key --> Fetch["Fetch guide detail route"]
+    Fetch --> Status{{"HTTP response OK?"}}
+    Status -->|"No"| Error["Expose fetch error"]
+    Status -->|"Yes"| Decode["Decode OnboardingGuide"]
+    Decode --> Result["Expose query result"]

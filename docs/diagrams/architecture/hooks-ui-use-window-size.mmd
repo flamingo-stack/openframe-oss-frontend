@@ -1,0 +1,6 @@
+flowchart LR
+    Browser["Browser Window"] -->|"innerWidth and innerHeight"| Hook["useWindowSize Hook"]
+    Browser -->|"resize event"| Handler["Resize Handler"]
+    Handler -->|"Compare dimensions"| State["React State"]
+    State -->|"Updated width and height"| Consumer["React Consumer"]
+    Hook -->|"Register and remove listener"| Browser

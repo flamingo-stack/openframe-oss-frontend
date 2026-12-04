@@ -1,0 +1,7 @@
+flowchart TD
+    Hook["useContactSubmission"] --> ContentFetch["contentFetch"]
+    ContentFetch --> Adapter{{"Embed auth adapter registered?"}}
+    Adapter -->|"No"| BrowserFetch["Browser fetch"]
+    Adapter -->|"Yes"| AuthenticatedFetch["Embedded authenticated fetch"]
+    BrowserFetch --> Endpoint["Configured contact endpoint"]
+    AuthenticatedFetch --> Endpoint

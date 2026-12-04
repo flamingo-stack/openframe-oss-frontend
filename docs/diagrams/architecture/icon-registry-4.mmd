@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Caller as Caller
+    participant Registry as Icon Registry
+    participant Refs as Icon References
+    participant Loader as Icon Loading
+    Caller->>Registry: getIconComponent(name)
+    Registry->>Refs: iconRefFor(name, brand)
+    Refs-->>Registry: IconRef or null
+    Registry->>Loader: iconOf(IconRef)
+    Loader-->>Registry: IconComponent or null
+    Registry-->>Caller: Component or file-text fallback

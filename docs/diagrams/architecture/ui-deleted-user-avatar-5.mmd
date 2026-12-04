@@ -1,0 +1,7 @@
+flowchart TD
+    UserRecord["User record"] --> StatusCheck["Consumer status check"]
+    StatusCheck --> DeletedState{{"Deleted status?"}}
+    DeletedState -->|"yes"| Label["Build accessible label"]
+    Label --> Placeholder["DeletedUserAvatar"]
+    Placeholder --> Visual["Labeled error placeholder"]
+    DeletedState -->|"no"| ActiveAvatar["Active-account avatar path"]

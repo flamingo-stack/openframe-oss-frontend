@@ -1,0 +1,9 @@
+flowchart LR
+    Card["CategoryCard"] --> ClassNames["cn"]
+    Card --> LoadingScope["useLoadingScope"]
+    Card --> SharedButton["Button"]
+    Skeleton["CategoryCardSkeleton"] --> TextSkeleton["TextLineSkeleton"]
+    Skeleton --> Unified["UnifiedSkeleton"]
+    Skeleton --> Items["LoadingItems"]
+    Skeleton --> ClassNames
+    Skeleton --> ButtonSizes["BUTTON_SIZE_CLASS"]

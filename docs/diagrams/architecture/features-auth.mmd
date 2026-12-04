@@ -1,0 +1,9 @@
+flowchart LR
+    Host["Host authentication page"] --> Shell["Auth shell"]
+    Shell --> Form["Controlled auth form"]
+    Form --> Fields["Inputs and account fields"]
+    Form --> Providers["SSO provider buttons"]
+    Form --> Consent["Terms and policy controls"]
+    Shell --> Benefits["Benefits and branding"]
+    Form --> Callback["Host callbacks"]
+    Callback --> AuthService["Authentication and tenant services"]

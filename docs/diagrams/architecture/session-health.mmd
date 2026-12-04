@@ -1,0 +1,7 @@
+flowchart LR
+    Gateway["Tenant Gateway"] -->|"HTTP response"| RequestLayer["Request and Authentication Layer"]
+    RequestLayer -->|"noteGatewayResponse"| Health["Session Health Store"]
+    TokenStore["Token Store"] -->|"epoch and token changes"| Health
+    Health -->|"health queries"| Pollers["Background Pollers"]
+    Health -->|"health queries"| UI["Application UI"]
+    Health -->|"local terminal error"| RequestLayer

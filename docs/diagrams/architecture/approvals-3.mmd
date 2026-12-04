@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Tech as Technician
+    participant Inbox as Approval Inbox
+    participant Decider as Approval Decider
+    participant Service as Approval Mutation
+    participant Store as Decision Store
+    participant Caches as Shared Caches
+    participant Notify as Notifications
+    participant Thread as Mingo Thread
+
+    Tech->>Inbox: Choose approve or reject
+    Inbox->>Decider: decide(card, outcome)
+    Decider->>Service: Resolve approval request
+    Service-->>Decider: Server accepted outcome
+    Decider->>Store: Record decision by request ID
+    Decider->>Caches: Settle ticket and Mingo caches
+    Decider->>Thread: Update open thread status
+    Decider->>Inbox: Keep resolved card visible
+    Tech->>Inbox: Complete card
+    Inbox->>Notify: Mark matching unread notifications read

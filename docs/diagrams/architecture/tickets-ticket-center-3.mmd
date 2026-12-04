@@ -1,0 +1,25 @@
+sequenceDiagram
+    participant Host as Host Application
+    participant Center as Ticket Center
+    participant Identity as Chat Identity
+    participant List as Tickets List Hook
+    participant Actions as Ticket Actions Hook
+    participant Cache as React Query Cache
+    participant API as Ticket Service
+    Host->>Center: Mount component
+    Center->>Identity: Read identity
+    Identity-->>Center: Loading or authenticated identity
+    Center->>List: Read tickets for session email
+    List->>API: Fetch current tickets
+    API-->>List: Ticket data and sync state
+    List-->>Center: Tickets, loading state, refresh callback
+    Center->>Actions: Configure ticket mutation callbacks
+    Center-->>Host: Render form, header, and rows
+    Host->>Center: Submit a new ticket
+    Center->>Actions: Submit ticket input
+    Actions-->>Center: Add optimistic placeholder
+    Actions->>API: Create ticket
+    API-->>Actions: Success or failure
+    Actions->>Cache: Update or invalidate matching ticket data
+    Actions-->>Center: Remove placeholder and report result
+    Center-->>Host: Render settled ticket state

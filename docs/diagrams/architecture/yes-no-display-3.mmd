@@ -1,0 +1,10 @@
+flowchart TD
+    Input["Raw value and data type"] --> Empty{{"Null, undefined, empty, or placeholder?"}}
+    Empty -->|"Yes"| FalseResult["Return false"]
+    Empty -->|"No"| TypeCheck{{"Data type"}}
+    TypeCheck -->|"boolean"| BooleanRules["Match true, 1, yes, or check symbols"]
+    TypeCheck -->|"text"| TextRules["Accept non-empty text except explicit negatives"]
+    TypeCheck -->|"number"| NumberRules["Parse and require a value greater than zero"]
+    BooleanRules --> Result["Return boolean result"]
+    TextRules --> Result
+    NumberRules --> Result

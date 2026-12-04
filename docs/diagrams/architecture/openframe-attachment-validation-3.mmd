@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Caller
+    participant Validator
+    participant TypeDetector
+    participant Counters
+    Caller->>Validator: Submit files, profile, and existing counts
+    loop Each file in input order
+        Validator->>Validator: Check size and empty state
+        Validator->>TypeDetector: Read bytes and detect type
+        TypeDetector-->>Validator: Allowed type, text fallback, or refusal
+        Validator->>Counters: Check chat and message capacity
+        Counters-->>Validator: Accept or capacity error
+        Validator->>Counters: Increment accepted counts
+    end
+    Validator-->>Caller: Ordered per-file checks

@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Empty
+    Empty --> Empty: Invalid selection or drop
+    Empty --> Uploading: Valid file and consumer starts upload
+    Empty --> Preview: Consumer supplies value
+    Uploading --> Preview: Consumer supplies uploaded value
+    Uploading --> Empty: Consumer clears value
+    Preview --> Uploading: Replace action and consumer starts upload
+    Preview --> Empty: Remove action clears value
+    Preview --> Preview: Replace action with unresolved value

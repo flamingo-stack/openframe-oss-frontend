@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Render Indicator"] --> Positive{{"Count greater than zero?"}}
+    Positive -->|"No"| Hidden["Render nothing"]
+    Positive -->|"Yes"| Destination{{"Href provided?"}}
+    Destination -->|"No"| Passive["Render labeled span with Count Pill"]
+    Destination -->|"Yes"| Interactive["Render labeled button with Count Pill"]

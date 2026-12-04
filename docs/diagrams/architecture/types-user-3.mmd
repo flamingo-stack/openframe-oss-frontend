@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Surface as UI surface
+    participant Feature as Feature or data-access layer
+    participant API as User-related API
+    participant Model as Types User contracts
+    Surface->>Feature: Request profile, preferences, or vendor state
+    Feature->>API: Fetch or mutate user data
+    API-->>Feature: Serialized response
+    Feature->>Model: Interpret response as shared type
+    Model-->>Feature: Compile-time shape guarantees
+    Feature-->>Surface: Render normalized user data

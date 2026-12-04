@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Consumer
+    participant Options as "countryOptions"
+    participant Cache as "Options cache"
+    participant Intl as "Intl.DisplayNames"
+
+    Consumer->>Options: Request country options
+    Options->>Cache: Check cached options
+    alt Cache is empty
+        Options->>Intl: Create English region formatter
+        Options->>Intl: Resolve each country label
+        Options->>Options: Map and sort by label
+        Options->>Cache: Store sorted options
+    else Cache is populated
+        Cache-->>Options: Return existing options
+    end
+    Options-->>Consumer: Return CountryOption array

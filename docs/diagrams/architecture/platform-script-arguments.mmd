@@ -1,0 +1,12 @@
+flowchart TD
+    ParentForm["Parent script form"] -->|"arguments and onArgumentsChange"| ScriptArguments["ScriptArguments component"]
+    ScriptArguments -->|"renders"| ArgumentRows["Argument rows"]
+    ArgumentRows --> KeyInput["Key input"]
+    ArgumentRows --> ValueInput["Value input"]
+    ArgumentRows --> DeleteButton["Delete button"]
+    ScriptArguments --> AddControls["Add controls"]
+    KeyInput --> SharedInput["Shared Input"]
+    ValueInput --> SharedInput
+    DeleteButton --> SharedButton["Shared Button"]
+    AddControls --> SharedButton
+    ScriptArguments --> SharedIcons["Shared icons and utility helpers"]

@@ -1,0 +1,8 @@
+flowchart LR
+    Props["Header Props"] --> Derived["Derived Display State"]
+    Derived --> Cells["Rendered Header Cells"]
+    Cells --> Events["User Events"]
+    Events --> Callbacks["Host Callbacks"]
+    Callbacks --> HostState["Host-Owned Chat State"]
+    HostState --> Props
+    Props --> Cells

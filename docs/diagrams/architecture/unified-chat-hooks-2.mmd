@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Render useUnifiedChat"] --> GuideCheck{"Guide Is Active And Configured?"}
+    GuideCheck -->|"yes"| GuideLive["Activate SSE Adapter"]
+    GuideCheck -->|"no"| GuideIdle["Keep SSE Adapter Idle"]
+    Start --> MingoCheck{"Mingo Is Active And Configured?"}
+    MingoCheck -->|"yes"| HostCheck{"Host Engine Exists?"}
+    MingoCheck -->|"no"| MingoIdle["Keep Local Mingo Engine Idle"]
+    HostCheck -->|"yes"| HostLive["Use Host Engine"]
+    HostCheck -->|"no"| MingoLive["Activate Local Mingo Engine"]
+    GuideLive --> Selected["Select Active State"]
+    HostLive --> Selected
+    MingoLive --> Selected
+    GuideIdle --> Selected
+    MingoIdle --> Selected
+    Selected --> Result["Return UnifiedChatState"]

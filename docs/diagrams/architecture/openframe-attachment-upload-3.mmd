@@ -1,0 +1,11 @@
+flowchart TD
+    Add["add(id, run)"] --> Waiting["Append to waiting"]
+    Waiting --> Capacity{{"Slot available?"}}
+    Capacity -->|"No"| Held["Remain queued"]
+    Capacity -->|"Yes"| Start["Shift next job"]
+    Start --> Count["Increment running"]
+    Count --> Execute["Run job"]
+    Execute --> Settled["Job settles"]
+    Settled --> Release["Decrement running"]
+    Release --> Capacity
+    Remove["remove or clear"] --> Waiting

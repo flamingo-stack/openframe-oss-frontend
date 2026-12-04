@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Surface as Design Document Surface
+    participant Formatter as Utils Design Doc Readiness
+    participant Data as Design Document Completion
+    Surface->>Formatter: Request completion caption
+    Formatter->>Data: Read completed, total, and openBlocking
+    Formatter->>Formatter: Build completed/total signed off
+    alt Open blocking count is positive
+        Formatter->>Formatter: Append blocking count
+    else No open blocking count
+        Formatter->>Formatter: Keep base caption
+    end
+    Formatter-->>Surface: Return display caption

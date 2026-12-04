@@ -1,0 +1,10 @@
+flowchart TD
+    Root["Application Root"] --> Provider["Agent Identity Provider"]
+    Provider --> Page["Agent Surface or Conversation Page"]
+    Page --> Avatar["Agent Avatar"]
+    Avatar --> Mark["Agent Mark"]
+    Mark --> Icon["Identity Icon Lookup"]
+    Page --> Accent["Accent Lookup"]
+    Accent --> Surface["Identity Tint"]
+    QueryState["Loading Or Failed Query"] --> Empty["Empty Identity Box"]
+    Empty --> Mark

@@ -1,0 +1,9 @@
+flowchart TD
+    Input["AuthShell props"] --> Override{"Custom benefits supplied?"}
+    Override -->|"Yes"| Custom["Use host benefits node"]
+    Override -->|"No"| Default["Create AuthBenefitsPanel"]
+    Trial["trialDays"] --> Default
+    Custom --> Narrow["Narrow benefits region"]
+    Custom --> Desktop["Desktop marketing region"]
+    Default --> Narrow
+    Default --> Desktop

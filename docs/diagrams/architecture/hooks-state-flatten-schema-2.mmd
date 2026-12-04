@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Read Variable Definition"] --> ObjectCheck{"Is Type Object?"}
+    ObjectCheck -->|"No"| Keep["Keep Variable at Top Level"]
+    ObjectCheck -->|"Yes"| Loaded{"Introspection Loaded and Type Found?"}
+    Loaded -->|"Yes"| Fields["Read Input Object Fields"]
+    Fields --> Expand["Create One Parameter per Field"]
+    Loaded -->|"No"| Fallback["Keep Object as Top-Level Parameter"]
+    Keep --> Next["Process Next Variable"]
+    Expand --> Next
+    Fallback --> Next

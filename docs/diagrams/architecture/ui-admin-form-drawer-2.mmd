@@ -1,0 +1,8 @@
+flowchart TD
+    Open["Drawer opens"] --> Viewport["Viewport size evaluated"]
+    Viewport --> Wide{"At least md breakpoint?"}
+    Wide -->|"Yes"| Resizable["Right panel is resizable"]
+    Wide -->|"No"| FullWidth["Panel uses nearly full viewport width"]
+    Resizable --> Remember["Optional remembered width"]
+    FullWidth --> FormSurface["Form surface remains available"]
+    Remember --> FormSurface

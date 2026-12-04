@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Receive Data"] --> IsString{{"Is Input A String?"}}
+    IsString -->|"Yes"| Parse["Attempt JSON.parse"]
+    IsString -->|"No"| UseInput["Use Input As-Is"]
+    Parse --> Parsed{{"Did Parsing Succeed?"}}
+    Parsed -->|"Yes"| Classify["Classify Parsed Value"]
+    Parsed -->|"No"| Prose["Render Original String As Prose"]
+    UseInput --> Classify
+    Classify --> IsObject{{"Is A Non-Array Object?"}}
+    IsObject -->|"Yes"| Rows["Render Object Rows"]
+    IsObject -->|"No"| Value["Render Through Value"]

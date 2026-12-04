@@ -1,0 +1,14 @@
+stateDiagram-v2
+    [*] --> Selected
+    Selected --> Sniffing: accepted by addFiles
+    Selected --> Error: size or duplicate rejection
+    Sniffing --> Uploading: MIME validation succeeds
+    Sniffing --> Error: content validation fails
+    Uploading --> Ready: upload completes
+    Uploading --> Error: upload fails
+    Uploading --> Removed: user removes file
+    Ready --> Removed: user removes file
+    Ready --> Cleared: successful reply
+    Error --> Removed: user removes error chip
+    Removed --> [*]
+    Cleared --> [*]

@@ -1,0 +1,13 @@
+flowchart TD
+    Bar["Rendered Mobile Action Bar"] -->|"ResizeObserver measurements"| Report["useReportMobileActionBar"]
+    Report --> Heights["Element-to-height map"]
+    Heights --> Publish["publish()"]
+    Publish --> Tallest["Tallest reported height"]
+    Cover["Overlay Surface"] -->|"active state"| CoverHook["useCoverMobileActionBar"]
+    CoverHook --> Covers["Active cover count"]
+    Tallest --> Store["External store notifications"]
+    Covers --> Store
+    Store --> HeightHook["useMobileActionBarHeight"]
+    Store --> CoveredHook["useMobileActionBarCovered"]
+    HeightHook --> Layout["Clearance-aware layout"]
+    CoveredHook --> Overlay["Overlay and composer layout"]

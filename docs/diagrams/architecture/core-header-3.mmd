@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Caller
+    participant Map as HeaderMap
+    participant Values as Value vector
+    Caller->>Map: append("X-Trace", "first")
+    Map->>Values: create [first]
+    Caller->>Map: append("X-Trace", "second")
+    Map->>Values: push second
+    Caller->>Map: get_all("X-Trace")
+    Map-->>Caller: first, then second
+    Caller->>Map: insert("X-Trace", "replacement")
+    Map->>Values: replace with [replacement]

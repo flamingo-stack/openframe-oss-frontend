@@ -1,0 +1,9 @@
+flowchart LR
+    Attach["Attachment Controls"] --> Tray["Attachment Tray"]
+    Tray --> Summary["OpenFrameTraySummary"]
+    Summary --> Counter["Attachment Counter"]
+    Summary --> Feedback["Composer Feedback"]
+    Summary --> Send["Send State"]
+    Counter --> Composer["Composer Input Row"]
+    Feedback --> Composer
+    Send --> Composer

@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Loading
+    Loading --> Static: "Loading complete"
+    [*] --> Static
+    Static --> Interactive: "Options and onSelect available"
+    Interactive --> Pending: "isPending is true"
+    Pending --> Interactive: "Change settles"
+    Static --> Locked: "disabled is true"
+    Locked --> Static: "disabled is false"
+    Locked --> TooltipLocked: "disabledReason is provided"
+    TooltipLocked --> Locked: "Tooltip dismissed"

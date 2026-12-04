@@ -1,0 +1,7 @@
+flowchart LR
+    Retrieval["Data Retrieval"] --> LogEntry["LogEntry"]
+    LogEntry --> Splitter["splitLogDetails"]
+    Splitter --> Sections["LogPayloadSections"]
+    Sections --> InputPanel["Input Panel"]
+    Sections --> OutputPanel["Output or Details Panel"]
+    Sections --> JsonView["JSON Presentation"]

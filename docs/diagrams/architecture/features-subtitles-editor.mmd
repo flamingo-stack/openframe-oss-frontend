@@ -1,0 +1,8 @@
+flowchart LR
+    Workflow["Video or Highlight Workflow"] -->|"subtitle text and options"| Editor["SubtitlesEditor"]
+    Editor -->|"edited SRT text"| Workflow
+    Editor --> Shared["Shared UI Primitives"]
+    Shared --> Textarea["Textarea"]
+    Shared --> Label["Label"]
+    Shared --> Badge["Badge"]
+    Shared --> Icon["StandardCcIcon"]

@@ -1,0 +1,13 @@
+flowchart LR
+    Source["Markdown Source"] --> Hook["preprocessContent"]
+    Hook --> Tail["completeStreamingTail when streaming"]
+    Tail --> Escape["escapeUnknownHtmlTags"]
+    Escape --> Gfm["remarkGfm and remarkBreaks"]
+    Gfm --> Record["remarkRecordLinksInlineOnly"]
+    Record --> Raw["rehypeRaw"]
+    Raw --> Schema["rehypeSanitize"]
+    Schema --> Media["rehypeStripUnsafe"]
+    Media --> Labels["rehypeLabelBareFences"]
+    Labels --> Code["rehype-highlight when loaded"]
+    Code --> Urls["recordAwareUrlTransform"]
+    Urls --> Render["Base renderers plus overrides"]

@@ -1,0 +1,5 @@
+flowchart TD
+    Start["Receive section props"] --> Merge["Merge container classes"]
+    Merge --> RenderLabel["Render label paragraph"]
+    RenderLabel --> RenderChildren["Render children"]
+    RenderChildren --> Done["Complete section"]

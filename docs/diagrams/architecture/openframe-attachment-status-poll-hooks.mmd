@@ -1,0 +1,8 @@
+flowchart LR
+    Uploads["Attachment Upload Flow"] -->|"schedule()"| Poll["Openframe Status Poll Hook"]
+    Poll -->|"waiting()"| Waiting["Current Waiting Files"]
+    Poll -->|"getStatuses(ids, signal)"| Uploader["OpenFrame Attachment Uploader"]
+    Uploader -->|"server statuses"| Poll
+    Poll -->|"onStatus(id, status)"| Uploads
+    Poll -->|"onFail(id, UPLOAD_FAILED)"| Uploads
+    Poll -->|"setTimeout(pollMs)"| Poll

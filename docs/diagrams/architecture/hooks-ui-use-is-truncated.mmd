@@ -1,0 +1,10 @@
+flowchart LR
+    Caller["Consumer Component"] --> Hook["useIsTruncated Hook"]
+    Hook --> Ref["Callback Ref"]
+    Ref --> Element["Rendered HTMLElement"]
+    Element --> Layout["Browser Layout Metrics"]
+    Layout --> Measure["Overflow Measurement"]
+    Measure --> State["isTruncated Result"]
+    State --> Caller
+    Element --> Observer["ResizeObserver"]
+    Observer --> Measure

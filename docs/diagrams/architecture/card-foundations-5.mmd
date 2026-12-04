@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Card as Entity card
+    participant Hook as useEntityCardLink
+    participant Runtime as Chat runtime
+    participant Nav as Navigation utilities
+    Card->>Hook: Provide href and optional overrides
+    alt Explicit target or rel exists
+        Hook->>Nav: Pair target with safe rel when needed
+        Nav-->>Hook: Resolved explicit attributes
+    else No explicit attributes
+        Hook->>Runtime: Read navigation runtime
+        Hook->>Nav: Decide same-tab or new-tab
+        Nav-->>Hook: Target and referrer attributes
+    end
+    Hook-->>Card: Rendered anchor attributes

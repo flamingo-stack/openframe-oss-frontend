@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Caller as "Chat surface"
+    participant Builder as "Frame builder"
+    participant Hook as "Scripted Stream Hook"
+    participant Browser as "Browser timer and media query"
+    participant View as "Chat renderer"
+
+    Caller->>Builder: "Provide chat messages"
+    Builder-->>Caller: "Return deterministic StreamFrame list"
+    Caller->>Hook: "Pass frames, resetKey, enabled"
+    Hook-->>View: "Return current frame"
+    Hook->>Browser: "Read reduced-motion preference"
+    Hook->>Browser: "Schedule frame delayMs"
+    Browser-->>Hook: "Timer expires"
+    Hook-->>View: "Return next frame"
+    View-->>Caller: "Render messages, phase, and typing state"

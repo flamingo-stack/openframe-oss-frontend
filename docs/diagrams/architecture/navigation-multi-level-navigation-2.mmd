@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Host as Host application
+    participant Nav as Navigation component
+    participant User as Reader
+    User->>Nav: Click document row
+    Nav->>Host: onNodeClick(node)
+    Host->>Host: Resolve route and selectedPath
+    Host->>Nav: Render with updated selectedPath
+    User->>Nav: Click expand control
+    Nav->>Host: onToggleExpand(node.id)
+    Host->>Nav: Render with updated expandedNodes

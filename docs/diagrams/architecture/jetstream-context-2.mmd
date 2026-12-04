@@ -1,0 +1,9 @@
+flowchart LR
+    Client["NATS Client"] --> Builder["ContextBuilder::new"]
+    Builder --> Prefix["Set API Prefix or Domain"]
+    Prefix --> Policies["Set Timeout and Ack Policies"]
+    Policies --> Build["build"]
+    Build --> Semaphore["Create Ack Semaphore"]
+    Build --> Acker["Spawn Background Acker"]
+    Semaphore --> Context["Context"]
+    Acker --> Context

@@ -1,0 +1,7 @@
+flowchart LR
+    Server["Downloads service"] -->|"GET /api/downloads"| Projection["DownloadsPublic projection"]
+    Projection -->|"desktop and mobile data"| Core["openframe-frontend-core"]
+    Core -->|"shared types and copy"| Host["OpenFrame host application"]
+    Host --> Desktop["Desktop installer and command UI"]
+    Host --> Mobile["Mobile store and QR UI"]
+    Host --> Telemetry["Download action telemetry"]

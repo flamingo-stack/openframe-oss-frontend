@@ -1,0 +1,8 @@
+flowchart LR
+    Publish["Publish API"] --> ToSubject["ToSubject Conversion"]
+    Request["Request API"] --> ToSubject
+    Subscribe["Subscribe API"] --> ToSubject
+    Service["Service API"] --> ToSubject
+    ToSubject --> Subject["Subject"]
+    Subject --> SubjectText["Validated Or Unvalidated Subject Text"]
+    SubjectText --> Routing["NATS Routing"]

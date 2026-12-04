@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Ticket Loaded"] --> Present{"Ticket Present?"}
+    Present -->|"No"| NullResult["Return null"]
+    Present -->|"Yes"| Source{"Eligible Creation Source?"}
+    Source -->|"No"| NullResult
+    Source -->|"Yes"| NormalizeTime["Normalize createdAt when present"]
+    NormalizeTime --> Format["Format lead, title, and description"]
+    Format --> Build["Build assistant ChatMessage"]
+    Build --> StableId["Use ticket-receipt-ticket-id"]
+    StableId --> ReturnMessage["Return receipt message"]

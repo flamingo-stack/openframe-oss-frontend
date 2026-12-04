@@ -1,0 +1,9 @@
+flowchart LR
+    SourceData["Log API or Fleet Audit Data"] --> DisplayModel["UiLogEntry and LogsTableFacets"]
+    DisplayModel --> SourceLabels["logSourceLabels"]
+    DisplayModel --> SeverityMap["logSeverityVariant"]
+    SourceLabels --> Table["Logs Table Presentation"]
+    SeverityMap --> Table
+    ColumnWidths["LOG_COLUMN_WIDTHS"] --> Table
+    Filters["LogsTableFilterOption and LogsTableDateFilter"] --> TableControls["Table Filter Controls"]
+    TableControls --> DisplayModel

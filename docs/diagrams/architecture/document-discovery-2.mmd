@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant View as React View
+    participant Hook as Document Discovery
+    participant Scope as Loading Scope
+    participant Fetch as Content Fetch
+    participant Api as Legal Endpoint
+    View->>Hook: Invoke with options
+    Hook->>Scope: Read loading-scope state
+    alt Disabled or held
+        Hook-->>View: Empty list or initial state
+    else Enabled
+        Hook->>Fetch: GET configured endpoint
+        Fetch->>Api: Request legal documents
+        Api-->>Fetch: HTTP response
+        Fetch-->>Hook: Response and JSON payload
+        Hook->>Hook: Decode and normalize rows
+        Hook-->>View: Documents, loading state, and error
+    end

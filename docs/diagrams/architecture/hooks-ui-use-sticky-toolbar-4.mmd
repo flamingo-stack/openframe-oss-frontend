@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Page as Page
+    participant Hook as useStickyToolbar
+    participant Toolbar as Toolbar Element
+    participant Browser as Browser Layout
+    participant Header as Sticky Table Header
+    Page->>Hook: Create hook instance
+    Hook-->>Page: Return callback ref, style, offset
+    Page->>Toolbar: Attach toolbarRef
+    Browser-->>Hook: Report offsetHeight
+    Hook->>Browser: Install ResizeObserver
+    Hook-->>Page: Publish --sticky-toolbar-h
+    Page->>Header: Pass stickyHeaderOffset
+    Browser-->>Hook: Report later size changes
+    Hook-->>Page: Publish updated height
+    Page->>Header: Header repositions below toolbar

@@ -1,0 +1,7 @@
+flowchart LR
+    Stack["UserStack"] --> Flat["Flat Vendor Selections"]
+    Flat --> Normalize["Normalize By Category And Subcategory"]
+    Normalize --> State["Vendor Selection State"]
+    State --> Select["Category And Subcategory Selectors"]
+    Select --> Request["Selection Request"]
+    Request --> Flat

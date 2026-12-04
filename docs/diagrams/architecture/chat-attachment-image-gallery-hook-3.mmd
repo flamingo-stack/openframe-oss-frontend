@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User as "User"
+    participant Panel as "Chat panel"
+    participant Hook as "Gallery hook"
+    participant Runtime as "Chat runtime"
+    participant Modal as "Image gallery modal"
+    User->>Panel: Click attachment image
+    Panel->>Hook: Delegated click event
+    Hook->>Runtime: Read attachment view URL prefix
+    Hook->>Panel: Locate message boundary and images
+    Hook->>Modal: Pass image URLs and initial index
+    Modal-->>User: Show selected image
+    User->>Modal: Navigate or press Escape
+    Modal->>Hook: Invoke onClose
+    Hook-->>User: Unmount modal

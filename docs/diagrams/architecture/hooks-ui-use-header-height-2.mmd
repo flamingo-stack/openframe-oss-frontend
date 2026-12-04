@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Run combined measurement"] --> FindHeader["Find first header element"]
+    FindHeader --> AddHeader["Add header offsetHeight when present"]
+    AddHeader --> FindBar["Find announcement bar"]
+    FindBar --> AddBar["Add announcement bar offsetHeight when present"]
+    AddBar --> HasHeight{"Total height is positive?"}
+    HasHeight -->|"Yes"| ReturnMeasured["Store measured total"]
+    HasHeight -->|"No"| ReturnDefault["Store default height"]

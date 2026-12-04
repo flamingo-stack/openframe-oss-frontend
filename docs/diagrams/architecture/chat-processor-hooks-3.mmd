@@ -1,0 +1,13 @@
+flowchart TD
+    Participant["Direct Message Participant Chunk"] --> Owner{{"Owner Type Matches Viewer Rule?"}}
+    Owner -->|"No"| Other["Treat As Other Message"]
+    Owner -->|"Yes"| Author{{"User Identifier Present?"}}
+    Author -->|"Yes"| Identity["Compare With Current Viewer"]
+    Author -->|"No"| Armed["Consume Matching Armed Send"]
+    Identity --> Own{{"Viewer Identity Matches?"}}
+    Own -->|"Yes"| OwnEcho["Own Echo: Omit From Reducer"]
+    Own -->|"No"| Other
+    Armed --> Confirmed{{"Matching Send Found?"}}
+    Confirmed -->|"Yes"| OwnEcho
+    Confirmed -->|"No"| Other
+    Other --> Name["Apply Fallback Display Name When Needed"]

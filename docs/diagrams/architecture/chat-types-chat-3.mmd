@@ -1,0 +1,8 @@
+flowchart TD
+    ApprovalPart["Approval part"] --> Audience{"Viewer audience?"}
+    Audience -->|"admin"| AdminBlock["Full preview and tool details"]
+    Audience -->|"client"| ClientBlock["Safe title and status controls"]
+    AdminBlock --> AdminDecision["Approve or reject"]
+    ClientBlock --> ClientDecision["Approve or reject"]
+    AdminDecision --> Outcome["Approval part outcome"]
+    ClientDecision --> Outcome

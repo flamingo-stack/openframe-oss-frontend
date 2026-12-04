@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Absent
+    Absent --> Active: create_consumer
+    Active --> Active: update_consumer
+    Active --> Paused: pause_consumer
+    Paused --> Active: resume_consumer
+    Active --> Active: reset_consumer
+    Active --> Deleted: delete_consumer
+    Paused --> Deleted: delete_consumer
+    Deleted --> [*]

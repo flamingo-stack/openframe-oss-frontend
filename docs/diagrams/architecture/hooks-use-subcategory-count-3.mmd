@@ -1,0 +1,5 @@
+flowchart TD
+    Start["Consumer Calls Hook"] --> Accept["Accept categoryId"]
+    Accept --> Build["Build Static Result"]
+    Build --> Return["Return Result to Consumer"]
+    Return --> Render["Consumer Renders Count"]

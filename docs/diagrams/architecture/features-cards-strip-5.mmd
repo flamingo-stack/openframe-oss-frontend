@@ -1,0 +1,14 @@
+flowchart TD
+    Cards["CardsStrip"] --> Auto["useAutoplay"]
+    Cards --> View["useInView"]
+    Cards --> Engine["useMarqueeEngine"]
+    Cards --> Hidden["useResetOnPageHidden"]
+    Cards --> Focus["useSuppressCloneFocus"]
+    Cards --> Loading["useLoadingScope"]
+    Cards --> Design["Button and heading utilities"]
+    Engine --> Scroll["Scroller scrollLeft"]
+    View --> Engine
+    Auto --> Engine
+    Hidden --> Cards
+    Focus --> Clone["Clone focus behavior"]
+    Loading --> Skeleton["Loading skeleton behavior"]

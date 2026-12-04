@@ -1,0 +1,10 @@
+flowchart LR
+    Caller["Application Caller"] --> Logo["ComplianceLogo"]
+    Logo --> Resolver["complianceStandardForName"]
+    Resolver --> Catalog["COMPLIANCE_STANDARDS"]
+    Logo --> Decision{"Official Mark Available?"}
+    Decision -->|"Yes"| Icons["Generated Compliance Icons"]
+    Decision -->|"No"| Badge["ComplianceBadge"]
+    Icons --> Surface["40px Theme-Aware Surface"]
+    Badge --> Surface
+    Decision -->|"No Standard"| Fallback["Caller Fallback"]

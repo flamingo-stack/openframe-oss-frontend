@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Source as Content source
+    participant Converter as Utils Markdown To Plain
+    participant SEO as SEO server component
+    participant Card as Chat entity card
+    Source->>Converter: Markdown text
+    SEO->>Converter: Request article mode
+    Converter-->>SEO: Paragraph-preserving plain text
+    Card->>Converter: Request preview mode
+    Converter-->>Card: Single-line plain-text preview

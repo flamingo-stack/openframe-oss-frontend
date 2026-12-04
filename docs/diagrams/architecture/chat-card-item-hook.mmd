@@ -1,0 +1,10 @@
+flowchart LR
+    Card["Inline Chat Card"] --> Hook["useChatCardItem"]
+    Hook --> Runtime["Chat Runtime"]
+    Runtime --> Builder["buildListUrl(type, id)"]
+    Hook --> Query["TanStack Query"]
+    Query --> Fetch["embedAuthedFetch"]
+    Fetch --> Endpoint["Per-Type List Endpoint"]
+    Endpoint --> Extract["extractCardItems and extractItemId"]
+    Extract --> Result["UseChatCardItemResult"]
+    Result --> Card

@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant User
+    participant Preview as HighlightVideoPreview
+    participant Browser as Browser File Picker
+    participant App as Consuming Application
+    participant Storage as Media Storage
+    User->>Preview: Select Upload Highlight
+    Preview->>Browser: Open video file picker
+    Browser-->>Preview: Return selected File
+    Preview->>App: onUpload(File)
+    App->>Storage: Upload video bytes
+    Storage-->>App: Return uploaded URL
+    App-->>Preview: Update highlightVideoUrl through props
+    Preview-->>User: Render video preview

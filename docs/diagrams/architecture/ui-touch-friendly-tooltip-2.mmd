@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Render Wrapper"] --> HasContent{{"Content Present?"}}
+    HasContent -->|"No"| Bare["Return Child Unchanged"]
+    HasContent -->|"Yes"| Mount["Mount Controlled Tooltip"]
+    Mount --> Hover["Allow Tooltip Hover and Focus Behavior"]
+    Mount --> Pointer["Inspect Pointer Type"]
+    Pointer --> Touch{{"Touch Pointer?"}}
+    Touch -->|"No"| Desktop["Keep Standard Pointer Behavior"]
+    Touch -->|"Yes"| Prevent["Prevent Native Follow-Up Behavior"]
+    Prevent --> Toggle["Toggle Open State"]
+    Toggle --> Single["Dismiss Previously Open Tooltip"]

@@ -1,0 +1,15 @@
+flowchart TD
+    Mount["Component Mounts"] --> Check["Read Window Width"]
+    Check --> MobileDecision{{"Width Below 640 Pixels?"}}
+    MobileDecision -->|"Yes"| Mobile["Set Mobile State"]
+    MobileDecision -->|"No"| Desktop["Set Desktop State"]
+    Mobile --> Visibility{{"Show On Mobile Enabled?"}}
+    Visibility -->|"No"| Hidden["Hide Container"]
+    Visibility -->|"Yes"| RenderMobile["Render Mobile Typography"]
+    Desktop --> RenderDesktop["Render Desktop Typography"]
+    RenderMobile --> Resize["Listen For Resize"]
+    RenderDesktop --> Resize
+    Resize --> Check
+    Hidden --> Cleanup["Remove Resize Listener On Unmount"]
+    RenderMobile --> Cleanup
+    RenderDesktop --> Cleanup

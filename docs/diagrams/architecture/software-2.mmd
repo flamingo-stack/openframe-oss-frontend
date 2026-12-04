@@ -1,0 +1,9 @@
+flowchart TD
+    Url["URL Parameters"] --> Frame["Software List Frame"]
+    Input["Search, Filter, Sort"] --> Deferred["Deferred Query State"]
+    Frame --> Deferred
+    Deferred --> Variables["GraphQL Variables"]
+    Variables --> Connection["Paged GraphQL Connection"]
+    Connection --> Rows["Rows and Page Info"]
+    Rows --> Table["Shared Table"]
+    Table --> Frame

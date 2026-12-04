@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Parent as "Parent control"
+    participant Swatch as "ColorSwatch"
+    participant Scope as "Loading scope"
+    participant UI as "Rendered preview"
+    Parent->>Swatch: Pass color and optional className
+    Swatch->>Scope: Read current loading state
+    alt Loading is active
+        Scope-->>Swatch: Loading state
+        Swatch->>UI: Render UnifiedSkeleton with swatch classes
+    else Loading is inactive
+        Scope-->>Swatch: Ready state
+        Swatch->>UI: Render span with backgroundColor
+    end

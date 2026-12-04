@@ -1,0 +1,17 @@
+stateDiagram-v2
+    [*] --> Guarding
+    Guarding --> Noop: "No window"
+    Guarding --> Inspecting: "Browser available"
+    Inspecting --> WaitingForLoad: "Document is not complete"
+    Inspecting --> Scheduling: "Document is complete"
+    WaitingForLoad --> Scheduling: "Load event"
+    Scheduling --> IdleWait: "Idle callback supported"
+    Scheduling --> TimerWait: "Idle callback unavailable"
+    IdleWait --> Executing: "Idle period or timeout"
+    TimerWait --> Executing: "Timer fires"
+    WaitingForLoad --> Cancelled: "Cancellation"
+    IdleWait --> Cancelled: "Cancellation"
+    TimerWait --> Cancelled: "Cancellation"
+    Noop --> [*]
+    Executing --> [*]
+    Cancelled --> [*]

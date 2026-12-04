@@ -1,0 +1,8 @@
+flowchart LR
+    App["OpenFrame OSS Frontend apps/web"] -->|"consumes pinned npm artifact"| Core["OpenFrame Frontend Core"]
+    Core --> Icons["Icon Generation"]
+    Core --> Styles["Next.js Route Styles"]
+    Core --> Stamps["Source Stamps"]
+    Icons --> Assets["Generated Icon Assets"]
+    Styles --> Browser["Browser Stylesheets"]
+    Stamps --> Packages["Built Package Copies"]

@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User
+    participant Component as ScriptArguments
+    participant Parent as Parent form
+    User->>Component: Edit key or value
+    Component->>Component: Map rows and replace matching id
+    Component->>Parent: onArgumentsChange(updated rows)
+    Parent-->>Component: Render with new arguments
+    User->>Component: Add or delete row
+    Component->>Component: Append new id or filter matching id
+    Component->>Parent: onArgumentsChange(updated rows)
+    Parent-->>Component: Render with new arguments

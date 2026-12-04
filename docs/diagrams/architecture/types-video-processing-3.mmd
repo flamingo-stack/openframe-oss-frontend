@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Video as Video Source
+    participant ASR as Transcription Service
+    participant Map as Speaker Mapping
+    participant Editor as Transcript Editor
+    Video->>ASR: Process audio and video
+    ASR-->>Editor: Transcript and TranscriptWord records
+    ASR-->>Map: Provider speaker labels
+    Map-->>Editor: Human names and roles
+    Editor->>Editor: Align words and speakers by time

@@ -1,0 +1,21 @@
+flowchart TD
+    Start["Next Chat Message"] --> RoleCheck{"Assistant Turn?"}
+    RoleCheck -->|"No"| UserFrame["Append Complete Message"]
+    UserFrame --> UserIdle["Idle Frame, 480 ms"]
+    RoleCheck -->|"Yes"| ExistingCheck{"Earlier Content Exists?"}
+    ExistingCheck -->|"Yes"| Thinking["Thinking Frame, 550 ms"]
+    ExistingCheck -->|"No"| Parts["Process Assistant Parts"]
+    Thinking --> Parts
+    Parts --> PartType{"Part Type"}
+    PartType -->|"Text"| Tokenize["Reveal Preserved-Whitespace Token"]
+    Tokenize --> TextFrame["Streaming Frame, 55 ms"]
+    TextFrame --> MoreText{"More Text Tokens?"}
+    MoreText -->|"Yes"| Tokenize
+    MoreText -->|"No"| MoreParts{"More Parts?"}
+    PartType -->|"Source"| MoreParts
+    PartType -->|"Tool or Approval"| PartFrame["Streaming Frame, 340 ms"]
+    PartFrame --> MoreParts
+    MoreParts -->|"Yes"| Parts
+    MoreParts -->|"No"| AssistantIdle["Idle Frame, 240 ms"]
+    UserIdle --> Start
+    AssistantIdle --> Start

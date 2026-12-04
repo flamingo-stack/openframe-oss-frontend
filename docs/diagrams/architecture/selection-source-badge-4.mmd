@@ -1,0 +1,6 @@
+flowchart TD
+    SourceData["Selection source value"] --> Props["SelectionSourceBadge props"]
+    Props --> Guard["Runtime source guard"]
+    Guard --> Mapping["Source to VendorTag type"]
+    Mapping --> Shared["VendorTag from OpenFrame frontend core"]
+    Shared --> Render["Small visual badge"]

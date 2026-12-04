@@ -1,0 +1,9 @@
+flowchart LR
+    Client["Connected NATS Client"] --> Choice{{"Context Configuration"}}
+    Choice --> Default["new: Default API Prefix"]
+    Choice --> Domain["with_domain: Named Domain"]
+    Choice --> Prefix["with_prefix: Explicit Prefix"]
+    Default --> Context["JetStream Context"]
+    Domain --> Context
+    Prefix --> Context
+    Context --> Api["JetStream API Requests"]

@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Hook as Category data hook
+    participant Model as Types Categories
+    participant View as Category view
+    participant Card as Category card
+    Hook->>Model: Produce a supported category shape
+    Model-->>View: Type-check category data
+    View->>Card: Pass matching card props
+    Card-->>View: Render names, descriptions, counts, and icons

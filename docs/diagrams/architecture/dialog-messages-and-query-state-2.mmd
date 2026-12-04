@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant Caller as "History caller"
+    participant Reader as "Dialog message reader"
+    participant Client as "API client"
+    participant ChatCore as "Shared chat protocol"
+    participant Server as "Chat GraphQL endpoint"
+
+    Caller->>Reader: Request dialog page
+    Reader->>ChatCore: Build query variables
+    Reader->>Client: POST query and variables
+    Client->>Server: Send MINGO_MESSAGES_QUERY
+    Server-->>Client: Connection or GraphQL errors
+    Client-->>Reader: HTTP and payload result
+    alt Successful connection
+        Reader->>ChatCore: Map each node to HistoricalMessage
+        Reader-->>Caller: Messages and pageInfo
+    else Empty connection
+        Reader-->>Caller: Empty page with no next or previous page
+    else Failed response
+        Reader-->>Caller: Reject with request or GraphQL error
+    end

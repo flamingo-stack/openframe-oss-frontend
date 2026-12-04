@@ -1,0 +1,9 @@
+flowchart TD
+    Source["layout-steps.ts"] --> Constant["LAYOUT_STEPS"]
+    Constant --> StepRecord["Named step record"]
+    StepRecord --> ViewportValue["viewport threshold"]
+    StepRecord --> ContentValue["content threshold"]
+    ViewportValue --> WindowDecision["Window breakpoint decision"]
+    ContentValue --> ContentDecision["Content-area breakpoint decision"]
+    WindowDecision --> ResponsiveRender["Responsive styling and rendering"]
+    ContentDecision --> ResponsiveRender

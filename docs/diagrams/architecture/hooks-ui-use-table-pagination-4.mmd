@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Receive Config"] --> Present{{"Config Present?"}}
+    Present -->|"No"| Empty["Return undefined"]
+    Present -->|"Yes"| Kind{{"Config Type"}}
+    Kind -->|"Client"| Pages{{"More Than One Page?"}}
+    Pages -->|"No"| Hidden["Return undefined"]
+    Pages -->|"Yes"| ClientMap["Map Page State And Callbacks"]
+    Kind -->|"Server"| ServerMap["Map Cursor State And Reset Callback"]
+    ClientMap --> Result["Return Memoized Props"]
+    ServerMap --> Result

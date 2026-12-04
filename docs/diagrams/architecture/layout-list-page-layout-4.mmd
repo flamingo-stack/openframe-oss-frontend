@@ -1,0 +1,11 @@
+flowchart TD
+    Config["Filter groups or sort columns"] --> Enabled{{"Mobile controls enabled?"}}
+    Enabled -->|"No"| List["Render search and list content"]
+    Enabled -->|"Yes"| Button["Show mobile filter button"]
+    Button --> Open["Set modal open"]
+    Open --> Modal["Render FilterModal"]
+    Modal --> FilterChange["onMobileFilterChange(filters)"]
+    Modal --> SortChange["onMobileSort(column, direction)"]
+    FilterChange --> Parent["Parent updates list query or model"]
+    SortChange --> Parent
+    Parent --> Modal

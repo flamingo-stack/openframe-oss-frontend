@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Host as Host State
+    participant Rail as MingoChatRailPanel
+    participant Row as MingoChatRailRow
+    participant Menu as Actions Menu
+    Host->>Rail: Provide dialog and status data
+    Rail->>Rail: Resolve dialog status
+    Rail->>Row: Render title, active state, and menu items
+    Row-->>Host: Select dialog identifier
+    Row->>Menu: Open row actions
+    Menu-->>Host: Invoke rename, archive, copy link, or compact callback

@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Consumer as Frontend Consumer
+    participant Registry as OS_PLATFORMS
+    participant Icon as Selected Icon Component
+    Consumer->>Registry: Read ordered platform options
+    Registry-->>Consumer: Return id, name, and icon
+    Consumer->>Icon: Render SVG with consumer props
+    Icon-->>Consumer: Display platform mark
+    Consumer->>Consumer: Store or submit selected id

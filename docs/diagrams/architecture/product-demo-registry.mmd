@@ -1,0 +1,7 @@
+flowchart LR
+    HostApp["Host Application"] --> ScreenSelection["Product Screen Selection"]
+    ScreenSelection --> Registry["PRODUCT_SCREEN_LOADERS"]
+    Registry --> Loader["Asynchronous Screen Loader"]
+    Loader --> ScreenModule["Product Demo Screen Module"]
+    ScreenModule --> ScreenComponent["Product Screen Component"]
+    ScreenComponent --> Fixture["Product Demo Fixture"]

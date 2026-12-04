@@ -1,0 +1,11 @@
+flowchart LR
+    Host["Category Page Or Parent"] --> Cart["CategoriesCart"]
+    Cart --> Loading["Loading Scope"]
+    Cart --> Vendor["VendorIcon"]
+    Cart --> Link["Next Link Shim"]
+    Cart --> Types["Category Card Props"]
+    Loading --> Skeleton["CategoriesCart Skeleton"]
+    Skeleton --> Vendor
+    Skeleton --> Text["Text Line Skeleton"]
+    Skeleton --> Items["Loading Items"]
+    Cart --> Sizes["Component Size Tokens"]

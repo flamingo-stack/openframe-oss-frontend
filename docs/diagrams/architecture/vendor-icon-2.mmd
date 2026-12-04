@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Receive Vendor Record"] --> Direct["Check logo_url"]
+    Direct -->|"Found"| Normalize["Normalize Storage URL"]
+    Direct -->|"Missing"| Legacy["Check logo"]
+    Legacy -->|"Found"| Normalize
+    Legacy -->|"Missing"| Media["Search vendor_media for logo"]
+    Media -->|"Found"| Normalize
+    Media -->|"Missing"| Fallback["Use Title Fallback"]
+    Normalize --> Proxy["Resolve Proxied Image URL"]
+    Proxy --> Render["Render Contained Logo"]
+    Fallback --> RenderFallback["Render Avatar Fallback"]

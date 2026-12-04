@@ -1,0 +1,10 @@
+flowchart TD
+    Click["executeNavigation"] --> Guard["Empty href and native-click guards"]
+    Guard --> Run["runNavigation"]
+    Imperative["executeNavigationImperative"] --> Run
+    Run --> Decision["navLinkTarget"]
+    Decision --> NewTab["executeNewTabNavigation"]
+    Decision --> SameTab["Same-tab target resolution"]
+    SameTab --> Hash["navigateSamePageHash"]
+    SameTab --> HostNav["runtime.navigation.navigate"]
+    SameTab --> Location["window.location.assign"]

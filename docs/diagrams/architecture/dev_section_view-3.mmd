@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Receive sectionKey and children"] --> Lookup["Read section registry entry"]
+    Lookup --> Context["Create PageDataSyncProvider"]
+    Context --> Layout["Create vertical layout"]
+    Layout --> HeadingCheck{{"showHeading enabled?"}}
+    HeadingCheck -->|"Yes"| Heading["Render SectionHeading and inline sync row"]
+    HeadingCheck -->|"No"| SyncRow["Render standalone sync row"]
+    Heading --> Slot["Render preControls when provided"]
+    SyncRow --> Slot
+    Slot --> ControlsCheck{{"Search or filter configured?"}}
+    ControlsCheck -->|"Yes"| Controls["Render configured controls"]
+    ControlsCheck -->|"No"| Children["Render children"]
+    Controls --> Children
+    Children --> Finish["Page-specific list owns records"]

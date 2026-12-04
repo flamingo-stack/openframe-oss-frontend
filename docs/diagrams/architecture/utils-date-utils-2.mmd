@@ -1,0 +1,16 @@
+flowchart TD
+    Input["Timestamp and Reference Clock"] --> Parse["Parse Timestamp"]
+    Parse --> Valid{{"Valid Date?"}}
+    Valid -->|"No"| Unknown["Unknown time"]
+    Valid -->|"Yes"| Difference["Calculate Whole Minutes"]
+    Difference --> Future{{"Future or Under One Minute?"}}
+    Future -->|"Yes"| Now["Just now"]
+    Future -->|"No"| Minutes{{"Under One Hour?"}}
+    Minutes -->|"Yes"| MinuteLabel["Minutes Ago"]
+    Minutes -->|"No"| Hours{{"Under One Day?"}}
+    Hours -->|"Yes"| HourLabel["Hours Ago"]
+    Hours -->|"No"| Days{{"Under Seven Days?"}}
+    Days -->|"Yes"| DayLabel["Days Ago"]
+    Days -->|"No"| Weeks{{"Under Thirty Days?"}}
+    Weeks -->|"Yes"| WeekLabel["Weeks Ago"]
+    Weeks -->|"No"| Calendar["UTC-Pinned Calendar Date"]

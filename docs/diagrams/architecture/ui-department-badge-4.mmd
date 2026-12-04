@@ -1,0 +1,7 @@
+flowchart TD
+    App["Web Application"] --> FrontendCore["openframe-frontend-core"]
+    FrontendCore --> DepartmentBadgeModule["Ui Department Badge"]
+    DepartmentBadgeModule --> DepartmentTypes["Department Types"]
+    DepartmentBadgeModule --> PaletteModule["Palette Badge"]
+    PaletteModule --> StatusModule["Status Badge"]
+    StatusModule --> DesignTokens["ODS Design Tokens"]

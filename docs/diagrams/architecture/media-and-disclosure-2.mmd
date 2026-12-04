@@ -1,0 +1,8 @@
+flowchart LR
+    Item["Fetched record"] --> Discover["chatCardDisclosureOf"]
+    Discover --> Kind["VIDEO disclosure kind"]
+    Kind --> Ref["Normalized ChatRef or null"]
+    Ref --> Hook["useChatCardDisclosure"]
+    Hook --> Action["Footer action or row action"]
+    Hook --> Panel["Animated disclosure panel"]
+    Panel --> Render["Kind renderer"]

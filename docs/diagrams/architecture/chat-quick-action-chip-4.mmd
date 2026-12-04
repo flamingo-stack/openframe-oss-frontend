@@ -1,0 +1,7 @@
+flowchart TD
+    Start["User Focuses Or Clicks Chip"] --> Preview["Optional Hover Or Focus Callback"]
+    Preview --> Click{"Clicked?"}
+    Click -->|"No"| End["Restore Or Keep Surface State"]
+    Click -->|"Yes"| Select["Invoke onSelect"]
+    Select --> Consumer["Consumer Updates Chat Or Selection State"]
+    Consumer --> End

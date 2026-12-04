@@ -1,0 +1,11 @@
+flowchart TD
+    Caller["Vendor Feature Or Page"] --> VendorTag["VendorTag"]
+    VendorTag --> LoadingScope["useLoadingScope"]
+    VendorTag --> TypeMapper["Tag Type Mapping"]
+    TypeMapper --> ClassificationTag["classificationTag"]
+    ClassificationTag --> ClassificationConfig["vendorClassificationCopy"]
+    ClassificationTag --> ClassificationIcon["VendorClassificationIcon"]
+    ClassificationIcon --> IconResolver["resolveIcon"]
+    VendorTag --> Skeleton["VendorTagSkeleton"]
+    Skeleton --> LoadingPrimitives["MediaSkeleton And TextLineSkeleton"]
+    VendorTag --> DesignTokens["OpenFrame Design Tokens"]

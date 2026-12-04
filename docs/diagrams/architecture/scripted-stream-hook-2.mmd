@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> FirstFrame
+    FirstFrame --> Waiting: "frame delayMs"
+    Waiting --> NextFrame: "timeout expires"
+    NextFrame --> Waiting: "more frames"
+    NextFrame --> Complete: "last frame reached"
+    Complete --> Complete: "park on final frame"

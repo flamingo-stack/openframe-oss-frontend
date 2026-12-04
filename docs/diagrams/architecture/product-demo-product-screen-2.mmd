@@ -1,0 +1,7 @@
+flowchart TD
+    ScreenKey["Product Screen Key"] --> Loader["PRODUCT_SCREEN_LOADERS"]
+    ScreenKey --> Label["PRODUCT_SCREEN_LABELS"]
+    Label --> Options["PRODUCT_SCREEN_OPTIONS"]
+    Loader --> Import["Dynamic Import"]
+    Import --> Component["Screen Component"]
+    Component --> Frame["Product Screen Frame"]

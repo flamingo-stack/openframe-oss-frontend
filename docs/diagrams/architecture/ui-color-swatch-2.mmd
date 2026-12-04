@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Render ColorSwatch"] --> Read["Read useLoadingScope()"]
+    Read --> Loading{"Loading scope active?"}
+    Loading -->|"Yes"| Skeleton["Render UnifiedSkeleton"]
+    Loading -->|"No"| Color["Render colored span"]
+    Skeleton --> Classes["Apply fixed and caller classes"]
+    Color --> Style["Apply backgroundColor from color"]
+    Style --> Classes
+    Classes --> Hidden["Mark visual element aria-hidden"]
+    Hidden --> Complete["Return preview"]

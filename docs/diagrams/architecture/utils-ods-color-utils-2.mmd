@@ -1,0 +1,8 @@
+flowchart TD
+    Tokens["ODS Token Access"] --> Raw["Raw Token Values"]
+    Platform["Platform Theme Access"] --> Semantic["Semantic CSS Colors"]
+    Raw --> Math["Color Mathematics"]
+    Semantic --> Components["Component Presentation"]
+    Math --> Components
+    Identity["Platform Identity Utilities"] --> Platform
+    Analysis["Color Analysis Utilities"] --> Components

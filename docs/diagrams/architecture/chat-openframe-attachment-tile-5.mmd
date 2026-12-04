@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant User
+    participant Tile as Attachment Tile
+    participant Host as Chat Host
+    participant Viewer as Attachment Viewer
+    User->>Tile: Activates tile button
+    Tile->>Host: Calls onOpen()
+    Host->>Viewer: Opens or navigates to attachment
+    Viewer-->>User: Presents attachment

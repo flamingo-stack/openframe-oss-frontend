@@ -1,0 +1,8 @@
+flowchart TD
+    Page["Cached or shared page response"] --> Script["Pre-paint dismissal script"]
+    Script --> Cookie["Read and decode cookie"]
+    Cookie --> Match{"Cookie value matches active id?"}
+    Match -->|"Yes"| Attribute["Set root dismissal attribute"]
+    Match -->|"No"| Paint["Allow surface to paint"]
+    Attribute --> Css["Host CSS hides surface"]
+    Css --> Stable["No hydration flash or layout shift"]

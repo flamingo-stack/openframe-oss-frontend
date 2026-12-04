@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Ready
+    Ready --> Loading: URL changes or reload
+    Loading --> Ready: JSON accepted
+    Loading --> Error: Non-abort failure
+    Error --> Loading: reload
+    Ready --> Loading: Visible and data is stale
+    Loading --> Ready: Request completes
+    Loading --> Ready: Request is aborted during cleanup

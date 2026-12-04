@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Render with candidates"] --> Inspect["Inspect candidates in order"]
+    Inspect --> Valid{{"Candidate is non-empty and not failed?"}}
+    Valid -->|"Yes"| Select["Return candidate as src"]
+    Valid -->|"No"| More{{"More candidates remain?"}}
+    More -->|"Yes"| Inspect
+    More -->|"No"| Empty["Return src as null"]
+    Select --> Browser["Browser attempts image load"]
+    Browser --> Loaded["Image loads successfully"]
+    Browser --> FailedLoad["Image emits error"]
+    FailedLoad --> Record["Add current src to failed set"]
+    Record --> Start
+    Empty --> Consumer["Consumer renders its own fallback"]

@@ -1,0 +1,11 @@
+flowchart LR
+    App["Application code"] --> Show["showToast or showCommandApprovalToast"]
+    Show --> Sonner["Sonner toast manager"]
+    Sonner --> Host["Toaster"]
+    Host --> Card["ToastCard"]
+    Host --> Approval["CommandApprovalToast"]
+    Card --> Header["ToastHeader"]
+    Approval --> Header
+    Approval --> Tool["ToolIcon"]
+    Card --> Button["Button and icon primitives"]
+    Approval --> Button

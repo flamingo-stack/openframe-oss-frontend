@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant User as "User"
+    participant Nav as "Hash Navigation"
+    participant History as "Browser History"
+    participant Scroll as "Scroll Consumer"
+    participant State as "Hash State Consumer"
+
+    User->>Nav: Click same-page hash link
+    Nav->>History: pushState or replaceState
+    Nav->>State: Synthetic hashchange
+    Nav->>Scroll: Smooth scroll to resolved element
+    Scroll->>Nav: replaceLocationHash(current anchor)
+    Nav->>History: replaceState with sync marker
+    Nav->>State: locationhashsync

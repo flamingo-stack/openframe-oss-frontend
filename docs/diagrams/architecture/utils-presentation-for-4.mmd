@@ -1,0 +1,8 @@
+flowchart TD
+    Domain["Domain-specific key type"] --> Mapping["Read-only key-to-presentation map"]
+    WireInput["Optional wire key"] --> Lookup["presentationFor"]
+    Mapping --> Lookup
+    Lookup -->|"Known own key"| Value["Presentation value"]
+    Lookup -->|"Nullish or unknown key"| Missing["undefined"]
+    Value --> CallerPolicy["Caller rendering policy"]
+    Missing --> CallerPolicy

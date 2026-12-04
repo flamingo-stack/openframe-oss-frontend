@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Browser
+    participant View as "RoadmapView"
+    participant API as "Roadmap API"
+    participant Grid as "RoadmapGrid"
+    participant Vote as "Vote endpoint"
+    participant Refresh as "Single-task endpoint"
+
+    Browser->>View: Open roadmap surface
+    View->>API: GET /api/roadmap with URL filters
+    API-->>View: items and optional sync metadata
+    View->>Grid: Render items with grouped quarters
+    Browser->>Grid: Select a vote
+    Grid->>Vote: POST vote mutation
+    Vote-->>Grid: Success or failure
+    Grid->>Refresh: GET /api/roadmap/<id> after success
+    Refresh-->>Grid: Updated item
+    Grid-->>View: onItemUpdate patches the fetched list

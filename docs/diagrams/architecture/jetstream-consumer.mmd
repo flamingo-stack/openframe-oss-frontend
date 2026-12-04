@@ -1,0 +1,11 @@
+flowchart TD
+    App["Desktop Application"] --> Client["async_nats Client"]
+    Client --> Context["JetStream Context"]
+    Context --> Stream["JetStream Stream"]
+    Stream --> Consumer["Jetstream Consumer"]
+    Consumer --> Pull["Pull Consumer API"]
+    Consumer --> Push["Push Consumer API"]
+    Pull --> Messages["JetStream Messages"]
+    Push --> Messages
+    Consumer --> Server["NATS JetStream Server"]
+    Stream --> Server

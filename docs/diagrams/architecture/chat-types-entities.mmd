@@ -1,0 +1,22 @@
+flowchart LR
+    SourceSystems["Source Systems"] --> ServerProjections["Server Projections"]
+    ServerProjections --> EntityTypes["Chat Types Entities"]
+    EntityTypes --> ChatCards["Chat Entity Cards"]
+    EntityTypes --> ContentApis["Content APIs"]
+    EntityTypes --> Navigation["Links and Navigation"]
+
+    subgraph sources["Source Systems"]
+        GitHub["GitHub"]
+        HubSpot["HubSpot"]
+        Slack["Slack"]
+        ClickUp["ClickUp"]
+        DataRoom["Data Room"]
+        Programs["Events, Podcasts, Webinars"]
+    end
+
+    GitHub --> SourceSystems
+    HubSpot --> SourceSystems
+    Slack --> SourceSystems
+    ClickUp --> SourceSystems
+    DataRoom --> SourceSystems
+    Programs --> SourceSystems

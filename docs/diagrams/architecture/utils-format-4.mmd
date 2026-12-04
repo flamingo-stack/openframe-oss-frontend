@@ -1,0 +1,7 @@
+flowchart TD
+    Direction["Trend Direction"] --> Polarity["Trend Polarity"]
+    Polarity --> Neutral{"Neutral Direction Or Polarity?"}
+    Neutral -->|"Yes"| Gray["Secondary Text And Border"]
+    Neutral -->|"No"| Outcome["Determine Positive Outcome"]
+    Outcome --> Positive["ODS Success Classes"]
+    Outcome --> Negative["ODS Error Classes"]

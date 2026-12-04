@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Reading
+    Reading --> Skeleton: loading is true
+    Reading --> Skeleton: loading scope and label is empty
+    Reading --> Rendered: label is available
+    Skeleton --> Rendered: label becomes available
+    Rendered --> Skeleton: explicit loading starts

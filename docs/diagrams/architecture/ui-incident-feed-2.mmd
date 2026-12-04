@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Read next incident"] --> Latest{"Is it the newest item?"}
+    Latest -->|"Yes"| Open["Render expanded item"]
+    Latest -->|"No"| Waiting{"Is its status waiting?"}
+    Waiting -->|"Yes"| Open
+    Waiting -->|"No"| Compact["Render collapsed row"]
+    Open --> Next["Continue through the feed"]
+    Compact --> Next

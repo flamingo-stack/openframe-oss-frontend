@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant User
+    participant Section as TicketNotesSection
+    participant Parent as Ticket detail parent
+    participant Service as Note persistence service
+
+    User->>Section: Enter note text
+    User->>Section: Press Enter or select Send
+    Section->>Section: Trim draft and validate guards
+    Section->>Parent: onAddNote(trimmedText)
+    Parent->>Service: Persist new note
+    Service-->>Parent: Updated note result
+    Parent-->>Section: Re-render with updated notes

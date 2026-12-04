@@ -1,0 +1,10 @@
+flowchart TD
+    Video["Selected video"] --> HasUrl{{"Has captions URL?"}}
+    HasUrl -->|"No"| Same["Return unchanged"]
+    HasUrl -->|"Yes"| Override{{"Custom transform and relative URL?"}}
+    Override -->|"Yes"| Custom["Apply host transform"]
+    Override -->|"No"| Rebase["Rebase with captions runtime"]
+    Rebase --> Changed{{"URL changed?"}}
+    Changed -->|"No"| Same
+    Changed -->|"Yes"| Copy["Return shallow copy"]
+    Custom --> Copy

@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Page as "Page or feature"
+    participant Display as "PathsDisplay"
+    participant Scope as "Loading scope"
+    participant User as "User"
+    participant Handler as "Copy handler"
+
+    Page->>Display: Pass paths and presentation props
+    Display->>Scope: Read loading state
+    Scope-->>Display: Loading or settled
+    alt paths are available
+        Display-->>Page: Render path rows
+        User->>Display: Activate copy button
+        Display->>Handler: onCopyPath(path)
+        Handler-->>User: Clipboard or toast behavior
+    else paths are being read
+        Display-->>Page: Render matching skeleton
+    else no paths are available
+        Display-->>Page: Render nothing
+    end

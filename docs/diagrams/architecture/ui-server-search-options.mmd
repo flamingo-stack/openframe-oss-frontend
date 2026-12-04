@@ -1,0 +1,8 @@
+flowchart LR
+    Picker["Server Search Picker"] --> Inputs["Current Options, Selection, Loading State"]
+    Inputs --> Settled["useSettledOptions"]
+    Inputs --> Remembered["useRememberedSelection"]
+    Settled --> Visible["Stable Visible Options"]
+    Remembered --> Metadata["Selected Option Metadata"]
+    Visible --> Picker
+    Metadata --> Picker

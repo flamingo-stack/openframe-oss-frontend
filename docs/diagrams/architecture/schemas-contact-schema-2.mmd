@@ -1,0 +1,9 @@
+flowchart TD
+    Input["LinkedIn URL Input"] --> Syntax{"Valid URL Syntax?"}
+    Syntax -->|"No"| RejectSyntax["Reject With URL Error"]
+    Syntax -->|"Yes"| Host["Parse Hostname"]
+    Host --> Allowed{"linkedin.com Host?"}
+    Allowed -->|"Yes"| Accept["Accept"]
+    Allowed -->|"No"| RejectHost["Reject With Profile URL Error"]
+    Input --> Empty{"Empty Or Missing?"}
+    Empty -->|"Yes"| Accept

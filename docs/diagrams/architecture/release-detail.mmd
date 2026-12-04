@@ -1,0 +1,16 @@
+flowchart LR
+    Host["Host Application"] --> Page["ReleaseDetailPage"]
+    Page --> ReleaseFetch["Release Fetch"]
+    Page --> TaskFetch["Roadmap And Delivery Fetches"]
+    Page --> Metadata["Release Metadata"]
+    Page --> Content["Markdown Content"]
+    Page --> Media["Media And Video"]
+    Page --> Changelog["Changelog Sections"]
+    Page --> Links["Related Links"]
+    ReleaseFetch --> Endpoint["Release Endpoint"]
+    TaskFetch --> RoadmapEndpoint["Roadmap Endpoint"]
+    TaskFetch --> DeliveryEndpoint["Delivery Endpoint"]
+    Content --> Markdown["Markdown Renderer"]
+    Media --> VideoSection["Video Display Slot"]
+    Host --> Injected["Injectable Sections"]
+    Injected --> Page

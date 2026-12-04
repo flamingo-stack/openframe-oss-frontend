@@ -1,0 +1,8 @@
+flowchart LR
+    Props["Future-compatible props"] --> Declared["Accepted by Props interface"]
+    Declared --> Used["Rendered or used now"]
+    Declared --> Ignored["Accepted and ignored by stub"]
+    Used --> Display["name, email, avatar, subtitle"]
+    Used --> Msp["authProviders, mspPreview, compact, avatarSize"]
+    Ignored --> Edit["editHref, userId, profileData"]
+    Ignored --> Photo["editablePhoto, onPhotoChange"]

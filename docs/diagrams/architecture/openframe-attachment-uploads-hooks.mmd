@@ -1,0 +1,11 @@
+flowchart LR
+    Intake["File Selection, Drop, Or Paste"] --> Hook["useOpenFrameAttachmentUploads"]
+    Hook --> Validation["Attachment Validation"]
+    Hook --> Queue["Upload Queue"]
+    Queue --> Uploader["Host Uploader"]
+    Uploader --> Server["Attachment Backend"]
+    Server --> Poll["Status Polling"]
+    Poll --> Hook
+    Hook --> Tray["Attachment Tray State"]
+    Tray --> Composer["OpenFrame Composer Attachments"]
+    Hook --> Send["Ready Attachments For Send"]

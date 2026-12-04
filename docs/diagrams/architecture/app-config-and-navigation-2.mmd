@@ -1,0 +1,17 @@
+flowchart TD
+    Modules["NAV_MODULES"] --> Flat["Flat Layout"]
+    Modules --> Grouped["Grouped Layout"]
+    Modules --> Sectioned["Sectioned Layout"]
+    Flags["Navigation Flags"] --> Gates["Gate Evaluation"]
+    Mode["App Mode"] --> Gates
+    Gates --> Flat
+    Gates --> Grouped
+    Gates --> Sectioned
+    Unread["Unread Counts"] --> Flat
+    Unread --> Grouped
+    Unread --> Sectioned
+    Path["Current Path"] --> FlatActive["Flat Active Match"]
+    Path --> CoreMatch["Core Sidebar Match Rules"]
+    Flat --> FlatActive
+    Grouped --> CoreMatch
+    Sectioned --> CoreMatch

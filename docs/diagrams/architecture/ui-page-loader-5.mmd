@@ -1,0 +1,6 @@
+flowchart TD
+    LoadingSource["Route or Data Loading Source"] --> Condition["Consumer Loading Condition"]
+    Condition -->|"Loading"| Props["title, description, className, showIcon"]
+    Props --> LoaderChoice["PageLoader or CompactPageLoader"]
+    LoaderChoice --> VisualState["Centered Loading UI"]
+    Condition -->|"Ready or Failed"| Content["Consumer Content or Error UI"]

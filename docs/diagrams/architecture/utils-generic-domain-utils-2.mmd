@@ -1,0 +1,7 @@
+flowchart LR
+    Email["Email input"] --> Extract["Extract domain"]
+    Extract --> NormalizeEmail["Normalize domain"]
+    Website["Website input"] --> NormalizeWebsite["Normalize domain"]
+    NormalizeEmail --> Compare["Exact allowlist lookup"]
+    NormalizeWebsite --> Compare
+    Compare --> Result["Generic or non-generic"]

@@ -1,0 +1,4 @@
+flowchart TD
+    Start["Receive token path"] --> Check{"Contains primary?"}
+    Check -->|"Yes"| Accent["Return #FFC008"]
+    Check -->|"No"| Dark["Return #161616"]

@@ -1,0 +1,11 @@
+flowchart LR
+    Caller["Page, card, header, or footer"] --> Links["SocialIconLink[]"]
+    Nav["NavLink[]"] --> Adapter["siteNavSocialLinks"]
+    Adapter --> Links
+    Links --> Row["SocialIconRow"]
+    Row --> Normalize["normalizeSocialPlatform"]
+    Normalize --> Registry["Social icon registry"]
+    Registry --> Loader["iconOf"]
+    Loader --> Icon["Platform icon component"]
+    Row --> Button["Shared Button"]
+    Button --> Browser["Accessible link or button"]

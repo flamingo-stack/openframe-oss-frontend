@@ -1,0 +1,9 @@
+flowchart LR
+    Caller["Feature or page"] --> Display["PathsDisplay"]
+    Caller --> Paths["getOpenFramePaths"]
+    Caller --> Doctor["getOpenFrameDoctorCommand"]
+    Display --> Scope["useLoadingScope"]
+    Display --> Loading["PathsDisplaySkeleton"]
+    Display --> Copy["onCopyPath callback"]
+    Display --> UI["Button and Copy02Icon"]
+    Display --> Skeleton["LoadingItems and TextLineSkeleton"]

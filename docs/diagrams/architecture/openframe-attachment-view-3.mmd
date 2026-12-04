@@ -1,0 +1,17 @@
+flowchart TD
+    Start["Staged Attachment Items"] --> Errors["Separate Error Items"]
+    Errors --> Tokens["Sum Non-Error Token Estimates"]
+    Errors --> Counts["Compute Message and Chat Counts"]
+    Start --> Pending["Count Uploading and Scanning Items"]
+    Tokens --> Context["Compare With Context Remaining"]
+    Counts --> MessageLimit["Compare With Message Limit"]
+    Pending --> Gate["Compute Send Block"]
+    Context --> Gate
+    MessageLimit --> Gate
+    Errors --> Notes["Build Error Notes"]
+    Pending --> PendingNote["Build Pending Note"]
+    Context --> ContextNote["Build Context Note"]
+    Gate --> Summary["OpenFrameTraySummary"]
+    Notes --> Summary
+    PendingNote --> Summary
+    ContextNote --> Summary

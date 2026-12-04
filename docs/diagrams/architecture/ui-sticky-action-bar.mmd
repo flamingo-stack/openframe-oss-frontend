@@ -1,0 +1,8 @@
+flowchart TD
+    Page["Page or feature component"] --> Hook["useBetweenAnchors"]
+    Hook --> Visibility["Boolean visibility state"]
+    Visibility --> Bar["StickyActionBar"]
+    Page --> Bar
+    Bar --> Action["Caller-provided action content"]
+    Bar --> Layout["Fixed bottom layout and safe-area padding"]
+    Bar --> Accessibility["Inert and aria-hidden state"]

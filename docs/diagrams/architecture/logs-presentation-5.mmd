@@ -1,0 +1,7 @@
+flowchart TD
+    Open["Host opens drawer"] --> Header["Status and timestamp"]
+    Header --> Scroll["Scrollable log description"]
+    Scroll --> Info["Optional information fields"]
+    Info --> Extra["Host-provided child content"]
+    Scroll --> Device["Pinned device card"]
+    Device --> Close["Host closes drawer"]

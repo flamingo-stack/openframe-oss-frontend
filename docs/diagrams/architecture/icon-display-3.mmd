@@ -1,0 +1,23 @@
+sequenceDiagram
+    participant Surface as Application Surface
+    participant Icon as EntityIcon
+    participant Scope as Loading Scope
+    participant Agent as Agent Identity Hook
+    participant Resolver as Icon Resolver
+    participant Renderer as Image or Glyph Renderer
+    Surface->>Icon: Pass icon, size, and className
+    Icon->>Agent: Resolve agent identity when no explicit URL exists
+    Icon->>Scope: Read loading state
+    alt loading is active
+        Scope-->>Icon: Loading scope is active
+        Icon->>Renderer: Render sized skeleton
+    else loading is inactive
+        Scope-->>Icon: Loading scope is inactive
+        alt image source is selected
+            Icon->>Renderer: Render agent or uploaded image
+        else glyph source is selected
+            Icon->>Resolver: Resolve identity name or icon name
+            Resolver-->>Icon: Return glyph component
+            Icon->>Renderer: Render sized glyph with properties
+        end
+    end

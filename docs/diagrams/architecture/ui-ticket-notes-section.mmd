@@ -1,0 +1,7 @@
+flowchart TD
+    Parent["Ticket detail parent"] -->|"notes and callbacks"| Section["TicketNotesSection"]
+    Section -->|"one note per item"| Card["TicketNoteCard"]
+    Section -->|"draft text and add controls"| Composer["Note composer"]
+    Composer -->|"trimmed text"| Parent
+    Card -->|"edit or delete events"| Parent
+    Parent -->|"updated notes"| Section

@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Pointer Or Keyboard Interaction"] --> Trigger["Trigger Event"]
+    Trigger --> Click["Click"]
+    Trigger --> Hover["Mouse Enter"]
+    Click --> Toggle["Toggle The Matching Menu"]
+    Hover --> Existing{"Menu Already Open?"}
+    Existing -->|"Yes"| Switch["Open The New Menu Immediately"]
+    Existing -->|"No"| Delay["Wait For Hover Intent"]
+    Delay --> Open["Open After Open Timer"]
+    Switch --> Open
+    Toggle --> Active["Update Open Menu"]
+    Open --> Active
+    Active --> Leave["Pointer Leaves Trigger Or Panel"]
+    Leave --> CloseDelay["Wait For Close Timer"]
+    CloseDelay --> Closed["Close Unless Pointer Re-enters"]

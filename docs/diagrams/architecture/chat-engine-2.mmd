@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Surface as "Chat Surface"
+    participant Engine as "Chat Engine"
+    participant Thread as "Thread Store"
+    participant Tail as "Live Tail"
+    participant Backend as "Chat Backend"
+
+    Surface->>Engine: Send text and context
+    Engine->>Thread: Push optimistic send
+    Engine->>Backend: Publish message
+    Backend-->>Tail: Ordered UI chunks
+    Tail->>Engine: Deliver chunk
+    Engine->>Thread: Decode and apply chunk
+    Thread-->>Surface: Publish stable snapshot
+    Tail-->>Engine: Reconnect or replay signal
+    Engine->>Backend: Refetch history when required
+    Engine->>Thread: Hydrate and reconcile

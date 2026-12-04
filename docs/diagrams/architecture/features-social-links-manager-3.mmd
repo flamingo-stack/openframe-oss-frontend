@@ -1,0 +1,8 @@
+sequenceDiagram
+    participant User as User
+    participant Manager as SocialLinksManager
+    participant Parent as Parent Form
+    User->>Manager: Edit platform, URL, visibility, or remove
+    Manager->>Manager: Copy links and apply index-based change
+    Manager->>Parent: onChange(nextLinks)
+    Parent->>Manager: Render with updated links

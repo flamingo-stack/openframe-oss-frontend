@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Receive map and key"] --> NullCheck{"Key is nullish?"}
+    NullCheck -->|"Yes"| Unknown["Return undefined"]
+    NullCheck -->|"No"| OwnCheck{"Map owns the key?"}
+    OwnCheck -->|"Yes"| Mapped["Return map[key]"]
+    OwnCheck -->|"No"| Unknown

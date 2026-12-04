@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant View as "Timed UI"
+    participant Hook as "Resumable hook"
+    participant React as "React effect"
+    participant Clock as "Browser timer"
+
+    View->>Hook: Provide running, durationMs, resetKey, onElapsed
+    Hook->>React: Run timing effect
+    alt running is false
+        React-->>Hook: Do not schedule a timer
+        Hook-->>View: Return last shown elapsed time
+    else running is true
+        React->>Clock: Schedule remaining duration
+        alt running changes or key changes
+            React->>Clock: Clear timer
+            React->>Hook: Bank time since active stretch began
+            Hook-->>View: Publish banked elapsed time
+        else duration completes
+            Clock-->>Hook: Timer fires
+            Hook->>View: Invoke onElapsed
+        end
+    end

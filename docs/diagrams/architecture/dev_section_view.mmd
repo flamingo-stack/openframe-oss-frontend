@@ -1,0 +1,9 @@
+flowchart TD
+    Registry["OPENFRAME_DEV_SECTIONS registry"] --> View["DevSectionView"]
+    Router["Router and URL search parameters"] --> View
+    View --> Heading["SectionHeading"]
+    View --> Search["SearchInput"]
+    View --> Filter["StatusFilterComponent"]
+    View --> Sync["PageDataSyncProvider and PageDataSyncRow"]
+    View --> List["Page-specific children"]
+    List --> RegistryParams["Search and filter URL contract"]

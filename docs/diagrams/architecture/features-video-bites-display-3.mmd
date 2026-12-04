@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Caller as Frontend Call Site
+    participant Display as VideoBitesDisplay
+    participant Strip as VideoBitesStrip
+    participant Card as VideoBiteCard
+    participant Preview as Video Preview Surface
+
+    Caller->>Display: Provide bites and optional display props
+    Display->>Display: Apply compatibility defaults
+    Display->>Strip: Forward bites, title, filterPublished, showTitle
+    Strip->>Strip: Filter and sort in-scope bites
+    Strip->>Card: Render each bite with strip interaction context
+    Card->>Preview: Provide URL, poster, active state, and clone state
+    Preview-->>Card: Render poster or playback preview
+    Card-->>Caller: Expose card content and optional navigation

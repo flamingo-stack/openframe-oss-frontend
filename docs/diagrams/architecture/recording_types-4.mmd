@@ -1,0 +1,11 @@
+flowchart TD
+    Target["Seek Target"] --> Restart["Find Nearest Restart Point"]
+    Restart --> DesktopCheck{{"Desktop Fast Path Available?"}}
+    DesktopCheck -->|"Yes"| Paint["paint(SeekFrame)"]
+    DesktopCheck -->|"No"| Reset["reset()"]
+    Paint --> PaintResult{{"Frame Painted?"}}
+    PaintResult -->|"Yes"| Ready["Target Ready"]
+    PaintResult -->|"No"| Reset
+    Reset --> Replay["Replay Agent Records"]
+    Replay --> Idle["waitForIdle()"]
+    Idle --> Ready

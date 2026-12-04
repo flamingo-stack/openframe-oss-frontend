@@ -1,0 +1,14 @@
+flowchart TD
+    HostRouter["Host Router"] --> RouterPath["Router Pathname"]
+    HostRouter --> Provider["PageTopicsProvider"]
+    ExplicitPath["Explicit Pathname"] --> Provider
+    MountConfig["Optional Base Path"] --> Provider
+    Provider --> Context["Page Topics Context"]
+    Context --> TopicHook["usePageTopic"]
+    Context --> AddressHook["usePageAddress"]
+    Context --> StampHook["usePageTopicStamp"]
+    TopicHook --> TopicHelpers["pageTopicFor"]
+    AddressHook --> AddressHelpers["pageAddressFor"]
+    TopicHook --> Surfaces["FAQ, Ask Card, and Chat Surfaces"]
+    AddressHook --> TopicLabel["Page Topic Label"]
+    StampHook --> Surfaces

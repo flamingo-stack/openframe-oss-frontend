@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant Caller
+    participant Loader
+    participant Player
+    participant Seek
+    participant Renderer
+    Caller->>Loader: Provide ordered segment sources
+    Loader->>Loader: Parse and stitch successful segments
+    Loader->>Player: start or extend parsed session
+    Player->>Renderer: reset renderer
+    Caller->>Player: play or seek
+    Player->>Player: Advance virtual timeline
+    Player->>Renderer: feed agent payloads
+    alt Desktop fast seek is available
+        Player->>Seek: Reconstruct target frame
+        Seek-->>Player: SeekFrame
+        Player->>Renderer: paint frame
+    else Replay seek
+        Player->>Renderer: reset and replay records
+        Player->>Renderer: waitForIdle
+    end
+    Renderer-->>Player: Presentation caught up

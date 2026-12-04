@@ -1,0 +1,13 @@
+flowchart TD
+    DeleteStart["Evaluate deletion"] --> Current{"Authenticated user exists?"}
+    Current -->|"no"| Hide["Hide delete action"]
+    Current -->|"yes"| Explicit{"comment.canDelete is boolean?"}
+    Explicit -->|"yes"| ExplicitResult{"Explicit value is true?"}
+    Explicit -->|"no"| Owner{"Current user id matches comment user id?"}
+    ExplicitResult -->|"yes"| Show["Render delete action"]
+    ExplicitResult -->|"no"| Hide
+    Owner -->|"yes"| Show
+    Owner -->|"no"| Hide
+    Show --> Callback{"onDeleteComment supplied?"}
+    Callback -->|"yes"| Invoke["Invoke with comment id"]
+    Callback -->|"no"| NoAction["No visible delete control"]

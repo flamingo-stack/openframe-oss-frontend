@@ -1,0 +1,12 @@
+flowchart TD
+    Root["TranscriptSummaryEditor"] --> Stack["Vertical Field Stack"]
+    Stack --> SummarySection["Video Summary Section"]
+    Stack --> TranscriptSection["Transcript Section"]
+    Stack --> SubtitleSection["Subtitles Section"]
+    SummarySection --> SummaryLabel["Label and Helper Text"]
+    SummarySection --> SummaryIndicators["AI Badge and Confidence Badge"]
+    SummarySection --> SummaryInput["Controlled Textarea"]
+    TranscriptSection --> TranscriptLabel["Label and Helper Text"]
+    TranscriptSection --> TranscriptIndicators["AI Badge and Confidence Badge"]
+    TranscriptSection --> TranscriptInput["Controlled Textarea"]
+    SubtitleSection --> SharedEditor["SubtitlesEditor"]

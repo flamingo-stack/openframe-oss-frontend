@@ -1,0 +1,9 @@
+flowchart LR
+    App["Desktop Application"] --> Consumer["JetStream Consumer"]
+    Consumer --> Pull["Jetstream Consumer Pull"]
+    Pull --> Context["JetStream Context"]
+    Context --> Client["NATS Client"]
+    Client --> Server["NATS JetStream Server"]
+    Server --> Client
+    Client --> Pull
+    Pull --> App

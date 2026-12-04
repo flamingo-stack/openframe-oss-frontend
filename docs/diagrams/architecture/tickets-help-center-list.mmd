@@ -1,0 +1,13 @@
+flowchart TD
+    Host["Host Application"] --> List["HelpCenterList"]
+    List --> Identity["useChatIdentity"]
+    Identity --> Loading["Identity Loading State"]
+    Identity --> Anonymous["Anonymous Empty State"]
+    Identity --> Authenticated["HelpCenterListAuthed"]
+    Authenticated --> UrlState["URL Search, Status, Page, Ticket"]
+    Authenticated --> TicketQuery["useTicketsList"]
+    Authenticated --> TicketActions["useTicketActions"]
+    Authenticated --> Form["HelpCenterCreateForm"]
+    Authenticated --> Rows["HelpCenterCard Rows"]
+    Authenticated --> Pager["UnifiedPagination"]
+    Authenticated --> PageChrome["DevSectionPage"]

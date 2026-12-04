@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Page as Parent Page
+    participant Modal as FilterModal
+    participant User as User
+    participant Callback as Parent Callbacks
+
+    Page->>Modal: Provide current filters and options
+    Modal->>Modal: Seed local drafts on open
+    User->>Modal: Toggle facet, tag, or date control
+    Modal->>Modal: Update local draft state
+    User->>Modal: Select Apply Filters
+    Modal->>Callback: Send facet, tag, and date drafts
+    Modal->>Page: Request close
+    Page->>Modal: Render applied results

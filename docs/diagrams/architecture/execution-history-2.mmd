@@ -1,0 +1,10 @@
+flowchart LR
+    Input["Search or Filter Input"] --> Url["URL Parameters"]
+    Url --> Parsed["Parsed Search, Filters, Date, and Sort"]
+    Parsed --> Vars["GraphQL Filter and Sort Variables"]
+    Vars --> Deferred["Deferred Variables"]
+    Deferred --> Fetch["Relay Query"]
+    Fetch --> Rows["Execution Connection"]
+    Rows --> Normalize["Normalize Rows"]
+    Normalize --> Render["Render Table"]
+    Render --> Input

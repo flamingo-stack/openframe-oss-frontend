@@ -1,0 +1,10 @@
+flowchart TD
+    Source["Notification source"] --> Collection["Host notification collection"]
+    Collection --> Props["items prop, oldest first"]
+    Props --> Selection["Recent whole-item selection"]
+    Selection --> VisualOrder["Reverse for newest-on-top order"]
+    VisualOrder --> Render["Render caller-provided nodes"]
+    Collection --> Props
+    Props --> Count["Count comparison"]
+    Count --> Folding["Transient fold state"]
+    Folding --> Edges["Decorative pile edges"]

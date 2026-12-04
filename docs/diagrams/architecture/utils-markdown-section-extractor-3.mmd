@@ -1,0 +1,12 @@
+flowchart TD
+    RawTitle["Raw Heading Text"] --> Formatting["Strip Inline Formatting"]
+    Formatting --> Emojis["Remove Emojis When Enabled"]
+    Emojis --> Slug["Slugify Heading Base"]
+    Slug --> EmptyCheck{"Slug Empty?"}
+    EmptyCheck -->|"Yes"| Fallback["section-N"]
+    EmptyCheck -->|"No"| Candidate["Candidate ID"]
+    Fallback --> Candidate
+    Candidate --> DuplicateCheck{"Duplicate ID?"}
+    DuplicateCheck -->|"No"| FinalId["Final ID"]
+    DuplicateCheck -->|"Yes"| Suffix["Append Counter Suffix"]
+    Suffix --> FinalId

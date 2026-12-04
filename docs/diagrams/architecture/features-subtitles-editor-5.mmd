@@ -1,0 +1,8 @@
+flowchart LR
+    Source["Workflow data source"] --> Load["Host loads SRT content"]
+    Load --> Props["subtitles prop"]
+    Props --> Editor["SubtitlesEditor"]
+    Editor --> Change["onSubtitlesChange(value)"]
+    Change --> Draft["Host draft state"]
+    Draft --> Validate["Host validation or processing"]
+    Validate --> Save["Host persistence"]

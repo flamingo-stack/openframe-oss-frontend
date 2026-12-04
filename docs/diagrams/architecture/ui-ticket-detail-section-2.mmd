@@ -1,0 +1,8 @@
+sequenceDiagram
+    participant Consumer as Consumer
+    participant Section as TicketDetailSection
+    participant Merge as cn Utility
+    Consumer->>Section: Provide label, children, and optional className
+    Section->>Merge: Merge default container classes with className
+    Merge-->>Section: Return merged class string
+    Section-->>Consumer: Render label above children

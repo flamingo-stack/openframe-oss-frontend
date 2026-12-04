@@ -1,0 +1,9 @@
+flowchart LR
+    Measure["Measure Initial DOM Geometry"] --> Track["Track Pointer Offset"]
+    Track --> Resolve["Resolve Destination Slot"]
+    Resolve --> Shift["Transform Displaced Rows"]
+    Shift --> Capture["Capture Positions Before Drop"]
+    Capture --> Commit["Commit Consumer Reorder"]
+    Commit --> Last["Measure Current DOM Order"]
+    Last --> Invert["Apply Inverse Transform"]
+    Invert --> Play["Animate To Natural Position"]

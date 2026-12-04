@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> Pending
+    Pending --> Approved: approved
+    Pending --> Rejected: cancelled or other non-pending status
+    Approved --> [*]
+    Rejected --> [*]

@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Host as "Host Component"
+    participant Scope as "Loading Scope"
+    participant Badges as "EntityTagBadges"
+    participant Items as "LoadingItems"
+    participant Status as "StatusBadge"
+    Host->>Scope: "Activate loading state"
+    Host->>Badges: "Render with layout props"
+    Badges->>Scope: "Read useLoadingScope()"
+    Scope-->>Badges: "Loading is true"
+    Badges->>Items: "Request skeleton count"
+    Items->>Status: "Render loading card badge boxes"
+    Badges->>Status: "Render optional overflow skeleton"

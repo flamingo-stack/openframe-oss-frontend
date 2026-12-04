@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Receive URL value"] --> Present{"Value present?"}
+    Present -->|"No"| Same["Return false"]
+    Present -->|"Yes"| Document{"Starts with # or ?"}
+    Document -->|"Yes"| Same
+    Document -->|"No"| Relative{"Starts with / but not //"}
+    Relative -->|"Yes"| Same
+    Relative -->|"No"| Cross["Return true"]

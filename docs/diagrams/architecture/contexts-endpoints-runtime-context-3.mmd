@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Host as Host Application
+    participant Provider as Runtime Provider
+    participant Hook as Library Hook
+    participant Feature as Feature Consumer
+    participant Api as Host Endpoint
+    Host->>Provider: Supply endpoint configuration
+    Feature->>Hook: Read runtime configuration
+    Hook-->>Feature: Return value or null
+    Feature->>Api: Request using selected URL
+    Api-->>Feature: Return feature response

@@ -1,0 +1,19 @@
+flowchart TD
+    Host["Application host"] --> Config["Devices view configuration"]
+    Host --> Rows["Device rows and server facets"]
+    Rows --> Panel["Devices panel view"]
+    Panel --> Toolbar["Search and tag toolbar"]
+    Panel --> Table["Devices table"]
+    Panel --> Grid["Devices grid"]
+    Panel --> Selector["Device selector"]
+    Table --> Columns["Device table columns"]
+    Grid --> Card["Device cards"]
+    Columns --> Status["Lifecycle and connectivity status"]
+    Columns --> Directory["Directory presentation"]
+    Columns --> Identity["Device identity and timestamps"]
+    Selector --> Selection["Client-side or server-side selection"]
+    Status --> Hints["Accessible status hints"]
+    Rows --> Filters["Facet-backed filter options"]
+    Filters --> Toolbar
+    Filters --> Table
+    Filters --> Grid

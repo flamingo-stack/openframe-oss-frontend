@@ -1,0 +1,7 @@
+flowchart TD
+    ReadRequest["Request Tenant Profile"] --> ReadResponse["Receive TenantInfo"]
+    ReadResponse --> FormState["Populate Profile Form"]
+    FormState --> ChangedFields["Select Changed Name or Website"]
+    ChangedFields --> WritePayload["Create UpdateTenantInfoInput"]
+    WritePayload --> UpdateMutation["Call updateTenantInfo"]
+    UpdateMutation --> RefreshedProfile["Refresh TenantInfo"]

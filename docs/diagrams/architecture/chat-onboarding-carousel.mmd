@@ -1,0 +1,9 @@
+flowchart LR
+    Host["Host chat surface"] -->|"steps and onComplete"| Carousel["OnboardingCarousel"]
+    Carousel --> State["Local active index"]
+    State --> Track["Horizontal slide track"]
+    State --> Indicators["Step indicators"]
+    State --> Controls["Previous and Next controls"]
+    Carousel --> Accessibility["Carousel accessibility state"]
+    Carousel --> Styling["cn utility and Button primitive"]
+    Controls -->|"final step"| Complete["Host completion behavior"]

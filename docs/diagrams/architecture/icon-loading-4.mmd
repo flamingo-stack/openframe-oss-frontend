@@ -1,0 +1,13 @@
+flowchart TD
+    Platform["Platform name"] --> Universal{"Is universal?"}
+    Universal -->|"Yes"| Globe["Lucide globe"]
+    Universal -->|"No"| Stem["Create export stem"]
+    Stem --> Mark{"StemMarkIcon exists?"}
+    Mark -->|"Yes"| MarkRef["Generated mark reference"]
+    Mark -->|"No"| Logo{"StemLogoIcon exists?"}
+    Logo -->|"Yes"| LogoRef["Generated logo reference"]
+    Logo -->|"No"| House["Flamingo house mark"]
+    MarkRef --> Palette["Platform palette"]
+    LogoRef --> Palette
+    Globe --> Palette
+    House --> Palette

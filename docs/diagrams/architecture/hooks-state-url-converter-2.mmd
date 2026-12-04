@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Read Schema Entry"] --> ArrayCheck{"Array Parameter?"}
+    ArrayCheck -->|"Yes"| ReadMany["Read All Repeated Values"]
+    ArrayCheck -->|"No"| ReadOne["Read One Value"]
+    ReadMany --> Present{"Value Present?"}
+    ReadOne --> Present
+    Present -->|"No, Default Exists"| Default["Use Default Value"]
+    Present -->|"No Default"| Next["Continue"]
+    Present -->|"Yes"| Coerce["Coerce Value"]
+    Default --> Set["Set Nested GraphQL Path"]
+    Coerce --> Set
+    Set --> Next

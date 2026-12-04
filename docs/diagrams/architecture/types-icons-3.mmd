@@ -1,0 +1,5 @@
+flowchart TD
+    Input["Caller supplies icon props"] --> TypeCheck["TypeScript checks IconProps"]
+    TypeCheck --> Component["Icon component resolves defaults"]
+    Component --> Attributes["Component maps className, size, color, and SVG props"]
+    Attributes --> Render["React renders SVG"]

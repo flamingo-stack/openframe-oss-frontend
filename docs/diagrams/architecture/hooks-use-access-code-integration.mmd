@@ -1,0 +1,9 @@
+flowchart LR
+    App["React Application"] --> Hook["useAccessCodeIntegration"]
+    Hook --> Runtime["EndpointsRuntimeContext"]
+    Runtime --> Endpoints["Access-Code Endpoints"]
+    Hook --> Client["Access-Code Client Utilities"]
+    Client --> Http["POST Validation or Consumption Request"]
+    Client --> Response["Normalized Access-Code Response"]
+    Response --> Hook
+    Hook --> App

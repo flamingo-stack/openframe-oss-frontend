@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Surface as Navigation Surface
+    participant Execute as Execute Navigation
+    participant Hash as Same-page Hash Helper
+    participant Runtime as Host Runtime
+    participant Browser as Browser
+    Surface->>Execute: Request same-tab navigation
+    Execute->>Hash: Try target with hash
+    alt Same-page target
+        Hash-->>Execute: Handled
+        Hash->>Browser: Update hash and scroll
+    else Cross-page target
+        Hash-->>Execute: Not handled
+        Execute->>Runtime: navigate href, path, targetPlatform
+        Runtime-->>Execute: Accepted or declined
+        Execute->>Browser: Assign target if declined
+    end

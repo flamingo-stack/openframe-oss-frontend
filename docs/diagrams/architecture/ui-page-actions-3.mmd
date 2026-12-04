@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Page as Page
+    participant Actions as PageActions
+    participant Renderer as Variant Renderer
+    participant Primitive as Button or Menu
+    participant Layout as Layout Context
+    Page->>Actions: Pass actions, variant, and loading
+    Actions->>Renderer: Select icon, primary, or menu-primary
+    Renderer->>Renderer: Filter mobile-only and derive menu items
+    Renderer->>Primitive: Render buttons, split buttons, menus, or skeletons
+    Renderer->>Layout: Read loading, dock, and mobile coverage state
+    Layout-->>Renderer: Return current layout constraints
+    Renderer-->>Page: Display responsive action surface

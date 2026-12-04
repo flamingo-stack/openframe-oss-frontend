@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Gate as Host Gate
+    participant Engine as Loading Standard Engine
+    participant Project as Project
+    participant TS as TypeScript API
+    participant Rules as Rule Analyzer
+    participant Formatter as Finding Formatter
+
+    Gate->>Engine: Create Project
+    Engine->>Project: Index configured trees
+    Project->>TS: Parse source files on demand
+    Project->>Project: Resolve imports and hook relationships
+    Gate->>Engine: analyzeProject(project, config)
+    Engine->>Rules: Analyze reportable files
+    Rules-->>Engine: Structured findings
+    Gate->>Engine: formatFindings(findings)
+    Engine->>Formatter: Sort and format findings
+    Formatter-->>Gate: Stable diagnostic text

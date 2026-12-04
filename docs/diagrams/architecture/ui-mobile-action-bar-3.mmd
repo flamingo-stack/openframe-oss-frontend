@@ -1,0 +1,10 @@
+flowchart LR
+    Surface["Overlay Surface Active"] --> Start["useCoverMobileActionBar(true)"]
+    Start --> Increment["Increment cover count"]
+    Increment --> Notify["Notify subscribers"]
+    Notify --> Covered["useMobileActionBarCovered returns true"]
+    Surface --> Stop["Overlay Surface Unmounts or Deactivates"]
+    Stop --> Decrement["Decrement cover count"]
+    Decrement --> Recheck{"Any covering surfaces remain?"}
+    Recheck -->|"Yes"| Covered
+    Recheck -->|"No"| Uncovered["useMobileActionBarCovered returns false"]

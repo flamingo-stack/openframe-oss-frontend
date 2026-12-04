@@ -1,0 +1,8 @@
+flowchart LR
+    Frontend["OpenFrame OSS Frontend"] -->|"consumes"| Core["OpenFrame Frontend Core"]
+    Core -->|"exports"| Manager["ArrayEntryManager"]
+    Manager -->|"renders"| Button["Button"]
+    Manager -->|"renders"| Input["Input"]
+    Manager -->|"renders"| Label["Label"]
+    Manager -->|"icons"| Lucide["lucide-react"]
+    Manager -->|"state and effects"| React["React"]

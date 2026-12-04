@@ -1,0 +1,8 @@
+flowchart TD
+    Content["Published or authored Markdown"] --> Renderer["Ui Markdown Rich Markdown Renderer"]
+    Runtime["Runtime proxy and image settings"] --> Renderer
+    Renderer --> Resolver["Document link resolver"]
+    Renderer --> Media["Video, social, Figma, Claude, and OG services"]
+    Renderer --> AppSurface["Article content surface"]
+    Resolver --> AppSurface
+    Media --> AppSurface

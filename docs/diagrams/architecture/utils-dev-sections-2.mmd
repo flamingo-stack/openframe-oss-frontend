@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Producer as "Deep-link producer"
+    participant URL as "Browser URL"
+    participant List as "Section list"
+    participant Row as "Anchored row"
+    participant Drawer as "Ticket drawer"
+
+    Producer->>URL: Write ticket, search, and hash parameters
+    URL->>List: Parse search and status parameters
+    List->>Row: Render the matching ticket row
+    URL->>Drawer: Read the ticket parameter
+    Drawer->>Row: Open the matching ticket detail
+    URL->>Row: Resolve the ticket section anchor

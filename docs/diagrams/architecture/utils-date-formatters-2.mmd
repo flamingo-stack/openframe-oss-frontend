@@ -1,0 +1,5 @@
+flowchart LR
+    Input["ISO date or date-time string"] --> Formatters["Utils Date Formatters"]
+    Formatters -->|"calendar day and style"| Shared["formatDateWithTimezone"]
+    Shared --> Output["localized date string"]
+    Formatters -->|"no YYYY-MM-DD head"| Unchanged["original input"]

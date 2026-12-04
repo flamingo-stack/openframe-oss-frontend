@@ -1,0 +1,7 @@
+flowchart TD
+    Allowlist["GENERIC_EMAIL_DOMAINS"] --> GenericDomain["isGenericDomain"]
+    Normalize["normalizeDomain"] --> GenericDomain
+    EmailDomain["extractDomainFromEmail"] --> EmailCheck["hasGenericEmailDomain"]
+    EmailCheck --> GenericDomain
+    Normalize --> WebsiteCheck["isGenericWebsiteDomain"]
+    WebsiteCheck --> GenericDomain

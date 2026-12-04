@@ -1,0 +1,15 @@
+flowchart TD
+    Host["Host application"] --> Catalog["Product Releases View"]
+    Host --> Detail["Release Detail Page"]
+    Catalog --> Card["Product Release Card"]
+    Card --> Skeleton["Product Release Card Skeleton"]
+    Detail --> Markdown["Markdown renderer"]
+    Detail --> Changelog["Release changelog sections"]
+    Detail --> Media["Media and video surfaces"]
+    Detail --> Related["Roadmap, delivery, and related links"]
+    Catalog --> ReleaseApi["Release list endpoint"]
+    Detail --> ReleaseDetailApi["Release detail endpoint"]
+    Detail --> TaskApis["Roadmap and delivery endpoints"]
+    Card --> SharedTypes["Product release types"]
+    Catalog --> SharedTypes
+    Detail --> SharedTypes

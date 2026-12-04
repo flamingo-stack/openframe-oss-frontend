@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Consumer requests URL"] --> Lookup["Look up URL in registry"]
+    Lookup --> Existing{{"Connection exists?"}}
+    Existing -->|"No"| Create["Create NATS client and registry record"]
+    Existing -->|"Yes"| Cached{{"Reference count is zero?"}}
+    Cached -->|"Yes"| Reset["Reset stale outage and terminal state"]
+    Cached -->|"No"| Increment["Preserve shared state"]
+    Create --> Increment
+    Reset --> Increment
+    Increment --> Cancel["Cancel pending close timer"]
+    Cancel --> Return["Increment refCount and return record"]

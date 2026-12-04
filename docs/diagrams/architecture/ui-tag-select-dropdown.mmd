@@ -1,0 +1,8 @@
+flowchart LR
+    App["Frontend Application"] -->|"options and selectedIds"| Dropdown["TagSelectDropdown"]
+    Dropdown -->|"onChange(nextIds)"| App
+    Dropdown -->|"onCreate(name)"| Create["Tag Creation Handler"]
+    Dropdown -->|"onDelete(id)"| Delete["Tag Deletion Handler"]
+    Dropdown --> Radix["Radix Popover"]
+    Dropdown --> Input["Search Input"]
+    Dropdown --> Portal["Portal Container"]

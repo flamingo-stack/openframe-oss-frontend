@@ -1,0 +1,11 @@
+flowchart TD
+    Registry["Chat card registry and dispatcher"] --> Block["BlockCard sentinel"]
+    Registry --> Disclosure["Disclosure state and actions"]
+    Registry --> Deleted["DeletedDataCard"]
+    Disclosure --> Source["Record media fields"]
+    Source --> Normalize["videoFromItem normalization"]
+    Normalize --> VideoRef["Video ChatRef"]
+    VideoRef --> VideoCard["ChatVideoEntityCard"]
+    VideoCard --> EntityVideo["EntityVideoSection"]
+    EntityVideo --> Player["Video and media playback"]
+    Source --> Placeholder["BlogImagePlaceholder"]

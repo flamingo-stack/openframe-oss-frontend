@@ -1,0 +1,6 @@
+flowchart LR
+    Wrapper["Clone Wrapper"] --> Hidden["Caller Adds aria-hidden"]
+    Wrapper --> HookFocus["Hook Adds tabindex=-1 Descendant By Descendant"]
+    Hidden --> Tree["Excluded From Accessibility Tree"]
+    HookFocus --> Tab["Excluded From Sequential Keyboard Navigation"]
+    Wrapper --> Click["Native Pointer Behavior Remains Available"]

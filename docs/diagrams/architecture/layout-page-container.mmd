@@ -1,0 +1,13 @@
+flowchart TD
+    Caller["Page caller"] --> PageContainer["PageContainer"]
+    PageContainer --> ModeGuard["isAdvancedProps type guard"]
+    ModeGuard --> Legacy["Legacy renderer"]
+    ModeGuard --> Advanced["Advanced renderer"]
+    Legacy --> LegacySurface["Centered content and background surface"]
+    Advanced --> Header["Variant-aware header"]
+    Advanced --> Content["Variant-aware content area"]
+    Header --> PageTitle["PageTitle"]
+    Header --> BackButton["BackButton"]
+    Header --> PageActions["PageActions"]
+    Advanced --> LoadingScope["useLoadingScope"]
+    LoadingScope --> Skeletons["TextLineSkeleton instances"]

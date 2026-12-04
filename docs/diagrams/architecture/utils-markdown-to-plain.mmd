@@ -1,0 +1,13 @@
+flowchart LR
+    Input["Markdown source"] --> Parse["Parse GFM Markdown"]
+    Parse --> Breaks["Convert newlines to breaks"]
+    Breaks --> HAST["Build HTML syntax tree"]
+    HAST --> Raw["Parse raw HTML"]
+    Raw --> Filter["Remove code blocks and images"]
+    Filter --> Text["Extract rendered text"]
+    Text --> Mode{{"Article or preview mode?"}}
+    Mode --> Article["Preserve paragraph breaks"]
+    Mode --> Preview["Collapse whitespace"]
+    Article --> Cap["Apply optional character cap"]
+    Preview --> Cap
+    Cap --> Output["Plain text"]

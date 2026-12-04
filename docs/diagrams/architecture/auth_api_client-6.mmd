@@ -1,0 +1,8 @@
+flowchart TD
+    NativeStart["Native shell starts SSO"] --> Provider["Provider callback parks identity in SAS session"]
+    Provider --> Ticket["Native flow receives ticket"]
+    Ticket --> Pending["Read pending identity by ticket"]
+    Pending --> Complete["Complete registration by ticket"]
+    Complete --> DevTicket["Receive development ticket"]
+    DevTicket --> Exchange["Exchange through devExchange"]
+    Exchange --> Tokens["Native shell stores fresh credentials"]

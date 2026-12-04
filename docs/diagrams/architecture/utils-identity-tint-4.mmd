@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Surface as Agent-owned surface
+    participant Helper as identityTint
+    participant Browser as Browser CSS engine
+    Surface->>Helper: Provide optional accent
+    alt accent is absent
+        Helper-->>Surface: Return undefined
+        Surface->>Browser: Keep existing border and background
+    else accent is present
+        Helper-->>Surface: Return CSSProperties
+        Surface->>Browser: Apply borderColor and backgroundImage
+        Browser-->>Surface: Render restrained identity tint
+    end

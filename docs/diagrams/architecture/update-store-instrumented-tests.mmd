@@ -1,0 +1,6 @@
+flowchart LR
+    TestModule["Update Store Instrumented Tests"] -->|"configures authentication"| AuthValue["async_nats::Auth"]
+    AuthValue -->|"supplied to NATS setup"| NatsClient["NATS Rust Client"]
+    NatsClient -->|"supports application test runtime"| DesktopRuntime["Desktop Application Runtime"]
+    classDef external stroke-dasharray: 4 2
+    class AuthValue,NatsClient external

@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant Parent as Paginated List
+    participant Count as ResultsCount
+    participant Scope as Loading Scope
+    participant Skeleton as Results Count Skeleton
+
+    Parent->>Count: Provide pagination and result props
+    Count->>Scope: Read loading status
+    alt List is loading
+        Scope-->>Count: Loading is active
+        Count->>Skeleton: Render placeholder row
+        Skeleton-->>Parent: Preserve layout with number bars
+    else List is ready
+        Scope-->>Count: Loading is inactive
+        Count->>Count: Check total results
+        alt Total is zero
+            Count-->>Parent: Render nothing
+        else Total is positive
+            Count->>Count: Calculate range and label
+            Count-->>Parent: Render result summary
+        end
+    end

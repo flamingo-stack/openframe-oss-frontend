@@ -1,0 +1,8 @@
+flowchart TD
+    App["OpenFrame OSS Frontend"] --> Core["OpenFrame Frontend Core"]
+    Core --> Hook["Close On Navigation Hook"]
+    App --> RouterState["Router pathname state"]
+    RouterState --> Hook
+    Hook --> CloseContract["Overlay close callback"]
+    CloseContract --> OverlayState["Overlay state and effects"]
+    OverlayState --> Document["Document-level cleanup"]

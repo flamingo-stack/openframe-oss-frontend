@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Message as Chat Message
+    participant Policy as Approval Display Policy
+    participant Display as Tool Part Display
+    participant View as Chat View
+    Message->>Policy: Provide tool parts and display approval types
+    Policy->>Display: Filter parts waiting on another tier
+    Display->>Display: Build tool rows and progress rows
+    Display->>Display: Group gated parts into approval batch views
+    Display-->>View: Return display data
+    View->>View: Render rows and approval cards

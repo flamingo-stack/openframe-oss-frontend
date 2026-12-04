@@ -1,0 +1,8 @@
+flowchart LR
+    RawInput["Raw OS string"] --> Normalizer["normalizeOSType"]
+    Normalizer --> Canonical["Canonical OS ID"]
+    Canonical --> Labels["osLabels"]
+    Canonical --> Definitions["OS_TYPES definitions"]
+    Definitions --> Presentation["Label and icon metadata"]
+    Definitions --> Platform["OSPlatformId"]
+    Platform --> Comparison["isOSPlatform"]

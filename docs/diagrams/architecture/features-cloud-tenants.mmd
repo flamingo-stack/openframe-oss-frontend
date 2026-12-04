@@ -1,0 +1,11 @@
+flowchart LR
+    Host["Host Application"] --> Rows["Tenant Row Models"]
+    Rows --> Presentation["Tenant Presentation Rules"]
+    Rows --> Table["Single Customer Table View"]
+    Presentation --> Cells["Tenant Cells"]
+    Cells --> Card["Card Table Layout"]
+    Cells --> Grid["Grid Table Layout"]
+    Table --> Shared["Shared Data Table Primitives"]
+    Presentation --> SharedUi["Shared UI: Tags, Avatars, Skeletons"]
+    Shared --> Result["Responsive Tenant List"]
+    SharedUi --> Result

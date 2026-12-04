@@ -1,0 +1,10 @@
+flowchart TD
+    ConsumerA["NATS Provider"] --> Acquire["acquireClient(url)"]
+    ConsumerB["Chat Subscription"] --> Acquire
+    Acquire --> Registry["URL-keyed shared connection registry"]
+    Registry --> Lifecycle["startConnectionLifecycle()"]
+    Lifecycle --> Client["NATS Client"]
+    Client --> Server["NATS WebSocket endpoint"]
+    Lifecycle --> Status["Status callbacks"]
+    Status --> ConsumerA
+    Status --> ConsumerB

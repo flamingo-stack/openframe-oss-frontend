@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Receive Video Teasers And Options"] --> Resolve["Resolve Title And Boolean Defaults"]
+    Resolve --> Delegate["Render VideoBitesStrip"]
+    Delegate --> Filter["Strip Applies Publication Filter When Enabled"]
+    Filter --> Sort["Strip Sorts The In-Scope Items"]
+    Sort --> Surface["Strip Renders Cards Or Loading Skeleton"]

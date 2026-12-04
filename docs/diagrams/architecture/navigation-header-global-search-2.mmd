@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Render Component"] --> HasChange{"onChange Provided?"}
+    HasChange -->|"Yes"| Controlled["Read value Prop"]
+    HasChange -->|"No"| Uncontrolled["Read Internal State"]
+    Controlled --> Display["Display currentValue"]
+    Uncontrolled --> Display
+    Display --> InputChange["User Changes Input"]
+    InputChange --> HasChange

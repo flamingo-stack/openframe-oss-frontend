@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Surface as Dismissible Surface
+    participant Module as Utils Dismiss Cookie
+    participant Browser as Browser Storage
+    Surface->>Module: writeDismissCookie(name, id)
+    Module->>Module: Check document availability
+    Module->>Module: Select tier from document URL
+    alt HTTP(S) document
+        Module->>Browser: Write encoded cookie with one-year max age
+    else Cookie-averse document
+        Module->>Browser: Save string in local storage
+    end

@@ -1,0 +1,12 @@
+flowchart LR
+    Action["Ticket Action"] --> Mutation["useTicketActions"]
+    Mutation --> Create["Create Ticket"]
+    Mutation --> Reply["Send Reply"]
+    Mutation --> Close["Close Ticket"]
+    Mutation --> Reopen["Reopen Ticket"]
+    Create --> Placeholder["Local Optimistic Placeholder"]
+    Close --> Cache["Update Tickets Cache Slots"]
+    Reopen --> Cache
+    Mutation --> Toast["Toast Feedback"]
+    Mutation --> Down["Support System Down State"]
+    Cache --> Derived["URL-Derived Drawer State"]

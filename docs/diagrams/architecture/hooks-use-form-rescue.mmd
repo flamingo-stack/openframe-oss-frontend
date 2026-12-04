@@ -1,0 +1,9 @@
+flowchart LR
+    Form["Public Form"] --> Hook["useFormRescue"]
+    Hook --> Utility["Form Rescue Utilities"]
+    Hook --> Runtime["Endpoints Runtime"]
+    Runtime --> Drafts["Host Draft Endpoint"]
+    Hook --> Storage["Browser Local Storage"]
+    Hook --> Analytics["Optional PostHog Capture"]
+    Form --> Submit["Host Submit Handler"]
+    Hook --> Submit

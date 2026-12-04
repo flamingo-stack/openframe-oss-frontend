@@ -1,0 +1,8 @@
+flowchart LR
+    TicketData["Ticket Data"] --> SourceCheck["Receipt Eligibility"]
+    SourceCheck -->|"FAE_FORM or ADMIN_DASHBOARD"| Formatter["Receipt Text Formatter"]
+    Formatter --> Text["Markdown Receipt Text"]
+    Text --> MessageBuilder["Chat Message Builder"]
+    Assistant["Assistant Author"] --> MessageBuilder
+    MessageBuilder --> Receipt["Initial Assistant Message"]
+    SourceCheck -->|"Other source or missing ticket"| NoReceipt["No Receipt"]

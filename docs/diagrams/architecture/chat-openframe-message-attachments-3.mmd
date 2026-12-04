@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Bubble as Message bubble
+    participant Component as Attachments component
+    participant Hook as Preview hook
+    participant Host as Host application
+    participant Gallery as Image gallery
+
+    Bubble->>Component: Pass attachment list and callbacks
+    Component->>Component: Separate files, pending images, and viewable images
+    Component->>Hook: Request previews for unpictured images
+    Hook->>Host: Resolve signed preview address
+    Host-->>Hook: Return preview address or failure
+    Hook-->>Component: Publish pending, ready, or failed state
+    Component->>Component: Render tile, thumbnail, or skeleton
+    Bubble->>Component: Select image thumbnail
+    Component->>Gallery: Open selected viewable image
+    Gallery->>Host: Delegate image download
+    Bubble->>Component: Select file tile
+    Component->>Host: Delegate attachment open

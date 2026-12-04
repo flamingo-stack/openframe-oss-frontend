@@ -1,0 +1,10 @@
+flowchart TD
+    Caller["Onboarding UI or Hook"] --> Operations["State Operations"]
+    Operations --> Loader["loadOnboardingState"]
+    Loader --> Storage["Browser localStorage"]
+    Operations --> Transition["Create Updated State"]
+    Transition --> Saver["saveOnboardingState"]
+    Saver --> Storage
+    Saver --> Event["localStorageUpdate Event"]
+    Event --> Sync["Application Synchronization"]
+    Loader --> Default["Default Onboarding State"]

@@ -1,0 +1,10 @@
+flowchart LR
+    RefType["Content Reference Type"] --> Registry["RELATED_CARD_REGISTRY"]
+    UnknownRow["Unknown API Row"] --> Decoder["Per-Type Decoder"]
+    Registry --> Decoder
+    Decoder --> TypedRow["Typed Card Row"]
+    TypedRow --> Card["Entity Card"]
+    Context["Related Card Context"] --> Card
+    Registry --> Skeleton["Sized Skeleton"]
+    Card --> Rail["Related Content Rail"]
+    Skeleton --> Rail

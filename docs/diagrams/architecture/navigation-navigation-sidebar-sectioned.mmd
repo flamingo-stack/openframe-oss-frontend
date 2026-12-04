@@ -1,0 +1,13 @@
+flowchart TD
+    Host["Navigation Sidebar Host"] --> Entries["NavigationSidebarSectionedEntries"]
+    Host --> FoldHook["useFoldedNavigationSections"]
+    Host --> Skeleton["NavigationSidebarSectionedSkeleton"]
+    Entries --> Blocks["Section And Leaf Block Builder"]
+    Blocks --> Section["Collapsible Section"]
+    Blocks --> Row["Sectioned Entry Row"]
+    Section --> Row
+    Row --> Link["Link Or Button"]
+    FoldHook --> Section
+    FoldHook --> Storage["Local Storage Adapter"]
+    Entries --> Shared["Grouped Navigation Helpers"]
+    Row --> Shared

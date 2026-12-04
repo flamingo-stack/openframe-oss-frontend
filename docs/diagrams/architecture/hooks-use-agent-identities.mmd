@@ -1,0 +1,9 @@
+flowchart LR
+    Caller["Agent identity consumer"] --> Hook["useAgentIdentities"]
+    Hook --> Query["React Query cache"]
+    Hook --> Auth["Authenticated embed transport"]
+    Auth --> Fetch["contentFetch"]
+    Fetch --> Endpoint["GET /api/ai-agents"]
+    Endpoint --> Normalize["Slug-keyed icon map"]
+    Normalize --> Query
+    Query --> Caller

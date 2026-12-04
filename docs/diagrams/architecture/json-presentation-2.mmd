@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Log Entry"] --> HasDetails{{"Has details text?"}}
+    HasDetails -->|"No"| Fallback["Use fallback details"]
+    HasDetails -->|"Yes"| Parse["Parse details as JSON"]
+    Parse -->|"Parse fails"| RawFallback["Use fallback details and raw text"]
+    Parse -->|"Parse succeeds"| ScriptShape{{"Has result.input?"}}
+    ScriptShape -->|"No"| SingleCard["One Details payload"]
+    ScriptShape -->|"Yes"| Separate["Separate input from result"]
+    Fallback --> DetailsCard["Details card"]
+    RawFallback --> DetailsCard
+    SingleCard --> DetailsCard
+    Separate --> InputCard["Input card"]
+    Separate --> OutputCard["Output card"]

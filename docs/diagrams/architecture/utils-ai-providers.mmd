@@ -1,0 +1,9 @@
+flowchart TD
+    Caller["Model picker or token-rate surface"] --> Resolver["aiProvider"]
+    Resolver --> Stated["Server-stated label or icon"]
+    Resolver --> Registry["AI_PROVIDERS"]
+    Resolver --> Derived["Key-derived fallback"]
+    Resolver --> Result["AiProvider result"]
+    Result --> Label["Provider label"]
+    Result --> Icon["Icon-set name"]
+    Icon --> IconSet["Host icon-set lookup"]

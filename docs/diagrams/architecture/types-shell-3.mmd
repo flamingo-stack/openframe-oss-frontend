@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Feature as Script Feature
+    participant Types as Types Shell Module
+    participant Registry as SHELL_TYPES
+    participant Labels as shellLabels
+    participant Runtime as Script Runtime
+    Feature->>Types: Request shell metadata
+    Types->>Registry: Resolve definition by id
+    Registry-->>Types: Return id, label, value, icon
+    Types-->>Feature: Return presentation and runtime metadata
+    Feature->>Labels: Resolve label when only id is available
+    Labels-->>Feature: Return display label
+    Feature->>Runtime: Send lowercase shell value

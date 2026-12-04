@@ -1,0 +1,12 @@
+flowchart TD
+    Ready["Host evaluates video and required fields"] --> Available{"Can generate?"}
+    Available -->|"No"| Disabled["Show disabled message"]
+    Available -->|"Yes"| Action["Show Generate or Regenerate"]
+    Action --> Start["User starts transcription"]
+    Start --> Loading["Host sets processing state"]
+    Loading --> Processing["Section displays loading label and status"]
+    Processing --> Outcome{"Operation outcome"}
+    Outcome -->|"Success"| Result["Host records result and success status"]
+    Outcome -->|"Error"| Failure["Host records error status and message"]
+    Result --> Action
+    Failure --> Action

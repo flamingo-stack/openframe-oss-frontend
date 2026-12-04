@@ -1,0 +1,10 @@
+flowchart LR
+    Consumer["React component"] --> Hook["useThrottle<T>"]
+    Hook --> State["Throttled value state"]
+    Hook --> Clock["Mounted timestamp and last update ref"]
+    Hook --> Effect["Update effect"]
+    Effect --> Decision{"Interval elapsed?"}
+    Decision -->|"Yes"| Immediate["Accept value immediately"]
+    Decision -->|"No"| Timer["Schedule timeout"]
+    Timer --> Immediate
+    Immediate --> State

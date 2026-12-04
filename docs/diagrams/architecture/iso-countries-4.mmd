@@ -1,0 +1,8 @@
+flowchart TD
+    Source["ISO_COUNTRY_CODES"] --> Mapping["Code-to-option mapping"]
+    Runtime["JavaScript Intl runtime"] --> Mapping
+    Mapping --> Sorting["English locale sorting"]
+    Sorting --> Shared["Cached CountryOption array"]
+    Shared --> UI["Country picker or form"]
+    Source --> Guard["Exact membership guard"]
+    Guard --> InputValidation["Input validation"]

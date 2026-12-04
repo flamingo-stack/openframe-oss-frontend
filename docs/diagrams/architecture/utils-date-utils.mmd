@@ -1,0 +1,9 @@
+flowchart TD
+    Caller["OpenFrame Application Caller"] --> Utils["Utils Date Utils"]
+    Utils --> Relative["Relative-Time Logic"]
+    Utils --> Absolute["Absolute Date Logic"]
+    Utils --> Predicates["Time Predicates"]
+    Utils --> Timestamp["UTC Timestamp Creation"]
+    Absolute --> Formatter["formatDateWithTimezone"]
+    Formatter --> Zone["UTC or Explicit Timezone"]
+    Formatter --> Locale["Intl Locale Formatting"]

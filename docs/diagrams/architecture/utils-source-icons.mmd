@@ -1,0 +1,12 @@
+flowchart LR
+    Config["RAG table configuration"] --> Registry["Utils Source Icons registry"]
+    Registry --> IconName["Source icon name"]
+    Registry --> Label["Source display label"]
+    Registry --> Forward["Document type to table ID"]
+    Registry --> Reverse["Table ID to document type"]
+    IconName --> Resolver["Client icon resolver"]
+    IconName --> ServerSurface["Server-rendered source chips"]
+    Label --> Chip["Assistant message chips"]
+    Label --> Navigation["Menus and navigation surfaces"]
+    Forward --> RecordLinks["Record-link routing"]
+    Reverse --> MissingType["Rows missing document type"]

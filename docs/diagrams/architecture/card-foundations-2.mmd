@@ -1,0 +1,6 @@
+flowchart LR
+    Caller["Entity card caller"] --> Semantic["Semantic element selection"]
+    Semantic --> Frame["ContentCardFrame"]
+    Frame --> Surface["Rounded border and clipped surface"]
+    Frame --> Hover["Accent border and soft hover glow"]
+    Frame --> Child["Card-specific content"]

@@ -1,0 +1,7 @@
+sequenceDiagram
+    participant Consumer as Consumer Component
+    participant Hook as useThemeAware
+    Consumer->>Hook: Call without arguments
+    Hook->>Hook: Create default result object
+    Hook-->>Consumer: Return theme and platform values
+    Consumer->>Consumer: Render using returned values

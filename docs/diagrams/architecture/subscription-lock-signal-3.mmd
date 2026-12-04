@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> Clear
+    Clear --> Expired: matching GraphQL classification
+    Expired --> Expired: matching classification again
+    Clear --> Clear: missing or non-matching errors
+    Expired --> Clear: reset()

@@ -1,0 +1,7 @@
+flowchart LR
+    WidthChange["Main Width Changes"] --> Observe["ResizeObserver Reads Border Box"]
+    Observe --> Step["contentStepFor Computes Content Step"]
+    Step --> Same{{"Same Step?"}}
+    Same -->|"Yes"| Keep["Keep Existing Context Value"]
+    Same -->|"No"| Update["Update ContentAreaWidthContext"]
+    Update --> Queries["Content Queries Re-evaluate"]

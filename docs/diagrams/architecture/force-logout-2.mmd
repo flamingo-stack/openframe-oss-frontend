@@ -1,0 +1,29 @@
+sequenceDiagram
+    participant Caller
+    participant Logout as Force Logout
+    participant Tokens as Token Store
+    participant Query as Session Query
+    participant Auth as Auth Store
+    participant Mingo as Mingo Context
+    participant Window as Browser Location
+    Caller->>Logout: forceLogout(options)
+    Logout->>Logout: Check window and current pathname
+    alt Server-side or non-browser execution
+        Logout-->>Caller: Resolve without changing state
+    else Biometric cold-start lock is active
+        Logout-->>Caller: Resolve and preserve Keychain state
+    else Normal logout
+        Logout->>Tokens: clearTokens()
+        Tokens-->>Logout: Complete or log failure
+        Logout->>Query: set auth session data to null
+        Query-->>Logout: Session becomes unauthenticated
+        Logout->>Auth: logout()
+        Auth-->>Logout: Clear auth store
+        Logout->>Mingo: clearMingoContext()
+        Mingo-->>Logout: Clear persisted and live context
+        alt Redirect requested and current path is not under /auth
+            Logout->>Window: replace(target path)
+        else Redirect not needed
+            Logout-->>Caller: Resolve without navigation
+        end
+    end

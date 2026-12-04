@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Registered
+    Registered --> Polling: "First poll"
+    Polling --> Polling: "Message available"
+    Polling --> Waiting: "No message available"
+    Waiting --> Polling: "Subscription wakes"
+    Polling --> Unsubscribing: "Stop broadcast"
+    Polling --> Unsubscribing: "Explicit stop"
+    Unsubscribing --> Stopped: "Unsubscribe completes"
+    Polling --> Stopped: "Subscription closes"
+    Stopped --> [*]

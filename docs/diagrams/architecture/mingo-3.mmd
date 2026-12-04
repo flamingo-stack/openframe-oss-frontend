@@ -1,0 +1,10 @@
+flowchart LR
+    Select["Select file"] --> Create["Create upload resource"]
+    Create --> Presigned["Upload bytes to presigned URL"]
+    Presigned --> Complete["Complete upload"]
+    Complete --> Scan["Server scans file"]
+    Scan --> Poll["Poll status"]
+    Poll --> Ready["Ready with token estimate"]
+    Poll --> Failed["Failed with normalized error"]
+    Ready --> Send["Send attachment id with message"]
+    Send --> Access["Fetch short-lived download or preview URL"]

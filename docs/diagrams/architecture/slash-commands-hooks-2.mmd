@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Prefix and commandsUrl"] --> Resolve["Resolve URL against window origin"]
+    Resolve --> Query["Add q when prefix is non-empty"]
+    Query --> Request["Authenticated GET request"]
+    Request --> Status{{"Response is successful?"}}
+    Status -->|"No"| Empty["Return empty list"]
+    Status -->|"Yes"| Parse["Parse JSON commands field"]
+    Parse --> Result["Return command summaries"]
+    Request --> Failure{{"Request throws?"}}
+    Failure -->|"AbortError"| Cancel["Propagate cancellation"]
+    Failure -->|"Other error"| Empty

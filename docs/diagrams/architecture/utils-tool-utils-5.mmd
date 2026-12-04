@@ -1,0 +1,10 @@
+flowchart LR
+    Api["API Payload"] --> Normalize["normalizeToolType"]
+    Form["Form Input"] --> Normalize
+    Record["Persisted Record"] --> Normalize
+    Integration["Integration Alias"] --> Normalize
+    Normalize --> Canonical["Canonical ToolType"]
+    Canonical --> Compare["Feature Comparison"]
+    Canonical --> Store["Canonical Storage"]
+    Canonical --> Label["getToolLabel"]
+    Label --> Render["Rendered Tool Name"]

@@ -1,0 +1,10 @@
+flowchart LR
+    Core["OpenFrame Frontend Core"] --> Types["Types Case Study"]
+    Types --> Record["CaseStudy record"]
+    Types --> Card["CaseStudyCardData"]
+    Types --> Write["Create and update payloads"]
+    Types --> Query["Filters and list response"]
+    Record --> Story["Case study page and administration"]
+    Card --> Surface["Cards and navigation surfaces"]
+    Write --> Mutation["Create and edit workflows"]
+    Query --> Listing["Search and listing workflows"]

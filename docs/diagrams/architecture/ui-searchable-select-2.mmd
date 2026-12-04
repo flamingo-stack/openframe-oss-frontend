@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant User
+    participant Trigger as Searchable Select
+    participant Host as Host component
+    participant Server as Search endpoint
+
+    User->>Trigger: Open dropdown
+    Trigger->>Trigger: Focus search field
+    User->>Trigger: Enter query
+    alt Local search
+        Trigger->>Trigger: Match label and keywords
+        Trigger-->>User: Render filtered options
+    else Server search
+        Trigger->>Host: onSearchChange(query)
+        Host->>Server: Debounced search request
+        Server-->>Host: Matching options
+        Host-->>Trigger: Updated options
+        Trigger-->>User: Render server answer
+    end
+    User->>Trigger: Choose option
+    Trigger->>Host: onValueChange(value)
+    Trigger->>Trigger: Close and clear search text

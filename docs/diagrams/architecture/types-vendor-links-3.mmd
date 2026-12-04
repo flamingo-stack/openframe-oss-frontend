@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Source as Vendor data source
+    participant Model as Types Vendor Links model
+    participant Resolver as Consumer normalization logic
+    participant View as Link presentation
+    Source->>Model: Provide VendorWithLinks or VendorLink records
+    Model-->>Resolver: Enforce shared TypeScript shapes
+    Resolver->>Resolver: Prefer normalized records or map legacy columns
+    Resolver-->>View: Provide VendorLinkFallback or VendorLinksGrouped
+    View->>View: Apply LinkDisplayConfig
+    View-->>Source: Navigate to selected link URL

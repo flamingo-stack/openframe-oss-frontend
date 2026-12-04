@@ -1,0 +1,7 @@
+flowchart TD
+    Dispatch["Record action dispatch"] --> Contract["CardDiscussAction"]
+    Contract --> Card["Card footer action"]
+    Contract --> Chip["Record chip action"]
+    Contract --> Source["Chat Source Action Button"]
+    Source --> Button["Shared Button primitive"]
+    Source --> Loading["Loading and skeleton primitives"]

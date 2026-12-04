@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Host as Chat Composer Host
+    participant Tray as Attachment Tray
+    participant Tile as Attachment Tile
+    Host->>Tray: Provide items, profile, and onRemove
+    Tray->>Tray: Resolve placement from prop or profile
+    Tray->>Tile: Render each item with profile and callback
+    Tile-->>Host: Invoke onRemove with item id
+    Host->>Host: Remove or update the staged item
+    Host->>Tray: Render the updated item collection

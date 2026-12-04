@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant User as User
+    participant Upload as Ui File Upload
+    participant Host as Consumer
+    participant Storage as Upload Service
+    User->>Upload: Select, drop, or pick files
+    Upload->>Upload: Normalize and validate candidates
+    alt validation fails
+        Upload-->>User: Show field error
+    else validation succeeds
+        Upload->>Host: onChange(accepted files)
+        Host->>Storage: Upload file bytes
+        Storage-->>Host: Return identifier and status
+        Host->>Upload: Update managedFiles
+        Upload-->>User: Render upload status and actions
+    end

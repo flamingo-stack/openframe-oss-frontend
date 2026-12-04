@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Hook Renders"] --> Enabled{{"Enabled?"}}
+    Enabled -->|"No"| Idle["No Request"]
+    Enabled -->|"Yes"| Held{{"Loading Scope Holds Requests?"}}
+    Held -->|"Yes"| Idle
+    Held -->|"No"| Cached{{"Cached Data Exists?"}}
+    Cached -->|"Yes"| Reuse["Reuse Shared Data"]
+    Cached -->|"No"| MarkLoading["Publish Loading State"]
+    MarkLoading --> Fetch["Fetch Endpoint"]
+    Fetch --> Response{{"Response OK?"}}
+    Response -->|"Yes"| Publish["Publish DownloadsPublic"]
+    Response -->|"No"| Failure["Publish Error"]
+    Publish --> Ready["Notify Subscribers"]
+    Failure --> Ready
+    Reuse --> Ready

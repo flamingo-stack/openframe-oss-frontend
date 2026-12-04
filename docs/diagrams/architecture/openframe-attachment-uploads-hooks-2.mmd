@@ -1,0 +1,19 @@
+stateDiagram-v2
+    [*] --> Validating
+    Validating --> Refused: client check fails
+    Validating --> Queued: accepted
+    Queued --> Uploading: queue starts
+    Uploading --> Uploading: byte progress
+    Uploading --> WaitingForServer: bytes uploaded
+    WaitingForServer --> Scanning: server reports scan
+    WaitingForServer --> Ready: server reports ready
+    Scanning --> Ready: scan passes
+    Scanning --> Refused: scan blocks
+    WaitingForServer --> Failed: polling timeout or error
+    Uploading --> Failed: upload error
+    Queued --> Removed: user removes file
+    Uploading --> Removed: user removes file
+    WaitingForServer --> Removed: user removes file
+    Ready --> Sent: takeForSend
+    Sent --> Ready: restore after failed send
+    Refused --> Removed: user removes file

@@ -1,0 +1,7 @@
+flowchart TD
+    Request["Incoming request or browser visit"] --> Metadata["Server supplies MobileAppLinks"]
+    Request --> Signals["User-Agent and optional touch points"]
+    Metadata --> Resolve["resolveMobileStoreUrl"]
+    Signals --> Resolve
+    Resolve --> Store["Configured App Store or Google Play URL"]
+    Resolve --> Download["null, allowing download-page handling"]

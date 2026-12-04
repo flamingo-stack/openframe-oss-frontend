@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Parent as "Parent component"
+    participant Lazy as "LazyMount"
+    participant Hook as "useNearViewport"
+    participant IO as "IntersectionObserver"
+    participant Child as "Deferred children"
+
+    Parent->>Lazy: "Render children and optional placeholder"
+    Lazy->>Hook: "Request ref and isNear"
+    Hook-->>Lazy: "Return ref and isNear=false"
+    Lazy->>Parent: "Render reserved box with placeholder"
+    Hook->>IO: "Observe the outer box"
+    IO-->>Hook: "Box enters root margin"
+    Hook-->>Lazy: "Set isNear=true"
+    Lazy->>Child: "Mount children inside the existing box"

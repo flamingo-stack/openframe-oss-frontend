@@ -1,0 +1,9 @@
+flowchart TD
+    Start["User activates control"] --> Event["React invokes returned handler"]
+    Event --> Cancel["Cancel current-page default action"]
+    Cancel --> Delegate["Delegate to shared navigation utility"]
+    Delegate --> RuntimeCheck{{"Runtime available?"}}
+    RuntimeCheck -->|"No, runtime is null"| WindowOpen["Call window.open with _blank"]
+    RuntimeCheck -->|"Yes in other callers"| RuntimeNavigation["Use runtime-aware external navigation"]
+    WindowOpen --> Result["Browser handles new-tab request"]
+    RuntimeNavigation --> Result

@@ -1,0 +1,9 @@
+flowchart LR
+    Resolver["Server or Host Resolver"] --> Model["SiteNav Plain Data"]
+    Model --> SiteHeader["Site Header"]
+    Model --> MobileSheet["Mobile Navigation Sheet"]
+    Model --> SiteFooter["Site Footer"]
+    Host["Application Host"] --> SidebarConfig["Navigation Sidebar Config"]
+    SidebarConfig --> State["Active, Loading, Group, and Width State"]
+    State --> DesktopSurface["Desktop Sidebar"]
+    State --> MobileSurface["Mobile Burger Menu"]

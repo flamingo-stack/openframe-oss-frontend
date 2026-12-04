@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Surface as Content Surface
+    participant Content as contentFetch
+    participant Registry as Auth Adapter Registry
+    participant Auth as embedAuthedFetch
+    participant Endpoint as Content Endpoint
+
+    Surface->>Content: Request content
+    Content->>Registry: Check adapter registration
+    alt No adapter
+        Content->>Endpoint: Native fetch(input, init)
+        Endpoint-->>Content: Response
+    else Adapter registered
+        Content->>Auth: Fetch normalized URL and init
+        Auth->>Endpoint: Authenticated request
+        Endpoint-->>Auth: Response or auth failure
+        Auth-->>Content: Authenticated response
+    end
+    Content-->>Surface: Promise<Response>

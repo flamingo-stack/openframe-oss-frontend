@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Surface as Hover surface
+    participant Hook as Reset hook
+    participant Window as Browser window
+    participant Document as Browser document
+
+    Surface->>Hook: Mount with stable reset callback
+    Hook->>Window: Add blur listener
+    Hook->>Document: Add visibilitychange listener
+    Window-->>Hook: blur
+    Hook->>Surface: reset()
+    Document-->>Hook: visibilitychange
+    Hook->>Hook: Check visibilityState
+    Hook->>Surface: reset when state is hidden
+    Surface-->>Surface: Re-arm on next pointer event
+    Surface->>Hook: Unmount
+    Hook->>Window: Remove blur listener
+    Hook->>Document: Remove visibilitychange listener

@@ -1,0 +1,10 @@
+flowchart TD
+    Read["Read Server Count"] --> Tally["openFrameChatTallyAt"]
+    Send["Send Takes Attachment IDs"] --> Sent["openFrameChatTallySent"]
+    Restore["Failed Send Restores IDs"] --> Restored["openFrameChatTallyRestored"]
+    Tally --> Effective["openFrameChatFileCount"]
+    Sent --> Effective
+    Restored --> Effective
+    Thread["Loaded Thread Attachment IDs"] --> Effective
+    Excluded["Uncounted IDs"] --> Effective
+    Effective --> Display["Effective Chat File Count"]

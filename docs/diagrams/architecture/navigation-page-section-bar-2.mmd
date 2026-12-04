@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Page as "Page"
+    participant Bar as "PageSectionBar"
+    participant Render as "useRenderedSections"
+    participant Spy as "useScrollSpy"
+    participant Nav as "StickySectionNav"
+    participant Browser as "Browser"
+    Page->>Bar: Provide ordered section descriptors
+    Bar->>Render: Measure section anchor content after mount
+    Render-->>Bar: Return rendered descriptors
+    Bar->>Spy: Bind active-section tracking and hash sync
+    Spy-->>Nav: Supply active section and click handler
+    Browser->>Spy: Scroll or select a section tab
+    Spy-->>Browser: Update active section and URL hash
+    Render-->>Bar: Recalculate after anchor content changes
+    Bar-->>Nav: Add or remove tabs

@@ -1,0 +1,11 @@
+flowchart TD
+    Consumer["Web Application Consumer"] --> Item["BrandAssociationItem"]
+    Item --> Card["BrandAssociationCard"]
+    Card --> Icon["Icon Element Or Component"]
+    Card --> Text["Title And Description"]
+    Card --> Decision{{"Target Platform Present?"}}
+    Decision -->|"yes"| RuntimeButton["PlatformBrowseButton"]
+    Decision -->|"no"| ExternalButton["External Button"]
+    RuntimeButton --> RuntimeNav["useNavLinkViaRuntime"]
+    RuntimeNav --> SharedRule["Shared Runtime Navigation Rule"]
+    ExternalButton --> NewTab["New Tab Link"]

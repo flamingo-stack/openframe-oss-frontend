@@ -1,0 +1,7 @@
+flowchart TD
+    Input["supportedPlatforms"] --> HasValues{{"Has Platform Values?"}}
+    HasValues -->|"No"| All["All Platforms"]
+    HasValues -->|"Yes"| Map["Map Each Identifier Through getOSLabel"]
+    Map --> Join["Join Labels With Commas"]
+    All --> PlatformValue["Platform Cell Value"]
+    Join --> PlatformValue

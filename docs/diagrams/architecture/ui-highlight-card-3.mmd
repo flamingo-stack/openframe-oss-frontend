@@ -1,0 +1,6 @@
+flowchart TD
+    Items["items array"] --> Columns["columns: 2 or 3"]
+    Columns --> Rows["Ceiling of item count divided by columns"]
+    Rows --> Slice["Slice one row at a time"]
+    Slice --> Cell["Render HighlightCard per item"]
+    Cell --> Borders["Apply responsive border classes"]

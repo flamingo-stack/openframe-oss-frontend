@@ -1,0 +1,8 @@
+flowchart LR
+    Launch["Activity Launch"] --> Register["Register Native Plugins"]
+    Register --> Select["Select Boot Directory"]
+    Select --> Pending{"Usable OTA Bundle?"}
+    Pending -->|"Yes"| OtaPath["Set Capacitor Base Path"]
+    Pending -->|"No"| ApkPath["Use APK Assets"]
+    OtaPath --> Start["Initialize Bridge and WebView"]
+    ApkPath --> Start

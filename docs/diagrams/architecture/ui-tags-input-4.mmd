@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Feature as Parent Feature
+    participant Field as TagsInput
+    participant Scope as Loading Scope
+    participant Skeleton as Loading Form
+    Feature->>Field: Render with value or loading
+    Field->>Scope: Read inherited loading state
+    Scope-->>Field: Loading active or inactive
+    alt Loading active
+        Field->>Skeleton: Render label, input skeleton, disabled Add button
+        Skeleton-->>Feature: Loading layout
+    else Loaded
+        Field-->>Feature: Editable tag field
+    end

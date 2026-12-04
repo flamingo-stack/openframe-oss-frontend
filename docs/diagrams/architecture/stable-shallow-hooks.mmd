@@ -1,0 +1,11 @@
+flowchart TD
+    Host["Chat host or component"] --> Input["Object or array created during render"]
+    Input --> Stable["useStableShallow"]
+    Stable --> Compare["Own keys and Object.is values"]
+    Compare --> Reuse["Reuse cached reference"]
+    Compare --> Replace["Cache and return current reference"]
+    Reuse --> Memo["Stable dependency for memoized work"]
+    Replace --> Memo
+    Parts["ChatPart array"] --> Sources["parts.filter(isSourcePart)"]
+    Sources --> StableSources["useStableSources"]
+    StableSources --> Memo

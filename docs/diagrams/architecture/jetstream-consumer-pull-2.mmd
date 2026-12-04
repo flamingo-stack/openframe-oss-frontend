@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant App as Application
+    participant Builder as Pull Builder
+    participant Client as NATS Client
+    participant Server as JetStream Server
+    participant Inbox as Client Inbox
+
+    App->>Builder: Configure batch, bytes, expiry, and heartbeat
+    Builder->>Client: Subscribe to private inbox
+    Client-->>Inbox: Register subscription
+    Builder->>Client: Publish pull request with reply inbox
+    Client->>Server: CONSUMER.MSG.NEXT request
+    Server-->>Inbox: Data message or status message
+    Inbox-->>Builder: Poll asynchronous response
+    Builder-->>App: Return JetStream message or stream error
+    App->>Server: Acknowledge message when processing succeeds

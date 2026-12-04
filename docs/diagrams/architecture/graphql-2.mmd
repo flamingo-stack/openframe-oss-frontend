@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant User as "User or Live Event"
+    participant Hook as "Notification Mutation Hook"
+    participant Relay as "Relay Store"
+    participant API as "GraphQL API"
+    participant Counts as "Unread Count Queries"
+
+    User->>Hook: Read, delete, or mark a scope complete
+    Hook->>Relay: Apply optimistic updater
+    Hook->>API: Commit mutation
+    API-->>Hook: Completed or failed
+    Hook->>Relay: Reconcile connection and category buckets
+    Hook->>Counts: Refresh loaded entity and category counts
+    Counts-->>Relay: Update normalized records

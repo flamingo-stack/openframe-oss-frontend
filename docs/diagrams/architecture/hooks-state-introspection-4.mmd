@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant App as Application
+    participant Int as GraphQLIntrospector
+    participant Store as Browser Storage
+    participant Api as GraphQL Endpoint
+    App->>Int: fetchSchema(endpoint, authHeaders)
+    Int->>Store: Read schema cache
+    alt Fresh cache is available
+        Store-->>Int: Cached introspection payload
+        Int->>Int: Build GraphQLSchema
+    else Cache is missing or stale
+        Int->>Api: POST standard introspection query
+        Api-->>Int: data or errors
+        Int->>Int: Build GraphQLSchema
+        Int->>Store: Save payload, timestamp, and version
+    end
+    Int-->>App: Resolve when schema is ready
+    App->>Int: getInputTypeFields(typeName)
+    Int-->>App: VariableDefinition record

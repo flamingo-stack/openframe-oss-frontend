@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant User
+    participant Trigger
+    participant Component
+    participant Browser
+
+    User->>Trigger: Activate trigger
+    Trigger->>Component: Set isOpen true
+    Component->>Browser: Mount closed panel
+    Browser-->>Component: First animation frame
+    Component->>Browser: Set isVisible true on second frame
+    Browser-->>User: Animate panel open
+    User->>Component: Apply, reset, Escape, or outside click
+    Component->>Browser: Set isVisible false
+    Browser-->>User: Animate panel closed
+    Component->>Component: Unmount after 200 ms

@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Messages Provided"] --> Empty{{"Empty Or Missing?"}}
+    Empty -->|"Yes"| NoState["Return Undefined"]
+    Empty -->|"No"| Walk["Walk Back Over Assistant Messages"]
+    Walk --> AssistantRun{{"Trailing Assistant Run Found?"}}
+    AssistantRun -->|"No"| NoState
+    AssistantRun -->|"Yes"| Flatten["Flatten Parts In Chronological Order"]
+    Flatten --> Inspect["Inspect Each Part"]
+    Inspect --> Result["Return Incomplete State Or Undefined"]

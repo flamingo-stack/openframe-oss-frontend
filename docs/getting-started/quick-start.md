@@ -1,209 +1,226 @@
+## Quick Start
 
-# Quick Start
+OpenFrame OSS Frontend is the application layer for OpenFrame, an AI-driven MSP operations platform. This repository contains the Next.js web console (`apps/web`), the Android mobile shell (`apps/mobile`), and the desktop runtime (`apps/desktop`), plus a vendored NATS Rust client. This guide gets the web console running locally in about five minutes.
 
-This guide gets the OpenFrame OSS Frontend web app running locally in a few minutes, walks you through a basic "Hello World" style verification (loading the app and confirming it serves pages), and points you to what to read next.
+> For the full picture of how this repository fits the wider OpenFrame ecosystem (published artifacts, upstream dependencies), see [Ecosystem](../reference/architecture/ecosystem.md).
 
-> This repository hosts three app shells that share one Next.js codebase: a web app (`apps/web`), a desktop shell (`apps/desktop`, a Tauri/Rust wrapper that embeds the web app's static export), and a mobile shell (`apps/mobile`, a Capacitor wrapper around the same export). This Quick Start focuses on `apps/web`, the fastest path to a running UI.
+### Before You Start
 
-## Before you start
+Make sure your machine meets the prerequisites described in [Prerequisites](./prerequisites.md). At minimum you need:
 
-You need Node.js matching the version pinned in `.nvmrc` (major version 24) and npm `>=11.11.0` (declared under `devEngines.packageManager` in `apps/web/package.json`). If you have not reviewed environment requirements yet, see [Prerequisites](./prerequisites.md).
-
-For a deeper architectural tour before diving into code, read [Introduction](./introduction.md). For this document, the short version is enough: OpenFrame OSS Frontend is the Next.js (App Router) UI for the OpenFrame MSP platform, talking to backend services over GraphQL and REST, with a shared UI/auth/library layer pulled in from `@flamingo-stack/openframe-frontend-core`.
-
----
-
-## TL;DR: 5-minute setup
+- Node.js version `26` (see the repository's `.nvmrc`)
+- npm version `11.11.0` or newer (`devEngines.packageManager` in `apps/web/package.json` enforces this with `onFail: error`)
 
 ```bash
-# 1. Clone the repository
+node --version
+npm --version
+```
+
+## TL;DR: 5-Minute Setup
+
+These steps bring up the web console (`apps/web`), which is the primary entry point for working with OpenFrame OSS Frontend.
+
+### 1. Clone The Repository
+
+```bash
 git clone https://github.com/flamingo-stack/openframe-oss-frontend.git
-cd openframe-oss-frontend
+cd openframe-oss-frontend/apps/web
+```
 
-# 2. Move into the web app
-cd apps/web
+### 2. Install Dependencies
 
-# 3. Install dependencies (npm, not yarn/pnpm — package.json pins devEngines.packageManager)
+```bash
 npm ci
+```
 
-# 4. Create your local environment file
+`npm ci` installs the exact dependency versions pinned in `apps/web/package.json`, including `next` `16.4.5`, `react` `19.2.4`, and the shared `@flamingo-stack/openframe-frontend-core` package consumed from its pinned preview build. A `prepare` script runs Husky git hooks (`cd ../.. && husky || true`) as part of install from the monorepo root.
+
+### 3. Configure Environment Variables
+
+Copy the example environment file and adjust values for your setup:
+
+```bash
 cp .env.example .env.local
-
-# 5. Start the dev server
-npm run dev
 ```
 
-By default `npm run dev` runs `next dev -p ${PORT:-3000}` (see the `dev` script in `apps/web/package.json`), so the app is served at `http://localhost:3000` unless you override `PORT`.
+`apps/web/.env.example` documents each variable. The most relevant one for local development is:
 
 ```bash
-# Optional: run on a different port
-PORT=4000 npm run dev
-```
-
-> **Note on dependencies:** `apps/web/package.json` pulls `@flamingo-stack/openframe-frontend-core` from a `pkg.pr.new` prerelease tarball URL rather than a registry version. `npm ci` resolves it like any other tarball dependency — no extra step is needed, but expect the install to fetch it over the network.
-
----
-
-## What gets installed
-
-Key pieces of the stack you just installed, straight from `apps/web/package.json`:
-
-| Concern | Package(s) |
-|---|---|
-| Framework | `next` (16.3.6), `react` / `react-dom` (19.2.4) |
-| Shared UI/auth/core | `@flamingo-stack/openframe-frontend-core` |
-| Data fetching | `@tanstack/react-query`, `react-relay` / `relay-runtime`, `graphql` |
-| Forms & validation | `react-hook-form`, `@hookform/resolvers`, `zod` |
-| State | `zustand`, `immer` |
-| Code/editor widgets | `@codemirror/*` packages |
-| Terminal UI | `@xterm/xterm`, `@xterm/addon-fit` |
-| Styling | `tailwindcss` (theme and plugins from the core library preset), `postcss`, `autoprefixer` |
-
-Dev tooling includes `eslint`, `prettier`, `vitest`, `typescript`, and `relay-compiler` (devDependencies in the same file).
-
----
-
-## Configure your environment
-
-`apps/web/.env.example` documents the environment variables the app reads at build/run time. Copy it to `.env.local` and adjust as needed:
-
-```bash
-# OpenFrame React Frontend Environment Variables
-
 # 'oss-tenant' | 'saas-tenant' | 'saas-shared'
 NEXT_PUBLIC_APP_MODE=oss-tenant
-
-# Enable/disable the global DevTicket observer for SSO authentication
-NEXT_PUBLIC_ENABLE_DEV_TICKET_OBSERVER=false
-
-# How often to check authentication status (in milliseconds)
-NEXT_PUBLIC_AUTH_CHECK_INTERVAL=60000
-
-NEXT_PUBLIC_GTM_CONTAINER_ID=
-
-# Script Schedule feature flag
-NEXT_PUBLIC_FEATURE_SCRIPT_SCHEDULE=false
-
-# PR Number field on the signup form (dev environments only)
-NEXT_PUBLIC_PR_NUMBER_ENABLED=false
 ```
 
-For an OSS deployment, `NEXT_PUBLIC_APP_MODE=oss-tenant` (the default in `.env.example`) is the mode you want — it tells the frontend to resolve API calls relative to its own origin rather than a shared SaaS host.
+Leave `NEXT_PUBLIC_APP_MODE` at its default, `oss-tenant`, for an open-source tenant setup. Other variables such as `NEXT_PUBLIC_RECAPTCHA_SITE_KEY`, `NEXT_PUBLIC_BREW_CASK`, `NEXT_PUBLIC_SUPABASE_HOST`, and `NEXT_PUBLIC_FEATURE_SCRIPT_SCHEDULE` can stay unset for a basic local run; refer to your environment configuration for tenant-specific values such as gateway hosts and credentials.
 
-For a complete walkthrough of every available environment variable and how they interact with tenancy and auth, see [Environment Setup](../development/setup/environment.md).
+> No default credentials, usernames, or passwords are defined in this repository's configuration files. Refer to your environment configuration for any login details your deployment requires.
 
----
+### 4. Generate The Relay Schema Artifacts
 
-## Basic "Hello World": running and verifying the app
-
-Once `npm run dev` is up, open your browser to confirm the app serves correctly.
-
-### Step 1 — Confirm the dev server is up
+The web app uses Relay for GraphQL data access. Before the first build or dev run, generate the schema enums used by generated types:
 
 ```bash
-cd apps/web
+npm run generate-enums
+```
+
+This runs `scripts/generate-schema-enums.mjs`, one of the steps also wired into `npm run build`.
+
+### 5. Start The Development Server
+
+```bash
 npm run dev
 ```
 
-Expected terminal output looks like Next.js's standard dev banner, something close to:
+This runs `next dev -p ${PORT:-3000}`, so the app listens on port `3000` by default (set `PORT` to override it). Open your browser at `http://localhost:3000` to see the running console.
 
 ```text
-  ▲ Next.js 16.3.6
-  - Local:        http://localhost:3000
+> openframe-frontend@0.1.0 dev
+> next dev -p ${PORT:-3000}
 
- ✓ Ready in 1.2s
+   ▲ Next.js 16.4.5
+   - Local:        http://localhost:3000
+   - Environments: .env.local
+
+ ✓ Ready in 1200ms
 ```
 
-### Step 2 — Open the app in a browser
+> The exact banner wording depends on your installed Next.js version; expect a "ready" message followed by the local URL.
 
-Navigate to `http://localhost:3000` (or whichever port you set via `$PORT`). You should see the OpenFrame sign-in / app shell render without a server error page. Because `NEXT_PUBLIC_APP_MODE=oss-tenant`, the frontend expects its own origin to serve the backend APIs it calls (GraphQL at a path like `/api/graphql`, per the architecture overview in [Architecture](../development/architecture/README.md)) — without a backend running behind it, you will see the UI shell but API-dependent views (dashboard stats, device lists, etc.) will show loading or error states. That is expected for a frontend-only Quick Start; wiring up the backend is covered in [First Steps](./first-steps.md).
+## A Minimal "Hello World" Walkthrough
 
-### Step 3 — Run the test suite as a smoke check
+OpenFrame OSS Frontend does not ship a standalone "hello world" page — it is a full MSP operations console. The fastest way to confirm your setup works end-to-end is to run the dev server and the type checker together, then inspect one existing route.
 
-A fast way to confirm your checkout is healthy without a backend at all:
+### Step 1: Confirm The Dev Server Responds
+
+With `npm run dev` running from the previous section, request the root page:
 
 ```bash
-npm run test
+curl -I http://localhost:3000
 ```
 
-This runs `vitest run` followed by `npm run test:node` (which runs `node --test src/lib/*.test.mjs`), per the `test` script in `apps/web/package.json`. A clean pass confirms your Node version, dependency install, and TypeScript config are all compatible.
+Expected output is an HTTP success or redirect status line, for example:
 
-### Step 4 — Type-check and lint (optional but recommended)
+```text
+HTTP/1.1 200 OK
+```
+
+or a redirect toward an authentication route, depending on `NEXT_PUBLIC_APP_MODE` and session state. Either response confirms the Next.js server, environment loading, and routing are working.
+
+### Step 2: Run The Project's Automated Checks
+
+Validate the toolchain without needing a backend connection:
 
 ```bash
 npm run type-check
 npm run lint
+npm run test
 ```
 
-`type-check` runs `tsc --noEmit`; `lint` runs ESLint with `--max-warnings 0` against the cached config. These are the same checks your pull request will be judged against — see [Contributing Guidelines](../development/contributing/guidelines.md).
+- `type-check` runs `tsc --noEmit` against the full TypeScript project.
+- `lint` runs ESLint with the repository's custom rule set (`eslint.config.mjs`, plus the `eslint-rules/` directory for OpenFrame-specific conventions such as `component-shape.mjs` and `conventions.mjs`).
+- `test` runs `vitest run` followed by `npm run test:node`, which executes `node --test src/lib/*.test.mjs` for Node-native library tests.
 
----
+### Expected Output
 
-## Expected results
+A healthy local setup prints something close to:
 
-| Command | What success looks like |
-|---|---|
-| `npm ci` | Exits 0; `node_modules/` populated including `@flamingo-stack/openframe-frontend-core` |
-| `npm run dev` | Terminal prints "Ready" banner; `http://localhost:3000` serves the app shell |
-| `npm run test` | `vitest run` reports all test files passing, followed by the Node test runner summary |
-| `npm run type-check` | No TypeScript errors printed |
-| `npm run lint` | No ESLint errors/warnings (threshold is zero) |
+```text
+$ npm run type-check
+> tsc --noEmit
+(no errors — command exits 0)
 
-If `npm run dev` fails immediately with a module resolution error, re-run `npm ci` from inside `apps/web` — this repo uses npm workspaces semantics at the app level, and partial installs are the most common first-run failure.
+$ npm run lint
+> eslint . --cache --cache-location node_modules/.cache/eslint/ --max-warnings 0
+(no errors — command exits 0)
 
----
+$ npm run test
+> vitest run && npm run test:node
+ ✓ src/**/*.test.ts(x) (N tests)
+ Test Files  N passed (N)
+      Tests  N passed (N)
+```
 
-## Building for other targets
+If `lint` or `type-check` fails immediately after a fresh clone, re-run `npm ci` to confirm dependencies installed cleanly, and re-run `npm run generate-enums` to confirm the Relay-related generated enums exist.
 
-The web app also builds a production bundle and a static export used by the desktop and mobile shells:
+### Step 3: Explore A Real Feature Route
+
+Once the dev server is up, sign-in flows route through the `(auth)` route group, and authenticated operational views live under the `(app)` route group — for example `apps/web/src/app/(app)/dashboard`, `apps/web/src/app/(app)/customers`, and `apps/web/src/app/(app)/devices`. These are documented in depth in the architecture reference (see [Dashboard](../reference/architecture/dashboard/dashboard.md) and [Customers](../reference/architecture/customers/customers.md)).
+
+## Building For Production
+
+To produce a production build locally:
 
 ```bash
-# Standard Next.js production build (generates GraphQL enums, runs relay-compiler, then next build)
 npm run build
+```
 
-# Static export build, consumed by the desktop/mobile shells
+This runs, in order: `generate-enums`, `relay-compiler`, and `next-styles build` (per the `build` script in `apps/web/package.json`). To start the compiled app:
+
+```bash
+npm run start
+```
+
+This runs `next start -p ${PORT:-3000}`.
+
+A static export variant (used by the desktop and mobile shells) is available via:
+
+```bash
 npm run build:export
 ```
 
-`apps/desktop/scripts/build-web.sh` runs `OPENFRAME_BUILD_TARGET=export npm run build` inside `apps/web` and stages the resulting `dist/` directory into the desktop shell's `www/` folder — this is how `apps/desktop` (a Tauri app, see `apps/desktop/src-tauri/Cargo.toml`) and `apps/mobile` (a Capacitor shell) embed the same UI without duplicating it. You do not need to touch the desktop or mobile shells for a basic frontend Quick Start; they are mentioned here so the repository layout makes sense if you browse further.
+This sets `OPENFRAME_BUILD_TARGET=export` before invoking the normal build.
 
----
+## Running Other Repository Pieces
 
-## Repository structure at a glance
+### Desktop Shell (Tauri)
 
-```mermaid
-flowchart TD
-    Repo["openframe-oss-frontend"] --> Web["apps/web (Next.js app)"]
-    Repo --> Desktop["apps/desktop (Tauri shell)"]
-    Repo --> Mobile["apps/mobile (Capacitor shell)"]
+`apps/desktop` wraps the same web console's static export in a Tauri (Rust) shell and publishes the `openframe_console` cargo artifact at version `0.1.0`. It depends on `async_nats` from the NATS Rust Client for its background notification plane. To stage a placeholder web bundle and run the shell in dev mode:
 
-    Desktop -->|"embeds static export"| Web
-    Mobile -->|"embeds static export"| Web
-
-    Web -->|"GraphQL /api/graphql"| ApiService["API Service Core (backend)"]
-    Web -->|"REST /chat/api"| ChatService["Chat / AI Service (backend)"]
-    Web -->|"OAuth"| AuthService["Authorization Service (backend)"]
+```bash
+cd apps/desktop
+npm run predev
+npm run dev
 ```
 
-This diagram reflects the module responsibilities documented in [Architecture Overview](../reference/architecture/README.md); the backend services it names live outside this repository.
+`predev` invokes `scripts/make-placeholder-web.mjs --if-missing`, which writes a minimal `www/index.html` only if one is not already staged — this lets the Tauri shell compile without first building the full web export. To stage the real web export instead, run `npm run build:web` (backed by `apps/desktop/scripts/build-web.sh`), which builds `apps/web` with `OPENFRAME_BUILD_TARGET=export` and copies its `dist/` output into `apps/desktop/www`.
 
----
+A full production build (`make build` from `apps/desktop/Makefile`) requires `OPENFRAME_SHARED_HOST_URL` to be set, for example:
 
-## Where this fits in the ecosystem
+```bash
+make build OPENFRAME_SHARED_HOST_URL=https://openframe.ai
+```
 
-This repository publishes a cargo artifact, `openframe_console` (the desktop shell's Rust crate), and consumes `async_nats` from the organization's NATS Rust Client fork plus the shared library from OpenFrame OSS Library. No other repository in the indexed graph currently consumes this one as a dependency — it sits at the top of the delivery chain, packaged as a container image (`ghcr.io/flamingo-stack/openframe-oss-frontend/openframe-oss-frontend`) by its release and test CI workflows.
+### Mobile Shell (Capacitor)
 
----
+`apps/mobile` wraps the same static web export in a Capacitor shell targeting Android (and iOS build scripts are present under `apps/mobile/scripts/`). It holds no UI code itself. A typical local flow:
 
-## Next steps
+```bash
+cd apps/mobile
+npm run build:web
+npm run sync
+```
 
-Once the app is running locally:
+`build:web` runs `scripts/build-web.sh`; `sync` runs `cap sync` to propagate the staged web bundle into the native projects. Platform-specific release scripts such as `scripts/build-android-stage.sh`, `scripts/build-ios-stage.sh`, and `scripts/build-android-prod.sh` are oriented toward CI and store-distribution lanes and require environment variables such as `NEXT_PUBLIC_SHARED_HOST_URL` and signing credentials — treat these as advanced workflows beyond the quick-start scope.
 
-- Walk through [First Steps](./first-steps.md) for a guided tour of core workflows after installation.
-- Read the [Development Environment Setup](../development/setup/environment.md) guide for the full list of environment variables and tenancy modes.
-- Follow [Local Development](../development/setup/local-development.md) for day-to-day developer workflows (linking `@flamingo-stack/openframe-frontend-core` locally via `npm run core:link`, watching Relay queries with `npm run relay:watch`, etc.).
-- Review the [Architecture Overview](../development/architecture/README.md) and the deeper [Reference Architecture](../reference/architecture/README.md) to understand how customers, devices, tickets, logs, and the Mingo AI chat modules are organized under `apps/web/src/app`.
-- Check [Testing](../development/testing/README.md) before submitting changes, and [Security](../development/security/README.md) for authentication and token-handling conventions used throughout the API client layer (documented in [API Client](../reference/architecture/api-client/api-client.md)).
-- Read [Contributing Guidelines](../development/contributing/guidelines.md) before opening a pull request.
+## Troubleshooting
 
-If you get stuck, the project is community-supported through the OpenMSP Slack community rather than GitHub Issues or Discussions.
+| Symptom | Likely Cause | What To Check |
+| --- | --- | --- |
+| `npm ci` fails on engine check | npm version older than `11.11.0` | Upgrade npm; `devEngines.packageManager` in `apps/web/package.json` fails the install (`onFail: error`) |
+| Type errors mentioning generated enums | `generate-enums` not run | Run `npm run generate-enums` before `type-check` or `build` |
+| Lint fails with many warnings | Custom rule set or stale cache | Re-run `npm run lint:fix`, or clear `node_modules/.cache/eslint/` |
+| Dev server starts but API calls fail | Tenant/gateway environment not configured | Review your `.env.local` values against `apps/web/.env.example`; refer to your environment configuration for the gateway host |
+| Desktop shell fails to compile (`www` missing) | No placeholder or real web bundle staged | Run `npm run predev` (placeholder) or `npm run build:web` (real export) inside `apps/desktop` |
+
+## Next Steps
+
+Once your environment is running:
+
+- Read [Introduction](./introduction.md) for an overview of OpenFrame OSS Frontend's role in the wider Flamingo and OpenFrame ecosystem.
+- Walk through [First Steps](./first-steps.md) for a guided tour of the console after login.
+- Set up a complete local development environment, including linting, testing, and formatting workflows, in [Local Development](../development/setup/local-development.md) and [Environment](../development/setup/environment.md).
+- Review the [Architecture Overview](../development/architecture/README.md) and the generated [Architecture Reference](../reference/architecture/README.md) to understand how feature modules such as [Core Components](../reference/architecture/core-components/core-components.md), [GraphQL](../reference/architecture/graphql/graphql.md), and [Lib](../reference/architecture/lib/lib.md) fit together.
+- Check [Security](../development/security/README.md) and [Testing](../development/testing/README.md) before contributing changes.
+- Read the [Contributing Guidelines](../development/contributing/guidelines.md) before opening a pull request.
+- Try a task-oriented guide, such as [Add And Manage A Customer](./how-to/add-and-manage-a-customer.md) or [Run A Script On A Device](./how-to/run-a-script-on-a-device.md).
+
+This project does not use GitHub Issues or GitHub Discussions for support. Join the OpenMSP Slack community for questions and discussion.

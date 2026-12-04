@@ -1,0 +1,7 @@
+flowchart TD
+    Provider["Page Topics Provider"] --> Address["usePageAddress"]
+    Provider --> Topic["usePageTopic"]
+    Address --> Label["Page Topic Label"]
+    Topic --> Label
+    Label --> ClassNames["cn Class Name Merge"]
+    Label --> Output["Diagnostic Paragraph"]

@@ -1,0 +1,10 @@
+flowchart TD
+    Feature["Application Feature"] -->|"organization and display props"| Card["OrganizationCard"]
+    Card -->|"loading scope active"| Skeleton["OrganizationCardSkeleton"]
+    Card -->|"loaded state"| Identity["Organization Identity"]
+    Card --> Description["Description Area"]
+    Card --> Footer["Footer Content"]
+    Card --> Navigation["Optional Link"]
+    Card --> Action["Optional Action Button"]
+    Skeleton --> SharedLoading["Shared Loading Components"]
+    Identity --> EntityImage["EntityImage"]

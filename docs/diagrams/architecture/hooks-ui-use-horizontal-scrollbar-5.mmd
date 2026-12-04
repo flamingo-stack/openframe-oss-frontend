@@ -1,0 +1,10 @@
+flowchart TD
+    Down["Pointer Down On Thumb"] --> Capture["Capture Pointer And Store Start Position"]
+    Capture --> Move["Pointer Move"]
+    Move --> Delta["Compute Pointer Delta"]
+    Delta --> Map["Map Track Travel To Scroll Range"]
+    Map --> Clamp["Clamp Scroll Left To Valid Range"]
+    Clamp --> Sync["Synchronize Thumb And Edge State"]
+    Sync --> Move
+    Move -->|"Pointer Up"| Release["Release Capture And Stop Dragging"]
+    Move -->|"Pointer Cancel"| Cancel["Stop Dragging And Restore Cursor"]

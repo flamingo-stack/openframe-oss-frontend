@@ -1,0 +1,11 @@
+flowchart TD
+    Input["Validated Form Values"] --> Summary["Build Name, Content, Summary, Status"]
+    Summary --> Tags["Remove Optimistic Tag IDs"]
+    Tags --> Assignments["Include Changed Assignment IDs"]
+    Assignments --> Attachments["Include Temporary and Deleted Attachments"]
+    Attachments --> Decision{{"Create or Update?"}}
+    Decision -->|"Create"| Create["createArticle"]
+    Decision -->|"Update"| Update["updateArticle"]
+    Create --> Refresh["Refresh Affected Data"]
+    Update --> Refresh
+    Refresh --> Navigate["Toast and Navigate"]

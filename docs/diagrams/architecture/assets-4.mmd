@@ -1,0 +1,13 @@
+classDiagram
+    class AssetsModule {
+        +SAD_FLAMINGO_SVG_DATA_URI: string
+    }
+    class ApplicationView {
+        +renderIllustration(src: string)
+    }
+    class BrowserImageDecoder {
+        +decodeDataUri(src: string)
+        +renderPixels()
+    }
+    AssetsModule --> ApplicationView : provides source
+    ApplicationView --> BrowserImageDecoder : supplies data URI

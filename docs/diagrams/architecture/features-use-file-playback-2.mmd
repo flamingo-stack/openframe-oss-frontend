@@ -1,0 +1,8 @@
+flowchart TD
+    Request["Playback Requested"] --> Attempt["Call play()"]
+    Attempt --> Result{{"Playback Result"}}
+    Result -->|"Playing"| Playing["Keep Requested Audio State"]
+    Result -->|"NotAllowedError"| Refused["Start Muted Fallback"]
+    Result -->|"Other Rejection"| Interrupted["Return Interrupted"]
+    Refused --> Gesture["User Gesture Or Unmute"]
+    Gesture --> SoundOn["Enable Sound And Play"]

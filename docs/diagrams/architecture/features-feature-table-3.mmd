@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Loading
+    Loading --> Loaded: data available
+    Loading --> Empty: no matching data
+    Loaded --> Loading: refresh or query change
+    Loaded --> Loaded: load more or filter update
+    Empty --> Loading: query or filter update
+    Empty --> Loaded: matching data available

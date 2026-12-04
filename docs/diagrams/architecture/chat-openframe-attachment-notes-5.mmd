@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant User as "User"
+    participant Composer as "OpenFrame Composer"
+    participant Summary as "Attachment Summary"
+    participant Notes as "Attachment Notes"
+    User->>Composer: "Selects or sends files"
+    Composer->>Summary: "Collects validation and upload state"
+    Summary-->>Composer: "Returns OpenFrameTraySummary"
+    Composer->>Notes: "Passes summary"
+    Notes-->>User: "Announces current attachment status"

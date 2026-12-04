@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Render CategoriesCart"] --> Scope["Loading scope active?"]
+    Scope -->|"Yes"| Skeleton["Render CategoriesCart Skeleton"]
+    Scope -->|"No"| Explicit["isLoading true?"]
+    Explicit -->|"Yes"| Skeleton
+    Explicit -->|"No"| Loaded["Render linked category card"]
+    Skeleton --> Placeholders["Render vendor and text placeholders"]
+    Loaded --> Icons["Render supplied vendor icons"]
+    Loaded --> Counts["Render category counts and description"]
+    Loaded --> Destination["Link to category vendor listing"]

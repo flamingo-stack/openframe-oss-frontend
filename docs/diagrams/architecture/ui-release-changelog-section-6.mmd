@@ -1,0 +1,10 @@
+flowchart TD
+    ReleaseData["Release data from host"] --> Changelog["ChangelogEntry values"]
+    Changelog --> Props["entries prop"]
+    Props --> List["ChangelogEntryList"]
+    List --> Title["Markdown-rendered title"]
+    List --> Description["Markdown-rendered description"]
+    Title --> Visual["Entry presentation"]
+    Description --> Visual
+    Visual --> Disclosure["Optional collapse or fade preview"]
+    Disclosure --> SectionUI["Final section UI"]

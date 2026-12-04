@@ -1,0 +1,10 @@
+flowchart LR
+    Consumer["Chat list consumer"] --> Factory["createChatConversationsApi"]
+    Factory --> Api["ChatConversationsApi"]
+    Api --> Fetch["embedAuthedFetch"]
+    Fetch --> Endpoint["Configured conversation endpoint"]
+    Endpoint --> Fetch
+    Fetch --> Api
+    Api --> Consumer
+    Api --> Protocol["Wire narrowing and server errors"]
+    Protocol --> Types["DialogItem and chat state types"]

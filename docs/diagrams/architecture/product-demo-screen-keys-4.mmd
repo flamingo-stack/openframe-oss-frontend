@@ -1,0 +1,7 @@
+flowchart LR
+    Labels["PRODUCT_SCREEN_LABELS"] --> KeyType["ProductScreenKey"]
+    Labels --> KeyList["PRODUCT_SCREEN_KEYS"]
+    Labels --> Guard["isProductScreenKey"]
+    KeyList --> Options["PRODUCT_SCREEN_OPTIONS"]
+    Guard --> Consumer["Host Validation"]
+    Options --> Consumer

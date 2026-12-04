@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Host as Application Host
+    participant Area as AppLayoutWorkArea
+    participant Observer as Resize Observer
+    participant Handle as Resize Handle
+    participant Store as Local Storage
+    participant Child as Column Content
+
+    Host->>Area: Render mode, chat, and page
+    Area->>Store: Load share after hydration
+    Area->>Observer: Observe row and active scrollers
+    Observer-->>Area: Report row or content size
+    Area-->>Host: Report effective shown mode
+    Area-->>Child: Provide column and content-width context
+    Handle->>Area: Drag or keyboard resize
+    Area->>Area: Clamp width and update drag frame
+    Handle->>Area: Release divider
+    Area->>Store: Save proportional share when configured
+    Area-->>Child: Re-render width and squeeze state

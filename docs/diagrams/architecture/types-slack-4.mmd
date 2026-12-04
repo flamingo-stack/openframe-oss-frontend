@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User as User
+    participant Composer as Message Composer
+    participant Hook as Community Hook
+    participant Adapter as Slack Adapter
+    participant View as Message View
+    User->>Composer: Enter message and attachments
+    Composer->>Hook: sendMessage(message, channelId)
+    Hook->>Adapter: SlackMessageSendRequest
+    Adapter-->>Hook: Accepted message or error
+    Hook->>View: Update loading and message state
+    View-->>User: Show message, thread, or error

@@ -1,0 +1,8 @@
+flowchart TD
+    FlatFolders["Flat Folder Records"] --> GroupByParent["Group By parentId"]
+    GroupByParent --> RootGroup["Read Root Group"]
+    RootGroup --> SortSiblings["Sort Siblings With Natural Collation"]
+    SortSiblings --> CreateNodes["Create Folder Tree Nodes"]
+    CreateNodes --> ChildGroup["Read Each Child Group"]
+    ChildGroup --> SortSiblings
+    CreateNodes --> FolderTree["Nested Folder Tree"]

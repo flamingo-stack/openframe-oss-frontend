@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Api as API
+    participant Utils as Schedule Utils
+    participant Form as Schedule form
+    participant Preview as Device preview
+    Api-->>Utils: Stored criteria and script overrides
+    Utils->>Utils: Normalize nullable arrays
+    Utils->>Form: Seed criteria and script rows
+    Form->>Utils: Current criteria
+    Utils->>Preview: DeviceFilterInput for non-empty dimensions
+    Preview-->>Form: Server-resolved matching devices
+    Form->>Utils: Edited script rows and criteria
+    Utils->>Utils: Compare values with defaults
+    Utils->>Api: Full criteria dimensions and sparse script overrides
+    Api-->>Form: Saved schedule

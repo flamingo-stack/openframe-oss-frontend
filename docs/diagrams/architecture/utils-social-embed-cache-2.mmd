@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Embed Requests Social Content"] --> Read["Read Memory Cache by URL"]
+    Read --> ValidMemory{"Payload Valid?"}
+    ValidMemory -->|"Yes"| MemoryData["Call onDataUpdate"]
+    MemoryData --> MemoryDone["Call onLoading(false)"]
+    ValidMemory -->|"No"| ProxyFetch["Fetch Proxy URL with Encoded Social URL"]
+    ProxyFetch --> Status{"Proxy Result"}
+    Status -->|"200 and Valid"| Store["Store Payload in Memory"]
+    Store --> Update["Call onDataUpdate"]
+    Update --> SuccessDone["Call onLoading(false)"]
+    Status -->|"404"| Missing["Report Content Unavailable"]
+    Status -->|"Other Failure or Invalid Shape"| Failed["Report Load Failure"]
+    Missing --> ErrorDone["Call onLoading(false)"]
+    Failed --> ErrorDone

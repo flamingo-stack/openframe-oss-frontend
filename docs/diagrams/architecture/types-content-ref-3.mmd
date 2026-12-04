@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Store as JSONB Storage
+    participant Service as Related Content Service
+    participant Contract as Shared Type Contract
+    participant Consumer as Frontend Consumer
+    participant Rail as Related Content Rail
+    Store->>Service: Read related content metadata
+    Service-->>Contract: Return ContentRefWithReason data
+    Contract-->>Consumer: Provide typed reference shape
+    Consumer->>Consumer: Apply visibility and platform rules
+    Consumer->>Consumer: Order references by display_order
+    Consumer->>Rail: Pass reference metadata for presentation

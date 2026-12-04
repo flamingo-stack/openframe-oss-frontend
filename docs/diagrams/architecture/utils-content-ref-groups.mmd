@@ -1,0 +1,10 @@
+flowchart LR
+    Config["CONTENT_REF_GROUPS"] --> Rail["Related-content rail"]
+    Config --> Email["Investor-email builder"]
+    Config --> Labels["Shared label helpers"]
+    Config --> Ordering["Shared ordering helper"]
+    Labels --> Rail
+    Labels --> Email
+    Ordering --> Rail
+    Ordering --> Email
+    PageSize["GROUP_PAGE_SIZE"] --> Rail

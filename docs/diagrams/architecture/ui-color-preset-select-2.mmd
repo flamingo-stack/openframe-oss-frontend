@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant User
+    participant Selector as ColorPresetSelect
+    participant Menu as ActionsMenuDropdown
+    participant Host as Host state
+    User->>Selector: Open the color trigger
+    Selector->>Menu: Render preset and Custom items
+    User->>Menu: Choose a named preset
+    Menu->>Selector: Invoke item callback
+    Selector->>Host: onChange with color and preset key
+    Host-->>Selector: Re-render with updated value and presetKey

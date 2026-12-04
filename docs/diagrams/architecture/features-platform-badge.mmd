@@ -1,0 +1,10 @@
+flowchart TD
+    Consumer["Frontend Consumer"] --> Badge["PlatformBadge"]
+    Badge --> Decision{{"Platform Available?"}}
+    Decision -->|"No, loading"| Scope["Loading Scope or Explicit Loading"]
+    Scope --> Skeleton["PlatformBadgeSkeleton"]
+    Decision -->|"Yes"| Identity["getPlatformBrandClasses"]
+    Decision -->|"Yes"| Mark["PlatformMark"]
+    Identity --> Chip["Styled Badge Chip"]
+    Mark --> Chip
+    Skeleton --> Layout["Stable Loading Footprint"]

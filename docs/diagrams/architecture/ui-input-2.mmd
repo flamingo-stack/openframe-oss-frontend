@@ -1,0 +1,8 @@
+flowchart TD
+    Wrapper["FieldWrapper"] --> Label["Label field surface"]
+    Label --> Start["Optional start adornment"]
+    Label --> Value["Native input value"]
+    Label --> EndState{{"Pending action?"}}
+    EndState -->|"Yes"| Spinner["Loading spinner"]
+    EndState -->|"No"| End["Optional end adornment"]
+    Wrapper --> Message["Status message"]

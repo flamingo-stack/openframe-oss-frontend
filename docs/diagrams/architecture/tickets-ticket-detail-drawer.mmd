@@ -1,0 +1,14 @@
+flowchart TD
+    Parent["Ticket list or board parent"] --> Drawer["TicketDetailDrawer"]
+    Drawer --> Owner["AssignedAgentRow"]
+    Drawer --> Delivery["TicketLinkedDeliveryCard"]
+    Drawer --> Timeline["TicketTimelinePanel"]
+    Drawer --> Failure["ReplyFailureBanner"]
+    Timeline --> Engagements["useTicketEngagements"]
+    Timeline --> Live["Optional ticket live provider"]
+    Timeline --> Identity["Chat identity"]
+    Timeline --> Attachments["TicketAttachmentsList"]
+    Drawer --> Composer["TicketReplyComposer"]
+    Drawer --> Reopen["ReopenAction"]
+    Composer --> Actions["Parent mutation callbacks"]
+    Reopen --> Actions

@@ -1,0 +1,8 @@
+flowchart TD
+    Source["window.innerWidth and window.innerHeight"] --> Read["handleResize reads viewport"]
+    Event["window resize event"] --> Read
+    Read --> Compare["Functional state comparison"]
+    Compare -->|"Values differ"| NewState["Create dimensions object"]
+    Compare -->|"Values match"| ExistingState["Return previous state object"]
+    NewState --> React["React schedules consumer update"]
+    ExistingState --> NoUpdate["No dimension state change"]

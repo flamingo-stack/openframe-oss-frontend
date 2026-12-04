@@ -1,0 +1,7 @@
+flowchart LR
+    App["OpenFrame Web Application"] --> Core["OpenFrame Frontend Core"]
+    Core --> Network["Chat Types Network"]
+    Network --> Nats["NATS And JetStream Adapters"]
+    Network --> WebSocket["WebSocket Adapters"]
+    Network --> Api["Chat API And History Adapters"]
+    Network --> Processor["Chunk Processing And Chat State"]

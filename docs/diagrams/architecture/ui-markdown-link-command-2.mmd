@@ -1,0 +1,14 @@
+flowchart TD
+    Start["User activates link command"] --> Detect["Inspect caret and selection"]
+    Detect --> Existing{"Existing link found?"}
+    Existing -->|"Yes"| Edit["Open dialog in edit mode"]
+    Existing -->|"No"| New["Build fields from selection"]
+    New --> Create["Open dialog in add mode"]
+    Edit --> Submit{"User action"}
+    Create --> Submit
+    Submit -->|"Submit"| Format["Format Markdown link"]
+    Submit -->|"Remove"| Plain["Use original link text"]
+    Submit -->|"Cancel or close"| Cancel["Discard pending edit"]
+    Format --> Replace["Replace editor range"]
+    Plain --> Replace
+    Replace --> Undo["Editor records one undoable edit"]

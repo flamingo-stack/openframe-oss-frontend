@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Host as Page Actions Host
+    participant Wrapper as On Demand Wrapper
+    participant Store as External Store
+    participant Loader as Dynamic Loader
+    participant Menu as Actions Menu Dropdown
+
+    Host->>Wrapper: Render props
+    Wrapper->>Store: Read loaded component
+    Store-->>Wrapper: Null
+    Wrapper-->>Host: Render inert trigger fallback
+    Wrapper->>Loader: Start shared import in effect
+    Loader-->>Store: Store loaded component
+    Loader->>Store: Notify subscribers
+    Store-->>Wrapper: Trigger re-render
+    Wrapper->>Menu: Render with unchanged props
+    Menu-->>Host: Render interactive dropdown

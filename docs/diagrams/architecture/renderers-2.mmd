@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Player as "Recording Player"
+    participant Renderer as "Desktop Renderer"
+    participant Decoder as "MeshDesktop"
+    participant Canvas as "Canvas"
+
+    Player->>Renderer: "reset()"
+    Renderer->>Decoder: "detach previous instance"
+    Renderer->>Decoder: "create and attach render-only"
+    Player->>Renderer: "feed(binary payload)"
+    Renderer->>Decoder: "onBinaryFrame(payload)"
+    Decoder-->>Canvas: "decode and draw protocol-2 tiles"
+    Player->>Renderer: "waitForIdle()"
+    Renderer->>Decoder: "waitForIdle()"
+    Decoder-->>Renderer: "queued work drained or timeout"

@@ -1,0 +1,13 @@
+flowchart TD
+    Profile["OpenFrame attachment profile"] --> Accept["Profile accept attribute"]
+    Accept --> Input["Hidden file input"]
+    Open["Visible host control"] --> PickerHook["useOpenFrameFilePicker"]
+    PickerHook --> Input
+    Input --> PickerFiles["Selected File array"]
+    Zone["Composer or chat surface"] --> DropHook["useOpenFrameDropZone"]
+    DropHook --> DropHandlers["Drag handlers and dragging state"]
+    DropHandlers --> DropFiles["Dropped File array"]
+    PickerFiles --> Host["Host onFiles callback"]
+    DropFiles --> Host
+    Host --> Validation["validateOpenFrameAttachments"]
+    Validation --> AttachmentState["Staged and uploaded attachment state"]

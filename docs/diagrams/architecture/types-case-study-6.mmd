@@ -1,0 +1,10 @@
+flowchart TD
+    Case["CaseStudy"] --> User["UserProfile"]
+    User --> MspId["user.msp_id"]
+    MspId --> Msp["MSP"]
+    Case --> Interview["CustomerInterview"]
+    Case --> Platform["PlatformRecord[]"]
+    Case --> Tags["BlogTag[]"]
+    Case --> Author["Author UserProfile"]
+    Case --> PlatformAssoc["EntityPlatformAssoc[]"]
+    Case --> TagAssoc["TagAssoc[]"]

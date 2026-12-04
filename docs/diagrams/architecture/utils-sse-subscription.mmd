@@ -1,0 +1,11 @@
+flowchart LR
+    Consumer["Stream Consumer"] --> Factory["createSseSubscription"]
+    Factory --> Fetch["embedAuthedFetch"]
+    Fetch --> Endpoint["SSE Endpoint"]
+    Endpoint --> Reader["Readable Stream Reader"]
+    Reader --> Parser["SSE Frame Parser"]
+    Parser --> EventCallback["onEvent Callback"]
+    Parser --> Lifecycle["Lifecycle Policy"]
+    Lifecycle --> StatusCallback["onStatusChange Callback"]
+    Lifecycle --> ConnectedCallback["onConnectedChange Callback"]
+    Lifecycle --> Fetch

@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant App as Application
+    participant Builder as PublishMessage
+    participant Publisher as JetStream Publisher
+    participant Server as JetStream Server
+    App->>Builder: Build payload and headers
+    App->>Builder: Add message ID or expected state
+    Builder-->>App: Create OutboundMessage
+    App->>Publisher: Publish outbound message
+    Publisher->>Server: Send subject, headers, and payload
+    Server-->>Publisher: Return publish acknowledgement
+    Publisher-->>App: Return publish result

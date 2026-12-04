@@ -1,0 +1,8 @@
+flowchart LR
+    Value["ApprovalLevel value"] --> Meta["APPROVAL_LEVEL_META[value]"]
+    Meta --> Icon["Current icon and semantic tone"]
+    Meta --> Label["Current label"]
+    Meta --> Hint["Current hint"]
+    Icon --> Row["Read-only row"]
+    Label --> Row
+    Hint --> Tooltip["Tooltip when label is hidden"]

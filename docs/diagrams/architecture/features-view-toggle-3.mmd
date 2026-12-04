@@ -1,0 +1,8 @@
+flowchart LR
+    Start["User focuses toggle"] --> Choice{"Different option?"}
+    Choice -->|"Yes"| Valid{"Value is grid or table?"}
+    Choice -->|"No, active option"| Ignore["Ignore empty deselection"]
+    Valid -->|"Yes"| Notify["Call onValueChange"]
+    Valid -->|"No"| IgnoreInvalid["Ignore invalid value"]
+    Notify --> Parent["Parent updates state"]
+    Parent --> Render["Toggle re-renders active styling"]

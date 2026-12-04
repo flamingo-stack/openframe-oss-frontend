@@ -1,0 +1,5 @@
+stateDiagram-v2
+    [*] --> Ready
+    Ready --> Ready: Parent renders with a new count
+    Ready --> Ready: Parent changes className
+    Ready --> [*]: Parent unmounts component

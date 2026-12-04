@@ -1,0 +1,12 @@
+flowchart LR
+    Runtime["Chat Runtime"] --> Provider["Tickets Ticket Live Provider"]
+    Identity["Chat Identity"] --> Provider
+    Provider --> SSE["Shared SSE Subscription"]
+    SSE --> Stream["Ticket Stream Endpoint"]
+    Provider --> Read["Ticket Read Endpoint"]
+    Provider --> Query["React Query Client"]
+    Query --> List["Ticket List"]
+    Query --> Drawer["Ticket Drawer"]
+    Provider --> Context["Ticket Live Context"]
+    Context --> Header["Unread Header Surface"]
+    Context --> Rows["Ticket Row Indicators"]

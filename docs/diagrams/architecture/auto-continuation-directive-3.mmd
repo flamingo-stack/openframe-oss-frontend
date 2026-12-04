@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Approval as Approval Flow
+    participant Builder as Directive Builder
+    participant Shell as Chat Shell
+    participant Server as Server Router
+    participant LLM as Language Model
+    Approval->>Builder: Pass approved tool name and options
+    Builder-->>Shell: Return prefixed hidden user message
+    Shell->>Server: Send raw directive query
+    Server->>Server: Match exact prefix before rewriting
+    Server-->>LLM: Route with tools disabled
+    LLM-->>Shell: Return prose follow-up
+    Shell-->>Approval: Keep directive hidden from transcript

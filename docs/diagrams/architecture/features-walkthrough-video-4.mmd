@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Visitor
+    participant Card
+    participant Engine
+    participant Theater
+    Visitor->>Card: Press or click activation
+    Card->>Engine: Pointer down and open request
+    Engine->>Card: Pause live card player
+    Engine->>Engine: Capture time and mute intent
+    Engine->>Theater: Mount dialog with captured seed
+    Visitor->>Theater: Close or press Escape
+    Theater->>Engine: Close request
+    Engine->>Theater: Snapshot and pause or suspend
+    Engine->>Card: Store continuation handoff
+    Card->>Visitor: Show resume player or poster

@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant User
+    participant Card as TicketNoteCard
+    participant Parent as Ticket parent
+    participant Service as Note persistence
+
+    User->>Card: Select edit
+    Card->>Card: Set edit mode and focus input
+    User->>Card: Change draft text
+    User->>Card: Press Enter
+    Card->>Card: Trim draft and validate
+    Card->>Parent: onEdit(note id, trimmed text)
+    Parent->>Service: Persist updated note
+    Service-->>Parent: Persistence result
+    Parent-->>Card: Re-render with updated note data
+    User->>Card: Select delete
+    Card->>Parent: onDelete(note id)
+    Parent->>Service: Delete note

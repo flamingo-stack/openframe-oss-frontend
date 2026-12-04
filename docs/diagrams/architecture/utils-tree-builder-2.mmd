@@ -1,0 +1,11 @@
+flowchart LR
+    Start["Start with flat records"] --> PassOne["Create one mapped node per record"]
+    PassOne --> Index["Index nodes by exact path"]
+    Index --> PassTwo["Resolve explicit parent path"]
+    PassTwo --> Fallback["Fallback to path prefix when needed"]
+    Fallback --> Attach{{"Parent exists?"}}
+    Attach -->|"Yes"| Child["Append to parent children"]
+    Attach -->|"No"| Root["Keep as root node"]
+    Child --> Sort["Sort roots and descendants"]
+    Root --> Sort
+    Sort --> Done["Return document tree"]

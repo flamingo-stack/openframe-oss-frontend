@@ -1,0 +1,6 @@
+flowchart LR
+    QueryConstant["PREFERS_REDUCED_MOTION_QUERY"] --> MediaQueryHook["useMediaQuery"]
+    MediaQueryHook --> BooleanAdapter["Boolean Adapter"]
+    MediaQueryHook --> TriStateAdapter["Tri-State Adapter"]
+    BooleanAdapter --> BooleanResult["boolean"]
+    TriStateAdapter --> TriStateResult["boolean or undefined"]

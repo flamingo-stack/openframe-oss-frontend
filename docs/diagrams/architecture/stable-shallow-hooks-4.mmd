@@ -1,0 +1,7 @@
+flowchart LR
+    Stable["Stable Shallow Hooks"] --> React["React useState"]
+    Stable --> Protocol["Chat protocol types"]
+    Stable --> Predicate["isSourcePart"]
+    StableSources["useStableSources"] --> Stable
+    StableSources --> Parts["ChatPart"]
+    StableSources --> SourceParts["ChatSourcePart"]

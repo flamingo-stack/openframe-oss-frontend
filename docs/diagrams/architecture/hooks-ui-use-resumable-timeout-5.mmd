@@ -1,0 +1,5 @@
+flowchart TD
+    Frontend["OpenFrame OSS Frontend"] --> Package["@flamingo-stack/openframe-frontend-core"]
+    Package --> Module["Hooks Ui Use Resumable Timeout"]
+    Module --> React["React effect, ref, and state primitives"]
+    Module --> Browser["Browser setTimeout and Date.now"]

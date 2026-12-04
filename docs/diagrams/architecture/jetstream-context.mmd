@@ -1,0 +1,14 @@
+flowchart TD
+    App["Desktop Application"] --> Context["Jetstream Context"]
+    Context --> Client["NATS Client"]
+    Client --> Server["NATS Server and JetStream API"]
+    Context --> Streams["Stream Operations"]
+    Context --> Consumers["Consumer Operations"]
+    Context --> KeyValue["Key-Value Operations"]
+    Context --> Objects["Object-Store Operations"]
+    Context --> Publish["Publish and Ack Operations"]
+    Streams --> Server
+    Consumers --> Server
+    KeyValue --> Streams
+    Objects --> Streams
+    Publish --> Server

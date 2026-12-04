@@ -1,0 +1,9 @@
+flowchart TD
+    Caller["Content Surface Caller"] --> Input["Fetch Input and RequestInit"]
+    Input --> Decision["Authentication Routing"]
+    Decision --> Native["Native Fetch Path"]
+    Decision --> Embedded["Embedded Auth Fetch Path"]
+    Native --> RawResponse["Promise<Response>"]
+    Embedded --> RawResponse
+    RawResponse --> Parse["Caller Parses and Interprets Response"]
+    Parse --> View["Content Surface View State"]

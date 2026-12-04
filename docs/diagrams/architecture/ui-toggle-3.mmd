@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Consumer
+    participant Toggle
+    participant Radix
+    participant Styles
+    Consumer->>Toggle: Render with props, variant, and size
+    Toggle->>Styles: Generate and merge class names
+    Toggle->>Radix: Render TogglePrimitive.Root
+    Radix-->>Consumer: Interactive toggle element
+    Consumer->>Radix: Click or keyboard activation
+    Radix-->>Consumer: Updated toggle state and data-state

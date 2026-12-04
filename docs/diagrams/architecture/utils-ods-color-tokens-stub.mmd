@@ -1,0 +1,7 @@
+flowchart LR
+    App["OpenFrame OSS Frontend Application"] --> Core["openframe-frontend-core Library"]
+    Core --> Stub["Utils Ods Color Tokens Stub"]
+    Stub --> Tokens["colorTokens"]
+    Stub --> Resolver["getColorValue"]
+    Tokens --> Styles["Styles or Component Props"]
+    Resolver --> Styles

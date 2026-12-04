@@ -1,0 +1,6 @@
+flowchart LR
+    Config["Sidebar Configuration"] --> Resolver["Navigation Navigation Sidebar Match"]
+    Browser["Router Location"] --> Resolver
+    Resolver --> State["activeId / groupId"]
+    State --> Sidebar["Sidebar Renderer"]
+    Sidebar --> User["Visible Active And Open States"]

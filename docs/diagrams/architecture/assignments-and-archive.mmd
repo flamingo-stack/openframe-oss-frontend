@@ -1,0 +1,14 @@
+flowchart TD
+    KnowledgeBaseSurface["Knowledge Base Surface"] --> AssignmentModal["Assign Article Modal"]
+    KnowledgeBaseSurface --> ArchiveTable["Archived Article Table"]
+    ArchiveTable --> ActionsCell["Archived Article Actions Cell"]
+    ActionsCell --> UnarchiveModal["Unarchive Article Modal"]
+    AssignmentModal --> AssignmentTarget["Assigned Articles Target"]
+    AssignmentModal --> AssignmentSearch["Shared Assignment Search"]
+    AssignmentModal --> AssignMutation["assignItem Mutation"]
+    UnarchiveModal --> FolderPicker["Shared Folder Picker"]
+    UnarchiveModal --> UnarchiveMutation["unarchiveArticle Mutation"]
+    AssignMutation --> KnowledgeBaseApi["Knowledge Base API"]
+    UnarchiveMutation --> KnowledgeBaseApi
+    KnowledgeBaseApi --> RefreshSignals["List Refresh Signals"]
+    RefreshSignals --> KnowledgeBaseSurface

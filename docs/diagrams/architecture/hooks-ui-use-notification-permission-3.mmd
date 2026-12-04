@@ -1,0 +1,15 @@
+flowchart TD
+    Start["User Activates Notification Control"] --> Request["Call request()"]
+    Request --> Available{"Notification API available?"}
+    Available -->|"No"| Denied["Resolve denied"]
+    Available -->|"Yes"| Invoke["Invoke Notification.requestPermission"]
+    Invoke --> ReturnType{"Returns a thenable?"}
+    ReturnType -->|"Yes"| PromiseResult["Resolve from returned promise"]
+    ReturnType -->|"No"| CallbackResult["Resolve from callback result"]
+    PromiseResult --> Rejected{"Promise rejected?"}
+    Rejected -->|"Yes"| Current["Resolve current Notification.permission"]
+    Rejected -->|"No"| Update["Refresh React permission state"]
+    CallbackResult --> Update
+    Current --> Update
+    Update --> Finish["Return permission result"]
+    Denied --> Finish

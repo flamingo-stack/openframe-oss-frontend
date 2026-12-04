@@ -1,0 +1,6 @@
+flowchart TD
+    Row["AppDownload row"] --> Kind{"Installation kind?"}
+    Kind -->|"binary"| Binary["Use url and installer label"]
+    Kind -->|"command"| Command["Display and copy command"]
+    Binary --> Event["Emit installer action"]
+    Command --> Event2["Emit command action"]

@@ -1,0 +1,10 @@
+flowchart TD
+    Input["Icon Name"] --> Variant{"Variant Selected?"}
+    Variant -->|"design"| DesignRef["Resolve Design Reference"]
+    Variant -->|"brand"| BrandRef["Resolve Brand Reference"]
+    DesignRef --> DesignIcon{"Component Found?"}
+    BrandRef --> BrandIcon{"Component Found?"}
+    DesignIcon -->|"yes"| DesignResult["Return Design Component"]
+    DesignIcon -->|"no"| DesignFallback["Return File Icon"]
+    BrandIcon -->|"yes"| BrandResult["Return Brand Component"]
+    BrandIcon -->|"no"| BrandFallback["Return file-text Glyph"]

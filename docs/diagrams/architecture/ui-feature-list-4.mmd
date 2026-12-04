@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Surface as Application Surface
+    participant List as FeatureList
+    participant Step as NumberedStep
+    participant Button as Selectable Button
+    Surface->>List: Provide items and optional activeIndex
+    List->>Step: Render one step per item
+    List->>Button: Wrap each step when onSelect exists
+    Surface->>List: Update activeIndex after selection
+    Button-->>Surface: Report zero-based selected index
+    Surface->>List: Re-render with the selected step active

@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Raw Unknown Chunk"] --> Decode["Decode Through Bound Thread"]
+    Decode --> Empty{{"Entry Empty?"}}
+    Empty -->|"Yes"| Drop["Drop Chunk"]
+    Empty -->|"No"| Echo["Classify Own Direct Echoes"]
+    Echo --> Normalize["Filter Own Echoes And Name Other Messages"]
+    Normalize --> Apply["Apply Entry To Bound Thread"]
+    Apply --> Notify["Notify Observers"]
+    Notify --> Debug{{"Approval Request And Debug Enabled?"}}
+    Debug -->|"Yes"| Inspect["Log Rendered Parts"]
+    Debug -->|"No"| Finish["Return"]
+    Inspect --> Finish

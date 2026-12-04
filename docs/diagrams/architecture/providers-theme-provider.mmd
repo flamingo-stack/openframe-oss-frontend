@@ -1,0 +1,9 @@
+flowchart TD
+    App["OpenFrame Web Application"] --> Provider["ThemeProvider"]
+    Provider --> NextThemes["next-themes provider"]
+    NextThemes --> Root["html data-theme attribute"]
+    Root --> OdsCss["ODS color CSS primitives"]
+    NextThemes --> Storage["localStorage ods-theme"]
+    NextThemes --> Tabs["Cross-tab preference sync"]
+    ToggleUi["Consumer toggle UI"] --> ToggleHook["useThemeToggle"]
+    ToggleHook --> NextThemes

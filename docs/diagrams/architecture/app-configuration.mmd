@@ -1,0 +1,12 @@
+flowchart TD
+    RuntimeEnv["Runtime Environment"] --> AppType["Current App Type"]
+    RuntimeEnv --> AppUrl["Deployment URL"]
+    OpenFrameConfig["OpenFrame Configuration"] --> Registry["Application Configuration Registry"]
+    AppType --> Registry
+    Registry --> AppConfig["Resolved App Configuration"]
+    AppUrl --> AssetPaths["Platform Asset Paths"]
+    AppConfig --> StructuredData["SEO Structured Data"]
+    AppConfig --> UiPredicates["UI And Route Predicates"]
+    AssetPaths --> Browser["Browser Metadata"]
+    StructuredData --> Browser
+    UiPredicates --> Shell["Application Shell"]

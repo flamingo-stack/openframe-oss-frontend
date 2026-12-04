@@ -1,0 +1,6 @@
+flowchart TD
+    Source["Figma Image Fill"] --> Export["SVG Export Wrapper"]
+    Export --> Raster["Embedded PNG Payload"]
+    Raster --> Base64["Base64 Encoding"]
+    Base64 --> Uri["Percent-Encoded SVG Data URI"]
+    Uri --> SourceProp["Image Source Property"]

@@ -1,0 +1,8 @@
+flowchart TD
+    Data["Hydrated entity_tags associations"] --> Normalize["Filter missing names"]
+    Normalize --> Count["Calculate max and phone limits"]
+    Count --> Labels["Uppercase tag names"]
+    Labels --> Badge["StatusBadge card variant"]
+    Count --> Destination["Build basePath and tags query"]
+    Destination --> NextLink["next/link navigation"]
+    Scope["LoadingScope context"] --> Skeleton["LoadingItems and loading StatusBadge"]

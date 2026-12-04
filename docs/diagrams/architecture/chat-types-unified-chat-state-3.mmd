@@ -1,0 +1,9 @@
+flowchart TD
+    Request["User Turn"] --> Phase["Streaming Phase"]
+    Phase --> Health["Connection State"]
+    Health --> Connected["Connected"]
+    Health --> Connecting["Connecting"]
+    Health --> Disconnected["Disconnected"]
+    Connected --> Render["Render Shared Chat UI"]
+    Connecting --> Retry["Show Reconnect or Waiting UI"]
+    Disconnected --> Retry

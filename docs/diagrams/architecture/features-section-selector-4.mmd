@@ -1,0 +1,7 @@
+flowchart TD
+    Change["activeSection changes"] --> Find["Find selected role=tab"]
+    Find --> Overflow{"List overflows horizontally?"}
+    Overflow -->|"No"| Stable["Keep current scroll position"]
+    Overflow -->|"Yes"| Offset["Calculate selected tab offset"]
+    Offset --> Scroll["Update list scrollLeft only"]
+    Scroll --> Visible["Keep active tab visible"]

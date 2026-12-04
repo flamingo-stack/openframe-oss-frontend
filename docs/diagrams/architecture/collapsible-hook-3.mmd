@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Receive options"] --> HasElement{"Element attached?"}
+    HasElement -->|"No"| Initial["Keep initial measurements"]
+    HasElement -->|"Yes"| Measure["Read scrollHeight and line-height"]
+    Measure --> HeightMode{"collapsedHeight is 1lh?"}
+    HeightMode -->|"Yes"| PixelHeight["Use measured line-height pixels"]
+    HeightMode -->|"No"| NumericHeight["Use numeric collapsed height"]
+    PixelHeight --> Expanded{"expanded?"}
+    NumericHeight --> Expanded
+    Expanded -->|"Yes"| FullHeight["maxHeight = contentHeight"]
+    Expanded -->|"No"| Collapsed["maxHeight = collapsed value"]
+    FullHeight --> Styles["Return containerStyle"]
+    Collapsed --> Styles

@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Tray as Attachment Tray Logic
+    participant Composer as Chat Composer
+    participant Counter as Counter Component
+    participant Browser as Browser
+    Tray->>Tray: Derive counts and policy notes
+    Tray-->>Composer: OpenFrameTraySummary
+    Composer->>Counter: Pass summary
+    Counter->>Counter: Read summary.counter
+    Counter-->>Browser: Render formatted counter text

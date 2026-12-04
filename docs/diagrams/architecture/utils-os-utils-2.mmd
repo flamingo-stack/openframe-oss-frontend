@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Receive optional OS string"] --> Present{"Input present?"}
+    Present -->|"No"| Unknown["Return undefined"]
+    Present -->|"Yes"| Prepare["Lowercase and trim input"]
+    Prepare --> Exact["Check exact aliases and word boundaries"]
+    Exact --> ExactMatch{"Match found?"}
+    ExactMatch -->|"Yes"| Canonical["Return canonical OSType"]
+    ExactMatch -->|"No"| Partial["Check partial aliases"]
+    Partial --> PartialMatch{"Match found?"}
+    PartialMatch -->|"Yes"| Canonical
+    PartialMatch -->|"No"| Unknown

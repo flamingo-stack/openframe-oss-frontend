@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Uploading: File selected
+    Uploading --> Uploading: Progress callback
+    Uploading --> Attaching: Upload resolves
+    Attaching --> Attached: Host URL callback resolves
+    Attached --> Idle: Status timeout expires
+    Uploading --> Failed: Upload or attach rejects
+    Attaching --> Failed: Host URL callback rejects
+    Failed --> Idle: Status timeout expires
+    Idle --> Idle: No file selected

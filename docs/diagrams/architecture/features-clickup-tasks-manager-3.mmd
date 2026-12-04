@@ -1,0 +1,12 @@
+flowchart TD
+    Paste["User pastes clipboard text"] --> Split["Split on newline boundaries"]
+    Split --> Trim["Trim each line"]
+    Trim --> Filter["Remove blank lines"]
+    Filter --> Multiple{{"More than one value?"}}
+    Multiple -->|"No"| Default["Allow normal browser paste"]
+    Multiple -->|"Yes"| Current{{"Current row is empty?"}}
+    Current -->|"Yes"| Fill["Fill current row with first value"]
+    Current -->|"No"| Insert["Insert all values after current row"]
+    Fill --> Commit["Commit updated task array"]
+    Insert --> Commit
+    Commit --> Host["Host receives onChange"]

@@ -1,0 +1,14 @@
+flowchart LR
+    Host["Web application host"] --> Inputs["Article and folder data"]
+    Host --> Actions["Navigation and row actions"]
+    Host --> Content["Rendered article content"]
+    Inputs --> Article["KnowledgeBaseArticleView"]
+    Inputs --> Table["KnowledgeBaseTableBody"]
+    Actions --> Article
+    Actions --> Table
+    Content --> Article
+    Table --> Icons["Item icons and status tags"]
+    Article --> Layout["Page layout and metadata card"]
+    Article --> Attachments["Attachment section"]
+    Links["KnowledgeBaseLinksManager"] --> LinkState["KBLink[]"]
+    LinkState --> Host

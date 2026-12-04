@@ -1,0 +1,14 @@
+flowchart TD
+    Record["Hydrated entity record"] --> Fields["Metadata and canonical media fields"]
+    Fields --> Extract["First non-empty media extraction"]
+    Extract --> HasVideo{{"Video URL available?"}}
+    HasVideo -->|"No"| Reserved["No action or reserved invisible slot"]
+    HasVideo -->|"Yes"| Ref["Media ChatRef"]
+    Ref --> Closed["Closed disclosure action"]
+    Closed --> Open{{"Reader opens disclosure?"}}
+    Open -->|"No"| Closed
+    Open -->|"Yes"| Mounted["Mount and animate panel"]
+    Mounted --> Playback["Render shared video section"]
+    Playback --> Close{{"Reader closes disclosure?"}}
+    Close -->|"No"| Playback
+    Close -->|"Yes"| Unmount["Collapse, then unmount"]

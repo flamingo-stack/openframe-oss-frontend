@@ -1,0 +1,7 @@
+flowchart TD
+    Bytes["Input Bytes"] --> Length{"Exactly Three Bytes?"}
+    Length -->|"No"| Invalid["InvalidStatusCode"]
+    Length -->|"Yes"| Digits["Validate Three ASCII Digits"]
+    Digits -->|"Invalid"| Invalid
+    Digits -->|"Valid"| Assemble["Assemble Hundreds, Tens, and Units"]
+    Assemble --> Result["StatusCode"]

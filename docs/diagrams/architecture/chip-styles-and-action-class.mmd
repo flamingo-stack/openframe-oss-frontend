@@ -1,0 +1,13 @@
+flowchart LR
+    Consumer["Chat UI Consumers"] --> ChipAPI["chatChipClass"]
+    Consumer --> ActionAPI["CHIP_ACTION_BUTTON_CLASS"]
+    ChipAPI --> Options["ChipClassOptions"]
+    Options --> Tone["Tone Selection"]
+    Options --> Density["Density Selection"]
+    Options --> Extra["Optional Extra Classes"]
+    Tone --> ChipOutput["Shared Chip Class String"]
+    Density --> ChipOutput
+    Extra --> ChipOutput
+    ActionAPI --> ActionOutput["Shared Action Button Class String"]
+    ChipOutput --> Tokens["ODS Color And Focus Tokens"]
+    ActionOutput --> Tokens

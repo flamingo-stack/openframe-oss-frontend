@@ -1,0 +1,8 @@
+flowchart LR
+    Host["React Host"] --> Hook["useLegalDocuments"]
+    Hook --> Scope["useLoadingScope"]
+    Hook --> Fetch["contentFetch"]
+    Fetch --> Endpoint["Legal Content Endpoint"]
+    Endpoint --> Decoder["toLegalDocumentSummaries"]
+    Decoder --> State["Hook State"]
+    State --> Host

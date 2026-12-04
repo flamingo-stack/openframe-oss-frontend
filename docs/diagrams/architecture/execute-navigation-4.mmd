@@ -1,0 +1,4 @@
+flowchart LR
+    NewTabRequest["New-tab request"] --> Runtime{{"ChatRuntime available?"}}
+    Runtime -->|"yes"| External["resolveExternalNavigation.open"]
+    Runtime -->|"no"| Window["window.open with newTabFeatures"]

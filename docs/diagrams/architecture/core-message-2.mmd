@@ -1,0 +1,24 @@
+classDiagram
+    class Message {
+        +Subject subject
+        +Option~Subject~ reply
+        +Bytes payload
+        +Option~HeaderMap~ headers
+        +Option~StatusCode~ status
+        +Option~String~ description
+        +usize length
+    }
+    class OutboundMessage {
+        +Subject subject
+        +Option~Subject~ reply
+        +Bytes payload
+        +Option~HeaderMap~ headers
+    }
+    class Subject
+    class HeaderMap
+    class StatusCode
+    Message --> Subject : routes to
+    Message --> HeaderMap : may contain
+    Message --> StatusCode : may report
+    OutboundMessage --> Subject : publishes to
+    OutboundMessage --> HeaderMap : may include

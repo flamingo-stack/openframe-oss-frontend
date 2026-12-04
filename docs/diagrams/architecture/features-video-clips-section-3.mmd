@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Host as Host Feature
+    participant Section as VideoClipsSection
+    participant Enrich as AIEnrichSection
+    participant Worker as Clip Extraction Handler
+    Host->>Section: Render props and current state
+    Section->>Section: Choose Generate or Regenerate label
+    Section->>Enrich: Forward props and Sparkles icon
+    Enrich-->>Host: Render action and status UI
+    Host->>Section: User activates extraction
+    Section->>Enrich: Invoke onEnrich
+    Enrich->>Host: Call onExtractClips
+    Host->>Worker: Start extraction
+    Worker-->>Host: Update processing or result state
+    Host->>Section: Re-render with updated state

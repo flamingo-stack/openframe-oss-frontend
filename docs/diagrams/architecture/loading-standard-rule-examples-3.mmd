@@ -1,0 +1,8 @@
+flowchart LR
+    Examples["RULE_EXAMPLES"] --> Engine["Loading-standard engine"]
+    Engine --> RuleIds["Rule IDs and descriptions"]
+    Engine --> Project["Synthetic project analysis"]
+    Scope["Loading-scope primitives"] -.-> Examples
+    Wrappers["Loading wrappers"] -.-> Examples
+    Skeletons["Shared skeleton primitives"] -.-> Examples
+    Engine --> HostGate["Host application gate"]

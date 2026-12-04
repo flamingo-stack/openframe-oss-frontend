@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Consumer as Web Consumer
+    participant Card as BrandAssociationCard
+    participant RuntimeHook as useNavLinkViaRuntime
+    participant Button as Shared Button
+    participant Runtime as Mounted Runtime
+    Consumer->>Card: Provide item and optional className
+    Card->>Card: Resolve icon element or component type
+    Card->>Card: Inspect targetPlatform
+    alt Named host platform
+        Card->>RuntimeHook: Pass link and targetPlatform
+        RuntimeHook-->>Card: Return linkProps
+        Card->>Button: Render outline button with linkProps
+        Consumer->>Button: Activate browse action
+        Button->>Runtime: Apply shared navigation rule
+    else Outside destination
+        Card->>Button: Render href with openInNewTab
+        Consumer->>Button: Activate browse action
+        Button-->>Consumer: Open destination in a new tab
+    end

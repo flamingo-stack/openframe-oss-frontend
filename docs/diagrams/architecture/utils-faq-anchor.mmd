@@ -1,0 +1,10 @@
+flowchart LR
+    SectionName["FAQ section name"] --> SectionSlug["faqSectionSlug"]
+    SectionSlug --> SectionAnchor["Section DOM id"]
+    FaqId["FAQ integer id"] --> ItemAnchor["faqItemAnchor"]
+    ItemAnchor --> ItemDomId["FAQ row DOM id"]
+    LocationHash["Browser location hash"] --> HashParser["parseFaqHash"]
+    HashParser --> SectionTarget["Section target"]
+    HashParser --> ItemTarget["Item target"]
+    SectionTarget --> SectionBehavior["Jump navigation and scroll spy"]
+    ItemTarget --> ItemBehavior["Expand row and scroll to question"]

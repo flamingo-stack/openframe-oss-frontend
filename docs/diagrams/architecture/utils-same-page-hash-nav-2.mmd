@@ -1,0 +1,16 @@
+flowchart TD
+    Start["Receive target"] --> BrowserCheck{{"Browser environment?"}}
+    BrowserCheck -->|"No"| Decline["Return false"]
+    BrowserCheck -->|"Yes"| Parse["Resolve target URL"]
+    Parse --> ParseOk{{"URL parses?"}}
+    ParseOk -->|"No"| Decline
+    ParseOk -->|"Yes"| SamePage{{"Same origin, pathname, and query?"}}
+    SamePage -->|"No"| Decline
+    SamePage -->|"Yes"| Normalize["Keep first hash segment"]
+    Normalize --> HashCheck{{"Hash exists or exact URL re-click?"}}
+    HashCheck -->|"No"| Decline
+    HashCheck -->|"Yes"| History["pushState or replaceState"]
+    History --> Event["Dispatch synthetic hashchange when URL changes"]
+    Event --> Resolve["Resolve target element"]
+    Resolve --> Scroll["Smooth scroll with header offset"]
+    Scroll --> Claim["Return true"]

@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant User as User
+    participant Renderer as Rich renderer
+    participant Engine as Markdown engine
+    participant API as Link resolver endpoint
+    participant App as Host navigation
+    User->>Renderer: Select internal Markdown link
+    Renderer->>Engine: Render shared link component
+    Engine->>API: POST link, currentPath, source
+    API-->>Engine: Candidate resolution result
+    Engine->>Engine: Narrow response fields
+    alt resolved document
+        Engine->>App: Navigate to resolvedPath
+    else folder without README
+        Engine->>App: Expand folder when resolvedPath exists
+    else not found or invalid
+        Engine-->>User: Leave link unchanged
+    end

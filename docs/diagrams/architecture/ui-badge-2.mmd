@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Render Badge"] --> Read["Read loading Prop"]
+    Read --> Scope["Read Loading Scope"]
+    Scope --> Check{"Explicit Or Ambient Loading?"}
+    Check -->|"Yes"| Skeleton["Render Badge Skeleton"]
+    Check -->|"No"| Classes["Resolve Variant Classes"]
+    Classes --> Merge["Merge className"]
+    Merge --> Div["Render Badge div With Props"]
+    Skeleton --> Unified["Render Unified Skeleton As span"]

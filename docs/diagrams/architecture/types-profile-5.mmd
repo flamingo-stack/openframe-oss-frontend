@@ -1,0 +1,13 @@
+flowchart TD
+    Request["Profile Requests"] --> Responses["Typed API Responses"]
+    Responses --> Store["Profile Data and Loading State"]
+    Store --> HeaderProps["ProfileHeaderProps"]
+    Store --> FavoritesProps["FavoriteProductsGridProps"]
+    Store --> CommentsProps["CommentsSectionProps"]
+    Store --> ActivityProps["ActivityItemProps"]
+    CommentsProps --> More["Optional Load More"]
+    More --> Request
+    HeaderProps --> Render["Profile Experience"]
+    FavoritesProps --> Render
+    CommentsProps --> Render
+    ActivityProps --> Render

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Consumer as "Consumer"
+    participant Metric as "MetricValue"
+    participant Scope as "Loading Scope"
+    participant Skeleton as "TextLineSkeleton"
+    Consumer->>Metric: "Pass value, label, and optional className"
+    Metric->>Scope: "Read useLoadingScope()"
+    alt Loading scope is inactive
+        Scope-->>Metric: "false"
+        Metric-->>Consumer: "Render value and label"
+    else Loading scope is active
+        Scope-->>Metric: "true"
+        Metric->>Skeleton: "Render h4 value placeholder"
+        Metric-->>Consumer: "Render skeleton and label"
+    end

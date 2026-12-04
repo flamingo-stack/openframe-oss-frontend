@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Ready
+    Ready --> Reading: User requests a page
+    Reading --> ReadingWithCount: Count is already known
+    Reading --> InitialSkeleton: Count is unknown
+    ReadingWithCount --> Ready: Response received
+    InitialSkeleton --> Ready: Response received
+    Ready --> FirstPage: Reset completed
+    FirstPage --> Ready: Next page available

@@ -1,0 +1,10 @@
+flowchart LR
+    HostHeader["Hub or Console Header"] --> Button["Navigation Ticket Alerts Button"]
+    Button --> Live["Optional Ticket Live Provider"]
+    Button --> Runtime["Chat Runtime"]
+    Button --> LinkBuilder["Ticket Deep-Link Builder"]
+    Button --> Header["Shared Header Button"]
+    Button --> Badge["Unread Count Badge"]
+    Header --> User["Signed-In User"]
+    LinkBuilder --> TicketSurface["Host Ticket Surface"]
+    Runtime --> TicketSurface

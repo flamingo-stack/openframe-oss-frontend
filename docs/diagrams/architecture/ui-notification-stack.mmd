@@ -1,0 +1,10 @@
+flowchart TD
+    Caller["Host application"] --> Items["Oldest-first notification items"]
+    Items --> Stack["NotificationStack"]
+    Stack --> Window["Visible notification window"]
+    Stack --> Timing["Linger and fold timers"]
+    Stack --> Motion["Framer Motion transitions"]
+    Stack --> Pile["Folded pile edges"]
+    Window --> Nodes["Caller-provided notification nodes"]
+    Motion --> Nodes
+    Pile --> Nodes

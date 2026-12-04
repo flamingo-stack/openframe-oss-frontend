@@ -1,0 +1,7 @@
+flowchart TD
+    Surface["Sortable Surface"] --> Capability["useDragAndDropEnabled()"]
+    Capability --> Decision{{"Drag And Drop Enabled?"}}
+    Decision -->|"Yes"| Desktop["Initialize Drag Handle Interaction"]
+    Decision -->|"No"| Mobile["Render Explicit Move Controls"]
+    Desktop --> Reorder["Apply Reorder Through Feature State"]
+    Mobile --> Reorder

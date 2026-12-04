@@ -1,0 +1,8 @@
+flowchart LR
+    Consumer["Legal document consumer"] --> Hook["useLegalDocs hook"]
+    Hook --> Guard["Response validation and normalization"]
+    Hook --> Fetch["contentFetch"]
+    Fetch --> Endpoint["Legal document endpoint"]
+    Guard --> State["data, isLoading, error"]
+    State --> Consumer
+    Scope["Loading scope"] --> Hook

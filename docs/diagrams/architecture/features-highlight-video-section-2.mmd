@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant User as User
+    participant Section as HighlightVideoSection
+    participant Parent as Parent Workflow
+    participant Service as Generation or Upload Service
+
+    User->>Section: Choose duration
+    Section->>Parent: onTargetDurationChange(seconds)
+    User->>Section: Request AI generation
+    Section->>Parent: onGenerateHighlight()
+    Parent->>Service: Start generation
+    Service-->>Parent: Progress and status updates
+    Parent-->>Section: isGenerating, generationProgress, generationStatus
+    Section-->>User: Updated status and preview
+    User->>Section: Choose video file
+    Section->>Parent: onUploadHighlight(file)
+    Parent->>Service: Upload file
+    Service-->>Parent: Uploaded video URL
+    Parent-->>Section: highlightVideoUrl and metadata
+    Section-->>User: Video preview

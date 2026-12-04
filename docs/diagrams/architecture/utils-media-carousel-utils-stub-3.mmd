@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Producer as Producer
+    participant Adapter as Media Accessors
+    participant Surface as Carousel Surface
+    Producer->>Adapter: Provide MediaItem
+    Surface->>Adapter: Read getMediaType(item)
+    Adapter-->>Surface: Return image, video, or youtube
+    Surface->>Adapter: Read getMediaSrc(item)
+    Adapter-->>Surface: Return source string
+    Surface->>Adapter: Read getMediaPoster(item)
+    Adapter-->>Surface: Return poster or undefined
+    Surface->>Surface: Select type-specific presentation

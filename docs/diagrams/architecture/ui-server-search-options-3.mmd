@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Render With Options And Selected Values"] --> Enabled{{"Enabled?"}}
+    Enabled -->|"No"| Existing["Return Existing Map"]
+    Enabled -->|"Yes"| Iterate["Visit Each Selected Value"]
+    Iterate --> Current{{"Current Option Exists?"}}
+    Current -->|"Yes"| StoreCurrent["Store Current Option"]
+    Current -->|"No"| Remembered{{"Remembered Option Exists?"}}
+    Remembered -->|"Yes"| StoreRemembered["Store Remembered Option"]
+    Remembered -->|"No"| Skip["Skip Value"]
+    StoreCurrent --> More{{"More Selected Values?"}}
+    StoreRemembered --> More
+    Skip --> More
+    More -->|"Yes"| Iterate
+    More -->|"No"| ReturnMap["Return Selection-Bounded Map"]

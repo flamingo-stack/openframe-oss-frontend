@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Host as URL-Minting Host
+    participant BrowserUrl as Browser URL
+    participant Proxy as Auth-Wall Proxy
+    participant Widget as Floating Walkthrough Video
+    Host->>Host: Call withWalkthroughOpenParam(url)
+    Host->>BrowserUrl: Navigate to URL with walkthrough=1
+    BrowserUrl->>Proxy: Optional authentication redirect
+    Proxy->>BrowserUrl: Preserve walkthrough parameter
+    BrowserUrl->>Widget: Page loads with walkthrough parameter
+    Widget->>Widget: Detect parameter presence
+    Widget->>Widget: Open theater view paused

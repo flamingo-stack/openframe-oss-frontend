@@ -1,0 +1,10 @@
+flowchart TD
+    HostPage["Host Page"] --> PictureBoundary["PagePicture Context"]
+    PictureBoundary --> PicturedPage["Reused Product Page"]
+    PicturedPage --> PageTitle["PageTitle"]
+    PageTitle --> PictureState["Page Picture State"]
+    PageTitle --> LoadingState["Loading Scope State"]
+    PictureState --> RenderDecision["Element Selection"]
+    LoadingState --> RenderDecision
+    RenderDecision --> Heading["h1 Outside Special Scopes"]
+    RenderDecision --> PlainBox["div Inside Picture Or Loading Scope"]

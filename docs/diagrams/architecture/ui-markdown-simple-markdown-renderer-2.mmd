@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Consumer as Application Consumer
+    participant Renderer as SimpleMarkdownRenderer
+    participant Engine as MarkdownEngine
+    participant Gate as Engine Gate
+    participant Body as Markdown Engine Implementation
+    participant View as Rendered View
+    Consumer->>Renderer: Pass MarkdownEngine-compatible props
+    Renderer->>Engine: Reuse the memoized engine identity
+    Engine->>Gate: Evaluate loading scope, loading flag, and content
+    alt Loading or empty scoped content
+        Gate-->>View: Render Markdown Engine Skeleton
+    else Content is ready
+        Gate->>Body: Render Markdown content
+        Body-->>View: Return sanitized rendered output
+    end
+    View-->>Consumer: Display Markdown UI

@@ -1,0 +1,13 @@
+flowchart LR
+    Config["Step configuration"] --> Render["Walkthrough render"]
+    Persisted["Persisted state"] --> Render
+    Verified["Verified completion map"] --> Sync["Completion synchronization"]
+    Sync --> Persisted
+    Render --> Flags["Completed, skipped, and loading flags"]
+    Flags --> Card["Step card"]
+    Card --> Action["User action"]
+    Card --> Skip["User skip"]
+    Action --> Callback["Host onAction"]
+    Callback --> Check["Optional checkComplete"]
+    Check --> Persisted
+    Skip --> Persisted

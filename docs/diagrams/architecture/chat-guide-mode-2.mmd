@@ -1,0 +1,8 @@
+flowchart TD
+    Root["Full-width accent banner"] --> CompassNode["Compass icon"]
+    Root --> LabelNode["Flexible truncated label"]
+    Root --> TooltipDecision{{"Tooltip provided?"}}
+    TooltipDecision -->|"No"| NoHelp["No help control"]
+    TooltipDecision -->|"Yes"| HelpButton["Inline help button"]
+    HelpButton --> Question["Question-circle icon"]
+    HelpButton --> HelpContent["Explanatory tooltip"]

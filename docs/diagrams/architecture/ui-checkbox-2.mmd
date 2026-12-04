@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Render Checkbox"] --> Read["Read Loading Scope and loading Prop"]
+    Read --> Decide{"Loading Active?"}
+    Decide -->|"Yes"| Skeleton["Render Unified Skeleton"]
+    Decide -->|"No"| Root["Render Radix Checkbox Root"]
+    Root --> Indicator["Render Checkbox Indicator"]
+    Indicator --> Mark["Render Checkmark Icon"]

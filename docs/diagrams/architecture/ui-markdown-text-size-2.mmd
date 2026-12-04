@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Optional TextSizeConfig"] --> Missing{{"Configuration provided?"}}
+    Missing -->|"No"| Default["Return default preset"]
+    Missing -->|"Yes"| Kind{{"Configuration kind"}}
+    Kind -->|"Preset string"| Named["Return named preset"]
+    Kind -->|"Preset and overrides"| MergePreset["Merge overrides over named preset"]
+    Kind -->|"Partial class map"| MergeDefault["Merge map over default preset"]
+    Default --> Complete["Complete element class map"]
+    Named --> Complete
+    MergePreset --> Complete
+    MergeDefault --> Complete

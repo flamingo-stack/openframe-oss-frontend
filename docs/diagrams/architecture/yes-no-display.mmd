@@ -1,0 +1,9 @@
+flowchart TD
+    Source["Feature source value"] --> Evaluator["evaluateFeatureValue"]
+    Evaluator --> Boolean["Normalized boolean"]
+    Boolean --> Display["YesNoDisplay"]
+    Display --> Positive["Positive state"]
+    Display --> Negative["Negative state"]
+    Positive --> Check["Check-circle icon and positive text"]
+    Negative --> Cross["X-circle icon and secondary text"]
+    Custom["Optional custom text"] --> Display

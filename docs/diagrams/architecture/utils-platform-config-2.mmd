@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Caller as "UI caller"
+    participant Utils as "Utils Platform Config"
+    participant Brand as "Platform identity"
+    participant Mark as "Platform mark loader"
+    Caller->>Utils: Request icon or transform config
+    Utils->>Brand: Resolve accent class
+    Brand-->>Utils: Return brand class
+    Utils->>Mark: Create PlatformMark with platform and size
+    Mark-->>Utils: Return renderable mark
+    Utils-->>Caller: Return icon or selector option

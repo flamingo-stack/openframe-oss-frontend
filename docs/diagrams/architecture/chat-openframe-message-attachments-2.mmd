@@ -1,0 +1,9 @@
+flowchart TD
+    Input["Attachment list"] --> ImageCheck{"Image media type?"}
+    ImageCheck -->|"No"| File["File tile"]
+    ImageCheck -->|"Yes"| PictureCheck{"Own picture available?"}
+    PictureCheck -->|"Yes"| Thumbnail["Image thumbnail"]
+    PictureCheck -->|"No"| Resolve["Resolve host preview"]
+    Resolve -->|"Pending"| Skeleton["Pending thumbnail skeleton"]
+    Resolve -->|"Ready"| Thumbnail
+    Resolve -->|"Rejected or unavailable"| File

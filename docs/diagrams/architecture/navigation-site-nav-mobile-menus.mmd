@@ -1,0 +1,8 @@
+flowchart LR
+    Config["Site navigation configuration"] --> Predicate["siteNavHasMobileMenus"]
+    Predicate --> Header["Mobile menu button"]
+    Predicate --> Sheet["Mobile navigation sheet"]
+    Config --> Menus["Standard menus"]
+    Config --> MobileMenus["Mobile-specific menus"]
+    Menus --> Predicate
+    MobileMenus --> Predicate

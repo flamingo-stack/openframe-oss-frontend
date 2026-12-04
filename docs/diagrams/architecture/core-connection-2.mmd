@@ -1,0 +1,11 @@
+flowchart TD
+    New["Create connection"] --> ReadState["Read buffer"]
+    New --> SmallState["Flattened small writes"]
+    New --> LargeState["Queued large writes"]
+    New --> FlushState["Flush not required"]
+    SmallState --> Write["Poll write"]
+    LargeState --> Write
+    Write --> Bytes["Update output byte count"]
+    Write --> FlushState2["Flush becomes available"]
+    FlushState2 --> Flush["Poll flush"]
+    Flush --> FlushState

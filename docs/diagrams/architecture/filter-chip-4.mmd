@@ -1,0 +1,7 @@
+flowchart TD
+    Source["Filter Data Source"] --> Parent["Parent Filter Controller"]
+    Parent --> Props["Chip Props"]
+    Props --> Chip["FilterChip"]
+    Chip --> Event["Click or Remove Event"]
+    Event --> Parent
+    Parent --> Source

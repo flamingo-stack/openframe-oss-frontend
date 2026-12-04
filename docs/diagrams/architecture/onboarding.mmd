@@ -1,0 +1,14 @@
+flowchart TD
+    ProgressStore["Onboarding progress state"] --> StepRules["Canonical step rules"]
+    StepRules --> TenantSurface["Tenant Initial Setup"]
+    StepRules --> UserSurface["User Get Started"]
+    Metadata["Static user step metadata"] --> UserSurface
+    AccordionHook["Single-open accordion hook"] --> Accordion["Accordion rows"]
+    Accordion --> TenantSurface
+    Accordion --> UserSurface
+    MeetingQuery["Scheduling links query"] --> MeetingSelection["Onboarding link selection"]
+    MeetingSelection --> Promo["Book a call promo"]
+    Promo --> Scheduler["HubSpot meeting scheduler"]
+    SharedCore["OpenFrame frontend core"] --> Accordion
+    SharedCore --> Promo
+    SharedCore --> Scheduler

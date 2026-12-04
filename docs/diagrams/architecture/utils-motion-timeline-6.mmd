@@ -1,0 +1,5 @@
+flowchart LR
+    Timeline["Utils Motion Timeline"] --> Motion["Utils Motion"]
+    Motion --> Easing["MOTION_EASING.enter"]
+    Timeline --> WebApi["Web Animations API"]
+    Timeline --> Timers["setTimeout"]

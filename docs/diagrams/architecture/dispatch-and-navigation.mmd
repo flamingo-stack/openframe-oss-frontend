@@ -1,0 +1,19 @@
+flowchart TD
+    Ref["ChatRef record descriptor"] --> Destination["useRecordDestination"]
+    Destination --> Registry["CHAT_CARD_REGISTRY"]
+    Destination --> Fetch["useChatCardItem"]
+    Registry --> Loader["ChatCardLoader"]
+    Fetch --> Loader
+    Loader --> Card["Compact entity card"]
+    Loader --> Disclosure["Optional media disclosure"]
+    Loader --> Failure["Visible load failure"]
+    Card --> NavWrap["RecordNavWrap"]
+    NavWrap --> Execute["executeNavigation"]
+    Ref --> Chip["RecordChip"]
+    Chip --> Anchor["RecordAnchor"]
+    Anchor --> NavWrap
+    Runtime["Chat runtime"] --> Destination
+    Runtime --> Execute
+    Actions["Record action handlers"] --> Menu["Record menus"]
+    Menu --> Card
+    Menu --> Chip

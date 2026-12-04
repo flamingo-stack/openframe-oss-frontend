@@ -1,0 +1,7 @@
+flowchart TD
+    Input["External or indexed record"] --> Projection["Server-side projection"]
+    Projection --> Contract["Entity type contract"]
+    Contract --> Message["Chat message or API response"]
+    Message --> Resolver["Card and navigation resolver"]
+    Resolver --> Display["Rendered entity card"]
+    Resolver --> Destination["Source destination"]

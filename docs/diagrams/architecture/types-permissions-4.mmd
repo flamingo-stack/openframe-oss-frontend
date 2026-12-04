@@ -1,0 +1,6 @@
+flowchart LR
+    CategoryAction["Category Approval Action"] --> CategoryCallback["onCategoryPermissionChange"]
+    CategoryCallback --> ResolvePolicies["Resolve Policies in Category"]
+    ResolvePolicies --> ApplyLevel["Apply One Approval Level"]
+    ApplyLevel --> RefreshCategories["Return Updated Categories"]
+    RefreshCategories --> PanelView["Refresh Panel View"]

@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Render InputTrigger"] --> Check["Is selectedLabel absent or empty?"]
+    Check -->|"Yes"| Placeholder["Render placeholder with secondary text"]
+    Check -->|"No"| Value["Render selectedLabel with primary text"]
+    Placeholder --> Title["Use placeholder as title"]
+    Value --> StringCheck["Is selectedLabel a string?"]
+    StringCheck -->|"Yes"| ValueTitle["Use selected label as title"]
+    StringCheck -->|"No"| NoTitle["Do not synthesize a title"]

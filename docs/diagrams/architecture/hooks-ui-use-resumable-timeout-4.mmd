@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> NewWait
+    NewWait --> Running : running is true
+    NewWait --> Paused : running is false
+    Running --> Paused : running becomes false
+    Paused --> Running : running becomes true
+    Running --> Elapsed : duration is reached
+    Elapsed --> NewWait : resetKey changes
+    Running --> NewWait : resetKey changes
+    Paused --> NewWait : resetKey changes

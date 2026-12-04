@@ -1,0 +1,9 @@
+flowchart TD
+    Container["Advanced page container"] --> HeaderCheck{{"Show header?"}}
+    HeaderCheck -->|"No"| ContentArea["Content area"]
+    HeaderCheck -->|"Yes"| CustomHeader{{"Custom header content?"}}
+    CustomHeader -->|"Yes"| HeaderContent["Caller-supplied header content"]
+    CustomHeader -->|"No"| VariantHeader["List, detail, form, or content header"]
+    HeaderContent --> ContentArea
+    VariantHeader --> ContentArea
+    ContentArea --> Children["Page children"]

@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Caller as "Caller"
+    participant Input as "Input"
+    participant Scope as "Loading scope"
+    participant Native as "Native input"
+    Caller->>Input: Set pending or enter loading scope
+    Input->>Scope: Read loading state
+    alt Pending action
+        Input-->>Caller: Show spinner and hide end adornment
+        Input->>Native: Keep value input available
+    else Loading scope with no user value
+        Input-->>Caller: Show value skeleton
+        Input->>Native: Keep mounted and hide visually
+    else Loading scope with user value
+        Input->>Native: Keep typed value visible
+    end

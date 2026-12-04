@@ -1,0 +1,7 @@
+flowchart TD
+    Props["Native Button Props Plus Header Props"] --> State["Derive Active, Compact, and Indicator Modes"]
+    State --> Classes["Compose Variant and Layout Classes"]
+    State --> Content["Choose Icon or Icon Plus Dot"]
+    Classes --> Shared["Shared Button Component"]
+    Content --> Shared
+    Shared --> DOM["Interactive Button Element"]

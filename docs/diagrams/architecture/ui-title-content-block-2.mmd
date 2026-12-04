@@ -1,0 +1,8 @@
+sequenceDiagram
+    participant Caller as Consumer
+    participant Block as TitleContentBlock
+    participant React as React renderer
+    Caller->>Block: Provide title, content, and optional props
+    Block->>Block: Resolve defaults and spacing class
+    Block->>React: Render wrapper, title element, and content element
+    React-->>Caller: Display grouped title and content

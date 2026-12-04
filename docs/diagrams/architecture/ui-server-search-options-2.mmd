@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Render With Options"] --> Enabled{{"Enabled?"}}
+    Enabled -->|"No"| PassThrough["Return Current Options"]
+    Enabled -->|"Yes"| Loading{{"Loading?"}}
+    Loading -->|"No"| Settle["Remember Current Options"]
+    Loading -->|"Yes"| Empty{{"Options Empty?"}}
+    Empty -->|"Yes"| Fallback["Return Last Settled Options"]
+    Empty -->|"No"| PassThrough
+    Settle --> PassThrough

@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Expanded
+    Expanded --> Minimized: minimized becomes true
+    Minimized --> Expanded: minimized becomes false
+    Expanded: Logo visible
+    Expanded: Wordmark opacity 100 percent
+    Expanded: Wordmark left margin spacing extra small
+    Minimized: Logo visible
+    Minimized: Wordmark opacity 0 percent
+    Minimized: Wordmark left margin zero

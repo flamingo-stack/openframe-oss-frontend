@@ -1,0 +1,14 @@
+flowchart TD
+    Context["AuthContextType"] --> UserState["user: AuthUser or null"]
+    Context --> StatusState["status: AuthStatus"]
+    Context --> LoadingState["isLoading"]
+    Context --> AdminState["isSuperAdmin"]
+    SignIn["signInWithSSO"] --> Context
+    SignOut["signOut"] --> Context
+    UserState --> Header["Account and Navigation UI"]
+    UserState --> Profile["User Profile Surfaces"]
+    StatusState --> Guard["Route Protection"]
+    LoadingState --> LoadingView["Loading View"]
+    AdminState --> AdminFeatures["Administrator Features"]
+    JWT["JWTClaims"] --> TokenValidation["Token Validation"]
+    TokenValidation --> Context

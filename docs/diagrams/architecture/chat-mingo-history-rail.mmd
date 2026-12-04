@@ -1,0 +1,9 @@
+flowchart LR
+    App["OpenFrame OSS Frontend"] --> Rail["Chat Mingo History Rail"]
+    Rail --> History["Mingo Chat History"]
+    Rail --> Empty["Chat List Empty State"]
+    Rail --> Error["Chat List Load Error"]
+    Rail --> Scope["Tab Selector"]
+    Rail --> NewChat["Start New Chat Button"]
+    History --> Dialogs["Host-supplied dialogs"]
+    History --> Actions["Host callbacks"]

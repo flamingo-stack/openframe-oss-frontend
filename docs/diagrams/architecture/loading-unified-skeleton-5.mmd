@@ -1,0 +1,8 @@
+flowchart LR
+    Request["Feature request pending"] --> Loading["Feature chooses loading composition"]
+    Loading --> Primitive["Render skeleton primitive"]
+    Primitive --> Stable["Reserve loaded geometry"]
+    Request --> Result{{"Data available?"}}
+    Result -->|"no"| Loading
+    Result -->|"yes"| Content["Render loaded content"]
+    Stable --> Content

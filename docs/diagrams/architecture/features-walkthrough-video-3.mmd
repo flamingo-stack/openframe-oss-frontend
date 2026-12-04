@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Poster
+    Poster --> Preview: Mouse hover or keyboard intent
+    Preview --> Theater: Activate card
+    Theater --> Resume: Close before completion
+    Theater --> Poster: Close after completion or near start
+    Resume --> Theater: Activate continuation
+    Resume --> Poster: Playback ends
+    Preview --> Poster: Pointer leaves or focus leaves
+    Poster --> Theater: Host open or deep link

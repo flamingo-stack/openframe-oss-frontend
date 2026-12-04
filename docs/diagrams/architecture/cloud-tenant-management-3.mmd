@@ -1,0 +1,16 @@
+stateDiagram-v2
+    [*] --> New
+    New --> ConsentLinkIssued: Start consent
+    ConsentLinkIssued --> ConsentLinkIssued: Reconnect or replace link
+    ConsentLinkIssued --> Connected: Provider consent succeeds
+    ConsentLinkIssued --> ConsentFailed: Provider rejects or fails
+    ConsentFailed --> ConsentLinkIssued: Reconnect
+    Connected --> Paused: Pause sync
+    Paused --> Connected: Resume sync
+    Connected --> ReconnectRequired: Consent revoked or incomplete
+    ReconnectRequired --> ConsentLinkIssued: Reconnect
+    Connected --> Disconnected: Disconnect
+    Paused --> Disconnected: Disconnect
+    Disconnected --> ConsentLinkIssued: Reconnect
+    Disconnected --> Deleted: Delete connection
+    Deleted --> [*]

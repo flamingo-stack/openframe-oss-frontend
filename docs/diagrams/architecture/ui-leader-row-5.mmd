@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Caller
+    participant LeaderRow
+    participant Scope
+    participant Skeleton
+    Caller->>LeaderRow: Provide label, value, tones, and status
+    LeaderRow->>Scope: Read loading scope
+    Scope-->>LeaderRow: Active or inactive
+    LeaderRow->>LeaderRow: Determine loading state
+    alt Loading state
+        LeaderRow->>Skeleton: Render placeholder bars
+        Skeleton-->>Caller: Stable loading row
+    else Ready state
+        LeaderRow-->>Caller: Render supplied nodes with tone classes
+    end

@@ -1,0 +1,14 @@
+flowchart TD
+    Runtime["Rich Markdown Runtime"] --> Social["Social Embed Clients"]
+    Runtime --> LinkPreview["Open Graph Link Preview"]
+    Runtime --> MarkdownImage["Markdown Image"]
+    ViewerShell["Embed Viewer Frame"] --> Iframe["Embed Iframe"]
+    ViewerShell --> Loading["Loading and Empty States"]
+    Figma["Figma Embed"] --> ViewerShell
+    Claude["Claude Embed"] --> ViewerShell
+    Sheets["Google Sheets Viewer"] --> ViewerShell
+    PDF["PDF Viewer"] --> ViewerShell
+    Social --> Containers["Provider Containers"]
+    LinkPreview --> Containers
+    Containers --> CardSurface["Responsive Card Surface"]
+    Iframe --> External["External or Mirrored Content"]

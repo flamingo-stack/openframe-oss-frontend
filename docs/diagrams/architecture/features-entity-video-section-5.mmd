@@ -1,0 +1,35 @@
+classDiagram
+    class EntityVideoSection {
+        +EntityVideoSectionProps props
+        +resolveCaptionUrls()
+        +selectFullVideo()
+        +renderVideoContent()
+    }
+    class EntityVideoSectionProps {
+        +string mainVideoUrl
+        +string youtubeUrl
+        +string highlightVideoUrl
+        +string videoSummary
+        +VideoTeaser[] videoBites
+        +string captionsUrl
+        +EntityIdentity captionsEntity
+    }
+    class Video {
+        +renderPlayback()
+        +renderCaptions()
+    }
+    class VideoBitesStrip {
+        +renderBites()
+        +handleNavigation()
+    }
+    class CaptionsRuntime {
+        +forEntityId(type, id)
+    }
+    class MarkdownRenderer {
+        +render(content)
+    }
+    EntityVideoSection --> EntityVideoSectionProps
+    EntityVideoSection --> Video
+    EntityVideoSection --> VideoBitesStrip
+    EntityVideoSection --> CaptionsRuntime
+    EntityVideoSection --> MarkdownRenderer

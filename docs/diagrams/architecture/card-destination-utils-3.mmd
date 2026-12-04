@@ -1,0 +1,7 @@
+flowchart TD
+    Href["Resolved CTA Href"] --> Relative{"Relative Href?"}
+    Relative -->|"Yes"| Host["hostRoute = true"]
+    Relative -->|"No"| External["hostRoute = false"]
+    Host --> Router["Host Click Router"]
+    External --> Policy["Shared New-Tab Policy"]
+    Policy --> Router

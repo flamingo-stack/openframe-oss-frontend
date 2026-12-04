@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant User
+    participant Row as "Approval sub-row"
+    participant Mutation as "Approve request mutation"
+    participant Server
+    participant Page as "Notifications page"
+
+    User->>Row: Choose approve or reject
+    Row->>Row: Set optimistic status
+    Row->>Mutation: Submit approval decision
+    Mutation->>Server: Resolve approval request
+    Server-->>Mutation: Success or failure
+    alt Success
+        Mutation-->>Row: Decision accepted
+        Row->>Page: Notify resolved notification
+        Page->>Server: Refetch visible page
+    else Failure
+        Mutation-->>Row: Decision rejected
+        Row->>Row: Roll back optimistic status
+    end

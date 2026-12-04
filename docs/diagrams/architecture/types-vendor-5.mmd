@@ -1,0 +1,28 @@
+erDiagram
+    CATEGORY ||--o{ SUBCATEGORY : contains
+    SUBCATEGORY ||--o{ FEATURE : defines
+    FEATURE ||--o{ VENDOR_FEATURE : evaluates
+    VENDOR ||--o{ VENDOR_FEATURE : supports
+    CATEGORY {
+        number id
+        string name
+    }
+    SUBCATEGORY {
+        number id
+        string name
+    }
+    FEATURE {
+        string id
+        string name
+        string importance
+    }
+    VENDOR {
+        number id
+        string title
+        string slug
+    }
+    VENDOR_FEATURE {
+        boolean feature_value
+        string display_value
+        string notes
+    }

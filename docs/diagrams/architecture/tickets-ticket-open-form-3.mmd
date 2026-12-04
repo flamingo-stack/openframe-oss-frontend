@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant User
+    participant Form as Tickets Ticket Open Form
+    participant Uploads as Shared Attachment Hook
+    participant Parent as Ticket Center Parent
+    User->>Form: Enter subject and message
+    User->>Form: Select optional files
+    Form->>Uploads: Add selected files
+    Uploads-->>Form: Attachment state and readiness flags
+    User->>Form: Select Open Ticket
+    Form->>Form: Recheck submission gates
+    Form->>Parent: Submit trimmed text and ready attachments
+    Parent-->>Form: Return success or failure
+    alt Submission succeeds
+        Form->>Form: Clear subject, message, and attachments
+    else Submission fails
+        Form->>Form: Preserve entered values for correction or retry
+    end

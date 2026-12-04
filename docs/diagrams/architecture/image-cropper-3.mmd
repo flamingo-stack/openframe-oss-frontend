@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant User
+    participant Cropper
+    participant Image
+    participant Canvas
+    participant Host
+    User->>Cropper: Apply crop
+    Cropper->>Cropper: Read croppedAreaPixels
+    Cropper->>Image: Load source with anonymous CORS mode
+    Image-->>Cropper: Loaded HTMLImageElement
+    Cropper->>Canvas: Create output canvas
+    Cropper->>Canvas: Draw selected source rectangle
+    Cropper->>Canvas: Apply circular mask when enabled
+    Canvas-->>Cropper: PNG Blob
+    Cropper->>Cropper: Convert Blob to data URL
+    Cropper-->>Host: onComplete(ImageCropperResult)

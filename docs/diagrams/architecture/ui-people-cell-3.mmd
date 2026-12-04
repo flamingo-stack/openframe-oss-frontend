@@ -1,0 +1,13 @@
+stateDiagram-v2
+    [*] --> Reading
+    Reading --> Loading: loading prop or loading scope
+    Loading --> Reading: loading completes
+    Reading --> Empty: people list is empty
+    Reading --> OnePerson: zero or one item normalized to PersonCell
+    Reading --> MultiplePeople: more than one item
+    Empty --> Fallback: fallback name displayed
+    OnePerson --> OneLine: lines equals 1
+    OnePerson --> TwoLines: lines equals 2
+    MultiplePeople --> NameSummary: first names displayed
+    NameSummary --> FullNameTooltip: pointer or focus reaches cell
+    OneLine --> SecondaryTooltip: secondary value exists

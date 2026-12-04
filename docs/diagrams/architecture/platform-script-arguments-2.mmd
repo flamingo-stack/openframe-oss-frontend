@@ -1,0 +1,10 @@
+flowchart LR
+    Rows["Argument list"] --> Row["One argument row"]
+    Row --> KeyColumn["Key column"]
+    Row --> ValueColumn["Value column"]
+    KeyColumn --> KeyField["Key field"]
+    ValueColumn --> ValueField["Value field"]
+    ValueColumn --> Delete["Delete action"]
+    Rows --> AddArea["Add area"]
+    AddArea --> NormalAdd["Ordinary add"]
+    AddArea --> SecretAdd["Optional secret add"]

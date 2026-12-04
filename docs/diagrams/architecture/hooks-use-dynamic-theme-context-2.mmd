@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Consumer as Theme-aware consumer
+    participant Hook as useDynamicThemeContext
+    participant Stub as Theme stub
+    Consumer->>Hook: Request theme context
+    Hook-->>Consumer: Return DynamicThemeContext
+    Consumer->>Stub: Read theme and isDark
+    Stub-->>Consumer: light and false
+    Consumer->>Stub: Apply color operation
+    Stub-->>Consumer: Return unchanged color or black text
+    Consumer->>Stub: Request theme mutation or transition
+    Stub-->>Consumer: Complete with no side effect

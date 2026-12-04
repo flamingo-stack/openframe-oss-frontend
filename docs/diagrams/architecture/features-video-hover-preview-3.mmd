@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant H as Host
+    participant S as Surface
+    participant F as Cover fallback
+    participant V as Video primitive
+    H->>S: Provide url, posterUrl, active, and mount state
+    S->>S: Convert source with toMuxPreviewUrl
+    S->>F: Resolve poster
+    alt Poster available
+        F-->>S: Poster source
+        S->>S: Render poster image
+    else No poster and preload none
+        F-->>S: No source
+        S->>S: Render flat surface
+    else No poster and facade allowed
+        F-->>S: No source
+        S->>V: Render first-frame facade
+    end
+    alt Player gate is open
+        S->>V: Render chromeless player
+        V-->>H: Playback and muted-fallback callbacks
+    end

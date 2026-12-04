@@ -1,0 +1,15 @@
+flowchart TD
+    Start["List receives dialogs"] --> Initial{"Initial history loading?"}
+    Initial -->|"Yes"| Skeleton["Render history skeleton"]
+    Initial -->|"No"| Error{"Load error?"}
+    Error -->|"Yes"| Retry["Render retry action"]
+    Error -->|"No"| Empty{"No dialogs and no draft?"}
+    Empty -->|"Yes"| EmptyState["Render contextual empty state"]
+    Empty -->|"No"| Render["Render day groups and rows"]
+    Render --> More{"More dialogs available?"}
+    More -->|"No"| Done["Stop"]
+    More -->|"Scroll mode"| Sentinel["Observe load-more sentinel"]
+    More -->|"Button mode"| Button["Render Show more"]
+    Sentinel --> Fetch["Call onLoadMore"]
+    Button --> Fetch
+    Fetch --> MoreSkeleton["Render loading-more skeleton rows"]

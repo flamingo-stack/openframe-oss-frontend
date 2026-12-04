@@ -1,0 +1,13 @@
+flowchart TD
+    Root["Rail root"] --> New["Pinned Start New Chat"]
+    Root --> ScopeCheck{{"Scope and handler provided?"}}
+    ScopeCheck -->|"Yes"| Scope["My Chats or All Chats selector"]
+    ScopeCheck -->|"No"| Content["Content state"]
+    Scope --> Content
+    Content --> ErrorCheck{{"Load error?"}}
+    ErrorCheck -->|"Yes"| Error["Retryable load error"]
+    ErrorCheck -->|"No"| LoadCheck{{"Loading?"}}
+    LoadCheck -->|"Yes"| History["Mingo Chat History loading state"]
+    LoadCheck -->|"No"| ListCheck{{"Dialogs or search query?"}}
+    ListCheck -->|"Yes"| History
+    ListCheck -->|"No"| Empty["No Current Chats empty state"]

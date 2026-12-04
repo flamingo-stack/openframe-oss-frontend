@@ -1,0 +1,9 @@
+flowchart LR
+    Caller["Metadata Consumer"] --> AssetFn["getPlatformAssetPaths"]
+    AssetFn --> UrlFn["getAppUrl"]
+    UrlFn --> Deployment["Deployment URL Resolver"]
+    Deployment --> BaseUrl["Base URL"]
+    BaseUrl --> Paths["OpenFrame Asset Paths"]
+    Paths --> Favicon["Favicon"]
+    Paths --> Manifest["Web Manifest"]
+    Paths --> SocialImages["Social Images"]

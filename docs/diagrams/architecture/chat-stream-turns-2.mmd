@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Send requested"] --> Guard["Stream available and not already writing"]
+    Guard -->|"No"| Reject["Resolve false"]
+    Guard -->|"Yes"| Optimistic["Begin optimistic SSE send"]
+    Optimistic --> Open["Create AbortController and open stream"]
+    Open --> Read["Read chunks asynchronously"]
+    Read --> Apply["Apply chunk to bound thread"]
+    Apply --> Read
+    Read -->|"Reader ends"| Flush["Flush pending deltas"]
+    Read -->|"Abort"| Flush
+    Read -->|"Failure"| Failure["Flush and record turn failure"]
+    Failure --> Flush
+    Flush --> End["End SSE turn when controller is still owned"]
+    End --> Settled["Notify settlement when not aborted"]
+    Settled --> Result["Resolve turn result"]

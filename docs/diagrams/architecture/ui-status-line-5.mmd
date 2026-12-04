@@ -1,0 +1,9 @@
+flowchart TD
+    StatusLine["StatusLine"] --> ClassMerge["cn Utility"]
+    StatusLine --> SuccessIcon["CheckCircleIcon"]
+    StatusLine --> ErrorIcon["XmarkCircleIcon"]
+    StatusLine --> PulseClass["LIVE_PULSE_CLASS"]
+    ClassMerge --> SharedStyles["Shared Design System Classes"]
+    SuccessIcon --> SharedIcons["Generated Icon Set"]
+    ErrorIcon --> SharedIcons
+    PulseClass --> SharedSurfaceStyles["Skeleton Surface Styles"]

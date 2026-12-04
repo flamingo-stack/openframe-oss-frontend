@@ -1,0 +1,16 @@
+flowchart TD
+    Start["Start recalculation"] --> Ready{"Required refs available?"}
+    Ready -->|"No"| Reset["Clear measured count"]
+    Ready -->|"Yes"| Empty{"Count is zero?"}
+    Empty -->|"Yes"| Zero["Set measured count to zero"]
+    Empty -->|"No"| Metrics["Read width, padding, and gap"]
+    Metrics --> InputCheck{"Reserve input width?"}
+    InputCheck -->|"Yes"| Reserve["Reserve placeholder or input minimum and one gap"]
+    InputCheck -->|"No"| Available["Calculate available tag width"]
+    Reserve --> Available
+    Available --> TagWidths["Read every tag copy width"]
+    TagWidths --> AllFit{"Do all tags fit?"}
+    AllFit -->|"Yes"| ShowAll["Show all tags"]
+    AllFit -->|"No"| BadgeSpace["Subtract overflow-badge width and gap"]
+    BadgeSpace --> Prefix["Fit the leading tag prefix"]
+    Prefix --> Result["Return visibleCount"]

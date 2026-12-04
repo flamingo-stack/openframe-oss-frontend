@@ -1,0 +1,9 @@
+flowchart LR
+    Entity["Video entity or identity"] --> Derive["Caption URL derivation"]
+    Runtime["Chat runtime endpoints"] --> Config["CaptionsEndpoints"]
+    Config --> Derive
+    Derive --> Default["Same-origin captions path"]
+    Derive --> Proxy["Embedder captions path"]
+    Default --> Track["Video track consumer"]
+    Proxy --> Track
+    Track --> Api["Captions API"]

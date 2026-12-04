@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant User
+    participant Composer
+    participant Tray
+    participant Server
+    participant Message
+    User->>Composer: Select files
+    Composer->>Tray: stageOpenFrameChecks
+    Tray-->>Composer: additions and queued IDs
+    Composer->>Server: Upload accepted files
+    Server-->>Tray: Upload and processing statuses
+    Tray->>Tray: applyOpenFrameServerStatus
+    Tray-->>Composer: Ready attachments
+    Composer->>Message: Send attachment metadata
+    Message->>Server: Create chat message
+    alt Send succeeds
+        Server-->>Message: Message accepted
+    else Send fails
+        Message-->>Tray: Restore sent files and refusals
+        Tray->>Tray: restoredOpenFrameItems
+    end

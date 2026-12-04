@@ -1,0 +1,8 @@
+flowchart TD
+    Payload["JetStream Account Payload"] --> Decode["Deserialize Numeric Limit"]
+    Decode --> Check{{"Value Is Negative?"}}
+    Check -->|"Yes"| NoneValue["Store None"]
+    Check -->|"No"| SomeValue["Store Some(value)"]
+    NoneValue --> LimitsValue["Populate Limits"]
+    SomeValue --> LimitsValue
+    LimitsValue --> Aggregate["Populate Account or Tier"]

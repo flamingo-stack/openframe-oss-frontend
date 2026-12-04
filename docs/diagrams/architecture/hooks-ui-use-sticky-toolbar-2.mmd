@@ -1,0 +1,6 @@
+flowchart TD
+    Toolbar["Mounted Toolbar"] --> Height["toolbar.offsetHeight"]
+    Height --> State["React height state"]
+    State --> Variable["--sticky-toolbar-h: Npx"]
+    Variable --> HeaderOffset["top-[var(--sticky-toolbar-h)]"]
+    HeaderOffset --> TableHeader["Table Header Position"]

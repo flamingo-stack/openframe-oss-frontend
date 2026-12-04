@@ -1,0 +1,25 @@
+classDiagram
+    class ChatUsagePanelData {
+        free
+        balance
+        companyLoading
+        context
+        breakdown
+    }
+    class ChatUsagePanel {
+        data
+        className
+        renders usage sections
+    }
+    class UsageFunctions {
+        reportedCompactionThreshold()
+        compactionThresholdOf()
+        contextRatio()
+        chatContextTone()
+        formatTokensFull()
+        formatTokensShort()
+        formatUsd()
+    }
+    ChatUsagePanelData --> ChatUsagePanel : supplied by host
+    ChatUsagePanel --> UsageFunctions : calculates and formats
+    UsageFunctions --> ChatUsagePanel : shared display values

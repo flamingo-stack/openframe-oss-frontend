@@ -1,0 +1,7 @@
+flowchart LR
+    StorageWriter["Storage writer"] -->|"localStorageUpdate"| EventBus["Page event dispatch"]
+    EventBus --> Decoder["readLocalStorageUpdateDetail"]
+    Decoder --> StorageListener["Storage listeners"]
+    Contract["LocalStorageUpdateDetail"] -.-> Decoder
+    Contract -.-> StorageWriter
+    Contract -.-> StorageListener

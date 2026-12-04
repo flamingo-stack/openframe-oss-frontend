@@ -1,0 +1,8 @@
+flowchart LR
+    Types["Video Processing Types"] --> Shared["Features Video Bites Shared"]
+    Shared --> Strip["Video Bites Strip"]
+    Shared --> Display["Video Bites Display"]
+    Shared --> Featured["Featured Video Bites Data Layer"]
+    Shared --> Admin["Hub Admin Editor"]
+    Strip --> Client["Client Video Surface"]
+    Featured --> Server["Server Data Surface"]

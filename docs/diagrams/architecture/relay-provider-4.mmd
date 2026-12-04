@@ -1,0 +1,5 @@
+flowchart TD
+    React["React Runtime"] --> ProviderImplementation["Relay Provider Implementation"]
+    ReactRelay["React Relay"] --> ProviderImplementation
+    LocalEnvironment["Local Relay Environment"] --> ProviderImplementation
+    ProviderImplementation --> ApplicationTree["Application Tree"]

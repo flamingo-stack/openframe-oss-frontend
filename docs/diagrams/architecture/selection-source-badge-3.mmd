@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant Parent as Calling component
+    participant Badge as Selection Source Badge
+    participant Tag as VendorTag
+    participant Scope as Loading scope
+
+    Parent->>Badge: Pass source and hidden
+    Badge->>Badge: Check source
+    alt source is absent
+        Badge-->>Parent: null
+    else source is present
+        Badge->>Badge: Lowercase source
+        Badge->>Tag: Render type and size sm
+        Tag->>Scope: Read loading state
+        alt loading state is active
+            Scope-->>Tag: Loading
+            Tag-->>Parent: Small tag skeleton
+        else loading state is inactive
+            Tag-->>Parent: Label, icon, and styled tag
+        end
+    end

@@ -1,0 +1,10 @@
+flowchart TD
+    Parent["Ticket center parent"] -->|"ticket and interaction callbacks"| Row["TicketRow"]
+    Row -->|"loading branch"| LoadingScope["Loading scope"]
+    LoadingScope --> LoadingTile["ChatTicketItem loading form"]
+    Row -->|"loaded branch"| Loaded["TicketRowLoaded"]
+    Loaded --> Summary["ChatTicketItem summary tile"]
+    Loaded --> Collapsible["Collapsible container"]
+    Collapsible --> DrawerContent["CollapsibleContent"]
+    DrawerContent --> Drawer["TicketDetailDrawer"]
+    Loaded -->|"scroll coordination"| Scroll["scrollElementIntoView"]

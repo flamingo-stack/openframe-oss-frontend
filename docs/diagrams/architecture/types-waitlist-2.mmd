@@ -1,0 +1,29 @@
+classDiagram
+    class ContactFields {
+        <<shared contract>>
+        person fields
+    }
+    class CreateWaitlistEntry {
+        email
+        platform_id
+        optional signup context
+        optional attribution fields
+        optional rdt_cid
+    }
+    class WaitlistEntry {
+        id
+        email
+        platform_id
+        timestamps
+        optional integration data
+        optional platform relation
+        optional cohort data
+    }
+    class WaitlistResponse {
+        success
+        optional data
+        optional error
+    }
+    ContactFields <|-- CreateWaitlistEntry
+    ContactFields <|-- WaitlistEntry
+    WaitlistResponse o-- WaitlistEntry

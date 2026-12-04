@@ -1,0 +1,8 @@
+flowchart TD
+    MessageTypes["Chat Message Types"] --> EventData["Ticket Event Data"]
+    MessageTypes --> EventKinds["Ticket Event Kind Constants"]
+    Icons["Generated Chat Icons"] --> TicketEventMessage["Ticket Event Message"]
+    EventData --> TicketEventMessage
+    EventKinds --> TicketEventMessage
+    AssistantInfo["AI Assistant Info"] --> TicketEventMessage
+    TicketEventMessage --> Receipt["Rendered Ticket Receipt"]

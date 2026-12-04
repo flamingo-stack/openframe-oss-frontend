@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant User
+    participant Modal
+    participant Fleet
+    participant Directory
+    User->>Modal: Open link device
+    Modal->>Fleet: Read eligible devices and suggestions
+    Fleet-->>Modal: Machine list
+    User->>Modal: Search and select machine
+    Modal->>Directory: linkDirectoryDevice
+    Directory-->>Modal: Device or user errors
+    Modal-->>User: Success or failure toast
+    Modal-->>User: Refresh account devices after success

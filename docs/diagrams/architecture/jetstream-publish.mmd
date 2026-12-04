@@ -1,0 +1,6 @@
+flowchart LR
+    Caller["Desktop Application"] --> Client["async_nats JetStream Client"]
+    Client --> Server["NATS JetStream Server"]
+    Server --> Client
+    Client --> Ack["PublishAck"]
+    Ack --> Caller

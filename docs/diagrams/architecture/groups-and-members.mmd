@@ -1,0 +1,10 @@
+flowchart LR
+    Group["Directory group"] --> GroupRow["GroupRow"]
+    GroupRow --> GroupTable["Group table"]
+    Group --> Members["MemberRow list"]
+    Members --> UserMember["User member"]
+    Members --> GroupMember["Nested group"]
+    Members --> DeviceMember["Device member"]
+    UserMember --> Customers["Customer claims"]
+    DeviceMember --> Customers
+    GroupMember --> Derived["Counted through members"]

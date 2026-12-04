@@ -1,0 +1,8 @@
+flowchart TD
+    Form["React Hook Form"] --> Adapter["useRescuedForm"]
+    Adapter --> Engine["useFormRescue"]
+    Adapter --> Restore["setValue restoration"]
+    Engine --> Local["Local draft storage"]
+    Engine --> Api["Form draft endpoint"]
+    Engine --> Events["Rescue analytics events"]
+    Engine --> Submit["submitFields and complete"]

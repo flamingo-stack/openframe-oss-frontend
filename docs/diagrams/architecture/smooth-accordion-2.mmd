@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User
+    participant Trigger as SmoothAccordionTrigger
+    participant Radix as Radix Accordion
+    participant Content as SmoothAccordionContent
+    participant Observer as ResizeObserver
+
+    User->>Trigger: Activates trigger
+    Trigger->>Radix: Requests item state change
+    Radix->>Trigger: Updates data-state
+    Radix->>Content: Updates data-state
+    Content->>Content: Selects measured height or zero height
+    Content->>Content: Transitions max-height and opacity
+    Observer-->>Content: Reports content-size change
+    Content->>Content: Recomputes scrollHeight

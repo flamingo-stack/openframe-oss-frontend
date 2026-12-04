@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Receive ToolBadgeProps"] --> Resolve["Resolve Text and Mark"]
+    Resolve --> Scope{{"Loading Scope Active?"}}
+    Scope -->|"Yes"| Skeleton["Render Variant Skeleton"]
+    Scope -->|"No"| Variant{{"Chip Variant?"}}
+    Variant -->|"Yes"| Chip["Render Fixed Height Chip"]
+    Variant -->|"No"| Inline["Render Inline Row"]
+    Chip --> Link{{"Href Provided?"}}
+    Inline --> Link
+    Link -->|"Href and Target Platform"| Runtime["Use Runtime Navigation"]
+    Link -->|"Href Only"| NewTab["Use New Tab Link"]
+    Link -->|"No Href"| Plain["Render Non-Interactive Badge"]

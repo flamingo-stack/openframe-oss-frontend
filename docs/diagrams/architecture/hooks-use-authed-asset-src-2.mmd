@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Input Source"] --> Present{{"Source Present?"}}
+    Present -->|"No"| Empty["Return No Asset"]
+    Present -->|"Yes"| Resolve["Resolve Host Asset URL"]
+    Resolve --> Classify["Classify Load Mode"]
+    Classify --> NativeCheck{{"Native Mode?"}}
+    NativeCheck -->|"Yes"| Direct["Return Resolved URL"]
+    NativeCheck -->|"No"| Lookup["Read Bearer Entry"]
+    Lookup --> Credential{{"Credential Available?"}}
+    Credential -->|"No"| Pending["Return Pending"]
+    Credential -->|"Yes"| Request["Fetch Authenticated Asset"]
+    Request --> Response{{"Valid Non-HTML Success?"}}
+    Response -->|"Yes"| Ready["Create Blob URL"]
+    Response -->|"No"| Failed["Return Failed"]

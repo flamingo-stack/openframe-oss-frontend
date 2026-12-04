@@ -1,0 +1,16 @@
+flowchart TD
+    Start["Render With Client Options"] --> HasOptions{{"Options Available?"}}
+    HasOptions -->|"No"| NoClient["Expose Null Client"]
+    HasOptions -->|"Yes"| Create["Memoize createNatsClient Result"]
+    Create --> ClientChanged{{"Client Instance Changed?"}}
+    ClientChanged -->|"Yes"| Reset["Reset Status And Error"]
+    ClientChanged -->|"No"| Effect["Run Lifecycle Effect"]
+    Reset --> Effect
+    Effect --> Listener["Register Status Listener"]
+    Listener --> Connect{{"autoConnect Enabled?"}}
+    Connect -->|"Yes"| StartConnection["Call client.connect()"]
+    Connect -->|"No"| Ready["Expose Client Without Connecting"]
+    StartConnection --> Connected["Publish Status Events"]
+    Connected --> Ready
+    Ready --> Cleanup["Unmount Or Dependency Change"]
+    Cleanup --> Close["Remove Listener And Close Client"]

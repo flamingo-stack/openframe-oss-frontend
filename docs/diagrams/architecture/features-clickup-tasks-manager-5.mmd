@@ -1,0 +1,6 @@
+flowchart LR
+    App["OpenFrame OSS Frontend"] -->|"npm dependency"| Core["OpenFrame Frontend Core"]
+    Core --> Manager["Features Clickup Tasks Manager"]
+    Manager --> Generic["ArrayEntryManager"]
+    Generic --> Ui["Shared Input and Button Primitives"]
+    Manager --> Icon["lucide-react Lightbulb"]

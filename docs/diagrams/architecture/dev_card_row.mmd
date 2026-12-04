@@ -1,0 +1,9 @@
+flowchart LR
+    Caller["Development-section caller"] --> Row["DevCardRowContent"]
+    Row --> Text["Title, subtitle, description"]
+    Row --> Badges["Caller-supplied right badges"]
+    Row --> Scope["Loading scope"]
+    Scope --> Skeleton["DevCardRowContentSkeleton"]
+    Skeleton --> TextSkeleton["TextLineSkeleton"]
+    Skeleton --> Status["StatusBadge loading state"]
+    Row --> Markers["Forwarded data-* markers"]

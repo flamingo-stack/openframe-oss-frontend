@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant User as "User"
+    participant Wizard as "Margin Analysis Wizard"
+    participant API as "Report Generation Service"
+    participant Report as "Margin Report"
+    participant UI as "Report UI"
+    User->>Wizard: Select MSP, stack, and alternatives
+    Wizard->>Wizard: Build current, manual, and AI slug maps
+    Wizard->>API: Submit CreateMarginReportPayload
+    API->>API: Resolve vendors and calculate cost structures
+    API->>API: Generate strategic and OpenFrame recommendations
+    API-->>Wizard: Return MarginReport
+    Wizard->>Report: Store report envelope
+    Report->>UI: Render costs, replacements, and cards

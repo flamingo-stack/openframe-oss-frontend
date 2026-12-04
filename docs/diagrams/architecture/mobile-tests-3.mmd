@@ -1,0 +1,8 @@
+flowchart TD
+    Read["Read state.json"] --> Exists{{"File exists?"}}
+    Exists -->|"No"| Empty["Return EMPTY"]
+    Exists -->|"Yes"| Parse{{"Parses successfully?"}}
+    Parse -->|"Yes"| Valid["Return Persisted State"]
+    Parse -->|"No"| Malformed["Return EMPTY"]
+    Parse -->|"Read failure"| Error["Propagate IOException"]
+    Error --> Builtin["Session Boots Built-In Bundle"]

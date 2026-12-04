@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Consumer as Chat consumer
+    participant Api as Chat Conversations Api
+    participant Fetch as embedAuthedFetch
+    participant Hub as Conversation endpoint
+    Consumer->>Api: fetchDialogs(status, filters)
+    Api->>Fetch: GET with encoded query string
+    Fetch->>Hub: Authenticated same-origin request
+    Hub-->>Fetch: HTTP response
+    Fetch-->>Api: Response
+    Api->>Api: Unwrap envelope and normalize rows
+    Api-->>Consumer: Dialogs and nextCursor

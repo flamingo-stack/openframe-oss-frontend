@@ -1,0 +1,7 @@
+flowchart TD
+    Input["Status Key and Name"] --> Kind{{"System or Custom?"}}
+    Kind -->|"System"| SystemPreview["System Tag Variant and Icon"]
+    Kind -->|"Custom"| CustomPreview["Primary Tag and Custom Color"]
+    SystemPreview --> Tag["TicketStatusTag"]
+    CustomPreview --> Tag
+    Tag --> User["Visible Status Preview"]

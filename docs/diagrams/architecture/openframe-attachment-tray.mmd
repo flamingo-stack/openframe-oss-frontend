@@ -1,0 +1,10 @@
+flowchart LR
+    Pick["File Pick"] --> Validate["Attachment Validation"]
+    Validate --> Stage["stageOpenFrameChecks"]
+    Stage --> Tray["Tray Items and Upload Entries"]
+    Tray --> Upload["Upload and Status Hook"]
+    Upload --> Apply["applyOpenFrameServerStatus"]
+    Apply --> Ready["Ready Attachments"]
+    Ready --> Send["Chat Message Send"]
+    Send --> Count["Chat Attachment Count Reconciliation"]
+    Count --> View["Tray and Chat Presentation"]

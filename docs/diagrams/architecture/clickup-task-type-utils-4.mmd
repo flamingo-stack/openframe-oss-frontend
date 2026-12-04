@@ -1,0 +1,8 @@
+flowchart TD
+    Input["Task custom_item_id"] --> TypeBoundary["number, null, or undefined"]
+    TypeBoundary --> Lookup["Exact switch lookup"]
+    Constants["CUSTOM_ITEM_ID readonly map"] --> Lookup
+    Lookup --> Known["Known label"]
+    Lookup --> Missing["null"]
+    Known --> Consumer["Chat/activity consumer"]
+    Missing --> Consumer

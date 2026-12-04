@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant User as User
+    participant Trigger as Menu Trigger
+    participant Hook as useNavMenus
+    participant Panel as Menu Panel
+    participant Doc as Document
+    User->>Trigger: Move pointer onto trigger
+    Trigger->>Hook: onMouseEnter()
+    Hook->>Hook: Start open timer
+    Hook->>Hook: Set openId after hover delay
+    Hook-->>Trigger: aria-expanded becomes true
+    Hook-->>Panel: data-state becomes open
+    User->>Panel: Move pointer into panel
+    Panel->>Hook: onMouseEnter()
+    Hook->>Hook: Cancel close timer
+    User->>Doc: Press Escape
+    Doc->>Hook: keydown Escape
+    Hook->>Hook: Close menu
+    Hook->>Trigger: Restore focus without scrolling

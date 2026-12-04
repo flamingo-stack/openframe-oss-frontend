@@ -1,0 +1,8 @@
+flowchart LR
+    Provider["Announcement provider"] --> Selection["Visibility and selection state"]
+    Selection --> Consumer["Application consumer"]
+    Consumer --> Props["View props"]
+    Props --> Render["Announcement Bar View render"]
+    Render --> User["User sees message and controls"]
+    User --> Callback["Consumer callback"]
+    Callback --> Selection

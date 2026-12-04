@@ -1,0 +1,9 @@
+flowchart TD
+    Page["List page"] --> Layout["ListPageLayout"]
+    Layout --> Container["ListPageContainer"]
+    Layout --> Search["Debounced search input"]
+    Layout --> MobileFilter["Mobile filter button and modal"]
+    Layout --> Error["PageError"]
+    Layout --> Content["Caller-owned table or grid"]
+    MobileFilter --> FilterModal["FilterModal"]
+    Container --> Header["Title and page actions"]

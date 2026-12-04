@@ -1,0 +1,6 @@
+flowchart LR
+    Row["Row width"] --> LabelArea["Label area"]
+    LabelArea --> Leader["Flexible free-space line"]
+    Leader --> ValueArea["Clipped value area"]
+    ValueArea --> StatusArea["Fixed status area"]
+    LabelArea -.-> Shrink["labelShrink: max half-width"]

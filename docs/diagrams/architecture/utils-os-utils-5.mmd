@@ -1,0 +1,6 @@
+flowchart TD
+    TypeDefinitions["OS type values and definitions"] --> OsUtils["Utils Os Utils"]
+    PlatformTypes["OS platform identity"] --> OsUtils
+    OsUtils --> DeviceFeatures["Device classification"]
+    OsUtils --> FilterFeatures["Platform filters"]
+    OsUtils --> PresentationFeatures["OS labels and icons"]

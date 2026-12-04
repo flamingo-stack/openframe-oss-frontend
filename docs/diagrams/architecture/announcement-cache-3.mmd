@@ -1,0 +1,18 @@
+flowchart TD
+    Start["Page navigation"] --> ReadRecord["Read cached envelope"]
+    ReadRecord --> Valid{"Fresh and valid?"}
+    Valid -->|"No"| NormalLoad["Load application normally"]
+    Valid -->|"Yes"| HasAnnouncement{"Announcement has an id?"}
+    HasAnnouncement -->|"No"| NormalLoad
+    HasAnnouncement -->|"Yes"| SurfaceCheck{"Surface is eligible?"}
+    SurfaceCheck -->|"No"| NormalLoad
+    SurfaceCheck -->|"Yes"| PathCheck{"Path is excluded?"}
+    PathCheck -->|"Yes"| NormalLoad
+    PathCheck -->|"No"| DismissedCheck{"Announcement dismissed?"}
+    DismissedCheck -->|"Yes"| NormalLoad
+    DismissedCheck -->|"No"| Seed["Set root seed attribute"]
+    Seed --> Reserve["Shell reserves bar space"]
+    NormalLoad --> Query["Announcement query resolves"]
+    Reserve --> Query
+    Query --> Persist["Persist latest answer"]
+    Persist --> Mount["Mount current announcement bar"]

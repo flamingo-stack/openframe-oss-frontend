@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Host as Host component
+    participant Cell as PeopleCell
+    participant Single as PersonCell
+    participant Visual as Avatar and text primitives
+    participant Tip as FloatingTooltip
+    Host->>Cell: Provide people and display options
+    Cell->>Cell: Check loading scope and list cardinality
+    alt Zero or one person
+        Cell->>Single: Pass normalized person data
+        Single->>Visual: Render avatar, name, and optional secondary line
+        opt One-line mode with secondary text
+            Single->>Tip: Wrap cell with compact tooltip
+        end
+    else Multiple people
+        Cell->>Visual: Render fixed two-slot avatar stack and first names
+        Cell->>Tip: Attach complete-name tooltip
+    end
+    Visual-->>Host: Render aligned cell

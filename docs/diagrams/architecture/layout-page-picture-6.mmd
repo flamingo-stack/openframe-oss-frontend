@@ -1,0 +1,6 @@
+flowchart TD
+    ReusedPage["Reused Product Page"] --> NormalRoute["Normal Route"]
+    ReusedPage --> DemoRoute["Product Demo Route"]
+    NormalRoute --> NormalPageTitle["PageTitle renders h1"]
+    DemoRoute --> PictureWrapper["PagePicture wrapper"]
+    PictureWrapper --> DemoPageTitle["PageTitle renders div"]

@@ -1,0 +1,8 @@
+flowchart LR
+    Parent["Parent selector"] -->|"props and onClick"| SelectButton["SelectButton"]
+    SelectButton --> Button["Button primitive"]
+    SelectButton --> Image["Image shim"]
+    SelectButton --> Tag["Tag primitive"]
+    SelectButton --> Check["Check-circle icon"]
+    SelectButton --> Classes["cn utility"]
+    Button --> DOM["HTML button"]

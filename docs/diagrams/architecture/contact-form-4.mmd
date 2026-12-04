@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Staged
+    Staged --> Sniffing: Select file
+    Sniffing --> Uploading: MIME accepted
+    Sniffing --> Error: MIME rejected
+    Uploading --> Ready: Upload succeeds
+    Uploading --> Error: Upload fails
+    Ready --> [*]: Submit and clear
+    Error --> [*]: Remove chip

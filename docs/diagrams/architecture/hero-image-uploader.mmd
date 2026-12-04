@@ -1,0 +1,11 @@
+flowchart LR
+    Parent["Parent Form or Editor"] -->|"imageUrl and callbacks"| Uploader["Hero Image Uploader"]
+    Uploader --> Input["Hidden File Input"]
+    Uploader --> Preview["Image Preview"]
+    Uploader --> Toast["Toast Notifications"]
+    Uploader -->|"default POST"| Endpoint["Caller-Supplied Upload Endpoint"]
+    Uploader -->|"optional custom handler"| CustomUpload["onUpload Handler"]
+    Uploader -->|"optional custom handler"| CustomDelete["onDelete Handler"]
+    Endpoint --> Response["Upload Response"]
+    Response --> Uploader
+    Uploader -->|"onChange(url or undefined)"| Parent

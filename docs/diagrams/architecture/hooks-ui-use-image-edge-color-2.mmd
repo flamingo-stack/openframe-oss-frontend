@@ -1,0 +1,11 @@
+flowchart LR
+    Url["Given image URL"] --> Width["Select fixed sample width"]
+    Width --> Resize["Build resized sample URL"]
+    Resize --> Load["Load with anonymous CORS"]
+    Load --> Draw["Draw scaled image to canvas"]
+    Draw --> Pixels["Read RGBA pixel data"]
+    Pixels --> Bands["Keep 15% edge bands"]
+    Bands --> Buckets["Quantize RGB into 32-step buckets"]
+    Buckets --> Winner["Choose most frequent bucket"]
+    Winner --> Average["Average winning bucket"]
+    Average --> Result["Return rgb color"]

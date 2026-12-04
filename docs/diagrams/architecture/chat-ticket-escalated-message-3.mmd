@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Renderer as Chat Message Renderer
+    participant Escalated as TicketEscalatedMessage
+    participant Shell as AiAssistantInfo
+    participant User as Chat User
+    Renderer->>Escalated: Pass data and optional timestamp
+    Escalated->>Escalated: Trim text or select fallback copy
+    Escalated->>Shell: Pass title, body, icon, timestamp, and HTML props
+    Shell-->>User: Render technician handoff receipt

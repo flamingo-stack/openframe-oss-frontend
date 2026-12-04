@@ -1,0 +1,8 @@
+flowchart LR
+    App["iOS App Shell"] --> Hook["useIosNativeVideoFullscreen"]
+    Hook --> Player["Mux Player Host"]
+    Player --> Media["Mux Video Media Element"]
+    Media --> Video["Native HTML Video Element"]
+    Video --> WebKit["WebKit Native Video Player"]
+    Player --> Controller["Media Controller"]
+    Controller --> ElementFullscreen["Element Fullscreen Path"]

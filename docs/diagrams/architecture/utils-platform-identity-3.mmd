@@ -1,0 +1,7 @@
+flowchart TD
+    Input["Platform string"] --> Known{"Known platform?"}
+    Known -->|"Yes"| Record["Use platform record"]
+    Known -->|"No"| Universal["Use universal brand fallback"]
+    Record --> Derived["Derive token, variable, class, or copy"]
+    Universal --> Derived
+    Derived --> Output["Stable caller-facing value"]

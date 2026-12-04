@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Receive list props"] --> Loading["Loading scope or history loading"]
+    Loading -->|"Yes"| Skeleton["Render loading rows"]
+    Loading -->|"No"| Error["Load error"]
+    Error -->|"Yes"| Retry["Render retryable error"]
+    Error -->|"No"| Empty["Dialogs empty and no draft"]
+    Empty -->|"Search term exists"| NoResults["Render No chats found"]
+    Empty -->|"No search term"| EmptyState["Render No Current Chats"]
+    Empty -->|"No"| Rows["Render draft and dialog rows"]
+    Rows --> More["Render sentinel when more pages exist"]

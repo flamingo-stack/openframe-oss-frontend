@@ -1,0 +1,9 @@
+flowchart LR
+    Payload["Submitted body"] --> Extract["extractHumanitySignals"]
+    Extract --> HP["Honeypot value"]
+    Extract --> Time["Elapsed milliseconds"]
+    HP --> Decision["evaluateHumanitySignals"]
+    Time --> Decision
+    Decision --> Allow["ok: true"]
+    Decision --> RejectHp["reason: honeypot"]
+    Decision --> RejectFast["reason: too_fast"]

@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant User as User
+    participant List as MingoArchiveList
+    participant Observer as IntersectionObserver
+    participant Parent as Archive container
+    participant Data as Archive data source
+
+    List->>Observer: Observe bottom sentinel
+    User->>List: Scroll archive
+    Observer-->>List: Sentinel is intersecting
+    List->>List: Check current isLoadingMore flag
+    alt Page request is idle
+        List->>Parent: Call onLoadMore
+        Parent->>Data: Request next page
+        Data-->>Parent: Return next dialogs and pagination state
+        Parent-->>List: Update dialogs and hasMore
+        List->>Observer: Continue observing updated sentinel
+    else Page request is active
+        List->>List: Ignore duplicate trigger
+    end

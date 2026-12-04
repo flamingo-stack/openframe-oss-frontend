@@ -1,0 +1,12 @@
+flowchart TD
+    Load["Load Script Detail"] --> Relay["relayScriptToForm"]
+    Relay --> FormState["Edit Form State"]
+    FormState --> EditorValue["script_body"]
+    FormState --> ParamValue["args and env_vars"]
+    EditorValue --> Editor["Script Editor View"]
+    ParamValue --> ParamRows["Script Param Rows"]
+    FormSubmit["Submit Form"] --> Write["formToWriteInput"]
+    Write --> EnvInput["Secret-Aware Env Inputs"]
+    Write --> EnumInput["Generated Enum Values"]
+    EnvInput --> Mutation["GraphQL Create or Update"]
+    EnumInput --> Mutation

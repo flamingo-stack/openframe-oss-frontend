@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Receive props"] --> Resolve["Resolve section configuration"]
+    Resolve --> Back["Build back-button callback"]
+    Back --> Header["Choose title and subtitle overrides"]
+    Header --> Inner["Compose PageLayout"]
+    Inner --> Controls["Mount DevSectionView with heading hidden"]
+    Controls --> Body["Mount children list body"]
+    Body --> Faq["Mount conditional FAQ"]
+    Faq --> ShellCheck{"shell enabled?"}
+    ShellCheck -->|"yes"| Standalone["Return PageShell"]
+    ShellCheck -->|"no"| Embedded["Return page-shell-content"]

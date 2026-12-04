@@ -1,0 +1,14 @@
+flowchart TD
+    Connected["Connected ordered subscription"] --> Poll["Poll buffered messages"]
+    Poll --> Protocol{{"Status or application message?"}}
+    Protocol -->|"Application"| Sequence{{"Next consumer sequence?"}}
+    Sequence -->|"Expected"| Yield["Yield message and update sequences"]
+    Sequence -->|"Gap or mismatch"| Reset["Invalidate subscription and reset consumer sequence"]
+    Protocol -->|"Heartbeat"| Heartbeat["Check sequence and respond to flow control"]
+    Heartbeat --> Poll
+    Poll --> Timeout{{"Heartbeat missed after drain?"}}
+    Timeout -->|"No"| Poll
+    Timeout -->|"Yes"| Reset
+    Reset --> Recreate["Retry consumer and subscription recreation"]
+    Recreate --> Resume["Resume after last stream sequence"]
+    Resume --> Poll

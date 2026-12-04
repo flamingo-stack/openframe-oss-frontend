@@ -1,0 +1,5 @@
+flowchart LR
+    Source["Markdown Source"] --> Decision{{"Custom Preview?"}}
+    Decision -->|"No"| VendorPreview["Vendor Live Preview"]
+    Decision -->|"Yes"| Callback["renderPreview(source)"]
+    Callback --> HostRenderer["Host Preview Renderer"]

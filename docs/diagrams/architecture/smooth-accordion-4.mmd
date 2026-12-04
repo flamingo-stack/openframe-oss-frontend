@@ -1,0 +1,12 @@
+flowchart LR
+    Props["Children and Radix props"] --> Content["SmoothAccordionContent"]
+    Content --> Ref["Composed DOM ref"]
+    Ref --> Scroll["scrollHeight"]
+    Scroll --> Local["maxHeight state"]
+    Local --> Style["Inline transition style"]
+    State["Radix data-state"] --> Style
+    Ref --> Resize["ResizeObserver subscription"]
+    Resize --> Local
+    Style --> Browser["Browser layout and animation"]
+    Browser --> Complete["Transition end"]
+    Complete --> Reset["Reset closed height"]

@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Committed
+    Committed --> Pending: Issue navigation write
+    Pending --> Pending: Issue another write
+    Pending --> Committed: Matching URL commits
+    Pending --> Committed: Foreign navigation invalidates queue
+    Committed --> Committed: No-op write

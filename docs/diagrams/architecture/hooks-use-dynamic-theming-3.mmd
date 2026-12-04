@@ -1,0 +1,10 @@
+flowchart LR
+    ThemeInput["Partial theme input"] --> Merge["Merge with previous theme"]
+    Merge --> ThemeOutput["theme: ThemeConfig"]
+    SystemPreference["System color preference"] --> MediaMatch["mediaQuery.matches"]
+    MediaMatch --> SyncCallback["syncFromMediaQuery"]
+    SyncCallback --> DarkOutput["isDark: boolean"]
+    ToggleInput["toggleDark()"] --> Invert["Invert previous flag"]
+    Invert --> DarkOutput
+    ThemeOutput --> Consumer["Consumer presentation"]
+    DarkOutput --> Consumer

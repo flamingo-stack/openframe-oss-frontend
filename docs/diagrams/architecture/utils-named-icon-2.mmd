@@ -1,0 +1,18 @@
+flowchart TD
+    Start["loadNamedIcon(name, size, color)"] --> Resolve["Resolve with iconRefFor"]
+    Resolve --> RefSet{"Generated set?"}
+    RefSet -->|"Yes"| SetLoader["Load ICON_LOADERS set"]
+    SetLoader --> SetExists{"Loader exists?"}
+    SetExists -->|"No"| NullResult["Return null"]
+    SetExists -->|"Yes"| GeneratedIcon["Load generated icon"]
+    GeneratedIcon --> GeneratedProps["Build props from color metadata"]
+    GeneratedProps --> Result["Return Icon and props"]
+    RefSet -->|"No"| RefLucide{"Lucide reference?"}
+    RefLucide -->|"No"| NullResult
+    RefLucide -->|"Yes"| LucideLoader["Load dynamic Lucide import"]
+    LucideLoader --> LucideExists{"Loader exists?"}
+    LucideExists -->|"No"| NullResult
+    LucideExists -->|"Yes"| LucideIcon["Load Lucide icon"]
+    LucideIcon --> Tree["Resolve to plain SVG host tree"]
+    Tree --> LucideProps["Use requested size and color"]
+    LucideProps --> Result

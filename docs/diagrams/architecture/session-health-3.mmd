@@ -1,0 +1,8 @@
+flowchart TD
+    Response["Tenant-gateway response"] --> Status{"Status is 410?"}
+    Status -->|"No"| Success{"Response is ok?"}
+    Status -->|"Yes"| Content{"Content type includes text/html?"}
+    Content -->|"Yes"| Deleted["Mark session gone"]
+    Content -->|"No"| Caller["Leave classification to caller"]
+    Success -->|"Yes and transient pause"| Recover["Mark session healthy"]
+    Success -->|"Otherwise"| Ignore["No health transition"]

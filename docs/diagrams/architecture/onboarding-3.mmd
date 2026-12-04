@@ -1,0 +1,10 @@
+flowchart LR
+    Backend["Backend progress response"] --> Store["Onboarding store"]
+    Store --> Progress["onboardingProgress"]
+    Progress --> Status["Row status and progress text"]
+    Metadata["User group metadata"] --> Rows["Rendered rows"]
+    Status --> Rows
+    Hash["URL step anchor"] --> AccordionState["Open step state"]
+    AccordionState --> Rows
+    Meetings["Content meeting directory"] --> SelectedLink["Selected SchedulingLink"]
+    SelectedLink --> Booking["Book a call scheduler"]

@@ -1,0 +1,9 @@
+flowchart TD
+    Parent["Parent Form Or Page"] -->|"entries and onChange"| Manager["ChangelogManager"]
+    Manager -->|"renders"| Header["Collection Header"]
+    Manager -->|"renders"| Cards["Expandable Entry Cards"]
+    Cards -->|"uses"| Fields["Input, Textarea, And Select"]
+    Cards -->|"uses"| Actions["Expand, Visibility, And Delete Actions"]
+    Manager -->|"emits updated array"| Parent
+    Manager -->|"uses type"| EntryType["ChangelogEntry"]
+    Manager -->|"uses primitives"| Ui["Shared UI Components"]

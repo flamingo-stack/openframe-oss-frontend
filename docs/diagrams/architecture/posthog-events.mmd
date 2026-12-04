@@ -1,0 +1,12 @@
+flowchart LR
+    User["User Interaction"] --> Auth["Authentication Flow"]
+    Auth --> Funnel["Funnel Producers"]
+    Funnel --> DataLayer["GTM dataLayer"]
+    DataLayer --> GTM["Google Tag Manager"]
+    GTM --> Analytics["Posthog, GA, Ads, HubSpot"]
+    Auth --> Direct["Direct Sign-In Click Capture"]
+    Direct --> WebPosthog["GTM-loaded Posthog"]
+    Auth --> Handoff["Cross-Domain Handoff"]
+    Handoff --> Tenant["Tenant Dashboard"]
+    Desktop["Desktop Posthog SDK"] --> Origin["Tenant-Origin before_send"]
+    Origin --> WebPosthog

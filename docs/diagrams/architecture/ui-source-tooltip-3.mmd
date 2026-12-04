@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant User as "User"
+    participant Trigger as "Info trigger"
+    participant Tooltip as "FloatingTooltip"
+    participant Row as "Source row"
+    participant Research as "Source destination"
+    User->>Trigger: Hover or focus
+    Trigger->>Tooltip: Open floating content
+    Tooltip-->>User: Show intro, rows, locations, and note
+    User->>Row: Select a source row
+    Row->>Research: Open source in a new tab
+    User->>Trigger: Click the info icon
+    Trigger->>Research: Open the first source in a new tab

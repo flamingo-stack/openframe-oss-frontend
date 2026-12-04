@@ -1,0 +1,9 @@
+flowchart LR
+    MetadataStream["Bucket Metadata Stream"] --> ListConsumer["All Consumer"]
+    MetadataStream --> WatchConsumer["New Consumer"]
+    MetadataStream --> HistoryConsumer["Last Per Subject Consumer"]
+    ListConsumer --> ListStream["List Stream"]
+    WatchConsumer --> WatchStream["Watch Stream"]
+    HistoryConsumer --> WatchStream
+    ListStream --> Filter["Skip Deleted Records"]
+    WatchStream --> Deserialize["Deserialize ObjectInfo"]

@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Document as Markdown document
+    participant Scanner as Heading scanner
+    participant Slugger as Slug helpers
+    participant Deduper as Identifier deduper
+    participant Consumers as Renderer and extractor
+    Document->>Scanner: scanHeadings(source)
+    Scanner-->>Slugger: heading title and level
+    Slugger-->>Deduper: cleaned heading slug
+    Deduper-->>Consumers: unique heading id
+    Consumers-->>Consumers: render heading and section metadata

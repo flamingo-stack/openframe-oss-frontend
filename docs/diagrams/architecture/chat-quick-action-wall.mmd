@@ -1,0 +1,9 @@
+flowchart TD
+    Consumer["Chat or Marketing Consumer"] --> Wall["QuickActionWall"]
+    Wall --> ChipData["QuickActionChipFromData"]
+    ChipData --> ChipButton["QuickActionChipButton"]
+    Wall --> Marquee["MarqueeWall"]
+    Marquee --> Fades["MarqueeWallFades"]
+    Wall --> Loading["LoadingItems and Loading Scope"]
+    ChipData --> Theme["Per-Chip Theme or Wall Default"]
+    Consumer --> Runtime["Selection Callbacks and Surface Options"]

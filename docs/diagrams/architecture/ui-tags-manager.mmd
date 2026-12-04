@@ -1,0 +1,11 @@
+flowchart TD
+    Host["Host Application"] --> Props["TagsManagerProps"]
+    Props --> Manager["TagsManager"]
+    Manager --> Field["FieldWrapper"]
+    Manager --> Popover["Radix Popover"]
+    Manager --> Scroll["Radix Scroll Area"]
+    Manager --> Tag["Tag Chips"]
+    Manager --> Controls["Input and Button Controls"]
+    Manager --> Viewport["Viewport Collision Padding"]
+    Manager --> Callbacks["Create, Update, Delete, and Change Callbacks"]
+    Callbacks --> Host

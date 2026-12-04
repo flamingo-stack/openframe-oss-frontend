@@ -1,0 +1,8 @@
+flowchart TD
+    Request["Approval request"] --> Batch["ApprovalBatchData"]
+    Batch --> Calls["Pending tool calls"]
+    Calls --> Decision["User approves or rejects"]
+    Decision --> Action["ChatMessageActions.approve or reject"]
+    Action --> Result["Approval result"]
+    Result --> Execution["Execution states keyed by request id"]
+    Execution --> Done["Done, refused, or outcome unknown"]

@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Surface as Embedded Surface
+    participant Store as Proxy Auth Storage
+    participant Adapter as Local Storage Adapter
+    participant Gateway as Protected Gateway
+    participant Server as Auth Verifier
+    Surface->>Store: applyProxyAuth(url, baseHeaders)
+    Store->>Adapter: load namespaced credentials
+    Adapter-->>Store: persisted credentials or null
+    Store-->>Surface: URL and copied headers
+    Surface->>Gateway: fetch with Bearer and X-Chat headers
+    Gateway->>Server: verify key and act-as identity
+    Server-->>Gateway: authorize or reject
+    Gateway-->>Surface: response

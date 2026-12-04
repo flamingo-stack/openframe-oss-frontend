@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant App as Application
+    participant Provider as Relay Provider
+    participant Factory as Environment Factory
+    participant Relay as React Relay
+    participant Child as Relay-Aware Child
+    App->>Provider: Mount with children
+    Provider->>Factory: Resolve environment once
+    Factory-->>Provider: Return environment
+    Provider->>Relay: Provide environment and children
+    Relay-->>Child: Expose Relay context
+    Child->>Relay: Execute Relay operation
+    Relay->>Factory: Use configured environment services

@@ -1,0 +1,14 @@
+flowchart LR
+    State["Caller state"] --> Props["Drawer props"]
+    Props --> Render["Drawer rendering"]
+    Render --> Input["User edits fields"]
+    Input --> DirtyState["Caller tracks dirty state"]
+    DirtyState --> Props
+    Render --> Submit["User submits"]
+    Submit --> SaveCallback["onSave callback"]
+    SaveCallback --> Persistence["Caller persistence logic"]
+    Persistence --> SaveState["saving and error state"]
+    SaveState --> Props
+    Render --> CloseRequest["Close request"]
+    CloseRequest --> CloseCallback["onClose callback"]
+    CloseCallback --> State

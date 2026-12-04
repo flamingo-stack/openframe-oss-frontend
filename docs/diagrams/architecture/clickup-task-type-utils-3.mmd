@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Source as ClickUp data source
+    participant Caller as Chat or activity caller
+    participant Utils as Clickup Task Type Utils
+    participant UI as Presentation surface
+    Source->>Caller: Provide custom_item_id
+    Caller->>Utils: Call getTaskTypeLabel(id)
+    Utils->>Utils: Compare with CUSTOM_ITEM_ID
+    Utils-->>Caller: Label or null
+    Caller->>UI: Render label or generic Task fallback

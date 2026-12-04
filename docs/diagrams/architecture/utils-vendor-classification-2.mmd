@@ -1,0 +1,9 @@
+flowchart TD
+    Input["Raw String, Null, or Undefined"] --> Lookup["vendorClassificationCopy"]
+    Lookup --> Check{"Known Enriched Value?"}
+    Check -->|"Yes"| Result["VendorClassificationCopy"]
+    Check -->|"No"| Missing["Undefined"]
+    Result --> GroupLookup["vendorClassificationGroup"]
+    GroupLookup --> GroupResult["license, lifecycle, or openframe"]
+    Result --> OpenFrameCheck["isOpenFrameClassification"]
+    OpenFrameCheck --> OpenFrameResult["true only for openframe group"]

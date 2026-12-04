@@ -1,0 +1,10 @@
+flowchart TD
+    Consumer["OpenFrame Consumer"] --> Root["SmoothAccordion Root"]
+    Root --> Item["SmoothAccordionItem"]
+    Item --> Trigger["SmoothAccordionTrigger"]
+    Item --> Content["SmoothAccordionContent"]
+    Trigger --> Chevron["ChevronButton"]
+    Root --> Radix["Radix Accordion Primitive"]
+    Content --> Observer["ResizeObserver"]
+    Content --> Height["Measured scrollHeight"]
+    Height --> Animation["max-height and opacity transition"]

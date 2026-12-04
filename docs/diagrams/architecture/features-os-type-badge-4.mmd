@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant View as "UI view"
+    participant Badge as "OSTypeBadge"
+    participant Scope as "Loading scope"
+    participant Utils as "OS utilities"
+    participant Output as "Rendered badge"
+    View->>Badge: Provide osType and presentation props
+    Badge->>Scope: Read loading state
+    alt Value is still loading
+        Scope-->>Badge: Loading and no osType
+        Badge-->>Output: Render matching skeleton geometry
+    else Value is available
+        Badge->>Utils: Normalize OS value
+        Utils-->>Badge: OS identifier or no match
+        Badge->>Utils: Resolve label and icon
+        Utils-->>Badge: Label and optional icon component
+        Badge-->>Output: Render selected presentation
+    end

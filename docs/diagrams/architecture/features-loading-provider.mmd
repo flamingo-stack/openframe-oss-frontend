@@ -1,0 +1,8 @@
+flowchart TD
+    App["Application Root"] --> Provider["LoadingProvider"]
+    Provider --> Context["LoadingContext"]
+    Provider --> Bar["LoadingBar"]
+    Provider --> Children["Application Children"]
+    Children --> Hook["useLoading"]
+    Hook --> Context
+    Bar --> Progress["Shared Progress Component"]

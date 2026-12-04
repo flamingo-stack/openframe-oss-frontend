@@ -1,0 +1,8 @@
+flowchart LR
+    ParamKeys["dev-section-param-keys.ts"] --> Registry["openframe-dev-sections.ts"]
+    Registry --> Navigator["Developer-center navigator"]
+    Registry --> PageChrome["Shared section page chrome"]
+    Registry --> ListViews["Roadmap, delivery, release, and ticket lists"]
+    ParamKeys --> DeepLinks["Ticket and row deep links"]
+    DeepLinks --> TicketDrawer["Help Center ticket drawer"]
+    DeepLinks --> RowAnchors["Section row anchors"]

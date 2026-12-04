@@ -1,0 +1,10 @@
+flowchart TD
+    PlatformTypes["Platform Type"] --> LumaEvent["Luma Event"]
+    LumaEvent --> EventResponse["Events Response"]
+    LumaEvent --> CardProps["Event Card Props"]
+    LumaEvent --> TimeInfo["Event Time Info"]
+    LumaEvent --> LocationInfo["Event Location Info"]
+    EventFilters["Event Filters"] --> EventResponse
+    EventStats["Event Stats Response"] --> DashboardProps["Events Dashboard Props"]
+    EventMedia["Event Media"] --> EventSurface["Event Presentation Surface"]
+    LumaEvent --> EventSurface

@@ -1,0 +1,10 @@
+flowchart LR
+    Host["Host Application"] --> Page["LegalDocumentPage"]
+    Page --> DocsHook["useLegalDocs"]
+    Page --> ListHook["useLegalDocuments"]
+    Page --> Layout["PageLayout and PageShell"]
+    Page --> Renderer["MarkdownRenderer"]
+    Page --> States["Loading, Error, and Empty States"]
+    DocsHook --> DocumentApi["Legal Document Endpoint"]
+    ListHook --> ListApi["Optional Legal Document List Endpoint"]
+    Renderer --> Markdown["Document Markdown"]

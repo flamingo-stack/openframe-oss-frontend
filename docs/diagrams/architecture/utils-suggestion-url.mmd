@@ -1,0 +1,5 @@
+flowchart LR
+    Sections["FAQ and Related Content Sections"] --> Composer["buildSuggestionUrl"]
+    Composer --> Request["Suggestion Fetch URL"]
+    Core["OpenFrame Frontend Core Artifact"] --> Composer
+    Proxy["Optional API Base URL"] --> Composer

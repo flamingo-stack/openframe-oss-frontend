@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Test as Test Fixture
+    participant Store as UpdateStore
+    participant Disk as OTA File System
+    participant Session as OtaSession
+    Test->>Store: Create staging version directory
+    Store->>Disk: Write index and static asset
+    Test->>Store: Install unpacked version
+    Store->>Disk: Remove old bundle directory
+    Store->>Disk: Rename staging directory into bundles
+    Test->>Session: Check isUsable(version)
+    Session->>Store: Read version index
+    Store-->>Session: Index bytes or no index
+    Session-->>Test: Usable only for matching environment

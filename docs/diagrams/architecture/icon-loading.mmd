@@ -1,0 +1,10 @@
+flowchart LR
+    Data["Database or platform data"] --> Ref["IconRef"]
+    Ref --> Named["NamedIcon"]
+    Named --> Resolve["iconOf and requireIcon"]
+    Resolve --> Source["Generated set or Lucide"]
+    Source --> Loader["Icon Loading"]
+    Loader --> Svg["React SVG component"]
+    Library["icon-library, icon-refs, icon-registry"] --> Ref
+    App["OpenFrame OSS Frontend"] --> Library
+    App --> Named

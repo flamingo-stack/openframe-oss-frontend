@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Module evaluated"] --> Browser["Is a browser window available?"]
+    Browser -->|"No"| Stop["Return without side effects"]
+    Browser -->|"Yes"| Ready["Is page marker already set?"]
+    Ready -->|"Yes"| Stop
+    Ready -->|"No"| Mark["Set page marker"]
+    Mark --> Cookie["Remove legacy viewer cookie"]
+    Cookie --> Cast["Keep Cast SDK loader out"]
+    Cast --> Warn["Drop known style-sheet warning"]
+    Warn --> Done["Environment ready"]

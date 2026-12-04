@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant User
+    participant Selector as TagsSelector
+    participant Parent as Parent form
+    User->>Selector: Focus or type in search field
+    Selector->>Selector: Set search query and open dropdown
+    Selector->>Selector: Filter unselected tags by name
+    User->>Selector: Choose an existing tag
+    Selector->>Parent: Call onTagsChange with appended ID
+    Parent-->>Selector: Render updated selectedTagIds
+    Selector->>Selector: Clear search query

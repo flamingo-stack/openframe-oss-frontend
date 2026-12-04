@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Receive TabContent props"] --> Container["Build outer container classes"]
+    Container --> Available{{"TabComponent available?"}}
+    Available -->|"Yes"| Create["React.createElement with componentProps"]
+    Create --> Panel["Render active tab panel"]
+    Available -->|"No"| Fallback["Build fallback container"]
+    Fallback --> Message["Render title and description"]

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Parent as Consuming Modal
+    participant Section as Combined Section
+    participant Enrich as AI Enrich Area
+    participant Preview as Video Preview Renderer
+    participant Editor as Subtitles Editor
+
+    Parent->>Section: Pass configuration, status, media, and subtitle props
+    Section->>Enrich: Pass duration config and generation state
+    Enrich-->>Parent: Invoke onGenerateHighlight or onCancel
+    Parent-->>Section: Re-render with updated processing or status values
+    Section->>Preview: Pass video URL, title, thumbnail, and onDelete
+    Preview-->>Parent: Invoke deletion callback when requested
+    Section->>Editor: Pass subtitles and onSubtitlesChange
+    Editor-->>Parent: Emit edited SRT content

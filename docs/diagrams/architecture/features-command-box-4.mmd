@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant Caller as Caller
+    participant CmdBox as CommandBox
+    participant Scope as Loading Scope
+    participant Preview as FadePreview
+    participant Button as Shared Button
+    Caller->>CmdBox: Provide command and props
+    CmdBox->>Scope: Read loading state
+    alt Loading is active
+        Scope-->>CmdBox: Loading
+        CmdBox-->>Caller: Render stable skeleton
+    else Content is ready
+        Scope-->>CmdBox: Ready
+        alt Fixed height requested
+            CmdBox->>Preview: Render command with fixed height
+            Preview-->>Caller: Show faded overflow and toggle
+        else Flexible height
+            CmdBox-->>Caller: Render command with optional clamp
+        end
+        CmdBox->>Button: Bind action callbacks
+        Button-->>Caller: Invoke supplied action
+    end

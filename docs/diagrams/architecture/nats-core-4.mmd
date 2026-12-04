@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant App as Application
+    participant Client as NatsClient
+    participant JS as JetStream
+    participant Store as Persisted History
+    App->>Client: subscribeJetStreamOrdered(options)
+    Client->>JS: Create ephemeral ordered consumer
+    JS-->>Client: Consumer and pending count
+    Client->>Client: Start consumer iterator
+    loop Replay or live delivery
+        JS-->>Client: JsMsg
+        Client->>App: onMessage(msg)
+    end
+    Client->>App: onReplayComplete()
+    Client->>App: onCaughtUp()
+    JS-->>Client: Consumer recreated
+    Client->>App: onRecovered()
+    App->>Store: Refetch history after gap
+    Store-->>App: Reconciled persisted messages

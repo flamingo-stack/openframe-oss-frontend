@@ -1,0 +1,8 @@
+flowchart LR
+    App["OpenFrame OSS Frontend"] -->|"npm dependency"| Core["OpenFrame Frontend Core"]
+    Core --> Fields["Utils Contact Fields"]
+    Fields --> Contract["Contact and Company Contracts"]
+    Fields --> Labels["Labels and Email Status"]
+    Fields --> Mapping["HubSpot Mapping"]
+    Mapping --> HubSpot["HubSpot Contact Properties"]
+    Contract --> Consumers["Forms, Tables, Enrichment, and Scripts"]

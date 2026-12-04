@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Test as Update Store Test
+    participant Auth as async_nats::Auth
+    participant Client as NATS Client
+    participant Runtime as Desktop Runtime
+    Test->>Auth: Create default authentication value
+    Test->>Auth: Populate credentials required by the environment
+    Test->>Client: Provide authentication during connection setup
+    Client->>Runtime: Establish authenticated test connection
+    Runtime-->>Test: Make update-store operation available for testing

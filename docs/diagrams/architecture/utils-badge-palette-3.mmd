@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Feature as "Feature"
+    participant Utility as "Utils Badge Palette"
+    participant Palette as "BADGE_PALETTE"
+    participant Renderer as "Badge Renderer"
+    Feature->>Utility: "Pass existing row colour keys"
+    Utility->>Palette: "Read published key list"
+    Utility->>Utility: "Build used set and free pool"
+    Utility-->>Feature: "Return BadgePaletteKey"
+    Feature->>Renderer: "Pass semantic key"
+    Renderer->>Palette: "Resolve key to ODS-backed styling"
+    Renderer-->>Feature: "Render badge"

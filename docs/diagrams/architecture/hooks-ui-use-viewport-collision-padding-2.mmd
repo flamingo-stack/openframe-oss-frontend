@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Measure Document"] --> RootStyle["Read Root CSS Variables"]
+    RootStyle --> Top["Read Safe Top"]
+    RootStyle --> Keyboard["Read Keyboard Inset"]
+    Keyboard --> HasKeyboard{{"Keyboard Inset Positive?"}}
+    HasKeyboard -->|"No"| ZeroBottom["Bottom Is Zero"]
+    HasKeyboard -->|"Yes"| Viewport["Read Visual Viewport"]
+    Viewport --> Difference["Compare Viewport Bottom With Layout Bottom"]
+    Difference --> Clamp["Clamp To Non-Negative Pixels"]
+    Top --> Snapshot["Viewport Collision Snapshot"]
+    ZeroBottom --> Snapshot
+    Clamp --> Snapshot

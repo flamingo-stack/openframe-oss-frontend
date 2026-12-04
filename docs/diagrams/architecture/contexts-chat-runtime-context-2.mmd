@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Chat Mounts"] --> StoredId["Read Conversation Identifier"]
+    StoredId --> History["GET Chat History"]
+    History --> Transcript["Hydrate Chat Transcript"]
+    List["Conversation List Configured"] --> Dialogs["GET Active Or Archived Dialogs"]
+    Dialogs --> Select["Select Conversation"]
+    Select --> History
+    Rename["Rename Or Archive"] --> Patch["PATCH Conversation"]
+    Patch --> Dialogs

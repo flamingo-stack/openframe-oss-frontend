@@ -1,0 +1,6 @@
+flowchart TD
+    Summary["Full User Summary"] --> Auxiliary{"Authorization or edit display requested?"}
+    Auxiliary -->|"No"| ContentOnly["Show identity content only"]
+    Auxiliary -->|"Yes"| Viewport{"Responsive breakpoint"}
+    Viewport -->|"Desktop"| Desktop["Right-side auxiliary column"]
+    Viewport -->|"Mobile"| Mobile["Bottom auxiliary row"]

@@ -1,0 +1,14 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> ReadQueued: schedule()
+    ReadQueued --> Reading: timer fires
+    Reading --> Idle: no waiting files
+    Reading --> Waiting: statuses still pending
+    Reading --> Idle: all statuses handled
+    Reading --> Reading: successful read with pending files
+    Reading --> Failed: timeout or failure threshold
+    Waiting --> ReadQueued: poll delay expires
+    Failed --> Idle: host removes or resolves failed files
+    Reading --> Idle: cancelRead()
+    ReadQueued --> Idle: cancelRead()
+    Idle --> [*]: unmount

@@ -1,0 +1,10 @@
+flowchart LR
+    Player["Recording Player"] --> Contract["RecordingRenderer Contract"]
+    Contract --> Desktop["DesktopRecordingRenderer"]
+    Contract --> Terminal["TerminalRecordingRenderer"]
+    Desktop --> MeshDesktop["MeshDesktop Render-Only Decoder"]
+    Desktop --> Canvas["HTML Canvas"]
+    Terminal --> Xterm["Caller-Owned xterm Terminal"]
+    Seek["SeekFrame and SeekTile"] --> Desktop
+    Bytes["Protocol Payload Bytes"] --> Desktop
+    Bytes --> Terminal

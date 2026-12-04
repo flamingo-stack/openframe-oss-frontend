@@ -1,0 +1,7 @@
+flowchart LR
+    Caller["React component"] -->|"options"| Hook["useCollapsible"]
+    Hook -->|"innerRef"| Element["Measured div"]
+    Element -->|"scrollHeight and line-height"| Measure["Layout measurement"]
+    Measure -->|"ResizeObserver updates"| Hook
+    Hook -->|"containerStyle"| Element
+    Hook -->|"isOverflowing"| Caller

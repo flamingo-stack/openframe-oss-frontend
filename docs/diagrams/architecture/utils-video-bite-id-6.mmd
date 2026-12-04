@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Editor as Admin editor
+    participant Identity as Utils Video Bite Id
+    participant Store as Video-bite record
+    participant Mux as Mux reconciliation
+    Editor->>Identity: ensureBiteIds(bites)
+    Identity-->>Editor: normalized bites and changed flag
+    Editor->>Store: Persist only when changed or content changed
+    Mux->>Store: Read existing bites
+    Mux->>Identity: matchBiteElement(existing, incoming)
+    Identity-->>Mux: Match decision
+    Mux->>Store: Merge or protect existing element

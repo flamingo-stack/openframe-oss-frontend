@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Shell as Navigation Shell
+    participant Flags as Feature Flag State
+    participant Config as Navigation Configuration
+    participant Sidebar as Shared Sidebar
+    Shell->>Flags: Read flag state
+    alt Flags are unresolved
+        Shell->>Config: Request loading shape
+        Config-->>Shell: Placeholder row counts
+        Shell->>Sidebar: Render loading navigation
+    else Flags are resolved
+        Shell->>Config: Build navigation items
+        Config-->>Shell: Gated items and badges
+        Shell->>Sidebar: Render active navigation
+    end

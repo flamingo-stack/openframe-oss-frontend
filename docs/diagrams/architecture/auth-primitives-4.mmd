@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Form as "Auth Form"
+    participant Buttons as "SsoProviderButtons"
+    participant Scope as "Loading Scope"
+    participant User as "User"
+
+    Form->>Buttons: "Pass providers and optional restrictions"
+    Buttons->>Scope: "Read loading state"
+    alt Loading
+        Scope-->>Buttons: "Loading is active"
+        Buttons-->>User: "Render provider skeletons"
+    else Ready
+        Scope-->>Buttons: "Loading is inactive"
+        Buttons-->>User: "Render enabled and disabled buttons"
+        User->>Buttons: "Click provider"
+        Buttons->>Form: "onSsoClick(provider)"
+        Form-->>User: "Start the owning sign-in flow"
+    end

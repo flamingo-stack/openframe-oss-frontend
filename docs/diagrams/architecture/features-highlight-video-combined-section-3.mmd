@@ -1,0 +1,7 @@
+flowchart LR
+    User["User Selects Upload Highlight"] --> Input["Programmatic Video File Input"]
+    Input --> File["Selected File"]
+    File --> Upload["onUpload(file)"]
+    Upload --> Parent["Parent Upload Handler"]
+    Parent --> Url["Updated Highlight Video URL"]
+    Url --> Preview["Rendered Video Preview"]

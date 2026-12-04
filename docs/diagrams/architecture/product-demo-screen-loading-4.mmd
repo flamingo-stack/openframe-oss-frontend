@@ -1,0 +1,8 @@
+flowchart TD
+    Request["Product Demo Screen Requested"] --> LoadingChunk["Loading Registry and View Chunk"]
+    Request --> LazyBoundary["Lazy Screen Boundary"]
+    LoadingChunk --> ImmediateFrame["Immediate Product Frame"]
+    LazyBoundary --> ScreenChunk["Complete Screen and Fixture Chunk"]
+    ScreenChunk --> LoadedSurface["Loaded Product Screen"]
+    ImmediateFrame --> Replace["Replace Loading View When Ready"]
+    LoadedSurface --> Replace

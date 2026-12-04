@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Adapter Active"] --> DialogMode{{"fetchDialogs Provided?"}}
+    DialogMode -->|"No"| Bare["Bare Transport Mode"]
+    DialogMode -->|"Yes"| Managed["Managed Dialog Mode"]
+    Managed --> List["Fetch Dialog Page"]
+    List --> Select["Select Active Dialog"]
+    Select --> History{{"fetchDialogMessages Provided?"}}
+    History -->|"Yes"| Fetch["Fetch Historical Messages"]
+    History -->|"No"| Empty["Empty Thread Until Streaming"]
+    Fetch --> Render["Process And Render History"]
+    Bare --> RenderLive["Render Live Transport State"]
+    Render --> RenderLive

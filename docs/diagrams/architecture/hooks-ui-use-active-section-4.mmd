@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant View as Navigation View
+    participant Hook as useActiveSection
+    participant Resolver as resolveActiveSection
+    participant Menu as NavMenu Collection
+    View->>Hook: Provide menus and pathname
+    Hook->>Resolver: Resolve active section
+    Resolver->>Menu: Read match entries or href
+    Resolver->>Resolver: Normalize and boundary-check candidates
+    Resolver-->>Hook: Return menu id or null
+    Hook-->>View: Render active state

@@ -1,0 +1,26 @@
+classDiagram
+    class SystemEventMessage {
+        +text: string
+        +timestamp?: Date
+        +HTMLAttributes~HTMLDivElement~
+        +forwardRef~HTMLDivElement~()
+    }
+    class AiAssistantInfo {
+        +title
+        +body?
+        +timestamp?
+        +leading?
+        +icon?
+    }
+    class SquareAvatar {
+        +alt
+        +fallback
+        +size
+        +variant
+    }
+    class InfoCircleIcon {
+        +className
+    }
+    SystemEventMessage --> AiAssistantInfo : delegates layout
+    SystemEventMessage --> SquareAvatar : joined state
+    SystemEventMessage --> InfoCircleIcon : left or fallback state

@@ -1,0 +1,7 @@
+flowchart TD
+    CardClick["User Clicks Discuss Action"] --> Build["Build Shared Prompt"]
+    Build --> Transport{{"Which transport?"}}
+    Transport -->|"SSE or guide"| Clean["Clean Prompt"]
+    Clean --> Structured["Structured Entity ID Filter"]
+    Transport -->|"Mingo or NATS"| Detailed["Prompt With Type and ID"]
+    Detailed --> Agent["Agent Uses Textual Reference"]

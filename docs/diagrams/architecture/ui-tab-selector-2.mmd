@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Consumer as Parent view
+    participant Selector as TabSelector
+    participant Segment as Segment Button
+    Consumer->>Selector: Render value and items
+    Selector->>Segment: Set active attributes for matching item
+    Consumer->>Segment: Click enabled segment
+    Segment->>Selector: Invoke click handler
+    Selector->>Consumer: onValueChange(item.id)
+    Consumer->>Selector: Re-render with new value
+    Selector->>Segment: Move active state to new item

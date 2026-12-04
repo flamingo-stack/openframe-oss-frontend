@@ -1,0 +1,8 @@
+flowchart LR
+    App["Frontend Web App"] --> Package["OpenFrame Frontend Core"]
+    Package --> PolicyReview["Chat Policy Review"]
+    PolicyReview --> MessageTypes["PolicyReviewData"]
+    PolicyReview --> ApprovalMetadata["Approval Level Metadata"]
+    PolicyReview --> ToolRows["Tool Call Argument Rows"]
+    PolicyReview --> AlertUi["Warning Alert UI"]
+    PolicyReview --> Icon["Alert Triangle Icon"]

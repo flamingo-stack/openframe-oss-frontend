@@ -1,0 +1,8 @@
+flowchart LR
+    Caller["JetStream Caller"] --> Request["JetStream Request"]
+    Request --> Transport["NATS Transport"]
+    Transport --> Wire["Serialized Response"]
+    Wire --> Decoder["Serde Decoder"]
+    Decoder --> Response["Response<T>"]
+    Response --> Success["Ok(T)"]
+    Response --> Failure["Err(Error)"]

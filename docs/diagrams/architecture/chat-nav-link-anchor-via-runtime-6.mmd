@@ -1,0 +1,10 @@
+flowchart LR
+    Input["Caller Input"] --> Destination["Href, Path, Target Platform"]
+    Input --> Interaction["Open In, Click Callback, Modifier Event"]
+    Destination --> Resolution["Runtime-Aware Resolution"]
+    Interaction --> Resolution
+    Resolution --> AnchorOutput["Anchor Props"]
+    Resolution --> ClickOutput["Navigation Handler"]
+    ClickOutput --> SameTab["Same-Tab Executor"]
+    ClickOutput --> NewTab["New-Tab Executor"]
+    SameTab --> PanelClose["Optional Panel Close"]

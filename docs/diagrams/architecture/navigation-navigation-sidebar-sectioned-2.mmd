@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Read Next Navigation Item"] --> HasChildren{{"Has Children?"}}
+    HasChildren -->|"Yes"| OwnSection["Create Independent Section"]
+    HasChildren -->|"No"| PriorLeaves{{"Previous Block Has Leaves?"}}
+    PriorLeaves -->|"Yes"| Append["Append To Leaf Block"]
+    PriorLeaves -->|"No"| NewLeaves["Create Leaf-Only Block"]
+    OwnSection --> More{{"More Items?"}}
+    Append --> More
+    NewLeaves --> More
+    More -->|"Yes"| Start
+    More -->|"No"| Render["Render Blocks"]

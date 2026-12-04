@@ -1,0 +1,8 @@
+flowchart TD
+    Writer["saveOnboardingState"] --> Payload["Event detail"]
+    Payload --> Browser["localStorageUpdate event"]
+    Browser --> ListenerA["useLocalStorage"]
+    Browser --> ListenerB["useOnboardingState"]
+    ListenerA --> Decoder["readLocalStorageUpdateDetail"]
+    ListenerB --> Decoder
+    Decoder --> Result["LocalStorageUpdateDetail or null"]

@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant User as User
+    participant Input as Chat Input
+    participant Host as Host Application
+    participant Transport as Chat Transport
+    participant List as Message List
+    participant Message as Message Renderer
+    User->>Input: Type text, mention, or command
+    Input->>Host: onValueChange and trigger callbacks
+    User->>Input: Submit message
+    Input->>Host: onSend(message)
+    Host->>Transport: Publish turn
+    Transport-->>Host: Stream message parts and metadata
+    Host->>List: Update messages and writing state
+    List->>Message: Pass message props and host renderers
+    Message-->>User: Render text, tools, approvals, and entities

@@ -1,0 +1,8 @@
+flowchart TD
+    Owner["Department Data Utilities"] --> Contract["Types Department Contract"]
+    Contract --> Full["Department"]
+    Contract --> Ref["DepartmentRef"]
+    Contract --> Summary["DepartmentSummary"]
+    CountInput["DepartmentCountPopulation"] --> Owner
+    Owner --> Data["Department Data And Counts"]
+    Data --> APIConsumers["API And UI Consumers"]

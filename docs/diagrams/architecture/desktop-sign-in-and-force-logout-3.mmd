@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Force logout requested"] --> BrowserCheck{"Browser runtime?"}
+    BrowserCheck -->|"No"| Done["Return"]
+    BrowserCheck -->|"Yes"| BiometricCheck{"Biometric lock active?"}
+    BiometricCheck -->|"Yes"| Done
+    BiometricCheck -->|"No"| Tokens["Clear tokens"]
+    Tokens --> Session["Set session query to null"]
+    Session --> Auth["Reset auth store"]
+    Auth --> Mingo["Clear Mingo context"]
+    Mingo --> RedirectCheck{"Redirect requested and not on auth page?"}
+    RedirectCheck -->|"No"| Done
+    RedirectCheck -->|"SaaS tenant mode"| Done
+    RedirectCheck -->|"Other mode"| Navigate["Replace current location"]
+    Navigate --> Done

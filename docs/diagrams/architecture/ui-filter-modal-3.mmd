@@ -1,0 +1,16 @@
+flowchart TD
+    Open["Modal Opens"] --> Seed["Seed Draft State"]
+    Seed --> Determine["Determine Available Sections"]
+    Determine --> Empty{"Any Section Available?"}
+    Empty -->|"No and not loading"| EmptyView["Render Empty State"]
+    Empty -->|"Yes"| Body["Render Filter Body"]
+    Empty -->|"Loading"| Body
+    Body --> SortView["Render Sort Configuration When Present"]
+    SortView --> Loading{"Facet Data Loading?"}
+    Loading -->|"Yes"| Skeleton["Render Two Groups of Three Skeleton Rows"]
+    Loading -->|"No"| Groups["Render Nonempty Filter Groups"]
+    Skeleton --> TagsView["Render Tag Section When Configured"]
+    Groups --> TagsView
+    TagsView --> DateView["Render Date Section When Configured"]
+    DateView --> Actions["Render Reset and Apply Actions"]
+    EmptyView --> Actions

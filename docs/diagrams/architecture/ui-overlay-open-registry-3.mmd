@@ -1,0 +1,7 @@
+flowchart LR
+    Closed["No Open Overlays"] -->|"First acquire"| Open["One Or More Open Overlays"]
+    Open -->|"Additional acquire"| Open
+    Open -->|"Release While Others Remain"| Open
+    Open -->|"Final release"| Closed
+    Closed -->|"onOpenChange false"| IdlePolicy["Normal Surface Movement"]
+    Open -->|"onOpenChange true"| HeldPolicy["Hold Surface Movement"]

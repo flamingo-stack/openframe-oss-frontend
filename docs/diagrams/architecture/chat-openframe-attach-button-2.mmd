@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant User
+    participant Button as Chat Openframe Attach Button
+    participant Composer
+    participant Picker as File Picker Workflow
+    participant Uploads as Attachment State and Upload Handling
+
+    User->>Button: Activates attach control
+    Button->>Composer: Calls onClick()
+    Composer->>Picker: Opens or focuses file-selection workflow
+    Picker-->>Composer: Returns selected file intent
+    Composer->>Uploads: Passes selected files to attachment handling
+    Uploads-->>Composer: Updates attachment state
+    Composer-->>User: Renders updated composer state

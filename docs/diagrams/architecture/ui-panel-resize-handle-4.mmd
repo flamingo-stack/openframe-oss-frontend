@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant User
+    participant Handle as PanelResizeHandle
+    participant Surface as Panel DOM or onDrag
+    participant Parent as Panel owner
+    User->>Handle: Pointer down
+    Handle->>Handle: Store origin and size
+    User->>Handle: Pointer move
+    Handle->>Handle: Compute delta and clamp size
+    Handle->>Surface: Apply live size
+    Handle->>Handle: Update aria-valuenow
+    User->>Handle: Pointer up
+    Handle->>Parent: Commit final size once
+    Handle->>Handle: Restore cursor and selection

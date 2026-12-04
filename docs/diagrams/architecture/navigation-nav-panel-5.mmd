@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Unloaded
+    Unloaded --> Scheduled: Subscribe after page load
+    Unloaded --> Loading: Menu opens
+    Scheduled --> Loading: Browser idle or timeout
+    Loading --> Loaded: Dynamic import succeeds
+    Loading --> Unloaded: Dynamic import fails
+    Loaded --> Loaded: Reuse cached component
+    Loaded --> [*]: Render feature cards

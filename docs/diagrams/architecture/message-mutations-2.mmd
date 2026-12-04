@@ -1,0 +1,11 @@
+flowchart TD
+    Inputs["Chat chunks and current state"] --> Identity["Identifier generation"]
+    Inputs --> Replay["Bounded replay detection"]
+    Inputs --> Approval["Approval status interpretation"]
+    Inputs --> Reconstruction["Resolution chunk reconstruction"]
+    Identity --> Mutations["Reducer mutation support"]
+    Replay --> Mutations
+    Approval --> Mutations
+    Reconstruction --> Mutations
+    Mutations --> Reducer["Chat stream reducer"]
+    Reducer --> Rows["Ordered chat message rows"]

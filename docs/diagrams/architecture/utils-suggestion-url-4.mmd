@@ -1,0 +1,9 @@
+flowchart LR
+    Path["Suggestion Path"] --> Compose["URL Composition"]
+    Base["apiBaseUrl"] --> Compose
+    Entity["entityType and entityId"] --> ScopeCheck["Complete Scope Check"]
+    ScopeCheck --> Compose
+    Count["count"] --> Compose
+    Extras["extraParams"] --> Filter["Skip Undefined and Empty Values"]
+    Filter --> Compose
+    Compose --> Url["Encoded Suggestion URL"]

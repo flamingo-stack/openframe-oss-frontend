@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> FirstPage
+    FirstPage --> LaterPage: Next succeeds
+    LaterPage --> LaterPage: Next or Previous succeeds
+    LaterPage --> FirstPage: Previous reaches first page
+    LaterPage --> FirstPage: First is selected
+    FirstPage --> FirstPage: Next unavailable or loading
+    LaterPage --> LaterPage: Navigation unavailable or loading

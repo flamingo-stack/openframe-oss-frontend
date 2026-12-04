@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Thread as "Chat thread"
+    participant Utility as "Approval utility"
+    participant View as "Approval view"
+    Thread->>Utility: Provide approval type and optional display tiers
+    Utility->>Utility: Check whether policy is absent or type is included
+    Utility-->>Thread: Return inline decision
+    alt Inline decision is true
+        Thread->>View: Render approval in current turn
+    else Inline decision is false
+        Thread->>View: Apply escalation treatment
+    end

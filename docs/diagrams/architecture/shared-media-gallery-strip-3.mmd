@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant User as User
+    participant Strip as MediaGalleryStrip
+    participant Modal as ImageGalleryModal
+    User->>Strip: Activate image tile
+    Strip->>Strip: Count prior image items
+    Strip->>Modal: Open with image-only list and initial index
+    Modal-->>User: Show selected image
+    User->>Modal: Close lightbox
+    Modal-->>Strip: Invoke onClose
+    Strip->>Strip: Set galleryOpen to false

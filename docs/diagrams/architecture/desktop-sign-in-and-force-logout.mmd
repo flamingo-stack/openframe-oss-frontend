@@ -1,0 +1,10 @@
+flowchart LR
+    NativeLogin["Native login flow"] --> WaitStore["Desktop sign-in wait store"]
+    WaitStore --> AuthScreens["Authentication screens"]
+    Browser["Browser sign-in tab"] --> NativeLogin
+    AuthFailure["Authentication failure"] --> ForceLogout["Force logout"]
+    ForceLogout --> TokenStore["Token storage"]
+    ForceLogout --> SessionQuery["Session query"]
+    ForceLogout --> AuthStore["Authentication store"]
+    ForceLogout --> MingoStore["Mingo context store"]
+    ForceLogout --> Redirect["Mode-aware redirect"]

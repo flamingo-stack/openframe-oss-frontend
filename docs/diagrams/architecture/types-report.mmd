@@ -1,0 +1,11 @@
+flowchart LR
+    Wizard["Margin Analysis Wizard"] -->|"CreateMarginReportPayload"| Generator["Report Generation Service"]
+    Generator -->|"MarginReport"| ReportState["Report State or DAL"]
+    ReportState --> Cost["Cost Structure"]
+    ReportState --> Replacements["Vendor Replacements"]
+    ReportState --> Recommendations["Recommendation Cards"]
+    Cost --> Presentation["Report Presentation"]
+    Replacements --> Presentation
+    Recommendations --> Presentation
+    StackTypes["Stack, MSP, User, and Vendor Types"] --> Wizard
+    StackTypes --> Generator

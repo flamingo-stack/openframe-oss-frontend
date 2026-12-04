@@ -1,0 +1,7 @@
+flowchart LR
+    Start["Start with Mingo"] --> Mark["markTourStarted"]
+    Mark --> Storage["User-Scoped Storage Marker"]
+    Storage --> Redirect["Leave Setup for Dashboard"]
+    Redirect --> Panel["Mingo Panel Creates Conversation"]
+    Panel --> Server["Server Onboarding Progress"]
+    Server --> Clear["clearTourStarted During Reset"]

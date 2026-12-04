@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Router as Application Router
+    participant Layout as Root Layout
+    participant Hook as Close On Navigation Hook
+    participant Overlay as Overlay
+    participant Body as Document Body
+
+    Router->>Layout: Render current pathname
+    Layout->>Hook: Provide close callback and pathname
+    Hook->>Hook: Record initial pathname or compare change
+    Router->>Layout: Navigate to a different pathname
+    Layout->>Hook: Provide new pathname
+    Hook->>Overlay: Invoke close callback
+    Overlay->>Overlay: Run transition and effect cleanup
+    Overlay->>Body: Remove scroll and pointer locks
+    Overlay-->>Layout: No stale overlay state

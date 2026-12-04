@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User
+    participant List as Logs List
+    participant Host as Application Host
+    User->>List: Activate a log row
+    alt Enter or Space activation
+        List->>List: Prevent default keyboard behavior
+    else Pointer activation
+        List->>List: Resolve row callback
+    end
+    List->>Host: Call onLogClick with LogEntry
+    Host-->>List: Update detail view or navigation state

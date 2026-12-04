@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Pending
+    Pending --> Connected: Initial connection succeeds
+    Pending --> Failed: Configuration or initial connection error
+    Connected --> Reconnecting: I/O failure or reconnect request
+    Connected --> Draining: Client drain requested
+    Reconnecting --> Connected: Replacement connection succeeds
+    Reconnecting --> Failed: Reconnect limit or fatal error
+    Draining --> Closed: Subscriptions and pending work complete
+    Failed --> [*]
+    Closed --> [*]

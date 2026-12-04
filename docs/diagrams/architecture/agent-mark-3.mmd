@@ -1,0 +1,7 @@
+flowchart TD
+    Avatar["AgentAvatar"] --> Scope["Read Loading Scope"]
+    Scope --> Loading{{"Scope Loading Or Explicit Loading?"}}
+    Loading -->|"Yes"| AvatarSkeleton["AgentAvatarSkeleton"]
+    Loading -->|"No"| Frame["Create Fixed Circular Frame"]
+    Frame --> Mark["Render AgentMark At Full Size"]
+    AvatarSkeleton --> SameFrame["Use Same Circular Frame And Size"]

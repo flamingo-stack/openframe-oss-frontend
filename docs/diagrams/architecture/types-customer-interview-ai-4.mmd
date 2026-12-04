@@ -1,0 +1,13 @@
+flowchart TD
+    Options["Video Processing Options"] --> Transcribe{{"Process Transcription?"}}
+    Options --> Summarize{{"Process Summary?"}}
+    Options --> Extract{{"Process Clips?"}}
+    Transcribe -->|"yes"| Transcript["Transcription Result"]
+    Summarize -->|"yes"| SummaryResult["Summary In Transcription Result"]
+    Extract -->|"yes"| ClipsResult["Video Clips Result"]
+    Transcript --> Combined["Video Processing Result"]
+    SummaryResult --> Combined
+    ClipsResult --> Combined
+    Transcribe -->|"no"| Combined
+    Summarize -->|"no"| Combined
+    Extract -->|"no"| Combined

@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Resolve dialog ownership"] --> Override{{"Host predicate supplied?"}}
+    Override -->|"Yes"| Host["Return host predicate result"]
+    Override -->|"No"| Read["Read owner ID and current user ID"]
+    Read --> Both{{"Both IDs exist and differ?"}}
+    Both -->|"Yes"| Other["Dialog is owned by another user"]
+    Both -->|"No"| Viewer["Treat dialog as viewer-owned"]

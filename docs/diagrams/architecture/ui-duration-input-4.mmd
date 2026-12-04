@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Rendered
+    Rendered --> Editing: User focuses a segment
+    Editing --> Editing: User types or uses arrows
+    Rendered --> Resyncing: Parent supplies a different value
+    Editing --> Resyncing: Parent supplies a different value
+    Resyncing --> Rendered: Split external value into segments
+    Editing --> Rendered: Commit local edit and re-render

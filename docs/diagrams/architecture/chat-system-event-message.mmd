@@ -1,0 +1,12 @@
+flowchart LR
+    Backend["Chat backend"] --> Message["System message text"]
+    Message --> Event["SystemEventMessage"]
+    Event --> Joined["Joined presentation"]
+    Event --> Left["Left presentation"]
+    Event --> Fallback["Informational fallback"]
+    Joined --> Info["AiAssistantInfo"]
+    Left --> Info
+    Fallback --> Info
+    Joined --> Avatar["SquareAvatar"]
+    Left --> Icon["InfoCircleIcon"]
+    Fallback --> Icon

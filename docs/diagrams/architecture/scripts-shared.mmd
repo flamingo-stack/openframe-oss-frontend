@@ -1,0 +1,13 @@
+flowchart TD
+    ScriptPages["Script and Schedule Pages"] --> SharedShell["Executions Tab Shell"]
+    SharedShell --> ExecutionTable["Executions Table"]
+    ExecutionTable --> ExecutionHelpers["Execution Helpers"]
+    ExecutionTable --> Facets["Facet Options"]
+    ExecutionTable --> InitiatorIdentity["Initiator Identity"]
+    ScriptPages --> ScriptEditor["Script Editor View"]
+    ScriptPages --> ParamRows["Script Parameter Rows"]
+    ScriptPages --> Mappers["Script Mappers"]
+    ScriptsNavigation["Scripts Tab Navigation"] --> ScriptPages
+    ExecutionTable --> FrontendCore["Frontend Core UI and Feature Components"]
+    ScriptEditor --> CodeMirror["CodeMirror Language and Editor Extensions"]
+    Mappers --> GraphQL["Generated GraphQL Enums and Inputs"]

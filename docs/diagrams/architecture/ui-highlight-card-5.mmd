@@ -1,0 +1,10 @@
+flowchart LR
+    Props["Caller props"] --> Model["HighlightCardItem values"]
+    Model --> Text["Heading content"]
+    Model --> Colors["Inline text and strip colors"]
+    Model --> Width["Category-length width calculation"]
+    GridProps["Grid props"] --> Layout["Rows, columns, and borders"]
+    Text --> View["Rendered card view"]
+    Colors --> View
+    Width --> View
+    Layout --> View

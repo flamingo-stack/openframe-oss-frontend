@@ -1,0 +1,7 @@
+flowchart TD
+    Frame["Card frame"] --> Request["Requester turn and quoted request"]
+    Request --> Context["Optional context or status quo"]
+    Context --> Answer["Responder answer block"]
+    Answer --> Outcome["Outcome text and success check"]
+    Outcome --> Footer["Optional reader-part footer"]
+    Request --> Selection["Optional selection toggle"]

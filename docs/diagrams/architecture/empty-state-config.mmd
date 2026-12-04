@@ -1,0 +1,10 @@
+flowchart LR
+    ChatSurface["Chat Surface"] --> EmptyHook["useEmptyStateConfig"]
+    EmptyHook --> TopicContext["usePageTopic"]
+    EmptyHook --> QueryCache["React Query Cache"]
+    QueryCache --> Fetcher["fetchEmptyStateConfig"]
+    Fetcher --> AuthFetch["embedAuthedFetch"]
+    AuthFetch --> HostEndpoint["Host Empty-State Endpoint"]
+    HostEndpoint --> Config["EmptyStateConfig"]
+    Config --> QueryCache
+    QueryCache --> ChatSurface

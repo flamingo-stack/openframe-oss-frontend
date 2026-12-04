@@ -1,0 +1,8 @@
+sequenceDiagram
+    participant Consumer as "Media Consumer"
+    participant Utility as "Utils Media Type"
+    participant Rows as "Media Rows"
+    Consumer->>Utility: partitionMediaByType(rows)
+    Utility->>Rows: Evaluate each media_type
+    Rows-->>Utility: Image, video, or unknown result
+    Utility-->>Consumer: Ordered videos and images

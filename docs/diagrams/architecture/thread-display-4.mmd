@@ -1,0 +1,16 @@
+flowchart TD
+    Input["Messages"] --> AnsweredPass["Record First Answered Copy Per Id"]
+    AnsweredPass --> ProjectionPass["Filter Parts In Original Order"]
+    ProjectionPass --> KeepFilter["Apply keepPart"]
+    KeepFilter --> IdCheck{"Part Has Deduplication Id?"}
+    IdCheck -->|"No"| Retain["Retain Part"]
+    IdCheck -->|"Yes"| AnswerCheck{"Answered Copy Exists Elsewhere?"}
+    AnswerCheck -->|"Yes"| DropOlder["Drop Non-Winning Copy"]
+    AnswerCheck -->|"No"| HolderCheck{"Another Message Already Holds Id?"}
+    HolderCheck -->|"Yes"| DropDuplicate["Drop Duplicate"]
+    HolderCheck -->|"No"| Claim["Claim Id And Retain"]
+    Retain --> Compact["Drop Empty Assistant Messages"]
+    DropOlder --> Compact
+    DropDuplicate --> Compact
+    Claim --> Compact
+    Compact --> Output["Renderable Thread"]

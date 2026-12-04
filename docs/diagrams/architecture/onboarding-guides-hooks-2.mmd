@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant View as "Guide view"
+    participant Hook as "useOnboardingGuides"
+    participant Scope as "Loading scope"
+    participant Query as "TanStack Query"
+    participant API as "Host onboarding-guide API"
+
+    View->>Hook: Provide optional filters
+    Hook->>Scope: Read held state
+    alt Loading scope is held
+        Scope-->>Hook: held is true
+        Hook-->>View: Disabled query state
+    else Loading scope is open
+        Scope-->>Hook: held is false
+        Hook->>Query: Register key and query function
+        Query->>API: GET catalog with serialized filters
+        API-->>Query: JSON list response or HTTP error
+        Query-->>Hook: Cached or refreshed result
+        Hook-->>View: data, loading, error, and status
+    end

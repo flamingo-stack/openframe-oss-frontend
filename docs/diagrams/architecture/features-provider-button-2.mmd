@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant User as User
+    participant Button as ProviderButton
+    participant Loader as Icon Loader
+    participant Parent as Authentication Flow
+    participant IdP as Identity Provider
+    User->>Button: Select provider button
+    Button->>Button: Stop propagation and prevent default
+    Button->>Button: Check disabled and loading state
+    alt Activation is blocked
+        Button-->>User: Keep current state
+    else Activation is accepted
+        Button->>Button: Set internal loading when externally unmanaged
+        Button->>Parent: Invoke onClick callback
+        Parent->>IdP: Start provider sign-in
+        IdP-->>Parent: Resolve or reject sign-in action
+        Parent-->>Button: Resolve or reject callback
+        Button->>Button: Clear internal loading when applicable
+    end
+    Button->>Loader: Resolve provider icon during render
+    Loader-->>Button: Return icon component

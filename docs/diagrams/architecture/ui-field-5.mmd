@@ -1,0 +1,8 @@
+flowchart LR
+    Form["Form State"] --> Values["Value, Handlers, and Error"]
+    Values --> Props["Field Props"]
+    Props --> Field["Field"]
+    Field --> Metadata["Generated Id and ARIA Metadata"]
+    Metadata --> Control["Concrete Control"]
+    Control --> Events["User Events"]
+    Events --> Form

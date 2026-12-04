@@ -1,0 +1,13 @@
+flowchart LR
+    Options["Connect Options"] --> Connector["Connector"]
+    Addresses["Configured Server Addresses"] --> Connector
+    Connector --> Pool["Server Pool"]
+    Connector --> Selector["Reconnect Selection"]
+    Selector --> Transport["TCP or WebSocket Transport"]
+    Transport --> TLS["Optional TLS Handshake"]
+    TLS --> Protocol["NATS Protocol Handshake"]
+    Protocol --> Connection["Established Connection"]
+    Connection --> Info["Server INFO"]
+    Info --> Discovery["Cluster Server Discovery"]
+    Discovery --> Pool
+    Connector --> Events["Client Events and State"]

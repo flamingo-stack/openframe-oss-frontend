@@ -1,0 +1,6 @@
+flowchart LR
+    Path["Current Pathname"] --> FlatMatch["Flat Prefix Check"]
+    FlatMatch --> FlatActive["isActive on Matching Row"]
+    Path --> SharedMatch["Shared Sidebar Match Resolver"]
+    Rules["Prefix and Query Match Rules"] --> SharedMatch
+    SharedMatch --> GroupedActive["Grouped or Sectioned Active Row"]

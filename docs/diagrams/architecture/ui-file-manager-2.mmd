@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Host as "Host application"
+    participant Manager as "FileManager"
+    participant Table as "FileManagerTable"
+    participant Row as "FileManagerTableRow"
+    participant Menu as "Context menu"
+
+    Host->>Manager: Provide files, path, selection, and loading state
+    Manager->>Table: Render controlled listing
+    Host->>Manager: User clicks breadcrumb or folder
+    Manager->>Host: onNavigate(path)
+    Host->>Manager: Provide the next folder listing
+    Host->>Row: User selects an item
+    Row->>Table: onSelect(selected)
+    Table->>Manager: onSelectFile(fileId, selected)
+    Manager->>Host: Forward selection change
+    Host->>Menu: User chooses an item action
+    Menu->>Row: onAction(action)
+    Row->>Manager: onFileAction(action, fileId)
+    Manager->>Host: Forward operation request

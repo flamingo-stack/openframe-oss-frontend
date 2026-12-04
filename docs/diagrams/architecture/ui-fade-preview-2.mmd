@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Caller
+    participant Preview as FadePreview
+    participant DOM
+    participant Reader
+
+    Caller->>Preview: Render children and configuration
+    Preview->>DOM: Attach content ref
+    Preview->>DOM: Apply initial height or max-height
+    Preview->>DOM: Read layout and overflow
+    DOM-->>Preview: Dimensions and item boundaries
+    Preview->>DOM: Apply height, mask, and inert state
+    Preview-->>Caller: Render collapsed preview
+    Reader->>Preview: Activate disclosure button
+    Preview->>DOM: Measure scrollHeight
+    Preview->>DOM: Expand content and remove fade
+    DOM-->>Preview: Resize or layout updates
+    Preview->>DOM: Keep expanded or collapsed dimensions current

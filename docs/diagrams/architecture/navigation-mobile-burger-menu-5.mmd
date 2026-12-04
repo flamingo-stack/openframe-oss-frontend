@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Host as "Application Host"
+    participant Menu as "MobileBurgerMenu"
+    participant Focus as "Focus and Scroll Services"
+    participant Nav as "Navigation Primitive"
+
+    Host->>Menu: Provide isOpen, config, user, and callbacks
+    Menu->>Focus: Enable focus trap and scroll lock
+    Menu->>Nav: Resolve active item and render entries
+    Host->>Menu: Set isOpen to false or receive close request
+    Menu->>Focus: Restore focus and release scroll lock
+    Menu-->>Host: Invoke onClose

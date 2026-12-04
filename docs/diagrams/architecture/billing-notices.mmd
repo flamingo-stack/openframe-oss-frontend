@@ -1,0 +1,8 @@
+flowchart LR
+    BillingService["Billing Notice Service"] -->|"billingNotices"| RelayQuery["Relay Query"]
+    RelayQuery --> InlineFragment["Inline Fragment"]
+    InlineFragment --> Normalizer["Notice Normalizer"]
+    Normalizer --> NoticeList["BillingNotice list"]
+    NoticeList --> BillingSurface["Billing UI Surface"]
+    NoticeList --> NoticeLookup["findNotice(type)"]
+    NoticeLookup --> BillingSurface

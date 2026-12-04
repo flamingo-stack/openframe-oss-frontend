@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant UI as "Interview List UI"
+    participant Query as "Query Layer"
+    participant Types as "Types Customer Interview"
+    participant Store as "Interview Store"
+    UI->>Query: Build filters
+    Query->>Types: Validate contract shape
+    Query->>Store: Request filtered interviews
+    Store-->>Query: data and count
+    Query-->>UI: CustomerInterviewListResponse

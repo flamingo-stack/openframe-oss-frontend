@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant PS as Product Screen
+    participant SL as Screen Loading Registry
+    participant DV as Devices Screen View
+    participant DP as Devices Panel View
+
+    PS->>SL: Request loading view for devices
+    SL-->>PS: Return Devices Screen View wrapper
+    PS->>DV: Pass compact and loading true
+    DV->>DP: Render panel with loading state
+    DP-->>DV: Render Devices loading surface
+    DV-->>PS: Return loading view for the product frame

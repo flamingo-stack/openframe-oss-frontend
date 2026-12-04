@@ -1,0 +1,12 @@
+flowchart TD
+    Consumer["Application Consumer"] --> Badge["Badge Component"]
+    Badge --> Scope["Loading Scope Context"]
+    Badge --> Variants["badgeVariants Configuration"]
+    Badge --> Merge["cn Class Merger"]
+    Badge --> Skeleton["BadgeSkeleton"]
+    Skeleton --> Unified["UnifiedSkeleton"]
+    Variants --> Merge
+    Merge --> Surface["Badge Surface"]
+    Scope --> Decision{"Loading Active?"}
+    Decision -->|"No"| Surface
+    Decision -->|"Yes"| Skeleton

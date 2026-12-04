@@ -1,0 +1,11 @@
+flowchart TD
+    Address["Candidate Server Address"] --> Override{{"Explicit TLS Server Name?"}}
+    Override -->|"Yes"| Explicit["Use Configured Override"]
+    Override -->|"No"| Configured{{"Configured Server?"}}
+    Configured -->|"Yes"| Host["Use Configured Host"]
+    Configured -->|"No"| Learned{{"Learned Over TLS?"}}
+    Learned -->|"Hostname"| LearnedHost["Use Learned Hostname"]
+    Learned -->|"IP Address"| Reporter["Use Verified Reporter Name"]
+    Learned -->|"No"| IPFlag{{"Verify Discovered IP By Address?"}}
+    IPFlag -->|"Yes"| IPName["Use IP Address"]
+    IPFlag -->|"No"| Missing["Skip Without Verification Name"]

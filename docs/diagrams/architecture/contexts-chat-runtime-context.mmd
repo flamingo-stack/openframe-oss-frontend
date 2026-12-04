@@ -1,0 +1,8 @@
+flowchart LR
+    HostApp["Host Application"] --> Provider["Chat Runtime Provider"]
+    EmbeddedApp["Embedded Application"] --> Provider
+    Provider --> Runtime["ChatRuntime"]
+    Runtime --> ChatPanel["Reusable Chat Panel"]
+    ChatPanel --> Api["Configured API Routes"]
+    ChatPanel --> Navigation["Configured Navigation"]
+    ChatPanel --> Identity["Server-Resolved Identity"]

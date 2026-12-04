@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Host as Host Page
+    participant Layout as AppLayout
+    participant Header as AppHeader
+    participant Main as Main Content
+    participant Observer as ResizeObserver
+    participant Panel as Side Panel
+
+    Host->>Layout: Provide configuration and children
+    Layout->>Header: Inject menu state and callbacks
+    Layout->>Main: Render page inside content scope
+    Layout->>Observer: Observe adaptive main width
+    Observer-->>Layout: Report width or dock height change
+    Layout->>Main: Update content context and inset styles
+    Header->>Layout: Request mobile menu or Mingo toggle
+    Layout->>Panel: Open, close, dock, or overlay panel

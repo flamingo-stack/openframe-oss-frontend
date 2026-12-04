@@ -1,0 +1,9 @@
+flowchart LR
+    Host["Navigation Row"] --> Hook["useNavMenus"]
+    Options["Pathname And Timing Options"] --> Hook
+    Hook --> TriggerProps["Trigger Props"]
+    Hook --> PanelProps["Panel Props"]
+    TriggerProps --> Trigger["Menu Trigger"]
+    PanelProps --> Panel["Menu Panel"]
+    Document["Document Keyboard And Pointer Events"] --> Hook
+    Hook --> State["Open Menu State"]

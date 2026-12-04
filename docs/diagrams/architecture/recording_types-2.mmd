@@ -1,0 +1,13 @@
+flowchart TD
+    Header["16-byte Big-endian Header"] --> Decode["Decode Type, Flags, Size, and Time"]
+    Decode --> Payload["Create Uint8Array Payload View"]
+    Payload --> Record["McrecRecord"]
+    Record --> All["Append to records"]
+    Record --> Filter["Select Agent Network Data"]
+    Filter --> Agents["Append to agentRecords"]
+    Agents --> Timeline["Calculate baseTimeMs and durationMs"]
+    Timeline --> Parsed["ParsedRecording"]
+    Parsed --> Replay["Reset and Feed Records"]
+    Parsed --> Seek["Use Restart Index or SeekFrame"]
+    Replay --> Idle["Wait for Idle"]
+    Seek --> Idle

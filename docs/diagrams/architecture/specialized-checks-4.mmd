@@ -1,0 +1,14 @@
+flowchart TD
+    TestFile["Test or Spec File"] --> Vitest["Vitest Recommended Rules"]
+    TestFile --> Library["Testing Library Rules"]
+    TestFile --> Local["Specialized Test Overrides"]
+    Vitest --> Assertion["Assertion Validity"]
+    Vitest --> Helper["Assertion Helper Recognition"]
+    Library --> Async["Async Query Safety"]
+    Library --> Dom["DOM Coupling Checks"]
+    Local --> Fixtures["Fixture and Security-Test Exceptions"]
+    Assertion --> TestResult["Reliable Test Feedback"]
+    Helper --> TestResult
+    Async --> TestResult
+    Dom --> TestResult
+    Fixtures --> TestResult

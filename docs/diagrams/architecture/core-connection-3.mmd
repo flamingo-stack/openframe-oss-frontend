@@ -1,0 +1,16 @@
+flowchart TD
+    Input["Incoming bytes"] --> Delimiter{"Complete line?"}
+    Delimiter -->|"No"| Wait["Read more bytes"]
+    Wait --> Input
+    Delimiter -->|"Yes"| Kind{"Recognized operation?"}
+    Kind -->|"MSG"| MessageHeader["Parse message arguments"]
+    Kind -->|"HMSG"| HeaderMessage["Parse header and payload lengths"]
+    Kind -->|"INFO"| Info["Deserialize JSON"]
+    Kind -->|"PING, PONG, OK, ERR"| Control["Create control operation"]
+    Kind -->|"No"| Invalid["Return invalid-input error"]
+    MessageHeader --> Payload{"Entire payload available?"}
+    HeaderMessage --> Payload
+    Payload -->|"No"| Wait
+    Payload -->|"Yes"| Operation["Return server operation"]
+    Info --> Operation
+    Control --> Operation

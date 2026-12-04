@@ -1,0 +1,13 @@
+flowchart LR
+    Editor["Schedule editor form"] --> Criteria["Schedule criteria utilities"]
+    Editor --> Params["Schedule script parameter utilities"]
+    Criteria --> Preview["Device preview filter"]
+    Criteria --> CriteriaInput["Schedule criteria mutation input"]
+    Params --> Effective["Effective script values"]
+    Params --> ParamsInput["Sparse custom parameter input"]
+    Preview --> Api["Schedule and device APIs"]
+    CriteriaInput --> Api
+    ParamsInput --> Api
+    Api --> Stored["Stored schedule data"]
+    Stored --> Criteria
+    Stored --> Params

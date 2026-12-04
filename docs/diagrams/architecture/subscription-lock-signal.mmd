@@ -1,0 +1,7 @@
+flowchart LR
+    GraphQL["GraphQL Error List"] --> Match["hasTrialExpiredClassification"]
+    Match -->|"Exact Match"| Detect["detectTrialExpiredFromGraphqlErrors"]
+    Detect --> Store["Zustand Signal"]
+    Store --> Consumer["Subscription-Aware Consumer"]
+    Consumer --> Reset["Explicit reset"]
+    Reset --> Store

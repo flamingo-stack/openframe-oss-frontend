@@ -1,0 +1,11 @@
+flowchart LR
+    Page["Page Orchestrator"] --> Hook["useStickyToolbar"]
+    Hook --> Ref["Callback Ref"]
+    Hook --> Style["Container CSS Variable"]
+    Hook --> Offset["stickyHeaderOffset"]
+    Ref --> Toolbar["Sticky Filter Toolbar"]
+    Style --> Container["Toolbar and Table Container"]
+    Offset --> Header["Sticky Table Header"]
+    Toolbar --> Measure["offsetHeight"]
+    Measure --> Observer["ResizeObserver"]
+    Observer --> Hook

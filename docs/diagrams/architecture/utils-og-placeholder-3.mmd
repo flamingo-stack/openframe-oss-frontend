@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Surface as "UI Surface"
+    participant Builder as "URL Builder"
+    participant Params as "URLSearchParams"
+    participant Image as "Image Route"
+    Surface->>Builder: "endpoints, title, options"
+    Builder->>Builder: "Resolve explicit, derived, or default base"
+    Builder->>Params: "Preserve existing query parameters"
+    Builder->>Params: "Set title and optional site"
+    Builder->>Params: "Apply aspect or explicit dimensions"
+    Params-->>Builder: "Encoded query string"
+    Builder-->>Surface: "Usable image URL"
+    Surface->>Image: "Request generated placeholder"

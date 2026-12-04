@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant App as Application
+    participant Client as Client
+    participant Handler as Connection Handler
+    participant Server as NATS Server
+    participant Mux as Request Multiplexer
+
+    App->>Client: Send request
+    Client->>Handler: Request command with reply token
+    Handler->>Mux: Store token and response sender
+    Handler->>Server: Publish request with inbox reply subject
+    Server-->>Handler: Reply on shared inbox
+    Handler->>Mux: Match token
+    Mux-->>Client: Deliver Message
+    Client-->>App: Resolve request

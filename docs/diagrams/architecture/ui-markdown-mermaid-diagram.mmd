@@ -1,0 +1,9 @@
+flowchart LR
+    Source["Markdown or chat source"] --> Gate["Media and trust gate"]
+    Gate -->|"Safe source"| View["MermaidDiagramView"]
+    Gate -->|"Remote-load risk"| Notice["External media notice"]
+    View --> Import["Dynamic Mermaid import"]
+    Import --> Config["Strict Mermaid configuration"]
+    Config --> Render["Timed Mermaid render"]
+    Render --> Scrub["SVG scrub for untrusted source"]
+    Scrub --> Surface["Zoomable and pannable SVG surface"]

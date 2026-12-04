@@ -1,0 +1,16 @@
+flowchart TD
+    Start["Receive configuration"] --> Mode["Derive viewport and overlay mode"]
+    Mode --> Hydrate["Resolve hydration-safe minimized state"]
+    Hydrate --> Width["Resolve configured or persisted width"]
+    Width --> Active["Resolve committed active entry"]
+    Active --> Variant{{"Navigation variant"}}
+    Variant -->|"Flat"| FlatRows["Render flat rows"]
+    Variant -->|"Grouped"| GroupRows["Render grouped rows"]
+    Variant -->|"Sectioned"| SectionRows["Render sectioned rows"]
+    FlatRows --> Slots["Render slots and secondary rows"]
+    GroupRows --> Slots
+    SectionRows --> Slots
+    Slots --> Effects["Publish width and enable transitions"]
+    Effects --> Interaction["Handle clicks, toggles, resize, and Escape"]
+    Interaction --> Route["Host commits path"]
+    Route --> Active

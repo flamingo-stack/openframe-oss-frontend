@@ -1,0 +1,12 @@
+flowchart LR
+    Picker["Assignment Picker"] --> Search["useAssignmentSearch"]
+    Search --> Kind{"Target kind"}
+    Kind -->|"Customer"| Organizations["organizations query"]
+    Kind -->|"Device"| Devices["devices query"]
+    Kind -->|"Ticket"| Statuses["Ticket status snapshot"]
+    Statuses --> Tickets["ticketService.fetchDialogs"]
+    Kind -->|"Knowledge Article"| ArticleTree["knowledgeBaseArticleTree"]
+    Organizations --> Options["Assignment Search Options"]
+    Devices --> Options
+    Tickets --> Options
+    ArticleTree --> Options

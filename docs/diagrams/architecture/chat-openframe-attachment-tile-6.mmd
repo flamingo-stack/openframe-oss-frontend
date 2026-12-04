@@ -1,0 +1,10 @@
+flowchart LR
+    Item["OpenFrameAttachmentItem"] --> Tile["Chat Openframe Attachment Tile"]
+    Profile["OpenFrameAttachmentProfile"] --> Tile
+    Callbacks["Host callbacks"] --> Tile
+    Tile --> Visual["State-aware visual tile"]
+    Tile --> Accessible["Accessible labels and actions"]
+    Tile --> Diagnostics["State and error data attributes"]
+    Visual --> Chat["Composer tray or sent message"]
+    Accessible --> Chat
+    Diagnostics --> Chat

@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Caller as Caller
+    participant Relay as Relay Id
+    participant Codec as Runtime codec
+    participant Store as GraphQL or UI state
+    Caller->>Relay: Provide typename and value
+    Relay->>Codec: Encode or decode Base64
+    Codec-->>Relay: Encoded text or decoded text
+    Relay->>Relay: Validate first colon and non-empty fields
+    Relay-->>Caller: Global ID, raw ID, or null
+    Caller->>Store: Use normalized identifier for lookup or request

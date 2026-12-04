@@ -1,0 +1,7 @@
+flowchart LR
+    Items["Account Items"] --> Counts["Read Item Counts"]
+    Counts --> AnyUnread{{"Any Count Greater Than Zero?"}}
+    AnyUnread -->|"Yes"| Dot["Unread Dot On Avatar"]
+    AnyUnread -->|"No"| NoDot["No Aggregate Dot"]
+    Counts --> Icon["Item Icon"]
+    Icon --> Badge["Unread Count Badge"]

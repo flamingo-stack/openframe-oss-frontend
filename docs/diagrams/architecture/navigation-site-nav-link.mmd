@@ -1,0 +1,9 @@
+flowchart LR
+    NavData["NavLink data"] --> Label["navLinkLabel"]
+    NavData --> Renderer["SiteNavLinkRenderer"]
+    Renderer --> Default["defaultRenderSiteNavLink"]
+    Host["Host router or anchor"] -.-> Renderer
+    Default --> LinkShim["Link shim"]
+    LinkShim --> Internal["Internal navigation"]
+    LinkShim --> External["External navigation"]
+    Focus["NAV_FOCUS_CLASS"] --> Renderer

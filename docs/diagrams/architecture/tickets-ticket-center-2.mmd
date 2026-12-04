@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Ticket Center Mounted"] --> HostLoading{{"Host Loading Scope Active?"}}
+    HostLoading -->|"Yes"| PendingHost["Render Pending Center Without Duplicate Region"]
+    HostLoading -->|"No"| ReadIdentity["Read Chat Identity"]
+    ReadIdentity --> IdentityLoading{{"Identity Loading?"}}
+    IdentityLoading -->|"Yes"| PendingIdentity["Render Pending Center"]
+    IdentityLoading -->|"No"| AuthCheck{{"Anonymous Or Missing Email?"}}
+    AuthCheck -->|"Yes"| SignIn["Render Sign-In Empty State Only"]
+    AuthCheck -->|"No"| ReadTickets["Initialize Authenticated Ticket Reads"]
+    ReadTickets --> CenterView["Render Ticket Center View"]

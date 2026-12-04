@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Input image URL"] --> Present{"URL present?"}
+    Present -->|"No"| Empty["Return empty string"]
+    Present -->|"Yes"| Host{"Host mapper provided?"}
+    Host -->|"Yes"| Map["Call proxyImageUrl"]
+    Map --> Resolved["Return mapped URL"]
+    Host -->|"No"| Context["Read ChatRuntime"]
+    Context --> Proxy["Pass proxy prefix and skip domains to utility"]
+    Proxy --> Policy["Apply direct HTTPS policy and URL rules"]
+    Policy --> ResolvedUtility["Return utility result or original URL"]

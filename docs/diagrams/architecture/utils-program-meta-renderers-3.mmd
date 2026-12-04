@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Surface as "Program Surface"
+    participant Line as "programMetaLine"
+    participant Adapter as "programMetaFormatters"
+    participant Registry as "PROGRAM META RENDERERS"
+    participant Formatter as "Shared Formatter"
+    Surface->>Adapter: Create surface formatters
+    Adapter->>Registry: Read date, duration, and webinarMeta
+    Surface->>Line: Build line with item, kind, and formatters
+    Line->>Line: Resolve ProgramInstant and program kind
+    Line->>Registry: Invoke selected renderer through adapter
+    Registry->>Formatter: Format date, duration, or webinar metadata
+    Formatter-->>Registry: Return display text
+    Registry-->>Line: Return type metadata
+    Line-->>Surface: Return date, type metadata, audience, and line

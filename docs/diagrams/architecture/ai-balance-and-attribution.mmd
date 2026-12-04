@@ -1,0 +1,15 @@
+flowchart TD
+    BalanceInput["Free Grant And Purchased Balance"] --> BalanceTone["Ai Balance Tone"]
+    TopUp["Auto Top-Up Settings"] --> Threshold["Low Token Threshold"]
+    Threshold --> BalanceTone
+    BalanceTone --> BalanceSurfaces["Shared Balance Surfaces"]
+
+    URL["Landing URL And Query Parameters"] --> VisitCapture["Visit Attribution Capture"]
+    Referrer["Document Referrer"] --> VisitCapture
+    Handoff["Cross-Site Handoff Parameters"] --> VisitCapture
+    Cookies["Marketing Cookies"] --> Registration["Registration Attribution"]
+    VisitCapture --> Registration
+    LocalStorage["Attribution Local Storage"] --> VisitCapture
+    Registration --> PasswordFlow["Registration Request Body"]
+    Registration --> SsoFlow["SSO Continue Query Parameters"]
+    Registration --> DataLayer["GTM Data Layer Event"]

@@ -1,0 +1,6 @@
+flowchart LR
+    ChatMessage["Chat Message Source Parts"] --> Grouping["Utils Source Grouping"]
+    RecordLink["Record-Link Parser"] --> Grouping
+    SourceIcons["Source-Icon Metadata"] --> Grouping
+    Grouping --> SourceStrip["Sources Strip"]
+    Grouping --> CitationDisplay["Citation Index Display"]

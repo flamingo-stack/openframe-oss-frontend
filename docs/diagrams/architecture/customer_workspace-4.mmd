@@ -1,0 +1,10 @@
+flowchart TD
+    Customer["CustomerDetails"] --> InfoRows["buildCustomerInfoRows"]
+    Customer --> ContactRows["buildCustomerContactRows"]
+    Customer --> Notes["Customer notes card"]
+    InfoRows --> Website["Website row"]
+    InfoRows --> Addresses["Responsive address rows"]
+    ContactRows --> DesktopContacts["Four-column desktop rows"]
+    ContactRows --> MobileContacts["Two-column mobile rows"]
+    InfoRows --> Panel["StackedRowsPanel"]
+    ContactRows --> Panel

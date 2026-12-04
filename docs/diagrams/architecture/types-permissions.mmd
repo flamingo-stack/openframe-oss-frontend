@@ -1,0 +1,9 @@
+flowchart TD
+    PolicyData["Permission Policy Data"] --> Category["Permission Category"]
+    Category --> PanelProps["Policy Configuration Panel Props"]
+    PanelProps --> Panel["Policy Configuration Panel"]
+    Panel --> SingleChange["Single Policy Change"]
+    Panel --> CategoryChange["Category-Level Change"]
+    SingleChange --> HostState["Host Application State"]
+    CategoryChange --> HostState
+    HostState --> PolicyData

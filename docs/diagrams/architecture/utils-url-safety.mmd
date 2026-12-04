@@ -1,0 +1,6 @@
+flowchart LR
+    WireData["Wire Data"] --> ClientDecision["Client Link Decision"]
+    ClientDecision --> SameOrigin["isSameOriginPath"]
+    SameOrigin --> SafeHref["Render-Time safeHref Gate"]
+    SafeHref --> Browser["Browser Link"]
+    SameOrigin --> Rejected["Rejected or Omitted Link"]

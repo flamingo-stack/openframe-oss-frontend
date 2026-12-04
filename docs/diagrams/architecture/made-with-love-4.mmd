@@ -1,0 +1,11 @@
+flowchart LR
+    Props["Component Properties"] --> Size["Size Configuration"]
+    Size --> Styles["Inline Styles"]
+    Window["Window Width"] --> MobileState["Mobile State"]
+    MobileState --> Styles
+    Platform["Flamingo Platform Key"] --> Url["Resolved Flamingo URL"]
+    Url --> Link["External Link"]
+    Identity["Shared Brand Name"] --> Link
+    Mark["Flamingo Mark Icon"] --> Link
+    Styles --> Container["Rendered Container"]
+    Link --> Container

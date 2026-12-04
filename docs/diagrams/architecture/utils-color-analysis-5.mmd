@@ -1,0 +1,6 @@
+flowchart LR
+    ImageUrl["Image URL"] --> Edge["extractImageEdgeColorAsync"]
+    Edge --> EdgeBand["Sample 15 Percent Edge Band"]
+    EdgeBand --> Bucket["Bucket And Average"]
+    Bucket --> Hex["Hex Background Color"]
+    Hex --> Surface["Card Or Email Background"]

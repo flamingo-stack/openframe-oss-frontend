@@ -1,0 +1,11 @@
+flowchart TD
+    Source["Host action data"] --> Props["QuickActionRowProps"]
+    Props --> Loading{{"Loading active?"}}
+    Loading -->|"yes"| Skeletons["Four loading chip placeholders"]
+    Loading -->|"no"| Split["Separate leading and ordinary chips"]
+    Split --> Inline["Inline compact scroller"]
+    Split --> Complete["Complete All list"]
+    Inline --> ChipSelect["Chip onSelect and hover callbacks"]
+    Complete --> MenuSelect["Menu or sheet item callbacks"]
+    ChipSelect --> HostFlow["Host chat flow"]
+    MenuSelect --> HostFlow

@@ -1,0 +1,14 @@
+flowchart TD
+    Input["HTMLElement Input"] --> Parent["Read parentElement"]
+    Parent --> Present{"Parent Exists?"}
+    Present -->|"No"| Empty["Return collected results"]
+    Present -->|"Yes"| Body{"Is document.body?"}
+    Body -->|"Yes"| Empty
+    Body -->|"No"| Style["Read computed style"]
+    Style --> Test["Test overflowX and overflowY"]
+    Test --> Scrollable{"Matches auto, scroll, or overlay?"}
+    Scrollable -->|"Yes"| Add["Append current ancestor"]
+    Scrollable -->|"No"| Advance["Advance to parentElement"]
+    Add --> Advance
+    Advance --> Parent
+    Empty --> Output["HTMLElement array"]

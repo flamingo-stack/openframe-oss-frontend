@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant View as "Identity consumer"
+    participant Hook as "useAgentIdentities"
+    participant Query as "React Query"
+    participant Host as "Embed auth host"
+    participant Hub as "AI-agent endpoint"
+    View->>Hook: Mount with endpoint and enabled
+    Hook->>Query: Observe agent-identities query
+    Query->>Hook: Provide AbortSignal
+    Hook->>Host: Check adapter and credential report count
+    Hook->>Hub: GET /api/ai-agents
+    Hub-->>Hook: Response with agent records
+    Hook->>Hook: Filter records and key icons by slug
+    Hook->>Query: Store icon map indefinitely
+    Query-->>View: Return shared icon map
+    Host-->>Hook: Report credential source change
+    Hook->>Query: Refetch only when idle and eligible

@@ -1,0 +1,8 @@
+flowchart LR
+    Launcher["Mingo Button Or Ask Prompt"] -->|"dispatches window event"| Events["Ask Ai Events"]
+    Intent["Pointer, Focus, Or Touch"] -->|"data-ask-ai-trigger"| Preload["onAskAiIntent"]
+    Preload -->|"starts chat loading"| Runtime["Chat Runtime"]
+    Events --> Holding["Early Open Holding"]
+    Holding --> Runtime
+    Runtime -->|"registers and receives replay"| Events
+    Runtime --> Chat["Chat Experience"]

@@ -1,0 +1,13 @@
+flowchart TD
+    Config["Navigation Sidebar Configuration"] --> Entries["Navigation Sidebar Grouped Entries"]
+    Items["Navigation Sidebar Items"] --> Entries
+    Active["Active And Pending IDs"] --> Entries
+    GroupState["Open Group State Hooks"] --> Entries
+    Entries --> Leaf["Grouped Leaf Row"]
+    Entries --> Group["Grouped Group"]
+    Group --> Child["Grouped Child Rows"]
+    Slots["Sidebar Slot Content"] --> Action["Navigation Sidebar Action Row"]
+    Loading["Loading State"] --> Skeleton["Grouped Skeleton"]
+    Leaf --> Primitives["Links, Buttons, Badges, Counts, Tooltips"]
+    Child --> Primitives
+    Action --> Primitives

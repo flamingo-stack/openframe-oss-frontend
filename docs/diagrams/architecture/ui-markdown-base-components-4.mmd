@@ -1,0 +1,10 @@
+flowchart TD
+    LinkNode["Markdown Link"] --> Broken{"Known Broken?"}
+    Broken -->|"yes"| BrokenView["Unavailable Label"]
+    Broken -->|"no"| Relative{"Relative Document Link?"}
+    Relative -->|"yes"| Resolver{"Resolver Provided?"}
+    Resolver -->|"yes"| Resolve["Resolve Document Link"]
+    Resolver -->|"no"| Direct["Navigate To Href"]
+    Relative -->|"no"| Hash{"In-Page Anchor?"}
+    Hash -->|"yes"| HashNav["Resolve Target And Offset Scroll"]
+    Hash -->|"no"| External["Link Shim And Safe Rel"]

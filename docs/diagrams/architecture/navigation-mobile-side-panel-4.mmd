@@ -1,0 +1,12 @@
+flowchart TD
+    TouchStart["Touch Starts"] --> Move["Touch Moves"]
+    Move --> Lock["Movement Exceeds 8 Pixels"]
+    Lock --> Direction{"Horizontal Movement?"}
+    Direction -->|"No"| ScrollContent["Keep Content Scrollable"]
+    Direction -->|"Yes"| Track["Track Edge-Directed Drag"]
+    Track --> Threshold{"Travel Reaches 64 Pixels?"}
+    Threshold -->|"No"| SpringBack["Animate Back to Open Position"]
+    Threshold -->|"Yes"| Release["Call onClose"]
+    ScrollContent --> End["Touch Ends"]
+    SpringBack --> End
+    Release --> End

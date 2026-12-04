@@ -1,93 +1,123 @@
+## OpenFrame OSS Frontend
 
-# Introduction
+OpenFrame OSS Frontend is the application layer for **OpenFrame** (https://openframe.ai), the unified, AI-driven MSP operations platform built by **Flamingo** (https://flamingo.run). It brings device management, customers, tickets, incidents, monitoring, scripts, software, logs, knowledge management, billing, onboarding, notifications, approvals, and Mingo AI assistance into one console for managed-service-provider technicians and administrators.
 
-## What is OpenFrame OSS Frontend?
+This repository contains the Next.js web console, an Android mobile shell (Capacitor), a native desktop runtime (Tauri), and a Rust-based NATS client integration, all working together to deliver a single, cohesive operator experience across devices.
 
-**OpenFrame OSS Frontend** is the web interface for [OpenFrame](https://openframe.ai), the unified MSP (Managed Service Provider) platform from [Flamingo](https://flamingo.run). Flamingo builds an AI-powered MSP stack that replaces expensive proprietary tools with open-source alternatives enhanced by intelligent automation — Mingo AI for technicians, Fae for clients. OpenFrame is the product that ties those tools into a single, AI-driven interface.
+> Flamingo replaces expensive proprietary MSP software with open-source alternatives enhanced by intelligent automation — Mingo AI for technicians and Fae for clients. OpenFrame is the platform where that automation meets day-to-day IT support operations.
 
-This repository implements the **presentation and orchestration layer** of OpenFrame: the Next.js (App Router) + React + TypeScript application that MSP technicians and administrators use every day to manage customers, devices, tickets, knowledge base content, logs, and AI-assisted workflows.
+## What This Repository Is
 
-> This repository also bundles Capacitor (`apps/mobile`) and Tauri (`apps/desktop`) shells that wrap the same web build for native mobile and desktop delivery, alongside the primary web application in `apps/web`.
+OpenFrame OSS Frontend is a multi-surface **app** repository combining several languages and runtimes: TypeScript/TSX for the web console, Java for the Android native shell, Rust for the desktop (Tauri) runtime and NATS client integration, and shell scripts for build tooling. Its primary deliverable is the Next.js application in `apps/web`, supplemented by:
 
-## Elevator Pitch
+- `apps/mobile` — an Android Capacitor shell that wraps the web console's static export for native mobile delivery, including over-the-air (OTA) update validation.
+- `apps/desktop` — a Tauri-based desktop runtime ("OpenFrame Console") that embeds the web console, handles native notifications, token lifecycle, and auto-updates.
+- `nats.rs/async-nats` — the asynchronous Rust NATS client used for real-time features in the desktop runtime.
 
-If you run an MSP, or build tooling for one, OpenFrame OSS Frontend gives you a single screen for operations that would otherwise require juggling several disconnected SaaS dashboards: device management (Fleet MDM), remote access (MeshCentral), ticketing, knowledge base, scripting, and an AI assistant (Mingo) that can act on your behalf across all of it — all wrapped in one multi-tenant, SaaS-ready web application.
+The repository publishes the Cargo artifact `openframe_console` at version `0.1.0` and consumes `@flamingo-stack/openframe-frontend-core` (a shared UI and domain library from the OpenFrame OSS Library) and `async_nats` (from the NATS Rust Client). No other repository is currently recorded as consuming this one.
 
-## Key Features and Benefits
+## Key Features And Benefits
 
-- **Unified device and customer management** — a cursor-paginated customers table, device inventory with hardware/OS/network/software tabs, and per-customer AI configuration and guardrails, all under `apps/web/src/app/(app)/customers` and `apps/web/src/app/(app)/devices`.
-- **Integrated remote operations** — remote shell, remote desktop, and a custom browser-based MeshCentral client (binary frame decoding, tile rendering, file manager) implemented in `apps/web/src/lib/meshcentral`.
-- **Ticketing and knowledge base** — ticket lifecycle, transitions, and chat integration, plus an article/folder-based knowledge base with tagging and attachments.
-- **Mingo AI assistant** — a streaming, context-aware AI chat experience (`apps/web/src/app/(app)/mingo`) that can read the user's current view, referenced entities, and recent navigation history, and that can request human approval before taking an action.
-- **Scripting and RMM-style operations** — script creation, device/organization assignment, scheduling, and execution monitoring against machines managed through Fleet MDM.
-- **Logs and monitoring** — Relay-paginated log tables with date-range and device/organization filtering.
-- **Multi-tenant, SaaS-ready architecture** — the frontend adapts its API base URL for dedicated tenant domains, a shared SaaS host, or local development, with consistent token refresh and auth handling centralized in the API client layer.
-- **Typed, consistent API access** — a shared API client (`AuthApiClient`, `FleetApiClient`) standardizes authentication, retries, and response envelopes across REST and GraphQL calls.
-- **Cross-platform delivery** — the same web UI is packaged for the browser (`apps/web`), mobile via Capacitor (`apps/mobile`), and desktop via Tauri (`apps/desktop`, publishing the `openframe_console` crate).
+- **Unified operations console** — customers, devices, tickets, incidents, monitoring, scripts, software, logs, and knowledge base in one shell, under `apps/web/src/app/(app)`.
+- **Mingo AI assistance** — a technician-facing AI workspace that surfaces chat-driven guidance, policy review, approvals, and quick actions throughout the console.
+- **Cloud Tenant Management** — provider-neutral connection, consent, pause, reconnect, and disconnect flows for customer cloud directories (for example Microsoft 365 and Google Workspace), documented in [Cloud Tenant Management](../reference/architecture/cloud-tenant-management/cloud-tenant-management.md).
+- **Unified approvals inbox** — a single, deduplicated view that merges approval requests from notifications, Mingo conversations, and tickets awaiting technician action, documented in [Approvals](../reference/architecture/approvals/approvals.md).
+- **Remote access and recordings** — remote desktop, remote shell, file management, and session recording/playback for managed devices.
+- **GraphQL and Relay data layer** — Relay-backed fragments, mutations, and normalization keep assignment, dashboard, and customer data consistent across views.
+- **Real-time connectivity** — an authenticated NATS/JetStream connection powers live notifications, chat streaming, and desktop background events.
+- **Cross-platform delivery** — the same web console is reused by a native Android shell and a native desktop (Tauri) runtime, keeping UI logic in one place.
+- **Shared frontend core** — common UI primitives, chat protocols, navigation, forms, and domain features are consumed from `@flamingo-stack/openframe-frontend-core` rather than duplicated per surface.
 
 ## Target Audience
 
-- **MSP technicians and administrators** using OpenFrame day-to-day to manage customer devices, tickets, scripts, and knowledge base content.
-- **Frontend engineers** contributing to the Next.js/React codebase, its component library, hooks, and state management.
-- **Platform/DevOps engineers** building and deploying the web, mobile, and desktop variants of OpenFrame.
-- **Open-source contributors** interested in the Flamingo/OpenFrame ecosystem who want to extend MSP tooling with AI-driven automation.
+This repository is intended for:
 
-## How This Fits the Wider System
+- **Frontend engineers** building or maintaining the OpenFrame web console, its React/Next.js feature modules, GraphQL/Relay integration, and shared stores and hooks.
+- **Mobile engineers** working on the Android Capacitor shell, native plugins, push notifications, and the OTA update pipeline under `apps/mobile`.
+- **Desktop/systems engineers** working on the Tauri-based desktop runtime, native notifications, and the Rust NATS client integration under `apps/desktop`.
+- **MSP technicians and administrators** who use the deployed console day to day to manage customers, devices, tickets, and incidents — the audience the product itself serves.
+- **Contributors from the OpenMSP community** evaluating or extending the open-source MSP tooling that OpenFrame assembles.
 
-OpenFrame OSS Frontend is the human interface layer of the OpenFrame platform. It talks to backend services over GraphQL and REST, and to device-management tools directly:
+## Quick Overview
 
 ```mermaid
-flowchart LR
-    Browser["User Browser"] --> Frontend["OpenFrame OSS Frontend (Next.js)"]
+flowchart TD
+    User["Technician or Administrator"] --> Auth["Authentication and Session Boundary"]
+    Auth --> Shell["OpenFrame Application Shell"]
+    Shell --> Features["Web Feature Modules"]
 
-    Frontend -->|"GraphQL /api/graphql"| ApiService["API Service Core"]
-    Frontend -->|"REST /chat/api"| ChatService["Chat / AI Service (Mingo)"]
-    Frontend -->|"OAuth"| AuthService["Authorization Service"]
-    Frontend -->|"/tools/fleetmdm-server"| Fleet["Fleet MDM"]
-    Frontend -->|"/tools/meshcentral"| Mesh["MeshCentral"]
+    Features --> Customers["Customers and Cloud Tenants"]
+    Features --> Devices["Devices and Remote Sessions"]
+    Features --> Tickets["Tickets and Client Chat"]
+    Features --> Operations["Monitoring, Scripts, Software, Logs, and Incidents"]
+    Features --> Knowledge["Knowledge Base and Onboarding"]
+    Features --> Mingo["Mingo AI Workspace"]
+    Features --> Settings["Settings, Billing, and Tenant Administration"]
 
-    ApiService --> DataLayer["Mongo / Cassandra / Pinot"]
-    ChatService --> StreamLayer["Kafka / NATS"]
+    Features --> GraphQL["GraphQL and Relay Integration"]
+    Features --> Api["Authenticated and Fleet API Clients"]
+    Features --> Nats["NATS and JetStream Runtime"]
+    Features --> Core["OpenFrame Frontend Core"]
+
+    Shell --> Stores["Zustand Application Stores"]
+    Shell --> Lib["Shared Lib Infrastructure"]
+    Shell --> Native["Native Shell Integrations"]
+
+    Native --> Mobile["Android Mobile Core"]
+    Native --> Desktop["Desktop Runtime"]
+    Mobile --> Ota["Mobile OTA Validation and Update State"]
+
+    GraphQL --> Backend["OpenFrame Backend Services"]
+    Api --> Backend
+    Nats --> Backend
 ```
 
-Per the organization's dependency graph, this repository publishes a `cargo` artifact named `openframe_console` (the Tauri desktop shell, version `0.1.0`), and it pins dependencies on the `OpenFrame OSS Library` (manual dependency on `flamingo-stack/openframe-oss-lib`, which supplies shared backend modules such as `api-lib-dto`, `api-lib-service`, `authorization-service-core`, and more) and on `async_nats`, a Rust NATS client sourced from the `flamingo-stack/nats.rs` fork used by the desktop app's background notification plane. No other repository is currently recorded in the graph as a consumer of this one, though graph coverage is partial — an empty consumer list does not prove nothing depends on it.
+This repository depends on two upstream projects pinned at specific versions:
 
-For a deeper architectural walkthrough of each module (API client, DTOs, services, authorization, device/data layers, and every frontend-core sub-area), see the [Architecture reference](../reference/architecture/README.md).
+| Dependency | Source Repository | Pinned Reference |
+|---|---|---|
+| `@flamingo-stack/openframe-frontend-core` | [OpenFrame OSS Library](https://github.com/flamingo-stack/openframe-oss-lib) | `https://pkg.pr.new/flamingo-stack/openframe-oss-lib/@flamingo-stack/openframe-frontend-core@0.0.977` |
+| `async_nats` | [NATS Rust Client](https://github.com/flamingo-stack/nats.rs) | Consumed via the desktop Cargo workspace |
 
-## Repository Layout at a Glance
+No downstream consumer is currently recorded for this repository in the dependency graph (coverage is partial, so this is not proof that none exists).
 
-- `apps/web` — the primary Next.js frontend (`openframe-frontend`), the focus of most day-to-day development.
-- `apps/mobile` — a Capacitor shell (`openframe-mobile`) wrapping the web export for native iOS/Android delivery; no UI code lives here.
-- `apps/desktop` — a Tauri shell (`openframe-console`) wrapping the web export for desktop delivery, with its Rust backend under `apps/desktop/src-tauri`.
+## Repository Layout At A Glance
 
-## Technology Stack
+- `apps/web` — the Next.js web console (`openframe-frontend`), including application routes under `apps/web/src/app`, GraphQL/Relay code under `apps/web/src/graphql`, shared client infrastructure under `apps/web/src/lib`, and Zustand stores under `apps/web/src/stores`.
+- `apps/mobile` — the Android Capacitor shell (`openframe-mobile`), native plugins under `apps/mobile/android/app/src/main/java/ai/openframe/mobile`, and the OTA pipeline under its `ota` subpackage.
+- `apps/desktop` — the Tauri desktop console (`openframe-console`), with its Rust implementation under `apps/desktop/src-tauri/src`.
+- `nats.rs/async-nats/src` — the asynchronous Rust NATS client used by the desktop runtime.
 
-The web application (`apps/web/package.json`) is built on:
+## Where To Go Next
 
-- **Next.js** (App Router) with **React** and **TypeScript**
-- **GraphQL** via `react-relay` / `relay-runtime`, plus **REST** through a shared API client
-- **TanStack React Query** for server-state caching and pagination
-- **Zustand** for client-side UI/session state
-- **React Hook Form** + **Zod** for forms and validation
-- **CodeMirror** for in-browser script/query editing
-- **Tailwind CSS** for styling
-- **Vitest** for testing
+- [Prerequisites](./prerequisites.md) — what you need installed before working with this repository.
+- [Quick Start](./quick-start.md) — the fastest path to running the web console locally.
+- [First Steps](./first-steps.md) — orientation tasks after your environment is set up.
+- [Environment Setup](../development/setup/environment.md) — detailed environment configuration.
+- [Local Development](../development/setup/local-development.md) — day-to-day development workflow.
+- [Architecture Overview](../development/architecture/README.md) — how the pieces of this repository fit together.
+- [Testing](../development/testing/README.md) — how to run and write tests.
+- [Security](../development/security/README.md) — security practices relevant to this repository.
+- [Contributing Guidelines](../development/contributing/guidelines.md) — how to propose and land changes.
 
-It depends on `@flamingo-stack/openframe-frontend-core`, a shared UI primitives package published from the `flamingo-stack/openframe-oss-lib` repository.
+### How-To Guides
+
+- [Add And Manage A Customer](./how-to/add-and-manage-a-customer.md)
+- [Connect A Microsoft 365 Tenant For Cloud Tenant Management](./how-to/connect-a-microsoft-365-tenant-for-cloud-tenant-management.md)
+- [Review And Manage Device Logs](./how-to/review-and-manage-device-logs.md)
+- [Start A Remote Desktop Or Remote Shell Session On A Device](./how-to/start-a-remote-desktop-or-remote-shell-session-on-a-device.md)
+- [Run A Script On A Device](./how-to/run-a-script-on-a-device.md)
+
+### Architecture Reference
+
+For a deep dive into how the application is structured module by module, start at [Architecture Reference](../reference/architecture/README.md) and the generated [Ecosystem Overview](../reference/architecture/ecosystem.md).
+
+## Community And Support
+
+Flamingo and OpenFrame do not use GitHub Issues or GitHub Discussions for project coordination. Community discussion, questions, and support happen on the OpenMSP Slack community: https://www.openmsp.ai/ (invite: https://join.slack.com/t/openmsp/shared_invite/zt-36bl7mx0h-3~U2nFH6nqHqoTPXMaHEHA).
 
 ## License
 
-This repository is licensed under **The Flamingo AI Unified License v1.0** (© 2025 Flamingo AI, Inc.), as stated in `LICENSE.md`. The license covers all Flamingo AI products, including OpenFrame, and serves as both the license and terms of use. It notes that upstream components bundled with Flamingo software (for example Fleet, Osquery, and the MeshCentral Agent) remain under their own original licenses, listed in the license's appendix.
+This project is licensed under **The Flamingo AI Unified License v1.0** (Copyright © 2025 Flamingo AI, Inc. All rights reserved), as published in [`LICENSE.md`](https://github.com/flamingo-stack/openframe-oss-frontend/blob/main/LICENSE.md).
 
-## Where to Go Next
-
-- [Prerequisites](./prerequisites.md) — what you need installed before working with this repository.
-- [Quick Start](./quick-start.md) — get the frontend running quickly.
-- [First Steps](./first-steps.md) — orient yourself after the initial setup.
-- [Install the Agent](./how-to/install-the-agent.md) — connect a device to OpenFrame.
-- [Create a Policy](./how-to/create-a-policy.md) — configure device policies.
-- [Start a Remote Session](./how-to/start-a-remote-session.md) — use the remote shell/desktop features.
-- [Development overview](../development/README.md), including [environment setup](../development/setup/environment.md), [local development](../development/setup/local-development.md), [testing](../development/testing/README.md), [security](../development/security/README.md), and [contributing guidelines](../development/contributing/guidelines.md).
-- [Architecture reference](../reference/architecture/README.md) for a full breakdown of every module, including the [frontend-core](../reference/architecture/frontend-core/frontend-core.md) component library.
-
-For community support and discussion, the project uses the **OpenMSP** Slack community (https://www.openmsp.ai/) rather than GitHub Issues or Discussions.
+> The license governs all Flamingo AI products, including OpenFrame, OpenMSP, and the Flamingo Website, and serves as both the license and terms of use. It incorporates upstream components — Fleet (MIT), Osquery (Apache-2.0 OR GPL-2.0-only), and MeshCentral Agent (Apache-2.0) — which remain under their own original licenses. Refer to `LICENSE.md` for the full terms, including the copyleft, contribution-back, and SaaS-restriction provisions.

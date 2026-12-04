@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Render Component"] --> Container["Create Wrapping Flex Container"]
+    Container --> AllButton["Render All Platforms Button"]
+    AllButton --> HasPlatforms{"Configured Platforms?"}
+    HasPlatforms -->|"No"| Finish["Return Filter Controls"]
+    HasPlatforms -->|"Yes"| Next["Read Next Platform Config"]
+    Next --> PlatformButton["Render Platform Button"]
+    PlatformButton --> More{"More Platforms?"}
+    More -->|"Yes"| Next
+    More -->|"No"| Finish

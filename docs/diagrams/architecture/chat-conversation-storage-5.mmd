@@ -1,0 +1,19 @@
+classDiagram
+    class PersistedChatConversation {
+        +string conversationId
+    }
+    class ChatConversationStorage {
+        +createChatConversationStorage(source)
+        +pruneStaleChatConversationStorage(source)
+    }
+    class LocalStorageAdapter {
+        +get()
+        +set(value)
+        +remove()
+    }
+    class EmbedProxyAuthStorage {
+        +getEmbedProxyAuth()
+    }
+    ChatConversationStorage --> PersistedChatConversation : validates
+    ChatConversationStorage --> LocalStorageAdapter : configures
+    ChatConversationStorage --> EmbedProxyAuthStorage : resolves identity

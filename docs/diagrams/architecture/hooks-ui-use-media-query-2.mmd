@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Component
+    participant Hook as useMediaQuery
+    participant Browser as matchMedia
+    participant React
+    Component->>Hook: Render with query
+    Hook-->>Component: undefined during initial render
+    Hook->>Browser: Create MediaQueryList
+    Hook->>Browser: Read current matches value
+    Browser-->>Hook: true or false
+    Hook->>React: Store current match
+    React-->>Component: Re-render with boolean result
+    Browser-->>Hook: change event after viewport resize
+    Hook->>React: Store updated match
+    React-->>Component: Re-render with new result
+    Component->>Hook: Unmount or change query
+    Hook->>Browser: Remove change listener

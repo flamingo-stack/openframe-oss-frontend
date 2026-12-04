@@ -1,0 +1,10 @@
+flowchart TD
+    Width["Current content width"] --> Phone{{"Below content-md?"}}
+    Phone -->|"yes"| PhoneLines["Use phone line count"]
+    Phone -->|"no"| Medium{{"Below content-lg?"}}
+    Medium -->|"yes"| MediumLines["Use md line count"]
+    Medium -->|"no"| Large{{"xl count supplied?"}}
+    Large -->|"no"| LargeLines["Use lg line count"]
+    Large -->|"yes"| Extra{{"Below content-xl?"}}
+    Extra -->|"yes"| LargeLines
+    Extra -->|"no"| ExtraLines["Use xl line count"]

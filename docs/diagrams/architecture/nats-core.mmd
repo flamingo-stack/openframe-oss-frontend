@@ -1,0 +1,9 @@
+flowchart LR
+    App["OpenFrame Application"] --> Client["NatsClient"]
+    Client --> Guard["Browser Runtime Guard"]
+    Client --> Loader["Lazy nats.ws Loader"]
+    Loader --> Connection["NATS WebSocket Connection"]
+    Connection --> Core["Core NATS Subjects"]
+    Connection --> JetStream["JetStream Ordered Consumer"]
+    Client --> Status["Normalized Status Events"]
+    JetStream --> Replay["Replay And Catch-up Callbacks"]

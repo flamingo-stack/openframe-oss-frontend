@@ -1,0 +1,10 @@
+flowchart TD
+    Records["Flat document records"] --> Mapping["mapFn: create tree nodes"]
+    Mapping --> NodeMap["Path keyed node map"]
+    Records --> ParentLookup["getParentPath: resolve parent"]
+    Records --> PathLookup["getPath: resolve node path"]
+    NodeMap --> Linking["Attach nodes to parents"]
+    ParentLookup --> Linking
+    PathLookup --> Linking
+    Linking --> Sorting["sortTreeChildren: recursive ordering"]
+    Sorting --> Tree["Hierarchical document tree"]

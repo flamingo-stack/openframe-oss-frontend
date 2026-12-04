@@ -1,0 +1,24 @@
+classDiagram
+    class MessageMutations {
+        +nextId(role) string
+        +hasRecentMessage(prev, predicate, window) boolean
+        +isAnsweredStatus(status) boolean
+        +knownApprovalAnswer(known, chunk) Answer
+        +resolutionChunks(id, status, resolvedByName) UiChunk[]
+    }
+    class ChatStreamReducer {
+        +applyChunkToMessages(state, chunk) state
+    }
+    class ChatMessage {
+        <<type>>
+    }
+    class UiChunk {
+        <<type>>
+    }
+    class ChatApprovalStatus {
+        <<type>>
+    }
+    MessageMutations --> ChatMessage : inspects
+    MessageMutations --> UiChunk : reads and creates
+    MessageMutations --> ChatApprovalStatus : narrows
+    ChatStreamReducer --> MessageMutations : uses

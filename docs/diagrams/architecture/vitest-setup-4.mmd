@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> Clean
+    Clean --> Configured: "Test sets query parameters"
+    Configured --> Exercising: "Component or hook renders"
+    Exercising --> Asserted: "Test checks URL behavior"
+    Asserted --> Clean: "beforeEach clears state"

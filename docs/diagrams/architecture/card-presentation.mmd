@@ -1,0 +1,11 @@
+flowchart TD
+    Input["Product Release Card Props"] --> Loading{"Loading Scope Or Loading Prop?"}
+    Loading -->|"Yes"| Skeleton["Product Release Card Skeleton"]
+    Loading -->|"No"| Loaded["Loaded Product Release Card"]
+    Loaded --> Size{"Card Size"}
+    Size -->|"lg"| Large["Large Catalog Layout"]
+    Size -->|"sm"| Compact["Compact Inline Layout"]
+    Large --> Interaction["Anchor, Click, Or Static Frame"]
+    Compact --> Interaction
+    Skeleton --> SharedClasses["Shared Release Card Classes"]
+    Large --> SharedClasses

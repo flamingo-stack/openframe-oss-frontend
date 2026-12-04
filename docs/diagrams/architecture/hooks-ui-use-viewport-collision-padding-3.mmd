@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Inactive
+    Inactive --> Active: First subscriber registers
+    Active --> Active: Root style or viewport changes
+    Active --> Inactive: Last subscriber unregisters
+    Active --> Active: Measurement unchanged
+    Inactive --> [*]

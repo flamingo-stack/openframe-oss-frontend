@@ -1,0 +1,7 @@
+flowchart LR
+    Host["Host form"] -->|"value: HH:MM:SS"| Duration["DurationInput"]
+    Duration -->|"onChange(HH:MM:SS)"| Host
+    Duration --> Segments["Hours, minutes, seconds"]
+    Segments --> Validation["Segment limits"]
+    Validation --> Duration
+    Duration --> Styling["Shared cn utility and ODS classes"]

@@ -1,0 +1,10 @@
+flowchart LR
+    Approval["Successful Ticket Approval"] --> Builder["buildAutoContinuationDirective"]
+    Builder --> Directive["Hidden Synthetic User Message"]
+    Directive --> ChatShell["Chat Shell"]
+    ChatShell --> Router["Server decideRoute"]
+    Router --> Model["Language Model"]
+    Prefix["AUTO_CONTINUATION_DIRECTIVE_PREFIX"] --> Builder
+    Prefix --> Router
+    Model --> Prose["Prose Follow-Up"]
+    Model -.->|"Tools disabled"| Tool["Ticket Tool"]

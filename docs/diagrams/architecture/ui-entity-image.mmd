@@ -1,0 +1,13 @@
+flowchart TD
+    Caller["Entity Record View"] --> EntityImage["EntityImage"]
+    EntityImage --> LoadingScope["Loading Scope"]
+    EntityImage --> AuthImage["Authenticated Image Hook"]
+    EntityImage --> Fallback["Image Fallback Hook"]
+    EntityImage --> Initials["Person Initials Formatter"]
+    EntityImage --> ImageSurface["Image Surface"]
+    EntityImage --> InitialsSurface["Initials Surface"]
+    EntityImage --> Skeleton["Unified Skeleton"]
+    AuthImage --> ImageSurface
+    Fallback --> ImageSurface
+    Initials --> InitialsSurface
+    LoadingScope --> Skeleton

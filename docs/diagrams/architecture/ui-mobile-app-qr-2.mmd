@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Parent as "Parent View"
+    participant Qr as "MobileAppQr"
+    participant Svg as "Inline SVG"
+    participant Phone as "Phone Camera"
+    Parent->>Qr: "Pass install and optional className"
+    Qr->>Svg: "Set viewBox, label, color, and path"
+    Svg-->>Parent: "Render QR artwork on the surface"
+    Phone->>Svg: "Scan contrasting modules and quiet zone"

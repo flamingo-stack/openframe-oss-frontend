@@ -1,0 +1,12 @@
+flowchart TD
+    Source["Caller supplies file URL"] --> Player["FilePlayer"]
+    Player --> SourceConfig["Mux source configuration"]
+    Player --> CaptionConfig["Caption URL resolution"]
+    SourceConfig --> Browser["Browser media element"]
+    CaptionConfig --> Track["Native VTT track"]
+    Browser --> Events["Playback events"]
+    Events --> Health["Health monitor"]
+    Health --> Overlay["Retry overlay"]
+    Health --> Report["Playback failure telemetry"]
+    Browser --> SoundState["Mute and autoplay state"]
+    SoundState --> Unmute["Reachable unmute control"]

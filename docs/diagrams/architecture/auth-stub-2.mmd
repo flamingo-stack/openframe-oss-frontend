@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Component Calls useAuth"] --> Registered{{"Real Hook Registered?"}}
+    Registered -->|"No"| Fallback["Return Mock User"]
+    Registered -->|"Yes"| Invoke["Invoke Registered Hook"]
+    Invoke --> HookResult{{"Result Contains User?"}}
+    HookResult -->|"Yes"| Real["Return Real Auth State"]
+    HookResult -->|"No"| Fallback
+    Invoke --> HookError["Hook Throws"]
+    HookError --> Fallback
+    Fallback --> Done["Expose AuthContextType"]
+    Real --> Done

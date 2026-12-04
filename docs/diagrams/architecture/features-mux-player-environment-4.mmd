@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant App as Web Application
+    participant Env as Environment Module
+    participant Store as Browser Storage
+    participant Player as Mux Player
+    participant Mux as Mux Analytics
+    App->>Env: Evaluate module before player mount
+    Env->>Env: Check browser and page-ready marker
+    Env->>Env: Attempt cookie, Cast, and warning preparations
+    App->>Env: Request muxViewerId()
+    Env->>Store: Read mux:viewer_id
+    alt Existing identifier
+        Store-->>Env: Stable viewer identifier
+    else Missing identifier
+        Env->>Store: Generate and persist identifier
+        Store-->>Env: New stable viewer identifier
+    end
+    Env-->>App: Identifier or undefined
+    App->>Player: Mount with viewer metadata when available
+    Player->>Mux: Send playback and viewer telemetry
+    Mux->>Mux: Derive session grouping internally

@@ -1,0 +1,11 @@
+flowchart TD
+    Host["Application Host"] --> Menu["MobileBurgerMenu"]
+    Host --> Config["NavigationSidebarConfig"]
+    Config --> Menu
+    Menu --> Flat["Flat Mobile Panel"]
+    Menu --> Drawer["Grouped or Sectioned Drawer"]
+    Menu --> Focus["Focus Trap and Scroll Lock"]
+    Menu --> Sidebar["Sidebar Navigation Primitives"]
+    Menu --> Slots["Host-Owned Navigation Slots"]
+    Sidebar --> Items["Navigation Items and Active State"]
+    Drawer --> Portal["Popup Portal Host"]

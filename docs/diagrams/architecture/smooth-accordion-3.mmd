@@ -1,0 +1,11 @@
+flowchart TD
+    Render["Render content"] --> Measure["Read scrollHeight"]
+    Measure --> Store["Store maxHeight"]
+    State["Read data-state"] --> Decision{{"Is panel open?"}}
+    Store --> Decision
+    Decision -->|"open"| Expanded["max-height: measured pixels, opacity: 1"]
+    Decision -->|"closed"| Collapsed["max-height: 0, opacity: 0"]
+    Expanded --> Transition["Animate for 0.35 seconds"]
+    Collapsed --> Transition
+    Transition --> EndState["Visible or collapsed panel"]
+    Observer["ResizeObserver notification"] --> Measure

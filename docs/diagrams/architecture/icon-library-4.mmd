@@ -1,0 +1,7 @@
+flowchart TD
+    Admin["Administrator"] --> Picker["Slash-Command Picker"]
+    Picker --> Option["IconOption key and label"]
+    Option --> Store["chat_admin_slash_commands.icon_name"]
+    Store --> Chat["Chat Chip or Autocomplete"]
+    Chat --> Resolve["resolveIcon"]
+    Resolve --> Render["Rendered Icon"]

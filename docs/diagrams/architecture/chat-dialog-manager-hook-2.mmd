@@ -1,0 +1,10 @@
+flowchart TD
+    List["Current Dialog List"] -->|"Select"| Opening["Opening Dialog"]
+    Opening -->|"Active ID matches"| Conversation["Writable Conversation"]
+    Archive["Archive Page"] -->|"Select archived row"| ArchivedConversation["Read-Only Archived Conversation"]
+    ArchivedConversation -->|"Restore succeeds"| Conversation
+    Conversation -->|"Archive succeeds"| List
+    Conversation -->|"Back"| List
+    ArchivedConversation -->|"Back"| Archive
+    Conversation -->|"Start New Chat"| NewChat["New Chat Welcome"]
+    ArchivedConversation -->|"Start New Chat"| NewChat

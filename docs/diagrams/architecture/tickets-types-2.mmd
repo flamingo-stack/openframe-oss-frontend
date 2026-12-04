@@ -1,0 +1,14 @@
+flowchart TD
+    Projection["Ticket projection"] --> Ticket["TicketData"]
+    Projection --> Owner["TicketAssignedOwner"]
+    Projection --> ClickUp["TicketClickupSummary"]
+    Ticket --> Optimistic["OptimisticTicket and AnyTicket"]
+    Ticket --> Cache["TicketsCacheSlot"]
+    Actions["Ticket actions"] --> Errors["MappedTicketActionError"]
+    Errors --> Toasts["TOAST_COPY and action feedback"]
+    Stream["Ticket live stream"] --> Message["TicketMessageStreamData"]
+    Stream --> Status["TicketStatusStreamData"]
+    Stream --> Summary["TicketUnreadSummary"]
+    Message --> LiveState["Live provider state"]
+    Status --> LiveState
+    Summary --> LiveState

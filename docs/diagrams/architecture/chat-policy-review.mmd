@@ -1,0 +1,8 @@
+flowchart TD
+    ReviewData["PolicyReviewData"] --> EscalationCheck["isPolicyEscalated"]
+    ReviewData --> RowCheck["hasPolicyReviewRows"]
+    EscalationCheck --> EscalationAlert["PolicyEscalationAlert"]
+    RowCheck --> ReviewRows["PolicyReviewRows"]
+    ReviewRows --> ArgRow["ArgRow"]
+    EscalationAlert --> WarningAlert["Warning Alert"]
+    ApprovalMeta["Approval Level Metadata"] --> ReviewRows

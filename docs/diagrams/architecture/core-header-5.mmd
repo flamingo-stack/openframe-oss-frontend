@@ -1,0 +1,6 @@
+flowchart LR
+    JsonCurrent["Direct JSON mapping"] --> Decoder["HeaderMap deserializer"]
+    JsonLegacy["Legacy inner-wrapped JSON"] --> Decoder
+    Decoder --> Map["HeaderMap"]
+    Map --> Encoder["HeaderMap serializer"]
+    Encoder --> JsonOutput["Direct JSON mapping"]

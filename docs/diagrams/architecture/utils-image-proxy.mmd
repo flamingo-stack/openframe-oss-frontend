@@ -1,0 +1,8 @@
+flowchart LR
+    Runtime["Application Runtime"] --> Config["Proxy Configuration"]
+    Config --> Resolver["getProxiedImageUrl"]
+    Image["Image Consumer"] --> Resolver
+    Resolver --> Result["Direct URL or Proxied URL"]
+    Image --> Policy["skipsImageOptimizer"]
+    Policy --> Optimizer["Image Optimizer Decision"]
+    Resolver --> HostMatch["hostMatches"]

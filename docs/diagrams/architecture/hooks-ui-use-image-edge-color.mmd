@@ -1,0 +1,11 @@
+flowchart TD
+    Caller["Image-rendering component"] --> Hook["useImageEdgeColor"]
+    LoadingScope["Loading-scope context"] --> Hook
+    Hook --> Resizer["resizedImageUrl"]
+    Resizer --> BrowserImage["Anonymous browser image"]
+    BrowserImage --> Canvas["Canvas pixel buffer"]
+    Canvas --> Analyzer["extractEdgeColor"]
+    Analyzer --> Color["CSS edge color"]
+    Hook --> Fallback["Fallback CSS color"]
+    Color --> Caller
+    Fallback --> Caller

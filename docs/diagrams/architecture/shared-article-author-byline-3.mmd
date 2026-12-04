@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Render ArticleAuthorByline"] --> ResolveAvatar["Resolve Avatar URL"]
+    ResolveAvatar --> ReadLoading["Read Loading Scope"]
+    ReadLoading --> HasLoadingAuthor{{"Loading and Author Missing?"}}
+    HasLoadingAuthor -->|"Yes"| Skeleton["Render Matching Skeleton"]
+    HasLoadingAuthor -->|"No"| HasAuthor{{"Author Present?"}}
+    HasAuthor -->|"No"| Empty["Return Null"]
+    HasAuthor -->|"Yes"| FormatValues["Format Bio and Published Date"]
+    FormatValues --> RenderCard["Render Author Card"]

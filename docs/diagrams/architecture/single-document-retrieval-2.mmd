@@ -1,0 +1,9 @@
+flowchart TD
+    Response["Unknown JSON response"] --> Record{"Top-level object?"}
+    Record -->|"No"| Invalid["Reject payload"]
+    Record -->|"Yes"| Content{"Non-empty content?"}
+    Content -->|"No"| Invalid
+    Content -->|"Yes"| Fields["Read optional fields"]
+    Fields --> Sections["Keep valid section entries"]
+    Sections --> Metadata["Derive safe metadata defaults"]
+    Metadata --> Document["Normalized LegalDocument"]

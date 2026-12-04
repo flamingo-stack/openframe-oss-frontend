@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Icon name or IconRef"] --> Check["Check known name set"]
+    Check -->|"Unknown"| Missing["Return undefined or throw"]
+    Check -->|"Known"| Cache["Check component cache"]
+    Cache -->|"Cached"| Component["Return stable component"]
+    Cache -->|"Not cached"| Create["Create on-demand component"]
+    Create --> Table["Fetch shared loader table"]
+    Table --> Loader["Select icon loader by name"]
+    Loader --> Import["Dynamic import icon module"]
+    Import --> Loaded["Store loaded component"]
+    Loaded --> Notify["Notify listeners"]
+    Notify --> Component

@@ -1,0 +1,10 @@
+flowchart TD
+    Start["CommentCard receives props"] --> Lead{"Which identity leads?"}
+    Lead -->|"vendor"| VendorHeader["Vendor button and timestamp"]
+    Lead -->|"commenter"| UserHeader["User summary with avatar and timestamp"]
+    VendorHeader --> Body{"Read body in full?"}
+    UserHeader --> Body
+    Body -->|"no"| Preview["Fixed-height, three-line preview"]
+    Body -->|"yes"| Full["Unclamped, whitespace-preserving body"]
+    Preview --> Footer["Optional footer and children"]
+    Full --> Footer

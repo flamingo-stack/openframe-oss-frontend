@@ -1,0 +1,9 @@
+flowchart TD
+    Connect["Connect to NATS"] --> Context["Create JetStream context"]
+    Context --> Stream["Create or retrieve stream"]
+    Stream --> Inspect["Inspect stream info and state"]
+    Inspect --> Consumer["Create or retrieve consumer"]
+    Consumer --> Process["Process delivered messages"]
+    Stream --> Direct["Direct or raw point lookup"]
+    Process --> Maintain["Delete or purge when required"]
+    Direct --> Maintain

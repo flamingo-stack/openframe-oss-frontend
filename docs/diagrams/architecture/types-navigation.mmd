@@ -1,0 +1,12 @@
+flowchart TD
+    Source["Navigation Type Definitions"] --> General["General Navigation Items"]
+    Source --> Site["Serializable Site Navigation"]
+    Source --> Sidebar["Application Sidebar Contracts"]
+    General --> Sliding["Sliding Sidebar"]
+    Site --> Header["Site Header"]
+    Site --> Mega["Mega Menus"]
+    Site --> Mobile["Mobile Navigation"]
+    Site --> Footer["Site Footer"]
+    Sidebar --> Desktop["Desktop Sidebar"]
+    Sidebar --> Drawer["Tablet or Mobile Drawer"]
+    Sidebar --> Slots["Host-Owned Slots"]

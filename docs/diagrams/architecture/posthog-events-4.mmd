@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Auth as "Shared Auth Host"
+    participant Posthog
+    participant Handoff as "Posthog Events"
+    participant Tenant as "Tenant Dashboard"
+
+    Auth->>Posthog: Read distinct_id and session_id
+    Auth->>Handoff: appendPosthogHandoff(destination)
+    Handoff->>Handoff: Add identifiers to URL hash
+    Handoff->>Tenant: Navigate to handoff URL
+    Tenant->>Posthog: Restore or continue analytics session

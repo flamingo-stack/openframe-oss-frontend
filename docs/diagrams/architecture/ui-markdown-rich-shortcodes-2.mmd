@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Input Markdown"] --> Explicit["Expand Explicit Shortcodes"]
+    Explicit --> ProtectCode["Protect Fenced And Inline Code"]
+    ProtectCode --> StripScripts["Strip Complete Script Elements From Prose"]
+    StripScripts --> ProtectLinks["Protect Markdown Links"]
+    ProtectLinks --> ProtectTables["Protect Table Rows"]
+    ProtectTables --> Detect["Detect Standalone URLs"]
+    Detect --> RestoreTables["Restore Table Rows"]
+    RestoreTables --> RestoreLinks["Restore Markdown Links"]
+    RestoreLinks --> RestoreCode["Restore Code And Return"]

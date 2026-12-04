@@ -1,0 +1,11 @@
+flowchart TD
+    Name["Organization name and subdomain"] --> Sanitize["Sanitize shared-auth subdomain"]
+    Sanitize --> Live["Debounced availability check"]
+    Live --> Available{""Available?""}
+    Available -->|"yes"| Ready["Enable organization submit"]
+    Available -->|"no"| Suggestions["Show taken state and suggestions"]
+    Ready --> Confirm["Submit-time availability check"]
+    Suggestions --> Sanitize
+    Confirm --> Capacity{""Capacity available?""}
+    Capacity -->|"no"| Blocked["Show registration unavailable"]
+    Capacity -->|"yes"| Create["Create organization"]

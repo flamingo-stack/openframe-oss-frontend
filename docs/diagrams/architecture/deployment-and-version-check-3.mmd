@@ -1,0 +1,10 @@
+flowchart TD
+    Blocked["Required update state"] --> Pending["Native pending bundle"]
+    Pending --> Newer{"Pending bundle newer?"}
+    Newer -->|"No"| Store["Offer store action"]
+    Newer -->|"Yes"| Minimum{"At or above minimum?"}
+    Minimum -->|"No"| Store
+    Minimum -->|"Yes"| Restart["Offer restart into pending bundle"]
+    Restart --> Gateway["Gateway validates restarted bundle"]
+    Gateway -->|"Accepted"| Continue["Continue application"]
+    Gateway -->|"426"| Store

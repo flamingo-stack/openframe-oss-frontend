@@ -1,0 +1,7 @@
+flowchart TD
+    PageModule["Ui Page Loader"] --> MergeUtility["utils/cn"]
+    PageModule --> LogoComponent["icons-v2-generated/logos/OpenframeLogoIcon"]
+    PageModule --> SkeletonStyles["skeleton-surface/LIVE_PULSE_CLASS"]
+    MergeUtility --> ClassNames["Merged CSS class string"]
+    LogoComponent --> BrandMark["OpenFrame logo"]
+    SkeletonStyles --> PulseAnimation["Pulsing visual state"]

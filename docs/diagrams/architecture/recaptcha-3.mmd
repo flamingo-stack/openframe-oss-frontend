@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> NotLoaded
+    NotLoaded --> Loading: loadScript(key)
+    Loading --> Ready: script loaded and enterprise ready
+    Loading --> Failed: error, missing client, or timeout
+    Failed --> NotLoaded: remove script and clear cached promise
+    Ready --> Ready: reuse cached promise
+    Ready --> Executing: recaptchaHeaders(action)
+    Executing --> Ready: token returned

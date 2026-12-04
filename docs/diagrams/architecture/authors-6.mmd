@@ -1,0 +1,9 @@
+flowchart TD
+    View["AuthorDetailView"] --> Types["AuthorProfile Type"]
+    View --> ImageShim["Image Embed Shim"]
+    View --> AvatarHook["useProxiedImageUrl"]
+    View --> Format["formatBioText"]
+    View --> Social["SocialIconRow"]
+    View --> Loading["Loading Scope And Skeletons"]
+    View --> Badge["StatusBadge"]
+    View --> Tokens["Avatar Size Tokens"]

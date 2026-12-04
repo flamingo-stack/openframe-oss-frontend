@@ -1,0 +1,6 @@
+flowchart TD
+    Layout["Navigation layout"] -->|"minimized state"| Header["NavigationSidebarHeader"]
+    Header -->|"always rendered"| Mark["OpenFrameLogoIcon"]
+    Header -->|"hidden when minimized"| Wordmark["OpenFrameTextIcon"]
+    Header -->|"class composition"| Classes["cn utility"]
+    Header -->|"visual separator"| Border["Bottom border"]

@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Consumer as React consumer
+    participant Hook as useDynamicTheming
+    participant Browser as Browser media query
+    Consumer->>Hook: Mount component
+    Hook->>Browser: matchMedia(prefers-color-scheme: dark)
+    Hook->>Hook: Read mediaQuery.matches
+    Hook-->>Consumer: Render current isDark
+    Browser-->>Hook: change event when system preference changes
+    Hook->>Hook: setIsDark(mediaQuery.matches)
+    Hook-->>Consumer: Render synchronized isDark
+    Consumer->>Hook: Unmount component
+    Hook->>Browser: Remove change listener

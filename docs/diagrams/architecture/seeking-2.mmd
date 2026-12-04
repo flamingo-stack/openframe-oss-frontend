@@ -1,0 +1,17 @@
+flowchart TD
+    Record["Next Agent Record"] --> Join["Append Pending Bytes"]
+    Join --> Header["Read Four-Byte Header"]
+    Header --> Jumbo{"Jumbo Command?"}
+    Jumbo -->|"Yes"| Extended["Read Extended Size And Nested Command"]
+    Jumbo -->|"No"| Regular["Use Regular Size"]
+    Extended --> Complete{"Complete Frame?"}
+    Regular --> Complete
+    Complete -->|"No"| Pending["Keep Remaining Bytes Pending"]
+    Complete -->|"Yes"| Valid{"Valid Command Size?"}
+    Valid -->|"No"| Drop["Drop Remainder Of Record"]
+    Valid -->|"Yes"| Interpret["Interpret Tile Or Screen Size"]
+    Interpret --> More{"More Bytes?"}
+    More -->|"Yes"| Header
+    More -->|"No"| Next["Process Next Record"]
+    Pending --> Next
+    Drop --> Next

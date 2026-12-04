@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant List as Development-section list
+    participant Wrapper as Row wrapper
+    participant Content as DevCardRowContent
+    participant Scope as Loading scope
+    participant UI as Rendered row
+    List->>Wrapper: Provide record and interaction container
+    Wrapper->>Content: Pass title, subtitle, description, badges
+    Content->>Scope: Read loading state
+    alt Loading is active
+        Scope-->>Content: Loading signal
+        Content-->>UI: Render dimension-matched skeleton
+    else Record is available
+        Scope-->>Content: Loaded signal
+        Content-->>UI: Render text blocks and caller badges
+    end
+    UI-->>Wrapper: Preserve caller-owned click or navigation behavior

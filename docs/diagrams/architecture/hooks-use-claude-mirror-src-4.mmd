@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Render Claude artifact viewer"] --> Resolve["Call useClaudeMirrorSrc"]
+    Resolve --> Decision{{"Mirror status?"}}
+    Decision -->|"probing"| Loading["Show mirror loading state"]
+    Decision -->|"found"| Mirror["Render mirror source"]
+    Decision -->|"absent"| Fallback["Render claude.ai fallback"]
+    Mirror --> Refresh["Optional silent reload after version bust"]
+    Refresh --> Mirror

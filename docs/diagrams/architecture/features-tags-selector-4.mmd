@@ -1,0 +1,10 @@
+flowchart TD
+    Focus["Input focused"] --> Limit{"Maximum reached?"}
+    Limit -->|"Yes"| Closed["Keep dropdown closed"]
+    Limit -->|"No"| Open["Open dropdown"]
+    Type["Query changed"] --> Open
+    Open --> Exclude["Exclude selected IDs"]
+    Exclude --> Match["Case-insensitive name match"]
+    Match --> Results["Render existing tag options"]
+    Results --> Add["Append selected ID"]
+    Add --> Reset["Clear search query"]

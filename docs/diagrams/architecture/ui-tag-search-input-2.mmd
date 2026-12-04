@@ -1,0 +1,10 @@
+flowchart TD
+    Wrapper["Relative wrapper"] --> Control["Visible control"]
+    Control --> SearchIcon["Search icon"]
+    Control --> Middle["Overflow-hidden middle zone"]
+    Middle --> VisibleTags["Visible Tag chips"]
+    Middle --> OverflowBadge["+N overflow badge"]
+    Middle --> SearchField["Controlled search input"]
+    Control --> ClearAction["Optional clear-all action"]
+    Wrapper --> HiddenPopup["HiddenTagsPopup"]
+    Wrapper --> Measurement["Off-screen measurement layer"]

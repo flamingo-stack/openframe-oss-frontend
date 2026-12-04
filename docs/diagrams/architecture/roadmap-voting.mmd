@@ -1,0 +1,8 @@
+flowchart LR
+    RoadmapView["Roadmap View"] --> VotingHook["useRoadmapVoting"]
+    VotingHook --> VoteState["In-Memory Vote State"]
+    VotingHook --> LocalStorage["Browser localStorage"]
+    VotingHook --> HumanitySignals["Humanity Signals"]
+    VotingHook --> ContentFetch["contentFetch"]
+    ContentFetch --> VoteEndpoint["Configured Vote Endpoint"]
+    Hydration["useIsHydrated"] --> VotingHook

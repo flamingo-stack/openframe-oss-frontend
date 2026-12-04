@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Render AuthProvidersList"] --> HasEntries{{"Any configuration entries?"}}
+    HasEntries -->|"No"| Empty["Return null"]
+    HasEntries -->|"Yes"| Divider{{"Show divider?"}}
+    Divider -->|"Yes"| RenderDivider["Render divider text"]
+    Divider -->|"No"| Filter["Filter entries by enabled"]
+    RenderDivider --> Filter
+    Filter --> HasEnabled{{"Any enabled entries?"}}
+    HasEnabled -->|"No"| NoButtons["Render container without provider buttons"]
+    HasEnabled -->|"Yes"| Layout["Select vertical or horizontal layout"]
+    Layout --> Buttons["Render ProviderButton for each enabled entry"]

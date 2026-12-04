@@ -1,0 +1,8 @@
+flowchart TD
+    Parent["Customer Interview or Product Release Parent"] --> Combined["TranscribeAndSummarizeCombinedSection"]
+    Combined --> Enrich["AIEnrichSection"]
+    Combined --> Editor["TranscriptSummaryEditor"]
+    Enrich --> Processing["Transcription Processing State"]
+    Editor --> Summary["Video Summary Field"]
+    Editor --> Transcript["Transcript Field"]
+    Editor --> Subtitles["SRT Subtitles Field"]

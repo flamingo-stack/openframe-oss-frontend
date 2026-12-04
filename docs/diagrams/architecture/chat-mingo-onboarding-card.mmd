@@ -1,0 +1,9 @@
+flowchart TD
+    Consumer["Mingo chat empty-state consumer"] --> Card["MingoOnboardingCard"]
+    Card --> Frame["Card frame and title layout"]
+    Card --> Actions["Card-level or action-button interaction"]
+    Card --> Loading["LoadingScope and skeleton primitives"]
+    Card --> Tokens["ODS classes and shared title widths"]
+    Actions --> Callback["Caller-provided callbacks"]
+    Loading --> Scope["useLoadingScope"]
+    Loading --> Skeletons["InteractiveSkeleton, MediaSkeleton, TextLineSkeleton"]

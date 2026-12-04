@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Loading
+    Loading --> Loaded: ticket available and scope idle
+    Loaded --> Optimistic: ticket is optimistic
+    Loaded --> Collapsed: ticket persisted and not expanded
+    Optimistic --> Loaded: server identity arrives
+    Optimistic --> Optimistic: summary remains disabled
+    Collapsed --> Expanded: parent sets expanded true
+    Expanded --> Collapsed: parent sets expanded false
+    Expanded --> Expanded: drawer action updates independently
+    Loaded --> Loading: loading scope becomes active

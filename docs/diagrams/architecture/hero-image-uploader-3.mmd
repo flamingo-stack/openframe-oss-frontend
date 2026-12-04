@@ -1,0 +1,15 @@
+flowchart TD
+    Select["User Selects File"] --> Validate["Validate MIME Type and Size"]
+    Validate -->|"Invalid"| Reject["Show Destructive Toast"]
+    Validate -->|"Valid"| CustomCheck{{"Custom Upload Handler?"}}
+    CustomCheck -->|"Yes"| Custom["Await onUpload(file)"]
+    CustomCheck -->|"No"| FormDataStep["Build FormData with file"]
+    FormDataStep --> Post["POST to uploadEndpoint"]
+    Post --> Status{{"HTTP Success?"}}
+    Status -->|"No"| Failure["Show Upload Error"]
+    Status -->|"Yes"| Parse["Parse JSON Response"]
+    Parse --> Extract["Extract data.url, url, or file_url"]
+    Extract --> UrlCheck{{"Usable URL?"}}
+    UrlCheck -->|"No"| Invalid["Show Invalid Response Error"]
+    UrlCheck -->|"Yes"| Changed["Call onChange(uploaded URL)"]
+    Custom --> Changed

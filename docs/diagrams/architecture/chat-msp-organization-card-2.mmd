@@ -1,0 +1,12 @@
+flowchart TD
+    Input["Component Props"] --> Variant{"Footer Variant?"}
+    Variant -->|"Yes"| Footer["Compact Footer Layout"]
+    Variant -->|"No"| Card["Welcome Card Layout"]
+    Footer --> Small["Small Square Avatar"]
+    Footer --> Caption["Static Caption And Organization Name"]
+    Card --> Large["Large Square Avatar"]
+    Card --> Title["Title And Optional Website"]
+    Small --> Action["Optional Website Action"]
+    Caption --> Action
+    Large --> Action
+    Title --> Action

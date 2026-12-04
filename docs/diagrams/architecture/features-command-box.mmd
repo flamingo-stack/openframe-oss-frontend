@@ -1,0 +1,12 @@
+flowchart TD
+    Caller["Feature Or Page"] --> CommandBox["CommandBox"]
+    CommandBox --> Props["CommandBoxProps"]
+    Props --> Actions["CommandBoxAction"]
+    CommandBox --> Loaded["Loaded Command Layout"]
+    CommandBox --> Skeleton["CommandBoxSkeleton"]
+    Loaded --> Button["Shared Button"]
+    Loaded --> Fade["FadePreview"]
+    Loaded --> Copy["Copy Icon Button"]
+    Skeleton --> TextSkeleton["TextLineSkeleton"]
+    Skeleton --> Button
+    Skeleton --> Copy

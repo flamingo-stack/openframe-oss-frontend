@@ -1,0 +1,6 @@
+flowchart LR
+    Props["Consumer props"] --> Wrapper["Toggle wrapper"]
+    Wrapper --> Primitive["Radix toggle state"]
+    Primitive --> DOM["State attributes and events"]
+    DOM --> ConsumerState["Optional parent state update"]
+    ConsumerState --> Props

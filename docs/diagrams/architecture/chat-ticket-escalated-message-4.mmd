@@ -1,0 +1,6 @@
+flowchart LR
+    Transport["Chat Transport"] --> Mapper["Message Mapping"]
+    Mapper --> Props["TicketEscalatedMessageProps"]
+    Props --> Normalize["Body Normalization"]
+    Normalize --> Presentation["AiAssistantInfo Presentation"]
+    Presentation --> Conversation["Conversation Timeline"]

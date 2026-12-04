@@ -1,0 +1,12 @@
+flowchart TD
+    Domain["Stack Domain Types"] --> Identity["Stack Identity"]
+    Domain --> Selection["Vendor Selection"]
+    Domain --> Api["API Contracts"]
+    Domain --> Analysis["Cost And Margin Analysis"]
+    Domain --> Presentation["Builder And Selector Props"]
+    Identity --> Selection
+    Selection --> Analysis
+    Selection --> Api
+    Analysis --> Api
+    Analysis --> Presentation
+    Selection --> Presentation

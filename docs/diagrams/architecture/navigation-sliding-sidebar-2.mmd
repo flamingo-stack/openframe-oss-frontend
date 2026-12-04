@@ -1,0 +1,12 @@
+flowchart TD
+    Root["SlidingSidebar"] --> Hydration{{"Hydrated?"}}
+    Hydration -->|"No"| Nothing["Render nothing"]
+    Hydration -->|"Yes"| Backdrop["Animated backdrop"]
+    Hydration --> Panel["Fixed sliding aside"]
+    Panel --> Spacer["Dynamic header spacer"]
+    Panel --> Nav["Scrollable navigation"]
+    Panel --> Footer{{"Footer supplied?"}}
+    Footer -->|"Yes"| FooterContent["Safe-area-aware footer"]
+    Footer -->|"No"| Complete["Panel complete"]
+    FooterContent --> Complete
+    Nav --> ItemTree["Recursive item renderer"]

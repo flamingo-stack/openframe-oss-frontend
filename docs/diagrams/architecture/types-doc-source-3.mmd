@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Viewer as Document Viewer
+    participant Adapter as Source DAL
+    participant Client as Source Client
+    Viewer->>Adapter: getStructure(client)
+    Adapter->>Client: Read source hierarchy
+    Client-->>Adapter: Source rows
+    Adapter-->>Viewer: DocNode tree
+    Viewer->>Adapter: getContent(client, path)
+    Adapter->>Client: Read document payload
+    Client-->>Adapter: Source content
+    Adapter-->>Viewer: DocContent or null

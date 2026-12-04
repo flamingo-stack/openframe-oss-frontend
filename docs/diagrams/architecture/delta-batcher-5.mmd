@@ -1,0 +1,6 @@
+flowchart LR
+    First["Delta for Key A"] --> QueueA["Pending Batch for Key A"]
+    QueueA --> Switch["Key Changes to B"]
+    Switch --> FlushA["Flush Against Key A"]
+    FlushA --> QueueB["Begin Queue for Key B"]
+    QueueB --> ApplyB["Apply Against Key B"]

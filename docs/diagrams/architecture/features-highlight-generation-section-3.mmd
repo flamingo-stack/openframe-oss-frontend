@@ -1,0 +1,7 @@
+flowchart TD
+    Ready["Generation In Progress"] --> CancelAction{{"Cancellation Requested?"}}
+    CancelAction -->|"No"| Continue["Continue Processing"]
+    CancelAction -->|"Yes"| CancelState["Set isCancelling"]
+    CancelState --> CancelCallback["Invoke onCancel"]
+    CancelCallback --> ParentState["Parent Updates Operation State"]
+    ParentState --> Finished["Render Final Status"]

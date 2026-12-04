@@ -1,0 +1,11 @@
+flowchart LR
+    RuntimeEnv["Runtime environment"] --> ConfigState["Nats app configuration state"]
+    AuthStore["Auth store"] --> ConfigState
+    TokenStore["Token store"] --> ConfigState
+    ConfigState --> AppContext["NatsAppConfig context"]
+    AppContext --> NatsProvider["Shared NATS provider"]
+    NatsProvider --> WebSocket["NATS WebSocket connection"]
+    SessionHealth["Session health"] --> Reconnect["Reconnect decision"]
+    ApiClient["API client"] --> Reconnect
+    TokenRefresh["Token refresh"] --> Reconnect
+    Reconnect --> NatsProvider

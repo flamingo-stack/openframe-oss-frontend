@@ -1,0 +1,8 @@
+flowchart TD
+    Input["Interview Audio Or Video"] --> AssemblyJob["AssemblyAI Transcript Job"]
+    AssemblyJob --> ProviderState["AssemblyAI Transcript State"]
+    ProviderState --> Utterances["Transcription Utterances"]
+    Utterances --> Result["Transcription Result"]
+    ProviderState --> Summary["AssemblyAI Summary"]
+    Result --> Viewer["Transcript Viewer"]
+    Summary --> Viewer

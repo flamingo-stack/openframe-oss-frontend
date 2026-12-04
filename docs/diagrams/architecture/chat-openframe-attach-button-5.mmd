@@ -1,0 +1,7 @@
+flowchart TD
+    Trigger["Chat Openframe Attach Button"] --> Intake["Attachment Intake"]
+    Intake --> Validation["Attachment Validation"]
+    Validation --> Upload["Attachment Upload"]
+    Upload --> Status["Attachment Status"]
+    Status --> Preview["Attachment Preview"]
+    Preview --> Message["Message Composer and Submission"]

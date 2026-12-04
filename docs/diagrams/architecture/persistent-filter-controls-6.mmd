@@ -1,0 +1,5 @@
+flowchart LR
+    App["OpenFrame frontend application"] -->|"Consumes shared package"| Library["openframe-frontend-core"]
+    Library --> Module["Persistent Filter Controls"]
+    Module --> Css["Consumer styling system"]
+    Module --> React["React rendering"]

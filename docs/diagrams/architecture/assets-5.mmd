@@ -1,0 +1,7 @@
+flowchart TD
+    Design["Design Source"] --> Export["Export Asset"]
+    Export --> Encode["Encode SVG And PNG"]
+    Encode --> Constant["Update Named Constant"]
+    Constant --> Build["Build Shared Library"]
+    Build --> Verify["Verify Consumer Rendering"]
+    Verify --> Release["Release Library Version"]

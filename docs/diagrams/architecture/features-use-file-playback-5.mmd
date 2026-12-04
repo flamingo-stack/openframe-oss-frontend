@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Host as File Player Host
+    participant Hover as Hover Hook
+    participant Sound as Sound Hook
+    participant Media as Media Element
+    participant Health as Health Hook
+    Host->>Hover: Start hover
+    Hover->>Sound: Request sound or muted playback
+    Sound->>Media: Set muted state and call play()
+    Media-->>Sound: playing or rejected promise
+    Sound-->>Hover: Return play outcome
+    Media-->>Health: Emit playing, waiting, or timeupdate
+    Health-->>Host: Update failed state
+    Host->>Hover: End hover
+    Hover->>Media: Pause and run session cleanup

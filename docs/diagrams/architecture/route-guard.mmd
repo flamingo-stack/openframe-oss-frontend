@@ -1,0 +1,8 @@
+flowchart TD
+    RuntimeEnv["Runtime application mode"] --> Policy["isRouteAllowedInCurrentMode"]
+    ShellState["Native shell state"] --> Policy
+    NextRouter["Next.js pathname"] --> RouteGuard["Route Guard"]
+    Policy --> RouteGuard
+    RouteGuard --> Decision{{"Route allowed?"}}
+    Decision -->|"Yes"| Children["Protected page content"]
+    Decision -->|"No"| Restricted["Access restricted view"]

@@ -1,0 +1,18 @@
+flowchart TD
+    Start["Seek From Restart Point To Target"] --> Indexed["Get Cached File Index"]
+    Indexed --> Mid{"Target Inside Command?"}
+    Mid -->|"Yes"| Replay["Return Null For Replay"]
+    Mid -->|"No"| Latest["Select Commands At Or Before Target"]
+    Latest --> Size{"Screen Size Found?"}
+    Size -->|"No"| Replay
+    Size -->|"Yes"| Grid["Create 16 Pixel Coverage Grid"]
+    Grid --> Backward["Walk Tile Commands Backward"]
+    Backward --> Useful{"Tile Shows Uncovered Cells?"}
+    Useful -->|"No"| Earlier["Inspect Earlier Command"]
+    Useful -->|"Yes"| Keep["Retain Tile"]
+    Keep --> Cover["Mark Fully Painted Cells"]
+    Cover --> Earlier
+    Earlier --> More{"Commands Remaining?"}
+    More -->|"Yes"| Backward
+    More -->|"No"| Order["Reverse Retained Tiles"]
+    Order --> Result["Return Seek Frame"]

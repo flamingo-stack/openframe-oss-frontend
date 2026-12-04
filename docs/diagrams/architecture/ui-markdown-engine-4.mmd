@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Tail
+    Tail --> CompletedBlock: "Safe blank-line boundary"
+    Tail --> Tail: "Fence or raw HTML remains open"
+    CompletedBlock --> Memoized: "No unstable HTML and not active tail"
+    Memoized --> Memoized: "Parent rerender with stable props"
+    Tail --> Settled: "streaming becomes false"
+    Memoized --> Settled: "Final whole-document parse"
+    Settled --> [*]

@@ -1,0 +1,5 @@
+flowchart LR
+    Compact["Below large-content breakpoint"] --> Strip["Horizontal scrollable tab strip"]
+    Wide["At large-content breakpoint"] --> Side["Vertical side list"]
+    Strip --> CompactContent["Compact section navigation"]
+    Side --> WideContent["Full section cards with descriptions"]

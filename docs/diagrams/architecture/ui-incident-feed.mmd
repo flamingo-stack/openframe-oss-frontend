@@ -1,0 +1,7 @@
+flowchart TD
+    Caller["Feature caller"] --> Feed["IncidentFeed"]
+    Feed --> Item["Expanded or collapsed incident item"]
+    Feed --> Analyze["AnalyzingState for an empty feed"]
+    Item --> Status["IncidentStatusLine"]
+    Status --> Base["StatusLine"]
+    Feed --> Layout["Top or bottom anchored feed layout"]

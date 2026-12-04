@@ -1,0 +1,9 @@
+flowchart TD
+    Props["href, tone, children"] --> ToneLookup["Select tone class"]
+    ToneLookup --> ClassMerge["Merge class names"]
+    Props --> LinkAttributes["Build link attributes"]
+    ClassMerge --> Render["Render PolicyLink"]
+    LinkAttributes --> Render
+    Render --> UserAction["User activates link"]
+    UserAction --> Propagation["Stop propagation"]
+    UserAction --> NewTab["Open destination in new tab"]

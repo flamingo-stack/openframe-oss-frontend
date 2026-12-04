@@ -1,0 +1,12 @@
+flowchart TD
+    Root["Card Surface"] --> Header["Header"]
+    Root --> Description["Description Box"]
+    Root --> FooterChoice{"Custom Footer?"}
+    FooterChoice -->|"yes"| Custom["Custom Footer"]
+    FooterChoice -->|"no"| StatsChoice{"Footer Stats Present?"}
+    StatsChoice -->|"yes"| Stats["Footer Statistics"]
+    StatsChoice -->|"no"| NoFooter["No Footer"]
+    Header --> Image["Entity Image"]
+    Header --> Name["Organization Name"]
+    Header --> Descriptor["Industry, Tier, or Website"]
+    Root --> TopRight["Device Count or Action"]

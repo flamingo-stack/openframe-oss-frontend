@@ -1,0 +1,7 @@
+flowchart LR
+    Props["Props And Children"] --> Resolve["Resolve Interactivity"]
+    Resolve --> Render["Render Div And Classes"]
+    Render --> Hover["Handle Pointer Hover"]
+    Render --> Click["Handle Click"]
+    Hover --> Surface["Update Card Surface"]
+    Click --> Parent["Notify Parent Callback"]

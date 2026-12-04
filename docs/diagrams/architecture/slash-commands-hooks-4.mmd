@@ -1,0 +1,10 @@
+flowchart LR
+    Input["User types slash prefix"] --> Interactive["useSlashCommands"]
+    Interactive -->|"150 ms debounce"| SuggestionFetch["fetchSlashCommands with q"]
+    SuggestionFetch --> Suggestions["Autocomplete suggestions"]
+    ChatMode["Chat mode enabled"] --> RegistryHook["useSlashCommandRegistry"]
+    RegistryHook -->|"Empty-prefix query"| RegistryFetch["fetchSlashCommands without q"]
+    RegistryFetch --> Catalog["Session command registry"]
+    Catalog --> Onboarding["Onboarding command list"]
+    Catalog --> DisplayRef["Chat display lookup"]
+    Catalog --> OptionalCommand["useWhatToAskCommand"]

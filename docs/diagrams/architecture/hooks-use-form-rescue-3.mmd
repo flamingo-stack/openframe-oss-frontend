@@ -1,0 +1,11 @@
+flowchart TD
+    Mount["Hook mounts"] --> Token["Read resume token"]
+    Token --> RemoteCheck{{"Valid token and draft URL?"}}
+    RemoteCheck -->|"Yes"| Fetch["Fetch remote draft"]
+    Fetch --> Match{{"Response matches form?"}}
+    Match -->|"Yes"| RestoreRemote["Sanitize and restore remote values"]
+    Match -->|"No"| RestoreLocal["Restore recent local draft"]
+    Fetch -->|"Request fails"| RestoreLocal
+    RemoteCheck -->|"No"| RestoreLocal
+    RestoreRemote --> Ready["Form is ready"]
+    RestoreLocal --> Ready

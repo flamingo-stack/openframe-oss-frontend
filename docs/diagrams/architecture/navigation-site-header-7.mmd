@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Render SiteHeader"] --> Resolve["Resolve Active Menu and Open Menu State"]
+    Resolve --> ScrollSetup["Install Scroll Listener When Auto-hide Is Enabled"]
+    ScrollSetup --> BuildCta["Resolve Primary CTA"]
+    BuildCta --> BuildMenu["Render Each Navigation Menu"]
+    BuildMenu --> LinkChoice{{"Panel Content Present?"}}
+    LinkChoice -->|"No"| LinkRender["Render Direct Link When href Exists"]
+    LinkChoice -->|"Yes"| TriggerRender["Render Trigger and NavPanel"]
+    LinkRender --> Shell["Compose TopNavigation"]
+    TriggerRender --> Shell
+    Shell --> Accessibility["Add Skip Link and ARIA State"]
+    Accessibility --> Ready["Header Ready"]

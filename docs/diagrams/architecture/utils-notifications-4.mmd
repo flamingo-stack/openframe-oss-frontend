@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Source as "API Or Producer"
+    participant Utils as "Utils Notifications"
+    participant Feature as "Notification Feature"
+    participant User as "OpenFrame User"
+    Source->>Feature: Receive notification payload
+    Feature->>Utils: Validate category and severity
+    Utils-->>Feature: Return type-safe enum result
+    Feature->>Utils: Resolve display label
+    Utils-->>Feature: Return navigation or severity label
+    Feature->>User: Render notification tile or navigation state

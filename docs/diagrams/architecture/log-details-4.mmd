@@ -1,0 +1,12 @@
+stateDiagram-v2
+    [*] --> Unanswered
+    Unanswered --> Loading: fetchLogDetailsById
+    Loading --> AnsweredWithLog: successful log response
+    Loading --> AnsweredEmpty: successful null response
+    Loading --> AnsweredError: transport or GraphQL failure
+    AnsweredWithLog --> Loading: fetchLogDetailsById
+    AnsweredEmpty --> Loading: fetchLogDetailsById
+    AnsweredError --> Loading: fetchLogDetailsById
+    AnsweredWithLog --> Unanswered: clearLogDetails
+    AnsweredEmpty --> Unanswered: clearLogDetails
+    AnsweredError --> Unanswered: clearLogDetails

@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Incoming system text"] --> JoinCheck{{"Matches joined pattern?"}}
+    JoinCheck -->|"yes"| JoinedState["Technician Joined"]
+    JoinCheck -->|"no"| LeftCheck{{"Matches left pattern?"}}
+    LeftCheck -->|"yes"| LeftState["Technician Left"]
+    LeftCheck -->|"no"| GenericState["Original text with info icon"]

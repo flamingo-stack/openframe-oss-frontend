@@ -1,0 +1,12 @@
+flowchart LR
+    Host["Host application"] --> Provider["TimeTrackerProvider"]
+    Provider --> Context["TimeTrackerContext"]
+    Context --> Header["TimeTrackerHeaderButton"]
+    Context --> Panel["TimeTrackerPanel"]
+    Header --> Clock["useTrackerClock"]
+    Panel --> Clock
+    Panel --> Ticket["Ticket and customer inputs"]
+    Panel --> Actions["Start, pause, resume, cancel, submit"]
+    Ticket --> Host
+    Actions --> Host
+    Host --> Backend["Time tracking backend"]

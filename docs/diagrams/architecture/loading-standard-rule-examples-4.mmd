@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Page as Page frame
+    participant Owner as Boundary owner
+    participant Scope as Loading scope
+    participant Reader as Data reader
+    Page->>Owner: Render component
+    Owner->>Scope: Establish loading context
+    Scope->>Reader: Render reader
+    Reader-->>Scope: Draw skeleton while loading
+    Reader-->>Scope: Draw data when ready
+    Scope-->>Owner: Return loading-aware content
+    Owner-->>Page: Preserve static frame

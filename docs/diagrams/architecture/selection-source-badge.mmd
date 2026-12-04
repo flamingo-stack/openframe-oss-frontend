@@ -1,0 +1,6 @@
+flowchart LR
+    Caller["Vendor selection UI"] --> Badge["Selection Source Badge"]
+    Badge --> Normalize["Lowercase source value"]
+    Normalize --> Tag["VendorTag"]
+    Tag --> Tokens["OpenMSP design tokens"]
+    Tag --> Label["Label and icon"]

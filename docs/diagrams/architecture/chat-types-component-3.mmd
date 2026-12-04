@@ -1,0 +1,12 @@
+flowchart TD
+    Part["Chat Message Part"] --> Markdown["Markdown Link"]
+    Part --> Record["Record Link"]
+    Part --> Entity["Entity Reference"]
+    Markdown --> Anchor["NavLinkAnchor"]
+    Record --> RecordChip["renderRecordChip"]
+    Entity --> EntityCard["renderEntityCard"]
+    Context["Attached Context Item"] --> ContextChip["renderContextItem"]
+    Anchor --> Host["Host Routing Rules"]
+    RecordChip --> HostData["Host Entity Data"]
+    EntityCard --> HostData
+    ContextChip --> HostData

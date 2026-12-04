@@ -1,0 +1,8 @@
+flowchart TD
+    FigmaInput["Figma URL"] --> Embedded{{"Already an embed URL?"}}
+    Embedded -->|"yes"| Preserve["Return input"]
+    Embedded -->|"no"| MatchFigma{{"Recognized Figma path?"}}
+    MatchFigma -->|"yes"| SelectType["Select design, proto, deck, or slides"]
+    SelectType --> AddParams["Preserve query and add embed parameters"]
+    AddParams --> FigmaEmbed["Return embed.figma.com URL"]
+    MatchFigma -->|"no"| GenericEmbed["Return generic Figma embed URL"]

@@ -1,0 +1,7 @@
+flowchart LR
+    App["Application Form"] --> Package["OpenFrame Frontend Core"]
+    Package --> Adapter["useRescuedForm"]
+    Adapter --> Hook["useFormRescue"]
+    Hook --> Definitions["form-rescue definitions"]
+    Hook --> Runtime["Endpoints Runtime"]
+    Hook --> Storage["Local Storage and Draft API"]

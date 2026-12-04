@@ -1,0 +1,14 @@
+flowchart TD
+    Module["Styles Component Sizes"] --> Text["Text Line Maps"]
+    Module --> Media["Media Aspect Map"]
+    Module --> Avatar["Avatar Class Map"]
+    Module --> AvatarPx["Avatar Pixel Map"]
+    Module --> Icon["Icon Size Map"]
+    Module --> Dot["Dot Size Map"]
+    Module --> Tile["Tile Size Map"]
+    Module --> Control["Control Size Map"]
+    Avatar --> AvatarPx
+    Text --> Loaded["Loaded Text"]
+    Text --> Skeleton["Text Skeleton"]
+    Avatar --> AvatarConsumers["Avatar Components"]
+    AvatarPx --> ImageAttrs["Image Intrinsic Attributes"]

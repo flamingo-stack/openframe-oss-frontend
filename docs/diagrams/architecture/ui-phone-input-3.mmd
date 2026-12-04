@@ -1,0 +1,15 @@
+flowchart TD
+    Start["User Edits Phone Field"] --> Allowed["Allowed Characters?"]
+    Allowed -->|"No"| Ignore["Ignore Change"]
+    Allowed -->|"Yes"| Notify["Call onPhoneChange"]
+    Notify --> Digits["Count Digits"]
+    Digits -->|"More Than Four"| Debounce["Schedule 300ms Validation"]
+    Digits -->|"Zero"| Clear["Clear Invalid State"]
+    Digits -->|"One To Four"| Wait["Wait For Blur Or Later Input"]
+    Debounce --> Validate["validatePhoneNumber"]
+    Blur["Input Blur"] --> Immediate["Run Validation Immediately"]
+    Immediate --> Validate
+    Country["Country Changes"] --> CountryValidation["Debounce Current Value"]
+    CountryValidation --> Validate
+    Validate --> Result["Update State And Notify Parent"]
+    Clear --> Result

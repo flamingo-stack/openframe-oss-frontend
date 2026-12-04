@@ -1,0 +1,11 @@
+flowchart TD
+    FetchResult["Fetched Chunks"] --> Combine["Combine With Buffered Live Chunks"]
+    Buffered["Buffered NATS Chunks"] --> Combine
+    Combine --> Sort["Sort By Sequence ID"]
+    Sort --> Dedup["Deduplicate Sequenced Items"]
+    Dedup --> Group["Group By NATS Message Type"]
+    Group --> Boundary["Find Last Complete Or Incomplete Message"]
+    Boundary --> Filter["Keep The Relevant Tail Per Stream"]
+    Filter --> Restore["Restore Cross-Stream Sequence Order"]
+    Restore --> Process["Process Accepted Chunks"]
+    Process --> Complete["Close Catch-Up Window"]

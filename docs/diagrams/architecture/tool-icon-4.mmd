@@ -1,0 +1,7 @@
+flowchart TD
+    Props["ToolIconProps"] --> Type["ToolType"]
+    Resolver["toolIcon"] --> Find["findIcon"]
+    Find --> Ref["Icon reference resolution"]
+    Ref --> Loading["Icon loading infrastructure"]
+    Loading --> Component["IconComponent"]
+    Component --> React["createElement"]

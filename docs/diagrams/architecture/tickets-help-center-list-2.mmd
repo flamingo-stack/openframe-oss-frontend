@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Render Help Center"] --> Resolve["Resolve Chat Identity"]
+    Resolve --> Pending{{"Identity Loading?"}}
+    Pending -->|"Yes"| Skeleton["Render Authenticated-Shaped Skeleton"]
+    Pending -->|"No"| AuthCheck{{"Authenticated User With Email?"}}
+    AuthCheck -->|"No"| SignIn["Render Sign-In Empty State"]
+    AuthCheck -->|"Yes"| LoadTickets["Render Authenticated Ticket Surface"]

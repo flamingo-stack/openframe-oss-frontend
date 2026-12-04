@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Receive Ticket Escalation Payload"] --> HasText{"Does Text Contain Non-Whitespace Characters?"}
+    HasText -->|"Yes"| Trim["Trim Backend Text"]
+    HasText -->|"No"| Default["Use Default Handoff Copy"]
+    Trim --> Render["Render Shared Assistant Info Shell"]
+    Default --> Render
+    Render --> Receipt["Display Handoff Receipt"]

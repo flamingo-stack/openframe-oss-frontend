@@ -1,0 +1,11 @@
+flowchart TD
+    Input["Tool argument or result"] --> TypeCheck["Inspect value type"]
+    TypeCheck --> Structured["Object or valid JSON-looking string"]
+    TypeCheck --> Plain["Primitive or plain string"]
+    Structured --> JsonBlock["Pretty JSON block"]
+    Plain --> SizeCheck["Check line count and length"]
+    SizeCheck --> Inline["Short single-line inline text"]
+    SizeCheck --> TextBlock["Long or multiline text block"]
+    JsonBlock --> Render["Render selected presentation"]
+    Inline --> Render
+    TextBlock --> Render

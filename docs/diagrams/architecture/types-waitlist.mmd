@@ -1,0 +1,9 @@
+flowchart LR
+    Form["Waitlist Signup Form"] -->|"CreateWaitlistEntry"| Boundary["Application API Boundary"]
+    Boundary -->|"WaitlistResponse"| Consumer["Frontend Consumer"]
+    Boundary -->|"WaitlistEntry"| Storage["Persisted Waitlist Data"]
+    Storage --> Enrichment["Server Enrichment"]
+    Enrichment --> Consumer
+    Core["openframe-frontend-core Artifact"] --> Form
+    Core --> Boundary
+    Core --> Consumer

@@ -1,0 +1,8 @@
+flowchart TD
+    App["Web Application"] --> Core["OpenFrame Frontend Core"]
+    Core --> Registry["Related Content Card Registry"]
+    Registry --> EntityCards["Chat Entity Cards"]
+    Registry --> ReleaseCard["Product Release Card"]
+    Registry --> Types["Entity And Program Types"]
+    App --> Context["Host Runtime Context"]
+    Context --> Registry

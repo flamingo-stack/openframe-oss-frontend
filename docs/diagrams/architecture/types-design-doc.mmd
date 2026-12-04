@@ -1,0 +1,9 @@
+flowchart LR
+    App["OpenFrame Frontend"] --> Contract["Types Design Doc"]
+    Contract --> Library["OpenFrame Frontend Core"]
+    Library --> Source["design-doc.ts"]
+    Hub["Product Hub DAL"] --> Contract
+    Hub --> Gate["Design Document Gate"]
+    Gate --> Readiness["Derived Readiness"]
+    Vocabulary["design_doc_vocabulary table"] --> Hub
+    Contract --> Surfaces["Lists, editors, dashboards, detail pages"]

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Host as Host Application
+    participant Sheet as MobileNavSheet
+    participant Body as MobileNavSheetBody
+    participant Hooks as Accessibility Hooks
+    participant User as User
+    Host->>Sheet: Set isOpen to true
+    Sheet->>Body: Mount sheet body
+    Body->>Body: Resolve active menu from pathname
+    Body->>Hooks: Lock scroll and trap focus
+    Body-->>User: Render header, menus, and footer
+    User->>Body: Select group or navigation action
+    Body->>Host: Call onClose after navigation
+    User->>Body: Press Escape or close button
+    Body->>Host: Call onClose

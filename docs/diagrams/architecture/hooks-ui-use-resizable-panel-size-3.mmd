@@ -1,0 +1,11 @@
+flowchart TD
+    Inputs["Current Inputs"] --> Fallback["Resolve Fallback Size"]
+    Inputs --> Ceiling["Compute Effective Ceiling"]
+    Choice["Chosen Size or Null"] --> Candidate["Select Chosen Size or Fallback"]
+    Fallback --> Candidate
+    Ceiling --> Clamp["Clamp Candidate"]
+    Candidate --> Clamp
+    Enabled{{"Enabled?"}} -->|"Yes"| Clamp
+    Enabled -->|"No"| Direct["Use Fallback"]
+    Clamp --> Rendered["Rendered Panel Size"]
+    Direct --> Rendered

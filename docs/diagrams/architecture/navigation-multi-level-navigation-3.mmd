@@ -1,0 +1,17 @@
+flowchart TD
+    Start["Render node"] --> Children["Read node.children or empty array"]
+    Children --> Row["Render file or folder row"]
+    Row --> Click["Main row click"]
+    Click --> Select["Call onNodeClick"]
+    Row --> HasChildren{{"Has children?"}}
+    HasChildren -->|"No"| Done["Finish node"]
+    HasChildren -->|"Yes"| Toggle["Render expand control"]
+    Toggle --> ToggleClick["Toggle control click"]
+    ToggleClick --> Callback{{"onToggleExpand provided?"}}
+    Callback -->|"Yes"| Expand["Call onToggleExpand"]
+    Callback -->|"No"| SelectFallback["Call onNodeClick"]
+    Expand --> Expanded{{"Node is expanded?"}}
+    SelectFallback --> Expanded
+    Expanded -->|"Yes"| Recurse["Render child items recursively"]
+    Expanded -->|"No"| Done
+    Recurse --> Done

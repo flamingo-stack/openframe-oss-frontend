@@ -1,0 +1,10 @@
+flowchart LR
+    App["OpenFrame Desktop Application"] --> Builder["ConnectOptions Builder"]
+    Builder --> Auth["Authentication Policy"]
+    Builder --> Tls["TLS Policy"]
+    Builder --> Transport["Transport And Buffer Policy"]
+    Builder --> Recovery["Reconnect And Discovery Policy"]
+    Builder --> Callbacks["Async Callbacks"]
+    Builder --> Connect["connect(addrs)"]
+    Connect --> Client["NATS Client"]
+    Client --> Server["NATS Server Or Cluster"]

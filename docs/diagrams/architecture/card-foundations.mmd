@@ -1,0 +1,13 @@
+flowchart TD
+    App["OpenFrame web application"] --> Library["OpenFrame Frontend Core library"]
+    Library --> Foundations["Card Foundations"]
+    Foundations --> Frame["ContentCardFrame"]
+    Foundations --> Admin["AdminContentCard"]
+    Foundations --> Grid["AdminContentCardGrid"]
+    Foundations --> Portrait["EntityPortraitCard"]
+    Foundations --> Media["Cover image fallback"]
+    Foundations --> Links["Entity card navigation"]
+    Foundations --> Placeholders["Entity card placeholders"]
+    Admin --> Frame
+    Portrait --> Frame
+    Grid --> Admin

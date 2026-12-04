@@ -1,0 +1,7 @@
+flowchart TD
+    Start["User activates button"] --> Handler["Host interaction handler"]
+    Handler --> Fetch["Host fetches or prepares file"]
+    Fetch --> Success["Host completes download"]
+    Fetch --> Failure["Host reports failure"]
+    Handler --> Loading["Host passes loading state"]
+    Loading --> Handler

@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Surface as "Program Surface"
+    participant Adapter as "programMetaFormatters"
+    participant Line as "programMetaLine"
+    participant Resolver as "programDateInstant"
+    participant Formatter as "Caller Formatter"
+    Surface->>Adapter: Supply renderers and zone-label option
+    Adapter-->>Surface: Adapted date, duration, and webinar callbacks
+    Surface->>Line: Supply item, kind, and adapted callbacks
+    Line->>Resolver: Resolve canonical instant
+    Resolver-->>Line: Return ProgramInstant
+    Line->>Formatter: Format date and type-specific metadata
+    Formatter-->>Line: Return display strings
+    Line-->>Surface: Return metadata model and joined line

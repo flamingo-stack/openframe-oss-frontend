@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Page as Feature page
+    participant Wrapper as PersistentFilterControls
+    participant User as User
+    participant Assistive as Assistive technology
+
+    Page->>Wrapper: Render with isLoading true
+    Wrapper->>Wrapper: Set opacity and transition duration
+    Wrapper->>Wrapper: Set aria-busy and data-loading
+    Wrapper->>Assistive: Announce loading status politely
+    Wrapper-->>User: Keep controls mounted with loading styling
+    User->>Wrapper: Attempt pointer interaction
+    Wrapper-->>User: Block pointer events when configured
+    Page->>Wrapper: Render with isLoading false
+    Wrapper->>Wrapper: Restore opacity and cursor styling
+    Wrapper-->>User: Return to normal interaction state

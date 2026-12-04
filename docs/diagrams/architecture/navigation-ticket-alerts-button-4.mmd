@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User as "User"
+    participant Button as "Ticket Alerts Button"
+    participant Live as "Ticket Live Provider"
+    participant Builder as "Ticket Link Builder"
+    participant Runtime as "Chat Runtime"
+    participant Surface as "Ticket Surface"
+
+    User->>Button: "Select alert cell"
+    Button->>Live: "Read next unread ticket ID"
+    Button->>Builder: "Build base path with ticket query"
+    Builder-->>Button: "Resolved ticket URL"
+    Button->>Runtime: "Execute imperative navigation"
+    Runtime->>Surface: "Navigate to ticket surface"
+    Surface-->>User: "Open matching ticket drawer and scroll to row"

@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Ready
+    Ready --> Running: start()
+    Running --> Held: playing becomes false
+    Held --> Running: playing becomes true
+    Running --> Stopped: unmount or stop()
+    Held --> Stopped: unmount or stop()
+    Stopped --> Running: start() again

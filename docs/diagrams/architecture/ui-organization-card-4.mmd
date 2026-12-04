@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant User
+    participant Action as OrganizationCard Action
+    participant Handler as Action Handler
+    participant Parent as Parent Feature
+    User->>Action: Click action button
+    Action->>Action: Prevent default and stop propagation
+    Action->>Handler: Invoke with organization and event
+    Handler->>Parent: Perform feature-specific operation

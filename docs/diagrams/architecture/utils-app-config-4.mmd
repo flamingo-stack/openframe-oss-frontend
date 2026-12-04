@@ -1,0 +1,5 @@
+flowchart LR
+    Library["OpenFrame OSS Library"] -->|"Publishes frontend core artifact"| Artifact["@flamingo-stack/openframe-frontend-core"]
+    Artifact -->|"Consumed by apps/web"| Frontend["OpenFrame OSS Frontend"]
+    Frontend -->|"Calls configuration accessors"| Module["Utils App Config"]
+    Module -->|"Supplies identity and feature defaults"| Runtime["Frontend Runtime"]

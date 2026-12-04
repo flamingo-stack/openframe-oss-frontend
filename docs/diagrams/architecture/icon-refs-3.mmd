@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Data as "Backend Or Database"
+    participant Resolver as "Icon Refs"
+    participant Loader as "Icon Loading"
+    participant View as "UI Surface"
+    Data->>Resolver: "Provide icon name and variant"
+    Resolver-->>Data: "Return IconRef or null"
+    Data->>Loader: "Pass IconRef"
+    Loader->>Loader: "Load generated or Lucide component"
+    Loader-->>View: "Render with size and color hints"
+    View-->>Data: "Show icon or caller fallback"

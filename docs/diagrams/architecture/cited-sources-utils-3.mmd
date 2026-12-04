@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Answer as Chat answer
+    participant Utils as Cited Sources Utils
+    participant Protocol as Chat protocol helpers
+    participant Grouping as Source grouping helpers
+    participant View as Source strip view
+    Answer->>Utils: Provide chat parts
+    Utils->>Protocol: Read citations, links, and record parts
+    Protocol-->>Utils: Normalized evidence references
+    Utils->>Utils: Deduplicate and classify rows
+    Utils->>Grouping: Group cited and uncited rows by table
+    Grouping-->>Utils: Source groups
+    Utils-->>View: CitedSources result
+    View->>Utils: Resolve row labels and CTA input
+    Utils-->>View: Titles and source-row metadata

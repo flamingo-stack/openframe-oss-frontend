@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Listing"] --> SearchCheck{"Search Is Non Empty"}
+    SearchCheck -->|"Yes"| Descendants["Use Descendants Scope"]
+    SearchCheck -->|"No"| TagCheck{"Has Tag Filters"}
+    TagCheck -->|"Yes"| Descendants
+    TagCheck -->|"No"| Children["Use Children Scope"]

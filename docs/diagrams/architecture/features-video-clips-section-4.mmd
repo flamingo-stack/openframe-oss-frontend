@@ -1,0 +1,12 @@
+stateDiagram-v2
+    [*] --> Ready
+    Ready --> Ready: Action disabled by canEnrich
+    Ready --> Processing: User activates enrichment
+    Processing --> Success: Host reports success
+    Processing --> Error: Host reports error
+    Processing --> Cancelling: User requests cancellation
+    Cancelling --> Ready: Host clears processing state
+    Success --> Processing: User regenerates clips
+    Error --> Processing: User retries extraction
+    Success --> [*]
+    Error --> [*]

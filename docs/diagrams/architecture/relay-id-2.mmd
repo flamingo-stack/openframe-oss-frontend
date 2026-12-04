@@ -1,0 +1,13 @@
+flowchart LR
+    Browser["Browser runtime"] --> BrowserCodec["window.btoa / window.atob"]
+    Server["Server runtime"] --> NodeCodec["Buffer Base64 codec"]
+    BrowserCodec --> Encode["btoaUtf8"]
+    NodeCodec --> Encode
+    BrowserCodec --> Decode["atobUtf8"]
+    NodeCodec --> Decode
+    Encode --> ToGlobal["toGlobalId"]
+    Decode --> DecodeGlobal["decodeGlobalId"]
+    DecodeGlobal --> Ensure["ensureGlobalIdForType"]
+    DecodeGlobal --> Raw["rawIdOf"]
+    DecodeGlobal --> RawTyped["rawIdOfType"]
+    Ensure --> Notification["notificationGlobalId"]

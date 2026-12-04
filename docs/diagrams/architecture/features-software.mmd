@@ -1,0 +1,8 @@
+flowchart LR
+    Host["Host application"] --> Form["Software action form"]
+    Catalog["Catalog search"] --> Form
+    Devices["Device picker"] --> Form
+    Timing["Schedule rules"] --> Form
+    Form --> Submit["Install or update submission"]
+    Form --> Shared["Shared UI primitives"]
+    Submit --> Backend["Software bundle and schedule services"]

@@ -1,0 +1,6 @@
+flowchart LR
+    ChatProtocol["Chat Protocol"] --> Classifier["Tail State Classifier"]
+    ReducerContract["Stream Reducer Initialization Contract"] --> Classifier
+    Classifier --> DerivedState["Incomplete Message State"]
+    DerivedState --> Reconnect["Reconnect Resume"]
+    DerivedState --> Composer["Composer Lock And Activity UI"]

@@ -1,0 +1,8 @@
+flowchart LR
+    App["OpenFrame Application"] --> Shared["Shared introspector instance"]
+    Shared --> Manager["GraphQLIntrospector"]
+    Manager --> Cache["Memory and localStorage cache"]
+    Manager --> Endpoint["Authenticated GraphQL endpoint"]
+    Manager --> Schema["GraphQLSchema"]
+    Schema --> Fields["Input field metadata"]
+    Fields --> State["URL state utilities"]

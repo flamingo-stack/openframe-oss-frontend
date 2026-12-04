@@ -1,0 +1,10 @@
+flowchart LR
+    Input["Dialogs in Host Order"] --> Timestamp["Read dialogTimestamp"]
+    Timestamp --> Today{"At or After Today Start?"}
+    Today -->|"Yes"| TodayGroup["Today"]
+    Today -->|"No"| Yesterday{"At or After Yesterday Start?"}
+    Yesterday -->|"Yes"| YesterdayGroup["Yesterday"]
+    Yesterday -->|"No or Missing"| OlderGroup["Older"]
+    TodayGroup --> Render["Render Non-Empty Groups"]
+    YesterdayGroup --> Render
+    OlderGroup --> Render

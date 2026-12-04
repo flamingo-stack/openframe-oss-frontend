@@ -1,0 +1,7 @@
+flowchart LR
+    Host["Host Row or Card"] --> Indicator["Unread Notifications Indicator"]
+    Indicator --> CountPill["Count Pill"]
+    Indicator --> Runtime["Chat Runtime Context"]
+    Indicator --> Modifier["Modifier Click Detection"]
+    Indicator --> Executor["Navigation Executor"]
+    Executor --> Destination["Notification Destination"]

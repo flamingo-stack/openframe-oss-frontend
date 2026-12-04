@@ -1,0 +1,7 @@
+flowchart TD
+    Props["CardHorizontal Props"] --> Merge["cn Class Merge"]
+    Defaults["Default Layout Classes"] --> Merge
+    Border["Conditional Border Class"] --> Merge
+    Merge --> Root["Rendered Root Surface"]
+    Props --> Content["Icon Title Description"]
+    Content --> Root

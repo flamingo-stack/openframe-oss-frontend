@@ -1,0 +1,7 @@
+flowchart LR
+    App["Consuming application"] --> Selector["TagsSelector"]
+    App --> Available["Available tag data"]
+    Selector --> Change["onTagsChange callback"]
+    Selector --> Create["onCreateTag callback"]
+    Create --> Server["Application tag API"]
+    Change --> Form["Parent form or editor state"]

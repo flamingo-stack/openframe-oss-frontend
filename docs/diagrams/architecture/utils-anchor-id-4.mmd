@@ -1,0 +1,9 @@
+flowchart TD
+    AnchorModule["Utils Anchor Id"] --> SlugUtility["slugifyHeadingText"]
+    SlugUtility --> EmojiStrip["Strip heading emoji"]
+    SlugUtility --> SlugBase["Build shared slug base"]
+    HashUtility["Same-page hash navigation"] --> AnchorModule
+    HashUtility --> BrowserLookup["Raw and decoded ID lookup"]
+    MarkdownRenderer["Markdown heading rendering"] --> SlugUtility
+    DocumentRail["On-page document navigation"] --> CanonicalIds["Canonical heading IDs"]
+    CanonicalIds --> SlugUtility

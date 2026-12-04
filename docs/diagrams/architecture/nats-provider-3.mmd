@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Effect runs"] --> Resolve["Resolve current WebSocket URL"]
+    Resolve --> Available{{"URL available?"}}
+    Available -->|"No"| Close["Release held client and report closed"]
+    Available -->|"Yes"| Changed{{"URL changed?"}}
+    Changed -->|"Yes"| Release["Release previous URL"]
+    Changed -->|"No"| Acquire["Acquire shared client"]
+    Release --> Acquire
+    Acquire --> State["Set connecting or connected"]
+    State --> Lifecycle["Start connection lifecycle"]
+    Lifecycle --> Events["Consume status and terminal events"]

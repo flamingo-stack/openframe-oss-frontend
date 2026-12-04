@@ -1,0 +1,8 @@
+sequenceDiagram
+    participant Host as Product Demo Host
+    participant Registry as Product Demo Registry
+    participant View as Product Screen Component
+    Host->>Registry: Request a product-demo screen
+    Registry-->>Host: Resolve a ProductScreenComponent
+    Host->>View: Render with optional compact prop
+    View-->>Host: Render screen-specific product view

@@ -1,0 +1,6 @@
+flowchart TD
+    Render["Render Pulse Class"] --> Preference{{"Reduced Motion?"}}
+    Preference -->|"No"| Animate["Run Standard Pulse"]
+    Preference -->|"Yes"| Static["Disable Animation"]
+    Animate --> SurfaceState["Preserve Surface or Indicator"]
+    Static --> SurfaceState

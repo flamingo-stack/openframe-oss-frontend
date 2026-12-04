@@ -1,0 +1,13 @@
+flowchart TD
+    Config["FilterSection Configuration"] --> Init["Initialize Local Selection"]
+    Applied["currentFilters Prop"] --> Sync["Synchronize By Content"]
+    Init --> Render["Render Section Headers and Options"]
+    Sync --> Render
+    UserAction["Option Interaction"] --> Toggle["Toggle or Replace Section Selection"]
+    Toggle --> Render
+    Render --> Decision{""Apply or Reset?""}
+    Decision -->|"Apply"| Apply["Call onApply with IDs"]
+    Decision -->|"Reset"| Reset["Restore Section Defaults"]
+    Apply --> Consumer["Parent-Owned Filtering"]
+    Consumer --> Applied
+    Reset --> OnReset["Call Optional onReset"]

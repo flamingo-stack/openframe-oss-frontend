@@ -1,0 +1,6 @@
+flowchart LR
+    ReleaseData["Product release data"] --> Mapping["releaseTypeToBadgeColor"]
+    Mapping --> BadgeColor["ReleaseTypeBadgeColor"]
+    BadgeColor --> ProductCard["Product release card metadata"]
+    Mapping --> Fallback["undefined fallback"]
+    Fallback --> Placeholder["Uncolored placeholder"]

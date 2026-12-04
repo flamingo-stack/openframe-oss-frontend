@@ -1,0 +1,10 @@
+flowchart LR
+    Data["Parent option data"] --> Props["SelectButtonProps"]
+    Props --> Content["Title, description, icon, image, tag"]
+    Props --> State["Selected and disabled state"]
+    Props --> Handler["onClick callback"]
+    Content --> View["Rendered field option"]
+    State --> View
+    User["User activation"] --> Handler
+    Handler --> Parent["Parent selection update"]
+    Parent --> Props

@@ -1,0 +1,13 @@
+flowchart TD
+    Runtime["Chat Runtime"] --> Source["Select source or embed fallback"]
+    Runtime --> Endpoints["Read endpoint configuration"]
+    Endpoints --> Transport["Memoize SSE transport"]
+    Endpoints --> HistoryUrl["Resolve history URL"]
+    HistoryUrl --> History["Memoize history backend"]
+    Endpoints --> Commands["Load slash commands when active"]
+    Source --> Storage["Prune and create remembered dialog"]
+    Transport --> Config["Build engine configuration"]
+    History --> Config
+    Commands --> Config
+    Storage --> Config
+    Config --> Engine["useChatEngine"]

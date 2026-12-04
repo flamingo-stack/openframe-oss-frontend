@@ -1,0 +1,12 @@
+flowchart LR
+    Host["Host Navigation Sidebar"] --> Props["AccountPopoverProps"]
+    Props --> Account["AccountPopover"]
+    Account --> Groups["Menu Group Conversion"]
+    Account --> Trigger["Responsive Account Trigger"]
+    Groups --> Menu["ActionsMenuDropdown"]
+    Trigger --> Menu
+    Trigger --> Avatar["SquareAvatar"]
+    Trigger --> Unread["Unread Dot"]
+    Groups --> Badge["Unread Count Badge"]
+    Account --> Tooltip["Floating Tooltip"]
+    Account --> State["Controllable Open State"]

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Feature as Feature
+    participant Utils as Utils Shell Utils
+    participant Catalog as Shell Types Catalog
+    Feature->>Utils: Provide optional shell identifier
+    Utils->>Utils: Normalize identifier to uppercase
+    alt Label request
+        Utils->>Catalog: Read label by normalized key
+        Catalog-->>Utils: Registered label or no match
+        Utils-->>Feature: Label or original identifier
+    else Icon request
+        Utils->>Catalog: Find definition by normalized id
+        Catalog-->>Utils: Icon component or no match
+        Utils-->>Feature: Icon component or undefined
+    end

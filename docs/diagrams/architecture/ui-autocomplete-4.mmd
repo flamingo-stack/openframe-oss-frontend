@@ -1,0 +1,7 @@
+flowchart LR
+    Anchor["Autocomplete field"] -->|"Trigger width"| Popover["Popover content"]
+    Popover --> Collision["Viewport collision padding"]
+    Popover --> Viewport["Scrollable option viewport"]
+    Viewport --> Rows["Option rows or loading rows"]
+    Anchor --> Tags["Visible tags"]
+    Tags --> Overflow["Hidden-tag popup"]

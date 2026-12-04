@@ -1,0 +1,7 @@
+flowchart TD
+    Candidate["Candidate Text Or Bytes"] --> Encoding["Is The Input Valid UTF-8?"]
+    Encoding -->|"No"| Utf8Error["Return Utf8Error"]
+    Encoding -->|"Yes"| SubjectValue["Create Subject"]
+    SubjectValue --> SyntaxCheck["Check NATS Subject Rules"]
+    SyntaxCheck -->|"Valid"| Accepted["Use Subject"]
+    SyntaxCheck -->|"Invalid"| FormatError["Return SubjectError Or Compile-Time Panic"]

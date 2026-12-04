@@ -1,0 +1,6 @@
+flowchart LR
+    Input["Optional className"] --> ClassAssembly["Assemble default and contextual classes"]
+    ClassAssembly --> BadgeSurface["Badge variant secondary"]
+    Sparkles["Sparkles h-3 w-3"] --> BadgeSurface
+    Label["AI Generated"] --> BadgeSurface
+    BadgeSurface --> Output["Rendered AI indicator"]

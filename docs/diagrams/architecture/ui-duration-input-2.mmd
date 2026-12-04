@@ -1,0 +1,8 @@
+flowchart TD
+    External["External duration string"] --> Split["split into three segments"]
+    Split --> State["Local segment state"]
+    State --> Edit["User edits one segment"]
+    Edit --> Clamp["Apply segment maximum"]
+    Clamp --> Compose["compose padded duration"]
+    Compose --> Callback["Invoke onChange"]
+    Callback --> External

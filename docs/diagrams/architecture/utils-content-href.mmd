@@ -1,0 +1,9 @@
+flowchart LR
+    PageViews["Catalog and detail views"] --> Resolver["resolveContentHref"]
+    ChatSurfaces["Chat cards, chips, and search results"] --> Composer["composeContentUrl seam"]
+    Resolver --> Composer
+    Composer --> Embedder["makeEmbedderComposeContentUrl"]
+    Composer --> Hub["Host-provided hub composer"]
+    Embedder --> RouteDecision["Host route or server URL"]
+    Hub --> RouteDecision
+    RouteDecision --> Link["href and targetPlatform"]

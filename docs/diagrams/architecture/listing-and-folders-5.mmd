@@ -1,0 +1,11 @@
+flowchart TD
+    OpenCreate["Open New Folder Modal"] --> EnterName["Enter Folder Name"]
+    EnterName --> TrimName["Trim Name"]
+    TrimName --> Validate{"Name Is Non Empty"}
+    Validate -->|"No"| EnterName
+    Validate -->|"Yes"| Create["createFolder Mutation"]
+    Create --> Success{"Mutation Succeeds"}
+    Success -->|"Yes"| AddTree["Add Record To Folder Tree Cache"]
+    AddTree --> RefreshCreate["Mark Knowledge Base Listing Changed"]
+    RefreshCreate --> ToastCreate["Show Success Toast And Close"]
+    Success -->|"No"| ErrorCreate["Show Error Toast"]

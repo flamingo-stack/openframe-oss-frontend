@@ -1,0 +1,10 @@
+flowchart LR
+    HostGate["Host Loading Gate"] --> Engine["Loading Standard Engine"]
+    Engine --> TypeScript["TypeScript Compiler API"]
+    Engine --> Project["Project Index"]
+    Project --> Sources["TypeScript And TSX Sources"]
+    Project --> Models["File Models And ASTs"]
+    Models --> Rules["Enabled Rule Checks"]
+    Rules --> Findings["Structured Findings"]
+    Findings --> Formatter["formatFindings"]
+    Formatter --> Output["Sorted Text Output"]

@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> WaitingForImages
+    WaitingForImages --> PlaceholderWall: Loading scope or loading prop
+    WaitingForImages --> WaitingForBox: Images available
+    WaitingForBox --> MeasuringImages: Wall has width
+    MeasuringImages --> Arranging: All probes settle or timeout
+    Arranging --> RenderingColumns: Orientations and dimensions resolved
+    RenderingColumns --> RenderingColumns: Resize with changed wall box
+    PlaceholderWall --> WaitingForBox: Loading ends
+    RenderingColumns --> [*]: Component unmounts

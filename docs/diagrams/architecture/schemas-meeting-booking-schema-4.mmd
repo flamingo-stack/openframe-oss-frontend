@@ -1,0 +1,10 @@
+flowchart TD
+    Raw["Raw HubSpot field"] --> Special{{"Special field?"}}
+    Special -->|"calculation or HTML"| Display["display"]
+    Special -->|"file upload"| Unanswerable["unanswerable"]
+    Special -->|"ordinary field"| Explicit["Explicit field-type mapping"]
+    Explicit -->|"no result"| DataType["Data-type mapping"]
+    DataType -->|"no result"| Options{{"Declared options?"}}
+    Options -->|"yes"| Select["select"]
+    Options -->|"no"| Text["text"]
+    Explicit --> Control["Native control"]

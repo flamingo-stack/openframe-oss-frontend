@@ -1,0 +1,24 @@
+sequenceDiagram
+    participant App as Application
+    participant Core as Core Lib
+    participant Connector as Connector
+    participant Server as NATS Server
+    participant Handler as Connection Handler
+
+    App->>Core: connect or connect_with_options
+    Core->>Connector: Build connector and channels
+    alt Initial retry disabled
+        Connector->>Server: Establish connection
+        Server-->>Connector: INFO and connection state
+        Connector-->>Core: Return Client
+    else Initial retry enabled
+        Core-->>App: Return Client after setup
+        Handler->>Connector: Connect asynchronously
+        Connector->>Server: Establish connection
+        Server-->>Handler: INFO and connection state
+    end
+    App->>Core: Publish, request, or subscribe
+    Core->>Handler: Send command
+    Handler->>Server: Write NATS operation
+    Server-->>Handler: Read protocol operation
+    Handler-->>App: Deliver message or event

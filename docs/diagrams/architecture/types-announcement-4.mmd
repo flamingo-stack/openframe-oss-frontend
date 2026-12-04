@@ -1,0 +1,60 @@
+classDiagram
+    class Announcement {
+        +string id
+        +string title
+        +string description
+        +string background_color
+        +boolean is_active
+        +AnnouncementSurface[] surfaces
+        +AnnouncementAsset[] announcement_assets
+    }
+    class AnnouncementAsset {
+        +string id
+        +string announcement_id
+        +string file_name
+        +string file_url
+        +number file_size
+        +string mime_type
+    }
+    class CreateAnnouncementData {
+        +string title
+        +string description
+        +string background_color
+        +string[] platforms
+        +string created_by
+    }
+    class UpdateAnnouncementData {
+        +string title
+        +string description
+        +string[] platforms
+        +boolean is_active
+    }
+    class AnnouncementFormData {
+        +string title
+        +string description
+        +string icon_name
+        +string[] platforms
+        +boolean cta_enabled
+        +AnnouncementSurface[] surfaces
+    }
+    class AnnouncementListResponse {
+        +Announcement[] announcements
+        +Pagination pagination
+    }
+    class AnnouncementResponse {
+        +Announcement announcement
+    }
+    class Pagination {
+        +number page
+        +number page_size
+        +number total_count
+        +number total_pages
+    }
+    Announcement "1" o-- "0..*" AnnouncementAsset
+    AnnouncementListResponse "1" *-- "1" Pagination
+    AnnouncementListResponse "1" o-- "0..*" Announcement
+    AnnouncementResponse "1" o-- "0..1" Announcement
+    CreateAnnouncementData ..> Announcement : creates
+    UpdateAnnouncementData ..> Announcement : updates
+    AnnouncementFormData ..> CreateAnnouncementData : maps to
+    AnnouncementFormData ..> UpdateAnnouncementData : maps to

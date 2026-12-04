@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Consumer as UI Consumer
+    participant Scale as Size Map
+    participant View as Rendered Component
+    participant Placeholder as Loading Skeleton
+    Consumer->>Scale: Select semantic size key
+    Scale-->>Consumer: Return complete static class
+    Consumer->>View: Apply class to component
+    Consumer->>Placeholder: Apply matching class during loading
+    View-->>Consumer: Preserve layout after content loads

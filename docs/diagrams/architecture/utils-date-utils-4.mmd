@@ -1,0 +1,13 @@
+flowchart LR
+    Source["ISO String or Date"] --> Parse["Date Parsing"]
+    Parse --> Relative["Relative Helpers"]
+    Parse --> Absolute["Absolute Helpers"]
+    Parse --> Checks["Predicates"]
+    Relative --> Format["formatDateWithTimezone"]
+    Absolute --> Format
+    Format --> Output["Locale-Aware Display String"]
+    Checks --> Boolean["Boolean Result"]
+    Clock["Runtime Clock"] --> Relative
+    Clock --> Checks
+    Clock --> Utc["toISOString"]
+    Utc --> Timestamp["UTC Timestamp String"]

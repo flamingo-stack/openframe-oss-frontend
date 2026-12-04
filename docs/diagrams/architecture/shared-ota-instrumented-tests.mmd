@@ -1,0 +1,5 @@
+flowchart LR
+    TestHarness["OTA Instrumented Test Harness"] -->|"creates test authentication"| AuthCtor["Auth::new"]
+    AuthCtor -->|"returns default Auth"| AuthValue["NATS Auth Value"]
+    AuthValue -->|"supplied to connection setup"| NatsClient["async_nats Client Setup"]
+    NatsClient -->|"used by desktop test runtime"| DesktopRuntime["Desktop Rust Runtime"]

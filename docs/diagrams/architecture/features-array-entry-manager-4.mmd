@@ -1,0 +1,11 @@
+flowchart TD
+    Paste["Paste text into primary input"] --> Split["Split, trim, and remove blank lines"]
+    Split --> One{"One non-empty line?"}
+    One -->|"Yes"| Native["Allow normal paste"]
+    One -->|"No"| Prevent["Prevent default paste"]
+    Prevent --> Current{"Current field empty?"}
+    Current -->|"Yes"| Fill["Fill current row with first line"]
+    Fill --> Rest["Insert remaining lines after current row"]
+    Current -->|"No"| Insert["Insert all lines after current row"]
+    Rest --> Commit["Commit resulting array"]
+    Insert --> Commit

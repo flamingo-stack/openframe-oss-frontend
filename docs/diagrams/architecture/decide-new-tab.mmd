@@ -1,0 +1,8 @@
+flowchart LR
+    ChatAction["Chat Action"] --> Destination["Destination Metadata"]
+    Runtime["Chat Runtime"] --> Decision["decideNewTab"]
+    Destination --> Decision
+    CurrentSource["Current Platform"] --> Decision
+    Decision --> Navigation["Navigation Layer"]
+    Navigation --> Browser["Browser Tab"]
+    OriginCheck["isCrossOriginUrl"] --> Decision

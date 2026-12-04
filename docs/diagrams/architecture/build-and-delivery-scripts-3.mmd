@@ -1,0 +1,10 @@
+flowchart TD
+    CategoryIndexes["Generated Category Indexes"] --> ListIcons["listGeneratedIcons"]
+    LucidePackage["Installed Lucide Import Table"] --> ListLucide["listLucideNames"]
+    ListIcons --> RenderLoaders["renderIconLoaders"]
+    ListIcons --> RenderNames["renderIconNames"]
+    ListLucide --> RenderNames
+    RenderLoaders --> LoaderFile["icon-loaders.ts"]
+    RenderNames --> NamesFile["icon-names.ts"]
+    LoaderFile --> LazyImport["Load One Icon Module"]
+    NamesFile --> NameCheck["Check Whether A Name Exists"]

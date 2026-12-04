@@ -1,0 +1,8 @@
+flowchart LR
+    Consumer["Feature Or Row Creator"] --> Selector["pickBadgePaletteColor"]
+    Selector --> Palette["BADGE_PALETTE"]
+    Selector --> Key["Badge Palette Key"]
+    Key --> Badge["Status Badge Or Styling Layer"]
+    Stored["Persisted Palette Value"] --> Validator["isBadgePaletteKey"]
+    Validator --> Accepted["Accepted Or Rejected Input"]
+    Palette --> Validator

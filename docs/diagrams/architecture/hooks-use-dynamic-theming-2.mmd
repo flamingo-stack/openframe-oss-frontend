@@ -1,0 +1,12 @@
+stateDiagram-v2
+    [*] --> Mounted
+    Mounted --> PreferenceRead: effect runs
+    PreferenceRead --> LightMode: media query does not match
+    PreferenceRead --> DarkMode: media query matches
+    LightMode --> DarkMode: system change event
+    DarkMode --> LightMode: system change event
+    LightMode --> DarkMode: toggleDark()
+    DarkMode --> LightMode: toggleDark()
+    LightMode --> Unmounted: component cleanup
+    DarkMode --> Unmounted: component cleanup
+    Unmounted --> [*]

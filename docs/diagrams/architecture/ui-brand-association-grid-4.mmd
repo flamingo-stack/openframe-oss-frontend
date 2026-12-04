@@ -1,0 +1,12 @@
+flowchart TD
+    Item["Current Item"] --> LastInRow{{"Last Item in Row?"}}
+    LastInRow -->|"No"| Right["Add Desktop Right Border"]
+    LastInRow -->|"Yes"| NoRight["Do Not Add Right Border"]
+    Right --> LastItem{{"Final Item Overall?"}}
+    NoRight --> LastItem
+    LastItem -->|"No"| MobileBottom["Add Mobile Bottom Border"]
+    LastItem -->|"Yes"| NoMobileBottom["No Mobile Bottom Border"]
+    MobileBottom --> LastRow{{"Final Row?"}}
+    NoMobileBottom --> LastRow
+    LastRow -->|"No"| DesktopBottom["Keep Desktop Bottom Border"]
+    LastRow -->|"Yes"| RemoveDesktopBottom["Remove Desktop Bottom Border"]

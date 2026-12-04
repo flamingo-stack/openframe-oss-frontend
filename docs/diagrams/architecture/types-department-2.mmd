@@ -1,0 +1,33 @@
+classDiagram
+    class Department {
+        +string id
+        +string name
+        +string slug
+        +string description
+        +string parent_department_id
+        +number display_order
+        +boolean is_active
+        +string color
+    }
+    class DepartmentRef {
+        +string id
+        +string name
+        +string slug
+        +number display_order
+        +string color
+    }
+    class DepartmentSummary {
+        +string id
+        +string name
+        +string slug
+        +string color
+        +number count
+    }
+    class DepartmentCountPopulation {
+        <<union>>
+        directory
+        scored
+    }
+    Department <|-- DepartmentRef
+    Department <|-- DepartmentSummary
+    DepartmentSummary --> DepartmentCountPopulation : count requested for

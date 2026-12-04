@@ -1,0 +1,18 @@
+flowchart TD
+    Input["givenUrl and options"] --> ScopeCheck{"Loading scope held?"}
+    ScopeCheck -->|"Yes"| Disabled["Effective URL is null"]
+    ScopeCheck -->|"No"| UrlKey["Effective URL is givenUrl"]
+    Disabled --> Render["Return current state"]
+    UrlKey --> HydrationCheck{"Held data URL matches?"}
+    HydrationCheck -->|"Yes"| Render
+    HydrationCheck -->|"No"| Start["Create AbortController"]
+    Start --> Request["contentFetch with signal"]
+    Request --> Response{"Response OK?"}
+    Response -->|"No"| Failure["Set error"]
+    Response -->|"Yes"| Parse["Parse JSON as T"]
+    Parse --> Current{"Request still current?"}
+    Current -->|"No"| Ignore["Ignore stale result"]
+    Current -->|"Yes"| Commit["Set data, dataUrl, and timestamp"]
+    Failure --> Render
+    Ignore --> Render
+    Commit --> Render

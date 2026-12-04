@@ -1,0 +1,21 @@
+flowchart TD
+    App["OpenFrame Desktop Runtime"] --> Client["Core Client"]
+    Client --> Options["Core Options"]
+    Client --> Connector["Core Connector"]
+    Connector --> Connection["Core Connection"]
+    Connection --> Server["NATS Server"]
+
+    Client --> Message["Core Message"]
+    Client --> Subject["Core Subject"]
+    Client --> Header["Core Header"]
+    Client --> Status["Core Status"]
+
+    Client --> Jetstream["JetStream Context"]
+    Jetstream --> Stream["JetStream Stream"]
+    Jetstream --> Consumer["JetStream Consumer"]
+    Jetstream --> Publish["JetStream Publish"]
+    Jetstream --> KeyValue["JetStream Key-Value"]
+    Jetstream --> ObjectStore["JetStream Object Store"]
+
+    Client --> Service["Service Core"]
+    Service --> Endpoint["Service Endpoint"]

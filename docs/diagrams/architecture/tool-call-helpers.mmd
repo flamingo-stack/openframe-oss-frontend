@@ -1,0 +1,8 @@
+flowchart LR
+    App["Frontend Application"] --> Core["OpenFrame Frontend Core"]
+    Core --> Types["Chat Tool-Call Types"]
+    Types --> Helpers["Tool Call Helpers"]
+    Helpers --> Approval["Approval Card Presentation"]
+    Helpers --> Execution["Execution Card Presentation"]
+    Approval --> User["Chat User"]
+    Execution --> User

@@ -1,0 +1,8 @@
+flowchart LR
+    App["Desktop Application"] --> Consumer["JetStream Consumer"]
+    Consumer --> Push["Jetstream Consumer Push"]
+    Push --> Subscription["NATS Subscription"]
+    Subscription --> Server["NATS JetStream Server"]
+    Server --> Stream["JetStream Stream"]
+    Push --> Message["JetStream Message API"]
+    Message --> App

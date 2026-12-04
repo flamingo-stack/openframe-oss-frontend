@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Receive Title Block Props"] --> Scope["Read Loading Scope"]
+    Scope --> ResolveTitle["Resolve Title Loading"]
+    Scope --> ResolveSubtitle["Resolve Subtitle Loading"]
+    ResolveTitle --> TitleMode["Choose Title Text or Skeleton"]
+    ResolveSubtitle --> SubtitleMode["Choose Subtitle Row"]
+    TitleMode --> Overflow["Choose Truncate or Wrap"]
+    SubtitleMode --> ActionsGate["Evaluate Action Region"]
+    Overflow --> ActionsGate
+    ActionsGate --> Render["Render Header Chrome"]
+    Render --> TooltipGate["Enable Tooltip Only When Clipped"]

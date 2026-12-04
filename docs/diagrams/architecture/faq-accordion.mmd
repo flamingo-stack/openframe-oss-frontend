@@ -1,0 +1,10 @@
+flowchart TD
+    Host["FAQ host component"] --> Accordion["FaqAccordion"]
+    Host --> Records["FaqItem records"]
+    Accordion --> LoadingScope["useLoadingScope"]
+    Accordion --> State["Open row Set"]
+    Accordion --> Anchor["faqItemAnchor"]
+    Accordion --> Chevron["Chevron02DownIcon"]
+    Accordion --> Skeleton["FaqAccordionSkeleton"]
+    Skeleton --> LoadingItems["LoadingItems"]
+    Skeleton --> TextSkeleton["TextLineSkeleton"]

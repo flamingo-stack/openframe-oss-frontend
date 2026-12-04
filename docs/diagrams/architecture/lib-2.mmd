@@ -1,0 +1,20 @@
+flowchart TD
+    Root["apps/web/src/lib"] --> Balance["AI Balance and Attribution"]
+    Root --> Clients["API Client Core"]
+    Root --> Runtime["Runtime and Token Refresh"]
+    Root --> Navigation["App Config and Navigation"]
+    Root --> Native["Native Integration"]
+    Root --> Mesh["MeshCentral Modules"]
+    Root --> Data["Relay and Query Utilities"]
+    Root --> Support["Analytics, Security, and Browser Utilities"]
+
+    Mesh --> Core["MeshCentral Core"]
+    Mesh --> Files["MeshCentral File Management"]
+    Mesh --> Recording["MeshCentral Recording"]
+
+    Data --> Relay["Relay Provider and Relay ID"]
+    Data --> Dialog["Dialog Messages and Query State"]
+
+    Support --> Analytics["PostHog Events"]
+    Support --> Captcha["reCAPTCHA"]
+    Support --> Signals["Session, Refresh, and Walkthrough Signals"]

@@ -1,0 +1,19 @@
+stateDiagram-v2
+    [*] --> connecting
+    connecting --> open: HTTP response with body
+    connecting --> reconnecting: network error or retryable response
+    connecting --> no_stream: HTTP 204
+    connecting --> terminal: non-retryable response
+    open --> reconnecting: stream closes, aborts, or is silent
+    open --> open: keepalive bytes or parsed event
+    open --> suspended: hidden grace expires
+    reconnecting --> connecting: retry timer expires
+    terminal --> connecting: presence retry for long-lived stream
+    no_stream --> connecting: caller starts a new subscription
+    suspended --> connecting: page becomes visible
+    connecting --> closed: close()
+    open --> closed: close()
+    reconnecting --> closed: close()
+    terminal --> closed: close()
+    no_stream --> closed: close()
+    suspended --> closed: close()

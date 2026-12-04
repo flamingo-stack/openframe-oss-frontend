@@ -1,0 +1,8 @@
+flowchart LR
+    Content["Stored Markdown Or HTML"] --> Pipeline["Rich Markdown Pipeline"]
+    Pipeline --> Base["Standard Leaf Renderers"]
+    Pipeline --> Overrides["Ui Markdown Rich Embed Overrides"]
+    Overrides --> EmbedComponents["Embed And Media Components"]
+    Base --> Rendered["Rendered Rich Content"]
+    EmbedComponents --> Rendered
+    Overrides -.-> Runtime["Rich Markdown Runtime"]

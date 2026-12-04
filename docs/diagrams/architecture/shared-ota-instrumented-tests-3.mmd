@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Test as Instrumented Test
+    participant Auth as async_nats::Auth
+    participant Setup as NATS Setup
+
+    Test->>Auth: Call new()
+    Auth-->>Test: Return default Auth
+    Test->>Test: Optionally populate credentials
+    Test->>Setup: Provide Auth to connection configuration
+    Setup-->>Test: Continue test setup

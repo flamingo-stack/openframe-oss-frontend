@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant App as Application
+    participant JS as JetStream Context
+    participant NATS as NATS Server
+    participant Consumer as Consumer
+    App->>JS: Create context
+    App->>JS: Get or create stream
+    JS->>NATS: Stream API request
+    NATS-->>JS: Stream response
+    App->>Consumer: Get or create consumer
+    Consumer->>NATS: Consumer API request
+    NATS-->>Consumer: Consumer response
+    App->>JS: Publish message
+    JS->>NATS: Publish to stream subject
+    NATS-->>JS: Publish acknowledgement
+    Consumer-->>App: Deliver message
+    App->>Consumer: Acknowledge message
+    Consumer->>NATS: Ack request

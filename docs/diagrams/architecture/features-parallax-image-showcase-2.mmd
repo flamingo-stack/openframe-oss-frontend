@@ -1,0 +1,12 @@
+flowchart LR
+    Scroll["Page Scroll"] --> ScrollMap["Scroll Transform Mapping"]
+    Pointer["Global Pointer"] --> Normalize["Normalize and Clamp"]
+    Normalize --> Spring["Pointer Spring"]
+    ScrollMap --> Standard["Standard Transform"]
+    Spring --> Standard
+    ScrollMap --> GridMotion["Grid Transform"]
+    Spring --> GridMotion
+    Standard --> Combine["Add Translation and Rotation"]
+    GridMotion --> GridCombine["Add Translation and Rotation"]
+    Combine --> LayerImages["Layered Images"]
+    GridCombine --> GridImages["Grid Images"]

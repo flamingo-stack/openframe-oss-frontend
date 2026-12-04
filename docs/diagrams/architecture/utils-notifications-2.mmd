@@ -1,0 +1,7 @@
+flowchart TD
+    App["OpenFrame Application"] --> Package["openframe-frontend-core Package"]
+    Package --> Module["utils/notifications.ts"]
+    Module --> Client["Client-Side Features"]
+    Module --> Server["Server-Safe Features"]
+    Module --> Preview["Announcement Preview"]
+    Module --> Api["Announcement API Requests"]

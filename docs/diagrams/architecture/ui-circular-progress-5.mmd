@@ -1,0 +1,6 @@
+flowchart LR
+    Consumer["OpenFrame OSS Frontend"] -->|"npm dependency"| Artifact["openframe-frontend-core artifact"]
+    Artifact -->|"exports"| Circular["CircularProgress"]
+    Circular -->|"uses"| Cn["cn utility"]
+    Circular -->|"reads"| Ods["ODS and semantic color variables"]
+    Circular -->|"renders"| Browser["Browser SVG and CSS"]

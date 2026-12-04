@@ -1,0 +1,11 @@
+flowchart LR
+    App["OpenFrame application"] --> Config["SlidingSidebarConfig"]
+    Config --> Sidebar["SlidingSidebar"]
+    Sidebar --> Items["NavigationItem tree"]
+    Sidebar --> Header["useHeaderHeight"]
+    Sidebar --> Focus["useFocusTrap"]
+    Sidebar --> Scroll["usePreventScroll"]
+    Sidebar --> Motion["Framer Motion"]
+    Sidebar --> Button["Button primitive"]
+    Sidebar --> Backdrop["Drawer backdrop styles"]
+    Sidebar --> Router["Caller-owned navigation"]

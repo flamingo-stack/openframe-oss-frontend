@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Render InlineChip"] --> LoadingCheck{"loading is true?"}
+    LoadingCheck -->|"yes"| Skeleton["Render Tag loading skeleton"]
+    LoadingCheck -->|"no"| SplitCheck{"trailing exists and label is a string?"}
+    SplitCheck -->|"yes"| SplitName["Split name end and keep action with final characters"]
+    SplitCheck -->|"no"| NormalName["Render label and optional action"]
+    SplitName --> Output["Render inline chip span"]
+    NormalName --> Output

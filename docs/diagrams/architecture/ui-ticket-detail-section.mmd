@@ -1,0 +1,9 @@
+flowchart LR
+    App["Ticket Detail Consumer"] --> Props["TicketDetailSectionProps"]
+    Props --> Component["TicketDetailSection"]
+    Component --> Label["Section Label"]
+    Component --> Content["Caller Content"]
+    Component --> Classes["cn Utility"]
+    Classes --> Surface["Merged Class Names"]
+    Label --> Surface
+    Content --> Surface

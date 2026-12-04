@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Loading
+    Loading --> LoadingWithRows: "placeholder rows available"
+    Loading --> Empty: "no rows returned"
+    LoadingWithRows --> Loaded: "data resolved"
+    LoadingWithRows --> Empty: "result becomes empty"
+    Loaded --> LoadingWithRows: "refresh with retained rows"
+    Loaded --> Empty: "filter removes all rows"
+    Empty --> Loaded: "filter or query returns rows"

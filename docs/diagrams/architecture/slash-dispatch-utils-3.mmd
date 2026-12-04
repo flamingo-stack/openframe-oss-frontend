@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Chat as Chat client
+    participant Route as Chat route
+    participant Parser as Wire parser
+    participant Search as Retrieval layer
+    Chat->>Route: Send commandOverride
+    Route->>Parser: parseWireCommandOverride(raw)
+    Parser-->>Route: Validated fields or null
+    alt Entity filter accepted
+        Route->>Search: Apply table, id, and privacy filter
+        Search-->>Route: Filtered record result
+    else Query override accepted
+        Route->>Search: Search with replacement query
+        Search-->>Route: Search result
+    else No valid override
+        Route->>Search: Use normal command dispatch
+        Search-->>Route: Default result
+    end
+    Route-->>Chat: Render chat response

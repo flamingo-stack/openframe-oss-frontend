@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant User
+    participant Join as JoinWaitlistButton
+    participant Primitive as Shared Button
+    participant Caller as Consumer Handler
+    User->>Join: Activate button
+    Join->>Primitive: Rendered control receives activation
+    Primitive->>Caller: Invoke supplied event or form behavior
+    Caller-->>User: Perform application-defined waitlist action

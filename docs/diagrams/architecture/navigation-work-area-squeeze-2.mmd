@@ -1,0 +1,7 @@
+flowchart TD
+    Column["Work-area column"] --> Group["work-area-chat or work-area-page"]
+    Group --> Attribute["data-squeezed"]
+    Attribute --> Variants["Group-data utility variants"]
+    Variants --> Optional["Hide optional chrome"]
+    Variants --> Essential["Shrink essential cells"]
+    Variants --> Sticky["Pin chat header to visible start"]

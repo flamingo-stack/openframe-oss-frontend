@@ -1,0 +1,15 @@
+flowchart TD
+    Shell["Knowledge Base Page Shell"] --> Listing["Listing and Folder Navigation"]
+    Shell --> Detail["Article Detail"]
+    Shell --> Form["Article Form"]
+    Listing --> Filters["Search and Tag Filters"]
+    Listing --> FolderTree["Folder Tree"]
+    Listing --> Dialogs["Folder and Article Dialogs"]
+    Form --> Record["Relay Article Record"]
+    Form --> Assignments["Assigned Items"]
+    Form --> Attachments["Temporary Attachments"]
+    Form --> Images["Durable Inline Images"]
+    Form --> Save["Create or Update Mutation"]
+    Save --> Refresh["List and Assignment Refresh"]
+    Dialogs --> Refresh
+    Assignments --> Refresh

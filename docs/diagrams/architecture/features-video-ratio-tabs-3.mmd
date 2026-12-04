@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Receive ratio metadata"] --> Known{{"Known ratio string?"}}
+    Known -->|"Yes"| ReturnKnown["Return the matching Vizard ratio"]
+    Known -->|"No"| Dimensions{{"Width and height available?"}}
+    Dimensions -->|"No"| Portrait["Return 9:16"]
+    Dimensions -->|"Yes"| NearSquare{{"Dimensions within ten percent?"}}
+    NearSquare -->|"Yes"| Square["Return 1:1"]
+    NearSquare -->|"No"| Wider{{"Width greater than height?"}}
+    Wider -->|"Yes"| Landscape["Return 16:9"]
+    Wider -->|"No"| Portrait

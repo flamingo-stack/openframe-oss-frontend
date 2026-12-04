@@ -1,0 +1,6 @@
+flowchart TD
+    Explicit["loading prop"] --> Merge["Loading state"]
+    Scope["useLoadingScope()"] --> Merge
+    Merge --> Replace["Replace data-dependent content with skeletons"]
+    Replace --> Preserve["Preserve card geometry and known labels"]
+    Preserve --> Loaded["Loaded card replaces the same card"]

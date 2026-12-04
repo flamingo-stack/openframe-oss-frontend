@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Visitor as "Visitor"
+    participant Form as "Signup Form"
+    participant API as "Application API"
+    participant CRM as "CRM Enrichment"
+    Visitor->>Form: Enter contact and signup details
+    Form->>API: Submit CreateWaitlistEntry
+    API-->>Form: Return WaitlistResponse
+    API->>CRM: Synchronize contact when configured
+    CRM-->>API: Provide optional enrichment metadata
+    API-->>Form: Expose enriched WaitlistEntry when available

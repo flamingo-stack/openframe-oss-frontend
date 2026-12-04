@@ -1,0 +1,13 @@
+flowchart LR
+    Host["Feature or content host"] --> Strip["VideoBitesStrip"]
+    Strip --> Filter["Published filter"]
+    Filter --> Sort["Selected sort comparator"]
+    Sort --> Warmup["useVideoWarmup"]
+    Sort --> Engine["CardsStrip"]
+    Engine --> Card["VideoBiteCard"]
+    Card --> Preview["VideoHoverPreviewSurface"]
+    Card --> Profile["UserDisplay"]
+    Card --> Hit["CardHitLayer"]
+    Engine --> Controls["Marquee and chevrons"]
+    Strip --> Skeleton["VideoBitesStripSkeleton"]
+    Skeleton --> SkeletonCard["VideoBiteCardSkeleton"]

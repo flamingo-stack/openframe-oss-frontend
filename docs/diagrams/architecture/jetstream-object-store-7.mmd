@@ -1,0 +1,11 @@
+flowchart TD
+    ObjectStore["ObjectStore API"] --> Context["JetStream Context"]
+    ObjectStore --> Stream["JetStream Stream"]
+    ObjectStore --> Consumer["Ordered Consumer"]
+    ObjectStore --> Message["JetStream Messages"]
+    ObjectStore --> Subject["NATS Subjects"]
+    ObjectStore --> Crypto["SHA-256 Digest"]
+    Context --> Stream
+    Stream --> Consumer
+    Consumer --> Message
+    Message --> Subject

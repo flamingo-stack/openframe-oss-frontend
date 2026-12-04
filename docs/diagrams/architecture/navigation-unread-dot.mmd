@@ -1,0 +1,8 @@
+flowchart LR
+    App["OpenFrame Web App"] --> Nav["Navigation Consumers"]
+    Nav --> Core["OpenFrame Frontend Core"]
+    Core --> Dot["UnreadDot"]
+    Core --> Count["UnreadCountBadge"]
+    Dot --> Browser["Browser UI"]
+    Count --> Browser
+    Core --> Classes["cn Class Utility"]

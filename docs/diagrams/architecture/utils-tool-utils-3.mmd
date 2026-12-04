@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Input String"] --> Present{{"Input Present?"}}
+    Present -->|"No"| Unknown["Return undefined"]
+    Present -->|"Yes"| Exact["Look Up Exact Key"]
+    Exact --> FoundExact{{"Match Found?"}}
+    FoundExact -->|"Yes"| Result["Return Canonical ToolType"]
+    FoundExact -->|"No"| Upper["Look Up Uppercase Key"]
+    Upper --> FoundUpper{{"Match Found?"}}
+    FoundUpper -->|"Yes"| Result
+    FoundUpper -->|"No"| Lower["Look Up Lowercase Key"]
+    Lower --> FoundLower{{"Match Found?"}}
+    FoundLower -->|"Yes"| Result
+    FoundLower -->|"No"| Unknown

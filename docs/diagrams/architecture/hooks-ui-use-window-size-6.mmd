@@ -1,0 +1,4 @@
+flowchart LR
+    Library["OpenFrame OSS Library"] -->|"Publishes useWindowSize"| Artifact["openframe-frontend-core artifact"]
+    Artifact -->|"Consumed by application"| Frontend["OpenFrame OSS Frontend"]
+    HookSource["use-window-size.ts"] -->|"Defines"| Library

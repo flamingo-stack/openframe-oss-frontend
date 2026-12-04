@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Active
+    Active --> Archiving: Confirm archive
+    Archiving --> Archived: Mutation succeeds
+    Archiving --> Active: Mutation fails
+    Archived --> Restoring: Confirm restore
+    Restoring --> Active: Mutation succeeds
+    Restoring --> Archived: Mutation fails

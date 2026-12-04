@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Page as Feature Page
+    participant Toggle as ViewToggle
+    participant Group as ToggleGroup
+    participant Content as Feature Content
+    Page->>Toggle: Render with current value
+    Toggle->>Group: Configure single selection
+    Page->>Content: Render current presentation
+    Page->>Group: User activates another option
+    Group-->>Toggle: Emit grid or table string
+    Toggle->>Toggle: Validate mode and compare with value
+    Toggle-->>Page: Call onValueChange(new mode)
+    Page->>Page: Update controlled state
+    Page->>Toggle: Re-render with new value
+    Page->>Content: Render selected presentation

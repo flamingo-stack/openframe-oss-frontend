@@ -1,0 +1,10 @@
+flowchart LR
+    UrlState["URL Search Parameters"] -->|"Read And Coerce"| ToVariables["urlParamsToVariables"]
+    Schema["Flattened Parameter Schema"] --> ToVariables
+    ToVariables --> GraphqlState["Nested GraphQL Variables"]
+    GraphqlState -->|"Read And Omit"| ToUrl["variablesToUrlParams"]
+    Schema --> ToUrl
+    ToUrl --> UrlState
+    GraphqlState -->|"Partial Update"| Merge["mergeVariables"]
+    GraphqlState -->|"Remove Values"| Clear["clearParams"]
+    GraphqlState -->|"Check Contract"| Validate["validateVariables"]

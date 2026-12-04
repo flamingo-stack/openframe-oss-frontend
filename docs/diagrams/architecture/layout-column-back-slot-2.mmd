@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Page as Page Or TitleBlock
+    participant Hook as useHandColumnBack
+    participant Slot as ColumnBackSlot
+    participant Header as AppColumnHeader
+
+    Page->>Hook: Provide ColumnBack or undefined
+    Hook->>Slot: Register action when enabled
+    Slot-->>Hook: Cleanup function
+    Slot->>Slot: Select last registered entry
+    Header->>Slot: Read current action through useColumnBack
+    Slot-->>Header: ColumnBack or null
+    Header->>Page: Invoke onClick when Back is activated
+    Page-->>Hook: Render with latest callback
+    Hook->>Hook: Update callback ref without re-registering

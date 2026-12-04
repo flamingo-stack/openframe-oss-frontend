@@ -1,0 +1,14 @@
+flowchart LR
+    Host["Host Application"] --> Consent["Remote Access Request"]
+    Host --> SessionBlock["Session Block"]
+    Host --> Desktop["Remote Desktop View"]
+    Host --> Recording["Recording Controls"]
+    Consent --> Types["Session Types"]
+    SessionBlock --> Types
+    Desktop --> Types
+    Recording --> Types
+    Desktop --> Screen["Live Screen Node"]
+    Desktop --> DesktopChat["Technician Chat"]
+    SessionBlock --> UserChat["End User Chat"]
+    Recording --> Events["Events and Timeline"]
+    Types --> Transport["Host Transport and Session State"]

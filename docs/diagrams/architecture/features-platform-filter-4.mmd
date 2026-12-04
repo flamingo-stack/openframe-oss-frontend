@@ -1,0 +1,10 @@
+flowchart TD
+    Config["Platform Configurations"] --> Props["Component Props"]
+    Selected["Parent Selection State"] --> Props
+    Props --> Render["Render Filter Buttons"]
+    Render --> Icon["Resolve Optional Platform Icon"]
+    Render --> View["Visible Button Group"]
+    View --> Event["User Activation"]
+    Event --> Callback["Emit Platform Value"]
+    Callback --> State["Parent Updates Selection"]
+    State --> Selected

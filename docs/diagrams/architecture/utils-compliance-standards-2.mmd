@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Candidate names"] --> Next["Read names in order"]
+    Next --> Fold["Lowercase and remove non alphanumeric characters"]
+    Fold --> Empty{"Folded name empty?"}
+    Empty -->|"Yes"| Next
+    Empty -->|"No"| Prefix["Find aliases that are prefixes"]
+    Prefix --> Longest["Keep the longest matching alias"]
+    Longest --> Found{"Standard found?"}
+    Found -->|"Yes"| Return["Return canonical record"]
+    Found -->|"No"| Next
+    Next --> Exhausted{"Names exhausted?"}
+    Exhausted -->|"Yes"| Null["Return null"]

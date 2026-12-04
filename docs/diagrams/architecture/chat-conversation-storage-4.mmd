@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Prune Source Storage"] --> BrowserCheck{{"Browser Environment?"}}
+    BrowserCheck -->|"No"| Return["Return Without Changes"]
+    BrowserCheck -->|"Yes"| Resolve["Resolve Current Active Key"]
+    Resolve --> Enumerate["Enumerate Raw Storage Keys"]
+    Enumerate --> Owned{{"Owned by This Source?"}}
+    Owned -->|"No"| Keep["Leave Key Unchanged"]
+    Owned -->|"Yes"| Current{{"Is Current Active Key?"}}
+    Current -->|"Yes"| Keep
+    Current -->|"No"| Remove["Remove Stale Key"]
+    Remove --> Finish["Finish"]
+    Keep --> Finish

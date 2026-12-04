@@ -1,0 +1,6 @@
+flowchart LR
+    Sidebar["Sidebar Container"] --> Width{{"Container At Least 140px?"}}
+    Width -->|"Yes"| Expanded["Expanded Rows And Labels"]
+    Width -->|"No"| Rail["Rail Icons And Title Tooltips"]
+    Expanded --> Labels["Visible Truncated Labels"]
+    Rail --> Tooltips["Accessible Name And Tooltip"]

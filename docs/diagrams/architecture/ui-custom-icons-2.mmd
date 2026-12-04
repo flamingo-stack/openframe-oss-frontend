@@ -1,0 +1,4 @@
+flowchart TD
+    Source["OpenFrame OSS Library Source"] --> Build["Frontend Core Package Build"]
+    Build --> Dependency["Pinned Frontend Core Dependency"]
+    Dependency --> Runtime["OpenFrame Frontend Runtime"]

@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Render Slack Channel Chip"] --> Scope{{"Loading Scope Active?"}}
+    Scope -->|"Yes"| Skeleton["Render Slack Channel Chip Skeleton"]
+    Scope -->|"No"| Name{{"Channel Name Present?"}}
+    Name -->|"Yes"| Label["Render Slack Icon And #name"]
+    Name -->|"No"| Fallback["Render Slack Icon And Slack"]
+    Label --> Destination{{"Href Present?"}}
+    Fallback --> Destination
+    Destination -->|"Yes"| Linked["Wrap Chip In External Link"]
+    Destination -->|"No"| Plain["Return Unlinked Chip"]

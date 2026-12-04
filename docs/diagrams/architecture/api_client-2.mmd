@@ -1,0 +1,11 @@
+flowchart TD
+    Input["Request Path"] --> Absolute{{"Absolute URL?"}}
+    Absolute -->|"Yes"| Pass["Use URL Unchanged"]
+    Absolute -->|"No"| Normalize["Add Leading Slash"]
+    Normalize --> GraphQL["Apply GraphQL Route"]
+    GraphQL --> Tenant{{"Tenant Host Configured?"}}
+    Tenant -->|"Yes"| Prefix["Prefix Tenant Host"]
+    Tenant -->|"No"| Relative["Keep Relative URL"]
+    Pass --> GatewayCheck["Classify Gateway or External"]
+    Prefix --> GatewayCheck
+    Relative --> GatewayCheck

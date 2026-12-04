@@ -1,0 +1,12 @@
+flowchart TD
+    Host["File Player Host"] --> Sound["usePlaybackSound"]
+    Host --> Hover["useHoverPlayback"]
+    Host --> Health["usePlaybackHealth"]
+    Sound --> Media["Media Element"]
+    Hover --> Media
+    Health --> Media
+    Sound --> Shared["Video Shared Utilities"]
+    Health --> Shared
+    Sound --> Controls["Mute And Player Controls"]
+    Hover --> Controls
+    Health --> Overlay["Failure Overlay And Retry"]

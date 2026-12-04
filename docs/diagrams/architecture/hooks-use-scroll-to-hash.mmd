@@ -1,0 +1,7 @@
+flowchart LR
+    Page["Page Or Component"] --> Hook["useScrollToHash"]
+    Page --> Ready["Readiness Dependency"]
+    Hook --> Location["Window Location Hash"]
+    Hook --> Hash["Hash Navigation Utilities"]
+    Hook --> Scroll["Scroll Into View Utility"]
+    Scroll --> Target["Resolved DOM Element"]

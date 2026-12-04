@@ -1,0 +1,8 @@
+flowchart TD
+    Caller["Feature or Page Caller"] --> Wrapper["TouchFriendlyTooltip"]
+    Wrapper --> Provider["TooltipProvider"]
+    Wrapper --> TooltipRoot["Tooltip Root"]
+    TooltipRoot --> Trigger["TooltipTrigger"]
+    TooltipRoot --> Content["TooltipContent"]
+    Trigger --> Child["Caller Child Element"]
+    Content --> Message["Tooltip Content"]

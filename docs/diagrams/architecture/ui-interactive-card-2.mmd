@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Render Card"] --> Explicit{"clickable Provided?"}
+    Explicit -->|"Yes"| UseValue["Use clickable Value"]
+    Explicit -->|"No"| HasHandler{"onClick Provided?"}
+    HasHandler -->|"Yes"| Enabled["Interactive"]
+    HasHandler -->|"No"| Disabled["Static"]
+    UseValue --> Decision{"Resolved Value True?"}
+    Decision -->|"Yes"| Enabled
+    Decision -->|"No"| Disabled

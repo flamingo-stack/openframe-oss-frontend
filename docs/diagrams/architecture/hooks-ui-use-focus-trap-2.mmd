@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Active becomes true"] --> Read["Read container ref"]
+    Read --> Available{"Container available?"}
+    Available -->|"No"| Stop["Leave DOM unchanged"]
+    Available -->|"Yes"| Save["Save document active element"]
+    Save --> Discover["Discover visible focusable descendants"]
+    Discover --> Initial{"Focusable descendant exists?"}
+    Initial -->|"Yes"| First["Focus first descendant"]
+    Initial -->|"No"| Container["Focus container"]
+    First --> Listen["Attach container keydown listener"]
+    Container --> Listen

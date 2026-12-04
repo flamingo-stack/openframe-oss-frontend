@@ -1,0 +1,8 @@
+flowchart TD
+    Viewport["Overflow-hidden slide viewport"] --> Track["Translated horizontal track"]
+    Track --> PreviousCard["Previous card peek"]
+    Track --> ActiveCard["Centered active card"]
+    Track --> NextCard["Next card peek"]
+    Viewport --> LeftFade["Left edge fade"]
+    Viewport --> RightFade["Right edge fade"]
+    ActiveCard --> StepContent["Icon, title, and description"]

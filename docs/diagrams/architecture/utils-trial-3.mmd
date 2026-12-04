@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Host as Host Application
+    participant Plan as Billing Plan Source
+    participant Trial as Utils Trial
+    participant View as Trial Surface
+    Host->>Plan: Read trial duration
+    Plan-->>Host: Return number, string, or missing value
+    Host->>Trial: Call trialLabels(days)
+    Trial->>Trial: Combine TRIAL_TERMS and length
+    Trial-->>Host: Return labels object
+    Host->>View: Provide labels to the surface
+    View-->>Host: Render available trial copy

@@ -1,0 +1,10 @@
+flowchart TD
+    Parts["Chat message parts"] --> Derive["useMessageCitations"]
+    Derive --> Sources["Stable source parts"]
+    Derive --> Numbers["Citation number map"]
+    Sources --> Provider["MessageCitationsProvider"]
+    Numbers --> Provider
+    Provider --> RecordLookup["useMessageSourceOf"]
+    Provider --> NumberLookup["useMessageSourceOfNumber"]
+    RecordLookup --> RecordSurface["Record links and cards"]
+    NumberLookup --> CitationSurface["Citation chips and markers"]

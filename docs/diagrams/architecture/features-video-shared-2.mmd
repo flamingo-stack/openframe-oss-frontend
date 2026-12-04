@@ -1,0 +1,9 @@
+flowchart TD
+    Contracts["Shared prop and handle contracts"] --> FileProps["VideoFileProps"]
+    Contracts --> YouTubeProps["VideoYouTubeProps"]
+    Contracts --> AutoProps["VideoAutoProps"]
+    FileProps --> FileBranch["File playback branch"]
+    YouTubeProps --> YouTubeBranch["YouTube playback branch"]
+    AutoProps --> Selector["Automatic source selection"]
+    BrowserState["Interaction trackers"] --> Autoplay["Autoplay and hover decisions"]
+    Recovery["Failure reporting and overlay"] --> Retry["Retry or external watch action"]

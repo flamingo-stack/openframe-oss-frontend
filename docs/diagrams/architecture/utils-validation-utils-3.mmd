@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant User as "Administrator"
+    participant Form as "SSO Domain Form"
+    participant Validator as "Utils Validation Utils"
+    participant Config as "Allowlist Configuration"
+    User->>Form: Enter domain values
+    Form->>Validator: validateEmailDomain or validateEmailDomainList
+    Validator->>Validator: Normalize and check format
+    Validator-->>Form: Success or first actionable error
+    Form->>Config: Persist cleaned domains when valid
+    Config-->>Form: Use domains for provisioning policy

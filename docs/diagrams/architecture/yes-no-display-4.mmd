@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Consumer as Consumer view
+    participant Evaluate as Value evaluator
+    participant Display as Yes No Display
+    participant Icons as Icon primitives
+    Consumer->>Evaluate: Pass raw value and data type
+    Evaluate-->>Consumer: Return normalized boolean
+    Consumer->>Display: Pass boolean and optional labels
+    Display->>Icons: Select check or X icon
+    Icons-->>Display: Provide icon presentation
+    Display-->>Consumer: Render aligned state display

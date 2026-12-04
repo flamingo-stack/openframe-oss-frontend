@@ -1,0 +1,10 @@
+flowchart TD
+    Props["Parent items"] --> Mode{"Require Save?"}
+    Mode -->|"No"| Immediate["Render parent items"]
+    Mode -->|"Yes"| Draft["Render draft items"]
+    Draft --> Edit["Add, update, or remove"]
+    Edit --> Dirty["Set draft and mark dirty"]
+    Dirty --> Save["Save button"]
+    Save --> Commit["Await onChange"]
+    Commit --> Clean["Clear dirty state"]
+    Immediate --> CommitNow["Commit each edit through onChange"]

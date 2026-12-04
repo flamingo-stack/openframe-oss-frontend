@@ -1,0 +1,14 @@
+flowchart TD
+    Route["Authentication route"] --> Selection{"Choose flow layout"}
+    Selection --> Full["AuthShell"]
+    Selection --> Compact["CompactAuthShell"]
+    Selection --> Sso["SsoAuthShell"]
+    Full --> Tabs["Optional tabs"]
+    Full --> Form["Host-provided form"]
+    Full --> Benefits["Benefits panel"]
+    Compact --> Tagline["Optional tagline"]
+    Compact --> CompactCard["Host-provided card"]
+    Sso --> SsoCard["Host-provided SSO card"]
+    Full --> Attribution["PoweredByFlamingo"]
+    Compact --> Attribution
+    Sso --> Attribution

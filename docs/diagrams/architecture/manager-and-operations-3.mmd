@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Consumer as File Manager Consumer
+    participant Manager as MeshCentralFileManager
+    participant Tunnel as MeshTunnel
+    participant Agent as Remote Agent
+
+    Consumer->>Manager: loadDirectory(path)
+    Manager->>Operations: createListDirectoryRequest(path)
+    Operations-->>Manager: request with reqid
+    Manager->>Tunnel: send JSON request
+    Tunnel->>Agent: relay request
+    Agent-->>Tunnel: directory response
+    Tunnel-->>Manager: text or binary message
+    Manager->>Manager: parse and correlate reqid
+    Manager-->>Consumer: listing promise and callback

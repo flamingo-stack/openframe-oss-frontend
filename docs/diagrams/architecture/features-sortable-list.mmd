@@ -1,0 +1,10 @@
+flowchart TD
+    Consumer["Consumer renders rows"] --> List["SortableList"]
+    List --> Context["Sortable list context"]
+    Context --> Item["useSortableItem"]
+    Item --> Handle["SortableDragHandle"]
+    Context --> Buttons["SortableMoveButtons"]
+    List --> Geometry["Slot geometry"]
+    Geometry --> Drop["Resolved destination"]
+    Drop --> Callback["onReorder callback"]
+    List --> Live["Polite live region"]

@@ -1,0 +1,10 @@
+flowchart TD
+    Auth["Authentication Session"] --> Loader["Feature Flags Loader"]
+    Mode["Application Mode"] --> Loader
+    Loader --> Query["Feature Flags Query"]
+    Query --> GraphQL["GraphQL API"]
+    Query --> Store["Feature Flags Store"]
+    Loader --> Session["Session Ready Latch"]
+    Loader --> Subscription["Subscription Gate"]
+    Store --> FlagHook["Feature Flag Hooks"]
+    FlagHook --> Consumers["Routes And Components"]

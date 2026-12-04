@@ -1,0 +1,8 @@
+flowchart LR
+    Caller["Caller"] --> Validate["Validate Key"]
+    Validate --> Subject["Build Bucket Subject"]
+    Subject --> Headers["Add Operation Or Expected Revision"]
+    Headers --> Publish["Publish Through JetStream Context"]
+    Publish --> Ack["Await Publish Acknowledgment"]
+    Ack --> Revision["Return Stream Revision"]
+    Publish --> Failure["Map Publish Or Ack Error"]

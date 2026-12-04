@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Parent renders component"] --> Read["Read expanded boolean"]
+    Read --> Compose["Compose base and custom classes"]
+    Compose --> Check{{"Expanded?"}}
+    Check -->|"True"| Turn["Apply 180-degree rotation"]
+    Check -->|"False"| Down["Use default down orientation"]
+    Turn --> Icon["Render generated chevron icon"]
+    Down --> Icon
+    Icon --> Finish["Display indicator"]

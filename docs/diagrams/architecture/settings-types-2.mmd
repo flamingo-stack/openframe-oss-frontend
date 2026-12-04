@@ -1,0 +1,17 @@
+classDiagram
+    class TenantImage {
+        +string imageUrl
+        +string hash
+    }
+    class TenantInfo {
+        +string id
+        +string name
+        +string website
+        +TenantImage image
+    }
+    class UpdateTenantInfoInput {
+        +string name
+        +string website
+    }
+    TenantInfo "1" o-- "0..1" TenantImage : contains
+    TenantInfo ..> UpdateTenantInfoInput : editable fields overlap

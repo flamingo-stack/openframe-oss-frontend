@@ -1,0 +1,6 @@
+flowchart LR
+    Consumer["Application Consumer"] -->|"Provides props and state"| View["Announcement Bar View"]
+    View -->|"Uses responsive breakpoint"| Media["Media Query Breakpoints"]
+    View -->|"Combines class names"| Classes["Class Name Utility"]
+    View -->|"Renders slots"| Surface["Announcement Surface"]
+    Consumer -->|"Owns dismissal and action behavior"| State["Application State"]

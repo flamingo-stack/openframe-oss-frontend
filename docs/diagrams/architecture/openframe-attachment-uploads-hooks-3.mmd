@@ -1,0 +1,11 @@
+flowchart TD
+    Pick["addFiles"] --> Serial["Wait For Earlier Intake"]
+    Serial --> Generation{{"Same Conversation?"}}
+    Generation -->|"No"| Drop["Discard Result"]
+    Generation -->|"Yes"| Counts["Calculate Chat And Message Counts"]
+    Counts --> Check["Validate Against Profile"]
+    Check --> Accepted{{"Accepted?"}}
+    Accepted -->|"No"| Refused["Stage Refused Items"]
+    Accepted -->|"Yes"| Stage["Stage Accepted Items And Previews"]
+    Stage --> Queue["Add To Bounded Queue"]
+    Queue --> Upload["Start Upload"]

@@ -1,0 +1,17 @@
+flowchart TD
+    Start["Receive FieldWrapper props"] --> Chrome["Compute field chrome"]
+    Chrome --> HasChrome{"Label, error, or errorSlot?"}
+    HasChrome -->|"No"| HasClass{"className provided?"}
+    HasClass -->|"No"| Fragment["Render children in a fragment"]
+    HasClass -->|"Yes"| Contents["Render a display: contents wrapper"]
+    HasChrome -->|"Yes"| Box["Render relative flex column wrapper"]
+    Contents --> Child["Render children"]
+    Box --> OptionalLabel{"label provided?"}
+    OptionalLabel -->|"Yes"| NamedLabel["Render Label and optional RequiredMark"]
+    OptionalLabel -->|"No"| ChildBox["Render children"]
+    NamedLabel --> ChildBox
+    ChildBox --> OptionalError{"error is non-empty?"}
+    OptionalError -->|"Yes"| Message["Render positioned status message"]
+    OptionalError -->|"No"| Complete["Finish"]
+    Message --> Complete
+    Fragment --> Complete

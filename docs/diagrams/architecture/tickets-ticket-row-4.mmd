@@ -1,0 +1,11 @@
+flowchart LR
+    Input["Ticket row props"] --> Loading{{"Loading scope or loading prop?"}}
+    Loading -->|"Yes"| Placeholder["Render loading frame"]
+    Loading -->|"No"| Optimistic{{"Optimistic ticket?"}}
+    Optimistic -->|"Yes"| Static["Render non-actionable summary"]
+    Optimistic -->|"No"| Interactive["Render clickable summary"]
+    Interactive --> Expand["Toggle parent expansion"]
+    Expand --> DrawerCheck{{"Expanded after parent update?"}}
+    DrawerCheck -->|"Yes"| Detail["Render ticket detail drawer"]
+    DrawerCheck -->|"No"| SummaryOnly["Keep summary tile only"]
+    Interactive --> Viewport["Adjust scroll for collapsing drawer"]

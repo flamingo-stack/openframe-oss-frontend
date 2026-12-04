@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant Card as "Chat Card"
+    participant Helper as "Tool Call Helpers"
+    participant Data as "Tool Call Data"
+    Card->>Data: Read arguments or result
+    alt Approval preview
+        Card->>Helper: getCommandText(call)
+        Helper->>Helper: Select command body, title, or name
+        Helper-->>Card: Display title text
+    else Expanded command
+        Card->>Helper: getCommandBody(args)
+        Helper-->>Card: Raw command body or undefined
+    else Argument value
+        Card->>Helper: formatToolArgValue(value)
+        Helper->>Helper: Detect JSON, length, and line breaks
+        Helper-->>Card: Inline or block value
+    else Execution result
+        Card->>Helper: formatToolResult(result)
+        Helper->>Helper: Unwrap one fence and classify body
+        Helper-->>Card: Inline or block result
+    end

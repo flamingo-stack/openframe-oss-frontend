@@ -1,0 +1,8 @@
+flowchart TD
+    Input["Persisted or Service Data"] --> Validate["Validate Required ContentRef Fields"]
+    Validate --> Visibility["Evaluate visibility"]
+    Visibility --> Platform["Evaluate targetPlatform when present"]
+    Platform --> Order["Sort by display_order"]
+    Order --> Navigate["Use url, id, or slug"]
+    Navigate --> Present["Present title, summary, and media"]
+    Reason["Optional suggestion reason"] -.-> Present

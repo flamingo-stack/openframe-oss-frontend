@@ -1,0 +1,9 @@
+flowchart LR
+    App["OpenFrame application"] --> ESLint["ESLint flat-config loader"]
+    ESLint --> Framework["Framework Integrations"]
+    Framework --> Next["next preset"]
+    Framework --> React["react preset"]
+    Framework --> Base["Shared base configuration"]
+    Framework --> Promotion["promoteWarnings"]
+    Next --> NextConfig["eslint-config-next"]
+    React --> Hooks["eslint-plugin-react-hooks"]

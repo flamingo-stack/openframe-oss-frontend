@@ -1,0 +1,5 @@
+flowchart LR
+    User["User Selects Delete"] --> Card["CommentCard"]
+    Card --> Callback["onDeleteComment(commentId)"]
+    Callback --> Host["Host onDelete"]
+    Host --> Refresh["Host-Owned State Refresh"]

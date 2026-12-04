@@ -1,0 +1,9 @@
+flowchart TD
+    Page["Sectioned Page"] --> Refs["Section IDs and Element Refs"]
+    Refs --> Hook["useSectionNavigation"]
+    Hook --> State["Active Section and Click Handler"]
+    State --> Nav["StickySectionNav"]
+    Nav --> Vertical["Vertical Table of Contents"]
+    Nav --> Horizontal["Horizontal Sticky Bar"]
+    Nav --> Loading["Loading Skeleton"]
+    Hook --> Scroll["scrollElementIntoView"]

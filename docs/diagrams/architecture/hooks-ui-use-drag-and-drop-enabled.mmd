@@ -1,0 +1,11 @@
+flowchart LR
+    App["Application UI"] --> Hook["useDragAndDropEnabled"]
+    Hook --> Query["DRAG_AND_DROP_MEDIA_QUERY"]
+    Hook --> Media["useMediaQuery"]
+    Media --> Browser["matchMedia"]
+    Query --> Pointer["Fine Pointer"]
+    Query --> Hover["Hover Support"]
+    Query --> Breakpoint["Medium Breakpoint, 800px"]
+    Hook --> Sortable["Sortable Surface"]
+    Sortable --> Drag["Drag Handle Path"]
+    Sortable --> Buttons["Explicit Move Buttons Path"]

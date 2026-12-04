@@ -1,0 +1,11 @@
+flowchart TD
+    Caller["Navigation, drawer, focus, or section caller"] --> Entry["scrollElementIntoView"]
+    Entry --> Ancestor["getScrollableAncestor"]
+    Entry --> Margin["declaredScrollMarginTop"]
+    Entry --> Geometry["Compute live target geometry"]
+    Geometry --> Window["Window scroll position"]
+    Geometry --> Container["Nested scroll container position"]
+    Entry --> Reduced["Reduced motion or instant path"]
+    Entry --> Tween["requestAnimationFrame tween"]
+    Tween --> Gesture["Wheel or touch cancellation"]
+    Tween --> Geometry

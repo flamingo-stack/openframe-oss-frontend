@@ -1,0 +1,8 @@
+sequenceDiagram
+    participant View as UI view
+    participant Utility as Utils Brand Marks
+    participant Browser as Browser CSS engine
+    View->>Utility: Request brandMarkDataUri(name)
+    Utility-->>View: Return encoded SVG URI or empty string
+    View->>Browser: Set mask-image and background color
+    Browser-->>View: Render tinted brand silhouette

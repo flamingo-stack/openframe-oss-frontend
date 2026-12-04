@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Caller as "Form caller"
+    participant Wrapper as "FieldWrapper"
+    participant Label as "Label"
+    participant Control as "Control"
+    Caller->>Wrapper: Pass label, htmlFor, required, and children
+    Wrapper->>Label: Set id to htmlFor plus -label
+    Wrapper->>Label: Set htmlFor to control id
+    Wrapper->>Control: Render child control
+    Control-->>Label: Native label association names control
+    Caller->>Control: Set required or aria-required
+    Wrapper->>Label: Render visual RequiredMark

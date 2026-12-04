@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Footer as Footer component
+    participant Copyright as copyrightLine
+    Footer->>Copyright: legalName, optional year
+    Copyright->>Copyright: trim name
+    Copyright->>Copyright: resolve year
+    Copyright->>Copyright: check terminal punctuation
+    Copyright-->>Footer: formatted copyright string
+    Footer->>Footer: render returned text

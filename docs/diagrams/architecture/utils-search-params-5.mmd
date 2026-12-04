@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Route as Client or Server Caller
+    participant Reader as parseSchemaParams
+    participant Int as positiveInt
+    participant State as Application State
+    participant Writer as serializeSchemaParams
+    participant Encoder as createSearchParams
+    Route->>Reader: Supply schema and URL input
+    Reader->>Int: Normalize integer fields
+    Int-->>Reader: Parsed integer or fallback
+    Reader-->>State: Return typed parameter object
+    State->>Writer: Supply updated values
+    Writer->>Encoder: Encode retained values
+    Encoder-->>Writer: URLSearchParams text
+    Writer-->>Route: Return canonical query string

@@ -1,0 +1,5 @@
+flowchart TD
+    Source["Duration Source"] --> Caller["Application Component or Utility"]
+    Caller --> Format["formatDuration"]
+    Format --> Display["Compact Elapsed-Time Display"]
+    Display --> User["User Interface"]

@@ -1,0 +1,7 @@
+flowchart LR
+    External["Provider or editor input"] --> Resolver["complianceStandardForName"]
+    Resolver --> Folder["Name folding"]
+    Folder --> Matcher["Longest alias match"]
+    Matcher --> Catalog["COMPLIANCE_STANDARDS"]
+    Catalog --> Result["ComplianceStandard or null"]
+    Result --> Consumer["Badge, trust center, or application logic"]

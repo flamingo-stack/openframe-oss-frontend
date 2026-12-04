@@ -1,0 +1,21 @@
+flowchart TD
+    Start["Read next historical row"] --> Filter["Does chat type match?"]
+    Filter -->|"No"| Next["Continue to next row"]
+    Filter -->|"Yes"| SystemCheck{{"System entry?"}}
+    SystemCheck -->|"Yes"| FlushSystem["Flush assistant turn"]
+    FlushSystem --> AddSystem["Append system message"]
+    AddSystem --> Next
+    SystemCheck -->|"No"| FilesCheck{{"Ticket files entry?"}}
+    FilesCheck -->|"Yes"| Receipt["Build ticket-file receipt"]
+    Receipt --> Next
+    FilesCheck -->|"No"| UserCheck{{"User, admin, or email owner?"}}
+    UserCheck -->|"Yes"| UserMessage["Build user message"]
+    UserMessage --> Next
+    UserCheck -->|"No"| Assistant["Open or extend assistant turn"]
+    Assistant --> Decode["Decode each persisted part"]
+    Decode --> Apply["Apply non-boundary chunks"]
+    Apply --> Next
+    Next --> Boundary{{"End of input or next row is user-owned?"}}
+    Boundary -->|"Yes"| Flush["Flush active turn"]
+    Boundary -->|"No"| Start
+    Flush --> Done["Return messages"]

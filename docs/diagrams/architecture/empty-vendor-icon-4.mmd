@@ -1,0 +1,6 @@
+flowchart LR
+    FrontendApp["OpenFrame frontend app"] --> CorePackage["openframe-frontend-core package"]
+    CorePackage --> EmptyVendorIcon["EmptyVendorIcon"]
+    EmptyVendorIcon --> React["React JSX runtime"]
+    EmptyVendorIcon --> BrowserSvg["Browser SVG support"]
+    EmptyVendorIcon -.->|"No request"| Network["Network"]

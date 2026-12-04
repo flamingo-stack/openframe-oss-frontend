@@ -1,0 +1,11 @@
+flowchart LR
+    SiteNav["SiteNav"] --> Menus["NavMenu[]"]
+    SiteNav --> MobileMenus["Optional Mobile Menus"]
+    SiteNav --> FooterColumns["Footer NavGroup[]"]
+    SiteNav --> Auth["Sign In and Primary CTA"]
+    SiteNav --> Legal["Legal Information"]
+    SiteNav --> Brand["Brand and Social Links"]
+    Menus --> Columns["NavGroup[]"]
+    Menus --> Features["NavFeature[]"]
+    Columns --> Links["NavLink[]"]
+    Features --> Study["Case Study Card Data"]

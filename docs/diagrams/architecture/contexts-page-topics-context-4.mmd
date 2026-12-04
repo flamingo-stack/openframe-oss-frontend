@@ -1,0 +1,10 @@
+flowchart LR
+    Page["Page Address"] --> Context["PageTopicsProvider"]
+    Context --> Topic["Page Topic"]
+    Context --> Address["Page Address for Stamp"]
+    Context --> Preference["Show Topic Preference"]
+    Topic --> FAQ["FAQ Block"]
+    Topic --> Ask["Ask Card"]
+    Topic --> Quick["Chat Quick Actions"]
+    Address --> Label["Page Topic Label"]
+    Preference --> Label

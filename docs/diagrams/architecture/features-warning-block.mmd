@@ -1,0 +1,7 @@
+flowchart LR
+    App["OpenFrame Web Application"] -->|"imports"| Package["@flamingo-stack/openframe-frontend-core"]
+    Package -->|"exports"| Warning["WarningBlock"]
+    Warning -->|"renders"| Header["Warning Header"]
+    Warning -->|"renders"| Body["Composable Body"]
+    Warning -->|"uses"| ClassMerge["cn Class Merger"]
+    Header -->|"uses by default"| Icon["AlertTriangle Icon"]

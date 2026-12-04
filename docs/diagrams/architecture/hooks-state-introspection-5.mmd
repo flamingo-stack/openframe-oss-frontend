@@ -1,0 +1,7 @@
+flowchart TD
+    Url["URL parameters"] --> Converter["URL state converter"]
+    Converter --> Introspection["Hooks State Introspection"]
+    Introspection --> SchemaFields["GraphQL input field metadata"]
+    SchemaFields --> Converter
+    Converter --> Variables["Typed GraphQL variables"]
+    Variables --> Query["GraphQL query execution"]

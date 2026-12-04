@@ -1,0 +1,12 @@
+flowchart LR
+    Dialog["DialogItem"] --> Title["Title or Untitled Chat"]
+    Dialog --> Timestamp["Timestamp"]
+    Timestamp --> Relative["formatRelativeTime"]
+    Dialog --> Owner["Owner identity"]
+    Owner --> AvatarCheck{{"Name or avatar URL?"}}
+    AvatarCheck -->|"Yes"| Avatar["Round SquareAvatar"]
+    AvatarCheck -->|"No"| NoAvatar["No avatar"]
+    Title --> Row["ChatListItem"]
+    Relative --> Row
+    Avatar --> Row
+    NoAvatar --> Row

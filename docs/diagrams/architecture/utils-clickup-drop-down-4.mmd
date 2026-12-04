@@ -1,0 +1,5 @@
+flowchart LR
+    Frontend["OpenFrame OSS Frontend"] -->|"Consumes npm package"| CorePackage["openframe-frontend-core"]
+    CorePackage --> Utility["Utils Clickup Drop Down"]
+    Utility -->|"Reads"| ClickUpPayload["ClickUp Custom Field Payload"]
+    Utility -->|"Returns"| AppLogic["Application Logic"]

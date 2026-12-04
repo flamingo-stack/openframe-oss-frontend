@@ -1,0 +1,9 @@
+flowchart LR
+    App["Frontend Form or Selector"] --> Utils["Utils Country Phone Utils"]
+    Utils --> Catalog["Country Catalog Cache"]
+    Utils --> IntlApi["Intl.DisplayNames"]
+    Utils --> PhoneLib["libphonenumber-js"]
+    Catalog --> App
+    IntlApi --> Catalog
+    PhoneLib --> Catalog
+    PhoneLib --> Utils

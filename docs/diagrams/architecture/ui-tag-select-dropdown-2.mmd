@@ -1,0 +1,14 @@
+flowchart TD
+    Props["Caller Props"] --> Normalize["Trim Search Query"]
+    Search["Internal Search State"] --> Normalize
+    Normalize --> Filter["Case-Insensitive Filtering"]
+    Props --> Filter
+    Filter --> Order["Selected Options First"]
+    Props --> Order
+    Order --> List["Rendered Option List"]
+    List --> Toggle["Toggle Identifier"]
+    Toggle --> Change["onChange(nextIds)"]
+    Normalize --> CreateCheck["Creation Eligibility"]
+    CreateCheck --> CreateRow["Create Row or Length Error"]
+    CreateRow --> Create["onCreate(query)"]
+    List --> Delete["onDelete(id)"]

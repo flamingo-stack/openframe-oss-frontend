@@ -1,0 +1,13 @@
+flowchart LR
+    Value["Entity Icon Value"] --> Decision{"Uploaded URL?"}
+    Decision -->|"Yes"| Images["entityIconImages"]
+    Decision -->|"No, library name"| Images
+    Name["Library Icon Name"] --> Load["loadNamedIcon"]
+    Load --> Ref["iconRefFor"]
+    Ref --> Generated["Generated Icon Loader"]
+    Ref --> Lucide["Lucide Dynamic Loader"]
+    Generated --> Loaded["Loaded Named Icon"]
+    Lucide --> HostTree["Plain SVG Host Tree"]
+    HostTree --> Loaded
+    Images --> Upload["Uploaded Image Entry"]
+    Images --> Endpoint["Themed Icon Endpoint URLs"]

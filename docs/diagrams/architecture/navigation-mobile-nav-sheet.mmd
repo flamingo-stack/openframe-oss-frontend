@@ -1,0 +1,13 @@
+flowchart TD
+    Host["Host Application"] --> Sheet["MobileNavSheet"]
+    Host --> Model["SiteNav Model"]
+    Host --> Path["Current Pathname"]
+    Sheet --> Body["MobileNavSheetBody"]
+    Body --> Active["resolveActiveSection"]
+    Body --> Focus["useFocusTrap"]
+    Body --> Scroll["usePreventScroll"]
+    Body --> Groups["Menu Groups"]
+    Body --> Rows["NavItemRow"]
+    Body --> Links["Site Navigation Link Renderer"]
+    Body --> Ai["Mingo AI Button"]
+    Body --> Footer["Pinned Footer Actions"]

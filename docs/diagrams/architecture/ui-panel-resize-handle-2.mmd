@@ -1,0 +1,6 @@
+flowchart TD
+    Container["Dialog or layout content"] --> Panel["Resizable panel"]
+    Container --> Handle["PanelResizeHandle sibling"]
+    Handle --> Track["Absolute resize track"]
+    Track --> Grip["Default or supplied grip"]
+    Panel --> Content["Panel content"]

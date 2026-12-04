@@ -1,0 +1,15 @@
+flowchart TD
+    Start["React Query-like result"] --> Pending{"Pending?"}
+    Pending -->|"No"| DataCheck{"Data exists?"}
+    Pending -->|"Yes"| Paused{"Paused?"}
+    Paused -->|"Yes"| Offline["isOffline: true"]
+    Paused -->|"No"| Gate{"Query gate open?"}
+    Gate -->|"Yes"| Loading["isLoading: true"]
+    Gate -->|"No"| Gated["Not loading while gate is closed"]
+    Offline --> DataCheck
+    Loading --> DataCheck
+    Gated --> DataCheck
+    DataCheck -->|"Yes"| Refresh["Data present, failure becomes refreshError"]
+    DataCheck -->|"No"| Failure["Failure becomes terminal error"]
+    Refresh --> EmptyRule["canClaimEmpty only without error or offline"]
+    Failure --> NoEmpty["Do not claim empty"]

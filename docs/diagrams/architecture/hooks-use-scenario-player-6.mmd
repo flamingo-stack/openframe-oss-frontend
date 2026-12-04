@@ -1,0 +1,7 @@
+flowchart TD
+    Visitor["Visitor Action"] --> Choice{{"Scenario Or Step?"}}
+    Choice -->|"step"| SetStep["Clamp Requested Step"]
+    Choice -->|"scenario"| Go["Select Scenario And Reset To Step 0"]
+    SetStep --> Release["Release Any Hold"]
+    Go --> Release
+    Release --> Restart["Continue Rotation From Chosen Position"]

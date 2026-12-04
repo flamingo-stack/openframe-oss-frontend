@@ -1,0 +1,15 @@
+flowchart TD
+    Input["Dialog"] --> Normalize["Normalize timestamp"]
+    Normalize --> Valid{{"Valid time?"}}
+    Valid -->|"No"| Undated["Append to undated items"]
+    Valid -->|"Yes"| Today{{"Time is at or after local today?"}}
+    Today -->|"Yes"| TodayGroup["today, Today"]
+    Today -->|"No"| Yesterday{{"Time is at or after local yesterday?"}}
+    Yesterday -->|"Yes"| YesterdayGroup["yesterday, Yesterday"]
+    Yesterday -->|"No"| Earlier["Use local midnight day key and formatted label"]
+    TodayGroup --> Preserve["Append in input order"]
+    YesterdayGroup --> Preserve
+    Earlier --> Preserve
+    Undated --> Older["Append as undated, Older"]
+    Preserve --> Output["Return ordered groups"]
+    Older --> Output

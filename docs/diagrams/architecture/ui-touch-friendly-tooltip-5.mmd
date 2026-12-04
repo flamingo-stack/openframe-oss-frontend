@@ -1,0 +1,9 @@
+flowchart LR
+    Props["TouchFriendlyTooltipProps"] --> Component["TouchFriendlyTooltip"]
+    Component --> React["React State and Event Hooks"]
+    Component --> ClassMerge["cn Class Merger"]
+    Component --> TooltipPrimitives["Local Tooltip Primitives"]
+    TooltipPrimitives --> Provider["TooltipProvider"]
+    TooltipPrimitives --> Root["Tooltip"]
+    TooltipPrimitives --> Trigger["TooltipTrigger"]
+    TooltipPrimitives --> Surface["TooltipContent"]

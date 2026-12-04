@@ -1,0 +1,8 @@
+flowchart TD
+    Prop["loading property"] --> Combine["Boolean loading decision"]
+    Scope["Nearest LoadingScope"] --> Combine
+    Combine --> LoadedBranch{{"Loading?"}}
+    LoadedBranch -->|"No"| Real["Render supplied content"]
+    LoadedBranch -->|"Yes"| Bars["Render skeleton content"]
+    Bars --> Known["Known actions become inert"]
+    Bars --> Unknown["Unknown actions become three placeholder chips"]

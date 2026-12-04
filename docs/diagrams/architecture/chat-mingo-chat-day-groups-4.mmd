@@ -1,0 +1,23 @@
+sequenceDiagram
+    participant Host as Host list
+    participant Group as groupDialogsByDay
+    participant Time as dialogTimestamp
+    participant Label as chatDayLabel
+    Host->>Group: Provide dialogs and optional now
+    Group->>Group: Compute local today and yesterday boundaries
+    loop Each dialog in input order
+        Group->>Time: Normalize timestamp
+        alt Timestamp is missing or invalid
+            Time-->>Group: null
+            Group->>Group: Store in undated list
+        else Timestamp is valid
+            Time-->>Group: Millisecond timestamp
+            Group->>Group: Select today, yesterday, or day key
+            opt Earlier dated dialog
+                Group->>Label: Format local day label
+                Label-->>Group: Locale-aware label
+            end
+            Group->>Group: Create or append group
+        end
+    end
+    Group-->>Host: Return ordered day groups

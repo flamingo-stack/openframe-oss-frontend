@@ -1,0 +1,8 @@
+flowchart TD
+    Form["Public form"] --> Hook["useHumanitySignals hook"]
+    Hook --> Input["Honeypot input"]
+    Hook --> Clock["Monotonic performance clock"]
+    Hook --> Signals["Humanity signals object"]
+    Signals --> Body["Form POST body"]
+    Body --> Evaluator["evaluateHumanitySignals"]
+    Evaluator --> Verdict["Humanity verdict"]

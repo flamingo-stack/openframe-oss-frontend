@@ -1,0 +1,5 @@
+flowchart LR
+    Browser["Browser origin"] -->|"reads and writes"| Local["localStorage: mux:viewer_id"]
+    Browser -->|"expires"| Legacy["muxData cookie"]
+    Local -->|"viewer identity metadata"| Mux["Mux analytics"]
+    Mux -->|"derives internally"| Session["Mux session grouping"]

@@ -1,0 +1,10 @@
+flowchart LR
+    DashboardView["Dashboard presentation"] --> CustomerHook["useCustomersOverview"]
+    CustomerHook --> AuthStore["Authentication store"]
+    CustomerHook --> ReactQuery["TanStack Query"]
+    CustomerHook --> OrgQuery["Organizations GraphQL query"]
+    CustomerHook --> DeviceCounts["Device organization counts"]
+    OrgQuery --> ApiClient["API client"]
+    DeviceCounts --> DeviceApi["Devices API query"]
+    CustomerHook --> QueryState["Query state normalization"]
+    CustomerHook --> Rows["OrganizationOverviewRow rows"]

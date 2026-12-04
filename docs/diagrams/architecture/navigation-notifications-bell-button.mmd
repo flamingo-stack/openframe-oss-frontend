@@ -1,0 +1,9 @@
+flowchart LR
+    AppShell["Application Shell"] --> Placement["Navigation Placement"]
+    Placement --> Bell["NotificationsBellButton"]
+    Bell --> Context["Optional Notifications Context"]
+    Context --> Provider["NotificationsProvider"]
+    Provider --> Drawer["Notification Drawer"]
+    Bell --> Header["HeaderButton"]
+    Header --> Icons["Bell or Close Icon"]
+    Bell --> Indicator["Shared Unread Dot"]

@@ -1,0 +1,10 @@
+flowchart LR
+    Input["External URL"] --> Validate["Validate URL"]
+    Validate -->|"public URL"| Fetch["Fetch OG metadata"]
+    Validate -->|"invalid or private-range URL"| Plain["Plain external link"]
+    Fetch --> Data["Normalize OGData"]
+    Data --> Images["Choose image candidate"]
+    Images --> Edge["Sample image edge color"]
+    Edge --> Card["Render preview card"]
+    Fetch -->|"error"| Curated["Use curated fallback"]
+    Curated --> Card

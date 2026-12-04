@@ -1,0 +1,14 @@
+flowchart TD
+    App["Chat Application"] --> Provider["RecordActionsProvider"]
+    Provider --> ChatTree["Descendant Chat Components"]
+    ChatTree --> Card["Record Card"]
+    ChatTree --> Message["Answer Message"]
+    Message --> LinkProvider["MessageRecordLinkProvider"]
+    LinkProvider --> Chip["Record Chip"]
+    Card --> RecordHook["useRecordActions"]
+    Chip --> RecordHook
+    Chip --> LinkHook["useInMessageRecordLink"]
+    RecordHook --> Handlers["RecordActionHandlers"]
+    Handlers --> Discuss["onDiscuss"]
+    Handlers --> Display["onDisplay"]
+    Handlers --> Held["held"]

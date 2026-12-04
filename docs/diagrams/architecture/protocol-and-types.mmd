@@ -1,0 +1,7 @@
+flowchart LR
+    Transport["Binary transport events"] --> Protocol["FileBinaryProtocol"]
+    Protocol --> Payloads["Complete binary payloads"]
+    Control["MeshCentral control messages"] --> Types["Protocol And Types"]
+    Types --> Operations["File operations and transfer managers"]
+    Payloads --> Operations
+    Options["FileManagerOptions callbacks"] --> Operations

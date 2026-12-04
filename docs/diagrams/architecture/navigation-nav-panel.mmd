@@ -1,0 +1,10 @@
+flowchart LR
+    Config["Navigation Configuration"] --> Menu["NavMenu"]
+    Menu --> Classifier["isMegaMenu"]
+    Menu --> Panel["NavPanel"]
+    Header["Header Menu Owner"] -->|"open, motion, handoff"| Panel
+    Panel --> Rows["NavItemRow"]
+    Rows --> Renderer["SiteNavLinkRenderer"]
+    Panel --> Cards["Lazy Feature Cards"]
+    Panel --> Social["Optional Social Content"]
+    Renderer --> Routes["Internal Routes or External URLs"]

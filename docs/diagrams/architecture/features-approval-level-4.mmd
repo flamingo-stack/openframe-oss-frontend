@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Render ApprovalLevelView"] --> Explicit{"loading is true?"}
+    Explicit -->|"Yes"| Skeleton["Render ApprovalLevelSkeleton"]
+    Explicit -->|"No"| Scope{"Loading scope is active?"}
+    Scope -->|"Yes"| Skeleton
+    Scope -->|"No"| EditableCheck{"Can edit?"}
+    EditableCheck -->|"No"| ReadOnly["Render read-only row"]
+    EditableCheck -->|"Yes"| Editable["Render editable selector"]

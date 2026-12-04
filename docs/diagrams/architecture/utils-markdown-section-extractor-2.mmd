@@ -1,0 +1,13 @@
+flowchart TD
+    Caller["Frontend Caller"] --> ExtractSections["extractSections"]
+    ExtractSections --> Options["Merge Default Options"]
+    Options --> ScanHeadings["scanHeadings"]
+    ScanHeadings --> FenceTracker["Fence Tracker"]
+    ScanHeadings --> Frontmatter["Frontmatter and Setext Handling"]
+    ScanHeadings --> HeadingRecords["Scanned Headings"]
+    HeadingRecords --> LevelFilter["Maximum Level Filter"]
+    LevelFilter --> TitleCleanup["Inline Markdown Cleanup"]
+    TitleCleanup --> EmojiCleanup["Optional Emoji Removal"]
+    EmojiCleanup --> Slugger["Heading Slug Generation"]
+    Slugger --> Deduper["Duplicate ID Deduper"]
+    Deduper --> MarkdownSections["MarkdownSection Results"]

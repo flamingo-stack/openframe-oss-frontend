@@ -1,0 +1,10 @@
+flowchart TD
+    Caller["Application Caller"] --> JsonDetailList["JsonDetailList"]
+    JsonDetailList --> InputNormalization["Input Normalization"]
+    InputNormalization --> ObjectRows["Object Detail Rows"]
+    InputNormalization --> ScalarValue["Value Renderer"]
+    ScalarValue --> JsonDetailList
+    JsonDetailList --> ClassNames["cn Utility"]
+    ScalarValue --> RelativeTime["formatRelativeTime Utility"]
+    ObjectRows --> RenderedDetails["Rendered Detail List"]
+    ScalarValue --> RenderedDetails

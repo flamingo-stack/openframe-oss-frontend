@@ -1,0 +1,8 @@
+flowchart TD
+    Render["Consumer renders Toggle"] --> Variants["toggleVariants resolves variant and size"]
+    Variants --> Root["Radix Toggle Root receives final classes"]
+    Root --> Off["data-state=off"]
+    Root --> On["data-state=on"]
+    Off --> Interaction["User activates control"]
+    Interaction --> On
+    On --> Interaction

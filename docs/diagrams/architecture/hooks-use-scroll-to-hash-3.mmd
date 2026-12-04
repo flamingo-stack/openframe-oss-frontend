@@ -1,0 +1,24 @@
+sequenceDiagram
+    participant Page as Page Component
+    participant Hook as useScrollToHash
+    participant Window as Browser Window
+    participant DOM as Document
+    participant Scroll as Scroll Utility
+
+    Page->>Hook: Render with readyDep
+    Hook->>Window: Read location.hash
+    Hook->>DOM: Resolve target element
+    alt Target is available
+        Hook->>Scroll: Scroll target with headerOffset
+    else Target is not available
+        Hook->>Window: Schedule requestAnimationFrame polling
+        Window-->>Hook: Target becomes available
+        Hook->>DOM: Resolve target element
+        Hook->>Scroll: Scroll target with headerOffset
+    end
+    Hook->>Window: Listen for hashchange
+    Window-->>Hook: hashchange event
+    Hook->>DOM: Retry hash resolution
+    Page-->>Hook: Dependency or unmount cleanup
+    Hook->>Window: Remove hashchange listener
+    Hook->>Window: Cancel pending animation frame

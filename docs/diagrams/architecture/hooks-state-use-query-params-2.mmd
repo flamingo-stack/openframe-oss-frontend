@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Hook Mounts Or Query Changes"] --> Parse["Extract Variable Definitions"]
+    Parse --> NeedIntrospection{{"Introspection Enabled And Not Loaded?"}}
+    NeedIntrospection -->|"Yes"| Endpoint{{"Endpoint Available?"}}
+    Endpoint -->|"Yes"| Fetch["Fetch Or Load Cached Schema"]
+    Endpoint -->|"No"| Flatten["Flatten Query Variables"]
+    Fetch --> Flatten
+    NeedIntrospection -->|"No"| Flatten
+    Flatten --> Mapping["Apply Parameter Mapping"]
+    Mapping --> Defaults["Merge Default Values"]
+    Defaults --> Validate["Validate URL Names"]
+    Validate --> Ready["Publish Schema And Set Ready"]
+    Validate --> Failure["Store Initialization Error"]

@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Evaluate Media Query"] --> Pointer["Is Pointer Fine?"]
+    Pointer -->|"No"| Disabled["Return Disabled"]
+    Pointer -->|"Yes"| Hover["Does Environment Support Hover?"]
+    Hover -->|"No"| Disabled
+    Hover -->|"Yes"| Width["Is Viewport At Least 800px?"]
+    Width -->|"No"| Disabled
+    Width -->|"Yes"| Enabled["Return Enabled"]

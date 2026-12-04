@@ -1,0 +1,13 @@
+flowchart LR
+    State["Persisted OTA State"] --> Boot["OtaSession.boot()"]
+    Boot --> Compatible{"Compatible Bundle?"}
+    Compatible -->|"No"| Fallback["Use Built-In Bundle or Drop State"]
+    Compatible -->|"Yes"| Trial["Boot Pending Bundle as Trial"]
+    Trial --> Launches["Count Launches on Disk"]
+    Launches --> Healthy["Trial Succeeds"]
+    Launches --> FailureLimit{"Third Failed Launch?"}
+    FailureLimit -->|"No"| Trial
+    FailureLimit -->|"Yes"| Revert["Restore Active Version"]
+    Revert --> Bad["Mark Pending Version Bad"]
+    Healthy --> Cleanup["Remove Unneeded Bundles"]
+    Bad --> Cleanup

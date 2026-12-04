@@ -1,0 +1,9 @@
+flowchart LR
+    Hub["Announcement Hub Answer"] --> Cache["Announcement Cache"]
+    Cache --> Seed["Pre-Paint HTML Seed"]
+    Seed --> Bar["Announcement Bar Layout"]
+    Gateway["Tenant Gateway Response"] --> Health["Session Health Store"]
+    Tokens["Token Store Events"] --> Health
+    Health --> Requests["Request and Polling Behavior"]
+    GraphQL["GraphQL Errors"] --> Lock["Subscription Lock Signal"]
+    Lock --> UI["Subscription Lock UI"]

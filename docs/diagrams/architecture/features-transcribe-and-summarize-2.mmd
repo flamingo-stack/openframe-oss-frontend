@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Parent as Parent Feature
+    participant Combined as Combined Section
+    participant Enrich as AI Enrich Section
+    participant Editor as Transcript Summary Editor
+
+    Parent->>Combined: Provide state, values, and callbacks
+    Combined->>Enrich: Forward processing and action props
+    Combined->>Editor: Forward summary, transcript, and subtitle props
+    Parent->>Enrich: Respond to onTranscribe callback
+    Enrich-->>Parent: Report action through supplied handlers
+    Editor-->>Parent: Report edited summary, transcript, or subtitles
+    Parent->>Combined: Re-render with updated values

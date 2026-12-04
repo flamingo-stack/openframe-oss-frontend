@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Disabled
+    Disabled --> Connecting: enabled and URL available
+    Connecting --> Connected: connected status
+    Connected --> Connected: same URL and client remains connected
+    Connected --> Reconnecting: disconnected or closed
+    Reconnecting --> Connected: lifecycle reconnect succeeds
+    Connected --> Disabled: disabled or URL removed
+    Connecting --> Disabled: cleanup or URL change
+    Reconnecting --> Disabled: cleanup or URL change
+    Disabled --> [*]: component unmounts

@@ -1,0 +1,9 @@
+flowchart TD
+    Caller["Feature or page"] --> Props["SourceTooltipProps"]
+    Props --> SourceTooltip["SourceTooltip"]
+    SourceTooltip --> FloatingTooltip["FloatingTooltip"]
+    SourceTooltip --> Trigger["Inline Link trigger"]
+    SourceTooltip --> Rows["Source rows"]
+    Rows --> Button["Outline Button links"]
+    Trigger --> Info["Info icon"]
+    Button --> ExternalLink["External-link icon"]

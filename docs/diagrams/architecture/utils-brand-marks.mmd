@@ -1,0 +1,8 @@
+flowchart LR
+    App["Application or UI component"] --> Helper["brandMarkDataUri(name)"]
+    Helper --> Normalize["Lowercase lookup"]
+    Normalize --> Registry["BRAND_MARK_SVGS"]
+    Registry --> Encode["encodeURIComponent(svg)"]
+    Encode --> DataUri["CSS data URI"]
+    Registry --> Missing["No matching key"]
+    Missing --> Empty["Empty string"]

@@ -1,0 +1,6 @@
+flowchart TD
+    Input["Requested Month Offset"] --> Clamp["Clamp to Supported Range"]
+    Clamp --> Key["Build Availability Query Key"]
+    Key --> Query["Fetch Meeting Availability"]
+    LinkChange["Meeting ID Changes"] --> Reset["Reset Offset to Zero"]
+    Reset --> Key

@@ -1,0 +1,18 @@
+flowchart TD
+    Start["Render Menu"] --> ReadItems["Read Items Array"]
+    ReadItems --> HasHref{"Has href?"}
+    HasHref -->|"Yes"| LinkEntry["Render Link Entry"]
+    HasHref -->|"No"| ActionEntry["Render Action Entry"]
+    LinkEntry --> DisabledLink{"Disabled?"}
+    DisabledLink -->|"Yes"| BlockLink["Prevent Default and Stop Propagation"]
+    DisabledLink -->|"No"| Navigate["Run Optional Handler and Navigate"]
+    ActionEntry --> DisabledAction{"Disabled?"}
+    DisabledAction -->|"Yes"| IgnoreAction["Dropdown Item Remains Disabled"]
+    DisabledAction -->|"No"| RunAction["Stop Propagation and Run Handler"]
+    BlockLink --> NextItem["Render Next Item"]
+    Navigate --> NextItem
+    IgnoreAction --> NextItem
+    RunAction --> NextItem
+    NextItem --> MoreItems{"More Items?"}
+    MoreItems -->|"Yes"| HasHref
+    MoreItems -->|"No"| Complete["Menu Content Complete"]

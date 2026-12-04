@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Surface as "Feature Surface"
+    participant Avatar as "AgentAvatar"
+    participant Scope as "Loading Scope"
+    participant Identity as "Identity Resolver"
+    participant Mark as "AgentMark"
+    participant Icon as "Image Or Icon Library"
+    Surface->>Avatar: "Pass agent slug and pixel size"
+    Avatar->>Scope: "Read loading state"
+    Scope-->>Avatar: "Return loading or ready"
+    alt loading
+        Avatar-->>Surface: "Render same-size skeleton"
+    else ready
+        Avatar->>Mark: "Render mark in fixed frame"
+        Mark->>Identity: "Resolve identity icon"
+        Identity-->>Mark: "Return picture URL, glyph name, or neither"
+        Mark->>Icon: "Render selected visual"
+        Icon-->>Surface: "Display stable agent avatar"
+    end

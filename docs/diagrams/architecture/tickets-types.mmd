@@ -1,0 +1,7 @@
+flowchart LR
+    Server["Ticket API and SSE producer"] --> Contracts["Tickets Types contracts"]
+    Contracts --> List["Ticket list and rows"]
+    Contracts --> Drawer["Ticket detail drawer"]
+    Contracts --> Actions["Ticket action helpers"]
+    Contracts --> Live["Live provider and unread state"]
+    Contracts --> Delivery["Linked delivery presentation"]

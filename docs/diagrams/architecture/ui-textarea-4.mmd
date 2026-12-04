@@ -1,0 +1,8 @@
+flowchart LR
+    User["User input"] --> Browser["Native textarea"]
+    Browser --> Change["onChange / onInput"]
+    Change --> Parent["Parent state or form library"]
+    Parent --> Value["value or defaultValue"]
+    Value --> Browser
+    Parent --> Status["invalid and error props"]
+    Status --> Surface["Field styling and message"]

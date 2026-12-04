@@ -1,0 +1,8 @@
+flowchart TD
+    Caller["Feature or Page"] --> Grid["BrandAssociationGrid"]
+    Grid --> Layout["Column and Row Calculation"]
+    Grid --> Borders["Responsive Border Calculation"]
+    Grid --> Card["BrandAssociationCard"]
+    Card --> Icon["Icon Element or Component"]
+    Card --> Action["Platform or External Browse Action"]
+    Action --> Runtime["Shared Navigation Runtime"]

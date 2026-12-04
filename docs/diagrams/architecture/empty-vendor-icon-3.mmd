@@ -1,0 +1,8 @@
+sequenceDiagram
+    participant Parent as "Parent component"
+    participant Icon as "EmptyVendorIcon"
+    participant Browser as "Browser SVG renderer"
+    Parent->>Icon: "Render with optional className"
+    Icon->>Browser: "Return SVG element tree"
+    Browser->>Browser: "Resolve pattern and embedded image"
+    Browser-->>Parent: "Display fallback vendor icon"

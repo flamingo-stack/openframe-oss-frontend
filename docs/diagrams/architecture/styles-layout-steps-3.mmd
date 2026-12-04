@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Config as Tailwind configuration
+    participant Steps as LAYOUT_STEPS
+    participant Hooks as Responsive helpers
+    participant UI as Application UI
+    Config->>Steps: Read named layout steps
+    Steps-->>Config: Return viewport and content thresholds
+    Config->>UI: Generate responsive class names
+    Hooks->>Steps: Read matching threshold definitions
+    Steps-->>Hooks: Return immutable step values
+    Hooks->>UI: Report responsive state
+    UI->>UI: Combine classes and runtime state

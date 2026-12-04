@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant User
+    participant Component
+    participant Browser
+    participant Server
+    participant Parent
+    User->>Component: Click upload or replace
+    Component->>Browser: Open hidden file input
+    Browser-->>Component: Selected File
+    Component->>Component: Validate type and size
+    alt Deferred preview
+        Component->>Browser: Read file as data URL
+        Browser-->>Component: Data URL
+        Component-->>Parent: onChange(data URL)
+    else Immediate upload
+        Component->>Server: POST multipart file
+        Server-->>Component: JSON upload response
+        Component->>Component: Extract stored URL
+        Component-->>Parent: onChange(stored URL)
+    end
+    Component->>Component: Clear input value

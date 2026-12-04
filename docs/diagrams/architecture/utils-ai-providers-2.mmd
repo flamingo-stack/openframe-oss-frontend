@@ -1,0 +1,10 @@
+flowchart TD
+    Input["Provider key and optional stated metadata"] --> Split["Lowercase and split key"]
+    Split --> Known{"Known registry entry?"}
+    Known -->|"Yes"| KnownValues["Use registry label and icon"]
+    Known -->|"No"| Fallback["Build label and icon from key"]
+    Input --> Override["Check stated label and icon"]
+    KnownValues --> Merge["Resolve each field independently"]
+    Fallback --> Merge
+    Override --> Merge
+    Merge --> Output["Return AiProvider"]

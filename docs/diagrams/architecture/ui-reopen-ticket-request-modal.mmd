@@ -1,0 +1,7 @@
+flowchart LR
+    User["End User"] --> Modal["Ui Reopen Ticket Request Modal"]
+    Modal --> Controls["Reason And Handoff Controls"]
+    Controls --> Selection["Normalized Reopen Ticket Request Selection"]
+    Selection --> Consumer["Consumer On Confirm Handler"]
+    Consumer --> Backend["Ticket Reopen Request"]
+    Modal --> Primitives["Modal, Button, Textarea, And Checkbox Primitives"]

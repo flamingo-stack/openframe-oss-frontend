@@ -1,0 +1,9 @@
+flowchart LR
+    Catalog["Dynamic platform catalog"] --> Manager["SocialLinksManager"]
+    LinkData["Controlled SocialLink array"] --> Manager
+    Manager --> SharedUi["Shared UI primitives"]
+    Manager --> PlatformUtils["Social platform utilities"]
+    Manager --> Callback["onChange callback"]
+    Callback --> FormState["Parent form or draft state"]
+    FormState --> Persistence["Application persistence"]
+    Persistence --> ServerRules["Server visibility and validation"]

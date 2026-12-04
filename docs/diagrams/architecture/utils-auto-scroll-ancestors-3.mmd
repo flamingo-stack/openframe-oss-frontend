@@ -1,0 +1,13 @@
+flowchart TD
+    Element["Dragged Element"] --> FindAncestors["Find Scrollable Ancestors"]
+    FindAncestors --> AncestorOne["Nearest Scrollable Ancestor"]
+    FindAncestors --> AncestorTwo["Outer Scrollable Ancestor"]
+    FindAncestors --> AncestorMore["Additional Scrollable Ancestors"]
+    AncestorOne --> RegisterOne["Register Both-Way Scrolling"]
+    AncestorTwo --> RegisterTwo["Register Both-Way Scrolling"]
+    AncestorMore --> RegisterMore["Register Both-Way Scrolling"]
+    Element --> Window["Register Window Scrolling"]
+    RegisterOne --> Combined["Combined Cleanup"]
+    RegisterTwo --> Combined
+    RegisterMore --> Combined
+    Window --> Combined

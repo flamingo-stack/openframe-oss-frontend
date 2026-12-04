@@ -1,0 +1,14 @@
+flowchart TD
+    Parent["Feature Editor Parent"] --> Props["SEOEditorPreviewProps"]
+    Props --> Editor["SEOEditorPreview"]
+    Editor --> Fields["Controlled SEO Fields"]
+    Editor --> Upload["OG Image Upload Workflow"]
+    Editor --> Fallbacks["Fallback Resolution"]
+    Editor --> Preview["Social Media Preview"]
+    Fields --> Callbacks["Parent Change Callbacks"]
+    Upload --> UploadCallback["Parent Upload Callback"]
+    UploadCallback --> Callbacks
+    Editor --> Core["OpenFrame Frontend Core"]
+    Core --> UI["Input, Textarea, Field, Label, Button"]
+    Core --> Media["Image and Media-Type Utilities"]
+    Core --> AI["AI and Confidence Indicators"]

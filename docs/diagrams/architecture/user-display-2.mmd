@@ -1,0 +1,16 @@
+flowchart TD
+    Start["Receive UserDisplay properties"] --> Resolve["Resolve avatar URL with useProxiedImageUrl"]
+    Resolve --> Loading{{"Loading scope active?"}}
+    Loading -->|"Yes"| Skeleton["Render UserDisplaySkeleton"]
+    Loading -->|"No"| AvatarRow["Render avatar-and-text row"]
+    Skeleton --> LoadingAvatar["Render loading SquareAvatar"]
+    Skeleton --> LoadingText["Render name skeleton and optional subtitle skeleton"]
+    AvatarRow --> LoadedAvatar["Render SquareAvatar with proxied source or name fallback"]
+    AvatarRow --> Name["Render truncated name"]
+    AvatarRow --> Subtitle{{"Subtitle is truthy?"}}
+    Subtitle -->|"Yes"| Secondary["Render truncated secondary text"]
+    Subtitle -->|"No"| Complete["Finish row"]
+    LoadedAvatar --> Complete
+    Name --> Complete
+    Secondary --> Complete
+    LoadingText --> Complete

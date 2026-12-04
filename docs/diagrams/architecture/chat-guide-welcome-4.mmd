@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Host as Host
+    participant Welcome as GuideWelcome
+    participant Set as QuickActionSet
+    participant User as User
+    Host->>Welcome: Provide quickActions and onQuickAction
+    Welcome->>Welcome: Map actions with useMemo
+    Welcome->>Set: Pass chips, loading, and showTopic
+    Set-->>User: Render action chips and optional topic label
+    User->>Set: Activate a chip
+    Set->>Welcome: Invoke mapped onSelect
+    Welcome->>Host: Invoke onQuickAction(action)
+    Host->>Host: Send action.prompt or action.label

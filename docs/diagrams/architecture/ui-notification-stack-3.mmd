@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Host as Host application
+    participant Stack as NotificationStack
+    participant Timer as Fold timer
+    participant Motion as Motion layer
+    Host->>Stack: Pass larger oldest-first items array
+    Stack->>Stack: Increase whole count and mark arrival
+    Stack->>Motion: Render newest item at visual top
+    Motion-->>Host: Animate arrival and push existing cards down
+    Stack->>Timer: Start linger timer
+    Timer-->>Stack: Linger period completes
+    Stack->>Motion: Remove oldest whole card
+    Motion-->>Host: Fold card behind the cards above it
+    Stack->>Timer: Start fold interval timer
+    Timer-->>Stack: Next interval completes
+    Stack->>Motion: Fold the next oldest whole card

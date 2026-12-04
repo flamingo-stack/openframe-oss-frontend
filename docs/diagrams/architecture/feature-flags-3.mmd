@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Application Mounts"] --> Session["Read Authentication Session"]
+    Session --> Ready{{"Session Ready?"}}
+    Ready -->|"No"| Wait["Wait Without Fetching"]
+    Ready -->|"Yes"| Authenticated{{"Authenticated?"}}
+    Authenticated -->|"No"| SignedOut["Reset Session Coordination"]
+    Authenticated -->|"Yes"| Shared{{"SaaS Shared Mode?"}}
+    Shared -->|"Yes"| SharedLoaded["Mark Flags Loaded"]
+    Shared -->|"No"| Fetch["Fetch Feature Flags"]
+    Fetch --> Result{{"Request Result"}}
+    Result -->|"Success"| SetFlags["Store Server Flags"]
+    Result -->|"Error"| Defaults["Mark Loaded, Use Defaults"]
+    Result -->|"Offline"| Defaults

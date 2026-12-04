@@ -1,0 +1,11 @@
+flowchart LR
+    Query["URL Query Parameters"] --> Normalize["Normalize Page And Filters"]
+    Normalize --> Request["Build Limit And Offset Request"]
+    Request --> Fetch["useSelfFetch"]
+    Fetch --> Response["ProductReleaseListResponse"]
+    Response --> Items["Release Data"]
+    Response --> Count["Total Count"]
+    Response --> Sync["Sync Metadata"]
+    Items --> Cards["Release Cards"]
+    Count --> Pages["Total Page Calculation"]
+    Sync --> PageSync["Page Data Sync"]

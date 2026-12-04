@@ -1,0 +1,9 @@
+flowchart LR
+    Transport["Hub, NATS, or history"] --> Entry["ChatStreamEntry"]
+    Entry --> Batcher["DeltaBatcher"]
+    Batcher --> Store["ChatDialogStore"]
+    Store --> Reducer["ChatStreamReducer"]
+    Reducer --> Accumulator["applyChunkToMessages"]
+    Reducer --> Snapshot["Immutable thread snapshot"]
+    Store --> Projection["Cross-side approval and tool projection"]
+    Snapshot --> UI["Chat thread and message UI"]

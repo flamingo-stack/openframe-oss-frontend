@@ -1,0 +1,6 @@
+flowchart LR
+    Input["OS input"] --> LabelHelper["getOSLabel"]
+    LabelHelper --> Normalize["normalizeOSType"]
+    Normalize --> Known{"Known OS?"}
+    Known -->|"Yes"| SharedLabel["Canonical label from osLabels"]
+    Known -->|"No"| Fallback["Original input or Unknown"]

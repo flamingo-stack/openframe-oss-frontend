@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Surface as Walkthrough Surface
+    participant Module as Utils Dismissal Storage
+    participant Cookie as Shared Cookie Primitives
+    participant Browser as Browser Cookie Storage
+    Surface->>Module: Build key from platform
+    Module-->>Surface: Platform cookie name
+    Surface->>Module: Check walkthrough ID
+    Module->>Cookie: Read and match key and ID
+    Cookie->>Browser: Read cookie
+    Browser-->>Cookie: Stored dismissal value
+    Cookie-->>Module: Match result
+    Module-->>Surface: Dismissed or not dismissed
+    Surface->>Module: Persist dismissal after user action
+    Module->>Cookie: Write key and walkthrough ID
+    Cookie->>Browser: Store dismissal value

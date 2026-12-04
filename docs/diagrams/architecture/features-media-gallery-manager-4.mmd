@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant User
+    participant Gallery as MediaGalleryManager
+    participant Intake as useMediaIntake
+    participant Store as Upload Callback
+    participant Parent as Consumer State
+
+    User->>Gallery: Select or drop multiple files
+    Gallery->>Intake: Start intake batch
+    loop Each accepted file
+        Intake->>Store: Upload file and media type
+        Store-->>Intake: Return stored URL
+        Intake-->>Gallery: onUploaded(file, type, URL)
+        Gallery->>Gallery: Append to batchRef or latest mediaRef
+        Gallery-->>Parent: onChange(next media)
+        Gallery-->>User: Remove one pending tile
+    end
+    Intake-->>Gallery: busy becomes false
+    Gallery->>Gallery: Clear batchRef

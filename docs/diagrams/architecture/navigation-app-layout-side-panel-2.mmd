@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Resolve Available Layout"] --> Mobile{"Mobile viewport?"}
+    Mobile -->|"Yes"| OpenMobile{"Panel open?"}
+    OpenMobile -->|"Yes"| Overlay["Overlay"]
+    OpenMobile -->|"No"| HiddenMobile["Hidden"]
+    Mobile -->|"No"| Room{"Room for content and minimum panel?"}
+    Room -->|"No"| OpenDesktop{"Panel open?"}
+    OpenDesktop -->|"Yes"| Full["Full"]
+    OpenDesktop -->|"No"| HiddenDesktop["Hidden"]
+    Room -->|"Yes"| Expanded{"Size is expanded?"}
+    Expanded -->|"Yes"| Full
+    Expanded -->|"No"| Docked["Docked"]

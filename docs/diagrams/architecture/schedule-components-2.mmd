@@ -1,0 +1,5 @@
+flowchart TD
+    Trigger["Schedule Trigger"] --> Check{"Event Trigger?"}
+    Check -->|"Yes"| EventTabs["Scripts, Devices, Executions"]
+    Check -->|"No"| StandardTabs["Scripts, Devices, Runs, Executions"]
+    Check -->|"Unknown"| StableTabs["Scripts, Devices, Executions"]

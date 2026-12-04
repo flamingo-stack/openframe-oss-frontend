@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Page as Signup Page
+    participant Capture as Capture Component
+    participant Store as Browser State
+    participant Auth as Authentication Hook
+    participant Attr as Registration Attribution
+    participant API as Registration API
+
+    Page->>Capture: Mount on page load
+    Capture->>Attr: captureAttributionFromUrl()
+    Attr->>Store: Save visits and handoff values
+    Page->>Auth: Submit signup
+    Auth->>Attr: collectRegistrationAttribution()
+    Attr->>Store: Read cookies and retained values
+    Attr-->>Auth: Normalized Touchpoint
+    Auth->>API: Send body or flattened SSO parameters

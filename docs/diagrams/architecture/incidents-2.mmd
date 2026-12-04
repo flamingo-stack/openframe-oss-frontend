@@ -1,0 +1,10 @@
+flowchart TD
+    Fragment["Relay insight fragment"] --> Read["readInlineData"]
+    Read --> RowMap["toIncidentRow"]
+    RowMap --> Device["Resolve device name and device presence"]
+    RowMap --> User["Resolve assignee summary"]
+    RowMap --> RowModel["IncidentRow"]
+    Read --> DetailMap["toIncident"]
+    DetailMap --> Evidence["Normalize query evidence cells"]
+    DetailMap --> Image["Resolve organization image"]
+    DetailMap --> DetailModel["Incident"]

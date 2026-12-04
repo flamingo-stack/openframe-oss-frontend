@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Anonymous
+    Anonymous --> Loading: "enabled request starts"
+    Loading --> Resolved: "successful response"
+    Loading --> Anonymous: "failure or non-success response"
+    Resolved --> Loading: "URL or proxy email changes"
+    Resolved --> Anonymous: "provider disabled"
+    Loading --> Anonymous: "provider disabled or cleanup"

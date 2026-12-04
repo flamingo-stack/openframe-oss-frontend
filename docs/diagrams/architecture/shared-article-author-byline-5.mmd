@@ -1,0 +1,12 @@
+flowchart TD
+    AvatarInput["Avatar Prop"] --> HasAvatar{{"Avatar URL Present?"}}
+    HasAvatar -->|"No"| Placeholder["Circular User Placeholder"]
+    HasAvatar -->|"Yes"| HostMapper{{"Host Mapper Provided?"}}
+    HostMapper -->|"Yes"| Mapped["Use proxyImageUrl Result"]
+    HostMapper -->|"No"| RuntimeProxy["Try Ambient Runtime Proxy"]
+    RuntimeProxy --> RuntimeResult{{"Proxy URL Available?"}}
+    RuntimeResult -->|"Yes"| Proxied["Use Proxied URL"]
+    RuntimeResult -->|"No"| Original["Use Original URL"]
+    Mapped --> Image["Render Image Shim"]
+    Proxied --> Image
+    Original --> Image

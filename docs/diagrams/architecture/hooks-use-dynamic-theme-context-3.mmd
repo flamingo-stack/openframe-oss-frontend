@@ -1,0 +1,9 @@
+flowchart TD
+    Request["Consumer requests theme context"] --> Defaults["Create default context"]
+    Defaults --> Read["Read theme values"]
+    Defaults --> Color["Call color helper"]
+    Defaults --> Mutation["Call mutation or transition"]
+    Read --> Light["theme = light, isDark = false"]
+    Color --> Identity["Return input color"]
+    Color --> Text["Return #000000 for text selection"]
+    Mutation --> NoOp["No side effect"]

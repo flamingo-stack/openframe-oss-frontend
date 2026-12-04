@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User
+    participant Host
+    participant Form
+    participant Auth as Authentication service
+    User->>Form: Enter email or account details
+    Form-->>Host: Change callback
+    Host->>Auth: Validate, discover, or submit
+    Auth-->>Host: Status, errors, or next-step data
+    Host-->>Form: Controlled values and UI state
+    User->>Form: Select provider or submit
+    Form-->>Host: Action callback
+    Host->>Auth: Start authentication transition
+    Auth-->>Host: Result or pending identity
+    Host-->>Form: Updated flow state

@@ -1,0 +1,10 @@
+flowchart LR
+    Fetch["Fetched history pages"] --> Flatten["Chronological page flattening"]
+    Flatten --> Process["Processed history messages"]
+    Stream["Realtime chunks"] --> Reduce["Realtime message reducer"]
+    Reduce --> Existing["Existing host messages"]
+    Process --> Merge["History Merge"]
+    Existing --> Merge
+    Watermarks["Fetch time and stream watermarks"] --> Merge
+    Merge --> Store["Chronological host store"]
+    Store --> Chat["Chat rendering"]

@@ -1,0 +1,5 @@
+flowchart TD
+    Input["Tool identifier"] --> Validate["Constrain to ToolType"]
+    Validate --> Lookup["Read toolLabels"]
+    Lookup --> Render["Render human-readable label"]
+    Render --> User["User-facing tool name"]

@@ -1,0 +1,11 @@
+flowchart LR
+    Request["Guide Request"] --> Read["Read Initial Data or Fetch by Slug"]
+    Read --> Loading{"Guide Available?"}
+    Loading -->|"No"| Skeleton["Loading Fallback and Field Skeletons"]
+    Loading -->|"Yes"| Metadata["Tags and Metadata"]
+    Metadata --> Video["Optional Main and Highlight Video"]
+    Video --> Body["Markdown Article Body"]
+    Body --> Bites["Published Video Bites"]
+    Bites --> Author["Author Byline"]
+    Author --> Related["Same-Section Related Guides"]
+    Related --> Slot["Host Related Content Slot"]

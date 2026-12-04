@@ -1,0 +1,10 @@
+flowchart TD
+    Configure["Host configures trigger"] --> Mount["Trigger mounts"]
+    Mount --> Accessible["Accessible label is resolved"]
+    Accessible --> Visual["Glyph and classes are resolved"]
+    Visual --> ButtonMount["Shared button mounts"]
+    ButtonMount --> Idle["Button waits for interaction"]
+    Idle --> Click["User activates trigger"]
+    Click --> MenuOpen["Menu trigger opens actions menu"]
+    MenuOpen --> Select["User selects an action"]
+    Select --> HostAction["Host handles selected action"]

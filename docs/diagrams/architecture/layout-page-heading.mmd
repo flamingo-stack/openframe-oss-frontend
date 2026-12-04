@@ -1,0 +1,12 @@
+flowchart TD
+    Consumer["Application Page or Section"] --> PageHeading["PageHeading"]
+    Consumer --> SectionHeading["SectionHeading"]
+    Consumer --> HeadingLines["HeadingLines"]
+    PageHeading --> PageTitle["PageTitle from Page Picture"]
+    SectionHeading --> PageTitle
+    SectionHeading --> Skeleton["SectionHeadingSkeleton"]
+    Skeleton --> UnifiedSkeleton["Unified Skeleton Primitives"]
+    PageHeading --> AccentMarks["accentSentenceMarks"]
+    SectionHeading --> AccentMarks
+    AccentMarks --> AccentClass["headingAccentClass"]
+    AccentClass --> PlatformIdentity["Platform Identity Utilities"]

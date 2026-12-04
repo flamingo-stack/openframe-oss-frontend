@@ -1,0 +1,16 @@
+flowchart TD
+    Items["Input items"] --> Empty{"Items present?"}
+    Empty -->|"No"| Null["Render nothing"]
+    Empty -->|"Yes"| Convert["Map to QuickActionChip records"]
+    Convert --> Select{"onSelect supplied?"}
+    Select -->|"Yes"| Buttons["Interactive chip buttons"]
+    Select -->|"No"| Tags["Decorative chip tags"]
+    Buttons --> Wall["QuickActionWall"]
+    Tags --> Wall
+    Wall --> Layout["Horizontal flex-nowrap layout"]
+    Layout --> Overflow{"One copy overflows?"}
+    Overflow -->|"No"| Static["One natural copy"]
+    Overflow -->|"Yes"| Copies["Primary plus clone copy"]
+    Copies --> Motion{"Animated mode and motion allowed?"}
+    Motion -->|"No"| Frozen["Static or native-scroll fallback"]
+    Motion -->|"Yes"| Moving["Position-based marquee"]

@@ -1,0 +1,5 @@
+flowchart TD
+    Start["User clicks policy link"] --> Stop["PolicyLink stops propagation"]
+    Stop --> Navigate["Browser opens policy destination"]
+    Stop --> Ancestor["Ancestor consent control does not receive click"]
+    Ancestor --> Stable["Checkbox state remains unchanged"]

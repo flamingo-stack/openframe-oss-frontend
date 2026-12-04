@@ -1,0 +1,10 @@
+flowchart TD
+    Measure["Measure frame client width"] --> Threshold{"Width at least scaleFrom?"}
+    Threshold -->|"No"| Native["Native narrow layout"]
+    Threshold -->|"Yes"| DesignCheck{"Width below designWidth?"}
+    DesignCheck -->|"Yes"| Scaled["Design-width layout, transformed to frame"]
+    DesignCheck -->|"No"| NativeWide["Native full-width layout"]
+    Scaled --> CssScale["Write --product-screen-scale"]
+    Native --> Render["Render one child tree"]
+    NativeWide --> Render
+    CssScale --> Render

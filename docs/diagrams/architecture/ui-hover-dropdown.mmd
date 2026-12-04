@@ -1,0 +1,9 @@
+flowchart LR
+    Trigger["Trigger content"] --> Dropdown["HoverDropdown"]
+    Dropdown --> State["Open state and hide timer"]
+    Dropdown --> Placement["Viewport placement"]
+    Dropdown --> Portal["Portal host"]
+    Portal --> Panel["Fixed dropdown panel"]
+    Panel --> Rows["Link, button, or label rows"]
+    Rows --> Renderer["Optional renderAnchor"]
+    Renderer --> Navigation["Caller-owned navigation"]

@@ -1,0 +1,9 @@
+flowchart LR
+    Request["Server Request"] --> Signals["User-Agent and Client Hints"]
+    Browser["Browser Runtime"] --> Signals
+    Signals --> Detect["Utils Visitor Os"]
+    Detect --> Desktop["Desktop OS Selection"]
+    Detect --> Shortcut["Shortcut Label"]
+    Detect --> Paint["Before-Paint Document Attribute"]
+    Desktop --> Download["Desktop Download Experience"]
+    Paint --> CSS["System-Specific CSS Variant"]

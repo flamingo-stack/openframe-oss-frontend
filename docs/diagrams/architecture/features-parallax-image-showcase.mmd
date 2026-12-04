@@ -1,0 +1,16 @@
+flowchart TD
+    Caller["Feature Page"] --> Showcase["ParallaxImageShowcase"]
+    Showcase --> Positioning["Position-Based Image Selection"]
+    Showcase --> Motion["Scroll and Pointer Motion"]
+    Showcase --> Layout["Layout Renderer"]
+    Layout --> Layered["Non-Boxed Layout"]
+    Layout --> Boxed["Boxed Layout"]
+    Layout --> Grid["Grid Layout"]
+    Positioning --> Layered
+    Positioning --> Boxed
+    Positioning --> Grid
+    Motion --> Layered
+    Motion --> Boxed
+    Motion --> Grid
+    Layout --> ImageShim["Next Image Shim"]
+    ImageShim --> ImageSizing["Shared Image Slot Sizes"]

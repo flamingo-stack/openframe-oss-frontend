@@ -1,0 +1,5 @@
+flowchart LR
+    Source["Attachment Tray State"] --> Summary["OpenFrameTraySummary"]
+    Summary --> Counter["OpenFrameAttachmentCounter"]
+    Counter --> Surface["Chat Composer Input Row"]
+    Summary --> Policy["Attachment And Send Policy"]

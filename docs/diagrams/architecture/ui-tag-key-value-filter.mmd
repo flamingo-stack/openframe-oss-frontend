@@ -1,0 +1,10 @@
+flowchart TD
+    Parent["Parent Filter State"] -->|"keys, selectedTags"| Filter["TagKeyValueFilter"]
+    Filter --> Parse["Parse key:value tags"]
+    Parse --> Active["Active key set"]
+    Active --> KeyList["Tag key checkbox list"]
+    Active --> ValueLists["Active key value sections"]
+    KeyList --> Row["FilterCheckboxItem"]
+    ValueLists --> Row
+    Row -->|"checked change"| Toggle["Key or value toggle handler"]
+    Toggle -->|"onTagsChange(tags)"| Parent

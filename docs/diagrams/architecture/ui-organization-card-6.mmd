@@ -1,0 +1,18 @@
+flowchart TD
+    Input["Organization Record and Card Props"] --> Scope["Read Loading Scope"]
+    Scope -->|"loading"| Placeholder["Render Skeleton"]
+    Scope -->|"ready"| ResolveImage["Resolve Fetched Image or Organization Image"]
+    ResolveImage --> RenderHeader["Render Header"]
+    Input --> ResolveDescriptor["Resolve Industry, Tier, Website, or Default"]
+    ResolveDescriptor --> RenderHeader
+    Input --> RenderDescription["Render Description or Em Dash"]
+    Input --> ResolveFooter["Choose Custom Footer or Footer Stats"]
+    ResolveFooter --> RenderFooter["Render Footer"]
+    Input --> ResolveAction["Choose Device Count or Action Button"]
+    ResolveAction --> RenderTopRight["Render Top-Right Content"]
+    RenderHeader --> Surface["Card Surface"]
+    RenderDescription --> Surface
+    RenderFooter --> Surface
+    RenderTopRight --> Surface
+    Surface -->|"href supplied"| Destination["Parent-Provided Destination"]
+    Surface -->|"action clicked"| Callback["Parent-Provided Callback"]

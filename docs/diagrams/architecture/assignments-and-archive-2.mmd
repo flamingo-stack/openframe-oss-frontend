@@ -1,0 +1,23 @@
+classDiagram
+    class AssignedArticlesTarget {
+        +AssignmentTargetType targetType
+        +string targetId
+    }
+    class ArticleOption {
+        +string value
+        +string label
+    }
+    class AssignArticleModalProps {
+        +AssignedArticlesTarget target
+        +boolean isOpen
+        +function onClose
+        +function onAssigned
+    }
+    class UnarchiveArticleModalProps {
+        +KnowledgeBaseItem article
+        +boolean isOpen
+        +function onClose
+    }
+    AssignedArticlesTarget --> AssignArticleModalProps : supplies target
+    AssignArticleModalProps --> ArticleOption : selects many
+    UnarchiveArticleModalProps --> KnowledgeBaseItem : reads fragment

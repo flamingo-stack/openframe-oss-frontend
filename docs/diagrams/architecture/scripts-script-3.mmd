@@ -1,0 +1,23 @@
+sequenceDiagram
+    participant User
+    participant Form as "Script Form"
+    participant Validation as "Zod and React Hook Form"
+    participant Relay as "Relay Mutation"
+    participant Router
+
+    User->>Form: Click Save
+    Form->>Validation: Validate fields
+    alt Validation fails
+        Validation-->>Form: Field errors
+        Form->>User: Toast and scroll to first invalid field
+    else Validation succeeds
+        Form->>Relay: Create or update script
+        alt Mutation succeeds
+            Relay-->>Form: Script identifier and status
+            Form->>User: Success toast
+            Form->>Router: Navigate to script details or list
+        else Mutation fails
+            Relay-->>Form: Error
+            Form->>User: Error toast
+        end
+    end

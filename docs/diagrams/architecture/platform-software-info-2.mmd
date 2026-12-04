@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Render SoftwareInfo"] --> Outer["Create Outer Vertical Container"]
+    Outer --> NameRow["Create Name Row"]
+    NameRow --> RequiredName["Render name"]
+    RequiredName --> HasVersion{"version provided?"}
+    HasVersion -->|"Yes"| VersionBadge["Render Version Badge"]
+    HasVersion -->|"No"| VendorCheck{"vendor provided?"}
+    VersionBadge --> VendorCheck
+    VendorCheck -->|"Yes"| VendorLabel["Render Vendor Label"]
+    VendorCheck -->|"No"| Done["Complete Render"]
+    VendorLabel --> Done

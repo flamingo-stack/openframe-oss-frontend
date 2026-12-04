@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Inactive
+    Inactive --> Pending: user activates destination
+    Pending --> Active: pathname matches destination
+    Pending --> Inactive: navigation leaves destination
+    Active --> Pending: user selects another destination
+    Active --> [*]: component leaves the sidebar

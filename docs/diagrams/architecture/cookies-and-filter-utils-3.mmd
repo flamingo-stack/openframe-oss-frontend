@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Caller as "Application Caller"
+    participant Utility as "Cookie Utility"
+    participant Browser as "Browser Cookie Jar"
+
+    Caller->>Utility: writeCookie(attributes)
+    Utility->>Utility: Encode value and serialize attributes
+    Utility->>Browser: Assign document.cookie
+    Browser-->>Utility: Browser accepts or rejects write
+    Caller->>Utility: readCookie(name)
+    Utility->>Browser: Read document.cookie
+    Browser-->>Utility: Cookie string
+    Utility->>Utility: Match name and decode value
+    Utility-->>Caller: string or undefined

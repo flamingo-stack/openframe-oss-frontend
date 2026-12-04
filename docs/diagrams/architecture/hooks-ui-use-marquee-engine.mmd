@@ -1,0 +1,14 @@
+flowchart LR
+    Caller["Marquee Surface"] --> Hook["useMarqueeEngine"]
+    Options["Current Options"] --> Hook
+    Hook --> Float["Floating Position Ref"]
+    Hook --> Envelope["Velocity Envelope"]
+    Hook --> Wrap["Seam Wrapping"]
+    Hook --> Glide["Optional Glide Movement"]
+    Float --> Apply["apply(pos)"]
+    Apply --> Scroll["Scrollable Driver"]
+    Apply --> Transform["Transform Driver"]
+    Scroll --> ReadBack["readBack()"]
+    ReadBack --> Hook
+    Caller --> Pause["isPaused(now)"]
+    Pause --> Hook

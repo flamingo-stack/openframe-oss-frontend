@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Router
+    participant Tree
+    participant Utils as "Title utilities"
+    participant Viewer
+    Router->>Tree: Resolve route
+    Tree-->>Utils: Selected node
+    Router->>Viewer: Request document content
+    Viewer->>Utils: Check selected and own paths
+    Utils-->>Viewer: Page title and cleaned content
+    Viewer-->>Viewer: Render heading and body

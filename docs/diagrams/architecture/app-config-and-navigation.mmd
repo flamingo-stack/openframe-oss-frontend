@@ -1,0 +1,12 @@
+flowchart LR
+    Env["Runtime Environment"] --> Runtime["Runtime Configuration"]
+    Runtime --> App["App Configuration"]
+    App --> Shell["Web Shell"]
+    Flags["Feature Flags"] --> Navigation["Navigation Configuration"]
+    Routes["Route Definitions"] --> Navigation
+    Notifications["Unread Counts"] --> Navigation
+    Navigation --> Shell
+    Auth["Auth and Token Stores"] --> Nats["NATS App Configuration"]
+    Runtime --> Nats
+    Nats --> NatsProvider["NATS Provider"]
+    NatsProvider --> Realtime["Realtime Features"]

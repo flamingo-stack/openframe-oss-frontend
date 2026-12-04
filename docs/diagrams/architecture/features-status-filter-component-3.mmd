@@ -1,0 +1,18 @@
+flowchart TD
+    Start["Receive Props"] --> FilterAll["Remove Option With Value all"]
+    FilterAll --> ScopeCheck{{"Loading Scope Or loading?"}}
+    ScopeCheck -->|"Yes"| KnownOptions{{"Known Option Labels?"}}
+    KnownOptions -->|"Yes"| RealLabels["Render Label Buttons And Pending Bars"]
+    KnownOptions -->|"No"| PlaceholderPills["Render Skeleton Pills"]
+    RealLabels --> SkeletonCount{{"showCount?"}}
+    PlaceholderPills --> SkeletonCount
+    ScopeCheck -->|"No"| ReadyRow["Render Interactive Row"]
+    ReadyRow --> AllCheck{{"showAll?"}}
+    AllCheck -->|"Yes"| AllButton["Render All Button"]
+    AllCheck -->|"No"| OptionButtons["Render Option Buttons"]
+    AllButton --> OptionButtons
+    OptionButtons --> CountCheck{{"showCount?"}}
+    CountCheck -->|"Yes"| CountValue["Render Count And items"]
+    CountCheck -->|"No"| Finish["Finish Row"]
+    CountValue --> Finish
+    SkeletonCount --> FinishSkeleton["Finish Skeleton Row"]

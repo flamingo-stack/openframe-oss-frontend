@@ -1,0 +1,8 @@
+flowchart LR
+    Form["Contact Form"] --> Hook["useContactSubmission"]
+    Hook --> Endpoints["Endpoints Runtime"]
+    Hook --> Fetch["contentFetch"]
+    Fetch --> ContactApi["POST contact endpoint"]
+    Hook --> Toast["Toast System"]
+    Hook --> Runtime["Chat Runtime"]
+    Runtime --> Navigation["Imperative Navigation"]

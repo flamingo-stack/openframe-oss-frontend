@@ -1,0 +1,9 @@
+flowchart TD
+    Width["Available column width"] --> LayoutLogic["Work-area layout logic"]
+    LayoutLogic --> Squeezed["data-squeezed attribute"]
+    Squeezed --> Hidden["SQUEEZED_HIDDEN"]
+    Squeezed --> Kept["SQUEEZED_KEPT_CELL"]
+    Squeezed --> Header["SQUEEZED_STICKY_HEADER"]
+    Hidden --> OptionalResult["Optional chrome hidden"]
+    Kept --> ControlResult["Essential cells shrink"]
+    Header --> HeaderResult["Chat header follows visible width"]

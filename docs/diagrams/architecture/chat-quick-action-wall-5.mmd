@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Unmeasured
+    Unmeasured --> Measured: "Mounted brick stack"
+    Measured --> Measured: "Resize observed"
+    Measured --> Unmeasured: "Chip set changes"
+    Unmeasured --> Fallback: "No measurable buttons or SSR"
+    Fallback --> Measured: "Interactive chips laid out"
+    Measured --> [*]: "Observer cleanup"

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User as User
+    participant List as Tickets Help Center List
+    participant URL as Browser URL
+    participant Query as Ticket List Query
+    participant Card as Help Center Card
+    User->>List: Select a ticket row
+    List->>URL: Replace ticket query parameter
+    URL-->>List: Provide external ticket ID
+    List->>Query: Find matching fetched ticket
+    Query-->>List: Return internal row ID
+    List->>Card: Render matching card expanded
+    User->>List: Close the drawer
+    List->>URL: Remove ticket query parameter
+    List->>Card: Render all rows collapsed

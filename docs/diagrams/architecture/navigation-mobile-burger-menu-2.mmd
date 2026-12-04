@@ -1,0 +1,9 @@
+flowchart LR
+    Click["User Clicks Navigation Item"] --> Action{"Item Has onClick?"}
+    Action -->|"Yes"| ItemAction["Invoke Item Action"]
+    Action -->|"No"| Path{"Item Has Path?"}
+    Path -->|"Yes"| Navigate["Call config.onNavigate"]
+    Path -->|"No"| Close["Close Menu"]
+    ItemAction --> Close
+    Navigate --> Close
+    Modified["Modified Click"] --> Browser["Allow Browser Link Behavior"]

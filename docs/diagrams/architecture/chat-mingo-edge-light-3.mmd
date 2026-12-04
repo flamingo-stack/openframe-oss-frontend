@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Caller
+    participant React
+    participant Overlay
+    participant CSS
+    Caller->>React: Render MingoEdgeLight with optional className
+    React->>Overlay: Create frame and inner edge elements
+    Overlay->>CSS: Resolve mingo-edge-frame and mingo-edge rules
+    CSS-->>Overlay: Paint masked accent ring
+    CSS-->>Overlay: Keep ring static when reduced motion is preferred

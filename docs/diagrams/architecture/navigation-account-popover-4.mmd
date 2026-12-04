@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Closed
+    Closed --> Open: Trigger selected
+    Open --> Closed: Trigger selected again
+    Open --> Closed: Outside interaction or menu selection
+    Closed --> Disabled: Disabled prop true
+    Disabled --> Closed: Disabled prop false

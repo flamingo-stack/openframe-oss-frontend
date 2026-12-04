@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant User
+    participant Section as HistorySection
+    participant Search as SearchModal
+    participant Host
+    participant List as HistoryList
+
+    User->>Section: Open search
+    Section->>Search: Render portalled modal
+    User->>Search: Type a search term
+    Search->>Search: Wait 300 ms after typing stops
+    Search->>Host: onSearchChange(term)
+    Host->>Host: Fetch or filter dialogs
+    Host-->>Section: Provide updated dialogs
+    Section->>List: Render matching rows
+    User->>List: Select a chat
+    List->>Search: Close modal and clear term
+    List->>Host: onSelectDialog(dialogId)

@@ -1,0 +1,13 @@
+flowchart LR
+    Caller["Feature or page"] --> Stack["AvatarStack"]
+    Person["AvatarStackPerson[]"] --> Stack
+    Props["AvatarStackProps"] --> Stack
+    Stack --> Decision["Visibility and overflow logic"]
+    Decision --> Faces["SquareAvatar faces"]
+    Decision --> Overflow["+N overflow circle"]
+    Stack --> Loading["Loading state"]
+    Loading --> Scope["useLoadingScope"]
+    Loading --> Items["LoadingItems"]
+    Items --> Skeleton["UnifiedSkeleton circles"]
+    Stack --> Sizes["AVATAR_SIZE_PX"]
+    Stack --> Classes["cn class composition"]

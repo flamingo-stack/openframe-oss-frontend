@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> Loaded
+    Loaded --> Loading: "Loading scope becomes active"
+    Loading --> Loaded: "Profile content is ready"
+    Loading --> Loading: "Host content slot loads independently"
+    Loaded --> [*]

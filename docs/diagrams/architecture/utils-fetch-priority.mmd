@@ -1,0 +1,7 @@
+flowchart LR
+    ReactRuntime["React Runtime"] --> VersionDetection["React Major Version Detection"]
+    Caller["Image Or Iframe Caller"] --> PriorityInput["Boolean Or Explicit Priority"]
+    VersionDetection --> FetchPriorityHelper["fetchPriorityProp"]
+    PriorityInput --> FetchPriorityHelper
+    FetchPriorityHelper --> ReactProps["Version-Compatible React Prop"]
+    ReactProps --> BrowserHint["Canonical fetchpriority Attribute"]

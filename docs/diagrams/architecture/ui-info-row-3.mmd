@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Parent as Parent view
+    participant Info as InfoRow
+    participant Layout as Flex layout
+    participant Browser as Browser
+    Parent->>Info: Provide label, value, and optional icon
+    Info->>Layout: Create label, separator, and value regions
+    Layout->>Browser: Apply sizing, alignment, and overflow styles
+    Browser-->>Parent: Display a single metadata row

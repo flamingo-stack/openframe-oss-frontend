@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Effect Runs"] --> Read["Read Clone Wrapper Ref"]
+    Read --> Valid{{"Wrapper Exists And Is Active?"}}
+    Valid -->|"No"| Idle["Return Without Observer"]
+    Valid -->|"Yes"| Suppress["Find Matching Descendants"]
+    Suppress --> Stamp["Set tabindex=-1 When Needed"]
+    Stamp --> Observe["Observe Child And Attribute Mutations"]
+    Observe --> Change{{"Relevant Mutation Occurs?"}}
+    Change -->|"Yes"| Suppress
+    Change -->|"No"| Observe
+    Observe --> Cleanup["Disconnect On Effect Cleanup"]

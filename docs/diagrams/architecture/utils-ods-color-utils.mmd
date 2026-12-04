@@ -1,0 +1,9 @@
+flowchart LR
+    App["Frontend Components"] --> Hook["usePlatformColors"]
+    App --> Tokens["Token Utilities"]
+    App --> Math["Color Conversion Utilities"]
+    Hook --> Config["Platform Configuration"]
+    Tokens --> Store["ODS Token Map"]
+    Config --> Identity["Platform Identity"]
+    Config --> CSS["CSS Custom Properties"]
+    Math --> Contrast["Readable Text Selection"]

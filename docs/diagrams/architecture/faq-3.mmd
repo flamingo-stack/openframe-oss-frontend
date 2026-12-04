@@ -1,0 +1,8 @@
+flowchart LR
+    Records["FAQ records"] --> Grouping["Group by section"]
+    Grouping --> Named["Named categories"]
+    Grouping --> Unnamed["Uncategorised records"]
+    Named --> Slugs["Generate category slugs"]
+    Slugs --> Pills["Hash navigation pills"]
+    Named --> CategoryAccordions["One accordion per category"]
+    Unnamed --> FinalAccordion["Final accordion without heading"]

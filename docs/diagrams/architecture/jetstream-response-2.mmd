@@ -1,0 +1,7 @@
+flowchart TD
+    Input["JetStream Response Bytes"] --> Parse["Serde Parses Input"]
+    Parse --> Shape{"Response Shape?"}
+    Shape -->|"Object with error field"| Error["Response::Err { error }"]
+    Shape -->|"Payload matching T"| Ok["Response::Ok(T)"]
+    Error --> Consumer["Caller Handles Result"]
+    Ok --> Consumer

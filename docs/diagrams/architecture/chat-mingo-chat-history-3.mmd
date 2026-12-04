@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Host as Host Application
+    participant History as MingoChatHistory
+    participant Sentinel as Load More Sentinel
+    participant Service as Dialog Data Service
+    Host->>History: Provide dialogs and pagination state
+    History->>History: Group dialogs by local date
+    History->>History: Render rows and scroll fades
+    Sentinel-->>History: End of list enters viewport
+    History->>Host: Invoke onLoadMore
+    Host->>Service: Request next cursor page
+    Service-->>Host: Return next dialogs and hasMore
+    Host->>History: Re-render with appended page

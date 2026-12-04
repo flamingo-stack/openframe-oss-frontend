@@ -1,0 +1,13 @@
+stateDiagram-v2
+    [*] --> Empty
+    Empty --> Started: First non-empty field
+    Started --> Drafted: Debounced change
+    Drafted --> Drafted: More edits
+    Drafted --> Resumed: Resume link or local draft
+    Started --> Abandoned: Page hidden or left
+    Drafted --> Abandoned: Page hidden or left
+    Started --> Submitted: Submit request includes metadata
+    Drafted --> Submitted: Submit request includes metadata
+    Resumed --> Submitted: Successful submit
+    Submitted --> Empty: complete()
+    Abandoned --> [*]

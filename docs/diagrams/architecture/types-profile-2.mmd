@@ -1,0 +1,9 @@
+flowchart LR
+    Profile["ProfileResponse"] --> Aggregate["ProfileData"]
+    Favorites["FavoriteResponse[]"] --> Aggregate
+    Comments["CommentResponse[]"] --> Aggregate
+    Activities["ActivityResponse[]"] --> Aggregate
+    Aggregate --> Header["Profile Header"]
+    Aggregate --> FavoriteGrid["Favorite Products Grid"]
+    Aggregate --> CommentSection["Comments Section"]
+    Aggregate --> ActivityList["Activity List"]

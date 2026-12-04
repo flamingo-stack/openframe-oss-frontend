@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Surface as Navigation surface
+    participant Label as navLinkLabel
+    participant Renderer as SiteNavLinkRenderer
+    participant LinkShim as Link shim
+    participant Browser as Browser or router
+    Surface->>Label: Provide label and optional count
+    Label-->>Surface: Return display label
+    Surface->>Renderer: Provide destination and UI props
+    Renderer->>LinkShim: Render href and forwarded props
+    LinkShim->>Browser: Navigate to destination
+    Browser-->>Surface: Display destination state

@@ -1,0 +1,9 @@
+flowchart LR
+    VideoAvailability["Video availability"] --> ActiveFlag["active boolean"]
+    ActiveFlag --> Lifecycle["React effect lifecycle"]
+    Lifecycle --> Increment["Increment claims"]
+    Lifecycle --> Decrement["Decrement claims"]
+    Increment --> SharedState["Shared in-memory state"]
+    Decrement --> SharedState
+    SharedState --> DerivedPresence["claims > 0"]
+    DerivedPresence --> Suppression["Floating-card suppression"]

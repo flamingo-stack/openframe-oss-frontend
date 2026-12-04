@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Stream as JetStream
+    participant Consumer as Ordered Consumer
+    participant Hook as Subscription Hook
+    participant App as Chat Application
+    Stream->>Consumer: Deliver message
+    Consumer->>Hook: Message bytes and metadata
+    Hook->>Hook: Track highest stream sequence
+    Hook->>Hook: Decode JSON payload
+    Hook->>Hook: Add stream metadata
+    Hook->>App: Invoke onEvent(payload, topic)
+    App->>App: Merge streamed event with chat state

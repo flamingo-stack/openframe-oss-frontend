@@ -1,0 +1,11 @@
+flowchart TD
+    Configure["Configure Target Duration"] --> Eligible{{"Generation Allowed?"}}
+    Eligible -->|"No"| Explain["Show Required Fields Or Disabled Message"]
+    Eligible -->|"Yes"| Generate["Start Highlight Generation"]
+    Generate --> Processing["Show Processing And Optional Cancel"]
+    Processing --> Result["Parent Supplies Result State"]
+    Result --> Video["Render Highlight Video"]
+    Video --> Manage["Upload Replacement Or Delete Video"]
+    Video --> Captions["Edit Highlight SRT Captions"]
+    Manage --> Video
+    Captions --> Video

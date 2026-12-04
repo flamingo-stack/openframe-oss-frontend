@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant User as User
+    participant Sortable as Sortable list
+    participant Geometry as Slot Geometry
+    User->>Sortable: Begin dragging item
+    Sortable->>Geometry: measureSlots(items, from, gap, origin)
+    Geometry-->>Sortable: Stable DragSlots snapshot
+    loop Pointer updates
+        User->>Sortable: Move pointer
+        Sortable->>Geometry: resolveSlot(snapshot, held, offset)
+        Geometry-->>Sortable: Destination index
+        Sortable->>Geometry: shiftFor(snapshot, each index, destination)
+        Geometry-->>Sortable: Per-item translation
+        Sortable-->>User: Render displaced rows
+    end
+    User->>Sortable: Release item
+    Sortable->>Sortable: Commit or cancel reorder

@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant App as Desktop Tauri Application
+    participant Client as async_nats Client
+    participant State as Core Auth
+    participant Server as NATS Server
+    App->>Client: Configure connection
+    Client->>State: Read optional authentication state
+    State-->>Client: Return credential and signing inputs
+    Client->>Client: Build protocol authentication payload
+    Client->>Server: Send connection authentication data
+    Server-->>Client: Accept or reject authentication
+    Client-->>App: Report connection result

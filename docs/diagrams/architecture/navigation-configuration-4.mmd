@@ -1,0 +1,7 @@
+flowchart TD
+    Hydrator["Unread Counts Hydrator"] --> Counts["UnreadCountsByCategory"]
+    Counts --> Lookup["Look Up Module Category"]
+    Module["Visible Module"] --> Lookup
+    Lookup --> Row["Attach Row Count"]
+    Row --> Parent["Aggregate Group Count"]
+    Parent --> Surface["Sidebar Badge"]

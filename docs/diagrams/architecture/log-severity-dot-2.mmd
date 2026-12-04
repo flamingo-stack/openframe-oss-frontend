@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Render LogSeverityDot"] --> Scope["Loading Scope Active?"]
+    Scope -->|"Yes"| Skeleton["Render Circular Skeleton"]
+    Scope -->|"No"| Explicit["Explicit Loading Requested?"]
+    Explicit -->|"Yes"| Skeleton
+    Explicit -->|"No"| Severity["Severity Present?"]
+    Severity -->|"No"| Skeleton
+    Severity -->|"Yes"| Dot["Render Colored Severity Dot"]
+    Skeleton --> Hidden["Decorative Loading Frame"]
+    Dot --> Label["Expose Severity Aria Label"]

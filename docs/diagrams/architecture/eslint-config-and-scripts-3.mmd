@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Consumer as "Frontend Consumer"
+    participant Config as "Shared Config"
+    participant ESLint as "ESLint"
+    participant Script as "Build Script"
+    participant Output as "Generated Output"
+
+    Consumer->>Config: Import flat configuration layers
+    Config->>ESLint: Register parsers, plugins, ignores, and rules
+    ESLint->>Consumer: Report or fix source findings
+    Consumer->>Script: Run generation or build helper
+    Script->>Output: Write loaders, styles, or source metadata
+    Output-->>Consumer: Supply build-time or runtime assets

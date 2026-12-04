@@ -1,0 +1,7 @@
+flowchart LR
+    Frontend["OpenFrame OSS Frontend"] --> Artifact["Frontend Core Artifact"]
+    Artifact --> TagModule["Ui Tag"]
+    TagModule --> Truncation["Truncation Hook"]
+    TagModule --> LoadingPrimitives["Loading Primitives"]
+    TagModule --> InteractionPrimitives["Button And Tooltip"]
+    TagModule --> Tokens["OpenFrame Design Tokens"]

@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Caller as "Chat Consumer"
+    participant Catchup as "Chunk Catch-Up Hook"
+    participant Fetcher as "Chunk API"
+    participant Processor as "Message Processor"
+    Caller->>Catchup: catchUpChunks(sequence)
+    Catchup->>Fetcher: Fetch retained chunks
+    Fetcher-->>Catchup: ChunkData and message type
+    Catchup->>Catchup: Deduplicate and track sequence
+    Catchup->>Processor: onChunkReceived(chunk, messageType)
+    Processor-->>Caller: Updated conversation state
+    Caller->>Catchup: resetAndCatchUp()
+    Catchup->>Fetcher: Fetch from latest known sequence

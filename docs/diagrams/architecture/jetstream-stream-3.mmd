@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Create information request"] --> First["Fetch first subject page"]
+    First --> Yield["Yield subject and count"]
+    Yield --> More{{"More subjects available?"}}
+    More -->|"Yes"| Page["Fetch next page with offset"]
+    Page --> Yield
+    More -->|"No"| Done["Complete iterator"]

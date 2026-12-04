@@ -1,0 +1,10 @@
+flowchart LR
+    Database["Platforms Table"] --> Record["PlatformRecord"]
+    Record --> Config["PlatformConfig"]
+    Record --> Stats["PlatformStats"]
+    Config --> Selectors["PlatformOption"]
+    Names["PlatformName"] --> Record
+    Names --> Config
+    Names --> Stats
+    Names --> AppTypes["PlatformAppType"]
+    Legacy["LegacyPlatform"] -.-> Names

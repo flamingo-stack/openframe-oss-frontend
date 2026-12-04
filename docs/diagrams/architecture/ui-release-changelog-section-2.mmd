@@ -1,0 +1,16 @@
+flowchart TD
+    Props["Component props"] --> State["Local disclosure state"]
+    Scope["Loading scope"] --> Decision{{"Loading?"}}
+    Props --> Decision
+    Decision -->|"Yes"| Skeleton["Release section skeleton"]
+    Decision -->|"No"| Empty{{"Entries present?"}}
+    Empty -->|"No"| Nothing["Render nothing"]
+    Empty -->|"Yes"| Mode{{"Collapsible enabled?"}}
+    Mode -->|"Yes"| Collapsed["Collapsible entry list"]
+    Mode -->|"No"| Preview{{"Preview-first enabled?"}}
+    Preview -->|"Yes"| Faded["FadePreview entry list"]
+    Preview -->|"No"| Full["Full entry list"]
+    Collapsed --> Output["Rendered section"]
+    Faded --> Output
+    Full --> Output
+    Skeleton --> Output

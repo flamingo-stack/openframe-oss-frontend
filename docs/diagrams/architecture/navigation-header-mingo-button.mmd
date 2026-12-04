@@ -1,0 +1,6 @@
+flowchart LR
+    Parent["App Header or Drawer Owner"] -->|"isActive and click handler"| MingoButton["HeaderMingoButton"]
+    MingoButton --> CellButton["Shared Button with cell variant"]
+    MingoButton --> AgentMark["Mingo Agent Mark"]
+    MingoButton --> CloseIcon["Xmark Icon when closing"]
+    CellButton --> HeaderSurface["Header cell surface and divider"]

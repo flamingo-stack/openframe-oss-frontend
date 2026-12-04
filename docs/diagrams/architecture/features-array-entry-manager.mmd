@@ -1,0 +1,7 @@
+flowchart TD
+    Parent["Owning Feature"] -->|"items and configuration"| Manager["ArrayEntryManager"]
+    Manager -->|"renders"| Rows["Editable Entry Rows"]
+    Rows -->|"uses"| Inputs["Input Controls"]
+    Rows -->|"uses"| Actions["Add, Save, and Remove Actions"]
+    Manager -->|"onChange"| Parent
+    Manager -->|"uses"| Ui["Button, Input, and Label"]

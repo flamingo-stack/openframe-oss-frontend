@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Receive OSTypeBadge props"] --> LoadingCheck{"Loading scope and no OS value?"}
+    LoadingCheck -->|"Yes"| ModeSkeleton["Render mode-specific skeleton"]
+    LoadingCheck -->|"No"| ValueCheck{"OS value present?"}
+    ValueCheck -->|"No"| EmptyMode["Render Unknown, or render nothing"]
+    ValueCheck -->|"Yes"| Normalize["Normalize OS value"]
+    Normalize --> KnownCheck{"Recognized OS?"}
+    KnownCheck -->|"No and combined mode"| Hidden["Render nothing"]
+    KnownCheck -->|"Yes, or label mode"| Resolve["Resolve label and icon"]
+    Resolve --> Presentation{"Requested presentation mode"}
+    Presentation -->|"Icon only"| Icon["Render OS icon"]
+    Presentation -->|"Label only"| Label["Render OS label"]
+    Presentation -->|"Combined"| Combined["Render icon, label, and optional right icon"]

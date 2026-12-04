@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Browser Event Reaches Document"] --> Kind{"Pointer, Focus, Or Touch?"}
+    Kind -->|"No"| Ignore["Ignore Event"]
+    Kind -->|"Yes"| Target["Inspect Event Target"]
+    Target --> Element{"Target Is An Element?"}
+    Element -->|"No"| Ignore
+    Element -->|"Yes"| Match["Find Closest Ask Ai Trigger"]
+    Match --> Trigger{"Trigger Found?"}
+    Trigger -->|"No"| Ignore
+    Trigger -->|"Yes"| Run["Run Intent Callback"]

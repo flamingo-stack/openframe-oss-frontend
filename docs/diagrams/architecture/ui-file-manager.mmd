@@ -1,0 +1,17 @@
+flowchart TD
+    Host["Host application state and callbacks"] --> Manager["FileManager"]
+    Manager --> Region["LoadingRegion"]
+    Manager --> Breadcrumb["FileManagerBreadcrumb"]
+    Manager --> Actions["FileManagerActionBar"]
+    Manager --> Search["Search input"]
+    Manager --> Table["FileManagerTable"]
+    Table --> Header["Selection header"]
+    Table --> Row["FileManagerTableRow"]
+    Row --> Icon["FileIcon"]
+    Row --> Menu["FileManagerContextMenu"]
+    Table --> Empty["FileManagerEmpty"]
+    Manager --> Host
+    Row --> Host
+    Actions --> Host
+    Breadcrumb --> Host
+    Search --> Host

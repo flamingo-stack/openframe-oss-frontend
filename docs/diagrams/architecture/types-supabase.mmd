@@ -1,0 +1,7 @@
+flowchart LR
+    App["OpenFrame Web Application"] --> Core["OpenFrame Frontend Core"]
+    Core --> Types["Types Supabase"]
+    Types --> Schema["Database public Schema"]
+    App --> Adapter["Supabase or API Adapter"]
+    Adapter --> Schema
+    Types -.->|"Compile-time contracts"| Adapter

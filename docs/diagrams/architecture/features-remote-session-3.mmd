@@ -1,0 +1,16 @@
+flowchart TD
+    Start["Remote Access Requested"] --> Consent["Show Consent Card"]
+    Consent --> Decision{"User Decision"}
+    Decision -->|"Declined"| Declined["End Access Request"]
+    Decision -->|"Approved"| Connect["Host Connects Device"]
+    Connect --> Active["Show Session Block and Safety Border"]
+    Active --> Chat["Open Session Chat"]
+    Active --> Minimize["Hide or Minimize Block"]
+    Minimize --> Active
+    Active --> EndRequest["Request End Session"]
+    EndRequest --> Confirm["Show End Confirmation"]
+    Confirm --> Ended["End Access and Show Notice"]
+    Connect --> Lost["Connection Lost"]
+    Lost --> LostNotice["Show Connection Lost Notice"]
+    Active --> Record["Record Session Events"]
+    Record --> Retain["Keep, Release, or Expire Recording"]

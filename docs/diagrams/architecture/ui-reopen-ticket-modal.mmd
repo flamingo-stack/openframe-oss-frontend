@@ -1,0 +1,12 @@
+flowchart TD
+    Consumer["Ticket Consumer"] --> Modal["ReopenTicketModal"]
+    Consumer --> StatusData["Status Options"]
+    Consumer --> AssigneeData["Assignee Options"]
+    Modal --> Dialog["ModalV2"]
+    Modal --> StatusPicker["Autocomplete: Status"]
+    Modal --> AssigneePicker["Autocomplete: Assigned"]
+    Modal --> ReasonField["Textarea: Reason"]
+    Modal --> Confirm["ReopenTicketSelection"]
+    Confirm --> Consumer
+    AssigneePicker --> Search["Optional Server Search Callback"]
+    Consumer --> Search

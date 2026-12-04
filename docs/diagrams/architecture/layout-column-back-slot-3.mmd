@@ -1,0 +1,8 @@
+flowchart TD
+    Server["Server Render Uses Initial Enabled"] --> Hydrate["Hydration Uses Matching Snapshot"]
+    Hydrate --> Read["Host Reads Responsive Environment"]
+    Read --> Update["Slot Receives Current Enabled"]
+    Update --> Reconcile["React Re-renders Hook Result"]
+    Reconcile --> State{{"Slot Enabled?"}}
+    State -->|"Yes"| Register["Register Back And Return True"]
+    State -->|"No"| Local["Keep Local Back And Return False"]

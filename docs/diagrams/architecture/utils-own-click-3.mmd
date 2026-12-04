@@ -1,0 +1,5 @@
+flowchart LR
+    Event["Bubbled click event"] --> Target["event.target"]
+    Target --> Physical["DOM containment check"]
+    Physical -->|"Inside container"| Continue["Apply exclusions"]
+    Physical -->|"Outside container or portalled"| Ignore["Container ignores click"]

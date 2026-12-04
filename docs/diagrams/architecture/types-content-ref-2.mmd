@@ -1,0 +1,6 @@
+flowchart TD
+    Identity["Identity: type, id, slug"] --> Navigation["Navigation: url"]
+    Presentation["Presentation: title, summary, image_url, image_bg_color"] --> Rail["Related Content Presentation"]
+    Audience["Audience: visibility, targetPlatform"] --> Rail
+    Ordering["Ordering: display_order"] --> Rail
+    Navigation --> Rail

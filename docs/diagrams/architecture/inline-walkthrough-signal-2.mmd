@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Empty
+    Empty --> Occupied: "active component claims"
+    Occupied --> Occupied: "another active component claims"
+    Occupied --> Occupied: "one component releases while others remain"
+    Occupied --> Empty: "last component releases"
+    Empty --> Empty: "inactive component does not claim"

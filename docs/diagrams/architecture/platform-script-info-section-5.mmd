@@ -1,0 +1,7 @@
+flowchart TD
+    Details["Details Area"] --> Breakpoint{{"Large Content Width?"}}
+    Breakpoint -->|"No"| Small["Two Rows, Two Columns"]
+    Small --> SmallFirst["Shell Type and Supported Platforms"]
+    Small --> SmallSecond["Category and Optional Added By"]
+    Breakpoint -->|"Yes"| Large["One Row, Up To Four Columns"]
+    Large --> LargeCells["Shell, Platforms, Category, Optional Added By"]

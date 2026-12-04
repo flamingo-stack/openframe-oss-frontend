@@ -1,0 +1,11 @@
+flowchart TD
+    Props["VendorTagProps"] --> Switch["Tag Type Switch"]
+    Switch --> Direct["Direct Label And Icon"]
+    Switch --> Classification["Classification Mapping"]
+    Classification --> Copy["vendorClassificationCopy"]
+    Classification --> Format["formatClassification Fallback"]
+    Copy --> Icon["VendorClassificationIcon"]
+    Icon --> Resolver["resolveIcon"]
+    Props --> Layout["Frame And Size Classes"]
+    Loading["useLoadingScope"] --> SkeletonPath["VendorTagSkeleton"]
+    SkeletonPath --> SkeletonParts["MediaSkeleton And TextLineSkeleton"]

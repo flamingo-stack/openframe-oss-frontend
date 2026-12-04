@@ -1,0 +1,12 @@
+flowchart LR
+    Wrapper["ScrollShadow Wrapper"] --> ScrollElement["Inner Scrollable Element"]
+    ScrollElement -->|"onScroll"| Update["update()"]
+    Update --> Flags["Top, Bottom, Left, Right Flags"]
+    Flags --> TopOverlay["Top Overlay"]
+    Flags --> BottomOverlay["Bottom Overlay"]
+    Flags --> LeftOverlay["Left Overlay"]
+    Flags --> RightOverlay["Right Overlay"]
+    Color["Surface Color Token"] --> TopOverlay
+    Color --> BottomOverlay
+    Color --> LeftOverlay
+    Color --> RightOverlay

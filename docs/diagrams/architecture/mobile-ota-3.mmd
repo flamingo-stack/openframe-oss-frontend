@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Updater
+    participant Builtin as "Built-in page"
+    participant Staged as "Staged OTA page"
+    Updater->>Builtin: Extract window.__ENV script
+    Builtin-->>Updater: Trusted script bytes
+    Updater->>Staged: Check no environment script
+    Updater->>Staged: Check literal head tag
+    Updater->>Staged: Insert script after head
+    Staged-->>Updater: Environment-bound bundle page

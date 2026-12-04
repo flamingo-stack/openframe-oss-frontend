@@ -1,0 +1,13 @@
+flowchart TD
+    Host["Web application host"] --> View["RoadmapView"]
+    View --> Params["URL search and status parameters"]
+    View --> Fetch["useSelfFetch and roadmap endpoint"]
+    Fetch --> Data["Roadmap items and sync metadata"]
+    View --> Grid["RoadmapGrid"]
+    Grid --> Group["Quarter grouping or flat grid"]
+    Grid --> Voting["useRoadmapVoting"]
+    Group --> Cards["RoadmapCard instances"]
+    Voting --> Cards
+    Cards --> VoteApi["Vote endpoint"]
+    Grid --> Refresh["Single-task refresh endpoint"]
+    Refresh --> Patch["Parent list item update"]

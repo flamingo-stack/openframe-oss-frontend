@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Detached
+    Detached --> Attached: scrollRef receives node
+    Attached --> Observing: create ResizeObserver and MutationObserver
+    Observing --> Measuring: resize, child mutation, or animation frame
+    Measuring --> Observing: update ratio, thumb, and edge state
+    Observing --> Detached: scrollRef receives null
+    Detached --> [*]

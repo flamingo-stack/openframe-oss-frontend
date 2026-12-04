@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Receive MDAST root"] --> Collect["Collect record reference definitions"]
+    Collect --> Walk["Visit descendant nodes"]
+    Walk --> Inline{"Is an inline record link?"}
+    Inline -->|"Yes"| Preserve["Preserve the link node"]
+    Inline -->|"No"| Reference{"Is a record link reference?"}
+    Reference -->|"Yes"| Flatten["Replace reference with child label nodes"]
+    Reference -->|"No"| RawHtml{"Does raw HTML contain record://?"}
+    RawHtml -->|"Yes"| Neutralize["Replace scheme with blocked-record://"]
+    RawHtml -->|"No"| Unchanged["Leave node unchanged"]
+    Preserve --> Finish["Apply replacements"]
+    Flatten --> Finish
+    Neutralize --> Finish
+    Unchanged --> Finish

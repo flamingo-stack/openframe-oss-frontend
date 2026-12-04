@@ -1,0 +1,8 @@
+flowchart TD
+    ListComponent["Paginated List Component"] --> Hook["useCursorPaginationState"]
+    Hook --> ApiParams["useApiParams"]
+    ApiParams --> Url["URL search and cursor"]
+    Hook --> InitialLoad["onInitialLoad callback"]
+    Hook --> SearchChange["onSearchChange callback"]
+    Hook --> PageFetch["Consumer fetch functions"]
+    PageFetch --> DataSource["API or GraphQL data source"]

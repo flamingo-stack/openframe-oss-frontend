@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Host as Host Application
+    participant Header as AppHeader
+    participant Nav as TopNavigation
+    participant Control as Feature Control
+    participant Runtime as Host Runtime
+
+    Host->>Header: Provide flags, values, and callbacks
+    Header->>Header: Resolve loading scope and breakpoint
+    alt Loading
+        Header->>Nav: Render responsive skeleton
+    else Ready
+        Header->>Nav: Render responsive live cells
+        Nav->>Control: Mount enabled feature control
+        Control->>Runtime: Read provider or application state
+        Runtime-->>Control: Return state and actions
+        Control-->>Host: Invoke supplied callback when used
+    end

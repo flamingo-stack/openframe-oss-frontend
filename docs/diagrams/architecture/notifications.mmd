@@ -1,0 +1,13 @@
+flowchart TD
+    Page["Notifications page"] --> Tab["Notifications tab"]
+    Tab --> QueryState["Deferred search and cursor state"]
+    Tab --> Mutations["Notification mutations"]
+    Tab --> Refresh["Page refresh hook"]
+    QueryState --> Section["Notifications section"]
+    Section --> Relay["Relay page query"]
+    Relay --> Rows["Notification rows"]
+    Rows --> Columns["Responsive columns and actions"]
+    Rows --> Approval["Approval sub-row"]
+    Mutations --> Refresh
+    Live["Live notification signals"] --> Refresh
+    Refresh --> Relay

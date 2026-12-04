@@ -1,0 +1,13 @@
+flowchart TD
+    Start["User Selects Reopen Ticket"] --> PendingCheck{"Confirmation Pending?"}
+    PendingCheck -->|"Yes"| Ignore["Ignore Action"]
+    PendingCheck -->|"No"| Trim["Trim Reason"]
+    Trim --> EmptyCheck{"Reason Empty?"}
+    EmptyCheck -->|"Yes"| NullReason["Use null"]
+    EmptyCheck -->|"No"| Cap["Cap At 1,000 Characters"]
+    NullReason --> HandoffCheck{"Handoff Option Shown?"}
+    Cap --> HandoffCheck
+    HandoffCheck -->|"Yes"| AddHandoff["Add Handoff Selection"]
+    HandoffCheck -->|"No"| Emit["Emit Selection"]
+    AddHandoff --> Emit
+    Emit --> Consumer["Consumer Performs Reopen Request"]

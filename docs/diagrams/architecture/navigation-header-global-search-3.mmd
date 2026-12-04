@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant User
+    participant Input
+    participant Search as HeaderGlobalSearch
+    participant App as Application Callback
+    User->>Input: Type query text
+    Input->>Search: onChange event
+    Search->>Search: Select controlled or internal state
+    Search-->>App: onChange(query), when configured
+    User->>Input: Press Enter or submit form
+    Input->>Search: Key handler or form submit handler
+    Search->>Search: Prevent default form navigation on submit
+    Search-->>App: onSubmit(currentValue), when configured

@@ -1,0 +1,10 @@
+flowchart TD
+    Host["Host Application"] --> View["ProductReleasesView"]
+    View --> Url["URL Search And Page State"]
+    View --> Fetch["useSelfFetch"]
+    Fetch --> Endpoint["Configured Releases Endpoint"]
+    View --> Rows["ReleaseRow Items"]
+    Rows --> Link["Content URL And Navigation"]
+    Rows --> Card["ProductReleaseCard"]
+    View --> Pagination["UnifiedPagination"]
+    View --> States["Loading Empty And Error States"]

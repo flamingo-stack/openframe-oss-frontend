@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Surface as "Ticket Surface"
+    participant Tag as "Ticket Status Tag"
+    participant Menu as "Actions Menu"
+    participant Handler as "Parent Mutation Handler"
+    participant Service as "Ticket Service"
+    Surface->>Tag: Provide status and optional lifecycle fields
+    Tag->>Tag: Resolve alias and display configuration
+    Tag-->>Surface: Render label, variant, color, and icon
+    Surface->>Tag: Provide options and onSelect
+    Tag->>Menu: Open status choices
+    Menu-->>Tag: Return selected option identifier
+    Tag->>Handler: Call onSelect(id)
+    Handler->>Service: Persist status change
+    Service-->>Handler: Return mutation result
+    Handler-->>Surface: Update ticket data and pending state

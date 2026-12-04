@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Host as "Application Host"
+    participant Page as "Logs Page View"
+    participant Table as "Logs Table View"
+    participant API as "Log Data Source"
+    participant Drawer as "Log Detail Drawer"
+
+    Host->>Page: Provide search, callbacks, and table content
+    Page->>Table: Render toolbar and table boundary
+    Table->>Host: Report search and filter changes
+    Host->>API: Fetch logs using applied state
+    API-->>Host: Return rows and facets
+    Host->>Table: Provide UiLogEntry rows
+    Table-->>Host: Request load more or open a row
+    Host->>Drawer: Provide selected log details
+    Drawer-->>Host: Report close action

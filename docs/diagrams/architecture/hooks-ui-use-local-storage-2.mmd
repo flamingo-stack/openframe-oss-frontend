@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Component Renders"] --> Create["Create Or Reuse Adapter"]
+    Create --> Load["Adapter Loads Raw Value"]
+    Load --> Available{{"Storage Available?"}}
+    Available -->|"No"| Fallback["Use Initial Value"]
+    Available -->|"Yes"| Parse["Parse JSON"]
+    Parse --> Valid{{"Validation Passes?"}}
+    Valid -->|"No"| Fallback
+    Valid -->|"Yes"| Hydrate["Hydrate React State"]
+    Fallback --> Hydrate
+    Hydrate --> Render["Return State And Setter"]
+    Render --> Change["Setter Updates State"]
+    Change --> Save["Effect Serializes And Saves"]

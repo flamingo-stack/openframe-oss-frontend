@@ -1,0 +1,7 @@
+flowchart TD
+    Shell["PageShell"] --> PageLayout["PageLayout"]
+    PageLayout --> Title["Title and subtitle"]
+    PageLayout --> Back["Optional back button"]
+    PageLayout --> Section["DevSectionView"]
+    Section --> ListBody["Page-specific list body"]
+    PageLayout --> Faq["SharedPageFaq"]

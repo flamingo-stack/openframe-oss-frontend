@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Parent as Parent component
+    participant View as ApprovalLevelView
+    participant Selector as TabSelector
+    Parent->>View: Render value and edit props
+    View->>View: Build four ordered selector items
+    View->>Selector: Pass value, items, disabled, and callback
+    Parent->>Selector: Select a different level
+    Selector->>View: onValueChange(next)
+    View->>View: Ignore next when it equals value
+    View->>Parent: onChange(next) when the value changed

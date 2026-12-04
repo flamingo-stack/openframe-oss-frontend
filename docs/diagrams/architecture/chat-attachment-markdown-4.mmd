@@ -1,0 +1,7 @@
+flowchart TD
+    ChatPart["File part: mediaType, filename, url"] --> Formatter["chatFilePartMarkdown"]
+    Formatter --> Escaper["escapeMarkdownInline"]
+    Formatter --> ViewHelper["filePartViewUrl"]
+    ViewHelper --> Prefix["Attachment view URL prefix"]
+    Formatter --> MimeList["Supported image MIME list"]
+    RegexExport["Escaped view prefix constant"] --> RegexHelper["escapeRegExp"]

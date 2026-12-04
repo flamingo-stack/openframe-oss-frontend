@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Parent as "Host Workflow"
+    participant Editor as "SubtitlesEditor"
+    participant Field as "Textarea"
+    Parent->>Editor: Provide subtitles and onSubtitlesChange
+    Editor->>Field: Render controlled value
+    Field-->>Editor: User changes text
+    Editor-->>Parent: Call onSubtitlesChange with full value
+    Parent->>Editor: Rerender with updated subtitles
+    Editor->>Field: Display updated SRT content

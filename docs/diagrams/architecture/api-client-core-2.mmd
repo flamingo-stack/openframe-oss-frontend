@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant Caller as "Feature caller"
+    participant Client as "ApiClient"
+    participant Gates as "Bootstrap gates"
+    participant Tokens as "Token refresh manager"
+    participant Gateway as "Tenant gateway"
+
+    Caller->>Client: Request path and options
+    Client->>Client: Resolve URL and deployment mode
+    Client->>Gates: Wait for session and subscription readiness
+    Gates-->>Client: Gates open
+    Client->>Gateway: Fetch with cookies and optional bearer token
+    Gateway-->>Client: Response
+    alt Response is 401
+        Client->>Tokens: Refresh once or join single-flight refresh
+        Tokens-->>Client: Refreshed, transient, or rejected
+        Client->>Gateway: Retry at most once when refreshed
+        Gateway-->>Client: Retried response
+    else Response is normal
+        Client->>Client: Parse JSON and normalize status
+    end
+    Client-->>Caller: ApiResponse

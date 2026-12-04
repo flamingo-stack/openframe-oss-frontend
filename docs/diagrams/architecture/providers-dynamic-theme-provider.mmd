@@ -1,0 +1,7 @@
+flowchart TD
+    App["Application Component Tree"] --> Provider["DynamicThemeProvider"]
+    Provider --> Hook["useDynamicTheming"]
+    Hook --> State["Theme State and Dark Mode State"]
+    Provider --> Context["DynamicThemeContext"]
+    Context --> Consumer["useDynamicTheme Consumer"]
+    Consumer --> Controls["Theme-Aware UI and Controls"]

@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Render Page"] --> Load["Read Loading Scope and Document State"]
+    Load --> Loading{{"Still Loading?"}}
+    Loading -->|"Yes"| Skeleton["Render Document Skeleton"]
+    Loading -->|"No"| ErrorCheck{{"Request Failed?"}}
+    ErrorCheck -->|"Yes"| ErrorState["Render Error and Optional Contact"]
+    ErrorCheck -->|"No"| DataCheck{{"Document Returned?"}}
+    DataCheck -->|"Yes"| Content["Render Markdown Content"]
+    DataCheck -->|"No"| Empty["Render Empty State and Optional Contact"]
+    Skeleton --> EndState["Render Shared FAQ"]
+    ErrorState --> EndState
+    Content --> EndState
+    Empty --> EndState

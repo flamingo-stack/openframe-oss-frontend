@@ -1,0 +1,9 @@
+flowchart LR
+    NavConfig["NavMenu Configuration"] --> Groups["NavGroup and NavLink Data"]
+    Groups --> Layout["Dropdown or Mega Layout"]
+    Layout --> RowRender["NavItemRow Rendering"]
+    BadgeData["Live Badge Record"] --> RowRender
+    CustomRenderer["Optional Link Renderer"] --> RowRender
+    RowRender --> Navigation["Route or External Navigation"]
+    Navigation --> Close["onNavigate Callback"]
+    Close --> OwnerState["Header Open State"]

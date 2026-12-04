@@ -1,0 +1,7 @@
+flowchart LR
+    Shell["Desktop shell"] -->|"login URL and deadline"| Login["Browser sign-in caller"]
+    Login -->|"DesktopSignInWait"| Store["Module store"]
+    Store -->|"snapshot"| UI["Authentication screen"]
+    UI -->|"reopen loginUrl"| Browser["Browser tab"]
+    Shell -->|"completion or timeout"| End["Attempt end callback"]
+    End --> Store

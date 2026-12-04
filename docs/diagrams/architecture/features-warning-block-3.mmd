@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Caller as "Calling Component"
+    participant Block as "WarningBlock"
+    participant Merge as "cn Class Merger"
+    participant UI as "Rendered Warning Card"
+    Caller->>Block: "Pass title, icon, children, className"
+    Block->>Merge: "Merge base card classes and className"
+    Merge-->>Block: "Resolved outer class list"
+    Block->>Block: "Resolve omitted icon to AlertTriangle"
+    Block->>UI: "Render card, banner, title, and children"
+    UI-->>Caller: "Display warning block"

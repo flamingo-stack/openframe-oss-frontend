@@ -1,0 +1,7 @@
+flowchart LR
+    Props["Badge Props"] --> Decision["Render Decision"]
+    Context["Loading Scope Context"] --> Decision
+    Decision --> Normal["Variant And Class Composition"]
+    Decision --> Placeholder["Skeleton Composition"]
+    Normal --> Output["Badge Surface"]
+    Placeholder --> Output

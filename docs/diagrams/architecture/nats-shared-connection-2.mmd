@@ -1,0 +1,10 @@
+flowchart LR
+    UrlA["NATS URL A"] --> ConnA["SharedConnection A"]
+    UrlB["NATS URL B"] --> ConnB["SharedConnection B"]
+    ConnA --> ClientA["NATS Client A"]
+    ConnB --> ClientB["NATS Client B"]
+    SurfaceOne["Consumer 1"] -->|"acquire and lifecycle"| ConnA
+    SurfaceTwo["Consumer 2"] -->|"acquire and lifecycle"| ConnA
+    SurfaceThree["Consumer 3"] -->|"acquire and lifecycle"| ConnB
+    ConnA -->|"one retry owner"| RetryA["Retry loop A"]
+    ConnB -->|"one retry owner"| RetryB["Retry loop B"]

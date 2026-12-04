@@ -1,0 +1,10 @@
+flowchart TD
+    Config["Network Configuration"] --> Transport["Transport Adapters"]
+    NatsTypes["NATS Type Contracts"] --> Transport
+    WebSocketTypes["WebSocket Type Contracts"] --> Transport
+    ChunkTypes["Chunk Data Contracts"] --> Transport
+    ResponseTypes["Response Envelopes"] --> ApiLayer["API And History Layer"]
+    Transport --> Buffer["Buffered Chunk Boundary"]
+    Buffer --> Processor["Stream Processor"]
+    Processor --> ChatState["Chat Thread Or Dialog State"]
+    ApiLayer --> ChatState

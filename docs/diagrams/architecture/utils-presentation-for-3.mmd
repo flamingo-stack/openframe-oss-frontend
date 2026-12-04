@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Source as Wire data source
+    participant Caller as Application caller
+    participant Helper as presentationFor
+    participant View as Presentation layer
+    Source-->>Caller: Provide optional string key
+    Caller->>Helper: Pass read-only map and key
+    Helper->>Helper: Reject nullish key
+    Helper->>Helper: Check explicit ownership
+    Helper-->>Caller: Mapped value or undefined
+    Caller->>View: Render value or apply fallback policy

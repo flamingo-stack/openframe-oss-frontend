@@ -1,5 +1,11 @@
-flowchart TD
-    Message["Message Content"] --> Marker["card://type:id"]
-    Marker --> Loader["ChatCardLoader"]
-    Loader --> Registry["CHAT_CARD_REGISTRY"]
-    Registry --> SpecificCard["Blog / Program / Release / etc."]
+flowchart LR
+    Memory["Ambient Context Memory"] --> ComposerCard["Composer Card"]
+    Picker["Context Picker"] --> Selected["Selected Context Items"]
+    Selected --> ComposerCard
+    Mention["At Mention"] --> Picker
+    Files["File Attachments"] --> ComposerCard
+    ComposerCard --> Input["Chat Input"]
+    Input --> Send["Unified Send"]
+    Selected --> Send
+    Memory --> Send
+    Send --> Transport["SSE or NATS Transport"]

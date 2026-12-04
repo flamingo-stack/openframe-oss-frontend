@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Page as "Page"
+    participant Provider as "PageDataSyncProvider"
+    participant Row as "PageDataSyncRow"
+    participant List as "Data-Bearing List"
+    participant Line as "DataSyncLine"
+    Page->>Provider: "Mount provider"
+    Provider->>Row: "Expose loading state"
+    Row->>Line: "Render skeleton"
+    List->>Provider: "Report DataSync and loading"
+    Provider->>Row: "Publish updated state"
+    Row->>Line: "Render attribution or no line"

@@ -1,0 +1,11 @@
+flowchart LR
+    Host["Application Host"] --> Page["LogsPageView"]
+    Page --> Table["LogsTableView"]
+    Table --> Columns["Table Columns and Actions"]
+    Table --> Filters["Search, Facets, Date Filter"]
+    Table --> Drawer["LogDrawer"]
+    Model["UiLogEntry and Filter Types"] --> Table
+    Labels["Source Label Normalization"] --> Table
+    Core["OpenFrame Frontend Core"] --> Page
+    Core --> Table
+    Core --> Drawer

@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Host Chooses Layout"] --> Resolve["Resolve Feature Table Layout"]
+    Resolve --> Cards{{"Cards Layout?"}}
+    Cards -->|"yes"| CardProps["Return Layout Only"]
+    Cards -->|"no"| GridProps["Return Layout, Height, And Settings"]
+    CardProps --> Render["Render Shared DataTable"]
+    GridProps --> Render
+    Render --> Columns["Apply Feature Column Definitions"]
+    Columns --> Cell["Use Grid Text Cell Where Needed"]
+    Cell --> Output["Consistent Feature Table"]

@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Action Set"] --> Width{{"Viewport or Content Width?"}}
+    Width -->|"Wide Content"| Desktop["Desktop Action Row"]
+    Width -->|"Narrow Content"| Compact["Compact Content Row"]
+    Width -->|"Mobile"| Mobile["Mobile Action Surface"]
+    Desktop --> Mode["Variant Rules"]
+    Compact --> Fold["Fold Secondary Actions When Needed"]
+    Mobile --> Single["Single Icon, Overflow Menu, or Bottom Bar"]

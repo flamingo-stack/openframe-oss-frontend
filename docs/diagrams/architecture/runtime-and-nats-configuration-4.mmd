@@ -1,0 +1,16 @@
+flowchart TD
+    Reconnect["Reconnect requested"] --> Gone{"Session is gone?"}
+    Gone -->|"Yes"| Terminal["Return terminal"]
+    Gone -->|"No"| Paused{"Paused as rejected?"}
+    Paused -->|"Yes"| ContinuePaused["Return continue"]
+    Paused -->|"No"| Me["Call apiClient.me()"]
+    Me --> Response{"Usable response?"}
+    Response -->|"No"| Continue["Return continue"]
+    Response -->|"Yes"| GoneAgain{"Session is now gone?"}
+    GoneAgain -->|"Yes"| Terminal
+    GoneAgain -->|"No"| Unauthorized{"Status is 401?"}
+    Unauthorized -->|"Yes"| Pause["Return pause"]
+    Unauthorized -->|"No"| Threshold{"Live session and failure threshold reached?"}
+    Threshold -->|"No"| Continue
+    Threshold -->|"Yes"| Refresh["Rate-limited forced token refresh"]
+    Refresh --> FinalPause["Return pause"]

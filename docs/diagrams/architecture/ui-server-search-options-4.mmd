@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant User
+    participant Picker
+    participant Search as Server Search
+    participant Stable as useSettledOptions
+    participant Memory as useRememberedSelection
+    User->>Picker: Types a query
+    Picker->>Search: Requests matching options
+    Picker->>Stable: Supplies empty or transitional options with loading true
+    Stable-->>Picker: Returns last settled list when current options are empty
+    Picker->>Memory: Supplies current options and selected values
+    Memory-->>Picker: Returns current or remembered option metadata
+    Search-->>Picker: Returns query results
+    Picker->>Stable: Supplies settled options with loading false
+    Stable-->>Picker: Returns the new settled response
+    Picker->>Memory: Recomputes selected option metadata
+    Memory-->>Picker: Prefers newly returned selected options

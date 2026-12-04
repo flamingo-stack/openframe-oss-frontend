@@ -1,0 +1,11 @@
+flowchart LR
+    Record["Typed entity record"] --> Host["Host or chat dispatcher"]
+    Host --> URL["Resolved detail URL"]
+    Host --> Placeholder["Optional placeholder URL"]
+    Record --> Card["Selected content card"]
+    URL --> Card
+    Placeholder --> Card
+    Card --> Link["Navigation attributes"]
+    Card --> Media["Cover, thumbnail, or artwork"]
+    Card --> Meta["Title, summary, date, status, or people"]
+    Card --> Surface["Chat, rail, catalog, menu, or archive"]

@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Region as Page Region
+    participant Ancestors as Scrollable Ancestors
+    participant AutoScroll as Auto Scroll Registry
+    participant Drag as Active Drag
+    Region->>Ancestors: Discover scrollable ancestor chain
+    Ancestors-->>Region: Return matching elements
+    Region->>AutoScroll: Register each ancestor and the window
+    AutoScroll-->>Region: Return combined cleanup
+    Drag->>AutoScroll: Move near an edge
+    AutoScroll->>AutoScroll: Scroll eligible target
+    Region->>AutoScroll: Invoke cleanup on unmount or disposal
+    AutoScroll-->>Region: Remove registrations

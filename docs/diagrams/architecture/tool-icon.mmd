@@ -1,0 +1,9 @@
+flowchart LR
+    Consumer["OpenFrame UI Consumer"] --> ToolIcon["ToolIcon"]
+    ToolIcon --> Resolver["toolIcon resolver"]
+    Resolver --> Candidates["Generated logo candidates"]
+    Candidates --> FindIcon["findIcon"]
+    FindIcon --> IconSet["Shared icon set"]
+    ToolIcon --> Render["React createElement"]
+    IconSet --> Render
+    Render --> Output["Grey currentColor mark or null"]

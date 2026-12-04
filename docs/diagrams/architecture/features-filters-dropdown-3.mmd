@@ -1,0 +1,8 @@
+flowchart TD
+    Trigger["Trigger"] --> Panel["Dropdown Panel"]
+    Panel --> List["Scrollable Option List"]
+    List --> SectionHeader["Sticky Section Header"]
+    SectionHeader --> Options["Option Rows"]
+    Options --> Checkmark["Selection Indicator"]
+    Options --> Count["Optional Count"]
+    Panel --> Actions["Reset and Apply"]

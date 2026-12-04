@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Build Navigation"] --> Auth["Authentication-Only Mode?"]
+    Auth -->|"Yes"| Empty["Return Empty List"]
+    Auth -->|"No"| Evaluate["Evaluate Module Gates"]
+    Evaluate --> Tenant["SaaS Tenant Gate"]
+    Tenant --> Flags["Evaluate Feature Flags"]
+    Flags --> Visible["Keep Entries Whose Gates Hold"]
+    Visible --> Layout["Apply Shell Layout"]
+    Layout --> Result["Return Navigation Items"]

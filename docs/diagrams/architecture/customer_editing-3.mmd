@@ -1,0 +1,26 @@
+sequenceDiagram
+    participant User
+    participant Form as Customer Form
+    participant API as Organization API
+    participant Logo as Logo Handler
+    participant Panels as Related Panels
+    participant Cache as Query Cache
+
+    User->>Form: Select Save Customer
+    Form->>Form: Validate form and related AI fields
+    alt Invalid input
+        Form-->>User: Show validation toast and scroll to first error
+    else Valid input
+        alt Edit mode
+            Form->>API: Update organization
+        else Create mode
+            Form->>API: Create organization
+            API-->>Form: Return organization identifier
+            Form->>Logo: Flush pending logo
+        end
+        Form->>Panels: Commit AI configuration when mounted
+        Form->>Panels: Commit customer guardrails
+        Form->>Panels: Commit device guardrails
+        Form->>Cache: Invalidate customer queries
+        Form-->>User: Show success toast and navigate
+    end

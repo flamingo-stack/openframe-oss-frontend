@@ -1,0 +1,7 @@
+flowchart TD
+    Outer["Outer Provider"] --> OuterValue["Base Path and Stamp Preference"]
+    OuterValue --> Inner["Nested Provider"]
+    InnerConfig["Nested Overrides"] --> Inner
+    Inner --> InnerValue["Effective Nested Context"]
+    Router["Current Router Path"] --> InnerValue
+    InnerValue --> Consumers["Nested Consumers"]

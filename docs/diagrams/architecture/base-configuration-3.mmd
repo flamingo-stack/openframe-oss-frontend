@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant App as Application
+    participant ESLint as ESLint
+    participant Base as Base Configuration
+    participant Tailwind as Tailwind Context
+    participant Resolver as TypeScript Resolver
+    App->>ESLint: Load flat configuration
+    ESLint->>Base: Apply ignores and scoped rules
+    Base->>ESLint: Register standard and Flamingo rules
+    ESLint->>Resolver: Resolve TypeScript imports when needed
+    ESLint->>Tailwind: Validate utility tokens on first class check
+    Tailwind-->>ESLint: Return known utility results
+    ESLint-->>App: Report errors or apply safe fixes

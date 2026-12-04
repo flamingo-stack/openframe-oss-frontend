@@ -1,0 +1,6 @@
+flowchart LR
+    Adapter["Chat transport adapter"] -->|"fetch and mutation callbacks"| Hook["useManagedDialogList"]
+    Hook -->|"DialogItem rows and commands"| ListUI["Chat history list UI"]
+    Hook -->|"onDialogRemoved"| Adapter
+    Adapter -->|"NATS or hub conversation API"| Backend["Conversation backend"]
+    Refresh["External refresh"] -->|"applyFreshFirstPage"| Hook

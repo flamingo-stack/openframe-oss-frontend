@@ -1,0 +1,9 @@
+flowchart LR
+    Host["Status Configuration Host"] --> Row["TicketStatusConfigRow"]
+    Row --> Tag["TicketStatusTag Preview"]
+    Row --> Color["ColorPresetSelect and ColorPickerInput"]
+    Row --> Fields["Input and Label"]
+    Row --> Actions["Delete, Info, and Move Controls"]
+    Row --> Loading["Loading Scope and Skeleton States"]
+    Row --> Drag["Sortable Drag Handle Contract"]
+    Row --> Host

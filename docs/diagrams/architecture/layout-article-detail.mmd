@@ -1,0 +1,13 @@
+flowchart TD
+    Consumer["apps/web page consumer"] --> Article["ArticleDetailLayout"]
+    Consumer --> Shell["PageShell"]
+    Consumer --> Full["PageMain"]
+    Article --> Frame["MainFrame"]
+    Shell --> Frame
+    Frame --> Landmark["main landmark"]
+    Landmark --> Schema["Optional schemas"]
+    Landmark --> Content["One content box"]
+    Full --> LandmarkDirect["Full-width main landmark"]
+    Article --> ArticleWidth["1280px maximum width"]
+    Shell --> ShellWidth["1920px maximum width"]
+    Frame --> Background["bg-ods-bg"]

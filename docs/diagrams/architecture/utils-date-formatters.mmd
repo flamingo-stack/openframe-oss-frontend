@@ -1,0 +1,8 @@
+flowchart TD
+    Caller["UI card or presentation caller"] --> Public["Exported date formatter"]
+    Public --> DayHead["formatDayHead"]
+    DayHead --> Split["splitYmd"]
+    Split --> DateHead["YYYY-MM-DD calendar head"]
+    DateHead --> Shared["formatDateWithTimezone from ./format"]
+    Shared --> Result["Formatted calendar date"]
+    Split --> Fallback["Original input unchanged"]

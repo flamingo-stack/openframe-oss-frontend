@@ -1,0 +1,6 @@
+flowchart LR
+    App["OpenFrame Frontend Application"] --> Hook["useInView Hook"]
+    Hook --> Observer["IntersectionObserver"]
+    Observer --> Browser["Browser Viewport"]
+    Observer --> State["inView State"]
+    State --> Behavior["Visible-Only UI Behavior"]

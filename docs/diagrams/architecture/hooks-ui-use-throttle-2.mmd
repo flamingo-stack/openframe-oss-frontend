@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Consumer as React component
+    participant Hook as useThrottle
+    participant Timer as Browser timer
+    Consumer->>Hook: Render with value and limit
+    Hook-->>Consumer: Return current throttled value
+    Hook->>Hook: Calculate elapsed time
+    alt Interval has elapsed
+        Hook->>Hook: Store value and current timestamp
+        Hook-->>Consumer: Render with accepted value
+    else Interval is still active
+        Hook->>Timer: Schedule remaining delay
+        Timer-->>Hook: Timeout callback fires
+        Hook->>Hook: Store value and current timestamp
+        Hook-->>Consumer: Render with accepted value
+    end

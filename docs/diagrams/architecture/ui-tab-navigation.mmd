@@ -1,0 +1,12 @@
+flowchart TD
+    App["Application"] --> Navigation["TabNavigation"]
+    Navigation --> Mode["Controlled or URL-synced mode"]
+    Mode --> Body["TabNavigationBody"]
+    Body --> Bar["Memoized TabBar"]
+    Body --> Skeleton["TabNavigationSkeleton"]
+    Body --> Content["Deferred tab body render prop"]
+    Body --> Router["Router and search parameters"]
+    Bar --> Buttons["Tab buttons"]
+    Bar --> Indicator["Measured active underline"]
+    Bar --> Overflow["Horizontal overflow and edge fades"]
+    Body --> Helpers["getTabById and getTabComponent"]

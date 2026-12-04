@@ -1,0 +1,7 @@
+flowchart TD
+    Url["Landing URL"] --> ParseUrl["Parse as URL"]
+    ParseUrl --> ValidScheme{"HTTP or HTTPS?"}
+    ValidScheme -->|"No"| Omit["Omit landing_url"]
+    ValidScheme -->|"Yes"| KeepPath["Keep origin and pathname"]
+    KeepPath --> DropQuery["Drop query and fragment"]
+    DropQuery --> SafeLanding["Sanitized landing_url"]

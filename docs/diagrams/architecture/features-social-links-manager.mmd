@@ -1,0 +1,8 @@
+flowchart LR
+    Parent["Parent Form"] -->|"links and onChange"| Manager["SocialLinksManager"]
+    Parent -->|"platform catalog"| Manager
+    Manager -->|"controlled updates"| Parent
+    Manager -->|"platform normalization"| Normalize["normalizeSocialPlatform"]
+    Normalize -->|"canonical icon key"| IconLookup["socialIcon"]
+    IconLookup -->|"icon component"| Manager
+    Manager --> Controls["Select, Input, and Button"]

@@ -1,0 +1,8 @@
+flowchart LR
+    GuideAdapter["Guide SSE Adapter"] --> UnifiedState["Unified Chat State"]
+    MingoAdapter["Mingo NATS Adapter"] --> UnifiedState
+    UnifiedState --> ChatShell["Chat Shell"]
+    UnifiedState --> Composer["Composer and Input"]
+    UnifiedState --> History["Conversation History"]
+    UnifiedState --> MessageView["Message and Card Renderers"]
+    Host["Host Application"] --> UnifiedState

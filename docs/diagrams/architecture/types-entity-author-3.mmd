@@ -1,0 +1,7 @@
+flowchart LR
+    EntityAuthor["EntityAuthor"] --> Byline["Article author byline"]
+    EntityAuthor --> Grid["Metadata-grid author cell"]
+    EntityAuthor --> Link["Author-page link"]
+    AuthorProfile["AuthorProfile"] --> Detail["AuthorDetailView"]
+    AuthorProfile --> Links["AuthorSocialLink array"]
+    Links --> SocialIcons["SocialIconRow"]

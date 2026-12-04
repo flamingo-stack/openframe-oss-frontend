@@ -1,0 +1,6 @@
+flowchart TD
+    Render["Component render supplies callback"] --> Commit["React commits render"]
+    Commit --> Effect["Effect stores callback in ref"]
+    Effect --> Invoke["Consumer invokes stable function"]
+    Invoke --> Read["Stable function reads ref"]
+    Read --> Execute["Latest committed callback executes"]

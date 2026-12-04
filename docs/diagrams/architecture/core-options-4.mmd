@@ -1,0 +1,12 @@
+flowchart TD
+    Url["Server URL"] --> Policy["TLS Policy Resolution"]
+    Root["Root Certificates"] --> Policy
+    Cert["Client Certificate"] --> Policy
+    Config["Custom Rustls Configuration"] --> Policy
+    Name["TLS Server Name"] --> Policy
+    First["TLS First"] --> Policy
+    Required["Require TLS"] --> Policy
+    Optional["TLS Optional"] --> Policy
+    Policy --> Secure["TLS Transport"]
+    Policy --> Plain["Plain Transport When Allowed"]
+    Secure --> Verify["Certificate Verification"]

@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Host
+    participant Timeline
+    participant Timer
+    participant Beat
+    Host->>Timeline: start()
+    Timeline->>Timeline: Set running and anchor
+    Host->>Timeline: at(delayMs, callback)
+    Timeline->>Timeline: Catch up and enqueue target
+    Timeline->>Timer: Schedule earliest target
+    Timer-->>Timeline: Timer fires
+    Timeline->>Timeline: Catch up with lateness cap
+    Timeline->>Beat: Invoke due callbacks in time order
+    Timeline->>Timer: Schedule next target

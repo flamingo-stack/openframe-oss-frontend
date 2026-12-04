@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Host as "Host Page"
+    participant View as "AuthorDetailView"
+    participant Rail as "Content Slot"
+    participant Data as "Host Data Source"
+    Host->>Data: "Fetch or prepare AuthorProfile"
+    Data-->>Host: "Author profile"
+    Host->>View: "Render profile and children"
+    View->>Rail: "Render authored-content slot"
+    Rail->>Data: "Use host-selected content strategy"
+    Data-->>Rail: "Authored items"

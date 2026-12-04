@@ -1,0 +1,7 @@
+flowchart LR
+    App["Desktop Application"] --> Convert["Subject Constructors And Conversions"]
+    Convert --> Subject["Core Subject"]
+    Subject --> Validate["NATS Subject Validation"]
+    Subject --> Client["Async NATS Client Operations"]
+    Subject --> Serde["Serde Serialization"]
+    Client --> Server["NATS Server"]

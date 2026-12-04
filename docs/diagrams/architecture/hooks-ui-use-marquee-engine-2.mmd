@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Animation Frame"] --> Delta["Compute Clamped Delta Time"]
+    Delta --> Pause["Evaluate isPaused(now)"]
+    Pause --> Velocity["Ease Velocity Toward Target"]
+    Velocity --> External["Read External Position"]
+    External --> Decision{"Glide Pending?"}
+    Decision -->|"Yes"| Glide["Consume Signed Glide Distance"]
+    Decision -->|"No"| Cruise{"Cruise Velocity Active?"}
+    Cruise -->|"Yes"| Advance["Advance and Wrap Position"]
+    Cruise -->|"No"| Follow["Follow External Position When Idle"]
+    Glide --> Write["Apply Position"]
+    Advance --> Write
+    Follow --> After["Run onAfterFrame"]
+    Write --> After
+    After --> Next["Schedule Next Frame"]

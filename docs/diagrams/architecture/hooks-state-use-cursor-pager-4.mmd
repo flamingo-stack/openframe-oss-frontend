@@ -1,0 +1,8 @@
+flowchart TD
+    Schema["Pager parameter schema"] --> ApiParams["useApiParams"]
+    ApiParams --> Url["Prefixed URL parameters"]
+    Url --> Hook["useCursorPager"]
+    Hook --> Relay["Relay cursor variables"]
+    Relay --> PageInfo["Relay pageInfo"]
+    PageInfo --> Hook
+    Hook --> Table["Data table pagination"]

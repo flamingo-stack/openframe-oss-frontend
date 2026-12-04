@@ -1,0 +1,10 @@
+flowchart TD
+    App["Application Or Entity Editor"] --> Props["HighlightGenerationSection Props"]
+    Props --> Wrapper["HighlightGenerationSection"]
+    Wrapper --> Defaults["Default Label And Description"]
+    Wrapper --> Enrich["AIEnrichSection"]
+    Enrich --> UI["Shared AI Enrichment UI"]
+    Enrich --> Callback["onGenerateHighlight Callback"]
+    Callback --> Service["Application Generation Workflow"]
+    Service --> Result["Highlight Video Result"]
+    Result --> App

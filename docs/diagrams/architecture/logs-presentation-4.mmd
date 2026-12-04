@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant User
+    participant Toolbar as LogsPageView
+    participant Table as LogsTableView
+    participant Host
+    User->>Toolbar: Enter search or open filters
+    Toolbar->>Table: Render controlled search and filter controls
+    Table->>Host: onSearchChange or onFilterChange
+    Host->>Host: Load filtered logs
+    Host-->>Table: New rows, facets, and loading state
+    Table-->>User: Updated table or appropriate empty state

@@ -1,0 +1,8 @@
+flowchart LR
+    Name["Incoming icon name"] --> Alias["PascalCase alias mapping"]
+    Alias --> Key["Canonical registry key"]
+    Key --> Lookup["Brand ICON_REGISTRY lookup"]
+    Lookup --> Brand["Brand icon reference"]
+    Lookup --> Unknown["No reference"]
+    Brand --> Load["iconOf or NamedIcon"]
+    Unknown --> Fallback["file-text or Globe fallback"]

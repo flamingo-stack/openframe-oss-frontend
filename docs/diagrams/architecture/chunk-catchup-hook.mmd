@@ -1,0 +1,17 @@
+flowchart LR
+    LiveNats["NATS Live Chunks"] --> Process["processChunk"]
+    HistoryApi["Historical Chunk Fetcher"] --> Catchup["catchUpChunks"]
+    Process --> Buffer["Catch-Up Buffer"]
+    Catchup --> Merge["Merge, Sort, And Deduplicate"]
+    Buffer --> Merge
+    Merge --> Boundary["Per-Stream Boundary Filtering"]
+    Boundary --> Callback["onChunkReceived"]
+    Process --> Callback
+    Callback --> Reducer["Chat State Reducer"]
+    Adapter["Chat Adapter"] --> Start["startInitialBuffering"]
+    Adapter --> Catchup
+    Adapter --> Reset["resetAndCatchUp"]
+    Reset --> Catchup
+    ResetState["resetChunkTracking"] --> State["Tracking State"]
+    State --> Process
+    State --> Catchup

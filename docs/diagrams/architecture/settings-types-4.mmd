@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant View as Settings Profile View
+    participant Query as Tenant Profile Query
+    participant Form as Profile Form State
+    participant Mutation as updateTenantInfo Mutation
+    View->>Query: Request tenant profile
+    Query-->>View: Return TenantInfo
+    View->>Form: Initialize editable name and website
+    Form-->>View: Return changed fields
+    View->>Mutation: Submit UpdateTenantInfoInput
+    Mutation-->>View: Return updated profile or error

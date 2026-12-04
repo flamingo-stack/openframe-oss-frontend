@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant App as OpenFrame Desktop Runtime
+    participant Client as Core Client
+    participant Connector as Core Connector
+    participant Conn as Core Connection
+    participant Nats as NATS Server
+
+    App->>Client: Publish or request message
+    Client->>Connector: Select active connection
+    Connector->>Conn: Submit protocol command
+    Conn->>Nats: Send NATS protocol data
+    Nats-->>Conn: Return response or message
+    Conn-->>Client: Decode protocol result
+    Client-->>App: Return typed result

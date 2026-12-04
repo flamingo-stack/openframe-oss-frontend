@@ -1,0 +1,15 @@
+flowchart TD
+    Start["User Changes Query"] --> Immediate["Update query Immediately"]
+    Immediate --> Wait["Wait For debounceMs"]
+    Wait --> Threshold{"Meets minQueryLength?"}
+    Threshold -->|"No"| Reset["Clear Results, Loading, And Error"]
+    Threshold -->|"Yes"| Begin["Set Loading And Clear Error"]
+    Begin --> Request["Call searchFn"]
+    Request --> Success{"Request Succeeds?"}
+    Success -->|"Yes"| Map["Map Raw Items With mapResult"]
+    Map --> Publish["Publish Results And Stop Loading"]
+    Success -->|"No"| Failure["Publish Error And Empty Results"]
+    Failure --> Stop["Stop Loading"]
+    Publish --> Stop
+    Reset --> Ready["Ready For Next Query"]
+    Stop --> Ready

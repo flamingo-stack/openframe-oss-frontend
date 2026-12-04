@@ -1,0 +1,11 @@
+flowchart TD
+    Ref["Callback Ref"] --> Node["Observed Node State"]
+    Node --> Effect["Observer Effect"]
+    Effect --> Create["Create IntersectionObserver"]
+    Create --> Observe["Observe Current Node"]
+    Observe --> Entries["Intersection Entries"]
+    Entries --> Evaluate["Evaluate Ratio And Bounds"]
+    Evaluate --> Seen["Last Seen State"]
+    Seen --> Result["Derive inView"]
+    Result --> Consumer["Component Behavior"]
+    Effect --> Cleanup["Disconnect On Cleanup"]

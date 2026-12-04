@@ -1,0 +1,35 @@
+classDiagram
+    class ContentLoaderProps {
+        +variant: card | form | detail | list
+        +items: number
+        +showTitle: boolean
+        +className: string
+        +containerClassName: string
+        +label: string
+        +region: boolean
+    }
+    class ContentLoader {
+        +ContentLoader(props): ReactElement
+        -renderCardSkeleton()
+        -renderFormSkeleton()
+        -renderDetailSkeleton()
+        -renderListSkeleton()
+        -renderSkeleton()
+    }
+    class CardLoader {
+        +variant: card
+    }
+    class FormLoader {
+        +variant: form
+    }
+    class DetailLoader {
+        +variant: detail
+    }
+    class ListLoader {
+        +variant: list
+    }
+    ContentLoader --> ContentLoaderProps
+    CardLoader ..> ContentLoader
+    FormLoader ..> ContentLoader
+    DetailLoader ..> ContentLoader
+    ListLoader ..> ContentLoader

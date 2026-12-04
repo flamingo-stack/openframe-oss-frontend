@@ -1,0 +1,7 @@
+flowchart LR
+    Data["Prepared Software Data"] --> Inputs["name, vendor, version"]
+    Layout["Caller Layout"] --> ClassName["className"]
+    Inputs --> SoftwareInfo["SoftwareInfo"]
+    ClassName --> SoftwareInfo
+    SoftwareInfo --> View["Software Identity View"]
+    Utility["Shared cn Utility"] --> SoftwareInfo

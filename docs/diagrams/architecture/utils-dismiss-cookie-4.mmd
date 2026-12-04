@@ -1,0 +1,15 @@
+flowchart TD
+    ReadStart["readDismissCookie"] --> DocumentCheck{"document exists?"}
+    DocumentCheck -->|"No"| ReadAbsent["Return undefined"]
+    DocumentCheck -->|"Yes"| Tier{"Cookie tier available?"}
+    Tier -->|"No"| LoadStorage["Load typed local-storage value"]
+    Tier -->|"Yes"| FindCookie["Find exact cookie name"]
+    FindCookie --> Found{"Cookie found?"}
+    Found -->|"No"| ReadAbsent
+    Found -->|"Yes"| Decode["Decode cookie value"]
+    Decode --> DecodeResult{"Decode succeeds?"}
+    DecodeResult -->|"No"| ReadAbsent
+    DecodeResult -->|"Yes"| ReturnValue["Return identifier"]
+    LoadStorage --> StorageResult{"Valid value loaded?"}
+    StorageResult -->|"No"| ReadAbsent
+    StorageResult -->|"Yes"| ReturnValue

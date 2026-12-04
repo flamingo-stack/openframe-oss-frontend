@@ -1,0 +1,12 @@
+flowchart TD
+    Input["Numeric or Byte Input"] --> Validation["Validate Status Code"]
+    Validation --> Value["StatusCode Value"]
+    Value --> Numeric["Numeric Representation"]
+    Value --> Text["Decimal Text"]
+    Value --> Serialization["Serde Serialization"]
+    Value --> Classification["Status Classification"]
+    Classification --> Informational["100 to 199 Informational"]
+    Classification --> Success["200 to 299 Success"]
+    Classification --> Redirection["300 to 399 Redirection"]
+    Classification --> ClientError["400 to 499 Client Error"]
+    Classification --> ServerError["500 to 599 Server Error"]

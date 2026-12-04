@@ -1,0 +1,8 @@
+flowchart TD
+    Drag["Host detects file drag"] --> State["Host derives isDraggingFiles"]
+    State --> Visible["visible=true"]
+    Visible --> Render["Overlay covers positioned zone"]
+    DragEnd["Drag ends or leaves zone"] --> Hidden["visible=false"]
+    Hidden --> Null["Overlay returns null"]
+    Drop["Drop event"] --> Upload["Host attachment workflow"]
+    Render -.-> Drop

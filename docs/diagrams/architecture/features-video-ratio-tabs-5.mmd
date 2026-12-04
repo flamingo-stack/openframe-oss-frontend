@@ -1,0 +1,10 @@
+flowchart TD
+    Items["Input item list"] --> Resolver["getAspectRatio(item)"]
+    Resolver --> Mapping["ratioToCategory"]
+    Mapping --> PortraitBucket["portrait bucket"]
+    Mapping --> SquareBucket["square bucket"]
+    Mapping --> LandscapeBucket["landscape bucket"]
+    PortraitBucket --> Count["Count non-empty buckets"]
+    SquareBucket --> Count
+    LandscapeBucket --> Count
+    Count --> Multiple["hasMultiple"]

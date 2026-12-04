@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Receive announcement and requested surface"] --> ReadSurfaces["Read announcement surfaces"]
+    ReadSurfaces --> HasSurfaces{{"Are surfaces configured?"}}
+    HasSurfaces -->|"No"| GlobalMatch["Treat announcement as global"]
+    GlobalMatch --> Show["Return true"]
+    HasSurfaces -->|"Yes"| ContainsSurface["Check whether surfaces include requested surface"]
+    ContainsSurface --> Listed{{"Is requested surface listed?"}}
+    Listed -->|"Yes"| Show
+    Listed -->|"No"| Hide["Return false"]

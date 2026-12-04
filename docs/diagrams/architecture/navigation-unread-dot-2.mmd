@@ -1,0 +1,9 @@
+flowchart TD
+    Input["Navigation State"] --> Decision{{"Count Available?"}}
+    Decision -->|"No"| DotChoice["UnreadDot"]
+    Decision -->|"Yes"| CountChoice["UnreadCountBadge"]
+    CountChoice --> Positive{{"Count > 0?"}}
+    Positive -->|"No"| Hidden["Render Nothing"]
+    Positive -->|"Yes"| Pill["Render Count Pill"]
+    DotChoice --> Positioned["Positioned Indicator"]
+    Pill --> Positioned

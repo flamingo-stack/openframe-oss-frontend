@@ -1,0 +1,9 @@
+flowchart TD
+    Codes["ISO 3166-1 alpha-2 code list"] --> Type["IsoCountryCode union type"]
+    Codes --> Validator["isIsoCountryCode"]
+    Codes --> Builder["countryOptions"]
+    Builder --> DisplayNames["Intl.DisplayNames English region labels"]
+    DisplayNames --> Sorter["English label sort"]
+    Sorter --> Cache["Module-level options cache"]
+    Cache --> Consumers["Country selector consumers"]
+    Validator --> Consumers

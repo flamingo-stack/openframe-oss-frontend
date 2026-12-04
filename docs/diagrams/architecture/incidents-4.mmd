@@ -1,0 +1,25 @@
+sequenceDiagram
+    participant User
+    participant Table as "Incident table"
+    participant Transition as "Transition hook"
+    participant Relay as "Relay mutation"
+    participant API as "Insight API"
+    participant Mingo as "Mingo launcher"
+
+    User->>Table: Choose lifecycle action
+    Table->>Transition: transition target and status
+    alt status is snoozed
+        Transition->>Table: Open snooze modal
+        User->>Table: Confirm duration
+        Table->>Transition: confirmSnooze resume time
+        Transition->>Relay: Commit snoozeInsight
+    else status is immediate
+        Transition->>Relay: Commit selected mutation
+    end
+    Relay->>API: Update Insight
+    API-->>Relay: Updated Insight payload
+    Relay-->>Transition: Complete or error
+    Transition-->>Table: Toast and derived-state refresh
+    User->>Table: Choose Fix with Mingo
+    Table->>Mingo: Fetch prompt and stage draft
+    Mingo-->>User: Open prefilled conversation

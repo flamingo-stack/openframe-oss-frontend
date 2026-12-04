@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> LoadingScopeCheck
+    LoadingScopeCheck --> LoadingCard: loading scope active
+    LoadingScopeCheck --> PopulatedCard: loading scope inactive
+    LoadingCard --> SkeletonSurface
+    SkeletonSurface --> [*]
+    PopulatedCard --> HeaderAndBody
+    HeaderAndBody --> OptionalFooter
+    OptionalFooter --> [*]

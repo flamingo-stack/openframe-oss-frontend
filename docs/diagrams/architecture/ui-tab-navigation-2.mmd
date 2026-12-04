@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant User
+    participant Bar as Tab Bar
+    participant State as Selection State
+    participant Body as Deferred Body
+    participant Router
+    User->>Bar: Click tab
+    Bar->>State: Update active tab immediately
+    State->>Bar: Move underline and active styles
+    State->>Body: Defer panel change
+    State->>Router: Start query navigation transition
+    Body-->>User: Keep previous panel while new panel is pending
+    Body-->>User: Render new panel when ready

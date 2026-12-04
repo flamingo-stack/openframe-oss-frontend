@@ -1,0 +1,8 @@
+flowchart TD
+    ToolTypes["Tool Types"] --> LogsTypes["Types Logs"]
+    LogsTypes --> FeatureLogs["Feature Logs Components"]
+    LogsTypes --> LogsList["Logs List"]
+    LogsTypes --> SeverityDot["Severity Dot"]
+    FeatureLogs --> App["OpenFrame Web App"]
+    LogsList --> App
+    SeverityDot --> App

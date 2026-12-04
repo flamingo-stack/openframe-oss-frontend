@@ -1,0 +1,11 @@
+flowchart TD
+    ItemStart["Receive visibleItems N"] --> FirstPaint["Hide items after N for supported initial counts"]
+    FirstPaint --> MeasureList["Measure item N and list inset"]
+    MeasureList --> Enough{"List contains N items?"}
+    Enough -->|"No"| Fallback["Keep collapsedHeight or last measured height"]
+    Enough -->|"Yes"| ItemHeight["Use measured item boundary as height"]
+    Fallback --> Inert["Keep later items inert while collapsed"]
+    ItemHeight --> Inert
+    Inert --> WidthChange["ResizeObserver detects rewrap"]
+    WidthChange --> MeasureList
+    Inert --> ExpandItems["Expand and restore item interaction"]

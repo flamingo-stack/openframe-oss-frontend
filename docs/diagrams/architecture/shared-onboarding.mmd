@@ -1,0 +1,9 @@
+flowchart TD
+    Host["Page or feature host"] --> Walkthrough["OnboardingWalkthrough"]
+    Walkthrough --> StateHook["useOnboardingState"]
+    StateHook --> Storage["Onboarding state storage"]
+    Host --> Completion["Optional completion checks"]
+    Completion --> Walkthrough
+    Walkthrough --> StepCard["OnboardingStepCard"]
+    StepCard --> UI["Button, badge, skeleton, and interactive card"]
+    Walkthrough --> Heading["Page heading styling"]

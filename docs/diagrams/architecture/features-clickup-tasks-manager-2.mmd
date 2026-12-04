@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Host as Host Form
+    participant Manager as ClickUpTasksManager
+    participant ArrayEditor as ArrayEntryManager
+    participant User as User
+    Host->>Manager: Pass tasks and onChange
+    Manager->>ArrayEditor: Configure field key and labels
+    ArrayEditor-->>User: Render task rows
+    User->>ArrayEditor: Add, edit, remove, or paste IDs
+    ArrayEditor->>Manager: Invoke onChange(nextTasks)
+    Manager->>Host: Forward controlled value update
+    Host->>Manager: Re-render with updated tasks

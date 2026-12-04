@@ -1,0 +1,6 @@
+flowchart LR
+    Policy["Caller storage policy"] --> Choice{{"Which lifetime?"}}
+    Choice -->|"Persistent UI state"| Local["localStorage"]
+    Choice -->|"Auth-adjacent session state"| Session["sessionStorage"]
+    Local --> Browser["Browser Web Storage"]
+    Session --> Browser

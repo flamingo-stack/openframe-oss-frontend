@@ -1,0 +1,13 @@
+flowchart TD
+    Receive["Receive ChunkData"] --> Add["BufferManager.add"]
+    Add --> Full{"Buffer is full?"}
+    Full -->|"No"| Wait["Wait for threshold or interval"]
+    Full -->|"Yes"| Flush["Flush buffered batch"]
+    Flush --> Overflow{"Chunks dropped?"}
+    Overflow -->|"Yes"| Report["Invoke onOverflow"]
+    Overflow -->|"No"| Process["Process batch"]
+    Report --> Process
+    Wait --> Timeout{"Flush interval reached?"}
+    Timeout -->|"Yes"| Flush
+    Timeout -->|"No"| Receive
+    Process --> Receive

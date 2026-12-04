@@ -1,0 +1,5 @@
+flowchart TD
+    VariantClass["ROW_CLASSES[variant]"] --> Conditional["Single-Line Panel Alignment"]
+    Conditional --> Focus["NAV_FOCUS_CLASS"]
+    Focus --> Consumer["Consumer className"]
+    Consumer --> Rendered["Rendered Navigation Row"]

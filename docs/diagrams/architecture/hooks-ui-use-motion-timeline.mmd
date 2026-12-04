@@ -1,0 +1,9 @@
+flowchart TD
+    Host["Scene host"] -->|"playing boolean"| Hook["useMotionTimeline"]
+    Hook -->|"creates once"| Factory["createMotionTimeline"]
+    Factory --> Timeline["MotionTimeline instance"]
+    Timeline -->|"at delay, callback"| Beats["Scheduled beats"]
+    Timeline -->|"animate element, keyframes"| Animations["Web Animations API"]
+    Hook -->|"playing false"| Hold["setHeld true"]
+    Hook -->|"playing true"| Resume["setHeld false"]
+    Hook -->|"unmount"| Stop["stop and cancel"]

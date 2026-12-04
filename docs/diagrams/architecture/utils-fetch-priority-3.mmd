@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Caller as "Consuming Component"
+    participant Helper as "fetchPriorityProp"
+    participant React as "React Runtime"
+    participant Browser as "Browser"
+    Caller->>Helper: Provide boolean, explicit value, or undefined
+    Helper->>Helper: Normalize input to high, low, or auto
+    Helper->>React: Use version-compatible prop name
+    React-->>Browser: Render canonical fetchpriority attribute
+    Browser-->>Caller: Apply resource fetch hint

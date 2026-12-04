@@ -1,0 +1,9 @@
+flowchart TD
+    Seed["Conversation seed"] --> Hash["FNV-1a seed hash"]
+    Hash --> Random["Mulberry32 seeded generator"]
+    Options["Demo clock options"] --> Start["Starting-minute selection"]
+    Random --> Start
+    Start --> Gap["Per-turn gap selection"]
+    Random --> Gap
+    Gap --> Format["Minutes-of-day formatter"]
+    Format --> Output["Timestamp string array"]

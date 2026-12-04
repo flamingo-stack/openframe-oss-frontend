@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Caller as "Caller"
+    participant Constructor as "Subject Constructor"
+    participant Subject as "Subject"
+    participant Nats as "NATS Client"
+    Caller->>Constructor: "Provide string or bytes"
+    Constructor->>Constructor: "Check UTF-8 when needed"
+    Constructor->>Subject: "Store immutable Bytes"
+    Caller->>Subject: "Request string view"
+    Subject-->>Caller: "Borrowed str"
+    Caller->>Nats: "Pass subject to publish or subscribe"
+    Nats->>Subject: "Read subject text"

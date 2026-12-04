@@ -1,0 +1,6 @@
+flowchart LR
+    Part["Chat file part"] --> Format["Chat Attachment Markdown"]
+    Protocol["Chat protocol attachment helpers"] --> Format
+    Format --> Markdown["Markdown message content"]
+    Markdown --> Renderer["Chat Markdown renderer"]
+    Renderer --> Bubble["User message bubble"]

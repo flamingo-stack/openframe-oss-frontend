@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Host as Host Application
+    participant Footer as SiteFooter
+    participant Group as FooterColumn
+    participant Renderer as Link Renderer
+    participant User as Visitor
+    Host->>Footer: Provide SiteNav and rendering slots
+    Footer->>Footer: Resolve CTA and social fallbacks
+    Footer->>Group: Pass each NavGroup
+    Group->>Renderer: Render each navigation link
+    Footer-->>User: Display footer regions
+    User->>Group: Activate mobile group button
+    Group->>Group: Toggle open state
+    Group-->>User: Show or hide the group list
+    User->>Renderer: Select a navigation link
+    Renderer-->>User: Apply host navigation behavior

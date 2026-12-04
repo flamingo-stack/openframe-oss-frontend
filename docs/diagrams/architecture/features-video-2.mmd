@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Receive video URL"] --> Explicit{{"Explicit kind?"}}
+    Explicit -->|"youtube"| YouTube["Use YouTube facade"]
+    Explicit -->|"file"| File["Use file player"]
+    Explicit -->|"auto or omitted"| Bare{{"Bare 11-character ID?"}}
+    Bare -->|"yes"| YouTube
+    Bare -->|"no"| Host{{"Supported YouTube hostname?"}}
+    Host -->|"yes"| YouTube
+    Host -->|"no"| File

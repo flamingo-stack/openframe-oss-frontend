@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Surface renders"] --> RuntimeCheck{"Assistant runtime available?"}
+    RuntimeCheck -->|"No"| Empty["No prompts and unsupported"]
+    RuntimeCheck -->|"Yes"| EndpointCheck{"askPromptsUrl exists?"}
+    EndpointCheck -->|"No"| Empty
+    EndpointCheck -->|"Yes"| EnabledCheck{"Surface enabled?"}
+    EnabledCheck -->|"No"| Waiting["Wait without picking"]
+    EnabledCheck -->|"Yes"| QueueTurn["Enter endpoint queue"]
+    QueueTurn --> FetchPrompts["Fetch host-selected prompts"]
+    FetchPrompts --> Result["Expose prompts and launcher"]

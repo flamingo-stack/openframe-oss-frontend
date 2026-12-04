@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Chat Reference And Optional Row"] --> Url["Select Reference URL Or Fetched URL"]
+    Url --> Path["Select Reference Path Or Fetched Path"]
+    Path --> Row["Build Source Row Input"]
+    Row --> Resolver["Resolve Source Row CTA"]
+    Resolver --> HasHref{"Has CTA Href?"}
+    HasHref -->|"No"| Empty["Return Non-Link Destination"]
+    HasHref -->|"Yes"| Platform["Keep CTA Platform And Href"]
+    Platform --> Relative["Check Relative Href"]
+    Relative --> Result["Return Destination"]

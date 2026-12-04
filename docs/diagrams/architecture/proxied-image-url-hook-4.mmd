@@ -1,0 +1,10 @@
+flowchart TD
+    Input["URL and hook options"] --> Hook["useProxiedImageUrl"]
+    Runtime["ChatRuntime context"] --> Hook
+    Hook --> OverridePath["Host override path"]
+    Hook --> UtilityPath["Shared utility path"]
+    UtilityPath --> Prefix["imageProxyUrlPrefix"]
+    UtilityPath --> Skip["imageProxySkipDomains"]
+    UtilityPath --> Direct["directHttps policy"]
+    OverridePath --> Output["Resolved source string"]
+    UtilityPath --> Output

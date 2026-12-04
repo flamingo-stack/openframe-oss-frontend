@@ -1,0 +1,7 @@
+flowchart LR
+    Wire["Wire Field Names"] --> Mapping["Serde Field Mapping"]
+    Mapping --> Typed["Typed PublishAck Fields"]
+    Typed --> Consumer["Publish Result Consumer"]
+    Feature["server_2_14 Feature"] -.-> BatchFields["Batch Fields"]
+    Mapping --> BatchFields
+    BatchFields --> Typed

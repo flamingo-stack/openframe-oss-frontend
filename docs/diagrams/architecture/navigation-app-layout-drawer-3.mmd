@@ -1,0 +1,11 @@
+flowchart LR
+    Open["Drawer opens"] --> Direction{"Horizontal side?"}
+    Direction -->|"Yes"| Width["Calculate available width"]
+    Direction -->|"No"| Height["Calculate available height"]
+    Width --> Breakpoint{"Below mobile breakpoint?"}
+    Height --> Breakpoint
+    Breakpoint -->|"Yes"| FullArea["Full-area mobile panel"]
+    Breakpoint -->|"No"| Sized["Apply inline width or height"]
+    Sized --> Clamp["Clamp to minimum, maximum, and container room"]
+    FullArea --> Render["Render panel and overlay"]
+    Clamp --> Render

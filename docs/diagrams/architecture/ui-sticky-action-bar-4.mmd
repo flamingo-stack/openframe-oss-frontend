@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant View as "Viewport"
+    participant Hook as "useBetweenAnchors"
+    participant Browser as "Browser scheduler"
+    participant React as "React state"
+
+    Hook->>Hook: "Run initial check"
+    View->>Hook: "Emit scroll or resize"
+    Hook->>Browser: "Request one animation frame"
+    Browser-->>Hook: "Run scheduled check"
+    Hook->>View: "Read anchor rectangles"
+    Hook->>React: "Set between state"
+    React-->>Hook: "Re-render consumer"
+    Hook->>Hook: "Cleanup listeners on dependency change or unmount"

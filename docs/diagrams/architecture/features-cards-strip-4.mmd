@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Candidate animation frame"] --> View["Near viewport and autoplay allowed?"]
+    View -->|"No"| Stop["Do not advance"]
+    View -->|"Yes"| Motion["Reduced motion disabled?"]
+    Motion -->|"No"| Stop
+    Motion -->|"Yes"| Pause["Pointer, focus, or suppression pause active?"]
+    Pause -->|"Yes"| Stop
+    Pause -->|"No"| Advance["Advance position"]
+    Advance --> Wrap["Apply seam wrap when needed"]
+    Wrap --> HitTest["Re-sync card under pointer"]

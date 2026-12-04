@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Visitor
+    participant Catalog as "Catalog View"
+    participant Search as "Document Search"
+    participant API as "Guide API"
+    participant Host as "Host Router"
+
+    Visitor->>Catalog: Open onboarding guide catalog
+    Catalog->>Search: Search onboarding-guides records
+    Catalog->>API: Fetch guides and section summaries when self-fetching
+    API-->>Catalog: Return guides and counts
+    Catalog-->>Visitor: Render controls and grouped guide cards
+    Visitor->>Catalog: Select a section
+    Catalog->>Host: Push ?section=value
+    Host-->>Catalog: Provide new data or trigger self-fetch
+    Catalog-->>Visitor: Dim during transition, then render results

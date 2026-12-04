@@ -1,0 +1,14 @@
+flowchart TD
+    Source["Social link, channel platform, or source row"] --> Name["iconName"]
+    Name --> Normalize["Normalize key"]
+    Normalize --> RegistryLookup["Look up brand IconRef"]
+    RegistryLookup --> Decision{{"Reference found?"}}
+    Decision -->|"yes"| ColorDecision{{"Known social color?"}}
+    Decision -->|"no"| LogError["Log unknown icon"]
+    ColorDecision -->|"yes"| ApplyColor["Apply CSS color variable"]
+    ColorDecision -->|"no"| Preserve["Preserve default colors"]
+    ApplyColor --> Render["Create NamedIcon"]
+    Preserve --> Render
+    LogError --> Globe["Create Globe fallback"]
+    Render --> Output["Render icon element"]
+    Globe --> Output

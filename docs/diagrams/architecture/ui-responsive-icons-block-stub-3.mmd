@@ -1,0 +1,7 @@
+sequenceDiagram
+    participant Parent as Parent Component
+    participant Block as ResponsiveIconsBlock
+    participant React as React Renderer
+    Parent->>Block: Provide children and optional className
+    Block->>React: Return div with props
+    React-->>Parent: Render wrapper and child content

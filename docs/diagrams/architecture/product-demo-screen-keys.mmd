@@ -1,0 +1,8 @@
+flowchart LR
+    Host["Host Application"] --> Validation["isProductScreenKey"]
+    Host --> Options["PRODUCT_SCREEN_OPTIONS"]
+    Validation --> Labels["PRODUCT_SCREEN_LABELS"]
+    Options --> Labels
+    Registry["Product Demo Registry"] --> Keys["Product Screen Key"]
+    Keys --> Labels
+    Screens["Product Demo Screens"] --> Keys

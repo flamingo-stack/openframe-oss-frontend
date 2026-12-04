@@ -1,0 +1,10 @@
+flowchart TD
+    Runtime["Chat Runtime Configuration"] --> Hooks["Chat Hooks"]
+    Hooks --> Engine["Chat Engine"]
+    Hooks --> Protocol["Chat Protocol Core"]
+    Hooks --> Transports["Chat Transport Adapters"]
+    Transports --> SSE["SSE Adapter"]
+    Transports --> NATS["NATS Adapter"]
+    Hooks --> UI["Chat Components"]
+    Engine --> UI
+    Protocol --> Engine
