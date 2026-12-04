@@ -242,7 +242,7 @@ src-tauri/
   src/notification_actions.rs  what a notification button does, and its session gate
   src/chat_api.rs     the GraphQL mutations a button completes without a window
   src/macos_un.rs     UNUserNotificationCenter backend
-  src/windows_toast.rs  toast XML + the button-argument codec
+  src/windows_toast.rs  toast content, size budget, button-argument codec (XML and posting: openframe-common)
   src/windows_activator.rs  COM activator the toast buttons activate
   src/autostart.rs    start-at-login registration and the headless start
   src/updater.rs      silent startup update, background poll, update commands
