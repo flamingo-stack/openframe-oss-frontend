@@ -21,7 +21,7 @@ import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-c
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { forwardPage } from '@/app/hooks/forward-page';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
-import { usePagedTable } from '@/app/hooks/use-paged-table';
+import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { getGroupRowId, type GroupRow, groupColumns, groupRowHref, toGroupRow } from '../groups-list/group-row';
@@ -169,7 +169,9 @@ function UserGroupsLoading({ loading, ...props }: UserGroupsPageProps & { loadin
 }
 
 function UserGroupsReader(props: UserGroupsPageProps) {
-  if (useLoadingScope()) return <GroupsTable rows={null} totalCount={0} pager={null} isPending={false} />;
+  // The loaded table's row above the rows: the pager waiting and the auto-refresh picker.
+  const controls = useLoadingPagedTable(PARAM_PREFIX);
+  if (useLoadingScope()) return <GroupsTable rows={null} totalCount={0} {...controls} isPending={false} />;
   return <UserGroupsQuery {...props} />;
 }
 

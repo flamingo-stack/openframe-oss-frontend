@@ -438,7 +438,11 @@ function DirectoryUsersQuery({ machineId, tableLayout }: { machineId: string; ta
 }
 
 function DirectoryUsersReader({ machineId, tableLayout }: { machineId: string | null; tableLayout: TableLayout }) {
-  if (useLoadingScope() || !machineId) return <DirectoryUsersRows users={null} tableLayout={tableLayout} />;
+  // The loaded table's auto-refresh picker, on the URL's interval (no timer: the loaded table runs it).
+  const { control: refresh } = useAutoRefresh({ prefix: 'users' });
+  if (useLoadingScope() || !machineId) {
+    return <DirectoryUsersRows users={null} tableLayout={tableLayout} refresh={refresh} />;
+  }
   return <DirectoryUsersQuery machineId={machineId} tableLayout={tableLayout} />;
 }
 

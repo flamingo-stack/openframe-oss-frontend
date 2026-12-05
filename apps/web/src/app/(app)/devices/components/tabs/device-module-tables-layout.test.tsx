@@ -42,7 +42,10 @@ vi.mock('react-relay', () => ({
 // A table's footer and refresh picker come from its frame's pager (`usePagedTable`): here, a first page that never moves.
 vi.mock('@/app/hooks/use-paged-table', async () => {
   const fixtures = await import('@/app/hooks/cursor-pager.fixtures');
-  return { usePagedTable: () => ({ pager: fixtures.FIRST_PAGE_FOOTER, refresh: undefined }) };
+  return {
+    usePagedTable: () => ({ pager: fixtures.FIRST_PAGE_FOOTER, refresh: undefined }),
+    useLoadingPagedTable: () => ({ pager: null, refresh: undefined }),
+  };
 });
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),

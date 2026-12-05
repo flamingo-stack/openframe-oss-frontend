@@ -7,7 +7,7 @@ import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { invitationsListTableQuery } from '@/__generated__/invitationsListTableQuery.graphql';
 import { NO_ITEMS, useRetryKey } from '@/app/components/shared';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
-import { usePagedTable } from '@/app/hooks/use-paged-table';
+import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { type TableLayout, tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
@@ -113,6 +113,8 @@ function InvitationsListGate(props: InvitationsListTableProps) {
 type InvitationsListReaderProps = InvitationsListTableProps & { layout: TableLayout };
 
 function InvitationsListReader(props: InvitationsListReaderProps) {
+  // A top-level page (no prefix): the loaded table's row above the rows, the pager waiting and the auto-refresh picker.
+  const controls = useLoadingPagedTable(undefined);
   if (useLoadingScope()) {
     return (
       <InvitationsTable
@@ -125,7 +127,7 @@ function InvitationsListReader(props: InvitationsListReaderProps) {
         onSelectionsChange={props.onSelectionsChange}
         isPending={false}
         stickyHeaderOffset={props.stickyHeaderOffset}
-        pager={null}
+        {...controls}
         layout={props.layout}
       />
     );

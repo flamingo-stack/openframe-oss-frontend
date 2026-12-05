@@ -187,6 +187,8 @@ const ITEM_CELL_CLASS =
   'flex min-w-0 flex-1 items-center gap-[var(--spacing-system-xsf)] px-[var(--spacing-system-sf)]';
 const STATUS_CELL_CLASS = 'flex min-w-0 flex-1 items-center px-[var(--spacing-system-sf)]';
 const ACTION_CELL_CLASS = 'w-12 border-l border-ods-border px-0';
+/** The item and status cells as one link: the row's height, no padding or rounding of its own (the cells pad). */
+const ROW_LINK_CLASS = 'min-w-0 flex-1 items-stretch gap-0 self-stretch rounded-none p-0';
 
 /** The last of the three rows sits on the card's own border. */
 const rowClass = (index: number) => cn(ROW_CLASS, index === NEEDS_YOU_ROWS - 1 && 'border-b-0');
@@ -205,15 +207,19 @@ function QueueRow({
   const tag = TONE_TAG[row.tone];
   return (
     <li className={rowClass(index)}>
-      <div className={ITEM_CELL_CLASS}>
-        <EntityIcon row={row} />
-        <span className="min-w-0 truncate text-ods-text-primary text-h4" title={row.name}>
-          {row.name}
-        </span>
-      </div>
-      <div className={STATUS_CELL_CLASS}>
-        <Tag label={row.reason} variant={tag.variant} size="compact" className={cn('max-w-full', tag.className)} />
-      </div>
+      {/* The row itself opens the item, as its open cell does: a click on the name or the tag did nothing. Named by
+          its content (the item and its status); the open cell keeps "Open …". */}
+      <Button variant="row" href={row.href} className={ROW_LINK_CLASS} onClick={() => onDismiss(row)}>
+        <div className={ITEM_CELL_CLASS}>
+          <EntityIcon row={row} />
+          <span className="min-w-0 truncate text-ods-text-primary text-h4" title={row.name}>
+            {row.name}
+          </span>
+        </div>
+        <div className={STATUS_CELL_CLASS}>
+          <Tag label={row.reason} variant={tag.variant} size="compact" className={cn('max-w-full', tag.className)} />
+        </div>
+      </Button>
       <FloatingTooltip content="Fix with Mingo" side="top" triggerClassName="flex">
         <Button
           variant="cell"

@@ -1,7 +1,12 @@
 'use client';
 
 import { SearchIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { CheckboxBlock, Input, LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import {
+  AutoRefreshControl,
+  type AutoRefreshControlProps,
+  Input,
+  LoadingWhen,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { DeviceLogLevelChips } from '@/app/(app)/devices/components/tabs/device-logs/device-log-level-chips';
 import { DeviceLogRangeSelect } from '@/app/(app)/devices/components/tabs/device-logs/device-log-range-select';
@@ -24,14 +29,14 @@ interface TroubleshootingToolbarProps {
   devices: string[];
   onDevicesChange: (devices: string[]) => void;
   filters: DeviceLogFilters;
-  autoUpdate: boolean;
-  onAutoUpdateChange: (enabled: boolean) => void;
+  /** The list's auto-refresh picker (`useAutoRefresh`), the control every table has; it sits beside the range. */
+  refresh: AutoRefreshControlProps;
 }
 
 /**
- * The pickers and Auto-Update in one row, the search box under them, the level
- * chips last. Refresh is the page header's. Outside the list's Suspense so the
- * search box keeps focus.
+ * The pickers in one row (the range with the auto-refresh picker every table
+ * has), the search box under them, the level chips last. Refresh is the page
+ * header's. Outside the list's Suspense so the search box keeps focus.
  */
 export function TroubleshootingToolbar({
   customerFilter,
@@ -40,8 +45,7 @@ export function TroubleshootingToolbar({
   devices,
   onDevicesChange,
   filters,
-  autoUpdate,
-  onAutoUpdateChange,
+  refresh,
 }: TroubleshootingToolbarProps) {
   // The device picker offers the picked customers' devices only, once the customer filter is live.
   const organizationIds = customerFilter === 'on' && customers.length > 0 ? customers : undefined;
@@ -51,7 +55,7 @@ export function TroubleshootingToolbar({
       <div
         className={cn(
           'grid grid-cols-1 gap-[var(--spacing-system-mf)] content-md:grid-cols-2',
-          customerFilter === 'off' ? 'content-lg:grid-cols-3' : 'content-lg:grid-cols-4',
+          customerFilter === 'off' ? 'content-lg:grid-cols-2' : 'content-lg:grid-cols-3',
         )}
       >
         {/* Until the flag answers, the picker draws its own skeleton in the loading scope. */}
@@ -61,7 +65,7 @@ export function TroubleshootingToolbar({
           </LoadingWhen>
         )}
         <DeviceFilter value={devices} onChange={onDevicesChange} organizationIds={organizationIds} />
-        <div className="flex flex-wrap gap-[var(--spacing-system-xs)]">
+        <div className="flex flex-wrap items-center gap-[var(--spacing-system-xs)]">
           <DeviceLogRangeSelect
             range={filters.range}
             onRangeChange={filters.changeRange}
@@ -71,14 +75,8 @@ export function TroubleshootingToolbar({
             triggerClassName="min-w-[180px] flex-1"
             pickerClassName="min-w-[220px] flex-1"
           />
+          <AutoRefreshControl {...refresh} className="shrink-0" />
         </div>
-        <CheckboxBlock
-          id="troubleshooting-auto-update"
-          label="Auto-Update"
-          checked={autoUpdate}
-          onCheckedChange={onAutoUpdateChange}
-          truncateLabel
-        />
       </div>
       <Input
         userValue
