@@ -23,6 +23,16 @@ export const GET_TICKET_EMAIL_QUERY = `
       emailReply {
         available
         unavailableReason
+        toOptions {
+          address
+          suggested
+        }
+        mailboxes {
+          suggested
+          mailbox {
+            id
+          }
+        }
       }
       chatReplyAvailable
     }
@@ -30,6 +40,19 @@ export const GET_TICKET_EMAIL_QUERY = `
 `;
 
 export type TicketEmailReplyUnavailableReason = 'NO_MAILBOX' | 'MAILBOX_CANNOT_SEND' | 'NO_RECIPIENT' | 'TICKET_CLOSED';
+
+/**
+ * How a reply by email would leave (contract part C, rules behind `emailReply`): the people it may go to when the
+ * ticket's device is linked to several (`toOptions`, D33; else the server's own recipient, which the send leaves to
+ * it) and the mailboxes it may leave through, one of them suggested. Only the mailbox's id is asked for: the ai-agent
+ * knows nothing else of it without the router.
+ */
+export interface TicketEmailReply {
+  available: boolean;
+  unavailableReason: TicketEmailReplyUnavailableReason | null;
+  toOptions: Array<{ address: string; suggested: boolean }>;
+  mailboxes: Array<{ suggested: boolean; mailbox: { id: string } }>;
+}
 
 /** The answer of {@link GET_TICKET_EMAIL_QUERY}. */
 export interface TicketEmail {
@@ -45,6 +68,6 @@ export interface TicketEmail {
     linkedDevices: Array<{ machineId: string }>;
   } | null;
   /** Null for a caller that is not a technician. */
-  emailReply: { available: boolean; unavailableReason: TicketEmailReplyUnavailableReason | null } | null;
+  emailReply: TicketEmailReply | null;
   chatReplyAvailable: boolean;
 }
