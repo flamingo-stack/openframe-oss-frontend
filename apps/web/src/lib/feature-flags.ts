@@ -53,6 +53,7 @@ export const FEATURE_FLAG_NAMES = [
   // The Incidents module (`/incidents`) over saas-api's `insights` API.
   'insights',
   'insight-check-settings',
+  'windows-mdm-profiles',
   // Cloud Tenant Management (`/cloud-tenant-management/*`, the sidebar's
   // "Integrations" item): connects Microsoft 365 / Google Workspace directories
   // over the directory API. Registered on dev and qa; absent elsewhere, which
@@ -237,6 +238,11 @@ function isDebugChunkLogForced(): boolean {
  * Server-loaded via feFeatureFlags GraphQL query with env-var fallbacks
  */
 export const featureFlags = {
+  windowsMdmProfiles: {
+    enabled(): boolean {
+      return getFlagValue('windows-mdm-profiles', () => false);
+    },
+  },
   subscription: {
     enabled(): boolean {
       return getFlagValue('billings', () => false);

@@ -20,6 +20,7 @@ import {
   BracketSquareCheckIcon,
   FolderShieldIcon,
   IdCardIcon,
+  LayersIcon,
   MonitorIcon,
   Parcel02Icon,
   TagIcon,
@@ -29,7 +30,9 @@ import {
 import { KB_ITEM_ICON } from '@/app/(app)/knowledge-base/components/shared/knowledge-base-item-icon';
 import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
 import { KnowledgeBaseItemType } from '@/generated/schema-enums';
+import { isSaasTenantMode } from '@/lib/app-mode';
 import type { FeatureFlagName } from '@/lib/feature-flags';
+import { MDM_PROFILE_CONTEXT_KIND, MDM_PROFILE_RECORD_TYPE } from './context-types';
 
 const KbArticleIcon = KB_ITEM_ICON[KnowledgeBaseItemType.ARTICLE];
 const KbFolderIcon = KB_ITEM_ICON[KnowledgeBaseItemType.FOLDER];
@@ -96,6 +99,12 @@ export const MINGO_CONTEXT_ENTITY_TYPES: ChatContextEntityType[] = [
     icon: <FolderShieldIcon size={24} />,
   },
   {
+    type: MDM_PROFILE_CONTEXT_KIND,
+    label: 'Configuration Profile',
+    marker: MDM_PROFILE_RECORD_TYPE,
+    icon: <LayersIcon size={24} />,
+  },
+  {
     type: OPENFRAME_RECORD_KIND.QUERY,
     label: 'Query',
     marker: OPENFRAME_RECORD_TYPE.QUERY,
@@ -153,7 +162,9 @@ export function useMingoContextEntityTypes(): ChatContextEntityType[] {
     insights: useFeatureFlag('insights'),
     'software-management': useFeatureFlag('software-management'),
   };
+  const windowsMdmProfiles = useFeatureFlag('windows-mdm-profiles');
   return MINGO_CONTEXT_ENTITY_TYPES.filter(t => {
+    if (t.type === MDM_PROFILE_CONTEXT_KIND) return isSaasTenantMode() && windowsMdmProfiles;
     const flag = KIND_FLAG[t.type as OpenFrameRecordKind];
     return flag === undefined || enabled[flag];
   });

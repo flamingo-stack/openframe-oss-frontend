@@ -26,7 +26,10 @@ import { useTenantManagementV2Gate } from '@/app/(app)/cloud-tenant-management/c
 import { useIncidentsGate } from '@/app/(app)/incidents/hooks/use-incidents-gate';
 import { AssignedArticlesTab } from '@/app/(app)/knowledge-base/components/assigned-articles/assigned-articles-tab';
 import { deviceArticlesTarget } from '@/app/(app)/knowledge-base/components/assigned-articles/assigned-articles-target';
+import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
+import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { type TableLayout, tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
+import { isSaasTenantMode } from '@/lib/app-mode';
 import type { FeatureFlagGate } from '@/lib/feature-flags';
 import type { DeviceDetailTab } from '@/lib/routes';
 import { useSessionRecordingsGate } from '../../hooks/use-session-recordings-gate';
@@ -37,6 +40,7 @@ import { DirectoryTab } from './directory-tab';
 import { DirectoryUsersTab } from './directory-users-tab';
 import { HardwareTab } from './hardware-tab';
 import { IncidentsTab } from './incidents-tab';
+import { MdmProfilesTab } from './mdm-profiles-tab';
 import { NetworkTab } from './network-tab';
 import { OsTab } from './os-tab';
 import { OverviewTab } from './overview-tab';
@@ -168,6 +172,14 @@ const DIRECTORY_TAB_ID = 'directory' satisfies DeviceDetailTab;
 const USERS_TAB_ID = 'users' satisfies DeviceDetailTab;
 const LOCAL_ACCOUNTS_TAB_ID = 'local-accounts' satisfies DeviceDetailTab;
 
+function TableMdmProfilesTab({ device }: { device: Device | null }) {
+  return (
+    <TableLayoutScope>
+      <MdmProfilesTab device={device} />
+    </TableLayoutScope>
+  );
+}
+
 /** Every tab, gated ones included — `useDeviceTabs` narrows it to the visible set. */
 export const ALL_DEVICE_TABS: TabItem[] = [
   {
@@ -207,6 +219,7 @@ export const ALL_DEVICE_TABS: TabItem[] = [
     icon: ShieldIcon,
     component: SecurityTab,
   },
+  { id: 'mdm', label: 'MDM', icon: ShieldIcon, component: TableMdmProfilesTab },
   {
     id: 'agents',
     label: 'Agents',
@@ -296,13 +309,15 @@ export const ALL_DEVICE_TABS: TabItem[] = [
  * directory's users) goes with it. Local Accounts, the machine's own accounts, is
  * always shown under that name.
  */
-export function useDeviceTabs(directoryGate: FeatureFlagGate): TabItem[] {
+export function useDeviceTabs(directoryGate: FeatureFlagGate, osType?: string | null): TabItem[] {
   const recordingsGate = useSessionRecordingsGate();
   const incidentsGate = useIncidentsGate();
   const phase2 = useTenantManagementV2Gate();
+  const mdmGate = useFeatureFlagGate('windows-mdm-profiles');
   const hasDirectory = phase2 === 'on' && directoryGate !== 'off';
   return ALL_DEVICE_TABS.filter(
     tab =>
+      (tab.id !== 'mdm' || (mdmGate === 'on' && isSaasTenantMode() && osType?.toUpperCase() === 'WINDOWS')) &&
       (tab.id !== REMOTE_SESSIONS_TAB_ID || recordingsGate !== 'off') &&
       (tab.id !== INCIDENTS_TAB_ID || incidentsGate !== 'off') &&
       ((tab.id !== DIRECTORY_TAB_ID && tab.id !== USERS_TAB_ID) || hasDirectory),

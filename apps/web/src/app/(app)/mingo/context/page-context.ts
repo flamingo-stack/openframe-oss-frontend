@@ -1,4 +1,3 @@
-import type { OpenFrameRecordKind } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { clientOutdatedFilter, TRASH_STATUSES } from '@flamingo-stack/openframe-frontend-core/components/features';
 /**
  * The page a Mingo message is sent from, as the ai-agent's `currentPage` (what kind of
@@ -15,7 +14,7 @@ import { routes } from '@/lib/routes';
 import { readDeviceStatusPicks } from '../../devices/utils/device-status-picks';
 import type { ListModule, MessageListRef, MessagePageRef } from '../../tickets/services/ticket-service.types';
 import { MINGO_CONTEXT_ENTITY_TYPES } from './context-sources';
-import type { ContextRefWithLabel } from './context-types';
+import { type ContextEntityKind, type ContextRefWithLabel, MDM_PROFILE_CONTEXT_KIND } from './context-types';
 
 /** The ai-agent's limits on these inputs: past one, the whole message is rejected. */
 export const PAGE_CONTEXT_LIMITS = {
@@ -67,7 +66,7 @@ const LIST_PAGES: Record<string, ListPage> = {
 };
 
 /** Entity pages: their detail page registers the entity as `openView` (`useTrackOpenView`). */
-const ENTITY_PAGES: Record<string, OpenFrameRecordKind> = {
+const ENTITY_PAGES: Record<string, ContextEntityKind> = {
   '/devices/details': 'DEVICE',
   '/devices/details/remote-shell': 'DEVICE',
   '/devices/details/remote-desktop': 'DEVICE',
@@ -76,6 +75,7 @@ const ENTITY_PAGES: Record<string, OpenFrameRecordKind> = {
   '/customers/details': 'ORGANIZATION',
   '/scripts/details': 'SCRIPT',
   '/scripts/schedules/details': 'SCHEDULED_SCRIPT',
+  '/monitoring/profiles/details': MDM_PROFILE_CONTEXT_KIND,
   '/monitoring/policy': 'POLICY',
   '/monitoring/query': 'QUERY',
   '/tickets/dialog': 'TICKET',
@@ -189,7 +189,11 @@ function pageRef(kind: MessagePageRef['kind'], title: string, section?: string |
  * an entity page ("Device: MacBook"); without it, or for another entity, the page is
  * named by its kind alone ("Device").
  */
-export function resolvePageContext(href: string, openView: ContextRefWithLabel | null): PageContext {
+export function resolvePageContext(
+  href: string,
+  openView: ContextRefWithLabel | null,
+  windowsMdmProfiles = true,
+): PageContext {
   const url = new URL(href, 'http://local');
   const pathname = trimSlash(url.pathname);
   const query = url.searchParams;
@@ -200,7 +204,15 @@ export function resolvePageContext(href: string, openView: ContextRefWithLabel |
   // Monitoring → Checks is the built-in checks' settings: no list module of the agent's names it.
   if (pathname === routes.monitoring.checks) return { currentPage: pageRef('OTHER', navModuleLabel('checks')) };
 
+  if (
+    !windowsMdmProfiles &&
+    (pathname === routes.monitoring.profileDetails || pathname === routes.monitoring.profileNew)
+  )
+    return resolvePageContext(routes.monitoring.root(), null);
+
   if (pathname === '/monitoring') {
+    if (windowsMdmProfiles && query.get('tab') === 'profiles')
+      return { currentPage: pageRef('OTHER', navModuleLabel('profiles')) };
     const queries = query.get('tab') === 'queries';
     const list: ListPage = queries ? { module: 'QUERIES', nav: 'queries' } : { module: 'POLICIES', nav: 'policies' };
     return { currentPage: pageRef('LIST', navModuleLabel(list.nav)), currentList: listOf(list, query) };

@@ -10,6 +10,7 @@ import { act, useLayoutEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeFakeChat } from '@/app/(app)/mingo/providers/__tests__/fake-mingo-chat';
+import type { ProfileQuickActionPage } from '@/app/(app)/monitoring/profiles/profile-quick-actions';
 import { type OpenframeChatProps, useOpenframeChatProps } from './use-openframe-chat-props';
 
 vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', () => ({
@@ -27,7 +28,10 @@ vi.mock('@/app/(app)/mingo/context/render-context-items', () => ({ renderMingoCo
 vi.mock('@/app/(app)/mingo/context/use-context-memory', () => ({ useMingoContextMemory: () => undefined }));
 vi.mock('@/app/(app)/mingo/hooks/use-mingo-quick-actions', () => ({
   useMingoQuickActions: () => ({
-    actions: [{ id: 'qa-1', name: 'Disk cleanup', instructions: 'Free up disk space' }],
+    actions: [
+      { id: 'qa-1', name: 'Disk cleanup', instructions: 'Free up disk space' },
+      { id: 'qa-2', name: 'Check this file', instructions: 'Generic file check' },
+    ],
     loading: false,
   }),
 }));
@@ -43,8 +47,8 @@ let container: HTMLDivElement;
 let root: Root;
 const seen: { props: OpenframeChatProps | null } = { props: null };
 
-function Probe() {
-  const props = useOpenframeChatProps({ dialogStatusOf: chat.dialogStatusOf });
+function Probe({ page }: { page?: ProfileQuickActionPage }) {
+  const props = useOpenframeChatProps({ dialogStatusOf: chat.dialogStatusOf, profileQuickActionPage: page });
   useLayoutEffect(() => {
     seen.props = props;
   });
@@ -82,4 +86,37 @@ describe('useOpenframeChatProps', () => {
     // The chat wires the click itself; the chips send nothing of their own.
     expect(action?.onClick).toBeUndefined();
   });
+
+  it('keeps the tenant chip and distinguishes the Windows MDM file action when the labels collide', () => {
+    act(() => root.render(<Probe page="new" />));
+
+    const actions = seen.props?.mingoWelcome?.quickActions ?? [];
+    expect(actions.map(action => action.label)).toEqual([
+      'Write it with Mingo',
+      'Check this file (Windows MDM)',
+      'Explain a setting',
+      'Disk cleanup',
+      'Check this file',
+    ]);
+    expect(actions.find(action => action.id === 'qa-2')).toMatchObject({
+      label: 'Check this file',
+      prompt: 'Generic file check',
+    });
+  });
+
+  it.each([
+    ['list', ['Create a profile', 'Why did a profile fail?', 'Which PCs are still pending?']],
+    ['detail', ['Why did this profile fail?', 'Explain this profile', 'Which PCs are still pending?']],
+  ] satisfies Array<[ProfileQuickActionPage, string[]]>)(
+    'adds the expected actions on the %s screen',
+    (page, labels) => {
+      act(() => root.render(<Probe page={page} />));
+
+      expect(seen.props?.mingoWelcome?.quickActions?.map(action => action.label)).toEqual([
+        ...labels,
+        'Disk cleanup',
+        'Check this file',
+      ]);
+    },
+  );
 });

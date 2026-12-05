@@ -19,7 +19,9 @@
 
 import type { ChatContextItem } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { useCallback, useMemo } from 'react';
+import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
 import { useMingoContextStore } from '../stores/mingo-context-store';
+import { MDM_PROFILE_CONTEXT_KIND } from './context-types';
 
 export interface MingoContextMemory {
   items: ChatContextItem[];
@@ -33,11 +35,12 @@ export function useMingoContextMemory(): MingoContextMemory {
   const recentViews = useMingoContextStore(s => s.recentViews);
   const removeView = useMingoContextStore(s => s.removeView);
   const pending = useMingoContextStore(s => s.openViewPending);
+  const windowsMdmProfiles = useFeatureFlag('windows-mdm-profiles');
 
-  const items = useMemo<ChatContextItem[]>(
-    () => (openView ? [openView, ...recentViews] : recentViews),
-    [openView, recentViews],
-  );
+  const items = useMemo<ChatContextItem[]>(() => {
+    const views = openView ? [openView, ...recentViews] : recentViews;
+    return windowsMdmProfiles ? views : views.filter(view => view.type !== MDM_PROFILE_CONTEXT_KIND);
+  }, [openView, recentViews, windowsMdmProfiles]);
 
   // The store keys on `type:id`, which is exactly what the lib's row hands back.
   const onRemove = useCallback((item: ChatContextItem) => removeView(item), [removeView]);
