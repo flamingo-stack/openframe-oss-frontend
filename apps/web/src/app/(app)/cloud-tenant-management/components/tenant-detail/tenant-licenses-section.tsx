@@ -266,7 +266,9 @@ function LicensesTableGate(props: LicensesTableProps) {
 }
 
 function LicensesTableReader(props: LicensesTableProps) {
-  if (useLoadingScope()) return <LicensesRows {...props} rows={NO_ITEMS} notRead={false} />;
+  // The loaded table's auto-refresh picker, on the URL's interval (no timer: the loaded table runs it).
+  const { control: refresh } = useAutoRefresh({ prefix: 'licences' });
+  if (useLoadingScope()) return <LicensesRows {...props} rows={NO_ITEMS} notRead={false} refresh={refresh} />;
   return <LicensesTableQuery {...props} />;
 }
 

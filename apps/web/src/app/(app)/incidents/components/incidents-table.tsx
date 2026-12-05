@@ -52,7 +52,7 @@ import { LiveTable } from '@/app/components/shared/live-table';
 import { OpenRowButton } from '@/app/components/shared/open-row-button';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
-import { usePagedTable } from '@/app/hooks/use-paged-table';
+import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
@@ -589,9 +589,10 @@ function IncidentsTableContentLoading(props: IncidentsTableContentProps) {
 }
 
 function IncidentsTableContentReader(props: IncidentsTableContentProps) {
+  const controls = useLoadingPagedTable(props.paramPrefix);
   // In a loading scope (its boundary's fallback, or an outer loading state) it draws itself with no data and runs no read:
   // the live table with no rows yet (funnels pending, no row to act on), its body and range drawing themselves, the
-  // pager drawn, waiting.
+  // pager drawn, waiting, and the auto-refresh picker.
   if (useLoadingScope()) {
     return (
       <LiveTable
@@ -604,7 +605,7 @@ function IncidentsTableContentReader(props: IncidentsTableContentProps) {
         pageSize={PAGE_SIZE}
         stickyHeaderOffset={props.stickyHeaderOffset}
         {...tableLayoutProps(props.tableLayout, props.place)}
-        pager={null}
+        {...controls}
       />
     );
   }

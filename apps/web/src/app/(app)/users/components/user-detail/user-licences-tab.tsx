@@ -34,6 +34,9 @@ import { singleColumnFilter } from '../../../software/components/shared/column-f
 import { groupRefName } from '../../utils/user-presentation';
 import { UserTabHeading } from './user-tab-heading';
 
+/** The list's auto-refresh interval in the URL (`licencesRefresh`), read by its loading form and its loaded one. */
+const LICENCES_REFRESH_PREFIX = 'licences';
+
 /** The selected account's licences, one per SKU (contract §2, S3), read whole: an account holds a handful. */
 const userLicencesTabQuery = graphql`
   query userLicencesTabQuery($id: ID!) {
@@ -293,7 +296,9 @@ export const UserLicencesTab = memo(function UserLicencesTabImpl({
 });
 
 function UserLicencesReader({ id }: { id: string }) {
-  if (useLoadingScope()) return <LicencesTable rows={null} />;
+  // The loaded table's auto-refresh picker, on the URL's interval (no timer: the loaded table runs it).
+  const { control: refresh } = useAutoRefresh({ prefix: LICENCES_REFRESH_PREFIX });
+  if (useLoadingScope()) return <LicencesTable rows={null} refresh={refresh} />;
   return <UserLicencesQuery id={id} />;
 }
 
@@ -307,7 +312,7 @@ function UserLicencesQuery({ id }: { id: string }) {
   // The licences in one read, so the auto-refresh reads them again silently, under the tab's own key
   // (`licencesRefresh`) beside the user page's other tabs.
   const refetch = useRefetchPage<UserLicencesTabQueryType>(userLicencesTabQuery, variables);
-  const { control: refresh } = useAutoRefresh({ prefix: 'licences', refetch });
+  const { control: refresh } = useAutoRefresh({ prefix: LICENCES_REFRESH_PREFIX, refetch });
   // A missing account is the header's to say ("User not found").
   if (!directoryAccount) return null;
   return (

@@ -35,7 +35,7 @@ import type { TableDateFilter } from '@/app/components/shared/date-column-header
 import { LiveTable } from '@/app/components/shared/live-table';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
-import { usePagedTable } from '@/app/hooks/use-paged-table';
+import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useQueuedParamsWrite } from '@/app/hooks/use-queued-params-write';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useSearchParam } from '@/app/hooks/use-search-param';
@@ -325,6 +325,8 @@ function ScheduleRunsTableLoading(props: ContentProps) {
 }
 
 function ScheduleRunsTableReader(props: ContentProps) {
+  // The loaded table's row above the rows: the pager waiting and the auto-refresh picker.
+  const controls = useLoadingPagedTable(props.paramPrefix);
   // In a loading scope (its boundary's fallback, or an outer loading state) it draws itself with no data and runs no read.
   if (useLoadingScope())
     return (
@@ -333,6 +335,7 @@ function ScheduleRunsTableReader(props: ContentProps) {
         pageSize={RUNS_PAGE_SIZE}
         stickyHeaderOffset={props.stickyHeaderOffset}
         {...gridTableProps(props.tableLayout)}
+        {...controls}
       />
     );
   return <ScheduleRunsContent {...props} />;

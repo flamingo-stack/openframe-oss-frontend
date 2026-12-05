@@ -20,7 +20,7 @@ import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-c
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { forwardPage } from '@/app/hooks/forward-page';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
-import { usePagedTable } from '@/app/hooks/use-paged-table';
+import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { PAGED_LISTS } from '@/lib/paged-lists';
@@ -109,7 +109,9 @@ function BlockListTableLoading(props: BlockListPageProps) {
 }
 
 function BlockListTableReader(props: BlockListPageProps) {
-  if (useLoadingScope()) return <BlockListRows rows={NO_ITEMS} totalCount={0} pager={null} refresh={null} />;
+  // The loaded table's row above the rows: the pager waiting and the auto-refresh picker.
+  const controls = useLoadingPagedTable(BLOCK_LIST_PREFIX);
+  if (useLoadingScope()) return <BlockListRows rows={NO_ITEMS} totalCount={0} {...controls} />;
   return <BlockListTableQuery {...props} />;
 }
 
