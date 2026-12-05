@@ -293,7 +293,9 @@ export const UserLicencesTab = memo(function UserLicencesTabImpl({
 });
 
 function UserLicencesReader({ id }: { id: string }) {
-  if (useLoadingScope()) return <LicencesTable rows={null} />;
+  // The loaded table's auto-refresh picker, on the URL's interval (no timer: the loaded table runs it).
+  const { control: refresh } = useAutoRefresh({ prefix: 'licences' });
+  if (useLoadingScope()) return <LicencesTable rows={null} refresh={refresh} />;
   return <UserLicencesQuery id={id} />;
 }
 

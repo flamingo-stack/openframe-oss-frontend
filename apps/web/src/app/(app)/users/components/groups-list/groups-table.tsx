@@ -19,7 +19,7 @@ import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { forwardPage } from '@/app/hooks/forward-page';
-import { type PagedListPosition, usePagedTable } from '@/app/hooks/use-paged-table';
+import { type PagedListPosition, useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { DirectoryGroupSortField, SortDirection } from '@/generated/schema-enums';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
@@ -101,8 +101,10 @@ function GroupsTableLoading(props: GroupsTableProps) {
 }
 
 function GroupsTableReader(props: GroupsTableProps) {
+  // The loaded table's row above the rows: the pager waiting and the auto-refresh picker.
+  const controls = useLoadingPagedTable(props.position.paramPrefix);
   if (useLoadingScope()) {
-    return <GroupsRows {...props} rows={NO_ITEMS} totalCount={0} pager={null} />;
+    return <GroupsRows {...props} rows={NO_ITEMS} totalCount={0} {...controls} />;
   }
   return <GroupsTableQuery {...props} />;
 }

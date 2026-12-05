@@ -29,7 +29,7 @@ import { machineRowToDevice } from '@/app/(app)/devices/utils/device-transform';
 import { ContentErrorBoundary, NO_ITEMS, useRetryKey } from '@/app/components/shared';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
-import { usePagedTable } from '@/app/hooks/use-paged-table';
+import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { type TableLayout, tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
@@ -305,6 +305,8 @@ function ScheduleDevicesTabLoading(props: ScheduleDevicesTabContentProps) {
 }
 
 function ScheduleDevicesTabReader(props: ScheduleDevicesTabContentProps) {
+  // The loaded list's row above the rows: the pager waiting and the auto-refresh picker.
+  const { refresh } = useLoadingPagedTable(PARAM_PREFIX);
   // In a loading scope (its boundary's fallback, or an outer loading state) it draws the same list in its loading
   // state, the typed narrowing kept, and runs no read.
   if (useLoadingScope()) {
@@ -318,6 +320,7 @@ function ScheduleDevicesTabReader(props: ScheduleDevicesTabContentProps) {
           emptyState={EMPTY_STATE}
           skeletonRows={PAGE_SIZE}
           {...tableProps(props.tableLayout)}
+          metaRow={{ pager: null, actions: <AutoRefreshControl {...refresh} /> }}
         />
       </div>
     );

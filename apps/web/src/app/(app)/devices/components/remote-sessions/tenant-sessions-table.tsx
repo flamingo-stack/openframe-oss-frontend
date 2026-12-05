@@ -37,7 +37,7 @@ import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useNow } from '@/app/hooks/use-now';
-import { usePagedTable } from '@/app/hooks/use-paged-table';
+import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useQueuedParamsWrite } from '@/app/hooks/use-queued-params-write';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import type { TableLayout } from '@/app/hooks/use-table-layout';
@@ -363,12 +363,14 @@ function TenantSessionsContentLoading(props: TenantSessionsContentProps) {
 /** The page the URL names. In a loading scope (its boundary's fallback, the gate) it runs no query: the table draws
  * itself. */
 function TenantSessionsContentReader(props: TenantSessionsContentProps) {
+  // A top-level page (no prefix): the loaded table's row above the rows, the pager waiting and the auto-refresh picker.
+  const controls = useLoadingPagedTable(undefined);
   if (useLoadingScope()) {
     return (
       <TenantSessionsTable
         rows={NO_ITEMS}
         totalCount={0}
-        pager={null}
+        {...controls}
         isPending={false}
         tableFilters={props.tableFilters}
         onFilterChange={props.onFilterChange}

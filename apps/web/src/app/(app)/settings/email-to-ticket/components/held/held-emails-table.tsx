@@ -23,7 +23,7 @@ import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-c
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { forwardPage } from '@/app/hooks/forward-page';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
-import { usePagedTable } from '@/app/hooks/use-paged-table';
+import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { HeldEmailReason } from '@/generated/schema-enums';
 import { knownValues } from '@/lib/exhaustive-map';
@@ -129,8 +129,10 @@ function HeldEmailsLoading(props: HeldEmailsPageProps) {
 }
 
 function HeldEmailsReader(props: HeldEmailsPageProps) {
+  // The loaded table's row above the rows: the pager waiting and the auto-refresh picker.
+  const controls = useLoadingPagedTable(props.prefix);
   if (useLoadingScope()) {
-    return <HeldEmailsRows {...props} page={{ rows: NO_ITEMS, totalCount: 0, pager: null, refresh: null }} />;
+    return <HeldEmailsRows {...props} page={{ rows: NO_ITEMS, totalCount: 0, ...controls }} />;
   }
   return <HeldEmailsQueryReader {...props} />;
 }

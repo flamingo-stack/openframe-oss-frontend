@@ -640,7 +640,9 @@ export const UserDevicesTab = memo(function UserDevicesTabImpl({
 });
 
 function UserDevicesReader({ id }: { id: string }) {
-  if (useLoadingScope()) return <DevicesSections devices={null} onLinked={() => undefined} />;
+  // The loaded table's auto-refresh picker, on the URL's interval (no timer: the loaded table runs it).
+  const { control: refresh } = useAutoRefresh({ prefix: 'devices' });
+  if (useLoadingScope()) return <DevicesSections devices={null} onLinked={() => undefined} refresh={refresh} />;
   return <UserDevicesQuery id={id} />;
 }
 

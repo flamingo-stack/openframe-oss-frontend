@@ -142,7 +142,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items 1`]
         class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
       >
         <a
-          class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
           data-loading-item="true"
           href="/knowledge-base/folders?id=kb-1"
         >
@@ -280,7 +280,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items 1`]
           </div>
         </a>
         <a
-          class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
           data-loading-item="true"
           href="/knowledge-base/details?id=kb-2"
         >
@@ -454,7 +454,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items 1`]
           </div>
         </a>
         <a
-          class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
           data-loading-item="true"
           href="/knowledge-base/details?id=kb-3"
         >
@@ -802,7 +802,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
           inert=""
         >
           <div
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -993,7 +993,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
             </div>
           </div>
           <div
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -1184,7 +1184,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
             </div>
           </div>
           <div
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -1375,7 +1375,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
             </div>
           </div>
           <div
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -1566,7 +1566,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
             </div>
           </div>
           <div
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -1757,7 +1757,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
             </div>
           </div>
           <div
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -1948,7 +1948,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
             </div>
           </div>
           <div
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -2139,7 +2139,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
             </div>
           </div>
           <div
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -2330,7 +2330,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
             </div>
           </div>
           <div
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -2521,7 +2521,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
             </div>
           </div>
           <div
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -2712,7 +2712,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
             </div>
           </div>
           <div
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -2903,7 +2903,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
             </div>
           </div>
           <div
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -3094,7 +3094,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
             </div>
           </div>
           <div
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -3285,7 +3285,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
             </div>
           </div>
           <div
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -3476,7 +3476,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
             </div>
           </div>
           <div
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -3667,7 +3667,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
             </div>
           </div>
           <div
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -3858,7 +3858,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
             </div>
           </div>
           <div
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -4049,7 +4049,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
             </div>
           </div>
           <div
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -4240,7 +4240,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
             </div>
           </div>
           <div
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -4431,7 +4431,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
             </div>
           </div>
           <div
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -4770,7 +4770,7 @@ exports[`knowledge base tables, card rows (the flag off) > a search: every row s
         class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
       >
         <a
-          class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
           data-loading-item="true"
           href="/knowledge-base/folders?id=kb-1"
         >
@@ -4917,7 +4917,7 @@ exports[`knowledge base tables, card rows (the flag off) > a search: every row s
           </div>
         </a>
         <a
-          class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
           data-loading-item="true"
           href="/knowledge-base/details?id=kb-2"
         >
@@ -5091,7 +5091,7 @@ exports[`knowledge base tables, card rows (the flag off) > a search: every row s
           </div>
         </a>
         <a
-          class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
           data-loading-item="true"
           href="/knowledge-base/details?id=kb-3"
         >
@@ -5425,7 +5425,7 @@ exports[`knowledge base tables, card rows (the flag off) > the Assigned Articles
         class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
       >
         <a
-          class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
           data-loading-item="true"
           href="/knowledge-base/details?id=kb-1"
         >
@@ -5563,7 +5563,7 @@ exports[`knowledge base tables, card rows (the flag off) > the Assigned Articles
           </div>
         </a>
         <a
-          class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
           data-loading-item="true"
           href="/knowledge-base/details?id=kb-2"
         >
@@ -5737,7 +5737,7 @@ exports[`knowledge base tables, card rows (the flag off) > the Assigned Articles
           </div>
         </a>
         <a
-          class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
           data-loading-item="true"
           href="/knowledge-base/details?id=kb-3"
         >
@@ -6062,7 +6062,7 @@ exports[`knowledge base tables, card rows (the flag off) > the archive 1`] = `
         class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
       >
         <a
-          class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
           data-loading-item="true"
           href="/knowledge-base/details?id=kb-4"
         >
