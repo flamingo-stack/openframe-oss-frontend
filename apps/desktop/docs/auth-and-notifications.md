@@ -424,8 +424,9 @@ cold-starts the app, went nowhere.
   reported: live banner, notification centre hours later, or a cold start.
   Permission is requested once, after the first successful subscribe, so an
   unauthenticated shell never prompts.
-- **Windows** (`windows_toast.rs`) — hand-built toast XML using protocol
-  activation, because the available toast crates only support in-process
+- **Windows** (`windows_toast.rs`) — toast XML using protocol activation, built
+  and posted through `openframe_common::notify` (`windows_toast.rs` keeps the size
+  budget, the button-argument codec, `press_for` and `toast_tag`), because the available toast crates only support in-process
   foreground activation, which dies with the process. Clicks open a custom URI
   registered under `HKCU` at startup; a warm click reaches the running instance
   through single-instance argv forwarding, a cold click launches the app with the

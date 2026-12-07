@@ -430,8 +430,9 @@ fn analytics_setting<'a>(
 }
 
 /// RFC 3986 unreserved set. Anything the shell interpolates into a URL — an id
-/// into a path, a bearer into a query — is escaped against this, so a value can
+/// into a path, a value into a query — is escaped against this, so a value can
 /// never smuggle in a path or a parameter of its own.
+#[cfg(any(target_os = "windows", all(target_os = "macos", test)))]
 pub(crate) const UNRESERVED: &percent_encoding::AsciiSet = &percent_encoding::NON_ALPHANUMERIC
     .remove(b'-')
     .remove(b'_')
@@ -1466,30 +1467,18 @@ fn handle_scheme_argv(app: &AppHandle, args: &[String]) -> bool {
 /// written here.
 #[cfg(target_os = "windows")]
 fn register_url_scheme() {
-    use winreg::{enums::*, RegKey};
-
     let Ok(exe) = std::env::current_exe() else {
         log::warn!("[scheme] current_exe unavailable — sign-in and toast clicks will not work");
         return;
     };
-    let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-    let path = format!(r"Software\Classes\{URI_SCHEME}");
     // `URL Protocol` is what marks the key as a protocol handler and the command
     // under it is what the shell dispatches to; with either missing, an
-    // activation resolves to nothing and is lost in the shell, not here. So they
-    // are written as one fallible sequence rather than four discarded results —
-    // same reason `windows_activator::register` is. The default value is only the
-    // friendly name the shell shows the user (in "How do you want to open this?",
-    // say), so it is a product name and its failure is not worth reporting.
-    let written = hkcu
-        .create_subkey(&path)
-        .and_then(|(key, _)| {
-            let _ = key.set_value("", &"URL:OpenFrame Console");
-            key.set_value("URL Protocol", &"")?;
-            key.create_subkey(r"shell\open\command")
-        })
-        .and_then(|(command, _)| command.set_value("", &format!("\"{}\" \"%1\"", exe.display())));
-    match written {
+    // activation resolves to nothing and is lost in the shell, not here.
+    match openframe_common::notify::windows::register_url_scheme(
+        URI_SCHEME,
+        "OpenFrame Console",
+        &exe,
+    ) {
         Ok(()) => log::info!("[scheme] {URI_SCHEME} registered"),
         Err(err) => log::warn!(
             "[scheme] {URI_SCHEME} not registered ({err}) — sign-in and toast clicks will not \
