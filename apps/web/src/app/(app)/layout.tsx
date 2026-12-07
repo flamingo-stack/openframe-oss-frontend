@@ -1,6 +1,7 @@
 'use client';
 
 import { DocNavigationProvider } from '@flamingo-stack/openframe-frontend-core/components/docs';
+import { HelpCenterTitleSizeProvider } from '@flamingo-stack/openframe-frontend-core/contexts';
 import { usePathname } from 'next/navigation';
 import { Suspense } from 'react';
 import { AppLayout } from '../components/app-layout';
@@ -21,26 +22,31 @@ export default function AppGroupLayout({ children }: { children: React.ReactNode
   // pictures come from `AppAgentIdentityProvider` in the root layout, above the
   // notification popups. `DocNavigationProvider` bridges a document tree (the Knowledge
   // Base page, far below) to the runtime's `navigate`, so a chat link to a document swaps
-  // it in place.
+  // it in place. `HelpCenterTitleSizeProvider`: the lib's Help Center pages (roadmap, FAQs,
+  // releases, tickets, legal, trust center, guides, docs, Settings → download apps) draw their
+  // title with the app's page title (`text-h2`, 32px, Figma Help Center) instead of the hub's
+  // 56px hero; one mount here reaches every page that renders them.
   return (
-    <DocNavigationProvider>
-      <OpenframeChatRuntimeProvider>
-        {/* The dialog-open seam's way to navigate from outside React. */}
-        <ShellNavigatorRegistrar />
-        {/* `?mingoDialog=` from an old link, on any route → the chat page. Its own
+    <HelpCenterTitleSizeProvider size="h2">
+      <DocNavigationProvider>
+        <OpenframeChatRuntimeProvider>
+          {/* The dialog-open seam's way to navigate from outside React. */}
+          <ShellNavigatorRegistrar />
+          {/* `?mingoDialog=` from an old link, on any route → the chat page. Its own
             boundary: it reads `useSearchParams()`, which must not suspend the shell. */}
-        {/* loading-standard-ok(SUSPENSE_FALLBACK): the bridge draws nothing; it only forwards an old link */}
-        <Suspense fallback={null}>
-          <MingoDialogParamBridge />
-        </Suspense>
-        {/* The device status look (`device-managed-status`), for the pages and the Mingo panel alike. */}
-        <DeviceStatusDisplayFromFlag>
-          <AppLayout mainClassName={mainClassNameOverride || APP_MAIN_CLASS_NAME}>
-            {/* Device lists send MANAGED only to a backend that has it (device status phase 2). */}
-            <DeviceStatusSupportGate>{children}</DeviceStatusSupportGate>
-          </AppLayout>
-        </DeviceStatusDisplayFromFlag>
-      </OpenframeChatRuntimeProvider>
-    </DocNavigationProvider>
+          {/* loading-standard-ok(SUSPENSE_FALLBACK): the bridge draws nothing; it only forwards an old link */}
+          <Suspense fallback={null}>
+            <MingoDialogParamBridge />
+          </Suspense>
+          {/* The device status look (`device-managed-status`), for the pages and the Mingo panel alike. */}
+          <DeviceStatusDisplayFromFlag>
+            <AppLayout mainClassName={mainClassNameOverride || APP_MAIN_CLASS_NAME}>
+              {/* Device lists send MANAGED only to a backend that has it (device status phase 2). */}
+              <DeviceStatusSupportGate>{children}</DeviceStatusSupportGate>
+            </AppLayout>
+          </DeviceStatusDisplayFromFlag>
+        </OpenframeChatRuntimeProvider>
+      </DocNavigationProvider>
+    </HelpCenterTitleSizeProvider>
   );
 }

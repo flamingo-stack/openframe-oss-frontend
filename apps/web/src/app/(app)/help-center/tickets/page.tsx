@@ -12,12 +12,15 @@ import { HELP_CENTER_BASE } from '../endpoints';
  * Its hooks already ride `embedAuthedFetch` but call bare
  * `/api/chat/agent/{find-ticket,ticket-action,list-engagements}`, which
  * `next.config.mjs` rewrites to the gateway's `/content/api/chat/agent/*`.
+ * `formLayout="card"`: the "Open a new ticket" form as the app's form card
+ * (Figma Help Center, Support Tickets), not the marketing contact form.
  */
 export default function TicketsPage() {
   return (
     <HelpCenterList
       title="Support Tickets"
       shell={false}
+      formLayout="card"
       backButton={{ label: 'Back to Help Center', href: HELP_CENTER_BASE }}
     />
   );
