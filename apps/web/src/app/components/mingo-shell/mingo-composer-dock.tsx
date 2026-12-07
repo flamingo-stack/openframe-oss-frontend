@@ -59,6 +59,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useMingoContextMemory } from '@/app/(app)/mingo/context/use-context-memory';
 import type { MingoUnifiedChat } from '@/app/(app)/mingo/hooks/use-mingo-unified-chat-state';
+import { MINGO_MODEL_FLAG } from '@/app/(app)/mingo/models/mingo-model-flag';
 import { useMingoChatSurface } from '@/app/(app)/mingo/providers/mingo-chat-provider';
 import { useMingoTour } from '@/app/(app)/mingo/tour/use-mingo-tour';
 import { MINGO_MESSAGE_MAX_LENGTH } from '@/app/(app)/mingo/utils/send-failure-text';
@@ -147,6 +148,10 @@ function DockComposerLoading({ route, quickActions = false }: { route: ComposerR
   // the browser holds (sessionStorage): none in the server's markup, so none until it hydrates.
   const hydrated = useHydrated();
   const pageChip = hydrated || (route !== 'home' && route !== 'chat') ? chip : null;
+  // With the model picker on (`MINGO_MODEL_FLAG`) the live row is its trigger, 24px high, taller than the
+  // model's bar: the row holds that height, also while the flag is still read, so the dock does not grow
+  // when the chat lands. Off, the live row is the model's name, the bar's height.
+  const modelPicker = useFeatureFlagGate(MINGO_MODEL_FLAG) !== 'off';
   return (
     <LoadingRegion label="Loading Mingo">
       {/* The home's quick actions in their loading form (the scope), so the dock is its
@@ -174,7 +179,10 @@ function DockComposerLoading({ route, quickActions = false }: { route: ComposerR
           isMobileShell() ? undefined : { paddingBottom: 'max(var(--spacing-system-xxs), env(safe-area-inset-bottom))' }
         }
       >
-        <div className="min-w-0 flex-1">
+        <div
+          data-testid="mingo-dock-loading-model-row"
+          className={cn('min-w-0 flex-1', modelPicker && 'flex min-h-6 items-center')}
+        >
           <ModelDisplay loading />
         </div>
       </div>
@@ -286,6 +294,11 @@ function DockChat({ route, chat }: DockChatProps) {
   // a chat collapsed back from its page (`canShowSheet`). In v2: the chat column on screen.
   const sheetUp = useMingoSheetStore(s => isSheetUp(s, pathname)) && canShowSheet(route);
   const sheetOpen = manhattan ? columnMode !== 'page' : sheetUp;
+  // The page's quick actions over the composer while it stands alone (the chat draws them, the page's own,
+  // read with its topic): on Mingo's home and every page, not under the sheet (the composer then replies
+  // to the chat in it) nor on a full-width page (`showsDockQuickActions`); and in Start Work's column.
+  // The composer's loading form while the chat module loads draws them too, so the dock keeps its height.
+  const composerQuickActions = (showsDockQuickActions(route) && !sheetOpen) || startWorkColumn;
   const v1SheetNode = useMingoSheetStore(s => s.node);
   const v1ShowSheet = useMingoSheetStore(s => s.show);
   const showSheet = manhattan ? showColumn : v1ShowSheet;
@@ -542,7 +555,7 @@ function DockChat({ route, chat }: DockChatProps) {
   return (
     <>
       {/* The chat module loads lazily and draws nothing until it has. */}
-      {!handle && <DockComposerLoading route={route} />}
+      {!handle && <DockComposerLoading route={route} quickActions={composerQuickActions} />}
       {/* The session's one engine, as the tour decorated it: the panel draws it and runs none of its own. */}
       <ChatEngineProvider engine={tour.state}>
         <EmbeddableChat
@@ -560,11 +573,8 @@ function DockChat({ route, chat }: DockChatProps) {
           // active there leaves for its page (`followsToChatPage`), and home would draw the tall
           // block until the chat page replaces it (CU-17tkuw66yf1).
           aboveComposer={followsToChatPage(route, sheetOpen) ? null : tour.aboveComposer}
-          // The page's quick actions over the composer while it stands alone (the chat draws them, the page's own,
-          // read with its topic): on Mingo's home and every page, not under the sheet (the composer then replies
-          // to the chat in it) nor on a full-width page (`showsDockQuickActions`); and in Start Work's column. A
-          // click sends the action in a new chat, and the keyboard stays in the composer.
-          composerQuickActions={(showsDockQuickActions(route) && !sheetOpen) || startWorkColumn}
+          // A quick action's click sends it in a new chat, and the keyboard stays in the composer.
+          composerQuickActions={composerQuickActions}
           onQuickActionSend={(text: string) => {
             void target.sendInNewDialog(text);
           }}

@@ -13,6 +13,7 @@ import { createRoot, hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ContextRefWithLabel } from '@/app/(app)/mingo/context/context-types';
+import { MINGO_MODEL_FLAG } from '@/app/(app)/mingo/models/mingo-model-flag';
 import { useMingoContextStore } from '@/app/(app)/mingo/stores/mingo-context-store';
 import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
 import { routes } from '@/lib/routes';
@@ -1166,6 +1167,50 @@ describe('MingoComposerDock', () => {
         const recoverable = hydrateWith('/mingo/', { recents: RECENT });
         expect(recoverable).not.toHaveBeenCalled();
         expect(container.textContent).toContain('1 in context');
+      });
+    });
+
+    // CU-17tkuw6d6en: the chat lands with Mingo's quick actions over its composer; a loading form without them
+    // shrank the dock by their row for the frames the chat module took to load, and grew it back.
+    it("draws Mingo's quick actions over the locked composer while the chat module loads, as the chat will", () => {
+      chips.onSend = null;
+      panel.loaded = false;
+      render('/mingo/');
+      expect(container.textContent).toContain('locked composer');
+      expect(chips.onSend).not.toBeNull();
+    });
+
+    it('draws none while the chat module loads on the chat page, whose chat draws none over its composer', () => {
+      chips.onSend = null;
+      panel.loaded = false;
+      render('/mingo/chat/?id=d-1');
+      expect(container.textContent).toContain('locked composer');
+      expect(chips.onSend).toBeNull();
+    });
+
+    // CU-17tkuw6d6en: with the model picker on, the live model row is its 24px trigger, taller than the bar.
+    describe("the model row's height", () => {
+      const modelRow = () => container.querySelector('[data-testid="mingo-dock-loading-model-row"]');
+
+      it("holds the picker's height while the flag is on", () => {
+        useFeatureFlagsStore.setState({ flags: { [MINGO_MODEL_FLAG]: true }, isLoaded: true });
+        setSurface({ enabled: false });
+        render('/devices/');
+        expect(modelRow()?.className).toContain('min-h-6');
+      });
+
+      it('holds it while the flag is not read yet', () => {
+        setSurface({ enabled: false });
+        render('/devices/');
+        expect(modelRow()?.className).toContain('min-h-6');
+      });
+
+      it("keeps the bar's height when the flag is off: the live row is the model's name", () => {
+        useFeatureFlagsStore.setState({ flags: { [MINGO_MODEL_FLAG]: false }, isLoaded: true });
+        setSurface({ enabled: false });
+        render('/devices/');
+        expect(modelRow()).not.toBeNull();
+        expect(modelRow()?.className).not.toContain('min-h-6');
       });
     });
 
