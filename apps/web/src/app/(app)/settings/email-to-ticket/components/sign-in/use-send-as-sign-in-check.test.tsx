@@ -2,7 +2,7 @@
  * The way back from the provider (contract part A, "Async results: polling"):
  * - `emailSignIn` is read once and leaves the address; a refusal is said at once
  * - PENDING (or an attempt found being checked) is read again every 3 s until its outcome is set, for at most 2 minutes
- * - the outcome is said once; a paused session is not asked
+ * - the outcome of an attempt the page waited for is said once; a paused session is not asked
  */
 
 import { act, StrictMode, useEffect } from 'react';
@@ -195,6 +195,17 @@ describe('useSendAsSignInCheck', () => {
     await render({ mailbox: NOBODY, showsRefusal: false });
     openAt(`?id=${MAILBOX_ID}`);
     await render({ mailbox: decided(SendAsSignInOutcome.SEND_AS_DENIED), showsRefusal: false });
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "kai@acme.test can't send as support@acme.test", variant: 'destructive' }),
+    );
+  });
+
+  it('says how an attempt found being checked when the page opened ended', async () => {
+    await render({ mailbox: BEING_CHECKED, showsRefusal: false });
+    expect(seen.awaiting).toBe(true);
+    await advance(SIGN_IN_POLL_MS);
+    await render({ mailbox: decided(SendAsSignInOutcome.SEND_AS_DENIED), showsRefusal: false });
+    expect(toast).toHaveBeenCalledTimes(1);
     expect(toast).toHaveBeenCalledWith(
       expect.objectContaining({ title: "kai@acme.test can't send as support@acme.test", variant: 'destructive' }),
     );

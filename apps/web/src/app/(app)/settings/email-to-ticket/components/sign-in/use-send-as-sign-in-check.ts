@@ -89,17 +89,21 @@ export function useSendAsSignInCheck({ mailbox, pollQuery, showsRefusal }: UseSe
 
   const checking = attempt != null && sendAsCardForm(attempt, false) === 'checking';
   const following = ((returnedPending && !settled) || checking) && !gaveUp;
+  const awaiting = following && !decided;
+  // The page waited for this attempt's outcome: the one it was sent back for, or one found being checked when it opened.
+  const [waited, setWaited] = useState(returnedPending);
+  if (awaiting && !waited) setWaited(true);
 
-  // The outcome landed while the page followed the attempt it was sent back for.
+  // The outcome landed for an attempt the page waited for.
   const provider = data?.provider ?? null;
   const supportAddress = data?.supportAddress ?? null;
   const account = attempt?.account;
   useEffect(() => {
-    if (!returnedPending || !outcome || !provider || !supportAddress || told.current) return;
+    if (!waited || !outcome || !provider || !supportAddress || told.current) return;
     told.current = true;
     const message = outcomeToast(outcome, { provider, supportAddress, account }, showsRefusal);
     if (message) toast(message);
-  }, [returnedPending, outcome, provider, supportAddress, account, showsRefusal, toast]);
+  }, [waited, outcome, provider, supportAddress, account, showsRefusal, toast]);
 
   useEffect(() => {
     if (!following || decided || !mailboxId) return undefined;
@@ -139,6 +143,5 @@ export function useSendAsSignInCheck({ mailbox, pollQuery, showsRefusal }: UseSe
     };
   }, [following, decided, mailboxId, pollQuery, environment, toast]);
 
-  const awaiting = following && !decided;
   return { awaiting, form: attempt ? sendAsCardForm(attempt, awaiting) : null };
 }
