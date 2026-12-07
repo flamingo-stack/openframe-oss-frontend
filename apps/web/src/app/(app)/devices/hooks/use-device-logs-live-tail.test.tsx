@@ -8,11 +8,10 @@ vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({
   useSubscriptionOpen: () => subscriptionOpen,
 }));
 
-import {
-  DEVICE_LOGS_POLL_INTERVAL_MS,
-  DEVICE_LOGS_RETRY_INTERVAL_MS,
-  useDeviceLogsLiveTail,
-} from './use-device-logs-live-tail';
+import { DEVICE_LOGS_RETRY_INTERVAL_MS, useDeviceLogsLiveTail } from './use-device-logs-live-tail';
+
+/** The interval the list's auto-refresh picker hands over (its default, 30 s). */
+const DEVICE_LOGS_POLL_INTERVAL_MS = 30_000;
 
 type Sink = Parameters<Parameters<typeof Observable.create<null>>[0]>[0];
 
@@ -31,15 +30,23 @@ const reload = () =>
     };
   });
 
-function Probe({ enabled = true, atTop = true }: { enabled?: boolean; atTop?: boolean }) {
-  const result = useDeviceLogsLiveTail({ reload, enabled, atTop });
+function Probe({
+  enabled = true,
+  atTop = true,
+  intervalMs = DEVICE_LOGS_POLL_INTERVAL_MS,
+}: {
+  enabled?: boolean;
+  atTop?: boolean;
+  intervalMs?: number;
+}) {
+  const result = useDeviceLogsLiveTail({ reload, intervalMs, enabled, atTop });
   useEffect(() => {
     latest = result;
   });
   return null;
 }
 
-const render = (props: { enabled?: boolean; atTop?: boolean } = {}) =>
+const render = (props: { enabled?: boolean; atTop?: boolean; intervalMs?: number } = {}) =>
   act(() => {
     root.render(<Probe {...props} />);
   });
@@ -70,6 +77,14 @@ afterEach(() => {
 });
 
 describe('useDeviceLogsLiveTail', () => {
+  it('reloads at the interval the picker hands over', () => {
+    render({ intervalMs: 10_000 });
+    tick(10_000 - 1);
+    expect(sinks).toHaveLength(0);
+    tick(1);
+    expect(sinks).toHaveLength(1);
+  });
+
   it('reloads every interval, one request at a time', () => {
     render();
     tick();

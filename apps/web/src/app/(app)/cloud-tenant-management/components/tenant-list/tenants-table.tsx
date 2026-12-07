@@ -11,7 +11,6 @@ import {
   AutoRefreshControl,
   type DataTableSettings,
   LoadingWhen,
-  type TableMetaRow,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { CursorPagerVariables, UseCursorPagerReturn } from '@flamingo-stack/openframe-frontend-core/hooks';
@@ -25,7 +24,7 @@ import type {
 import { EmptyState, NO_ITEMS, useRetryKey } from '@/app/components/shared';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { forwardPage } from '@/app/hooks/forward-page';
-import { usePagedTable } from '@/app/hooks/use-paged-table';
+import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { type TableLayout, tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { getFullImageUrl } from '@/lib/image-url';
@@ -49,9 +48,6 @@ const TENANTS_TABLE_SETTINGS: DataTableSettings = { storageKey: 'cloud-tenants' 
  */
 const tenantsTableLayoutProps = (layout: TableLayout) =>
   ({ layout, tableMaxHeight: 'fill', tableSettings: TENANTS_TABLE_SETTINGS }) as const;
-
-/** The row above the table while the first page is read: the pager drawn, waiting. */
-const LOADING_META_ROW: TableMetaRow = { pager: null };
 
 // One page of tenants per request, its cursor in the URL (no `@connection`: a cursor from a link must read exactly its
 // page); `directoryConnections` pages forward only (`first` / `after`). The fields of a row are the core library's
@@ -167,6 +163,8 @@ type TenantsTableReaderProps = TenantsTableProps & { layout: TableLayout };
  * is the table's own loading state; otherwise it runs the query, which suspends.
  */
 function TenantsTableReader(props: TenantsTableReaderProps) {
+  // A top-level page (no prefix): the loaded table's row above the rows, the pager waiting and the auto-refresh picker.
+  const { refresh } = useLoadingPagedTable(undefined);
   if (useLoadingScope()) {
     return (
       <TenantsTableView
@@ -179,7 +177,7 @@ function TenantsTableReader(props: TenantsTableReaderProps) {
         totalCount={0}
         stickyHeaderOffset={props.stickyHeaderOffset}
         skeletonRows={TENANTS_PAGE_SIZE}
-        metaRow={LOADING_META_ROW}
+        metaRow={{ pager: null, actions: <AutoRefreshControl {...refresh} /> }}
         {...tenantsTableLayoutProps(props.layout)}
       />
     );

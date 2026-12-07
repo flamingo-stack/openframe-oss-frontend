@@ -58,6 +58,7 @@ import { dateColumnHeader, type TableDateFilter } from '@/app/components/shared/
 import { LiveTable } from '@/app/components/shared/live-table';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
+import { useLoadingPagedTable } from '@/app/hooks/use-paged-table';
 import { useQueuedParamsWrite } from '@/app/hooks/use-queued-params-write';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
@@ -758,6 +759,8 @@ interface ExecutionsTabBodyProps<
   S extends Pick<ExecutionsTabState, 'stickyHeaderOffset' | 'tableLayout' | 'tableSettings'>,
 > {
   state: S;
+  /** A paged tab's URL prefix: its loading table draws the pager waiting and the auto-refresh picker. None: no pager. */
+  pagedPrefix?: string;
   children: (state: S) => ReactNode;
 }
 
@@ -777,7 +780,9 @@ function ExecutionsTabBody<S extends Pick<ExecutionsTabState, 'stickyHeaderOffse
 
 function ExecutionsTabBodyReader<
   S extends Pick<ExecutionsTabState, 'stickyHeaderOffset' | 'tableLayout' | 'tableSettings'>,
->({ state, children }: ExecutionsTabBodyProps<S>) {
+>({ state, pagedPrefix, children }: ExecutionsTabBodyProps<S>) {
+  // A paged tab's loaded table draws the pager and the auto-refresh picker above the rows; its loading table too.
+  const controls = useLoadingPagedTable(pagedPrefix);
   // In a loading scope (its boundary's fallback, or an outer loading state) it draws itself with no data and runs no read.
   if (useLoadingScope()) {
     return (
@@ -787,6 +792,7 @@ function ExecutionsTabBodyReader<
         stickyHeaderOffset={state.stickyHeaderOffset}
         layout={state.tableLayout}
         settings={state.tableSettings}
+        {...(pagedPrefix === undefined ? {} : controls)}
       />
     );
   }
@@ -875,7 +881,9 @@ function PagedExecutionsTabRows({
   };
   return (
     <StaleCursorBoundary cursor={readCursor(deferredPage)} onStaleCursor={pager.dropCursor}>
-      <ExecutionsTabBody state={state}>{children}</ExecutionsTabBody>
+      <ExecutionsTabBody state={state} pagedPrefix={paging.prefix}>
+        {children}
+      </ExecutionsTabBody>
     </StaleCursorBoundary>
   );
 }

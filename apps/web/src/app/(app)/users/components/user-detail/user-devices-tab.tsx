@@ -51,6 +51,9 @@ import { CustomerCell, CustomerGridCell, type UserRow } from '../users-list/user
 import { LinkDeviceModal, type LinkRecord } from './link-device-modal';
 import { UserTabHeading } from './user-tab-heading';
 
+/** The list's auto-refresh interval in the URL (`devicesRefresh`), read by its loading form and its loaded one. */
+const DEVICES_REFRESH_PREFIX = 'devices';
+
 const userDevicesTabRecordFragment = graphql`
   fragment userDevicesTab_record on OrgDevice @inline {
     id
@@ -640,7 +643,9 @@ export const UserDevicesTab = memo(function UserDevicesTabImpl({
 });
 
 function UserDevicesReader({ id }: { id: string }) {
-  if (useLoadingScope()) return <DevicesSections devices={null} onLinked={() => undefined} />;
+  // The loaded table's auto-refresh picker, on the URL's interval (no timer: the loaded table runs it).
+  const { control: refresh } = useAutoRefresh({ prefix: DEVICES_REFRESH_PREFIX });
+  if (useLoadingScope()) return <DevicesSections devices={null} onLinked={() => undefined} refresh={refresh} />;
   return <UserDevicesQuery id={id} />;
 }
 
@@ -656,7 +661,7 @@ function UserDevicesQuery({ id }: { id: string }) {
   // The devices in one read, so the auto-refresh reads them again silently, under the tab's own key
   // (`devicesRefresh`) beside the user page's other tabs.
   const refetch = useRefetchPage<UserDevicesTabQueryType>(userDevicesTabQuery, variables);
-  const { control: refresh } = useAutoRefresh({ prefix: 'devices', refetch });
+  const { control: refresh } = useAutoRefresh({ prefix: DEVICES_REFRESH_PREFIX, refetch });
   // A missing account is the header's to say ("User not found").
   if (!directoryAccount) return null;
   return (

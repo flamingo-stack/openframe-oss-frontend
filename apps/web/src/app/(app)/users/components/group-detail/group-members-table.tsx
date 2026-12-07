@@ -35,7 +35,7 @@ import type { TableSkeletonColumn } from '@/app/components/shared/table-column-l
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { forwardPage } from '@/app/hooks/forward-page';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
-import { usePagedTable } from '@/app/hooks/use-paged-table';
+import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { DirectoryMembershipScope } from '@/generated/schema-enums';
 import { toAccountRow } from '@/graphql/directory/account-row-fields';
@@ -396,8 +396,10 @@ function GroupMembersIslandLoading({ loading = false, ...props }: MembersProps &
 }
 
 function GroupMembersReader(props: MembersProps) {
+  // The loaded table's row above the rows: the pager waiting and the auto-refresh picker.
+  const controls = useLoadingPagedTable(PARAM_PREFIX);
   if (useLoadingScope()) {
-    return <MembersRows {...props} rows={NO_ITEMS} roster={UNREAD_ROSTER} pager={null} />;
+    return <MembersRows {...props} rows={NO_ITEMS} roster={UNREAD_ROSTER} {...controls} />;
   }
   return <GroupMembersQuery {...props} />;
 }

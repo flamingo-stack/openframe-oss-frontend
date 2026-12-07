@@ -19,7 +19,7 @@ import type {
 } from '@/__generated__/customersTableListQuery.graphql';
 import { EmptyState, NO_ITEMS, onboardingGuideButton, oneLineEmptyState, useRetryKey } from '@/app/components/shared';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
-import { usePagedTable } from '@/app/hooks/use-paged-table';
+import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { toInstant } from '@/lib/graphql-scalars';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
@@ -156,6 +156,8 @@ function CustomersTableListLoading(props: CustomersTableListProps) {
 }
 
 function CustomersTableListReader(props: CustomersTableListProps) {
+  // A top-level page: its auto-refresh interval has no prefix, as its other params.
+  const controls = useLoadingPagedTable(undefined);
   // In a loading scope (its boundary's fallback, or the page's table flag still out) it draws one page of loading rows
   // and runs no read; the pager is drawn, waiting.
   if (useLoadingScope()) {
@@ -166,7 +168,7 @@ function CustomersTableListReader(props: CustomersTableListProps) {
         pageSize={CUSTOMERS_PAGE_SIZE}
         stickyHeaderOffset={props.stickyHeaderOffset}
         dateFilter={props.dateFilter}
-        pager={null}
+        {...controls}
       />
     );
   }

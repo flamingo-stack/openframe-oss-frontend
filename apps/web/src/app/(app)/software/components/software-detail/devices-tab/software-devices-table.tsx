@@ -31,7 +31,7 @@ import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-
 import { openRowColumn } from '@/app/components/shared/open-row-column';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
-import { usePagedTable } from '@/app/hooks/use-paged-table';
+import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { routes } from '@/lib/routes';
 import { multiSelectFilterFn } from '@/lib/table-filters';
@@ -282,8 +282,10 @@ function SoftwareDevicesTableLoading(props: SoftwareDevicesTableProps) {
 }
 
 function SoftwareDevicesTableReader(props: SoftwareDevicesTableProps) {
+  // The loaded table's row above the rows: the pager waiting and the auto-refresh picker.
+  const controls = useLoadingPagedTable(props.paramPrefix);
   if (useLoadingScope()) {
-    return <SoftwareDevicesTableRows {...props} rows={NO_ITEMS} totalCount={0} pager={null} />;
+    return <SoftwareDevicesTableRows {...props} rows={NO_ITEMS} totalCount={0} {...controls} />;
   }
   return <SoftwareDevicesTableQuery {...props} />;
 }

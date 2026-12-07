@@ -85,7 +85,8 @@ interface DeviceLogsListProps {
   deviceHostname?: string;
   /** The rows lag the controls while a filter change is in flight. */
   isPending: boolean;
-  autoUpdate: boolean;
+  /** How often the head of the list is re-read: the auto-refresh picker's interval; null when it is off. */
+  refreshMs: number | null;
   hasFilters: boolean;
   onResetFilters: () => void;
   /** The empty state's second line; the default speaks of the range and filters. */
@@ -151,7 +152,7 @@ function DeviceLogsListQuery({
   filter,
   deviceHostname,
   isPending,
-  autoUpdate,
+  refreshMs,
   hasFilters,
   onResetFilters,
   emptyDescription = 'Nothing matched the current range and filters.',
@@ -190,7 +191,8 @@ function DeviceLogsListQuery({
   const { ref: topRef, atTop } = useIsAtTop<HTMLDivElement>();
   const { failed: tailFailed } = useDeviceLogsLiveTail({
     reload,
-    enabled: autoUpdate && !isPending && !isLoadingNext,
+    intervalMs: refreshMs ?? 0,
+    enabled: refreshMs !== null && !isPending && !isLoadingNext,
     atTop,
   });
 

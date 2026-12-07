@@ -54,7 +54,7 @@ import { DeletedUserAvatar, isDeletedUserStatus, isSelfDeletedUserStatus } from 
 import { EmptyState, oneLineEmptyState } from '@/app/components/shared/empty-state';
 import { StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
-import { usePagedTable } from '@/app/hooks/use-paged-table';
+import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { useGridTableProps, useTableGridGate } from '@/app/hooks/use-table-layout';
@@ -607,7 +607,13 @@ function WorkTimeTableDataLoading(props: WorkTimeTableDataProps) {
 
 function WorkTimeTableDataReader(props: WorkTimeTableDataProps) {
   if (useLoadingScope()) {
-    return <WorkTimeTableViewPending showEmployee={props.showEmployee} showCustomer={props.showCustomer} />;
+    return (
+      <WorkTimeTableViewPending
+        showEmployee={props.showEmployee}
+        showCustomer={props.showCustomer}
+        paramPrefix={props.paramPrefix}
+      />
+    );
   }
   return <WorkTimeTableDataLive {...props} />;
 }
@@ -776,7 +782,16 @@ function WorkTimeTableView({
 }
 
 /** {@link WorkTimeTableView} with nothing read yet: what the Suspense fallback and the loading scope render. */
-function WorkTimeTableViewPending({ showEmployee, showCustomer }: { showEmployee: boolean; showCustomer: boolean }) {
+interface WorkTimeTablePendingProps {
+  showEmployee: boolean;
+  showCustomer: boolean;
+  /** The host's URL prefix: the auto-refresh interval the loading picker draws, as the loaded one does. */
+  paramPrefix: string | undefined;
+}
+
+function WorkTimeTableViewPending({ showEmployee, showCustomer, paramPrefix }: WorkTimeTablePendingProps) {
+  // The loaded table's row above the rows: the pager waiting and the auto-refresh picker.
+  const controls = useLoadingPagedTable(paramPrefix);
   return (
     <WorkTimeTableView
       showEmployee={showEmployee}
@@ -784,7 +799,7 @@ function WorkTimeTableViewPending({ showEmployee, showCustomer }: { showEmployee
       stats={null}
       rows={NO_ITEMS}
       isPending={false}
-      pager={null}
+      {...controls}
       onEdit={noop}
       onDelete={noop}
       employeeFilterOptions={NO_ITEMS}
@@ -827,11 +842,11 @@ const WORK_TIME_FRAME_CLASS = 'flex flex-col gap-[var(--spacing-system-l)]';
  * The filters with nothing typed and the table in its loading state: what the component is in a loading scope,
  * where it reads nothing (no option lists, no entries).
  */
-function WorkTimeTablePending({ showEmployee, showCustomer }: { showEmployee: boolean; showCustomer: boolean }) {
+function WorkTimeTablePending(props: WorkTimeTablePendingProps) {
   return (
     <div className={WORK_TIME_FRAME_CLASS}>
       <WorkTimeFilters search="" onSearchChange={noop} range={undefined} onRangeChange={noop} />
-      <WorkTimeTableViewPending showEmployee={showEmployee} showCustomer={showCustomer} />
+      <WorkTimeTableViewPending {...props} />
     </div>
   );
 }
@@ -887,7 +902,11 @@ export function WorkTimeTable(props: WorkTimeTableProps) {
   if (scoped || flagLoading) {
     return (
       <LoadingWhen loading>
-        <WorkTimeTablePending showEmployee={!!props.showEmployee} showCustomer={!!props.showCustomer} />
+        <WorkTimeTablePending
+          showEmployee={!!props.showEmployee}
+          showCustomer={!!props.showCustomer}
+          paramPrefix={props.paramPrefix}
+        />
       </LoadingWhen>
     );
   }

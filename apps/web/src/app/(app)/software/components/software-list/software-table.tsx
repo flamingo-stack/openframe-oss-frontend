@@ -19,6 +19,7 @@ import { liveColumnMeta, oneLineEmptyState } from '@/app/components/shared';
 import { LiveTable } from '@/app/components/shared/live-table';
 import { openRowColumn } from '@/app/components/shared/open-row-column';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
+import { useLoadingPagedTable } from '@/app/hooks/use-paged-table';
 import { routes } from '@/lib/routes';
 import { useSoftwareAdoptGate } from '../adopt/use-software-adopt-gate';
 import { multiColumnFilter } from '../shared/column-filters';
@@ -294,16 +295,19 @@ function LoadedSoftwareTable({
   );
 }
 
-function SoftwareTableLoading({
-  surface,
-  stickyHeaderOffset,
-}: {
+interface SoftwareTableLoadingProps {
   surface: SoftwareTableSurface;
   stickyHeaderOffset: string;
-}) {
+  /** The list's URL prefix: its auto-refresh interval, drawn by the loading picker as the loaded one draws it. */
+  paramPrefix?: string;
+}
+
+function SoftwareTableLoading({ surface, stickyHeaderOffset, paramPrefix }: SoftwareTableLoadingProps) {
   // The loading table has the loaded one's columns: unanswered, the Adoption column waits with it.
   const adopt = useSoftwareAdoptGate() !== 'off';
   const tableGrid = useTableGrid(SETTINGS_KEY[surface]);
+  // The loaded table's row above the rows: the pager waiting and the auto-refresh picker.
+  const controls = useLoadingPagedTable(paramPrefix);
   return (
     <LiveTable
       {...tableGrid}
@@ -311,6 +315,7 @@ function SoftwareTableLoading({
       pageSize={SOFTWARE_LIST_PAGE_SIZE}
       stickyHeaderOffset={stickyHeaderOffset}
       itemName="result"
+      {...controls}
     />
   );
 }
@@ -320,9 +325,7 @@ function SoftwareTableLoading({
  * own loading form: the same table over one page of placeholder rows with their real cells, each in its own loading
  * form, and the count its own. Every surface that lists these renders this one component in both states.
  */
-export function SoftwareTable(
-  props: SoftwareTableProps | { surface: SoftwareTableSurface; stickyHeaderOffset: string },
-) {
+export function SoftwareTable(props: SoftwareTableProps | SoftwareTableLoadingProps) {
   if (!('rows' in props)) return <SoftwareTableLoading {...props} />;
   return <LoadedSoftwareTable {...props} />;
 }

@@ -247,7 +247,8 @@ describe('the incidents table and the table flag', () => {
 
     it('reads nothing and draws card loading rows while the flags are out, then the grid with its rows', () => {
       const out = render(<IncidentsTable tab="current" />);
-      expect(out).not.toContain('data-grid-');
+      // The loading table draws the loaded one's row above the rows (the pager waiting, the picker): a card table still.
+      expect(isCardTable(out)).toBe(true);
       expect(loadingRows(out)).toBeGreaterThan(0);
       expect(container.textContent).not.toContain('Disk almost full');
       expect(env.queries).toBe(0);

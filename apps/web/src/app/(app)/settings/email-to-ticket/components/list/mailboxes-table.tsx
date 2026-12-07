@@ -9,7 +9,7 @@ import type { mailboxesTableQuery as MailboxesTableQueryType } from '@/__generat
 import { NO_ITEMS, useRetryKey } from '@/app/components/shared';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { forwardPage } from '@/app/hooks/forward-page';
-import { usePagedTable } from '@/app/hooks/use-paged-table';
+import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { toMailboxRow } from './mailbox-row';
 import { MAILBOXES_PAGE_SIZE, MailboxesRows } from './mailboxes-rows';
@@ -75,8 +75,10 @@ function MailboxesTableLoading(props: MailboxesTableProps) {
 }
 
 function MailboxesTableReader({ pager, pageVariables, ...props }: MailboxesTableProps) {
+  // A top-level page (no prefix): the loaded table's row above the rows, the pager waiting and the auto-refresh picker.
+  const controls = useLoadingPagedTable(undefined);
   if (useLoadingScope()) {
-    return <MailboxesRows {...props} page={{ rows: NO_ITEMS, totalCount: 0, pager: null, refresh: null }} />;
+    return <MailboxesRows {...props} page={{ rows: NO_ITEMS, totalCount: 0, ...controls }} />;
   }
   return <MailboxesTableQuery {...props} pager={pager} pageVariables={pageVariables} />;
 }

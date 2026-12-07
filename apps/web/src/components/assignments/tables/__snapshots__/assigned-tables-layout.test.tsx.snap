@@ -94,7 +94,7 @@ exports[`assignments tables, card rows (the flag off) > assigned articles 1`] = 
         class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
       >
         <a
-          class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active"
           data-loading-item="true"
           href="/knowledge-base/details?id=kb-2"
         >
@@ -228,7 +228,7 @@ exports[`assignments tables, card rows (the flag off) > assigned articles 1`] = 
           </div>
         </a>
         <a
-          class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active"
           data-loading-item="true"
           href="/knowledge-base/details?id=kb-3"
         >
@@ -436,7 +436,7 @@ exports[`assignments tables, card rows (the flag off) > assigned articles, loadi
       >
         <div
           aria-hidden="true"
-          class="overflow-hidden rounded-md border border-ods-border bg-ods-card"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card"
           data-loading-item="true"
         >
           <div
@@ -544,7 +544,7 @@ exports[`assignments tables, card rows (the flag off) > assigned articles, loadi
         </div>
         <div
           aria-hidden="true"
-          class="overflow-hidden rounded-md border border-ods-border bg-ods-card"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card"
           data-loading-item="true"
         >
           <div
@@ -639,7 +639,7 @@ exports[`assignments tables, card rows (the flag off) > assigned articles, loadi
         </div>
         <div
           aria-hidden="true"
-          class="overflow-hidden rounded-md border border-ods-border bg-ods-card"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card"
           data-loading-item="true"
         >
           <div
@@ -747,7 +747,7 @@ exports[`assignments tables, card rows (the flag off) > assigned articles, loadi
         </div>
         <div
           aria-hidden="true"
-          class="overflow-hidden rounded-md border border-ods-border bg-ods-card"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card"
           data-loading-item="true"
         >
           <div
@@ -842,7 +842,7 @@ exports[`assignments tables, card rows (the flag off) > assigned articles, loadi
         </div>
         <div
           aria-hidden="true"
-          class="overflow-hidden rounded-md border border-ods-border bg-ods-card"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card"
           data-loading-item="true"
         >
           <div
@@ -1104,7 +1104,7 @@ exports[`assignments tables, card rows (the flag off) > assigned tickets 1`] = `
           class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
         >
           <a
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
             data-loading-item="true"
             href="/tickets/dialog?id=t-1"
           >
@@ -1248,7 +1248,7 @@ exports[`assignments tables, card rows (the flag off) > assigned tickets 1`] = `
             </div>
           </a>
           <a
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
             data-loading-item="true"
             href="/tickets/dialog?id=t-2"
           >
@@ -1533,7 +1533,7 @@ exports[`assignments tables, card rows (the flag off) > assigned tickets, loadin
           inert=""
         >
           <div
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -1687,7 +1687,7 @@ exports[`assignments tables, card rows (the flag off) > assigned tickets, loadin
             </div>
           </div>
           <div
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -1841,7 +1841,7 @@ exports[`assignments tables, card rows (the flag off) > assigned tickets, loadin
             </div>
           </div>
           <div
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -1995,7 +1995,7 @@ exports[`assignments tables, card rows (the flag off) > assigned tickets, loadin
             </div>
           </div>
           <div
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -2149,7 +2149,7 @@ exports[`assignments tables, card rows (the flag off) > assigned tickets, loadin
             </div>
           </div>
           <div
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
