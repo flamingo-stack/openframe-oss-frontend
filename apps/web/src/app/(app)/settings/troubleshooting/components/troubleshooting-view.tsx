@@ -20,6 +20,7 @@ import {
 } from '@/app/(app)/devices/hooks/use-device-log-filters';
 import type { DeviceLogPreset } from '@/app/(app)/devices/utils/device-log-time';
 import { ContentErrorBoundary, EmptyState } from '@/app/components/shared';
+import { useAutoRefresh } from '@/app/hooks/use-auto-refresh';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { getRelayGraphqlErrors } from '@/lib/handle-api-error';
@@ -96,7 +97,8 @@ export function TroubleshootingView() {
   );
   const { deferredList, isPending } = useDeferredLogList(list);
 
-  const [autoUpdate, setAutoUpdate] = useState(true);
+  // The list's auto-refresh, as on every table: the picker beside the range, its interval in the URL (`logRefresh`).
+  const { control: refresh, intervalMs } = useAutoRefresh({ prefix: 'log' });
   // Kept here, above the list: the list remounts per filter, and an open drawer should not close with it.
   const [selected, setSelected] = useState<{ key: string; entry: DeviceLogEntry } | null>(null);
 
@@ -143,7 +145,7 @@ export function TroubleshootingView() {
       organizationIds={deferredList.organizationIds}
       filter={deferredList.filter}
       isPending={isPending}
-      autoUpdate={autoUpdate && !filters.rangeClosed}
+      refreshMs={filters.rangeClosed ? null : intervalMs}
       hasFilters={hasFilters}
       onResetFilters={resetFilters}
       emptyDescription={deferredList.organizationIds ? CUSTOMER_EMPTY_DESCRIPTION : undefined}
@@ -166,8 +168,7 @@ export function TroubleshootingView() {
         devices={pendingParams.device}
         onDevicesChange={devices => setParam('device', devices)}
         filters={filters}
-        autoUpdate={autoUpdate}
-        onAutoUpdateChange={setAutoUpdate}
+        refresh={refresh}
       />
       {/* The deferred key: the live one would remount a failed list and re-send it. */}
       <ContentErrorBoundary

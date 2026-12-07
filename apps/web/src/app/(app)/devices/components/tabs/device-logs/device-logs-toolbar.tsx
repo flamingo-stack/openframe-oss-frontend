@@ -1,7 +1,12 @@
 'use client';
 
-import { Refresh01RightIcon, SearchIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { Button, CheckboxBlock, type DateRange, Input } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { SearchIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import {
+  AutoRefreshControl,
+  type AutoRefreshControlProps,
+  type DateRange,
+  Input,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { DeviceLogLevel } from '@/generated/schema-enums';
 import type { DeviceLogRange } from '../../../utils/device-log-time';
 import { DeviceLogLevelChips } from './device-log-level-chips';
@@ -20,15 +25,16 @@ interface DeviceLogsToolbarProps {
   customRange: DateRange | undefined;
   onCustomRangeChange: (range: DateRange | undefined) => void;
   pickerBounds: { fromDate: Date; toDate: Date };
-  autoUpdate: boolean;
-  onAutoUpdateChange: (enabled: boolean) => void;
-  onRefresh: () => void;
-  isRefreshing: boolean;
+  /** The list's auto-refresh picker (`useAutoRefresh`), the control every table has; it sits beside the range. */
+  refresh: AutoRefreshControlProps;
   /** The device is still loading: the real bar, locked. */
   disabled?: boolean;
 }
 
-/** Search + Auto-Update, then level chips, the range and Refresh. Outside the list's Suspense so the search box keeps focus. */
+/**
+ * Search, then level chips, the range and the auto-refresh picker (the control every table has). Outside the list's
+ * Suspense so the search box keeps focus.
+ */
 export function DeviceLogsToolbar({
   search,
   onSearchChange,
@@ -40,37 +46,21 @@ export function DeviceLogsToolbar({
   customRange,
   onCustomRangeChange,
   pickerBounds,
-  autoUpdate,
-  onAutoUpdateChange,
-  onRefresh,
-  isRefreshing,
+  refresh,
   disabled = false,
 }: DeviceLogsToolbarProps) {
   return (
     <div className="flex flex-col gap-[var(--spacing-system-m)]">
-      <div className="flex flex-col gap-[var(--spacing-system-mf)] content-md:flex-row content-md:items-start">
-        <div className="min-w-0 flex-1">
-          <Input
-            userValue
-            placeholder="Search for Log"
-            aria-label="Search device logs"
-            value={search}
-            onChange={event => onSearchChange(event.target.value)}
-            startAdornment={<SearchIcon className="h-4 w-4 content-md:h-6 content-md:w-6" />}
-            error={searchError ?? undefined}
-            disabled={disabled}
-          />
-        </div>
-        <CheckboxBlock
-          id="device-logs-auto-update"
-          label="Auto-Update"
-          checked={autoUpdate}
-          onCheckedChange={onAutoUpdateChange}
-          disabled={disabled}
-          truncateLabel
-          className="content-md:w-auto content-md:shrink-0"
-        />
-      </div>
+      <Input
+        userValue
+        placeholder="Search for Log"
+        aria-label="Search device logs"
+        value={search}
+        onChange={event => onSearchChange(event.target.value)}
+        startAdornment={<SearchIcon className="h-4 w-4 content-md:h-6 content-md:w-6" />}
+        error={searchError ?? undefined}
+        disabled={disabled}
+      />
 
       <div className="flex flex-col gap-[var(--spacing-system-s)] content-md:flex-row content-md:items-center content-md:justify-between">
         <DeviceLogLevelChips selectedLevels={selectedLevels} onToggleLevel={onToggleLevel} disabled={disabled} />
@@ -86,15 +76,7 @@ export function DeviceLogsToolbar({
             triggerClassName="min-w-[180px] flex-1 content-md:w-[200px] content-md:flex-none"
             pickerClassName="min-w-[220px] flex-1 content-md:w-[290px] content-md:flex-none"
           />
-          <Button
-            variant="outline"
-            size="icon"
-            aria-label="Refresh logs"
-            onClick={onRefresh}
-            disabled={disabled || isRefreshing}
-            leftIcon={<Refresh01RightIcon className="text-ods-text-secondary" />}
-            className="shrink-0"
-          />
+          <AutoRefreshControl {...refresh} disabled={disabled} className="shrink-0" />
         </div>
       </div>
     </div>
