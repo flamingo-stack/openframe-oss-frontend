@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { blockListRowOfField, blockListRowsOf, blockListValues } from './block-list-rows';
+import {
+  blockListDuplicates,
+  blockListRowOfField,
+  blockListRowsOf,
+  blockListRowsSchema,
+  blockListValues,
+  DUPLICATE_OF_ROW_MESSAGE,
+  DUPLICATE_OF_STORED_MESSAGE,
+} from './block-list-rows';
 
 describe('blockListValues', () => {
   it('sends each value without the spaces around it, blank rows dropped', () => {
@@ -28,5 +36,31 @@ describe('blockListRowOfField', () => {
 describe('blockListRowsOf', () => {
   it('opens one row per stored entry, pointing at it', () => {
     expect(blockListRowsOf([{ id: 'e1', value: 'a.com' }])).toEqual([{ value: 'a.com', entryId: 'e1' }]);
+  });
+});
+
+describe('blockListDuplicates', () => {
+  it('marks the later of two rows that differ only in case and spaces (QA Q6)', () => {
+    expect(blockListDuplicates([{ value: 'UI-Check.Example.com' }, { value: ' ui-check.example.com' }])).toEqual([
+      { index: 1, message: DUPLICATE_OF_ROW_MESSAGE },
+    ]);
+  });
+
+  it('says a row repeating a stored entry is already in the Block list', () => {
+    expect(blockListDuplicates([{ value: 'a.com', entryId: 'e1' }, { value: 'b.com' }, { value: 'A.com' }])).toEqual([
+      { index: 2, message: DUPLICATE_OF_STORED_MESSAGE },
+    ]);
+  });
+
+  it('ignores blank rows and distinct values', () => {
+    expect(blockListDuplicates([{ value: '' }, { value: ' ' }, { value: 'a.com' }, { value: 'x@a.com' }])).toEqual([]);
+  });
+
+  it('stops the form schema on the duplicate row', () => {
+    const parsed = blockListRowsSchema.safeParse([{ value: 'a.com' }, { value: 'A.COM' }]);
+    expect(parsed.success).toBe(false);
+    expect(parsed.error?.issues.map(issue => [issue.path, issue.message])).toEqual([
+      [[1, 'value'], DUPLICATE_OF_ROW_MESSAGE],
+    ]);
   });
 });

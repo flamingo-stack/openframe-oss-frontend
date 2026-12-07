@@ -35,6 +35,7 @@ describe('saveBlockList', () => {
         { value: 'a.com', entryId: 'e1' },
         { value: 'b2.com', entryId: 'new-b2.com' },
       ],
+      added: ['b2.com'],
       rowErrors: [],
       error: null,
     });
@@ -45,7 +46,8 @@ describe('saveBlockList', () => {
       value === 'bad' ? { error: 'Refused' } : { entry: { id: `new-${value}`, value } },
     );
     const result = await saveBlockList([], [{ value: 'bad' }, { value: 'ok.com' }], { add, remove: vi.fn() });
-    expect(result.rowErrors).toEqual([{ index: 0, message: 'Refused' }]);
+    expect(result.rowErrors).toEqual([{ index: 0, value: 'bad', message: 'Refused' }]);
+    expect(result.added).toEqual(['ok.com']);
     expect(result.rows).toEqual([{ value: 'bad' }, { value: 'ok.com', entryId: 'new-ok.com' }]);
     expect(result.stored).toEqual([{ id: 'new-ok.com', value: 'ok.com' }]);
   });

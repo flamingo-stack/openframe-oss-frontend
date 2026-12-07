@@ -75,8 +75,8 @@ export function MailboxDefaultsFields({ control, setValue, disabled = false, sto
       <div className="flex flex-col">
         <h2 className="text-ods-text-primary text-h2">New tickets</h2>
         <p className="text-ods-text-secondary text-h6">
-          Defaults for new tickets from this mailbox. If we know the sender&apos;s company, it is used instead of the
-          default customer.
+          Defaults for new tickets from this mailbox. If the sender is in a synced directory (Microsoft 365 or Google
+          Workspace) of one customer, the ticket goes to that customer instead of the default one.
         </p>
       </div>
       <div className="grid grid-cols-1 gap-[var(--spacing-system-l)] content-md:grid-cols-3">

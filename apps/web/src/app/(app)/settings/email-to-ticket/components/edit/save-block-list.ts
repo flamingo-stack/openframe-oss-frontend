@@ -13,8 +13,10 @@ export interface BlockListSaveResult {
   stored: StoredBlockListEntry[];
   /** The form's rows, each pointing at the entry stored for it. */
   rows: BlockListRow[];
-  /** Rows the server refused, with why. */
-  rowErrors: { index: number; message: string }[];
+  /** The values this save added. */
+  added: string[];
+  /** Rows the server refused, with why and the value refused. */
+  rowErrors: { index: number; value: string; message: string }[];
   /** A removal that failed. */
   error: string | null;
 }
@@ -32,7 +34,7 @@ export async function saveBlockList(
 
   for (const entry of toRemove) {
     const { error } = await remove(entry.id);
-    if (error) return { stored: remaining(), rows: unlinked(), rowErrors: [], error };
+    if (error) return { stored: remaining(), rows: unlinked(), added: [], rowErrors: [], error };
     removed.add(entry.id);
   }
 
@@ -42,11 +44,17 @@ export async function saveBlockList(
   for (const { index, value } of toAdd) {
     const outcome = await add(value);
     if ('error' in outcome) {
-      rowErrors.push({ index, message: outcome.error });
+      rowErrors.push({ index, value, message: outcome.error });
       continue;
     }
     added.push(outcome.entry);
     next[index] = { value: outcome.entry.value, entryId: outcome.entry.id };
   }
-  return { stored: [...remaining(), ...added], rows: next, rowErrors, error: null };
+  return {
+    stored: [...remaining(), ...added],
+    rows: next,
+    added: added.map(entry => entry.value),
+    rowErrors,
+    error: null,
+  };
 }

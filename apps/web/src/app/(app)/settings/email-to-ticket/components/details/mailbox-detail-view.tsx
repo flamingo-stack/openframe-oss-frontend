@@ -19,8 +19,9 @@ import { graphql, useFragment, useLazyLoadQuery } from 'react-relay';
 import type { mailboxDetailView_forwarding$key } from '@/__generated__/mailboxDetailView_forwarding.graphql';
 import type { mailboxDetailViewQuery as MailboxDetailViewQueryType } from '@/__generated__/mailboxDetailViewQuery.graphql';
 import { noop, useRetryKey } from '@/app/components/shared';
-import { MailboxAction } from '@/generated/schema-enums';
+import { ForwardingTestState, MailboxAction, MailboxReceivingState } from '@/generated/schema-enums';
 import { routes } from '@/lib/routes';
+import { ForwardingTestFailure } from '../forwarding/forwarding-test-failure';
 import { useForwardingTest } from '../forwarding/use-forwarding-test';
 import { MailboxPageFrame } from '../shared/mailbox-page-frame';
 import { type RunningAction, useSignInAction } from '../sign-in/use-sign-in-action';
@@ -47,14 +48,16 @@ const mailboxDetailViewQuery = graphql`
   }
 `;
 
-// What Check Forwarding reads: whether it is offered, and a run waiting for its email (the forwarding test's poll keeps
-// it current).
+// What Check Forwarding reads: whether it is offered, a run waiting for its email (the forwarding test's poll keeps
+// it current), and why the last run failed.
 const mailboxDetailViewForwardingFragment = graphql`
   fragment mailboxDetailView_forwarding on Mailbox {
     actions
+    receivingState
     lastTest {
       state
       deadlineAt
+      ...forwardingTestFailure_test
     }
   }
 `;
@@ -104,8 +107,8 @@ function actionsFor(
 /**
  * `/settings/email-to-ticket/details?id=` (Figma 4527-132198): the mailbox's card and its 30-day counters, with
  * Disconnect and Edit Mailbox, Check Forwarding on a NOT RECEIVING mailbox (Figma 4631-6900; the test's result moves
- * the receiving state in the card) and Sign In while replies by email are off (Figma 4631-7277). Under them, Tickets
- * on Hold and Block List (`?tab=`).
+ * the receiving state in the card, and a failed run says why under it) and Sign In while replies by email are off
+ * (Figma 4631-7277). Under them, Tickets on Hold and Block List (`?tab=`).
  */
 export function MailboxDetailView({ id, loading = false }: { id: string; loading?: boolean }) {
   return (
@@ -172,12 +175,21 @@ function MailboxDetailQuery({ id }: { id: string }) {
     forwarding?.actions.includes(MailboxAction.CHECK_FORWARDING) || running
       ? { onClick: forwardingTest.run, running }
       : undefined;
+  // NOT RECEIVING because the last test failed (the card's "Last test failed"): why, and what to check. A run under
+  // way, or an email that has arrived since, makes it history.
+  const failedTest =
+    !running &&
+    forwarding?.receivingState === MailboxReceivingState.NOT_RECEIVING &&
+    forwarding.lastTest.state === ForwardingTestState.FAILED
+      ? forwarding.lastTest
+      : null;
   return (
     <MailboxPageFrame
       title={mailbox.supportAddress}
       actions={actionsFor(mailbox.id, () => setDisconnectOpen(true), checkForwarding, signIn)}
     >
       <MailboxSummaryCard mailbox={mailbox} />
+      {failedTest && <ForwardingTestFailure test={failedTest} where="mailbox" />}
       <MailboxStats mailbox={mailbox} />
       <MailboxDetailTabs mailboxId={mailbox.id} />
       <DisconnectMailboxDialog
