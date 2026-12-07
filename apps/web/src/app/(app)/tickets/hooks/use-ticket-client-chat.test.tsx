@@ -17,13 +17,14 @@ import { EmailReplyRefusedError } from '../email/send-ticket-reply';
 import { ticketChatStore } from '../stores/ticket-chat-store';
 import { useTicketClientChat } from './use-ticket-client-chat';
 
-const { captured, engineActions, service, publishEmail, chatSendFailure } = vi.hoisted(() => ({
+const { captured, engineActions, reloadHistory, service, publishEmail, chatSendFailure } = vi.hoisted(() => ({
   captured: {
     config: null as UseChatEngineConfig | null,
     active: undefined as boolean | undefined,
     chat: null as UnifiedChatState | null,
   },
   engineActions: { approve: vi.fn(), selectAsk: vi.fn(), pickSuggestion: vi.fn() },
+  reloadHistory: vi.fn(),
   service: { sendMessage: vi.fn(), resolveApprovalRequest: vi.fn() },
   publishEmail: vi.fn(),
   chatSendFailure: vi.fn(),
@@ -34,7 +35,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', async importO
   useChatEngine: (engineConfig: UseChatEngineConfig, options?: { active?: boolean }) => {
     captured.config = engineConfig;
     captured.active = options?.active;
-    return { messages: [], streamingPhase: 'idle', actions: engineActions };
+    return { messages: [], streamingPhase: 'idle', actions: engineActions, reloadHistory };
   },
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({ useToast: () => ({ toast: vi.fn() }) }));
@@ -152,8 +153,18 @@ describe('useTicketClientChat: the engine config', () => {
     await expect(transport.publish('  hello  ', { dialogId: 'dialog-1' })).resolves.toBe(true);
     expect(publishEmail).toHaveBeenCalledWith('ticket-1', EMAIL_ROUTE, 'hello');
     expect(service.sendMessage).not.toHaveBeenCalled();
+    // The bubble the engine drew is a chat one: the thread is read again, so it becomes the stored email.
+    expect(reloadHistory).toHaveBeenCalledTimes(1);
     expect(config().sendRefused?.(new EmailReplyRefusedError([{ message: 'Too large.' }]))).toBe(true);
     expect(config().sendRefused?.(new Error('No answer.'))).toBe(false);
+  });
+
+  it('leaves the thread alone when a reply by email was refused: nothing was stored', async () => {
+    render('dialog-1', true, true, true);
+    const refusal = new EmailReplyRefusedError([{ message: 'Too large.' }]);
+    publishEmail.mockRejectedValueOnce(refusal);
+    await expect(liveTail().publish('hello', { dialogId: 'dialog-1' })).rejects.toBe(refusal);
+    expect(reloadHistory).not.toHaveBeenCalled();
   });
 
   it('leaves a pending approval pending under a reply by email, as the backend does', () => {

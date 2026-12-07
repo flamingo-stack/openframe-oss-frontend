@@ -6,7 +6,8 @@
  *
  *   transport  the JetStream live tail of the dialog's `message` subject (it replays a gap and drops a redelivery
  *              itself), and the ai-agent's send / approve / reject commands; with email-to-ticket a send goes by email
- *              while the composer is on it, and a refused reply is taken back (`sendRefused`);
+ *              while the composer is on it, a refused reply is taken back (`sendRefused`), and a stored one is read
+ *              back from history, so its bubble becomes the email it is;
  *   history    the dialog's persisted client-chat pages, read with the lib's GraphQL document;
  *   store      `ticketChatStore`, the client side of the dialog's two sides;
  *   actions    the engine's, without the thread's ask and suggestion answers while a send would go by email.
@@ -107,6 +108,8 @@ export function useTicketClientChat({
   const publisher = useEmailReplyPublisher();
   // Read at send time, so the transport (and the live tail under it) is not rebuilt when the composer's channel moves.
   const emailSend = useRef({ email, publisher });
+  // The engine's history reread, set once the engine below exists; a send only runs after that.
+  const reloadThread = useRef<(() => void) | undefined>(undefined);
   useEffect(() => {
     emailSend.current = { email, publisher };
   });
@@ -118,7 +121,14 @@ export function useTicketClientChat({
       publish: async (text, options) => {
         const { email: side, publisher: replies } = emailSend.current;
         const route = side.replyRoute;
-        if (route) return replies.publishEmail(side.ticketId, route, text.trim());
+        if (route) {
+          const sent = await replies.publishEmail(side.ticketId, route, text.trim());
+          // The engine drew the send as a chat bubble: text alone. The stored reply is an email, its envelope and
+          // delivery state only in history, and no chunk of the live tail replaces the bubble with it. Read the thread
+          // again, so it shows the email at once instead of after a reload of the page.
+          reloadThread.current?.();
+          return sent;
+        }
         if (!options.dialogId) return false;
         try {
           await ticketService.sendMessage(options.dialogId, text.trim(), CHAT_TYPE.CLIENT);
@@ -176,6 +186,9 @@ export function useTicketClientChat({
     },
     { active: !!dialogId },
   );
+  useEffect(() => {
+    reloadThread.current = chat.reloadHistory;
+  });
   // An ask card's answer and a suggestion's prompt are sends of the engine too, so on email they would reach the
   // requester as a reply by email. The lib has no read-only form for them: without its action an ask card is locked
   // under its "already answered" hint, and a suggestion chip is still drawn but does nothing.
