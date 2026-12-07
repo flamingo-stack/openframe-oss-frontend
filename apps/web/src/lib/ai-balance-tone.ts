@@ -11,6 +11,9 @@
  * purchased balance after that, so the balance is only in play once they are
  * spent: a bank of zero beside an untouched grant or gift is nothing to warn about.
  */
+
+import type { BonusTokenGrant } from '@/lib/bonus-token-grant-fields';
+
 export type AiBalanceTone = 'default' | 'warning' | 'error';
 
 /**
@@ -46,17 +49,11 @@ export function aiBalanceLowTokens(settings: AutoTopUpThreshold | null | undefin
   return threshold > 0 ? threshold : AI_BALANCE_LOW_TOKENS;
 }
 
-/** One gift as `usage.bonusTokenGrants` lists it: tokens granted by hand, and what is left of them. */
-export interface GiftedTokenGrant {
-  readonly tokensGranted: number;
-  readonly tokensRemaining: number;
-}
-
-/** The usage figures the free side is read from. Every operation that colours the balance selects all three. */
+/** The usage figures the free side is read from, its grants resolved (`withBonusTokenGrants`). */
 export interface FreeTokenUsage {
   readonly aiTokensFree: number;
   readonly aiTokensFreeUsed: number;
-  readonly bonusTokenGrants: ReadonlyArray<GiftedTokenGrant>;
+  readonly bonusTokenGrants: ReadonlyArray<Pick<BonusTokenGrant, 'tokensGranted' | 'tokensRemaining'>>;
 }
 
 /** The free side of AI: the plan's grant for the period plus every gift still listed, and how much of it is spent. */

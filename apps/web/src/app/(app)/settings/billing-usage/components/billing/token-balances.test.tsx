@@ -16,6 +16,7 @@ import { TokenBalances } from './token-balances';
 vi.mock('react-relay', () => ({
   graphql: () => ({}),
   useFragment: (_fragment: unknown, ref: unknown) => ref,
+  readInlineData: (_fragment: unknown, ref: unknown) => ref,
 }));
 
 const OLDER = {

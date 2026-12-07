@@ -12,6 +12,7 @@ import type { billingBarsQuery as BillingBarsQueryType } from '@/__generated__/b
 import { useAiBalanceLowTokens } from '@/app/hooks/use-ai-balance-low-tokens';
 import { AutoTopUpDisabledReason, BillingNoticeType, SubscriptionStatus } from '@/generated/schema-enums';
 import { type AiBalanceTone, aiBalanceTone, freeTokensOf } from '@/lib/ai-balance-tone';
+import { withBonusTokenGrants } from '@/lib/bonus-token-grant-fields';
 import { formatDate } from '@/lib/format-date';
 import type { Instant } from '@/lib/graphql-scalars';
 import { findNotice, useBillingNotices } from './billing-notices/use-billing-notices';
@@ -36,8 +37,7 @@ const billingBarsQuery = graphql`
         aiTokensFreeUsed
         purchasedTokensRemaining
         bonusTokenGrants {
-          tokensGranted
-          tokensRemaining
+          ...bonusTokenGrantFields_grant
         }
       }
     }
@@ -215,7 +215,7 @@ export function BillingBarsHydrator({ onResolved }: { onResolved: (state: Billin
   // speaks for a trial, and the billing page states a spent grant on the card.
   // A gift counts as free tokens: it is spent before the balance is touched.
   // GraphQL `Long` arrives as a string or a number depending on its size.
-  const free = usage ? freeTokensOf(usage) : null;
+  const free = usage ? freeTokensOf(withBonusTokenGrants(usage)) : null;
   const tone: AiBalanceTone =
     subscription?.status === SubscriptionStatus.TRIAL
       ? 'default'

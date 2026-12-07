@@ -2,11 +2,9 @@
 
 import { Tag } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { graphql, useFragment } from 'react-relay';
-import type {
-  tokenBalances_subscription$data,
-  tokenBalances_subscription$key,
-} from '@/__generated__/tokenBalances_subscription.graphql';
+import type { tokenBalances_subscription$key } from '@/__generated__/tokenBalances_subscription.graphql';
 import { EmptyValue } from '@/app/components/shared/empty-value';
+import { type BonusTokenGrant, readBonusTokenGrants } from '@/lib/bonus-token-grant-fields';
 import { formatDate, formatUtcDay } from '@/lib/format-date';
 import { formatCompactCount } from '@/lib/format-number';
 import { BillingRow, SectionBlock } from '../shared/billing-section';
@@ -18,11 +16,7 @@ const tokenBalancesFragment = graphql`
       # last day a balance can be spent (the date the invoice prints for a pack).
       # expiresAt is the instant after it, so it is not read here.
       bonusTokenGrants {
-        grantedAt
-        tokensGranted
-        tokensRemaining
-        burnsAtPeriodEnd
-        validUntil
+        ...bonusTokenGrantFields_grant
       }
       purchasedTokenPacks {
         purchasedAt
@@ -34,11 +28,8 @@ const tokenBalancesFragment = graphql`
   }
 `;
 
-type Usage = NonNullable<tokenBalances_subscription$data['usage']>;
-type Gift = Usage['bonusTokenGrants'][number];
-
 /** By when a gift has to be spent: a date, the end of the period it was given in, or never. */
-function giftDeadline(gift: Gift): string {
+function giftDeadline(gift: BonusTokenGrant): string {
   if (gift.validUntil) return `Spend by ${formatDate(gift.validUntil)}`;
   return gift.burnsAtPeriodEnd ? 'Spend by end of billing period' : 'Never expires';
 }
@@ -63,7 +54,7 @@ function BalanceOrigin({ kind, at }: { kind: 'Gift' | 'Purchased'; at: string })
  */
 export function TokenBalances({ subscription }: { subscription: tokenBalances_subscription$key }) {
   const data = useFragment(tokenBalancesFragment, subscription);
-  const gifts = data.usage?.bonusTokenGrants ?? [];
+  const gifts = readBonusTokenGrants(data.usage?.bonusTokenGrants ?? []);
   const packs = data.usage?.purchasedTokenPacks ?? [];
 
   if (gifts.length === 0 && packs.length === 0) return null;

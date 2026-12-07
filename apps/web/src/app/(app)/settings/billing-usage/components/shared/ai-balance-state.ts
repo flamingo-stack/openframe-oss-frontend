@@ -2,6 +2,7 @@ import { graphql, readInlineData } from 'react-relay';
 import type { aiBalanceState_subscription$key } from '@/__generated__/aiBalanceState_subscription.graphql';
 import { SubscriptionStatus } from '@/generated/schema-enums';
 import { aiBalanceTone, aiFreeTokensExhausted, freeTokensOf } from '@/lib/ai-balance-tone';
+import { withBonusTokenGrants } from '@/lib/bonus-token-grant-fields';
 import type { UsageStatTone } from './usage-stat-card';
 
 /**
@@ -22,8 +23,7 @@ const aiBalanceStateFragment = graphql`
       purchasedTokensRemaining
       purchasedTokensRemainingUsd
       bonusTokenGrants {
-        tokensGranted
-        tokensRemaining
+        ...bonusTokenGrantFields_grant
       }
     }
   }
@@ -60,7 +60,9 @@ export function aiBalanceState(ref: aiBalanceState_subscription$key, lowTokens?:
     gifted,
     total: free,
     used: freeUsed,
-  } = freeTokensOf(usage ?? { aiTokensFree: 0, aiTokensFreeUsed: 0, bonusTokenGrants: [] });
+  } = freeTokensOf(
+    usage ? withBonusTokenGrants(usage) : { aiTokensFree: 0, aiTokensFreeUsed: 0, bonusTokenGrants: [] },
+  );
   // GraphQL `Long` arrives as a string or a number depending on its size.
   const paid = Number(usage?.purchasedTokensRemaining ?? 0);
   const paidUsd = usage?.purchasedTokensRemainingUsd ?? 0;

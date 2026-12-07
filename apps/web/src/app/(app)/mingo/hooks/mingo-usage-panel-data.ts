@@ -1,16 +1,27 @@
 import type { ChatUsagePanelData, DialogTokenUsage } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import type { mingoUsageHydratorQuery as MingoUsageHydratorQueryType } from '@/__generated__/mingoUsageHydratorQuery.graphql';
 import { SubscriptionStatus } from '@/generated/schema-enums';
-import { aiBalanceTone, freeTokensOf } from '@/lib/ai-balance-tone';
+import { aiBalanceTone, type FreeTokenUsage, freeTokensOf } from '@/lib/ai-balance-tone';
 
 export type CompanyUsage = Pick<ChatUsagePanelData, 'free' | 'balance' | 'companyLoading'>;
+
+type HydratedSubscription = NonNullable<MingoUsageHydratorQueryType['response']['subscription']>;
+type HydratedUsage = NonNullable<HydratedSubscription['usage']>;
+
+/** The hydrator's subscription with its gifts resolved (`withBonusTokenGrants`). */
+export type CompanySubscription =
+  | (Omit<HydratedSubscription, 'usage'> & {
+      readonly usage: (Omit<HydratedUsage, 'bonusTokenGrants'> & Pick<FreeTokenUsage, 'bonusTokenGrants'>) | null;
+    })
+  | null
+  | undefined;
 
 /**
  * The panel's company rows from the subscription's usage, as the billing page's cards state them: Free AI Tokens is
  * the period's grant plus gifts, the balance is what was bought. A trial has no balance to colour.
  */
 export function companyUsageOf(
-  subscription: MingoUsageHydratorQueryType['response']['subscription'],
+  subscription: CompanySubscription,
   lowTokens: number | null,
   loading: boolean,
 ): CompanyUsage {

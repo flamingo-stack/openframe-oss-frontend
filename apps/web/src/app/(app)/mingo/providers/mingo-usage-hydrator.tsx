@@ -5,6 +5,7 @@ import { fetchQuery, graphql, useRelayEnvironment } from 'react-relay';
 import type { mingoUsageHydratorQuery as MingoUsageHydratorQueryType } from '@/__generated__/mingoUsageHydratorQuery.graphql';
 import { useAiBalanceLowTokens } from '@/app/hooks/use-ai-balance-low-tokens';
 import { useNonSuspendingQuery } from '@/app/hooks/use-non-suspending-query';
+import { withBonusTokenGrants } from '@/lib/bonus-token-grant-fields';
 import { sessionPollsAllowed } from '@/lib/session-poll';
 import { companyUsageOf } from '../hooks/mingo-usage-panel-data';
 import { useMingoUsageStore } from '../stores/mingo-usage-store';
@@ -24,8 +25,7 @@ const mingoUsageHydratorQuery = graphql`
         purchasedTokensRemaining
         purchasedTokensRemainingUsd
         bonusTokenGrants {
-          tokensGranted
-          tokensRemaining
+          ...bonusTokenGrantFields_grant
         }
       }
     }
@@ -46,7 +46,8 @@ export function MingoUsageHydrator({ onScreen }: { onScreen: boolean }) {
   const subscription = data.subscription;
 
   useEffect(() => {
-    setCompany(companyUsageOf(subscription, lowTokens, isLoading));
+    const resolved = subscription && { ...subscription, usage: withBonusTokenGrants(subscription.usage) };
+    setCompany(companyUsageOf(resolved, lowTokens, isLoading));
   }, [subscription, lowTokens, isLoading, setCompany]);
 
   useEffect(() => {
