@@ -165,15 +165,21 @@ function TestClockPanelView({ frozenTime: queriedFrozenTime, onClockChanged }: T
 
       {/* Provisioning is only trustworthy at READY — after a reset (or a fresh
           registration) the schedulers spend a few minutes rebuilding the Stripe
-          customer, and the billing data on this page is stale until they finish. */}
-      {!loading && provisioning.status && (
-        <p data-loading-optional className="text-ods-text-primary text-h4">
-          Provisioning:{' '}
+          customer, and the billing data on this page is stale until they finish.
+          The line holds its place from the first frame: its own poll answers after
+          the page, and a line arriving then pushed the whole page down. */}
+      <p className="text-ods-text-primary text-h4">
+        Provisioning:{' '}
+        {provisioning.status ? (
           <span className={isProvisioningReady ? 'text-ods-success' : 'text-ods-warning'}>
             {provisioning.status.message}
           </span>
-        </p>
-      )}
+        ) : !loading && provisioning.failed ? (
+          <span className="text-ods-text-secondary">unknown</span>
+        ) : (
+          <LoadingLine type="inherit" as="span" className="w-48 max-w-full" />
+        )}
+      </p>
 
       <form
         className="flex flex-wrap items-end gap-[var(--spacing-system-s)]"
