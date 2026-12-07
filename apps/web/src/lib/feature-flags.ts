@@ -145,11 +145,14 @@ export const FEATURE_FLAG_NAMES = [
   // (`openframe.features.devices.managed-status.enabled`) on or off. On for
   // dev / qa, absent elsewhere, which reads as off.
   'device-managed-status',
-  // Windows MDM (CU-17tkuw61aaw): a device's MDM state, banners and tab, lock / unlock / wipe / remove from MDM,
-  // configuration profiles and disk encryption. Every MDM selection is an operation of its own behind this flag: the
-  // contract's MDM roots are non-null, and where their resolvers do not run yet one of them nulls the whole answer.
-  // Turn it on only where the resolvers, the Windows MDM infrastructure and Fleet 0.4.34 or later run. SaaS only
-  // (`useWindowsMdmGate`): an OSS tenant has no MDM schema. Absent everywhere today, which reads as off.
+  // Windows MDM (CU-17tkuw61aaw): a device's MDM status, banners and tab, Lock, How to Unlock, Wipe, the recovery key
+  // and disk encryption. Configuration profiles have their own flag (`windows-mdm-profiles`). Every MDM selection is an
+  // operation of its own behind this flag: a backend whose schema lacks an MDM field fails the whole operation, a
+  // non-null MDM root or mutation whose resolver does not run nulls the whole answer, and until the `Machine.mdm`
+  // resolver runs, `mdm` comes back null. Turn it on only where all of them resolve (`Machine.mdm`,
+  // `windowsDiskEncryption`, `updateWindowsDiskEncryption`, `lockWindowsDevice`, `revealRecoveryKey`,
+  // `wipeWindowsDevice`) on the Windows MDM infrastructure, with Fleet 0.4.34 or later for Wipe on Fleet Free. SaaS
+  // only (`useWindowsMdmGate`): an OSS tenant has no MDM schema. Absent everywhere today, which reads as off.
   'windows-mdm',
   // The dashboard's GraphQL (`/api/graphql` and `/chat/graphql`, Relay and raw
   // POST) goes through the federation router at `/api/router/graphql`

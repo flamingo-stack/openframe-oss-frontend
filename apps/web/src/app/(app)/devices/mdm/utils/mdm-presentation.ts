@@ -1,132 +1,227 @@
-import type { TagProps } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import {
-  DeviceLockState,
-  DeviceWipeState,
-  DiskEncryptionState,
+  MdmActionUnavailableReason,
   MdmDeviceAction,
-  MdmDeviceEventType,
-  MdmEnrollmentState,
-  MdmProfileStatus,
+  MdmNotSupportedReason,
+  MdmStatus,
 } from '@/generated/schema-enums';
 import { presentationFor } from '@/lib/exhaustive-map';
 
-type TagVariant = NonNullable<TagProps['variant']>;
+// Copy from Figma section 5582:182526. The device's state is read from `DeviceMdm.status`, the one value the backend
+// derives from the enrollment state, the lock and the wipe, never from those three. LEAVING and REMOVED have no
+// design: Windows removal leaves Phase 1 (oss-lib #3365), so they draw nothing and the menu never offers
+// REMOVE_FROM_MDM or ADD_TO_MDM.
+
+const LOCKED_CAPTION = "Commands can't reach a locked device.";
+const WIPED_CAPTION = "Can't reach a wiped device.";
 
 /**
- * What a device's MDM tag can say: its enrollment state, a lock or a pending wipe in its place, and two of the
- * frontend's own. APPLE_LATER is every Mac: Apple MDM is a later milestone. UNAVAILABLE is a Windows PC whose `mdm`
- * did not come: the contract gives every Windows PC one, so a null is a failed or unserved read, never "not managed".
+ * The mark after a Windows PC's name in the Devices list, which has no MDM column: only a lock or a wipe, sent or
+ * done, gets one. `pending` is the design's orange (attention colors/warning), which ODS does not have.
  */
-export const MdmDisplay = {
-  ...MdmEnrollmentState,
-  ...DeviceLockState,
-  WIPE_PENDING: DeviceWipeState.WIPE_PENDING,
-  APPLE_LATER: 'APPLE_LATER',
-  UNAVAILABLE: 'UNAVAILABLE',
-} as const;
-export type MdmDisplayKey = (typeof MdmDisplay)[keyof typeof MdmDisplay];
+export interface MdmStatusMark {
+  readonly icon: 'lock' | 'eraser';
+  readonly tone: 'error' | 'grey' | 'pending';
+  /** Null where the design draws none: both wipe marks. */
+  readonly tooltip: string | null;
+}
 
-/** A tag, or plain text where `variant` is null. */
-export interface MdmLabel {
+type MarkRow = Omit<MdmStatusMark, 'tooltip'> & { readonly tooltip: ((deviceName: string) => string) | null };
+
+const STATUS_MARK = {
+  [MdmStatus.ENROLLED]: null,
+  [MdmStatus.PENDING]: null,
+  [MdmStatus.LEAVING]: null,
+  [MdmStatus.REMOVED]: null,
+  [MdmStatus.NOT_SUPPORTED]: null,
+  [MdmStatus.OTHER_MDM]: null,
+  [MdmStatus.LOCK_PENDING]: {
+    icon: 'lock',
+    tone: 'pending',
+    tooltip: deviceName => `Lock sent: ${deviceName} locks the next time it's online.`,
+  },
+  [MdmStatus.LOCKED]: {
+    icon: 'lock',
+    tone: 'error',
+    tooltip: () => 'Locked with BitLocker: waiting for the recovery key.',
+  },
+  [MdmStatus.WIPE_PENDING]: { icon: 'eraser', tone: 'pending', tooltip: null },
+  [MdmStatus.WIPED]: { icon: 'eraser', tone: 'grey', tooltip: null },
+} satisfies Record<MdmStatus, MarkRow | null>;
+
+/** Null for no mark, a status this build does not know included. */
+export function mdmStatusMark(status: string | null | undefined, deviceName: string): MdmStatusMark | null {
+  const row = presentationFor(STATUS_MARK, status);
+  return row ? { icon: row.icon, tone: row.tone, tooltip: row.tooltip?.(deviceName) ?? null } : null;
+}
+
+/**
+ * The MDM card's value on the MDM tab, plain text. A lock or wipe that is only sent still reads Enrolled: its banner
+ * carries it. Null where the tab has no card: the enrolling and not-supported empty states, and the statuses with no
+ * design.
+ */
+const CARD_STATUS = {
+  [MdmStatus.ENROLLED]: 'Enrolled',
+  [MdmStatus.LOCK_PENDING]: 'Enrolled',
+  [MdmStatus.WIPE_PENDING]: 'Enrolled',
+  [MdmStatus.LOCKED]: 'Locked',
+  [MdmStatus.WIPED]: 'Wiped',
+  [MdmStatus.PENDING]: null,
+  [MdmStatus.NOT_SUPPORTED]: null,
+  [MdmStatus.OTHER_MDM]: null,
+  [MdmStatus.LEAVING]: null,
+  [MdmStatus.REMOVED]: null,
+} satisfies Record<MdmStatus, string | null>;
+
+/** The value itself for a status this build does not know. */
+export function mdmCardStatus(status: string): string | null {
+  const known = presentationFor(CARD_STATUS, status);
+  return known === undefined ? status : known;
+}
+
+/** What `DeviceMdm.actions` and the fields beside it give the menu. */
+export interface MdmMenuSource {
+  readonly status: string | null | undefined;
+  readonly notSupportedReason: string | null | undefined;
+  readonly actions: ReadonlyArray<{
+    readonly action: string;
+    readonly available: boolean;
+    readonly unavailableReason?: string | null;
+  }>;
+}
+
+export interface MdmMenuItem {
+  readonly action: typeof MdmDeviceAction.LOCK | typeof MdmDeviceAction.UNLOCK | typeof MdmDeviceAction.WIPE;
   readonly label: string;
-  readonly variant: TagVariant | null;
+  readonly disabled: boolean;
+  /** Why it is greyed, under the label. Absent where the design draws no reason. */
+  readonly description?: string;
 }
 
-/**
- * A device's MDM state, in the Devices list and on its page. Figma (5368:167679) draws the states that need someone
- * as tags and the settled ones as plain text; the states it does not draw follow the same rule, in the prototype's
- * colours. MANAGED reads Enrolled, never Managed. NOT_IN_SCOPE and UNENROLLED have no design (UNENROLLED is the Apple
- * and Android removal), so they show nothing.
- */
-const MDM_STATE = {
-  [MdmDisplay.MANAGED]: { label: 'Enrolled', variant: null },
-  [MdmDisplay.PENDING]: { label: 'Pending', variant: 'warning' },
-  [MdmDisplay.LEAVING]: { label: 'Leaving', variant: 'warning' },
-  [MdmDisplay.REMOVED]: { label: 'Removed', variant: null },
-  [MdmDisplay.NOT_IN_SCOPE]: null,
-  [MdmDisplay.NOT_SUPPORTED]: { label: 'Not supported', variant: null },
-  [MdmDisplay.OTHER_MDM]: { label: 'Other MDM', variant: null },
-  [MdmDisplay.UNENROLLED]: null,
-  [MdmDisplay.WIPED]: { label: 'Wiped', variant: 'error' },
-  [MdmDisplay.LOCK_PENDING]: { label: 'Lock pending', variant: 'warning' },
-  [MdmDisplay.LOCKED]: { label: 'Locked', variant: 'error' },
-  [MdmDisplay.UNLOCK_PENDING]: { label: 'Unlock pending', variant: 'warning' },
-  [MdmDisplay.WIPE_PENDING]: { label: 'Wipe pending', variant: 'warning' },
-  [MdmDisplay.APPLE_LATER]: { label: 'Not supported', variant: null },
-  [MdmDisplay.UNAVAILABLE]: { label: 'MDM data unavailable', variant: null },
-} satisfies Record<MdmDisplayKey, MdmLabel | null>;
-
-/** For an `mdmDisplayState`: null when there is nothing to show, a grey tag with the value for one this build lacks. */
-export function mdmStateLabel(display: string): MdmLabel | null {
-  const known = presentationFor(MDM_STATE, display);
-  return known === undefined ? { label: display, variant: 'grey' } : known;
-}
-
-/** BitLocker on the system drive. Tags on the Disk encryption page; the Security tab draws the label as text. */
-const DISK_ENCRYPTION = {
-  [DiskEncryptionState.ENCRYPTED]: { label: 'Encrypted', variant: 'success' },
-  [DiskEncryptionState.ENCRYPTING]: { label: 'Encrypting', variant: 'warning' },
-  [DiskEncryptionState.VERIFYING]: { label: 'Verifying', variant: 'warning' },
-  [DiskEncryptionState.PENDING]: { label: 'Pending', variant: 'warning' },
-  [DiskEncryptionState.FAILED]: { label: 'Failed', variant: 'error' },
-  [DiskEncryptionState.NOT_REQUIRED]: { label: 'Not required', variant: 'grey' },
-  [DiskEncryptionState.NOT_MANAGED]: { label: 'Not in MDM', variant: 'grey' },
-} satisfies Record<DiskEncryptionState, { label: string; variant: TagVariant }>;
-
-export function diskEncryptionTag(state: string): { label: string; variant: TagVariant } {
-  return presentationFor(DISK_ENCRYPTION, state) ?? { label: state, variant: 'grey' };
-}
-
-/** A configuration profile on one PC: the MDM tab and the profile's page. */
-const PROFILE_STATUS = {
-  [MdmProfileStatus.VERIFIED]: { label: 'Verified', variant: 'success' },
-  [MdmProfileStatus.VERIFYING]: { label: 'Verifying', variant: 'warning' },
-  [MdmProfileStatus.PENDING]: { label: 'Pending', variant: 'warning' },
-  [MdmProfileStatus.FAILED]: { label: 'Failed', variant: 'error' },
-} satisfies Record<MdmProfileStatus, { label: string; variant: TagVariant }>;
-
-export function mdmProfileStatusTag(status: string): { label: string; variant: TagVariant } {
-  return presentationFor(PROFILE_STATUS, status) ?? { label: status, variant: 'grey' };
-}
-
-/**
- * A row of the MDM tab's History. Figma's wording where it draws the event, the prototype's otherwise, without the
- * prototype's explanations after " · ", which Figma drops from every event it draws. An event's `detail` (the BitLocker
- * error, a lock's message) is not part of it.
- */
-const EVENTS = {
-  [MdmDeviceEventType.ENROLLED]: 'Enrolled in MDM',
-  [MdmDeviceEventType.UNENROLLED]: 'Unenrolled',
-  [MdmDeviceEventType.REMOVED_FROM_MDM]: 'Removed from MDM',
-  [MdmDeviceEventType.ADDED_TO_MDM]: 'Added back to MDM',
-  [MdmDeviceEventType.RECOVERY_KEY_STORED]: 'BitLocker turned on, key stored',
-  [MdmDeviceEventType.RECOVERY_KEY_VIEWED]: 'Recovery key viewed',
-  [MdmDeviceEventType.ENCRYPTION_FAILED]: 'BitLocker failed',
-  [MdmDeviceEventType.LOCK_SENT]: 'Lock sent',
-  [MdmDeviceEventType.LOCKED]: 'Locked',
-  [MdmDeviceEventType.UNLOCK_SENT]: 'Unlock sent',
-  [MdmDeviceEventType.UNLOCKED]: 'Unlocked',
-  [MdmDeviceEventType.WIPE_SENT]: 'Wipe sent',
-  [MdmDeviceEventType.WIPED]: 'Wiped',
-  [MdmDeviceEventType.WIPE_FAILED]: 'Wipe failed',
-} satisfies Record<MdmDeviceEventType, string>;
-
-/** The value itself for an event this build does not know. */
-export function mdmEventLabel(type: string): string {
-  return presentationFor(EVENTS, type) ?? type;
-}
-
-/** The device ⋯ menu, the banners and the Security tab. */
-const ACTIONS = {
+const MENU_LABEL = {
   [MdmDeviceAction.LOCK]: 'Lock Device',
-  [MdmDeviceAction.UNLOCK]: 'Unlock Device',
+  [MdmDeviceAction.UNLOCK]: 'How to Unlock',
   [MdmDeviceAction.WIPE]: 'Wipe Device',
-  [MdmDeviceAction.REMOVE_FROM_MDM]: 'Remove from MDM',
-  [MdmDeviceAction.ADD_TO_MDM]: 'Add to MDM',
-  [MdmDeviceAction.VIEW_RECOVERY_KEY]: 'Show Recovery Key',
-} satisfies Record<MdmDeviceAction, string>;
+} satisfies Record<MdmMenuItem['action'], string>;
 
-/** Undefined for an action this build cannot run, which the menu leaves out. */
-export function mdmActionLabel(action: string): string | undefined {
-  return presentationFor(ACTIONS, action);
+/**
+ * ACTION_PENDING reads by what is pending and which item it greys. Wipe stays enabled under a pending lock in the
+ * design, so that pair has no copy.
+ */
+function pendingCaption(action: MdmMenuItem['action'], status: string | null | undefined, deviceName: string) {
+  if (status === MdmStatus.WIPE_PENDING) {
+    return action === MdmDeviceAction.WIPE
+      ? 'Already sent. It resets at its next check-in.'
+      : `${deviceName} is about to be wiped.`;
+  }
+  if (status === MdmStatus.LOCK_PENDING && action === MdmDeviceAction.LOCK) {
+    return `Already sent. ${deviceName} locks when it's online.`;
+  }
+  return undefined;
+}
+
+/**
+ * NOT_IN_MDM has no copy: Windows Server reads its own, and Home, Other MDM and enrolling are not drawn. The frame
+ * breaks NOT_ENCRYPTED's line after "BitLocker."; the lib's menu description collapses the break until it renders one.
+ */
+const UNAVAILABLE_CAPTION = {
+  [MdmActionUnavailableReason.NOT_ENCRYPTED]: () => "Lock needs BitLocker.\nThis device isn't encrypted yet.",
+  [MdmActionUnavailableReason.LOCKED]: () => LOCKED_CAPTION,
+  [MdmActionUnavailableReason.WIPED]: () => WIPED_CAPTION,
+  [MdmActionUnavailableReason.ACTION_PENDING]: pendingCaption,
+  [MdmActionUnavailableReason.NOT_IN_MDM]: () => undefined,
+} satisfies Record<
+  MdmActionUnavailableReason,
+  (action: MdmMenuItem['action'], status: string | null | undefined, deviceName: string) => string | undefined
+>;
+
+function unavailableCaption(
+  action: MdmMenuItem['action'],
+  reason: string | null | undefined,
+  { status, notSupportedReason }: MdmMenuSource,
+  deviceName: string,
+): string | undefined {
+  if (status === MdmStatus.NOT_SUPPORTED && notSupportedReason === MdmNotSupportedReason.WINDOWS_SERVER) {
+    return 'Not available on Windows Server.';
+  }
+  return presentationFor(UNAVAILABLE_CAPTION, reason)?.(action, status, deviceName);
+}
+
+/**
+ * The device menu's MDM group: Lock Device, or How to Unlock in its place while unlocking is available, then Wipe
+ * Device. Recovery key, remove and add are not menu items. Empty when `actions` has neither (every system but
+ * Windows), which leaves out the group and its separator.
+ */
+export function mdmMenuItems(source: MdmMenuSource, deviceName: string): MdmMenuItem[] {
+  const entryFor = (action: MdmMenuItem['action']) => source.actions.find(entry => entry.action === action);
+  const lockSlot = entryFor(MdmDeviceAction.UNLOCK)?.available ? MdmDeviceAction.UNLOCK : MdmDeviceAction.LOCK;
+  return [lockSlot, MdmDeviceAction.WIPE].flatMap(action => {
+    const entry = entryFor(action);
+    if (!entry) return [];
+    return [
+      {
+        action,
+        label: MENU_LABEL[action],
+        disabled: !entry.available,
+        description: entry.available
+          ? undefined
+          : unavailableCaption(action, entry.unavailableReason, source, deviceName),
+      },
+    ];
+  });
+}
+
+/**
+ * Why the agent's commands (Remote Shell, Remote Control, Manage Files, Run Script, Reboot Device) are greyed: no
+ * command reaches a PC on the BitLocker recovery screen or a wiped one. No contract field says so. Null while they
+ * run; a lock or wipe that is only sent leaves them alone. Edit and Delete Device always stay.
+ */
+export function mdmCommandsBlockedReason(status: string | null | undefined): string | null {
+  if (status === MdmStatus.LOCKED) return LOCKED_CAPTION;
+  if (status === MdmStatus.WIPED) return WIPED_CAPTION;
+  return null;
+}
+
+/** The MDM tab's empty state on a PC that OpenFrame does not enroll. */
+export interface MdmNotice {
+  readonly title: string;
+  readonly body: string;
+}
+
+const NOT_SUPPORTED_NOTICE = {
+  [MdmNotSupportedReason.WINDOWS_HOME]: {
+    title: "Windows Home can't enroll in MDM",
+    body: 'Profiles, disk encryption, Lock and Wipe need Windows Pro, Enterprise or Education.',
+  },
+  [MdmNotSupportedReason.WINDOWS_SERVER]: {
+    title: "Windows Server can't enroll in MDM",
+    body: "Profiles, disk encryption, Lock and Wipe aren't available.",
+  },
+} satisfies Record<MdmNotSupportedReason, MdmNotice>;
+
+export const MAC_OS_MDM_NOTICE: MdmNotice = {
+  title: "macOS can't enroll in MDM yet",
+  body: "Apple MDM comes later: profiles, disk encryption, Lock and Wipe aren't available on Macs.",
+};
+
+/**
+ * Null for a Windows PC in MDM, and for a not-supported reason this build does not know. `otherMdmName` is set with
+ * OTHER_MDM; the fallback only keeps the sentence whole.
+ */
+export function mdmNotice({
+  status,
+  notSupportedReason,
+  otherMdmName,
+}: {
+  readonly status: string | null | undefined;
+  readonly notSupportedReason: string | null | undefined;
+  readonly otherMdmName: string | null | undefined;
+}): MdmNotice | null {
+  if (status === MdmStatus.OTHER_MDM) {
+    return {
+      title: 'Another MDM manages this device',
+      body: `${otherMdmName || 'Another MDM'} manages this device, so OpenFrame doesn't enroll it: profiles, Lock and Wipe aren't available.`,
+    };
+  }
+  if (status === MdmStatus.NOT_SUPPORTED) return presentationFor(NOT_SUPPORTED_NOTICE, notSupportedReason) ?? null;
+  return null;
 }
