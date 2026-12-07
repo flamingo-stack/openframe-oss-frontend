@@ -105,9 +105,12 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
             class="relative inline-block !block w-full"
           >
             <div>
-              <div
+              <button
+                aria-expanded="false"
+                aria-haspopup="dialog"
                 aria-label="Filter by RECORDING EXPIRES"
-                class="group flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left cursor-pointer"
+                class="group flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ods-accent"
+                type="button"
               >
                 <span
                   class="whitespace-nowrap text-ods-text-secondary transition-colors duration-200 text-h5 group-hover:text-ods-text-primary"
@@ -127,7 +130,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
                     fill="currentColor"
                   />
                 </svg>
-              </div>
+              </button>
             </div>
           </div>
         </div>
@@ -3685,9 +3688,12 @@ exports[`card rows (the default layout): the markup recorded before the grid > R
               class="relative inline-block !block w-full"
             >
               <div>
-                <div
+                <button
+                  aria-expanded="false"
+                  aria-haspopup="dialog"
                   aria-label="Filter by ASSIGNED"
-                  class="group flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left cursor-pointer"
+                  class="group flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ods-accent"
+                  type="button"
                 >
                   <span
                     class="whitespace-nowrap text-ods-text-secondary transition-colors duration-200 text-h5 group-hover:text-ods-text-primary"
@@ -3707,7 +3713,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > R
                       fill="currentColor"
                     />
                   </svg>
-                </div>
+                </button>
               </div>
             </div>
           </div>
@@ -3718,9 +3724,12 @@ exports[`card rows (the default layout): the markup recorded before the grid > R
               class="relative inline-block !block w-full"
             >
               <div>
-                <div
+                <button
+                  aria-expanded="false"
+                  aria-haspopup="dialog"
                   aria-label="Filter by STATUS"
-                  class="group flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left cursor-pointer"
+                  class="group flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ods-accent"
+                  type="button"
                 >
                   <span
                     class="whitespace-nowrap text-ods-text-secondary transition-colors duration-200 text-h5 group-hover:text-ods-text-primary"
@@ -3740,7 +3749,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > R
                       fill="currentColor"
                     />
                   </svg>
-                </div>
+                </button>
               </div>
             </div>
           </div>
@@ -4084,7 +4093,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > R
             class="flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left content-max-lg:justify-start"
           >
             <button
-              aria-controls="radix-_r_5r_"
+              aria-controls="radix-_r_5s_"
               aria-expanded="false"
               aria-haspopup="dialog"
               class="group flex w-full items-center gap-[var(--spacing-system-xsf)] select-none cursor-pointer"
@@ -4162,9 +4171,12 @@ exports[`card rows (the default layout): the markup recorded before the grid > R
             class="relative inline-block !block w-full"
           >
             <div>
-              <div
+              <button
+                aria-expanded="false"
+                aria-haspopup="dialog"
                 aria-label="Filter by RECORDING EXPIRES"
-                class="group flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left cursor-pointer"
+                class="group flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ods-accent"
+                type="button"
               >
                 <span
                   class="whitespace-nowrap text-ods-text-secondary transition-colors duration-200 text-h5 group-hover:text-ods-text-primary"
@@ -4184,7 +4196,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > R
                     fill="currentColor"
                   />
                 </svg>
-              </div>
+              </button>
             </div>
           </div>
         </div>
