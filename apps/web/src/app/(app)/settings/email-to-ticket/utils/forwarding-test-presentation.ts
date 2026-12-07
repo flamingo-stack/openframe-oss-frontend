@@ -174,11 +174,8 @@ const CHECK_LABEL = {
   [ForwardingTestCheckKind.ORIGINAL_SENDER_KEPT]: 'Original sender kept',
 } satisfies Record<ForwardingTestCheckKind, string>;
 
-const CHECK_ORDER: readonly string[] = [
-  ForwardingTestCheckKind.SENT,
-  ForwardingTestCheckKind.CAME_BACK,
-  ForwardingTestCheckKind.ORIGINAL_SENDER_KEPT,
-];
+// The order the alert lists them in is CHECK_LABEL's own: a new kind has a label, so it has a place.
+const CHECK_ORDER: readonly string[] = Object.keys(CHECK_LABEL);
 
 const CHECK_OUTCOME = {
   [ForwardingTestCheckResult.PASSED]: { outcome: 'passed', outcomeLabel: 'passed' },
