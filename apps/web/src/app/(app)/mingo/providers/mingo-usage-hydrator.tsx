@@ -23,13 +23,17 @@ const mingoUsageHydratorQuery = graphql`
         aiTokensFreeUsed
         purchasedTokensRemaining
         purchasedTokensRemainingUsd
+        bonusTokenGrants {
+          tokensGranted
+          tokensRemaining
+        }
       }
     }
   }
 `;
 
 /**
- * Reads the company rows of Mingo's Usage panel (the free grant, the prepaid balance and its colour) into
+ * Reads the company rows of Mingo's Usage panel (the free tokens with gifts, the prepaid balance and its colour) into
  * `useMingoUsageStore`: on mount, and every minute while a chat is on screen. Draws nothing.
  */
 export function MingoUsageHydrator({ onScreen }: { onScreen: boolean }) {

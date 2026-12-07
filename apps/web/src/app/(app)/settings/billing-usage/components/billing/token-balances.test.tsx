@@ -1,14 +1,15 @@
 /**
- * The billing page's list of token packs: what Payment Terms 5.4 promises the customer can read. The date printed is
- * the API's `validUntil`, never one worked out from `expiresAt`, which is a day later (CU-17tkuw61pae).
+ * The billing page's list of token balances: the gifts, then the purchased packs Payment Terms 5.4 promises the
+ * customer can read. The date printed is the API's `validUntil`, never one worked out from `expiresAt`, which is a day
+ * later (CU-17tkuw61pae). A gift says by when it has to be spent (CU-17tkuw6c0ug).
  */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { purchasedTokenPacks_subscription$key } from '@/__generated__/purchasedTokenPacks_subscription.graphql';
+import type { tokenBalances_subscription$key } from '@/__generated__/tokenBalances_subscription.graphql';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { formatDate } from '@/lib/format-date';
-import { PurchasedTokenPacks } from './purchased-token-packs';
+import { TokenBalances } from './token-balances';
 
 // The `graphql` tag needs the Relay transform, which vitest has no equivalent of;
 // a fragment read hands back the record it was given.
@@ -33,15 +34,24 @@ const NEWER = {
   expiresAt: '2027-10-31T00:00:00Z',
 };
 
-const subscription = (purchasedTokenPacks: unknown[]) =>
-  ({ usage: { purchasedTokenPacks } }) as unknown as purchasedTokenPacks_subscription$key;
+const GIFT = {
+  grantedAt: '2026-12-03T09:37:37Z',
+  tokensGranted: 5_000_000,
+  tokensRemaining: 4_700_000,
+  burnsAtPeriodEnd: false,
+  validUntil: '2026-12-10',
+  expiresAt: '2026-12-11T00:00:00Z',
+};
+
+const subscription = (purchasedTokenPacks: unknown[], bonusTokenGrants: unknown[] = []) =>
+  ({ usage: { purchasedTokenPacks, bonusTokenGrants } }) as unknown as tokenBalances_subscription$key;
 
 let container: HTMLDivElement;
 let root: Root;
 
-function render(ref: purchasedTokenPacks_subscription$key) {
+function render(ref: tokenBalances_subscription$key) {
   act(() => {
-    root.render(<PurchasedTokenPacks subscription={ref} />);
+    root.render(<TokenBalances subscription={ref} />);
   });
   return [...container.querySelectorAll('li')].map(row => row.textContent ?? '');
 }
@@ -56,13 +66,37 @@ afterEach(() => {
   act(() => root.unmount());
 });
 
-describe('PurchasedTokenPacks', () => {
-  it("states each pack's tokens, purchase date and the API's last valid day", () => {
+describe('TokenBalances', () => {
+  it("states each pack's tokens, its Purchased label and date, and the API's last valid day", () => {
     const [row] = render(subscription([OLDER]));
 
     expect(row).toContain('1.2M / 5M');
-    expect(row).toContain(`Purchased ${formatDate('2026-10-28')}`);
+    expect(row).toContain(`Purchased${formatDate('2026-10-28')}`);
     expect(row).toContain(`Valid until ${formatDate('2027-10-28')}`);
+  });
+
+  it('lists gifts before packs, each with its Gift label, what is left of it and by when to spend it', () => {
+    const [gift, pack] = render(subscription([OLDER], [GIFT]));
+
+    expect(gift).toContain('4.7M / 5M');
+    expect(gift).toContain(`Gift${formatDate('2026-12-03')}`);
+    expect(gift).toContain(`Spend by ${formatDate('2026-12-10')}`);
+    expect(pack).toContain('Purchased');
+  });
+
+  it("says a gift without a date burns with the period, or never, as the API's flag says", () => {
+    const [atPeriodEnd, never] = render(
+      subscription(
+        [],
+        [
+          { ...GIFT, validUntil: null, expiresAt: null, burnsAtPeriodEnd: true },
+          { ...GIFT, grantedAt: '2026-12-04T00:00:00Z', validUntil: null, expiresAt: null },
+        ],
+      ),
+    );
+
+    expect(atPeriodEnd).toContain('Spend by end of billing period');
+    expect(never).toContain('Never expires');
   });
 
   it('keeps the order the API sent, the order tokens are spent in', () => {
@@ -81,7 +115,7 @@ describe('PurchasedTokenPacks', () => {
     expect(row).toContain(EMPTY_VALUE);
   });
 
-  it('draws nothing when there are no packs', () => {
+  it('draws nothing when there are no packs and no gifts', () => {
     render(subscription([]));
 
     expect(container.innerHTML).toBe('');
