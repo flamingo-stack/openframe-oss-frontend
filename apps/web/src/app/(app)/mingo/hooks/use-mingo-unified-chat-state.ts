@@ -69,11 +69,8 @@ import type { GraphQlResponse } from '../../tickets/utils/graphql';
 import { CONTEXT_ITEMS_MAX, RECENT_VIEWS_MAX } from '../context/context-types';
 import { pageContextHref, resolvePageContext } from '../context/page-context';
 import { adoptDraftModel, useMingoModelDraftStore } from '../models/mingo-model-draft-store';
-import {
-  MINGO_MODEL_FLAG,
-  type MingoModelSelection,
-  useMingoModelSelection,
-} from '../models/use-mingo-model-selection';
+import { MINGO_MODEL_FLAG } from '../models/mingo-model-flag';
+import { type MingoModelSelection, useMingoModelSelection } from '../models/use-mingo-model-selection';
 import { useMingoCompactionStore } from '../stores/mingo-compaction-store';
 import { useMingoContextStore } from '../stores/mingo-context-store';
 import { noteMingoToolExecuted } from '../stores/mingo-created-entities-store';

@@ -35,7 +35,6 @@ import { useMingoModelDraftStore } from './mingo-model-draft-store';
 import { MINGO_MODEL_FLAG } from './mingo-model-flag';
 import { useMingoModelPricing } from './use-mingo-model-pricing';
 
-export { MINGO_MODEL_FLAG };
 const MODEL_CHANGES_CHANNEL = 'openframe:mingo-dialog-model-changes';
 
 /** What of the chat decides whether its model can change now. */

@@ -56,7 +56,6 @@ vi.mock('@/lib/nats/nats-app-config', () => ({
 vi.mock('@/lib/runtime-config', () => ({ runtimeEnv: { tenantHostUrl: () => tenantHost.url } }));
 vi.mock('./use-mingo-dialog-row-status', () => ({ useMingoDialogRowStatus: () => () => undefined }));
 vi.mock('../models/use-mingo-model-selection', () => ({
-  MINGO_MODEL_FLAG: 'ai-mingo-chat-model-selection',
   useMingoModelSelection: modelSelection,
 }));
 
