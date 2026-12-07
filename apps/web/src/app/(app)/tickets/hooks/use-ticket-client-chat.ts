@@ -11,8 +11,8 @@
  *   store      `ticketChatStore`, the client side of the dialog's two sides;
  *   actions    the engine's, without the thread's ask and suggestion answers while a send would go by email.
  *
- * The engine applies the direct-mode barrier, rejects a pending approval when the technician writes over it, closes the
- * turn on the technician's own direct echo and reads the model badge from the newest answer of the history.
+ * The engine applies the direct-mode barrier, rejects a pending approval when the technician writes over it in chat,
+ * closes the turn on the technician's own direct echo and reads the model badge from the newest answer of the history.
  */
 
 import {
@@ -157,7 +157,8 @@ export function useTicketClientChat({
       displayApprovalTypes: DISPLAY_APPROVAL_TYPES,
       directMode: isDirectMode,
       directMessages: { ownDirectOwnerType: OWNER_TYPE.ADMIN, ownUserId },
-      sendSupersedesPending: true,
+      // The backend rejects a pending approval under a chat message, and leaves it pending under a reply by email.
+      sendSupersedesPending: !email.replyRoute,
       // A reply the server refused (by email, or by chat that cannot reach the requester) stored nothing: its bubble is
       // taken back (the toast says why).
       sendRefused: isEmailReplyRefusal,

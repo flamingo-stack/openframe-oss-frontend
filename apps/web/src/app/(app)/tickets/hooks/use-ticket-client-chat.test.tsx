@@ -156,6 +156,13 @@ describe('useTicketClientChat: the engine config', () => {
     expect(config().sendRefused?.(new Error('No answer.'))).toBe(false);
   });
 
+  it('leaves a pending approval pending under a reply by email, as the backend does', () => {
+    render('dialog-1', true, true, false);
+    expect(config().sendSupersedesPending).toBe(true);
+    render('dialog-1', true, true, true);
+    expect(config().sendSupersedesPending).toBe(false);
+  });
+
   it('hands a failed chat message to the email side behind the flag, which may throw it as a refusal', async () => {
     const failed = new MingoUserError([{ code: 'EMAIL_REPLY_CHAT_NOT_AVAILABLE', message: 'Chat is not available.' }]);
     const refusal = new EmailReplyRefusedError(failed.errors);
