@@ -177,7 +177,13 @@ function TestClockPanelView({ frozenTime: queriedFrozenTime, onClockChanged }: T
         ) : !loading && provisioning.failed ? (
           <span className="text-ods-text-secondary">unknown</span>
         ) : (
-          <LoadingLine type="inherit" as="span" className="w-48 max-w-full" />
+          // Inline, beside its label: a block bar would take a line of its own and drop it when the answer lands.
+          <LoadingLine
+            type="inherit"
+            as="span"
+            className="inline-flex w-48 max-w-full align-top"
+            regionClassName="contents"
+          />
         )}
       </p>
 
