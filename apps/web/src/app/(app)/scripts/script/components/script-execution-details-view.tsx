@@ -34,6 +34,7 @@ import {
   isExecutionInFlight,
   privilegeLevelLabel,
 } from '../../shared/utils/execution-helpers';
+import { ExecutionFailureNotice } from './execution-failure-notice';
 
 interface ScriptExecutionDetailsViewProps {
   executionId: string;
@@ -155,7 +156,7 @@ function ExecutionDetailsCard({ execution, isInFlight }: { execution: ExecutionN
         <DetailCell
           label="Status"
           // No status while the execution is read: its tag draws its own skeleton in the cell's loading scope. A failed
-          // run's reason is the line under the tag.
+          // run's reason sits beside the tag; what it means is the notice above the card.
           value={<ExecutionStatusCell status={execution?.status} failureReason={execution?.failureReason} />}
         />
         <DetailCell value={formatCount(execution?.executionTimeMs)} label="Execution Time (ms)" />
@@ -207,7 +208,11 @@ function ExecutionDetailsPage({
       actions={actions}
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
     >
-      <ExecutionDetailsCard execution={execution} isInFlight={isInFlight} />
+      <div className="flex flex-col gap-[var(--spacing-system-m)]">
+        {/* A failed run's reason, what it means and what to do, above the facts: the first thing the page answers. */}
+        <ExecutionFailureNotice failureReason={execution?.failureReason} />
+        <ExecutionDetailsCard execution={execution} isInFlight={isInFlight} />
+      </div>
     </PageLayout>
   );
 }
