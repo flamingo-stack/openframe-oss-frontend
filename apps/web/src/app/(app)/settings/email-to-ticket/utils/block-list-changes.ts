@@ -1,6 +1,6 @@
 // What a save of Edit Mailbox's Block list changes: the API adds and removes entries one by one (contract part D).
 
-import { type BlockListRow, blockListRowValue, type StoredBlockListEntry } from './block-list-rows';
+import { type BlockListRow, blockListRowValue, keepsStoredEntry, type StoredBlockListEntry } from './block-list-rows';
 
 export interface BlockListChanges {
   /** Stored entries to remove: dropped from the list, or edited into another value. */
@@ -18,12 +18,11 @@ export function blockListChanges(
   const kept = new Set<string>();
   const add: BlockListChanges['add'] = [];
   rows.forEach((row, index) => {
-    const value = blockListRowValue(row);
-    const entry = row.entryId ? byId.get(row.entryId) : undefined;
-    if (entry && entry.value === value) {
-      kept.add(entry.id);
+    if (row.entry && byId.has(row.entry.id) && keepsStoredEntry(row)) {
+      kept.add(row.entry.id);
       return;
     }
+    const value = blockListRowValue(row);
     if (value) add.push({ index, value });
   });
   return { remove: stored.filter(entry => !kept.has(entry.id)), add };

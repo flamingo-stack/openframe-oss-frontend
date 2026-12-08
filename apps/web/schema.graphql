@@ -8918,7 +8918,6 @@ enum SendAsSignInOutcome {
 
 input StartSendAsSignInInput {
   mailboxId: ID!
-  returnUrl: String
 }
 
 type StartSendAsSignInPayload {

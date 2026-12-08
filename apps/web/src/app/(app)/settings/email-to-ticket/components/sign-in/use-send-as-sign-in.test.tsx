@@ -1,7 +1,8 @@
 /**
  * Sign in and Sign Out of the send-only sign-in (contract part A):
- * - Sign in leaves for the provider's page with this page as the return, and spins until the page is gone
- * - an app shell takes the server's return and its page stays, so nothing keeps spinning
+ * - Sign in leaves for the provider's page with no return of its own (the server builds it), and spins until the page
+ *   is gone
+ * - an app shell's page stays, so nothing keeps spinning
  * - a page the browser kept comes back from the provider without the spinner
  * - a refusal, an attempt with no address to go to and a failed request each say why
  */
@@ -16,7 +17,6 @@ const spies = vi.hoisted(() => ({
   signOut: vi.fn(),
   toast: vi.fn(),
   shell: false,
-  returnUrl: vi.fn<(location: Location) => string | null>(),
 }));
 
 // The `graphql` tag needs the Relay transform, which vitest lacks: the tag hands back its text, so each mutation is
@@ -29,15 +29,10 @@ vi.mock('react-relay', () => ({
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({ useToast: () => ({ toast: spies.toast }) }));
 vi.mock('@/lib/platform', () => ({ isAppShell: () => spies.shell }));
-vi.mock('../../utils/send-as-presentation', async importOriginal => ({
-  ...(await importOriginal<object>()),
-  signInReturnUrl: spies.returnUrl,
-}));
 
 import { useSendAsSignIn } from './use-send-as-sign-in';
 
 const MAILBOX_ID = 'TWFpbGJveDox';
-const RETURN_URL = 'https://acme.openframe.test/settings/email-to-ticket/details?id=TWFpbGJveDox';
 
 let container: HTMLDivElement;
 let root: Root;
@@ -67,7 +62,6 @@ function relayError(message: string, code: string): Error {
 beforeEach(() => {
   vi.clearAllMocks();
   spies.shell = false;
-  spies.returnUrl.mockReturnValue(RETURN_URL);
   window.history.replaceState(null, '', '/settings/email-to-ticket/details');
   container = document.createElement('div');
   root = createRoot(container);
@@ -78,29 +72,20 @@ afterEach(() => {
 });
 
 describe('useSendAsSignIn: Sign in', () => {
-  it("leaves for the provider's page with this page as the return, and spins until the page is gone", () => {
+  it("leaves for the provider's page with no return of its own, and spins until the page is gone", () => {
     render();
     // A fragment address: jsdom moves to it, and to no other page.
     startAnswering({ authorizeUrl: '#provider-consent', userErrors: [] });
-    expect(spies.returnUrl).toHaveBeenCalledWith(window.location);
-    expect(lastCall(spies.start).variables).toEqual({ input: { mailboxId: MAILBOX_ID, returnUrl: RETURN_URL } });
+    expect(lastCall(spies.start).variables).toEqual({ input: { mailboxId: MAILBOX_ID } });
     expect(window.location.hash).toBe('#provider-consent');
     expect(seen.isStarting).toBe(true);
     expect(spies.toast).not.toHaveBeenCalled();
   });
 
-  it('leaves the return to the server where this page is not one it accepts', () => {
-    spies.returnUrl.mockReturnValue(null);
-    render();
-    act(() => seen.start?.());
-    expect(lastCall(spies.start).variables).toEqual({ input: { mailboxId: MAILBOX_ID } });
-  });
-
-  it("takes the server's return in an app shell, whose page stays", () => {
+  it('keeps the page of an app shell, whose provider page opens in the system browser', () => {
     spies.shell = true;
     render();
     startAnswering({ authorizeUrl: '#provider-consent', userErrors: [] });
-    expect(spies.returnUrl).not.toHaveBeenCalled();
     expect(lastCall(spies.start).variables).toEqual({ input: { mailboxId: MAILBOX_ID } });
     expect(window.location.hash).toBe('#provider-consent');
     expect(seen.isStarting).toBe(false);
