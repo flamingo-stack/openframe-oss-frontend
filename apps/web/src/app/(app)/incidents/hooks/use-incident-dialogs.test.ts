@@ -4,7 +4,6 @@ import { apiClient } from '@/lib/api-client';
 import { latestIncidentDialogQuery, refreshIncidentDialog } from './use-incident-dialogs';
 
 vi.mock('@/lib/api-client', () => ({ apiClient: { post: vi.fn() } }));
-vi.mock('../../mingo/hooks/use-mingo-unified-chat-state', () => ({ ACTIVE_DIALOG_STATUSES: ['ACTIVE'] }));
 
 describe('incident dialog lookup', () => {
   it('only treats a successful empty result as an incident without a chat', async () => {
@@ -13,10 +12,14 @@ describe('incident dialog lookup', () => {
     vi.mocked(apiClient.post).mockResolvedValueOnce({
       ok: true,
       status: 200,
-      data: { data: { dialogs: { edges: [] } } },
+      data: { data: { activeIncidentDialog: null } },
     });
 
     await expect(queryClient.fetchQuery(query)).resolves.toBeNull();
+    expect(apiClient.post).toHaveBeenLastCalledWith('/chat/graphql', {
+      query: expect.stringContaining('activeIncidentDialog(incidentId: $incidentId)'),
+      variables: { incidentId: 'group-123' },
+    });
   });
 
   it('revalidates an empty cached result before opening a fresh draft', async () => {
@@ -26,7 +29,7 @@ describe('incident dialog lookup', () => {
     vi.mocked(apiClient.post).mockResolvedValueOnce({
       ok: true,
       status: 200,
-      data: { data: { dialogs: { edges: [{ node: session }] } } },
+      data: { data: { activeIncidentDialog: session } },
     });
     queryClient.setQueryData(query.queryKey, null);
 

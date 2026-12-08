@@ -1,6 +1,5 @@
 'use client';
 
-import type { MingoDialogNode } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
@@ -13,7 +12,7 @@ import { toGlobalId } from '@/lib/relay-id';
 import { useMingoLauncherStore } from '../../mingo/stores/mingo-launcher-store';
 import { incidentMingoDraft, mingoIncidentId } from '../utils/fix-with-mingo-draft';
 import type { IncidentRow } from '../utils/incident-transform';
-import { refreshIncidentDialog } from './use-incident-dialogs';
+import { type IncidentDialogSession, refreshIncidentDialog } from './use-incident-dialogs';
 
 /**
  * "Fix with Mingo": fetch the server's prompt for the incident and open a fresh
@@ -84,7 +83,7 @@ type MingoControls = ReturnType<typeof useFixWithMingo>;
  */
 export function mingoActionFor(
   incident: IncidentRow,
-  session: MingoDialogNode | null | undefined,
+  session: IncidentDialogSession | null | undefined,
   { fixWithMingo, canOpenMingo, pendingId }: MingoControls,
 ): MingoAction {
   if (session) {
