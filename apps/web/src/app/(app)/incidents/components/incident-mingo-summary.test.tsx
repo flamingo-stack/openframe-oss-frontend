@@ -14,7 +14,9 @@ import {
 } from 'relay-runtime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import incidentMingoSummaryQuery from '@/__generated__/incidentMingoSummaryQuery.graphql';
+import type { IncidentMingoSummaryStatus } from '@/generated/schema-enums';
 import { markSessionHealthy, markSessionPaused, resetSessionHealth } from '@/lib/session-health';
+import type { IncidentRow } from '../utils/incident-transform';
 import { IncidentDetailsView } from './incident-details-view';
 
 vi.mock('react-relay', async importOriginal => {
@@ -38,12 +40,17 @@ vi.mock('react-relay', async importOriginal => {
 
 vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => undefined }));
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => true }));
-vi.mock('../../mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => undefined }));
+const mingo = vi.hoisted(() => ({ start: vi.fn(), lookup: vi.fn(() => null), trackOpenView: vi.fn() }));
+vi.mock('../../mingo/context/use-track-open-view', () => ({ useTrackOpenView: mingo.trackOpenView }));
+
 vi.mock('../hooks/use-fix-with-mingo', () => ({
   useFixWithMingo: () => ({}),
-  mingoActionFor: () => ({ label: 'Fix with Mingo', onClick: () => undefined }),
+  mingoActionFor: (incident: IncidentRow) => ({
+    label: 'Fix with Mingo',
+    onClick: () => mingo.start(incident),
+  }),
 }));
-vi.mock('../hooks/use-incident-dialogs', () => ({ useLatestIncidentDialog: () => null }));
+vi.mock('../hooks/use-incident-dialogs', () => ({ useLatestIncidentDialog: mingo.lookup }));
 vi.mock('@flamingo-stack/openframe-frontend-core', async importOriginal => ({
   ...(await importOriginal<object>()),
   TitleBlock: ({ actions, loadingActions }: { actions: PageActionButton[]; loadingActions: boolean }) => (
@@ -75,6 +82,8 @@ vi.mock('./incident-query-results', () => ({ IncidentQueryResults: () => null })
 vi.mock('./snooze-incident-modal', () => ({ SnoozeIncidentModal: () => null }));
 
 const INCIDENT_ID = 'SW5zaWdodDppLTE=';
+const GROUP_ID = 'incident-group-1';
+const FINDING_ID = 'i-1';
 const SUMMARY = {
   whatIsWrong: 'Three kiosks exceeded the startup threshold.',
   whatToDo: 'Review the applications added to startup.',
@@ -82,11 +91,11 @@ const SUMMARY = {
   riskIfNotDone: 'Customer check-in may remain slow.',
   generatedAt: '2026-12-07T10:00:00Z',
 };
-const OVERDUE_NOTICE = 'The acknowledgement deadline has passed.';
-const OVERDUE_SUMMARY = { ...SUMMARY, whatToDo: `${OVERDUE_NOTICE} ${SUMMARY.whatToDo}` };
+const OVERDUE_NOTICE = 'Acknowledgement is overdue.';
+const OVERDUE_SUMMARY = { ...SUMMARY, whatIsWrong: `${SUMMARY.whatIsWrong}\n\n${OVERDUE_NOTICE}` };
 
 type SummaryState = {
-  status: 'PENDING' | 'READY' | 'FAILED';
+  status: IncidentMingoSummaryStatus;
   summary: typeof SUMMARY | null;
 };
 
@@ -95,6 +104,8 @@ function incidentResponse() {
     data: {
       insight: {
         id: INCIDENT_ID,
+        insightGroupId: GROUP_ID,
+        insightId: FINDING_ID,
         title: 'Slow startup',
         type: 'IT',
         severity: 'LOW',
@@ -125,6 +136,7 @@ let cancelledRefresh: boolean;
 let sendHeldRefresh: (() => void) | undefined;
 let rejectAcknowledge: boolean;
 let rejectSummaryRefresh: boolean;
+let rejectInitialSummary: boolean;
 let acknowledgementInput: unknown;
 let environment: Environment;
 
@@ -155,12 +167,14 @@ async function acknowledgeIncident() {
 
 beforeEach(() => {
   vi.useFakeTimers();
+  vi.clearAllMocks();
   requestCount = 0;
   holdRefresh = false;
   cancelledRefresh = false;
   sendHeldRefresh = undefined;
   rejectAcknowledge = false;
   rejectSummaryRefresh = false;
+  rejectInitialSummary = false;
   acknowledgementInput = undefined;
   environment = new Environment({
     network: Network.create((operation, variables) =>
@@ -186,7 +200,7 @@ beforeEach(() => {
           return;
         }
         requestCount += 1;
-        if (rejectSummaryRefresh && requestCount > 1) {
+        if (rejectInitialSummary || (rejectSummaryRefresh && requestCount > 1)) {
           queueMicrotask(() => sink.error(new Error('Connection interrupted')));
           return;
         }
@@ -230,7 +244,17 @@ describe('Mingo summary in Incident Details', () => {
     expect(text).toContain(SUMMARY.riskIfDone);
     expect(text).toContain(SUMMARY.riskIfNotDone);
     expect(container.querySelector(`time[datetime="${SUMMARY.generatedAt}"]`)).not.toBeNull();
-    expect(text).toContain('Fix with Mingo');
+    const summary = container.querySelector('[aria-label="Mingo incident summary"]');
+    const actions = [...container.querySelectorAll('button')].filter(button => button.textContent === 'Fix with Mingo');
+    expect(actions).toHaveLength(1);
+    expect(container.querySelector('header')?.textContent).not.toContain('Fix with Mingo');
+    const [action] = actions;
+    const recommendations = summary?.querySelector('dl');
+    expect(recommendations?.nextElementSibling?.contains(action)).toBe(true);
+    expect(mingo.lookup).toHaveBeenCalledWith(GROUP_ID);
+    expect(mingo.trackOpenView).toHaveBeenCalledWith(expect.objectContaining({ id: FINDING_ID }));
+    await act(async () => action?.click());
+    expect(mingo.start).toHaveBeenCalledWith(expect.objectContaining({ insightGroupId: GROUP_ID }));
   });
 
   it('removes overdue guidance from an already open summary after acknowledgement succeeds', async () => {
@@ -335,6 +359,9 @@ describe('Mingo summary in Incident Details', () => {
 
     await tick(60_000);
     expect(requestCount).toBe(requestsAfterRetryWindow);
+    expect(container.querySelector('[aria-label="Mingo incident summary"] [role="status"]')?.textContent).toBe(
+      'Could not update the summary.',
+    );
   });
 
   it('loads the ready summary in place and stops polling after generation', async () => {
@@ -405,9 +432,24 @@ describe('Mingo summary in Incident Details', () => {
     const requestsAfterOpen = requestCount;
     expect(container.textContent).toContain('Programs loaded at startup.');
     expect(container.textContent).not.toContain('Summarized by Mingo');
+    expect(container.querySelector('[aria-label="Mingo incident summary"] button')?.textContent).toBe('Fix with Mingo');
 
     await tick(20_000);
     expect(requestCount).toBe(requestsAfterOpen);
+  });
+
+  it('keeps the chat action available if the summary request fails', async () => {
+    rejectInitialSummary = true;
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      await openIncident(null);
+      const summary = container.querySelector('[aria-label="Mingo incident summary"]');
+      expect(summary?.textContent).toContain("Couldn't load the Mingo summary.");
+      const buttons = summary ? [...summary.querySelectorAll('button')] : [];
+      expect(buttons.map(button => button.textContent)).toEqual(['Retry', 'Fix with Mingo']);
+    } finally {
+      consoleError.mockRestore();
+    }
   });
 
   it('keeps one refresh in flight and releases its subscription when the detail closes', async () => {

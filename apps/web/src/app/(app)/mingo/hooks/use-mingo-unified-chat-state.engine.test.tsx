@@ -274,6 +274,36 @@ describe('useMingoUnifiedChatState: the engine config', () => {
     expect(getQueryClient().getQueryData(dialogModelQueryKey('d-new'))).toMatchObject({ effectiveModel: gpt });
   });
 
+  it('uses the incident mutation only for the incident mention from a Fix with Mingo draft', async () => {
+    const createDialog = vi.spyOn(ticketService, 'createDialog').mockResolvedValue('d-new');
+    const getOrCreateIncidentDialog = vi
+      .spyOn(ticketService, 'getOrCreateIncidentDialog')
+      .mockResolvedValue('d-shared');
+    const mention = { type: 'INSIGHT', id: 'incident-1', label: 'Disk full' };
+    const fixMention = { ...mention, openIncidentDialog: true };
+    const draft = { provider: 'OPENAI' as const, modelName: 'gpt-5.5', displayName: 'GPT-5.5' };
+    flags.set('ai-mingo-chat-model-selection', true);
+    useMingoModelDraftStore.getState().setDraft(draft);
+    render();
+
+    await expect(
+      config().history?.createDialog?.({ firstMessage: 'Investigate', sendOptions: { contextItems: [fixMention] } }),
+    ).resolves.toEqual({ dialogId: 'd-shared' });
+    expect(getOrCreateIncidentDialog).toHaveBeenCalledWith({
+      incidentId: 'incident-1',
+      model: { provider: draft.provider, modelName: draft.modelName },
+    });
+    expect(createDialog).not.toHaveBeenCalled();
+    expect(getQueryClient().getQueryData(dialogModelQueryKey('d-shared'))).toBeUndefined();
+    expect(useMingoModelDraftStore.getState().draft).toBeNull();
+
+    await expect(
+      config().history?.createDialog?.({ firstMessage: 'New chat', sendOptions: { contextItems: [mention] } }),
+    ).resolves.toEqual({ dialogId: 'd-new' });
+    expect(createDialog).toHaveBeenCalledWith({ agentType: 'ADMIN', insightId: 'incident-1' });
+    expect(getOrCreateIncidentDialog).toHaveBeenCalledTimes(1);
+  });
+
   it('caches the model sent at creation and keeps a newer draft pick', async () => {
     const pending = Promise.withResolvers<string>();
     const createDialog = vi.spyOn(ticketService, 'createDialog').mockReturnValueOnce(pending.promise);

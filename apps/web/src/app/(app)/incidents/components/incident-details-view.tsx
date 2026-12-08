@@ -4,7 +4,7 @@ import { TitleBlock } from '@flamingo-stack/openframe-frontend-core';
 import { OPENFRAME_RECORD_KIND } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { AgentMark, LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { TagIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { type PageActionButton, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { Button, type PageActionButton, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { memo, type ReactNode, useState } from 'react';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { InsightStatus } from '@/generated/schema-enums';
@@ -15,6 +15,7 @@ import { mingoActionFor, useFixWithMingo } from '../hooks/use-fix-with-mingo';
 import { useIncident, useIncidentDetail } from '../hooks/use-incident';
 import { useLatestIncidentDialog } from '../hooks/use-incident-dialogs';
 import { useIncidentTransitions } from '../hooks/use-incident-transitions';
+import { mingoIncidentId } from '../utils/fix-with-mingo-draft';
 import { INCIDENT_TRANSITION_ACTIONS } from '../utils/incident-labels';
 import { type Incident, type IncidentTransitionTable, transitionsFrom } from '../utils/incident-transform';
 import { IncidentAssignedTickets } from './incident-assigned-tickets';
@@ -80,9 +81,8 @@ interface IncidentHeaderViewProps {
 const MINGO_ICON = <AgentMark agent="mingo" className="size-5 text-ods-text-secondary" color="currentColor" />;
 const CREATE_TICKET_ICON = <TagIcon className="text-ods-text-secondary" />;
 
-/** What the header settles into, inert while the record loads: Fix with Mingo, Create Ticket, the status button. */
+/** The loaded header actions, rendered inert while the record loads. */
 const LOADING_ACTIONS: PageActionButton[] = [
-  { label: 'Fix with Mingo', variant: 'outline', icon: MINGO_ICON },
   { label: 'Create Ticket', variant: 'outline', icon: CREATE_TICKET_ICON },
   // Its menu's chevron is part of its width: without it the row fits a narrow content area that the loaded row wraps in.
   { label: 'Resolve', variant: 'outline', submenu: [{ id: 'resolve', label: 'Resolve' }] },
@@ -90,8 +90,7 @@ const LOADING_ACTIONS: PageActionButton[] = [
 
 /**
  * The header over a record. Without one (or in a loading scope) the same header draws itself: the static title and
- * back button real, the record's actions as placeholders. The loaded actions read the record's chat (a suspending
- * query), so they live in their own component under the same title block.
+ * back button real, the record's actions as placeholders.
  */
 function IncidentHeaderView({ incident, transitions, onStatusTransitioned }: IncidentHeaderViewProps) {
   const loading = useLoadingScope() || !incident || !transitions || !onStatusTransitioned;
@@ -116,9 +115,6 @@ function IncidentTitleBlock({ actions, loading = false }: { actions: PageActionB
 }
 
 function IncidentHeaderLoaded({ incident, transitions, onStatusTransitioned }: Required<IncidentHeaderViewProps>) {
-  const mingoControls = useFixWithMingo();
-  // One Mingo button: reopen the chat already started from this incident, or start one.
-  const mingoSession = useLatestIncidentDialog(incident.insightId);
   // Mingo's "open view": this incident rides on every message sent while the page is up.
   useTrackOpenView({ type: OPENFRAME_RECORD_KIND.INSIGHT, id: incident.insightId, label: incident.title });
   // A transition moves the incident between the lists' tabs and their counts: an incidents list mounted elsewhere
@@ -138,14 +134,7 @@ function IncidentHeaderLoaded({ incident, transitions, onStatusTransitioned }: R
   // A deleted assignee is not offered by the ticket picker — the ticket starts unassigned.
   const ticketAssignee = incident.assignee && !incident.assignee.deleted ? incident.assignee : undefined;
 
-  const mingoAction: PageActionButton = {
-    ...mingoActionFor(incident, mingoSession, mingoControls),
-    variant: 'outline',
-    icon: MINGO_ICON,
-  };
-
   const actions: PageActionButton[] = [
-    mingoAction,
     {
       label: 'Create Ticket',
       variant: 'outline',
@@ -207,6 +196,24 @@ function IncidentSummaryReader(props: IncidentDetailsViewProps) {
 function IncidentSummaryLive({ incidentId }: IncidentDetailsViewProps) {
   const incident = useIncident(incidentId);
   return <IncidentSummaryCard incident={incident} assigneeSlot={<IncidentAssignee incident={incident} />} />;
+}
+
+function IncidentMingoSummaryAction({ incidentId }: IncidentDetailsViewProps) {
+  const mingoControls = useFixWithMingo();
+  const incident = useIncident(incidentId);
+  const session = useLatestIncidentDialog(mingoIncidentId(incident));
+  const { label, ...action } = mingoActionFor(incident, session, mingoControls);
+  return (
+    <Button
+      {...action}
+      variant="outline"
+      size="small"
+      leftIcon={MINGO_ICON}
+      className="h-10 whitespace-nowrap px-[var(--spacing-system-m)] normal-case text-h4 md:h-10"
+    >
+      {label}
+    </Button>
+  );
 }
 
 /** The evidence table, on the same record, with its own boundary. */
@@ -271,7 +278,15 @@ export const IncidentDetailsView = memo(function IncidentDetailsViewImpl({ incid
         // they need only the id, so they do not wait behind the record. Most
         // incidents have no assigned tickets: an optional part, drawn with its rows.
         <>
-          <IncidentMingoSummary incidentId={incidentId} refreshRequest={summaryRefresh} />
+          <IncidentMingoSummary
+            incidentId={incidentId}
+            refreshRequest={summaryRefresh}
+            action={
+              <LoadingSuspense as="span" className="contents" fallback={<></>} status={false}>
+                <IncidentMingoSummaryAction incidentId={incidentId} />
+              </LoadingSuspense>
+            }
+          />
           <IncidentSummary incidentId={incidentId} />
           <IncidentNotes incidentId={incidentId} />
           <IncidentAssignedTickets incidentId={incidentId} />

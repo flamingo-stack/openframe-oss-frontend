@@ -42,6 +42,7 @@ import type { ReactNode } from 'react';
  *     the same id.
  */
 import { graphql, useLazyLoadQuery } from 'react-relay';
+import type { relayMentionChipsInsightGroupQuery } from '@/__generated__/relayMentionChipsInsightGroupQuery.graphql';
 import type { relayMentionChipsInsightQuery } from '@/__generated__/relayMentionChipsInsightQuery.graphql';
 import type { relayMentionChipsKbQuery } from '@/__generated__/relayMentionChipsKbQuery.graphql';
 import type { relayMentionChipsNodeQuery } from '@/__generated__/relayMentionChipsNodeQuery.graphql';
@@ -122,6 +123,15 @@ const SCHEDULE_QUERY = graphql`
 const INSIGHT_QUERY = graphql`
   query relayMentionChipsInsightQuery($id: ID!) {
     insight(id: $id) {
+      title
+    }
+  }
+`;
+
+const INSIGHT_GROUP_QUERY = graphql`
+  query relayMentionChipsInsightGroupQuery($id: ID!) {
+    insightGroup(id: $id) {
+      id
       title
     }
   }
@@ -246,6 +256,28 @@ function InsightInner({ kind, id, globalId, fallbackLabel }: InnerProps) {
   return <KindChip kind={kind} id={id} globalId={globalId} label={data.insight.title || fallbackLabel || id} />;
 }
 
+function InsightGroupChip({ id }: { id: string }) {
+  const { insightGroup } = useLazyLoadQuery<relayMentionChipsInsightGroupQuery>(
+    INSIGHT_GROUP_QUERY,
+    { id: ensureGlobalIdForType('InsightGroup', id) },
+    { fetchPolicy: 'store-or-network' },
+  );
+  return (
+    <RecordChip type={OPENFRAME_RECORD_TYPE.INSIGHT} id={id} label={insightGroup.title} href={routes.incidents.list} />
+  );
+}
+
+function InsightFallback({ id, fallbackLabel }: Pick<GraphqlMentionChipProps, 'id' | 'fallbackLabel'>) {
+  const type = OPENFRAME_RECORD_TYPE.INSIGHT;
+  return (
+    <ErrorBoundary fallback={<RecordChip type={type} id={id} label={fallbackLabel || id} href={null} />}>
+      <LoadingSuspense as="span" className="contents" status={false}>
+        <InsightGroupChip id={id} />
+      </LoadingSuspense>
+    </ErrorBoundary>
+  );
+}
+
 function SoftwareInner({ kind, id, globalId, fallbackLabel }: InnerProps) {
   const data = useLazyLoadQuery<relayMentionChipsSoftwareQuery>(
     SOFTWARE_QUERY,
@@ -283,8 +315,14 @@ export function GraphqlMentionChip({ kind, id, fallbackLabel }: GraphqlMentionCh
   // no typename (software) is one whose stored id already IS what its query
   // takes, so it goes through as is.
   const globalId = typename ? ensureGlobalIdForType(typename, id) : id;
+  const fallback =
+    kind === OPENFRAME_RECORD_KIND.INSIGHT ? (
+      <InsightFallback id={id} fallbackLabel={fallbackLabel} />
+    ) : (
+      <KindChip kind={kind} id={id} globalId={globalId} label={fallbackLabel || id} />
+    );
   return (
-    <ErrorBoundary fallback={<KindChip kind={kind} id={id} globalId={globalId} label={fallbackLabel || id} />}>
+    <ErrorBoundary key={id} fallback={fallback}>
       <GraphqlMentionLoader kind={kind} id={id} globalId={globalId} fallbackLabel={fallbackLabel} />
     </ErrorBoundary>
   );

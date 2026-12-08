@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fetchQuery, useRelayEnvironment } from 'react-relay';
 import { createOperationDescriptor, getRequest, type GraphQLTaggedNode, type Subscription } from 'relay-runtime';
 import type { incidentMingoSummaryQuery as MingoSummaryQuery } from '@/__generated__/incidentMingoSummaryQuery.graphql';
@@ -31,6 +31,7 @@ export function useIncidentSummaryRefresh(
   const environment = useRelayEnvironment();
   const subscriptionOpen = useSubscriptionOpen();
   const activeTransitionRefresh = useRef<TransitionRefresh>(undefined);
+  const [failedRefresh, setFailedRefresh] = useState<TransitionRefresh['request']>();
 
   useEffect(() => {
     if (!subscriptionOpen) return undefined;
@@ -73,7 +74,10 @@ export function useIncidentSummaryRefresh(
 
     function finishRefresh(completed: boolean) {
       request = undefined;
-      if (completed && transitionRefresh) transitionRefresh.retryUntil = 0;
+      if (transitionRefresh) {
+        if (completed) transitionRefresh.retryUntil = 0;
+        setFailedRefresh(completed ? undefined : transitionRefresh.request);
+      }
       scheduleRefresh();
     }
 
@@ -129,4 +133,6 @@ export function useIncidentSummaryRefresh(
       request?.unsubscribe();
     };
   }, [environment, incidentId, pending, query, refreshRequest, subscriptionOpen]);
+
+  return failedRefresh !== undefined && failedRefresh === refreshRequest && failedRefresh.incidentId === incidentId;
 }

@@ -78,6 +78,7 @@ import {
 import { type MingoAction, mingoActionFor, useFixWithMingo } from '../hooks/use-fix-with-mingo';
 import { useLatestIncidentDialogs } from '../hooks/use-incident-dialogs';
 import { useIncidentTransitions } from '../hooks/use-incident-transitions';
+import { mingoIncidentId } from '../utils/fix-with-mingo-draft';
 import {
   ALL_INCIDENT_STATUSES,
   INCIDENT_SEVERITY_LABELS,
@@ -668,10 +669,13 @@ function IncidentsTableContentLive({
     [edges],
   );
   // Which rows already have a chat: their button reopens it instead of starting one.
-  const mingoSessions = useLatestIncidentDialogs(incidents.map(row => row.insightId));
+  const mingoSessions = useLatestIncidentDialogs(incidents.map(mingoIncidentId));
   const rows = useMemo<IncidentTableRow[]>(
     () =>
-      incidents.map(row => ({ ...row, mingoAction: mingoActionFor(row, mingoSessions[row.insightId], mingoControls) })),
+      incidents.map(row => ({
+        ...row,
+        mingoAction: mingoActionFor(row, mingoSessions[mingoIncidentId(row)], mingoControls),
+      })),
     [incidents, mingoSessions, mingoControls],
   );
 

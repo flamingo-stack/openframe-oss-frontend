@@ -7,16 +7,15 @@ import type {
   insightRowFields_insight$key,
 } from '@/__generated__/insightRowFields_insight.graphql';
 import type { insightTransitions_query$key } from '@/__generated__/insightTransitions_query.graphql';
-import type { userSummaryFields_user$key } from '@/__generated__/userSummaryFields_user.graphql';
-import { DELETED_EMPLOYEE_LABEL } from '@/app/components/shared/deleted-user';
 import { InsightStatus } from '@/generated/schema-enums';
 import { insightFieldsFragment } from '@/graphql/insights/insight-fields';
-import { insightRowFieldsFragment } from '@/graphql/insights/insight-row-fields';
 import { insightTransitionsFragment } from '@/graphql/insights/insight-transitions';
-import { toUserSummary } from '@/graphql/users/user-summary-fields';
 import { knownValues } from '@/lib/exhaustive-map';
 import { getFullImageUrl } from '@/lib/image-url';
 import { rawIdOf } from '@/lib/relay-id';
+import { type IncidentUser, readInsightRowFields } from './insight-row-fields';
+
+export { type IncidentUser, toIncidentUser } from './insight-row-fields';
 
 /**
  * A row of the Incidents table. The enum fields keep the artifact's own union
@@ -32,6 +31,7 @@ export interface IncidentRow {
    * reference (`record://insight/` link, open view, dialog link) carries.
    */
   insightId: string;
+  insightGroupId: string | null;
   title: string;
   type: insightRowFields_insight$data['type'];
   severity: insightRowFields_insight$data['severity'];
@@ -51,11 +51,12 @@ export interface IncidentRow {
 }
 
 export function toIncidentRow(ref: insightRowFields_insight$key): IncidentRow {
-  const node = readInlineData(insightRowFieldsFragment, ref);
+  const node = readInsightRowFields(ref);
   const machine = node.machine;
   return {
     id: node.id,
     insightId: rawIdOf(node.id),
+    insightGroupId: node.insightGroupId ?? null,
     title: node.title,
     type: node.type,
     severity: node.severity,
@@ -68,30 +69,8 @@ export function toIncidentRow(ref: insightRowFields_insight$key): IncidentRow {
     deviceType: machine?.type ?? null,
     organizationId: node.organizationId,
     organizationName: node.organization?.name ?? '',
-    assignee: node.assigneeId ? toIncidentUser(node.assigneeId, node.assignee) : null,
+    assignee: node.assignee,
   };
-}
-
-/** A `User` a record points at, as the page draws it. */
-export interface IncidentUser {
-  /** Raw `User.id` — what `assignInsight` and the note ownership check compare against. */
-  id: string;
-  name: string;
-  avatarUrl?: string;
-  /** DELETED / SELF_DELETED account, or one that no longer resolves at all. */
-  deleted: boolean;
-}
-
-/**
- * `rawId` is the flat id the parent record carries (`assigneeId`, `authorId`)
- * — the `User` node's own `id` is an opaque handle, not the value the
- * mutations and the auth store speak. A null `ref` is a user the loader could
- * not resolve any more: shown as deleted rather than as an opaque id.
- */
-export function toIncidentUser(rawId: string, ref: userSummaryFields_user$key | null | undefined): IncidentUser {
-  if (!ref) return { id: rawId, name: DELETED_EMPLOYEE_LABEL, deleted: true };
-  const { name, avatarUrl, deleted } = toUserSummary(ref);
-  return { id: rawId, name, avatarUrl, deleted };
 }
 
 /** The detail page's incident: the row plus what only it draws. */
