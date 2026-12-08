@@ -7,6 +7,7 @@ import { graphql, useFragment } from 'react-relay';
 import type { auditTargetBlock_event$key } from '@/__generated__/auditTargetBlock_event.graphql';
 import { routes } from '@/lib/routes';
 import { originToolLabel } from '../../audit/lib/audit-row';
+import { auditCustomerText, auditDeviceText } from '../../audit/lib/audit-sentence';
 import { AuditCopyableValue } from './audit-copyable-value';
 import { AUDIT_EVENT_CARD_CLASS, AUDIT_EVENT_FIELDS_CLASS, AuditEventBlock } from './audit-event-block';
 import { AuditEventField } from './audit-event-field';
@@ -87,7 +88,7 @@ export function AuditTargetBlock({ eventRef }: { eventRef: auditTargetBlock_even
                   event.organizationId,
                   organization
                     ? {
-                        name: organization.name?.trim() || organization.organizationId,
+                        name: auditCustomerText(event) ?? organization.organizationId,
                         href: routes.customers.details(organization.organizationId),
                       }
                     : null,
@@ -103,7 +104,7 @@ export function AuditTargetBlock({ eventRef }: { eventRef: auditTargetBlock_even
                   event.deviceId,
                   device
                     ? {
-                        name: device.displayName?.trim() || device.hostname?.trim() || device.machineId,
+                        name: auditDeviceText(event) ?? device.machineId,
                         href: routes.devices.details(device.machineId),
                       }
                     : null,
