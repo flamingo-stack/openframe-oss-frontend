@@ -1,6 +1,6 @@
 # OpenFrame Frontend - Claude Development Guide
 
-**Next.js 16 + React 19 + TypeScript 5.9 + @flamingo-stack/openframe-frontend-core (0.0.657)**
+**Next.js 16 + React 19 + TypeScript 5.9 + @flamingo-stack/openframe-frontend-core (a pkg.pr.new build pinned in `package.json`)**
 
 > Comprehensive instructions for Claude when working with the OpenFrame Frontend service.
 > Lives in `apps/web/` of the monorepo (layout: root `CLAUDE.md`). Every path and command in this

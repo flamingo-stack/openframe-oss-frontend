@@ -76,7 +76,7 @@ npm run build && yalc push
 
 # In this repo — (re)link / unlink
 npm run core:link && npm install
-npm run core:unlink   # back to the registry version
+npm run core:unlink   # back to the pinned version
 ```
 
 **Lint / format errors:**

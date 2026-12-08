@@ -13,7 +13,7 @@
 | UI Library | React | 19 (19.2.4) |
 | Auto-memoization | React Compiler (`reactCompiler: true` + babel-plugin-react-compiler) | 1.0 |
 | Type System | TypeScript | 5.9 (5.9.3) |
-| Component Library | @flamingo-stack/openframe-frontend-core | 0.0.657 (npm registry) |
+| Component Library | @flamingo-stack/openframe-frontend-core | pkg.pr.new build pinned in `package.json` |
 | GraphQL Data Fetching | react-relay + relay-runtime + relay-compiler | 20.1 |
 | REST / Legacy Data Fetching | @tanstack/react-query | 5.90 |
 | Forms | react-hook-form + @hookform/resolvers | 7.71 + 5.2 |
@@ -164,7 +164,7 @@ if (response.ok) {
 ```
 
 ### External Dependencies
-- **Core Library** — `@flamingo-stack/openframe-frontend-core` (npm registry; yalc for local lib dev)
+- **Core Library** — `@flamingo-stack/openframe-frontend-core` (a pkg.pr.new build; yalc for local lib dev)
 - **Terminal** — @xterm/xterm 6.0 integration
 - **Code Editor** — Monaco Editor for script editing
 - **Fleet MDM** — Device monitoring integration

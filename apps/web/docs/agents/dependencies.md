@@ -33,7 +33,7 @@ to a full version tag for the same reason.
 **Key Facts:**
 - **Source repo**: `openframe-oss-lib/openframe-frontend-core/`
 - **Ownership**: Shared across Flamingo Stack projects (OpenFrame, OpenMSP, Flamingo, TMCG, hubs, openframe-chat)
-- **Normal state**: installed from the **npm registry** (`"@flamingo-stack/openframe-frontend-core": "0.0.657"`); the lib repo's own `package.json` version lags the registry (CI bumps at publish)
+- **Normal state**: pinned in `package.json` to a **pkg.pr.new** build of the lib (`"@flamingo-stack/openframe-frontend-core": "https://pkg.pr.new/flamingo-stack/openframe-oss-lib/@flamingo-stack/openframe-frontend-core@<version>"`); the npm registry's `latest` lags behind that pin
 - **Local lib development**: link via **yalc** — `npm run core:link` here, and in the lib repo `npm run build && yalc push` after every change (consumers see `dist/`, not `src/`)
 - **Updates**: Changes affect ALL Flamingo Stack projects
 
@@ -45,7 +45,7 @@ npm run build && yalc push
 # In openframe-frontend (once, to link):
 npm run core:link   # = yalc add @flamingo-stack/openframe-frontend-core
 npm install
-npm run core:unlink # when done — restore the registry version
+npm run core:unlink # when done — restore the pinned version
 ```
 
 **NEVER:**
