@@ -5,7 +5,7 @@ import { OPENFRAME_RECORD_KIND } from '@flamingo-stack/openframe-frontend-core/c
 import { AgentMark, LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { TagIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { type PageActionButton, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { memo, type ReactNode } from 'react';
+import { memo, type ReactNode, useState } from 'react';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { InsightStatus } from '@/generated/schema-enums';
 import { markListChanged } from '@/lib/list-refresh';
@@ -19,6 +19,7 @@ import { INCIDENT_TRANSITION_ACTIONS } from '../utils/incident-labels';
 import { type Incident, type IncidentTransitionTable, transitionsFrom } from '../utils/incident-transform';
 import { IncidentAssignedTickets } from './incident-assigned-tickets';
 import { IncidentAssignee } from './incident-assignee';
+import { IncidentMingoSummary } from './incident-mingo-summary';
 import { IncidentNotes } from './incident-notes';
 import { IncidentQueryResults } from './incident-query-results';
 import { IncidentSummaryCard } from './incident-summary-card';
@@ -27,6 +28,10 @@ import { transitionMenuItems } from './transition-menu-items';
 
 interface IncidentDetailsViewProps {
   incidentId: string;
+}
+
+interface IncidentHeaderProps extends IncidentDetailsViewProps {
+  onStatusTransitioned: () => void;
 }
 
 /**
@@ -42,7 +47,7 @@ const TICKET_PREFILL_DESCRIPTION_MAX = 1000;
  * own answer — which transitions are legal depends on its status — so this is
  * what waits for it.
  */
-function IncidentHeader(props: IncidentDetailsViewProps) {
+function IncidentHeader(props: IncidentHeaderProps) {
   return (
     <LoadingSuspense label="Loading incident">
       <IncidentHeaderReader {...props} />
@@ -50,21 +55,24 @@ function IncidentHeader(props: IncidentDetailsViewProps) {
   );
 }
 
-function IncidentHeaderReader(props: IncidentDetailsViewProps) {
+function IncidentHeaderReader(props: IncidentHeaderProps) {
   // In a loading scope (its boundary's fallback, or an outer loading state) it draws itself with no data and runs no read.
   if (useLoadingScope()) return <IncidentHeaderView />;
   return <IncidentHeaderLive {...props} />;
 }
 
-function IncidentHeaderLive({ incidentId }: IncidentDetailsViewProps) {
+function IncidentHeaderLive({ incidentId, onStatusTransitioned }: IncidentHeaderProps) {
   const { incident, transitions } = useIncidentDetail(incidentId);
-  return <IncidentHeaderView incident={incident} transitions={transitions} />;
+  return (
+    <IncidentHeaderView incident={incident} transitions={transitions} onStatusTransitioned={onStatusTransitioned} />
+  );
 }
 
 interface IncidentHeaderViewProps {
   /** Absent while the record loads: the header draws its own skeleton. */
   incident?: Incident;
   transitions?: IncidentTransitionTable;
+  onStatusTransitioned?: () => void;
 }
 
 // Both muted, as every outline action's icon is. The mark's glyph names its own color (the theme's text) unless told
@@ -85,10 +93,12 @@ const LOADING_ACTIONS: PageActionButton[] = [
  * back button real, the record's actions as placeholders. The loaded actions read the record's chat (a suspending
  * query), so they live in their own component under the same title block.
  */
-function IncidentHeaderView({ incident, transitions }: IncidentHeaderViewProps) {
-  const loading = useLoadingScope() || !incident || !transitions;
+function IncidentHeaderView({ incident, transitions, onStatusTransitioned }: IncidentHeaderViewProps) {
+  const loading = useLoadingScope() || !incident || !transitions || !onStatusTransitioned;
   if (loading) return <IncidentTitleBlock actions={LOADING_ACTIONS} loading />;
-  return <IncidentHeaderLoaded incident={incident} transitions={transitions} />;
+  return (
+    <IncidentHeaderLoaded incident={incident} transitions={transitions} onStatusTransitioned={onStatusTransitioned} />
+  );
 }
 
 /** The page's title block, loaded or loading: the static title, Back to the list, the actions given. */
@@ -105,7 +115,7 @@ function IncidentTitleBlock({ actions, loading = false }: { actions: PageActionB
   );
 }
 
-function IncidentHeaderLoaded({ incident, transitions }: Required<IncidentHeaderViewProps>) {
+function IncidentHeaderLoaded({ incident, transitions, onStatusTransitioned }: Required<IncidentHeaderViewProps>) {
   const mingoControls = useFixWithMingo();
   // One Mingo button: reopen the chat already started from this incident, or start one.
   const mingoSession = useLatestIncidentDialog(incident.insightId);
@@ -113,8 +123,11 @@ function IncidentHeaderLoaded({ incident, transitions }: Required<IncidentHeader
   useTrackOpenView({ type: OPENFRAME_RECORD_KIND.INSIGHT, id: incident.insightId, label: incident.title });
   // A transition moves the incident between the lists' tabs and their counts: an incidents list mounted elsewhere
   // reads its page again (the lists page on the server, so there is no connection to edit).
-  const { transition, snoozeTarget, cancelSnooze, confirmSnooze, isMutating, isSnoozing } = useIncidentTransitions(() =>
-    markListChanged('insights'),
+  const { transition, snoozeTarget, cancelSnooze, confirmSnooze, isMutating, isSnoozing } = useIncidentTransitions(
+    () => {
+      markListChanged('insights');
+      onStatusTransitioned();
+    },
   );
 
   // The status button is named after the transition the technician most likely
@@ -232,6 +245,7 @@ function IncidentDetailsFrame({ header, body }: { header: ReactNode; body: React
  * shape as the script details page.
  */
 export const IncidentDetailsView = memo(function IncidentDetailsViewImpl({ incidentId }: IncidentDetailsViewProps) {
+  const [summaryRefresh, requestSummaryRefresh] = useState<IncidentDetailsViewProps>();
   // In a loading scope (the feature flag still unanswered) nothing may read: every part draws itself without data.
   if (useLoadingScope()) {
     return (
@@ -249,12 +263,15 @@ export const IncidentDetailsView = memo(function IncidentDetailsViewImpl({ incid
   }
   return (
     <IncidentDetailsFrame
-      header={<IncidentHeader incidentId={incidentId} />}
+      header={
+        <IncidentHeader incidentId={incidentId} onStatusTransitioned={() => requestSummaryRefresh({ incidentId })} />
+      }
       body={
         // Notes sit between the card and the evidence but fetch on their own:
         // they need only the id, so they do not wait behind the record. Most
         // incidents have no assigned tickets: an optional part, drawn with its rows.
         <>
+          <IncidentMingoSummary incidentId={incidentId} refreshRequest={summaryRefresh} />
           <IncidentSummary incidentId={incidentId} />
           <IncidentNotes incidentId={incidentId} />
           <IncidentAssignedTickets incidentId={incidentId} />

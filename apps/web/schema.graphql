@@ -1387,6 +1387,9 @@ type Insight {
   """One line, already rendered for display."""
   title: String!
 
+  """The saved Mingo summary and generation state for this finding's incident group."""
+  mingoSummary: IncidentMingoSummaryState
+
   """
   What the detecting query checks and why it matters. Authored with the query, not per insight.
   """
@@ -1449,6 +1452,25 @@ type Insight {
   states as `unreadCountsByCategory`, so a row and the sidebar badge agree. 0 when none.
   """
   unreadNotificationCount: Int!
+}
+
+type IncidentMingoSummaryState {
+  status: IncidentMingoSummaryStatus!
+  summary: IncidentMingoSummary
+}
+
+enum IncidentMingoSummaryStatus {
+  PENDING
+  READY
+  FAILED
+}
+
+type IncidentMingoSummary {
+  whatIsWrong: String!
+  whatToDo: String!
+  riskIfDone: String!
+  riskIfNotDone: String!
+  generatedAt: Instant!
 }
 
 type InsightConnection {

@@ -1,0 +1,427 @@
+import type { PageActionButton } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import type ReactRelay from 'react-relay';
+import { RelayEnvironmentProvider } from 'react-relay';
+import {
+  createOperationDescriptor,
+  Environment,
+  getRequest,
+  Network,
+  Observable,
+  RecordSource,
+  Store,
+} from 'relay-runtime';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import incidentMingoSummaryQuery from '@/__generated__/incidentMingoSummaryQuery.graphql';
+import { markSessionHealthy, markSessionPaused, resetSessionHealth } from '@/lib/session-health';
+import { IncidentDetailsView } from './incident-details-view';
+
+vi.mock('react-relay', async importOriginal => {
+  const actual = await importOriginal<typeof ReactRelay & { default?: typeof ReactRelay }>();
+  const artifacts = import.meta.glob<{ default: unknown }>([
+    '/src/__generated__/{incidentDetailRelayQuery,incidentMingoSummaryQuery,insightFields_insight,insightRowFields_insight,insightTransitions_query}.graphql.ts',
+    '/src/__generated__/{acknowledge,archive,reopen,resolve,snooze}InsightMutation.graphql.ts',
+  ]);
+  const loaded = new Map(
+    await Promise.all(Object.entries(artifacts).map(async ([path, load]) => [path, (await load()).default] as const)),
+  );
+  return {
+    ...actual.default,
+    ...actual,
+    graphql: (source: TemplateStringsArray) => {
+      const name = /(?:query|mutation|fragment)\s+(\w+)/.exec(source.join(''))?.[1];
+      return loaded.get(`/src/__generated__/${name}.graphql.ts`) ?? {};
+    },
+  };
+});
+
+vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => undefined }));
+vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => true }));
+vi.mock('../../mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => undefined }));
+vi.mock('../hooks/use-fix-with-mingo', () => ({
+  useFixWithMingo: () => ({}),
+  mingoActionFor: () => ({ label: 'Fix with Mingo', onClick: () => undefined }),
+}));
+vi.mock('../hooks/use-incident-dialogs', () => ({ useLatestIncidentDialog: () => null }));
+vi.mock('@flamingo-stack/openframe-frontend-core', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  TitleBlock: ({ actions, loadingActions }: { actions: PageActionButton[]; loadingActions: boolean }) => (
+    <header>
+      <h1>Incident Details</h1>
+      {actions.map(action => (
+        <div key={action.label}>
+          {action.label}
+          {!loadingActions &&
+            action.submenu?.map(item => (
+              <button key={item.id} type="button" disabled={item.disabled} onClick={item.onClick}>
+                {item.label}
+              </button>
+            ))}
+        </div>
+      ))}
+    </header>
+  ),
+}));
+vi.mock('@flamingo-stack/openframe-frontend-core/components', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  AgentMark: () => <span />,
+}));
+vi.mock('./incident-assigned-tickets', () => ({ IncidentAssignedTickets: () => null }));
+vi.mock('./incident-assignee', () => ({ IncidentAssignee: () => <span>Unassigned</span> }));
+vi.mock('./incident-check-row', () => ({ IncidentCheckRow: () => null }));
+vi.mock('./incident-notes', () => ({ IncidentNotes: () => null }));
+vi.mock('./incident-query-results', () => ({ IncidentQueryResults: () => null }));
+vi.mock('./snooze-incident-modal', () => ({ SnoozeIncidentModal: () => null }));
+
+const INCIDENT_ID = 'SW5zaWdodDppLTE=';
+const SUMMARY = {
+  whatIsWrong: 'Three kiosks exceeded the startup threshold.',
+  whatToDo: 'Review the applications added to startup.',
+  riskIfDone: 'Each affected kiosk may require a restart.',
+  riskIfNotDone: 'Customer check-in may remain slow.',
+  generatedAt: '2026-12-07T10:00:00Z',
+};
+const OVERDUE_NOTICE = 'The acknowledgement deadline has passed.';
+const OVERDUE_SUMMARY = { ...SUMMARY, whatToDo: `${OVERDUE_NOTICE} ${SUMMARY.whatToDo}` };
+
+type SummaryState = {
+  status: 'PENDING' | 'READY' | 'FAILED';
+  summary: typeof SUMMARY | null;
+};
+
+function incidentResponse() {
+  return {
+    data: {
+      insight: {
+        id: INCIDENT_ID,
+        title: 'Slow startup',
+        type: 'IT',
+        severity: 'LOW',
+        status: 'NEW',
+        detectedAt: '2026-12-07T09:00:00Z',
+        snoozedUntil: null,
+        machineId: 'm-1',
+        machine: null,
+        organizationId: 'org-1',
+        organization: null,
+        assigneeId: null,
+        assignee: null,
+        description: 'Programs loaded at startup.',
+        interval: 300,
+        queryResult: null,
+      },
+      insightStatusTransitions: [{ from: 'NEW', to: ['ACKNOWLEDGED', 'RESOLVED'] }],
+    },
+  };
+}
+
+let container: HTMLDivElement;
+let root: Root | null;
+let state: SummaryState | null;
+let requestCount: number;
+let holdRefresh: boolean;
+let cancelledRefresh: boolean;
+let sendHeldRefresh: (() => void) | undefined;
+let rejectAcknowledge: boolean;
+let rejectSummaryRefresh: boolean;
+let acknowledgementInput: unknown;
+let environment: Environment;
+
+async function openIncident(summaryState: SummaryState | null) {
+  state = summaryState;
+  await act(async () => {
+    root?.render(
+      <RelayEnvironmentProvider environment={environment}>
+        <IncidentDetailsView incidentId={INCIDENT_ID} />
+      </RelayEnvironmentProvider>,
+    );
+  });
+}
+
+async function tick(ms = 5_000) {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+}
+
+async function acknowledgeIncident() {
+  const acknowledgeButton = [...container.querySelectorAll('button')].find(
+    button => button.textContent === 'Acknowledge',
+  );
+  expect(acknowledgeButton).toBeDefined();
+  await act(async () => acknowledgeButton?.click());
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  requestCount = 0;
+  holdRefresh = false;
+  cancelledRefresh = false;
+  sendHeldRefresh = undefined;
+  rejectAcknowledge = false;
+  rejectSummaryRefresh = false;
+  acknowledgementInput = undefined;
+  environment = new Environment({
+    network: Network.create((operation, variables) =>
+      Observable.create(sink => {
+        if (operation.name === 'incidentDetailRelayQuery') {
+          sink.next(incidentResponse());
+          sink.complete();
+          return;
+        }
+        if (operation.name === 'acknowledgeInsightMutation') {
+          acknowledgementInput = variables.input;
+          queueMicrotask(() => {
+            if (rejectAcknowledge) {
+              sink.next({ errors: [{ message: 'Another technician already updated this incident.' }] });
+            } else {
+              state = { status: 'READY', summary: SUMMARY };
+              sink.next({
+                data: { acknowledgeInsight: { id: INCIDENT_ID, status: 'ACKNOWLEDGED', snoozedUntil: null } },
+              });
+            }
+            sink.complete();
+          });
+          return;
+        }
+        requestCount += 1;
+        if (rejectSummaryRefresh && requestCount > 1) {
+          queueMicrotask(() => sink.error(new Error('Connection interrupted')));
+          return;
+        }
+        const responseState = state;
+        const sendSummary = () => {
+          sink.next({ data: { insight: { id: INCIDENT_ID, mingoSummary: responseState } } });
+          sink.complete();
+        };
+        if (holdRefresh) {
+          sendHeldRefresh = sendSummary;
+          return () => {
+            cancelledRefresh = true;
+            sendHeldRefresh = undefined;
+          };
+        }
+        sendSummary();
+      }),
+    ),
+    store: new Store(new RecordSource()),
+  });
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root?.unmount());
+  container.remove();
+  resetSessionHealth();
+  vi.useRealTimers();
+});
+
+describe('Mingo summary in Incident Details', () => {
+  it('displays the four saved parts and generation time above the existing incident metadata', async () => {
+    await openIncident({ status: 'READY', summary: SUMMARY });
+
+    const text = container.textContent ?? '';
+    expect(text).toContain('Summarized by Mingo');
+    expect(text.indexOf(SUMMARY.whatIsWrong)).toBeLessThan(text.indexOf('Programs loaded at startup.'));
+    expect(text).toContain(SUMMARY.whatToDo);
+    expect(text).toContain(SUMMARY.riskIfDone);
+    expect(text).toContain(SUMMARY.riskIfNotDone);
+    expect(container.querySelector(`time[datetime="${SUMMARY.generatedAt}"]`)).not.toBeNull();
+    expect(text).toContain('Fix with Mingo');
+  });
+
+  it('removes overdue guidance from an already open summary after acknowledgement succeeds', async () => {
+    await openIncident({ status: 'READY', summary: OVERDUE_SUMMARY });
+    expect(container.textContent).toContain(OVERDUE_NOTICE);
+    holdRefresh = true;
+
+    await acknowledgeIncident();
+    expect(acknowledgementInput).toEqual({ id: INCIDENT_ID });
+    expect(container.textContent).toContain('ACKNOWLEDGED');
+    expect(container.textContent).toContain(SUMMARY.whatIsWrong);
+
+    await act(async () => sendHeldRefresh?.());
+    expect(container.textContent).toContain(SUMMARY.whatToDo);
+    expect(container.textContent).not.toContain(OVERDUE_NOTICE);
+    expect(requestCount).toBe(2);
+  });
+
+  it('keeps overdue guidance and does not request another summary after acknowledgement fails', async () => {
+    await openIncident({ status: 'READY', summary: OVERDUE_SUMMARY });
+    rejectAcknowledge = true;
+
+    await acknowledgeIncident();
+
+    expect(acknowledgementInput).toEqual({ id: INCIDENT_ID });
+    expect(container.textContent).toContain('NEW');
+    expect(container.textContent).not.toContain('ACKNOWLEDGED');
+    expect(container.textContent).toContain(OVERDUE_NOTICE);
+    expect(requestCount).toBe(1);
+  });
+
+  it.each(['READY', 'PENDING'] as const)(
+    'reads a fresh summary for a cached %s card after its pre-acknowledgement request settles',
+    async cachedStatus => {
+      const summaryOperation = createOperationDescriptor(getRequest(incidentMingoSummaryQuery), { id: INCIDENT_ID });
+      environment.commitPayload(summaryOperation, {
+        insight: { id: INCIDENT_ID, mingoSummary: { status: cachedStatus, summary: OVERDUE_SUMMARY } },
+      });
+      holdRefresh = true;
+
+      await openIncident({ status: 'READY', summary: OVERDUE_SUMMARY });
+      expect(container.textContent).toContain(OVERDUE_NOTICE);
+      expect(requestCount).toBe(1);
+
+      await acknowledgeIncident();
+      expect(container.textContent).toContain('ACKNOWLEDGED');
+      expect(container.textContent).toContain(OVERDUE_NOTICE);
+      expect(requestCount).toBe(1);
+
+      holdRefresh = false;
+      await act(async () => sendHeldRefresh?.());
+      await tick();
+
+      expect(container.textContent).not.toContain(OVERDUE_NOTICE);
+      expect(container.textContent).toContain(SUMMARY.whatToDo);
+      expect(requestCount).toBe(2);
+    },
+  );
+
+  it('updates the open summary after a transient refresh failure following acknowledgement', async () => {
+    await openIncident({ status: 'READY', summary: OVERDUE_SUMMARY });
+    rejectSummaryRefresh = true;
+
+    await acknowledgeIncident();
+    expect(container.textContent).toContain('ACKNOWLEDGED');
+    expect(container.textContent).toContain(OVERDUE_NOTICE);
+    expect(requestCount).toBe(2);
+
+    rejectSummaryRefresh = false;
+    await tick();
+    expect(container.textContent).toContain(SUMMARY.whatToDo);
+    expect(container.textContent).not.toContain(OVERDUE_NOTICE);
+
+    await tick(30_000);
+    expect(requestCount).toBe(3);
+  });
+
+  it('waits for the session to recover before refreshing the acknowledged summary', async () => {
+    await openIncident({ status: 'READY', summary: OVERDUE_SUMMARY });
+    markSessionPaused('transient');
+
+    await acknowledgeIncident();
+    expect(container.textContent).toContain('ACKNOWLEDGED');
+    expect(container.textContent).toContain(OVERDUE_NOTICE);
+    expect(requestCount).toBe(1);
+
+    markSessionHealthy();
+    await tick();
+    expect(container.textContent).not.toContain(OVERDUE_NOTICE);
+    expect(requestCount).toBe(2);
+  });
+
+  it('stops making requests after repeated refresh failures on a ready summary', async () => {
+    await openIncident({ status: 'READY', summary: OVERDUE_SUMMARY });
+    rejectSummaryRefresh = true;
+
+    await acknowledgeIncident();
+    await tick(30_000);
+    const requestsAfterRetryWindow = requestCount;
+    expect(requestsAfterRetryWindow).toBeGreaterThan(2);
+    expect(container.textContent).toContain(OVERDUE_NOTICE);
+
+    await tick(60_000);
+    expect(requestCount).toBe(requestsAfterRetryWindow);
+  });
+
+  it('loads the ready summary in place and stops polling after generation', async () => {
+    await openIncident({ status: 'PENDING', summary: null });
+    expect(container.textContent).toContain('Preparing Mingo summary');
+    expect(container.textContent).toContain('Programs loaded at startup.');
+
+    state = { status: 'READY', summary: SUMMARY };
+    await tick();
+    expect(container.textContent).toContain(SUMMARY.whatIsWrong);
+    expect(container.textContent).not.toContain('Preparing Mingo summary');
+
+    await tick(20_000);
+    expect(requestCount).toBe(2);
+  });
+
+  it('still loads the summary when generation takes more than two minutes', async () => {
+    await openIncident({ status: 'PENDING', summary: null });
+    await tick(120_000);
+    expect(container.textContent).toContain('Preparing Mingo summary');
+
+    state = { status: 'READY', summary: SUMMARY };
+    await tick(30_000);
+
+    expect(container.textContent).toContain(SUMMARY.whatIsWrong);
+    expect(container.textContent).not.toContain('Preparing Mingo summary');
+  });
+
+  it('loads the latest summary once on returning to a tab after a long absence', async () => {
+    await openIncident({ status: 'PENDING', summary: null });
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    try {
+      act(() => document.dispatchEvent(new Event('visibilitychange')));
+      const requestsBeforeHide = requestCount;
+      state = { status: 'READY', summary: SUMMARY };
+      await tick(180_000);
+      expect(requestCount).toBe(requestsBeforeHide);
+
+      visibility.mockReturnValue('visible');
+      await act(async () => {
+        document.dispatchEvent(new Event('visibilitychange'));
+        window.dispatchEvent(new Event('focus'));
+      });
+
+      expect(container.textContent).toContain(SUMMARY.whatIsWrong);
+      expect(requestCount).toBe(requestsBeforeHide + 1);
+    } finally {
+      visibility.mockRestore();
+    }
+  });
+
+  it('keeps the previous summary visible if a refresh fails', async () => {
+    await openIncident({ status: 'PENDING', summary: SUMMARY });
+    expect(container.textContent).toContain(SUMMARY.whatIsWrong);
+    expect(container.textContent).toContain('Updating summary');
+
+    state = { status: 'FAILED', summary: SUMMARY };
+    await tick();
+    expect(container.textContent).toContain(SUMMARY.whatIsWrong);
+    expect(container.textContent).toContain('Could not update the summary');
+
+    await tick(20_000);
+    expect(requestCount).toBe(2);
+  });
+
+  it('leaves incident metadata visible when no summary applies', async () => {
+    await openIncident(null);
+    const requestsAfterOpen = requestCount;
+    expect(container.textContent).toContain('Programs loaded at startup.');
+    expect(container.textContent).not.toContain('Summarized by Mingo');
+
+    await tick(20_000);
+    expect(requestCount).toBe(requestsAfterOpen);
+  });
+
+  it('keeps one refresh in flight and releases its subscription when the detail closes', async () => {
+    await openIncident({ status: 'PENDING', summary: null });
+    holdRefresh = true;
+
+    await tick(15_000);
+    expect(requestCount).toBe(2);
+
+    act(() => root?.unmount());
+    root = null;
+    expect(cancelledRefresh).toBe(true);
+
+    await tick(20_000);
+    expect(requestCount).toBe(2);
+  });
+});
