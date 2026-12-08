@@ -27,13 +27,16 @@ import {
 } from '../../audit/lib/audit-event-fields';
 import { auditActorText, auditEventCopyText } from '../../audit/lib/audit-sentence';
 import { formatAuditUtcTime } from '../../audit/lib/audit-time';
+import { AuditActorBlock } from './audit-actor-block';
 import { AuditChainSection } from './audit-chain';
 import { readAuditChainDetails } from './audit-chain-fields';
 import { AuditEventBreadcrumb } from './audit-event-breadcrumb';
 import { AuditChangesBlock } from './audit-event-changes';
 import { AuditEventReadError, auditEventReadMissing } from './audit-event-read';
 import { readAuditEventHeader, readAuditEventRecord } from './audit-event-record';
-import { AuditActorBlock, AuditMessageBlock, AuditOutcomeAlertBlock, AuditTargetBlock } from './audit-event-sections';
+import { AuditMessageBlock } from './audit-message-block';
+import { AuditOutcomeAlertBlock } from './audit-outcome-alert-block';
+import { AuditTargetBlock } from './audit-target-block';
 
 /**
  * Everything stored for one event, and the open event's chain row. The read writes an `audit_log.event.view` event
@@ -46,9 +49,9 @@ const auditEventViewQuery = graphql`
       ...auditEventRecord_header
       ...auditEventRecord_record
       ...auditChainFields_details
-      ...auditEventSections_alert
-      ...auditEventSections_actor
-      ...auditEventSections_target
+      ...auditOutcomeAlertBlock_event
+      ...auditActorBlock_event
+      ...auditTargetBlock_event
       ...auditEventChanges_event
     }
   }

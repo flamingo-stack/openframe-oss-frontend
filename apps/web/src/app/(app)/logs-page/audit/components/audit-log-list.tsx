@@ -8,6 +8,7 @@ import {
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { forwardRef, useImperativeHandle, useState } from 'react';
+import type { auditRow_event$key } from '@/__generated__/auditRow_event.graphql';
 import { ContentErrorBoundary } from '@/app/components/shared';
 import {
   AUDIT_COLUMN_TITLES,
@@ -20,7 +21,7 @@ import {
   NO_CUSTOMER,
   noCustomerLabel,
 } from '../lib/audit-filters';
-import { type AuditEventRowFields, type AuditRowLabels, NO_ROW_LABELS, rememberRowLabels } from '../lib/audit-row';
+import { type AuditRowLabels, NO_ROW_LABELS, rememberRowLabels } from '../lib/audit-row';
 import { AUDIT_FILTER_SEARCH, type AuditColumnFilter } from './audit-log-columns';
 import { AuditLogTable } from './audit-log-table';
 import { AuditLogToolbar } from './audit-log-toolbar';
@@ -64,7 +65,7 @@ export const AuditLogList = forwardRef<AuditLogListRef, AuditLogListProps>(funct
   const scoped = useLoadingScope() || scopedProp;
 
   const [known, setKnown] = useState<AuditKnownNames>({ labels: NO_ROW_LABELS, tenantName: null });
-  const learn = (nodes: readonly AuditEventRowFields[], tenantName: string | null) =>
+  const learn = (nodes: readonly auditRow_event$key[], tenantName: string | null) =>
     setKnown(previous => {
       const labels = rememberRowLabels(previous.labels, nodes);
       return labels === previous.labels && tenantName === previous.tenantName ? previous : { labels, tenantName };

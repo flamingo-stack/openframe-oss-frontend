@@ -1,5 +1,6 @@
 import { AuditOutcome } from '@/generated/schema-enums';
 import { formatCount } from '@/lib/format-number';
+import { pluralize } from '@/lib/pluralize';
 import { type AuditActorDisplay, AUDIT_OUTCOME_LABELS } from './audit-actor';
 
 /**
@@ -185,12 +186,10 @@ export function auditChainRowsLeft(counts: AuditChainOutcomeCounts, tab: AuditCh
 
 /** A block's caption: "11 child events · 5 shown". */
 export function auditChainBlockCaption(childCount: number, shown: number): string {
-  const noun = childCount === 1 ? 'child event' : 'child events';
-  return `${formatCount(childCount)} ${noun} · ${formatCount(shown)} shown`;
+  return `${pluralize(childCount, 'child event')} · ${formatCount(shown)} shown`;
 }
 
 /** The chain's caption: "15 events · open from the event that started it" (the root and every event under it). */
 export function auditChainCaption(descendants: number): string {
-  const total = descendants + 1;
-  return `${formatCount(total)} ${total === 1 ? 'event' : 'events'} · open from the event that started it`;
+  return `${pluralize(descendants + 1, 'event')} · open from the event that started it`;
 }

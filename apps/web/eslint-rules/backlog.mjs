@@ -226,13 +226,11 @@ export const LEGACY_RAW_GRAPHQL = [
 
 /**
  * Direct `NEXT_PUBLIC_*` reads. By design: `runtime-config.ts` is the reader, `proxy.ts` runs on the edge where
- * `next-runtime-env` does not exist, `use-table-layout.ts` and `use-audit-log-gate.ts` read a development-only switch a
- * shipped build drops.
+ * `next-runtime-env` does not exist, `use-table-layout.ts` reads a development-only switch a shipped build drops.
  * Backlog: `help-center/endpoints.ts`, `meshcentral-config.ts`.
  */
 export const PUBLIC_ENV_READERS = [
   'src/app/(app)/help-center/endpoints.ts',
-  'src/app/hooks/use-audit-log-gate.ts',
   'src/app/hooks/use-table-layout.ts',
   'src/lib/meshcentral/meshcentral-config.ts',
   'src/lib/runtime-config.ts',

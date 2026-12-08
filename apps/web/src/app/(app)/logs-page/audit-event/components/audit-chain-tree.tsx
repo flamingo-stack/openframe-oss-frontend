@@ -1,42 +1,17 @@
 'use client';
 
-import { graphql, useLazyLoadQuery } from 'react-relay';
-import type { auditChainTreeOnlyChildQuery as OnlyChildQueryType } from '@/__generated__/auditChainTreeOnlyChildQuery.graphql';
-import type { auditChainTreeTotalQuery as TotalQueryType } from '@/__generated__/auditChainTreeTotalQuery.graphql';
-import { useRetryKey } from '@/app/components/shared/content-error-boundary';
 import {
   AUDIT_CHAIN_MAX_DEPTH,
   type AuditChainRow,
-  auditChainCaption,
   auditChainIsCut,
   auditChainLevelKind,
   auditChainPathChild,
 } from '../../audit/lib/audit-chain';
 import { AuditChainBlock } from './audit-chain-block';
-import { readAuditChainEvent } from './audit-chain-fields';
-import { AuditChainRailRow, type ChainContext, RAIL_CLASS } from './audit-chain-rows';
-
-/** How many events the chain's root started, at any depth (the caption). A facet read: it writes no view event. */
-const auditChainTreeTotalQuery = graphql`
-  query auditChainTreeTotalQuery($rootEventId: ID!) {
-    auditEventFilters(filter: { rootEventId: $rootEventId }) {
-      filteredCount
-    }
-  }
-`;
-
-/** The one child of an event below the path (its level nests straight down). */
-const auditChainTreeOnlyChildQuery = graphql`
-  query auditChainTreeOnlyChildQuery($parentEventId: ID!) {
-    auditEvents(filter: { parentEventId: $parentEventId }, direction: ASC, first: 1) {
-      edges {
-        node {
-          ...auditChainFields_event
-        }
-      }
-    }
-  }
-`;
+import { AuditChainOnlyChild } from './audit-chain-only-child';
+import { AuditChainRailRow } from './audit-chain-rail-row';
+import { type ChainContext, RAIL_CLASS } from './audit-chain-row-frame';
+import { AuditChainTotal } from './audit-chain-total';
 
 /**
  * The chain from its top: the caption, then the top row with every level under it. A chain whose top still has a
@@ -69,17 +44,6 @@ export function AuditChainTree({
       </ol>
     </div>
   );
-}
-
-/** The caption of a chain drawn from its root: how many events the root started. */
-function AuditChainTotal({ rootEventId }: { rootEventId: string }) {
-  const retryKey = useRetryKey();
-  const data = useLazyLoadQuery<TotalQueryType>(
-    auditChainTreeTotalQuery,
-    { rootEventId },
-    { fetchPolicy: 'store-or-network', fetchKey: retryKey },
-  );
-  return <p className="text-ods-text-secondary text-h6">{auditChainCaption(data.auditEventFilters.filteredCount)}</p>;
 }
 
 /** One event on a rail, and the level under it when it is expanded. */
@@ -117,29 +81,11 @@ function AuditChainLevel({ parent, depth, context }: { parent: AuditChainRow; de
       {pathChild ? (
         <AuditChainNode row={pathChild} depth={depth} context={context} />
       ) : (
-        <AuditChainOnlyChild parentEventId={parent.eventId} depth={depth} context={context} />
+        <AuditChainOnlyChild
+          parentEventId={parent.eventId}
+          renderChild={row => <AuditChainNode row={row} depth={depth} context={context} />}
+        />
       )}
     </ol>
   );
-}
-
-function AuditChainOnlyChild({
-  parentEventId,
-  depth,
-  context,
-}: {
-  parentEventId: string;
-  depth: number;
-  context: ChainContext;
-}) {
-  const retryKey = useRetryKey();
-  const data = useLazyLoadQuery<OnlyChildQueryType>(
-    auditChainTreeOnlyChildQuery,
-    { parentEventId },
-    { fetchPolicy: 'store-or-network', fetchKey: retryKey },
-  );
-  const node = data.auditEvents.edges[0]?.node;
-  // The count said one, the read found none (it left the 92 days in between): nothing to draw.
-  if (!node) return null;
-  return <AuditChainNode row={readAuditChainEvent(node)} depth={depth} context={context} />;
 }

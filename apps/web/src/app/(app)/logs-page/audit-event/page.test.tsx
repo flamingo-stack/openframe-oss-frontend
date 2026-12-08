@@ -34,16 +34,16 @@ vi.mock('react-relay', async importOriginal => {
     'auditEventViewQuery',
     'auditEventRecord_header',
     'auditEventRecord_record',
-    'auditEventSections_alert',
-    'auditEventSections_actor',
-    'auditEventSections_target',
+    'auditOutcomeAlertBlock_event',
+    'auditActorBlock_event',
+    'auditTargetBlock_event',
     'auditEventChanges_event',
     'auditChainFields_details',
     'auditChainFields_event',
     'auditChainAncestorQuery',
     'auditChainRootQuery',
-    'auditChainTreeTotalQuery',
-    'auditChainTreeOnlyChildQuery',
+    'auditChainTotalQuery',
+    'auditChainOnlyChildQuery',
   ];
   const loaded = await Promise.all(names.map(name => import(`@/__generated__/${name}.graphql.ts`)));
   const artifacts = Object.fromEntries(names.map((name, index) => [name, loaded[index].default]));
@@ -315,7 +315,7 @@ describe('the chain above the open event', () => {
       }),
       auditChainRootQuery: { data: { auditEvent: MESSAGE } },
       // The events under the root, which the caption counts with it.
-      auditChainTreeTotalQuery: { data: { auditEventFilters: { filteredCount: 3 } } },
+      auditChainTotalQuery: { data: { auditEventFilters: { filteredCount: 3 } } },
     };
   });
 
@@ -354,7 +354,7 @@ describe('the chain above the open event', () => {
       'Earlier events of this chain are older than 92 days and are in the archive.',
     );
     expect(chain()?.textContent).toContain('Script run');
-    expect(reads('auditChainTreeTotalQuery')).toEqual([]);
+    expect(reads('auditChainTotalQuery')).toEqual([]);
   });
 
   it('stops quietly at an unknown root', async () => {

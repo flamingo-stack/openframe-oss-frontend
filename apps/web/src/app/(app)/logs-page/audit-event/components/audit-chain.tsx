@@ -11,6 +11,7 @@ import { loadErrorProps } from '@/lib/query-state';
 import { type AuditChainRow, auditChainPath, nextAuditAncestorRead } from '../../audit/lib/audit-chain';
 import { readAuditChainDetails, readAuditChainEvent } from './audit-chain-fields';
 import { AuditChainTree } from './audit-chain-tree';
+import { AUDIT_EVENT_CARD_CLASS, AuditEventBlock } from './audit-event-block';
 import { AuditEventReadError, auditEventReadMissing } from './audit-event-read';
 
 /**
@@ -61,9 +62,8 @@ interface AuditChainSectionProps {
 export function AuditChainSection({ open }: AuditChainSectionProps) {
   if (!open.parentEventId && open.childCount === 0) return null;
   return (
-    <section aria-label="Chain" className="flex w-full flex-col gap-3" data-loading-optional>
-      <h3 className="text-ods-text-secondary text-h5">Chain</h3>
-      <div className="w-full rounded-[6px] border border-ods-border bg-ods-card p-[var(--spacing-system-s)] content-md:p-[var(--spacing-system-m)]">
+    <AuditEventBlock title="Chain" data-loading-optional>
+      <div className={AUDIT_EVENT_CARD_CLASS}>
         <ContentErrorBoundary
           label="AuditChain"
           resetKey={open.eventId}
@@ -75,7 +75,7 @@ export function AuditChainSection({ open }: AuditChainSectionProps) {
           <AuditChain open={open} />
         </ContentErrorBoundary>
       </div>
-    </section>
+    </AuditEventBlock>
   );
 }
 

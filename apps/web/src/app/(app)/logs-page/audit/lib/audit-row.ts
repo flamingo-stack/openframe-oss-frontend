@@ -1,34 +1,44 @@
+import { graphql, readInlineData } from 'react-relay';
+import type { auditRow_event$key } from '@/__generated__/auditRow_event.graphql';
 import { AuditActorType, AuditOutcome } from '@/generated/schema-enums';
 import { knownValue } from '@/lib/exhaustive-map';
 import type { Instant } from '@/lib/graphql-scalars';
 import { type AuditActorDisplay, auditActorDisplay } from './audit-actor';
+import { auditCustomerText, auditDeviceText } from './audit-sentence';
 
-/** The fields of an `AuditEvent` a list row reads (the list query selects them). Enums as the wire types them. */
-export interface AuditEventRowFields {
-  id: string;
-  eventId: string;
-  occurredAt: Instant;
-  action: string;
-  actionLabel: string;
-  outcome: string;
-  actorType: string;
-  actorName?: string | null;
-  actorEmail?: string | null;
-  onBehalfOfName?: string | null;
-  sourceIp?: string | null;
-  originTool?: string | null;
-  correlationId?: string | null;
-  parentEventId?: string | null;
-  hasFailures: boolean;
-  organizationId?: string | null;
-  organization?: { readonly name?: string | null } | null;
-  deviceId?: string | null;
-  device?: { readonly displayName?: string | null; readonly hostname?: string | null } | null;
-  targetType?: string | null;
-  targetTypeLabel?: string | null;
-  targetId?: string | null;
-  targetName?: string | null;
-}
+/** The fields of an `AuditEvent` a list row reads: the list query spreads it, `toAuditRow` reads it. */
+export const auditRowFragment = graphql`
+  fragment auditRow_event on AuditEvent @inline {
+    id
+    eventId
+    occurredAt
+    action
+    actionLabel
+    outcome
+    actorType
+    actorName
+    actorEmail
+    onBehalfOfName
+    sourceIp
+    originTool
+    correlationId
+    parentEventId
+    hasFailures
+    organizationId
+    organization {
+      name
+    }
+    deviceId
+    device {
+      displayName
+      hostname
+    }
+    targetType
+    targetTypeLabel
+    targetId
+    targetName
+  }
+`;
 
 /**
  * One row of the audit list, ready to draw. Everything but `id` is absent on a loading placeholder row
@@ -88,9 +98,10 @@ export function originToolLabel(tool: string | null | undefined): string | null 
 }
 
 /** `tenantName`: the tenant's own name, which an event of no customer reads as ("or your own organization"). */
-export function toAuditRow(node: AuditEventRowFields, tenantName: string | null | undefined): AuditRow {
+export function toAuditRow(ref: auditRow_event$key, tenantName: string | null | undefined): AuditRow {
+  const node = readInlineData(auditRowFragment, ref);
   const actorType = knownValue(AuditActorType, node.actorType);
-  const deviceName = clean(node.device?.displayName) ?? clean(node.device?.hostname);
+  const device = node.device && { displayName: node.device.displayName, hostname: node.device.hostname };
   return {
     id: node.id,
     eventId: node.eventId,
@@ -107,17 +118,17 @@ export function toAuditRow(node: AuditEventRowFields, tenantName: string | null 
       actorName: node.actorName,
       actorEmail: node.actorEmail,
       onBehalfOfName: node.onBehalfOfName,
-      device: node.device,
+      device,
     }),
     actorEmail: clean(node.actorEmail),
-    device: deviceName ?? clean(node.deviceId),
+    device: auditDeviceText({ device, deviceId: node.deviceId }),
     sourceIp: clean(node.sourceIp),
     originTool: originToolLabel(node.originTool),
     correlationId: clean(node.correlationId),
     isChild: clean(node.parentEventId) !== null,
     hasFailures: node.hasFailures,
     target: clean(node.targetName) ?? clean(node.targetId),
-    customer: node.organizationId ? (clean(node.organization?.name) ?? node.organizationId) : clean(tenantName),
+    customer: auditCustomerText(node) ?? clean(tenantName),
   };
 }
 
@@ -131,18 +142,19 @@ export interface AuditRowLabels {
 export const NO_ROW_LABELS: AuditRowLabels = { action: {}, target: {}, customer: {} };
 
 /**
- * `known` plus what `nodes` name that it does not hold yet; `known` itself when they add nothing, so a state update
+ * `known` plus what the rows (`refs`) name that it does not hold yet; `known` itself when they add nothing, so a state update
  * with the answer bails out. The first name seen for a value stays: two rows naming one value differently (a name
  * changed between two events) never flip it back and forth.
  */
-export function rememberRowLabels(known: AuditRowLabels, nodes: readonly AuditEventRowFields[]): AuditRowLabels {
+export function rememberRowLabels(known: AuditRowLabels, refs: readonly auditRow_event$key[]): AuditRowLabels {
   const add = (into: Record<string, string>, key: string | null | undefined, label: string | null | undefined) => {
     const name = clean(label);
     if (!key || !name || Object.hasOwn(into, key)) return into;
     return { ...into, [key]: name };
   };
   let next = known;
-  for (const node of nodes) {
+  for (const ref of refs) {
+    const node = readInlineData(auditRowFragment, ref);
     const action = add(next.action, node.action, node.actionLabel);
     const target = add(next.target, node.targetType, node.targetTypeLabel);
     const customer = add(next.customer, node.organizationId, node.organization?.name);

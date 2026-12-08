@@ -76,9 +76,10 @@ vi.mock('react-relay', async importOriginal => {
   const load = async (modules: Promise<{ default: unknown }>[]) => (await Promise.all(modules)).map(m => m.default);
   const loaded = await load([
     import('@/__generated__/auditLogTableQuery.graphql'),
+    import('@/__generated__/auditRow_event.graphql'),
     import('@/__generated__/useAuditLogFacetsQuery.graphql'),
   ]);
-  const names = ['auditLogTableQuery', 'useAuditLogFacetsQuery'];
+  const names = ['auditLogTableQuery', 'auditRow_event', 'useAuditLogFacetsQuery'];
   const artifacts = Object.fromEntries(names.map((name, index) => [name, loaded[index]]));
   const actual = await importOriginal<Record<string, unknown> & { default?: Record<string, unknown> }>();
   return {

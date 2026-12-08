@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AuditActorType, AuditOutcome } from '@/generated/schema-enums';
+import { asInstant } from '@/lib/graphql-scalars';
 import { type AuditSentenceFields, auditEventCopyText, auditSentence } from './audit-sentence';
 import { formatAuditChainTime, formatAuditUtcTime } from './audit-time';
 
@@ -7,11 +8,20 @@ const AT = '2026-10-29T09:32:41.123456789Z';
 
 const event = (fields: Partial<AuditSentenceFields> = {}): AuditSentenceFields => ({
   eventId: 'ev-1',
-  occurredAt: AT,
+  occurredAt: asInstant(AT),
   actionLabel: 'AI chat message sent',
   outcome: AuditOutcome.SUCCESS,
+  reason: null,
   actorType: AuditActorType.MINGO,
   onBehalfOfName: 'Kai Novak',
+  targetType: null,
+  targetTypeLabel: null,
+  targetId: null,
+  targetName: null,
+  organizationId: null,
+  organization: null,
+  deviceId: null,
+  device: null,
   ...fields,
 });
 

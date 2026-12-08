@@ -1,5 +1,8 @@
 import { graphql, readInlineData } from 'react-relay';
-import type { auditEventRecord_header$key } from '@/__generated__/auditEventRecord_header.graphql';
+import type {
+  auditEventRecord_header$data,
+  auditEventRecord_header$key,
+} from '@/__generated__/auditEventRecord_header.graphql';
 import type { auditEventRecord_record$key } from '@/__generated__/auditEventRecord_record.graphql';
 import { AuditActorType } from '@/generated/schema-enums';
 import { knownValue } from '@/lib/exhaustive-map';
@@ -72,9 +75,7 @@ export const auditEventRecordFragment = graphql`
 `;
 
 /** The header's fields: the sentence's, and the action's code (the title when there is no label). */
-export interface AuditEventHeader extends AuditSentenceFields {
-  action: string;
-}
+export type AuditEventHeader = AuditSentenceFields & Pick<auditEventRecord_header$data, 'action'>;
 
 export function readAuditEventHeader(ref: auditEventRecord_header$key): AuditEventHeader {
   const event = readInlineData(auditEventRecordHeaderFragment, ref);

@@ -47,6 +47,7 @@ vi.mock('react-relay', async importOriginal => {
     import('@/__generated__/logCopyButton_log.graphql'),
     import('@/__generated__/logCopyButtonQuery.graphql'),
     import('@/__generated__/auditLogTableQuery.graphql'),
+    import('@/__generated__/auditRow_event.graphql'),
     import('@/__generated__/useAuditLogFacetsQuery.graphql'),
   ]);
   const names = [
@@ -54,6 +55,7 @@ vi.mock('react-relay', async importOriginal => {
     'logCopyButton_log',
     'logCopyButtonQuery',
     'auditLogTableQuery',
+    'auditRow_event',
     'useAuditLogFacetsQuery',
   ];
   const artifacts = Object.fromEntries(names.map((name, index) => [name, loaded[index]]));

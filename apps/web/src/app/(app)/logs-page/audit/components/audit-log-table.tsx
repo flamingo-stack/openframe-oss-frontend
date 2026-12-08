@@ -6,6 +6,7 @@ import type { UseCursorPagerReturn } from '@flamingo-stack/openframe-frontend-co
 import { useEffect, useMemo } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { auditLogTableQuery as AuditLogTableQueryType } from '@/__generated__/auditLogTableQuery.graphql';
+import type { auditRow_event$key } from '@/__generated__/auditRow_event.graphql';
 import { multiColumnFilter } from '@/app/(app)/software/components/shared/column-filters';
 import { oneLineEmptyState, useRetryKey } from '@/app/components/shared';
 import { LiveTable } from '@/app/components/shared/live-table';
@@ -19,7 +20,7 @@ import {
   type AuditFilterColumn,
   type AuditSelections,
 } from '../lib/audit-filters';
-import { type AuditEventRowFields, type AuditRow, toAuditRow } from '../lib/audit-row';
+import { type AuditRow, toAuditRow } from '../lib/audit-row';
 import { AUDIT_LOG_TABLE_SETTINGS, type AuditColumnFilter, auditLogColumns } from './audit-log-columns';
 import type { AuditListQuery } from './use-audit-log-query';
 
@@ -33,34 +34,7 @@ const auditLogTableQuery = graphql`
     auditEvents(filter: $filter, search: $search, first: $first, after: $after) {
       edges {
         node {
-          id
-          eventId
-          occurredAt
-          action
-          actionLabel
-          outcome
-          actorType
-          actorName
-          actorEmail
-          onBehalfOfName
-          sourceIp
-          originTool
-          correlationId
-          parentEventId
-          hasFailures
-          organizationId
-          organization {
-            name
-          }
-          deviceId
-          device {
-            displayName
-            hostname
-          }
-          targetType
-          targetTypeLabel
-          targetId
-          targetName
+          ...auditRow_event
         }
       }
       pageInfo {
@@ -89,7 +63,7 @@ export interface AuditLogTableProps {
   onSelectionsChange: (next: Record<AuditFilterColumn, string[]>) => void;
   onClearAll: () => void;
   /** The rows of a page read: their names for the chips, and the tenant's own name. */
-  onRead: (nodes: readonly AuditEventRowFields[], tenantName: string | null) => void;
+  onRead: (nodes: readonly auditRow_event$key[], tenantName: string | null) => void;
 }
 
 /**

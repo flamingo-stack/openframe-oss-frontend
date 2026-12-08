@@ -28,7 +28,7 @@ import { EMPTY_VALUE } from '@/lib/empty-value';
 import { presentationFor } from '@/lib/exhaustive-map';
 import { formatDateTime } from '@/lib/format-date';
 import { AUDIT_ACTOR_TYPE_LABELS, AUDIT_OUTCOME_LABELS, AUDIT_OUTCOME_TAG_VARIANT } from '../lib/audit-actor';
-import type { AuditFilterColumn } from '../lib/audit-filters';
+import { AUDIT_COLUMN_TITLES, type AuditFilterColumn } from '../lib/audit-filters';
 import type { AuditRow } from '../lib/audit-row';
 
 /** The viewer's column layout (shown, hidden, order, widths) is kept in the browser under this key. */
@@ -213,47 +213,59 @@ export function auditLogColumns(input: AuditColumnsInput): ColumnDef<AuditRow>[]
     },
     {
       id: 'actor',
-      header: 'Actor',
+      header: AUDIT_COLUMN_TITLES.actor,
       cell: ({ row }: Cell) => <ActorCell row={row.original} />,
       enableSorting: false,
       // 240px: "via Mingo" fits after a full name.
       size: 240,
       minSize: GRID_MIN_WIDTH.icon,
-      meta: { label: 'Actor', hint: AUDIT_COLUMN_HINTS.actor, filter: columnFilter(input, 'actor') },
+      meta: { label: AUDIT_COLUMN_TITLES.actor, hint: AUDIT_COLUMN_HINTS.actor, filter: columnFilter(input, 'actor') },
     },
     {
       id: 'action',
-      header: 'Action',
+      header: AUDIT_COLUMN_TITLES.action,
       cell: ({ row }: Cell) => <ActionCell row={row.original} />,
       enableSorting: false,
       enableHiding: false,
       size: 280,
-      meta: { label: 'Action', hint: AUDIT_COLUMN_HINTS.action, filter: columnFilter(input, 'action') },
+      meta: {
+        label: AUDIT_COLUMN_TITLES.action,
+        hint: AUDIT_COLUMN_HINTS.action,
+        filter: columnFilter(input, 'action'),
+      },
     },
     {
       id: 'target',
-      header: 'Target',
+      header: AUDIT_COLUMN_TITLES.target,
       cell: ({ row }: Cell) => textCell(row.original.target, loaded(row.original)),
       enableSorting: false,
       size: 220,
-      meta: { label: 'Target', hint: AUDIT_COLUMN_HINTS.target, filter: columnFilter(input, 'target') },
+      meta: {
+        label: AUDIT_COLUMN_TITLES.target,
+        hint: AUDIT_COLUMN_HINTS.target,
+        filter: columnFilter(input, 'target'),
+      },
     },
     {
       id: 'customer',
-      header: 'Customer',
+      header: AUDIT_COLUMN_TITLES.customer,
       cell: ({ row }: Cell) => textCell(row.original.customer, loaded(row.original)),
       enableSorting: false,
       size: 220,
-      meta: { label: 'Customer', hint: AUDIT_COLUMN_HINTS.customer, filter: columnFilter(input, 'customer') },
+      meta: {
+        label: AUDIT_COLUMN_TITLES.customer,
+        hint: AUDIT_COLUMN_HINTS.customer,
+        filter: columnFilter(input, 'customer'),
+      },
     },
     {
       id: 'outcome',
-      header: 'Outcome',
+      header: AUDIT_COLUMN_TITLES.outcome,
       cell: ({ row }: Cell) => <OutcomeCell row={row.original} />,
       enableSorting: false,
       size: 140,
       meta: {
-        label: 'Outcome',
+        label: AUDIT_COLUMN_TITLES.outcome,
         hint: AUDIT_COLUMN_HINTS.outcome,
         // The last funnel column: its dropdown opens to the left, so it never flips at the table's edge.
         filter: columnFilter(input, 'outcome', 'bottom-end'),

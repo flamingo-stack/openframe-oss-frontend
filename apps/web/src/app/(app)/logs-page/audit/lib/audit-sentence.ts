@@ -1,24 +1,35 @@
+import type { auditEventRecord_header$data } from '@/__generated__/auditEventRecord_header.graphql';
+import type { auditRow_event$data } from '@/__generated__/auditRow_event.graphql';
 import { presentationFor } from '@/lib/exhaustive-map';
 import { type AuditActorFields, auditActorDisplay, AUDIT_OUTCOME_LABELS } from './audit-actor';
 import { formatAuditUtcTime } from './audit-time';
 
-/** What the row sentence reads from an event (the list's row and the event page both carry these fields). */
-export interface AuditSentenceFields extends AuditActorFields {
-  eventId: string;
-  occurredAt: string;
-  actionLabel: string;
-  /** The outcome's code as the wire sends it. */
-  outcome: string;
-  reason?: string | null;
-  targetType?: string | null;
-  targetTypeLabel?: string | null;
-  targetId?: string | null;
-  targetName?: string | null;
-  organizationId?: string | null;
-  /** The customer as it is now; null when it no longer exists. */
-  organization?: { name?: string | null } | null;
-  deviceId?: string | null;
-}
+/**
+ * Fields of an event as both its readers select them: the list's row (`auditRow_event`, on `AuditEvent`) and the event
+ * page's header (`auditEventRecord_header`, on `AuditEventDetails`). Two schema types, one shape for these fields: a
+ * key either fragment stops selecting fails to compile here.
+ */
+type AuditEventFields<K extends keyof auditRow_event$data & keyof auditEventRecord_header$data> =
+  Pick<auditRow_event$data, K> | Pick<auditEventRecord_header$data, K>;
+
+/** What the row sentence reads from an event: the event page's header fields, its actor type known. */
+export type AuditSentenceFields = AuditActorFields &
+  Pick<
+    auditEventRecord_header$data,
+    | 'eventId'
+    | 'occurredAt'
+    | 'actionLabel'
+    | 'outcome'
+    | 'reason'
+    | 'targetType'
+    | 'targetTypeLabel'
+    | 'targetId'
+    | 'targetName'
+    | 'organizationId'
+    | 'organization'
+    | 'deviceId'
+    | 'device'
+  >;
 
 const clean = (value: string | null | undefined): string | null => {
   const trimmed = value?.trim();
@@ -33,12 +44,12 @@ export function auditActorText(fields: AuditActorFields): string | null {
 }
 
 /** The customer's name now, else its stored id (a deleted customer); null for the tenant's own events. */
-export function auditCustomerText(fields: Pick<AuditSentenceFields, 'organization' | 'organizationId'>): string | null {
+export function auditCustomerText(fields: AuditEventFields<'organization' | 'organizationId'>): string | null {
   return clean(fields.organization?.name) ?? clean(fields.organizationId);
 }
 
 /** The device's name now, else its stored id (a deleted device); null when the event names no device. */
-export function auditDeviceText(fields: Pick<AuditSentenceFields, 'device' | 'deviceId'>): string | null {
+export function auditDeviceText(fields: AuditEventFields<'device' | 'deviceId'>): string | null {
   return clean(fields.device?.displayName) ?? clean(fields.device?.hostname) ?? clean(fields.deviceId);
 }
 

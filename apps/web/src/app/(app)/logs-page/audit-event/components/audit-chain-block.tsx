@@ -22,8 +22,10 @@ import {
   auditChainSharedAction,
   auditChainTargetColumn,
 } from '../../audit/lib/audit-chain';
+import { AuditChainBlockHeader } from './audit-chain-block-header';
+import { AuditChainBlockRow } from './audit-chain-block-row';
 import { readAuditChainEvent } from './audit-chain-fields';
-import { AuditChainBlockHeader, AuditChainBlockRow, type ChainContext } from './audit-chain-rows';
+import type { ChainContext } from './audit-chain-row-frame';
 
 /** A level of two or more rows: its outcome counts, and the tab's first page, oldest first. */
 const auditChainBlockQuery = graphql`

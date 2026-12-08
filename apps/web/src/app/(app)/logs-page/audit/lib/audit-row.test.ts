@@ -2,30 +2,50 @@
  * An audit event as one row of the list: what each cell shows, and the names the rows teach the chips.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import type { auditRow_event$data, auditRow_event$key } from '@/__generated__/auditRow_event.graphql';
 import { AuditActorType, AuditOutcome } from '@/generated/schema-enums';
 import { asInstant } from '@/lib/graphql-scalars';
-import { type AuditEventRowFields, NO_ROW_LABELS, originToolLabel, rememberRowLabels, toAuditRow } from './audit-row';
 
-const event = (fields: Partial<AuditEventRowFields> = {}): AuditEventRowFields => ({
-  id: 'AuditEvent:1',
-  eventId: 'evt-1',
-  occurredAt: asInstant('2026-12-08T09:32:41Z'),
-  action: 'ticket.update',
-  actionLabel: 'Ticket edited',
-  outcome: 'SUCCESS',
-  actorType: 'USER',
-  actorName: 'Kai Novak',
-  actorEmail: 'kai@acme.test',
-  hasFailures: false,
-  organizationId: 'org-1',
-  organization: { name: 'Acme Logistics' },
-  targetType: 'TICKET',
-  targetTypeLabel: 'Ticket',
-  targetId: 'tkt-9',
-  targetName: 'Printer offline',
-  ...fields,
-});
+// `readInlineData` hands the node back: the fixtures are the fragment's fields.
+vi.mock('react-relay', () => ({
+  graphql: () => ({}),
+  readInlineData: (_fragment: unknown, ref: unknown) => ref,
+}));
+
+import { NO_ROW_LABELS, originToolLabel, rememberRowLabels, toAuditRow } from './audit-row';
+
+type AuditRowFields = Omit<auditRow_event$data, ' $fragmentType'>;
+
+const event = (fields: Partial<AuditRowFields> = {}): auditRow_event$key => {
+  const data: AuditRowFields = {
+    id: 'AuditEvent:1',
+    eventId: 'evt-1',
+    occurredAt: asInstant('2026-12-08T09:32:41Z'),
+    action: 'ticket.update',
+    actionLabel: 'Ticket edited',
+    outcome: 'SUCCESS',
+    actorType: 'USER',
+    actorName: 'Kai Novak',
+    actorEmail: 'kai@acme.test',
+    onBehalfOfName: null,
+    sourceIp: null,
+    originTool: null,
+    correlationId: null,
+    parentEventId: null,
+    hasFailures: false,
+    organizationId: 'org-1',
+    organization: { name: 'Acme Logistics' },
+    deviceId: null,
+    device: null,
+    targetType: 'TICKET',
+    targetTypeLabel: 'Ticket',
+    targetId: 'tkt-9',
+    targetName: 'Printer offline',
+    ...fields,
+  };
+  return data as unknown as auditRow_event$key;
+};
 
 describe('toAuditRow', () => {
   it('carries what the shown columns draw', () => {
@@ -56,7 +76,11 @@ describe('toAuditRow', () => {
   });
 
   it('keeps an outcome and an actor type this build does not know, and reads such an actor as a person', () => {
-    const row = toAuditRow(event({ outcome: 'PARTIAL', actorType: 'ROBOT' }), null);
+    // A value this build does not know: what Relay types as "%future added value".
+    const row = toAuditRow(
+      event({ outcome: 'PARTIAL' as AuditRowFields['outcome'], actorType: 'ROBOT' as AuditRowFields['actorType'] }),
+      null,
+    );
     expect(row.outcome).toBeNull();
     expect(row.outcomeCode).toBe('PARTIAL');
     expect(row.actorType).toBeNull();
