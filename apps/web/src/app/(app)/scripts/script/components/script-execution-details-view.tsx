@@ -27,6 +27,7 @@ import { ensureGlobalIdForType } from '@/lib/relay-id';
 import { routes } from '@/lib/routes';
 import { InitiatorIdentity, toInitiator } from '../../shared/components/initiator-identity';
 import {
+  executionFailureReasonLabel,
   executionOutput,
   executionStatusLabel,
   initiatorName,
@@ -132,10 +133,13 @@ function ExecutionDetailsCard({ execution, isInFlight }: { execution: ExecutionN
 
   return (
     <div className="overflow-hidden rounded-[8px] border border-ods-border bg-ods-card">
-      {/* Row 1 — the script */}
+      {/* Row 1 — the script; the privilege level and the exit code share the second half, as the times do below */}
       <div className={CARD_ROW_CLASS}>
         <DetailCell value={displayValue(execution?.scriptName)} label="Script Name" />
-        <DetailCell value={execution ? privilegeLevelLabel(execution.privilegeLevel) : ''} label="Privilege Level" />
+        <div className={cn(ROW_CLASS, DETAIL_CELL_CLASS)}>
+          <DetailCell value={execution ? privilegeLevelLabel(execution.privilegeLevel) : ''} label="Privilege Level" />
+          <DetailCell value={execution ? displayValue(execution.exitCode) : ''} label="Exit Code" />
+        </div>
       </div>
 
       {/* Row 2 — identity */}
@@ -150,8 +154,9 @@ function ExecutionDetailsCard({ execution, isInFlight }: { execution: ExecutionN
         <DetailCell label="Executed by" value={<ExecutedByValue execution={execution} />} />
         <DetailCell
           label="Status"
-          // No status while the execution is read: its tag draws its own skeleton in the cell's loading scope.
-          value={<ExecutionStatusCell status={execution?.status} />}
+          // No status while the execution is read: its tag draws its own skeleton in the cell's loading scope. A failed
+          // run's reason is the line under the tag.
+          value={<ExecutionStatusCell status={execution?.status} failureReason={execution?.failureReason} />}
         />
         <DetailCell value={formatCount(execution?.executionTimeMs)} label="Execution Time (ms)" />
       </div>
@@ -256,7 +261,8 @@ function ScriptExecutionDetailsContent({ executionId }: ScriptExecutionDetailsVi
         `Machine ID: ${displayValue(execution.machine?.machineId)}`,
         `Customer: ${displayValue(execution.machine?.organization?.name)}`,
         `Executed by: ${initiatorName(execution.initiator)}`,
-        `Status: ${executionStatusLabel(execution.status)}`,
+        `Status: ${[executionStatusLabel(execution.status), executionFailureReasonLabel(execution.failureReason)].filter(Boolean).join(' · ')}`,
+        `Exit Code: ${displayValue(execution.exitCode)}`,
         `Privilege Level: ${privilegeLevelLabel(execution.privilegeLevel)}`,
         ...(isEmptyValue(zoneLabel)
           ? []
