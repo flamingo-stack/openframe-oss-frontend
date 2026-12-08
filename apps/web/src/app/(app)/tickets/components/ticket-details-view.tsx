@@ -57,6 +57,7 @@ import { startTimerMutation } from '@/graphql/time-tracker/start-timer-mutation'
 import { makeSetCurrentTimerUpdater, toTicketGlobalId } from '@/graphql/time-tracker/time-tracker-helpers';
 import { EVENT_SUBTYPE, type EventSubtype, trackDashboardActivity } from '@/lib/analytics';
 import { DISPLAY_APPROVAL_TYPES } from '@/lib/chat-approval-tiers';
+import { CHAT_MESSAGE_MAX_LENGTH } from '@/lib/chat-message-limit';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { formatDateTime } from '@/lib/format-date';
 import { getFullImageUrl } from '@/lib/image-url';
@@ -789,6 +790,9 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
             appearance={clientChatAppearance}
             onSend={text => sendRestoringRefusedDraft(clientChat.sendMessage, text)}
             sending={clientChat.isLoading || isClientChatTyping || isClientCompacting}
+            // The ai-agent refuses a chat message over it; a reply by email has no limit there, but one composer keeps
+            // one limit, so switching the channel never makes a draft unsendable.
+            maxLength={CHAT_MESSAGE_MAX_LENGTH}
           />
         ) : (
           <ChatInput
@@ -797,8 +801,11 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
             // Locked until the email-to-ticket flag answers too: whether a reply line heads it is decided then.
             disabled={loading || emailSide.gate === 'loading'}
             disabledPlaceholder="Enter your Message..."
-            onSend={text => void clientChat.sendMessage(text)}
+            // A refused message (over the limit) puts the draft back; one with no answer may have gone out, so not then.
+            onSend={text => sendRestoringRefusedDraft(clientChat.sendMessage, text)}
             sending={clientChat.isLoading || isClientChatTyping || isClientCompacting}
+            // The ai-agent refuses a message over it: the composer counts down to it and does not send past it.
+            maxLength={CHAT_MESSAGE_MAX_LENGTH}
             autoFocus={false}
             className="mt-[var(--spacing-system-xsf)] !max-w-full rounded-lg bg-ods-card"
           />
