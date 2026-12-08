@@ -2025,9 +2025,8 @@ type Machine implements Node & AssignableTarget {
   packageManagers: MachinePackageManagers
 
   """
-  One entry per package manager the platform knows (BREW, CHOCO, WINGET): its reported state and version, when that
-  version arrived, whether OpenFrame runs it on this device and whether OpenFrame is installing it. [] before the first
-  report.
+  One entry per package manager the device agent reported, with what the platform knows about it. [] before the
+  first report.
   """
   packageManagerDetails: [MachinePackageManager!]!
 
@@ -4763,15 +4762,24 @@ One package manager on one device (CU-17tkuw6a84n).
 """
 type MachinePackageManager {
   type: PackageManagerType!
-  """The state as the agent reports it."""
+  """As reported by the agent: PRESENT also for a manager the platform does not run on this device."""
   state: PackageManagerState!
-  """True only when OpenFrame runs this manager on this device (supported there and not disabled)."""
+  """
+  The platform runs this manager on this device: the device supports it and the manager is enabled. False
+  until the agent reports whether it is supported.
+  """
   managed: Boolean!
-  """True while OpenFrame installs it: the last bootstrap started after the last report and has not failed."""
+  """
+  The platform is installing the manager: from the install order until the first agent report after the
+  install ended. False once the install failed.
+  """
   installing: Boolean!
-  """The manager's own version in the last report. Null when unknown."""
+  """The manager's own version. Null when not installed or not reported."""
   version: String
-  """When the reported version last changed on the device. Null when unknown."""
+  """
+  When the version last changed on the device. Null when the manager was there before the platform first saw
+  its version.
+  """
   versionChangedAt: Instant
 }
 
