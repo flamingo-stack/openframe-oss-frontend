@@ -275,6 +275,23 @@ describe('NeedsYouCard queue', () => {
     expect(rowNames()).toEqual(['approvals 2', 'tickets 1', 'tickets 2']);
   });
 
+  it('the row itself opens its item: a click on the name or the tag goes where the open cell goes', async () => {
+    env.reports.approvals = ready(row('approvals', '1', 50, routes.approvals), row('approvals', '2', 40));
+    await render();
+    const [first] = queueRows();
+    const name = first.querySelector('span.text-h4');
+    const link = name?.closest('a');
+    expect(link?.getAttribute('href')).toBe(routes.approvals);
+    // The item cell and the tag cell are inside the same link: the whole left part of the row is one target.
+    expect(link?.parentElement).toBe(first);
+    expect(link?.querySelectorAll(':scope > span.contents > div')).toHaveLength(2);
+
+    await act(async () => {
+      name?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    });
+    expect(rowNames()).toEqual(['approvals 2']);
+  });
+
   // A click in jsdom lands on the element it is dispatched to, so this proves the open button has no
   // way to Mingo of its own; it cannot show a click in the browser landing on the Mingo cell instead.
   it('Open never goes to Mingo: a Mingo approval opens Needs approval, a ticket approval its ticket, an incident its page', async () => {

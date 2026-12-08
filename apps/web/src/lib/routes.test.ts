@@ -181,3 +181,18 @@ describe('ending a connection', () => {
     expect(routes.cloudTenantManagement.delete('c-1')).toBe('/cloud-tenant-management/delete?id=c-1');
   });
 });
+
+describe('emailToTicket.new', () => {
+  it("carries the send-only sign-in's answer on to the setup page only when there is one", () => {
+    expect(routes.settings.emailToTicket.new()).toBe('/settings/email-to-ticket/new');
+    expect(routes.settings.emailToTicket.new({ id: 'TWFpbGJveDox' })).toBe(
+      '/settings/email-to-ticket/new?id=TWFpbGJveDox',
+    );
+    expect(routes.settings.emailToTicket.new({ id: 'TWFpbGJveDox', emailSignIn: null })).toBe(
+      '/settings/email-to-ticket/new?id=TWFpbGJveDox',
+    );
+    expect(routes.settings.emailToTicket.new({ id: 'TWFpbGJveDox', emailSignIn: 'PENDING' })).toBe(
+      '/settings/email-to-ticket/new?id=TWFpbGJveDox&emailSignIn=PENDING',
+    );
+  });
+});

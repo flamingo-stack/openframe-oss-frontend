@@ -28,7 +28,7 @@ import { BillingPageFrame } from './billing-page-frame';
 import { BillingSections } from './billing-sections';
 import { DeviceOverageBlock } from './device-overage-block';
 import { PaidAiTokensCard } from './paid-ai-tokens-card';
-import { PurchasedTokenPacks } from './purchased-token-packs';
+import { TokenBalances } from './token-balances';
 import { useBillingPageActions } from './use-billing-page-actions';
 
 /**
@@ -55,7 +55,7 @@ const billingUsageContentQuery = graphql`
       ...billingSections_subscription
       ...paidAiTokensCard_subscription
       ...aiBalanceAlert_subscription
-      ...purchasedTokenPacks_subscription
+      ...tokenBalances_subscription
       ...deviceOverageBlock_subscription
       ...cancelSubscriptionFlow_subscription
     }
@@ -229,7 +229,7 @@ export function BillingUsageScreen({ data, onRefetch: refetch }: BillingUsageScr
 
             {hasAi && subscription && (
               <div data-loading-optional className="contents">
-                <PurchasedTokenPacks subscription={subscription} />
+                <TokenBalances subscription={subscription} />
               </div>
             )}
 

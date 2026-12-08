@@ -101,7 +101,13 @@ function DeviceVulnerabilitiesTableBoundary(props: DeviceVulnerabilitiesTablePro
  */
 function DeviceVulnerabilitiesTableReader(props: DeviceVulnerabilitiesTableProps) {
   if (useLoadingScope()) {
-    return <VulnerabilityTable stickyHeaderOffset={props.stickyHeaderOffset} settingsKey={SETTINGS_KEY} />;
+    return (
+      <VulnerabilityTable
+        stickyHeaderOffset={props.stickyHeaderOffset}
+        settingsKey={SETTINGS_KEY}
+        paramPrefix={props.paramPrefix}
+      />
+    );
   }
   return <DeviceVulnerabilitiesTableQuery {...props} />;
 }

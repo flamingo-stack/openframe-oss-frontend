@@ -24,7 +24,7 @@ import { liveColumnMeta, NO_ITEMS, oneLineEmptyState, useRetryKey } from '@/app/
 import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-table';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useRowDialog } from '@/app/components/shared/use-row-dialog';
-import { usePagedTable } from '@/app/hooks/use-paged-table';
+import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useGridTableProps } from '@/app/hooks/use-table-layout';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
@@ -159,10 +159,12 @@ function ArchivedArticlesTableReader(props: ArchivedArticlesTableProps) {
   // While the table flag is read the table draws its loading state too (and reads nothing): it never draws one layout
   // and swaps to the other.
   const { loading: flagLoading } = useGridTableProps(ARCHIVE_TABLE_KEY, { fill: true });
+  // A top-level page (no prefix): the loaded table's row above the rows, the pager waiting and the auto-refresh picker.
+  const controls = useLoadingPagedTable(undefined);
   if (scoped || flagLoading) {
     return (
       <LoadingWhen loading>
-        <ArchivedArticlesRows {...props} rows={NO_ITEMS} totalCount={0} pager={null} />
+        <ArchivedArticlesRows {...props} rows={NO_ITEMS} totalCount={0} {...controls} />
       </LoadingWhen>
     );
   }

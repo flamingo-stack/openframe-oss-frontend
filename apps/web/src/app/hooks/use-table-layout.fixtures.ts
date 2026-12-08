@@ -18,8 +18,12 @@ export function answerTableFlag(answer: TableFlagAnswer): void {
 /** The grid table's root: there only when the table draws the grid layout. */
 export const gridRoot = (scope: ParentNode) => scope.querySelector('[data-grid-root]');
 
-/** Whether anything of the grid layout is in the markup: card rows carry none of it. */
-export const hasGridMarkup = (scope: HTMLElement) => scope.innerHTML.includes('data-grid-');
+/**
+ * Whether anything of the grid layout is in the markup: card rows carry none of it. The row above the rows is the
+ * one exception: its divider between the pager and the auto-refresh picker is drawn in both layouts.
+ */
+export const hasGridMarkup = (scope: HTMLElement) =>
+  scope.innerHTML.replaceAll('data-grid-meta-divider', '').includes('data-grid-');
 
 /** The ids of the data columns the grid header names, in order (an action column has no header cell of its own). */
 export const gridHeaderColumns = (scope: ParentNode) =>

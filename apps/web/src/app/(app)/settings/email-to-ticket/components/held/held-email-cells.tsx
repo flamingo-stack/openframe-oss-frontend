@@ -4,6 +4,7 @@ import { PlusCircleIcon, TrashIcon } from '@flamingo-stack/openframe-frontend-co
 import {
   Button,
   DataTable,
+  InfoHint,
   Tag,
   TouchFriendlyTooltip,
   TruncateText,
@@ -12,7 +13,7 @@ import {
 import { cn, formatRelativeTime } from '@flamingo-stack/openframe-frontend-core/utils';
 import type { ReactNode } from 'react';
 import { GridRowActionButton } from '@/app/components/shared/grid-row-action-button';
-import { heldEmailReasonTag, RELEASE_UNAVAILABLE_HINT } from '../../utils/held-email-presentation';
+import { heldEmailReasonHint, heldEmailReasonTag, RELEASE_UNAVAILABLE_HINT } from '../../utils/held-email-presentation';
 import { type HeldEmailRow, heldEmailSender, heldEmailSubject } from './held-email-row';
 
 // A loading scope's rows are placeholders that carry their `id` alone: a cell draws from what the row has.
@@ -46,13 +47,26 @@ export function HeldMailboxGridCell({ row }: { row: HeldEmailRow }) {
   return <DataTable.Cell text={row.mailboxAddress ?? ''} />;
 }
 
+/** The reason's tag, with what it means beside it where the label alone does not say (Forwarded by hand). */
+function ReasonTag({ reason, loading = false }: { reason: string | null | undefined; loading?: boolean }) {
+  const tag = reason ? heldEmailReasonTag(reason) : null;
+  const hint = loading ? null : heldEmailReasonHint(reason);
+  const label = <Tag label={tag?.label ?? ''} variant={tag?.variant} loading={loading} />;
+  if (!hint) return label;
+  return (
+    <span className="inline-flex items-center gap-[var(--spacing-system-xxs)]">
+      {label}
+      <InfoHint label={tag?.label}>{hint}</InfoHint>
+    </span>
+  );
+}
+
 /** STATUS in card rows: why it is held, how long ago under it. */
 export function HeldStatusCell({ row }: { row: HeldEmailRow }) {
   const loading = useLoadingScope();
-  const tag = row.reason ? heldEmailReasonTag(row.reason) : null;
   return (
     <div className="flex min-w-0 flex-col items-start justify-center gap-[var(--spacing-system-xxs)]">
-      <Tag label={tag?.label ?? ''} variant={tag?.variant} loading={loading} />
+      <ReasonTag reason={row.reason} loading={loading} />
       <TruncateText variant="h6" tone="secondary" className={loading ? 'w-20' : undefined}>
         {row.heldAt ? formatRelativeTime(row.heldAt) : ''}
       </TruncateText>
@@ -63,11 +77,10 @@ export function HeldStatusCell({ row }: { row: HeldEmailRow }) {
 /** STATUS in the grid (Figma settings 6236-119813): how long ago, then why it is held. */
 export function HeldStatusGridCell({ row }: { row: HeldEmailRow }) {
   if (useLoadingScope()) return <DataTable.Cell text="" />;
-  const tag = row.reason ? heldEmailReasonTag(row.reason) : null;
   return (
     <DataTable.Cell
       text={row.heldAt ? formatRelativeTime(row.heldAt) : ''}
-      tag={tag ? <Tag label={tag.label} variant={tag.variant} /> : undefined}
+      tag={row.reason ? <ReasonTag reason={row.reason} /> : undefined}
     />
   );
 }

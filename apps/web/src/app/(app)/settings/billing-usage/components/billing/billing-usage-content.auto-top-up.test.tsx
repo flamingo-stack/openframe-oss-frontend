@@ -72,7 +72,7 @@ vi.mock('./billing-sections', () => ({
 }));
 vi.mock('./paid-ai-tokens-card', () => ({ PaidAiTokensCard: nothing }));
 vi.mock('./ai-balance-alert', () => ({ AiBalanceAlert: nothing }));
-vi.mock('./purchased-token-packs', () => ({ PurchasedTokenPacks: nothing }));
+vi.mock('./token-balances', () => ({ TokenBalances: nothing }));
 vi.mock('./device-overage-block', () => ({ DeviceOverageBlock: nothing }));
 vi.mock('../cancel/cancel-subscription-flow', () => ({ CancelSubscriptionFlow: nothing }));
 vi.mock('../plan/activate-subscription-modal', () => ({ ActivateSubscriptionModal: nothing }));

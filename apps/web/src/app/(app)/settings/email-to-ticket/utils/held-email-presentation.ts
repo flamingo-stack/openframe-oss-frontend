@@ -23,10 +23,31 @@ const REASON_PRESENTATION = {
   [HeldEmailReason.FAILED_DMARC]: { label: 'Failed DMARC', variant: 'error' },
   [HeldEmailReason.FORWARDED_BY_HAND]: { label: 'Forwarded by hand', variant: 'error' },
   [HeldEmailReason.LOOP]: { label: 'Loop', variant: 'error' },
+  [HeldEmailReason.UNVERIFIED_SENDER]: { label: 'Unverified sender', variant: 'error' },
 } satisfies Record<HeldEmailReason, ReasonPresentation>;
 
 export function heldEmailReasonTag(reason: string | null | undefined): ReasonPresentation {
   return presentationFor(REASON_PRESENTATION, reason) ?? { label: reason ?? '', variant: 'grey' };
+}
+
+// What a reason means, where its label alone does not say (QA 2026-12-01, Q9). The forward prefixes are English only
+// for now (backend CU-17tkuw6be6q, Q9): name them all here when the server takes more.
+const REASON_HINT = {
+  [HeldEmailReason.UNKNOWN_SENDER]: null,
+  [HeldEmailReason.NO_CUSTOMER]: null,
+  [HeldEmailReason.FAILED_DMARC]: null,
+  [HeldEmailReason.LOOP]: null,
+  // Stage 7, sender authenticity (saas-lib #1241): no verified stamp of the mailbox's provider, or a DNS error while
+  // checking it. The email can still be released.
+  [HeldEmailReason.UNVERIFIED_SENDER]:
+    "The email did not come through the mailbox's provider (Microsoft 365 or Google Workspace), so OpenFrame cannot verify who sent it. Check that the mailbox is forwarded by the provider itself, not by a rule or another service. Create a ticket only if you trust the sender.",
+  [HeldEmailReason.FORWARDED_BY_HAND]:
+    "A technician forwarded it by hand: the subject starts with Fw: or Fwd:, the body has the original sender's From: line, and the sender is an active technician of this workspace. Pick the customer and the requester when you create the ticket. A forward that belongs to an open ticket is added to that ticket instead.",
+} satisfies Record<HeldEmailReason, string | null>;
+
+/** The hint beside a reason's tag, for the reasons that need one. */
+export function heldEmailReasonHint(reason: string | null | undefined): string | null {
+  return presentationFor(REASON_HINT, reason) ?? null;
 }
 
 /** The STATUS funnel's options, in the order the reasons read. */
@@ -35,6 +56,7 @@ export const HELD_REASON_FILTER_OPTIONS = [
   HeldEmailReason.NO_CUSTOMER,
   HeldEmailReason.FORWARDED_BY_HAND,
   HeldEmailReason.FAILED_DMARC,
+  HeldEmailReason.UNVERIFIED_SENDER,
   HeldEmailReason.LOOP,
 ].map(reason => ({ id: reason, label: REASON_PRESENTATION[reason].label, value: reason }));
 
@@ -56,7 +78,7 @@ export function heldEmailsNotice(count: number): { title: string; description: s
   return {
     title: `${count} ${pluralNoun(count, 'email')} ${count === 1 ? 'is' : 'are'} waiting for review`,
     description:
-      'They were forwarded but did not become tickets: an unknown sender, no customer, forwarded by hand or failed DMARC.',
+      'They were forwarded but did not become tickets: an unknown sender, no customer, forwarded by hand, failed DMARC or an unverified sender.',
   };
 }
 
@@ -73,8 +95,16 @@ const HELD_EMAIL_ERROR_COPY: Record<string, string> = {
   ORGANIZATION_NOT_FOUND: 'This customer no longer exists. Pick another one.',
 };
 
+// An archived customer is refused with ORGANIZATION_NOT_FOUND as well; only the server's message tells it apart
+// (`Customer is archived: <id>`, backend CU-17tkuw6be6q, Q8).
+const ARCHIVED_CUSTOMER_MESSAGE = /^Customer is archived\b/i;
+const ARCHIVED_CUSTOMER_COPY = 'This customer is archived. Restore it in Customers, or pick another one.';
+
 /** The sentence for a release or discard the server refused (`userErrors`), from its code. */
 export function heldEmailErrorMessage(error: { code?: string | null; message?: string | null }): string {
+  if (error.code === 'ORGANIZATION_NOT_FOUND' && ARCHIVED_CUSTOMER_MESSAGE.test(error.message ?? '')) {
+    return ARCHIVED_CUSTOMER_COPY;
+  }
   return (error.code ? HELD_EMAIL_ERROR_COPY[error.code] : undefined) ?? (error.message || 'Try again in a moment.');
 }
 

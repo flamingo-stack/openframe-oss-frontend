@@ -70,6 +70,7 @@ import { useSentChatFiles } from '../../mingo/attachments/use-sent-chat-files';
 import { useTrackOpenView } from '../../mingo/context/use-track-open-view';
 import { ASSISTANT_CONFIG, CHAT_TYPE, CREATION_SOURCE } from '../constants';
 import { EmailReplyComposer } from '../email/email-reply-composer';
+import { sendRestoringRefusedDraft } from '../email/send-ticket-reply';
 import { useTicketEmailSide } from '../email/use-ticket-email-side';
 import { useAssignTicket } from '../hooks/use-assign-ticket';
 import { useAssigneeOptions } from '../hooks/use-assignee-options';
@@ -330,7 +331,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
     baselineModel: orgClientModel,
     modelsByProvider,
     onApprovalAnswered: refetchDialog,
-    email: emailSide.gate === 'on',
+    email: emailSide.chat,
   });
   const clientMessages = clientChat.messages;
   const isClientChatTyping = clientChat.streamingPhase !== 'idle';
@@ -781,10 +782,12 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
       {(loading || (!isClosed && isDirectMode)) &&
         (emailSide.gate === 'on' ? (
           <EmailReplyComposer
-            channels={emailSide.replyChannels}
+            // One per ticket: a refused reply that answers after the page moved to another ticket puts no draft there.
+            key={ticketId}
+            reply={emailSide.reply}
             loading={loading}
             appearance={clientChatAppearance}
-            onSend={text => void clientChat.sendMessage(text)}
+            onSend={text => sendRestoringRefusedDraft(clientChat.sendMessage, text)}
             sending={clientChat.isLoading || isClientChatTyping || isClientCompacting}
           />
         ) : (

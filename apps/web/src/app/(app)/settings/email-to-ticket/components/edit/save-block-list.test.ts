@@ -20,8 +20,8 @@ describe('saveBlockList', () => {
     const result = await saveBlockList(
       STORED,
       [
-        { value: 'a.com', entryId: 'e1' },
-        { value: 'b2.com', entryId: 'e2' },
+        { value: 'a.com', entry: STORED[0] },
+        { value: 'b2.com', entry: STORED[1] },
       ],
       { add, remove },
     );
@@ -32,9 +32,10 @@ describe('saveBlockList', () => {
         { id: 'new-b2.com', value: 'b2.com' },
       ],
       rows: [
-        { value: 'a.com', entryId: 'e1' },
-        { value: 'b2.com', entryId: 'new-b2.com' },
+        { value: 'a.com', entry: { id: 'e1', value: 'a.com' } },
+        { value: 'b2.com', entry: { id: 'new-b2.com', value: 'b2.com' } },
       ],
+      added: ['b2.com'],
       rowErrors: [],
       error: null,
     });
@@ -45,8 +46,9 @@ describe('saveBlockList', () => {
       value === 'bad' ? { error: 'Refused' } : { entry: { id: `new-${value}`, value } },
     );
     const result = await saveBlockList([], [{ value: 'bad' }, { value: 'ok.com' }], { add, remove: vi.fn() });
-    expect(result.rowErrors).toEqual([{ index: 0, message: 'Refused' }]);
-    expect(result.rows).toEqual([{ value: 'bad' }, { value: 'ok.com', entryId: 'new-ok.com' }]);
+    expect(result.rowErrors).toEqual([{ index: 0, value: 'bad', message: 'Refused' }]);
+    expect(result.added).toEqual(['ok.com']);
+    expect(result.rows).toEqual([{ value: 'bad' }, { value: 'ok.com', entry: { id: 'new-ok.com', value: 'ok.com' } }]);
     expect(result.stored).toEqual([{ id: 'new-ok.com', value: 'ok.com' }]);
   });
 

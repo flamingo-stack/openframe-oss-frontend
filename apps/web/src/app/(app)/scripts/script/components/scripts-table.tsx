@@ -71,7 +71,7 @@ import { LiveTable } from '@/app/components/shared/live-table';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { ValueText } from '@/app/components/shared/value-text';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
-import { usePagedTable } from '@/app/hooks/use-paged-table';
+import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useSearchParam } from '@/app/hooks/use-search-param';
@@ -798,6 +798,8 @@ function ScriptsTableListLoading(props: ScriptsTableContentProps) {
 }
 
 function ScriptsTableListReader(props: ScriptsTableContentProps) {
+  // A top-level page (no prefix): the loaded table's row above the rows, the pager waiting and the auto-refresh picker.
+  const controls = useLoadingPagedTable(undefined);
   // In a loading scope (its boundary's fallback, or an outer loading state) it draws itself with no data and runs no
   // read; the pager is drawn, waiting.
   if (useLoadingScope())
@@ -807,7 +809,7 @@ function ScriptsTableListReader(props: ScriptsTableContentProps) {
         pageSize={PAGE_SIZE}
         stickyHeaderOffset={props.stickyHeaderOffset}
         {...gridTableProps(props.tableLayout)}
-        pager={null}
+        {...controls}
       />
     );
   return <ScriptsTableContent {...props} />;

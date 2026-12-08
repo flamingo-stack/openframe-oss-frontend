@@ -10,11 +10,9 @@ use std::time::Duration;
 
 use tauri::AppHandle;
 
-use crate::{
-    load_config,
-    notifications::{truncate_for_notification, BODY_CHARS},
-    tenant_host, tokens,
-};
+use openframe_common::notify::{self, BODY_CHARS};
+
+use crate::{load_config, tenant_host, tokens};
 
 const HTTP_TIMEOUT: Duration = Duration::from_secs(15);
 
@@ -259,7 +257,7 @@ fn message_of(value: &serde_json::Value) -> Option<String> {
         let text = value.get(key)?.as_str()?.trim();
         (!text.is_empty()).then_some(text)
     })?;
-    Some(truncate_for_notification(text, BODY_CHARS))
+    Some(notify::truncate(text, BODY_CHARS))
 }
 
 #[cfg(test)]

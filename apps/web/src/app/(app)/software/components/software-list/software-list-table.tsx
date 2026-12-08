@@ -131,7 +131,10 @@ function SoftwareListTableLoading(props: SoftwareListTableProps) {
 }
 
 function SoftwareListTableReader(props: SoftwareListTableProps) {
-  if (useLoadingScope()) return <SoftwareTable surface="fleet" stickyHeaderOffset={props.stickyHeaderOffset} />;
+  if (useLoadingScope())
+    return (
+      <SoftwareTable surface="fleet" stickyHeaderOffset={props.stickyHeaderOffset} paramPrefix={props.paramPrefix} />
+    );
   return <SoftwareListTableQuery {...props} />;
 }
 

@@ -27,7 +27,7 @@ import type { assignedArticlesTableUnassignMutation as AssignedArticlesTableUnas
 import { EmptyState, liveColumnMeta, NO_ITEMS, noop, oneLineEmptyState, useRetryKey } from '@/app/components/shared';
 import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-table';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
-import { usePagedTable } from '@/app/hooks/use-paged-table';
+import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useGridTableProps } from '@/app/hooks/use-table-layout';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
@@ -200,10 +200,12 @@ function AssignedArticlesTableReader(props: AssignedArticlesTableProps) {
   // While the table flag is read the table draws its loading state too (and reads nothing): it never draws one layout
   // and swaps to the other.
   const { loading: flagLoading } = useGridTableProps(ASSIGNED_ARTICLES_TABLE_KEY);
+  // The loaded table's row above the rows: the pager waiting and the auto-refresh picker.
+  const controls = useLoadingPagedTable(props.paramPrefix);
   if (scoped || flagLoading || target == null) {
     return (
       <LoadingWhen loading>
-        <AssignedArticlesRows {...props} rows={NO_ITEMS} totalCount={0} onUnassign={noop} pager={null} />
+        <AssignedArticlesRows {...props} rows={NO_ITEMS} totalCount={0} onUnassign={noop} {...controls} />
       </LoadingWhen>
     );
   }

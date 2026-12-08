@@ -184,7 +184,7 @@ exports[`LiveTable, card layout (the default) > loaded, sorted, a refetch in fli
         class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
       >
         <div
-          class="overflow-hidden rounded-md border border-ods-border text-inherit no-underline block mb-1 bg-ods-card"
+          class="isolate overflow-hidden rounded-md border border-ods-border text-inherit no-underline block mb-1 bg-ods-card"
           data-loading-item="true"
         >
           <a
@@ -229,7 +229,7 @@ exports[`LiveTable, card layout (the default) > loaded, sorted, a refetch in fli
           </p>
         </div>
         <a
-          class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
           data-loading-item="true"
           href="/people/r-2"
         >
@@ -340,7 +340,7 @@ exports[`LiveTable, card layout (the default) > loaded, with a next page 1`] = `
         class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
       >
         <a
-          class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
           data-loading-item="true"
           href="/people/r-1"
         >
@@ -376,7 +376,7 @@ exports[`LiveTable, card layout (the default) > loaded, with a next page 1`] = `
           </div>
         </a>
         <a
-          class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
           data-loading-item="true"
           href="/people/r-2"
         >
@@ -437,7 +437,7 @@ exports[`LiveTable, card layout (the default) > loaded, without the header 1`] =
         class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
       >
         <a
-          class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
           data-loading-item="true"
           href="/people/r-1"
         >
@@ -473,7 +473,7 @@ exports[`LiveTable, card layout (the default) > loaded, without the header 1`] =
           </div>
         </a>
         <a
-          class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
           data-loading-item="true"
           href="/people/r-2"
         >
@@ -605,7 +605,7 @@ exports[`LiveTable, card layout (the default) > loading: the columns form, one p
           inert=""
         >
           <div
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -648,7 +648,7 @@ exports[`LiveTable, card layout (the default) > loading: the columns form, one p
             </div>
           </div>
           <div
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div

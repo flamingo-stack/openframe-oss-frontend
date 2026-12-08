@@ -3,6 +3,7 @@ import { HeldEmailReason } from '@/generated/schema-enums';
 import {
   HELD_REASON_FILTER_OPTIONS,
   heldEmailErrorMessage,
+  heldEmailReasonHint,
   heldEmailReasonTag,
   heldEmailsNotice,
   pickOneReason,
@@ -53,5 +54,34 @@ describe('held email presentation', () => {
     );
     expect(heldEmailErrorMessage({ code: 'SOMETHING_NEW', message: 'Server says no' })).toBe('Server says no');
     expect(heldEmailErrorMessage({ code: null, message: '' })).toBe('Try again in a moment.');
+  });
+});
+
+describe('held email copy from QA (2026-12-01)', () => {
+  it('says an archived customer is archived, not gone (Q8)', () => {
+    expect(heldEmailErrorMessage({ code: 'ORGANIZATION_NOT_FOUND', message: 'Customer is archived: 123' })).toBe(
+      'This customer is archived. Restore it in Customers, or pick another one.',
+    );
+    expect(heldEmailErrorMessage({ code: 'ORGANIZATION_NOT_FOUND', message: 'Organization not found: 123' })).toBe(
+      'This customer no longer exists. Pick another one.',
+    );
+  });
+
+  it('explains Forwarded by hand (Q9) and Unverified sender, and nothing else', () => {
+    expect(heldEmailReasonHint(HeldEmailReason.FORWARDED_BY_HAND)).toMatch(/Fw: or Fwd:.*From: line.*technician/);
+    expect(heldEmailReasonHint(HeldEmailReason.UNVERIFIED_SENDER)).toMatch(
+      /did not come through the mailbox's provider/,
+    );
+    expect(heldEmailReasonHint(HeldEmailReason.UNKNOWN_SENDER)).toBeNull();
+    expect(heldEmailReasonHint('SOMETHING_NEW')).toBeNull();
+  });
+});
+
+describe('Unverified sender (saas-lib #1241)', () => {
+  it('has a tag of its own instead of the raw value', () => {
+    expect(heldEmailReasonTag(HeldEmailReason.UNVERIFIED_SENDER)).toEqual({
+      label: 'Unverified sender',
+      variant: 'error',
+    });
   });
 });

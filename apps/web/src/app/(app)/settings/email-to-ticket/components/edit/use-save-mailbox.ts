@@ -9,6 +9,7 @@ import { graphql, useMutation } from 'react-relay';
 import type { useSaveMailboxUpdateMutation as UpdateMutationType } from '@/__generated__/useSaveMailboxUpdateMutation.graphql';
 import { markListChanged } from '@/lib/list-refresh';
 import { routes } from '@/lib/routes';
+import { partialBlockListSaveToast } from '../../utils/block-list-presentation';
 import type { StoredBlockListEntry } from '../../utils/block-list-rows';
 import { mailboxRequestErrorMessage, mailboxUserErrorMessage } from '../../utils/mailbox-errors';
 import { type MailboxSettingsFormData, mailboxDefaultsValues } from '../form/mailbox-defaults';
@@ -41,7 +42,8 @@ interface UseSaveMailboxArgs {
 
 /**
  * Edit Mailbox's Save: the routing defaults, sent whole (`updateMailbox` replaces all three), then the Block list's
- * changes. A refused Block list value is marked on its row and the page stays; a full save goes to the details page.
+ * changes. A refused Block list value is marked on its row and the page stays, with a toast naming what was saved and
+ * what was not; a full save goes to the details page.
  */
 export function useSaveMailbox({ mailboxId, form, storedEntries }: UseSaveMailboxArgs) {
   const { toast } = useToast();
@@ -70,7 +72,9 @@ export function useSaveMailbox({ mailboxId, form, storedEntries }: UseSaveMailbo
     }
     if (result.rowErrors.length > 0) {
       for (const { index, message } of result.rowErrors) form.setError(`blockList.${index}.value`, { message });
-      fail('Some senders were not added to the Block list. Fix them and save again.');
+      // The settings and the other senders are saved: only the marked rows are left to fix.
+      const refused = result.rowErrors.map(({ value }) => value);
+      toast({ ...partialBlockListSaveToast(result.added, refused), variant: 'warning' });
       return;
     }
     toast({
