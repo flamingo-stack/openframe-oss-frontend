@@ -117,6 +117,8 @@ export const PAGED_LISTS = {
   remoteSessions: SERVER_PREV,
   insights: SERVER_PREV,
   // Forward only in the schema.
+  // The audit log (`auditEvents`): `first` / `after`, newest first; `hasPreviousPage` not checked yet.
+  auditEvents: FORWARD_ONLY,
   directoryConnections: FORWARD_ONLY,
   directoryUsers: FORWARD_ONLY,
   directoryGroups: FORWARD_ONLY,
