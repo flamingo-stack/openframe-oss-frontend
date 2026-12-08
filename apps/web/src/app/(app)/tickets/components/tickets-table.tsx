@@ -1,8 +1,6 @@
 'use client';
 
-import { Filter02Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
-  Button,
   type ColumnFiltersState,
   type DataTableSortState,
   type OnChangeFn,
@@ -27,6 +25,7 @@ import { type StatusFilterOption, TicketTableBody } from './ticket-table-columns
 import { TICKET_COLUMNS } from './ticket-table-layout';
 import { TicketTagFilter } from './ticket-tag-filter';
 import { TicketsEmptyState } from './tickets-empty-state';
+import { countModalFilters, TicketsFilterButton } from './tickets-filter-button';
 import { TicketsFilterModal } from './tickets-filter-modal';
 
 // Per-row unread count comes from the ticket entity itself (`Ticket.unreadMessageCount`): the
@@ -284,12 +283,14 @@ export function TicketsTable({
                     // Shown on every breakpoint, unlike the board's: the column
                     // headers carry status/assignee on md+ but have no room for the
                     // "New Messages Only" checkbox, so the modal is its desktop surface too.
-                    <Button
-                      variant="outline"
-                      size="icon"
+                    <TicketsFilterButton
+                      activeCount={countModalFilters({
+                        organizationIds,
+                        assigneeIds,
+                        unreadOnly,
+                        status: statusFilters,
+                      })}
                       onClick={() => setFilterModalOpen(true)}
-                      aria-label="Open filters"
-                      leftIcon={<Filter02Icon className="text-ods-text-primary" />}
                     />
                   ) : undefined
                 }
