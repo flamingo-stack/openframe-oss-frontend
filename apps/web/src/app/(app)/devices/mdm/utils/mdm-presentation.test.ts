@@ -6,37 +6,9 @@ import {
   mdmCommandsBlockedReason,
   mdmMenuItems,
   mdmNotice,
-  mdmStatusMark,
 } from './mdm-presentation';
 
 const NAME = 'NW-LT-011';
-
-describe('mdmStatusMark', () => {
-  it('marks a lock and a wipe, sent or done, after the name', () => {
-    expect(mdmStatusMark('LOCKED', NAME)).toEqual({
-      icon: 'lock',
-      tone: 'error',
-      tooltip: 'Locked with BitLocker: waiting for the recovery key.',
-    });
-    expect(mdmStatusMark('LOCK_PENDING', NAME)).toEqual({
-      icon: 'lock',
-      tone: 'pending',
-      tooltip: "Lock sent: NW-LT-011 locks the next time it's online.",
-    });
-    expect(mdmStatusMark('WIPE_PENDING', NAME)).toEqual({ icon: 'eraser', tone: 'pending', tooltip: null });
-    expect(mdmStatusMark('WIPED', NAME)).toEqual({ icon: 'eraser', tone: 'grey', tooltip: null });
-  });
-
-  it.each(['ENROLLED', 'PENDING', 'LEAVING', 'REMOVED', 'NOT_SUPPORTED', 'OTHER_MDM'])('leaves %s unmarked', status => {
-    expect(mdmStatusMark(status, NAME)).toBeNull();
-  });
-
-  it('leaves no status, and a status this build does not know, unmarked', () => {
-    expect(mdmStatusMark(null, NAME)).toBeNull();
-    expect(mdmStatusMark('SUSPENDED', NAME)).toBeNull();
-    expect(mdmStatusMark('toString', NAME)).toBeNull();
-  });
-});
 
 describe('mdmCardStatus', () => {
   it('reads Enrolled while a lock or wipe is only sent: the banner carries it', () => {

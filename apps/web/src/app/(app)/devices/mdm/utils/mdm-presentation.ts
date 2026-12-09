@@ -15,46 +15,6 @@ const LOCKED_CAPTION = "Commands can't reach a locked device.";
 const WIPED_CAPTION = "Can't reach a wiped device.";
 
 /**
- * The mark after a Windows PC's name in the Devices list, which has no MDM column: only a lock or a wipe, sent or
- * done, gets one. `pending` is the design's orange (attention colors/warning), which ODS does not have.
- */
-export interface MdmStatusMark {
-  readonly icon: 'lock' | 'eraser';
-  readonly tone: 'error' | 'grey' | 'pending';
-  /** Null where the design draws none: both wipe marks. */
-  readonly tooltip: string | null;
-}
-
-type MarkRow = Omit<MdmStatusMark, 'tooltip'> & { readonly tooltip: ((deviceName: string) => string) | null };
-
-const STATUS_MARK = {
-  [MdmStatus.ENROLLED]: null,
-  [MdmStatus.PENDING]: null,
-  [MdmStatus.LEAVING]: null,
-  [MdmStatus.REMOVED]: null,
-  [MdmStatus.NOT_SUPPORTED]: null,
-  [MdmStatus.OTHER_MDM]: null,
-  [MdmStatus.LOCK_PENDING]: {
-    icon: 'lock',
-    tone: 'pending',
-    tooltip: deviceName => `Lock sent: ${deviceName} locks the next time it's online.`,
-  },
-  [MdmStatus.LOCKED]: {
-    icon: 'lock',
-    tone: 'error',
-    tooltip: () => 'Locked with BitLocker: waiting for the recovery key.',
-  },
-  [MdmStatus.WIPE_PENDING]: { icon: 'eraser', tone: 'pending', tooltip: null },
-  [MdmStatus.WIPED]: { icon: 'eraser', tone: 'grey', tooltip: null },
-} satisfies Record<MdmStatus, MarkRow | null>;
-
-/** Null for no mark, a status this build does not know included. */
-export function mdmStatusMark(status: string | null | undefined, deviceName: string): MdmStatusMark | null {
-  const row = presentationFor(STATUS_MARK, status);
-  return row ? { icon: row.icon, tone: row.tone, tooltip: row.tooltip?.(deviceName) ?? null } : null;
-}
-
-/**
  * The MDM card's value on the MDM tab, plain text. A lock or wipe that is only sent still reads Enrolled: its banner
  * carries it. Null where the tab has no card: the enrolling and not-supported empty states, and the statuses with no
  * design.
