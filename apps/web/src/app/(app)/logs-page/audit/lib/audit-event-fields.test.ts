@@ -1,0 +1,123 @@
+import { describe, expect, it } from 'vitest';
+import { AuditActorType, AuditOutcome } from '@/generated/schema-enums';
+import { mingoDialogLink, routes } from '@/lib/routes';
+import {
+  auditApprovedBy,
+  auditChatLink,
+  auditEventMissing,
+  auditFullRecord,
+  auditOutcomeAlert,
+  stepsBackToAuditList,
+} from './audit-event-fields';
+
+describe('auditOutcomeAlert', () => {
+  it('gives a failure the error tone, its reason, and says a retry may help', () => {
+    expect(auditOutcomeAlert(AuditOutcome.FAILURE, ' No answer in 5 minutes ')).toEqual({
+      variant: 'error',
+      title: 'This action failed',
+      lines: ['No answer in 5 minutes', 'Something broke along the way. The same action may succeed on a retry.'],
+    });
+  });
+
+  it('gives a refusal the warning tone and says a retry will not change it', () => {
+    const alert = auditOutcomeAlert(AuditOutcome.REFUSED, null);
+    expect(alert?.variant).toBe('warning');
+    expect(alert?.lines).toEqual(['Someone said no: OpenFrame or an integrated tool. A retry will not change that.']);
+  });
+
+  it('gives a success none', () => {
+    expect(auditOutcomeAlert(AuditOutcome.SUCCESS, 'ignored')).toBeNull();
+  });
+});
+
+describe('auditApprovedBy', () => {
+  it('is the approver, with how they approved when the details say so', () => {
+    expect(auditApprovedBy('Dana Moss', null)).toBe('Dana Moss');
+    expect(auditApprovedBy('Dana Moss', { allowedBy: 'for this chat' })).toBe('Dana Moss, for this chat');
+    expect(auditApprovedBy(null, { allowedBy: 'Memory rule “Always approve: restart spooler”' })).toBe(
+      'Memory rule “Always approve: restart spooler”',
+    );
+  });
+
+  it('is nothing without an approver or a text allowedBy', () => {
+    expect(auditApprovedBy(null, { allowedBy: { kind: 'SESSION' } })).toBeNull();
+    expect(auditApprovedBy('  ', ['allowedBy'])).toBeNull();
+  });
+});
+
+describe('auditFullRecord', () => {
+  it('keeps the stored fields in the backend order, null for those not given, nothing the API adds', () => {
+    const record = auditFullRecord({
+      eventId: 'ev-1',
+      action: 'ticket.update',
+      changes: { status: { before: 'A', after: 'B' } },
+    });
+    const keys = Object.keys(record);
+    expect(keys).toHaveLength(30);
+    expect(keys.slice(0, 4)).toEqual(['eventId', 'schemaVersion', 'occurredAt', 'action']);
+    expect(keys.at(-1)).toBe('changes');
+    expect(record.eventId).toBe('ev-1');
+    expect(record.reason).toBeNull();
+    expect(keys).not.toContain('actionLabel');
+    expect(keys).not.toContain('organization');
+  });
+});
+
+describe('auditChatLink', () => {
+  it('opens a technician’s Mingo chat', () => {
+    expect(auditChatLink({ targetType: 'DIALOG', targetId: 'dlg-7', actorType: AuditActorType.USER })).toEqual({
+      href: mingoDialogLink('dlg-7'),
+      mingoDialogId: 'dlg-7',
+    });
+  });
+
+  it('opens the ticket conversation of a chat with Fae', () => {
+    expect(auditChatLink({ targetType: 'DIALOG', targetId: 'dlg-8', actorType: AuditActorType.END_USER })).toEqual({
+      href: routes.tickets.dialog('dlg-8', { tab: 'chat' }),
+      mingoDialogId: null,
+    });
+  });
+
+  it('has no link for another target or a chat without an id', () => {
+    expect(auditChatLink({ targetType: 'TICKET', targetId: 't-1', actorType: AuditActorType.USER })).toBeNull();
+    expect(auditChatLink({ targetType: 'DIALOG', targetId: null, actorType: AuditActorType.USER })).toBeNull();
+  });
+});
+
+describe('stepsBackToAuditList', () => {
+  const at = (path: string) => ({ url: `https://tenant.example${path}` });
+  const list = at('/logs-page/?tab=audit&auditSearch=kai&auditCursor=c-2');
+  const event = (id: string) => at(`/logs-page/audit-event/?id=${id}`);
+
+  it('is one step when the list is right behind', () => {
+    expect(stepsBackToAuditList([at('/dashboard/'), list, event('a')], 2)).toBe(1);
+  });
+
+  it('walks back over events opened from a chain to the list', () => {
+    expect(stepsBackToAuditList([list, event('a'), event('b'), event('c')], 3)).toBe(3);
+  });
+
+  it('is nothing when the page behind is not the Audit log tab', () => {
+    expect(stepsBackToAuditList([at('/logs-page/'), event('a')], 1)).toBeNull();
+    expect(stepsBackToAuditList([list, at('/devices/details/?id=m-1'), event('a')], 2)).toBeNull();
+    expect(stepsBackToAuditList([event('a')], 0)).toBeNull();
+    expect(stepsBackToAuditList([{ url: null }, event('a')], 1)).toBeNull();
+  });
+});
+
+describe('auditEventMissing', () => {
+  it('reads an archived id and an unknown one from the error codes', () => {
+    expect(auditEventMissing(['AUDIT_EVENT_ARCHIVED'])).toBe('archived');
+    expect(auditEventMissing(['NOT_FOUND'])).toBe('not-found');
+  });
+
+  it('prefers the archive when both are there', () => {
+    expect(auditEventMissing(['NOT_FOUND', 'AUDIT_EVENT_ARCHIVED'])).toBe('archived');
+  });
+
+  it('is null for any other error, or none', () => {
+    expect(auditEventMissing(['INTERNAL_ERROR'])).toBeNull();
+    expect(auditEventMissing(['PINOT_QUERY_ERROR', 'DEVICE_NOT_FOUND'])).toBeNull();
+    expect(auditEventMissing([])).toBeNull();
+  });
+});

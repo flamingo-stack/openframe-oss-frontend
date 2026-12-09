@@ -53,6 +53,36 @@ const utcDateFmt = new Intl.DateTimeFormat(viewerLocale(), { dateStyle: 'short',
  */
 export const formatUtcDay = (input: DateInput | null | undefined): string => format(input, utcDateFmt);
 
+// The UTC clock for a record read the same by everyone (the audit event page): the day written out, the time with
+// seconds. The zone is not named here: the caller says "UTC" where the reader needs it.
+const utcDateTimeWithSecondsFmt = new Intl.DateTimeFormat(viewerLocale(), {
+  dateStyle: 'medium',
+  timeStyle: 'medium',
+  timeZone: 'UTC',
+});
+const utcTimeWithSecondsFmt = new Intl.DateTimeFormat(viewerLocale(), { timeStyle: 'medium', timeZone: 'UTC' });
+const utcMediumDayFmt = new Intl.DateTimeFormat(viewerLocale(), { dateStyle: 'medium', timeZone: 'UTC' });
+/** An instant's UTC calendar day as a key (never shown). */
+const utcDayKeyFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC' });
+
+/** An instant on the UTC clock: "29 Oct 2026, 09:32:41" (en-GB), "Oct 29, 2026, 9:32:41 AM" (en-US). */
+export const formatUtcDateTimeWithSeconds = (input: DateInput | null | undefined): string =>
+  format(input, utcDateTimeWithSecondsFmt);
+
+/** An instant's UTC time of day, with seconds: "09:32:41" (en-GB), "9:32:41 AM" (en-US). */
+export const formatUtcTimeWithSeconds = (input: DateInput | null | undefined): string =>
+  format(input, utcTimeWithSecondsFmt);
+
+/** An instant's UTC day, its month named: "29 Oct 2026" (en-GB), "Oct 29, 2026" (en-US). */
+export const formatUtcMediumDay = (input: DateInput | null | undefined): string => format(input, utcMediumDayFmt);
+
+/** Whether two instants fall on one UTC calendar day; false when either is missing or unparseable. */
+export const isSameUtcDay = (a: DateInput | null | undefined, b: DateInput | null | undefined): boolean => {
+  const first = toValidDate(a);
+  const second = toValidDate(b);
+  return first !== null && second !== null && utcDayKeyFmt.format(first) === utcDayKeyFmt.format(second);
+};
+
 export const formatTime = (input: DateInput | null | undefined): string => format(input, timeFmt);
 
 export const formatTimeWithSeconds = (input: DateInput | null | undefined): string => format(input, timeWithSecondsFmt);
