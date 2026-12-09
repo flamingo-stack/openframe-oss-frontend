@@ -44,6 +44,10 @@ describe('softwareListFilterOptions', () => {
     expect(options.os.length).toBeGreaterThan(0);
   });
 
+  it('offers only the desktop systems: `osTypes` rejects the phone platforms OsType also has', () => {
+    expect(softwareListFilterOptions(answered).os.map(option => option.value)).toEqual(['WINDOWS', 'MAC_OS']);
+  });
+
   it('takes the server word for a value this build does not know', () => {
     const options = softwareListFilterOptions({
       sources: [{ value: 'SNAP', label: 'Snap', count: 2 }],
