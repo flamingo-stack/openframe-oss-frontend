@@ -114,6 +114,11 @@ export const useMingoContextStore = create<MingoContextState>()(
         // a reload no detail page is mounted to re-assert or clear it — a
         // persisted value would ride out on messages as a phantom current view.
         partialize: state => ({ recentViews: state.recentViews }),
+        // 1 added the MDM_PROFILE kind. A version-0 list is valid here as it is; the version only stops a
+        // bundle from before it (rolled back to) reading MDM_PROFILE views it would send unfiltered.
+        version: 1,
+        migrate: (persisted, version) =>
+          (version === 0 ? persisted : { recentViews: [] }) as Pick<MingoContextState, 'recentViews'>,
       },
     ),
     { name: 'mingo-context-store' },

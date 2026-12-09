@@ -23,7 +23,6 @@ const enrollmentLabels: Readonly<Partial<Record<string, string>>> = {
   PENDING: 'Pending',
   LEAVING: 'Removing enrollment',
   REMOVED: 'Enrollment removed',
-  NOT_IN_SCOPE: 'Out of scope',
   NOT_SUPPORTED: 'Not supported',
   OTHER_MDM: 'Managed by another MDM',
   WIPED: 'Wiped',
