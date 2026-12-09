@@ -168,6 +168,15 @@ describe('completeUpload', () => {
     api.post.mockResolvedValueOnce({ ok: false, status: 404, data: { code: 'NOT_FOUND', attachmentId: 'att_2' } });
     await expect(complete('att_2')).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
+
+  it('throws a file the scan found malware in as blocked', async () => {
+    api.post.mockResolvedValueOnce({
+      ok: false,
+      status: 400,
+      data: { code: 'MALWARE_DETECTED', attachmentId: 'att_2' },
+    });
+    await expect(complete('att_2')).rejects.toMatchObject({ name: 'OpenFrameAttachmentUploadError', code: 'BLOCKED' });
+  });
 });
 
 describe('deleteUpload', () => {
@@ -208,6 +217,24 @@ describe('getStatuses', () => {
       { attachmentId: 'att_2', state: 'scanning' },
       { attachmentId: 'att_3', state: 'failed', error: 'TOO_LARGE' },
       { attachmentId: 'att_5', state: 'failed', error: 'UNREADABLE' },
+    ]);
+  });
+
+  it('distinguishes a file blocked by the scan from a failed scan', async () => {
+    api.post.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      data: [
+        { attachmentId: 'blocked', status: 'FAILED', errorCode: 'MALWARE_DETECTED' },
+        { attachmentId: 'unavailable', status: 'FAILED', errorCode: 'MALWARE_SCAN_FAILED' },
+      ],
+    });
+
+    const statuses = await createMingoAttachmentUploader('d-1').getStatuses(['blocked', 'unavailable'], signal);
+
+    expect(statuses).toEqual([
+      { attachmentId: 'blocked', state: 'failed', error: 'BLOCKED' },
+      { attachmentId: 'unavailable', state: 'failed', error: 'UPLOAD_FAILED' },
     ]);
   });
 

@@ -58,8 +58,8 @@ const SORT_OPTIONS: ReadonlyArray<{ value: TicketListSort['direction']; label: s
 
 /**
  * Modal hosting the customer/assignee/new-messages (and, for the table view,
- * status) filters. The board opens it on mobile only (its md+ filters are
- * inline); the table opens it on every breakpoint. Selection is buffered
+ * status) filters. Both the board and the table open it on every breakpoint,
+ * from the filter button beside the search. Selection is buffered
  * locally and flushed on Apply (FilterModal behavior).
  */
 export function TicketsFilterModal({

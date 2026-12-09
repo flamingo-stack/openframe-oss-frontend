@@ -35,11 +35,16 @@ describe('blockListRowOfField', () => {
 
 describe('blockListRowsOf', () => {
   it('opens one row per stored entry, pointing at it', () => {
-    expect(blockListRowsOf([{ id: 'e1', value: 'a.com' }])).toEqual([{ value: 'a.com', entryId: 'e1' }]);
+    expect(blockListRowsOf([{ id: 'e1', value: 'a.com' }])).toEqual([
+      { value: 'a.com', entry: { id: 'e1', value: 'a.com' } },
+    ]);
   });
 });
 
 describe('blockListDuplicates', () => {
+  const A = { id: 'e1', value: 'a.com' };
+  const B = { id: 'e2', value: 'b.com' };
+
   it('marks the later of two rows that differ only in case and spaces (QA Q6)', () => {
     expect(blockListDuplicates([{ value: 'UI-Check.Example.com' }, { value: ' ui-check.example.com' }])).toEqual([
       { index: 1, message: DUPLICATE_OF_ROW_MESSAGE },
@@ -47,8 +52,29 @@ describe('blockListDuplicates', () => {
   });
 
   it('says a row repeating a stored entry is already in the Block list', () => {
-    expect(blockListDuplicates([{ value: 'a.com', entryId: 'e1' }, { value: 'b.com' }, { value: 'A.com' }])).toEqual([
+    expect(blockListDuplicates([{ value: 'a.com', entry: A }, { value: 'b.com' }, { value: 'A.com' }])).toEqual([
       { index: 2, message: DUPLICATE_OF_STORED_MESSAGE },
+    ]);
+  });
+
+  it('says a row repeating an edited stored row is listed above, not in the Block list (QA 17tkuw6dfc6)', () => {
+    expect(blockListDuplicates([{ value: 'c.com', entry: A }, { value: 'C.com' }])).toEqual([
+      { index: 1, message: DUPLICATE_OF_ROW_MESSAGE },
+    ]);
+  });
+
+  it('marks the edited row, not the kept entry below it, when an edit repeats a stored entry', () => {
+    expect(
+      blockListDuplicates([
+        { value: 'b.com', entry: A },
+        { value: 'b.com', entry: B },
+      ]),
+    ).toEqual([{ index: 0, message: DUPLICATE_OF_STORED_MESSAGE }]);
+  });
+
+  it('marks a new row above a kept entry it repeats, not the entry', () => {
+    expect(blockListDuplicates([{ value: 'B.com' }, { value: 'b.com', entry: B }])).toEqual([
+      { index: 0, message: DUPLICATE_OF_STORED_MESSAGE },
     ]);
   });
 

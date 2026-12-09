@@ -30,6 +30,14 @@ const OUT_PATH = resolve(ROOT, 'src/generated/schema-enums.ts');
 const sdl = readFileSync(SCHEMA_PATH, 'utf-8');
 const doc = parse(sdl);
 
+// The backend writes some enums as `extend enum` (mdm.graphqls adds phone platforms to OsType). An introspected
+// schema has them merged in, but a hand-pasted one keeps the extension, whose values this script would drop
+// while relay-compiler still types them.
+const extensions = doc.definitions.filter(d => d.kind === 'EnumTypeExtension').map(d => d.name.value);
+if (extensions.length > 0) {
+  throw new Error(`schema.graphql has \`extend enum\` for ${extensions.join(', ')}: merge the values into the enum.`);
+}
+
 const enums = doc.definitions
   .filter(d => d.kind === 'EnumTypeDefinition')
   .sort((a, b) => a.name.value.localeCompare(b.name.value));

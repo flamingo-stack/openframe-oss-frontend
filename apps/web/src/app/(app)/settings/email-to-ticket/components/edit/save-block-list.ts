@@ -28,8 +28,7 @@ export async function saveBlockList(
 ): Promise<BlockListSaveResult> {
   const { remove: toRemove, add: toAdd } = blockListChanges(stored, rows);
   const removed = new Set<string>();
-  const unlinked = () =>
-    rows.map(row => ({ ...row, entryId: row.entryId && removed.has(row.entryId) ? undefined : row.entryId }));
+  const unlinked = () => rows.map(row => (row.entry && removed.has(row.entry.id) ? { value: row.value } : row));
   const remaining = () => stored.filter(entry => !removed.has(entry.id));
 
   for (const entry of toRemove) {
@@ -48,7 +47,7 @@ export async function saveBlockList(
       continue;
     }
     added.push(outcome.entry);
-    next[index] = { value: outcome.entry.value, entryId: outcome.entry.id };
+    next[index] = { value: outcome.entry.value, entry: outcome.entry };
   }
   return {
     stored: [...remaining(), ...added],
