@@ -43,8 +43,8 @@ export function refreshIncidentDialog(
   return queryClient.fetchQuery({ ...latestIncidentDialogQuery(insightId), staleTime: 0 });
 }
 
-export function useLatestIncidentDialog(insightId: string): IncidentDialogSession | null | undefined {
-  return useQuery(latestIncidentDialogQuery(insightId)).data;
+export function useLatestIncidentDialog(insightId: string) {
+  return useQuery(latestIncidentDialogQuery(insightId));
 }
 
 /** Per incident: the chat, null for none, undefined while the lookup is pending. */

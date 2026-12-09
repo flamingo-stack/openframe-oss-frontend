@@ -23,6 +23,17 @@ interface TransitionRefresh {
 }
 
 /** Relay coalesces identical reads, so a status-triggered refresh waits for the earlier read to finish. */
+function nextRefreshDelay(
+  now: number,
+  fastRefreshUntil: number,
+  refreshAfterTransition: boolean,
+  pending: boolean,
+  visible: boolean,
+): number | undefined {
+  if (!refreshAfterTransition && (!pending || !visible)) return undefined;
+  return now < fastRefreshUntil ? FAST_REFRESH_INTERVAL_MS : SLOW_REFRESH_INTERVAL_MS;
+}
+
 export function useIncidentSummaryRefresh(
   query: GraphQLTaggedNode,
   { incidentId, refreshRequest }: IncidentMingoSummaryProps,
@@ -61,10 +72,15 @@ export function useIncidentSummaryRefresh(
     }
 
     function scheduleRefresh() {
-      if (!stopped && (needsTransitionRefresh() || (pending && document.visibilityState !== 'hidden'))) {
-        const interval = Date.now() < fastRefreshUntil ? FAST_REFRESH_INTERVAL_MS : SLOW_REFRESH_INTERVAL_MS;
-        timer = setTimeout(refresh, interval);
-      }
+      if (stopped) return;
+      const delay = nextRefreshDelay(
+        Date.now(),
+        fastRefreshUntil,
+        needsTransitionRefresh(),
+        pending,
+        document.visibilityState !== 'hidden',
+      );
+      if (delay !== undefined) timer = setTimeout(refresh, delay);
     }
 
     function clearRefreshTimer() {

@@ -2,7 +2,7 @@
 
 import { TitleBlock } from '@flamingo-stack/openframe-frontend-core';
 import { OPENFRAME_RECORD_KIND } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
-import { AgentMark, LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
+import { AgentMark, LoadingSuspense, TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
 import { TagIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button, type PageActionButton, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { memo, type ReactNode, useState } from 'react';
@@ -198,10 +198,29 @@ function IncidentSummaryLive({ incidentId }: IncidentDetailsViewProps) {
   return <IncidentSummaryCard incident={incident} assigneeSlot={<IncidentAssignee incident={incident} />} />;
 }
 
-function IncidentMingoSummaryAction({ incidentId }: IncidentDetailsViewProps) {
+function IncidentMingoSummaryAction(props: IncidentDetailsViewProps) {
+  return (
+    <LoadingSuspense as="span" className="contents" status={false}>
+      <IncidentMingoSummaryActionReader {...props} />
+    </LoadingSuspense>
+  );
+}
+
+function IncidentMingoSummaryActionReader(props: IncidentDetailsViewProps) {
+  if (useLoadingScope()) return <TextLineSkeleton className="h-10 w-40" />;
+  return <IncidentMingoSummaryActionLive {...props} />;
+}
+
+function IncidentMingoSummaryActionLive({ incidentId }: IncidentDetailsViewProps) {
   const mingoControls = useFixWithMingo();
   const incident = useIncident(incidentId);
-  const session = useLatestIncidentDialog(mingoIncidentId(incident));
+  const { data: session, isPending, isError, refetch } = useLatestIncidentDialog(mingoIncidentId(incident));
+  if (useLoadingScope() || isPending) {
+    return <TextLineSkeleton className="h-10 w-40" />;
+  }
+  if (isError && session === undefined) {
+    return <Button variant="outline" size="small" onClick={() => void refetch()}>Retry Mingo session lookup</Button>;
+  }
   const { label, ...action } = mingoActionFor(incident, session, mingoControls);
   return (
     <Button
@@ -209,7 +228,7 @@ function IncidentMingoSummaryAction({ incidentId }: IncidentDetailsViewProps) {
       variant="outline"
       size="small"
       leftIcon={MINGO_ICON}
-      className="h-10 whitespace-nowrap px-[var(--spacing-system-m)] normal-case text-h4 md:h-10"
+      className="h-10 whitespace-nowrap px-[var(--spacing-system-m)] normal-case text-h4"
     >
       {label}
     </Button>
@@ -281,11 +300,7 @@ export const IncidentDetailsView = memo(function IncidentDetailsViewImpl({ incid
           <IncidentMingoSummary
             incidentId={incidentId}
             refreshRequest={summaryRefresh}
-            action={
-              <LoadingSuspense as="span" className="contents" fallback={<></>} status={false}>
-                <IncidentMingoSummaryAction incidentId={incidentId} />
-              </LoadingSuspense>
-            }
+            action={<IncidentMingoSummaryAction incidentId={incidentId} />}
           />
           <IncidentSummary incidentId={incidentId} />
           <IncidentNotes incidentId={incidentId} />

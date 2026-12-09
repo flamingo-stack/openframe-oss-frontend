@@ -267,13 +267,24 @@ function InsightGroupChip({ id }: { id: string }) {
   );
 }
 
+function InsightGroupChipLoader({ id }: { id: string }) {
+  return (
+    <LoadingSuspense as="span" className="contents" status={false}>
+      <InsightGroupChipReader id={id} />
+    </LoadingSuspense>
+  );
+}
+
+function InsightGroupChipReader({ id }: { id: string }) {
+  if (useLoadingScope()) return <RecordChip type={OPENFRAME_RECORD_TYPE.INSIGHT} id={id} label="" loading />;
+  return <InsightGroupChip id={id} />;
+}
+
 function InsightFallback({ id, fallbackLabel }: Pick<GraphqlMentionChipProps, 'id' | 'fallbackLabel'>) {
   const type = OPENFRAME_RECORD_TYPE.INSIGHT;
   return (
     <ErrorBoundary fallback={<RecordChip type={type} id={id} label={fallbackLabel || id} href={null} />}>
-      <LoadingSuspense as="span" className="contents" status={false}>
-        <InsightGroupChip id={id} />
-      </LoadingSuspense>
+      <InsightGroupChipLoader id={id} />
     </ErrorBoundary>
   );
 }

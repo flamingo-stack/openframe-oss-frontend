@@ -40,7 +40,7 @@ vi.mock('react-relay', async importOriginal => {
 
 vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => undefined }));
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => true }));
-const mingo = vi.hoisted(() => ({ start: vi.fn(), lookup: vi.fn(() => null), trackOpenView: vi.fn() }));
+const mingo = vi.hoisted(() => ({ start: vi.fn(), lookup: vi.fn(() => ({ data: null, isPending: false, isError: false, refetch: vi.fn() })), trackOpenView: vi.fn() }));
 vi.mock('../../mingo/context/use-track-open-view', () => ({ useTrackOpenView: mingo.trackOpenView }));
 
 vi.mock('../hooks/use-fix-with-mingo', () => ({

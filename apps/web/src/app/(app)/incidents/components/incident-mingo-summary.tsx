@@ -1,6 +1,6 @@
 'use client';
 
-import { AgentMark, LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
+import { AgentMark, LoadingSuspense, TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
 import { Button, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { ReactNode } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
@@ -35,7 +35,7 @@ const SUMMARY_FRAME = 'overflow-hidden rounded-md border border-ods-border bg-od
 
 /** A slow or unavailable summary leaves the existing incident details usable. */
 export function IncidentMingoSummary(props: IncidentMingoSummaryCardProps) {
-  if (useLoadingScope()) return null;
+  if (useLoadingScope()) return <IncidentMingoSummarySkeleton />;
 
   return (
     <ContentErrorBoundary
@@ -50,10 +50,31 @@ export function IncidentMingoSummary(props: IncidentMingoSummaryCardProps) {
         />
       )}
     >
-      <LoadingSuspense className="contents" fallback={<></>} status={false}>
-        <IncidentMingoSummaryLive {...props} />
-      </LoadingSuspense>
+      <IncidentMingoSummaryLoader {...props} />
     </ContentErrorBoundary>
+  );
+}
+
+function IncidentMingoSummaryLoader(props: IncidentMingoSummaryCardProps) {
+  return (
+    <LoadingSuspense className="contents" status={false}>
+      <IncidentMingoSummaryReader {...props} />
+    </LoadingSuspense>
+  );
+}
+
+function IncidentMingoSummaryReader(props: IncidentMingoSummaryCardProps) {
+  if (useLoadingScope()) return <IncidentMingoSummarySkeleton />;
+  return <IncidentMingoSummaryLive {...props} />;
+}
+
+function IncidentMingoSummarySkeleton() {
+  return (
+    <section aria-label="Mingo incident summary" aria-busy="true" className={SUMMARY_FRAME}>
+      <div className="px-[var(--spacing-system-m)] py-[var(--spacing-system-s)] text-h6">
+        <TextLineSkeleton className="w-32" />
+      </div>
+    </section>
   );
 }
 
