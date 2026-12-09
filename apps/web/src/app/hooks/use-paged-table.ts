@@ -78,3 +78,14 @@ export function usePagedTable({
 
   return { pager: pager.footerProps(pageInfo), refresh: control };
 }
+
+/**
+ * A paged table's row above the rows before its first page answers: the pager waiting (`null`) and the auto-refresh
+ * picker on the URL's interval, the loaded table's own controls. Without them the loading table drew a bare count and
+ * the loaded one added the picker and the pager, so the rows jumped down when the page landed (and further on a narrow
+ * table, where the pager wraps under the range). No timer runs here: the loaded table's `usePagedTable` runs it.
+ */
+export function useLoadingPagedTable(prefix?: string): { pager: null; refresh: UseAutoRefreshReturn['control'] } {
+  const { control } = useAutoRefresh({ prefix });
+  return { pager: null, refresh: control };
+}

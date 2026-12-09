@@ -129,16 +129,19 @@ function ProfileDetailContent({ profile, incidentRule }: { profile: Profile; inc
     resetOptions: { keepDirtyValues: true },
   });
 
-  function cancelEditing() {
-    reset({ organizationIds: [...profile.organizationIds], incidentRule });
+  function finishEditing(values: ProfileAssignment) {
+    reset(values, { keepDirtyValues: false });
     setEditing(false);
+  }
+
+  function cancelEditing() {
+    finishEditing({ organizationIds: [...profile.organizationIds], incidentRule });
   }
 
   async function updateProfile(values: ProfileAssignment) {
     try {
       await update.mutateAsync({ id: profile.id, ...values });
-      reset(values);
-      setEditing(false);
+      finishEditing(values);
       toast({ title: 'Configuration profile updated', variant: 'success' });
     } catch (error) {
       toast({

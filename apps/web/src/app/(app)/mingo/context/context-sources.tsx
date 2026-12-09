@@ -27,6 +27,7 @@ import {
   TimerIcon,
   UserIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { useMemo } from 'react';
 import { KB_ITEM_ICON } from '@/app/(app)/knowledge-base/components/shared/knowledge-base-item-icon';
 import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
 import { KnowledgeBaseItemType } from '@/generated/schema-enums';
@@ -150,22 +151,21 @@ const KIND_FLAG: Partial<Record<OpenFrameRecordKind, ModuleFlag>> = {
 };
 
 /**
- * The picker's list, shaped by the flags. The compiler memoizes the filter on
- * the flag booleans, so the picker config that memoizes on the result stays
- * put while the flags hold still. Appearing late is fine here: an entry absent
- * until its flag answers changes nothing else, and a mention already in a chat
- * renders as a chip regardless (`renderMingoRecordChip` dispatches by type, not
- * by this list).
+ * The picker keeps the same configuration while a tenant's available modules
+ * stay the same. Existing mentions render through `renderMingoRecordChip`.
  */
 export function useMingoContextEntityTypes(): ChatContextEntityType[] {
-  const enabled: Record<ModuleFlag, boolean> = {
-    insights: useFeatureFlag('insights'),
-    'software-management': useFeatureFlag('software-management'),
-  };
+  const insights = useFeatureFlag('insights');
+  const softwareManagement = useFeatureFlag('software-management');
   const windowsMdmProfiles = useFeatureFlag('windows-mdm-profiles');
-  return MINGO_CONTEXT_ENTITY_TYPES.filter(t => {
-    if (t.type === MDM_PROFILE_CONTEXT_KIND) return isSaasTenantMode() && windowsMdmProfiles;
-    const flag = KIND_FLAG[t.type as OpenFrameRecordKind];
-    return flag === undefined || enabled[flag];
-  });
+  const profilesAvailable = isSaasTenantMode() && windowsMdmProfiles;
+
+  return useMemo(() => {
+    const enabled: Record<ModuleFlag, boolean> = { insights, 'software-management': softwareManagement };
+    return MINGO_CONTEXT_ENTITY_TYPES.filter(({ type }) => {
+      if (type === MDM_PROFILE_CONTEXT_KIND) return profilesAvailable;
+      const flag = KIND_FLAG[type as OpenFrameRecordKind];
+      return flag === undefined || enabled[flag];
+    });
+  }, [insights, softwareManagement, profilesAvailable]);
 }

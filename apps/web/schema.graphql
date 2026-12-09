@@ -250,6 +250,24 @@ type BillingProvisioningStatus {
   message: String!
 }
 
+"""AI tokens granted to the tenant by hand, and what is left of them."""
+type BonusTokenGrant {
+  grantedAt: Instant!
+  tokensGranted: Long!
+  tokensRemaining: Long!
+
+  """True when what is left burns at the end of the current billing period."""
+  burnsAtPeriodEnd: Boolean!
+
+  """
+  The first instant a grant given until a date is gone; null when it burns at period end or is kept until spent.
+  """
+  expiresAt: Instant
+
+  """The last day a grant given until a date can be spent; null otherwise."""
+  validUntil: Date
+}
+
 """
 BREW only — the same name can exist as both a formula and a cask; other managers ignore it.
 """
@@ -277,12 +295,7 @@ input CancelSubscriptionInput {
 input CheckoutInput {
   products: [ProductCheckoutInput!]!
   discountCode: String
-  """
-  Whether to keep the bank topped up automatically once the subscription is running. A switch and
-  nothing else: what it charges is the token amount above, and the level it fires at is a fifth of
-  that. Set when the checkout completes, so a checkout that is abandoned leaves no arrangement behind.
-  """
-  autoTopUpEnabled: Boolean
+
   """
   Money to put towards AI tokens as part of this checkout. Required, and at least the configured
   minimum, unless the requirement is switched off by configuration: a subscription that starts with an
@@ -290,6 +303,14 @@ input CheckoutInput {
   invoice, and the tokens land when it is paid.
   """
   tokenAmountUsd: Float
+
+  """
+  Whether to keep the bank topped up automatically once the subscription is running. A switch and
+  nothing else: what it charges is the token amount above, and the level it fires at is a fifth of
+  that. Set when the checkout completes, so a checkout that is abandoned leaves no arrangement behind.
+  """
+  autoTopUpEnabled: Boolean
+
   """
   The buyer's country (ISO 3166-1 alpha-2), asked before Checkout. It decides whether a tax ID is
   required and starts the address on the payment page, where the buyer can still change it.
@@ -2873,10 +2894,8 @@ type Mutation {
   """ STUB until CU-17tkuw66n94: always a top-level NOT_IMPLEMENTED error"""
   runForwardingTest(input: MailboxIdInput!): MailboxPayload!
 
-  """ STUB until CU-17tkuw66n95: always a top-level NOT_IMPLEMENTED error"""
   startSendAsSignIn(input: StartSendAsSignInInput!): StartSendAsSignInPayload!
 
-  """ STUB until CU-17tkuw66n95: always a top-level NOT_IMPLEMENTED error"""
   signOutSendAs(input: MailboxIdInput!): MailboxPayload!
   activateMailbox(input: ActivateMailboxInput!): MailboxPayload!
   updateMailbox(input: UpdateMailboxInput!): MailboxPayload!
@@ -3410,7 +3429,10 @@ type PendingInvoice {
   """Due date for send_invoice mode, null when Stripe auto-charges."""
   dueDate: Instant
 
-  """Long-lived Stripe-hosted URL where the customer can pay."""
+  """
+  Long-lived Stripe-hosted URL where the customer can pay. Null until Stripe finalizes the invoice,
+  and for good on one that settles straight out of draft.
+  """
   hostedInvoiceUrl: String
 
   """
@@ -3418,7 +3440,10 @@ type PendingInvoice {
   """
   invoiceNumber: String
 
-  """When the invoice first appeared in our store."""
+  """
+  When Stripe created the invoice (follows a Stripe test clock). Invoices recorded before this was
+  introduced carry the time they first reached our store.
+  """
   createdAt: Instant!
 
   """When the invoice was last updated in our store."""
@@ -3431,8 +3456,12 @@ enum PriceModel {
 }
 
 type PriceTier {
-  from: Int!
-  upTo: Int
+  """
+  First quantity this rate applies to. A Long because a token tier is counted in tokens: at ten dollars a
+  million, a ten-thousand-dollar tier already stands at a billion, well past what an Int can hold.
+  """
+  from: Long!
+  upTo: Long
   unitPrice: Float!
 }
 
@@ -3459,7 +3488,14 @@ input ProductCheckoutInput {
   productName: OpenframeProduct!
   packageOptionId: String
   quantity: Int
-  payAsYouGoEnabled: Boolean = true
+
+  """
+  Whether the product is billed by the meter beyond its allowance. Leave it out and the product decides:
+  on for a metered product, off for one sold in advance. There is no default here because a single one
+  could only ever be right for one kind, and asking for the meter on a product sold in advance is
+  refused rather than quietly ignored.
+  """
+  payAsYouGoEnabled: Boolean
   enabled: Boolean = true
 }
 
@@ -6406,6 +6442,13 @@ type SubscriptionDetail {
   currentPeriodEnd: Date
 
   """
+  When the invoice for the period that just closed must be paid, while it is still unpaid. Empty when
+  nothing is outstanding — everything settled, or the invoice not issued yet — and empty for a
+  subscription Stripe charges itself, which asks nobody for anything and so has no date to meet.
+  """
+  invoiceDueDate: Date
+
+  """
   When the subscription will actually be terminated. Non-null only for PENDING_CANCELLATION / CANCELED.
   """
   cancellationEffectiveAt: Date
@@ -6414,8 +6457,12 @@ type SubscriptionDetail {
   discounts: [SubscriptionDiscount!]!
 
   """
-  Full history of the tenant's Stripe invoices, newest first. Each carries a `status`; the ones still
-  awaiting payment are those with status OPEN. Empty only when the tenant has no invoices at all.
+  This subscription's Stripe invoices, newest first, together with the ones raised on the customer
+  outside any cycle (a token purchase). Each carries a `status`; the ones still awaiting payment are
+  those with status OPEN. Empty when there are none.
+  
+  Nullable, and resolved on its own: whatever goes wrong while reading invoices must stop here rather
+  than take the subscription — its plan, its status, its usage — down with it.
   """
   pendingInvoices: [PendingInvoice!]
 
@@ -6446,12 +6493,6 @@ type SubscriptionDetail {
   a real cap: nothing beyond the free tokens may be spent.
   """
   aiSpendCapUsd: Float
-  """
-  When the invoice for the period that just closed must be paid, while it is still unpaid. Empty when
-  nothing is outstanding — everything settled, or the invoice not issued yet — and empty for a
-  subscription Stripe charges itself, which asks nobody for anything and so has no date to meet.
-  """
-  invoiceDueDate: Date
 }
 
 type SubscriptionDiscount {
@@ -6567,11 +6608,7 @@ type SubscriptionUsage {
   What the AI overage accrued so far costs, in USD. This is what aiSpendCapUsd is measured against.
   """
   aiSpendUsd: Float!
-  """
-  What those tokens are worth, priced at the rate each pack was bought at and excluding tax. Zero
-  whenever purchasedTokensRemaining is, so the two never contradict each other.
-  """
-  purchasedTokensRemainingUsd: Float!
+
   """
   Prepaid tokens still available, net of anything owed, and never below zero: a tenant that kept working
   through an automatic top-up has nothing left to spend rather than a negative amount of it. What it owes
@@ -6580,10 +6617,21 @@ type SubscriptionUsage {
   purchasedTokensRemaining: Long!
 
   """
+  What those tokens are worth, priced at the rate each pack was bought at and excluding tax. Zero
+  whenever purchasedTokensRemaining is, so the two never contradict each other.
+  """
+  purchasedTokensRemainingUsd: Float!
+
+  """
   Every purchased pack that can still be spent, oldest first (the order tokens are used in), with when it
   expires. Packs past their expiry are not listed. Remaining is per pack, before any debt is settled.
   """
   purchasedTokenPacks: [PurchasedTokenPack!]!
+
+  """
+  AI tokens granted by hand, oldest first; never part of aiTokensFree nor of the purchased figures.
+  """
+  bonusTokenGrants: [BonusTokenGrant!]!
 }
 
 """ Tag key definition (shared across all entity types)"""
@@ -8664,6 +8712,7 @@ enum HeldEmailReason {
   FAILED_DMARC
   FORWARDED_BY_HAND
   LOOP
+  UNVERIFIED_SENDER
 }
 
 type HeldEmailResolution {
@@ -8794,7 +8843,6 @@ enum SendAsSignInOutcome {
 
 input StartSendAsSignInInput {
   mailboxId: ID!
-  returnUrl: String
 }
 
 type StartSendAsSignInPayload {

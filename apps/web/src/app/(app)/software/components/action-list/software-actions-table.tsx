@@ -26,7 +26,7 @@ import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-
 import { openRowColumn } from '@/app/components/shared/open-row-column';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
-import { usePagedTable } from '@/app/hooks/use-paged-table';
+import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { SoftwareActionStatus } from '@/generated/schema-enums';
 import { routes } from '@/lib/routes';
@@ -217,6 +217,8 @@ function SoftwareActionsTableLoading(props: SoftwareActionsTableProps) {
 }
 
 function SoftwareActionsTableReader(props: SoftwareActionsTableProps) {
+  // A top-level page (no prefix): the loaded table's row above the rows, the pager waiting and the auto-refresh picker.
+  const controls = useLoadingPagedTable(undefined);
   if (useLoadingScope()) {
     return (
       <SoftwareActionsRows
@@ -224,7 +226,7 @@ function SoftwareActionsTableReader(props: SoftwareActionsTableProps) {
         rows={NO_ITEMS}
         totalCount={0}
         filterOptions={UNREAD_FILTER_OPTIONS}
-        pager={null}
+        {...controls}
       />
     );
   }

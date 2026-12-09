@@ -2,15 +2,18 @@
 
 /**
  * useTicketClientChat: a ticket's client chat (the end user, Fae and the technicians) on the lib's chat engine, the one
- * web chat every app runs. This file is the engine's configuration and nothing else:
+ * web chat every app runs. This file is the engine's configuration, and what of the engine it hands the page:
  *
  *   transport  the JetStream live tail of the dialog's `message` subject (it replays a gap and drops a redelivery
- *              itself), and the ai-agent's send / approve / reject commands;
+ *              itself), and the ai-agent's send / approve / reject commands; with email-to-ticket a send goes by email
+ *              while the composer is on it, a refused reply is taken back (`sendRefused`), and a stored one is read
+ *              back from history, so its bubble becomes the email it is;
  *   history    the dialog's persisted client-chat pages, read with the lib's GraphQL document;
- *   store      `ticketChatStore`, the client side of the dialog's two sides.
+ *   store      `ticketChatStore`, the client side of the dialog's two sides;
+ *   actions    the engine's, without the thread's ask and suggestion answers while a send would go by email.
  *
- * The engine applies the direct-mode barrier, rejects a pending approval when the technician writes over it, closes the
- * turn on the technician's own direct echo and reads the model badge from the newest answer of the history.
+ * The engine applies the direct-mode barrier, rejects a pending approval when the technician writes over it in chat,
+ * closes the turn on the technician's own direct echo and reads the model badge from the newest answer of the history.
  */
 
 import {
@@ -21,7 +24,7 @@ import {
   useChatEngine,
 } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   type SupportedModelsByProvider,
   getModelLabelByName,
@@ -33,6 +36,9 @@ import { useNatsAppConfig } from '@/lib/nats/nats-app-config';
 import { useAuthStore } from '@/stores';
 import { postMingoGraphql } from '../../mingo/hooks/use-mingo-unified-chat-state';
 import { ASSISTANT_CONFIG, CHAT_TYPE, NATS_TOPICS, OWNER_TYPE } from '../constants';
+import { isEmailReplyRefusal } from '../email/send-ticket-reply';
+import { useEmailReplyPublisher } from '../email/use-email-reply-publisher';
+import type { TicketChatEmail } from '../email/use-ticket-email-side';
 import { ticketService } from '../services';
 import { ticketChatStore } from '../stores/ticket-chat-store';
 
@@ -81,8 +87,11 @@ interface UseTicketClientChatOptions {
   modelsByProvider: SupportedModelsByProvider | undefined;
   /** An approval was answered: the ticket's status lock and transitions moved. */
   onApprovalAnswered: () => void;
-  /** Emails draw as emails. Only where the backend runs email-to-ticket (the `email-to-ticket` flag). */
-  email?: boolean;
+  /**
+   * Email-to-ticket (the `email-to-ticket` flag): emails draw as emails, and a message the composer sends by email goes
+   * out as a reply by email (`sendTicketReply`) instead of a chat message.
+   */
+  email: TicketChatEmail;
 }
 
 export function useTicketClientChat({
@@ -92,18 +101,40 @@ export function useTicketClientChat({
   baselineModel,
   modelsByProvider,
   onApprovalAnswered,
-  email = false,
+  email,
 }: UseTicketClientChatOptions): UnifiedChatState {
   const { toast } = useToast();
   const { getWsUrl, onBeforeReconnect } = useNatsAppConfig();
+  const publisher = useEmailReplyPublisher();
+  // Read at send time, so the transport (and the live tail under it) is not rebuilt when the composer's channel moves.
+  const emailSend = useRef({ email, publisher });
+  // The engine's history reread, set once the engine below exists; a send only runs after that.
+  const reloadThread = useRef<(() => void) | undefined>(undefined);
+  useEffect(() => {
+    emailSend.current = { email, publisher };
+  });
 
   const transport = useMemo<ChatTransport>(
     () => ({
       replays: true,
       useLiveTail: jetStreamLiveTail({ getNatsWsUrl: getWsUrl, topic: NATS_TOPICS.MESSAGE, onBeforeReconnect }),
       publish: async (text, options) => {
+        const { email: side, publisher: replies } = emailSend.current;
+        const route = side.replyRoute;
+        if (route) {
+          const sent = await replies.publishEmail(side.ticketId, route, text.trim());
+          // The engine drew the send as a chat bubble: text alone. The stored reply is an email, its envelope and
+          // delivery state only in history, and no chunk of the live tail replaces the bubble with it. Read the thread
+          // again, so it shows the email at once instead of after a reload of the page.
+          reloadThread.current?.();
+          return sent;
+        }
         if (!options.dialogId) return false;
-        await ticketService.sendMessage(options.dialogId, text.trim(), CHAT_TYPE.CLIENT);
+        try {
+          await ticketService.sendMessage(options.dialogId, text.trim(), CHAT_TYPE.CLIENT);
+        } catch (error) {
+          throw side.enabled ? replies.chatSendFailure(side.ticketId, error) : error;
+        }
         return true;
       },
       approve: async requestId => {
@@ -123,10 +154,10 @@ export function useTicketClientChat({
     [modelsByProvider],
   );
 
-  return useChatEngine(
+  const chat = useChatEngine(
     {
       transport,
-      history: { fetchDialogMessages: email ? fetchClientChatHistoryWithEmail : fetchClientChatHistory },
+      history: { fetchDialogMessages: email.enabled ? fetchClientChatHistoryWithEmail : fetchClientChatHistory },
       store: ticketChatStore,
       side: 'client',
       dialogId,
@@ -136,7 +167,11 @@ export function useTicketClientChat({
       displayApprovalTypes: DISPLAY_APPROVAL_TYPES,
       directMode: isDirectMode,
       directMessages: { ownDirectOwnerType: OWNER_TYPE.ADMIN, ownUserId },
-      sendSupersedesPending: true,
+      // The backend rejects a pending approval under a chat message, and leaves it pending under a reply by email.
+      sendSupersedesPending: !email.replyRoute,
+      // A reply the server refused (by email, or by chat that cannot reach the requester) stored nothing: its bubble is
+      // taken back (the toast says why).
+      sendRefused: isEmailReplyRefusal,
       historyModelLabel,
       modelProvider: baselineModel?.provider ?? null,
       modelLabel: baselineModel?.displayName ?? null,
@@ -151,4 +186,12 @@ export function useTicketClientChat({
     },
     { active: !!dialogId },
   );
+  useEffect(() => {
+    reloadThread.current = chat.reloadHistory;
+  });
+  // An ask card's answer and a suggestion's prompt are sends of the engine too, so on email they would reach the
+  // requester as a reply by email. The lib has no read-only form for them: without its action an ask card is locked
+  // under its "already answered" hint, and a suggestion chip is still drawn but does nothing.
+  if (!email.replyRoute) return chat;
+  return { ...chat, actions: { ...chat.actions, selectAsk: undefined, pickSuggestion: undefined } };
 }

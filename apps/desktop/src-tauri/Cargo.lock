@@ -150,8 +150,8 @@ dependencies = [
 
 [[package]]
 name = "async-nats"
-version = "0.53.0"
-source = "git+https://github.com/flamingo-stack/nats.rs.git?branch=main#e64d6b858758dd7e38f9024dd8e9b71d0a62cbf4"
+version = "0.53.1"
+source = "git+https://github.com/flamingo-stack/nats.rs.git?branch=main#54d884cad95605a101fd094c89fdea6916a12f28"
 dependencies = [
  "base64 0.22.1",
  "bytes",
@@ -2766,6 +2766,24 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
+name = "openframe-common"
+version = "0.1.0"
+source = "git+https://github.com/flamingo-stack/openframe-oss-lib.git?tag=v0.0.67#49f80d618fae2ee164cfc18aa54bb97281279b43"
+dependencies = [
+ "base64 0.21.7",
+ "block2",
+ "objc2",
+ "objc2-foundation",
+ "objc2-user-notifications",
+ "percent-encoding",
+ "rand 0.8.6",
+ "serde",
+ "serde_json",
+ "windows 0.61.3",
+ "winreg 0.52.0",
+]
+
+[[package]]
 name = "openframe-console"
 version = "0.1.0"
 dependencies = [
@@ -2775,10 +2793,9 @@ dependencies = [
  "futures",
  "libc",
  "log",
- "objc2",
  "objc2-app-kit",
  "objc2-foundation",
- "objc2-user-notifications",
+ "openframe-common",
  "percent-encoding",
  "rand 0.8.6",
  "reqwest 0.12.28",
@@ -2791,6 +2808,7 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
  "tokio",
+ "tracing",
  "url",
  "uuid",
  "windows 0.61.3",
@@ -5025,6 +5043,7 @@ version = "0.1.44"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "63e71662fa4b2a2c3a26f570f037eb95bb1f85397f3cd8076caed2f026a6d100"
 dependencies = [
+ "log",
  "pin-project-lite",
  "tracing-attributes",
  "tracing-core",
@@ -5529,7 +5548,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.48.0",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]

@@ -21,6 +21,10 @@
 // notification platform rather than in a stack trace — stay testable on the host
 // the rest of CI already uses.
 
+use openframe_common::notify::{
+    self,
+    toast::{Action as ToastButton, Activation, ButtonStyle, Hint, Input, Scenario, Toast},
+};
 use percent_encoding::utf8_percent_encode;
 #[cfg(target_os = "windows")]
 use tauri::{AppHandle, Manager};
@@ -51,7 +55,7 @@ const REPLY_ACTION: &str = "reply";
 /// limits carry the worst-case expansion rather than the nominal length: a title
 /// lands in the document once escaped **and** once percent-encoded per button,
 /// which for an approval toast is three copies at up to ~12 bytes per character,
-/// and `escape_xml` turns a single `'` into six. The one test that matters here
+/// and XML escaping turns a single `'` into six. The one test that matters here
 /// is `a_toast_stays_well_inside_the_payload_cap`, which feeds the worst case
 /// rather than the nominal one — a toast over the platform's ~5 KB cap is not
 /// rejected loudly, it simply never appears.
@@ -120,59 +124,32 @@ pub(crate) fn post(
     let tag =
         crate::notification_actions::approval_request_id(click.as_ref()).map(|key| toast_tag(&key));
 
-    std::thread::spawn(
-        move || match show(&app_id, &xml, tag.as_deref(), delivery) {
-            Ok(()) => log::info!("[notifications] toast fired: {title} ({delivery:?})"),
-            Err(err) => log::warn!("[notifications] toast show failed: {err:?}"),
-        },
-    );
+    std::thread::spawn(move || show(&app_id, &xml, tag.as_deref(), &title, delivery));
 }
 
+/// A tagged toast replaces the one carrying that tag; an update also skips the
+/// banner (only once the tag landed). A failed tag or silencing never drops the toast.
 #[cfg(target_os = "windows")]
-fn show(
-    app_id: &str,
-    xml: &str,
-    tag: Option<&str>,
-    delivery: Delivery,
-) -> windows::core::Result<()> {
-    use windows::core::HSTRING;
-    use windows::Data::Xml::Dom::XmlDocument;
-    use windows::UI::Notifications::{ToastNotification, ToastNotificationManager};
+fn show(app_id: &str, xml: &str, tag: Option<&str>, title: &str, delivery: Delivery) {
+    use openframe_common::notify::windows::{self, Replace, Shown, Tag};
 
-    let document = XmlDocument::new()?;
-    document.LoadXml(&HSTRING::from(xml))?;
-    let toast = ToastNotification::CreateToastNotification(&document)?;
-    // Both of these refine a notification that is already worth showing, so
-    // neither is allowed to `?` and take it down with it — the same trade
-    // `toast_tag` makes: a stacked or noisy banner beats a lost one.
-    //
-    // A tagged toast *replaces* the one already carrying that tag instead of
-    // stacking beside it. That is how a superseding envelope lands on the banner
-    // it supersedes, and how the follow-up the shell posts after a press lands
-    // on the banner it just resolved.
-    let tagged = match tag {
-        Some(tag) => toast
-            .SetTag(&HSTRING::from(tag))
-            .and_then(|()| toast.SetGroup(&HSTRING::from(TOAST_GROUP)))
-            .inspect_err(|err| {
-                log::warn!("[notifications] toast not tagged ({err:?}) — it will stack instead");
-            })
-            .is_ok(),
-        None => false,
-    };
-    // An update goes straight to the Action Center with no banner: the user has
-    // already been interrupted once for this notification, and what changed is
-    // the outcome of a decision. Only worth doing if the tag landed, though —
-    // silencing a toast that cannot replace anything files it where nobody will
-    // look, so an untagged correction is better shown than hidden.
-    // `SuppressPopup` lives on a later interface than the toast itself, so it
-    // can fail by cast rather than by argument.
-    if delivery == Delivery::Update && tagged {
-        if let Err(err) = toast.SetSuppressPopup(true) {
-            log::warn!("[notifications] update could not be silenced ({err:?})");
-        }
+    let replace = tag.map(|tag| Replace {
+        tag: Tag {
+            tag,
+            group: TOAST_GROUP,
+        },
+        silently: delivery == Delivery::Update,
+    });
+    match windows::show(app_id, xml, replace, None) {
+        Ok(Shown::AsAsked) => log::info!("[notifications] toast fired: {title} ({delivery:?})"),
+        Ok(Shown::Untagged(err)) => log::warn!(
+            "[notifications] toast not tagged ({err}) — it will stack instead: {title} ({delivery:?})"
+        ),
+        Ok(Shown::NotSilenced(err)) => log::warn!(
+            "[notifications] update could not be silenced ({err}): {title} ({delivery:?})"
+        ),
+        Err(err) => log::warn!("[notifications] toast show failed: {err}"),
     }
-    ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(app_id))?.Show(&toast)
 }
 
 /// Where the logo lives on disk, laying it down on first use — hence `ensure`,
@@ -191,45 +168,23 @@ pub(crate) fn ensure_logo(app: &AppHandle) -> Option<&'static std::path::Path> {
     static PATH: OnceLock<Option<std::path::PathBuf>> = OnceLock::new();
     PATH.get_or_init(|| {
         let dir = app.path().app_config_dir().ok()?;
-        let path = dir.join(TOAST_LOGO_FILE);
-        // Rewritten only when missing or a different size, and then through a
+        // Rewritten only when missing or different, and then through a
         // temporary that is renamed into place: a plain write truncates first,
         // and Windows caches whatever it read of the identity until the
         // notification service restarts — so being caught mid-write is not an
         // error that corrects itself on the next toast.
-        if !std::fs::metadata(&path).is_ok_and(|meta| meta.len() == TOAST_LOGO.len() as u64) {
-            if let Err(err) = write_logo(&dir, &path) {
-                log::warn!("[notifications] toast logo not written ({err}) — toasts go without");
-                return None;
+        match notify::windows::ensure_icon(&dir, TOAST_LOGO_FILE, TOAST_LOGO) {
+            Ok(path) => {
+                log::info!("[notifications] toast logo at {}", path.display());
+                Some(path)
             }
-            log::info!("[notifications] toast logo written to {}", path.display());
+            Err(err) => {
+                log::warn!("[notifications] toast logo not written ({err}) — toasts go without");
+                None
+            }
         }
-        Some(path)
     })
     .as_deref()
-}
-
-/// Write the logo through a temporary and rename it into place, so a reader
-/// never sees a partial file — Windows caches whatever it read of the identity
-/// until the notification service restarts, so being caught mid-write is not a
-/// mistake the next toast corrects.
-///
-/// Like `crate::write_atomic`, but the staging path carries the process id: two
-/// instances laying the same file down would otherwise share one temporary, and
-/// the second's write would truncate what the first is about to rename into
-/// place — reintroducing the torn file this exists to prevent.
-#[cfg(target_os = "windows")]
-fn write_logo(dir: &std::path::Path, path: &std::path::Path) -> std::io::Result<()> {
-    std::fs::create_dir_all(dir)?;
-    let tmp = path.with_extension(format!("{}.tmp", std::process::id()));
-    // Cleaned up on either failure: the name carries a fresh process id every
-    // launch, so a staging file left behind is one nothing will ever reclaim.
-    let staged = std::fs::write(&tmp, TOAST_LOGO)
-        // Windows renames over an existing file here (MOVEFILE_REPLACE_EXISTING).
-        .and_then(|()| std::fs::rename(&tmp, path));
-    staged.inspect_err(|_| {
-        let _ = std::fs::remove_file(&tmp);
-    })
 }
 
 /// Windows matches a tag verbatim and rejects `SetTag` for one it does not
@@ -291,58 +246,61 @@ fn compose_toast_xml(
     user_id: Option<&str>,
     kind: ActionKind,
 ) -> String {
-    use crate::notifications::truncate_for_notification;
-
-    // Escaped once: the body click's target and the "Open" button's target are
+    // Built once: the body click's target and the "Open" button's target are
     // the same URI and must stay identical.
-    let uri = escape_xml(&crate::notifications::click_uri(click));
+    let uri = crate::notifications::click_uri(click);
     // Clamped before anything copies it: the title goes into the visual text and
     // into every button's arguments.
-    let title = truncate_for_notification(title, TITLE_LIMIT);
-    let body_element = if body.is_empty() {
-        String::new()
-    } else {
-        format!(
-            "<text>{}</text>",
-            escape_xml(&truncate_for_notification(body, BODY_LIMIT))
-        )
+    let title = notify::truncate(title, TITLE_LIMIT);
+    let body = notify::truncate(body, BODY_LIMIT);
+    let args = |action: &str| encode_action_args(action, &title, user_id, click);
+    let (approve, reject, reply) = (
+        args(APPROVE_ACTION),
+        args(REJECT_ACTION),
+        args(REPLY_ACTION),
+    );
+    let open = ToastButton {
+        content: "Open",
+        activation: Activation::Protocol,
+        arguments: &uri,
+        hint: None,
     };
-    let open = format!(r#"<action content="Open" activationType="protocol" arguments="{uri}"/>"#);
-    let button = |action: &str, content: &str, style: &str| {
-        format!(
-            r#"<action content="{content}" activationType="background" arguments="{}" {style}/>"#,
-            escape_xml(&encode_action_args(action, &title, user_id, click))
-        )
+    let button = |content, arguments, hint| ToastButton {
+        content,
+        activation: Activation::Background,
+        arguments,
+        hint: Some(hint),
     };
     // No "Open" on the approval toast: the body click already opens the app, so
     // the buttons are left to carry the decision and nothing else.
-    let actions = match kind {
-        ActionKind::Default => open,
-        ActionKind::Approval => format!(
-            "{}{}",
-            button(APPROVE_ACTION, "Approve", r#"hint-buttonStyle="Success""#),
-            button(REJECT_ACTION, "Reject", r#"hint-buttonStyle="Critical""#),
+    let (input, actions) = match kind {
+        ActionKind::Default => (None, vec![open]),
+        ActionKind::Approval => (
+            None,
+            vec![
+                button("Approve", &approve, Hint::ButtonStyle(ButtonStyle::Success)),
+                button("Reject", &reject, Hint::ButtonStyle(ButtonStyle::Critical)),
+            ],
         ),
-        ActionKind::Message => {
-            let send = button(
-                REPLY_ACTION,
-                "Send",
-                &format!(r#"hint-inputId="{REPLY_INPUT_ID}""#),
-            );
-            format!(
-                r#"<input id="{REPLY_INPUT_ID}" type="text" placeHolderContent="Reply to Mingo"/>{send}{open}"#
-            )
-        }
+        ActionKind::Message => (
+            Some(Input {
+                id: REPLY_INPUT_ID,
+                placeholder: "Reply to Mingo",
+            }),
+            vec![button("Send", &reply, Hint::InputId(REPLY_INPUT_ID)), open],
+        ),
     };
-
-    format!(
-        r#"<toast duration="short" activationType="protocol" launch="{uri}" useButtonStyle="true">
-    <visual><binding template="ToastGeneric"><text>{title}</text>{body_element}</binding></visual>
-    <audio silent="true"/>
-    <actions>{actions}</actions>
-</toast>"#,
-        title = escape_xml(&title),
-    )
+    Toast {
+        launch: &uri,
+        title: &title,
+        body: &body,
+        scenario: Scenario::Short,
+        button_style: true,
+        progress: false,
+        input,
+        actions: &actions,
+    }
+    .render()
 }
 
 // ---------------------------------------------------------------------------
@@ -445,29 +403,18 @@ pub(crate) fn press_for(activation: &ToastAction, inputs: &[(String, String)]) -
     }
 }
 
-fn escape_xml(value: &str) -> String {
-    let mut out = String::with_capacity(value.len());
-    for c in value.chars() {
-        match c {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&quot;"),
-            '\'' => out.push_str("&apos;"),
-            // XML 1.0 has no representation for the other C0 controls, not even
-            // a numeric reference — a description quoting raw tool output can
-            // carry one, and it would make `LoadXml` reject the whole document,
-            // losing the notification rather than the character.
-            c if c < '\x20' && !matches!(c, '\t' | '\n' | '\r') => out.push(' '),
-            _ => out.push(c),
-        }
-    }
-    out
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn escape_xml(value: &str) -> String {
+        value
+            .replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
+            .replace('"', "&quot;")
+            .replace('\'', "&apos;")
+    }
 
     /// The first click in `notification-click.json` that `matches`: what
     /// `click_payload` really posts, not a hand-built stand-in.
@@ -703,7 +650,8 @@ mod tests {
         );
         assert!(!xml.contains('\x1b') && !xml.contains('\x07') && !xml.contains('\x0b'));
         // The three XML 1.0 allows are left alone.
-        assert!(escape_xml("a\tb\nc\rd").contains("a\tb\nc\rd"));
+        let xml = toast_xml("t", "a\tb\nc\rd", None, Some("u1"), ActionKind::Default);
+        assert!(xml.contains("<text>a\tb\nc\rd</text>"));
     }
 
     /// `SetTag` rejecting a value fails the whole `show`, so the tag is folded

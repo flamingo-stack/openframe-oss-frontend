@@ -2,12 +2,13 @@
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { NotFoundError, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { editMailboxViewQuery as EditMailboxViewQueryType } from '@/__generated__/editMailboxViewQuery.graphql';
 import { useRetryKey } from '@/app/components/shared';
 import { routes } from '@/lib/routes';
+import { EMAIL_SIGN_IN_PARAM } from '../../utils/send-as-presentation';
 import { MailboxPageFrame } from '../shared/mailbox-page-frame';
 import { EDIT_MAILBOX_TITLE, EditMailboxForm } from './edit-mailbox-form';
 
@@ -25,10 +26,8 @@ const editMailboxViewQuery = graphql`
 `;
 
 /**
- * `/settings/email-to-ticket/edit?id=` (Figma 4679-130269): the routing defaults of new tickets and the Block list.
- *
- * Not drawn yet, waiting on the backend: the send-only sign-in card (`startSendAsSignIn` / `signOutSendAs` answer
- * NOT_IMPLEMENTED until CU-17tkuw66n95).
+ * `/settings/email-to-ticket/edit?id=` (Figma 4679-130269): the send-only sign-in, the routing defaults of new tickets
+ * and the Block list.
  */
 export function EditMailboxView({ id, loading = false }: { id: string; loading?: boolean }) {
   return (
@@ -45,6 +44,7 @@ function EditMailboxReader({ id }: { id: string }) {
 
 function EditMailboxQuery({ id }: { id: string }) {
   const router = useRouter();
+  const emailSignIn = useSearchParams().get(EMAIL_SIGN_IN_PARAM);
   const retryKey = useRetryKey();
   const { mailbox, emailBlockList } = useLazyLoadQuery<EditMailboxViewQueryType>(
     editMailboxViewQuery,
@@ -53,11 +53,12 @@ function EditMailboxQuery({ id }: { id: string }) {
     // save since has changed.
     { fetchPolicy: 'network-only', fetchKey: retryKey },
   );
-  // Not saved yet (D52: `setUpAt` is null): its settings are the setup page's.
+  // Not saved yet (D52: `setUpAt` is null): its settings are the setup page's. The send-only sign-in returns here
+  // (the server builds the return), so its answer goes on with the mailbox to the setup page.
   const pending = mailbox != null && mailbox.setUpAt == null;
   useEffect(() => {
-    if (pending) router.replace(routes.settings.emailToTicket.new({ id }));
-  }, [pending, id, router]);
+    if (pending) router.replace(routes.settings.emailToTicket.new({ id, emailSignIn }));
+  }, [pending, id, emailSignIn, router]);
 
   if (!mailbox) {
     return (

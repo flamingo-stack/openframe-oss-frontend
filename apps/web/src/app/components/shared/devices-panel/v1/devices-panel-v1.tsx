@@ -22,7 +22,6 @@ import {
   type PageActionButton,
   PageError,
   PageLayout,
-  type TableMetaRow,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import {
@@ -46,7 +45,7 @@ import { isDeletedDevice } from '@/app/(app)/devices/utils/device-action-utils';
 import { bumpDeviceEpoch, useDeviceEpoch } from '@/app/(app)/devices/utils/device-refresh';
 import type { DeviceListSort } from '@/app/(app)/devices/utils/outdated-client-list';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
-import { usePagedTable } from '@/app/hooks/use-paged-table';
+import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import type { TableLayout } from '@/app/hooks/use-table-layout';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { loadErrorProps } from '@/lib/query-state';
@@ -60,8 +59,6 @@ import { devicesViewMode } from '../devices-view-mode';
 
 /** The loaded table's actions column, minus the actions: the loading panel's columns take the same widths. */
 const PENDING_ACTIONS_COLUMN = getDeviceActionsColumn<Device>();
-/** The row above the rows while the first page is read: the pager drawn, waiting. */
-const LOADING_META_ROW: TableMetaRow = { pager: null };
 
 /**
  * The per-row overflow menu; none on a deleted device, a read-only record (the Trash's pending-deletion rows keep
@@ -551,6 +548,8 @@ function DevicesPanelBodyReader(props: DevicesPanelBodyProps) {
  */
 function DevicesPanelPending({ panel: props, chrome, viewMode }: DevicesPanelBodyProps) {
   const statusDisplay = useDeviceStatusDisplay();
+  // The loaded panel's row above the rows: the pager waiting and the auto-refresh picker.
+  const { refresh } = useLoadingPagedTable(props.paramPrefix);
   return (
     <DevicesPanelView<Device>
       pageSize={DEVICES_PAGE_SIZE}
@@ -578,7 +577,7 @@ function DevicesPanelPending({ panel: props, chrome, viewMode }: DevicesPanelBod
       {...devicesTableGridProps(props)}
       hideFilters={props.hideFilters}
       statusOptions={props.statusOptions}
-      metaRow={LOADING_META_ROW}
+      metaRow={{ pager: null, actions: <AutoRefreshControl {...refresh} /> }}
     />
   );
 }

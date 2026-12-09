@@ -57,6 +57,16 @@ describe('useMingoContextEntityTypes', () => {
     expect(kinds()).toEqual(ALWAYS_ON);
   });
 
+  it('keeps the picker entries stable across renders while feature flags stay the same', () => {
+    window.__ENV = { NODE_ENV: 'test', NEXT_PUBLIC_APP_MODE: 'saas-tenant' } as typeof window.__ENV;
+    act(() => useFeatureFlagsStore.getState().setFlags([{ name: 'windows-mdm-profiles', enabled: true }]));
+    const entries = latest;
+
+    act(() => root.render(<Probe />));
+
+    expect(latest).toBe(entries);
+  });
+
   it('adds Incident with `insights` alone', () => {
     act(() => useFeatureFlagsStore.getState().setFlags([{ name: 'insights', enabled: true }]));
     expect(kinds()).toEqual([...ALWAYS_ON, OPENFRAME_RECORD_KIND.INSIGHT]);

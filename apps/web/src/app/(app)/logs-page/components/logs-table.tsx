@@ -51,7 +51,7 @@ import { PendingDim } from '@/app/components/shared/live-table';
 import { logDrawerDeviceCard } from '@/app/components/shared/log-drawer-device-card';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
-import { usePagedTable } from '@/app/hooks/use-paged-table';
+import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useQueuedParamsWrite } from '@/app/hooks/use-queued-params-write';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useSearchParam } from '@/app/hooks/use-search-param';
@@ -248,9 +248,6 @@ const LOGS_GUIDE_BUTTON = onboardingGuideButton('logs');
 
 const LOAD_ERROR_MESSAGE = "Couldn't load logs.";
 
-/** The row above the table while the first page is read: the pager drawn, waiting. */
-const LOADING_META_ROW: TableMetaRow = { pager: null };
-
 const renderEmptyState = (props: EmptyStateProps) => <EmptyState {...props} />;
 
 const renderCopyAction = (log: LogRow) => <LogCopyButton log={log.originalLogEntry} />;
@@ -284,8 +281,9 @@ function LogsTableContentLoading(props: LogsTableContentProps) {
 }
 
 function LogsTableContentReader(props: LogsTableContentProps) {
+  const { refresh } = useLoadingPagedTable(props.paramPrefix);
   // In a loading scope (its boundary's fallback while the first page is in flight, or an outer loading state) it reads
-  // nothing: the same table view draws its own loading rows, the pager drawn, waiting.
+  // nothing: the same table view draws its own loading rows, the pager drawn, waiting, and the auto-refresh picker.
   if (useLoadingScope()) {
     return (
       <LogsTableView<LogRow>
@@ -299,7 +297,7 @@ function LogsTableContentReader(props: LogsTableContentProps) {
         deviceScoped={props.deviceScoped}
         organizationLocked={Boolean(props.organizationLocked)}
         pageSize={LOGS_PAGE_SIZE}
-        metaRow={LOADING_META_ROW}
+        metaRow={{ pager: null, actions: <AutoRefreshControl {...refresh} /> }}
         {...tableLayoutProps(props.tableLayout, props.place)}
       />
     );

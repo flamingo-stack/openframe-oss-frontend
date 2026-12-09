@@ -551,7 +551,9 @@ export const routes = {
     emailToTicket: {
       list: '/settings/email-to-ticket',
       // `id`: the mailbox Generate already created and nobody has saved yet, so a reload or Back resumes its setup.
-      new: (o?: { id?: string | number }) => withQuery('/settings/email-to-ticket/new', { id: o?.id }),
+      // `emailSignIn`: the send-only sign-in's answer, carried on when Edit sends a mailbox still in setup here.
+      new: (o?: { id?: string | number; emailSignIn?: string | null }) =>
+        withQuery('/settings/email-to-ticket/new', { id: o?.id, emailSignIn: o?.emailSignIn }),
       details: (id: string | number, o?: { tab?: MailboxDetailTab }) =>
         withQuery('/settings/email-to-ticket/details', { id, tab: o?.tab }),
       edit: (id: string | number) => withQuery('/settings/email-to-ticket/edit', { id }),

@@ -27,7 +27,7 @@ import { openRowColumn } from '@/app/components/shared/open-row-column';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { forwardPage } from '@/app/hooks/forward-page';
-import { type PagedListPosition, usePagedTable } from '@/app/hooks/use-paged-table';
+import { type PagedListPosition, useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { DirectoryReadability, TopAdminState } from '@/generated/schema-enums';
 import { toClaimingCustomer } from '@/graphql/directory/customer-claim-fields';
@@ -319,8 +319,10 @@ function DirectoryUsersTableLoading(props: DirectoryUsersTableProps) {
 }
 
 function DirectoryUsersTableReader(props: DirectoryUsersTableProps) {
+  // The loaded table's row above the rows: the pager waiting and the auto-refresh picker.
+  const controls = useLoadingPagedTable(props.position.paramPrefix);
   if (useLoadingScope()) {
-    return <UsersRows {...props} rows={NO_ITEMS} totalCount={0} filterOptions={UNREAD_FILTER_OPTIONS} pager={null} />;
+    return <UsersRows {...props} rows={NO_ITEMS} totalCount={0} filterOptions={UNREAD_FILTER_OPTIONS} {...controls} />;
   }
   return <DirectoryUsersTableQuery {...props} />;
 }

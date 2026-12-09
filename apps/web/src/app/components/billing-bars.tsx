@@ -11,7 +11,8 @@ import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { billingBarsQuery as BillingBarsQueryType } from '@/__generated__/billingBarsQuery.graphql';
 import { useAiBalanceLowTokens } from '@/app/hooks/use-ai-balance-low-tokens';
 import { AutoTopUpDisabledReason, BillingNoticeType, SubscriptionStatus } from '@/generated/schema-enums';
-import { type AiBalanceTone, aiBalanceTone } from '@/lib/ai-balance-tone';
+import { type AiBalanceTone, aiBalanceTone, freeTokensOf } from '@/lib/ai-balance-tone';
+import { withBonusTokenGrants } from '@/lib/bonus-token-grant-fields';
 import { formatDate } from '@/lib/format-date';
 import type { Instant } from '@/lib/graphql-scalars';
 import { findNotice, useBillingNotices } from './billing-notices/use-billing-notices';
@@ -35,6 +36,9 @@ const billingBarsQuery = graphql`
         aiTokensFree
         aiTokensFreeUsed
         purchasedTokensRemaining
+        bonusTokenGrants {
+          ...bonusTokenGrantFields_grant
+        }
       }
     }
   }
@@ -209,13 +213,15 @@ export function BillingBarsHydrator({ onResolved }: { onResolved: (state: Billin
   // A trial runs on its free grant alone and has no balance to top up, so the
   // balance bar has nothing to say about it: its own bar below is the one that
   // speaks for a trial, and the billing page states a spent grant on the card.
+  // A gift counts as free tokens: it is spent before the balance is touched.
   // GraphQL `Long` arrives as a string or a number depending on its size.
+  const free = usage ? freeTokensOf(withBonusTokenGrants(usage)) : null;
   const tone: AiBalanceTone =
     subscription?.status === SubscriptionStatus.TRIAL
       ? 'default'
       : aiBalanceTone({
-          freeTokens: Number(usage?.aiTokensFree ?? 0),
-          freeUsed: Number(usage?.aiTokensFreeUsed ?? 0),
+          freeTokens: free?.total ?? 0,
+          freeUsed: free?.used ?? 0,
           purchasedRemaining: Number(usage?.purchasedTokensRemaining ?? 0),
           lowTokens,
         });

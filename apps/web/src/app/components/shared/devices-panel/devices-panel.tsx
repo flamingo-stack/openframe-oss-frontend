@@ -24,7 +24,6 @@ import {
   type PageActionButton,
   PageError,
   PageLayout,
-  type TableMetaRow,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import {
@@ -54,7 +53,7 @@ import { isDeletedDevice } from '@/app/(app)/devices/utils/device-action-utils';
 import { bumpDeviceEpoch, useDeviceEpoch } from '@/app/(app)/devices/utils/device-refresh';
 import type { DeviceListSort } from '@/app/(app)/devices/utils/outdated-client-list';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
-import { usePagedTable } from '@/app/hooks/use-paged-table';
+import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import type { TableLayout } from '@/app/hooks/use-table-layout';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { loadErrorProps } from '@/lib/query-state';
@@ -69,8 +68,6 @@ import { DevicesPanelV1 } from './v1/devices-panel-v1';
 
 /** The loaded table's actions column, minus the actions: the loading panel's columns take the same widths. */
 const PENDING_ACTIONS_COLUMN = getDeviceActionsColumn<Device>();
-/** The row above the rows while the first page is read: the pager drawn, waiting. */
-const LOADING_META_ROW: TableMetaRow = { pager: null };
 
 interface DirectoryPanelState {
   /** USER and SOURCES are drawn (Figma 865:55733, 187:61663), and those filters in the address apply. */
@@ -662,6 +659,8 @@ function DevicesPanelBodyReader(props: DevicesPanelBodyProps) {
 function DevicesPanelPending({ panel: props, chrome, viewMode, directory }: DevicesPanelBodyProps) {
   const directoryColumns = directory.columns;
   const statusDisplay = useDeviceStatusDisplay();
+  // The loaded panel's row above the rows: the pager waiting and the auto-refresh picker.
+  const { refresh } = useLoadingPagedTable(props.paramPrefix);
   return (
     <DevicesPanelView<Device>
       pageSize={DEVICES_PAGE_SIZE}
@@ -694,7 +693,7 @@ function DevicesPanelPending({ panel: props, chrome, viewMode, directory }: Devi
       hideFilters={props.hideFilters}
       statusOptions={props.statusOptions}
       directoryColumns={directoryColumns}
-      metaRow={LOADING_META_ROW}
+      metaRow={{ pager: null, actions: <AutoRefreshControl {...refresh} /> }}
     />
   );
 }

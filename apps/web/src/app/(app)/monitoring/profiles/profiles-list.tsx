@@ -91,7 +91,7 @@ function makeColumns(
         },
       ),
       cell: ({ row }) => {
-        const ids = row.original.organizationIds;
+        const ids = row.original.organizationIds ?? [];
         const label = ids.length === 1 ? customerNames.get(ids[0]) : undefined;
         return <TruncateText>{label ?? `${ids.length} ${pluralNoun(ids.length, 'customer')}`}</TruncateText>;
       },
@@ -142,7 +142,7 @@ function makeColumns(
       cell: ({ row }) => {
         const rule = row.original.incidentRule;
         const summary = profileFailureSummary(rule);
-        if (!rule.createIncident) return summary;
+        if (rule && !rule.createIncident) return summary;
         return <TruncateText>{summary}</TruncateText>;
       },
     },

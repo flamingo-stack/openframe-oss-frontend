@@ -4,11 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProfileIncidentRule } from './profile-contract';
 import { CreateProfile } from './profile-create';
 import { ProfileDefaultsDialog } from './profile-defaults-dialog';
+import { ProfileDetail } from './profile-detail';
 import { ProfileIncidentFields } from './profile-fields';
 
 const spies = vi.hoisted(() => ({
   create: vi.fn(),
   updateDefaults: vi.fn(),
+  updateProfile: vi.fn(),
   toast: vi.fn(),
   scroll: vi.fn(),
   push: vi.fn(),
@@ -21,6 +23,16 @@ const incidentRule: ProfileIncidentRule = {
   createTicket: true,
   ticketStatusId: null,
   ticketAssigneeId: null,
+};
+
+const testProfile = {
+  id: 'profile-1',
+  name: 'Clipboard',
+  organizationIds: ['customer-1'],
+  incidentRule: { ...incidentRule, createTicket: false },
+  payload: '<Replace/>',
+  locUris: [],
+  createdAt: '2026-12-08T22:00:00Z',
 };
 
 vi.mock('@flamingo-stack/openframe-frontend-core/components/ui', async importOriginal => ({
@@ -76,9 +88,15 @@ vi.mock('@/app/components/shared/simple-modal', () => ({
     </>
   ),
 }));
+vi.mock('@/app/(app)/mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => undefined }));
+vi.mock('./profiles-list', () => ({ PROFILES_HREF: '/monitoring?tab=profiles' }));
+vi.mock('./profile-device-results', () => ({ ProfileDeviceResults: () => null }));
 vi.mock('./use-profiles', () => ({
+  useProfile: () => ({ data: testProfile, isPending: false }),
+  useUpdateProfile: () => ({ mutateAsync: spies.updateProfile, isPending: false }),
+  useDeleteProfile: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useCreateProfile: () => ({ mutateAsync: spies.create, isPending: false }),
-  useProfileCustomers: () => ({ data: [] }),
+  useProfileCustomers: () => ({ data: [{ value: 'customer-1', label: 'Customer A' }] }),
   useProfileCustomerDeviceCounts: () => ({}),
   useProfileDefaults: () => ({ data: incidentRule }),
   useUpdateProfileDefaults: () => ({ mutateAsync: spies.updateDefaults, isPending: false }),
@@ -174,6 +192,39 @@ describe('Windows MDM profile forms', () => {
     await act(async () => submitForm());
     expect(spies.create).toHaveBeenCalledOnce();
     await act(async () => finishSave({ id: 'profile-1' }));
+  });
+
+  it('restores read actions after canceling a changed customer selection', async () => {
+    await act(async () => root.render(<ProfileDetail id={testProfile.id} />));
+    expect(button('Download .xml')).toBeDefined();
+    await act(async () => button('Edit Customers').click());
+    const removeCustomer = container.querySelector<HTMLButtonElement>('[aria-label="Remove"]');
+    expect(removeCustomer).not.toBeNull();
+    await act(async () => removeCustomer?.click());
+    expect(container.querySelector<HTMLInputElement>('input[placeholder="Select Customers"]')).not.toBeNull();
+
+    await act(async () => button('Cancel').click());
+
+    expect(container.querySelector<HTMLInputElement>('input[placeholder="Select Customers"]')).toBeNull();
+    expect(container.textContent).toContain('Customer A');
+    expect(spies.updateProfile).not.toHaveBeenCalled();
+    expect(button('Download .xml')).toBeDefined();
+    expect(button('Remove Profile')).toBeDefined();
+  });
+
+  it('restores saved incident settings and read actions after canceling an incident-only change', async () => {
+    await act(async () => root.render(<ProfileDetail id={testProfile.id} />));
+    const createIncident = container.querySelector<HTMLButtonElement>('[role="switch"]');
+    expect(createIncident?.getAttribute('aria-checked')).toBe('true');
+    await act(async () => createIncident?.click());
+    expect(createIncident?.getAttribute('aria-checked')).toBe('false');
+
+    await act(async () => button('Cancel').click());
+
+    expect(createIncident?.getAttribute('aria-checked')).toBe('true');
+    expect(spies.updateProfile).not.toHaveBeenCalled();
+    expect(button('Download .xml')).toBeDefined();
+    expect(button('Remove Profile')).toBeDefined();
   });
 
   it('only saves changed defaults or an explicit application to the existing profiles', async () => {

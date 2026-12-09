@@ -15,23 +15,23 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use async_nats::{Client, Event};
-use percent_encoding::utf8_percent_encode;
+use openframe_common::connect::{
+    backoff_ms, build_connect_url, mask_connect_url, mask_token, reconnect_delay,
+};
 use tauri::{AppHandle, Manager};
 use tokio::sync::RwLock;
 
-use crate::{load_config, notifications, tenant_host, tokens, UNRESERVED};
+use crate::{load_config, notifications, tenant_host, tokens};
 
 /// NATS client name, as it shows up server-side.
 const CLIENT_NAME: &str = "openframe-console";
-const WS_PATH: &str = "/ws/nats-api";
 /// NATS-protocol-level credentials — the real auth is the URL bearer, which
 /// the gateway validates at upgrade time.
 const NATS_USER: &str = "machine";
 const NATS_PASS: &str = "";
 
+/// Bounds of `connect::reconnect_delay`, checked by `the_crate_backoff_matches_these_bounds`.
 const FAST_RETRIES: usize = 3;
-const FAST_DELAY_MS: u64 = 200;
-const BASE_DELAY_MS: u64 = 1_000;
 const MAX_DELAY_MS: u64 = 30_000;
 const PING_INTERVAL: Duration = Duration::from_secs(10);
 /// How often a parked reconnect loop looks for credentials. Matches `run`'s own
@@ -420,13 +420,6 @@ async fn handle_event(event: Event, connector: &Arc<Connector>, generation: u64)
     }
 }
 
-/// Capped exponential backoff: BASE_DELAY_MS · 2^exp, at most MAX_DELAY_MS.
-fn backoff_ms(exp: u32) -> u64 {
-    BASE_DELAY_MS
-        .saturating_mul(2u64.saturating_pow(exp.min(20)))
-        .min(MAX_DELAY_MS)
-}
-
 /// The connector's delay callback: reports the attempt count to the tenant-gone
 /// detector, then picks the delay. Neither can stop the loop (see
 /// [`park_until_credentials`]), so a long delay is how a gone tenant is left
@@ -450,53 +443,6 @@ fn gone_delay() -> Duration {
     )
 }
 
-/// `attempt` is 1-based — async-nats increments before invoking us, and the
-/// returned delay precedes every dial including the first.
-fn reconnect_delay(attempt: usize) -> Duration {
-    let base_ms = if attempt <= FAST_RETRIES {
-        FAST_DELAY_MS
-    } else {
-        backoff_ms((attempt - FAST_RETRIES - 1) as u32)
-    };
-    let jitter = 0.5 + rand::random::<f64>() * 0.5;
-    Duration::from_millis((base_ms as f64 * jitter) as u64)
-}
-
-/// Everything except RFC 3986 unreserved characters gets percent-encoded — a
-/// no-op for JWTs, and the same output the web client's URLSearchParams
-/// produces for this query param.
-fn build_connect_url(server_url: &str, token: &str) -> String {
-    let (scheme, host) = match server_url.strip_prefix("http://") {
-        Some(h) => ("ws", h),
-        None => (
-            "wss",
-            server_url.strip_prefix("https://").unwrap_or(server_url),
-        ),
-    };
-    let host = host.trim_end_matches('/');
-    let token = utf8_percent_encode(token, UNRESERVED);
-    format!("{scheme}://{host}{WS_PATH}?authorization={token}")
-}
-
-fn mask_token(token: &str) -> String {
-    let n = token.chars().count();
-    if n <= 8 {
-        return "****".to_string();
-    }
-    let first: String = token.chars().take(4).collect();
-    let last: String = token.chars().skip(n - 4).collect();
-    format!("{first}...{last} (len {n})")
-}
-
-/// Masks the `authorization=` query param so the connect URL can be logged
-/// without leaking the bearer token.
-fn mask_connect_url(url: &str) -> String {
-    match url.split_once("authorization=") {
-        Some((base, token)) => format!("{base}authorization={}", mask_token(token)),
-        None => url.to_string(),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -516,6 +462,15 @@ mod tests {
     fn the_ordinary_backoff_never_exceeds_its_cap() {
         for attempt in 1..200 {
             assert!(reconnect_delay(attempt) <= Duration::from_millis(MAX_DELAY_MS));
+        }
+    }
+
+    #[test]
+    fn the_crate_backoff_matches_these_bounds() {
+        assert_eq!(backoff_ms(u32::MAX), MAX_DELAY_MS);
+        for _ in 0..50 {
+            assert!(reconnect_delay(FAST_RETRIES) <= Duration::from_millis(200));
+            assert!(reconnect_delay(FAST_RETRIES + 1) >= Duration::from_millis(500));
         }
     }
 
@@ -565,7 +520,7 @@ mod tests {
                     Duration::from_millis(10)
                 }
             })
-            .connect(format!("ws://127.0.0.1:{port}{WS_PATH}"))
+            .connect(format!("ws://127.0.0.1:{port}/ws/nats-api"))
             .await
             .unwrap();
 

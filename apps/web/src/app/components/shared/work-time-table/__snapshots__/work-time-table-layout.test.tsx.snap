@@ -39,7 +39,7 @@ exports[`work time table, card rows (the flag off) > a customer’s tab: no cust
         />
       </label>
       <button
-        aria-controls="radix-_r_u_"
+        aria-controls="radix-_r_11_"
         aria-expanded="false"
         aria-haspopup="dialog"
         class="flex w-full items-center gap-[var(--spacing-system-xsf)] border px-[var(--spacing-system-sf)] text-left h-11 md:h-12 rounded-[6px] border-ods-border bg-ods-card text-ods-text-primary text-h4 transition-colors duration-200 enabled:hover:border-ods-border-hover enabled:hover:bg-ods-bg-hover enabled:active:border-ods-border-active enabled:active:bg-ods-bg-active data-[state=open]:border-ods-accent aria-expanded:border-ods-accent enabled:data-[state=open]:hover:border-ods-accent enabled:aria-expanded:hover:border-ods-accent aria-selected:border-ods-accent aria-selected:bg-ods-open-yellow-light enabled:aria-selected:hover:border-ods-accent enabled:aria-selected:hover:bg-ods-open-yellow-light-hover enabled:aria-selected:active:border-ods-accent enabled:aria-selected:active:bg-ods-open-yellow-light-action data-[invalid]:border-ods-error enabled:data-[invalid]:hover:border-ods-error enabled:data-[invalid]:active:border-ods-error data-[invalid]:data-[state=open]:border-ods-error data-[invalid]:aria-expanded:border-ods-error enabled:data-[invalid]:data-[state=open]:hover:border-ods-error enabled:data-[invalid]:aria-expanded:hover:border-ods-error disabled:cursor-not-allowed disabled:bg-ods-bg disabled:text-ods-text-disabled [&_svg]:disabled:text-ods-text-disabled outline-none focus-visible:border-ods-accent [&_svg]:shrink-0 content-md:w-[276px]"
@@ -279,7 +279,7 @@ exports[`work time table, card rows (the flag off) > a customer’s tab: no cust
               aria-label="Auto-refresh: 30s"
               class="relative inline-flex items-center justify-center gap-[var(--spacing-system-xsf)] whitespace-nowrap rounded-md transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ods-focus disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 bg-ods-card text-ods-text-primary hover:bg-ods-bg-hover active:bg-ods-bg-active disabled:bg-ods-card disabled:text-ods-text-disabled aria-disabled:bg-ods-card aria-disabled:text-ods-text-disabled data-[tone=accent]:hover:bg-ods-accent border border-ods-border hover:border-ods-border-hover active:border-ods-border-active disabled:border-ods-border aria-disabled:border-ods-border p-[var(--spacing-system-xs)] text-h5 md:h-8 [&_svg]:h-4 [&_svg]:w-4 h-8"
               data-state="closed"
-              id="radix-_r_v_"
+              id="radix-_r_13_"
               type="button"
             >
               <span
@@ -302,7 +302,11 @@ exports[`work time table, card rows (the flag off) > a customer’s tab: no cust
                     />
                   </svg>
                 </span>
-                30s
+                <span
+                  class="normal-case"
+                >
+                  30s
+                </span>
                 <span
                   class="inline-flex items-center text-ods-text-secondary"
                 >
@@ -337,9 +341,12 @@ exports[`work time table, card rows (the flag off) > a customer’s tab: no cust
                 class="relative inline-block !block w-full"
               >
                 <div>
-                  <div
+                  <button
+                    aria-expanded="false"
+                    aria-haspopup="dialog"
                     aria-label="Filter by EMPLOYEE"
-                    class="group flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left cursor-pointer"
+                    class="group flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ods-accent"
+                    type="button"
                   >
                     <span
                       class="whitespace-nowrap text-ods-text-secondary transition-colors duration-200 text-h5 group-hover:text-ods-text-primary"
@@ -359,7 +366,7 @@ exports[`work time table, card rows (the flag off) > a customer’s tab: no cust
                         fill="currentColor"
                       />
                     </svg>
-                  </div>
+                  </button>
                 </div>
               </div>
             </div>
@@ -406,7 +413,7 @@ exports[`work time table, card rows (the flag off) > a customer’s tab: no cust
           class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
         >
           <div
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -566,7 +573,7 @@ exports[`work time table, card rows (the flag off) > a customer’s tab: no cust
             </div>
           </div>
           <div
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -772,7 +779,7 @@ exports[`work time table, card rows (the flag off) > an employee’s page: no em
         />
       </label>
       <button
-        aria-controls="radix-_r_1m_"
+        aria-controls="radix-_r_1r_"
         aria-expanded="false"
         aria-haspopup="dialog"
         class="flex w-full items-center gap-[var(--spacing-system-xsf)] border px-[var(--spacing-system-sf)] text-left h-11 md:h-12 rounded-[6px] border-ods-border bg-ods-card text-ods-text-primary text-h4 transition-colors duration-200 enabled:hover:border-ods-border-hover enabled:hover:bg-ods-bg-hover enabled:active:border-ods-border-active enabled:active:bg-ods-bg-active data-[state=open]:border-ods-accent aria-expanded:border-ods-accent enabled:data-[state=open]:hover:border-ods-accent enabled:aria-expanded:hover:border-ods-accent aria-selected:border-ods-accent aria-selected:bg-ods-open-yellow-light enabled:aria-selected:hover:border-ods-accent enabled:aria-selected:hover:bg-ods-open-yellow-light-hover enabled:aria-selected:active:border-ods-accent enabled:aria-selected:active:bg-ods-open-yellow-light-action data-[invalid]:border-ods-error enabled:data-[invalid]:hover:border-ods-error enabled:data-[invalid]:active:border-ods-error data-[invalid]:data-[state=open]:border-ods-error data-[invalid]:aria-expanded:border-ods-error enabled:data-[invalid]:data-[state=open]:hover:border-ods-error enabled:data-[invalid]:aria-expanded:hover:border-ods-error disabled:cursor-not-allowed disabled:bg-ods-bg disabled:text-ods-text-disabled [&_svg]:disabled:text-ods-text-disabled outline-none focus-visible:border-ods-accent [&_svg]:shrink-0 content-md:w-[276px]"
@@ -1012,7 +1019,7 @@ exports[`work time table, card rows (the flag off) > an employee’s page: no em
               aria-label="Auto-refresh: 30s"
               class="relative inline-flex items-center justify-center gap-[var(--spacing-system-xsf)] whitespace-nowrap rounded-md transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ods-focus disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 bg-ods-card text-ods-text-primary hover:bg-ods-bg-hover active:bg-ods-bg-active disabled:bg-ods-card disabled:text-ods-text-disabled aria-disabled:bg-ods-card aria-disabled:text-ods-text-disabled data-[tone=accent]:hover:bg-ods-accent border border-ods-border hover:border-ods-border-hover active:border-ods-border-active disabled:border-ods-border aria-disabled:border-ods-border p-[var(--spacing-system-xs)] text-h5 md:h-8 [&_svg]:h-4 [&_svg]:w-4 h-8"
               data-state="closed"
-              id="radix-_r_1n_"
+              id="radix-_r_1t_"
               type="button"
             >
               <span
@@ -1035,7 +1042,11 @@ exports[`work time table, card rows (the flag off) > an employee’s page: no em
                     />
                   </svg>
                 </span>
-                30s
+                <span
+                  class="normal-case"
+                >
+                  30s
+                </span>
                 <span
                   class="inline-flex items-center text-ods-text-secondary"
                 >
@@ -1083,9 +1094,12 @@ exports[`work time table, card rows (the flag off) > an employee’s page: no em
                 class="relative inline-block !block w-full"
               >
                 <div>
-                  <div
+                  <button
+                    aria-expanded="false"
+                    aria-haspopup="dialog"
                     aria-label="Filter by CUSTOMER"
-                    class="group flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left cursor-pointer"
+                    class="group flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ods-accent"
+                    type="button"
                   >
                     <span
                       class="whitespace-nowrap text-ods-text-secondary transition-colors duration-200 text-h5 group-hover:text-ods-text-primary"
@@ -1105,7 +1119,7 @@ exports[`work time table, card rows (the flag off) > an employee’s page: no em
                         fill="currentColor"
                       />
                     </svg>
-                  </div>
+                  </button>
                 </div>
               </div>
             </div>
@@ -1139,7 +1153,7 @@ exports[`work time table, card rows (the flag off) > an employee’s page: no em
           class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
         >
           <div
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -1296,7 +1310,7 @@ exports[`work time table, card rows (the flag off) > an employee’s page: no em
             </div>
           </div>
           <div
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -1468,7 +1482,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
           />
         </label>
         <button
-          aria-controls="radix-_r_28_"
+          aria-controls="radix-_r_2f_"
           aria-expanded="false"
           aria-haspopup="dialog"
           class="flex w-full items-center gap-[var(--spacing-system-xsf)] border px-[var(--spacing-system-sf)] text-left h-11 md:h-12 rounded-[6px] border-ods-border bg-ods-card text-ods-text-primary text-h4 transition-colors duration-200 enabled:hover:border-ods-border-hover enabled:hover:bg-ods-bg-hover enabled:active:border-ods-border-active enabled:active:bg-ods-bg-active data-[state=open]:border-ods-accent aria-expanded:border-ods-accent enabled:data-[state=open]:hover:border-ods-accent enabled:aria-expanded:hover:border-ods-accent aria-selected:border-ods-accent aria-selected:bg-ods-open-yellow-light enabled:aria-selected:hover:border-ods-accent enabled:aria-selected:hover:bg-ods-open-yellow-light-hover enabled:aria-selected:active:border-ods-accent enabled:aria-selected:active:bg-ods-open-yellow-light-action data-[invalid]:border-ods-error enabled:data-[invalid]:hover:border-ods-error enabled:data-[invalid]:active:border-ods-error data-[invalid]:data-[state=open]:border-ods-error data-[invalid]:aria-expanded:border-ods-error enabled:data-[invalid]:data-[state=open]:hover:border-ods-error enabled:data-[invalid]:aria-expanded:hover:border-ods-error disabled:cursor-not-allowed disabled:bg-ods-bg disabled:text-ods-text-disabled [&_svg]:disabled:text-ods-text-disabled outline-none focus-visible:border-ods-accent [&_svg]:shrink-0 content-md:w-[276px]"
@@ -1772,6 +1786,70 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
                 </div>
               </nav>
             </div>
+            <span
+              aria-hidden="true"
+              class="order-3 hidden h-6 w-px bg-ods-border content-md:block"
+              data-grid-meta-divider="true"
+            />
+            <div
+              class="order-2 flex shrink-0 items-center content-md:order-4"
+            >
+              <span
+                aria-hidden="true"
+                class="inline-flex shrink-0"
+                inert=""
+              >
+                <button
+                  aria-label="Auto-refresh: 30s"
+                  class="relative inline-flex items-center justify-center gap-[var(--spacing-system-xsf)] whitespace-nowrap rounded-md transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ods-focus disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 bg-ods-card text-ods-text-primary hover:bg-ods-bg-hover active:bg-ods-bg-active disabled:bg-ods-card disabled:text-ods-text-disabled aria-disabled:bg-ods-card aria-disabled:text-ods-text-disabled data-[tone=accent]:hover:bg-ods-accent border border-ods-border hover:border-ods-border-hover active:border-ods-border-active disabled:border-ods-border aria-disabled:border-ods-border p-[var(--spacing-system-xs)] text-h5 md:h-8 [&_svg]:h-4 [&_svg]:w-4 h-8"
+                  data-state="closed"
+                >
+                  <span
+                    class="contents"
+                  >
+                    <span
+                      class="inline-flex items-center text-ods-text-secondary"
+                    >
+                      <svg
+                        class="text-ods-accent"
+                        fill="none"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        width="16"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <path
+                          d="M7.375 7V5.641c-1.842 1.776-3.25 3.414-3.25 6.36a7.88 7.88 0 0 0 4.966 7.322l.284.107.107.044a1.125 1.125 0 0 1-.747 2.109l-.11-.032-.365-.138a10.13 10.13 0 0 1-6.385-9.412c0-3.73 1.892-6.011 3.813-7.876H4.5a1.125 1.125 0 0 1 0-2.25h4a1.12 1.12 0 0 1 .771.31c.007.008.018.012.025.02q.008.01.016.022A1.12 1.12 0 0 1 9.625 3v4a1.126 1.126 0 0 1-2.25 0m12.5 5a7.88 7.88 0 0 0-4.966-7.32l-.284-.107-.107-.044a1.125 1.125 0 0 1 .747-2.111l.11.034.365.137c3.739 1.487 6.385 5.138 6.385 9.41 0 3.73-1.89 6.011-3.81 7.875H19.5l.116.006a1.126 1.126 0 0 1 0 2.239l-.116.005h-4A1.125 1.125 0 0 1 14.373 21v-4a1.125 1.125 0 0 1 2.25 0v1.36c1.843-1.776 3.251-3.414 3.251-6.36Z"
+                          fill="currentColor"
+                        />
+                      </svg>
+                    </span>
+                    <span
+                      class="normal-case"
+                    >
+                      30s
+                    </span>
+                    <span
+                      class="inline-flex items-center text-ods-text-secondary"
+                    >
+                      <svg
+                        class="h-4 w-4 transition-transform duration-fast"
+                        fill="none"
+                        height="24"
+                        viewBox="0 0 24 24"
+                        width="24"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <path
+                          d="M17.204 8.205a1.125 1.125 0 1 1 1.591 1.59l-6 6c-.439.44-1.151.44-1.59 0l-6-6-.078-.085A1.125 1.125 0 0 1 6.71 8.127l.085.078L12 13.409z"
+                          fill="currentColor"
+                        />
+                      </svg>
+                    </span>
+                  </span>
+                </button>
+              </span>
+            </div>
           </div>
           <div
             class="hidden content-md:flex content-md:flex-col"
@@ -1858,7 +1936,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
             inert=""
           >
             <div
-              class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -2089,7 +2167,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -2320,7 +2398,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -2551,7 +2629,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -2782,7 +2860,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -3013,7 +3091,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -3244,7 +3322,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -3475,7 +3553,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -3706,7 +3784,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -3937,7 +4015,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -4168,7 +4246,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -4399,7 +4477,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -4630,7 +4708,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -4861,7 +4939,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -5092,7 +5170,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -5323,7 +5401,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -5554,7 +5632,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -5785,7 +5863,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -6016,7 +6094,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -6247,7 +6325,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -6764,7 +6842,7 @@ exports[`work time table, card rows (the flag off) > the Worktime page: employee
               aria-label="Auto-refresh: 30s"
               class="relative inline-flex items-center justify-center gap-[var(--spacing-system-xsf)] whitespace-nowrap rounded-md transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ods-focus disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 bg-ods-card text-ods-text-primary hover:bg-ods-bg-hover active:bg-ods-bg-active disabled:bg-ods-card disabled:text-ods-text-disabled aria-disabled:bg-ods-card aria-disabled:text-ods-text-disabled data-[tone=accent]:hover:bg-ods-accent border border-ods-border hover:border-ods-border-hover active:border-ods-border-active disabled:border-ods-border aria-disabled:border-ods-border p-[var(--spacing-system-xs)] text-h5 md:h-8 [&_svg]:h-4 [&_svg]:w-4 h-8"
               data-state="closed"
-              id="radix-_r_1_"
+              id="radix-_r_2_"
               type="button"
             >
               <span
@@ -6787,7 +6865,11 @@ exports[`work time table, card rows (the flag off) > the Worktime page: employee
                     />
                   </svg>
                 </span>
-                30s
+                <span
+                  class="normal-case"
+                >
+                  30s
+                </span>
                 <span
                   class="inline-flex items-center text-ods-text-secondary"
                 >
@@ -6822,9 +6904,12 @@ exports[`work time table, card rows (the flag off) > the Worktime page: employee
                 class="relative inline-block !block w-full"
               >
                 <div>
-                  <div
+                  <button
+                    aria-expanded="false"
+                    aria-haspopup="dialog"
                     aria-label="Filter by EMPLOYEE"
-                    class="group flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left cursor-pointer"
+                    class="group flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ods-accent"
+                    type="button"
                   >
                     <span
                       class="whitespace-nowrap text-ods-text-secondary transition-colors duration-200 text-h5 group-hover:text-ods-text-primary"
@@ -6844,7 +6929,7 @@ exports[`work time table, card rows (the flag off) > the Worktime page: employee
                         fill="currentColor"
                       />
                     </svg>
-                  </div>
+                  </button>
                 </div>
               </div>
             </div>
@@ -6868,9 +6953,12 @@ exports[`work time table, card rows (the flag off) > the Worktime page: employee
                 class="relative inline-block !block w-full"
               >
                 <div>
-                  <div
+                  <button
+                    aria-expanded="false"
+                    aria-haspopup="dialog"
                     aria-label="Filter by CUSTOMER"
-                    class="group flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left cursor-pointer"
+                    class="group flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ods-accent"
+                    type="button"
                   >
                     <span
                       class="whitespace-nowrap text-ods-text-secondary transition-colors duration-200 text-h5 group-hover:text-ods-text-primary"
@@ -6890,7 +6978,7 @@ exports[`work time table, card rows (the flag off) > the Worktime page: employee
                         fill="currentColor"
                       />
                     </svg>
-                  </div>
+                  </button>
                 </div>
               </div>
             </div>
@@ -6924,7 +7012,7 @@ exports[`work time table, card rows (the flag off) > the Worktime page: employee
           class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
         >
           <div
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -7120,7 +7208,7 @@ exports[`work time table, card rows (the flag off) > the Worktime page: employee
             </div>
           </div>
           <div
-            class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div

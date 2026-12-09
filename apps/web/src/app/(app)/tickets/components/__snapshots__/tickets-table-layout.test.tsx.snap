@@ -209,7 +209,7 @@ exports[`ticket tables, card rows (the flag off) > the /tickets list 1`] = `
               class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
             >
               <a
-                class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+                class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
                 data-loading-item="true"
                 href="/tickets/dialog?id=t-1"
               >
@@ -233,7 +233,7 @@ exports[`ticket tables, card rows (the flag off) > the /tickets list 1`] = `
                       </div>
                       <div
                         class="min-w-0"
-                        title="01/15/2026, 12:55 PM"
+                        title="01/15/2026, 11:55 AM"
                       >
                         <div
                           class="min-w-0 max-w-full"
@@ -324,7 +324,7 @@ exports[`ticket tables, card rows (the flag off) > the /tickets list 1`] = `
                 </div>
               </a>
               <a
-                class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+                class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
                 data-loading-item="true"
                 href="/tickets/dialog?id=t-2"
               >
@@ -348,7 +348,7 @@ exports[`ticket tables, card rows (the flag off) > the /tickets list 1`] = `
                       </div>
                       <div
                         class="min-w-0"
-                        title="01/14/2026, 10:00 AM"
+                        title="01/14/2026, 9:00 AM"
                       >
                         <div
                           class="min-w-0 max-w-full"
@@ -445,7 +445,7 @@ exports[`ticket tables, card rows (the flag off) > the /tickets list 1`] = `
                 </div>
               </a>
               <a
-                class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+                class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
                 data-loading-item="true"
                 href="/tickets/dialog?id=t-3"
               >
@@ -469,7 +469,7 @@ exports[`ticket tables, card rows (the flag off) > the /tickets list 1`] = `
                       </div>
                       <div
                         class="min-w-0"
-                        title="01/14/2026, 10:00 AM"
+                        title="01/14/2026, 9:00 AM"
                       >
                         <div
                           class="min-w-0 max-w-full"
@@ -802,7 +802,7 @@ exports[`ticket tables, card rows (the flag off) > the archive 1`] = `
               class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
             >
               <a
-                class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+                class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
                 data-loading-item="true"
                 href="/tickets/dialog?id=t-1"
               >
@@ -826,7 +826,7 @@ exports[`ticket tables, card rows (the flag off) > the archive 1`] = `
                       </div>
                       <div
                         class="min-w-0"
-                        title="01/15/2026, 12:55 PM"
+                        title="01/15/2026, 11:55 AM"
                       >
                         <div
                           class="min-w-0 max-w-full"
@@ -917,7 +917,7 @@ exports[`ticket tables, card rows (the flag off) > the archive 1`] = `
                 </div>
               </a>
               <a
-                class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+                class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
                 data-loading-item="true"
                 href="/tickets/dialog?id=t-2"
               >
@@ -941,7 +941,7 @@ exports[`ticket tables, card rows (the flag off) > the archive 1`] = `
                       </div>
                       <div
                         class="min-w-0"
-                        title="01/14/2026, 10:00 AM"
+                        title="01/14/2026, 9:00 AM"
                       >
                         <div
                           class="min-w-0 max-w-full"
@@ -1038,7 +1038,7 @@ exports[`ticket tables, card rows (the flag off) > the archive 1`] = `
                 </div>
               </a>
               <a
-                class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+                class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
                 data-loading-item="true"
                 href="/tickets/dialog?id=t-3"
               >
@@ -1062,7 +1062,7 @@ exports[`ticket tables, card rows (the flag off) > the archive 1`] = `
                       </div>
                       <div
                         class="min-w-0"
-                        title="01/14/2026, 10:00 AM"
+                        title="01/14/2026, 9:00 AM"
                       >
                         <div
                           class="min-w-0 max-w-full"
@@ -1254,9 +1254,12 @@ exports[`ticket tables, card rows (the flag off) > the table body: loaded, as a 
               class="relative inline-block !block w-full"
             >
               <div>
-                <div
+                <button
+                  aria-expanded="false"
+                  aria-haspopup="dialog"
                   aria-label="Filter by STATUS"
-                  class="group flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left cursor-pointer"
+                  class="group flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ods-accent"
+                  type="button"
                 >
                   <span
                     class="whitespace-nowrap text-ods-text-secondary transition-colors duration-200 text-h5 group-hover:text-ods-text-primary"
@@ -1276,7 +1279,7 @@ exports[`ticket tables, card rows (the flag off) > the table body: loaded, as a 
                       fill="currentColor"
                     />
                   </svg>
-                </div>
+                </button>
               </div>
             </div>
           </div>
@@ -1304,7 +1307,7 @@ exports[`ticket tables, card rows (the flag off) > the table body: loaded, as a 
         class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
       >
         <a
-          class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
           data-loading-item="true"
           href="/tickets/dialog?id=t-1"
         >
@@ -1328,7 +1331,7 @@ exports[`ticket tables, card rows (the flag off) > the table body: loaded, as a 
                 </div>
                 <div
                   class="min-w-0"
-                  title="01/15/2026, 12:55 PM"
+                  title="01/15/2026, 11:55 AM"
                 >
                   <div
                     class="min-w-0 max-w-full"
@@ -1448,7 +1451,7 @@ exports[`ticket tables, card rows (the flag off) > the table body: loaded, as a 
           </div>
         </a>
         <a
-          class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
           data-loading-item="true"
           href="/tickets/dialog?id=t-2"
         >
@@ -1472,7 +1475,7 @@ exports[`ticket tables, card rows (the flag off) > the table body: loaded, as a 
                 </div>
                 <div
                   class="min-w-0"
-                  title="01/14/2026, 10:00 AM"
+                  title="01/14/2026, 9:00 AM"
                 >
                   <div
                     class="min-w-0 max-w-full"
@@ -1569,7 +1572,7 @@ exports[`ticket tables, card rows (the flag off) > the table body: loaded, as a 
           </div>
         </a>
         <a
-          class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
           data-loading-item="true"
           href="/tickets/dialog?id=t-3"
         >
@@ -1593,7 +1596,7 @@ exports[`ticket tables, card rows (the flag off) > the table body: loaded, as a 
                 </div>
                 <div
                   class="min-w-0"
-                  title="01/14/2026, 10:00 AM"
+                  title="01/14/2026, 9:00 AM"
                 >
                   <div
                     class="min-w-0 max-w-full"
@@ -1782,9 +1785,12 @@ exports[`ticket tables, card rows (the flag off) > the table body: loading 1`] =
               class="relative inline-block !block w-full"
             >
               <div>
-                <div
+                <button
+                  aria-expanded="false"
+                  aria-haspopup="dialog"
                   aria-label="Filter by STATUS"
-                  class="group flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left cursor-pointer"
+                  class="group flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ods-accent"
+                  type="button"
                 >
                   <span
                     class="whitespace-nowrap text-ods-text-secondary transition-colors duration-200 text-h5 group-hover:text-ods-text-primary"
@@ -1804,7 +1810,7 @@ exports[`ticket tables, card rows (the flag off) > the table body: loading 1`] =
                       fill="currentColor"
                     />
                   </svg>
-                </div>
+                </button>
               </div>
             </div>
           </div>
@@ -1847,7 +1853,7 @@ exports[`ticket tables, card rows (the flag off) > the table body: loading 1`] =
         inert=""
       >
         <div
-          class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -2001,7 +2007,7 @@ exports[`ticket tables, card rows (the flag off) > the table body: loading 1`] =
           </div>
         </div>
         <div
-          class="overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div

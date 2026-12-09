@@ -1,8 +1,57 @@
 import { describe, expect, it } from 'vitest';
 
-import { AI_BALANCE_LOW_TOKENS, aiBalanceLowTokens, aiBalanceTone, aiFreeTokensExhausted } from './ai-balance-tone';
+import {
+  AI_BALANCE_LOW_TOKENS,
+  aiBalanceLowTokens,
+  aiBalanceTone,
+  aiFreeTokensExhausted,
+  freeTokensOf,
+} from './ai-balance-tone';
 
 const grant = { freeTokens: 10_000_000, freeUsed: 10_000_000 };
+
+describe('freeTokensOf', () => {
+  it('is the period grant alone without gifts', () => {
+    expect(freeTokensOf({ aiTokensFree: 10_000_000, aiTokensFreeUsed: 4_000_000, bonusTokenGrants: [] })).toEqual({
+      monthly: 10_000_000,
+      gifted: 0,
+      total: 10_000_000,
+      used: 4_000_000,
+    });
+  });
+
+  it('adds every gift to the total and what is spent of it to the used count', () => {
+    const free = freeTokensOf({
+      aiTokensFree: 10_000_000,
+      aiTokensFreeUsed: 8_136_475,
+      bonusTokenGrants: [
+        { tokensGranted: 5_000_000, tokensRemaining: 4_727_133 },
+        { tokensGranted: 1_000_000, tokensRemaining: 1_000_000 },
+      ],
+    });
+    expect(free).toEqual({ monthly: 10_000_000, gifted: 6_000_000, total: 16_000_000, used: 8_409_342 });
+  });
+
+  it('leaves the balance unwarned while a gift is left, and warns once it is spent too', () => {
+    const giftLeft = freeTokensOf({
+      aiTokensFree: 10_000_000,
+      aiTokensFreeUsed: 10_000_000,
+      bonusTokenGrants: [{ tokensGranted: 5_000_000, tokensRemaining: 1 }],
+    });
+    expect(aiBalanceTone({ freeTokens: giftLeft.total, freeUsed: giftLeft.used, purchasedRemaining: 0 })).toBe(
+      'default',
+    );
+
+    const giftSpent = freeTokensOf({
+      aiTokensFree: 10_000_000,
+      aiTokensFreeUsed: 10_000_000,
+      bonusTokenGrants: [{ tokensGranted: 5_000_000, tokensRemaining: 0 }],
+    });
+    expect(aiBalanceTone({ freeTokens: giftSpent.total, freeUsed: giftSpent.used, purchasedRemaining: 0 })).toBe(
+      'error',
+    );
+  });
+});
 
 describe('aiFreeTokensExhausted', () => {
   it('is spent once the used count reaches the grant', () => {
