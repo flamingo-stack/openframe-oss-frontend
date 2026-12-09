@@ -2,7 +2,7 @@
 
 import { TitleBlock } from '@flamingo-stack/openframe-frontend-core';
 import { OPENFRAME_RECORD_KIND } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
-import { AgentMark, LoadingSuspense, TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
+import { AgentMark, LoadingSuspense, UnifiedSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
 import { TagIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button, type PageActionButton, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { memo, type ReactNode, useState } from 'react';
@@ -14,6 +14,7 @@ import { useTrackOpenView } from '../../mingo/context/use-track-open-view';
 import { mingoActionFor, useFixWithMingo } from '../hooks/use-fix-with-mingo';
 import { useIncident, useIncidentDetail } from '../hooks/use-incident';
 import { useLatestIncidentDialog } from '../hooks/use-incident-dialogs';
+import type { SummaryRefreshRequest } from '../hooks/use-incident-summary-refresh';
 import { useIncidentTransitions } from '../hooks/use-incident-transitions';
 import { mingoIncidentId } from '../utils/fix-with-mingo-draft';
 import { INCIDENT_TRANSITION_ACTIONS } from '../utils/incident-labels';
@@ -80,6 +81,8 @@ interface IncidentHeaderViewProps {
 // to take `currentColor`, which is what drew it white beside the grey tag.
 const MINGO_ICON = <AgentMark agent="mingo" className="size-5 text-ods-text-secondary" color="currentColor" />;
 const CREATE_TICKET_ICON = <TagIcon className="text-ods-text-secondary" />;
+// Sized by hand as the action itself is (its Button sets h-10): no non-deprecated Button size is that box.
+const MINGO_ACTION_SKELETON = <UnifiedSkeleton className="h-10 w-40" />;
 
 /** The loaded header actions, rendered inert while the record loads. */
 const LOADING_ACTIONS: PageActionButton[] = [
@@ -207,19 +210,21 @@ function IncidentMingoSummaryAction(props: IncidentDetailsViewProps) {
 }
 
 function IncidentMingoSummaryActionReader(props: IncidentDetailsViewProps) {
-  if (useLoadingScope()) return <TextLineSkeleton className="h-10 w-40" />;
+  if (useLoadingScope()) return MINGO_ACTION_SKELETON;
   return <IncidentMingoSummaryActionLive {...props} />;
 }
 
 function IncidentMingoSummaryActionLive({ incidentId }: IncidentDetailsViewProps) {
   const mingoControls = useFixWithMingo();
   const incident = useIncident(incidentId);
-  const { data: session, isPending, isError, refetch } = useLatestIncidentDialog(mingoIncidentId(incident));
-  if (useLoadingScope() || isPending) {
-    return <TextLineSkeleton className="h-10 w-40" />;
-  }
+  const { data: session, isPending, isError, isFetching, refetch } = useLatestIncidentDialog(mingoIncidentId(incident));
+  if (isPending) return MINGO_ACTION_SKELETON;
   if (isError && session === undefined) {
-    return <Button variant="outline" size="small" onClick={() => void refetch()}>Retry Mingo session lookup</Button>;
+    return (
+      <Button variant="outline" size="small" loading={isFetching} onClick={() => void refetch()}>
+        Retry Mingo session lookup
+      </Button>
+    );
   }
   const { label, ...action } = mingoActionFor(incident, session, mingoControls);
   return (
@@ -271,7 +276,7 @@ function IncidentDetailsFrame({ header, body }: { header: ReactNode; body: React
  * shape as the script details page.
  */
 export const IncidentDetailsView = memo(function IncidentDetailsViewImpl({ incidentId }: IncidentDetailsViewProps) {
-  const [summaryRefresh, requestSummaryRefresh] = useState<IncidentDetailsViewProps>();
+  const [summaryRefresh, requestSummaryRefresh] = useState<SummaryRefreshRequest>();
   // In a loading scope (the feature flag still unanswered) nothing may read: every part draws itself without data.
   if (useLoadingScope()) {
     return (

@@ -1,5 +1,4 @@
-import { graphql, readInlineData } from 'react-relay';
-import type { insightRowFields_insight$key } from '@/__generated__/insightRowFields_insight.graphql';
+import { graphql } from 'react-relay';
 import type { userSummaryFields_user$key } from '@/__generated__/userSummaryFields_user.graphql';
 import { DELETED_EMPLOYEE_LABEL } from '@/app/components/shared/deleted-user';
 import { toUserSummary } from '@/graphql/users/user-summary-fields';
@@ -19,7 +18,7 @@ import { toUserSummary } from '@/graphql/users/user-summary-fields';
  * `assigneeId` is the raw `User.id` — what `assignInsight` takes and what the
  * assignee picker's options carry; `assignee.id` is the node handle.
  */
-const insightRowFieldsFragment = graphql`
+export const insightRowFieldsFragment = graphql`
   fragment insightRowFields_insight on Insight @inline {
     id
     insightGroupId
@@ -47,11 +46,6 @@ const insightRowFieldsFragment = graphql`
     }
   }
 `;
-
-export function readInsightRowFields(ref: insightRowFields_insight$key) {
-  const node = readInlineData(insightRowFieldsFragment, ref);
-  return { ...node, assignee: node.assigneeId ? toIncidentUser(node.assigneeId, node.assignee) : null };
-}
 
 /** A `User` a record points at, as the page draws it. */
 export interface IncidentUser {

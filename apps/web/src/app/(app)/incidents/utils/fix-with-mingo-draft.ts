@@ -7,6 +7,7 @@ import {
   type OpenFrameRecordKind,
 } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import type { ChatContextItem } from '@flamingo-stack/openframe-frontend-core/components/chat';
+import { toGlobalId } from '@/lib/relay-id';
 import type { MingoDraft } from '../../mingo/stores/mingo-launcher-store';
 import type { IncidentRow } from './incident-transform';
 
@@ -57,6 +58,11 @@ export function incidentMingoDraft(prompt: string, incident: IncidentRow): Mingo
 
 export function mingoIncidentId({ insightId, insightGroupId }: IncidentRow): string {
   return insightGroupId ?? insightId;
+}
+
+/** The same record as a global id, for `insightChatPrompt(id:)`. */
+export function mingoPromptId({ id, insightGroupId }: IncidentRow): string {
+  return insightGroupId === null ? id : toGlobalId('InsightGroup', insightGroupId);
 }
 
 function labelFor(kind: OpenFrameRecordKind, id: string, incident: IncidentRow): string {

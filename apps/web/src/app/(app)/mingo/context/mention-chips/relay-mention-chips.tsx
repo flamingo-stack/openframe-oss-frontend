@@ -256,35 +256,50 @@ function InsightInner({ kind, id, globalId, fallbackLabel }: InnerProps) {
   return <KindChip kind={kind} id={id} globalId={globalId} label={data.insight.title || fallbackLabel || id} />;
 }
 
-function InsightGroupChip({ id }: { id: string }) {
+type InsightFallbackProps = Pick<GraphqlMentionChipProps, 'id' | 'fallbackLabel'>;
+
+function InsightGroupChip({ id, fallbackLabel }: InsightFallbackProps) {
   const { insightGroup } = useLazyLoadQuery<relayMentionChipsInsightGroupQuery>(
     INSIGHT_GROUP_QUERY,
     { id: ensureGlobalIdForType('InsightGroup', id) },
     { fetchPolicy: 'store-or-network' },
   );
   return (
-    <RecordChip type={OPENFRAME_RECORD_TYPE.INSIGHT} id={id} label={insightGroup.title} href={routes.incidents.list} />
+    <RecordChip
+      type={OPENFRAME_RECORD_TYPE.INSIGHT}
+      id={id}
+      label={insightGroup.title || fallbackLabel || id}
+      href={routes.incidents.list}
+    />
   );
 }
 
-function InsightGroupChipLoader({ id }: { id: string }) {
+function InsightGroupChipLoader(props: InsightFallbackProps) {
   return (
     <LoadingSuspense as="span" className="contents" status={false}>
-      <InsightGroupChipReader id={id} />
+      <InsightGroupChipReader {...props} />
     </LoadingSuspense>
   );
 }
 
-function InsightGroupChipReader({ id }: { id: string }) {
-  if (useLoadingScope()) return <RecordChip type={OPENFRAME_RECORD_TYPE.INSIGHT} id={id} label="" loading />;
-  return <InsightGroupChip id={id} />;
+function InsightGroupChipReader(props: InsightFallbackProps) {
+  if (useLoadingScope()) return <RecordChip type={OPENFRAME_RECORD_TYPE.INSIGHT} id={props.id} label="" loading />;
+  return <InsightGroupChip {...props} />;
 }
 
-function InsightFallback({ id, fallbackLabel }: Pick<GraphqlMentionChipProps, 'id' | 'fallbackLabel'>) {
-  const type = OPENFRAME_RECORD_TYPE.INSIGHT;
+function InsightFallback({ id, fallbackLabel }: InsightFallbackProps) {
   return (
-    <ErrorBoundary fallback={<RecordChip type={type} id={id} label={fallbackLabel || id} href={null} />}>
-      <InsightGroupChipLoader id={id} />
+    <ErrorBoundary
+      fallback={
+        <RecordChip
+          type={OPENFRAME_RECORD_TYPE.INSIGHT}
+          id={id}
+          label={fallbackLabel || id}
+          href={routes.incidents.list}
+        />
+      }
+    >
+      <InsightGroupChipLoader id={id} fallbackLabel={fallbackLabel} />
     </ErrorBoundary>
   );
 }

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { fetchQuery, useRelayEnvironment } from 'react-relay';
 import { createOperationDescriptor, getRequest, type GraphQLTaggedNode, type Subscription } from 'relay-runtime';
-import type { incidentMingoSummaryQuery as MingoSummaryQuery } from '@/__generated__/incidentMingoSummaryQuery.graphql';
+import type { incidentMingoSummaryQuery as IncidentMingoSummaryQueryType } from '@/__generated__/incidentMingoSummaryQuery.graphql';
 import { useSubscriptionOpen } from '@/app/components/subscription-lock/subscription-guard';
 import { sessionPollsAllowed } from '@/lib/session-poll';
 
@@ -12,17 +12,21 @@ const FAST_REFRESH_WINDOW_MS = 120_000;
 const SLOW_REFRESH_INTERVAL_MS = 30_000;
 const TRANSITION_RETRY_WINDOW_MS = 30_000;
 
-export interface IncidentMingoSummaryProps {
+/** A status change asking the summary to be read again; a new object for every change. */
+export interface SummaryRefreshRequest {
   incidentId: string;
-  refreshRequest?: { incidentId: string };
+}
+
+export interface SummaryRefreshTarget {
+  incidentId: string;
+  refreshRequest?: SummaryRefreshRequest;
 }
 
 interface TransitionRefresh {
-  request: NonNullable<IncidentMingoSummaryProps['refreshRequest']>;
+  request: SummaryRefreshRequest;
   retryUntil: number;
 }
 
-/** Relay coalesces identical reads, so a status-triggered refresh waits for the earlier read to finish. */
 function nextRefreshDelay(
   now: number,
   fastRefreshUntil: number,
@@ -34,20 +38,21 @@ function nextRefreshDelay(
   return now < fastRefreshUntil ? FAST_REFRESH_INTERVAL_MS : SLOW_REFRESH_INTERVAL_MS;
 }
 
+/** Keeps the summary read while it is PENDING and after a status change; true when the read owed to that change failed. */
 export function useIncidentSummaryRefresh(
   query: GraphQLTaggedNode,
-  { incidentId, refreshRequest }: IncidentMingoSummaryProps,
+  { incidentId, refreshRequest }: SummaryRefreshTarget,
   pending: boolean,
 ) {
   const environment = useRelayEnvironment();
   const subscriptionOpen = useSubscriptionOpen();
   const activeTransitionRefresh = useRef<TransitionRefresh>(undefined);
-  const [failedRefresh, setFailedRefresh] = useState<TransitionRefresh['request']>();
+  const [failedRefresh, setFailedRefresh] = useState<SummaryRefreshRequest>();
+  const requestForIncident = refreshRequest?.incidentId === incidentId ? refreshRequest : undefined;
 
   useEffect(() => {
     if (!subscriptionOpen) return undefined;
     let lastRefreshAt = Date.now();
-    const requestForIncident = refreshRequest?.incidentId === incidentId ? refreshRequest : undefined;
     const newTransition =
       requestForIncident !== undefined && activeTransitionRefresh.current?.request !== requestForIncident;
     if (newTransition) {
@@ -88,11 +93,16 @@ export function useIncidentSummaryRefresh(
       timer = undefined;
     }
 
-    function finishRefresh(completed: boolean) {
+    // Only the read owed to the transition can fail it: a later pending poll that errors keeps "Updating summary…".
+    function finishRefresh(completed: boolean, owedToTransition: boolean) {
       request = undefined;
       if (transitionRefresh) {
-        if (completed) transitionRefresh.retryUntil = 0;
-        setFailedRefresh(completed ? undefined : transitionRefresh.request);
+        if (completed) {
+          transitionRefresh.retryUntil = 0;
+          setFailedRefresh(undefined);
+        } else if (owedToTransition) {
+          setFailedRefresh(transitionRefresh.request);
+        }
       }
       scheduleRefresh();
     }
@@ -104,20 +114,21 @@ export function useIncidentSummaryRefresh(
       if (
         (!afterTransition && document.visibilityState === 'hidden') ||
         !sessionPollsAllowed() ||
+        // Relay coalesces identical reads, so a status-triggered refresh waits for the earlier read to finish.
         (refreshingAfterTransition && environment.isRequestActive(requestIdentifier))
       ) {
         scheduleRefresh();
         return;
       }
       lastRefreshAt = Date.now();
-      fetchQuery<MingoSummaryQuery>(environment, query, variables, {
+      fetchQuery<IncidentMingoSummaryQueryType>(environment, query, variables, {
         fetchPolicy: 'network-only',
       }).subscribe({
         start: subscription => {
           request = subscription;
         },
-        complete: () => finishRefresh(true),
-        error: () => finishRefresh(false),
+        complete: () => finishRefresh(true, refreshingAfterTransition),
+        error: () => finishRefresh(false, refreshingAfterTransition),
       });
     }
 
@@ -148,7 +159,7 @@ export function useIncidentSummaryRefresh(
       window.removeEventListener('focus', refreshOnReturn);
       request?.unsubscribe();
     };
-  }, [environment, incidentId, pending, query, refreshRequest, subscriptionOpen]);
+  }, [environment, incidentId, pending, query, requestForIncident, subscriptionOpen]);
 
-  return failedRefresh !== undefined && failedRefresh === refreshRequest && failedRefresh.incidentId === incidentId;
+  return failedRefresh !== undefined && failedRefresh === requestForIncident;
 }

@@ -13,9 +13,7 @@ import { insightTransitionsFragment } from '@/graphql/insights/insight-transitio
 import { knownValues } from '@/lib/exhaustive-map';
 import { getFullImageUrl } from '@/lib/image-url';
 import { rawIdOf } from '@/lib/relay-id';
-import { type IncidentUser, readInsightRowFields } from './insight-row-fields';
-
-export { type IncidentUser, toIncidentUser } from './insight-row-fields';
+import { type IncidentUser, insightRowFieldsFragment, toIncidentUser } from './insight-row-fields';
 
 /**
  * A row of the Incidents table. The enum fields keep the artifact's own union
@@ -51,7 +49,7 @@ export interface IncidentRow {
 }
 
 export function toIncidentRow(ref: insightRowFields_insight$key): IncidentRow {
-  const node = readInsightRowFields(ref);
+  const node = readInlineData(insightRowFieldsFragment, ref);
   const machine = node.machine;
   return {
     id: node.id,
@@ -69,7 +67,7 @@ export function toIncidentRow(ref: insightRowFields_insight$key): IncidentRow {
     deviceType: machine?.type ?? null,
     organizationId: node.organizationId,
     organizationName: node.organization?.name ?? '',
-    assignee: node.assignee,
+    assignee: node.assigneeId ? toIncidentUser(node.assigneeId, node.assignee) : null,
   };
 }
 

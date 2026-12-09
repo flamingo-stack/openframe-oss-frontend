@@ -4,11 +4,11 @@ import { AgentMark, LoadingSuspense, TextLineSkeleton } from '@flamingo-stack/op
 import { Button, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { ReactNode } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
-import type { incidentMingoSummaryQuery as MingoSummaryQuery } from '@/__generated__/incidentMingoSummaryQuery.graphql';
+import type { incidentMingoSummaryQuery as IncidentMingoSummaryQueryType } from '@/__generated__/incidentMingoSummaryQuery.graphql';
 import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared';
 import { IncidentMingoSummaryStatus } from '@/generated/schema-enums';
 import { formatDateTime } from '@/lib/format-date';
-import { type IncidentMingoSummaryProps, useIncidentSummaryRefresh } from '../hooks/use-incident-summary-refresh';
+import { type SummaryRefreshTarget, useIncidentSummaryRefresh } from '../hooks/use-incident-summary-refresh';
 
 const incidentMingoSummaryQuery = graphql`
   query incidentMingoSummaryQuery($id: ID!) {
@@ -27,35 +27,31 @@ const incidentMingoSummaryQuery = graphql`
   }
 `;
 
-interface IncidentMingoSummaryCardProps extends IncidentMingoSummaryProps {
+interface IncidentMingoSummaryProps extends SummaryRefreshTarget {
   action?: ReactNode;
 }
+
+const LOAD_FAILED = "Couldn't load the Mingo summary.";
 
 const SUMMARY_FRAME = 'overflow-hidden rounded-md border border-ods-border bg-ods-card';
 
 /** A slow or unavailable summary leaves the existing incident details usable. */
-export function IncidentMingoSummary(props: IncidentMingoSummaryCardProps) {
+export function IncidentMingoSummary(props: IncidentMingoSummaryProps) {
   if (useLoadingScope()) return <IncidentMingoSummarySkeleton />;
 
   return (
     <ContentErrorBoundary
       title="Mingo summary"
-      message="Couldn't load the Mingo summary."
+      message={LOAD_FAILED}
       resetKey={props.incidentId}
-      fallback={retry => (
-        <IncidentMingoSummaryCard
-          action={props.action}
-          statusMessage="Couldn't load the Mingo summary."
-          onRetry={retry}
-        />
-      )}
+      fallback={retry => <IncidentMingoSummaryCard action={props.action} statusMessage={LOAD_FAILED} onRetry={retry} />}
     >
       <IncidentMingoSummaryLoader {...props} />
     </ContentErrorBoundary>
   );
 }
 
-function IncidentMingoSummaryLoader(props: IncidentMingoSummaryCardProps) {
+function IncidentMingoSummaryLoader(props: IncidentMingoSummaryProps) {
   return (
     <LoadingSuspense className="contents" status={false}>
       <IncidentMingoSummaryReader {...props} />
@@ -63,7 +59,7 @@ function IncidentMingoSummaryLoader(props: IncidentMingoSummaryCardProps) {
   );
 }
 
-function IncidentMingoSummaryReader(props: IncidentMingoSummaryCardProps) {
+function IncidentMingoSummaryReader(props: IncidentMingoSummaryProps) {
   if (useLoadingScope()) return <IncidentMingoSummarySkeleton />;
   return <IncidentMingoSummaryLive {...props} />;
 }
@@ -72,16 +68,16 @@ function IncidentMingoSummarySkeleton() {
   return (
     <section aria-label="Mingo incident summary" aria-busy="true" className={SUMMARY_FRAME}>
       <div className="px-[var(--spacing-system-m)] py-[var(--spacing-system-s)] text-h6">
-        <TextLineSkeleton className="w-32" />
+        <TextLineSkeleton type="h6" className="w-32" />
       </div>
     </section>
   );
 }
 
-function IncidentMingoSummaryLive(props: IncidentMingoSummaryCardProps) {
+function IncidentMingoSummaryLive(props: IncidentMingoSummaryProps) {
   const { incidentId, action } = props;
   const retryKey = useRetryKey();
-  const { insight } = useLazyLoadQuery<MingoSummaryQuery>(
+  const { insight } = useLazyLoadQuery<IncidentMingoSummaryQueryType>(
     incidentMingoSummaryQuery,
     { id: incidentId },
     { fetchPolicy: 'store-and-network', fetchKey: retryKey },
@@ -101,20 +97,20 @@ function IncidentMingoSummaryLive(props: IncidentMingoSummaryCardProps) {
   return <IncidentMingoSummaryCard summary={summary} action={action} statusMessage={statusMessage} />;
 }
 
-interface IncidentMingoSummaryViewProps {
-  summary?: NonNullable<MingoSummaryQuery['response']['insight']['mingoSummary']>['summary'];
+interface IncidentMingoSummaryCardProps {
+  summary?: NonNullable<IncidentMingoSummaryQueryType['response']['insight']['mingoSummary']>['summary'];
   action?: ReactNode;
   statusMessage?: string;
   onRetry?: () => void;
 }
 
-function IncidentMingoSummaryCard({ summary, action, statusMessage, onRetry }: IncidentMingoSummaryViewProps) {
+function IncidentMingoSummaryCard({ summary, action, statusMessage, onRetry }: IncidentMingoSummaryCardProps) {
   if (!summary && !action && !statusMessage) return null;
 
   return (
     <section aria-label="Mingo incident summary" className={SUMMARY_FRAME}>
       {summary && (
-        <h2 className="whitespace-pre-line break-words border-b border-ods-border px-[var(--spacing-system-m)] py-[var(--spacing-system-s)] text-ods-text-primary text-h4">
+        <h2 className="whitespace-pre-line break-words px-[var(--spacing-system-m)] py-[var(--spacing-system-s)] text-ods-text-primary text-h4">
           {summary.whatIsWrong}
         </h2>
       )}
@@ -134,9 +130,9 @@ function IncidentMingoSummaryCard({ summary, action, statusMessage, onRetry }: I
         )}
       </div>
       {(summary || action) && (
-        <div className="flex flex-col border-t border-ods-border content-md:flex-row">
+        <div className="flex flex-col content-lg:flex-row">
           {summary && (
-            <dl className="grid min-w-0 flex-1 divide-y divide-ods-border content-md:grid-cols-[2fr_1fr_1fr] content-md:divide-x content-md:divide-y-0">
+            <dl className="grid min-w-0 flex-1 content-md:grid-cols-[2fr_1fr_1fr]">
               {[
                 { label: 'What to do', text: summary.whatToDo },
                 { label: 'Risk of doing it', text: summary.riskIfDone },
@@ -150,7 +146,7 @@ function IncidentMingoSummaryCard({ summary, action, statusMessage, onRetry }: I
             </dl>
           )}
           {action && (
-            <div className="ml-auto shrink-0 self-end px-[var(--spacing-system-m)] py-[var(--spacing-system-s)] content-md:self-center">
+            <div className="ml-auto shrink-0 self-end px-[var(--spacing-system-m)] py-[var(--spacing-system-s)] content-lg:self-center">
               {action}
             </div>
           )}

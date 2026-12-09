@@ -44,7 +44,8 @@ export function refreshIncidentDialog(
 }
 
 export function useLatestIncidentDialog(insightId: string) {
-  return useQuery(latestIncidentDialogQuery(insightId));
+  // One retry: the default three hold the action on its skeleton for ~7s before it can offer Retry.
+  return useQuery({ ...latestIncidentDialogQuery(insightId), retry: 1 });
 }
 
 /** Per incident: the chat, null for none, undefined while the lookup is pending. */

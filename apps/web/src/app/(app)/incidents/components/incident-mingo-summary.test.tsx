@@ -40,7 +40,11 @@ vi.mock('react-relay', async importOriginal => {
 
 vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => undefined }));
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => true }));
-const mingo = vi.hoisted(() => ({ start: vi.fn(), lookup: vi.fn(() => ({ data: null, isPending: false, isError: false, refetch: vi.fn() })), trackOpenView: vi.fn() }));
+const mingo = vi.hoisted(() => ({
+  start: vi.fn(),
+  lookup: vi.fn(() => ({ data: null, isPending: false, isError: false, refetch: vi.fn() })),
+  trackOpenView: vi.fn(),
+}));
 vi.mock('../../mingo/context/use-track-open-view', () => ({ useTrackOpenView: mingo.trackOpenView }));
 
 vi.mock('../hooks/use-fix-with-mingo', () => ({
@@ -138,6 +142,7 @@ let rejectAcknowledge: boolean;
 let rejectSummaryRefresh: boolean;
 let rejectInitialSummary: boolean;
 let acknowledgementInput: unknown;
+let stateAfterAcknowledge: SummaryState;
 let environment: Environment;
 
 async function openIncident(summaryState: SummaryState | null) {
@@ -176,6 +181,7 @@ beforeEach(() => {
   rejectSummaryRefresh = false;
   rejectInitialSummary = false;
   acknowledgementInput = undefined;
+  stateAfterAcknowledge = { status: 'READY', summary: SUMMARY };
   environment = new Environment({
     network: Network.create((operation, variables) =>
       Observable.create(sink => {
@@ -190,7 +196,7 @@ beforeEach(() => {
             if (rejectAcknowledge) {
               sink.next({ errors: [{ message: 'Another technician already updated this incident.' }] });
             } else {
-              state = { status: 'READY', summary: SUMMARY };
+              state = stateAfterAcknowledge;
               sink.next({
                 data: { acknowledgeInsight: { id: INCIDENT_ID, status: 'ACKNOWLEDGED', snoozedUntil: null } },
               });
@@ -330,6 +336,22 @@ describe('Mingo summary in Incident Details', () => {
 
     await tick(30_000);
     expect(requestCount).toBe(3);
+  });
+
+  it('keeps showing the update in progress when a poll fails after the acknowledgement refresh', async () => {
+    await openIncident({ status: 'PENDING', summary: OVERDUE_SUMMARY });
+    stateAfterAcknowledge = { status: 'PENDING', summary: SUMMARY };
+
+    await acknowledgeIncident();
+    expect(container.textContent).toContain(SUMMARY.whatToDo);
+    expect(requestCount).toBe(2);
+
+    rejectSummaryRefresh = true;
+    await tick();
+    expect(requestCount).toBe(3);
+    expect(container.querySelector('[aria-label="Mingo incident summary"] [role="status"]')?.textContent).toBe(
+      'Updating summary…',
+    );
   });
 
   it('waits for the session to recover before refreshing the acknowledged summary', async () => {

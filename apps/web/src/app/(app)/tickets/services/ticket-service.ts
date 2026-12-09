@@ -25,6 +25,7 @@ import {
   GET_TICKETS_PAGE_QUERY,
   GET_BOARD_COLUMN_TICKETS_QUERY,
   GET_ESCALATED_TICKETS_QUERY,
+  GET_OR_CREATE_INCIDENT_DIALOG_MUTATION,
   GET_PENDING_APPROVAL_TICKETS_COUNT_QUERY,
   GET_PENDING_APPROVAL_TICKETS_QUERY,
   MARK_DIALOG_MESSAGES_READ_MUTATION,
@@ -155,15 +156,6 @@ interface StatusMutationPayload {
 interface CreateDialogPayload extends MingoUserErrors {
   dialog: { dialogId: string } | null;
 }
-
-const GET_OR_CREATE_INCIDENT_DIALOG = `
-  mutation GetOrCreateIncidentDialog($input: GetOrCreateIncidentDialogInput!) {
-    getOrCreateIncidentDialog(input: $input) {
-      dialog { dialogId }
-      userErrors { field message code }
-    }
-  }
-`;
 
 interface MarkDialogMessagesReadPayload {
   dialog: { id: string; unreadMessageCount: number } | null;
@@ -501,7 +493,7 @@ export class TicketService implements TicketServiceInterface {
   async getOrCreateIncidentDialog(params: GetOrCreateIncidentDialogParams): Promise<string> {
     const { dialog } = await runCommand<CreateDialogPayload>(
       'getOrCreateIncidentDialog',
-      GET_OR_CREATE_INCIDENT_DIALOG,
+      GET_OR_CREATE_INCIDENT_DIALOG_MUTATION,
       params,
     );
     if (!dialog?.dialogId) throw new Error('Invalid response: dialog id not found');

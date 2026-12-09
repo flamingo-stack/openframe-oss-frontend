@@ -8,9 +8,8 @@ import type { insightChatPromptRelayQuery as InsightChatPromptQueryType } from '
 import { openMingoDialog } from '@/app/components/notifications/open-mingo-dialog';
 import { insightChatPromptRelayQuery } from '@/graphql/insights/insight-chat-prompt-relay';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
-import { toGlobalId } from '@/lib/relay-id';
 import { useMingoLauncherStore } from '../../mingo/stores/mingo-launcher-store';
-import { incidentMingoDraft, mingoIncidentId } from '../utils/fix-with-mingo-draft';
+import { incidentMingoDraft, mingoIncidentId, mingoPromptId } from '../utils/fix-with-mingo-draft';
 import type { IncidentRow } from '../utils/incident-transform';
 import { type IncidentDialogSession, refreshIncidentDialog } from './use-incident-dialogs';
 
@@ -41,12 +40,10 @@ export function useFixWithMingo() {
         return;
       }
 
-      const promptId =
-        incident.insightGroupId === null ? incident.id : toGlobalId('InsightGroup', incident.insightGroupId);
       const data = await fetchQuery<InsightChatPromptQueryType>(
         environment,
         insightChatPromptRelayQuery,
-        { id: promptId },
+        { id: mingoPromptId(incident) },
         { fetchPolicy: 'network-only' },
       ).toPromise();
       if (data) {
@@ -100,7 +97,7 @@ export function mingoActionFor(
   }
   return {
     label: 'Fix with Mingo',
-    onClick: () => fixWithMingo(incident),
+    onClick: () => void fixWithMingo(incident),
     disabled: !canOpenMingo || pendingId !== null,
     loading: pendingId === mingoIncidentId(incident),
   };
