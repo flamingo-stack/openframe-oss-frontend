@@ -13,6 +13,7 @@
  * - the default window has no Time chip; another one has, and its X goes back to the default
  * - Refresh on a later page reads the first page; an empty log, a missed narrowing and a failed read each say so
  * - the gear offers "Reset to default" (a table opts in to it)
+ * - auto-refresh as on Logs: the picker after the pager, the page re-read every 30 s by default, none when it is off
  */
 
 import { act, createRef, type ReactElement } from 'react';
@@ -35,6 +36,8 @@ interface CapturedGroup {
 }
 
 const router = vi.hoisted(() => ({ push: () => {}, replace: () => {}, back: () => {} }));
+/** Whether the workspace is open: the auto-refresh ticks only then. Closed unless a test opens it. */
+const subscription = vi.hoisted(() => ({ open: false }));
 const captured = vi.hoisted(() => ({
   table: null as null | { getColumn: (id: string) => CapturedColumn | undefined },
   sheet: [] as CapturedGroup[],
@@ -45,7 +48,9 @@ vi.mock('next/navigation', () => ({
   usePathname: () => window.location.pathname,
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
-vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
+vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({
+  useSubscriptionOpen: () => subscription.open,
+}));
 // The agents' marks are drawn from their server identities, provided at the app's root: a stand-in here.
 vi.mock('@flamingo-stack/openframe-frontend-core/components', async importOriginal => ({
   ...(await importOriginal<object>()),
@@ -226,6 +231,8 @@ afterEach(() => {
   act(() => root.unmount());
   container.remove();
   vi.restoreAllMocks();
+  vi.useRealTimers();
+  subscription.open = false;
 });
 
 describe('the audit list', () => {
@@ -426,5 +433,42 @@ describe('the audit list', () => {
 
     expect(container.textContent).toContain('Ticket edited');
     expect(container.textContent).not.toContain(AUDIT_LOAD_ERROR_MESSAGE);
+  });
+});
+
+describe('auto-refresh', () => {
+  // Only the timers the refresh runs on: `Date.now` keeps the spy above, and real time still moves the waits.
+  const fakeRefreshTimers = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
+
+  it('re-reads the page on screen every 30 s by default, as on Logs, its picker after the pager', async () => {
+    fakeRefreshTimers();
+    subscription.open = true;
+    await render(<AuditLogList />);
+
+    expect(reads()).toHaveLength(1);
+    expect(pagerRow()).toContain('30s');
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000);
+    });
+    await settle();
+
+    expect(reads()).toHaveLength(2);
+    expect(reads()[1]?.variables).toEqual(reads()[0]?.variables);
+  });
+
+  it('reads nothing more when the interval is off', async () => {
+    fakeRefreshTimers();
+    subscription.open = true;
+    openAt('?auditRefresh=off');
+    await render(<AuditLogList />);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5 * 60_000);
+    });
+    await settle();
+
+    expect(reads()).toHaveLength(1);
+    expect(pagerRow()).toContain('Off');
   });
 });

@@ -11,7 +11,7 @@ import { multiColumnFilter } from '@/app/(app)/software/components/shared/column
 import { oneLineEmptyState, useRetryKey } from '@/app/components/shared';
 import { LiveTable } from '@/app/components/shared/live-table';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
-import { usePagedTable } from '@/app/hooks/use-paged-table';
+import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { routes } from '@/lib/routes';
 import {
@@ -88,9 +88,11 @@ function AuditLogLoading(props: AuditLogTableProps) {
 }
 
 function AuditLogReader(props: AuditLogTableProps) {
+  const loading = useLoadingScope();
+  const waiting = useLoadingPagedTable(AUDIT_PARAM_PREFIX);
   // In a loading scope it draws itself with no data and runs no read: the same table, its rows and range drawing
-  // themselves, the funnels drawn (inert), the pager drawn, waiting.
-  if (useLoadingScope()) {
+  // themselves, the funnels drawn (inert), the pager drawn, waiting, and the auto-refresh picker on the URL's interval.
+  if (loading) {
     return (
       <LiveTable
         columns={auditLogColumns({ filters: null })}
@@ -99,7 +101,8 @@ function AuditLogReader(props: AuditLogTableProps) {
         maxHeight="fill"
         settings={AUDIT_LOG_TABLE_SETTINGS}
         itemName="result"
-        pager={null}
+        pager={waiting.pager}
+        refresh={waiting.refresh}
       />
     );
   }
@@ -124,14 +127,14 @@ function AuditLogLive({
   const refetch = useRefetchPage<AuditLogTableQueryType>(auditLogTableQuery, query.variables);
   const { edges, pageInfo } = data.auditEvents;
   const tenantName = data.tenantInfo?.name ?? null;
-  // No auto-refresh on the audit log: Refresh is the way to the newest events.
+  // Auto-refresh as on Logs (30 s by default, the interval at `auditRefresh`; design doc audit-trail, 8 Dec). Each read
+  // of the first page is an "Audit log viewed" event, which BE keeps to one an hour per person.
   const paged = usePagedTable({
     pager,
     pageInfo,
     rowCount: edges.length,
     prefix: AUDIT_PARAM_PREFIX,
     refetch,
-    autoRefresh: false,
     isPending,
   });
 
@@ -171,6 +174,7 @@ function AuditLogLive({
       }
       rowHref={(row: AuditRow) => (row.eventId ? routes.logs.auditEvent(row.eventId) : null)}
       pager={paged.pager}
+      refresh={paged.refresh}
     />
   );
 }
