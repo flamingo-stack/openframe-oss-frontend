@@ -1,38 +1,38 @@
 'use client';
 'use no memo';
 
-import { Button, Input, PageLayout, Textarea } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { useForm, type UseFormReturn } from 'react-hook-form';
 import { useGenerateWithAiAction } from '@/app/(app)/mingo/hooks/use-generate-with-ai-action';
 import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
 import { DIALOG_INTENT } from '@/app/(app)/tickets/constants';
 import { SectionLoadError } from '@/app/components/shared';
+import { useSafeBack } from '@/app/hooks/use-safe-back';
+import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { routes } from '@/lib/routes';
 import { type ProfileForm, type ProfileIncidentRule, profileFormSchema, profileRuleSchema } from './profile-contract';
-import { ProfileCustomersField, ProfileIncidentFields } from './profile-fields';
-import { registerProfileFileReader } from './profile-file-check';
+import { ProfileFormFields, useInvalidProfileXml } from './profile-form';
 import { useProfileSubmit } from './use-profile-submit';
 import { useCreateProfile, useProfileDefaults } from './use-profiles';
 
-const profileList = routes.monitoring.root({ tab: 'profiles' });
+const TITLE = 'New Profile';
 
 export function CreateProfile({ draft }: { draft?: Partial<ProfileForm> }) {
   const defaults = useProfileDefaults();
 
   if (defaults.isPending)
     return (
-      <PageLayout title="New Configuration Profile" loadingActions>
+      <PageLayout title={TITLE} loadingActions>
         {null}
       </PageLayout>
     );
   const rule = profileRuleSchema.safeParse(defaults.data);
   if (!rule.success) {
     return (
-      <PageLayout title="New Configuration Profile">
+      <PageLayout title={TITLE}>
         <SectionLoadError message="Couldn't load incident defaults." onRetry={() => void defaults.refetch()} />
       </PageLayout>
     );
@@ -40,22 +40,32 @@ export function CreateProfile({ draft }: { draft?: Partial<ProfileForm> }) {
   return <CreateProfileForm defaults={rule.data} draft={draft} />;
 }
 
+/** The API's refusal of a name or a file goes under that field; anything else under the form and in a toast. */
+export function showProfileSaveError(
+  form: UseFormReturn<ProfileForm>,
+  error: unknown,
+  toast: ReturnType<typeof useToast>['toast'],
+) {
+  const message = getRelayErrorMessage(error, 'Failed to save the profile.');
+  if (message.toLowerCase().includes('profile with this name')) {
+    form.setError('name', { message }, { shouldFocus: true });
+    return;
+  }
+  if (/syncml|bitlocker|locuri|xml/i.test(message)) {
+    form.setError('payload', { message }, { shouldFocus: true });
+    return;
+  }
+  form.setError('root', { message });
+  toast({ title: 'Could not save the profile', description: message, variant: 'destructive' });
+}
+
 function CreateProfileForm({ defaults, draft }: { defaults: ProfileIncidentRule; draft?: Partial<ProfileForm> }) {
   const router = useRouter();
+  const back = useSafeBack(routes.monitoring.profiles);
   const { toast } = useToast();
   const create = useCreateProfile();
   const generateWithAi = useGenerateWithAiAction(DIALOG_INTENT.CREATE_PROFILE);
-  const uploadInput = useRef<HTMLInputElement>(null);
-  const {
-    register,
-    control,
-    getValues,
-    setError,
-    setValue,
-    clearErrors,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<ProfileForm>({
+  const form = useForm<ProfileForm>({
     resolver: zodResolver(profileFormSchema),
     defaultValues: {
       name: draft?.name ?? '',
@@ -64,8 +74,7 @@ function CreateProfileForm({ defaults, draft }: { defaults: ProfileIncidentRule;
       incidentRule: draft?.incidentRule ?? defaults,
     },
   });
-
-  useEffect(() => registerProfileFileReader(() => getValues('payload')), [getValues]);
+  const invalidXml = useInvalidProfileXml(form);
 
   async function createProfile(values: ProfileForm) {
     try {
@@ -73,41 +82,16 @@ function CreateProfileForm({ defaults, draft }: { defaults: ProfileIncidentRule;
       toast({ title: 'Configuration profile saved', variant: 'success' });
       router.replace(routes.monitoring.profile(id));
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to save the profile.';
-      const validationMessage = message.toLowerCase();
-      if (validationMessage.includes('profile with this name')) {
-        setError('name', { message }, { shouldFocus: true });
-        return;
-      }
-      if (/syncml|bitlocker|locuri|xml/i.test(message)) {
-        setError('payload', { message }, { shouldFocus: true });
-        return;
-      }
-      setError('root', { message });
-      toast({ title: 'Could not save the profile', description: message, variant: 'destructive' });
+      showProfileSaveError(form, error, toast);
     }
   }
 
-  const save = useProfileSubmit(handleSubmit, createProfile);
-
-  const upload = async (file: File) => {
-    if (!file.name.toLowerCase().endsWith('.xml')) {
-      setError('payload', { message: 'Select an .xml file.' });
-      return;
-    }
-    try {
-      const bytes = await file.arrayBuffer();
-      const payload = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
-      clearErrors('payload');
-      setValue('payload', payload, { shouldDirty: true, shouldValidate: true });
-    } catch {
-      setError('payload', { message: 'Could not read the XML file as UTF-8.' });
-    }
-  };
+  const save = useProfileSubmit(form.handleSubmit, createProfile);
+  const blocked = create.isPending || invalidXml;
 
   return (
     <PageLayout
-      title="New Configuration Profile"
+      title={TITLE}
       subtitle="Upload or paste a Windows SyncML file, or describe the setting to Mingo."
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
       actions={[
@@ -118,73 +102,21 @@ function CreateProfileForm({ defaults, draft }: { defaults: ProfileIncidentRule;
           disabled: generateWithAi.disabled,
           onClick: () => useMingoLauncherStore.getState().startIntentChat(DIALOG_INTENT.CREATE_PROFILE),
         },
-        { label: 'Cancel', variant: 'outline', onClick: () => router.push(profileList) },
-        { label: 'Save Profile', variant: 'accent', onClick: () => save(), disabled: create.isPending },
+        { label: 'Cancel', variant: 'outline', onClick: back },
+        { label: 'Save Profile', variant: 'accent', onClick: () => save(), disabled: blocked },
       ]}
-      backButton={{ label: 'Configuration Profiles', onClick: () => router.push(profileList) }}
+      backButton={{ label: 'Configuration Profiles', onClick: back }}
     >
-      <form onSubmit={save} className="flex flex-col gap-[var(--spacing-system-l)]">
-        <button type="submit" hidden disabled={create.isPending} aria-label="Save Profile" />
-        <Input label="Name" labelVariant="large" error={errors.name?.message} {...register('name')} />
-        <Controller
-          name="organizationIds"
-          control={control}
-          render={({ field }) => (
-            <ProfileCustomersField
-              value={field.value}
-              onChange={field.onChange}
-              error={errors.organizationIds?.message}
-            />
-          )}
+      <form
+        onSubmit={blocked ? event => event.preventDefault() : save}
+        className="flex flex-col gap-[var(--spacing-system-l)]"
+      >
+        <button type="submit" hidden disabled={blocked} aria-label="Save Profile" />
+        <ProfileFormFields
+          form={form}
+          invalidXml={invalidXml}
+          customersHelp="The profile goes to every device in MDM of the customers you pick, and to devices that enroll later."
         />
-        <section className="flex flex-col gap-[var(--spacing-system-s)]">
-          <div className="flex items-center justify-between">
-            <h2 className="uppercase text-h5">Profile file</h2>
-            <Button type="button" variant="outline" onClick={() => uploadInput.current?.click()}>
-              Upload .xml
-            </Button>
-            <input
-              ref={uploadInput}
-              hidden
-              type="file"
-              accept=".xml,text/xml,application/xml"
-              onChange={event => {
-                const input = event.currentTarget;
-                const file = input.files?.[0];
-                input.value = '';
-                if (file) void upload(file);
-              }}
-            />
-          </div>
-          <Textarea
-            label="File content"
-            rows={4}
-            labelVariant="large"
-            className="font-[family-name:var(--font-azeret-mono)]"
-            error={errors.payload?.message}
-            {...register('payload')}
-          />
-          <p className="text-ods-text-secondary text-h6">
-            Use Windows SyncML Replace or Add items with a setting LocURI and a value. Manage BitLocker in Disk
-            encryption.
-          </p>
-        </section>
-        <section className="flex flex-col gap-[var(--spacing-system-s)]">
-          <h2 className="uppercase text-h5">When a PC refuses it</h2>
-          <p className="text-ods-text-secondary text-h6">
-            Filled in from Incident Defaults. You can change it for this profile.
-          </p>
-          <Controller
-            name="incidentRule"
-            control={control}
-            render={({ field }) => <ProfileIncidentFields rule={field.value} onChange={field.onChange} />}
-          />
-        </section>
-        {errors.root?.message && (
-          <p role="alert" className="text-ods-error">
-            {errors.root.message}
-          </p>
-        )}
       </form>
     </PageLayout>
   );

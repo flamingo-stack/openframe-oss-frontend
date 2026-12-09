@@ -203,7 +203,7 @@ describe('grouped navigation (Mingo-first shell)', () => {
     expect(outline(getGroupedNavigationItems(ALL_ON))).toEqual([
       'inventory: organizations, devices, software, users, integrations',
       'service-desk: tickets, worktime',
-      'automation: scripts, schedules, policies, queries, profiles',
+      'automation: scripts, schedules, policies, profiles, queries',
       'monitor: incidents, checks, logs',
       'knowledge-base',
     ]);
@@ -405,7 +405,7 @@ describe('sectioned navigation (Manhattan v2 shell)', () => {
       ['monitoring', 'Monitoring', ['Incidents', 'Checks', 'Logs']],
       ['assets', 'Assets', ['Devices', 'Software']],
       ['directory', 'Directory', ['Customers', 'Users', 'Cloud Tenants']],
-      ['automation', 'Automation', ['Scripts', 'Scheduled Scripts', 'Policies', 'Queries', 'Configuration Profiles']],
+      ['automation', 'Automation', ['Scripts', 'Scheduled Scripts', 'Policies', 'Configuration Profiles', 'Queries']],
       ['knowledge-base', 'Knowledge Base', []],
       ['help-center', 'Help Center', []],
       ['settings', 'Settings', []],
@@ -436,8 +436,8 @@ describe('sectioned navigation (Manhattan v2 shell)', () => {
           'BracketCurlyIcon@20',
           'TimerIcon@20',
           'FolderShieldIcon@20',
+          'Settings02Icon@20',
           'BracketCurlyEllipsisVrIcon@20',
-          'LayersIcon@20',
         ],
       ],
       ['knowledge-base', 'BookBookmarkIcon@20', []],

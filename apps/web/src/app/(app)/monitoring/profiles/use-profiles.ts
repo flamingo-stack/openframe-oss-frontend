@@ -9,7 +9,7 @@ import type { useProfilesDetailQuery } from '@/__generated__/useProfilesDetailQu
 import type { useProfilesListQuery } from '@/__generated__/useProfilesListQuery.graphql';
 import { getFullImageUrl } from '@/lib/image-url';
 import { ensureGlobalIdForType } from '@/lib/relay-id';
-import { MDM_PROFILES_QUERY_KEY } from './profile-contract';
+import { profileKeys } from './profile-contract';
 import { profileStatusPoll, readProfileQuery } from './read-profile-query';
 
 const profilesListQuery = graphql`
@@ -26,7 +26,6 @@ const profilesListQuery = graphql`
       incidentRule {
         createIncident
         severity
-        createTicket
       }
     }
   }
@@ -34,7 +33,7 @@ const profilesListQuery = graphql`
 
 function toProfileListItem(profile: useProfilesListQuery['response']['mdmProfiles'][number]) {
   const { id, name, organizationIds, verified, verifying, pending, failed, createdAt, incidentRule } = profile;
-  const { createIncident, severity, createTicket } = incidentRule;
+  const { createIncident, severity } = incidentRule;
   return {
     id,
     name,
@@ -44,18 +43,20 @@ function toProfileListItem(profile: useProfilesListQuery['response']['mdmProfile
     pending,
     failed,
     createdAt,
-    incidentRule: { createIncident, severity, createTicket },
+    incidentRule: { createIncident, severity },
   };
 }
 
 export type ProfileListItem = ReturnType<typeof toProfileListItem>;
 
-export function useProfiles() {
+/** The Windows profiles. `refetchInterval` replaces the status poll where the page has its own refresh control. */
+export function useProfiles(refetchInterval?: false | (() => number | false)) {
   return useQuery({
-    queryKey: [...MDM_PROFILES_QUERY_KEY, 'list'],
+    queryKey: profileKeys.list,
     queryFn: async () =>
       (await readProfileQuery<useProfilesListQuery>(profilesListQuery, {})).mdmProfiles.map(toProfileListItem),
     ...profileStatusPoll,
+    ...(refetchInterval === undefined ? {} : { refetchInterval }),
   });
 }
 
@@ -68,6 +69,11 @@ const profileDetailQuery = graphql`
       payload
       locUris
       createdAt
+      createdBy
+      verified
+      verifying
+      pending
+      failed
       incidentRule {
         createIncident
         severity
@@ -85,15 +91,29 @@ function toProfileRule(rule: useProfilesDefaultsQuery['response']['mdmProfileInc
 }
 
 function toProfile(profile: NonNullable<useProfilesDetailQuery['response']['mdmProfile']>) {
-  const { id, name, organizationIds, payload, locUris, createdAt, incidentRule } = profile;
-  return { id, name, organizationIds, payload, locUris, createdAt, incidentRule: toProfileRule(incidentRule) };
+  const { id, name, organizationIds, payload, locUris, createdAt, createdBy, incidentRule } = profile;
+  const { verified, verifying, pending, failed } = profile;
+  return {
+    id,
+    name,
+    organizationIds,
+    payload,
+    locUris,
+    createdAt,
+    createdBy,
+    verified,
+    verifying,
+    pending,
+    failed,
+    incidentRule: toProfileRule(incidentRule),
+  };
 }
 
 export type Profile = ReturnType<typeof toProfile>;
 
 export function useProfile(id: string) {
   return useQuery({
-    queryKey: [...MDM_PROFILES_QUERY_KEY, 'profile', id],
+    queryKey: profileKeys.profile(id),
     queryFn: async () => {
       const { mdmProfile } = await readProfileQuery<useProfilesDetailQuery>(profileDetailQuery, { id });
       return mdmProfile ? toProfile(mdmProfile) : null;
@@ -120,7 +140,7 @@ const profileCustomersQuery = graphql`
 export function useProfileCustomers(organizationIds: readonly string[]) {
   const ids = [...new Set(organizationIds)].sort();
   return useQuery({
-    queryKey: ['mdm-profile-customers', ids],
+    queryKey: profileKeys.customers(ids),
     queryFn: async () => {
       const result = await readProfileQuery<useProfilesCustomersQuery>(profileCustomersQuery, {
         ids: ids.map(id => ensureGlobalIdForType('Organization', id)),
@@ -156,7 +176,7 @@ const profileCustomerDeviceCountsQuery = graphql`
 export function useProfileCustomerDeviceCounts(organizationIds: readonly string[]) {
   const ids = [...new Set(organizationIds)].sort();
   return useQuery({
-    queryKey: ['mdm-profile-customer-device-counts', ids],
+    queryKey: profileKeys.customerDeviceCounts(ids),
     queryFn: async () => {
       const { nodes } = await readProfileQuery<useProfilesCustomerDeviceCountsQuery>(profileCustomerDeviceCountsQuery, {
         ids: ids.map(id => ensureGlobalIdForType('Organization', id)),
@@ -187,7 +207,7 @@ const profileDefaultsQuery = graphql`
 
 export function useProfileDefaults(enabled = true) {
   return useQuery({
-    queryKey: [...MDM_PROFILES_QUERY_KEY, 'defaults'],
+    queryKey: profileKeys.defaults,
     queryFn: async () => {
       const { mdmProfileIncidentDefaults } = await readProfileQuery<useProfilesDefaultsQuery>(profileDefaultsQuery, {});
       return toProfileRule(mdmProfileIncidentDefaults);
@@ -196,10 +216,12 @@ export function useProfileDefaults(enabled = true) {
   });
 }
 
-export { useMachineProfiles, useProfileDevices, useRetryProfile } from './use-profile-delivery';
 export {
-  useCreateProfile,
-  useDeleteProfile,
-  useUpdateProfile,
-  useUpdateProfileDefaults,
-} from './use-profile-mutations';
+  PROFILE_DEVICES_PAGE_SIZE,
+  type ProfileIncident,
+  useMachineProfiles,
+  useProfileDevices,
+  useProfileIncidents,
+  useRetryProfile,
+} from './use-profile-delivery';
+export { useCreateProfile, useDeleteProfile, useUpdateProfile } from './use-profile-mutations';

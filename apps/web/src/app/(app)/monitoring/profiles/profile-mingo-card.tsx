@@ -4,11 +4,12 @@ import { LayersIcon } from '@flamingo-stack/openframe-frontend-core/components/i
 import { Button, Card } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useHydrated } from '@/app/hooks/use-hydrated';
+import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { pluralNoun } from '@/lib/pluralize';
 import { routes } from '@/lib/routes';
-import { profileFailureSummary } from './profile-contract';
+import { profileIncidentSummary, profileTicketSummary } from './profile-contract';
 import { type MingoProfileResult, useProfilePrefillStore } from './profile-mingo-draft';
 import { ProfileSettingList } from './profile-setting-list';
 import { readProfileSettings } from './profile-settings';
@@ -28,10 +29,7 @@ function draftCustomerSummary(draft: ProfileDraft): string {
 
 function DraftSummary({ draft }: { draft: ProfileDraft }) {
   const hydrated = useHydrated();
-  const settings = useMemo(
-    () => draftSettings(draft.payload, draft.settings, hydrated),
-    [draft.payload, draft.settings, hydrated],
-  );
+  const settings = draftSettings(draft.payload, draft.settings, hydrated);
   const customers = draftCustomerSummary(draft);
   const rows = [
     { label: 'Name', value: draft.name },
@@ -39,12 +37,14 @@ function DraftSummary({ draft }: { draft: ProfileDraft }) {
       label: settings.length === 1 ? 'Setting' : 'Settings',
       value: settings.length ? <ProfileSettingList settings={settings} /> : 'View in Profile Form',
     },
-    ...(draft.supportedWindowsEditions?.length
-      ? [{ label: 'Windows editions', value: draft.supportedWindowsEditions.join(', ') }]
-      : []),
     { label: 'Customers', value: customers },
-    { label: 'When a PC refuses it', value: profileFailureSummary(draft.incidentRule) },
-    { label: 'Affected PCs', value: `${draft.affectedDeviceCount} in MDM` },
+    // A draft without a rule takes the incident defaults in the form.
+    ...(draft.incidentRule
+      ? [
+          { label: 'Incident', value: profileIncidentSummary(draft.incidentRule) },
+          { label: 'Ticket', value: profileTicketSummary(draft.incidentRule) },
+        ]
+      : []),
   ];
 
   return (
@@ -84,7 +84,7 @@ export function MingoProfileCard({
     } catch (error) {
       toast({
         title: 'Could not request profile approval',
-        description: error instanceof Error ? error.message : undefined,
+        description: getRelayErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -138,7 +138,7 @@ export function MingoProfileCard({
             router.push(routes.monitoring.profileNew);
           }}
         >
-          Edit in the Form
+          Edit in Form
         </Button>
       </div>
     </section>

@@ -19,9 +19,9 @@
 
 import type { ChatContextItem } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { useCallback, useMemo } from 'react';
-import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
+import { useWindowsMdmProfilesGate } from '@/app/(app)/monitoring/profiles/use-windows-mdm-profiles-gate';
 import { useMingoContextStore } from '../stores/mingo-context-store';
-import { MDM_PROFILE_CONTEXT_KIND } from './context-types';
+import { isContextKindAvailable } from './context-types';
 
 export interface MingoContextMemory {
   items: ChatContextItem[];
@@ -35,11 +35,11 @@ export function useMingoContextMemory(): MingoContextMemory {
   const recentViews = useMingoContextStore(s => s.recentViews);
   const removeView = useMingoContextStore(s => s.removeView);
   const pending = useMingoContextStore(s => s.openViewPending);
-  const windowsMdmProfiles = useFeatureFlag('windows-mdm-profiles');
+  const windowsMdmProfiles = useWindowsMdmProfilesGate() === 'on';
 
   const items = useMemo<ChatContextItem[]>(() => {
     const views = openView ? [openView, ...recentViews] : recentViews;
-    return windowsMdmProfiles ? views : views.filter(view => view.type !== MDM_PROFILE_CONTEXT_KIND);
+    return views.filter(view => isContextKindAvailable(view.type, windowsMdmProfiles));
   }, [openView, recentViews, windowsMdmProfiles]);
 
   // The store keys on `type:id`, which is exactly what the lib's row hands back.

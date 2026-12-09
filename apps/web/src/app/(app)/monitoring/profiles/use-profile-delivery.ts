@@ -3,13 +3,16 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { graphql } from 'react-relay';
 import type { useProfileDeliveryDevicesQuery } from '@/__generated__/useProfileDeliveryDevicesQuery.graphql';
+import type { useProfileDeliveryIncidentsQuery } from '@/__generated__/useProfileDeliveryIncidentsQuery.graphql';
 import type { useProfileDeliveryMachineQuery } from '@/__generated__/useProfileDeliveryMachineQuery.graphql';
 import type { useProfileDeliveryRetryMutation } from '@/__generated__/useProfileDeliveryRetryMutation.graphql';
+import { InsightStatus, MdmProfileStatus } from '@/generated/schema-enums';
+import type { Instant } from '@/lib/graphql-scalars';
 import { commitMutationPromise } from '@/lib/relay/commit-mutation';
-import { MDM_PROFILES_QUERY_KEY, type ProfileStatus } from './profile-contract';
+import { devicesPageStatuses, profileKeys } from './profile-contract';
 import { profileStatusPoll, readProfileQuery } from './read-profile-query';
 
-const PROFILE_DEVICES_PAGE_SIZE = 20;
+export const PROFILE_DEVICES_PAGE_SIZE = 20;
 
 const profileDevicesQuery = graphql`
   query useProfileDeliveryDevicesQuery($profileId: ID!, $statuses: [MdmProfileStatus!], $first: Int!, $after: String) {
@@ -21,6 +24,7 @@ const profileDevicesQuery = graphql`
             hostname
             displayName
             organization {
+              organizationId
               name
             }
           }
@@ -50,7 +54,7 @@ function toProfileDevicePage(result: useProfileDeliveryDevicesQuery['response'][
             machineId,
             hostname,
             displayName,
-            organization: organization ? { name: organization.name } : null,
+            organization: organization ? { id: organization.organizationId, name: organization.name } : null,
           },
           status,
           detail,
@@ -63,9 +67,14 @@ function toProfileDevicePage(result: useProfileDeliveryDevicesQuery['response'][
   };
 }
 
-export function useProfileDevices(profileId: string, statuses: ProfileStatus[], after: string | null) {
+export function useProfileDevices(
+  profileId: string,
+  statuses: MdmProfileStatus[],
+  after: string | null,
+  refetchInterval: false | (() => number | false),
+) {
   return useQuery({
-    queryKey: [...MDM_PROFILES_QUERY_KEY, 'devices', profileId, statuses, after],
+    queryKey: profileKeys.devicesPage(profileId, statuses, after),
     queryFn: async () => {
       const { mdmProfileDevices } = await readProfileQuery<useProfileDeliveryDevicesQuery>(profileDevicesQuery, {
         profileId,
@@ -77,6 +86,56 @@ export function useProfileDevices(profileId: string, statuses: ProfileStatus[], 
     },
     placeholderData: keepPreviousData,
     ...profileStatusPoll,
+    refetchInterval,
+  });
+}
+
+/** Every status an incident can be in: a resolved or archived one still tells the row what became of it. */
+const ALL_INCIDENT_STATUSES = Object.values(InsightStatus);
+const INCIDENTS_PER_READ = 100;
+
+const profileIncidentsQuery = graphql`
+  query useProfileDeliveryIncidentsQuery($machineIds: [String!]!, $statuses: [InsightStatus!]!, $first: Int!) {
+    insights(filter: { machineIds: $machineIds, kinds: [PROFILE_FAILED], statuses: $statuses }, first: $first) {
+      edges {
+        node {
+          id
+          insightId
+          status
+          detectedAt
+        }
+      }
+    }
+  }
+`;
+
+export type ProfileIncident = { status: string; detectedAt: Instant };
+
+/**
+ * The status and age of the Profile failed incidents of these devices, by incident id: a result row names its incident
+ * by id only. The row is keyed by both of an incident's ids, as a result row may carry either.
+ */
+export function useProfileIncidents(machineIds: readonly string[]) {
+  const ids = [...new Set(machineIds)].sort();
+  return useQuery({
+    queryKey: profileKeys.incidents(ids),
+    queryFn: async () => {
+      const { insights } = await readProfileQuery<useProfileDeliveryIncidentsQuery>(profileIncidentsQuery, {
+        machineIds: ids,
+        statuses: ALL_INCIDENT_STATUSES,
+        first: INCIDENTS_PER_READ,
+      });
+      return new Map(
+        insights.edges.flatMap(({ node }): [string, ProfileIncident][] => {
+          const incident = { status: node.status, detectedAt: node.detectedAt };
+          return [
+            [node.id, incident],
+            [node.insightId, incident],
+          ];
+        }),
+      );
+    },
+    enabled: ids.length > 0,
   });
 }
 
@@ -119,7 +178,7 @@ function toMachineProfiles(mdm: NonNullable<NonNullable<useProfileDeliveryMachin
 
 export function useMachineProfiles(machineId: string) {
   return useQuery({
-    queryKey: [...MDM_PROFILES_QUERY_KEY, 'machine', machineId],
+    queryKey: profileKeys.machine(machineId),
     queryFn: async () => {
       const { device } = await readProfileQuery<useProfileDeliveryMachineQuery>(machineProfilesQuery, { machineId });
       return device?.mdm ? toMachineProfiles(device.mdm) : null;
@@ -141,7 +200,7 @@ function updateMachineProfilesAfterRetry(
   return {
     ...data,
     profiles: data.profiles.map(profile => {
-      if (profile.profileId !== profileId || profile.status !== 'FAILED') return profile;
+      if (profile.profileId !== profileId || profile.status !== MdmProfileStatus.FAILED) return profile;
       return { ...profile, status, detail: null, updatedAt };
     }),
   };
@@ -164,21 +223,21 @@ export function useRetryProfile() {
       return result.retryMdmProfile;
     },
     onSuccess: async ({ status, updatedAt }, { profileId, machineId }) => {
-      const deviceResults = [...MDM_PROFILES_QUERY_KEY, 'devices', profileId];
-      const machineResults = [...MDM_PROFILES_QUERY_KEY, 'machine', machineId];
+      const deviceResults = profileKeys.devices(profileId);
+      const machineResults = profileKeys.machine(machineId);
       await Promise.all([
         client.cancelQueries({ queryKey: deviceResults }),
         client.cancelQueries({ queryKey: machineResults }),
       ]);
       for (const [key, data] of client.getQueriesData<ProfileDevices>({ queryKey: deviceResults })) {
         if (!data) continue;
-        const statusFilter = key[deviceResults.length];
-        const statuses = Array.isArray(statusFilter) ? statusFilter : [];
+        const statuses = devicesPageStatuses(key);
         const keepInFilter = !statuses.length || statuses.includes(status);
         client.setQueryData<ProfileDevices>(key, {
           ...data,
           edges: data.edges.flatMap(edge => {
-            if (edge.node.machine.machineId !== machineId || edge.node.status !== 'FAILED') return [edge];
+            if (edge.node.machine.machineId !== machineId || edge.node.status !== MdmProfileStatus.FAILED)
+              return [edge];
             return keepInFilter ? [{ ...edge, node: { ...edge.node, status, detail: null, updatedAt } }] : [];
           }),
         });
@@ -186,6 +245,8 @@ export function useRetryProfile() {
       client.setQueryData<MachineProfiles>(machineResults, data =>
         updateMachineProfilesAfterRetry(data, profileId, { status, updatedAt }),
       );
+      // The list's per-profile counts moved with the retry.
+      void client.invalidateQueries({ queryKey: profileKeys.list });
     },
   });
 }

@@ -21,9 +21,15 @@ const profileQuickActions: Record<ProfileQuickActionPage, readonly MingoQuickAct
     },
     {
       id: 'mdm-find-pending-devices',
-      label: 'Which PCs are still pending?',
+      label: 'Which devices are still pending?',
       prompt:
-        'List the PCs still pending for the selected or named Windows MDM profile. Ask which profile if none is specified.',
+        'List the devices still pending for the selected or named Windows MDM profile. Ask which profile if none is specified.',
+      variant: 'outline',
+    },
+    {
+      id: 'mdm-check-disk-encryption',
+      label: 'Check disk encryption',
+      prompt: 'Which Windows devices in MDM are not encrypted with BitLocker, and why?',
       variant: 'outline',
     },
   ],
@@ -48,8 +54,8 @@ const profileQuickActions: Record<ProfileQuickActionPage, readonly MingoQuickAct
     { id: 'mdm-explain-profile', label: 'Explain this profile', prompt: 'Explain this profile', variant: 'outline' },
     {
       id: 'mdm-pending-devices',
-      label: 'Which PCs are still pending?',
-      prompt: 'Which PCs are still pending for this profile?',
+      label: 'Which devices are still pending?',
+      prompt: 'Which devices are still pending for this profile?',
       variant: 'outline',
     },
   ],
@@ -57,7 +63,7 @@ const profileQuickActions: Record<ProfileQuickActionPage, readonly MingoQuickAct
 
 export function profileQuickActionPage(pathname: string, tab: string | null): ProfileQuickActionPage | undefined {
   const path = pathname.replace(/\/$/, '');
-  if (path === routes.monitoring.profileNew) return 'new';
+  if (path === routes.monitoring.profileNew || path === routes.monitoring.profileEditPath) return 'new';
   if (path === routes.monitoring.profileDetails) return 'detail';
   if (path === routes.monitoring.root() && tab === 'profiles') return 'list';
   return undefined;

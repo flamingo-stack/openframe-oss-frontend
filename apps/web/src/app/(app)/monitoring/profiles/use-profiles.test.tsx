@@ -3,7 +3,7 @@ import { act, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
 import { markSessionHealthy, markSessionPaused, resetSessionHealth } from '@/lib/session-health';
-import { resumeSessionPolls } from '@/lib/session-poll';
+import { resumeSessionPolls, sessionInterval } from '@/lib/session-poll';
 import { MDM_PROFILES_QUERY_KEY } from './profile-contract';
 import { useMachineProfiles, useProfileDevices, useProfiles, useRetryProfile } from './use-profiles';
 
@@ -28,7 +28,7 @@ it('pauses profile polling and retries until the gateway session recovers', asyn
 
   function Probe() {
     useProfiles();
-    useProfileDevices('profile-1', [], null);
+    useProfileDevices('profile-1', [], null, sessionInterval(profilePollingIntervalMs));
     useMachineProfiles('PC-1');
     return null;
   }

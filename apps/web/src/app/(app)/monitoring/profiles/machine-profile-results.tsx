@@ -1,0 +1,66 @@
+'use client';
+
+import { TruncateText, useDataTable, type ColumnDef } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useRouter } from 'next/navigation';
+import { LiveTable } from '@/app/components/shared/live-table';
+import { openRowColumn } from '@/app/components/shared/open-row-column';
+import { useTableGrid } from '@/app/components/shared/table-layout-scope';
+import { formatDate } from '@/lib/format-date';
+import { routes } from '@/lib/routes';
+import { IncidentCell, ProfileStatusTag, type ProfileResultRow } from './profile-device-results';
+import { type ProfileIncident, useProfileIncidents } from './use-profiles';
+
+function machineColumns(incidents: ReadonlyMap<string, ProfileIncident> | undefined): ColumnDef<ProfileResultRow>[] {
+  return [
+    {
+      id: 'profile',
+      header: 'Profile',
+      size: 240,
+      enableHiding: false,
+      cell: ({ row }) => <TruncateText>{row.original.name}</TruncateText>,
+    },
+    { id: 'status', header: 'Status', size: 130, cell: ({ row }) => <ProfileStatusTag status={row.original.status} /> },
+    { id: 'since', header: 'Since', size: 130, cell: ({ row }) => formatDate(row.original.updatedAt) },
+    {
+      id: 'incident',
+      header: 'Incident',
+      size: 150,
+      cell: ({ row }) => <IncidentCell incidentId={row.original.incidentId} incidents={incidents} showAge />,
+    },
+    // A built-in profile has no page of its own: its row opens nothing.
+    openRowColumn({ id: 'open', width: 'w-12 shrink-0 flex-none', align: 'right' }, (row: ProfileResultRow) =>
+      row.profileId ? { label: `Open ${row.name} in a new tab`, href: routes.monitoring.profile(row.profileId) } : null,
+    ),
+  ];
+}
+
+/** A device in MDM usually carries the built-in profile and a few of its customer's. */
+const MACHINE_PROFILES_SKELETON_ROWS = 4;
+
+/** The device page's MDM tab: the profiles on one device. */
+export function MachineProfileResults({ rows, loading }: { rows?: ProfileResultRow[]; loading: boolean }) {
+  const router = useRouter();
+  const incidents = useProfileIncidents(rows?.some(row => row.incidentId) ? [rows[0].machineId] : []);
+  const columns = machineColumns(incidents.data);
+  const grid = useTableGrid('device-mdm-profiles');
+  const table = useDataTable({ data: rows ?? [], columns, getRowId: row => row.key, enableSorting: false });
+  if (loading)
+    return (
+      <LiveTable
+        columns={columns}
+        skeletonRows={MACHINE_PROFILES_SKELETON_ROWS}
+        itemName="configuration profile"
+        {...grid}
+      />
+    );
+  return rows ? (
+    <LiveTable
+      table={table}
+      skeletonRows={MACHINE_PROFILES_SKELETON_ROWS}
+      itemName="configuration profile"
+      // A row is not a link: its Incident cell is a link of its own, and an anchor cannot hold one.
+      onRowClick={row => row.profileId && router.push(routes.monitoring.profile(row.profileId))}
+      {...grid}
+    />
+  ) : null;
+}

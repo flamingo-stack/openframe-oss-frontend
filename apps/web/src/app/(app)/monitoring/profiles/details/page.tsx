@@ -2,13 +2,12 @@
 
 import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
 import { useRequiredIdParam } from '@/app/hooks/use-required-id-param';
-import { isSaasTenantMode } from '@/lib/app-mode';
+import { routes } from '@/lib/routes';
 import { ProfileDetail } from '../profile-detail';
-import { PROFILES_HREF } from '../profiles-list';
 
 export default function MdmProfileDetailsPage() {
-  const id = useRequiredIdParam(PROFILES_HREF);
-  return id && isSaasTenantMode() ? (
+  const id = useRequiredIdParam(routes.monitoring.profiles);
+  return id ? (
     <TableLayoutScope>
       <ProfileDetail id={id} />
     </TableLayoutScope>

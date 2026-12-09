@@ -11,8 +11,8 @@ import type { ReactNode } from 'react';
 import { useMingoContextEntityTypes } from '@/app/(app)/mingo/context/context-sources';
 import { isMingoHomeHref, pageContextHref, resolvePageContext } from '@/app/(app)/mingo/context/page-context';
 import { useMingoContextStore } from '@/app/(app)/mingo/stores/mingo-context-store';
+import { useWindowsMdmProfilesGate } from '@/app/(app)/monitoring/profiles/use-windows-mdm-profiles-gate';
 import { isSaasOnboardingRoute } from '@/app/components/app-shell-chrome';
-import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
 import { useIsMobileViewport } from '@/app/hooks/use-is-mobile-viewport';
 import { navModuleIcon, navModuleOf } from '@/lib/navigation-config';
 import { routes } from '@/lib/routes';
@@ -116,7 +116,7 @@ export function usePageChip(route: ComposerRoute, onAsk: (prompt: string) => voi
 
 /** A page's chip, named and marked as Mingo is told about it (`href` with its query). */
 function PageChip({ href, onAsk }: { href: string; onAsk: () => void }) {
-  const windowsMdmProfiles = useFeatureFlag('windows-mdm-profiles');
+  const windowsMdmProfiles = useWindowsMdmProfilesGate() === 'on';
   const { currentPage } = resolvePageContext(href, null, windowsMdmProfiles);
   return (
     <Button

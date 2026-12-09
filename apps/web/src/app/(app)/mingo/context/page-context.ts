@@ -75,7 +75,8 @@ const ENTITY_PAGES: Record<string, ContextEntityKind> = {
   '/customers/details': 'ORGANIZATION',
   '/scripts/details': 'SCRIPT',
   '/scripts/schedules/details': 'SCHEDULED_SCRIPT',
-  '/monitoring/profiles/details': MDM_PROFILE_CONTEXT_KIND,
+  [routes.monitoring.profileDetails]: MDM_PROFILE_CONTEXT_KIND,
+  [routes.monitoring.profileEditPath]: MDM_PROFILE_CONTEXT_KIND,
   '/monitoring/policy': 'POLICY',
   '/monitoring/query': 'QUERY',
   '/tickets/dialog': 'TICKET',
@@ -192,7 +193,7 @@ function pageRef(kind: MessagePageRef['kind'], title: string, section?: string |
 export function resolvePageContext(
   href: string,
   openView: ContextRefWithLabel | null,
-  windowsMdmProfiles = true,
+  windowsMdmProfiles = false,
 ): PageContext {
   const url = new URL(href, 'http://local');
   const pathname = trimSlash(url.pathname);
@@ -206,7 +207,9 @@ export function resolvePageContext(
 
   if (
     !windowsMdmProfiles &&
-    (pathname === routes.monitoring.profileDetails || pathname === routes.monitoring.profileNew)
+    (pathname === routes.monitoring.profileDetails ||
+      pathname === routes.monitoring.profileNew ||
+      pathname === routes.monitoring.profileEditPath)
   )
     return resolvePageContext(routes.monitoring.root(), null);
 

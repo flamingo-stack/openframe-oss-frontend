@@ -52,6 +52,11 @@ export const MDM_PROFILE_CONTEXT_KIND = 'MDM_PROFILE';
 export const MDM_PROFILE_RECORD_TYPE = 'mdm-profile';
 export type ContextEntityKind = OpenFrameRecordKind | typeof MDM_PROFILE_CONTEXT_KIND;
 
+/** Whether a context kind may be offered, kept or sent: a configuration profile only while profiles are on here. */
+export function isContextKindAvailable(type: string, windowsMdmProfiles: boolean): boolean {
+  return windowsMdmProfiles || type !== MDM_PROFILE_CONTEXT_KIND;
+}
+
 /** Minimal wire shape for `contextItems` / `currentView` / `recentViews`. */
 export interface ContextRef {
   type: ContextEntityKind;

@@ -2,16 +2,17 @@
 
 import { getTabComponent } from '@flamingo-stack/openframe-frontend-core';
 import { useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { MonitoringTabNavigation, useMonitoringTabs } from './components/tabs/monitoring-tabs';
+import { MonitoringTabNavigation, PROFILES_TAB_ID, useMonitoringTabs } from './components/tabs/monitoring-tabs';
 import { POLICIES_PAGER_PARAMS } from './components/tabs/policies';
 import { QUERIES_PAGER_PARAMS } from './components/tabs/queries';
+import { PROFILES_PAGER_PARAMS } from './profiles/profiles-list';
 
-/** Both tabs' pager keys: a tab switch drops them, so each tab starts on its first page. */
-const TAB_PAGER_PARAMS = [...POLICIES_PAGER_PARAMS, ...QUERIES_PAGER_PARAMS];
+/** Every tab's pager keys: a tab switch drops them, so each tab starts on its first page. */
+const TAB_PAGER_PARAMS = [...POLICIES_PAGER_PARAMS, ...QUERIES_PAGER_PARAMS, ...PROFILES_PAGER_PARAMS];
 
 export default function Monitoring() {
   // `search` is declared here too (owned by the tabs) so we can clear it on a tab switch: each tab starts with a fresh
-  // search. The switch drops both tabs' cursors in the same URL write (the tab remounts, which its pager's `resetOn`
+  // search. The switch drops every tab's cursor in the same URL write (the tab remounts, which its pager's `resetOn`
   // does not catch).
   const { params, setParams } = useApiParams(
     {
@@ -22,7 +23,7 @@ export default function Monitoring() {
   );
 
   const { tabs, loadingProfiles } = useMonitoringTabs();
-  if (params.tab === 'profiles' && loadingProfiles) return null;
+  if (params.tab === PROFILES_TAB_ID && loadingProfiles) return null;
 
   const activeTab = tabs.some(tab => tab.id === params.tab) ? params.tab : 'policies';
   const TabComponent = getTabComponent(tabs, activeTab);

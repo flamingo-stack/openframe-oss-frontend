@@ -24,6 +24,7 @@ import type {
   DeviceStatus,
   InsightSeverity,
   InsightStatus,
+  MdmProfileStatus,
   NotificationEntityType,
 } from '@/generated/schema-enums';
 
@@ -234,6 +235,7 @@ const DEVICES_LIST_PATH = '/devices';
 const TICKETS_LIST_PATH = '/tickets';
 const INCIDENTS_LIST_PATH = '/incidents';
 const PROFILE_DETAILS_PATH = '/monitoring/profiles/details';
+const PROFILE_EDIT_PATH = '/monitoring/profiles/edit';
 
 export const routes = {
   root: '/',
@@ -478,10 +480,14 @@ export const routes = {
     check: (check: string) => withQuery('/monitoring/check', { id: check }),
     policyNew: '/monitoring/policy/new',
     policyEdit: (id: string | number) => withQuery('/monitoring/policy/edit', { id }),
+    /** The Configuration Profiles list: a tab of Monitoring. */
+    profiles: withQuery('/monitoring', { tab: 'profiles' satisfies MonitoringTab }),
     profileDetails: PROFILE_DETAILS_PATH,
-    profile: (id: string, options?: { status?: string }) =>
-      withQuery(PROFILE_DETAILS_PATH, { id, status: options?.status }),
+    profile: (id: string | number, o?: { status?: MdmProfileStatus }) =>
+      withQuery(PROFILE_DETAILS_PATH, { id, status: o?.status }),
     profileNew: '/monitoring/profiles/new',
+    profileEditPath: PROFILE_EDIT_PATH,
+    profileEdit: (id: string | number) => withQuery(PROFILE_EDIT_PATH, { id }),
   },
 
   tickets: {

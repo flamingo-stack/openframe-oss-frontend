@@ -13,10 +13,13 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useDebounce } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useId, useState } from 'react';
+import { INCIDENT_SEVERITY_LABELS } from '@/app/(app)/incidents/utils/incident-labels';
 import { useAssigneeOptions } from '@/app/(app)/tickets/hooks/use-assignee-options';
 import { type AvatarOption, useOrganizationOptions } from '@/app/(app)/tickets/hooks/use-ticket-options';
 import { useTicketStatusesQuery } from '@/app/(app)/tickets/statuses/hooks/use-ticket-statuses-query';
+import { TICKET_STATUS_KIND } from '@/app/(app)/tickets/utils/ticket-statistics';
 import { OrgAvatar } from '@/app/components/shared';
+import { MdmProfileSeverity } from '@/generated/schema-enums';
 import { pluralNoun } from '@/lib/pluralize';
 import { ensureGlobalIdForType, rawIdOfType } from '@/lib/relay-id';
 import { getTicketStatusId, type ProfileIncidentRule, profileRuleSchema } from './profile-contract';
@@ -26,7 +29,7 @@ const CUSTOMER_SEARCH_DEBOUNCE_MS = 300;
 
 function deviceCountDescription(count: number | null | undefined): string | undefined {
   if (count == null) return undefined;
-  return `${count} ${pluralNoun(count, 'PC')} in MDM`;
+  return `${count} ${pluralNoun(count, 'device')} in MDM`;
 }
 
 export function ProfileCustomersField({
@@ -34,11 +37,13 @@ export function ProfileCustomersField({
   onChange,
   error,
   disabled,
+  help,
 }: {
   value: string[];
   onChange: (value: string[]) => void;
   error?: string;
   disabled?: boolean;
+  help: string;
 }) {
   const [search, setSearch] = useState('');
   const { options, isLoading } = useOrganizationOptions(useDebounce(search, CUSTOMER_SEARCH_DEBOUNCE_MS));
@@ -73,9 +78,7 @@ export function ProfileCustomersField({
           {error}
         </p>
       )}
-      <p className="text-ods-text-secondary text-h6">
-        The profile goes to every PC in MDM of the customers you pick, and to PCs that enroll later.
-      </p>
+      <p className="text-ods-text-secondary text-h6">{help}</p>
     </div>
   );
 }
@@ -95,7 +98,7 @@ function ProfileRuleSwitch({
 }) {
   const id = useId();
   return (
-    <div className="flex items-start gap-[var(--spacing-system-s)] rounded-[var(--radius-ods)] border border-ods-border p-[var(--spacing-system-s)]">
+    <div className="flex items-start gap-[var(--spacing-system-s)] rounded-md border border-ods-border p-[var(--spacing-system-s)]">
       <Switch id={id} checked={checked} onCheckedChange={onChange} disabled={disabled} />
       <div>
         <Label htmlFor={id} className="text-h4">
@@ -121,7 +124,7 @@ export function ProfileIncidentFields({
     <Card variant="panel" className="flex flex-col gap-[var(--spacing-system-m)] p-[var(--spacing-system-m)]">
       <ProfileRuleSwitch
         title="Create an incident"
-        description="A PC that refuses the profile opens a Profile failed incident. It resolves once the PC reports the profile Verified."
+        description="A device that refuses the profile opens a Profile failed incident on that device. It resolves itself once the device reports the profile Verified."
         checked={rule.createIncident}
         onChange={createIncident =>
           onChange({ ...rule, createIncident, createTicket: createIncident && rule.createTicket })
@@ -137,15 +140,17 @@ export function ProfileIncidentFields({
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="LOW">Low</SelectItem>
-          <SelectItem value="MEDIUM">Medium</SelectItem>
-          <SelectItem value="HIGH">High</SelectItem>
-          <SelectItem value="CRITICAL">Critical</SelectItem>
+          {Object.values(MdmProfileSeverity).map(severity => (
+            <SelectItem key={severity} value={severity}>
+              {INCIDENT_SEVERITY_LABELS[severity]}
+            </SelectItem>
+          ))}
         </SelectContent>
       </Select>
+      <hr className="border-ods-border" />
       <ProfileRuleSwitch
         title="Create a ticket"
-        description="Each new incident files one linked ticket for the PC’s customer."
+        description="Each new incident also files a ticket for the device’s customer, linked to the incident."
         checked={rule.createIncident && rule.createTicket}
         onChange={createTicket => onChange({ ...rule, createTicket })}
         disabled={incidentSettingsDisabled}
@@ -168,7 +173,7 @@ function ProfileTicketFields({
 }) {
   const ticketStatuses = useTicketStatusesQuery();
   const initialStatuses = (ticketStatuses.data?.snapshot ?? []).filter(
-    status => status.kind === 'TECH_REQUIRED' || status.kind === 'CUSTOM',
+    status => status.kind === TICKET_STATUS_KIND.TECH_REQUIRED || status.kind === TICKET_STATUS_KIND.CUSTOM,
   );
   const savedStatusId = rule.ticketStatusId;
   const matchingStatus =

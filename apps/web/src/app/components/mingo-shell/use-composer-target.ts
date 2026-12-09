@@ -189,16 +189,9 @@ export function useComposerTarget({
     if (route !== 'chat') openChat(dialogId, { phone, navigate, openSheet });
   };
 
-  function sendWithOptionalProfile(text: string, windowsMdmProfileXml?: string) {
-    return following(() => {
-      if (windowsMdmProfileXml === undefined) return sendInNewDialog(text);
-      return sendInNewDialog(text, windowsMdmProfileXml);
-    });
-  }
-
   return {
     onMessageSent,
-    sendInNewDialog: sendWithOptionalProfile,
+    sendInNewDialog: (text, windowsMdmProfileXml) => following(() => sendInNewDialog(text, windowsMdmProfileXml)),
     createIntentDialog: intent => following(() => createIntentDialog(intent)),
   };
 }

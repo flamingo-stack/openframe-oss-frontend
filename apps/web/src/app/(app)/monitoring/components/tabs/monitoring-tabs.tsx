@@ -6,16 +6,16 @@ import {
   FolderShieldIcon,
   LayersIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback } from 'react';
 import { useManhattanDock } from '@/app/components/manhattan-shell/manhattan-dock-context';
-import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
-import { isSaasTenantMode } from '@/lib/app-mode';
+import type { MonitoringTab } from '@/lib/routes';
+import { WindowsProfiles } from '../../profiles/profiles-list';
+import { useWindowsMdmProfilesGate } from '../../profiles/use-windows-mdm-profiles-gate';
 import { Policies } from './policies';
 import { Queries } from './queries';
 
-const WindowsProfiles = dynamic(() => import('../../profiles/profiles-list').then(module => module.WindowsProfiles));
+export const PROFILES_TAB_ID = 'profiles' satisfies MonitoringTab;
 
 export const MONITORING_TABS: TabItem[] = [
   {
@@ -30,14 +30,13 @@ export const MONITORING_TABS: TabItem[] = [
     icon: BracketCurlyEllipsisVrIcon,
     component: Queries,
   },
-  { id: 'profiles', label: 'Configuration Profiles', icon: LayersIcon, component: WindowsProfiles },
+  { id: PROFILES_TAB_ID, label: 'Configuration Profiles', icon: LayersIcon, component: WindowsProfiles },
 ];
 
 export function useMonitoringTabs() {
-  const gate = useFeatureFlagGate('windows-mdm-profiles');
-  const showProfiles = isSaasTenantMode() && gate === 'on';
-  const tabs = showProfiles ? MONITORING_TABS : MONITORING_TABS.filter(tab => tab.id !== 'profiles');
-  return { tabs, loadingProfiles: isSaasTenantMode() && gate === 'loading' };
+  const gate = useWindowsMdmProfilesGate();
+  const tabs = gate === 'on' ? MONITORING_TABS : MONITORING_TABS.filter(tab => tab.id !== PROFILES_TAB_ID);
+  return { tabs, loadingProfiles: gate === 'loading' };
 }
 
 interface MonitoringTabNavigationProps {

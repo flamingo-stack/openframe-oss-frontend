@@ -105,8 +105,11 @@ describe('useOpenframeChatProps', () => {
   });
 
   it.each([
-    ['list', ['Create a profile', 'Why did a profile fail?', 'Which PCs are still pending?']],
-    ['detail', ['Why did this profile fail?', 'Explain this profile', 'Which PCs are still pending?']],
+    [
+      'list',
+      ['Create a profile', 'Why did a profile fail?', 'Which devices are still pending?', 'Check disk encryption'],
+    ],
+    ['detail', ['Why did this profile fail?', 'Explain this profile', 'Which devices are still pending?']],
   ] satisfies Array<[ProfileQuickActionPage, string[]]>)(
     'adds the expected actions on the %s screen',
     (page, labels) => {

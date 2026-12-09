@@ -29,11 +29,11 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { useMemo } from 'react';
 import { KB_ITEM_ICON } from '@/app/(app)/knowledge-base/components/shared/knowledge-base-item-icon';
+import { useWindowsMdmProfilesGate } from '@/app/(app)/monitoring/profiles/use-windows-mdm-profiles-gate';
 import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
 import { KnowledgeBaseItemType } from '@/generated/schema-enums';
-import { isSaasTenantMode } from '@/lib/app-mode';
 import type { FeatureFlagName } from '@/lib/feature-flags';
-import { MDM_PROFILE_CONTEXT_KIND, MDM_PROFILE_RECORD_TYPE } from './context-types';
+import { isContextKindAvailable, MDM_PROFILE_CONTEXT_KIND, MDM_PROFILE_RECORD_TYPE } from './context-types';
 
 const KbArticleIcon = KB_ITEM_ICON[KnowledgeBaseItemType.ARTICLE];
 const KbFolderIcon = KB_ITEM_ICON[KnowledgeBaseItemType.FOLDER];
@@ -151,21 +151,20 @@ const KIND_FLAG: Partial<Record<OpenFrameRecordKind, ModuleFlag>> = {
 };
 
 /**
- * The picker keeps the same configuration while a tenant's available modules
- * stay the same. Existing mentions render through `renderMingoRecordChip`.
+ * The picker's list, shaped by the flags. Its identity is held while the flags hold still: the lib's picker
+ * configuration compares it by reference. Existing mentions render through `renderMingoRecordChip` regardless.
  */
 export function useMingoContextEntityTypes(): ChatContextEntityType[] {
   const insights = useFeatureFlag('insights');
   const softwareManagement = useFeatureFlag('software-management');
-  const windowsMdmProfiles = useFeatureFlag('windows-mdm-profiles');
-  const profilesAvailable = isSaasTenantMode() && windowsMdmProfiles;
+  const windowsMdmProfiles = useWindowsMdmProfilesGate() === 'on';
 
   return useMemo(() => {
     const enabled: Record<ModuleFlag, boolean> = { insights, 'software-management': softwareManagement };
     return MINGO_CONTEXT_ENTITY_TYPES.filter(({ type }) => {
-      if (type === MDM_PROFILE_CONTEXT_KIND) return profilesAvailable;
+      if (!isContextKindAvailable(type, windowsMdmProfiles)) return false;
       const flag = KIND_FLAG[type as OpenFrameRecordKind];
       return flag === undefined || enabled[flag];
     });
-  }, [insights, softwareManagement, profilesAvailable]);
+  }, [insights, softwareManagement, windowsMdmProfiles]);
 }

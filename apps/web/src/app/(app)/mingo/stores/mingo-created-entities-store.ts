@@ -4,7 +4,7 @@ import { useDeferredValue } from 'react';
 import { create } from 'zustand';
 import { getQueryClient } from '@/lib/query-client';
 import { policiesQueryKeys } from '../../monitoring/hooks/use-policies';
-import { MDM_PROFILES_QUERY_KEY } from '../../monitoring/profiles/profile-contract';
+import { profileKeys } from '../../monitoring/profiles/profile-contract';
 import { MESSAGE_TYPE } from '../../tickets/constants';
 import { dialogsQueryKeys } from '../../tickets/utils/query-keys';
 
@@ -72,7 +72,7 @@ export const useMingoCreatedEntitiesStore = create<MingoCreatedEntitiesStore>()(
 function refreshList(entity: MingoCreatedEntity): void {
   switch (entity) {
     case 'mdmProfile':
-      void getQueryClient().invalidateQueries({ queryKey: MDM_PROFILES_QUERY_KEY });
+      void getQueryClient().invalidateQueries({ queryKey: profileKeys.all });
       return;
     case 'policy':
       void getQueryClient().invalidateQueries({ queryKey: policiesQueryKeys.lists() });

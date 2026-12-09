@@ -1,30 +1,16 @@
-import type { ProfileListItem } from './use-profiles';
+import type { MdmProfileStatus } from '@/generated/schema-enums';
 
-const PERCENT_SCALE = 100;
+type ProfileStatusCounts = Record<'verified' | 'verifying' | 'pending' | 'failed', number>;
 
-function totalDevices(profile: ProfileListItem): number {
-  return profile.verified + profile.verifying + profile.pending + profile.failed;
-}
+/** Each status's count on a profile: complete over the schema's statuses, so a new status cannot miss the total. */
+export const statusCountKey = {
+  VERIFIED: 'verified',
+  VERIFYING: 'verifying',
+  PENDING: 'pending',
+  FAILED: 'failed',
+} as const satisfies Record<MdmProfileStatus, keyof ProfileStatusCounts>;
 
-export function profileMetrics(profiles: readonly ProfileListItem[] | undefined) {
-  if (!profiles) {
-    const unavailable = { value: '—', percentage: undefined };
-    return { totalProfiles: '—', verified: unavailable, failed: unavailable, pending: unavailable };
-  }
-  const counts = profiles.reduce(
-    (summary, profile) => ({
-      verified: summary.verified + profile.verified,
-      total: summary.total + totalDevices(profile),
-      failed: summary.failed + profile.failed,
-      pending: summary.pending + profile.pending + profile.verifying,
-    }),
-    { verified: 0, total: 0, failed: 0, pending: 0 },
-  );
-  const percentage = (count: number) => (counts.total ? Math.round((PERCENT_SCALE * count) / counts.total) : 0);
-  return {
-    totalProfiles: profiles.length,
-    verified: { value: `${counts.verified}/${counts.total}`, percentage: percentage(counts.verified) },
-    failed: { value: counts.failed, percentage: percentage(counts.failed) },
-    pending: { value: counts.pending, percentage: percentage(counts.pending) },
-  };
+/** The devices the profile reaches, whatever their status. */
+export function profileDeviceTotal(profile: ProfileStatusCounts): number {
+  return Object.values(statusCountKey).reduce((total, key) => total + profile[key], 0);
 }

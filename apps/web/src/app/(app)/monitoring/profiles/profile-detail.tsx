@@ -1,51 +1,43 @@
 'use client';
-'use no memo';
 
-import { Card, PageLayout, TruncateText } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { zodResolver } from '@hookform/resolvers/zod';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { type ComponentProps, useMemo, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { useState } from 'react';
 import { MDM_PROFILE_CONTEXT_KIND } from '@/app/(app)/mingo/context/context-types';
 import { useTrackOpenView } from '@/app/(app)/mingo/context/use-track-open-view';
+import { useTicketStatusesQuery } from '@/app/(app)/tickets/statuses/hooks/use-ticket-statuses-query';
 import { SectionLoadError } from '@/app/components/shared';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
+import { InfoCell } from '@/app/components/shared/info-cell';
 import { useHydrated } from '@/app/hooks/use-hydrated';
+import { useSafeBack } from '@/app/hooks/use-safe-back';
+import { useUsersById } from '@/app/hooks/use-users-by-id';
+import { EMPTY_VALUE } from '@/lib/empty-value';
 import { formatDate } from '@/lib/format-date';
+import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { pluralNoun } from '@/lib/pluralize';
-import {
-  type ProfileAssignment,
-  profileAssignmentSchema,
-  type ProfileIncidentRule,
-  profileRuleSchema,
-} from './profile-contract';
+import { rawIdOf } from '@/lib/relay-id';
+import { routes } from '@/lib/routes';
+import { DetailPanel, DetailRow } from './detail-panel';
+import { profileIncidentSummary, profileTicketSummary } from './profile-contract';
 import { ProfileDeviceResults } from './profile-device-results';
-import { ProfileCustomersField, ProfileIncidentFields } from './profile-fields';
-import { ProfileSettingList } from './profile-setting-list';
+import { profileDeviceTotal } from './profile-metrics';
 import { readProfileSettings } from './profile-settings';
-import { PROFILES_HREF } from './profiles-list';
-import { useProfileSubmit } from './use-profile-submit';
-import { type Profile, useDeleteProfile, useProfile, useProfileCustomers, useUpdateProfile } from './use-profiles';
-
-const DOWNLOAD_URL_REVOKE_DELAY_MS = 1000;
+import { type Profile, useDeleteProfile, useProfile } from './use-profiles';
 
 export function ProfileDetail({ id }: { id: string }) {
   const query = useProfile(id);
-  const router = useRouter();
-  const rule = profileRuleSchema.safeParse(query.data?.incidentRule);
+  const back = useSafeBack(routes.monitoring.profiles);
   useTrackOpenView(query.data ? { type: MDM_PROFILE_CONTEXT_KIND, id: query.data.id, label: query.data.name } : null, {
     loading: query.isPending,
   });
 
-  if (query.data && rule.success)
-    return <ProfileDetailContent key={id} profile={query.data} incidentRule={rule.data} />;
+  if (query.data) return <ProfileDetailContent key={id} profile={query.data} />;
 
   return (
-    <PageLayout
-      title="Configuration Profile"
-      backButton={{ label: 'Configuration Profiles', onClick: () => router.push(PROFILES_HREF) }}
-    >
+    <PageLayout title="Configuration Profile" backButton={{ label: 'Configuration Profiles', onClick: back }}>
       {query.isPending ? (
         <p role="status">Loading configuration profile…</p>
       ) : (
@@ -58,183 +50,116 @@ export function ProfileDetail({ id }: { id: string }) {
   );
 }
 
-function downloadProfile(profile: Profile) {
-  const url = URL.createObjectURL(new Blob([profile.payload], { type: 'application/xml;charset=utf-8' }));
-  const link = document.createElement('a');
-  link.href = url;
-  const fileName = profile.name.replaceAll('/', '_').replaceAll('\\', '_');
-  link.download = `${fileName}.xml`;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_URL_REVOKE_DELAY_MS);
+/** A LocURI's setting name: its last segment (`…/Experience/AllowWindowsSpotlight` → `AllowWindowsSpotlight`). */
+export function settingName(locUri: string): string {
+  return locUri.split('/').at(-1) || locUri;
 }
 
-function summarizeCustomers(total: number, names: string[]): string {
-  const remaining = total - names.length;
-  if (remaining <= 0) return names.join(', ');
-  return [...names, `${remaining} ${pluralNoun(remaining, 'customer')}`].join(', ');
-}
-
-function ProfileMetadata({ profile }: { profile: Profile }) {
-  const customers = useProfileCustomers(profile.organizationIds);
-  const hydrated = useHydrated();
-  const settings = useMemo(() => (hydrated ? readProfileSettings(profile.payload) : []), [hydrated, profile.payload]);
-  const customerNames = customers.data?.map(customer => customer.label) ?? [];
-  const customerSummary = summarizeCustomers(profile.organizationIds.length, customerNames);
-  const metadata = [
-    { label: 'Customers', value: customerSummary || '—' },
-    { label: 'Added', value: hydrated ? formatDate(profile.createdAt) : '—' },
-    { label: 'Format', value: 'Windows SyncML (.xml)' },
-    { label: 'Settings', value: profile.locUris.map(uri => uri.split('/').at(-1) || uri).join(', ') || '—' },
-  ];
-
+/** "11/23/26 by Kai Novak", the name linking to the employee; the date alone when the author is not a known user. */
+function AddedValue({ profile }: { profile: Profile }) {
+  const { users } = useUsersById([profile.createdBy]);
+  const author = profile.createdBy ? users.get(rawIdOf(profile.createdBy)) : undefined;
+  const date = formatDate(profile.createdAt);
+  if (!author) return date;
   return (
-    <Card variant="panel" className="p-[var(--spacing-system-m)]">
-      <dl className="grid grid-cols-2 gap-[var(--spacing-system-m)] content-lg:grid-cols-4">
-        {metadata.map(item => (
-          <div key={item.label}>
-            <dt className="text-ods-text-secondary text-h6">{item.label}</dt>
-            <dd className="text-h4">
-              <TruncateText>{item.value}</TruncateText>
-            </dd>
-          </div>
-        ))}
-      </dl>
-      {settings.length > 0 && (
-        <section
-          aria-label="Profile setting values"
-          className="mt-[var(--spacing-system-m)] border-t border-ods-border pt-[var(--spacing-system-s)]"
-        >
-          <ProfileSettingList settings={settings} />
-        </section>
-      )}
-    </Card>
+    <Link
+      href={routes.settings.employeeDetails(author.rawId)}
+      className="text-ods-text-primary underline hover:text-ods-accent"
+    >
+      {date} by {author.name}
+    </Link>
   );
 }
 
-function ProfileDetailContent({ profile, incidentRule }: { profile: Profile; incidentRule: ProfileIncidentRule }) {
-  const router = useRouter();
-  const { toast } = useToast();
-  const update = useUpdateProfile();
-  const remove = useDeleteProfile();
-  const [confirmRemove, setConfirmRemove] = useState(false);
-  const [editing, setEditing] = useState(false);
-  const {
-    control,
-    handleSubmit,
-    reset,
-    formState: { errors, isDirty },
-  } = useForm<ProfileAssignment>({
-    resolver: zodResolver(profileAssignmentSchema),
-    values: { organizationIds: [...profile.organizationIds], incidentRule },
-    resetOptions: { keepDirtyValues: true },
+function useTicketSummary(profile: Profile): string {
+  const rule = profile.incidentRule;
+  const ticketsOn = rule.createIncident && rule.createTicket;
+  const statuses = useTicketStatusesQuery({ enabled: ticketsOn });
+  const { users } = useUsersById(ticketsOn ? [rule.ticketAssigneeId] : []);
+  if (!ticketsOn) return profileTicketSummary(rule);
+  const status = statuses.data?.snapshot.find(
+    entry => rule.ticketStatusId && rawIdOf(entry.id) === rawIdOf(rule.ticketStatusId),
+  );
+  const assignee = rule.ticketAssigneeId ? users.get(rawIdOf(rule.ticketAssigneeId)) : undefined;
+  return profileTicketSummary(rule, { status: status?.name ?? null, assignee: assignee?.name ?? null });
+}
+
+function ProfileMetadata({ profile }: { profile: Profile }) {
+  const hydrated = useHydrated();
+  const values = new Map((hydrated ? readProfileSettings(profile.payload) : []).map(s => [s.locUri, s.value]));
+  const settings = profile.locUris.map(uri => {
+    const value = values.get(uri);
+    return value === undefined ? settingName(uri) : `${settingName(uri)} = ${value}`;
   });
+  const ticket = useTicketSummary(profile);
 
-  function finishEditing(values: ProfileAssignment) {
-    reset(values, { keepDirtyValues: false });
-    setEditing(false);
-  }
+  return (
+    <DetailPanel>
+      <DetailRow>
+        <InfoCell value={hydrated ? <AddedValue profile={profile} /> : EMPTY_VALUE} label="Added" />
+        <InfoCell value="Windows SyncML (.xml)" label="Format" />
+        <InfoCell value={settings.join(', ')} label={pluralNoun(settings.length, 'Setting')} />
+      </DetailRow>
+      <div className="border-b border-ods-border px-[var(--spacing-system-m)] py-[var(--spacing-system-s)]">
+        <InfoCell value={<span className="break-all">{profile.locUris.join(', ')}</span>} label="Path on the device" />
+      </div>
+      <DetailRow>
+        <InfoCell value={profileIncidentSummary(profile.incidentRule)} label="Incident" />
+        <InfoCell value={ticket} label="Ticket" />
+      </DetailRow>
+    </DetailPanel>
+  );
+}
 
-  function cancelEditing() {
-    finishEditing({ organizationIds: [...profile.organizationIds], incidentRule });
-  }
+function deleteDescription(name: string, devices: number): string {
+  if (!devices) return `No device has received "${name}" yet: deleting it changes nothing on a device.`;
+  return `OpenFrame asks ${devices} ${pluralNoun(devices, 'device')} to delete the setting at their next check-in. Windows removes it where it can; some settings keep their last value but are no longer enforced.`;
+}
 
-  async function updateProfile(values: ProfileAssignment) {
-    try {
-      await update.mutateAsync({ id: profile.id, ...values });
-      finishEditing(values);
-      toast({ title: 'Configuration profile updated', variant: 'success' });
-    } catch (error) {
-      toast({
-        title: 'Could not save the profile',
-        description: error instanceof Error ? error.message : undefined,
-        variant: 'destructive',
-      });
-    }
-  }
+function ProfileDetailContent({ profile }: { profile: Profile }) {
+  const router = useRouter();
+  const back = useSafeBack(routes.monitoring.profiles);
+  const { toast } = useToast();
+  const remove = useDeleteProfile();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const deviceTotal = profileDeviceTotal(profile);
 
-  const save = useProfileSubmit(handleSubmit, updateProfile);
-
-  async function removeProfile() {
+  async function deleteProfile() {
     try {
       await remove.mutateAsync(profile.id);
-      setConfirmRemove(false);
-      toast({ title: 'Configuration profile removed', variant: 'success' });
-      router.replace(PROFILES_HREF);
+      setConfirmDelete(false);
+      toast({ title: 'Configuration profile deleted', variant: 'success' });
+      router.replace(routes.monitoring.profiles);
     } catch (error) {
       toast({
-        title: 'Could not remove the profile',
-        description: error instanceof Error ? error.message : undefined,
+        title: 'Could not delete the profile',
+        description: getRelayErrorMessage(error),
         variant: 'destructive',
       });
     }
-  }
-
-  function profileActions(): ComponentProps<typeof PageLayout>['actions'] {
-    if (editing || isDirty) {
-      return [
-        { label: 'Cancel', variant: 'outline', disabled: update.isPending, onClick: cancelEditing },
-        { label: 'Save Changes', variant: 'accent', disabled: update.isPending, onClick: () => save() },
-      ];
-    }
-    return [
-      { label: 'Download .xml', variant: 'outline', onClick: () => downloadProfile(profile) },
-      { label: 'Edit Customers', variant: 'outline', onClick: () => setEditing(true) },
-      { label: 'Remove Profile', variant: 'outline', onClick: () => setConfirmRemove(true) },
-    ];
   }
 
   return (
     <PageLayout
       title={profile.name}
-      subtitle="Configuration profile applied to Windows PCs over MDM."
-      backButton={{ label: 'Configuration Profiles', onClick: () => router.push(PROFILES_HREF) }}
-      actions={profileActions()}
+      backButton={{ label: 'Configuration Profiles', onClick: back }}
+      actions={[
+        { label: 'Edit Profile', variant: 'outline', href: routes.monitoring.profileEdit(profile.id) },
+        { label: 'Delete Profile', variant: 'outline', onClick: () => setConfirmDelete(true) },
+      ]}
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
     >
       <ProfileMetadata profile={profile} />
-      <form className="flex flex-col gap-[var(--spacing-system-m)]" onSubmit={save}>
-        <button type="submit" hidden disabled={update.isPending || (!editing && !isDirty)} aria-label="Save Changes" />
-        {editing && (
-          <Controller
-            name="organizationIds"
-            control={control}
-            render={({ field }) => (
-              <ProfileCustomersField
-                value={field.value}
-                onChange={field.onChange}
-                error={errors.organizationIds?.message}
-                disabled={update.isPending}
-              />
-            )}
-          />
-        )}
-        <h2 className="uppercase text-h5">When a PC refuses it</h2>
-        <p className="text-ods-text-secondary text-h6">
-          For this profile only. Changes apply to new incidents. Open incidents keep their severity and ticket.
-        </p>
-        <Controller
-          name="incidentRule"
-          control={control}
-          render={({ field }) => (
-            <ProfileIncidentFields rule={field.value} onChange={field.onChange} disabled={update.isPending} />
-          )}
-        />
-      </form>
-      <ProfileDeviceResults profileId={profile.id} />
-      {confirmRemove && (
+      <ProfileDeviceResults profileId={profile.id} deviceTotal={deviceTotal} />
+      {confirmDelete && (
         <ConfirmDialog
           open
-          onOpenChange={setConfirmRemove}
-          title="Remove Configuration Profile?"
-          description={
-            <>
-              Remove <strong>{profile.name}</strong> from its assigned devices. Windows may retain the last value for
-              some settings.
-            </>
-          }
-          confirmLabel="Remove Profile"
+          onOpenChange={setConfirmDelete}
+          title={`Delete “${profile.name}”?`}
+          description={deleteDescription(profile.name, deviceTotal)}
+          confirmLabel="Delete Profile"
           isPending={remove.isPending}
-          onConfirm={removeProfile}
+          onConfirm={deleteProfile}
         />
       )}
     </PageLayout>

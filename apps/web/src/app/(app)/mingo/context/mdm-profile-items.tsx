@@ -3,13 +3,13 @@
 import { ContextItemsList } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { useMemo } from 'react';
 import { useProfiles } from '@/app/(app)/monitoring/profiles/use-profiles';
+import { useWindowsMdmProfilesGate } from '@/app/(app)/monitoring/profiles/use-windows-mdm-profiles-gate';
 import { SectionLoadError } from '@/app/components/shared';
-import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
 import { MDM_PROFILE_CONTEXT_KIND } from './context-types';
 import { type ContextItemsProps, useClientPaging } from './items-shared';
 
 export function MdmProfileItems(props: ContextItemsProps) {
-  const enabled = useFeatureFlag('windows-mdm-profiles');
+  const enabled = useWindowsMdmProfilesGate() === 'on';
   return enabled ? <MdmProfileItemsList {...props} /> : null;
 }
 

@@ -26,7 +26,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { type ChatContextItem, RecordChip } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import type { ReactNode } from 'react';
-import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
+import { useWindowsMdmProfilesGate } from '@/app/(app)/monitoring/profiles/use-windows-mdm-profiles-gate';
 import { routes } from '@/lib/routes';
 import { MDM_PROFILE_CONTEXT_KIND, MDM_PROFILE_RECORD_TYPE } from '../context-types';
 import { ChatReferenceChip } from './chat-reference-chip';
@@ -34,7 +34,7 @@ import { GraphqlMentionChip } from './relay-mention-chips';
 import { RestMentionChip } from './rest-mention-chips';
 
 function MdmProfileRecordChip({ id, label }: { id: string; label?: string }) {
-  const enabled = useFeatureFlag('windows-mdm-profiles');
+  const enabled = useWindowsMdmProfilesGate() === 'on';
   return (
     <RecordChip
       type={MDM_PROFILE_RECORD_TYPE}

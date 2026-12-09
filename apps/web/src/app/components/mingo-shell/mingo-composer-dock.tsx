@@ -56,7 +56,7 @@ import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useMdUp, useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useMingoContextMemory } from '@/app/(app)/mingo/context/use-context-memory';
 import {
   type MingoUnifiedChat,
@@ -67,6 +67,11 @@ import { MINGO_MODEL_FLAG } from '@/app/(app)/mingo/models/mingo-model-flag';
 import { useMingoChatSurface } from '@/app/(app)/mingo/providers/mingo-chat-provider';
 import { useMingoTour } from '@/app/(app)/mingo/tour/use-mingo-tour';
 import { MINGO_MESSAGE_MAX_LENGTH } from '@/app/(app)/mingo/utils/send-failure-text';
+import {
+  isProfileTooLarge,
+  PROFILE_TOO_LARGE,
+  stripXmlDeclaration,
+} from '@/app/(app)/monitoring/profiles/profile-contract';
 import { readUnsavedProfileXml } from '@/app/(app)/monitoring/profiles/profile-file-check';
 import { MingoProfileCard } from '@/app/(app)/monitoring/profiles/profile-mingo-card';
 import { latestMingoProfileResult } from '@/app/(app)/monitoring/profiles/profile-mingo-draft';
@@ -76,10 +81,11 @@ import {
   OPEN_PROFILE_COMPOSER,
   profileQuickActionPage,
 } from '@/app/(app)/monitoring/profiles/profile-quick-actions';
+import { useWindowsMdmProfilesGate } from '@/app/(app)/monitoring/profiles/use-windows-mdm-profiles-gate';
 import { DIALOG_INTENT } from '@/app/(app)/tickets/constants';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { useHydrated } from '@/app/hooks/use-hydrated';
-import { isSaasTenantMode } from '@/lib/app-mode';
+import { getErrorMessage } from '@/lib/handle-api-error';
 import { isMobileShell } from '@/lib/platform';
 import { isMingoWhatToAsk, routes } from '@/lib/routes';
 import { ResetInitialSetupDialog, useDevOnboardingMenuItems } from '../dev-onboarding-shortcuts';
@@ -437,11 +443,9 @@ function DockChat({ route, chat }: DockChatProps) {
     handle.showWhatToAsk();
   }, [whatToAskInColumn, manhattan, handle]);
 
-  const windowsMdmProfiles = useFeatureFlagGate('windows-mdm-profiles') === 'on';
+  const windowsMdmProfiles = useWindowsMdmProfilesGate() === 'on';
   const profilePage =
-    windowsMdmProfiles && composerQuickActions && !threadContainer
-      ? profileQuickActionPage(pathname, query.get('tab'))
-      : undefined;
+    windowsMdmProfiles && composerQuickActions ? profileQuickActionPage(pathname, query.get('tab')) : undefined;
   const checkingProfileFile = useRef(false);
   const chatProps = useOpenframeChatProps({
     dialogStatusOf: chat.dialogStatusOf,
@@ -461,16 +465,27 @@ function DockChat({ route, chat }: DockChatProps) {
     }
 
     if (profilePage !== 'new' || checkingProfileFile.current) return;
-    const xml = readUnsavedProfileXml();
+    const unsaved = readUnsavedProfileXml();
+    const xml = unsaved && stripXmlDeclaration(unsaved);
     if (!xml?.trim()) {
       toast({ title: 'Upload or paste an XML file first', variant: 'destructive' });
+      return;
+    }
+    if (isProfileTooLarge(xml)) {
+      toast({ title: 'Could not check the profile file', description: PROFILE_TOO_LARGE, variant: 'destructive' });
       return;
     }
 
     checkingProfileFile.current = true;
     void target
       .sendInNewDialog(CHECK_PROFILE_FILE_REQUEST, xml)
-      .catch(() => toast({ title: 'Could not check the profile file', variant: 'destructive' }))
+      .catch(error =>
+        toast({
+          title: 'Could not check the profile file',
+          description: getErrorMessage(error),
+          variant: 'destructive',
+        }),
+      )
       .finally(() => {
         checkingProfileFile.current = false;
       });
@@ -608,13 +623,8 @@ function DockChat({ route, chat }: DockChatProps) {
     ...devOnboardingItems,
   ];
   const modelGate = chat.modelSelection?.gate ?? 'off';
-  const profileResult = useMemo(
-    () =>
-      windowsMdmProfiles && isSaasTenantMode() && (route === 'chat' || sheetOpen)
-        ? latestMingoProfileResult(chat.state.messages)
-        : null,
-    [chat.state.messages, route, sheetOpen, windowsMdmProfiles],
-  );
+  const profileResult =
+    windowsMdmProfiles && (route === 'chat' || sheetOpen) ? latestMingoProfileResult(chat.state.messages) : null;
   const currentDialog = chat.state.activeDialog;
   const dialogStatus = currentDialog && chat.dialogStatusOf(currentDialog);
   const canRequestProfileSave =

@@ -3,13 +3,12 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProfileIncidentRule } from './profile-contract';
 import { CreateProfile } from './profile-create';
-import { ProfileDefaultsDialog } from './profile-defaults-dialog';
 import { ProfileDetail } from './profile-detail';
+import { EditProfile } from './profile-edit';
 import { ProfileIncidentFields } from './profile-fields';
 
 const spies = vi.hoisted(() => ({
   create: vi.fn(),
-  updateDefaults: vi.fn(),
   updateProfile: vi.fn(),
   toast: vi.fn(),
   scroll: vi.fn(),
@@ -33,14 +32,25 @@ const testProfile = {
   payload: '<Replace/>',
   locUris: [],
   createdAt: '2026-12-08T22:00:00Z',
+  createdBy: null,
+  verified: 2,
+  verifying: 0,
+  pending: 1,
+  failed: 0,
 };
 
 vi.mock('@flamingo-stack/openframe-frontend-core/components/ui', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  PageLayout: ({ children, actions }: { children: ReactNode; actions: { label: string; onClick: () => void }[] }) => (
+  PageLayout: ({
+    children,
+    actions,
+  }: {
+    children: ReactNode;
+    actions: { label: string; onClick: () => void; disabled?: boolean }[];
+  }) => (
     <>
       {actions.map(action => (
-        <button key={action.label} type="button" onClick={action.onClick}>
+        <button key={action.label} type="button" disabled={action.disabled} onClick={action.onClick}>
           {action.label}
         </button>
       ))}
@@ -80,16 +90,25 @@ vi.mock('@/app/(app)/tickets/statuses/hooks/use-ticket-statuses-query', () => ({
   }),
 }));
 vi.mock('@/app/components/shared', () => ({ OrgAvatar: () => null, SectionLoadError: () => null }));
-vi.mock('@/app/components/shared/simple-modal', () => ({
-  SimpleModal: ({ children, footer }: { children: ReactNode; footer: ReactNode }) => (
-    <>
-      {children}
-      {footer}
-    </>
+vi.mock('@/app/components/shared/confirm-dialog', () => ({
+  ConfirmDialog: ({
+    title,
+    description,
+    confirmLabel,
+  }: {
+    title: string;
+    description: string;
+    confirmLabel: string;
+  }) => (
+    <div role="dialog">
+      <h2>{title}</h2>
+      <p>{description}</p>
+      <button type="button">{confirmLabel}</button>
+    </div>
   ),
 }));
+vi.mock('@/app/hooks/use-users-by-id', () => ({ useUsersById: () => ({ users: new Map() }) }));
 vi.mock('@/app/(app)/mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => undefined }));
-vi.mock('./profiles-list', () => ({ PROFILES_HREF: '/monitoring?tab=profiles' }));
 vi.mock('./profile-device-results', () => ({ ProfileDeviceResults: () => null }));
 vi.mock('./use-profiles', () => ({
   useProfile: () => ({ data: testProfile, isPending: false }),
@@ -99,7 +118,6 @@ vi.mock('./use-profiles', () => ({
   useProfileCustomers: () => ({ data: [{ value: 'customer-1', label: 'Customer A' }] }),
   useProfileCustomerDeviceCounts: () => ({}),
   useProfileDefaults: () => ({ data: incidentRule }),
-  useUpdateProfileDefaults: () => ({ mutateAsync: spies.updateDefaults, isPending: false }),
 }));
 
 describe('Windows MDM profile forms', () => {
@@ -194,47 +212,40 @@ describe('Windows MDM profile forms', () => {
     await act(async () => finishSave({ id: 'profile-1' }));
   });
 
-  it('restores read actions after canceling a changed customer selection', async () => {
-    await act(async () => root.render(<ProfileDetail id={testProfile.id} />));
-    expect(button('Download .xml')).toBeDefined();
-    await act(async () => button('Edit Customers').click());
-    const removeCustomer = container.querySelector<HTMLButtonElement>('[aria-label="Remove"]');
-    expect(removeCustomer).not.toBeNull();
-    await act(async () => removeCustomer?.click());
-    expect(container.querySelector<HTMLInputElement>('input[placeholder="Select Customers"]')).not.toBeNull();
-
-    await act(async () => button('Cancel').click());
-
-    expect(container.querySelector<HTMLInputElement>('input[placeholder="Select Customers"]')).toBeNull();
-    expect(container.textContent).toContain('Customer A');
-    expect(spies.updateProfile).not.toHaveBeenCalled();
-    expect(button('Download .xml')).toBeDefined();
-    expect(button('Remove Profile')).toBeDefined();
+  it('refuses a file that is not XML before it reaches the API', async () => {
+    act(() =>
+      root.render(
+        <CreateProfile draft={{ name: 'Camera', payload: '<Replace><Item>', organizationIds: ['customer-1'] }} />,
+      ),
+    );
+    expect(container.textContent).toContain("Can't add this profile");
+    expect(container.textContent).toContain('The file must be valid XML.');
+    expect(button('Save Profile').disabled).toBe(true);
+    await act(async () => submitForm());
+    expect(spies.create).not.toHaveBeenCalled();
   });
 
-  it('restores saved incident settings and read actions after canceling an incident-only change', async () => {
-    await act(async () => root.render(<ProfileDetail id={testProfile.id} />));
-    const createIncident = container.querySelector<HTMLButtonElement>('[role="switch"]');
-    expect(createIncident?.getAttribute('aria-checked')).toBe('true');
-    await act(async () => createIncident?.click());
-    expect(createIncident?.getAttribute('aria-checked')).toBe('false');
-
-    await act(async () => button('Cancel').click());
-
-    expect(createIncident?.getAttribute('aria-checked')).toBe('true');
-    expect(spies.updateProfile).not.toHaveBeenCalled();
-    expect(button('Download .xml')).toBeDefined();
-    expect(button('Remove Profile')).toBeDefined();
+  it('edits the customers and the incident rule, and keeps the name and the file as they are', async () => {
+    spies.updateProfile.mockResolvedValue({});
+    await act(async () => root.render(<EditProfile id={testProfile.id} />));
+    expect(container.querySelector<HTMLInputElement>('input[name="name"]')?.readOnly).toBe(true);
+    expect(container.querySelector<HTMLTextAreaElement>('textarea[name="payload"]')?.readOnly).toBe(true);
+    expect(button('Upload .xml').disabled).toBe(true);
+    await act(async () => button('Save Changes').click());
+    expect(spies.updateProfile).toHaveBeenCalledWith({
+      id: testProfile.id,
+      organizationIds: testProfile.organizationIds,
+      incidentRule: testProfile.incidentRule,
+    });
+    expect(spies.replace).toHaveBeenCalledWith('/monitoring/profiles/details?id=profile-1');
   });
 
-  it('only saves changed defaults or an explicit application to the existing profiles', async () => {
-    const props = { existingProfileCount: 2, onClose: vi.fn() };
-    act(() => root.render(<ProfileDefaultsDialog {...props} />));
-    expect(button('Save Defaults').disabled).toBe(true);
-    expect(container.textContent).toContain('Apply to 2 existing custom profiles');
-    act(() => container.querySelector<HTMLButtonElement>('[role="checkbox"]')?.click());
-    expect(button('Save Defaults').disabled).toBe(false);
-    await act(async () => button('Save Defaults').click());
-    expect(spies.updateDefaults).toHaveBeenCalledWith({ rule: incidentRule, applyToExisting: true });
+  it('asks before deleting, saying how many devices are asked to drop the setting', async () => {
+    await act(async () => root.render(<ProfileDetail id={testProfile.id} />));
+    expect(container.textContent).not.toContain('Download .xml');
+    await act(async () => button('Delete Profile').click());
+    const dialog = container.querySelector('[role="dialog"]');
+    expect(dialog?.querySelector('h2')?.textContent).toBe('Delete “Clipboard”?');
+    expect(dialog?.textContent).toContain('OpenFrame asks 3 devices to delete the setting at their next check-in.');
   });
 });

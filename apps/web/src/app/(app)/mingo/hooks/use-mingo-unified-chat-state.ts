@@ -45,6 +45,7 @@ import {
 import { useChatRuntime } from '@flamingo-stack/openframe-frontend-core/contexts';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMemo, useState } from 'react';
+import { windowsMdmProfilesEnabled } from '@/app/(app)/monitoring/profiles/use-windows-mdm-profiles-gate';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
 import { useMingoSheetStore } from '@/app/components/mingo-shell/mingo-sheet-store';
 import { graphqlErrorCode } from '@/app/components/shared/stale-cursor-boundary';
@@ -66,7 +67,7 @@ import { CHAT_TYPE, type DialogIntent, NATS_TOPICS } from '../../tickets/constan
 import { ticketService } from '../../tickets/services';
 import type { MessageListRef, MessagePageRef, SendMessageContext } from '../../tickets/services/ticket-service.types';
 import type { GraphQlResponse } from '../../tickets/utils/graphql';
-import { CONTEXT_ITEMS_MAX, MDM_PROFILE_CONTEXT_KIND, RECENT_VIEWS_MAX } from '../context/context-types';
+import { CONTEXT_ITEMS_MAX, isContextKindAvailable, RECENT_VIEWS_MAX } from '../context/context-types';
 import { pageContextHref, resolvePageContext } from '../context/page-context';
 import { adoptDraftModel, useMingoModelDraftStore } from '../models/mingo-model-draft-store';
 import { MINGO_MODEL_FLAG } from '../models/mingo-model-flag';
@@ -232,8 +233,8 @@ export interface MingoSendContext {
 export function snapshotSendContext(options?: UnifiedSendMessageOptions): MingoSendContext {
   const { openView, recentViews } = useMingoContextStore.getState();
   const { lastPage, newChatPage } = useMingoSheetStore.getState();
-  const windowsMdmProfiles = featureFlags.windowsMdmProfiles.enabled();
-  const isContextAvailable = ({ type }: { type: string }) => windowsMdmProfiles || type !== MDM_PROFILE_CONTEXT_KIND;
+  const windowsMdmProfiles = windowsMdmProfilesEnabled();
+  const isContextAvailable = ({ type }: { type: string }) => isContextKindAvailable(type, windowsMdmProfiles);
   const visibleOpenView = openView && isContextAvailable(openView) ? openView : null;
   // On a phone the home and a chat started there are about the page the new chat was started over.
   const href = pageContextHref(window.location, lastPage, isMobileViewportNow() ? { newChatPage } : undefined);

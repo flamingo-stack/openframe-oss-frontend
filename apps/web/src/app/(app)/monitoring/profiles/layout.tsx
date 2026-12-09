@@ -2,11 +2,10 @@
 
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
-import { isSaasTenantMode } from '@/lib/app-mode';
+import { useWindowsMdmProfilesGate } from './use-windows-mdm-profiles-gate';
 
 export default function WindowsMdmProfilesLayout({ children }: { children: ReactNode }) {
-  const gate = useFeatureFlagGate('windows-mdm-profiles');
-  if (gate === 'off' || !isSaasTenantMode()) notFound();
+  const gate = useWindowsMdmProfilesGate();
+  if (gate === 'off') notFound();
   return gate === 'on' ? children : null;
 }

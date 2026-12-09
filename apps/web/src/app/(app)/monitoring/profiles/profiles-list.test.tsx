@@ -6,7 +6,14 @@ import { WindowsProfiles } from './profiles-list';
 const state = vi.hoisted(() => ({ profiles: vi.fn(), push: vi.fn() }));
 const customers = [{ value: 'customer-a1', label: 'Alpha' }];
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: state.push }) }));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: state.push, replace: vi.fn() }),
+  usePathname: () => '/monitoring',
+  useSearchParams: () => new URLSearchParams('tab=profiles'),
+}));
+vi.mock('@/app/hooks/use-auto-refresh', () => ({
+  useAutoRefresh: () => ({ control: undefined, intervalMs: null, queryInterval: false }),
+}));
 vi.mock('@/lib/app-mode', () => ({ isSaasTenantMode: () => true }));
 vi.mock('@/app/(app)/mingo/hooks/use-generate-with-ai-action', () => ({ useGenerateWithAiAction: () => undefined }));
 vi.mock('@/app/components/shared', () => ({ SectionLoadError: () => null }));
@@ -14,7 +21,6 @@ vi.mock('@/app/hooks/use-table-layout', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useTableGridGate: () => 'off',
 }));
-vi.mock('./profile-defaults-dialog', () => ({ ProfileDefaultsDialog: () => null }));
 vi.mock('./use-profiles', () => ({
   useProfiles: state.profiles,
   useProfileCustomers: () => ({ data: customers }),
@@ -76,7 +82,8 @@ describe('Windows profiles cold dashboard load', () => {
     act(() => root.render(<WindowsProfiles />));
 
     expect(container.textContent).toContain('Alpha');
-    expect(container.textContent).toContain('Verified 1');
-    expect(container.textContent).toContain('Medium · Incident');
+    expect(container.textContent).toContain('1/1 verified');
+    expect(container.textContent).toContain('Medium');
+    expect(container.textContent).not.toContain('Failed');
   });
 });

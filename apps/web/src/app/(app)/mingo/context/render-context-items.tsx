@@ -12,10 +12,10 @@ import { OPENFRAME_RECORD_KIND } from '@flamingo-stack/openframe-frontend-core/c
  * type's hook state is isolated.
  */
 import type { ContextItemsRenderArgs } from '@flamingo-stack/openframe-frontend-core/components/chat';
-import dynamic from 'next/dynamic';
 import type { ComponentType, ReactNode } from 'react';
 import { MDM_PROFILE_CONTEXT_KIND } from './context-types';
 import type { ContextItemsProps } from './items-shared';
+import { MdmProfileItems } from './mdm-profile-items';
 import {
   DeviceItems,
   IncidentItems,
@@ -29,8 +29,6 @@ import {
   VulnerabilityItems,
 } from './relay-items';
 import { PolicyItems, QueryItems, TicketItems } from './rest-items';
-
-const MdmProfileItems = dynamic(() => import('./mdm-profile-items').then(module => module.MdmProfileItems));
 
 const COMPONENTS: Record<string, ComponentType<ContextItemsProps>> = {
   [OPENFRAME_RECORD_KIND.DEVICE]: DeviceItems,

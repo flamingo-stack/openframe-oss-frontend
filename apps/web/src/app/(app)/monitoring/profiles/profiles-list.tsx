@@ -1,67 +1,86 @@
 'use client';
 
+import { SearchIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
-  LayersIcon,
-  PlusCircleIcon,
-  SearchIcon,
-  Settings02Icon,
-} from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import {
-  Button,
   type ColumnDef,
   type ColumnFiltersState,
-  DashboardInfoCard,
   Input,
   PageLayout,
+  Tag,
   TruncateText,
   useDataTable,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { CURSOR_PAGER_KEYS, prefixedParamName, useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
-import { useGenerateWithAiAction } from '@/app/(app)/mingo/hooks/use-generate-with-ai-action';
-import { DIALOG_INTENT } from '@/app/(app)/tickets/constants';
+import { INCIDENT_SEVERITY_LABELS, labelOf } from '@/app/(app)/incidents/utils/incident-labels';
 import type { AvatarOption } from '@/app/(app)/tickets/hooks/use-ticket-options';
 import { SectionLoadError } from '@/app/components/shared';
 import { LiveTable } from '@/app/components/shared/live-table';
 import { openRowColumn } from '@/app/components/shared/open-row-column';
 import { liveColumnMeta } from '@/app/components/shared/table-column-layout';
 import { TableLayoutScope, useTableGrid } from '@/app/components/shared/table-layout-scope';
-import { isSaasTenantMode } from '@/lib/app-mode';
+import { useAutoRefresh } from '@/app/hooks/use-auto-refresh';
+import { useClientPager } from '@/app/hooks/use-client-pager';
+import { useSearchParam } from '@/app/hooks/use-search-param';
+import { EMPTY_VALUE } from '@/lib/empty-value';
 import { formatDate } from '@/lib/format-date';
 import { pluralNoun } from '@/lib/pluralize';
 import { routes } from '@/lib/routes';
-import { profileFailureSummary, PROFILE_STATUSES } from './profile-contract';
-import { ProfileDefaultsDialog } from './profile-defaults-dialog';
-import { profileMetrics } from './profile-metrics';
+import { PROFILE_STATUSES } from './profile-contract';
+import { profileDeviceTotal, statusCountKey } from './profile-metrics';
 import { type ProfileListItem, useProfileCustomers, useProfiles } from './use-profiles';
 
-const EMPTY_PROFILES: readonly ProfileListItem[] = [];
+const PAGE_SIZE = 20;
 
-export const PROFILES_HREF = routes.monitoring.root({ tab: 'profiles' });
+/**
+ * The tab's pager keys (`profilesCursor`, …), beside its refresh key: Policies and Queries share the page's URL. The
+ * page's tab switch clears them.
+ */
+const PAGER_PREFIX = 'profiles';
+export const PROFILES_PAGER_PARAMS = CURSOR_PAGER_KEYS.map(key => prefixedParamName(PAGER_PREFIX, key));
 
-function profileStatusSummary(profile: ProfileListItem, includeFailed = true): string {
-  return PROFILE_STATUSES.filter(({ value }) => includeFailed || value !== 'FAILED')
-    .map(({ value, label }) => ({ label, count: statusCount(profile, value) }))
-    .filter(({ count }) => count > 0)
-    .map(({ label, count }) => `${label} ${count}`)
-    .join(' · ');
+const CUSTOMERS_FILTER = 'customers';
+const STATUS_FILTER = 'status';
+
+function filterValues(filters: ColumnFiltersState, id: string): string[] {
+  const value = filters.find(filter => filter.id === id)?.value;
+  return Array.isArray(value) ? value : [];
 }
 
-const statusCountKey = {
-  VERIFIED: 'verified',
-  VERIFYING: 'verifying',
-  PENDING: 'pending',
-  FAILED: 'failed',
-} as const;
-
-function statusCount(profile: ProfileListItem, status: keyof typeof statusCountKey): number {
-  return profile[statusCountKey[status]];
+/**
+ * The column filters, applied before the page is cut: the list is read whole and paged here, so a filter the table
+ * applied itself would narrow only the page on screen.
+ */
+function matchesFilters(profile: ProfileListItem, filters: ColumnFiltersState): boolean {
+  const customers = filterValues(filters, CUSTOMERS_FILTER);
+  const statuses = PROFILE_STATUSES.filter(({ value }) => filterValues(filters, STATUS_FILTER).includes(value));
+  return (
+    (!customers.length || customers.some(id => profile.organizationIds.includes(id))) &&
+    (!statuses.length || statuses.some(({ value }) => profile[statusCountKey[value]] > 0))
+  );
 }
 
-function makeColumns(
-  customers: readonly AvatarOption[],
-  openFailedDevices: (id: string) => void,
-): ColumnDef<ProfileListItem>[] {
+/** A row the table holds while the list is read (`loadingPlaceholderRows`): an id and nothing else. */
+function isPlaceholder(profile: ProfileListItem): boolean {
+  return profile.incidentRule === undefined;
+}
+
+function ProfileStatusCell({ profile }: { profile: ProfileListItem }) {
+  if (isPlaceholder(profile)) return <Tag label="" loading />;
+  const total = profileDeviceTotal(profile);
+  if (!total) return <span className="text-ods-text-secondary text-h6">No devices</span>;
+  return (
+    <span className="flex min-w-0 items-center gap-[var(--spacing-system-xs)]">
+      {profile.failed > 0 && <Tag label={`${profile.failed} Failed`} variant="error" />}
+      <span className={profile.failed > 0 ? 'text-ods-text-secondary text-h6' : undefined}>
+        {profile.verified}/{total} verified
+      </span>
+    </span>
+  );
+}
+
+function makeColumns(customers: readonly AvatarOption[]): ColumnDef<ProfileListItem>[] {
   const customerNames = new Map(customers.map(({ value, label }) => [value, label]));
   return [
     {
@@ -70,89 +89,57 @@ function makeColumns(
       header: 'Name',
       size: 260,
       accessorKey: 'name',
-      cell: ({ row }) => (
-        <span className="flex min-w-0 items-center gap-[var(--spacing-system-s)]">
-          <LayersIcon size={20} />
-          <TruncateText>{row.original.name}</TruncateText>
-        </span>
-      ),
+      cell: ({ row }) => <TruncateText>{row.original.name}</TruncateText>,
     },
     {
-      id: 'customers',
+      id: CUSTOMERS_FILTER,
       header: 'Customers',
-      size: 150,
-      accessorFn: row => row.organizationIds,
-      filterFn: (row, _, values: string[]) =>
-        !values?.length || values.some(id => row.original.organizationIds.includes(id)),
+      size: 170,
       meta: liveColumnMeta(
-        { id: 'customers', header: 'Customers', width: 'w-[150px]' },
+        { id: CUSTOMERS_FILTER, header: 'Customers', width: 'w-[170px]' },
         {
           filter: { options: customers.map(({ value, label }) => ({ id: value, label, value })) },
         },
       ),
       cell: ({ row }) => {
-        const ids = row.original.organizationIds ?? [];
+        if (isPlaceholder(row.original)) return <TruncateText>{''}</TruncateText>;
+        const ids = row.original.organizationIds;
         const label = ids.length === 1 ? customerNames.get(ids[0]) : undefined;
         return <TruncateText>{label ?? `${ids.length} ${pluralNoun(ids.length, 'customer')}`}</TruncateText>;
       },
     },
     {
-      id: 'status',
+      id: 'severity',
+      header: 'Severity',
+      size: 110,
+      cell: ({ row: { original } }) =>
+        isPlaceholder(original) ? (
+          <TruncateText>{''}</TruncateText>
+        ) : original.incidentRule.createIncident ? (
+          labelOf(INCIDENT_SEVERITY_LABELS, original.incidentRule.severity)
+        ) : (
+          EMPTY_VALUE
+        ),
+    },
+    {
+      id: STATUS_FILTER,
       header: 'Status',
-      size: 280,
-      accessorFn: profile => profileStatusSummary(profile),
-      filterFn: (row, _, values: (keyof typeof statusCountKey)[]) =>
-        !values?.length || values.some(value => statusCount(row.original, value) > 0),
+      size: 200,
       meta: liveColumnMeta(
-        { id: 'status', header: 'Status', width: 'flex-1 min-w-0' },
+        { id: STATUS_FILTER, header: 'Status', width: 'flex-1 min-w-0' },
         {
           filter: { options: PROFILE_STATUSES.map(({ label, value }) => ({ id: value, label, value })) },
         },
       ),
-      cell: ({ row: { original } }) => {
-        const status = profileStatusSummary(original, false);
-        return (
-          <div className="flex flex-wrap items-baseline gap-x-[var(--spacing-system-xs)] text-h6">
-            {status && <span>{status}</span>}
-            {original.failed > 0 ? (
-              <>
-                {status && <span aria-hidden="true">·</span>}
-                <Button
-                  type="button"
-                  variant="link"
-                  data-no-row-click
-                  noPaddingX
-                  className="h-auto text-h6"
-                  onClick={() => openFailedDevices(original.id)}
-                >
-                  Failed {original.failed}
-                </Button>
-              </>
-            ) : (
-              !status && 'No devices'
-            )}
-          </div>
-        );
-      },
-    },
-    {
-      id: 'failure',
-      header: 'When it fails',
-      size: 170,
-      cell: ({ row }) => {
-        const rule = row.original.incidentRule;
-        const summary = profileFailureSummary(rule);
-        if (rule && !rule.createIncident) return summary;
-        return <TruncateText>{summary}</TruncateText>;
-      },
+      cell: ({ row }) => <ProfileStatusCell profile={row.original} />,
     },
     {
       id: 'added',
       header: 'Added',
-      size: 140,
+      size: 110,
       cell: ({ row }) => formatDate(row.original.createdAt),
     },
-    openRowColumn({ id: 'open', width: 'w-12 shrink-0 flex-none', align: 'right', hideAt: 'md' }, profile => ({
+    openRowColumn({ id: 'open', width: 'w-12 shrink-0 flex-none', align: 'right' }, profile => ({
       label: `Open ${profile.name} in a new tab`,
       href: routes.monitoring.profile(profile.id),
     })),
@@ -160,38 +147,41 @@ function makeColumns(
 }
 
 export function WindowsProfiles() {
-  return isSaasTenantMode() ? (
+  return (
     <TableLayoutScope>
       <ProfilesList />
     </TableLayoutScope>
-  ) : null;
+  );
 }
 
 function ProfilesList() {
   const router = useRouter();
-  const query = useProfiles();
-  const [search, setSearch] = useState('');
+  // The Monitoring page owns `search` across its tabs (a tab switch clears it), so the box writes it to the URL. A
+  // search drops the tab's cursor in the same write.
+  const { params, setParams } = useApiParams(
+    { search: { type: 'string', default: '' } },
+    { resetKeys: PROFILES_PAGER_PARAMS, resetHistory: 'push' },
+  );
+  const { search, setSearch } = useSearchParam(params.search, value => setParams({ search: value }), 300);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-  const [showDefaults, setShowDefaults] = useState(false);
-  const generateWithAi = useGenerateWithAiAction(DIALOG_INTENT.CREATE_PROFILE);
+  const refresh = useAutoRefresh({ prefix: PAGER_PREFIX });
+  const query = useProfiles(refresh.queryInterval);
   const grid = useTableGrid('mdm-profiles');
-  const profiles = query.data ?? EMPTY_PROFILES;
-  const customers = useProfileCustomers(profiles.flatMap(profile => profile.organizationIds));
-  const columns = useMemo(
-    () => makeColumns(customers.data ?? [], id => router.push(routes.monitoring.profile(id, { status: 'FAILED' }))),
-    [customers.data, router],
+  const customers = useProfileCustomers((query.data ?? []).flatMap(profile => profile.organizationIds));
+  const columns = useMemo(() => makeColumns(customers.data ?? []), [customers.data]);
+  const term = params.search.trim().toLowerCase();
+  const visibleProfiles = query.data?.filter(
+    profile => profile.name.toLowerCase().includes(term) && matchesFilters(profile, columnFilters),
   );
-  const metrics = profileMetrics(query.data);
-  const filter = search.trim().toLowerCase();
-  const visibleProfiles = useMemo(
-    () => (filter ? profiles.filter(profile => profile.name.toLowerCase().includes(filter)) : [...profiles]),
-    [filter, profiles],
-  );
+  const { pageRows, pager } = useClientPager(visibleProfiles, {
+    prefix: PAGER_PREFIX,
+    pageSize: PAGE_SIZE,
+    resetOn: `${params.search}|${JSON.stringify(columnFilters)}`,
+  });
   const table = useDataTable({
-    data: visibleProfiles,
+    data: pageRows,
     columns,
     getRowId: row => row.id,
-    clientSideFiltering: true,
     state: { columnFilters },
     onColumnFiltersChange: setColumnFilters,
   });
@@ -199,67 +189,12 @@ function ProfilesList() {
   return (
     <PageLayout
       title="Configuration Profiles"
-      subtitle="Apply Windows settings over MDM. Use Policies to check device compliance."
-      actions={[
-        {
-          label: 'Incident Defaults',
-          variant: 'outline',
-          icon: <Settings02Icon size={24} />,
-          onClick: () => setShowDefaults(true),
-        },
-        {
-          label: 'Add Profile',
-          variant: 'accent',
-          icon: <PlusCircleIcon size={24} />,
-          onClick: () => router.push(routes.monitoring.profileNew),
-          iconAction: generateWithAi,
-        },
-      ]}
+      actions={[{ label: 'Add Profile', variant: 'accent', onClick: () => router.push(routes.monitoring.profileNew) }]}
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
     >
       {query.isError && (
         <SectionLoadError message="Couldn't load configuration profiles." onRetry={() => void query.refetch()} />
       )}
-      <div className="grid grid-cols-2 gap-[var(--spacing-system-m)] content-lg:grid-cols-4">
-        <DashboardInfoCard
-          title="Total Profiles"
-          caption="Custom Windows profiles"
-          value={metrics.totalProfiles}
-          loading={query.isPending}
-        />
-        <DashboardInfoCard
-          title="Verified"
-          value={metrics.verified.value}
-          caption="In place on PCs"
-          showProgress
-          percentage={metrics.verified.percentage}
-          percentageDisplay="plain"
-          progressSize={{ base: 24, md: 40 }}
-          valueClassName="text-h3"
-          progressVariant="success"
-          loading={query.isPending}
-        />
-        <DashboardInfoCard
-          title="Failed"
-          value={metrics.failed.value}
-          loading={query.isPending}
-          caption="Refused by a PC"
-          showProgress
-          progressVariant="error"
-          percentageDisplay="plain"
-          percentage={metrics.failed.percentage}
-        />
-        <DashboardInfoCard
-          title="Pending"
-          value={metrics.pending.value}
-          loading={query.isPending}
-          caption="Waiting for the PC"
-          showProgress
-          progressVariant="warning"
-          percentageDisplay="plain"
-          percentage={metrics.pending.percentage}
-        />
-      </div>
       <Input
         userValue
         aria-label="Search configuration profiles"
@@ -269,20 +204,27 @@ function ProfilesList() {
         startAdornment={<SearchIcon />}
       />
       {query.isPending ? (
-        <LiveTable columns={columns} skeletonRows={5} itemName="configuration profile" {...grid} />
+        <LiveTable
+          columns={columns}
+          pageSize={PAGE_SIZE}
+          itemName="result"
+          pager={null}
+          refresh={refresh.control}
+          {...grid}
+        />
       ) : (
         query.data && (
           <LiveTable
             table={table}
-            skeletonRows={5}
-            itemName="configuration profile"
+            pageSize={PAGE_SIZE}
+            itemName="result"
+            totalCount={visibleProfiles?.length}
+            pager={pager}
+            refresh={refresh.control}
             rowHref={row => routes.monitoring.profile(row.id)}
             {...grid}
           />
         )
-      )}
-      {showDefaults && (
-        <ProfileDefaultsDialog existingProfileCount={query.data?.length} onClose={() => setShowDefaults(false)} />
       )}
     </PageLayout>
   );

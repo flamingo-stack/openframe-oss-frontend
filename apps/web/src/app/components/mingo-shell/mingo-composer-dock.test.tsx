@@ -31,6 +31,11 @@ import { MingoComposerDock } from './mingo-composer-dock';
 import { composerRouteOf, dockViewOf } from './mingo-dock-route';
 import { useMingoSheetStore } from './mingo-sheet-store';
 
+vi.mock('@/lib/app-mode', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  isSaasTenantMode: () => true,
+}));
+
 const {
   panel,
   nav,
@@ -802,6 +807,7 @@ describe('MingoComposerDock', () => {
       await act(async () => checkFile(CHECK_PROFILE_FILE));
       expect(fileCheck.toast).toHaveBeenCalledWith({
         title: 'Could not check the profile file',
+        description: 'Could not start a chat for the profile file check.',
         variant: 'destructive',
       });
       expect(fileCheck.publish).not.toHaveBeenCalled();
@@ -967,6 +973,13 @@ describe('MingoComposerDock', () => {
       setSurface({ activeDialogId: 'd-1' });
       renderV2('/devices/details/remote-shell/?id=m-1');
       expect(props().threadContainer).toBe(columnNode);
+    });
+
+    it('draws the Configuration Profiles chips under the page while the column holds the thread', () => {
+      useFeatureFlagsStore.getState().setFlags([{ name: 'windows-mdm-profiles', enabled: true }]);
+      useManhattanCentreStore.setState({ chatView: 'hidden' });
+      renderV2('/monitoring/?tab=profiles');
+      expect(builder.lastOptions).toMatchObject({ profileQuickActionPage: 'list' });
     });
 
     it('"Close chat" beside a page lets the chat go and leaves the page alone', () => {

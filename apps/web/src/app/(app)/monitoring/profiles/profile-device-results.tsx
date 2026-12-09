@@ -1,264 +1,301 @@
 'use client';
 
+import { MonitorIcon, Refresh02VrIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
-  Button,
+  ActionsMenuDropdown,
+  actionColumn,
   type ColumnDef,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+  type ColumnFiltersState,
   Tag,
   TruncateText,
   useDataTable,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
+import {
+  CURSOR_PAGER_KEYS,
+  prefixedParamName,
+  useApiParams,
+  useCursorPager,
+  useToast,
+} from '@flamingo-stack/openframe-frontend-core/hooks';
+import { formatRelativeTime } from '@flamingo-stack/openframe-frontend-core/utils';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
-import { useMemo, useState } from 'react';
-import { SectionLoadError } from '@/app/components/shared';
+import { useRouter } from 'next/navigation';
+import { IncidentStatusTag } from '@/app/(app)/incidents/components/incident-tags';
+import { EmptyState, SectionLoadError } from '@/app/components/shared';
 import { LiveTable } from '@/app/components/shared/live-table';
+import { liveColumnMeta } from '@/app/components/shared/table-column-layout';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
-import { formatDateTime } from '@/lib/format-date';
+import { useAutoRefresh } from '@/app/hooks/use-auto-refresh';
+import type { MdmProfileStatus } from '@/generated/schema-enums';
+import { EMPTY_VALUE } from '@/lib/empty-value';
+import { formatDate } from '@/lib/format-date';
+import type { Instant } from '@/lib/graphql-scalars';
+import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { routes } from '@/lib/routes';
-import { isProfileRetryAvailable, PROFILE_STATUSES, type ProfileStatus } from './profile-contract';
-import { useProfileDevices, useRetryProfile } from './use-profiles';
+import { isProfileRetryAvailable, PROFILE_STATUSES } from './profile-contract';
+import {
+  PROFILE_DEVICES_PAGE_SIZE,
+  type ProfileIncident,
+  useProfileDevices,
+  useProfileIncidents,
+  useRetryProfile,
+} from './use-profiles';
 
-type ProfileResultRow = {
+export type ProfileResultRow = {
   key: string;
   profileId: string | null;
   machineId: string;
   name: string;
-  customer: string | null;
+  customer: { id: string; name: string } | null;
   status: string;
   detail: string | null;
-  updatedAt: string | null;
+  updatedAt: Instant | null;
   incidentId: string | null;
 };
 
-const EMPTY_RESULTS: ProfileResultRow[] = [];
+const MENU_ICON = 'size-6 text-ods-text-secondary';
+
+/**
+ * The device table's pager keys (`devicesCursor`, …) and its refresh key. Its status filter stays `status`, the param
+ * a link to a profile's failed devices carries (`routes.monitoring.profile(id, { status })`).
+ */
+const PAGER_PREFIX = 'devices';
+const DEVICES_PAGER_PARAMS = CURSOR_PAGER_KEYS.map(key => prefixedParamName(PAGER_PREFIX, key));
+const STATUS_FILTER = 'status';
 
 const statusVariants = {
   VERIFIED: 'success',
   VERIFYING: 'selectedCyan',
   PENDING: 'warning',
   FAILED: 'error',
-} as const;
+} as const satisfies Record<MdmProfileStatus, string>;
 
 export function ProfileStatusTag({ status }: { status: string }) {
+  // A loading row has no status yet (`loadingPlaceholderRows`).
+  if (!status) return <Tag label="" loading />;
   const match = PROFILE_STATUSES.find(entry => entry.value === status);
-  return match ? <Tag label={match.label} variant={statusVariants[match.value]} /> : <>—</>;
+  return match ? <Tag label={match.label} variant={statusVariants[match.value]} /> : EMPTY_VALUE;
 }
 
-function RetryButton({ profileId, machineId }: { profileId: string; machineId: string }) {
+const defaultResults: Partial<Record<string, string>> = {
+  VERIFIED: 'Applied and checked',
+  VERIFYING: 'Waiting for verification',
+  PENDING: 'Waiting for the device',
+} satisfies Partial<Record<MdmProfileStatus, string>>;
+
+/** The row's incident: its status tag (and, on a device, its age), linking to it; "Open" while its status is read. */
+export function IncidentCell({
+  incidentId,
+  incidents,
+  showAge,
+}: {
+  incidentId: string | null;
+  incidents: ReadonlyMap<string, ProfileIncident> | undefined;
+  showAge?: boolean;
+}) {
+  if (!incidentId) return EMPTY_VALUE;
+  const incident = incidents?.get(incidentId);
+  return (
+    <Link
+      href={routes.incidents.details(incidentId)}
+      data-no-row-click
+      className="flex min-w-0 items-center gap-[var(--spacing-system-xs)] text-ods-accent hover:underline"
+    >
+      {incident ? <IncidentStatusTag status={incident.status} /> : 'Open'}
+      {incident && showAge && (
+        <span className="truncate text-ods-text-secondary text-h6">{formatRelativeTime(incident.detectedAt)}</span>
+      )}
+    </Link>
+  );
+}
+
+function DeviceRowActions({ row }: { row: ProfileResultRow }) {
+  const router = useRouter();
   const retry = useRetryProfile();
   const { toast } = useToast();
+  const { profileId, machineId, status } = row;
 
-  async function retryAssignment() {
+  async function retryProfile(id: string) {
     try {
-      await retry.mutateAsync({ profileId, machineId });
+      await retry.mutateAsync({ profileId: id, machineId });
       toast({ title: 'Profile retry requested', variant: 'success' });
     } catch (error) {
-      toast({
-        title: 'Could not retry the profile',
-        description: error instanceof Error ? error.message : undefined,
-        variant: 'destructive',
-      });
+      toast({ title: 'Could not retry the profile', description: getRelayErrorMessage(error), variant: 'destructive' });
     }
   }
 
   return (
-    <Button type="button" variant="outline" onClick={() => void retryAssignment()} loading={retry.isPending}>
-      Retry
-    </Button>
+    <ActionsMenuDropdown
+      groups={[
+        {
+          items: [
+            ...(profileId && isProfileRetryAvailable(status, profileId)
+              ? [
+                  {
+                    id: 'retry',
+                    label: 'Retry Profile',
+                    icon: <Refresh02VrIcon className={MENU_ICON} />,
+                    disabled: retry.isPending,
+                    onClick: () => void retryProfile(profileId),
+                  },
+                ]
+              : []),
+            {
+              id: 'open-device',
+              label: 'Open Device',
+              icon: <MonitorIcon className={MENU_ICON} />,
+              onClick: () => router.push(routes.devices.details(machineId)),
+            },
+          ],
+        },
+      ]}
+    />
   );
 }
 
-const defaultAnswers: Partial<Record<ProfileStatus, string>> = {
-  VERIFIED: 'Applied and checked',
-  VERIFYING: 'Waiting for verification',
-  PENDING: 'Waiting for the PC',
-};
-
-const commonColumns: ColumnDef<ProfileResultRow>[] = [
-  { id: 'status', header: 'Status', size: 130, cell: ({ row }) => <ProfileStatusTag status={row.original.status} /> },
-  {
-    id: 'answer',
-    header: 'Answer',
-    size: 240,
-    cell: ({ row }) => (
-      <TruncateText>{row.original.detail || defaultAnswers[row.original.status as ProfileStatus] || '—'}</TruncateText>
-    ),
-  },
-  { id: 'since', header: 'Since', size: 160, cell: ({ row }) => formatDateTime(row.original.updatedAt) },
-  {
-    id: 'incident',
-    header: 'Incident',
-    size: 100,
-    cell: ({ row }) =>
-      row.original.incidentId ? (
-        <Link className="text-ods-accent hover:underline" href={routes.incidents.details(row.original.incidentId)}>
-          Open
-        </Link>
-      ) : (
-        '—'
-      ),
-  },
-  {
-    id: 'retry',
-    header: '',
-    size: 95,
-    cell: ({ row }) => {
-      const { machineId, profileId, status } = row.original;
-      return profileId && isProfileRetryAvailable(status, profileId) ? (
-        <RetryButton profileId={profileId} machineId={machineId} />
-      ) : null;
+function deviceColumns(incidents: ReadonlyMap<string, ProfileIncident> | undefined): ColumnDef<ProfileResultRow>[] {
+  return [
+    {
+      id: 'device',
+      header: 'Device',
+      size: 160,
+      enableHiding: false,
+      cell: ({ row }) => <TruncateText>{row.original.name}</TruncateText>,
     },
-  },
-];
-
-const deviceColumns: ColumnDef<ProfileResultRow>[] = [
-  {
-    id: 'device',
-    header: 'Device',
-    size: 200,
-    cell: ({ row }) => (
-      <Link className="hover:underline" href={routes.devices.details(row.original.machineId)}>
-        <TruncateText>{row.original.name}</TruncateText>
-      </Link>
-    ),
-  },
-  {
-    id: 'customer',
-    header: 'Customer',
-    size: 160,
-    cell: ({ row }) => <TruncateText>{row.original.customer ?? '—'}</TruncateText>,
-  },
-  ...commonColumns,
-];
-
-const machineColumns: ColumnDef<ProfileResultRow>[] = [
-  {
-    id: 'profile',
-    header: 'Profile',
-    size: 240,
-    cell: ({ row }) =>
-      row.original.profileId ? (
-        <Link className="hover:underline" href={routes.monitoring.profile(row.original.profileId)}>
-          <TruncateText>{row.original.name}</TruncateText>
-        </Link>
-      ) : (
-        <TruncateText>{row.original.name}</TruncateText>
+    {
+      id: 'customer',
+      header: 'Customer',
+      size: 190,
+      cell: ({ row: { original } }) =>
+        original.customer ? (
+          <Link
+            href={routes.customers.details(original.customer.id)}
+            data-no-row-click
+            className="min-w-0 text-ods-accent underline hover:text-ods-accent-hover"
+          >
+            <TruncateText>{original.customer.name}</TruncateText>
+          </Link>
+        ) : (
+          EMPTY_VALUE
+        ),
+    },
+    {
+      id: STATUS_FILTER,
+      header: 'Status',
+      size: 130,
+      meta: liveColumnMeta(
+        { id: STATUS_FILTER, header: 'Status', width: 'w-[130px]' },
+        { filter: { options: PROFILE_STATUSES.map(({ label, value }) => ({ id: value, label, value })) } },
       ),
-  },
-  ...commonColumns,
-];
-
-export function ProfileDeviceResults({ profileId }: { profileId: string }) {
-  const requestedStatus = useSearchParams().get('status');
-  const initialStatus = PROFILE_STATUSES.find(option => option.value === requestedStatus)?.value ?? 'all';
-  return <ProfileDeviceResultsTable key={initialStatus} profileId={profileId} initialStatus={initialStatus} />;
+      cell: ({ row }) => <ProfileStatusTag status={row.original.status} />,
+    },
+    {
+      id: 'result',
+      header: 'Result',
+      size: 220,
+      cell: ({ row }) => (
+        <TruncateText>{row.original.detail || defaultResults[row.original.status] || EMPTY_VALUE}</TruncateText>
+      ),
+    },
+    { id: 'since', header: 'Since', size: 110, cell: ({ row }) => formatDate(row.original.updatedAt) },
+    {
+      id: 'incident',
+      header: 'Incident',
+      size: 110,
+      cell: ({ row }) => <IncidentCell incidentId={row.original.incidentId} incidents={incidents} />,
+    },
+    actionColumn<ProfileResultRow>({
+      id: 'actions',
+      cell: ({ row }) => (
+        <div data-no-row-click className="pointer-events-auto flex items-center justify-end">
+          <DeviceRowActions row={row.original} />
+        </div>
+      ),
+    }),
+  ];
 }
 
-function ProfileDeviceResultsTable({
-  profileId,
-  initialStatus,
-}: {
-  profileId: string;
-  initialStatus: ProfileStatus | 'all';
-}) {
-  const [status, setStatus] = useState(initialStatus);
-  const [cursors, setCursors] = useState<(string | null)[]>([null]);
-  const query = useProfileDevices(profileId, status === 'all' ? [] : [status], cursors.at(-1) ?? null);
-  const page = query.data?.pageInfo;
-  const rows = useMemo(
-    () =>
-      query.data?.edges.map(({ node }) => ({
-        key: node.machine.machineId,
-        profileId,
-        machineId: node.machine.machineId,
-        name: node.machine.displayName || node.machine.hostname || node.machine.machineId,
-        customer: node.machine.organization?.name ?? null,
-        status: node.status,
-        detail: node.detail ?? null,
-        updatedAt: node.updatedAt ?? null,
-        incidentId: node.incidentId ?? null,
-      })),
-    [query.data, profileId],
+/** The profile page's devices: the table, or, while the profile reaches no device, the empty state in its place. */
+export function ProfileDeviceResults({ profileId, deviceTotal }: { profileId: string; deviceTotal: number }) {
+  if (!deviceTotal)
+    return (
+      <EmptyState
+        icon={<MonitorIcon className="size-6 text-ods-text-secondary" />}
+        title="No devices yet"
+        description="None of this profile's customers has a Windows device in MDM yet."
+      />
+    );
+  return <ProfileDeviceTable profileId={profileId} />;
+}
+
+function ProfileDeviceTable({ profileId }: { profileId: string }) {
+  const router = useRouter();
+  const { params, setParams } = useApiParams(
+    { [STATUS_FILTER]: { type: 'array', default: [] } },
+    { resetKeys: DEVICES_PAGER_PARAMS, resetHistory: 'push' },
   );
+  const statuses = PROFILE_STATUSES.filter(({ value }) => params[STATUS_FILTER].includes(value)).map(
+    ({ value }) => value,
+  );
+  const pager = useCursorPager({ prefix: PAGER_PREFIX, pageSize: PROFILE_DEVICES_PAGE_SIZE, resetOn: statuses.join() });
+  const refresh = useAutoRefresh({ prefix: PAGER_PREFIX });
+  const query = useProfileDevices(profileId, statuses, pager.variables.after, refresh.queryInterval);
+  const rows = query.data?.edges.map(({ node }): ProfileResultRow => ({
+    key: node.machine.machineId,
+    profileId,
+    machineId: node.machine.machineId,
+    name: node.machine.displayName || node.machine.hostname || node.machine.machineId,
+    customer: node.machine.organization,
+    status: node.status,
+    detail: node.detail ?? null,
+    updatedAt: node.updatedAt ?? null,
+    incidentId: node.incidentId ?? null,
+  }));
+  const incidents = useProfileIncidents((rows ?? []).filter(row => row.incidentId).map(row => row.machineId));
+  const columns = deviceColumns(incidents.data);
+  const columnFilters: ColumnFiltersState = statuses.length ? [{ id: STATUS_FILTER, value: statuses }] : [];
+  const grid = useTableGrid('mdm-profile-devices');
+  const table = useDataTable({
+    data: rows ?? [],
+    columns,
+    getRowId: row => row.key,
+    enableSorting: false,
+    state: { columnFilters },
+    onColumnFiltersChange: updater => {
+      const next = typeof updater === 'function' ? updater(columnFilters) : updater;
+      const value = next.find(filter => filter.id === STATUS_FILTER)?.value;
+      setParams({ [STATUS_FILTER]: Array.isArray(value) ? value : [] });
+    },
+  });
 
   return (
     <section className="flex flex-col gap-[var(--spacing-system-m)]">
-      <div className="flex flex-wrap items-center justify-between gap-[var(--spacing-system-s)]">
-        <h2 className="uppercase text-h5">PCs</h2>
-        <Select
-          value={status}
-          onValueChange={value => {
-            const selection = PROFILE_STATUSES.find(option => option.value === value);
-            setStatus(selection?.value ?? 'all');
-            setCursors([null]);
-          }}
-        >
-          <SelectTrigger aria-label="Filter devices by status" className="w-40">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Statuses</SelectItem>
-            {PROFILE_STATUSES.map(option => (
-              <SelectItem key={option.value} value={option.value}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      <h2 className="text-h5">Devices</h2>
       {query.isError && (
         <SectionLoadError message="Couldn't load device results." onRetry={() => void query.refetch()} />
       )}
-      <ProfileResultsTable rows={rows} loading={query.isPending} />
-      {(cursors.length > 1 || page?.hasNextPage) && (
-        <div className="flex justify-end gap-[var(--spacing-system-s)]">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={query.isFetching || cursors.length < 2}
-            onClick={() => setCursors(cursors.slice(0, -1))}
-          >
-            Previous
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={query.isFetching || !page?.hasNextPage}
-            onClick={() => {
-              if (page?.endCursor) setCursors([...cursors, page.endCursor]);
-            }}
-          >
-            Next
-          </Button>
-        </div>
+      {query.isPending ? (
+        <LiveTable
+          columns={columns}
+          pageSize={PROFILE_DEVICES_PAGE_SIZE}
+          itemName="result"
+          pager={null}
+          refresh={refresh.control}
+          {...grid}
+        />
+      ) : (
+        <LiveTable
+          table={table}
+          pageSize={PROFILE_DEVICES_PAGE_SIZE}
+          itemName="result"
+          pager={pager.footerProps(query.data?.pageInfo)}
+          refresh={refresh.control}
+          isPending={query.isPlaceholderData}
+          // A row is not a link: its Customer and Incident cells are links of their own, and an anchor cannot hold one.
+          onRowClick={row => router.push(routes.devices.details(row.machineId))}
+          {...grid}
+        />
       )}
     </section>
   );
-}
-
-const RESULT_TABLES = {
-  profiles: { columns: machineColumns, gridId: 'device-mdm-profiles', itemName: 'configuration profile' },
-  devices: { columns: deviceColumns, gridId: 'mdm-profile-devices', itemName: 'device' },
-};
-
-export function ProfileResultsTable({
-  rows,
-  loading,
-  showProfile = false,
-}: {
-  rows?: ProfileResultRow[];
-  loading: boolean;
-  showProfile?: boolean;
-}) {
-  const { columns, gridId, itemName } = showProfile ? RESULT_TABLES.profiles : RESULT_TABLES.devices;
-  const grid = useTableGrid(gridId);
-  const table = useDataTable({ data: rows ?? EMPTY_RESULTS, columns, getRowId: row => row.key });
-  if (loading) return <LiveTable columns={columns} skeletonRows={4} itemName={itemName} {...grid} />;
-  return rows ? <LiveTable table={table} skeletonRows={4} itemName={itemName} {...grid} /> : null;
 }
