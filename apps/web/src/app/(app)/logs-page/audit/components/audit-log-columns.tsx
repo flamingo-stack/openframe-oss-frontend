@@ -31,8 +31,11 @@ import { AUDIT_ACTOR_TYPE_LABELS, AUDIT_OUTCOME_LABELS, AUDIT_OUTCOME_TAG_VARIAN
 import { AUDIT_COLUMN_TITLES, type AuditFilterColumn } from '../lib/audit-filters';
 import type { AuditRow } from '../lib/audit-row';
 
-/** The viewer's column layout (shown, hidden, order, widths) is kept in the browser under this key. */
-export const AUDIT_LOG_TABLE_SETTINGS: DataTableSettings = { storageKey: 'audit-log' };
+/**
+ * The viewer's column layout (shown, hidden, order, widths) is kept in the browser under this key, and the gear's
+ * "Reset to default" puts the designed one back (8 of the 14 columns start hidden).
+ */
+export const AUDIT_LOG_TABLE_SETTINGS: DataTableSettings = { storageKey: 'audit-log', resetToDefault: true };
 
 /** The header tooltips (PM, design doc thread, 8 Dec). */
 export const AUDIT_COLUMN_HINTS = {

@@ -12,6 +12,7 @@
  * - the window (`occurredFrom`) moves on a change or a Refresh, never on a render
  * - the default window has no Time chip; another one has, and its X goes back to the default
  * - Refresh on a later page reads the first page; an empty log, a missed narrowing and a failed read each say so
+ * - the gear offers "Reset to default" (a table opts in to it)
  */
 
 import { act, createRef, type ReactElement } from 'react';
@@ -240,6 +241,17 @@ describe('the audit list', () => {
     expect(facetReads()).toHaveLength(0);
     expect(container.textContent).toContain(CHAIN_STARTERS_HINT);
     expect(pagerRow()).toContain('1–2 results');
+  });
+
+  it('offers Reset to default in the gear', async () => {
+    await render(<AuditLogList />);
+    const gear = button('Table settings');
+    expect(gear).toBeTruthy();
+    act(() => {
+      gear?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' }));
+    });
+    const items = [...document.querySelectorAll('[role="menuitem"]')].map(item => item.textContent);
+    expect(items).toContain('Reset to default');
   });
 
   it("sends the URL's auditCursor as after, labels the range with auditPage, and ignores the Logs tab's cursor", async () => {
