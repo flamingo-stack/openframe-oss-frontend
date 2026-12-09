@@ -45,7 +45,7 @@ const REASON_HINT = {
   // Malware scan of the attachments (backend CU-17tkuw6dt1y): no verdict from the scanner, or an attachment it cannot
   // look into. Malware itself is dropped and never held.
   [HeldEmailReason.SCAN_FAILED]:
-    'The attachments could not be checked for malware: the scanner did not answer, or an attachment is encrypted or has macros (the reason says which). Create a ticket only if you trust the attachments. Create Ticket scans it again.',
+    'The attachments could not be checked for malware: the scanner did not answer, or an attachment is encrypted or has macros. Create a ticket only if you trust the attachments. Create Ticket scans it again.',
   [HeldEmailReason.FORWARDED_BY_HAND]:
     "A technician forwarded it by hand: the subject starts with Fw: or Fwd:, the body has the original sender's From: line, and the sender is an active technician of this workspace. Pick the customer and the requester when you create the ticket. A forward that belongs to an open ticket is added to that ticket instead.",
 } satisfies Record<HeldEmailReason, string | null>;
