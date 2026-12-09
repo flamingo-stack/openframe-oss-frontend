@@ -1,11 +1,12 @@
 import {
+  SCRIPT_EXECUTION_FAILURE_REASON_LABELS,
   SCRIPT_EXECUTION_STATUS_PRESENTATION,
   type ScriptExecutionStatusPresentation,
   type ScriptExecutionStatusVariant,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
 // Value import: the generated module exports each enum as both a `const` and a
 // `type` under the same name, so these stand in for hardcoded literals.
-import { PrivilegeLevel, type ScriptExecutionStatus } from '@/generated/schema-enums';
+import { type ExecutionFailureReason, PrivilegeLevel, type ScriptExecutionStatus } from '@/generated/schema-enums';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { presentationFor } from '@/lib/exhaustive-map';
 
@@ -28,6 +29,19 @@ export type TagVariant = ScriptExecutionStatusVariant;
  */
 const EXECUTION_STATUS_PRESENTATION: Record<ScriptExecutionStatus, ScriptExecutionStatusPresentation> =
   SCRIPT_EXECUTION_STATUS_PRESENTATION;
+
+/**
+ * Every failure reason, the lib's table typed against the schema's enum the same way as the statuses: a reason the
+ * backend adds stops this compiling until the lib labels it.
+ */
+const EXECUTION_FAILURE_REASON_LABELS: Record<ExecutionFailureReason, string> = SCRIPT_EXECUTION_FAILURE_REASON_LABELS;
+
+/** What a failed execution's reason reads as ("Timed out"), or undefined when it has none. */
+export function executionFailureReasonLabel(
+  reason: ExecutionFailureReason | string | null | undefined,
+): string | undefined {
+  return presentationFor(EXECUTION_FAILURE_REASON_LABELS, reason) ?? (reason || undefined);
+}
 
 /** Human label for an execution status (SUCCESS reads as "Completed"). */
 export function executionStatusLabel(status: ScriptExecutionStatus | string | null | undefined): string {
