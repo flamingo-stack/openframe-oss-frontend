@@ -4,6 +4,7 @@ import { normalizeOSType } from '@flamingo-stack/openframe-frontend-core';
 import { MonitorIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { formatRelativeTime } from '@flamingo-stack/openframe-frontend-core/utils';
+import { MAC_OS_MDM_NOTICE, mdmCardStatus, mdmNotice } from '@/app/(app)/devices/mdm/utils/mdm-presentation';
 import { DetailPanel, DetailRow } from '@/app/(app)/monitoring/profiles/detail-panel';
 import { MachineProfileResults } from '@/app/(app)/monitoring/profiles/machine-profile-results';
 import type { ProfileResultRow } from '@/app/(app)/monitoring/profiles/profile-device-results';
@@ -11,7 +12,7 @@ import { useMachineProfiles } from '@/app/(app)/monitoring/profiles/use-profiles
 import { EmptyState, SectionLoadError } from '@/app/components/shared';
 import { InfoCell } from '@/app/components/shared/info-cell';
 import { useHydrated } from '@/app/hooks/use-hydrated';
-import { MdmEnrollmentState } from '@/generated/schema-enums';
+import type { MdmEnrollmentState } from '@/generated/schema-enums';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { formatDate } from '@/lib/format-date';
 import { routes } from '@/lib/routes';
@@ -28,31 +29,12 @@ const enrollmentLabels: Readonly<Partial<Record<string, string>>> = {
   WIPED: 'Wiped',
 } satisfies Record<MdmEnrollmentState, string>;
 
-type Unsupported = { title: string; description: string };
-
-const MACOS: Unsupported = {
-  title: "macOS can't enroll in MDM yet",
-  description: "Apple MDM comes later: profiles, disk encryption, Lock and Wipe aren't available on Macs.",
-};
-
-/** Why this device has no MDM, when it cannot have one; `null` for a device that can enroll. */
-function unsupportedReason(device: Device, state: string | undefined): Unsupported | null {
-  if (normalizeOSType(device.osType) === 'MACOS') return MACOS;
-  if (state === MdmEnrollmentState.OTHER_MDM)
-    return {
-      title: 'Another MDM manages this device',
-      description: "So OpenFrame doesn't enroll it: profiles, Lock and Wipe aren't available.",
-    };
-  if (state !== MdmEnrollmentState.NOT_SUPPORTED) return null;
-  if ([device.osVersion, device.operating_system].some(name => name && /server/i.test(name)))
-    return {
-      title: "Windows Server can't enroll in MDM",
-      description: "Profiles, disk encryption, Lock and Wipe aren't available.",
-    };
-  return {
-    title: "Windows Home can't enroll in MDM",
-    description: 'Profiles, disk encryption, Lock and Wipe need Windows Pro, Enterprise or Education.',
-  };
+/**
+ * `mdmCardStatus` draws no value for the statuses whose design has no card (pending, leaving, removed), and there is
+ * no status before enrollment; this tab still draws the card for them, so they keep their enrollment state's name.
+ */
+function enrollmentValue({ status, state }: { status?: string | null; state: string }): string {
+  return (status ? mdmCardStatus(status) : null) ?? enrollmentLabels[state] ?? 'Unknown';
 }
 
 function windowsVersion(device: Device): string | null {
@@ -78,14 +60,16 @@ export function MdmProfilesTab({ device }: { device: Device | null }) {
     updatedAt: profile.updatedAt ?? null,
     incidentId: profile.incidentId ?? null,
   }));
-  const unsupported = device && unsupportedReason(device, mdm?.state);
+  // NOT_SUPPORTED and OTHER_MDM are spelled alike in both enums, so the state stands in for a status the backend
+  // left unset.
+  const unsupported = isMac ? MAC_OS_MDM_NOTICE : mdm && mdmNotice({ ...mdm, status: mdm.status ?? mdm.state });
 
   if (unsupported)
     return (
       <EmptyState
         icon={<MonitorIcon className="size-6 text-ods-text-secondary" />}
         title={unsupported.title}
-        description={unsupported.description}
+        description={unsupported.body}
       />
     );
 
@@ -97,7 +81,7 @@ export function MdmProfilesTab({ device }: { device: Device | null }) {
         {mdm ? (
           <DetailPanel>
             <DetailRow>
-              <InfoCell value={enrollmentLabels[mdm.state] ?? 'Unknown'} label="MDM" />
+              <InfoCell value={enrollmentValue(mdm)} label="MDM" />
               <InfoCell value={hydrated ? formatDate(mdm.enrolledAt) : EMPTY_VALUE} label="Enrolled on" />
               <InfoCell
                 value={hydrated && mdm.lastCheckInAt ? formatRelativeTime(mdm.lastCheckInAt) : EMPTY_VALUE}

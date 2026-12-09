@@ -114,11 +114,11 @@ export const useMingoContextStore = create<MingoContextState>()(
         // a reload no detail page is mounted to re-assert or clear it — a
         // persisted value would ride out on messages as a phantom current view.
         partialize: state => ({ recentViews: state.recentViews }),
-        // 1 added the MDM_PROFILE kind. A version-0 list is valid here as it is; the version only stops a
-        // bundle from before it (rolled back to) reading MDM_PROFILE views it would send unfiltered.
+        // 1 added the MDM_PROFILE kind. A version-0 list is still valid; the bump makes a bundle from before it
+        // (after a rollback) discard this list, as zustand does with a version it has no migrate for.
         version: 1,
         migrate: (persisted, version) =>
-          (version === 0 ? persisted : { recentViews: [] }) as Pick<MingoContextState, 'recentViews'>,
+          version === 0 ? (persisted as Pick<MingoContextState, 'recentViews'>) : { recentViews: [] },
       },
     ),
     { name: 'mingo-context-store' },

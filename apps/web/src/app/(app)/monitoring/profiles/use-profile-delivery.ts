@@ -144,6 +144,9 @@ const machineProfilesQuery = graphql`
     device(machineId: $machineId) {
       mdm {
         state
+        status
+        notSupportedReason
+        otherMdmName
         enrolledAt
         lastCheckInAt
         profiles {
@@ -160,9 +163,12 @@ const machineProfilesQuery = graphql`
 `;
 
 function toMachineProfiles(mdm: NonNullable<NonNullable<useProfileDeliveryMachineQuery['response']['device']>['mdm']>) {
-  const { state, enrolledAt, lastCheckInAt, profiles } = mdm;
+  const { state, status: mdmStatus, notSupportedReason, otherMdmName, enrolledAt, lastCheckInAt, profiles } = mdm;
   return {
     state,
+    status: mdmStatus,
+    notSupportedReason,
+    otherMdmName,
     enrolledAt,
     lastCheckInAt,
     profiles: profiles.map(({ profileId, name, status, detail, updatedAt, incidentId }) => ({

@@ -58,14 +58,40 @@ it('distinguishes an unavailable enrollment state from a confirmed unenrolled de
   expect(renderToString(<MdmProfilesTab device={device({})} />)).toContain('Not enrolled');
 });
 
+it('reads a lock from the status over the enrollment state', () => {
+  useMachineProfiles.mockReturnValue({
+    data: { state: 'MANAGED', status: 'LOCKED', profiles: [] },
+    isSuccess: true,
+  });
+  expect(renderToString(<MdmProfilesTab device={device({})} />)).toContain('Locked');
+});
+
 it.each([
-  [{ osType: 'MACOS' }, null, "macOS can't enroll in MDM yet"],
-  [{ osVersion: 'Windows Server 2022 Datacenter' }, 'NOT_SUPPORTED', "Windows Server can't enroll in MDM"],
-  [{ osVersion: 'Windows 11 Home' }, 'NOT_SUPPORTED', "Windows Home can't enroll in MDM"],
-  [{}, 'OTHER_MDM', 'Another MDM manages this device'],
-])('says why a device cannot enroll: %o %s', (fields, state, title) => {
-  useMachineProfiles.mockReturnValue({ data: state ? { state, profiles: [] } : undefined, isSuccess: true });
+  [{ osType: 'MACOS' }, undefined, "macOS can't enroll in MDM yet"],
+  [
+    {},
+    { state: 'NOT_SUPPORTED', status: 'NOT_SUPPORTED', notSupportedReason: 'WINDOWS_SERVER' },
+    "Windows Server can't enroll in MDM",
+  ],
+  [
+    {},
+    { state: 'NOT_SUPPORTED', status: 'NOT_SUPPORTED', notSupportedReason: 'WINDOWS_HOME' },
+    "Windows Home can't enroll in MDM",
+  ],
+  [
+    {},
+    { state: 'OTHER_MDM', status: 'OTHER_MDM', otherMdmName: 'Microsoft Intune' },
+    'Microsoft Intune manages this device',
+  ],
+  [{}, { state: 'OTHER_MDM', status: null }, "Another MDM manages this device, so OpenFrame doesn't enroll it"],
+  [
+    {},
+    { state: 'NOT_SUPPORTED', status: null, notSupportedReason: 'WINDOWS_HOME' },
+    "Windows Home can't enroll in MDM",
+  ],
+])('says why a device cannot enroll: %o %o', (fields, mdm, text) => {
+  useMachineProfiles.mockReturnValue({ data: mdm && { ...mdm, profiles: [] }, isSuccess: true });
   const html = renderToString(<MdmProfilesTab device={device(fields)} />).replaceAll('&#x27;', "'");
-  expect(html).toContain(title);
+  expect(html).toContain(text);
   expect(html).not.toContain('Profiles on this device');
 });
