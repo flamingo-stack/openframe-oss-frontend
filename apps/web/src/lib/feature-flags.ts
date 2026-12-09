@@ -135,6 +135,14 @@ export const FEATURE_FLAG_NAMES = [
   // before. On for dev / qa; absent elsewhere until every table has moved, which
   // reads as off.
   'data-table-grid',
+  // The audit log (CU-17tkuw6bpd7): the Logs page's Audit log tab and the audit
+  // event page (`/logs-page/audit-event`), over `auditEvents` / `auditEvent` /
+  // `auditEventFilters`. The backend serves those only where its audit switches
+  // are on (`openframe.audit.enabled`, `pinot.tables.audit-events.name`), and the
+  // list is grid-only, so `useAuditLogGate` also needs a saas tenant and
+  // `data-table-grid`. Off = Logs as before and the event page is not found. On
+  // for dev / qa, absent elsewhere, which reads as off.
+  'audit-log',
   // The device status split (CU-86akb8vvf): the lifecycle tag (MANAGED,
   // PENDING, ...) and the connectivity icon in every device view, with a
   // Connectivity group in the STATUS funnel. Off = the look from before, one

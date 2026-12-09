@@ -71,6 +71,8 @@ export const TAB_IDS = {
   softwareDetails: ['devices', 'vulnerabilities'],
   scheduleDetails: ['scripts', 'devices', 'runs', 'executions'],
   monitoring: ['policies', 'queries'],
+  /** The Logs page (`/logs-page`): the log lines, and the audit log (gated by `audit-log`). */
+  logs: ['logs', 'audit'],
   /** Query detail page (`/monitoring/query?id=`) — the panel under its tab bar. */
   queryDetails: ['results', 'devices'],
   settings: ['ai-settings', 'architecture', 'company-and-users', 'api-keys', 'sso-configuration', 'profile'],
@@ -86,6 +88,7 @@ export const TAB_IDS = {
 } as const;
 
 export type CustomerListTab = (typeof TAB_IDS.customersList)[number];
+export type LogsTab = (typeof TAB_IDS.logs)[number];
 export type CustomerDetailTab = (typeof TAB_IDS.customerDetails)[number];
 export type CustomerEditTab = (typeof TAB_IDS.customerEdit)[number];
 export type DeviceDetailTab = (typeof TAB_IDS.deviceDetails)[number];
@@ -497,6 +500,10 @@ export const routes = {
 
   logs: {
     page: '/logs-page',
+    /** The Logs page on a tab; no tab = the log lines. */
+    root: (o?: { tab?: LogsTab }) => withQuery('/logs-page', { tab: o?.tab }),
+    /** One audit event, by its stored id (`AuditEvent.eventId`, not the Relay id: the list's and the page's differ). */
+    auditEvent: (eventId: string) => withQuery('/logs-page/audit-event', { id: eventId }),
     /** The page needs all five params — a missing one redirects to `logs.page`. */
     details: (
       id: string | number,
@@ -545,7 +552,9 @@ export const routes = {
     emailToTicket: {
       list: '/settings/email-to-ticket',
       // `id`: the mailbox Generate already created and nobody has saved yet, so a reload or Back resumes its setup.
-      new: (o?: { id?: string | number }) => withQuery('/settings/email-to-ticket/new', { id: o?.id }),
+      // `emailSignIn`: the send-only sign-in's answer, carried on when Edit sends a mailbox still in setup here.
+      new: (o?: { id?: string | number; emailSignIn?: string | null }) =>
+        withQuery('/settings/email-to-ticket/new', { id: o?.id, emailSignIn: o?.emailSignIn }),
       details: (id: string | number, o?: { tab?: MailboxDetailTab }) =>
         withQuery('/settings/email-to-ticket/details', { id, tab: o?.tab }),
       edit: (id: string | number) => withQuery('/settings/email-to-ticket/edit', { id }),

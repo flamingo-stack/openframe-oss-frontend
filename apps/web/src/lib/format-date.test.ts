@@ -7,7 +7,11 @@ import {
   formatDateTimeOnDevice,
   formatTime,
   formatTimeZone,
+  formatUtcDateTimeWithSeconds,
   formatUtcDay,
+  formatUtcMediumDay,
+  formatUtcTimeWithSeconds,
+  isSameUtcDay,
   toDateTimeLocalValue,
   viewerLocale,
   viewerTimeZone,
@@ -24,6 +28,43 @@ describe('formatUtcDay', () => {
 
   it('renders the empty mark when there is no instant', () => {
     expect(formatUtcDay(null)).toBe(EMPTY_VALUE);
+  });
+});
+
+describe('the UTC clock with seconds', () => {
+  // 00:30:05 in UTC+1 is 23:30:05 the day before on the UTC clock.
+  const AT = '2026-10-29T00:30:05+01:00';
+
+  it('writes the UTC day, its month named, and the UTC time with seconds', () => {
+    const text = formatUtcDateTimeWithSeconds(AT);
+    expect(text).toContain('2026');
+    expect(text).toContain('28');
+    expect(text).not.toContain('29');
+    expect(text).toMatch(/\b(11|23):30:05\b/);
+  });
+
+  it('writes the time of day alone, and the day alone', () => {
+    expect(formatUtcTimeWithSeconds(AT)).toMatch(/^(11|23):30:05\b/);
+    expect(formatUtcMediumDay(AT)).toContain('28');
+    expect(formatUtcMediumDay(AT)).not.toContain('29');
+  });
+
+  it('renders the empty mark when there is no instant', () => {
+    expect(formatUtcDateTimeWithSeconds(null)).toBe(EMPTY_VALUE);
+    expect(formatUtcTimeWithSeconds(undefined)).toBe(EMPTY_VALUE);
+    expect(formatUtcMediumDay('')).toBe(EMPTY_VALUE);
+  });
+});
+
+describe('isSameUtcDay', () => {
+  it('compares the days on the UTC calendar, whatever offset the instants carry', () => {
+    expect(isSameUtcDay('2026-10-29T00:30:00+01:00', '2026-10-28T12:00:00Z')).toBe(true);
+    expect(isSameUtcDay('2026-10-28T23:59:59Z', '2026-10-29T00:00:00Z')).toBe(false);
+  });
+
+  it('is false when either instant is missing or unparseable', () => {
+    expect(isSameUtcDay(null, '2026-10-28T12:00:00Z')).toBe(false);
+    expect(isSameUtcDay('2026-10-28T12:00:00Z', 'not a date')).toBe(false);
   });
 });
 

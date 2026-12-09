@@ -38,6 +38,8 @@ interface ProvisioningStatus {
 export function useBillingProvisioningStatus({ enabled = true }: { enabled?: boolean } = {}) {
   const environment = useRelayEnvironment();
   const [status, setStatus] = useState<ProvisioningStatus | null>(null);
+  // Every retry failed before any answer: the state is unknown, and the panel says so instead of waiting on it.
+  const [failed, setFailed] = useState(false);
   const [restartKey, setRestartKey] = useState(0);
 
   // restartKey is the re-run trigger, not read in the body.
@@ -80,6 +82,7 @@ export function useBillingProvisioningStatus({ enabled = true }: { enabled?: boo
           if (cancelled) return;
           consecutiveErrors += 1;
           if (consecutiveErrors < MAX_CONSECUTIVE_ERRORS) scheduleNext();
+          else setFailed(true);
         },
       });
     }
@@ -94,7 +97,10 @@ export function useBillingProvisioningStatus({ enabled = true }: { enabled?: boo
   }, [environment, restartKey, enabled]);
 
   /** Restart polling after an operation that re-provisions the tenant (i.e. a reset). */
-  const restart = useCallback(() => setRestartKey(k => k + 1), []);
+  const restart = useCallback(() => {
+    setFailed(false);
+    setRestartKey(k => k + 1);
+  }, []);
 
-  return { status, restart };
+  return { status, failed, restart };
 }

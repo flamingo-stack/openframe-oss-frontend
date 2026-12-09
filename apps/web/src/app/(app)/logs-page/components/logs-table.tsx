@@ -29,7 +29,11 @@ import {
   type UseCursorPagerReturn,
   useToast,
 } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { normalizeToolTypeWithFallback, toToolLabel } from '@flamingo-stack/openframe-frontend-core/utils';
+import {
+  defineParamSchema,
+  normalizeToolTypeWithFallback,
+  toToolLabel,
+} from '@flamingo-stack/openframe-frontend-core/utils';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type {
@@ -174,8 +178,25 @@ interface LogsTableProps {
   showHeader?: boolean;
 }
 
+/**
+ * The table's URL params (under its prefix, `logsParamPrefix`), the pager's beside them (`CURSOR_PAGER_KEYS`). The Logs
+ * page drops them all when it switches to its Audit log tab.
+ */
+export const LOGS_TABLE_PARAM_SCHEMA = defineParamSchema({
+  search: { type: 'string', default: '' },
+  severities: { type: 'array', default: [] },
+  toolTypes: { type: 'array', default: [] },
+  organizationIds: { type: 'array', default: [] },
+  dateFrom: { type: 'string', default: '' },
+  dateTo: { type: 'string', default: '' },
+  sortDirection: { type: 'string', default: 'desc' },
+});
+
 export interface LogsTableRef {
-  /** Read the newest logs: the first page (a later page's cursor is dropped), from the network. */
+  /**
+   * Read the newest logs: the first page (a later page's cursor is dropped), from the network. After a failed read it
+   * is the retry: the error card goes and the page is read again.
+   */
   refresh: () => void;
 }
 
@@ -532,18 +553,11 @@ export const LogsTable = forwardRef<LogsTableRef, LogsTableProps>(function LogsT
 ) {
   const place = logsTablePlace({ deviceScoped, organizationLocked: Boolean(organizationId) });
   const paramPrefix = logsParamPrefix(place);
-  const { params, setParam, setParams } = useApiParams(
-    {
-      search: { type: 'string', default: '' },
-      severities: { type: 'array', default: [] },
-      toolTypes: { type: 'array', default: [] },
-      organizationIds: { type: 'array', default: [] },
-      dateFrom: { type: 'string', default: '' },
-      dateTo: { type: 'string', default: '' },
-      sortDirection: { type: 'string', default: 'desc' },
-    },
-    { prefix: paramPrefix, resetKeys: CURSOR_PAGER_KEYS, resetHistory: 'push' },
-  );
+  const { params, setParam, setParams } = useApiParams(LOGS_TABLE_PARAM_SCHEMA, {
+    prefix: paramPrefix,
+    resetKeys: CURSOR_PAGER_KEYS,
+    resetHistory: 'push',
+  });
   // The safety net for a cursor issued under other filters: the URL's narrowing, sort included. Not the device or the
   // customer: they are the page's, and a device id that arrives after the first render must not drop a linked cursor.
   const pager = useCursorPager({
@@ -648,12 +662,17 @@ export const LogsTable = forwardRef<LogsTableRef, LogsTableProps>(function LogsT
 
   // The page on screen's refetch, put here by the table once it has read its page.
   const refreshRef = useRef<(() => void) | null>(null);
+  // Refresh presses, in the boundary's `resetKey`: after a failed read a new key is its retry (the table remounts past
+  // the failed request); on a table that is up the boundary only notes it. The page's own header (the Logs page draws
+  // the table with no header) has no other way to the boundary's retry.
+  const [refreshes, setRefreshes] = useState(0);
 
   // Refresh reads the newest logs: on a later page that is the first page, so the cursor goes (no history entry) and
   // the first page is read; on the first page, the page on screen from the network. Never a refetch with no cursor
   // under a later page's range: the rows would be page 1's under "41–60".
   const { cursor, dropCursor } = pager;
   const handleRefresh = useCallback(() => {
+    setRefreshes(count => count + 1);
     if (cursor) dropCursor();
     // While a deferred read is out the next rows are on their way: there is nothing older to refresh.
     else if (!isPending) refreshRef.current?.();
@@ -673,8 +692,8 @@ export const LogsTable = forwardRef<LogsTableRef, LogsTableProps>(function LogsT
 
   // The boundary is here, not at each call site: the device Overview and customer Logs tabs embed this table with
   // nothing around it, so a failed query used to reach the route boundary and take the whole details page down.
-  // A different query (the device, a filter restored from history) clears it.
-  const queryKey = JSON.stringify([query, params.search]);
+  // A different query (the device, a filter restored from history) clears it, and so does Refresh (`refreshes`).
+  const queryKey = JSON.stringify([query, params.search, refreshes]);
 
   return (
     <ContentErrorBoundary
