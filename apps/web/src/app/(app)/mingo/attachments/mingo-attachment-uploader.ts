@@ -52,21 +52,12 @@ const STATES: Readonly<Record<string, OpenFrameAttachmentServerState>> = {
 };
 
 /**
- * The backend `ChatAttachmentErrorCode`s a tile names differently. Not the whole enum: a code the lib knows passes
- * through as it is, and any other reads as a failed upload.
- */
-const CHAT_ATTACHMENT_ERROR_CODE = {
-  INVALID_ATTACHMENT: 'INVALID_ATTACHMENT',
-  MALWARE_DETECTED: 'MALWARE_DETECTED',
-} as const;
-
-/**
  * A backend `ChatAttachmentErrorCode` as the tile shows it: the codes a tile names stay (`TEXT_TOO_LONG` and
  * `NOT_FOUND` among them), the rest (`INVALID_ATTACHMENT`, `NOT_READY`, …) read as a failed upload. Where the code is
  * about the file's content, read it with `mingoContentErrorOf` instead.
  */
 export function mingoAttachmentErrorOf(code: unknown): OpenFrameAttachmentErrorCode {
-  if (code === CHAT_ATTACHMENT_ERROR_CODE.MALWARE_DETECTED) return 'BLOCKED';
+  if (code === 'MALWARE_DETECTED') return 'BLOCKED';
   return isOpenFrameAttachmentErrorCode(code) ? code : 'UPLOAD_FAILED';
 }
 
@@ -76,7 +67,7 @@ export function mingoAttachmentErrorOf(code: unknown): OpenFrameAttachmentErrorC
  * another chat's file or a storage failure, which a failed upload describes better than "damaged".
  */
 function mingoContentErrorOf(code: unknown): OpenFrameAttachmentErrorCode {
-  return code === CHAT_ATTACHMENT_ERROR_CODE.INVALID_ATTACHMENT ? 'UNREADABLE' : mingoAttachmentErrorOf(code);
+  return code === 'INVALID_ATTACHMENT' ? 'UNREADABLE' : mingoAttachmentErrorOf(code);
 }
 
 /** One file's resource (`/{id}`, or one of its actions). */
