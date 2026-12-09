@@ -168,6 +168,15 @@ describe('completeUpload', () => {
     api.post.mockResolvedValueOnce({ ok: false, status: 404, data: { code: 'NOT_FOUND', attachmentId: 'att_2' } });
     await expect(complete('att_2')).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
+
+  it('throws a file the scan found malware in as blocked', async () => {
+    api.post.mockResolvedValueOnce({
+      ok: false,
+      status: 400,
+      data: { code: 'MALWARE_DETECTED', attachmentId: 'att_2' },
+    });
+    await expect(complete('att_2')).rejects.toMatchObject({ name: 'OpenFrameAttachmentUploadError', code: 'BLOCKED' });
+  });
 });
 
 describe('deleteUpload', () => {
