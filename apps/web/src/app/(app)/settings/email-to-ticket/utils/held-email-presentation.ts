@@ -24,6 +24,7 @@ const REASON_PRESENTATION = {
   [HeldEmailReason.FORWARDED_BY_HAND]: { label: 'Forwarded by hand', variant: 'error' },
   [HeldEmailReason.LOOP]: { label: 'Loop', variant: 'error' },
   [HeldEmailReason.UNVERIFIED_SENDER]: { label: 'Unverified sender', variant: 'error' },
+  [HeldEmailReason.SCAN_FAILED]: { label: 'Scan failed', variant: 'error' },
 } satisfies Record<HeldEmailReason, ReasonPresentation>;
 
 export function heldEmailReasonTag(reason: string | null | undefined): ReasonPresentation {
@@ -41,6 +42,10 @@ const REASON_HINT = {
   // checking it. The email can still be released.
   [HeldEmailReason.UNVERIFIED_SENDER]:
     "The email did not come through the mailbox's provider (Microsoft 365 or Google Workspace), so OpenFrame cannot verify who sent it. Check that the mailbox is forwarded by the provider itself, not by a rule or another service. Create a ticket only if you trust the sender.",
+  // Malware scan of the attachments (backend CU-17tkuw6dt1y): no verdict from the scanner, or an attachment it cannot
+  // look into. Malware itself is dropped and never held.
+  [HeldEmailReason.SCAN_FAILED]:
+    'The attachments could not be checked for malware: the scanner did not answer, or an attachment is encrypted or has macros (the reason says which). Create a ticket only if you trust the attachments. Create Ticket scans it again.',
   [HeldEmailReason.FORWARDED_BY_HAND]:
     "A technician forwarded it by hand: the subject starts with Fw: or Fwd:, the body has the original sender's From: line, and the sender is an active technician of this workspace. Pick the customer and the requester when you create the ticket. A forward that belongs to an open ticket is added to that ticket instead.",
 } satisfies Record<HeldEmailReason, string | null>;
@@ -57,6 +62,7 @@ export const HELD_REASON_FILTER_OPTIONS = [
   HeldEmailReason.FORWARDED_BY_HAND,
   HeldEmailReason.FAILED_DMARC,
   HeldEmailReason.UNVERIFIED_SENDER,
+  HeldEmailReason.SCAN_FAILED,
   HeldEmailReason.LOOP,
 ].map(reason => ({ id: reason, label: REASON_PRESENTATION[reason].label, value: reason }));
 
@@ -78,7 +84,7 @@ export function heldEmailsNotice(count: number): { title: string; description: s
   return {
     title: `${count} ${pluralNoun(count, 'email')} ${count === 1 ? 'is' : 'are'} waiting for review`,
     description:
-      'They were forwarded but did not become tickets: an unknown sender, no customer, forwarded by hand, failed DMARC or an unverified sender.',
+      'They were forwarded but did not become tickets: an unknown sender, no customer, forwarded by hand, failed DMARC, an unverified sender, or attachments that could not be scanned.',
   };
 }
 
@@ -93,6 +99,8 @@ const HELD_EMAIL_ERROR_COPY: Record<string, string> = {
   HELD_EMAIL_DMARC_DISCARD_ONLY: RELEASE_UNAVAILABLE_HINT,
   HELD_EMAIL_REQUESTER_NOT_FOUND: 'This person is no longer in the directory. Pick another one.',
   ORGANIZATION_NOT_FOUND: 'This customer no longer exists. Pick another one.',
+  HELD_EMAIL_MALWARE_DETECTED: 'This email contains malware and was discarded.',
+  HELD_EMAIL_SCAN_FAILED: 'The attachments could not be checked right now. Try again in a few minutes.',
 };
 
 // An archived customer is refused with ORGANIZATION_NOT_FOUND as well; only the server's message tells it apart
@@ -108,5 +116,12 @@ export function heldEmailErrorMessage(error: { code?: string | null; message?: s
   return (error.code ? HELD_EMAIL_ERROR_COPY[error.code] : undefined) ?? (error.message || 'Try again in a moment.');
 }
 
-/** The codes after which the row is gone from the queue: the list is read again. */
-export const HELD_EMAIL_GONE_CODES: readonly string[] = ['HELD_EMAIL_NOT_FOUND', 'HELD_EMAIL_ALREADY_RESOLVED'];
+/**
+ * The codes after which the row is gone from the queue: the list is read again. Malware found by the scan on release
+ * discards the row on the server; a scan with no verdict keeps it held.
+ */
+export const HELD_EMAIL_GONE_CODES: readonly string[] = [
+  'HELD_EMAIL_NOT_FOUND',
+  'HELD_EMAIL_ALREADY_RESOLVED',
+  'HELD_EMAIL_MALWARE_DETECTED',
+];
