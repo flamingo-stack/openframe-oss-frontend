@@ -783,6 +783,7 @@ function IncidentsTableContentLive({
     columns,
     getRowId: (row: IncidentTableRow) => row.id,
     enableSorting: false,
+    manualPagination: true,
     state: { columnFilters },
     onColumnFiltersChange: handleColumnFiltersChange,
   });
