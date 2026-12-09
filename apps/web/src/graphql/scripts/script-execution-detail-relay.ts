@@ -14,6 +14,8 @@ export const scriptExecutionDetailRelayQuery = graphql`
         scriptId
         scriptName
         status
+        # Why OpenFrame could not run the script, set only with FAILED: drawn under the status.
+        failureReason
         # Backs the chip beside "Executed by", same as in the history lists.
         source
         privilegeLevel

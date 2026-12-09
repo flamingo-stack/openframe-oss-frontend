@@ -71,7 +71,7 @@ import { openInNewTab } from '@/lib/open-in-new-tab';
 import { PAGED_LISTS, type PagedListId } from '@/lib/paged-lists';
 import { routes } from '@/lib/routes';
 import { multiSelectFilterFn } from '@/lib/table-filters';
-import { executionOutput, executionStatusLabel } from '../utils/execution-helpers';
+import { executionFailureReasonLabel, executionOutput, executionStatusLabel } from '../utils/execution-helpers';
 import { type FacetOption, facetFilter, facetToSortedOptions } from '../utils/facet-options';
 import { scriptsLiveColumnMeta, scriptsLiveColumnSize } from '../utils/grid-columns';
 import { type Initiator, InitiatorAvatar, InitiatorName, toInitiator } from './initiator-identity';
@@ -115,6 +115,8 @@ export interface UiExecution {
   id: string;
   executionId: string;
   status: string;
+  /** Why OpenFrame could not run the script (`ExecutionFailureReason`), set only with FAILED. */
+  failureReason: string | null;
   timestamp: string;
   machineId: string;
   machineName: string;
@@ -146,6 +148,7 @@ export function toUiExecution(ref: ExecutionFieldsKey, scriptName?: string | nul
     id: node.id,
     executionId: node.executionId,
     status: node.status,
+    failureReason: node.failureReason ?? null,
     timestamp: formatDateTime(node.dispatchedAt),
     machineId: node.machine?.machineId ?? '',
     machineName: getDeviceName(node.machine),
@@ -179,6 +182,7 @@ export function narrowExecutions(executions: UiExecution[], term: string): UiExe
       execution.scriptName,
       execution.result,
       executionStatusLabel(execution.status),
+      executionFailureReasonLabel(execution.failureReason),
     ].some(field => field?.toLowerCase().includes(needle)),
   );
 }
@@ -378,13 +382,17 @@ function executionColumns({
     {
       accessorKey: 'status',
       header: 'Status',
-      cell: ({ row }: { row: Row<UiExecution> }) => <ExecutionStatusCell status={row.original.status} />,
+      cell: ({ row }: { row: Row<UiExecution> }) => (
+        <ExecutionStatusCell status={row.original.status} failureReason={row.original.failureReason} />
+      ),
       enableSorting: false,
       filterFn: multiSelectFilterFn,
       ...scriptsLiveColumnSize(EXECUTION_COLUMNS.status),
       meta: scriptsLiveColumnMeta(EXECUTION_COLUMNS.status, {
         filter: facetFilter(facetOptions?.statusOptions),
-        gridCell: ({ row }: { row: Row<UiExecution> }) => <ExecutionStatusGridCell status={row.original.status} />,
+        gridCell: ({ row }: { row: Row<UiExecution> }) => (
+          <ExecutionStatusGridCell status={row.original.status} failureReason={row.original.failureReason} />
+        ),
       }),
     },
     {
