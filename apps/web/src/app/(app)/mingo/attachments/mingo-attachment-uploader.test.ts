@@ -211,6 +211,24 @@ describe('getStatuses', () => {
     ]);
   });
 
+  it('distinguishes a file blocked by the scan from a failed scan', async () => {
+    api.post.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      data: [
+        { attachmentId: 'blocked', status: 'FAILED', errorCode: 'MALWARE_DETECTED' },
+        { attachmentId: 'unavailable', status: 'FAILED', errorCode: 'MALWARE_SCAN_FAILED' },
+      ],
+    });
+
+    const statuses = await createMingoAttachmentUploader('d-1').getStatuses(['blocked', 'unavailable'], signal);
+
+    expect(statuses).toEqual([
+      { attachmentId: 'blocked', state: 'failed', error: 'BLOCKED' },
+      { attachmentId: 'unavailable', state: 'failed', error: 'UPLOAD_FAILED' },
+    ]);
+  });
+
   it('throws a failed read, which the lib retries', async () => {
     api.post.mockResolvedValue({ ok: false, status: 503, error: 'Request failed with status 503' });
     await expect(createMingoAttachmentUploader('d-1').getStatuses(['att_1'], signal)).rejects.toThrow('503');
