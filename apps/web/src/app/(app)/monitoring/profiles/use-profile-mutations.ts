@@ -1,24 +1,14 @@
 'use client';
 
-import { partialMatchKey, type Query, useMutation, useQueryClient } from '@tanstack/react-query';
-import { graphql } from 'react-relay';
+import { graphql, useMutation } from 'react-relay';
+import type { MutationParameters } from 'relay-runtime';
 import type { useProfileMutationsCreateMutation } from '@/__generated__/useProfileMutationsCreateMutation.graphql';
 import type { useProfileMutationsDeleteMutation } from '@/__generated__/useProfileMutationsDeleteMutation.graphql';
+import type { useProfileMutationsRetryMutation } from '@/__generated__/useProfileMutationsRetryMutation.graphql';
 import type { useProfileMutationsUpdateMutation } from '@/__generated__/useProfileMutationsUpdateMutation.graphql';
 import { MdmPlatform, MdmScope } from '@/generated/schema-enums';
-import { commitMutationPromise } from '@/lib/relay/commit-mutation';
-import {
-  profileKeys,
-  type ProfileAssignment,
-  type ProfileForm,
-  profileRuleInput,
-  stripXmlDeclaration,
-} from './profile-contract';
-
-function useProfileInvalidation() {
-  const client = useQueryClient();
-  return () => client.invalidateQueries({ queryKey: profileKeys.all });
-}
+import { markListChanged } from '@/lib/list-refresh';
+import { type ProfileAssignment, type ProfileForm, profileRuleInput, stripXmlDeclaration } from './profile-contract';
 
 const createProfileMutation = graphql`
   mutation useProfileMutationsCreateMutation($input: CreateMdmProfileInput!) {
@@ -28,46 +18,15 @@ const createProfileMutation = graphql`
   }
 `;
 
-export function useCreateProfile() {
-  const invalidate = useProfileInvalidation();
-  return useMutation({
-    mutationFn: async (form: ProfileForm) => {
-      const { createMdmProfile } = await commitMutationPromise<useProfileMutationsCreateMutation>(
-        createProfileMutation,
-        {
-          input: {
-            ...form,
-            payload: stripXmlDeclaration(form.payload),
-            incidentRule: profileRuleInput(form.incidentRule),
-            platform: MdmPlatform.WINDOWS,
-            scope: MdmScope.SELECTED_ORGANIZATIONS,
-          },
-        },
-      );
-      return createMdmProfile;
-    },
-    onSuccess: invalidate,
-  });
-}
-
+// The answer carries the page's fields, so the profile's page and its list row are redrawn from the store.
 const updateProfileMutation = graphql`
   mutation useProfileMutationsUpdateMutation($input: UpdateMdmProfileInput!) {
     updateMdmProfile(input: $input) {
-      id
+      ...profileRecord_profile
+      ...profileRow_profile
     }
   }
 `;
-
-export function useUpdateProfile() {
-  const invalidate = useProfileInvalidation();
-  return useMutation({
-    mutationFn: (form: ProfileAssignment & { id: string }) =>
-      commitMutationPromise<useProfileMutationsUpdateMutation>(updateProfileMutation, {
-        input: { ...form, incidentRule: profileRuleInput(form.incidentRule), scope: MdmScope.SELECTED_ORGANIZATIONS },
-      }),
-    onSuccess: invalidate,
-  });
-}
 
 const deleteProfileMutation = graphql`
   mutation useProfileMutationsDeleteMutation($input: MutationDeleteInput!) {
@@ -80,28 +39,85 @@ const deleteProfileMutation = graphql`
   }
 `;
 
-export function useDeleteProfile() {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: async (id: string) => {
-      const { deleteMdmProfile } = await commitMutationPromise<useProfileMutationsDeleteMutation>(
-        deleteProfileMutation,
-        {
-          input: { id },
+const retryProfileMutation = graphql`
+  mutation useProfileMutationsRetryMutation($profileId: ID!, $machineId: String!) {
+    retryMdmProfile(profileId: $profileId, machineId: $machineId) {
+      status
+    }
+  }
+`;
+
+type Commit<T extends MutationParameters> = ReturnType<typeof useMutation<T>>[0];
+
+/** A commit as a promise of its answer: an error in the payload rejects with its message. */
+function commitAsync<T extends MutationParameters>(commit: Commit<T>, variables: T['variables']) {
+  return new Promise<T['response']>((resolve, reject) => {
+    commit({
+      variables,
+      onCompleted: (response, errors) => (errors?.length ? reject(new Error(errors[0].message)) : resolve(response)),
+      onError: reject,
+    });
+  });
+}
+
+export function useCreateProfile() {
+  const [commit, isPending] = useMutation<useProfileMutationsCreateMutation>(createProfileMutation);
+  return {
+    isPending,
+    commit: async (form: ProfileForm) => {
+      const { createMdmProfile } = await commitAsync(commit, {
+        input: {
+          ...form,
+          payload: stripXmlDeclaration(form.payload),
+          incidentRule: profileRuleInput(form.incidentRule),
+          platform: MdmPlatform.WINDOWS,
+          scope: MdmScope.SELECTED_ORGANIZATIONS,
         },
-      );
+      });
+      markListChanged('mdmProfiles');
+      return createMdmProfile;
+    },
+  };
+}
+
+export function useUpdateProfile() {
+  const [commit, isPending] = useMutation<useProfileMutationsUpdateMutation>(updateProfileMutation);
+  return {
+    isPending,
+    commit: async (form: ProfileAssignment & { id: string }) => {
+      await commitAsync(commit, {
+        input: { ...form, incidentRule: profileRuleInput(form.incidentRule), scope: MdmScope.SELECTED_ORGANIZATIONS },
+      });
+      // A new customer moves the profile in and out of the list's customer filter and changes its device counts.
+      markListChanged('mdmProfiles');
+    },
+  };
+}
+
+/**
+ * Nothing is read again: the page showing the profile leaves at once, and reading it first would draw it as missing
+ * before it does. Every other profile read asks the network when it mounts.
+ */
+export function useDeleteProfile() {
+  const [commit, isPending] = useMutation<useProfileMutationsDeleteMutation>(deleteProfileMutation);
+  return {
+    isPending,
+    commit: async (id: string) => {
+      const { deleteMdmProfile } = await commitAsync(commit, { input: { id } });
       const error = deleteMdmProfile.userErrors[0]?.message;
       if (error || !deleteMdmProfile.deletedId) throw new Error(error ?? 'The profile could not be removed.');
     },
-    onSuccess: async (_, id) => {
-      // The removed profile's own reads go stale without a refetch: the page showing it leaves at once, and refetching
-      // them first would draw it as missing before it does. Every other profile view (a list, the Mingo picker) refetches.
-      const ownReads = [profileKeys.profile(id), profileKeys.devices(id)];
-      const ownRead = ({ queryKey }: Query) => ownReads.some(key => partialMatchKey(queryKey, key));
-      await Promise.all([
-        client.invalidateQueries({ queryKey: profileKeys.all, predicate: ownRead, refetchType: 'none' }),
-        client.invalidateQueries({ queryKey: profileKeys.all, predicate: query => !ownRead(query) }),
-      ]);
+  };
+}
+
+/** A failed profile sent to the device again: its row, the device's profiles and the list's counts are read again. */
+export function useRetryProfile() {
+  const [commit, isPending] = useMutation<useProfileMutationsRetryMutation>(retryProfileMutation);
+  return {
+    isPending,
+    commit: async (variables: useProfileMutationsRetryMutation['variables']) => {
+      await commitAsync(commit, variables);
+      markListChanged('mdmProfiles');
     },
-  });
+  };
 }

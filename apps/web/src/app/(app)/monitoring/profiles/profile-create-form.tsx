@@ -14,14 +14,14 @@ import type { ProfileForm, ProfileIncidentRule } from './profile-contract';
 import { ProfileFormFields, useInvalidProfileXml } from './profile-form';
 import { showProfileSaveError } from './profile-save-error';
 import { useProfileForm } from './use-profile-form';
+import { useCreateProfile } from './use-profile-mutations';
 import { useProfileSubmit } from './use-profile-submit';
-import { useCreateProfile } from './use-profiles';
 
 export const NEW_PROFILE_TITLE = 'New Profile';
 
 /**
  * The new-profile form: the incident defaults with Mingo's draft over them. While the defaults are read (`defaults`
- * null) the same page is drawn in the loading scope (`useProfileForm`).
+ * null) the same page is drawn in the loading scope, and the loaded form is a new element (`useProfileForm`).
  */
 export function CreateProfileForm({
   defaults,
@@ -49,7 +49,7 @@ export function CreateProfileForm({
 
   async function createProfile(values: ProfileForm) {
     try {
-      const { id } = await create.mutateAsync(values);
+      const { id } = await create.commit(values);
       toast({ title: 'Configuration profile saved', variant: 'success' });
       router.replace(routes.monitoring.profile(id));
     } catch (error) {

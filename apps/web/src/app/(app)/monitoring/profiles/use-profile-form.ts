@@ -22,8 +22,8 @@ const LOADING_PROFILE_FORM: ProfileForm = {
 /**
  * The profile form's state, New and Edit alike. `loaded` is what the form starts from, undefined while it is read; the
  * placeholder is drawn in the loading scope meanwhile. react-hook-form applies `values` only after a paint, so the page
- * gives the form a new key when `loaded` lands: its first frame then holds it. A later refetch updates only the fields
- * the user has not changed.
+ * mounts a new form when `loaded` lands (the loading scope's form and the loaded one are different elements): its first
+ * frame then holds it. A later refetch updates only the fields the user has not changed.
  */
 export function useProfileForm(loaded: ProfileForm | undefined): UseFormReturn<ProfileForm> {
   return useForm<ProfileForm>({

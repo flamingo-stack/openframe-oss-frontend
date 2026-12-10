@@ -5,7 +5,7 @@ import { useUsersById } from '@/app/hooks/use-users-by-id';
 import { formatDate } from '@/lib/format-date';
 import { rawIdOf } from '@/lib/relay-id';
 import { routes } from '@/lib/routes';
-import type { Profile } from './use-profiles';
+import type { Profile } from './profile-record';
 
 /** "11/23/26 by Kai Novak", the name linking to the employee; the date alone when the author is not a known user. */
 export function ProfileAddedValue({ profile }: { profile: Profile }) {

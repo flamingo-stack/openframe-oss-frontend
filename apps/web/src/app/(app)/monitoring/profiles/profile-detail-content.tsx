@@ -4,6 +4,8 @@ import { LoadingWhen, PageLayout } from '@flamingo-stack/openframe-frontend-core
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { MDM_PROFILE_CONTEXT_KIND } from '@/app/(app)/mingo/context/context-types';
+import { useTrackOpenView } from '@/app/(app)/mingo/context/use-track-open-view';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
@@ -12,7 +14,8 @@ import { routes } from '@/lib/routes';
 import { ProfileDeviceResults } from './profile-device-results';
 import { ProfileMetadata } from './profile-metadata';
 import { profileDeviceTotal } from './profile-metrics';
-import { type Profile, useDeleteProfile } from './use-profiles';
+import type { Profile } from './profile-record';
+import { useDeleteProfile } from './use-profile-mutations';
 
 function deleteDescription(name: string, devices: number): string {
   if (!devices) return `No device has received "${name}" yet: deleting it changes nothing on a device.`;
@@ -27,10 +30,13 @@ export function ProfileDetailContent({ id, profile }: { id: string; profile: Pro
   const remove = useDeleteProfile();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const loading = profile === null;
+  useTrackOpenView(profile ? { type: MDM_PROFILE_CONTEXT_KIND, id: profile.id, label: profile.name } : null, {
+    loading,
+  });
 
   async function deleteProfile() {
     try {
-      await remove.mutateAsync(id);
+      await remove.commit(id);
       setConfirmDelete(false);
       toast({ title: 'Configuration profile deleted', variant: 'success' });
       router.replace(routes.monitoring.profiles);

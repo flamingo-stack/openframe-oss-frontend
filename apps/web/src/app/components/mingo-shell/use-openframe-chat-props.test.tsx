@@ -109,6 +109,7 @@ describe('useOpenframeChatProps', () => {
       'list',
       ['Create a profile', 'Why did a profile fail?', 'Which devices are still pending?', 'Check disk encryption'],
     ],
+    ['edit', ['Check this file (Windows MDM)', 'Explain a setting']],
     ['detail', ['Why did this profile fail?', 'Explain this profile', 'Which devices are still pending?']],
   ] satisfies Array<[ProfileQuickActionPage, string[]]>)(
     'adds the expected actions on the %s screen',

@@ -6,25 +6,34 @@ import { useHydrated } from '@/app/hooks/use-hydrated';
 import { useUsersById } from '@/app/hooks/use-users-by-id';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { pluralNoun } from '@/lib/pluralize';
-import { rawIdOf } from '@/lib/relay-id';
+import { rawIdOfType } from '@/lib/relay-id';
 import { DetailPanel } from './detail-panel';
 import { DetailRow } from './detail-row';
 import { ProfileAddedValue } from './profile-added-value';
-import { profileIncidentSummary, profileTicketSummary } from './profile-contract';
+import {
+  findTicketStatus,
+  getTicketStatusId,
+  opensTickets,
+  profileIncidentSummary,
+  profileTicketSummary,
+} from './profile-contract';
+import type { Profile } from './profile-record';
 import { readProfileSettings, settingName } from './profile-settings';
-import type { Profile } from './use-profiles';
 
 function useTicketSummary(profile: Profile | null): string | null {
   const rule = profile?.incidentRule;
-  const ticketsOn = !!rule && rule.createIncident && rule.createTicket;
+  const ticketsOn = !!rule && opensTickets(rule);
   const statuses = useTicketStatusesQuery({ enabled: ticketsOn });
-  const { users } = useUsersById(ticketsOn ? [rule.ticketAssigneeId] : []);
+  const assignees = useUsersById(ticketsOn ? [rule.ticketAssigneeId] : []);
   if (!rule) return null;
   if (!ticketsOn) return profileTicketSummary(rule);
-  const status = statuses.data?.snapshot.find(
-    entry => rule.ticketStatusId && rawIdOf(entry.id) === rawIdOf(rule.ticketStatusId),
-  );
-  const assignee = rule.ticketAssigneeId ? users.get(rawIdOf(rule.ticketAssigneeId)) : undefined;
+  // A bar until the names are read: "Unassigned" before the assignee arrives would be wrong.
+  if (statuses.isPending || (rule.ticketAssigneeId && assignees.isLoading)) return null;
+  const snapshot = statuses.data?.snapshot ?? [];
+  // No status is the workspace's Tech Required, as the form shows it.
+  const statusId = getTicketStatusId(rule.ticketStatusId ?? null, snapshot);
+  const status = findTicketStatus(snapshot, statusId);
+  const assignee = rule.ticketAssigneeId ? assignees.users.get(rawIdOfType('User', rule.ticketAssigneeId)) : undefined;
   return profileTicketSummary(rule, { status: status?.name ?? null, assignee: assignee?.name ?? null });
 }
 

@@ -5,14 +5,17 @@ import { LoadingWhen, PageLayout } from '@flamingo-stack/openframe-frontend-core
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
 import type { UseFormReturn } from 'react-hook-form';
+import { MDM_PROFILE_CONTEXT_KIND } from '@/app/(app)/mingo/context/context-types';
+import { useTrackOpenView } from '@/app/(app)/mingo/context/use-track-open-view';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import type { ProfileForm, ProfileIncidentRule } from './profile-contract';
 import { ProfileFormFields } from './profile-form';
+import type { Profile } from './profile-record';
 import { showProfileSaveError } from './profile-save-error';
 import { useProfileForm } from './use-profile-form';
+import { useUpdateProfile } from './use-profile-mutations';
 import { useProfileSubmit } from './use-profile-submit';
-import { type Profile, useUpdateProfile } from './use-profiles';
 
 export const EDIT_PROFILE_TITLE = 'Edit Profile';
 const SUBTITLE = 'Changes reach the devices at their next check-in. Open incidents keep their severity and ticket.';
@@ -20,8 +23,8 @@ const SUBTITLE = 'Changes reach the devices at their next check-in. Open inciden
 export type EditableProfile = { profile: Profile; rule: ProfileIncidentRule };
 
 /**
- * The edit form; while the profile is read (`record` null) the same page is drawn in the loading scope
- * (`useProfileForm`).
+ * The edit form; while the profile is read (`record` null) the same page is drawn in the loading scope, and the loaded
+ * form is a new element (`useProfileForm`).
  */
 export function EditProfileForm({ id, record }: { id: string; record: EditableProfile | null }) {
   const router = useRouter();
@@ -29,6 +32,10 @@ export function EditProfileForm({ id, record }: { id: string; record: EditablePr
   const { toast } = useToast();
   const update = useUpdateProfile();
   const loading = record === null;
+  useTrackOpenView(
+    record ? { type: MDM_PROFILE_CONTEXT_KIND, id: record.profile.id, label: record.profile.name } : null,
+    { loading },
+  );
   const loaded: ProfileForm | undefined = record
     ? {
         name: record.profile.name,
@@ -41,7 +48,7 @@ export function EditProfileForm({ id, record }: { id: string; record: EditablePr
 
   async function saveProfile({ organizationIds, incidentRule }: ProfileForm) {
     try {
-      await update.mutateAsync({ id, organizationIds, incidentRule });
+      await update.commit({ id, organizationIds, incidentRule });
       toast({ title: 'Configuration profile saved', variant: 'success' });
       router.replace(routes.monitoring.profile(id));
     } catch (error) {

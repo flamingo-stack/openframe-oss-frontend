@@ -12,28 +12,22 @@ import { useAssigneeOptions } from '@/app/(app)/tickets/hooks/use-assignee-optio
 import { useTicketStatusesQuery } from '@/app/(app)/tickets/statuses/hooks/use-ticket-statuses-query';
 import { TICKET_STATUS_KIND } from '@/app/(app)/tickets/utils/ticket-statistics';
 import { ensureGlobalIdForType, rawIdOfType } from '@/lib/relay-id';
-import { getTicketStatusId, type ProfileIncidentRule } from './profile-contract';
+import { findTicketStatus, getTicketStatusId, type ProfileIncidentRule } from './profile-contract';
 
 export function ProfileTicketFields({
   rule,
   onChange,
-  disabled,
 }: {
   rule: ProfileIncidentRule;
   onChange: (rule: ProfileIncidentRule) => void;
-  disabled?: boolean;
 }) {
   const ticketStatuses = useTicketStatusesQuery();
+  // The statuses a ticket can be created in, as the ticket form offers them: the custom ones and Tech Required.
   const initialStatuses = (ticketStatuses.data?.snapshot ?? []).filter(
-    status => status.kind === TICKET_STATUS_KIND.TECH_REQUIRED || status.kind === TICKET_STATUS_KIND.CUSTOM,
+    status => !status.isSystem || status.kind === TICKET_STATUS_KIND.TECH_REQUIRED,
   );
   const savedStatusId = rule.ticketStatusId;
-  const matchingStatus =
-    savedStatusId &&
-    initialStatuses.find(
-      status =>
-        rawIdOfType('TicketStatusDefinition', status.id) === rawIdOfType('TicketStatusDefinition', savedStatusId),
-    );
+  const matchingStatus = findTicketStatus(initialStatuses, savedStatusId);
   const savedStatusUnavailable = Boolean(ticketStatuses.data && savedStatusId && !matchingStatus);
   const statusId = savedStatusUnavailable
     ? null
@@ -45,7 +39,7 @@ export function ProfileTicketFields({
       <Select
         value={statusId ?? ''}
         onValueChange={ticketStatusId => onChange({ ...rule, ticketStatusId })}
-        disabled={disabled || ticketStatuses.isPending || ticketStatuses.isError}
+        disabled={ticketStatuses.isPending || ticketStatuses.isError}
       >
         <SelectTrigger label="Default Status" labelVariant="large" className="w-full">
           <SelectValue placeholder={savedStatusUnavailable ? 'Choose an open status' : 'Tech Required'} />
@@ -66,7 +60,6 @@ export function ProfileTicketFields({
         value={rule.ticketAssigneeId && rawIdOfType('User', rule.ticketAssigneeId)}
         onChange={id => onChange({ ...rule, ticketAssigneeId: id ? ensureGlobalIdForType('User', id) : null })}
         onSearchChange={assignees.onSearchChange}
-        disabled={disabled}
         loading={assignees.isLoading}
         showClearAll
       />

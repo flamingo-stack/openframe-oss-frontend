@@ -1,36 +1,68 @@
 'use client';
 
 import { ContextItemsList } from '@flamingo-stack/openframe-frontend-core/components/chat';
-import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useMemo } from 'react';
-import { useProfiles } from '@/app/(app)/monitoring/profiles/use-profiles';
-import { SectionLoadError } from '@/app/components/shared';
+import { graphql, useLazyLoadQuery, usePaginationFragment } from 'react-relay';
+import type { mdmProfileItemsList_query$key } from '@/__generated__/mdmProfileItemsList_query.graphql';
+import type { mdmProfileItemsListPaginationQuery } from '@/__generated__/mdmProfileItemsListPaginationQuery.graphql';
+import type { mdmProfileItemsListQuery } from '@/__generated__/mdmProfileItemsListQuery.graphql';
+import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { MDM_PROFILE_CONTEXT_KIND } from './context-types';
-import { type ContextItemsProps, useClientPaging } from './items-shared';
+import { type ContextItemsProps, MINGO_CONTEXT_PAGE_SIZE } from './items-shared';
+
+/** The Windows profiles a chat can be about, searched by the server by name, a page at a time. */
+const mdmProfileItemsFragment = graphql`
+  fragment mdmProfileItemsList_query on Query
+  @refetchable(queryName: "mdmProfileItemsListPaginationQuery")
+  @argumentDefinitions(
+    search: { type: "String" }
+    first: { type: "Int", defaultValue: 10 }
+    after: { type: "String" }
+  ) {
+    mdmProfilesConnection(platform: WINDOWS, search: $search, first: $first, after: $after)
+      @connection(key: "mdmProfileItemsList_mdmProfilesConnection") {
+      edges {
+        node {
+          id
+          name
+        }
+      }
+    }
+  }
+`;
+
+const itemsListQuery = graphql`
+  query mdmProfileItemsListQuery($search: String, $first: Int) {
+    ...mdmProfileItemsList_query @arguments(search: $search, first: $first)
+  }
+`;
 
 export function MdmProfileItemsList({ query, selectedKeys, onToggle, atLimit }: ContextItemsProps) {
-  const profiles = useProfiles();
-  const matches = useMemo(() => {
-    const filter = query.trim().toLowerCase();
-    return (profiles.data ?? [])
-      .filter(profile => profile.name.toLowerCase().includes(filter))
-      .map(profile => ({ type: MDM_PROFILE_CONTEXT_KIND, id: profile.id, label: profile.name }));
-  }, [profiles.data, query]);
-  const { items, hasMore, loadMore } = useClientPaging(matches);
-
-  if (profiles.isError)
-    return <SectionLoadError message="Couldn't load configuration profiles." onRetry={() => void profiles.refetch()} />;
+  // A profile Mingo or this tab created or removed shows in the next read.
+  const changed = useListRefreshEpoch('mdmProfiles');
+  const root = useLazyLoadQuery<mdmProfileItemsListQuery>(
+    itemsListQuery,
+    { search: query.trim() || null, first: MINGO_CONTEXT_PAGE_SIZE },
+    { fetchPolicy: 'store-and-network', fetchKey: changed },
+  );
+  const { data, loadNext, hasNext, isLoadingNext } = usePaginationFragment<
+    mdmProfileItemsListPaginationQuery,
+    mdmProfileItemsList_query$key
+  >(mdmProfileItemsFragment, root);
+  const items = data.mdmProfilesConnection.edges.map(({ node }) => ({
+    type: MDM_PROFILE_CONTEXT_KIND,
+    id: node.id,
+    label: node.name,
+  }));
   return (
-    <LoadingWhen loading={profiles.isPending}>
-      <ContextItemsList
-        items={items}
-        selectedKeys={selectedKeys}
-        onToggle={onToggle}
-        atLimit={atLimit}
-        hasMore={hasMore}
-        onLoadMore={loadMore}
-        emptyLabel="No configuration profiles"
-      />
-    </LoadingWhen>
+    <ContextItemsList
+      items={items}
+      selectedKeys={selectedKeys}
+      onToggle={onToggle}
+      atLimit={atLimit}
+      hasMore={hasNext}
+      onLoadMore={() => loadNext(MINGO_CONTEXT_PAGE_SIZE)}
+      loadingMore={isLoadingNext}
+      emptyLabel="No configuration profiles"
+    />
   );
 }

@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { type AvatarOption, useOrganizationOptions } from '@/app/(app)/tickets/hooks/use-ticket-options';
 import { OrgAvatar } from '@/app/components/shared';
 import { pluralNoun } from '@/lib/pluralize';
-import { useProfileCustomerDeviceCounts, useProfileCustomers } from './use-profiles';
+import { useProfileCustomerDeviceCounts, useProfileCustomers } from './use-profile-customers';
 
 const CUSTOMER_SEARCH_DEBOUNCE_MS = 300;
 
@@ -31,7 +31,7 @@ export function ProfileCustomersField({
   const [search, setSearch] = useState('');
   const { options, isLoading } = useOrganizationOptions(useDebounce(search, CUSTOMER_SEARCH_DEBOUNCE_MS));
   const selected = useProfileCustomers(value);
-  const knownOptions = new Map<string, AvatarOption>((selected.data ?? []).map(option => [option.value, option]));
+  const knownOptions = new Map<string, AvatarOption>(selected.options.map(option => [option.value, option]));
   for (const option of options) knownOptions.set(option.value, option);
   const counts = useProfileCustomerDeviceCounts([...knownOptions.keys()]);
   return (
@@ -42,7 +42,7 @@ export function ProfileCustomersField({
         labelVariant="large"
         placeholder="Select Customers"
         options={Array.from(knownOptions.values(), option => {
-          const count = counts.data?.get(option.value);
+          const count = counts.get(option.value);
           return {
             ...option,
             icon: <OrgAvatar name={option.label} imageUrl={option.imageUrl} />,
@@ -53,7 +53,7 @@ export function ProfileCustomersField({
         onChange={onChange}
         onSearchChange={setSearch}
         disabled={disabled}
-        loading={isLoading || (value.length > 0 && selected.isPending)}
+        loading={isLoading || selected.isLoading}
         invalid={Boolean(error)}
       />
       {error && (

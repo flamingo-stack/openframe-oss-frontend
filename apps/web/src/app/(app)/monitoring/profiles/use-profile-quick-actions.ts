@@ -66,7 +66,7 @@ export function useProfileQuickActions({
   const page = gate === 'on' ? profilePage : undefined;
 
   function checkFile() {
-    if (page !== 'new' || checkingFile.current) return;
+    if ((page !== 'new' && page !== 'edit') || checkingFile.current) return;
     const unsaved = readUnsavedProfileXml();
     const xml = unsaved && stripXmlDeclaration(unsaved);
     if (!xml?.trim()) {

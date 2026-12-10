@@ -1,9 +1,14 @@
 import { type ChatMessage, isToolPart } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { z } from 'zod';
 import { create } from 'zustand';
-import { type ProfileForm, profileFormSchema, profileRuleSchema } from './profile-contract';
+import { type ProfileForm, profileRuleSchema } from './profile-contract';
 
-const profileDraftSchema = profileFormSchema.extend({
+// A draft is read, not saved: the form it opens holds the save rules (a customer, a name, the file's size), so a draft
+// that does not meet them yet still gets its card instead of an older one.
+const profileDraftSchema = z.object({
+  organizationIds: z.array(z.string().min(1)),
+  name: z.string(),
+  payload: z.string(),
   incidentRule: profileRuleSchema
     .extend({
       ticketStatusId: z.string().nullable().default(null),

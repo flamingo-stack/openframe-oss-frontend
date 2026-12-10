@@ -1,34 +1,63 @@
 'use client';
 
-import { PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { MDM_PROFILE_CONTEXT_KIND } from '@/app/(app)/mingo/context/context-types';
-import { useTrackOpenView } from '@/app/(app)/mingo/context/use-track-open-view';
-import { SectionLoadError } from '@/app/components/shared';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
+import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
+import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { graphql, useLazyLoadQuery } from 'react-relay';
+import type { profileEditQuery as ProfileEditQueryType } from '@/__generated__/profileEditQuery.graphql';
+import { useRetryKey } from '@/app/components/shared';
+import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { routes } from '@/lib/routes';
 import { profileRuleSchema } from './profile-contract';
 import { EDIT_PROFILE_TITLE, EditProfileForm } from './profile-edit-form';
-import { useProfile } from './use-profiles';
+import { ProfilePageBoundary, ProfileUnavailableError } from './profile-page-boundary';
+import { toProfile } from './profile-record';
+
+const profileEditQuery = graphql`
+  query profileEditQuery($id: ID!) {
+    mdmProfile(id: $id) {
+      ...profileRecord_profile
+    }
+  }
+`;
 
 export function EditProfile({ id }: { id: string }) {
-  const query = useProfile(id);
-  const back = useSafeBack(routes.monitoring.profile(id));
-  useTrackOpenView(query.data ? { type: MDM_PROFILE_CONTEXT_KIND, id: query.data.id, label: query.data.name } : null, {
-    loading: query.isPending,
-  });
-
-  // A new key when the profile lands (`useProfileForm`).
-  if (query.isPending) return <EditProfileForm key={`${id}:loading`} id={id} record={null} />;
-  // A rule this build does not know (a new severity) cannot be shown in the form, so it is not edited here.
-  const rule = query.data && profileRuleSchema.safeParse(query.data.incidentRule);
-  if (query.data && rule?.success)
-    return <EditProfileForm key={`${id}:ready`} id={id} record={{ profile: query.data, rule: rule.data }} />;
   return (
-    <PageLayout title={EDIT_PROFILE_TITLE} backButton={{ label: 'Configuration Profile', onClick: back }}>
-      <SectionLoadError
-        message={query.isError ? "Couldn't load the configuration profile." : 'Configuration profile unavailable.'}
-        onRetry={() => void query.refetch()}
-      />
-    </PageLayout>
+    <ProfilePageBoundary
+      title={EDIT_PROFILE_TITLE}
+      back={{ label: 'Configuration Profile', href: routes.monitoring.profile(id) }}
+      message="Couldn't load the configuration profile."
+      resetKey={id}
+    >
+      <EditProfileIsland id={id} />
+    </ProfilePageBoundary>
   );
+}
+
+function EditProfileIsland({ id }: { id: string }) {
+  return (
+    <LoadingSuspense label="Loading configuration profile">
+      <EditProfileReader id={id} />
+    </LoadingSuspense>
+  );
+}
+
+function EditProfileReader({ id }: { id: string }) {
+  if (useLoadingScope()) return <EditProfileForm id={id} record={null} />;
+  return <EditProfileLive id={id} />;
+}
+
+function EditProfileLive({ id }: { id: string }) {
+  const retryKey = useRetryKey();
+  const changed = useListRefreshEpoch('mdmProfiles');
+  const { mdmProfile } = useLazyLoadQuery<ProfileEditQueryType>(
+    profileEditQuery,
+    { id },
+    { fetchPolicy: 'store-and-network', fetchKey: `${retryKey}:${changed}` },
+  );
+  const profile = mdmProfile ? toProfile(mdmProfile) : null;
+  // A rule this build does not know (a new severity) cannot be shown in the form, so it is not edited here.
+  const rule = profile && profileRuleSchema.safeParse(profile.incidentRule);
+  if (!profile || !rule?.success) throw new ProfileUnavailableError();
+  // Keyed: a new id on the same route is a new form, not the last profile's unsaved edits on the new one.
+  return <EditProfileForm key={id} id={id} record={{ profile, rule: rule.data }} />;
 }

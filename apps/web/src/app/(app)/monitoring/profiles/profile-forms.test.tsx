@@ -1,11 +1,13 @@
 import { act, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { asInstant } from '@/lib/graphql-scalars';
 import type { ProfileIncidentRule } from './profile-contract';
-import { CreateProfile } from './profile-create';
-import { ProfileDetail } from './profile-detail';
-import { EditProfile } from './profile-edit';
+import { CreateProfileForm } from './profile-create-form';
+import { ProfileDetailContent } from './profile-detail-content';
+import { EditProfileForm } from './profile-edit-form';
 import { ProfileIncidentFields } from './profile-incident-fields';
+import type { Profile } from './profile-record';
 
 const spies = vi.hoisted(() => ({
   create: vi.fn(),
@@ -24,15 +26,15 @@ const incidentRule: ProfileIncidentRule = {
   ticketAssigneeId: null,
 };
 
-const testProfile = {
+const testProfile: Profile = {
   id: 'profile-1',
   name: 'Clipboard',
   organizationIds: ['customer-1'],
   incidentRule: { ...incidentRule, createTicket: false },
   payload: '<Replace/>',
   locUris: [],
-  createdAt: '2026-12-08T22:00:00Z',
-  createdBy: null,
+  createdAt: asInstant('2026-12-08T22:00:00Z'),
+  createdBy: 'user-1',
   verified: 2,
   verifying: 0,
   pending: 1,
@@ -110,14 +112,14 @@ vi.mock('@/app/components/shared/confirm-dialog', () => ({
 vi.mock('@/app/hooks/use-users-by-id', () => ({ useUsersById: () => ({ users: new Map() }) }));
 vi.mock('@/app/(app)/mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => undefined }));
 vi.mock('./profile-device-results', () => ({ ProfileDeviceResults: () => null }));
-vi.mock('./use-profiles', () => ({
-  useProfile: () => ({ data: testProfile, isPending: false }),
-  useUpdateProfile: () => ({ mutateAsync: spies.updateProfile, isPending: false }),
-  useDeleteProfile: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  useCreateProfile: () => ({ mutateAsync: spies.create, isPending: false }),
-  useProfileCustomers: () => ({ data: [{ value: 'customer-1', label: 'Customer A' }] }),
-  useProfileCustomerDeviceCounts: () => ({}),
-  useProfileDefaults: () => ({ data: incidentRule }),
+vi.mock('./use-profile-mutations', () => ({
+  useUpdateProfile: () => ({ commit: spies.updateProfile, isPending: false }),
+  useDeleteProfile: () => ({ commit: vi.fn(), isPending: false }),
+  useCreateProfile: () => ({ commit: spies.create, isPending: false }),
+}));
+vi.mock('./use-profile-customers', () => ({
+  useProfileCustomers: () => ({ options: [{ value: 'customer-1', label: 'Customer A' }], isLoading: false }),
+  useProfileCustomerDeviceCounts: () => new Map(),
 }));
 
 describe('Windows MDM profile forms', () => {
@@ -184,7 +186,9 @@ describe('Windows MDM profile forms', () => {
   });
 
   it('announces an invalid customer selection and moves to the invalid field', async () => {
-    act(() => root.render(<CreateProfile draft={{ name: 'Camera', payload: '<Replace/>' }} />));
+    act(() =>
+      root.render(<CreateProfileForm defaults={incidentRule} draft={{ name: 'Camera', payload: '<Replace/>' }} />),
+    );
     await act(async () => button('Save Profile').click());
     expect(spies.toast).toHaveBeenCalledWith(expect.objectContaining({ description: 'Select at least one customer.' }));
     expect(spies.scroll).toHaveBeenCalledOnce();
@@ -199,7 +203,12 @@ describe('Windows MDM profile forms', () => {
     });
     spies.create.mockReturnValue(saved);
     act(() =>
-      root.render(<CreateProfile draft={{ name: 'Camera', payload: '<Replace/>', organizationIds: ['customer-1'] }} />),
+      root.render(
+        <CreateProfileForm
+          defaults={incidentRule}
+          draft={{ name: 'Camera', payload: '<Replace/>', organizationIds: ['customer-1'] }}
+        />,
+      ),
     );
 
     expect(container.querySelector('form button[type="submit"]')).not.toBeNull();
@@ -215,7 +224,10 @@ describe('Windows MDM profile forms', () => {
   it('refuses a file that is not XML before it reaches the API', async () => {
     act(() =>
       root.render(
-        <CreateProfile draft={{ name: 'Camera', payload: '<Replace><Item>', organizationIds: ['customer-1'] }} />,
+        <CreateProfileForm
+          defaults={incidentRule}
+          draft={{ name: 'Camera', payload: '<Replace><Item>', organizationIds: ['customer-1'] }}
+        />,
       ),
     );
     expect(container.textContent).toContain("Can't add this profile");
@@ -227,7 +239,14 @@ describe('Windows MDM profile forms', () => {
 
   it('edits the customers and the incident rule, and keeps the name and the file as they are', async () => {
     spies.updateProfile.mockResolvedValue({});
-    await act(async () => root.render(<EditProfile id={testProfile.id} />));
+    await act(async () =>
+      root.render(
+        <EditProfileForm
+          id={testProfile.id}
+          record={{ profile: testProfile, rule: { ...incidentRule, createTicket: false } }}
+        />,
+      ),
+    );
     expect(container.querySelector<HTMLInputElement>('input[name="name"]')?.readOnly).toBe(true);
     expect(container.querySelector<HTMLTextAreaElement>('textarea[name="payload"]')?.readOnly).toBe(true);
     expect(button('Upload .xml').disabled).toBe(true);
@@ -241,7 +260,7 @@ describe('Windows MDM profile forms', () => {
   });
 
   it('asks before deleting, saying how many devices are asked to drop the setting', async () => {
-    await act(async () => root.render(<ProfileDetail id={testProfile.id} />));
+    await act(async () => root.render(<ProfileDetailContent id={testProfile.id} profile={testProfile} />));
     expect(container.textContent).not.toContain('Download .xml');
     await act(async () => button('Delete Profile').click());
     const dialog = container.querySelector('[role="dialog"]');

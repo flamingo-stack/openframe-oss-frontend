@@ -1,5 +1,5 @@
 import type { MingoQuickAction } from '@flamingo-stack/openframe-frontend-core/components/chat';
-import { routes } from '@/lib/routes';
+import { type MonitoringTab, routes } from '@/lib/routes';
 
 export const OPEN_PROFILE_COMPOSER = 'openframeQuickAction:windows-mdm-create-profile';
 export const CHECK_PROFILE_FILE = 'openframeQuickAction:windows-mdm-check-file';
@@ -8,7 +8,21 @@ export const CHECK_PROFILE_FILE_REQUEST =
 
 const FIRST_REPEATED_ACTION_SUFFIX = 2;
 
-export type ProfileQuickActionPage = 'list' | 'new' | 'detail';
+export type ProfileQuickActionPage = 'list' | 'new' | 'edit' | 'detail';
+
+const CHECK_FILE_ACTION: MingoQuickAction = {
+  id: 'mdm-check-profile-file',
+  label: 'Check this file',
+  prompt: CHECK_PROFILE_FILE,
+  variant: 'outline',
+};
+const EXPLAIN_SETTING_ACTION: MingoQuickAction = {
+  id: 'mdm-explain-setting',
+  label: 'Explain a setting',
+  prompt:
+    'Ask me which Windows setting (LocURI), then explain what it does, which Windows editions apply it and the risk of changing it.',
+  variant: 'outline',
+};
 
 const profileQuickActions: Record<ProfileQuickActionPage, readonly MingoQuickAction[]> = {
   list: [
@@ -35,15 +49,11 @@ const profileQuickActions: Record<ProfileQuickActionPage, readonly MingoQuickAct
   ],
   new: [
     { id: 'mdm-write-profile', label: 'Write it with Mingo', prompt: OPEN_PROFILE_COMPOSER, variant: 'outline' },
-    { id: 'mdm-check-profile-file', label: 'Check this file', prompt: CHECK_PROFILE_FILE, variant: 'outline' },
-    {
-      id: 'mdm-explain-setting',
-      label: 'Explain a setting',
-      prompt:
-        'Ask me which Windows setting (LocURI), then explain what it does, which Windows editions apply it and the risk of changing it.',
-      variant: 'outline',
-    },
+    CHECK_FILE_ACTION,
+    EXPLAIN_SETTING_ACTION,
   ],
+  // A saved profile's file is read-only: no new profile is written from here.
+  edit: [CHECK_FILE_ACTION, EXPLAIN_SETTING_ACTION],
   detail: [
     {
       id: 'mdm-explain-failure',
@@ -63,10 +73,15 @@ const profileQuickActions: Record<ProfileQuickActionPage, readonly MingoQuickAct
 
 export function profileQuickActionPage(pathname: string, tab: string | null): ProfileQuickActionPage | undefined {
   const path = pathname.replace(/\/$/, '');
-  if (path === routes.monitoring.profileNew || path === routes.monitoring.profileEditPath) return 'new';
+  if (path === routes.monitoring.profileNew) return 'new';
+  if (path === routes.monitoring.profileEditPath) return 'edit';
   if (path === routes.monitoring.profileDetails) return 'detail';
-  if (path === routes.monitoring.root() && tab === 'profiles') return 'list';
+  if (path === routes.monitoring.root() && tab === ('profiles' satisfies MonitoringTab)) return 'list';
   return undefined;
+}
+
+function labelKey(label: string): string {
+  return label.trim().toLowerCase();
 }
 
 export function withProfileQuickActions(
@@ -74,12 +89,12 @@ export function withProfileQuickActions(
   page: ProfileQuickActionPage | undefined,
 ): MingoQuickAction[] {
   if (!page) return actions;
-  const labels = new Set(actions.map(action => action.label.trim().toLowerCase()));
+  const labels = new Set(actions.map(action => labelKey(action.label)));
   const scopedActions = profileQuickActions[page].map(action => {
-    if (!labels.has(action.label.toLowerCase())) return action;
+    if (!labels.has(labelKey(action.label))) return action;
     const qualifier = `${action.label} (Windows MDM)`;
     let label = qualifier;
-    for (let suffix = FIRST_REPEATED_ACTION_SUFFIX; labels.has(label.toLowerCase()); suffix += 1) {
+    for (let suffix = FIRST_REPEATED_ACTION_SUFFIX; labels.has(labelKey(label)); suffix += 1) {
       label = `${qualifier} ${suffix}`;
     }
     return { ...action, label };

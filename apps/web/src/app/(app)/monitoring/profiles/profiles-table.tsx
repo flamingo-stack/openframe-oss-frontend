@@ -1,198 +1,137 @@
 'use client';
 
+import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { SearchIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import {
-  type ColumnDef,
-  Input,
-  PageLayout,
-  Tag,
-  TruncateText,
-  useDataTable,
-} from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { Input, PageLayout, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import {
   CURSOR_PAGER_KEYS,
+  type CursorPagerVariables,
   prefixedParamName,
   useApiParams,
   useCursorPager,
+  type UseCursorPagerReturn,
 } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
-import { INCIDENT_SEVERITY_LABELS, labelOf } from '@/app/(app)/incidents/utils/incident-labels';
-import { multiColumnFilter } from '@/app/(app)/software/components/shared/column-filters';
-import type { AvatarOption } from '@/app/(app)/tickets/hooks/use-ticket-options';
-import { SectionLoadError } from '@/app/components/shared';
-import { LiveTable } from '@/app/components/shared/live-table';
-import { openRowColumn } from '@/app/components/shared/open-row-column';
-import { liveColumnMeta } from '@/app/components/shared/table-column-layout';
-import { useTableGrid } from '@/app/components/shared/table-layout-scope';
-import { useAutoRefresh } from '@/app/hooks/use-auto-refresh';
+import { useMemo } from 'react';
+import { graphql, useLazyLoadQuery } from 'react-relay';
+import type { profilesTableQuery as ProfilesTableQueryType } from '@/__generated__/profilesTableQuery.graphql';
+import { ContentErrorBoundary, NO_ITEMS, useRetryKey } from '@/app/components/shared';
+import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
+import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
+import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
+import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useSearchParam } from '@/app/hooks/use-search-param';
-import { EMPTY_VALUE } from '@/lib/empty-value';
-import { formatDate } from '@/lib/format-date';
-import { pluralNoun } from '@/lib/pluralize';
+import { MdmProfileStatus } from '@/generated/schema-enums';
+import { knownValues } from '@/lib/exhaustive-map';
+import { useListRefreshEpoch } from '@/lib/list-refresh';
+import { PAGED_LISTS } from '@/lib/paged-lists';
 import { routes } from '@/lib/routes';
-import { PROFILE_STATUSES } from './profile-contract';
-import { profileDeviceTotal } from './profile-metrics';
-import { type ProfileListItem, useProfileCustomers, useProfilesPage } from './use-profiles';
+import { toProfileListItem } from './profile-row';
+import { PROFILES_PAGE_SIZE, type ProfilesFilter, ProfilesRows } from './profiles-rows';
 
-const PAGE_SIZE = 20;
+/**
+ * One page of profiles per request, searched and filtered by the server, its cursor in the URL (no `@connection`: a
+ * cursor from a link must read exactly its page). Pages back on the server (`last` / `before`).
+ */
+const profilesTableQuery = graphql`
+  query profilesTableQuery(
+    $search: String
+    $filter: MdmProfileFilterInput
+    $first: Int
+    $after: String
+    $last: Int
+    $before: String
+  ) {
+    mdmProfilesConnection(
+      platform: WINDOWS
+      search: $search
+      filter: $filter
+      first: $first
+      after: $after
+      last: $last
+      before: $before
+    ) {
+      edges {
+        node {
+          ...profileRow_profile
+        }
+      }
+      pageInfo {
+        hasNextPage
+        hasPreviousPage
+        startCursor
+        endCursor
+      }
+      filteredCount
+      organizationIds
+    }
+  }
+`;
+
+/** The auto-refresh interval's prefix (`profilesRefresh`), kept across a tab switch as the other tabs keep theirs. */
 const REFRESH_PREFIX = 'profiles';
 const PAGER_PREFIX = 'profileConnection';
-const PROFILES_PAGER_PARAMS = CURSOR_PAGER_KEYS.flatMap(key => [
-  prefixedParamName(PAGER_PREFIX, key),
-  prefixedParamName(REFRESH_PREFIX, key),
-]);
-export const PROFILES_RESET_PARAMS = [...PROFILES_PAGER_PARAMS, 'profilesCustomers', 'profilesStatuses'];
+/** The pager's keys (`profileConnectionCursor`, …) and the filters: the page's tab switch clears them. */
+const PROFILES_PAGER_PARAMS = CURSOR_PAGER_KEYS.map(key => prefixedParamName(PAGER_PREFIX, key));
+const CUSTOMERS_PARAM = 'profilesCustomers';
+const STATUSES_PARAM = 'profilesStatuses';
+export const PROFILES_RESET_PARAMS = [...PROFILES_PAGER_PARAMS, CUSTOMERS_PARAM, STATUSES_PARAM];
 
-const CUSTOMERS_FILTER = 'customers';
-const STATUS_FILTER = 'status';
-const EMPTY_PROFILE_ROWS: ProfileListItem[] = [];
-
-/** A row the table holds while the list is read (`loadingPlaceholderRows`): an id and nothing else. */
-function isPlaceholder(profile: ProfileListItem): boolean {
-  return profile.incidentRule === undefined;
+interface ProfilesQuery {
+  search: string;
+  filter: ProfilesFilter;
 }
 
-function ProfileStatusCell({ profile }: { profile: ProfileListItem }) {
-  if (isPlaceholder(profile)) return <Tag label="" loading />;
-  const total = profileDeviceTotal(profile);
-  if (!total) return <span className="text-ods-text-secondary text-h6">No devices</span>;
-  return (
-    <span className="flex min-w-0 items-center gap-[var(--spacing-system-xs)]">
-      {profile.failed > 0 && <Tag label={`${profile.failed} Failed`} variant="error" />}
-      <span className={profile.failed > 0 ? 'text-ods-text-secondary text-h6' : undefined}>
-        {profile.verified}/{total} verified
-      </span>
-    </span>
-  );
+interface ProfilesPageProps {
+  query: ProfilesQuery;
+  pager: UseCursorPagerReturn;
+  /** Deferred with the query: they lag the URL while the next page is read, so the page on screen stays. */
+  pageVariables: CursorPagerVariables;
+  isPending: boolean;
+  /** The URL's filter, live: the funnels show it at once, while the page on screen is still the deferred one's. */
+  liveFilter: ProfilesFilter;
+  onFilterChange: (next: ProfilesFilter) => void;
 }
 
-function makeColumns(customers: readonly AvatarOption[]): ColumnDef<ProfileListItem>[] {
-  const customerNames = new Map(customers.map(({ value, label }) => [value, label]));
-  return [
-    {
-      id: 'name',
-      enableHiding: false,
-      header: 'Name',
-      size: 260,
-      accessorKey: 'name',
-      cell: ({ row }) => <TruncateText>{row.original.name}</TruncateText>,
-    },
-    {
-      id: CUSTOMERS_FILTER,
-      header: 'Customers',
-      size: 170,
-      meta: liveColumnMeta(
-        { id: CUSTOMERS_FILTER, header: 'Customers', width: 'w-[170px]' },
-        {
-          filter: { options: customers.map(({ value, label }) => ({ id: value, label, value })) },
-        },
-      ),
-      cell: ({ row }) => {
-        if (isPlaceholder(row.original)) return <TruncateText>{''}</TruncateText>;
-        const ids = row.original.organizationIds;
-        const label = ids.length === 1 ? customerNames.get(ids[0]) : undefined;
-        return <TruncateText>{label ?? `${ids.length} ${pluralNoun(ids.length, 'customer')}`}</TruncateText>;
-      },
-    },
-    {
-      id: 'severity',
-      header: 'Severity',
-      size: 110,
-      cell: ({ row: { original } }) =>
-        isPlaceholder(original) ? (
-          <TruncateText>{''}</TruncateText>
-        ) : original.incidentRule.createIncident ? (
-          labelOf(INCIDENT_SEVERITY_LABELS, original.incidentRule.severity)
-        ) : (
-          EMPTY_VALUE
-        ),
-    },
-    {
-      id: STATUS_FILTER,
-      header: 'Status',
-      size: 200,
-      meta: liveColumnMeta(
-        { id: STATUS_FILTER, header: 'Status', width: 'flex-1 min-w-0' },
-        {
-          filter: { options: PROFILE_STATUSES.map(({ label, value }) => ({ id: value, label, value })) },
-        },
-      ),
-      cell: ({ row }) => <ProfileStatusCell profile={row.original} />,
-    },
-    {
-      id: 'added',
-      header: 'Added',
-      size: 110,
-      cell: ({ row }) => formatDate(row.original.createdAt),
-    },
-    openRowColumn({ id: 'open', width: 'w-12 shrink-0 flex-none', align: 'right' }, profile => ({
-      label: `Open ${profile.name} in a new tab`,
-      href: routes.monitoring.profile(profile.id),
-    })),
-  ];
-}
-
+/** The Configuration Profiles tab: search, the Customers and Status filters, and the profiles one page at a time. */
 export function ProfilesTable() {
   const router = useRouter();
   // The Monitoring page owns `search` across its tabs (a tab switch clears it), so the box writes it to the URL. A
-  // search drops the tab's cursor in the same write.
+  // search or a filter drops the tab's cursor in the same write.
   const { params, setParams } = useApiParams(
     {
       search: { type: 'string', default: '' },
-      profilesCustomers: { type: 'array', default: [] },
-      profilesStatuses: { type: 'array', default: [] },
+      [CUSTOMERS_PARAM]: { type: 'array', default: [] },
+      [STATUSES_PARAM]: { type: 'array', default: [] },
     },
     { resetKeys: PROFILES_PAGER_PARAMS, resetHistory: 'push' },
   );
   const { search, setSearch } = useSearchParam(params.search, value => setParams({ search: value }), 300);
-  const statuses = PROFILE_STATUSES.map(({ value }) => value).filter(status =>
-    params.profilesStatuses.includes(status),
-  );
-  const { columnFilters, onColumnFiltersChange } = multiColumnFilter(
-    { [CUSTOMERS_FILTER]: params.profilesCustomers, [STATUS_FILTER]: statuses },
-    next => setParams({ profilesCustomers: next.customers, profilesStatuses: next.status }),
+  const customers = params[CUSTOMERS_PARAM];
+  const statuses = params[STATUSES_PARAM];
+  // Memoized for its identity, not for speed: `useDeferredQuery` tells a pending refetch by comparing references.
+  const filter = useMemo<ProfilesFilter>(
+    () => ({ organizationIds: customers, statuses: knownValues(MdmProfileStatus, statuses) }),
+    [customers, statuses],
   );
   const pager = useCursorPager({
     prefix: PAGER_PREFIX,
-    pageSize: PAGE_SIZE,
-    serverPrev: true,
-    resetOn: JSON.stringify(params),
+    pageSize: PROFILES_PAGE_SIZE,
+    ...PAGED_LISTS.mdmProfiles,
+    resetOn: JSON.stringify([params.search, filter]),
   });
-  const refresh = useAutoRefresh({ prefix: REFRESH_PREFIX });
-  const query = useProfilesPage(
-    {
-      ...pager.variables,
-      search: params.search.trim(),
-      filter: { organizationIds: params.profilesCustomers, statuses },
-    },
-    refresh.queryInterval,
+  // A pasted name can carry invisible spaces; the server matches what is left.
+  const { deferredFilters, deferredSearch, deferredPage, isPending } = useDeferredQuery(
+    filter,
+    params.search.trim(),
+    pager.variables,
   );
-  const grid = useTableGrid('mdm-profiles');
-  const customers = useProfileCustomers(query.data?.organizationIds ?? []);
-  const columns = makeColumns(customers.data ?? []);
-  const { cursor, dropCursor } = pager;
-  const emptyPage = query.data?.rows.length === 0;
-  useEffect(() => {
-    if (cursor && emptyPage) dropCursor();
-  }, [cursor, dropCursor, emptyPage]);
-  const table = useDataTable({
-    data: query.data?.rows ?? EMPTY_PROFILE_ROWS,
-    columns,
-    getRowId: row => row.id,
-    state: { columnFilters },
-    onColumnFiltersChange,
-  });
-
   return (
     <PageLayout
       title="Configuration Profiles"
       actions={[{ label: 'Add Profile', variant: 'accent', onClick: () => router.push(routes.monitoring.profileNew) }]}
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
     >
-      {query.isError && (
-        <SectionLoadError message="Couldn't load configuration profiles." onRetry={() => void query.refetch()} />
-      )}
       <Input
         userValue
         aria-label="Search configuration profiles"
@@ -201,29 +140,96 @@ export function ProfilesTable() {
         onChange={event => setSearch(event.target.value)}
         startAdornment={<SearchIcon />}
       />
-      {query.isPending ? (
-        <LiveTable
-          columns={columns}
-          pageSize={PAGE_SIZE}
-          itemName="result"
-          pager={null}
-          refresh={refresh.control}
-          {...grid}
-        />
-      ) : (
-        query.data && (
-          <LiveTable
-            table={table}
-            pageSize={PAGE_SIZE}
-            itemName="result"
-            totalCount={query.data.filteredCount}
-            pager={pager.footerProps(query.data.pageInfo)}
-            refresh={refresh.control}
-            rowHref={row => routes.monitoring.profile(row.id)}
-            {...grid}
+      <ContentErrorBoundary
+        message="Couldn't load configuration profiles."
+        resetKey={JSON.stringify([deferredSearch, deferredFilters])}
+      >
+        <StaleCursorBoundary cursor={readCursor(deferredPage)} onStaleCursor={pager.dropCursor}>
+          <ProfilesLoading
+            query={{ search: deferredSearch, filter: deferredFilters }}
+            liveFilter={filter}
+            pager={pager}
+            pageVariables={deferredPage}
+            isPending={isPending}
+            onFilterChange={next =>
+              setParams({ [CUSTOMERS_PARAM]: [...next.organizationIds], [STATUSES_PARAM]: [...next.statuses] })
+            }
           />
-        )
-      )}
+        </StaleCursorBoundary>
+      </ContentErrorBoundary>
     </PageLayout>
+  );
+}
+
+/** The rows' loading boundary, the whole output of its own component (the loading standard). */
+function ProfilesLoading(props: ProfilesPageProps) {
+  return (
+    <LoadingSuspense label="Loading configuration profiles">
+      <ProfilesReader {...props} />
+    </LoadingSuspense>
+  );
+}
+
+function ProfilesReader(props: ProfilesPageProps) {
+  // The loaded table's row above the rows: the pager waiting and the auto-refresh picker.
+  const controls = useLoadingPagedTable(REFRESH_PREFIX);
+  if (useLoadingScope()) {
+    return (
+      <ProfilesRows
+        page={{ rows: NO_ITEMS, totalCount: 0, customerIds: NO_ITEMS, ...controls }}
+        filter={props.liveFilter}
+        onFilterChange={props.onFilterChange}
+        isPending={false}
+        loading
+      />
+    );
+  }
+  return <ProfilesQueryReader {...props} />;
+}
+
+function ProfilesQueryReader({
+  query,
+  liveFilter,
+  pager,
+  pageVariables,
+  isPending,
+  onFilterChange,
+}: ProfilesPageProps) {
+  const retryKey = useRetryKey();
+  // A profile saved, deleted or retried here, or changed by Mingo: the page is read again.
+  const changed = useListRefreshEpoch('mdmProfiles');
+  const variables = {
+    search: query.search || null,
+    filter: { organizationIds: [...query.filter.organizationIds], statuses: [...query.filter.statuses] },
+    ...pageVariables,
+  };
+  const data = useLazyLoadQuery<ProfilesTableQueryType>(profilesTableQuery, variables, {
+    fetchPolicy: 'store-and-network',
+    fetchKey: `${retryKey}:${changed}`,
+  });
+  const refetch = useRefetchPage<ProfilesTableQueryType>(profilesTableQuery, variables);
+  const { edges, pageInfo, filteredCount, organizationIds } = data.mdmProfilesConnection;
+  const paged = usePagedTable({
+    pager,
+    pageInfo,
+    rowCount: edges.length,
+    prefix: REFRESH_PREFIX,
+    refetch,
+    isPending,
+  });
+  return (
+    <ProfilesRows
+      page={{
+        rows: edges.map(({ node }) => toProfileListItem(node)),
+        totalCount: filteredCount,
+        customerIds: organizationIds,
+        pager: paged.pager,
+        refresh: paged.refresh,
+      }}
+      filter={liveFilter}
+      onFilterChange={onFilterChange}
+      isPending={isPending}
+      loading={false}
+    />
   );
 }

@@ -37,6 +37,7 @@ export function useMingoContextMemory(): MingoContextMemory {
   const openViewPending = useMingoContextStore(s => s.openViewPending);
   const profilesGate = useWindowsMdmProfilesGate();
 
+  // Memoized for its identity, not for speed: `items` below is memoized on it for the lib's strip.
   const views = useMemo(() => (openView ? [openView, ...recentViews] : recentViews), [openView, recentViews]);
   // Until the profiles flag answers, a memory that holds a profile is drawn in its loading form: listing the rest
   // first would add the profile a moment later and shift the strip.

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { INCIDENT_SEVERITY_LABELS, labelOf } from '@/app/(app)/incidents/utils/incident-labels';
 import { TICKET_STATUS_KIND } from '@/app/(app)/tickets/utils/ticket-statistics';
 import { MdmProfileSeverity, MdmProfileStatus } from '@/generated/schema-enums';
+import { rawIdOfType } from '@/lib/relay-id';
 
 const MAX_PROFILE_NAME_LENGTH = 255;
 /** The API's cap on a profile's SyncML, in UTF-8 bytes (1.5 MiB). */
@@ -18,34 +19,6 @@ export function stripXmlDeclaration(payload: string): string {
 /** Measured as the API measures it: UTF-8 bytes of the payload that is sent. */
 export function isProfileTooLarge(payload: string): boolean {
   return new TextEncoder().encode(stripXmlDeclaration(payload)).length > MAX_PROFILE_BYTES;
-}
-
-export const MDM_PROFILES_QUERY_KEY = ['mdm-profiles'] as const;
-
-/**
- * Every profile read's key: a delete or a retry finds a profile's reads by these prefixes; only `devicesPageStatuses` reads a key's layout.
- * The customer reads sit outside `all` on purpose: a profile change does not change a customer's name or devices.
- */
-export const profileKeys = {
-  all: MDM_PROFILES_QUERY_KEY,
-  list: [...MDM_PROFILES_QUERY_KEY, 'list'] as const,
-  defaults: [...MDM_PROFILES_QUERY_KEY, 'defaults'] as const,
-  profile: (id: string) => [...MDM_PROFILES_QUERY_KEY, 'profile', id] as const,
-  /** Every page and status filter of one profile's device results. */
-  devices: (profileId: string) => [...MDM_PROFILES_QUERY_KEY, 'devices', profileId] as const,
-  devicesPage: (profileId: string, statuses: readonly MdmProfileStatus[], after: string | null) =>
-    [...MDM_PROFILES_QUERY_KEY, 'devices', profileId, statuses, after] as const,
-  machine: (machineId: string) => [...MDM_PROFILES_QUERY_KEY, 'machine', machineId] as const,
-  incidents: (machineIds: readonly string[]) => [...MDM_PROFILES_QUERY_KEY, 'incidents', machineIds] as const,
-  customers: (organizationIds: readonly string[]) => ['mdm-profile-customers', organizationIds] as const,
-  customerDeviceCounts: (organizationIds: readonly string[]) =>
-    ['mdm-profile-customer-device-counts', organizationIds] as const,
-};
-
-/** The status filter of a `profileKeys.devicesPage` key: a retry patches every page of the profile under its filter. */
-export function devicesPageStatuses(key: readonly unknown[]): readonly unknown[] {
-  const statuses = key[profileKeys.devices('').length];
-  return Array.isArray(statuses) ? statuses : [];
 }
 
 export const profileRuleSchema = z.object({
@@ -83,7 +56,7 @@ export type ProfileIncidentRule = z.infer<typeof profileRuleSchema>;
 export function profileRuleInput(rule: ProfileIncidentRule): ProfileIncidentRule {
   // Tickets come from incidents: the form shows them on only with both switches on, and the API refuses a rule that
   // asks for tickets without incidents.
-  if (rule.createIncident && rule.createTicket) return rule;
+  if (opensTickets(rule)) return rule;
   return { ...rule, createTicket: false, ticketStatusId: null, ticketAssigneeId: null };
 }
 
@@ -97,7 +70,7 @@ export function profileTicketSummary(
   rule: { createIncident: boolean; createTicket: boolean },
   names?: { status: string | null; assignee: string | null },
 ): string {
-  if (!rule.createIncident || !rule.createTicket) return 'Off';
+  if (!opensTickets(rule)) return 'Off';
   if (!names) return 'On';
   return ['On', names.status, names.assignee ?? 'Unassigned'].filter(Boolean).join(' · ');
 }
@@ -105,15 +78,34 @@ export function profileTicketSummary(
 export type ProfileAssignment = z.infer<typeof profileAssignmentSchema>;
 export type ProfileForm = z.infer<typeof profileFormSchema>;
 
-export const PROFILE_STATUSES = [
-  { value: MdmProfileStatus.VERIFIED, label: 'Verified' },
-  { value: MdmProfileStatus.VERIFYING, label: 'Verifying' },
-  { value: MdmProfileStatus.PENDING, label: 'Pending' },
-  { value: MdmProfileStatus.FAILED, label: 'Failed' },
-] as const;
+/** Each status's label, in the order the Status filters list them. */
+export const PROFILE_STATUS_LABELS = {
+  VERIFIED: 'Verified',
+  VERIFYING: 'Verifying',
+  PENDING: 'Pending',
+  FAILED: 'Failed',
+} as const satisfies Record<MdmProfileStatus, string>;
+
+export const PROFILE_STATUS_FILTER_OPTIONS = Object.entries(PROFILE_STATUS_LABELS).map(([value, label]) => ({
+  id: value,
+  label,
+  value,
+}));
+
+/** Tickets come from incidents: a rule opens one only with both switches on. */
+export function opensTickets(rule: { createIncident: boolean; createTicket: boolean }): boolean {
+  return rule.createIncident && rule.createTicket;
+}
 
 export function isProfileRetryAvailable(status: string, profileId: string | null | undefined): boolean {
   return status === MdmProfileStatus.FAILED && Boolean(profileId);
+}
+
+/** The status with this id, whether the id is the stored one or the global one. */
+export function findTicketStatus<T extends { id: string }>(statuses: readonly T[], id: string | null): T | undefined {
+  if (!id) return undefined;
+  const rawId = rawIdOfType('TicketStatusDefinition', id);
+  return statuses.find(status => rawIdOfType('TicketStatusDefinition', status.id) === rawId);
 }
 
 export function getTicketStatusId(

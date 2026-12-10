@@ -8,7 +8,7 @@ import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { routes } from '@/lib/routes';
 import { isProfileRetryAvailable } from './profile-contract';
 import type { ProfileResultRow } from './profile-result-row';
-import { useRetryProfile } from './use-profiles';
+import { useRetryProfile } from './use-profile-mutations';
 
 const MENU_ICON = 'size-6 text-ods-text-secondary';
 
@@ -20,7 +20,7 @@ export function ProfileDeviceRowActions({ row }: { row: ProfileResultRow }) {
 
   async function retryProfile(id: string) {
     try {
-      await retry.mutateAsync({ profileId: id, machineId });
+      await retry.commit({ profileId: id, machineId });
       toast({ title: 'Profile retry requested', variant: 'success' });
     } catch (error) {
       toast({ title: 'Could not retry the profile', description: getRelayErrorMessage(error), variant: 'destructive' });

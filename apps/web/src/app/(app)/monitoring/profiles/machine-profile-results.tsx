@@ -1,6 +1,11 @@
 'use client';
 
-import { TruncateText, useDataTable, type ColumnDef } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import {
+  type AutoRefreshControlProps,
+  type ColumnDef,
+  TruncateText,
+  useDataTable,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter } from 'next/navigation';
 import { LiveTable } from '@/app/components/shared/live-table';
 import { openRowColumn } from '@/app/components/shared/open-row-column';
@@ -10,9 +15,9 @@ import { routes } from '@/lib/routes';
 import { ProfileIncidentCell } from './profile-incident-cell';
 import type { ProfileResultRow } from './profile-result-row';
 import { ProfileStatusTag } from './profile-status-tag';
-import { type ProfileIncident, useProfileIncidents } from './use-profiles';
+import { type ProfileIncident, useProfileIncidents } from './use-profile-incidents';
 
-function machineColumns(incidents: ReadonlyMap<string, ProfileIncident> | undefined): ColumnDef<ProfileResultRow>[] {
+function machineColumns(incidents: ReadonlyMap<string, ProfileIncident>): ColumnDef<ProfileResultRow>[] {
   return [
     {
       id: 'profile',
@@ -40,10 +45,18 @@ function machineColumns(incidents: ReadonlyMap<string, ProfileIncident> | undefi
 const MACHINE_PROFILES_SKELETON_ROWS = 4;
 
 /** The device page's MDM tab: the profiles on one device. */
-export function MachineProfileResults({ rows, loading }: { rows?: ProfileResultRow[]; loading: boolean }) {
+export function MachineProfileResults({
+  rows,
+  loading,
+  refresh,
+}: {
+  rows?: ProfileResultRow[];
+  loading: boolean;
+  refresh: AutoRefreshControlProps | null;
+}) {
   const router = useRouter();
   const incidents = useProfileIncidents(rows?.some(row => row.incidentId) ? [rows[0].machineId] : []);
-  const columns = machineColumns(incidents.data);
+  const columns = machineColumns(incidents);
   const grid = useTableGrid('device-mdm-profiles');
   const table = useDataTable({ data: rows ?? [], columns, getRowId: row => row.key, enableSorting: false });
   if (loading)
@@ -52,6 +65,7 @@ export function MachineProfileResults({ rows, loading }: { rows?: ProfileResultR
         columns={columns}
         skeletonRows={MACHINE_PROFILES_SKELETON_ROWS}
         itemName="configuration profile"
+        refresh={refresh}
         {...grid}
       />
     );
@@ -60,6 +74,7 @@ export function MachineProfileResults({ rows, loading }: { rows?: ProfileResultR
       table={table}
       skeletonRows={MACHINE_PROFILES_SKELETON_ROWS}
       itemName="configuration profile"
+      refresh={refresh}
       // A row is not a link: its Incident cell is a link of its own, and an anchor cannot hold one.
       onRowClick={row => row.profileId && router.push(routes.monitoring.profile(row.profileId))}
       {...grid}
