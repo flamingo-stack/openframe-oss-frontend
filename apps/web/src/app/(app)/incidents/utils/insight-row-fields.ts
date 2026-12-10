@@ -1,4 +1,7 @@
 import { graphql } from 'react-relay';
+import type { userSummaryFields_user$key } from '@/__generated__/userSummaryFields_user.graphql';
+import { DELETED_EMPLOYEE_LABEL } from '@/app/components/shared/deleted-user';
+import { toUserSummary } from '@/graphql/users/user-summary-fields';
 
 /**
  * What a row of the Incidents table draws: the finding, the machine it is about,
@@ -18,6 +21,7 @@ import { graphql } from 'react-relay';
 export const insightRowFieldsFragment = graphql`
   fragment insightRowFields_insight on Insight @inline {
     id
+    insightGroupId
     title
     type
     severity
@@ -42,3 +46,25 @@ export const insightRowFieldsFragment = graphql`
     }
   }
 `;
+
+/** A `User` a record points at, as the page draws it. */
+export interface IncidentUser {
+  /** Raw `User.id` — what `assignInsight` and the note ownership check compare against. */
+  id: string;
+  name: string;
+  avatarUrl?: string;
+  /** DELETED / SELF_DELETED account, or one that no longer resolves at all. */
+  deleted: boolean;
+}
+
+/**
+ * `rawId` is the flat id the parent record carries (`assigneeId`, `authorId`)
+ * — the `User` node's own `id` is an opaque handle, not the value the
+ * mutations and the auth store speak. A null `ref` is a user the loader could
+ * not resolve any more: shown as deleted rather than as an opaque id.
+ */
+export function toIncidentUser(rawId: string, ref: userSummaryFields_user$key | null | undefined): IncidentUser {
+  if (!ref) return { id: rawId, name: DELETED_EMPLOYEE_LABEL, deleted: true };
+  const { name, avatarUrl, deleted } = toUserSummary(ref);
+  return { id: rawId, name, avatarUrl, deleted };
+}
