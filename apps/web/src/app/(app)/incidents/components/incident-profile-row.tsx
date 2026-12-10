@@ -7,9 +7,9 @@ import { useWindowsMdmProfilesGate } from '@/app/(app)/monitoring/profiles/use-w
 import { ContentErrorBoundary } from '@/app/components/shared';
 import { InfoCell } from '@/app/components/shared/info-cell';
 import { routes } from '@/lib/routes';
+import { useIncidentProfile } from '../hooks/use-incident-profile';
 import { SummaryCell } from './incident-summary-cell';
 import { SummaryRow } from './incident-summary-row';
-import { useIncidentProfile } from './use-incident-profile';
 
 /** The summary card's Profile strip on a profile's incident: the profile's name, linking to its page. */
 export function IncidentProfileRow({ incidentId }: { incidentId: string }) {

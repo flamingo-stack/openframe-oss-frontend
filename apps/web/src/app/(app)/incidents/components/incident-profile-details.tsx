@@ -4,8 +4,8 @@ import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/compone
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useWindowsMdmProfilesGate } from '@/app/(app)/monitoring/profiles/use-windows-mdm-profiles-gate';
 import { ContentErrorBoundary } from '@/app/components/shared';
+import { useIncidentProfile } from '../hooks/use-incident-profile';
 import { IncidentProfileSettingsTable } from './incident-profile-settings-table';
-import { useIncidentProfile } from './use-incident-profile';
 
 /** A profile incident's "Profile Details": each setting of the profile, with what the device last reported. */
 export function IncidentProfileDetails({ incidentId }: { incidentId: string }) {

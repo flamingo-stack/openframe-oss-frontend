@@ -2,7 +2,7 @@
 'use no memo';
 
 import { AlertTriangleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { Alert, Button, Input, Textarea } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { Alert, Button, Input, Textarea, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useEffect, useRef } from 'react';
 import { Controller, type UseFormReturn, useWatch } from 'react-hook-form';
 import { MAX_PROFILE_BYTES, PROFILE_TOO_LARGE, type ProfileForm } from './profile-contract';
@@ -42,6 +42,8 @@ export function ProfileFormFields({
     formState: { errors },
   } = form;
   const uploadInput = useRef<HTMLInputElement>(null);
+  // The lib's Button ignores the loading scope, and nothing may go into the form before what it starts from lands.
+  const loading = useLoadingScope();
 
   useEffect(() => registerProfileFileReader(() => getValues('payload')), [getValues]);
 
@@ -86,7 +88,7 @@ export function ProfileFormFields({
             type="button"
             variant="outline"
             size="small"
-            disabled={locked}
+            disabled={locked || loading}
             onClick={() => uploadInput.current?.click()}
           >
             Upload .xml

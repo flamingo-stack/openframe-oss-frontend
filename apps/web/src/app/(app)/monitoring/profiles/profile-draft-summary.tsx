@@ -29,7 +29,7 @@ export function ProfileDraftSummary({ draft }: { draft: ProfileDraft }) {
   const rows = [
     { label: 'Name', value: draft.name },
     {
-      label: settings.length === 1 ? 'Setting' : 'Settings',
+      label: pluralNoun(settings.length, 'Setting'),
       value: settings.length ? <ProfileSettingList settings={settings} /> : 'View in Profile Form',
     },
     { label: 'Customers', value: customers },

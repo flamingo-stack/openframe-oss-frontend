@@ -3,30 +3,25 @@
 
 import { LoadingWhen, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import type { UseFormReturn } from 'react-hook-form';
 import { useGenerateWithAiAction } from '@/app/(app)/mingo/hooks/use-generate-with-ai-action';
 import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
 import { DIALOG_INTENT } from '@/app/(app)/tickets/constants';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
-import {
-  LOADING_PROFILE_FORM,
-  type ProfileForm,
-  type ProfileIncidentRule,
-  profileFormSchema,
-} from './profile-contract';
+import type { ProfileForm, ProfileIncidentRule } from './profile-contract';
 import { ProfileFormFields, useInvalidProfileXml } from './profile-form';
 import { showProfileSaveError } from './profile-save-error';
+import { useProfileForm } from './use-profile-form';
 import { useProfileSubmit } from './use-profile-submit';
 import { useCreateProfile } from './use-profiles';
 
-const TITLE = 'New Profile';
+export const NEW_PROFILE_TITLE = 'New Profile';
 
 /**
- * The new-profile form, mounted once: while the incident defaults are read (`defaults` null) the same fields are drawn
- * in the loading scope, and the defaults (with Mingo's draft over them) fill them when they land (`values`).
+ * The new-profile form: the incident defaults with Mingo's draft over them. While the defaults are read (`defaults`
+ * null) the same page is drawn in the loading scope (`useProfileForm`).
  */
 export function CreateProfileForm({
   defaults,
@@ -40,18 +35,15 @@ export function CreateProfileForm({
   const { toast } = useToast();
   const create = useCreateProfile();
   const generateWithAi = useGenerateWithAiAction(DIALOG_INTENT.CREATE_PROFILE);
-  const form = useForm<ProfileForm>({
-    resolver: zodResolver(profileFormSchema),
-    defaultValues: LOADING_PROFILE_FORM,
-    values: defaults
-      ? {
-          name: draft?.name ?? '',
-          organizationIds: draft?.organizationIds ?? [],
-          payload: draft?.payload ?? '',
-          incidentRule: draft?.incidentRule ?? defaults,
-        }
-      : undefined,
-  });
+  const loaded: ProfileForm | undefined = defaults
+    ? {
+        name: draft?.name ?? '',
+        organizationIds: draft?.organizationIds ?? [],
+        payload: draft?.payload ?? '',
+        incidentRule: draft?.incidentRule ?? defaults,
+      }
+    : undefined;
+  const form: UseFormReturn<ProfileForm> = useProfileForm(loaded);
   const loading = defaults === null;
   const invalidXml = useInvalidProfileXml(form);
 
@@ -70,7 +62,7 @@ export function CreateProfileForm({
 
   return (
     <PageLayout
-      title={TITLE}
+      title={NEW_PROFILE_TITLE}
       subtitle="Upload or paste a Windows SyncML file, or describe the setting to Mingo."
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
       loadingActions={loading}

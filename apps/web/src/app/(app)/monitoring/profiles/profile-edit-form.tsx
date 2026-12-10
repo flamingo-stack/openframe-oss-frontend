@@ -3,30 +3,25 @@
 
 import { LoadingWhen, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import type { UseFormReturn } from 'react-hook-form';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
-import {
-  LOADING_PROFILE_FORM,
-  type ProfileForm,
-  type ProfileIncidentRule,
-  profileFormSchema,
-} from './profile-contract';
+import type { ProfileForm, ProfileIncidentRule } from './profile-contract';
 import { ProfileFormFields } from './profile-form';
 import { showProfileSaveError } from './profile-save-error';
+import { useProfileForm } from './use-profile-form';
 import { useProfileSubmit } from './use-profile-submit';
 import { type Profile, useUpdateProfile } from './use-profiles';
 
-const TITLE = 'Edit Profile';
+export const EDIT_PROFILE_TITLE = 'Edit Profile';
 const SUBTITLE = 'Changes reach the devices at their next check-in. Open incidents keep their severity and ticket.';
 
 export type EditableProfile = { profile: Profile; rule: ProfileIncidentRule };
 
 /**
- * The edit form, mounted once: while the profile is read (`record` null) the same fields are drawn in the loading
- * scope, and the record fills them when it lands (`values`), so nothing is swapped.
+ * The edit form; while the profile is read (`record` null) the same page is drawn in the loading scope
+ * (`useProfileForm`).
  */
 export function EditProfileForm({ id, record }: { id: string; record: EditableProfile | null }) {
   const router = useRouter();
@@ -34,18 +29,15 @@ export function EditProfileForm({ id, record }: { id: string; record: EditablePr
   const { toast } = useToast();
   const update = useUpdateProfile();
   const loading = record === null;
-  const form = useForm<ProfileForm>({
-    resolver: zodResolver(profileFormSchema),
-    defaultValues: LOADING_PROFILE_FORM,
-    values: record
-      ? {
-          name: record.profile.name,
-          organizationIds: [...record.profile.organizationIds],
-          payload: record.profile.payload,
-          incidentRule: record.rule,
-        }
-      : undefined,
-  });
+  const loaded: ProfileForm | undefined = record
+    ? {
+        name: record.profile.name,
+        organizationIds: [...record.profile.organizationIds],
+        payload: record.profile.payload,
+        incidentRule: record.rule,
+      }
+    : undefined;
+  const form: UseFormReturn<ProfileForm> = useProfileForm(loaded);
 
   async function saveProfile({ organizationIds, incidentRule }: ProfileForm) {
     try {
@@ -62,7 +54,7 @@ export function EditProfileForm({ id, record }: { id: string; record: EditablePr
 
   return (
     <PageLayout
-      title={TITLE}
+      title={EDIT_PROFILE_TITLE}
       subtitle={SUBTITLE}
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
       loadingActions={loading}

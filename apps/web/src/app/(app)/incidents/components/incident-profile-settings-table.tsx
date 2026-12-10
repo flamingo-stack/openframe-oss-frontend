@@ -8,7 +8,7 @@ import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { useHydrated } from '@/app/hooks/use-hydrated';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { formatDateTime } from '@/lib/format-date';
-import type { IncidentProfile } from './use-incident-profile';
+import type { IncidentProfile } from '../hooks/use-incident-profile';
 
 type SettingRow = { locUri: string; result: string | null; reported: string };
 

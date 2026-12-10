@@ -75,20 +75,6 @@ export const profileFormSchema = profileAssignmentSchema.extend({
 
 export type ProfileIncidentRule = z.infer<typeof profileRuleSchema>;
 
-/** What the form holds while the record it starts from is read: drawn in the loading scope, never sent. */
-export const LOADING_PROFILE_FORM: ProfileForm = {
-  name: '',
-  organizationIds: [],
-  payload: '',
-  incidentRule: {
-    createIncident: true,
-    severity: MdmProfileSeverity.MEDIUM,
-    createTicket: false,
-    ticketStatusId: null,
-    ticketAssigneeId: null,
-  },
-};
-
 /**
  * The rule as the API takes it. The form keeps a ticket status and technician while automatic tickets are off (they
  * come back when tickets are switched on), but the API checks both whether or not it opens a ticket, so a status
