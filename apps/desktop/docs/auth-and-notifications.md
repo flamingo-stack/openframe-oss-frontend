@@ -207,9 +207,10 @@ The bridge is shell-agnostic; the frontend feature-detects each method.
 **On desktop the bridge gives the page the access token and never the refresh
 token.** The shell is the only refresher, so the page has no use for it, and it is the one
 credential a script in the page could carry off and keep using after the access
-token expires. `getTokens`, `start`, `refreshTokens` and the
-`native-auth:token-update` event all carry `{ accessToken }` alone (`PageTokens`
-in `tokens.rs`). Mobile's plugins still hand over both. Nor does the page get a
+token expires. `getTokens`, `refreshTokens` and the `native-auth:token-update`
+event carry `{ accessToken }` alone (`PageTokens` in `tokens.rs`), and `start` and
+`completeSignup` the access token alone inside a `LoginOutcome` (`lib.rs`). Mobile's
+plugins still hand over both. Nor does the page get a
 sign-in ticket: each one is worth a refresh token to whoever spends it, so the shell
 spends them itself.
 

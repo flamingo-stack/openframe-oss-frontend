@@ -1301,7 +1301,12 @@ async fn native_auth_start(
     };
     match outcome {
         CallbackOutcome::SessionTicket(ticket) => {
-            let tokens = redeem_session_ticket(&app, &ticket).await?;
+            let tokens = tokio::time::timeout(TICKET_TIMEOUT, redeem_session_ticket(&app, &ticket))
+                .await
+                .map_err(|_| {
+                    log::warn!("[auth] ticket exchange timed out");
+                    "Ticket exchange failed: timed out".to_string()
+                })??;
             let access_token = state.hold_session(tokens)?;
             Ok(LoginOutcome::Session { access_token })
         }
@@ -1336,12 +1341,22 @@ fn native_auth_cancel(state: State<'_, AuthState>) -> bool {
     canceled
 }
 
+/// A ticket call that has not answered by then has failed: the redemption in
+/// `native_auth_start`, which runs after the browser has finished, where the wait
+/// screen's Cancel no longer reaches it, and the signup screen's identity lookup.
+/// Once an organization is asked for, only the connect is bounded, its sign-in
+/// included: creating one is slow by nature, and failing either early would
+/// leave the organization made and the user told otherwise.
+const TICKET_CONNECT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
+const TICKET_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(15);
+
 /// For the shared-host calls that spend a ticket. No redirects: the ticket was
 /// sent to this host, and an answer from anywhere else is no answer. Their errors
 /// are reported `without_url`: the URL carries the ticket when the request did,
 /// and an error reaches the log, which the page reads too (`log://log`).
 fn ticket_client() -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
+        .connect_timeout(TICKET_CONNECT_TIMEOUT)
         .redirect(reqwest::redirect::Policy::none())
         .build()
         .map_err(|e| format!("HTTP client: {e}"))
@@ -1394,13 +1409,25 @@ fn held_signup_ticket(state: &AuthState) -> Result<String, String> {
         .ok_or_else(|| "No sign-up is waiting".into())
 }
 
+/// Who a signup ticket names: the auth server's `/sso/pending` answer, read as
+/// `PendingSsoIdentity` in apps/web's auth-api-client.ts.
+#[derive(Serialize, Deserialize)]
+#[cfg_attr(test, derive(Debug, PartialEq))]
+#[serde(rename_all = "camelCase")]
+struct PendingSignupIdentity {
+    email: String,
+    first_name: Option<String>,
+    last_name: Option<String>,
+    provider: String,
+}
+
 /// NativeAuth.pendingSignup: who the held signup ticket names, for the signup
 /// screen to show. Any failure reads there as an expired sign-up.
 #[tauri::command]
 async fn native_auth_pending_signup(
     app: AppHandle,
     state: State<'_, AuthState>,
-) -> Result<serde_json::Value, String> {
+) -> Result<PendingSignupIdentity, String> {
     let ticket = held_signup_ticket(&state)?;
     let mut url = shared_endpoint(
         shared_host(&load_config(&app)).as_deref(),
@@ -1410,6 +1437,7 @@ async fn native_auth_pending_signup(
     let response = ticket_client()?
         .get(url)
         .header("Accept", "application/json")
+        .timeout(TICKET_TIMEOUT)
         .send()
         .await
         .map_err(reqwest::Error::without_url)
@@ -1494,7 +1522,13 @@ async fn native_auth_complete_signup(
         log::warn!("[auth] sign-up completion answered HTTP {status} without a session ticket");
         return Err(None);
     };
-    *notifications::lock(&state.signup_ticket) = None;
+    // Only the ticket just spent: a login started meanwhile may hold its own.
+    {
+        let mut held = notifications::lock(&state.signup_ticket);
+        if held.as_deref() == Some(ticket.as_str()) {
+            *held = None;
+        }
+    }
     let tokens = redeem_session_ticket(&app, &session_ticket)
         .await
         .map_err(|_| None)?;
@@ -2281,6 +2315,21 @@ mod tests {
             }),
             serde_json::json!({ "outcome": "error", "code": "USER_CANCELED" })
         );
+    }
+
+    #[test]
+    fn a_pending_identity_reaches_the_page_in_the_shape_it_reads() {
+        let identity: PendingSignupIdentity = serde_json::from_str(
+            r#"{"email":"a@b.c","firstName":null,"provider":"google","extra":1}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            serde_json::to_value(identity).unwrap(),
+            serde_json::json!({
+                "email": "a@b.c", "firstName": null, "lastName": null, "provider": "google"
+            })
+        );
+        assert!(serde_json::from_str::<PendingSignupIdentity>(r#"{"provider":"google"}"#).is_err());
     }
 
     /// A command missing from the manifest is refused at runtime, with nothing at

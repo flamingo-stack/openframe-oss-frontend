@@ -1,14 +1,14 @@
 /**
- * Native-shell login: runs the gateway BFF OAuth flow in a browser, receives
- * the dev-ticket on the app's scheme, exchanges it natively, and
- * puts the tokens in the Keychain. On mobile the browser is an
- * ASWebAuthenticationSession completing on the app's custom scheme (Google
- * blocks OAuth in embedded webviews — 403 disallowed_useragent), and the gateway
- * 302s the devTicket straight to it. On desktop it is the user's default
+ * Native-shell login: runs the gateway BFF OAuth flow in a browser and stores
+ * the session it ends with. Only an `authMobile=true` login gets a ticket.
+ * On mobile the browser is an ASWebAuthenticationSession completing on the
+ * app's custom scheme (Google blocks OAuth in embedded webviews — 403
+ * disallowed_useragent); the gateway 302s the devTicket straight to it, and the
+ * page exchanges it over the native bridge. On desktop it is the user's default
  * browser, and the gateway sends the ticket to a page on the shared host that
- * shows the outcome and hands it on to the scheme (`desktop-auth-return.ts`).
- * Only an `authMobile=true` login gets a ticket. Hardening still pending on the
- * ticket path (PKCE, POST exchange, rotation).
+ * shows the outcome and hands it on to the scheme (`desktop-auth-return.ts`);
+ * the shell keeps it and hands the page the outcome, never the ticket.
+ * Hardening still pending on the ticket path (PKCE, POST exchange, rotation).
  */
 import { appWordedMessage, isAuthErrorRef, MOBILE_AUTH_ERROR, MOBILE_AUTH_ERROR_PARAM } from '@/lib/mobile-auth-return';
 import { authApiClient, type PendingSsoIdentity } from './auth-api-client';
@@ -607,9 +607,11 @@ async function completeSignupInShell(
   if (!plugin.completeSignup) {
     throw new Error('Native auth plugin unavailable');
   }
-  const attribution = collectRegistrationAttribution();
   try {
-    const { accessToken } = await plugin.completeSignup({ ...organization, ...(attribution ? { attribution } : {}) });
+    const { accessToken } = await plugin.completeSignup({
+      ...organization,
+      attribution: collectRegistrationAttribution(),
+    });
     return { accessToken };
   } catch (error) {
     // The gateway's own sentence for a 400 ("This domain is already in use…"), correctable in the

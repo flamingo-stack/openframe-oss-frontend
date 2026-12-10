@@ -10,6 +10,7 @@
  * shared auth bridge.
  */
 
+import type { PendingSsoIdentity } from './auth-api-client';
 import { isAppShell, isDesktopShell, isMobileShell } from './platform';
 
 /**
@@ -120,7 +121,7 @@ export interface NativeAuthPlugin {
    * Desktop only: who the signup ticket the shell holds names (the auth server's pending identity).
    * Rejects when there is none, or when the server no longer knows it.
    */
-  pendingSignup?(): Promise<{ email: string; firstName: string | null; lastName: string | null; provider: string }>;
+  pendingSignup?(): Promise<PendingSsoIdentity>;
   /**
    * Desktop only: creates the organization for the identity the shell's signup ticket names and signs
    * it in, ending as `start` does: with the bearer, the pair held for `setTokens`. Rejects with the
