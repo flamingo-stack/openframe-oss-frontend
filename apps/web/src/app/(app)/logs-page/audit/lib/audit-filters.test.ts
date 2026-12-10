@@ -6,6 +6,8 @@
  *   for more; the funnels' counts never carry `topLevelOnly`
  * - a funnel opening asks for its own list only, under the list's filter of that moment
  * - a Time preset counts back from the anchor it is given (never from the clock), a custom range covers its days
+ * - a custom range from a link is held to the days the picker offers (the last 92, today included); one with no day
+ *   left in them reads as the default window
  * - every key of the list sits under the `audit` prefix in the URL, its pager's too
  */
 
@@ -26,6 +28,7 @@ import {
   auditTimeBounds,
   auditTimeFrom,
   auditTimeLabel,
+  auditTimeWindow,
   clampAuditSearch,
   hasAuditNarrowing,
   listsChainStartersOnly,
@@ -188,6 +191,65 @@ describe('the Time filter', () => {
     const { fromDate, toDate } = auditPickerBounds(ANCHOR);
     expect(fromDate.getTime()).toBe(startOfDay(new Date(ANCHOR - 92 * 24 * HOUR)).getTime());
     expect(toDate.getTime()).toBe(ANCHOR);
+  });
+
+  describe('a custom range from the URL (a link may carry any days)', () => {
+    const { fromDate: firstDay } = auditPickerBounds(ANCHOR);
+    const today = startOfDay(ANCHOR);
+    const custom = (from: string, to: string) => auditTimeWindow({ time: 'custom', from, to }, ANCHOR);
+
+    it("reads a start before the picker's first day as that day, and an end after today as today", () => {
+      const window = custom('2026-01-01', '2026-12-31');
+      expect(window).toEqual({ time: 'custom', customRange: { from: firstDay, to: today } });
+      const bounds = auditTimeBounds(window.time, window.customRange, ANCHOR);
+      expect(Date.parse(bounds.occurredFrom)).toBe(firstDay.getTime());
+      expect(Date.parse(bounds.occurredTo ?? '')).toBe(endOfDay(today).getTime());
+      expect(auditTimeLabel(window.time, window.customRange)).toBe(
+        auditTimeLabel('custom', { from: firstDay, to: today }),
+      );
+    });
+
+    it('keeps a range inside the window as it is, a single day too', () => {
+      expect(custom('2026-11-02', '2026-11-05')).toEqual({
+        time: 'custom',
+        customRange: { from: new Date(2026, 10, 2), to: new Date(2026, 10, 5) },
+      });
+      expect(custom('2026-11-02', '')).toEqual({
+        time: 'custom',
+        customRange: { from: new Date(2026, 10, 2), to: undefined },
+      });
+      // The window's own edges: its first day and today.
+      expect(firstDay).toEqual(new Date(2026, 8, 7));
+      expect(custom('2026-09-07', '2026-12-08')).toEqual({
+        time: 'custom',
+        customRange: { from: firstDay, to: today },
+      });
+      expect(custom('2026-09-07', '')).toEqual({ time: 'custom', customRange: { from: firstDay, to: undefined } });
+    });
+
+    it.each([
+      ['all of it older than 92 days', '2026-01-01', '2026-02-01'],
+      ['one day older than 92 days', '2026-01-01', ''],
+      ['all of it ahead of today', '2026-12-20', '2026-12-31'],
+      ['its start after its end', '2026-12-05', '2026-12-01'],
+    ])(
+      'reads a range with no day left in the window (%s) as the default: no custom range, no chip',
+      (_case, from, to) => {
+        const window = custom(from, to);
+        expect(window).toEqual({ time: '92d', customRange: undefined });
+        expect(auditTimeBounds(window.time, window.customRange, ANCHOR)).toEqual(WINDOW);
+        expect(auditChips(NO_AUDIT_SELECTIONS, window.time, window.customRange, (_column, value) => value)).toEqual([]);
+      },
+    );
+
+    it('leaves a custom range with no day picked yet, and a preset, as they are', () => {
+      expect(custom('', '')).toEqual({ time: 'custom', customRange: undefined });
+      expect(auditTimeWindow({ time: '7d', from: '', to: '' }, ANCHOR)).toEqual({ time: '7d', customRange: undefined });
+      expect(auditTimeWindow({ time: 'forever', from: '', to: '' }, ANCHOR)).toEqual({
+        time: '92d',
+        customRange: undefined,
+      });
+    });
   });
 
   it('names a custom range by its days, and one day once', () => {
