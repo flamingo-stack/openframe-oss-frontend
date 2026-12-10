@@ -90,8 +90,8 @@ function resetMobileShell() {
 }
 
 resetMobileShell();
-const { completeNativeSsoSignup, nativeLogin, pendingSignupIdentity, SsoRegistrationRequiredError } =
-  await import('./native-login.ts');
+const { nativeLogin, SsoRegistrationRequiredError } = await import('./native-login.ts');
+const { completeNativeSsoSignup, pendingSignupIdentity } = await import('./native-sso-signup.ts');
 const { isMobileShell } = await import('./platform.ts');
 
 beforeEach(resetMobileShell);

@@ -2294,6 +2294,22 @@ mod tests {
         assert!(notifications::lock(&state.exchanged).is_none());
     }
 
+    // The signup screen reads the ticket for its identity before the submit spends it, and a
+    // rejected submit (a taken domain) is retried with the same ticket.
+    #[test]
+    fn reading_the_held_signup_ticket_leaves_it_held() {
+        let state = AuthState::default();
+        assert!(held_signup_ticket(&state).is_err());
+
+        *notifications::lock(&state.signup_ticket) = Some("signup-ticket".into());
+        assert_eq!(held_signup_ticket(&state).as_deref(), Ok("signup-ticket"));
+        assert_eq!(held_signup_ticket(&state).as_deref(), Ok("signup-ticket"));
+        assert_eq!(
+            notifications::lock(&state.signup_ticket).as_deref(),
+            Some("signup-ticket")
+        );
+    }
+
     // The shape `completeShellLogin` in apps/web reads, and nothing else: no
     // ticket, and no refresh token.
     #[test]

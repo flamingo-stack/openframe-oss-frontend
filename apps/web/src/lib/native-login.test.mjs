@@ -94,8 +94,8 @@ function resetDesktopShell() {
 // platform.ts memoizes the shell kind per module instance, so this file is desktop-only
 // by construction; the phone's flow is native-login-mobile.test.mjs.
 resetDesktopShell();
-const { completeNativeSsoSignup, nativeLogin, NativeLoginError, pendingSignupIdentity } =
-  await import('./native-login.ts');
+const { nativeLogin, NativeLoginError } = await import('./native-login.ts');
+const { completeNativeSsoSignup, pendingSignupIdentity } = await import('./native-sso-signup.ts');
 const { getDesktopSignInWait } = await import('./desktop-sign-in-wait.ts');
 
 beforeEach(resetDesktopShell);

@@ -4,14 +4,13 @@ import { Button, LoadingWhen } from '@flamingo-stack/openframe-frontend-core/com
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useCallback, useEffect, useState } from 'react';
 import { SsoOrganizationSetup, type SsoSetupIdentity } from '@/app/(auth)/auth/components/sso-organization-setup';
+import { appleIdentityEmail, type PendingSsoSignup } from '@/lib/native-login';
 import {
-  appleIdentityEmail,
   appleNativeRegister,
   AppleRegisterError,
   completeNativeSsoSignup,
-  type PendingSsoSignup,
   pendingSignupIdentity,
-} from '@/lib/native-login';
+} from '@/lib/native-sso-signup';
 import { markPendingSignup } from '@/lib/posthog/posthog-events';
 
 interface NativeSsoSignupSectionProps {
