@@ -14,6 +14,7 @@ import {
   DirectoryCapability,
   DirectoryConsentIssueKind,
   DirectoryConsentOutcome,
+  DirectoryIntuneState,
   DirectoryLicenseFilter,
   DirectoryProvider,
   DirectoryRuleKind,
@@ -43,6 +44,7 @@ import {
   ruleKindLabel,
   ruleKindPlural,
   ruleKindsFor,
+  scopesHeldLabels,
   ruleValueLabel,
 } from './tenant-presentation';
 
@@ -146,6 +148,21 @@ describe('capabilityLabels', () => {
       'Admin roles',
     ]);
     expect(capabilityLabels(['MAILBOXES'])).toEqual(['MAILBOXES']);
+  });
+});
+
+describe('scopesHeldLabels', () => {
+  const held = ['USERS', 'GROUPS', 'LICENSES', 'DEVICES', 'OAUTH_APPS'];
+  const labels = ['Users', 'Groups', 'Licences', 'Devices', 'OAuth apps'];
+
+  it('adds Intune after the capabilities when it is available', () => {
+    expect(scopesHeldLabels(held, DirectoryIntuneState.AVAILABLE)).toEqual([...labels, 'Intune']);
+  });
+
+  it('leaves the list as it is when Intune is not consented, not licensed, or the provider has none', () => {
+    expect(scopesHeldLabels(held, DirectoryIntuneState.NOT_CONSENTED)).toEqual(labels);
+    expect(scopesHeldLabels(held, DirectoryIntuneState.NOT_LICENSED)).toEqual(labels);
+    expect(scopesHeldLabels(held, null)).toEqual(labels);
   });
 });
 

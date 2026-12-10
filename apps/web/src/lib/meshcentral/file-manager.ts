@@ -81,9 +81,15 @@ export class MeshCentralFileManager {
       return this.sendData(data);
     };
 
-    this.uploader = new FileUploader(sendMessage, progress => {
-      this.options.onTransferProgress?.(progress);
-    });
+    this.uploader = new FileUploader(
+      sendMessage,
+      progress => {
+        this.options.onTransferProgress?.(progress);
+      },
+      failure => {
+        this.options.onTransferError?.(failure);
+      },
+    );
 
     this.downloader = new FileDownloader(
       sendMessage,
@@ -225,6 +231,7 @@ export class MeshCentralFileManager {
         this.optionsSent = false;
         this.initialDirectoryRequested = false;
         this.loadingPath = null;
+        this.uploader.failActiveUploads('The connection to the device was lost');
         this.setState('disconnected');
         break;
       case 1:
@@ -294,7 +301,8 @@ export class MeshCentralFileManager {
           break;
 
         case 'uploadhash':
-          this.uploader.handleHashResponse(message.reqid, !!message.exists, message.nextofs || message.offset);
+          // The agent answers with the hash of the file already there (`hash`, null when none), not a verdict.
+          this.uploader.handleHashResponse(message.reqid, message.hash, message.nextofs || message.offset);
           break;
 
         case 'uploaddone':
@@ -303,7 +311,8 @@ export class MeshCentralFileManager {
           break;
 
         case 'uploaderror':
-          this.uploader.handleUploadError(message.reqid, message.error || 'Upload failed');
+          // The agent sends no reason, and no `reqid` when a write fails after the file was opened.
+          this.uploader.handleUploadError(message.reqid, message.error || 'The device could not write the file');
           break;
 
         case 'dialogmessage':
@@ -800,6 +809,8 @@ export class MeshCentralFileManager {
     }
 
     const previousPath = this.currentPath;
+    // An upload on the stalled tunnel will get no answer: it failed (`disconnect` drops uploads quietly).
+    this.uploader.failActiveUploads('The connection to the device was lost');
     try {
       this.disconnect();
       // The listing on screen is still the old folder. Relative navigation must start from it.
@@ -888,6 +899,10 @@ export class MeshCentralFileManager {
     this.cancelledSearchRequestIds.clear();
     this.isPreparingNewSearch = false;
 
+    // Before the tunnel stops: its state 0 fails every running upload, and a disconnect asked for
+    // (leaving the page, a retry) is not an upload that failed.
+    this.uploader.clearAll();
+
     if (this.tunnel) {
       try {
         this.tunnel.stop();
@@ -903,7 +918,6 @@ export class MeshCentralFileManager {
     this.optionsSent = false;
     this.initialDirectoryRequested = false;
 
-    this.uploader.clearAll();
     this.downloader.resetActiveDownload();
     this.downloader.clearAll();
     this.binaryProtocol.reset();
