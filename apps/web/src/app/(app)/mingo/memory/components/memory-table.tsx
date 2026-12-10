@@ -9,15 +9,15 @@ import {
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { CursorPagerFooterProps } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { useRouter } from 'next/navigation';
 import { useMemo } from 'react';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
+import { openMingoDialog } from '@/app/components/notifications/open-mingo-dialog';
 import { liveColumnMeta, type TableSkeletonColumn } from '@/app/components/shared';
 import { oneLineEmptyState } from '@/app/components/shared/empty-state';
 import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-table';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { useRowDialog } from '@/app/components/shared/use-row-dialog';
-import { type MingoMemoryTab, mingoDialogLink } from '@/lib/routes';
+import type { MingoMemoryTab } from '@/lib/routes';
 import type { MemoryEntry } from '../api/memory-api';
 import { MEMORY_PAGE_SIZE } from '../hooks/use-memory-entries';
 import { useMemoryMutations } from '../hooks/use-memory-mutations';
@@ -142,7 +142,6 @@ export function MemoryTable({
   refresh,
   storageKey,
 }: MemoryTableProps) {
-  const router = useRouter();
   const loading = useLoadingScope();
   const tableGrid = useTableGrid(storageKey);
   const viewerId = useAuthStore(s => s.user?.id ?? null);
@@ -163,7 +162,7 @@ export function MemoryTable({
         restore.mutate(entry);
         return;
       case 'openSource':
-        if (entry.source?.dialogId) router.push(mingoDialogLink(entry.source.dialogId));
+        if (entry.source?.dialogId) openMingoDialog(entry.source.dialogId);
         return;
       default:
         open(entry, action);

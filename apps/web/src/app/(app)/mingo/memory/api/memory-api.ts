@@ -2,6 +2,8 @@ import type { CursorPagerVariables } from '@flamingo-stack/openframe-frontend-co
 import { forwardPage } from '@/app/hooks/forward-page';
 import { apiClient } from '@/lib/api-client';
 import type { Instant } from '@/lib/graphql-scalars';
+import { API_ENDPOINTS } from '../../../tickets/constants';
+import { extractGraphQlData, type GraphQlResponse } from '../../../tickets/utils/graphql';
 
 /**
  * Mingo Memory over the ai-agent's `/chat/graphql` (raw POST by design: its schema is not in `schema.graphql`). The
@@ -207,23 +209,16 @@ const DELETE_ENTRY_MUTATION = `
   }
 `;
 
-interface GraphqlEnvelope<T> {
-  data?: T | null;
-  errors?: { message: string }[];
-}
-
 interface WritePayloadGql {
   entry: MemoryEntry | null;
   deletedId: string | null;
   userErrors: { code: string | null; message: string }[];
 }
 
-async function post<T>(query: string, variables: Record<string, unknown>, fallback: string, signal?: AbortSignal) {
-  const response = await apiClient.post<GraphqlEnvelope<T>>('/chat/graphql', { query, variables }, { signal });
-  if (!response.ok || !response.data) throw new Error(response.error || fallback);
-  if (response.data.errors?.length) throw new Error(response.data.errors.map(e => e.message).join(', '));
-  if (!response.data.data) throw new Error(fallback);
-  return response.data.data;
+/** One memory operation over `/chat/graphql`: the shared envelope check, the shared error with its code. */
+export async function memoryGraphql<T>(query: string, variables: Record<string, unknown>, signal?: AbortSignal) {
+  const response = await apiClient.post<GraphQlResponse<T>>(API_ENDPOINTS.GRAPHQL, { query, variables }, { signal });
+  return extractGraphQlData(response);
 }
 
 async function write(
@@ -232,7 +227,7 @@ async function write(
   input: Record<string, unknown>,
   fallback: string,
 ): Promise<WritePayloadGql> {
-  const data = await post<Record<string, WritePayloadGql>>(mutation, { input }, fallback);
+  const data = await memoryGraphql<Record<string, WritePayloadGql>>(mutation, { input });
   const payload = data[field];
   if (!payload) throw new Error(fallback);
   const [first] = payload.userErrors;
@@ -243,7 +238,7 @@ async function write(
 }
 
 /** The filter as the API takes it: empty selections left out, so "all" is the absence of a filter. */
-function filterInput(filter: MemoryFilter): Record<string, unknown> {
+export function filterInput(filter: MemoryFilter): Record<string, unknown> {
   return {
     ...(filter.kinds?.length ? { kinds: filter.kinds } : {}),
     ...(filter.statuses?.length ? { statuses: filter.statuses } : {}),
@@ -259,23 +254,18 @@ export async function fetchMemoryEntries(
   pageSize: number,
   signal?: AbortSignal,
 ): Promise<MemoryEntriesPage> {
-  const data = await post<{
+  const data = await memoryGraphql<{
     mingoMemoryEntries: { edges: { node: MemoryEntry }[]; pageInfo: MemoryPageInfo; filteredCount: number };
-  }>(
-    MEMORY_ENTRIES_QUERY,
-    { filter: filterInput(filter), ...forwardPage(page, pageSize) },
-    'Failed to load memory',
-    signal,
-  );
+  }>(MEMORY_ENTRIES_QUERY, { filter: filterInput(filter), ...forwardPage(page, pageSize) }, signal);
   const { edges, pageInfo, filteredCount } = data.mingoMemoryEntries;
   return { entries: edges.map(edge => edge.node), pageInfo, filteredCount };
 }
 
 /** Every revision of an entry, newest first; `null` when the entry is gone or not the viewer's to read. */
 export async function fetchMemoryHistory(id: string, signal?: AbortSignal): Promise<MemoryHistoryPage | null> {
-  const data = await post<{
+  const data = await memoryGraphql<{
     mingoMemoryHistory: { edges: { node: MemoryRevision }[]; pageInfo: MemoryPageInfo } | null;
-  }>(MEMORY_HISTORY_QUERY, { id, first: 100 }, 'Failed to load the history', signal);
+  }>(MEMORY_HISTORY_QUERY, { id, first: 100 }, signal);
   const history = data.mingoMemoryHistory;
   if (!history) return null;
   return { revisions: history.edges.map(edge => edge.node), pageInfo: history.pageInfo };
@@ -349,4 +339,5 @@ export const memoryQueryKeys = {
   lists: () => [...memoryQueryKeys.all, 'list'] as const,
   list: (filter: MemoryFilter) => [...memoryQueryKeys.lists(), filter] as const,
   history: (id: string) => [...memoryQueryKeys.all, 'history', id] as const,
+  loadedRules: (organizationId: string | null) => [...memoryQueryKeys.all, 'loaded-rules', organizationId] as const,
 };

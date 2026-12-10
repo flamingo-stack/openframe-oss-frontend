@@ -1,7 +1,7 @@
 /**
  * Mingo Memory's approval editors: what each hands the approval card. Forget: Mingo's proposals ticked, a changed or gone
- * fact locked, `{ factIds }` out, Approve held while the preview loads or nothing is ticked. Remember: nothing changed
- * sends nothing, an edit sends `{ text, kind, scope }`, an empty wording holds Approve.
+ * fact locked, `{ factIds }` out, Approve held while the preview loads or nothing is ticked, released when it fails or names nothing. Remember: nothing changed
+ * sends nothing, an edit sends `{ text, kind, scope }`, an empty wording or an unnamed customer holds Approve.
  */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -120,6 +120,16 @@ describe('ForgetApprovalEditor', () => {
     expect(lastState(onChange)).toEqual({ ready: true });
     expect(container.textContent).toContain('Approve forgets what Mingo named');
   });
+
+  it('lets Approve go with the proposal when the preview names nothing for this call', async () => {
+    spies.post.mockResolvedValue({ ok: true, data: { data: { forgetApprovalPreview: null } } });
+    const onChange = vi.fn();
+    await render(
+      <ForgetApprovalEditor approvalRequestId="req-1" call={forgetCall} disabled={false} onChange={onChange} />,
+    );
+    await flush();
+    expect(lastState(onChange)).toEqual({ ready: true });
+  });
 });
 
 const rememberCall = {
@@ -171,5 +181,19 @@ describe('RememberApprovalEditor', () => {
     );
     expect(container.textContent).not.toContain('Customers');
     expect(container.textContent).toContain('Workspace');
+  });
+
+  it('holds Approve on a customer layer Mingo proposed without naming the customer', async () => {
+    const onChange = vi.fn();
+    await render(
+      <RememberApprovalEditor
+        approvalRequestId="req-4"
+        call={{ ...rememberCall, toolCallArguments: { text: 'x', visibility: 'CUSTOMER' } }}
+        disabled={false}
+        onChange={onChange}
+      />,
+    );
+    expect(lastState(onChange)).toEqual({ ready: false });
+    expect(container.textContent).toContain('Mingo did not name the customer');
   });
 });

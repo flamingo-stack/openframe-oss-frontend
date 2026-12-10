@@ -4,38 +4,23 @@ import { TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/compon
 import { InfoCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useQuery } from '@tanstack/react-query';
-import { fetchMemoryEntries, type MemoryEntriesPage, memoryQueryKeys } from '../api/memory-api';
+import { formatCount } from '@/lib/format-number';
+import { memoryQueryKeys } from '../api/memory-api';
+import { fetchLoadedRulesSummary } from '../api/memory-loaded-rules-api';
 
 /** The ai-agent's cap on the rules a chat loads, in tokens (brief 5.1). */
 const RULES_TOKEN_CAP = 2000;
 
-/** The most rules one answer counts: the token sum covers them, the count is the server's own. */
-const SUMMARY_PAGE = 100;
-
-function summarize(page: MemoryEntriesPage | undefined) {
-  if (!page) return null;
-  const tokens = page.entries.reduce((sum, entry) => sum + (entry.tokenEstimate ?? 0), 0);
-  return { count: page.filteredCount, tokens };
-}
-
 function rulesPhrase(count: number, who: string) {
-  return `${count} ${who} ${count === 1 ? 'rule' : 'rules'}`;
+  return `${formatCount(count)} ${who} ${count === 1 ? 'rule' : 'rules'}`;
 }
 
 async function fetchLoadedRules(organizationId: string | null, signal: AbortSignal) {
-  const page = { first: SUMMARY_PAGE, after: null, last: null, before: null };
   const [tenant, customer] = await Promise.all([
-    fetchMemoryEntries({ kinds: ['RULE'], statuses: ['ACTIVE'], scope: 'TENANT' }, page, SUMMARY_PAGE, signal),
-    organizationId
-      ? fetchMemoryEntries(
-          { kinds: ['RULE'], statuses: ['ACTIVE'], scope: 'CUSTOMER', organizationId },
-          page,
-          SUMMARY_PAGE,
-          signal,
-        )
-      : Promise.resolve(undefined),
+    fetchLoadedRulesSummary({ scope: 'TENANT' }, signal),
+    organizationId ? fetchLoadedRulesSummary({ scope: 'CUSTOMER', organizationId }, signal) : Promise.resolve(null),
   ]);
-  return { tenant: summarize(tenant), customer: summarize(customer) };
+  return { tenant, customer };
 }
 
 /**
@@ -53,18 +38,18 @@ export function LoadedRulesBanner({
   const scopeLoading = useLoadingScope();
   const organizationId = organization?.id ?? null;
   const { data, isLoading } = useQuery({
-    queryKey: [...memoryQueryKeys.all, 'loaded-rules', organizationId],
+    queryKey: memoryQueryKeys.loadedRules(organizationId),
     queryFn: ({ signal }) => fetchLoadedRules(organizationId, signal),
     enabled,
   });
 
   const parts = data
     ? [
-        rulesPhrase(data.tenant?.count ?? 0, 'workspace'),
+        rulesPhrase(data.tenant.count, 'workspace'),
         ...(data.customer ? [rulesPhrase(data.customer.count, organization?.name ?? 'customer')] : []),
       ]
     : [];
-  const tokens = (data?.tenant?.tokens ?? 0) + (data?.customer?.tokens ?? 0);
+  const tokens = (data?.tenant.tokens ?? 0) + (data?.customer?.tokens ?? 0);
 
   return (
     <div className="flex items-center gap-[var(--spacing-system-s)] rounded-md border border-ods-border bg-ods-card p-[var(--spacing-system-s)]">
@@ -75,7 +60,7 @@ export function LoadedRulesBanner({
         ) : (
           <p className="text-ods-text-primary text-h4">
             {data
-              ? `Loaded into every chat${organization ? ' about this customer' : ''}: ${parts.join(' and ')}, about ${tokens.toLocaleString()} of ${RULES_TOKEN_CAP.toLocaleString()} tokens`
+              ? `Loaded into every chat${organization ? ' about this customer' : ''}: ${parts.join(' and ')}, about ${formatCount(tokens)} of ${formatCount(RULES_TOKEN_CAP)} tokens`
               : 'Rules are loaded into every chat they apply to'}
           </p>
         )}

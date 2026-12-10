@@ -3,9 +3,8 @@ import {
   type ChatAppliedRule,
   MINGO_APPLIED_RULES_SELECTION,
 } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
-import { apiClient } from '@/lib/api-client';
 import type { Instant } from '@/lib/graphql-scalars';
-import type { MemoryActor, MemoryKind } from './memory-api';
+import { type MemoryActor, type MemoryKind, memoryGraphql } from './memory-api';
 
 /**
  * What the chat asks about memory beside the Memory page: the rules an answer followed, and the facts a forget approval
@@ -36,19 +35,6 @@ export interface ForgetCallPreview {
   candidates: ForgetCandidate[];
 }
 
-interface GraphqlEnvelope<T> {
-  data?: T | null;
-  errors?: { message: string }[];
-}
-
-async function post<T>(query: string, variables: Record<string, unknown>, fallback: string, signal?: AbortSignal) {
-  const response = await apiClient.post<GraphqlEnvelope<T>>('/chat/graphql', { query, variables }, { signal });
-  if (!response.ok || !response.data) throw new Error(response.error || fallback);
-  if (response.data.errors?.length) throw new Error(response.data.errors.map(e => e.message).join(', '));
-  if (!response.data.data) throw new Error(fallback);
-  return response.data.data;
-}
-
 const APPLIED_RULES_QUERY = `
   query MingoAppliedRules($id: ID!) {
     node(id: $id) { ... on Message { ${MINGO_APPLIED_RULES_SELECTION} } }
@@ -57,11 +43,9 @@ const APPLIED_RULES_QUERY = `
 
 /** The saved rules a stored answer followed (its live stream names the message only). */
 export async function fetchAppliedRules(messageId: string): Promise<ChatAppliedRule[]> {
-  const data = await post<{ node: { appliedMingoRules?: unknown } | null }>(
-    APPLIED_RULES_QUERY,
-    { id: messageId },
-    'Failed to load the rules',
-  );
+  const data = await memoryGraphql<{ node: { appliedMingoRules?: unknown } | null }>(APPLIED_RULES_QUERY, {
+    id: messageId,
+  });
   return appliedRulesOf(data.node?.appliedMingoRules);
 }
 
@@ -90,10 +74,9 @@ export async function fetchForgetApprovalPreview(
   approvalRequestId: string,
   signal?: AbortSignal,
 ): Promise<ForgetCallPreview[]> {
-  const data = await post<{ forgetApprovalPreview: { toolCalls: ForgetCallPreview[] } | null }>(
+  const data = await memoryGraphql<{ forgetApprovalPreview: { toolCalls: ForgetCallPreview[] } | null }>(
     FORGET_PREVIEW_QUERY,
     { approvalRequestId },
-    'Failed to load what Mingo would forget',
     signal,
   );
   return data.forgetApprovalPreview?.toolCalls ?? [];

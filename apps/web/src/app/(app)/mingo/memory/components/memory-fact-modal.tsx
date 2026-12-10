@@ -1,7 +1,6 @@
 'use client';
 'use no memo';
 
-import { LogsList } from '@flamingo-stack/openframe-frontend-core';
 import {
   Autocomplete,
   Button,
@@ -15,22 +14,21 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useDebounce, useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { useOrganizationOptions } from '@/app/(app)/tickets/hooks/use-ticket-options';
-import { fetchMemoryHistory, type MemoryEntry, memoryQueryKeys } from '../api/memory-api';
+import type { MemoryEntry } from '../api/memory-api';
 import { useMemoryMutations } from '../hooks/use-memory-mutations';
 import {
   isShared,
   PICKABLE_SCOPES,
   type PickableScope,
-  revisionLine,
   SCOPE_AUDIENCE,
   scopeLabel,
   sharedAudience,
 } from '../utils/memory-presentation';
+import { MemoryHistory } from './memory-history';
 
 /** The most customers one rule may name; the picker's list shows the first 50 matches of a search. */
 const MAX_CUSTOMERS = 50;
@@ -250,39 +248,5 @@ export function MemoryFactModal({ mode, entry, defaultOrganization, isOpen, onCl
         </Button>
       </ModalV2Footer>
     </ModalV2>
-  );
-}
-
-/** The history's loading rows: a fact is usually created, then changed once or twice. */
-const HISTORY_SKELETON_ROWS = 3;
-
-/** Every revision of a fact, newest first: what it said, who changed it, and when. */
-function MemoryHistory({ entryId, enabled }: { entryId: string; enabled: boolean }) {
-  const history = useQuery({
-    queryKey: memoryQueryKeys.history(entryId),
-    queryFn: ({ signal }) => fetchMemoryHistory(entryId, signal),
-    enabled,
-  });
-  return (
-    <div className="flex flex-col gap-[var(--spacing-system-xs)]">
-      <p className="text-ods-text-primary text-h3">History</p>
-      <LogsList
-        loading={history.isLoading}
-        skeletonRows={HISTORY_SKELETON_ROWS}
-        emptyMessage={history.isError ? "Couldn't load the history." : 'No changes yet.'}
-        logs={(history.data?.revisions ?? []).map(revision => {
-          const line = revisionLine(revision);
-          return {
-            id: revision.id,
-            ingestDay: revision.recordedAt,
-            eventType: revision.change,
-            severity: 'INFO' as const,
-            title: `${line.what} · ${line.who}`,
-            message: revision.text,
-            timestamp: revision.recordedAt,
-          };
-        })}
-      />
-    </div>
   );
 }

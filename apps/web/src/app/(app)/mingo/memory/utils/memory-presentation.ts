@@ -19,8 +19,15 @@ const SCOPE_LABEL: Record<MemoryScopeKind, string> = {
   SESSION: 'This chat',
 };
 
-/** Who recalls a fact of each layer, in the words the Edit dialog and the table use. */
-export const SCOPE_AUDIENCE: Record<PickableScope, string> = {
+const SCOPE_KINDS: readonly string[] = ['PERSONAL', 'CUSTOMER', 'TENANT', 'SESSION'] satisfies MemoryScopeKind[];
+
+export function isMemoryScopeKind(value: unknown): value is MemoryScopeKind {
+  return typeof value === 'string' && SCOPE_KINDS.includes(value);
+}
+
+/** Who recalls a fact of each layer, in the words the Edit dialog and the chat's remember approval use. */
+export const SCOPE_AUDIENCE: Record<MemoryScopeKind, string> = {
+  SESSION: 'Only this chat',
   PERSONAL: 'Only you, in every chat you open',
   CUSTOMER: 'Every technician, in chats about the customers it names',
   TENANT: 'Every technician, in every chat',

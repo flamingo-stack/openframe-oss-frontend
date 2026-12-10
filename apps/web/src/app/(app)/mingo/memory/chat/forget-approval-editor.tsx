@@ -43,11 +43,12 @@ export function ForgetApprovalEditor({ approvalRequestId, call, disabled, onChan
   const selected =
     picked ?? candidates.filter(candidate => candidate.suggested && candidate.status === 'READY').map(c => c.factId);
 
-  const failed = preview.isError;
+  // A preview that failed, or named nothing for this call, leaves the approval as Mingo proposed it: the backend
+  // forgets its own selection.
+  const failed = preview.isError || (preview.isSuccess && candidates.length === 0);
   const loaded = preview.isSuccess;
   const selectedKey = selected.join('\n');
   useEffect(() => {
-    // A preview that failed leaves the approval as Mingo proposed it: the backend forgets its own selection.
     if (failed) onChange({ ready: true });
     else if (loaded && selectedKey) onChange({ ready: true, input: { factIds: selectedKey.split('\n') } });
     // Still loading, or nothing ticked: the backend refuses an empty forget.
