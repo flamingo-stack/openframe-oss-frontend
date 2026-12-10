@@ -23,7 +23,9 @@ paint, so nothing waits for a flag and no page shows a loader on the way.
   read, no URL changes), else on its chat page; a link to one is `mingoDialogLink(id)`. "Start
   a new chat", a prompt, a draft or an open goes through the launcher store
   (`mingo-launcher-store.ts`), which the dock drains; a draft fills the composer of the page it
-  was raised on. "What to ask Mingo?" is the full chat at once (`routes.mingo.whatToAsk`,
+  was raised on. A new chat goes home, except on a page beside the Manhattan v2 chat column with
+  two columns: there it starts in the column (Start Work), the page kept and the chat about it
+  (`showColumnForNewChat`, CU-17tkuw6dvzc). "What to ask Mingo?" is the full chat at once (`routes.mingo.whatToAsk`,
   `/mingo/chat?view=what-to-ask`): a new chat on the chat page that sends the `/what-can-you-do`
   command, on every arrival (a reload included). The server answers it as a turn (a line of text and
   the chat's quick actions by group), stored in the chat's history like any other. The command is the

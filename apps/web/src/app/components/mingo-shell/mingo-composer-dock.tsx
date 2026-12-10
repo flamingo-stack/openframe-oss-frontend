@@ -269,8 +269,9 @@ function DockChat({ route, chat }: DockChatProps) {
   const chatView = useManhattanCentreStore(s => s.chatView);
   const setChatView = useManhattanCentreStore(s => s.setChatView);
   const compact = useManhattanCentreStore(s => s.compact);
-  // Below md: the page alone (the chat takes its own page there).
-  const mdDown = useMdUp() === false;
+  // Below md: the page alone (the chat takes its own page there). Undefined until the media query answers.
+  const mdUp = useMdUp();
+  const mdDown = mdUp === false;
   // The composer's side inset, the rule the quick actions row above it reads too.
   const composerInset = useDockComposerInset();
   const shownMode = useManhattanCentreStore(s => s.shownMode);
@@ -399,6 +400,16 @@ function DockChat({ route, chat }: DockChatProps) {
     whatToAskPage,
     phone,
     navigate,
+    // Two columns, on a window known to be wide enough: New Chat on a page starts the new chat in
+    // the column beside it, the page kept (CU-17tkuw6dvzc). One column has no Start Work in it
+    // without a chat, and a phone's chat is its own page: both go home, as before.
+    showColumnForNewChat:
+      manhattan && mdUp === true && !compact
+        ? () => {
+            setWhatToAskInColumn(false);
+            setChatView('split');
+          }
+        : undefined,
   });
 
   // Start Work's "What to ask Mingo?" in the column: the answer opens in a new chat there, once
