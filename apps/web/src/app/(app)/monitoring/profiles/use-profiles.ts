@@ -7,6 +7,10 @@ import type { useProfilesCustomersQuery } from '@/__generated__/useProfilesCusto
 import type { useProfilesDefaultsQuery } from '@/__generated__/useProfilesDefaultsQuery.graphql';
 import type { useProfilesDetailQuery } from '@/__generated__/useProfilesDetailQuery.graphql';
 import type { useProfilesListQuery } from '@/__generated__/useProfilesListQuery.graphql';
+import type {
+  useProfilesPageQuery,
+  useProfilesPageQuery$variables,
+} from '@/__generated__/useProfilesPageQuery.graphql';
 import { getFullImageUrl } from '@/lib/image-url';
 import { ensureGlobalIdForType } from '@/lib/relay-id';
 import { profileKeys } from './profile-contract';
@@ -57,6 +61,75 @@ export function useProfiles(refetchInterval?: false | (() => number | false)) {
       (await readProfileQuery<useProfilesListQuery>(profilesListQuery, {})).mdmProfiles.map(toProfileListItem),
     ...profileStatusPoll,
     ...(refetchInterval === undefined ? {} : { refetchInterval }),
+  });
+}
+
+const profilesPageQuery = graphql`
+  query useProfilesPageQuery(
+    $search: String
+    $filter: MdmProfileFilterInput
+    $first: Int
+    $after: String
+    $last: Int
+    $before: String
+  ) {
+    mdmProfilesConnection(
+      platform: WINDOWS
+      search: $search
+      filter: $filter
+      first: $first
+      after: $after
+      last: $last
+      before: $before
+    ) {
+      edges {
+        node {
+          id
+          name
+          organizationIds
+          verified
+          verifying
+          pending
+          failed
+          createdAt
+          incidentRule {
+            createIncident
+            severity
+          }
+        }
+      }
+      pageInfo {
+        hasNextPage
+        hasPreviousPage
+        startCursor
+        endCursor
+      }
+      filteredCount
+      organizationIds
+    }
+  }
+`;
+
+export function useProfilesPage(
+  variables: useProfilesPageQuery$variables,
+  refetchInterval: false | (() => number | false),
+) {
+  return useQuery({
+    queryKey: [...profileKeys.list, variables],
+    queryFn: async () => {
+      const { mdmProfilesConnection: page } = await readProfileQuery<useProfilesPageQuery>(
+        profilesPageQuery,
+        variables,
+      );
+      return {
+        rows: page.edges.map(({ node }) => toProfileListItem(node)),
+        pageInfo: page.pageInfo,
+        filteredCount: page.filteredCount,
+        organizationIds: page.organizationIds,
+      };
+    },
+    ...profileStatusPoll,
+    refetchInterval,
   });
 }
 

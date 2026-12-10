@@ -2393,6 +2393,23 @@ type MdmProfileDeviceEdge {
   cursor: String!
 }
 
+type MdmProfileConnection {
+  edges: [MdmProfileEdge!]!
+  pageInfo: PageInfo!
+  filteredCount: Int!
+  organizationIds: [String!]!
+}
+
+type MdmProfileEdge {
+  node: MdmProfile!
+  cursor: String!
+}
+
+input MdmProfileFilterInput {
+  organizationIds: [ID!]
+  statuses: [MdmProfileStatus!]
+}
+
 type MdmProfileDeviceConnection {
   edges: [MdmProfileDeviceEdge!]!
   pageInfo: PageInfo!
@@ -5001,6 +5018,7 @@ type Query {
   them: windowsDiskEncryption.
   """
   mdmProfiles(platform: MdmPlatform): [MdmProfile!]!
+  mdmProfilesConnection(platform: MdmPlatform, search: String, filter: MdmProfileFilterInput, first: Int, after: String, last: Int, before: String): MdmProfileConnection!
 
   """
   What a new profile does when a PC refuses it, until the profile changes it.

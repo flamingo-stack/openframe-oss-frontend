@@ -5,10 +5,10 @@ import { useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { MonitoringTabNavigation, PROFILES_TAB_ID, useMonitoringTabs } from './components/tabs/monitoring-tabs';
 import { POLICIES_PAGER_PARAMS } from './components/tabs/policies';
 import { QUERIES_PAGER_PARAMS } from './components/tabs/queries';
-import { PROFILES_PAGER_PARAMS } from './profiles/profiles-table';
+import { PROFILES_RESET_PARAMS } from './profiles/profiles-table';
 
 /** Every tab's pager keys: a tab switch drops them, so each tab starts on its first page. */
-const TAB_PAGER_PARAMS = [...POLICIES_PAGER_PARAMS, ...QUERIES_PAGER_PARAMS, ...PROFILES_PAGER_PARAMS];
+const TAB_LIST_PARAMS = [...POLICIES_PAGER_PARAMS, ...QUERIES_PAGER_PARAMS, ...PROFILES_RESET_PARAMS];
 
 export default function Monitoring() {
   // `search` is declared here too (owned by the tabs) so we can clear it on a tab switch: each tab starts with a fresh
@@ -19,7 +19,7 @@ export default function Monitoring() {
       tab: { type: 'string', default: 'policies' },
       search: { type: 'string', default: '' },
     },
-    { resetKeys: TAB_PAGER_PARAMS, resetHistory: 'push' },
+    { resetKeys: TAB_LIST_PARAMS, resetHistory: 'push' },
   );
 
   const { tabs, loadingProfiles } = useMonitoringTabs();

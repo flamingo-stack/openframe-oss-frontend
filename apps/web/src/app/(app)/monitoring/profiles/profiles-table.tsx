@@ -3,17 +3,22 @@
 import { SearchIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
   type ColumnDef,
-  type ColumnFiltersState,
   Input,
   PageLayout,
   Tag,
   TruncateText,
   useDataTable,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { CURSOR_PAGER_KEYS, prefixedParamName, useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
+import {
+  CURSOR_PAGER_KEYS,
+  prefixedParamName,
+  useApiParams,
+  useCursorPager,
+} from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect } from 'react';
 import { INCIDENT_SEVERITY_LABELS, labelOf } from '@/app/(app)/incidents/utils/incident-labels';
+import { multiColumnFilter } from '@/app/(app)/software/components/shared/column-filters';
 import type { AvatarOption } from '@/app/(app)/tickets/hooks/use-ticket-options';
 import { SectionLoadError } from '@/app/components/shared';
 import { LiveTable } from '@/app/components/shared/live-table';
@@ -21,45 +26,27 @@ import { openRowColumn } from '@/app/components/shared/open-row-column';
 import { liveColumnMeta } from '@/app/components/shared/table-column-layout';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { useAutoRefresh } from '@/app/hooks/use-auto-refresh';
-import { useClientPager } from '@/app/hooks/use-client-pager';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { formatDate } from '@/lib/format-date';
 import { pluralNoun } from '@/lib/pluralize';
 import { routes } from '@/lib/routes';
 import { PROFILE_STATUSES } from './profile-contract';
-import { profileDeviceTotal, statusCountKey } from './profile-metrics';
-import { type ProfileListItem, useProfileCustomers, useProfiles } from './use-profiles';
+import { profileDeviceTotal } from './profile-metrics';
+import { type ProfileListItem, useProfileCustomers, useProfilesPage } from './use-profiles';
 
 const PAGE_SIZE = 20;
-
-/**
- * The tab's pager keys (`profilesCursor`, …), beside its refresh key: Policies and Queries share the page's URL. The
- * page's tab switch clears them.
- */
-const PAGER_PREFIX = 'profiles';
-export const PROFILES_PAGER_PARAMS = CURSOR_PAGER_KEYS.map(key => prefixedParamName(PAGER_PREFIX, key));
+const REFRESH_PREFIX = 'profiles';
+const PAGER_PREFIX = 'profileConnection';
+const PROFILES_PAGER_PARAMS = CURSOR_PAGER_KEYS.flatMap(key => [
+  prefixedParamName(PAGER_PREFIX, key),
+  prefixedParamName(REFRESH_PREFIX, key),
+]);
+export const PROFILES_RESET_PARAMS = [...PROFILES_PAGER_PARAMS, 'profilesCustomers', 'profilesStatuses'];
 
 const CUSTOMERS_FILTER = 'customers';
 const STATUS_FILTER = 'status';
-
-function filterValues(filters: ColumnFiltersState, id: string): string[] {
-  const value = filters.find(filter => filter.id === id)?.value;
-  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
-}
-
-/**
- * The column filters, applied before the page is cut: the list is read whole and paged here, so a filter the table
- * applied itself would narrow only the page on screen.
- */
-function matchesFilters(profile: ProfileListItem, filters: ColumnFiltersState): boolean {
-  const customers = filterValues(filters, CUSTOMERS_FILTER);
-  const statuses = PROFILE_STATUSES.filter(({ value }) => filterValues(filters, STATUS_FILTER).includes(value));
-  return (
-    (!customers.length || customers.some(id => profile.organizationIds.includes(id))) &&
-    (!statuses.length || statuses.some(({ value }) => profile[statusCountKey[value]] > 0))
-  );
-}
+const EMPTY_PROFILE_ROWS: ProfileListItem[] = [];
 
 /** A row the table holds while the list is read (`loadingPlaceholderRows`): an id and nothing else. */
 function isPlaceholder(profile: ProfileListItem): boolean {
@@ -151,31 +138,50 @@ export function ProfilesTable() {
   // The Monitoring page owns `search` across its tabs (a tab switch clears it), so the box writes it to the URL. A
   // search drops the tab's cursor in the same write.
   const { params, setParams } = useApiParams(
-    { search: { type: 'string', default: '' } },
+    {
+      search: { type: 'string', default: '' },
+      profilesCustomers: { type: 'array', default: [] },
+      profilesStatuses: { type: 'array', default: [] },
+    },
     { resetKeys: PROFILES_PAGER_PARAMS, resetHistory: 'push' },
   );
   const { search, setSearch } = useSearchParam(params.search, value => setParams({ search: value }), 300);
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-  const refresh = useAutoRefresh({ prefix: PAGER_PREFIX });
-  const query = useProfiles(refresh.queryInterval);
-  const grid = useTableGrid('mdm-profiles');
-  const customers = useProfileCustomers((query.data ?? []).flatMap(profile => profile.organizationIds));
-  const columns = makeColumns(customers.data ?? []);
-  const term = params.search.trim().toLowerCase();
-  const visibleProfiles = query.data?.filter(
-    profile => profile.name.toLowerCase().includes(term) && matchesFilters(profile, columnFilters),
+  const statuses = PROFILE_STATUSES.map(({ value }) => value).filter(status =>
+    params.profilesStatuses.includes(status),
   );
-  const { pageRows, pager } = useClientPager(visibleProfiles, {
+  const { columnFilters, onColumnFiltersChange } = multiColumnFilter(
+    { [CUSTOMERS_FILTER]: params.profilesCustomers, [STATUS_FILTER]: statuses },
+    next => setParams({ profilesCustomers: next.customers, profilesStatuses: next.status }),
+  );
+  const pager = useCursorPager({
     prefix: PAGER_PREFIX,
     pageSize: PAGE_SIZE,
-    resetOn: `${params.search}|${JSON.stringify(columnFilters)}`,
+    serverPrev: true,
+    resetOn: JSON.stringify(params),
   });
+  const refresh = useAutoRefresh({ prefix: REFRESH_PREFIX });
+  const query = useProfilesPage(
+    {
+      ...pager.variables,
+      search: params.search.trim(),
+      filter: { organizationIds: params.profilesCustomers, statuses },
+    },
+    refresh.queryInterval,
+  );
+  const grid = useTableGrid('mdm-profiles');
+  const customers = useProfileCustomers(query.data?.organizationIds ?? []);
+  const columns = makeColumns(customers.data ?? []);
+  const { cursor, dropCursor } = pager;
+  const emptyPage = query.data?.rows.length === 0;
+  useEffect(() => {
+    if (cursor && emptyPage) dropCursor();
+  }, [cursor, dropCursor, emptyPage]);
   const table = useDataTable({
-    data: pageRows,
+    data: query.data?.rows ?? EMPTY_PROFILE_ROWS,
     columns,
     getRowId: row => row.id,
     state: { columnFilters },
-    onColumnFiltersChange: setColumnFilters,
+    onColumnFiltersChange,
   });
 
   return (
@@ -210,8 +216,8 @@ export function ProfilesTable() {
             table={table}
             pageSize={PAGE_SIZE}
             itemName="result"
-            totalCount={visibleProfiles?.length}
-            pager={pager}
+            totalCount={query.data.filteredCount}
+            pager={pager.footerProps(query.data.pageInfo)}
             refresh={refresh.control}
             rowHref={row => routes.monitoring.profile(row.id)}
             {...grid}
