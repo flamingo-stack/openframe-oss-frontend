@@ -49,9 +49,11 @@ Every window hosting bundle content gets a Tauri initialization script
 (`env_init_script`), which runs before any page script and supplies what the SSR
 server would have:
 
-- `window.__ENV` — `NEXT_PUBLIC_SHARED_HOST_URL`, `NEXT_PUBLIC_APP_MODE`, the
-  dev-ticket observer flag, and `NEXT_PUBLIC_POSTHOG_KEY` / `NEXT_PUBLIC_POSTHOG_HOST`. This is what
-  `next-runtime-env` reads; export builds omit `<PublicEnvScript />`.
+- `window.__ENV` — `NEXT_PUBLIC_SHARED_HOST_URL`, `NEXT_PUBLIC_APP_MODE` and
+  `NEXT_PUBLIC_POSTHOG_KEY` / `NEXT_PUBLIC_POSTHOG_HOST`. This is what
+  `next-runtime-env` reads; export builds omit `<PublicEnvScript />`. No dev-ticket
+  observer flag: the page is in bearer mode because it is in a shell, and the
+  shell, not the page, redeems the tickets.
   `release.yml` and `scripts/build-web.sh` prerender the export in the same
   `NEXT_PUBLIC_APP_MODE` (`saas-tenant`), so a change of mode changes all three.
   `NEXT_PUBLIC_TENANT_HOST_URL` is deliberately **absent**, so the frontend falls
@@ -269,17 +271,16 @@ shell itself refuses.
   it anything the user can reach, including the registration secret.
 - Start the enrolment described under [Local agent install](#local-agent-install).
   The native dialog is the check on that, and it depends on the person reading it.
-- Take the refresh token by redeeming a sign-in ticket itself. `start` hands the page
-  the callback URL with its `devTicket`, signup hands it one in a response body, and
-  the gateway exposes `Refresh-Token` to these origins, so a script that catches a
-  ticket can fetch `/oauth/dev-exchange` and read the header. Reasoned from the code
-  and the gateway config, not run. Closing it takes the gateway no longer exposing
-  that header, and moving the sign-ins the page runs itself
-  (`storeTokensFromHeaders`) into the shell.
+- Likely, get a session of its own with the access token. The authorization server
+  takes a bearer token as the signed-in user on its endpoints (`oauth2ResourceServer`
+  on that chain in openframe-oss-lib's `AuthorizationServerConfig`), so a script
+  could plausibly run an authorization request with it and end with a refresh token.
+  Reasoned from the code, not run. Closing it is the auth server's to do.
 
 **What it cannot do:** run a command of its own through the admin prompt, get the
-refresh token through the bridge, point the shell at a host outside the shared host's
-zone, or call a command the capability does not grant.
+refresh token or a sign-in ticket through the bridge, store a session the shell did
+not redeem, point the shell at a host outside the shared host's zone, or call a
+command the capability does not grant.
 
 - **CSP.** `tauri.conf.json`. `script-src` admits no remote host, so no `<script
   src>` loads from outside the bundle, and it blocks `eval`. **It does not stop
@@ -316,11 +317,13 @@ zone, or call a command the capability does not grant.
   `core:window:allow-maximize` is there because sign-in, registration and the setup
   wizard are drawn for a full screen, and the window is maximized from the first of
   them.
-- **The bridge does not give the page the refresh token.** See
-  [NativeAuth surface](./auth-and-notifications.md#nativeauth-surface), and the ticket
-  path above for the way around it. The access token is unavoidable, since every
-  request from the page carries it, so a script that runs can act as the user until
-  it expires.
+- **The bridge does not give the page the refresh token, or a ticket.** See
+  [NativeAuth surface](./auth-and-notifications.md#nativeauth-surface). The shell reads
+  the login callback itself: it redeems a session ticket, keeps a signup ticket for the
+  signup screen's two calls, and hands the page the outcome. `setTokens` stores only a
+  session the shell redeemed, named by its access token. The access token is
+  unavoidable, since every request from the page carries it, so a script that runs can
+  act as the user until it expires.
 - **A tenant host is checked, not taken.** `native_auth_set_tenant_host` takes a
   bare `https` origin under the shared host (`tenant_origin` in `lib.rs`), the
   zone the backend issues tenants in, and its labels are only lowercase letters,
@@ -329,9 +332,10 @@ zone, or call a command the capability does not grant.
   agent from it. A script can still name another real tenant, though not an arbitrary server, which is why the install
   dialog names the host.
 - **Gateway CORS is a prerequisite.** The gateway must allow `tauri://localhost`
-  (macOS/Linux) and `http://tauri.localhost` (Windows), and expose the
-  `Access-Token`/`Refresh-Token` headers (the ticket path above is what exposing the
-  second one costs). Without it the bundle renders and every data call fails.
+  (macOS/Linux) and `http://tauri.localhost` (Windows). Without it the bundle renders
+  and every data call fails. It also exposes the `Access-Token`/`Refresh-Token`
+  headers to these origins, in the one CORS entry every client shares; the desktop page
+  reads neither, since the shell redeems the tickets and rotates the tokens.
 - **Dev shares the production origin.** `npm run dev` passes `--no-dev-server`, so
   dev serves the bundle from disk over the same `tauri://localhost` protocol
   rather than the CLI's static server on `http://127.0.0.1`, whose origin would

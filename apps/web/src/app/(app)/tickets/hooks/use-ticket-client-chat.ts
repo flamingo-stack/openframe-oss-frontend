@@ -6,7 +6,7 @@
  *
  *   transport  the JetStream live tail of the dialog's `message` subject (it replays a gap and drops a redelivery
  *              itself), and the ai-agent's send / approve / reject commands; with email-to-ticket a send goes by email
- *              while the composer is on it, a refused reply is taken back (`sendRefused`), and a stored one is read
+ *              while the composer is on it, a refused message is taken back (`sendRefused`), and a stored one is read
  *              back from history, so its bubble becomes the email it is;
  *   history    the dialog's persisted client-chat pages, read with the lib's GraphQL document;
  *   store      `ticketChatStore`, the client side of the dialog's two sides;
@@ -31,12 +31,13 @@ import {
 } from '@/app/(app)/settings/ai-settings/hooks/use-supported-models';
 import type { AiModel } from '@/app/hooks/use-ai-model';
 import { DISPLAY_APPROVAL_TYPES } from '@/lib/chat-approval-tiers';
+import { isSendMessageRefusal, sendMessageRefusalToast } from '@/lib/chat-message-limit';
 import { featureFlags, waitForFeatureFlags } from '@/lib/feature-flags';
 import { useNatsAppConfig } from '@/lib/nats/nats-app-config';
 import { useAuthStore } from '@/stores';
 import { postMingoGraphql } from '../../mingo/hooks/use-mingo-unified-chat-state';
 import { ASSISTANT_CONFIG, CHAT_TYPE, NATS_TOPICS, OWNER_TYPE } from '../constants';
-import { isEmailReplyRefusal } from '../email/send-ticket-reply';
+import { isTicketSendRefusal } from '../email/send-ticket-reply';
 import { useEmailReplyPublisher } from '../email/use-email-reply-publisher';
 import type { TicketChatEmail } from '../email/use-ticket-email-side';
 import { ticketService } from '../services';
@@ -133,6 +134,9 @@ export function useTicketClientChat({
         try {
           await ticketService.sendMessage(options.dialogId, text.trim(), CHAT_TYPE.CLIENT);
         } catch (error) {
+          // The ai-agent refused the message's input (over the limit): nothing was stored. The engine takes the bubble
+          // back (`sendRefused`) and the composer gets the draft back; the toast says why, never the raw path.
+          if (isSendMessageRefusal(error)) toast(sendMessageRefusalToast(error));
           throw side.enabled ? replies.chatSendFailure(side.ticketId, error) : error;
         }
         return true;
@@ -146,7 +150,7 @@ export function useTicketClientChat({
         onApprovalAnswered();
       },
     }),
-    [getWsUrl, onBeforeReconnect, onApprovalAnswered],
+    [getWsUrl, onBeforeReconnect, onApprovalAnswered, toast],
   );
 
   const historyModelLabel = useCallback(
@@ -169,9 +173,9 @@ export function useTicketClientChat({
       directMessages: { ownDirectOwnerType: OWNER_TYPE.ADMIN, ownUserId },
       // The backend rejects a pending approval under a chat message, and leaves it pending under a reply by email.
       sendSupersedesPending: !email.replyRoute,
-      // A reply the server refused (by email, or by chat that cannot reach the requester) stored nothing: its bubble is
-      // taken back (the toast says why).
-      sendRefused: isEmailReplyRefusal,
+      // A message the server refused (by email, by chat that cannot reach the requester, or its input over the limit)
+      // stored nothing: its bubble is taken back (the toast says why).
+      sendRefused: isTicketSendRefusal,
       historyModelLabel,
       modelProvider: baselineModel?.provider ?? null,
       modelLabel: baselineModel?.displayName ?? null,

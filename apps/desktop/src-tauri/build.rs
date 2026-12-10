@@ -12,7 +12,8 @@ fn main() {
         tauri_build::AppManifest::new().commands(&[
             "native_auth_start",
             "native_auth_cancel",
-            "native_auth_exchange_ticket",
+            "native_auth_pending_signup",
+            "native_auth_complete_signup",
             "native_auth_revoke_session",
             "native_auth_get_tokens",
             "native_auth_refresh_tokens",

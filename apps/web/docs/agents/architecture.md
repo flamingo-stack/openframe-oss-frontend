@@ -83,7 +83,7 @@ src/
 │   ├── app-mode.ts  runtime-config.ts  feature-flags.ts
 │   ├── nats/                  # NatsAppProvider + WS URL config
 │   ├── platform.ts            # web | mobile | desktop shell detection (SSOT)
-│   ├── native-shell.ts  native-login.ts  # Capacitor/Tauri shell bridge
+│   ├── native-shell.ts  native-login.ts  native-sso-signup.ts  # Capacitor/Tauri shell bridge, login, in-app signup
 │   ├── register-embed-shims.ts  navigation-config.tsx  navigation-sidebar-state.ts
 │   ├── subscription-lock-signal.ts  analytics.ts  openframe-core-ui.tsx
 │   ├── query-client-provider.tsx  fonts.ts  handle-api-error.ts
