@@ -15,9 +15,9 @@ import { ContentErrorBoundary, SectionLoadError, useRetryKey } from '@/app/compo
 import { routes } from '@/lib/routes';
 import { isReadable } from '../../../utils/tenant-presentation';
 import { ConsentBlock } from '../../consent/consent-block';
-import { useCheckConnection } from '../../consent/use-check-connection';
 import { TenantConsentAlert } from '../../tenant-detail/tenant-consent-alert';
 import { TenantConsentIssues } from '../../tenant-detail/tenant-consent-issues';
+import { useCheckConnectionV1 } from '../consent/use-check-connection-v1';
 import { TENANT_DETAIL_TITLE_V1, TenantDetailTitleV1 } from './tenant-detail-title-v1';
 import { TenantIntegrationSectionV1 } from './tenant-integration-section-v1';
 import { TenantSummaryCardV1 } from './tenant-summary-card-v1';
@@ -96,7 +96,7 @@ function TenantDetailContentQuery({ id, actions }: TenantDetailContentProps) {
   );
   // A probe that finds the tenant connected flips `access.state` in the store; the integration
   // section below then mounts and reads its own rows.
-  const { check, isChecking, verdict } = useCheckConnection(connection?.id ?? null);
+  const { check, isChecking, verdict } = useCheckConnectionV1(connection?.id ?? null);
 
   if (!connection) {
     return (

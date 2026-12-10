@@ -12,8 +12,8 @@ import type { useConnectTenantFormV1UpdateMutation as UpdateMutationType } from 
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { routes } from '@/lib/routes';
 import { isReadable } from '../../../utils/tenant-presentation';
-import { useCheckConnection } from '../../consent/use-check-connection';
 import { useStartConsent } from '../../consent/use-start-consent';
+import { useCheckConnectionV1 } from '../consent/use-check-connection-v1';
 import {
   changedFieldsV1,
   type EditableFieldV1,
@@ -53,7 +53,7 @@ export function useConnectTenantFormV1(record: TenantFormRecordV1) {
   const [commitUpdate, isUpdating] = useMutation<UpdateMutationType>(updateMutation);
   // A created record with no link (the provider was unreachable at creation) gets one here.
   const consent = useStartConsent(record.id, { autoMintWhen: !record.consentUrl && !record.connected });
-  const check = useCheckConnection(record.id);
+  const check = useCheckConnectionV1(record.id);
   const [editingDomain, setEditingDomain] = useState(false);
   // Set on the click: `handleSubmit` awaits the resolver, so a second click can land before the
   // in-flight flags disable the buttons (canon `use-customer-form`). Cleared once the write starts.

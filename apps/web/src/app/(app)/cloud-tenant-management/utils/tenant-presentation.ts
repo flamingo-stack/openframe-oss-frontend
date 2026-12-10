@@ -20,6 +20,7 @@ import {
   DirectoryCapability,
   DirectoryConsentIssueKind,
   DirectoryConsentOutcome,
+  DirectoryIntuneState,
   DirectoryLicenseFilter,
   DirectoryProvider,
   DirectoryRuleKind,
@@ -332,6 +333,12 @@ const CAPABILITY_LABELS = {
 /** "Scopes held" — labels in declaration order; an unknown capability keeps its raw name. */
 export function capabilityLabels(capabilities: readonly string[]): string[] {
   return capabilities.map(capability => presentationFor(CAPABILITY_LABELS, capability) ?? capability);
+}
+
+/** "Scopes held" plus Intune when it is AVAILABLE: its permission hides under Devices, which a basic consent holds too. */
+export function scopesHeldLabels(capabilities: readonly string[], intune: string | null | undefined): string[] {
+  const labels = capabilityLabels(capabilities);
+  return intune === DirectoryIntuneState.AVAILABLE ? [...labels, 'Intune'] : labels;
 }
 
 const LICENSE_FILTER_LABELS = {
