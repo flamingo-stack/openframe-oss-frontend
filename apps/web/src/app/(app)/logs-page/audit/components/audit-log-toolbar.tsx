@@ -3,7 +3,7 @@
 import { Filter02Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button, TagSearchInput } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { ReactNode } from 'react';
-import { AUDIT_SEARCH_PLACEHOLDER, type AuditChip } from '../lib/audit-filters';
+import type { AuditChip } from '../lib/audit-filters';
 
 interface AuditLogToolbarProps {
   /** The chips in the box: Time (none at the default window), then each narrowed funnel. */
@@ -16,6 +16,8 @@ interface AuditLogToolbarProps {
   canClear: boolean;
   /** The narrow layout's filter sheet (the column funnels are in the header from `content-md`). */
   onOpenFilters: () => void;
+  /** The search box's placeholder: what the search matches on this list. */
+  placeholder: string;
   /** The Time filter (`AuditTimeSelect`), after the search. */
   timeFilter: ReactNode;
   /** The page's gate is not answered yet. */
@@ -34,24 +36,27 @@ export function AuditLogToolbar({
   onClearAll,
   canClear,
   onOpenFilters,
+  placeholder,
   timeFilter,
   disabled,
 }: AuditLogToolbarProps) {
   return (
     <div className="flex flex-col gap-[var(--spacing-system-xs)] content-md:flex-row content-md:items-center">
       <div className="flex min-w-0 flex-1 items-center gap-[var(--spacing-system-xs)]">
-        <TagSearchInput<AuditChip['value']>
-          className="min-w-0 flex-1"
-          tags={chips}
-          searchValue={searchInput}
-          onSearchChange={onSearchChange}
-          onTagRemove={onChipRemove}
-          onClearAll={onClearAll}
-          showClearAll={canClear}
-          placeholder={AUDIT_SEARCH_PLACEHOLDER}
-          addMorePlaceholder={AUDIT_SEARCH_PLACEHOLDER}
-          disabled={disabled}
-        />
+        {/* The box takes `className`, its wrapper does not: the wrapper is what has to fill the row. */}
+        <div className="min-w-0 flex-1">
+          <TagSearchInput<AuditChip['value']>
+            tags={chips}
+            searchValue={searchInput}
+            onSearchChange={onSearchChange}
+            onTagRemove={onChipRemove}
+            onClearAll={onClearAll}
+            showClearAll={canClear}
+            placeholder={placeholder}
+            addMorePlaceholder={placeholder}
+            disabled={disabled}
+          />
+        </div>
         <Button
           variant="outline"
           size="icon"

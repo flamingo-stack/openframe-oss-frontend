@@ -10,6 +10,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
+import { routes } from '@/lib/routes';
 import { RecordingNotFoundError } from '../../services/session-recordings-service';
 import type { RecordingDetail } from '../../types/session-recording';
 import type { RecordingTicket } from './recording-tickets';
@@ -35,6 +36,24 @@ const playback = vi.hoisted<{
 const linked = vi.hoisted(() => ({ tickets: [] as RecordingTicket[] }));
 // The app's one table flag (`data-table-grid`), as the real hook answers it.
 const tableFlag = vi.hoisted(() => ({ gate: 'off' as 'loading' | 'on' | 'off' }));
+// The audit log's gate (a saas tenant, its flag, the grid), and the section it opens, as a stand-in naming its props.
+const audit = vi.hoisted(() => ({ gate: 'off' as 'loading' | 'on' | 'off' }));
+vi.mock('@/app/hooks/use-audit-log-gate', () => ({ useAuditLogGate: () => audit.gate }));
+vi.mock('./recording-audit-section', () => ({
+  RecordingAuditSection: ({ sessionId, startedAt }: { sessionId: string; startedAt: string }) => (
+    <section data-audit-section={`${sessionId} ${startedAt}`} />
+  ),
+}));
+// Delete: the dialog's confirm, captured, and the way off the page.
+const deletion = vi.hoisted(() => ({ mutate: vi.fn(), onConfirm: null as null | (() => void) }));
+const leavePage = vi.hoisted(() => vi.fn());
+vi.mock('./delete-session-dialog', () => ({
+  DeleteSessionDialog: ({ onConfirm }: { onConfirm: () => void }) => {
+    deletion.onConfirm = onConfirm;
+    return null;
+  },
+}));
+vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => vi.fn(), leavePageOrReplace: leavePage }));
 vi.mock('@/app/hooks/use-table-layout', () => ({
   useTableGridGate: () => tableFlag.gate,
   tableLayoutFor: (gate: string) => (gate === 'on' ? 'grid' : 'cards'),
@@ -55,7 +74,7 @@ vi.mock('../../hooks/use-session-recordings', () => {
       isPaused: false,
       refetch: recording.refetch,
     }),
-    useDeleteRemoteSession: () => mutation,
+    useDeleteRemoteSession: () => ({ mutate: deletion.mutate, isPending: false }),
     useKeepSessionRecording: () => mutation,
     useReleaseSessionRecording: () => mutation,
     useRecordingStorage: () => ({ data: undefined }),
@@ -128,6 +147,8 @@ beforeEach(() => {
   timeline.events = [];
   linked.tickets = [];
   tableFlag.gate = 'off';
+  audit.gate = 'off';
+  deletion.onConfirm = null;
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -350,5 +371,46 @@ describe('RemoteSessionView tickets', () => {
     render();
     expect(container.textContent).not.toContain('Assigned Tickets');
     expect(container.querySelector('[data-grid-root]')).toBeNull();
+  });
+});
+
+describe('RemoteSessionView audit log', () => {
+  beforeEach(() => {
+    recording.data = RECORDING;
+  });
+
+  const section = () => container.querySelector('[data-audit-section]')?.getAttribute('data-audit-section');
+
+  it("lists the session's audit events by the session's id (not the file's) where the audit log is on", () => {
+    audit.gate = 'on';
+    render();
+    expect(section()).toBe(`session-1 ${RECORDING.startedAt}`);
+  });
+
+  it('leaves the section out where the audit log is off, while its gate is read, and while the recording is read', () => {
+    render();
+    expect(section()).toBeUndefined();
+    audit.gate = 'loading';
+    render();
+    expect(section()).toBeUndefined();
+    audit.gate = 'on';
+    recording.data = undefined;
+    render();
+    expect(section()).toBeUndefined();
+  });
+});
+
+describe('RemoteSessionView Delete', () => {
+  it("leaves the page past its own entries once deleted, to the device's Remote Sessions when nothing is behind", () => {
+    recording.data = RECORDING;
+    render();
+    act(() => deletion.onConfirm?.());
+    const [variables, options] = deletion.mutate.mock.calls[0] as [unknown, { onSuccess: () => void }];
+    expect(variables).toEqual({ sessionId: 'session-1', recordingId: 'rec-1' });
+    options.onSuccess();
+    expect(leavePage).toHaveBeenCalledWith(
+      expect.anything(),
+      routes.devices.details('device-1', { tab: 'remote-sessions' }),
+    );
   });
 });

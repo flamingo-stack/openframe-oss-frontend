@@ -62,7 +62,12 @@ export interface AuditColumnFilter {
 
 interface AuditColumnsInput {
   /** The funnels; `null` in the loading form (the funnels drawn, inert). */
-  filters: Record<AuditFilterColumn, AuditColumnFilter> | null;
+  filters: Partial<Record<AuditFilterColumn, AuditColumnFilter>> | null;
+  /**
+   * A place's funnel columns (`AuditListScope.columns`): Time and these, in the log's order, and none of the gear's
+   * hidden ones (a place's table has no gear). Absent: the whole log's columns.
+   */
+  columns?: readonly AuditFilterColumn[];
 }
 
 /**
@@ -200,9 +205,17 @@ const loaded = (row: AuditRow) => row.eventId !== undefined;
 /**
  * The audit list's columns, grid only, the loaded table and its loading form alike. Six shown by default (Time, Actor,
  * Action, Target, Customer, Outcome), each with its header tooltip; eight more in the gear's menu, hidden until the
- * viewer shows them (`defaultHidden`). Time and Action cannot be hidden.
+ * viewer shows them (`defaultHidden`). Time and Action cannot be hidden. On a place (`columns`): Time and the place's
+ * funnel columns only.
  */
 export function auditLogColumns(input: AuditColumnsInput): ColumnDef<AuditRow>[] {
+  const all = allAuditLogColumns(input);
+  const { columns } = input;
+  if (!columns) return all;
+  return all.filter(column => column.id === 'time' || columns.includes(column.id as AuditFilterColumn));
+}
+
+function allAuditLogColumns(input: AuditColumnsInput): ColumnDef<AuditRow>[] {
   return [
     {
       id: 'time',

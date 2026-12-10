@@ -152,15 +152,32 @@ export interface AuditHistoryEntry {
   url: string | null;
 }
 
-const auditListUrl = new URL(routes.logs.root({ tab: 'audit' }), 'http://local');
-const auditEventPath = new URL(routes.logs.auditEvent('id'), 'http://local').pathname;
 const trimSlash = (path: string) => path.replace(/\/+$/, '') || '/';
+const local = (href: string) => new URL(href, 'http://local');
+const auditEventPath = trimSlash(local(routes.logs.auditEvent('id')).pathname);
+
+/** The pages an audit list is on, each by its path and the `?tab=` it needs (none: any). */
+const AUDIT_LIST_PAGES: readonly { path: string; tab: string | null }[] = [
+  // Logs › Audit log.
+  local(routes.logs.root({ tab: 'audit' })),
+  // A device's Activity.
+  local(routes.devices.details('id', { tab: 'activity' })),
+  // A recording's Audit Log section.
+  local(routes.devices.remoteSessionRecording('id')),
+].map(url => ({ path: trimSlash(url.pathname), tab: url.searchParams.get('tab') }));
+
+const isAuditListPage = (url: URL) => {
+  const path = trimSlash(url.pathname);
+  return AUDIT_LIST_PAGES.some(
+    page => page.path === path && (page.tab === null || url.searchParams.get('tab') === page.tab),
+  );
+};
 
 /**
- * How many history entries back the audit log list is, so the breadcrumb's "Audit log" returns to it with its
- * filters and page (they live in its URL): the entries behind are walked while they are event pages (one event opened
- * from another's chain); the first other entry counts only when it is the Audit log tab. Null otherwise: the
- * breadcrumb then opens the list fresh.
+ * How many history entries back the audit list is, so the breadcrumb's "Audit log" returns to it with its filters and
+ * page (they live in its URL): the entries behind are walked while they are event pages (one event opened from
+ * another's chain); the first other entry counts only when it is a page with an audit list (Logs › Audit log, a
+ * device's Activity, a recording). Null otherwise: the breadcrumb then opens Logs › Audit log fresh.
  */
 export function stepsBackToAuditList(entries: readonly AuditHistoryEntry[], currentIndex: number): number | null {
   for (let index = currentIndex - 1; index >= 0; index--) {
@@ -172,11 +189,8 @@ export function stepsBackToAuditList(entries: readonly AuditHistoryEntry[], curr
     } catch {
       return null;
     }
-    const path = trimSlash(url.pathname);
-    if (path === trimSlash(auditEventPath)) continue;
-    const isList =
-      path === trimSlash(auditListUrl.pathname) && url.searchParams.get('tab') === auditListUrl.searchParams.get('tab');
-    return isList ? currentIndex - index : null;
+    if (trimSlash(url.pathname) === auditEventPath) continue;
+    return isAuditListPage(url) ? currentIndex - index : null;
   }
   return null;
 }
