@@ -161,4 +161,68 @@ describe('FileUploader', () => {
     expect(failures).toHaveLength(1);
     expect(requests()).toEqual([]);
   });
+
+  it('sends nothing and reports nothing for a file being hashed when the app disconnects', async () => {
+    const { uploader, requests, failures, progress } = setup();
+    let finishHash: (hash: string) => void = () => {};
+    vi.mocked(uploader.calculateFileHash).mockReturnValue(new Promise(resolve => (finishHash = resolve)));
+
+    const started = uploader.uploadFile(fileOf(10), '/docs');
+    uploader.clearAll();
+    finishHash(HASH);
+    await started;
+
+    expect(requests()).toEqual([]);
+    expect(failures).toEqual([]);
+    expect(progress.map(p => p.phase)).toEqual(['preparing']);
+  });
+
+  it('puts a write error without reqid on the file being written, not on one still hashed', async () => {
+    const { uploader, failures } = setup();
+    let finishBigHash: (hash: string) => void = () => {};
+    vi.mocked(uploader.calculateFileHash).mockReturnValueOnce(new Promise(resolve => (finishBigHash = resolve)));
+    const big = uploader.uploadFile(fileOf(10, 'big.iso'), '/docs');
+    const small = await uploader.uploadFile(fileOf(10, 'small.txt'), '/docs');
+    uploader.handleHashResponse(small, null);
+
+    uploader.handleUploadError(undefined, 'The device could not write the file');
+
+    expect(failures.map(f => f.file)).toEqual(['small.txt']);
+    finishBigHash(HASH);
+    expect(uploader.getUpload(await big)?.status).toBe('hashing');
+  });
+
+  it('fails the upload when a chunk of the file cannot be read', async () => {
+    const { uploader, failures, sent } = setup();
+    const file = fileOf(10);
+    Object.defineProperty(file, 'slice', {
+      value: () => ({ arrayBuffer: () => Promise.reject(new DOMException('gone', 'NotReadableError')) }),
+    });
+    const id = await uploader.uploadFile(file, '/docs');
+    uploader.handleHashResponse(id, null);
+    const framesBefore = sent.length;
+
+    uploader.handleUploadStart(id, 0);
+
+    await vi.waitFor(() =>
+      expect(failures).toEqual([
+        { file: 'report.pdf', type: 'upload', error: new Error('The file could not be read') },
+      ]),
+    );
+    expect(sent).toHaveLength(framesBefore);
+  });
+
+  it('sends no chunk for an upload that failed before the agent started it', async () => {
+    const { uploader, sent } = setup();
+    const id = await uploader.uploadFile(fileOf(10), '/docs');
+    uploader.handleHashResponse(id, null);
+    uploader.handleUploadError(id, 'Access denied');
+    const framesBefore = sent.length;
+
+    uploader.handleUploadStart(id, 0);
+    await Promise.resolve();
+
+    expect(sent).toHaveLength(framesBefore);
+    expect(uploader.getUpload(id)?.status).toBe('failed');
+  });
 });

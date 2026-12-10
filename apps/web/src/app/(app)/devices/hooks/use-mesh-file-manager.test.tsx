@@ -145,6 +145,18 @@ describe('useMeshFileManager uploads', () => {
     );
   });
 
+  it('drops the card when the file manager it came from is replaced (retry)', async () => {
+    act(() => root.render(<Probe />));
+    act(() => mesh.options.onTransferProgress?.(sending(0, 'preparing')));
+    expect(latest.uploadProgress).not.toBeNull();
+
+    await act(async () => latest.retryConnection());
+
+    expect(latest.uploadProgress).toBeNull();
+    expect(mesh.managers).toBe(2);
+    expect(mesh.toast).not.toHaveBeenCalled();
+  });
+
   it('clears the card with one toast when the file cannot be read', async () => {
     mesh.uploadFile = () => Promise.reject(new Error('The file could not be read'));
     act(() => root.render(<Probe />));

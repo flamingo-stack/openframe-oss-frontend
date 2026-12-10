@@ -26,6 +26,8 @@ export class FileUploader {
   private onProgress?: (progress: FileTransferProgress) => void;
   private onFailure?: (failure: FileTransferFailure) => void;
   private sendMessage?: (data: string | ArrayBuffer) => boolean;
+  /** The upload the agent writes now: the last one asked for with `upload` (it keeps one open file per tunnel). */
+  private writingUploadId: string | null = null;
 
   constructor(
     sendMessage?: (data: string | ArrayBuffer) => boolean,
@@ -86,8 +88,9 @@ export class FileUploader {
     this.onFailure?.({ file: task.fileName, type: 'upload', error });
   }
 
+  /** Hashed or going out. (`pending` never outlives `uploadFile`'s synchronous start, so it is not checked.) */
   private static isActive(task: UploadTask): boolean {
-    return task.status === 'pending' || task.status === 'hashing' || task.status === 'uploading';
+    return task.status === 'hashing' || task.status === 'uploading';
   }
 
   async calculateFileHash(file: File): Promise<string> {
@@ -153,6 +156,7 @@ export class FileUploader {
     if (!task) return;
 
     task.status = 'uploading';
+    this.writingUploadId = uploadId;
     task.append = append;
     task.nextOffset = resumeOffset;
     task.bytesUploaded = resumeOffset;
@@ -172,9 +176,9 @@ export class FileUploader {
 
   handleUploadStart(uploadId: string, offset = 0): void {
     const task = this.uploads.get(uploadId);
-    if (!task) return;
+    // A failed upload stays failed: a late `uploadstart` must not send its chunks.
+    if (!task || task.status !== 'uploading') return;
 
-    task.status = 'uploading';
     task.nextOffset = offset;
     task.bytesUploaded = offset;
     this.sendNextChunk(uploadId);
@@ -225,10 +229,10 @@ export class FileUploader {
 
   /**
    * The agent's `uploaderror`. It names the upload only when it cannot open the file; a write that fails later
-   * (a full disk) comes without `reqid`, and then it is the one upload the tunnel runs.
+   * (a full disk) comes without `reqid`, and then it is the file the agent is writing, never one still hashed.
    */
   handleUploadError(uploadId: string | undefined, error: string): void {
-    const id = uploadId ?? this.getActiveUploadId();
+    const id = uploadId ?? this.writingUploadId;
     const task = id ? this.uploads.get(id) : undefined;
     if (!id || !task || !FileUploader.isActive(task)) return;
 
@@ -246,17 +250,12 @@ export class FileUploader {
   }
 
   hasActiveUpload(): boolean {
-    for (const task of this.uploads.values()) {
-      if (task.status === 'uploading' || task.status === 'hashing') {
-        return true;
-      }
-    }
-    return false;
+    return this.getActiveUploadId() !== null;
   }
 
   getActiveUploadId(): string | null {
     for (const [id, task] of this.uploads.entries()) {
-      if (task.status === 'uploading' || task.status === 'hashing') {
+      if (FileUploader.isActive(task)) {
         return id;
       }
     }
@@ -281,8 +280,16 @@ export class FileUploader {
 
     const start = task.nextOffset;
     const end = Math.min(start + this.chunkSize, task.totalBytes);
-    const slice = task.file.slice(start, end);
-    const buffer = new Uint8Array(await slice.arrayBuffer());
+    let buffer: Uint8Array;
+    try {
+      buffer = new Uint8Array(await task.file.slice(start, end).arrayBuffer());
+    } catch {
+      // The file changed or went away on this computer while it was sent (a network drive, a removed disk).
+      this.fail(uploadId, new Error('The file could not be read'));
+      return;
+    }
+    // Failed or cancelled while the chunk was read.
+    if (task.status !== 'uploading') return;
     const payload = this.prepareChunkPayload(buffer);
 
     const sent = this.sendMessage?.(payload);
@@ -337,7 +344,15 @@ export class FileUploader {
     }
   }
 
+  /**
+   * Drops every upload without reporting it (a disconnect the app asked for). One still hashed is marked
+   * cancelled, so it sends nothing when its hash is ready.
+   */
   clearAll(): void {
+    for (const task of this.uploads.values()) {
+      if (FileUploader.isActive(task)) task.status = 'cancelled';
+    }
     this.uploads.clear();
+    this.writingUploadId = null;
   }
 }

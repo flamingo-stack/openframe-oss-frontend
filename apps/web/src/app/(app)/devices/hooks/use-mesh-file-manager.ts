@@ -349,6 +349,9 @@ export function useMeshFileManager({
         fileManagerRef.current.disconnect();
         fileManagerRef.current = null;
       }
+      // The transfers went with that file manager (a retry or another device keeps this page mounted): no card for them.
+      setUploadProgress(null);
+      setDownloadProgress(null);
 
       if (controlClientRef.current) {
         controlClientRef.current.close();

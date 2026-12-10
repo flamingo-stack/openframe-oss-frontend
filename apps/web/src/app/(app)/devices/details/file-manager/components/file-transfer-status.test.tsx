@@ -74,6 +74,23 @@ describe('FileTransferStatus', () => {
     ]);
   });
 
+  it('names each button and progress bar for screen readers', () => {
+    renderStatus({
+      uploadProgress: progress('report.pdf', 40, { type: 'upload' }),
+      downloadProgress: progress('logs.zip', 70, { type: 'download' }),
+      clipboard: { fileIds: ['/a.txt'], operation: 'copy' },
+    });
+
+    expect(Array.from(container.querySelectorAll('button')).map(b => b.getAttribute('aria-label'))).toEqual([
+      'Cancel upload of report.pdf',
+      'Cancel download of logs.zip',
+      'Clear the copied items',
+    ]);
+    expect(
+      Array.from(container.querySelectorAll('[role="progressbar"]')).map(bar => bar.getAttribute('aria-label')),
+    ).toEqual(['Upload of report.pdf', 'Download of logs.zip']);
+  });
+
   it('says the upload is being prepared while the file is hashed', () => {
     renderStatus({ uploadProgress: progress('report.pdf', 0, { type: 'upload', phase: 'preparing' }) });
 
