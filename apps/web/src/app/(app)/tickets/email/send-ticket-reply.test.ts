@@ -93,8 +93,18 @@ describe('the composer draft', () => {
     await expect(sendRestoringRefusedDraft(refused, 'Hello')).resolves.toBe(false);
   });
 
+  it('comes back for a chat message the ai-agent refused over the limit, which stored nothing', async () => {
+    const tooLong = failing(new Error('sendMessage.input.content: Message content must not exceed 10000 characters'));
+    await expect(sendRestoringRefusedDraft(tooLong, 'Hello')).resolves.toBe(false);
+  });
+
   it('stays out after a send with no answer, which may have gone out', async () => {
     await expect(sendRestoringRefusedDraft(failing(new Error('504')), 'Hello')).resolves.toBe(true);
+  });
+
+  it('stays out after a timeout, which may have gone out', async () => {
+    const timeout = failing(new Error('Request timed out after 30000ms'));
+    await expect(sendRestoringRefusedDraft(timeout, 'Hello')).resolves.toBe(true);
   });
 
   it('stays out after a send that went', async () => {

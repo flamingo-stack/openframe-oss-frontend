@@ -45,6 +45,7 @@ import { useTrackOpenView } from '@/app/(app)/mingo/context/use-track-open-view'
 import { NO_ITEMS } from '@/app/components/shared';
 import { useIsMobileShell } from '@/app/hooks/use-is-mobile-shell';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
+import { CHAT_MESSAGE_MAX_LENGTH } from '@/lib/chat-message-limit';
 import { MeshControlClient } from '@/lib/meshcentral/meshcentral-control';
 import { type DisplayInfo, MeshDesktop } from '@/lib/meshcentral/meshcentral-desktop';
 import { MeshTunnel, type TunnelState } from '@/lib/meshcentral/meshcentral-tunnel';
@@ -784,6 +785,8 @@ function RemoteDesktopSession() {
         technician={chat.technician}
         sending={chat.sending}
         onSend={chat.send}
+        // The ai-agent refuses a message over it: the composer counts down to it and does not send past it.
+        maxLength={CHAT_MESSAGE_MAX_LENGTH}
         variant={variant}
       />
     ) : null;
