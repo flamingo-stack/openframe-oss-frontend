@@ -110,6 +110,12 @@ export const FEATURE_FLAG_NAMES = [
   // footer name only shows it, and AI Settings stops offering the Mingo model.
   // Off = one model for every chat, chosen in AI Settings. Needs saas-tenant #4610.
   'ai-mingo-chat-model-selection',
+  // Mingo Memory (CU-17tkuw63g36): Mingo › Memory (`/mingo/memory`, the Memory entry of the navigation), the customer
+  // page's Memory tab and Manage Memory in the chat's ⋯ menu, over the ai-agent's managed-memory API. The backend reads
+  // the same key (`ai.conversation-memory-management.enabled`) and answers an empty list and refused writes while it is
+  // off. Off = none of it: no entry, no tab, and `/mingo/memory` is not found. Absent everywhere until the backend
+  // change set ships, which reads as off.
+  'ai-mingo-conversation-memory-management',
   // AI-first onboarding: the full-screen `/setup` wizard in place of the
   // dashboard's Initial Setup card, and the Getting Started tour in Mingo (the
   // block above the docked composer, in the tour's conversation) in place of
@@ -276,6 +282,12 @@ export const featureFlags = {
   mingoChatAttachments: {
     enabled(): boolean {
       return getFlagValue('mingo-chat-attachments', () => false);
+    },
+  },
+  /** Mingo Memory: each history page asks for the rules an answer followed only while it is on. */
+  mingoMemory: {
+    enabled(): boolean {
+      return getFlagValue('ai-mingo-conversation-memory-management', () => false);
     },
   },
   /**

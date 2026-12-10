@@ -449,6 +449,7 @@ function ThreadOnScreen() {
 const PAGES_OUTSIDE_NAV: ReadonlyArray<{ prefix: string; title: string }> = [
   { prefix: routes.mingo.archive, title: 'Chat Archive' },
   { prefix: routes.approvals, title: 'Needs approval' },
+  { prefix: routes.mingo.memory(), title: 'Memory' },
   { prefix: '/notifications', title: 'Notifications' },
 ];
 

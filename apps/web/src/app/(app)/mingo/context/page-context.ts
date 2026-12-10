@@ -94,6 +94,8 @@ const NAMED_PAGES: Record<string, MessagePageRef> = {
   [routes.mingo.home]: { kind: 'HOME', title: 'New chat' },
   [routes.mingo.archive]: { kind: 'CHAT_ARCHIVE', title: 'Chat Archive' },
   [routes.approvals]: { kind: 'NEEDS_APPROVAL', title: 'Needs approval' },
+  // No page kind of its own in the ai-agent's enum yet.
+  [routes.mingo.memory()]: { kind: 'OTHER', title: 'Memory' },
   [routes.notifications()]: { kind: 'OTHER', title: 'Notifications' },
   [routes.devices.remoteSessions]: { kind: 'OTHER', title: 'Remote Sessions' },
 };

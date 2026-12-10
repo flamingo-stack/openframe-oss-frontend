@@ -113,6 +113,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', () => {
       panel.engine = engine;
       return children;
     },
+    ChatHostExtensionsProvider: ({ children }: { children: ReactNode }) => children,
     ChatIdentityProvider: ({ children, enabled }: { children: ReactNode; enabled: boolean }) => {
       identity.enabled = enabled;
       return children;

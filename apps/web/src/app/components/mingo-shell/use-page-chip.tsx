@@ -2,6 +2,7 @@
 
 import {
   BoxArchiveIcon,
+  BrainIcon,
   ShieldCheckIcon,
   XmarkIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
@@ -27,6 +28,7 @@ const ASK_HINT = 'Ask Mingo about this page';
 const NAMED_PAGE_ICONS: Record<string, ReactNode> = {
   [routes.mingo.archive]: <BoxArchiveIcon />,
   [routes.approvals]: <ShieldCheckIcon />,
+  [routes.mingo.memory()]: <BrainIcon />,
 };
 
 function pageIcon(pathname: string): ReactNode {

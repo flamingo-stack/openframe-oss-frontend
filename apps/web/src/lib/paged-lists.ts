@@ -129,6 +129,8 @@ export const PAGED_LISTS = {
   heldEmails: FORWARD_ONLY,
   // The Mingo archive: the lib's dialog reader asks forward only and returns no start cursor.
   archivedDialogs: FORWARD_ONLY,
+  // Mingo Memory (`mingoMemoryEntries`, `/chat/graphql`): `first` / `after` keyset cursors bound to the filter.
+  mingoMemory: FORWARD_ONLY,
 } as const satisfies Record<string, PagedListCaps>;
 
 export type PagedListId = keyof typeof PAGED_LISTS;

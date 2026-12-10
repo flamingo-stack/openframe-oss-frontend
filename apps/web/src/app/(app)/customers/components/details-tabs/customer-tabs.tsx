@@ -2,6 +2,7 @@
 
 import {
   BookBookmarkIcon,
+  BrainIcon,
   ChatsIcon,
   ClipboardListIcon,
   ClockHistoryIcon,
@@ -26,6 +27,7 @@ import { CustomerDevicesTab } from './customer-devices-tab';
 import { CustomerGroupsTab } from './customer-groups-tab';
 import { CustomerGuardrailsTab } from './customer-guardrails-tab';
 import { CustomerLogsTab } from './customer-logs-tab';
+import { CustomerMemoryTab } from './customer-memory-tab';
 import { CustomerTicketsTab } from './customer-tickets-tab';
 import { CustomerUsersTab } from './customer-users-tab';
 import { CustomerWorktimeTab } from './customer-worktime-tab';
@@ -83,6 +85,10 @@ function DeviceGuardrailsTab({ organizationId }: CustomerTabProps) {
   return <CustomerDeviceGuardrailsTab organizationId={organizationId} />;
 }
 
+function MemoryTab({ organizationId, organization }: CustomerTabProps) {
+  return <CustomerMemoryTab organizationId={organizationId} organizationName={organization?.name ?? null} />;
+}
+
 function ArticlesTab({ organizationId }: CustomerTabProps) {
   return <AssignedArticlesTab target={customerArticlesTarget(organizationId)} />;
 }
@@ -129,6 +135,14 @@ const CUSTOMER_DEVICE_GUARDRAILS_TAB: TabItem = {
   component: DeviceGuardrailsTab,
 };
 
+// Mingo Memory (SaaS, `ai-mingo-conversation-memory-management`): what Mingo keeps about the customer.
+const MEMORY_TAB: TabItem = {
+  id: 'memory' satisfies CustomerDetailTab,
+  label: 'Memory',
+  icon: BrainIcon,
+  component: MemoryTab,
+};
+
 const ASSIGNED_ARTICLES_TAB: TabItem = {
   id: 'assigned-articles' satisfies CustomerDetailTab,
   label: 'Assigned Articles',
@@ -145,6 +159,7 @@ const ALL_CUSTOMER_TABS: TabItem[] = [
   CUSTOM_AI_ASSISTANT_TAB,
   CUSTOMER_GUARDRAILS_TAB,
   CUSTOMER_DEVICE_GUARDRAILS_TAB,
+  MEMORY_TAB,
   ASSIGNED_ARTICLES_TAB,
 ];
 
@@ -157,14 +172,20 @@ interface CustomerTabsVisibility {
   showGuardrails: boolean;
   /** Remote access policy view (`remote-access-approval` gate). */
   showDeviceGuardrails: boolean;
+  /** Mingo Memory (saas-tenant, `ai-mingo-conversation-memory-management` on). */
+  showMemory: boolean;
 }
 
-/** Tabs shown for a customer — Devices, Users and Groups when gated in, base tabs, the gated AI tabs, then Assigned Articles. */
+/**
+ * Tabs shown for a customer — Devices, Users and Groups when gated in, base tabs, the gated AI tabs, Memory, then
+ * Assigned Articles.
+ */
 export const getCustomerTabs = ({
   showDirectory,
   showCustomAiAssistant,
   showGuardrails,
   showDeviceGuardrails,
+  showMemory,
 }: CustomerTabsVisibility): TabItem[] => [
   DEVICES_TAB,
   ...(showDirectory ? [USERS_TAB, GROUPS_TAB] : []),
@@ -172,6 +193,7 @@ export const getCustomerTabs = ({
   ...(showCustomAiAssistant ? [CUSTOM_AI_ASSISTANT_TAB] : []),
   ...(showGuardrails ? [CUSTOMER_GUARDRAILS_TAB] : []),
   ...(showDeviceGuardrails ? [CUSTOMER_DEVICE_GUARDRAILS_TAB] : []),
+  ...(showMemory ? [MEMORY_TAB] : []),
   ASSIGNED_ARTICLES_TAB,
 ];
 

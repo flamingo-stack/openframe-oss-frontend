@@ -670,8 +670,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                   class="flex h-[1lh] items-center"
                 >
                   <span
-                    aria-hidden="true"
-                    class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                    class="ods-skeleton block h-[0.7lh] rounded w-full"
                   />
                 </span>
               </span>
@@ -852,8 +851,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                             class="flex h-[1lh] items-center"
                           >
                             <div
-                              aria-hidden="true"
-                              class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                              class="ods-skeleton block h-[0.7lh] rounded w-full"
                             />
                           </div>
                         </div>
@@ -867,8 +865,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                         class="flex h-[1lh] items-center"
                       >
                         <div
-                          aria-hidden="true"
-                          class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                          class="ods-skeleton block h-[0.7lh] rounded w-full"
                         />
                       </div>
                     </div>
@@ -889,8 +886,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -902,8 +898,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -1043,8 +1038,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                             class="flex h-[1lh] items-center"
                           >
                             <div
-                              aria-hidden="true"
-                              class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                              class="ods-skeleton block h-[0.7lh] rounded w-full"
                             />
                           </div>
                         </div>
@@ -1058,8 +1052,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                         class="flex h-[1lh] items-center"
                       >
                         <div
-                          aria-hidden="true"
-                          class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                          class="ods-skeleton block h-[0.7lh] rounded w-full"
                         />
                       </div>
                     </div>
@@ -1080,8 +1073,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -1093,8 +1085,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -1234,8 +1225,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                             class="flex h-[1lh] items-center"
                           >
                             <div
-                              aria-hidden="true"
-                              class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                              class="ods-skeleton block h-[0.7lh] rounded w-full"
                             />
                           </div>
                         </div>
@@ -1249,8 +1239,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                         class="flex h-[1lh] items-center"
                       >
                         <div
-                          aria-hidden="true"
-                          class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                          class="ods-skeleton block h-[0.7lh] rounded w-full"
                         />
                       </div>
                     </div>
@@ -1271,8 +1260,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -1284,8 +1272,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -1425,8 +1412,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                             class="flex h-[1lh] items-center"
                           >
                             <div
-                              aria-hidden="true"
-                              class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                              class="ods-skeleton block h-[0.7lh] rounded w-full"
                             />
                           </div>
                         </div>
@@ -1440,8 +1426,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                         class="flex h-[1lh] items-center"
                       >
                         <div
-                          aria-hidden="true"
-                          class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                          class="ods-skeleton block h-[0.7lh] rounded w-full"
                         />
                       </div>
                     </div>
@@ -1462,8 +1447,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -1475,8 +1459,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -1616,8 +1599,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                             class="flex h-[1lh] items-center"
                           >
                             <div
-                              aria-hidden="true"
-                              class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                              class="ods-skeleton block h-[0.7lh] rounded w-full"
                             />
                           </div>
                         </div>
@@ -1631,8 +1613,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                         class="flex h-[1lh] items-center"
                       >
                         <div
-                          aria-hidden="true"
-                          class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                          class="ods-skeleton block h-[0.7lh] rounded w-full"
                         />
                       </div>
                     </div>
@@ -1653,8 +1634,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -1666,8 +1646,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -1807,8 +1786,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                             class="flex h-[1lh] items-center"
                           >
                             <div
-                              aria-hidden="true"
-                              class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                              class="ods-skeleton block h-[0.7lh] rounded w-full"
                             />
                           </div>
                         </div>
@@ -1822,8 +1800,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                         class="flex h-[1lh] items-center"
                       >
                         <div
-                          aria-hidden="true"
-                          class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                          class="ods-skeleton block h-[0.7lh] rounded w-full"
                         />
                       </div>
                     </div>
@@ -1844,8 +1821,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -1857,8 +1833,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -1998,8 +1973,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                             class="flex h-[1lh] items-center"
                           >
                             <div
-                              aria-hidden="true"
-                              class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                              class="ods-skeleton block h-[0.7lh] rounded w-full"
                             />
                           </div>
                         </div>
@@ -2013,8 +1987,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                         class="flex h-[1lh] items-center"
                       >
                         <div
-                          aria-hidden="true"
-                          class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                          class="ods-skeleton block h-[0.7lh] rounded w-full"
                         />
                       </div>
                     </div>
@@ -2035,8 +2008,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -2048,8 +2020,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -2189,8 +2160,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                             class="flex h-[1lh] items-center"
                           >
                             <div
-                              aria-hidden="true"
-                              class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                              class="ods-skeleton block h-[0.7lh] rounded w-full"
                             />
                           </div>
                         </div>
@@ -2204,8 +2174,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                         class="flex h-[1lh] items-center"
                       >
                         <div
-                          aria-hidden="true"
-                          class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                          class="ods-skeleton block h-[0.7lh] rounded w-full"
                         />
                       </div>
                     </div>
@@ -2226,8 +2195,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -2239,8 +2207,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -2380,8 +2347,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                             class="flex h-[1lh] items-center"
                           >
                             <div
-                              aria-hidden="true"
-                              class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                              class="ods-skeleton block h-[0.7lh] rounded w-full"
                             />
                           </div>
                         </div>
@@ -2395,8 +2361,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                         class="flex h-[1lh] items-center"
                       >
                         <div
-                          aria-hidden="true"
-                          class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                          class="ods-skeleton block h-[0.7lh] rounded w-full"
                         />
                       </div>
                     </div>
@@ -2417,8 +2382,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -2430,8 +2394,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -2571,8 +2534,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                             class="flex h-[1lh] items-center"
                           >
                             <div
-                              aria-hidden="true"
-                              class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                              class="ods-skeleton block h-[0.7lh] rounded w-full"
                             />
                           </div>
                         </div>
@@ -2586,8 +2548,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                         class="flex h-[1lh] items-center"
                       >
                         <div
-                          aria-hidden="true"
-                          class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                          class="ods-skeleton block h-[0.7lh] rounded w-full"
                         />
                       </div>
                     </div>
@@ -2608,8 +2569,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -2621,8 +2581,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -2762,8 +2721,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                             class="flex h-[1lh] items-center"
                           >
                             <div
-                              aria-hidden="true"
-                              class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                              class="ods-skeleton block h-[0.7lh] rounded w-full"
                             />
                           </div>
                         </div>
@@ -2777,8 +2735,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                         class="flex h-[1lh] items-center"
                       >
                         <div
-                          aria-hidden="true"
-                          class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                          class="ods-skeleton block h-[0.7lh] rounded w-full"
                         />
                       </div>
                     </div>
@@ -2799,8 +2756,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -2812,8 +2768,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -2953,8 +2908,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                             class="flex h-[1lh] items-center"
                           >
                             <div
-                              aria-hidden="true"
-                              class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                              class="ods-skeleton block h-[0.7lh] rounded w-full"
                             />
                           </div>
                         </div>
@@ -2968,8 +2922,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                         class="flex h-[1lh] items-center"
                       >
                         <div
-                          aria-hidden="true"
-                          class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                          class="ods-skeleton block h-[0.7lh] rounded w-full"
                         />
                       </div>
                     </div>
@@ -2990,8 +2943,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -3003,8 +2955,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -3144,8 +3095,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                             class="flex h-[1lh] items-center"
                           >
                             <div
-                              aria-hidden="true"
-                              class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                              class="ods-skeleton block h-[0.7lh] rounded w-full"
                             />
                           </div>
                         </div>
@@ -3159,8 +3109,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                         class="flex h-[1lh] items-center"
                       >
                         <div
-                          aria-hidden="true"
-                          class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                          class="ods-skeleton block h-[0.7lh] rounded w-full"
                         />
                       </div>
                     </div>
@@ -3181,8 +3130,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -3194,8 +3142,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -3335,8 +3282,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                             class="flex h-[1lh] items-center"
                           >
                             <div
-                              aria-hidden="true"
-                              class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                              class="ods-skeleton block h-[0.7lh] rounded w-full"
                             />
                           </div>
                         </div>
@@ -3350,8 +3296,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                         class="flex h-[1lh] items-center"
                       >
                         <div
-                          aria-hidden="true"
-                          class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                          class="ods-skeleton block h-[0.7lh] rounded w-full"
                         />
                       </div>
                     </div>
@@ -3372,8 +3317,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -3385,8 +3329,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -3526,8 +3469,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                             class="flex h-[1lh] items-center"
                           >
                             <div
-                              aria-hidden="true"
-                              class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                              class="ods-skeleton block h-[0.7lh] rounded w-full"
                             />
                           </div>
                         </div>
@@ -3541,8 +3483,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                         class="flex h-[1lh] items-center"
                       >
                         <div
-                          aria-hidden="true"
-                          class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                          class="ods-skeleton block h-[0.7lh] rounded w-full"
                         />
                       </div>
                     </div>
@@ -3563,8 +3504,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -3576,8 +3516,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -3717,8 +3656,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                             class="flex h-[1lh] items-center"
                           >
                             <div
-                              aria-hidden="true"
-                              class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                              class="ods-skeleton block h-[0.7lh] rounded w-full"
                             />
                           </div>
                         </div>
@@ -3732,8 +3670,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                         class="flex h-[1lh] items-center"
                       >
                         <div
-                          aria-hidden="true"
-                          class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                          class="ods-skeleton block h-[0.7lh] rounded w-full"
                         />
                       </div>
                     </div>
@@ -3754,8 +3691,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -3767,8 +3703,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -3908,8 +3843,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                             class="flex h-[1lh] items-center"
                           >
                             <div
-                              aria-hidden="true"
-                              class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                              class="ods-skeleton block h-[0.7lh] rounded w-full"
                             />
                           </div>
                         </div>
@@ -3923,8 +3857,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                         class="flex h-[1lh] items-center"
                       >
                         <div
-                          aria-hidden="true"
-                          class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                          class="ods-skeleton block h-[0.7lh] rounded w-full"
                         />
                       </div>
                     </div>
@@ -3945,8 +3878,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -3958,8 +3890,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -4099,8 +4030,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                             class="flex h-[1lh] items-center"
                           >
                             <div
-                              aria-hidden="true"
-                              class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                              class="ods-skeleton block h-[0.7lh] rounded w-full"
                             />
                           </div>
                         </div>
@@ -4114,8 +4044,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                         class="flex h-[1lh] items-center"
                       >
                         <div
-                          aria-hidden="true"
-                          class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                          class="ods-skeleton block h-[0.7lh] rounded w-full"
                         />
                       </div>
                     </div>
@@ -4136,8 +4065,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -4149,8 +4077,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -4290,8 +4217,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                             class="flex h-[1lh] items-center"
                           >
                             <div
-                              aria-hidden="true"
-                              class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                              class="ods-skeleton block h-[0.7lh] rounded w-full"
                             />
                           </div>
                         </div>
@@ -4305,8 +4231,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                         class="flex h-[1lh] items-center"
                       >
                         <div
-                          aria-hidden="true"
-                          class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                          class="ods-skeleton block h-[0.7lh] rounded w-full"
                         />
                       </div>
                     </div>
@@ -4327,8 +4252,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -4340,8 +4264,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -4481,8 +4404,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                             class="flex h-[1lh] items-center"
                           >
                             <div
-                              aria-hidden="true"
-                              class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                              class="ods-skeleton block h-[0.7lh] rounded w-full"
                             />
                           </div>
                         </div>
@@ -4496,8 +4418,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                         class="flex h-[1lh] items-center"
                       >
                         <div
-                          aria-hidden="true"
-                          class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                          class="ods-skeleton block h-[0.7lh] rounded w-full"
                         />
                       </div>
                     </div>
@@ -4518,8 +4439,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -4531,8 +4451,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
