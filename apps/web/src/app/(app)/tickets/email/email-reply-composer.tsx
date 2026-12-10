@@ -39,6 +39,8 @@ export function EmailReplyComposer({
         disabledPlaceholder={channels && !reachable ? 'Replies are not available' : 'Write your reply...'}
         onSend={onSend}
         sending={sending}
+        // One limit on both channels: the ai-agent refuses a chat message over it, and a reply by email keeps it too,
+        // so switching the channel never makes a draft unsendable.
         maxLength={maxLength}
         autoFocus={false}
         hideBorder
