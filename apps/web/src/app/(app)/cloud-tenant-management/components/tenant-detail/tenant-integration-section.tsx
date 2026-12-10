@@ -11,7 +11,7 @@ import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { tenantIntegrationSectionQuery as TenantIntegrationSectionQueryType } from '@/__generated__/tenantIntegrationSectionQuery.graphql';
 import { useRetryKey } from '@/app/components/shared';
 import { EMPTY_VALUE } from '@/lib/empty-value';
-import { capabilityLabels, providerPresentation } from '../../utils/tenant-presentation';
+import { providerPresentation, scopesHeldLabels } from '../../utils/tenant-presentation';
 import { INTEGRATION_LABELS } from './tenant-integration-labels';
 
 // Its own query, not a fragment of the page's: `domains` is a live provider read — the slowest field
@@ -31,6 +31,7 @@ const tenantIntegrationSectionQuery = graphql`
       access {
         capabilities
       }
+      intune
     }
   }
 `;
@@ -71,7 +72,7 @@ const NOT_READ: InfoSectionRow['value'] = { text: '' };
 
 /**
  * The scopes a typical tenant holds while they are read: a Microsoft 365 tenant holds five ("Users, Groups, Licences,
- * Devices, OAuth apps"). They wrap where the WINDOW is narrow (two lines on a phone), never because a docked panel
+ * Devices, OAuth apps"), six with Intune. They wrap where the WINDOW is narrow (two lines on a phone), never because a docked panel
  * narrows the content, so the lines follow the viewport step.
  */
 const SCOPES_NOT_READ: InfoSectionRow['value'] = {
@@ -98,7 +99,7 @@ function integrationRows(data: IntegrationData | null, provider: string | null):
   const { directoryIdLabel, authorisedBy } = providerPresentation(data?.provider ?? provider);
   const domainNames = data?.domains.map(domain => domain.name) ?? [];
   const primaryDomain = data?.domains.find(domain => domain.primary)?.name ?? data?.domain ?? EMPTY_VALUE;
-  const scopes = data ? capabilityLabels(data.access.capabilities) : [];
+  const scopes = data ? scopesHeldLabels(data.access.capabilities, data.intune) : [];
   /** A value read from the record; empty until it answers. */
   const read = (value: () => InfoSectionRow['value']): InfoSectionRow['value'] => (data ? value() : NOT_READ);
 
