@@ -5,7 +5,7 @@ import { useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { MonitoringTabNavigation, PROFILES_TAB_ID, useMonitoringTabs } from './components/tabs/monitoring-tabs';
 import { POLICIES_PAGER_PARAMS } from './components/tabs/policies';
 import { QUERIES_PAGER_PARAMS } from './components/tabs/queries';
-import { PROFILES_PAGER_PARAMS } from './profiles/profiles-list';
+import { PROFILES_PAGER_PARAMS } from './profiles/profiles-table';
 
 /** Every tab's pager keys: a tab switch drops them, so each tab starts on its first page. */
 const TAB_PAGER_PARAMS = [...POLICIES_PAGER_PARAMS, ...QUERIES_PAGER_PARAMS, ...PROFILES_PAGER_PARAMS];

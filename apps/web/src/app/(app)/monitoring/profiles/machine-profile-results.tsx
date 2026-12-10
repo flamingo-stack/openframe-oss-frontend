@@ -7,7 +7,9 @@ import { openRowColumn } from '@/app/components/shared/open-row-column';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { formatDate } from '@/lib/format-date';
 import { routes } from '@/lib/routes';
-import { IncidentCell, ProfileStatusTag, type ProfileResultRow } from './profile-device-results';
+import { ProfileIncidentCell } from './profile-incident-cell';
+import type { ProfileResultRow } from './profile-result-row';
+import { ProfileStatusTag } from './profile-status-tag';
 import { type ProfileIncident, useProfileIncidents } from './use-profiles';
 
 function machineColumns(incidents: ReadonlyMap<string, ProfileIncident> | undefined): ColumnDef<ProfileResultRow>[] {
@@ -25,7 +27,7 @@ function machineColumns(incidents: ReadonlyMap<string, ProfileIncident> | undefi
       id: 'incident',
       header: 'Incident',
       size: 150,
-      cell: ({ row }) => <IncidentCell incidentId={row.original.incidentId} incidents={incidents} showAge />,
+      cell: ({ row }) => <ProfileIncidentCell incidentId={row.original.incidentId} incidents={incidents} showAge />,
     },
     // A built-in profile has no page of its own: its row opens nothing.
     openRowColumn({ id: 'open', width: 'w-12 shrink-0 flex-none', align: 'right' }, (row: ProfileResultRow) =>

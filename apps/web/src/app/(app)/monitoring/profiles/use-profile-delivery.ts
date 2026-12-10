@@ -21,6 +21,7 @@ const profileDevicesQuery = graphql`
         node {
           machine {
             machineId
+            nickname
             hostname
             displayName
             organization {
@@ -47,11 +48,12 @@ function toProfileDevicePage(result: useProfileDeliveryDevicesQuery['response'][
   return {
     edges: edges.map(({ node }) => {
       const { machine, status, detail, updatedAt, incidentId } = node;
-      const { machineId, hostname, displayName, organization } = machine;
+      const { machineId, nickname, hostname, displayName, organization } = machine;
       return {
         node: {
           machine: {
             machineId,
+            nickname,
             hostname,
             displayName,
             organization: organization ? { id: organization.organizationId, name: organization.name } : null,

@@ -5,9 +5,10 @@ import { MonitorIcon } from '@flamingo-stack/openframe-frontend-core/components/
 import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { formatRelativeTime } from '@flamingo-stack/openframe-frontend-core/utils';
 import { MAC_OS_MDM_NOTICE, mdmCardStatus, mdmNotice } from '@/app/(app)/devices/mdm/utils/mdm-presentation';
-import { DetailPanel, DetailRow } from '@/app/(app)/monitoring/profiles/detail-panel';
+import { DetailPanel } from '@/app/(app)/monitoring/profiles/detail-panel';
+import { DetailRow } from '@/app/(app)/monitoring/profiles/detail-row';
 import { MachineProfileResults } from '@/app/(app)/monitoring/profiles/machine-profile-results';
-import type { ProfileResultRow } from '@/app/(app)/monitoring/profiles/profile-device-results';
+import type { ProfileResultRow } from '@/app/(app)/monitoring/profiles/profile-result-row';
 import { useMachineProfiles } from '@/app/(app)/monitoring/profiles/use-profiles';
 import { EmptyState, SectionLoadError } from '@/app/components/shared';
 import { InfoCell } from '@/app/components/shared/info-cell';

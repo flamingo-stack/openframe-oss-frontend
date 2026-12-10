@@ -5,7 +5,7 @@ import type { ProfileIncidentRule } from './profile-contract';
 import { CreateProfile } from './profile-create';
 import { ProfileDetail } from './profile-detail';
 import { EditProfile } from './profile-edit';
-import { ProfileIncidentFields } from './profile-fields';
+import { ProfileIncidentFields } from './profile-incident-fields';
 
 const spies = vi.hoisted(() => ({
   create: vi.fn(),

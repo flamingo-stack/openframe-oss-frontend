@@ -6,8 +6,9 @@ import { Alert, Button, Input, Textarea } from '@flamingo-stack/openframe-fronte
 import { useEffect, useRef } from 'react';
 import { Controller, type UseFormReturn, useWatch } from 'react-hook-form';
 import { MAX_PROFILE_BYTES, PROFILE_TOO_LARGE, type ProfileForm } from './profile-contract';
-import { ProfileCustomersField, ProfileIncidentFields } from './profile-fields';
+import { ProfileCustomersField } from './profile-customers-field';
 import { registerProfileFileReader } from './profile-file-check';
+import { ProfileIncidentFields } from './profile-incident-fields';
 import { isWellFormedProfileXml } from './profile-settings';
 
 /** The file the form holds cannot be read as XML: saving it would only get the API's refusal back. */

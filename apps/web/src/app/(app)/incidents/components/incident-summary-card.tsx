@@ -14,7 +14,7 @@ import { formatInterval } from '../utils/format-interval';
 import { INCIDENT_TYPE_LABELS, labelOf } from '../utils/incident-labels';
 import type { Incident } from '../utils/incident-transform';
 import { IncidentCheckRow } from './incident-check-row';
-import { IncidentProfileRow } from './incident-profile';
+import { IncidentProfileRow } from './incident-profile-row';
 import { SummaryCell } from './incident-summary-cell';
 import { SummaryRow } from './incident-summary-row';
 import { IncidentSeverityTag, IncidentStatusTag } from './incident-tags';

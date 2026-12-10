@@ -45,3 +45,8 @@ export function readProfileSettings(payload: string): ProfileSetting[] {
     });
   });
 }
+
+/** A LocURI's setting name: its last segment (`…/Experience/AllowWindowsSpotlight` → `AllowWindowsSpotlight`). */
+export function settingName(locUri: string): string {
+  return locUri.split('/').at(-1) || locUri;
+}
