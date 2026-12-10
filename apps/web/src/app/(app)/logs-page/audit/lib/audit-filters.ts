@@ -1,7 +1,7 @@
 import type { DateRange } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { CURSOR_PAGER_KEYS, prefixedParamName } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { defineParamSchema } from '@flamingo-stack/openframe-frontend-core/utils';
-import { startOfDay, subDays } from 'date-fns';
+import { max, min, startOfDay, subDays } from 'date-fns';
 import type { AuditEventFilterInput } from '@/__generated__/auditLogTableQuery.graphql';
 import { AuditActorType, AuditOutcome } from '@/generated/schema-enums';
 import { dateRangeFromParams, dateRangeToInstantBounds } from '@/lib/date-filter-params';
@@ -140,9 +140,29 @@ export function auditTimeFrom(value: string): AuditTime {
   return isAuditTime(value) ? value : DEFAULT_AUDIT_TIME;
 }
 
-/** The picked days of a custom range, from the URL. */
-export function auditCustomRange(params: Pick<AuditParams, 'from' | 'to'>): DateRange | undefined {
-  return dateRangeFromParams(params.from, params.to);
+/** The URL's time choice and the days of its custom range, as the list reads them. */
+export interface AuditTimeWindow {
+  time: AuditTime;
+  customRange: DateRange | undefined;
+}
+
+/**
+ * The URL's time choice and its custom range, held to the days the picker offers ({@link auditPickerBounds}): a link may
+ * carry any days, so a start before the first of them reads as the first, an end after today as today. A range with no
+ * day left in them (all older, all ahead, or its start after its end) reads as the default window. The Time control,
+ * the chip and the request all read this, so they show and send the same days; the URL is left as it is.
+ */
+export function auditTimeWindow(params: Pick<AuditParams, 'time' | 'from' | 'to'>, anchorMs: number): AuditTimeWindow {
+  const time = auditTimeFrom(params.time);
+  if (time !== 'custom') return { time, customRange: undefined };
+  const picked = dateRangeFromParams(params.from, params.to);
+  if (!picked?.from) return { time, customRange: picked };
+  const { fromDate, toDate } = auditPickerBounds(anchorMs);
+  const lastDay = startOfDay(toDate);
+  const from = max([picked.from, fromDate]);
+  const end = min([picked.to ?? picked.from, lastDay]);
+  if (from > end) return { time: DEFAULT_AUDIT_TIME, customRange: undefined };
+  return { time, customRange: { from, to: picked.to && end } };
 }
 
 export interface AuditTimeBounds {

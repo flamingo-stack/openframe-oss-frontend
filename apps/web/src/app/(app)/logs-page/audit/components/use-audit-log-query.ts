@@ -24,14 +24,13 @@ import {
   AUDIT_PARAM_RESET,
   AUDIT_PARAM_SCHEMA,
   type AuditChip,
-  auditCustomRange,
   type AuditFilterColumn,
   auditListFilter,
   type AuditSelections,
   auditSelectionsFrom,
   type AuditTime,
   auditTimeBounds,
-  auditTimeFrom,
+  auditTimeWindow,
   clampAuditSearch,
   DEFAULT_AUDIT_TIME,
   hasAuditNarrowing,
@@ -57,6 +56,7 @@ function useParsedKey<T>(key: string): T {
 export interface AuditLogQueryState {
   /** The funnels' ticks, the time and the search as the URL will hold them (the last write: a tick shows at once). */
   selections: AuditSelections;
+  /** The time and the custom range's days as the list reads them: held to the last 92 days (`auditTimeWindow`). */
   time: AuditTime;
   customRange: DateRange | undefined;
   /** The search the query sends: cut at 200 characters, trimmed. */
@@ -111,8 +111,8 @@ export function useAuditLogQuery(): AuditLogQueryState {
   });
 
   const selections = auditSelectionsFrom(pendingParams);
-  const time = auditTimeFrom(pendingParams.time);
-  const customRange = auditCustomRange(pendingParams);
+  // A custom range from a link is held to the last 92 days here, once, for the Time control, the chip and the query.
+  const { time, customRange } = auditTimeWindow(pendingParams, anchor.at);
   const search = clampAuditSearch(pendingParams.search).trim();
   const filter = auditListFilter(selections, auditTimeBounds(time, customRange, anchor.at), search);
   // A write of this list is on its way: it clears the cursor, so the page is the first one already.
