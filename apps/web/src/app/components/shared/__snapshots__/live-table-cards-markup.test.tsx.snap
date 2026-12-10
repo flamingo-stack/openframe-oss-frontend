@@ -657,8 +657,7 @@ exports[`LiveTable, card layout (the default) > loading: the columns form, one p
                     class="flex h-[1lh] items-center"
                   >
                     <span
-                      aria-hidden="true"
-                      class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                      class="ods-skeleton block h-[0.7lh] rounded w-full"
                     />
                   </span>
                 </span>
@@ -691,8 +690,7 @@ exports[`LiveTable, card layout (the default) > loading: the columns form, one p
                     class="flex h-[1lh] items-center"
                   >
                     <div
-                      aria-hidden="true"
-                      class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                      class="ods-skeleton block h-[0.7lh] rounded w-full"
                     />
                   </div>
                 </div>
@@ -708,8 +706,7 @@ exports[`LiveTable, card layout (the default) > loading: the columns form, one p
                     class="flex h-[1lh] items-center"
                   >
                     <div
-                      aria-hidden="true"
-                      class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                      class="ods-skeleton block h-[0.7lh] rounded w-full"
                     />
                   </div>
                 </div>
@@ -734,8 +731,7 @@ exports[`LiveTable, card layout (the default) > loading: the columns form, one p
                     class="flex h-[1lh] items-center"
                   >
                     <div
-                      aria-hidden="true"
-                      class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                      class="ods-skeleton block h-[0.7lh] rounded w-full"
                     />
                   </div>
                 </div>
@@ -751,8 +747,7 @@ exports[`LiveTable, card layout (the default) > loading: the columns form, one p
                     class="flex h-[1lh] items-center"
                   >
                     <div
-                      aria-hidden="true"
-                      class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                      class="ods-skeleton block h-[0.7lh] rounded w-full"
                     />
                   </div>
                 </div>

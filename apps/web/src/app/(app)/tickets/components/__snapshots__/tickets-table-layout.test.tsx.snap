@@ -1878,8 +1878,7 @@ exports[`ticket tables, card rows (the flag off) > the table body: loading 1`] =
                   class="flex h-[1lh] items-center"
                 >
                   <span
-                    aria-hidden="true"
-                    class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                    class="ods-skeleton block h-[0.7lh] rounded w-full"
                   />
                 </span>
               </span>
@@ -1915,8 +1914,7 @@ exports[`ticket tables, card rows (the flag off) > the table body: loading 1`] =
                     class="flex h-[1lh] items-center"
                   >
                     <div
-                      aria-hidden="true"
-                      class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                      class="ods-skeleton block h-[0.7lh] rounded w-full"
                     />
                   </div>
                 </div>
@@ -1931,8 +1929,7 @@ exports[`ticket tables, card rows (the flag off) > the table body: loading 1`] =
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -1953,8 +1950,7 @@ exports[`ticket tables, card rows (the flag off) > the table body: loading 1`] =
                     class="flex h-[1lh] items-center"
                   >
                     <div
-                      aria-hidden="true"
-                      class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                      class="ods-skeleton block h-[0.7lh] rounded w-full"
                     />
                   </div>
                 </div>
@@ -1966,8 +1962,7 @@ exports[`ticket tables, card rows (the flag off) > the table body: loading 1`] =
                     class="flex h-[1lh] items-center"
                   >
                     <div
-                      aria-hidden="true"
-                      class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                      class="ods-skeleton block h-[0.7lh] rounded w-full"
                     />
                   </div>
                 </div>
@@ -1981,7 +1976,7 @@ exports[`ticket tables, card rows (the flag off) > the table body: loading 1`] =
               >
                 <div
                   aria-hidden="true"
-                  class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none h-8 w-8 rounded-full shrink-0"
+                  class="ods-skeleton h-8 w-8 rounded-full shrink-0"
                 />
                 <div
                   aria-hidden="true"
@@ -1991,8 +1986,7 @@ exports[`ticket tables, card rows (the flag off) > the table body: loading 1`] =
                     class="flex h-[1lh] items-center"
                   >
                     <div
-                      aria-hidden="true"
-                      class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                      class="ods-skeleton block h-[0.7lh] rounded w-full"
                     />
                   </div>
                 </div>
@@ -2003,7 +1997,7 @@ exports[`ticket tables, card rows (the flag off) > the table body: loading 1`] =
             >
               <span
                 aria-hidden="true"
-                class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none inline-flex items-center justify-center rounded-md h-8 gap-[var(--spacing-system-xs)] p-[var(--spacing-system-xsf)] text-h5 w-fit shrink-0"
+                class="ods-skeleton inline-flex items-center justify-center rounded-md h-8 gap-[var(--spacing-system-xs)] p-[var(--spacing-system-xsf)] text-h5 w-fit shrink-0"
               />
             </div>
             <div
@@ -2069,8 +2063,7 @@ exports[`ticket tables, card rows (the flag off) > the table body: loading 1`] =
                     class="flex h-[1lh] items-center"
                   >
                     <div
-                      aria-hidden="true"
-                      class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                      class="ods-skeleton block h-[0.7lh] rounded w-full"
                     />
                   </div>
                 </div>
@@ -2085,8 +2078,7 @@ exports[`ticket tables, card rows (the flag off) > the table body: loading 1`] =
                       class="flex h-[1lh] items-center"
                     >
                       <div
-                        aria-hidden="true"
-                        class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                        class="ods-skeleton block h-[0.7lh] rounded w-full"
                       />
                     </div>
                   </div>
@@ -2107,8 +2099,7 @@ exports[`ticket tables, card rows (the flag off) > the table body: loading 1`] =
                     class="flex h-[1lh] items-center"
                   >
                     <div
-                      aria-hidden="true"
-                      class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                      class="ods-skeleton block h-[0.7lh] rounded w-full"
                     />
                   </div>
                 </div>
@@ -2120,8 +2111,7 @@ exports[`ticket tables, card rows (the flag off) > the table body: loading 1`] =
                     class="flex h-[1lh] items-center"
                   >
                     <div
-                      aria-hidden="true"
-                      class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                      class="ods-skeleton block h-[0.7lh] rounded w-full"
                     />
                   </div>
                 </div>
@@ -2135,7 +2125,7 @@ exports[`ticket tables, card rows (the flag off) > the table body: loading 1`] =
               >
                 <div
                   aria-hidden="true"
-                  class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none h-8 w-8 rounded-full shrink-0"
+                  class="ods-skeleton h-8 w-8 rounded-full shrink-0"
                 />
                 <div
                   aria-hidden="true"
@@ -2145,8 +2135,7 @@ exports[`ticket tables, card rows (the flag off) > the table body: loading 1`] =
                     class="flex h-[1lh] items-center"
                   >
                     <div
-                      aria-hidden="true"
-                      class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                      class="ods-skeleton block h-[0.7lh] rounded w-full"
                     />
                   </div>
                 </div>
@@ -2157,7 +2146,7 @@ exports[`ticket tables, card rows (the flag off) > the table body: loading 1`] =
             >
               <span
                 aria-hidden="true"
-                class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none inline-flex items-center justify-center rounded-md h-8 gap-[var(--spacing-system-xs)] p-[var(--spacing-system-xsf)] text-h5 w-fit shrink-0"
+                class="ods-skeleton inline-flex items-center justify-center rounded-md h-8 gap-[var(--spacing-system-xs)] p-[var(--spacing-system-xsf)] text-h5 w-fit shrink-0"
               />
             </div>
             <div
