@@ -14,12 +14,21 @@ import { renderMingoRecordChip } from './render-mention';
 
 vi.mock('react-relay', () => ({
   graphql: (source: TemplateStringsArray) => source.join(''),
-  useLazyLoadQuery: (query: string, { id }: { id: string }) => {
+  useLazyLoadQuery: (query: string, { id, groupId }: { id: string; groupId?: string }) => {
     if (query.includes('query relayMentionChipsInsightQuery') && id === toGlobalId('Insight', 'finding-1')) {
       return { insight: { title: 'Disk space low' } };
     }
-    if (query.includes('query relayMentionChipsInsightGroupQuery') && id === toGlobalId('InsightGroup', 'group-1')) {
-      return { insightGroup: { title: 'Disk space low on three devices' } };
+    if (query.includes('query relayMentionChipsInsightGroupQuery')) {
+      if (id === toGlobalId('InsightGroup', 'group-1')) {
+        const edges = groupId === 'group-1' ? [{ node: { id: toGlobalId('Insight', 'finding-2') } }] : [];
+        return {
+          insightGroup: { title: 'Disk space low on three devices' },
+          insights: { edges },
+        };
+      }
+      if (id === toGlobalId('InsightGroup', 'empty-group')) {
+        return { insightGroup: { title: 'Disk space low' }, insights: { edges: [] } };
+      }
     }
     throw new Error('Record unavailable');
   },
@@ -109,11 +118,22 @@ describe('a host record chip', () => {
     expect(nameLink()?.getAttribute('href')).toBe(routes.incidents.details(toGlobalId('Insight', 'finding-1')));
   });
 
-  it('resolves a grouped incident and links to the incidents list', () => {
+  it.each(['group-1', toGlobalId('InsightGroup', 'group-1')])('opens the latest finding for group %s', id => {
     const expectedLookupError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     try {
-      renderChip(true, { type: 'insight', id: 'group-1' });
+      renderChip(true, { type: 'insight', id });
       expect(nameLink()?.getAttribute('aria-label')).toBe('Disk space low on three devices');
+      expect(nameLink()?.getAttribute('href')).toBe(routes.incidents.details(toGlobalId('Insight', 'finding-2')));
+    } finally {
+      expectedLookupError.mockRestore();
+    }
+  });
+
+  it('keeps the incidents list available for a group without findings', () => {
+    const expectedLookupError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      renderChip(true, { type: 'insight', id: 'empty-group' });
+      expect(nameLink()?.getAttribute('aria-label')).toBe('Disk space low');
       expect(nameLink()?.getAttribute('href')).toBe(routes.incidents.list);
     } finally {
       expectedLookupError.mockRestore();
