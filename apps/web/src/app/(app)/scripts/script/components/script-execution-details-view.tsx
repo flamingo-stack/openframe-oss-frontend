@@ -9,6 +9,7 @@ import {
   ScriptExecutionResult,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { Copy01Icon, MonitorIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { type ColumnParent, useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { type PageActionButton, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
@@ -35,6 +36,7 @@ import {
   privilegeLevelLabel,
 } from '../../shared/utils/execution-helpers';
 import { ExecutionFailureNotice } from './execution-failure-notice';
+import { SCRIPT_DETAILS_TITLE } from './script-details-title';
 
 interface ScriptExecutionDetailsViewProps {
   executionId: string;
@@ -44,6 +46,24 @@ interface ScriptExecutionDetailsViewProps {
 const IN_FLIGHT_POLL_INTERVAL_MS = 5000;
 
 type ExecutionNode = NonNullable<ScriptExecutionDetailQueryType['response']['node']>;
+
+/**
+ * The run's script, on its Executions tab. `scriptId` is the raw DB id, but Script Details resolves its `?id=` through
+ * `node(id:)`.
+ */
+function scriptExecutionsRoute(scriptId: string): string {
+  return routes.scripts.details(ensureGlobalIdForType('Script', scriptId), { tab: 'executions' });
+}
+
+/**
+ * The level above the execution in the header's breadcrumbs: its script, by name (the script page's own title when the
+ * run has none). A bar while the execution is read (its script is not known yet); none for a run whose script is gone.
+ */
+function executionColumnParents(execution: ExecutionNode | null): ColumnParent[] {
+  if (!execution) return [{ label: '', href: routes.scripts.list, loading: true }];
+  if (!execution.scriptId) return [];
+  return [{ label: execution.scriptName || SCRIPT_DETAILS_TITLE, href: scriptExecutionsRoute(execution.scriptId) }];
+}
 
 /**
  * A value-over-label cell: the shared {@link InfoCell}, which draws a text value as a bar in a loading scope and a
@@ -200,6 +220,7 @@ function ExecutionDetailsPage({
   onBack: () => void;
   actions: PageActionButton[];
 }) {
+  useColumnParents(executionColumnParents(execution));
   return (
     <PageLayout
       title="Script Execution Details"
@@ -248,12 +269,7 @@ function ScriptExecutionDetailsContent({ executionId }: ScriptExecutionDetailsVi
     return () => clearInterval(interval);
   }, [isInFlight, environment, executionId]);
 
-  // `scriptId` is the raw DB id, but Script Details resolves its `?id=` through `node(id:)`.
-  const handleBack = useSafeBack(
-    execution?.scriptId
-      ? routes.scripts.details(ensureGlobalIdForType('Script', execution.scriptId), { tab: 'executions' })
-      : routes.scripts.list,
-  );
+  const handleBack = useSafeBack(execution?.scriptId ? scriptExecutionsRoute(execution.scriptId) : routes.scripts.list);
 
   const actions = useMemo<PageActionButton[]>(() => {
     if (!execution) return [];

@@ -3,6 +3,7 @@
 import { NotFoundError } from '@flamingo-stack/openframe-frontend-core';
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import {
   Button,
   type PageActionButton,
@@ -86,7 +87,12 @@ interface AdoptTitle {
 }
 
 function SoftwareAdoptForm({ software, loading = false }: { software: AdoptTitle; loading?: boolean }) {
-  const handleBack = useSafeBack(routes.software.details(software.id, { tab: 'devices' }));
+  const detailsRoute = routes.software.details(software.id, { tab: 'devices' });
+  const handleBack = useSafeBack(detailsRoute);
+  // The header's breadcrumbs: Software / <title> / Adopt <title>; a bar while the title is read.
+  useColumnParents([
+    loading ? { label: '', href: detailsRoute, loading: true } : { label: software.name, href: detailsRoute },
+  ]);
   const [selected, setSelected] = useState<Device[]>([]);
   const { adopt, isAdopting } = useAdoptSoftware(software);
   const nothingToAdopt = !loading && !software.hasPackage;

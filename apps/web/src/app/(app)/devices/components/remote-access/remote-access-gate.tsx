@@ -7,6 +7,7 @@ import { LIVE_PULSE_CLASS, LoadingWhen, useLoadingScope } from '@flamingo-stack/
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useBusyDeviceLiveSession } from '../../hooks/use-busy-device-live-session';
+import { useDeviceColumnParents } from '../../hooks/use-device-column-parents';
 import { useRemoteAccessApproval } from '../../hooks/use-remote-access-approval';
 import { useRemoteAccessApprovalGate } from '../../hooks/use-remote-access-approval-gate';
 import { useRemoteSession } from '../../hooks/use-remote-session';
@@ -21,6 +22,8 @@ interface RemoteAccessGateProps {
    * prefilled when the technician connects from a ticket.
    */
   reason?: string;
+  /** The page's title, drawn over the flow's own page as over the session (the header's current crumb). */
+  title: string;
   /** Leave the flow entirely (the pages' safe-back). */
   onBack: () => void;
   /** The actual session surface - mounted ONLY once the request is approved. */
@@ -53,7 +56,7 @@ function formatRemaining(expiresAt: string, nowMs: number): string {
  * the app's existing overlay/empty-state patterns; the designer pass can
  * restyle without touching the flow.
  */
-export function RemoteAccessGate({ deviceId, deviceName, reason, onBack, children }: RemoteAccessGateProps) {
+export function RemoteAccessGate({ deviceId, deviceName, reason, title, onBack, children }: RemoteAccessGateProps) {
   const gate = useRemoteAccessApprovalGate();
   const approval = useRemoteAccessApproval(deviceId);
 
@@ -240,7 +243,31 @@ export function RemoteAccessGate({ deviceId, deviceName, reason, onBack, childre
   }
 
   return (
+    <RemoteAccessGatePage deviceId={deviceId} title={title} onBack={onBack}>
+      <LoadingWhen loading={gate === 'loading'}>{body}</LoadingWhen>
+    </RemoteAccessGatePage>
+  );
+}
+
+/**
+ * The flow's own page. Its own component so that the device level in the header's breadcrumbs is read only while it
+ * is on screen: the session, mounted in its place, hands its own.
+ */
+function RemoteAccessGatePage({
+  deviceId,
+  title,
+  onBack,
+  children,
+}: {
+  deviceId: string;
+  title: string;
+  onBack: () => void;
+  children: ReactNode;
+}) {
+  useDeviceColumnParents(deviceId);
+  return (
     <PageLayout
+      title={title}
       className="h-full overflow-hidden px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
       backButton={{ label: 'Back', onClick: onBack }}
     >
@@ -248,7 +275,7 @@ export function RemoteAccessGate({ deviceId, deviceName, reason, onBack, childre
           mockups draw every flow state inside it. */}
       <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto rounded-lg bg-black">
         <div className="flex w-full max-w-[420px] flex-col items-center gap-[var(--spacing-system-mf)] p-[var(--spacing-system-l)]">
-          <LoadingWhen loading={gate === 'loading'}>{body}</LoadingWhen>
+          {children}
         </div>
       </div>
     </PageLayout>

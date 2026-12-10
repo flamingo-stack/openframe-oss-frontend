@@ -14,6 +14,7 @@ import {
   SelectValue,
   Textarea,
 } from '@flamingo-stack/openframe-frontend-core';
+import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -173,8 +174,19 @@ export function EditQueryPage({ queryId }: EditQueryPageProps) {
     }
   }
 
-  const handleBack = useSafeBack(
-    isExistingQuery && numericId ? routes.monitoring.query(numericId) : routes.monitoring.root({ tab: 'queries' }),
+  const queryRoute = isExistingQuery && numericId ? routes.monitoring.query(numericId) : null;
+  const handleBack = useSafeBack(queryRoute ?? routes.monitoring.root({ tab: 'queries' }));
+  // The header's breadcrumbs on Edit: <section> / <query> / Edit (the page's title is the query's name, so the
+  // crumb is named "Edit" instead of repeating it); a bar while the query is read. New has no level.
+  useColumnParents(
+    !queryRoute
+      ? []
+      : isLoadingQuery
+        ? [{ label: '', href: queryRoute, loading: true }]
+        : queryDetails
+          ? [{ label: queryDetails.name, href: queryRoute }]
+          : [],
+    { current: queryRoute ? 'Edit' : undefined },
   );
 
   const onSubmit = useCallback(
