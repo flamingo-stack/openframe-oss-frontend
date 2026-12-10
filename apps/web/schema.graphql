@@ -1662,6 +1662,9 @@ type Insight {
   """
   insightId: String!
 
+  """Raw id of the group this finding belongs to, when grouped."""
+  insightGroupId: ID
+
   """
   Same value as `Organization.organizationId` — NOT `Organization.id`, which is an opaque node
   handle. Kept flat so a list can filter by organization without resolving the whole object.
@@ -1687,6 +1690,9 @@ type Insight {
 
   """One line, already rendered for display."""
   title: String!
+
+  """The saved Mingo summary and generation state for this finding's incident group."""
+  mingoSummary: IncidentMingoSummaryState
 
   """
   What the detecting query checks and why it matters. Authored with the query, not per insight.
@@ -1750,6 +1756,30 @@ type Insight {
   states as `unreadCountsByCategory`, so a row and the sidebar badge agree. 0 when none.
   """
   unreadNotificationCount: Int!
+}
+
+type InsightGroup {
+  id: ID!
+  title: String!
+}
+
+type IncidentMingoSummaryState {
+  status: IncidentMingoSummaryStatus!
+  summary: IncidentMingoSummary
+}
+
+enum IncidentMingoSummaryStatus {
+  PENDING
+  READY
+  FAILED
+}
+
+type IncidentMingoSummary {
+  whatIsWrong: String!
+  whatToDo: String!
+  riskIfDone: String!
+  riskIfNotDone: String!
+  generatedAt: Instant!
 }
 
 type InsightConnection {
@@ -4320,6 +4350,7 @@ type Query {
   which the client never sees, and the text cannot go stale when the detector refreshes the insight.
   """
   insightChatPrompt(id: ID!): String!
+  insightGroup(id: ID!): InsightGroup!
 
   """
   Which status an insight may move to from each status it can be in. The mutations below enforce

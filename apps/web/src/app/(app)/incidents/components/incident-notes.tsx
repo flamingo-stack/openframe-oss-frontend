@@ -24,7 +24,7 @@ import { incidentNotesRelayFragment, incidentNotesRelayQuery } from '@/graphql/i
 import { updateInsightNoteMutation } from '@/graphql/insights/update-insight-note-mutation';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { useAuthStore } from '@/stores';
-import { toIncidentUser } from '../utils/incident-transform';
+import { toIncidentUser } from '../utils/insight-row-fields';
 
 const NOTES_PAGE_SIZE = 50;
 

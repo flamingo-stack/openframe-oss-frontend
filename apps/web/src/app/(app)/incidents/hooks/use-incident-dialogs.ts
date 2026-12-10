@@ -1,83 +1,78 @@
 'use client';
 
-import {
-  type MingoDialogNode,
-  type MingoDialogsConnection,
-  mingoDialogsQuery,
-} from '@flamingo-stack/openframe-frontend-core/chat-protocol';
-import { keepPreviousData, queryOptions, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import type { MingoDialogNode } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
+import { keepPreviousData, type QueryClient, queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
-import { ACTIVE_DIALOG_STATUSES } from '../../mingo/hooks/use-mingo-unified-chat-state';
 import type { GraphQlResponse } from '../../tickets/utils/graphql';
 
 /** One freshness policy for one answer, whichever query asks. */
 const DIALOG_LOOKUP_STALE_MS = 30 * 1000;
 
-/**
- * The latest Mingo chat about an incident, or null — a chat whose first
- * message carries the incident ("Fix with Mingo" attaches it) is listed under
- * it, and the Mingo button offers to reopen that instead of starting another.
- * Only the statuses the drawer can show: an archived chat would leave the
- * button pointing at a conversation the drawer refuses.
- *
- * `/chat/graphql` is the ai-agent (raw POST by design, see the Data Fetching
- * Strategy). Every failure — transport, or a GraphQL error envelope such as an
- * ai-agent that does not know the `insightId` filter yet — answers null
- * without a toast, deliberately: the button then offers a fresh chat, which is
- * the right fallback, and the header must not fall over because the chat
- * service did. Keyed under `mingo-dialogs`: the drawer invalidates that on
- * every dialog it creates, which is exactly when this answer changes.
- */
-function latestIncidentDialogQuery(insightId: string) {
+export type IncidentDialogSession = Pick<MingoDialogNode, 'dialogId'>;
+
+const ACTIVE_INCIDENT_DIALOG_QUERY = `
+  query ActiveIncidentDialog($incidentId: ID!) {
+    activeIncidentDialog(incidentId: $incidentId) {
+      dialogId
+    }
+  }
+`;
+
+export function latestIncidentDialogQuery(insightId: string) {
   return queryOptions({
     queryKey: ['mingo-dialogs', 'insight', insightId],
-    queryFn: async (): Promise<MingoDialogNode | null> => {
-      const response = await apiClient.post<GraphQlResponse<{ dialogs: MingoDialogsConnection }>>('/chat/graphql', {
-        query: mingoDialogsQuery({ pendingApproval: false }),
-        variables: {
-          filter: { agentTypes: ['ADMIN'], statuses: ACTIVE_DIALOG_STATUSES, insightId },
-          first: 1,
-        },
-      });
+    queryFn: async (): Promise<IncidentDialogSession | null> => {
+      const response = await apiClient.post<GraphQlResponse<{ activeIncidentDialog: IncidentDialogSession | null }>>(
+        '/chat/graphql',
+        { query: ACTIVE_INCIDENT_DIALOG_QUERY, variables: { incidentId: insightId } },
+      );
       const envelope = response.data;
-      if (!response.ok || !envelope?.data?.dialogs || envelope.errors?.length) {
-        console.warn('[incidents] Mingo session lookup failed:', response.error ?? envelope?.errors);
-        return null;
+      if (!response.ok || envelope?.errors?.length || envelope?.data?.activeIncidentDialog === undefined) {
+        throw new Error('Could not check for an existing Mingo session');
       }
-      return envelope.data.dialogs.edges[0]?.node ?? null;
+      return envelope.data.activeIncidentDialog;
     },
     staleTime: DIALOG_LOOKUP_STALE_MS,
   });
 }
 
-/** The detail header's answer. Suspends, so the header renders once with the right button — no spinner, no relabel. */
-export function useLatestIncidentDialog(insightId: string): MingoDialogNode | null {
-  return useSuspenseQuery(latestIncidentDialogQuery(insightId)).data;
+export function refreshIncidentDialog(
+  queryClient: QueryClient,
+  insightId: string,
+): Promise<IncidentDialogSession | null> {
+  return queryClient.fetchQuery({ ...latestIncidentDialogQuery(insightId), staleTime: 0 });
+}
+
+export function useLatestIncidentDialog(insightId: string) {
+  // One retry: the default three hold the action on its skeleton for ~7s before it can offer Retry.
+  return useQuery({ ...latestIncidentDialogQuery(insightId), retry: 1 });
 }
 
 /** Per incident: the chat, null for none, undefined while the lookup is pending. */
-export type IncidentDialogLookup = Readonly<Record<string, MingoDialogNode | null | undefined>>;
+export type IncidentDialogLookup = Readonly<Record<string, IncidentDialogSession | null | undefined>>;
 
 const NO_LOOKUP: IncidentDialogLookup = {};
 
 /**
- * The table's answers. The API filters by a single `insightId`, so this is one
+ * The table's answers. The API looks up a single incident, so this is one
  * request per row — but ONE query for the table, keyed on the id set, whose
  * function fans out through `fetchQuery` so each per-incident answer lands in
- * the cache entry the detail header reads. (Per-row `useQueries` was tried: a
+ * the cache entry the Summary reads. (Per-row `useQueries` was tried: a
  * fresh query list and combine per render churned the observer, and the rows
  * need a stable answer object.) `keepPreviousData` keeps the known rows
- * answered while a scrolled-in page adds ids. The per-id query never rejects,
- * so one bad row cannot blank the column.
+ * answered while a scrolled-in page adds ids. A failed lookup does not block the rest of the table.
  */
 export function useLatestIncidentDialogs(insightIds: readonly string[]): IncidentDialogLookup {
   const queryClient = useQueryClient();
-  const ids = [...insightIds].sort();
+  const ids = [...new Set(insightIds)].sort();
   const query = useQuery({
     queryKey: ['mingo-dialogs', 'insights', ids],
     queryFn: async (): Promise<IncidentDialogLookup> => {
       const entries = await Promise.all(
-        ids.map(async id => [id, await queryClient.fetchQuery(latestIncidentDialogQuery(id))] as const),
+        ids.map(async id => {
+          const session = await queryClient.fetchQuery(latestIncidentDialogQuery(id)).catch(() => undefined);
+          return [id, session] as const;
+        }),
       );
       return Object.fromEntries(entries);
     },

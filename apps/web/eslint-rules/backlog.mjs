@@ -279,7 +279,6 @@ export const LEGACY_GRAPHQL_FOLDER = [
   'src/graphql/insights/insight-chat-prompt-relay.ts',
   'src/graphql/insights/insight-facets.ts',
   'src/graphql/insights/insight-fields.ts',
-  'src/graphql/insights/insight-row-fields.ts',
   'src/graphql/insights/insight-transitions.ts',
   'src/graphql/insights/reopen-insight-mutation.ts',
   'src/graphql/insights/resolve-insight-mutation.ts',

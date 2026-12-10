@@ -25,6 +25,7 @@ import {
   GET_TICKETS_PAGE_QUERY,
   GET_BOARD_COLUMN_TICKETS_QUERY,
   GET_ESCALATED_TICKETS_QUERY,
+  GET_OR_CREATE_INCIDENT_DIALOG_MUTATION,
   GET_PENDING_APPROVAL_TICKETS_COUNT_QUERY,
   GET_PENDING_APPROVAL_TICKETS_QUERY,
   MARK_DIALOG_MESSAGES_READ_MUTATION,
@@ -43,6 +44,7 @@ import type {
   FetchPendingApprovalTicketsParams,
   FetchTicketsPageParams,
   FetchTicketsParams,
+  GetOrCreateIncidentDialogParams,
   ReorderTicketParams,
   SendMessageContext,
   TicketService as TicketServiceInterface,
@@ -485,6 +487,16 @@ export class TicketService implements TicketServiceInterface {
     if (!dialog?.dialogId) {
       throw new Error('Invalid response: dialog id not found');
     }
+    return dialog.dialogId;
+  }
+
+  async getOrCreateIncidentDialog(params: GetOrCreateIncidentDialogParams): Promise<string> {
+    const { dialog } = await runCommand<CreateDialogPayload>(
+      'getOrCreateIncidentDialog',
+      GET_OR_CREATE_INCIDENT_DIALOG_MUTATION,
+      params,
+    );
+    if (!dialog?.dialogId) throw new Error('Invalid response: dialog id not found');
     return dialog.dialogId;
   }
 
