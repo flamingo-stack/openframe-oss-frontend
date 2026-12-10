@@ -9788,6 +9788,7 @@ enum HeldEmailReason {
   FORWARDED_BY_HAND
   LOOP
   UNVERIFIED_SENDER
+  SCAN_FAILED
 }
 
 type HeldEmailResolution {

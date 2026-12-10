@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HeldEmailReason } from '@/generated/schema-enums';
 import {
+  HELD_EMAIL_GONE_CODES,
   HELD_REASON_FILTER_OPTIONS,
   heldEmailErrorMessage,
   heldEmailReasonHint,
@@ -83,5 +84,41 @@ describe('Unverified sender (saas-lib #1241)', () => {
       label: 'Unverified sender',
       variant: 'error',
     });
+  });
+});
+
+describe('Scan failed (backend CU-17tkuw6dt1y)', () => {
+  it('has a tag of its own and a funnel option', () => {
+    expect(heldEmailReasonTag(HeldEmailReason.SCAN_FAILED)).toEqual({ label: 'Scan failed', variant: 'error' });
+    expect(HELD_REASON_FILTER_OPTIONS).toContainEqual({
+      id: HeldEmailReason.SCAN_FAILED,
+      label: 'Scan failed',
+      value: HeldEmailReason.SCAN_FAILED,
+    });
+  });
+
+  it('explains that the attachments were not checked and Create Ticket scans again', () => {
+    const hint = heldEmailReasonHint(HeldEmailReason.SCAN_FAILED);
+    expect(hint).toMatch(/could not be checked for malware/);
+    expect(hint).toMatch(/encrypted or has macros/);
+    expect(hint).toMatch(/Create Ticket scans it again/);
+  });
+
+  it('names an unscanned email among the causes in the notice', () => {
+    expect(heldEmailsNotice(2).description).toMatch(/could not be scanned/);
+  });
+
+  it('says why a release was refused after the second scan', () => {
+    expect(heldEmailErrorMessage({ code: 'HELD_EMAIL_MALWARE_DETECTED', message: 'x' })).toBe(
+      'This email contains malware and was discarded.',
+    );
+    expect(heldEmailErrorMessage({ code: 'HELD_EMAIL_SCAN_FAILED', message: 'x' })).toBe(
+      'The attachments could not be checked right now. Try again in a few minutes.',
+    );
+  });
+
+  it('reads the list again after malware, and keeps the row after a failed scan', () => {
+    expect(HELD_EMAIL_GONE_CODES).toContain('HELD_EMAIL_MALWARE_DETECTED');
+    expect(HELD_EMAIL_GONE_CODES).not.toContain('HELD_EMAIL_SCAN_FAILED');
   });
 });

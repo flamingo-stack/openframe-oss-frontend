@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MeshCentralFileManager } from './file-manager';
-import type { FileEntry, FileOperationRequest } from './file-manager-types';
+import type {
+  FileEntry,
+  FileManagerOptions,
+  FileOperationRequest,
+  FileTransferFailure,
+  FileTransferProgress,
+} from './file-manager-types';
 import { FileDeleteError } from './file-operations';
 import type { MeshControlClient } from './meshcentral-control';
 
@@ -20,7 +26,10 @@ vi.mock('./meshcentral-tunnel', () => ({
     start() {
       tunnel.starts++;
     }
-    stop() {}
+    // As the real tunnel does: stopping reports state 0.
+    stop() {
+      tunnel.onStateChange(0);
+    }
     getState() {
       return 3;
     }
@@ -33,12 +42,13 @@ vi.mock('./meshcentral-tunnel', () => ({
 const controlClient = {
   openSession: () => Promise.resolve(),
   getAuthCookies: () => Promise.resolve({ authCookie: 'auth', relayCookie: 'relay' }),
+  forgetTunnel: () => {},
 } as unknown as MeshControlClient;
 
-async function connect() {
+async function connect(options: Partial<FileManagerOptions> = {}) {
   tunnel.sent.length = 0;
   tunnel.starts = 0;
-  const manager = new MeshCentralFileManager({ isRemote: true, nodeId: 'node', controlClient });
+  const manager = new MeshCentralFileManager({ isRemote: true, nodeId: 'node', controlClient, ...options });
   await manager.connect();
   return manager;
 }
@@ -120,5 +130,76 @@ describe('MeshCentralFileManager.navigateToPath', () => {
     await vi.advanceTimersByTimeAsync(8000 + 15000);
     expect(await outcome).toMatchObject({ message: 'Reconnect timed out' });
     expect(manager.getState()).toBe('failed');
+  });
+});
+
+describe('MeshCentralFileManager uploads', () => {
+  const HASH = 'ab12cd';
+
+  async function startUpload() {
+    const progress: FileTransferProgress[] = [];
+    const failures: FileTransferFailure[] = [];
+    const manager = await connect({
+      onTransferProgress: p => progress.push(p),
+      onTransferError: f => failures.push(f),
+    });
+    vi.spyOn(manager.getUploader(), 'calculateFileHash').mockResolvedValue(HASH);
+    const id = await manager.uploadFile(new File([new Uint8Array(10)], 'report.pdf'));
+    return { manager, id, progress, failures };
+  }
+
+  it('finishes without sending the file when the agent answers uploadhash with the same hash', async () => {
+    const { id, progress } = await startUpload();
+    await sentFrames(1);
+
+    // The agent's reply carries the hash of the file already there, in its own hex case; never `exists`.
+    tunnel.onBinaryData(
+      new TextEncoder().encode(JSON.stringify({ action: 'uploadhash', reqid: id, hash: HASH.toUpperCase() })),
+    );
+
+    expect(progress.at(-1)).toMatchObject({ file: 'report.pdf', phase: 'done' });
+    expect(tunnel.sent.map(text => (JSON.parse(text) as { action: string }).action)).toEqual(['uploadhash']);
+  });
+
+  it('sends the file when the agent has none (hash null)', async () => {
+    const { id } = await startUpload();
+    await sentFrames(1);
+
+    tunnel.onBinaryData(new TextEncoder().encode(JSON.stringify({ action: 'uploadhash', reqid: id, hash: null })));
+
+    const [, upload] = await sentFrames(2);
+    expect(upload).toMatchObject({ action: 'upload', reqid: id });
+  });
+
+  it('reports a running upload as failed when the tunnel drops', async () => {
+    const { failures } = await startUpload();
+
+    tunnel.onStateChange(0);
+
+    expect(failures).toEqual([
+      { file: 'report.pdf', type: 'upload', error: new Error('The connection to the device was lost') },
+    ]);
+  });
+
+  it('drops uploads without a failure on a disconnect it was asked for', async () => {
+    const { manager, failures } = await startUpload();
+
+    manager.disconnect();
+
+    expect(failures).toEqual([]);
+    expect(manager.getUploader().hasActiveUpload()).toBe(false);
+  });
+
+  it('reports a running upload as failed when a stalled listing rebuilds the tunnel', async () => {
+    const { manager, failures } = await startUpload();
+    vi.useFakeTimers();
+    const outcome = manager.navigateToPath('/tmp').catch(() => undefined);
+
+    await vi.advanceTimersByTimeAsync(8000);
+
+    expect(failures).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(15000);
+    await outcome;
+    vi.useRealTimers();
   });
 });

@@ -8,6 +8,7 @@ import {
   type MingoUserErrorList,
   type MingoUserErrors,
 } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
+import { isSendMessageRefusal } from '@/lib/chat-message-limit';
 import { runCommand } from '../services/ticket-service';
 import type { EmailReplyRoute } from './reply-channels';
 
@@ -63,6 +64,15 @@ export function isEmailReplyRefusal(error: unknown): error is EmailReplyRefusedE
 }
 
 /**
+ * A message the server refused before storing anything: a reply refused by email (or a chat message chat cannot
+ * deliver, {@link asChatReplyRefusal}), or a chat message whose input the ai-agent refused (over the 10,000-character
+ * limit, `isSendMessageRefusal`). The chat takes its bubble back and the composer gets its draft back.
+ */
+export function isTicketSendRefusal(error: unknown): boolean {
+  return isEmailReplyRefusal(error) || isSendMessageRefusal(error);
+}
+
+/**
  * A chat message on an email ticket that chat cannot reach is refused before it is stored (contract part C), under the
  * code a refused reply by email carries. It is returned as that refusal; any other error as it came.
  */
@@ -73,9 +83,10 @@ export function asChatReplyRefusal(error: unknown): unknown {
 }
 
 /**
- * A composer send that puts the draft back (`false`) only for a refused reply, which stored nothing. Every other
- * failure keeps it out of the box: one with no answer may have sent it (the page says to reload before sending again),
- * and one the chat raised before sending (not connected yet) loses it, as every failed send did before.
+ * A composer send that puts the draft back (`false`) only for a refused message ({@link isTicketSendRefusal}), which
+ * stored nothing. Every other failure keeps it out of the box: one with no answer may have sent it (the page says to
+ * reload before sending again), and one the chat raised before sending (not connected yet) loses it, as every failed
+ * send did before.
  */
 export async function sendRestoringRefusedDraft(
   send: (text: string, options: { onSendFailed: (error: unknown) => void }) => Promise<boolean | void>,
@@ -84,7 +95,7 @@ export async function sendRestoringRefusedDraft(
   let refused = false;
   await send(text, {
     onSendFailed: error => {
-      refused = isEmailReplyRefusal(error);
+      refused = isTicketSendRefusal(error);
     },
   });
   return !refused;

@@ -13,6 +13,7 @@ import type { ChatMessage } from '@flamingo-stack/openframe-frontend-core/chat-p
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SEND_UNKNOWN_OUTCOME_TOAST } from '@/lib/chat-message-limit';
 import type { RemoteSessionChatTechnician } from '../types/remote-session-chat';
 import { HISTORY_FALLBACK_MS, type RemoteSessionChatState, useRemoteSessionChat } from './use-remote-session-chat';
 
@@ -24,6 +25,7 @@ const feed = vi.hoisted(() => ({
   subscribe: null as (() => void) | null,
   /** The session-health gate for background requests. */
   pollsAllowed: true,
+  toast: vi.fn(),
 }));
 
 // The lib's engine runs for real; its JetStream tail and its GraphQL history are stood in for.
@@ -43,6 +45,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', async importO
     },
   createMingoGraphqlHistory: () => feed.history,
 }));
+vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({ useToast: () => ({ toast: feed.toast }) }));
 vi.mock('@/app/(app)/mingo/hooks/use-mingo-unified-chat-state', () => ({ postMingoGraphql: vi.fn() }));
 vi.mock('@/app/(app)/tickets/services', () => ({ ticketService: { sendMessage: feed.send } }));
 vi.mock('@/lib/session-poll', () => ({ sessionPollsAllowed: () => feed.pollsAllowed }));
@@ -58,6 +61,12 @@ vi.mock('@/app/(auth)/auth/stores/auth-store', () => {
 vi.mock('../components/remote-access/remote-access-session-context', () => ({
   useRemoteAccessSession: () => ({ session: null }),
 }));
+
+const SEND_REFUSED_TOO_LONG = {
+  title: 'Message not sent',
+  description: 'Messages can be up to 10,000 characters. Shorten it and send it again.',
+  variant: 'destructive',
+};
 
 /** A persisted end-user line, as the history page gives it to the engine. */
 const historyLine: ChatMessage = {
@@ -109,6 +118,7 @@ beforeEach(() => {
   feed.pollsAllowed = true;
   feed.history.mockReset().mockResolvedValue({ thread: [historyLine], nextCursor: null });
   feed.send.mockReset().mockResolvedValue(undefined);
+  feed.toast.mockReset();
   root = createRoot(document.createElement('div'));
 });
 
@@ -168,6 +178,36 @@ describe('useRemoteSessionChat lines', () => {
       ['user', 'User', 'Earlier'],
       ['technician', 'Roman K.', 'On it'],
     ]);
+  });
+
+  it('says why the text came back when the ai-agent refused it over the limit, never the raw path', async () => {
+    feed.send.mockRejectedValueOnce(
+      new Error('sendMessage.input.content: Message content must not exceed 10000 characters'),
+    );
+    await mount();
+    await act(async () => {
+      expect(await state.chat?.send('a'.repeat(10_001))).toBe(false);
+    });
+    expect(feed.toast).toHaveBeenCalledTimes(1);
+    expect(feed.toast).toHaveBeenCalledWith(SEND_REFUSED_TOO_LONG);
+    expect(JSON.stringify(feed.toast.mock.calls)).not.toMatch(/sendMessage\.input/i);
+  });
+
+  it('says a send that got no answer may have been sent', async () => {
+    feed.send.mockRejectedValueOnce(new Error('Request timed out after 30000ms'));
+    await mount();
+    await act(async () => {
+      expect(await state.chat?.send('On it')).toBe(false);
+    });
+    expect(feed.toast).toHaveBeenCalledWith(SEND_UNKNOWN_OUTCOME_TOAST);
+  });
+
+  it('says nothing for a send that went', async () => {
+    await mount();
+    await act(async () => {
+      expect(await state.chat?.send('On it')).toBe(true);
+    });
+    expect(feed.toast).not.toHaveBeenCalled();
   });
 
   it('sends nothing blank', async () => {

@@ -62,7 +62,6 @@ import type { MingoUnifiedChat } from '@/app/(app)/mingo/hooks/use-mingo-unified
 import { MINGO_MODEL_FLAG } from '@/app/(app)/mingo/models/mingo-model-flag';
 import { useMingoChatSurface } from '@/app/(app)/mingo/providers/mingo-chat-provider';
 import { useMingoTour } from '@/app/(app)/mingo/tour/use-mingo-tour';
-import { MINGO_MESSAGE_MAX_LENGTH } from '@/app/(app)/mingo/utils/send-failure-text';
 import { useProfileDraftCard } from '@/app/(app)/monitoring/profiles/use-profile-draft-card';
 import {
   startProfileFileCheck,
@@ -70,6 +69,7 @@ import {
 } from '@/app/(app)/monitoring/profiles/use-profile-quick-actions';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { useHydrated } from '@/app/hooks/use-hydrated';
+import { CHAT_MESSAGE_MAX_LENGTH } from '@/lib/chat-message-limit';
 import { isMobileShell } from '@/lib/platform';
 import { isMingoWhatToAsk, routes } from '@/lib/routes';
 import { ResetInitialSetupDialog, useDevOnboardingMenuItems } from '../dev-onboarding-shortcuts';
@@ -636,7 +636,7 @@ function DockChat({ route, chat }: DockChatProps) {
           modelTooltip={modelGate === 'off' ? 'Change in Settings → AI Settings' : undefined}
           composerModelMenu={chat.modelSelection?.menu ?? undefined}
           // The ai-agent refuses a message over it: the composer counts down to it and does not send past it.
-          composerMaxLength={MINGO_MESSAGE_MAX_LENGTH}
+          composerMaxLength={CHAT_MESSAGE_MAX_LENGTH}
           // Over the page the thread is the chat's: its prompt; behind it, "continue or ask anew".
           composerPlaceholder={
             startWorkColumn

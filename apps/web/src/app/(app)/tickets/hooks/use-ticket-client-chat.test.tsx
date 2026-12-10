@@ -17,7 +17,7 @@ import { EmailReplyRefusedError } from '../email/send-ticket-reply';
 import { ticketChatStore } from '../stores/ticket-chat-store';
 import { useTicketClientChat } from './use-ticket-client-chat';
 
-const { captured, engineActions, reloadHistory, service, publishEmail, chatSendFailure } = vi.hoisted(() => ({
+const { captured, engineActions, reloadHistory, service, publishEmail, chatSendFailure, toast } = vi.hoisted(() => ({
   captured: {
     config: null as UseChatEngineConfig | null,
     active: undefined as boolean | undefined,
@@ -28,6 +28,7 @@ const { captured, engineActions, reloadHistory, service, publishEmail, chatSendF
   service: { sendMessage: vi.fn(), resolveApprovalRequest: vi.fn() },
   publishEmail: vi.fn(),
   chatSendFailure: vi.fn(),
+  toast: vi.fn(),
 }));
 
 vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', async importOriginal => ({
@@ -38,7 +39,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', async importO
     return { messages: [], streamingPhase: 'idle', actions: engineActions, reloadHistory };
   },
 }));
-vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({ useToast: () => ({ toast }) }));
 vi.mock('@/app/(app)/mingo/models/use-mingo-model-pricing', () => ({ useMingoModelPricing: vi.fn() }));
 vi.mock('@/lib/nats/nats-app-config', () => ({
   useNatsAppConfig: () => ({ getWsUrl: () => 'wss://nats.test', onBeforeReconnect: undefined }),
@@ -190,6 +191,42 @@ describe('useTicketClientChat: the engine config', () => {
     render('dialog-1', true, false, false);
     await expect(transport.publish('hello', { dialogId: 'dialog-1' })).rejects.toBe(failed);
     expect(chatSendFailure).not.toHaveBeenCalled();
+  });
+
+  describe('a chat message over the limit', () => {
+    const tooLong = new Error('sendMessage.input.content: Message content must not exceed 10000 characters');
+
+    it('is taken back, and the toast says the limit in plain words, never the raw path', async () => {
+      render('dialog-1');
+      service.sendMessage.mockRejectedValueOnce(tooLong);
+      await expect(liveTail().publish('hello', { dialogId: 'dialog-1' })).rejects.toBe(tooLong);
+      expect(toast).toHaveBeenCalledTimes(1);
+      expect(toast).toHaveBeenCalledWith({
+        title: 'Message not sent',
+        description: 'Messages can be up to 10,000 characters. Shorten it and send it again.',
+        variant: 'destructive',
+      });
+      expect(JSON.stringify(toast.mock.calls)).not.toMatch(/sendMessage\.input/i);
+      expect(config().sendRefused?.(tooLong)).toBe(true);
+    });
+
+    it('is said once on an email-to-ticket chat too, where the email side hands it back as it came', async () => {
+      render('dialog-1', true, true, false);
+      service.sendMessage.mockRejectedValueOnce(tooLong);
+      chatSendFailure.mockReturnValueOnce(tooLong);
+      await expect(liveTail().publish('hello', { dialogId: 'dialog-1' })).rejects.toBe(tooLong);
+      expect(toast).toHaveBeenCalledTimes(1);
+      expect(config().sendRefused?.(tooLong)).toBe(true);
+    });
+
+    it('is not a send that got no answer: its bubble stays and no refusal is said', async () => {
+      render('dialog-1');
+      const timeout = new Error('Request timed out after 30000ms');
+      service.sendMessage.mockRejectedValueOnce(timeout);
+      await expect(liveTail().publish('hello', { dialogId: 'dialog-1' })).rejects.toBe(timeout);
+      expect(toast).not.toHaveBeenCalled();
+      expect(config().sendRefused?.(timeout)).toBe(false);
+    });
   });
 
   it('reads the channel when the message goes, not when the chat was built', async () => {
