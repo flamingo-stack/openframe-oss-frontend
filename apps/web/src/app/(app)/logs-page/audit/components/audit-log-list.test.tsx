@@ -11,10 +11,13 @@
  * - a search or a tick lists the child events too, in one request, and drops the cursor in the same URL write
  * - the window (`occurredFrom`) moves on a change or a Refresh, never on a render
  * - the default window has no Time chip; another one has, and its X goes back to the default
+ * - a custom range from the link is held to the last 92 days: the request, the chip and the picker read the same days,
+ *   and one with no day left in them reads as the default window; the link is left as it is
  * - Refresh on a later page reads the first page; an empty log, a missed narrowing and a failed read each say so
  * - the gear offers "Reset to default" (a table opts in to it)
  */
 
+import { endOfDay, startOfDay } from 'date-fns';
 import { act, createRef, type ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { RelayEnvironmentProvider } from 'react-relay';
@@ -38,6 +41,7 @@ const router = vi.hoisted(() => ({ push: () => {}, replace: () => {}, back: () =
 const captured = vi.hoisted(() => ({
   table: null as null | { getColumn: (id: string) => CapturedColumn | undefined },
   sheet: [] as CapturedGroup[],
+  picker: undefined as unknown,
 }));
 
 vi.mock('next/navigation', () => ({
@@ -51,14 +55,23 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components', async importOrigin
   ...(await importOriginal<object>()),
   AgentMark: () => <span data-agent-mark />,
 }));
-// The narrow layout's filter sheet: its groups, as the sheet would call them on opening.
-vi.mock('@flamingo-stack/openframe-frontend-core/components/ui', async importOriginal => ({
-  ...(await importOriginal<object>()),
-  FilterModal: ({ filterGroups }: { filterGroups: CapturedGroup[] }) => {
-    captured.sheet = filterGroups;
-    return null;
-  },
-}));
+// The narrow layout's filter sheet: its groups, as the sheet would call them on opening. The custom range's picker,
+// real, with the days it is given captured.
+vi.mock('@flamingo-stack/openframe-frontend-core/components/ui', async importOriginal => {
+  const actual = await importOriginal<{ DatePicker: (props: { value?: unknown }) => ReactElement }>();
+  const Picker = actual.DatePicker;
+  return {
+    ...actual,
+    FilterModal: ({ filterGroups }: { filterGroups: CapturedGroup[] }) => {
+      captured.sheet = filterGroups;
+      return null;
+    },
+    DatePicker: (props: Parameters<typeof Picker>[0]) => {
+      captured.picker = props.value;
+      return <Picker {...props} />;
+    },
+  };
+});
 // The real table, kept for the test: its columns carry the funnels as the header reads them.
 vi.mock('@/app/components/shared/live-table', async importOriginal => {
   const actual = await importOriginal<{ LiveTable: typeof RealLiveTable }>();
@@ -93,7 +106,7 @@ vi.mock('react-relay', async importOriginal => {
   };
 });
 
-import { AUDIT_SEARCH_PLACEHOLDER } from '../lib/audit-filters';
+import { AUDIT_SEARCH_PLACEHOLDER, auditPickerBounds, auditTimeLabel } from '../lib/audit-filters';
 import { AUDIT_LOAD_ERROR_MESSAGE, AuditLogList, type AuditLogListRef, CHAIN_STARTERS_HINT } from './audit-log-list';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -214,6 +227,7 @@ beforeEach(() => {
   listAnswer = () => PAGE;
   captured.table = null;
   captured.sheet = [];
+  captured.picker = undefined;
   // "Now", one second later at every reading: a window taken on a render would move between renders.
   let reading = 0;
   vi.spyOn(Date, 'now').mockImplementation(() => ANCHOR + 1000 * reading++);
@@ -372,6 +386,33 @@ describe('the audit list', () => {
     expect(container.textContent).not.toContain('Time:');
     expect(reads()).toHaveLength(1);
     expect(Date.parse(String(filterOf(reads()[0])?.occurredFrom))).toBeLessThan(ANCHOR - 91 * DAY);
+  });
+
+  it('holds a custom range from the link to the last 92 days: the request, the chip and the picker read the same days', async () => {
+    openAt('?auditTime=custom&auditFrom=2026-01-01&auditTo=2026-12-31');
+    await render(<AuditLogList />);
+
+    const held = { from: auditPickerBounds(ANCHOR).fromDate, to: startOfDay(ANCHOR) };
+    expect(reads()).toHaveLength(1);
+    expect(Date.parse(String(filterOf(reads()[0])?.occurredFrom))).toBe(held.from.getTime());
+    expect(Date.parse(String(filterOf(reads()[0])?.occurredTo))).toBe(endOfDay(ANCHOR).getTime());
+    expect(container.textContent).toContain(`Time: ${auditTimeLabel('custom', held)}`);
+    expect(captured.picker).toEqual(held);
+    expect(urlParams().get('auditFrom')).toBe('2026-01-01');
+    expect(urlParams().get('auditTo')).toBe('2026-12-31');
+  });
+
+  it('reads a custom range from the link with no day in the last 92 days as the default window, with no chip', async () => {
+    openAt('?auditTime=custom&auditFrom=2026-01-01&auditTo=2026-02-01');
+    await render(<AuditLogList />);
+
+    expect(reads()).toHaveLength(1);
+    expect(Date.parse(String(filterOf(reads()[0])?.occurredFrom))).toBe(ANCHOR - 92 * DAY);
+    expect(filterOf(reads()[0])).not.toHaveProperty('occurredTo');
+    expect(container.textContent).not.toContain('Time:');
+    expect(button('Clear all')).toBeUndefined();
+    expect(container.querySelector('[aria-label="Time"]')?.textContent).toBe('Last 92 days');
+    expect(captured.picker).toBeUndefined();
   });
 
   it('moves the window on Refresh and, on a later page, reads the first page once', async () => {

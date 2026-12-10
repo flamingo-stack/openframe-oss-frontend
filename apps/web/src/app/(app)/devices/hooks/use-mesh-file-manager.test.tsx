@@ -4,12 +4,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mesh = vi.hoisted(() => ({
   connect: (): Promise<void> => new Promise(() => {}),
+  uploadFile: (_file: File): Promise<string> => Promise.resolve('upload-1'),
   managers: 0,
   closedClients: 0,
+  options: {} as FileManagerOptions,
+  toast: vi.fn(),
 }));
 
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({
-  useToast: () => ({ toast: () => {} }),
+  useToast: () => ({ toast: mesh.toast }),
 }));
 
 vi.mock('@/lib/meshcentral/meshcentral-control', () => ({
@@ -22,16 +25,24 @@ vi.mock('@/lib/meshcentral/meshcentral-control', () => ({
 
 vi.mock('@/lib/meshcentral/file-manager', () => ({
   MeshCentralFileManager: class {
-    constructor() {
+    constructor(options: FileManagerOptions) {
       mesh.managers++;
+      mesh.options = options;
     }
     connect() {
       return mesh.connect();
+    }
+    isConnected() {
+      return true;
+    }
+    uploadFile(file: File) {
+      return mesh.uploadFile(file);
     }
     disconnect() {}
   },
 }));
 
+import type { FileManagerOptions, FileTransferProgress } from '@/lib/meshcentral/file-manager-types';
 import { useMeshFileManager } from './use-mesh-file-manager';
 
 let latest: ReturnType<typeof useMeshFileManager>;
@@ -49,6 +60,8 @@ function Probe() {
 beforeEach(() => {
   vi.useFakeTimers();
   mesh.connect = () => new Promise(() => {});
+  mesh.uploadFile = () => Promise.resolve('upload-1');
+  mesh.toast.mockClear();
   mesh.managers = 0;
   mesh.closedClients = 0;
   container = document.createElement('div');
@@ -82,5 +95,79 @@ describe('useMeshFileManager', () => {
 
     expect(mesh.managers).toBe(2);
     expect(latest.connectionState).toBe('connecting');
+  });
+});
+
+describe('useMeshFileManager uploads', () => {
+  const sending = (progress: number, phase?: FileTransferProgress['phase']): FileTransferProgress => ({
+    file: 'report.pdf',
+    progress,
+    bytesTransferred: progress,
+    totalBytes: 100,
+    type: 'upload',
+    ...(phase ? { phase } : {}),
+  });
+
+  it('keeps the card through the last ack and confirms the end with one success toast', () => {
+    act(() => root.render(<Probe />));
+
+    act(() => mesh.options.onTransferProgress?.(sending(0, 'preparing')));
+    expect(latest.uploadProgress).toMatchObject({ phase: 'preparing' });
+    act(() => mesh.options.onTransferProgress?.(sending(100)));
+    expect(latest.uploadProgress).toMatchObject({ progress: 100 });
+    expect(mesh.toast).not.toHaveBeenCalled();
+
+    act(() => mesh.options.onTransferProgress?.(sending(100, 'done')));
+
+    expect(latest.uploadProgress).toBeNull();
+    expect(mesh.toast).toHaveBeenCalledTimes(1);
+    expect(mesh.toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Upload Complete', description: 'report.pdf', variant: 'success' }),
+    );
+  });
+
+  it('clears the card and names the file and the reason when the upload fails', () => {
+    act(() => root.render(<Probe />));
+    act(() => mesh.options.onTransferProgress?.(sending(40)));
+
+    act(() =>
+      mesh.options.onTransferError?.({ file: 'report.pdf', type: 'upload', error: new Error('Access denied') }),
+    );
+
+    expect(latest.uploadProgress).toBeNull();
+    expect(mesh.toast).toHaveBeenCalledTimes(1);
+    expect(mesh.toast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Upload Failed',
+        description: 'report.pdf: Access denied',
+        variant: 'destructive',
+      }),
+    );
+  });
+
+  it('drops the card when the file manager it came from is replaced (retry)', async () => {
+    act(() => root.render(<Probe />));
+    act(() => mesh.options.onTransferProgress?.(sending(0, 'preparing')));
+    expect(latest.uploadProgress).not.toBeNull();
+
+    await act(async () => latest.retryConnection());
+
+    expect(latest.uploadProgress).toBeNull();
+    expect(mesh.managers).toBe(2);
+    expect(mesh.toast).not.toHaveBeenCalled();
+  });
+
+  it('clears the card with one toast when the file cannot be read', async () => {
+    mesh.uploadFile = () => Promise.reject(new Error('The file could not be read'));
+    act(() => root.render(<Probe />));
+    act(() => mesh.options.onTransferProgress?.(sending(0, 'preparing')));
+
+    await act(() => latest.uploadFile(new File(['x'], 'report.pdf')));
+
+    expect(latest.uploadProgress).toBeNull();
+    expect(mesh.toast).toHaveBeenCalledTimes(1);
+    expect(mesh.toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Upload Failed', description: 'The file could not be read' }),
+    );
   });
 });

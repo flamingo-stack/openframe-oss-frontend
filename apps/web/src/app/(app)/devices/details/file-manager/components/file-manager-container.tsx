@@ -1,12 +1,6 @@
 'use client';
 
-import {
-  Button,
-  LoadError,
-  PageLayout,
-  Progress,
-  useLoadingScope,
-} from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { LoadError, PageLayout, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import {
   type FileAction,
   type FileItem,
@@ -20,6 +14,7 @@ import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import { useMeshFileManager } from '../../../hooks/use-mesh-file-manager';
 import { DeleteConfirmationModal } from './delete-confirmation-modal';
+import { FileTransferStatus } from './file-transfer-status';
 import { NewFolderModal } from './new-folder-modal';
 import { RenameItemModal } from './rename-item-modal';
 
@@ -304,140 +299,94 @@ export function FileManagerContainer({
   }, [deleteContext, deleteItems, closeDeleteModal]);
 
   return (
-    <PageLayout
-      title={'File Manager'}
-      // In the page's loading scope the device's name is not here yet: an empty subtitle draws its bar.
-      subtitle={deviceLoading ? '' : deviceName || `Device ${deviceId}`}
-      className={cn(className, 'h-full', PAGE_MIN_HEIGHT)}
-      contentClassName="flex min-h-0 flex-col overflow-hidden"
-      backButton={{
-        label: 'Back',
-        onClick: handleBackToDevice,
-      }}
-    >
-      <div className="flex min-h-0 flex-1 flex-col">
-        {connectionState === 'failed' ? (
-          <LoadError message="Couldn't connect to the device's file system." onRetry={retryConnection} />
-        ) : (
-          <FileManager
-            files={held ? NO_ITEMS : files}
-            currentPath={held ? '' : currentPath}
-            selectedFiles={held ? NO_ITEMS : selectedFiles}
-            deviceName={deviceName || `Device ${deviceId}`}
-            searchQuery={searchQuery}
-            loading={
-              held ||
-              loading ||
-              connectionState === 'connecting' ||
-              connectionState === 'connected_to_server' ||
-              (isSearching && files.length === 0) ||
-              (searchQuery && files.length === 0 && isSearchActive()) ||
-              (connectionState === 'connected_end_to_end' && currentPath === '' && files.length === 0 && !searchQuery)
-            }
-            isSearching={isSearching}
-            showCheckboxes={true}
-            showSearch={true}
-            showActions={true}
-            canPaste={clipboard !== null}
-            disableSearch={held || currentPath === '/' || currentPath === ''}
-            resultsCount={files.length}
-            onNavigate={handleNavigate}
-            onBreadcrumbClick={handleBreadcrumbClick}
-            onSearch={handleSearch}
-            onSelectFile={handleSelectFile}
-            onSelectAll={handleSelectAll}
-            onFileAction={handleFileAction}
-            onFileClick={handleFileClick}
-            onFolderOpen={handleFolderOpen}
-            className="min-h-0 flex-1"
-          />
-        )}
+    <>
+      <PageLayout
+        title={'File Manager'}
+        // In the page's loading scope the device's name is not here yet: an empty subtitle draws its bar.
+        subtitle={deviceLoading ? '' : deviceName || `Device ${deviceId}`}
+        className={cn(className, 'h-full', PAGE_MIN_HEIGHT)}
+        contentClassName="flex min-h-0 flex-col overflow-hidden"
+        backButton={{
+          label: 'Back',
+          onClick: handleBackToDevice,
+        }}
+      >
+        <div className="flex min-h-0 flex-1 flex-col">
+          {connectionState === 'failed' ? (
+            <LoadError message="Couldn't connect to the device's file system." onRetry={retryConnection} />
+          ) : (
+            <FileManager
+              files={held ? NO_ITEMS : files}
+              currentPath={held ? '' : currentPath}
+              selectedFiles={held ? NO_ITEMS : selectedFiles}
+              deviceName={deviceName || `Device ${deviceId}`}
+              searchQuery={searchQuery}
+              loading={
+                held ||
+                loading ||
+                connectionState === 'connecting' ||
+                connectionState === 'connected_to_server' ||
+                (isSearching && files.length === 0) ||
+                (searchQuery && files.length === 0 && isSearchActive()) ||
+                (connectionState === 'connected_end_to_end' && currentPath === '' && files.length === 0 && !searchQuery)
+              }
+              isSearching={isSearching}
+              showCheckboxes={true}
+              showSearch={true}
+              showActions={true}
+              canPaste={clipboard !== null}
+              disableSearch={held || currentPath === '/' || currentPath === ''}
+              resultsCount={files.length}
+              onNavigate={handleNavigate}
+              onBreadcrumbClick={handleBreadcrumbClick}
+              onSearch={handleSearch}
+              onSelectFile={handleSelectFile}
+              onSelectAll={handleSelectAll}
+              onFileAction={handleFileAction}
+              onFileClick={handleFileClick}
+              onFolderOpen={handleFolderOpen}
+              className="min-h-0 flex-1"
+            />
+          )}
 
-        {/* Hidden file input for uploads */}
-        <input ref={fileInputRef} type="file" className="hidden" onChange={handleFileUpload} multiple={false} />
-      </div>
-
-      {/* Upload progress */}
-      {uploadProgress && (
-        <div className="fixed bottom-4 right-4 w-80 rounded-lg border border-ods-border bg-ods-card p-4 shadow-lg">
-          <div className="mb-2 flex items-center justify-between">
-            <div className="text-ods-text-primary text-h6">Uploading: {uploadProgress.file}</div>
-            <Button
-              variant="transparent"
-              size="small-legacy"
-              onClick={cancelUpload}
-              className="h-6 w-6 p-0 text-ods-text-secondary hover:bg-ods-bg-hover hover:text-ods-text-primary"
-            >
-              x
-            </Button>
-          </div>
-          <Progress value={uploadProgress.progress} className="h-2" indicatorClassName="bg-ods-accent" />
-          <div className="mt-1 text-ods-text-secondary text-h6">{uploadProgress.progress}% complete</div>
+          {/* Hidden file input for uploads */}
+          <input ref={fileInputRef} type="file" className="hidden" onChange={handleFileUpload} multiple={false} />
         </div>
-      )}
 
-      {/* Download progress */}
-      {downloadProgress && (
-        <div className="fixed bottom-4 right-4 w-80 rounded-lg border border-ods-border bg-ods-card p-4 shadow-lg">
-          <div className="mb-2 flex items-center justify-between">
-            <div className="text-ods-text-primary text-h6">Downloading: {downloadProgress.file}</div>
-            <Button
-              variant="transparent"
-              size="small-legacy"
-              onClick={cancelDownload}
-              className="h-6 w-6 p-0 text-ods-text-secondary hover:bg-ods-bg-hover hover:text-ods-text-primary"
-            >
-              x
-            </Button>
-          </div>
-          <Progress value={downloadProgress.progress} className="h-2" indicatorClassName="bg-ods-accent" />
-          <div className="mt-1 text-ods-text-secondary text-h6">{downloadProgress.progress}% complete</div>
-        </div>
-      )}
+        <NewFolderModal
+          isOpen={isNewFolderModalOpen}
+          folderName={newFolderName}
+          submitting={isNewFolderSubmitting}
+          onChange={setNewFolderName}
+          onSubmit={handleCreateFolder}
+          onClose={closeNewFolderModal}
+        />
 
-      {/* Clipboard status indicator */}
-      {clipboard && (
-        <div className="fixed bottom-4 right-4 rounded-lg border border-ods-border bg-ods-card p-3 shadow-lg">
-          <div className="flex items-center gap-2">
-            <div className="text-ods-text-primary text-h6">
-              {clipboard.fileIds.length} item(s) {clipboard.operation === 'copy' ? 'copied' : 'cut'}
-            </div>
-            <Button
-              variant="transparent"
-              size="small-legacy"
-              onClick={clearClipboard}
-              className="h-5 w-5 p-0 text-ods-text-secondary hover:bg-ods-bg-hover hover:text-ods-text-primary"
-            >
-              x
-            </Button>
-          </div>
-        </div>
-      )}
+        <RenameItemModal
+          isOpen={isRenameModalOpen}
+          value={renameValue}
+          submitting={isRenameSubmitting}
+          onChange={setRenameValue}
+          onSubmit={handleRename}
+          onClose={closeRenameModal}
+        />
 
-      <NewFolderModal
-        isOpen={isNewFolderModalOpen}
-        folderName={newFolderName}
-        submitting={isNewFolderSubmitting}
-        onChange={setNewFolderName}
-        onSubmit={handleCreateFolder}
-        onClose={closeNewFolderModal}
+        <DeleteConfirmationModal
+          isOpen={!!deleteContext}
+          itemCount={deleteContext?.fileIds.length || 0}
+          onClose={closeDeleteModal}
+          onConfirm={handleDeleteConfirmed}
+        />
+      </PageLayout>
+      {/* After the page, outside its clipped content box, so it can stick to the bottom of what is in view. */}
+      <FileTransferStatus
+        uploadProgress={uploadProgress}
+        downloadProgress={downloadProgress}
+        clipboard={clipboard}
+        onCancelUpload={cancelUpload}
+        onCancelDownload={cancelDownload}
+        onClearClipboard={clearClipboard}
       />
-
-      <RenameItemModal
-        isOpen={isRenameModalOpen}
-        value={renameValue}
-        submitting={isRenameSubmitting}
-        onChange={setRenameValue}
-        onSubmit={handleRename}
-        onClose={closeRenameModal}
-      />
-
-      <DeleteConfirmationModal
-        isOpen={!!deleteContext}
-        itemCount={deleteContext?.fileIds.length || 0}
-        onClose={closeDeleteModal}
-        onConfirm={handleDeleteConfirmed}
-      />
-    </PageLayout>
+    </>
   );
 }
