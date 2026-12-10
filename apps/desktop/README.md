@@ -198,17 +198,18 @@ Other keys, all optional:
 | `start_hidden` | Shell-written by the tray's **Always Start Hidden**. `true` keeps every cold start in the tray, not only a login start. |
 
 **Gateway prerequisite:** CORS must allow the shell's origins —
-`tauri://localhost` (macOS/Linux) and `http://tauri.localhost` (Windows) —
-including exposing the `Access-Token` and `Refresh-Token` response headers.
-Without it the UI renders and every data call fails.
+`tauri://localhost` (macOS/Linux) and `http://tauri.localhost` (Windows).
+Without it the UI renders and every data call fails. The page reads no token off
+a response header: the shell redeems the sign-in tickets and rotates the tokens.
 
 ## What the shell owns
 
 - **Login** — the OAuth flow runs in the user's default browser, so an SSO
   session they already have there is reused instead of asking for credentials
   again, and comes back on the `openframe-console://auth` scheme this app
-  registers with the OS. Tokens are then exchanged natively, so the refresh token
-  ends up in the shell and not in the page.
+  registers with the OS. The shell redeems the ticket on that callback itself, and
+  finishes a new user's signup with it, so neither the ticket nor the refresh
+  token reaches the page.
 - **Tokens** — refresh is scheduled from the JWT expiry and runs on a background
   poll, so a session survives the webview being idle in the tray. The shell is
   the *only* refresher: refresh tokens rotate, so two would invalidate each other.

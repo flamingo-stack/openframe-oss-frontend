@@ -4,13 +4,13 @@ import { Button, LoadingWhen } from '@flamingo-stack/openframe-frontend-core/com
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useCallback, useEffect, useState } from 'react';
 import { SsoOrganizationSetup, type SsoSetupIdentity } from '@/app/(auth)/auth/components/sso-organization-setup';
-import { authApiClient } from '@/lib/auth-api-client';
 import {
   appleIdentityEmail,
   appleNativeRegister,
   AppleRegisterError,
   completeNativeSsoSignup,
   type PendingSsoSignup,
+  pendingSignupIdentity,
 } from '@/lib/native-login';
 import { markPendingSignup } from '@/lib/posthog/posthog-events';
 
@@ -57,13 +57,13 @@ export function NativeSsoSignupSection({ pending, onRegistered, onExit }: Native
   const [isRegistering, setIsRegistering] = useState(false);
 
   useEffect(() => {
-    if (pending.kind !== 'ticket') return undefined;
+    if (pending.kind === 'apple') return undefined;
     let active = true;
     void (async () => {
-      const res = await authApiClient.pendingSsoIdentityByTicket(pending.ticket);
+      const found = await pendingSignupIdentity(pending);
       if (!active) return;
-      if (res.ok && res.data?.email) {
-        setIdentity({ email: res.data.email, provider: res.data.provider });
+      if (found) {
+        setIdentity({ email: found.email, provider: found.provider });
         return;
       }
       // 409 is the documented expiry signal; there is nothing to recover, so back to sign-in.
@@ -86,7 +86,7 @@ export function NativeSsoSignupSection({ pending, onRegistered, onExit }: Native
         if (pending.kind === 'apple') {
           await appleNativeRegister({ credential: pending.credential, ...values });
         } else {
-          await completeNativeSsoSignup({ ticket: pending.ticket, ...values });
+          await completeNativeSsoSignup({ pending, ...values });
         }
       } catch (error) {
         setIsRegistering(false);
