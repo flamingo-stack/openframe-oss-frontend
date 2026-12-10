@@ -3,40 +3,12 @@
 // The frontend repo has no test runner; these run on Node's built-in test module with its
 // native TypeScript stripping — `node --test src/lib/native-login.test.mjs`, or `npm test`.
 //
-// nativeLogin pulls in the whole auth graph (auth-api-client -> token-store -> force-logout),
-// so the loader hooks below stand in for what bundlers give the app: extensionless/`@/`
-// resolution, plus two module stubs for packages that assume a browser at import time
-// (next-runtime-env is CJS-only here, and the core-lib hooks barrel touches `document` at
-// module scope). Everything under src/lib runs for real.
+// nativeLogin pulls in the whole auth graph (auth-api-client -> token-store -> force-logout);
+// test-browser-stubs.mjs stands in for what bundlers and the browser give it.
 
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
 import { beforeEach, test } from 'node:test';
-
-const SRC = new URL('../', import.meta.url).href;
-
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier === 'next-runtime-env') return { url: 'stub:next-runtime-env', shortCircuit: true };
-    if (specifier === '@flamingo-stack/openframe-frontend-core/hooks') {
-      return { url: 'stub:core-hooks', shortCircuit: true };
-    }
-    const spec = specifier.startsWith('@/') ? `${SRC}${specifier.slice(2)}` : specifier;
-    if (/^(\.\.?\/|file:)/.test(spec) && !/\.[a-z]+$/.test(spec)) {
-      return nextResolve(`${spec}.ts`, context);
-    }
-    return nextResolve(spec, context);
-  },
-  load(url, context, nextLoad) {
-    if (url === 'stub:next-runtime-env') {
-      return { format: 'module', shortCircuit: true, source: 'export const env = k => globalThis.testEnv[k];' };
-    }
-    if (url === 'stub:core-hooks') {
-      return { format: 'module', shortCircuit: true, source: 'export const clearAuthedImageCache = () => {};' };
-    }
-    return nextLoad(url, context);
-  },
-});
+import './test-browser-stubs.mjs';
 
 // Touches no browser global, so it can load before the shell is faked below.
 const { DESKTOP_APP_SCHEME, readDesktopAuthReturn } = await import('./desktop-auth-return.ts');
@@ -120,7 +92,7 @@ function resetDesktopShell() {
 }
 
 // platform.ts memoizes the shell kind per module instance, so this file is desktop-only
-// by construction — mobile/web belong in their own file if they ever get one.
+// by construction; the phone's flow is native-login-mobile.test.mjs.
 resetDesktopShell();
 const { completeNativeSsoSignup, nativeLogin, NativeLoginError, pendingSignupIdentity } =
   await import('./native-login.ts');
@@ -272,6 +244,20 @@ test('a callback with no outcome becomes the same “didn’t finish” toast', 
       error.title === 'Sign-in didn’t finish' &&
       /without a sign-in result/.test(error.message),
   );
+});
+
+// What the shell answers crosses the bridge unchecked: only a session with its bearer signs in.
+test('an answer that is no session never signs in', async () => {
+  for (const answer of [{}, { outcome: 'session' }, { outcome: 'session', accessToken: '' }, { outcome: 'other' }]) {
+    globalThis.window.__OPENFRAME_SHELL__.nativeAuth.start = async () => answer;
+
+    await assert.rejects(
+      () => nativeLogin({ tenantId: 'tenant-1' }),
+      error => error instanceof NativeLoginError && /without a sign-in result/.test(error.message),
+      JSON.stringify(answer),
+    );
+    assert.equal(storedTokens, null, JSON.stringify(answer));
+  }
 });
 
 test('the app’s Cancel ends the login with the quiet cancel code', async () => {

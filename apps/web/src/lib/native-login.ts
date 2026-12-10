@@ -378,15 +378,20 @@ async function completeShellLogin(
   outcome: DesktopLoginOutcome,
   options: { tenantHost: string; bootHost: string; tenantHostKnown: boolean },
 ): Promise<NativeLoginResult> {
-  if (outcome.outcome === 'signup') {
-    throw new SsoRegistrationRequiredError({ kind: 'shell' });
+  switch (outcome.outcome) {
+    case 'signup':
+      throw new SsoRegistrationRequiredError({ kind: 'shell' });
+    case 'error':
+      throw await outcomeError(outcome.code);
+    case 'session':
+      if (outcome.accessToken) {
+        // The scheme callback carries no host, so the discovery-resolved one is the gateway (see above).
+        const callbackHost = options.tenantHostKnown ? new URL(options.tenantHost).origin : '';
+        return storeSession(plugin, { accessToken: outcome.accessToken }, callbackHost, options.bootHost);
+      }
   }
-  if (outcome.outcome === 'error') {
-    throw await outcomeError(outcome.code);
-  }
-  // The scheme callback carries no host, so the discovery-resolved one is the gateway (see above).
-  const callbackHost = options.tenantHostKnown ? new URL(options.tenantHost).origin : '';
-  return storeSession(plugin, { accessToken: outcome.accessToken }, callbackHost, options.bootHost);
+  // The answer crosses the bridge unchecked: anything but a session with its bearer is no sign-in.
+  throw noSignInResult();
 }
 
 /**
