@@ -9,9 +9,18 @@ import { type LogsTab, TAB_IDS } from '@/lib/routes';
 import { AUDIT_URL_KEYS } from '../audit/lib/audit-filters';
 import { LOGS_TABLE_PARAM_SCHEMA } from './logs-table';
 
-/** The Audit log tab's line under the page title: what the list can reach. */
+/** The Audit log tab's line under the page title: what the list can reach (design doc audit-trail, 8 Dec). */
 export const AUDIT_LOG_SUBTITLE =
-  'Audit log: the last 92 days are searchable here; older events are in the archive and come back on request.';
+  'Audit log: the last 92 days are searchable here; older events are in the archive and download as one file.';
+
+/**
+ * The Audit log tab's note: what the log is, who sees it, and that viewing it is an event too (the prototype's text,
+ * 8 Dec). It stands in for the access line Settings › Audit Log would have carried.
+ */
+export const AUDIT_LOG_TAB_TOOLTIP =
+  'New: the audit log — who did what across OpenFrame and its tools. Every technician in the tenant sees it, until ' +
+  'Full RBAC. Viewing the log is an event too ("Audit log viewed"): at most once an hour per person, the latest view ' +
+  'of the hour.';
 
 export const LOGS_PAGE_PARAMS = defineParamSchema({
   tab: { type: 'string', default: 'logs' },
@@ -28,7 +37,7 @@ export const LOGS_PAGE_TAB_RESET_KEYS: readonly string[] = [...LOGS_TAB_URL_KEYS
 
 const LOGS_PAGE_TABS = [
   { id: 'logs', label: 'Logs', icon: ClipboardListIcon },
-  { id: 'audit', label: 'Audit log', icon: ShieldCheckIcon, badge: 'New' },
+  { id: 'audit', label: 'Audit log', icon: ShieldCheckIcon, badge: 'New', tooltip: AUDIT_LOG_TAB_TOOLTIP },
 ] satisfies (TabItem & { id: LogsTab })[];
 
 const toLogsTab = (value: string): LogsTab | undefined => TAB_IDS.logs.find(id => id === value);

@@ -6,6 +6,7 @@
  * - where the audit log is off the page is the Logs tab as it always was: no tab bar, its search, its unprefixed keys
  * - while the gate is read no Audit log tab is drawn (the bar's loading form) and the audit list reads nothing
  * - the Audit log tab reads its own `audit…` keys, never the Logs tab's `search` / `cursor`, and says what it can reach
+ * - the Audit log tab's note says who sees the log and that viewing it is an event too
  * - a tab switch is a new history entry that drops the other tab's params (the refresh interval stays)
  * - the header's Refresh acts on the open tab, and after a failed read it is that tab's retry
  */
@@ -71,7 +72,7 @@ vi.mock('react-relay', async importOriginal => {
 });
 
 import { AUDIT_SEARCH_PLACEHOLDER } from './audit/lib/audit-filters';
-import { AUDIT_LOG_SUBTITLE } from './components/logs-page-tabs';
+import { AUDIT_LOG_SUBTITLE, AUDIT_LOG_TAB_TOOLTIP } from './components/logs-page-tabs';
 import Logs from './page';
 
 const LOGS_PAGE = {
@@ -266,6 +267,16 @@ describe('the Logs page', () => {
     expect(container.querySelector('input[placeholder="Search for Logs"]')).toBeTruthy();
     expect(logReads()).toHaveLength(1);
     expect(auditReads()).toHaveLength(0);
+  });
+
+  it('says on the Audit log tab who sees the log and that viewing it is an event too', async () => {
+    await render(<Logs />);
+
+    expect(document.querySelector('[role="tooltip"]')).toBeNull();
+    act(() => (tab('Audit log') as HTMLElement).focus());
+    await settle();
+
+    expect(document.querySelector('[role="tooltip"]')?.textContent).toBe(AUDIT_LOG_TAB_TOOLTIP);
   });
 
   it("reads the Audit log tab's own audit keys, never the Logs tab's, and says what the tab can reach", async () => {

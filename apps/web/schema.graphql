@@ -2318,6 +2318,12 @@ type Machine implements Node & AssignableTarget {
   """
   packageManagers: MachinePackageManagers
 
+  """
+  One entry per package manager the device agent reported, with what the platform knows about it. [] before the
+  first report.
+  """
+  packageManagerDetails: [MachinePackageManager!]!
+
   """SOURCES column: the directories that know this machine besides the agent; [] when none, and always in OSS."""
   directorySources: [DirectorySource!]!
   """USER column: who the machine is tied to; NONE when nobody, and always in OSS."""
@@ -5693,6 +5699,32 @@ enum PackageManagerState {
   MISSING
   UNSUPPORTED
   UNKNOWN
+}
+
+"""
+One package manager on one device (CU-17tkuw6a84n).
+"""
+type MachinePackageManager {
+  type: PackageManagerType!
+  """As reported by the agent: PRESENT also for a manager the platform does not run on this device."""
+  state: PackageManagerState!
+  """
+  The platform runs this manager on this device: the device supports it and the manager is enabled. False
+  until the agent reports whether it is supported.
+  """
+  managed: Boolean!
+  """
+  The platform is installing the manager: from the install order until the first agent report after the
+  install ended. False once the install failed.
+  """
+  installing: Boolean!
+  """The manager's own version. Null when not installed or not reported."""
+  version: String
+  """
+  When the version last changed on the device. Null when the manager was there before the platform first saw
+  its version.
+  """
+  versionChangedAt: Instant
 }
 
 """
