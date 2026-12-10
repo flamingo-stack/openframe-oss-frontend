@@ -2,7 +2,7 @@
  * MeshCentral File Uploader
  */
 
-import type { FileTransferProgress, UploadRequest } from './file-manager-types';
+import type { FileTransferFailure, FileTransferProgress, UploadRequest } from './file-manager-types';
 
 export interface UploadTask {
   id: string;
@@ -24,14 +24,17 @@ export class FileUploader {
   private requestIdCounter = 0;
   private chunkSize = 64 * 1024;
   private onProgress?: (progress: FileTransferProgress) => void;
+  private onFailure?: (failure: FileTransferFailure) => void;
   private sendMessage?: (data: string | ArrayBuffer) => boolean;
 
   constructor(
     sendMessage?: (data: string | ArrayBuffer) => boolean,
     onProgress?: (progress: FileTransferProgress) => void,
+    onFailure?: (failure: FileTransferFailure) => void,
   ) {
     this.sendMessage = sendMessage;
     this.onProgress = onProgress;
+    this.onFailure = onFailure;
   }
 
   setSendMessage(sendMessage: (data: string | ArrayBuffer) => boolean): void {
@@ -46,15 +49,45 @@ export class FileUploader {
     return `upload-${Date.now()}-${++this.requestIdCounter}`;
   }
 
-  private reportProgress(task: UploadTask): void {
+  private reportProgress(task: UploadTask, phase?: FileTransferProgress['phase']): void {
     const progress: FileTransferProgress = {
       file: task.fileName,
-      progress: Math.round((task.bytesUploaded / task.totalBytes) * 100),
+      // Nothing has gone out while preparing. An empty file has nothing to send: it is whole once it goes (0 / 0 would be NaN).
+      progress:
+        phase === 'preparing'
+          ? 0
+          : task.totalBytes === 0
+            ? 100
+            : Math.round((task.bytesUploaded / task.totalBytes) * 100),
       bytesTransferred: task.bytesUploaded,
       totalBytes: task.totalBytes,
       type: 'upload',
+      ...(phase ? { phase } : {}),
     };
     this.onProgress?.(progress);
+  }
+
+  /** The device has the whole file: reported once, from the end events only. */
+  private complete(uploadId: string): void {
+    const task = this.uploads.get(uploadId);
+    if (!task) return;
+
+    task.bytesUploaded = task.totalBytes;
+    task.status = 'completed';
+    this.reportProgress(task, 'done');
+  }
+
+  private fail(uploadId: string, error: Error): void {
+    const task = this.uploads.get(uploadId);
+    if (!task) return;
+
+    task.status = 'failed';
+    task.error = error;
+    this.onFailure?.({ file: task.fileName, type: 'upload', error });
+  }
+
+  private static isActive(task: UploadTask): boolean {
+    return task.status === 'pending' || task.status === 'hashing' || task.status === 'uploading';
   }
 
   async calculateFileHash(file: File): Promise<string> {
@@ -84,7 +117,11 @@ export class FileUploader {
     try {
       if (checkHash && file.size <= 100 * 1024 * 1024) {
         task.status = 'hashing';
+        // The card is up while the file is read and hashed, which takes seconds for a large one.
+        this.reportProgress(task, 'preparing');
         task.hash = await this.calculateFileHash(file);
+        // Failed (the tunnel dropped) or cancelled while hashing: nothing to send.
+        if (task.status !== 'hashing') return uploadId;
 
         const hashRequest: UploadRequest = {
           action: 'uploadhash',
@@ -119,6 +156,7 @@ export class FileUploader {
     task.append = append;
     task.nextOffset = resumeOffset;
     task.bytesUploaded = resumeOffset;
+    this.reportProgress(task);
 
     const request: UploadRequest = {
       action: 'upload',
@@ -162,14 +200,17 @@ export class FileUploader {
     }
   }
 
-  handleHashResponse(uploadId: string, exists: boolean, resumeOffset?: number): void {
+  /**
+   * The agent's answer to `uploadhash`: the SHA-384 of the file already at that path, as hex, or
+   * null when there is none. The same hash as ours means the device has this file: nothing to send.
+   * The agent's hex may differ from ours in case, so the two are compared without it.
+   */
+  handleHashResponse(uploadId: string, remoteHash: string | null | undefined, resumeOffset?: number): void {
     const task = this.uploads.get(uploadId);
-    if (!task) return;
+    if (!task || task.status !== 'hashing') return;
 
-    if (exists) {
-      task.bytesUploaded = task.totalBytes;
-      task.status = 'completed';
-      this.reportProgress(task);
+    if (remoteHash && task.hash && remoteHash.toLowerCase() === task.hash.toLowerCase()) {
+      this.complete(uploadId);
     } else {
       this.beginUpload(uploadId, !!resumeOffset, resumeOffset || 0);
     }
@@ -177,18 +218,31 @@ export class FileUploader {
 
   handleUploadDone(uploadId: string): void {
     const task = this.uploads.get(uploadId);
-    if (!task) return;
+    if (!task || task.status !== 'uploading') return;
 
-    task.status = 'completed';
-    this.reportProgress(task);
+    this.complete(uploadId);
   }
 
-  handleUploadError(uploadId: string, error: string): void {
-    const task = this.uploads.get(uploadId);
-    if (!task) return;
+  /**
+   * The agent's `uploaderror`. It names the upload only when it cannot open the file; a write that fails later
+   * (a full disk) comes without `reqid`, and then it is the one upload the tunnel runs.
+   */
+  handleUploadError(uploadId: string | undefined, error: string): void {
+    const id = uploadId ?? this.getActiveUploadId();
+    const task = id ? this.uploads.get(id) : undefined;
+    if (!id || !task || !FileUploader.isActive(task)) return;
 
-    task.status = 'failed';
-    task.error = new Error(error);
+    this.fail(id, new Error(error));
+  }
+
+  /**
+   * The tunnel closed: no answer will come for what was on its way, so every running upload has failed.
+   * Without this a task stays `uploading` and the next upload's cancel would reach it instead.
+   */
+  failActiveUploads(reason: string): void {
+    for (const [uploadId, task] of this.uploads) {
+      if (FileUploader.isActive(task)) this.fail(uploadId, new Error(reason));
+    }
   }
 
   hasActiveUpload(): boolean {
