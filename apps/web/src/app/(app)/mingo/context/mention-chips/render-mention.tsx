@@ -33,14 +33,16 @@ import { ChatReferenceChip } from './chat-reference-chip';
 import { GraphqlMentionChip } from './relay-mention-chips';
 import { RestMentionChip } from './rest-mention-chips';
 
+/** Its page exists only behind the profiles flag: a skeleton until the flag answers, then linked, or with no page. */
 function MdmProfileRecordChip({ id, label }: { id: string; label?: string }) {
-  const enabled = useWindowsMdmProfilesGate() === 'on';
+  const gate = useWindowsMdmProfilesGate();
   return (
     <RecordChip
       type={MDM_PROFILE_RECORD_TYPE}
       id={id}
       label={label || 'Configuration Profile'}
-      href={enabled ? routes.monitoring.profile(id) : undefined}
+      href={gate === 'off' ? null : routes.monitoring.profile(id)}
+      loading={gate === 'loading'}
     />
   );
 }

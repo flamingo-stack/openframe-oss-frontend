@@ -44,7 +44,12 @@ export type OpenframeChatProps = Pick<
 export function useOpenframeChatProps({
   dialogStatusOf,
   profileQuickActionPage,
-}: Pick<MingoUnifiedChat, 'dialogStatusOf'> & { profileQuickActionPage?: ProfileQuickActionPage }): OpenframeChatProps {
+  profileQuickActionsLoading = false,
+}: Pick<MingoUnifiedChat, 'dialogStatusOf'> & {
+  profileQuickActionPage?: ProfileQuickActionPage;
+  /** A profile page whose flag has not answered: the quick actions keep their loading form until it does. */
+  profileQuickActionsLoading?: boolean;
+}): OpenframeChatProps {
   // Signed-in user's display name for the chat header sub-line. The lib prefers
   // its server-resolved chat identity; this is the reliable host fallback (the
   // tenant identity route may not return a name) sourced from the auth store.
@@ -82,6 +87,7 @@ export function useOpenframeChatProps({
   // puts a clicked one's instructions into its composer to edit and send.
   const { chips: mingoQuickActions, loading: mingoQuickActionsLoading } = useMingoQuickActionChips();
   const quickActions = withProfileQuickActions(mingoQuickActions, profileQuickActionPage);
+  const quickActionsLoading = mingoQuickActionsLoading || profileQuickActionsLoading;
 
   return {
     dialogStatusOf,
@@ -103,10 +109,10 @@ export function useOpenframeChatProps({
     // form), so the empty state keeps its height when they land. Omitted when none are
     // configured so the lib keeps its default welcome content.
     mingoWelcome:
-      quickActions.length > 0 || mingoQuickActionsLoading
+      quickActions.length > 0 || quickActionsLoading
         ? {
             quickActions,
-            quickActionsLoading: mingoQuickActionsLoading,
+            quickActionsLoading,
             quickActionAccent: OPENFRAME_QUICK_ACTION_ACCENT,
           }
         : undefined,

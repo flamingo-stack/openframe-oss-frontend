@@ -34,13 +34,18 @@ export function useMingoContextMemory(): MingoContextMemory {
   const openView = useMingoContextStore(s => s.openView);
   const recentViews = useMingoContextStore(s => s.recentViews);
   const removeView = useMingoContextStore(s => s.removeView);
-  const pending = useMingoContextStore(s => s.openViewPending);
-  const windowsMdmProfiles = useWindowsMdmProfilesGate() === 'on';
+  const openViewPending = useMingoContextStore(s => s.openViewPending);
+  const profilesGate = useWindowsMdmProfilesGate();
 
-  const items = useMemo<ChatContextItem[]>(() => {
-    const views = openView ? [openView, ...recentViews] : recentViews;
-    return views.filter(view => isContextKindAvailable(view.type, windowsMdmProfiles));
-  }, [openView, recentViews, windowsMdmProfiles]);
+  const views = useMemo(() => (openView ? [openView, ...recentViews] : recentViews), [openView, recentViews]);
+  // Until the profiles flag answers, a memory that holds a profile is drawn in its loading form: listing the rest
+  // first would add the profile a moment later and shift the strip.
+  const flagPending = profilesGate === 'loading' && views.some(view => !isContextKindAvailable(view.type, false));
+  const items = useMemo<ChatContextItem[]>(
+    () => (flagPending ? [] : views.filter(view => isContextKindAvailable(view.type, profilesGate === 'on'))),
+    [flagPending, views, profilesGate],
+  );
+  const pending = openViewPending || flagPending;
 
   // The store keys on `type:id`, which is exactly what the lib's row hands back.
   const onRemove = useCallback((item: ChatContextItem) => removeView(item), [removeView]);

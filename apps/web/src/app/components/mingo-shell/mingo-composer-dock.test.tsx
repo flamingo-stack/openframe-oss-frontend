@@ -833,6 +833,18 @@ describe('MingoComposerDock', () => {
     expect(startNewDialog).toHaveBeenCalledExactlyOnceWith({ intent: 'CREATE_PROFILE' });
   });
 
+  it("keeps a profile page's quick actions loading until the profiles flag answers", () => {
+    useFeatureFlagsStore.getState().reset();
+    render('/monitoring/?tab=profiles');
+    expect(builder.lastOptions).toMatchObject({ profileQuickActionPage: undefined, profileQuickActionsLoading: true });
+
+    act(() => useFeatureFlagsStore.getState().setFlags([{ name: 'windows-mdm-profiles', enabled: true }]));
+    expect(builder.lastOptions).toMatchObject({ profileQuickActionPage: 'list', profileQuickActionsLoading: false });
+
+    render('/devices/');
+    expect(builder.lastOptions).toMatchObject({ profileQuickActionPage: undefined, profileQuickActionsLoading: false });
+  });
+
   it("draws the session's engine as it is, and is told of the panel's sends", () => {
     render('/devices/');
     const { chat } = surface.value as { chat: { state: unknown } };

@@ -116,8 +116,12 @@ export function usePageChip(route: ComposerRoute, onAsk: (prompt: string) => voi
 
 /** A page's chip, named and marked as Mingo is told about it (`href` with its query). */
 function PageChip({ href, onAsk }: { href: string; onAsk: () => void }) {
-  const windowsMdmProfiles = useWindowsMdmProfilesGate() === 'on';
-  const { currentPage } = resolvePageContext(href, null, windowsMdmProfiles);
+  const profilesGate = useWindowsMdmProfilesGate();
+  const { currentPage } = resolvePageContext(href, null, profilesGate !== 'off');
+  // A profile page is named by the flag: until it answers, the chip holds its place, spinning, instead of
+  // naming the page "Policies" for a moment.
+  const loading =
+    profilesGate === 'loading' && currentPage.title !== resolvePageContext(href, null, false).currentPage.title;
   return (
     <Button
       variant="outline"
@@ -126,6 +130,7 @@ function PageChip({ href, onAsk }: { href: string; onAsk: () => void }) {
       onClick={onAsk}
       title={`${ASK_HINT}: ${currentPage.title}`}
       aria-label={`${ASK_HINT}: ${currentPage.title}`}
+      loading={loading}
       className="shrink-0"
     >
       <ChipLabel>{currentPage.title}</ChipLabel>
