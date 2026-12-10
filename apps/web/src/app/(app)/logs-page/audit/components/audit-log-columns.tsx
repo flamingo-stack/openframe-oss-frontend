@@ -64,7 +64,7 @@ interface AuditColumnsInput {
   /** The funnels; `null` in the loading form (the funnels drawn, inert). */
   filters: Partial<Record<AuditFilterColumn, AuditColumnFilter>> | null;
   /**
-   * A place's funnel columns (`AuditListScope.columns`): Time and these, in the log's order, and none of the gear's
+   * A place's funnel columns (`AuditListPlace.columns`): Time and these, in the log's order, and none of the gear's
    * hidden ones (a place's table has no gear). Absent: the whole log's columns.
    */
   columns?: readonly AuditFilterColumn[];

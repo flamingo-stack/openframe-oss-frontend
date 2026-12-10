@@ -36,9 +36,7 @@ const playback = vi.hoisted<{
 const linked = vi.hoisted(() => ({ tickets: [] as RecordingTicket[] }));
 // The app's one table flag (`data-table-grid`), as the real hook answers it.
 const tableFlag = vi.hoisted(() => ({ gate: 'off' as 'loading' | 'on' | 'off' }));
-// The audit log's gate (a saas tenant, its flag, the grid), and the section it opens, as a stand-in naming its props.
-const audit = vi.hoisted(() => ({ gate: 'off' as 'loading' | 'on' | 'off' }));
-vi.mock('@/app/hooks/use-audit-log-gate', () => ({ useAuditLogGate: () => audit.gate }));
+// The session's audit section (it reads the audit log's gate itself), as a stand-in naming its props.
 vi.mock('./recording-audit-section', () => ({
   RecordingAuditSection: ({ sessionId, startedAt }: { sessionId: string; startedAt: string }) => (
     <section data-audit-section={`${sessionId} ${startedAt}`} />
@@ -147,7 +145,6 @@ beforeEach(() => {
   timeline.events = [];
   linked.tickets = [];
   tableFlag.gate = 'off';
-  audit.gate = 'off';
   deletion.onConfirm = null;
   container = document.createElement('div');
   document.body.appendChild(container);
@@ -381,19 +378,12 @@ describe('RemoteSessionView audit log', () => {
 
   const section = () => container.querySelector('[data-audit-section]')?.getAttribute('data-audit-section');
 
-  it("lists the session's audit events by the session's id (not the file's) where the audit log is on", () => {
-    audit.gate = 'on';
+  it("mounts the session's audit section by the session's id (not the file's)", () => {
     render();
     expect(section()).toBe(`session-1 ${RECORDING.startedAt}`);
   });
 
-  it('leaves the section out where the audit log is off, while its gate is read, and while the recording is read', () => {
-    render();
-    expect(section()).toBeUndefined();
-    audit.gate = 'loading';
-    render();
-    expect(section()).toBeUndefined();
-    audit.gate = 'on';
+  it('leaves the section out while the recording is read', () => {
     recording.data = undefined;
     render();
     expect(section()).toBeUndefined();

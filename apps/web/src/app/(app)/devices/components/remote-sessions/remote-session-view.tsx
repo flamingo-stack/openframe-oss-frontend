@@ -27,7 +27,6 @@ import { cn, FullscreenSwitchController } from '@flamingo-stack/openframe-fronte
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTicketSearchOptions } from '@/app/(app)/tickets/hooks/use-ticket-options';
-import { useAuditLogGate } from '@/app/hooks/use-audit-log-gate';
 import { leavePageOrReplace, useSafeBack } from '@/app/hooks/use-safe-back';
 import { tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { formatDate, formatDateTime } from '@/lib/format-date';
@@ -91,7 +90,6 @@ export function RemoteSessionView({ recordingId }: RemoteSessionViewProps) {
   const handleBack = useSafeBack(routes.devices.list);
   // The new grid table (the assigned tickets), behind the app's one table flag; card rows while it is off.
   const tableGate = useTableGridGate();
-  const auditGate = useAuditLogGate();
   const { toast } = useToast();
   const recordingQuery = useSessionRecording(recordingId);
   const recording = recordingQuery.data;
@@ -364,9 +362,9 @@ export function RemoteSessionView({ recordingId }: RemoteSessionViewProps) {
             />
           </div>
         )}
-        {/* The session's audit log, drawn once the recording answers (its session id) and the audit log is on. The list
-            leaves itself out while the session has no events; `contents`, so it then takes no gap of the page. */}
-        {!isFullscreen && recording && auditGate === 'on' && (
+        {/* The session's audit log, once the recording answers (its session id). The section leaves itself out where the
+            audit log is off and while the session has no events; `contents`, so it then takes no gap of the page. */}
+        {!isFullscreen && recording && (
           <div className="contents" data-loading-optional="">
             <RecordingAuditSection sessionId={recording.id} startedAt={recording.startedAt} />
           </div>
