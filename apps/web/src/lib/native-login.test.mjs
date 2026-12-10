@@ -197,6 +197,7 @@ test('a desktop signup is finished by the shell and commits its session', async 
   assert.equal(asked.tenantName, 'Acme');
   assert.equal(asked.tenantDomain, 'acme.openframe.example');
   assert.equal('ticket' in asked, false, 'the page has no ticket to send');
+  assert.equal(typeof asked.attribution?.eventId, 'string', 'the registration still carries its attribution');
   assert.deepEqual(storedTokens, { accessToken: 'access-2', refreshToken: undefined });
   assert.equal(globalThis.localStorage.getItem('native:tenant-host-url'), 'https://acme.openframe.example');
 });
