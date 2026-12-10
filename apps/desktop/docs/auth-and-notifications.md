@@ -207,14 +207,18 @@ The bridge is shell-agnostic; the frontend feature-detects each method.
 **On desktop the bridge gives the page the access token and never the refresh
 token.** The shell is the only refresher, so the page has no use for it, and it is the one
 credential a script in the page could carry off and keep using after the access
-token expires. `getTokens`, `exchangeTicket`, `refreshTokens` and the
-`native-auth:token-update` event all carry `{ accessToken }` alone (`PageTokens`
-in `tokens.rs`). Mobile's plugins still hand over both.
+token expires. `getTokens`, `refreshTokens` and the `native-auth:token-update`
+event carry `{ accessToken }` alone (`PageTokens` in `tokens.rs`), and `start` and
+`completeSignup` the access token alone inside a `LoginOutcome` (`lib.rs`). Mobile's
+plugins still hand over both. Nor does the page get a
+sign-in ticket: each one is worth a refresh token to whoever spends it, so the shell
+spends them itself.
 
 | Method | Notes |
 |---|---|
-| `start` / `exchangeTicket` | OAuth in the user's default browser, then a native token exchange, so the refresh token ends up in the shell and not in the page. `exchangeTicket` only goes to the shared host's `/oauth/dev-exchange`. It holds the refresh token back until the page stores the session, because `completeTicketFlow` resolves the tenant first and may give up. |
-| `get` / `set` / `clearTokens` | `set` merges per field: a rotation response may carry one token or both. Naming the access token from `exchangeTicket` commits the refresh token held back with it. The sign-ins the page runs itself (`storeTokensFromHeaders`) still pass a refresh token in. |
+| `start` | OAuth in the user's default browser. The shell reads the callback and resolves with its outcome, never its ticket (`LoginOutcome` in `lib.rs`): `session` with the access token, after redeeming the session ticket at the shared host's `/oauth/dev-exchange` itself; `signup`, keeping the signup ticket; or `error` with its code. It holds the session back until the page stores it, because `completeShellLogin` resolves the tenant first and may give up. A newer `start` drops what an older one held. |
+| `pendingSignup` / `completeSignup` | Desktop only. The signup screen's two calls, made by the shell with the signup ticket it holds: who the identity is (`/sas/oauth/login/sso/pending`), then the organization (`POST /oauth/login/sso/complete`), whose session ticket it redeems as `start` does. `completeSignup` rejects with the gateway's own sentence (a taken domain), the ticket kept for the retry, or with null. |
+| `get` / `set` / `clearTokens` | `set` takes the access token alone and commits the session the shell holds for it, once; any other write is refused. The page has no other session to write: the shell redeems every ticket. |
 | `refreshTokens` | Optional. Its presence means "the shell owns refresh", and the webview stops calling the refresh endpoint entirely. Takes `{ rejectedAccessToken }`, the bearer the gateway refused. Resolves with the tokens (empty = session over, the webview logs out); rejects on any transient failure, which the webview treats as "keep the session, fail this request". |
 | `revokeSession` | Desktop only. The `GET /oauth/logout` with the `Refresh-Token` header that `logoutAsync` sends itself elsewhere, since the page here has no token to put on it. Bounded to 10 s, because the sign-out goes ahead whatever it reports. |
 | `setTenantHost` | Persists the login-learned tenant origin shell-side, so shell networking has a gateway without depending on webview storage. Refuses anything but a bare `https` origin under the shared host; see [Security model](./architecture.md#security-model). |
@@ -297,10 +301,13 @@ than opening a browser whose callback could only ever time out.
 A callback carries one of `devTicket` (the session), `signupTicket` (an identity
 with no account yet; the app finishes the signup on its own screen) or `error`
 (`USER_CANCELED` or `SESSION_EXPIRED` from a page left mid-flow; the frontend
-reads any other code as an auth-server reference), and the shell
-hands any of them to the frontend. A callback with **none** ends the login as a
-failure: the gateway puts one on every `authMobile` callback, so its absence means
-the flow never reached the BFF callback. The hand-off page sends exactly that bare
+reads any other code as an auth-server reference). When a callback carries more
+than one, the shell takes `signupTicket`, then `error`, then `devTicket`
+(`callback_outcome`, the order the page read them in), spends or keeps the ticket,
+and hands the frontend the outcome (see [NativeAuth surface](#nativeauth-surface)).
+A callback with **none** ends the login as a failure: the gateway puts one on
+every `authMobile` callback, so its absence means the flow never reached the BFF
+callback. The hand-off page sends exactly that bare
 callback when it is landed on with nothing, so the app stops waiting at once.
 
 > **What the browser flow gave up.** The old login window also accepted *any*
