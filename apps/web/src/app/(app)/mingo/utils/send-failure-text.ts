@@ -1,6 +1,5 @@
 import { isMessageTooLongRefusal, MESSAGE_TOO_LONG_TEXT } from '@/lib/chat-message-limit';
 
-export { MESSAGE_TOO_LONG_TEXT };
 export const MESSAGE_REFUSED_TEXT = "Mingo couldn't accept this message";
 
 /**

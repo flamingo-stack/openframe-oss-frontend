@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { isMessageTooLongRefusal, isSendMessageRefusal } from './chat-message-limit';
+import {
+  isMessageTooLongRefusal,
+  isSendMessageRefusal,
+  MESSAGE_TOO_LONG_TEXT,
+  sendMessageRefusalToast,
+} from './chat-message-limit';
 
 const TOO_LONG = 'sendMessage.input.content: Message content must not exceed 10000 characters';
 
@@ -26,6 +31,21 @@ describe('isMessageTooLongRefusal', () => {
     expect(
       isMessageTooLongRefusal(new Error('sendMessage.input.currentPage.title: size must be between 0 and 200')),
     ).toBe(false);
+  });
+
+  it('is not a content refusal naming another number', () => {
+    expect(isMessageTooLongRefusal(new Error('sendMessage.input.content: must not exceed 20000 characters'))).toBe(
+      false,
+    );
+  });
+});
+
+describe('the texts', () => {
+  it('name the limit with its thousands separator', () => {
+    expect(MESSAGE_TOO_LONG_TEXT).toBe('Message is over 10,000 characters');
+    expect(sendMessageRefusalToast(new Error(TOO_LONG)).description).toBe(
+      'Messages can be up to 10,000 characters. Shorten it and send it again.',
+    );
   });
 });
 

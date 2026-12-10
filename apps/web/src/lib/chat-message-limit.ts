@@ -6,10 +6,19 @@
  */
 export const CHAT_MESSAGE_MAX_LENGTH = 10_000;
 
-export const MESSAGE_TOO_LONG_TEXT = 'Message is over 10,000 characters';
+/** The limit as the texts write it: `10,000`. */
+const MAX_LENGTH_TEXT = CHAT_MESSAGE_MAX_LENGTH.toLocaleString('en-US');
 
-/** The ai-agent's refusal of a message over the limit, in any casing: `sendMessage.input.content: … 10000 …`. */
-const CONTENT_LENGTH_REFUSAL = /\bsendMessage\.input\.content\b.*\b10,?000\b/i;
+export const MESSAGE_TOO_LONG_TEXT = `Message is over ${MAX_LENGTH_TEXT} characters`;
+
+/**
+ * The ai-agent's refusal of a message over the limit, in any casing: `sendMessage.input.content: … 10000 …`, the limit
+ * with or without its thousands separator.
+ */
+const CONTENT_LENGTH_REFUSAL = new RegExp(
+  String.raw`\bsendMessage\.input\.content\b.*\b${MAX_LENGTH_TEXT.replaceAll(',', ',?')}\b`,
+  'i',
+);
 
 /**
  * A Bean Validation refusal of `sendMessage`'s own input, as graphql-java words it: the property path first
@@ -48,7 +57,7 @@ export function sendMessageRefusalToast(error: unknown): ChatSendToast {
   return isMessageTooLongRefusal(error)
     ? {
         title: 'Message not sent',
-        description: 'Messages can be up to 10,000 characters. Shorten it and send it again.',
+        description: `Messages can be up to ${MAX_LENGTH_TEXT} characters. Shorten it and send it again.`,
         variant: 'destructive',
       }
     : { title: 'Message not sent', description: "The chat couldn't accept this message.", variant: 'destructive' };
