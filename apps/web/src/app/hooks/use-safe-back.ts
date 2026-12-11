@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useCallback } from 'react';
+import { entryUrl, historyEntries, pageOf } from '@/lib/history-entries';
 
 type AppRouter = ReturnType<typeof useRouter>;
 
@@ -41,20 +42,10 @@ export function useSafeBack(fallback: string): () => void {
   }, [router, fallback]);
 }
 
-interface NavigationEntryLike {
-  url: string | null;
-  index: number;
-}
-
-/** The page an entry shows: its path and its `id` (a detail page's entity). Its other params are the page's own state. */
-function pageOf(url: string | null): string | null {
-  if (!url) return null;
-  try {
-    const parsed = new URL(url);
-    return `${parsed.pathname.replace(/\/+$/, '')}?${parsed.searchParams.get('id') ?? ''}`;
-  } catch {
-    return null;
-  }
+/** The page an entry shows (`pageOf`), or `null` for one the API cannot read. */
+function pageAt(url: string | null | undefined): string | null {
+  const parsed = entryUrl(url);
+  return parsed ? pageOf(parsed) : null;
 }
 
 /**
@@ -64,21 +55,27 @@ function pageOf(url: string | null): string | null {
  * every entry behind is this page (or nothing is behind), so the caller takes its fallback route.
  */
 export function stepsBackToPreviousPage(): number | null {
-  if (typeof window === 'undefined') return null;
-  const navigation = (
-    window as unknown as {
-      navigation?: { currentEntry?: NavigationEntryLike | null; entries?: () => NavigationEntryLike[] };
-    }
-  ).navigation;
-  const current = navigation?.currentEntry;
+  const history = historyEntries();
   // An API that says it can go back but cannot list the entries (older engines): one step, as before.
-  if (!current || typeof navigation.entries !== 'function') return navCanGoBack() ? 1 : null;
-  const entries = navigation.entries();
-  const here = pageOf(current.url);
-  for (let index = current.index - 1; index >= 0; index--) {
-    if (pageOf(entries[index]?.url ?? null) !== here) return current.index - index;
+  if (!history) return navCanGoBack() ? 1 : null;
+  const { entries, index: current } = history;
+  const here = pageAt(entries[current]?.url);
+  for (let index = current - 1; index >= 0; index--) {
+    if (pageAt(entries[index]?.url) !== here) return current - index;
   }
   return null;
+}
+
+/**
+ * Leave a page whose subject is gone (a deleted record): back to the page before it, past the entries the page added
+ * for itself (`stepsBackToPreviousPage`), so the gone page is never shown again; `router.replace(fallback)` when
+ * nothing safe is behind, which also keeps the gone page out of history.
+ */
+export function leavePageOrReplace(router: AppRouter, fallback: string): void {
+  const steps = navCanGoBack() ? stepsBackToPreviousPage() : null;
+  if (steps === 1) router.back();
+  else if (steps !== null) window.history.go(-steps);
+  else router.replace(fallback);
 }
 
 /**

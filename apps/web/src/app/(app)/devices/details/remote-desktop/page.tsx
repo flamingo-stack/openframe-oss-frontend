@@ -24,7 +24,11 @@ import {
   ScanXmarkIcon,
   Settings01Icon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { UnreadDot, WORK_AREA_RAISE_ATTRIBUTE } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import {
+  UnreadDot,
+  useColumnParents,
+  WORK_AREA_RAISE_ATTRIBUTE,
+} from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { LIVE_PULSE_CLASS, LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useLocalStorage, useMediaQuery, useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -33,6 +37,7 @@ import { RemoteAccessGate } from '@/app/(app)/devices/components/remote-access/r
 import { useRemoteAccessSession } from '@/app/(app)/devices/components/remote-access/remote-access-session-context';
 import { RemoteDesktopDeviceInfo } from '@/app/(app)/devices/components/remote-desktop/remote-desktop-device-info';
 import { RecordingWarningAlert } from '@/app/(app)/devices/components/remote-sessions/recording-storage-banner';
+import { deviceColumnParents } from '@/app/(app)/devices/hooks/use-device-column-parents';
 import { useDeviceDetails } from '@/app/(app)/devices/hooks/use-device-details';
 import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remote-access-approval-gate';
 import { useRemoteControlViewers } from '@/app/(app)/devices/hooks/use-remote-control-viewers';
@@ -52,6 +57,8 @@ import { MeshTunnel, type TunnelState } from '@/lib/meshcentral/meshcentral-tunn
 import { DEFAULT_SETTINGS, RemoteDesktopSettings, type RemoteSettingsConfig } from '@/lib/meshcentral/remote-settings';
 import { routes } from '@/lib/routes';
 import { type ActionHandlers, createActionsMenuGroups } from './actions-menu-config';
+import { REMOTE_DESKTOP_TITLE } from './remote-desktop-title';
+import { RemoteDesktopUnsupported } from './remote-desktop-unsupported';
 import { RemoteSettingsModal } from './remote-settings-modal';
 import {
   comboLabel,
@@ -102,22 +109,13 @@ export default function RemoteDesktopPage() {
 
   if (isMobileShell) return null;
   if (isMobileViewport && remoteAccessGate === 'on') {
-    return (
-      <PageLayout
-        className="h-full overflow-hidden px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
-        backButton={{ label: 'Back', onClick: handleBack }}
-      >
-        <div className="flex min-h-0 flex-1 items-center justify-center">
-          <NoData icon={<MonitorOffIcon />} description="Remote desktop is not supported on mobile devices." />
-        </div>
-      </PageLayout>
-    );
+    return <RemoteDesktopUnsupported deviceId={deviceId} onBack={handleBack} />;
   }
   return (
     // The session component below opens the MeshCentral tunnel from its own
     // effects, so the approval gate keeps it UNMOUNTED until the end user
     // approves - not merely hidden.
-    <RemoteAccessGate deviceId={deviceId} onBack={handleBack}>
+    <RemoteAccessGate deviceId={deviceId} title={REMOTE_DESKTOP_TITLE} onBack={handleBack}>
       <RemoteDesktopSession />
     </RemoteAccessGate>
   );
@@ -220,6 +218,12 @@ function RemoteDesktopSession() {
   // (the parent detail page unmounted on navigation, clearing its own openView).
   useTrackOpenView(deviceName ? { type: OPENFRAME_RECORD_KIND.DEVICE, id: deviceId, label: deviceName } : null, {
     loading: isDeviceLoading,
+  });
+  // The header's breadcrumbs: Devices / <device> / Remote Desktop (a link carrying the legacy snapshot has no device
+  // record, so no level). A crumb ends the session at once, as Back does; the unmount stops the tunnel and leaves
+  // fullscreen, and no crumb is on screen while fullscreen hides the header.
+  useColumnParents(deviceColumnParents(deviceId, deviceDetails, !legacyDeviceData && isDeviceLoading), {
+    onLeave: endSession,
   });
 
   // Remote desktop state
@@ -913,6 +917,7 @@ function RemoteDesktopSession() {
         // Load-bearing: without it the content column grows to the side chat's full history, so the chat
         // never scrolls and its message box is clipped below the page.
         contentClassName="min-h-0"
+        title={REMOTE_DESKTOP_TITLE}
         backButton={{ label: 'Back', onClick: handleBack }}
         showHeader={!isFullscreen}
       >

@@ -8,6 +8,8 @@ export interface AuditActorFields {
   onBehalfOfName?: string | null;
   /** The device as it is now; null when it no longer exists. */
   device?: { displayName?: string | null; hostname?: string | null } | null;
+  /** The device's name at the time of the event, kept after the device is deleted. */
+  deviceName?: string | null;
 }
 
 /** The actor cell: the accountable person, then `secondary` ("via Mingo", "· OpenFrame staff") in the secondary tone, after a space. `primary` null = no actor ("—"). */
@@ -46,8 +48,9 @@ const clean = (value: string | null | undefined): string | null => {
   return trimmed ? trimmed : null;
 };
 
-const deviceName = (fields: AuditActorFields): string | null =>
-  clean(fields.device?.displayName) ?? clean(fields.device?.hostname);
+/** The device as it is now, else its name at the time of the event (a deleted device). */
+const deviceLabel = (fields: AuditActorFields): string | null =>
+  clean(fields.device?.displayName) ?? clean(fields.device?.hostname) ?? clean(fields.deviceName);
 
 /**
  * The accountable person behind an event (PM, 7 Dec): Mingo and Fae never appear alone.
@@ -59,7 +62,8 @@ const deviceName = (fields: AuditActorFields): string | null =>
  * - system: the schedule or job name;
  * - user: the name, else the email;
  * - nothing stored: `primary` null, drawn as "—".
- * Every name is the one at the time of the event, except the device fallback (the device as it is now).
+ * Every name is the one at the time of the event, except the device fallback: the device as it is now, else its name at
+ * the time of the event once it is deleted.
  */
 export function auditActorDisplay(fields: AuditActorFields): AuditActorDisplay {
   const name = clean(fields.actorName);
@@ -70,7 +74,7 @@ export function auditActorDisplay(fields: AuditActorFields): AuditActorDisplay {
       return who ? { primary: who, secondary: 'via Mingo' } : { primary: 'Mingo', secondary: null };
     }
     case AuditActorType.FAE: {
-      const who = behalf ?? deviceName(fields) ?? name;
+      const who = behalf ?? deviceLabel(fields) ?? name;
       return who ? { primary: who, secondary: 'via Fae' } : { primary: 'Fae', secondary: null };
     }
     case AuditActorType.API_KEY:
@@ -78,7 +82,7 @@ export function auditActorDisplay(fields: AuditActorFields): AuditActorDisplay {
       return { primary: name, secondary: null };
     case AuditActorType.END_USER:
     case AuditActorType.DEVICE:
-      return { primary: name ?? deviceName(fields), secondary: null };
+      return { primary: name ?? deviceLabel(fields), secondary: null };
     case AuditActorType.STAFF:
       return { primary: name, secondary: name ? '· OpenFrame staff' : null };
     case AuditActorType.SYSTEM:

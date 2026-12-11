@@ -3,9 +3,11 @@
 import { Button, PageLayout } from '@flamingo-stack/openframe-frontend-core';
 import { OPENFRAME_RECORD_KIND } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { getDeviceName } from '@flamingo-stack/openframe-frontend-core/components/features';
+import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useSearchParams } from 'next/navigation';
 import { FileManagerContainer } from '@/app/(app)/devices/details/file-manager/components/file-manager-container';
+import { deviceColumnParents } from '@/app/(app)/devices/hooks/use-device-column-parents';
 import { useDeviceDetails } from '@/app/(app)/devices/hooks/use-device-details';
 import { getToolConnection } from '@/app/(app)/devices/utils/device-action-utils';
 import { getMeshCentralBlockedCopy, getToolConnectionState } from '@/app/(app)/devices/utils/tool-connection-status';
@@ -40,6 +42,8 @@ export default function FileManagerPage() {
       : null,
     { loading: isLoading },
   );
+  // The header's breadcrumbs, over every state below: Devices / <device> / File Manager.
+  useColumnParents(deviceColumnParents(deviceId, deviceDetails, isLoading));
 
   if (!isLoading && error) {
     return (

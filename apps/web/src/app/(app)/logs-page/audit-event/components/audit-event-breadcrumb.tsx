@@ -11,36 +11,25 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import Link from 'next/link';
 import type { MouseEvent } from 'react';
+import { historyEntries } from '@/lib/history-entries';
 import { navigatesCurrentWindow } from '@/lib/link-click';
 import { routes } from '@/lib/routes';
 import { stepsBackToAuditList } from '../../audit/lib/audit-event-fields';
 
-/** The list the breadcrumb leads to: the Logs page on its Audit log tab. */
+/** The list the breadcrumb opens when no audit list is behind this page: the Logs page on its Audit log tab. */
 const AUDIT_LIST_HREF = routes.logs.root({ tab: 'audit' });
 
-/**
- * The history entries behind this one, as the Navigation API lists them (Chrome, Edge, Safari 16.4+), read
- * defensively as `use-safe-back.ts` does: null where the API is missing.
- */
+/** How far back the list is in history (`historyEntries`): null where the Navigation API is missing. */
 function stepsBackToList(): number | null {
-  if (typeof window === 'undefined') return null;
-  const navigation = (
-    window as unknown as {
-      navigation?: {
-        currentEntry?: { index: number } | null;
-        entries?: () => { url: string | null }[];
-      };
-    }
-  ).navigation;
-  const current = navigation?.currentEntry;
-  if (!current || typeof navigation.entries !== 'function') return null;
-  return stepsBackToAuditList(navigation.entries(), current.index);
+  const history = historyEntries();
+  return history ? stepsBackToAuditList(history.entries, history.index) : null;
 }
 
 /**
- * Going back to the list keeps its filters, search and page (they are in its URL): when the list is behind this page
- * in history (directly, or behind events opened from a chain), the click goes back to that entry; otherwise the link
- * opens the list. A click that opens a new tab is left alone.
+ * Going back to the list keeps its filters, search and page (they are in its URL): when an audit list (Logs › Audit
+ * log, a device's Activity, a recording's section) is behind this page in history (directly, or behind events opened
+ * from a chain), the click goes back to that entry; otherwise the link opens Logs › Audit log. A click that opens a new
+ * tab is left alone.
  */
 function backToList(event: MouseEvent<HTMLAnchorElement>) {
   if (!navigatesCurrentWindow(event)) return;

@@ -12,8 +12,8 @@ import {
   type ReplyChannels,
   replyChannelsOf,
 } from './reply-channels';
-import { type TicketEmailRows, ticketEmailRows } from './ticket-email-rows';
 import type { TicketEmail } from './ticket-email-query';
+import { type TicketEmailRows, ticketEmailRows } from './ticket-email-rows';
 import { useTicketEmail } from './use-ticket-email';
 
 /** The composer's reply line: the channels, the one in use, and the switch between them. */

@@ -272,6 +272,12 @@ export function navModuleLabel(id: NavModuleId): string {
   return entry.groupedLabel ?? entry.label;
 }
 
+/** Where a module's entry leads: its list, the first crumb of its pages' breadcrumbs. */
+export function navModulePath(id: NavModuleId): string {
+  const entry: NavModule = NAV_MODULES[id];
+  return entry.path;
+}
+
 /** A module's sidebar icon. */
 export function navModuleIcon(id: NavModuleId): ComponentType<{ size?: number }> {
   const entry: NavModule = NAV_MODULES[id];

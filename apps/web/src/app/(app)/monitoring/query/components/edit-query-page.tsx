@@ -28,6 +28,7 @@ import type { Device } from '../../../devices/types/device.types';
 import { getFleetHostId } from '../../../devices/utils/device-action-utils';
 import { ScriptEditor } from '../../../scripts/shared/components/script-editor';
 import { TestQuerySection } from '../../components/test-query-section';
+import { useEditRecordColumnParents } from '../../hooks/use-edit-record-column-parents';
 import { useQueries } from '../../hooks/use-queries';
 import { usePolicyDevices } from '../../policy/hooks/use-policy-devices';
 import { useQueryDetails } from '../hooks/use-query-details';
@@ -173,9 +174,9 @@ export function EditQueryPage({ queryId }: EditQueryPageProps) {
     }
   }
 
-  const handleBack = useSafeBack(
-    isExistingQuery && numericId ? routes.monitoring.query(numericId) : routes.monitoring.root({ tab: 'queries' }),
-  );
+  const queryRoute = isExistingQuery && numericId ? routes.monitoring.query(numericId) : null;
+  const handleBack = useSafeBack(queryRoute ?? routes.monitoring.root({ tab: 'queries' }));
+  useEditRecordColumnParents(queryRoute, queryDetails, isLoadingQuery);
 
   const onSubmit = useCallback(
     (data: QueryFormData) => {

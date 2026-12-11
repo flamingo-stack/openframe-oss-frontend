@@ -15,10 +15,9 @@ import { knownValues } from '@/lib/exhaustive-map';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { routes } from '@/lib/routes';
 import { HeldEmailsNotice } from '../held/held-emails-notice';
+import { EMAIL_TO_TICKET_TITLE } from '../shared/email-to-ticket-parents';
 import { MAILBOXES_PAGE_SIZE, type MailboxesFilter, type MailboxesSort } from './mailboxes-rows';
 import { MailboxesTable } from './mailboxes-table';
-
-export const EMAIL_TO_TICKET_TITLE = 'Email to ticket';
 
 /** The only sort the API takes (contract part A, `mailboxes`): the 30-day ticket counter. */
 const TICKETS_SORT_FIELD = 'ticketsCreated';

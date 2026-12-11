@@ -27,6 +27,7 @@ export const auditChainFieldsEventFragment = graphql`
     actorName
     actorEmail
     onBehalfOfName
+    deviceName
     device {
       displayName
       hostname
@@ -52,6 +53,7 @@ export const auditChainFieldsDetailsFragment = graphql`
     actorName
     actorEmail
     onBehalfOfName
+    deviceName
     device {
       displayName
       hostname
@@ -80,6 +82,7 @@ function toChainRow(event: auditChainFields_event$data | auditChainFields_detail
       actorEmail: event.actorEmail,
       onBehalfOfName: event.onBehalfOfName,
       device: event.device && { displayName: event.device.displayName, hostname: event.device.hostname },
+      deviceName: event.deviceName,
     }),
     parentEventId: event.parentEventId ?? null,
     rootEventId: event.rootEventId ?? null,

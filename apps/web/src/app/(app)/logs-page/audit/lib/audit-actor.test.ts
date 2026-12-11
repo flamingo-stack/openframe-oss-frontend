@@ -23,6 +23,23 @@ describe('auditActorDisplay', () => {
     });
   });
 
+  it('names a gone device behind Fae or a device agent by its name at the time of the event', () => {
+    expect(auditActorDisplay({ actorType: AuditActorType.FAE, device: null, deviceName: 'NW-LT-0455' })).toEqual({
+      primary: 'NW-LT-0455',
+      secondary: 'via Fae',
+    });
+    expect(
+      auditActorDisplay({ actorType: AuditActorType.DEVICE, device: null, deviceName: ' NW-LT-0455 ' }).primary,
+    ).toBe('NW-LT-0455');
+    expect(
+      auditActorDisplay({
+        actorType: AuditActorType.FAE,
+        device: { displayName: 'Reception PC' },
+        deviceName: 'NW-LT-0455',
+      }).primary,
+    ).toBe('Reception PC');
+  });
+
   it('names the owner of an API key, else the key', () => {
     expect(
       auditActorDisplay({ actorType: AuditActorType.API_KEY, actorName: 'Zapier key', onBehalfOfName: 'Owen Hart' }),

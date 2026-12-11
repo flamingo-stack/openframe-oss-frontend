@@ -26,8 +26,10 @@ export type AuditSentenceFields = AuditActorFields &
     | 'targetId'
     | 'targetName'
     | 'organizationId'
+    | 'organizationName'
     | 'organization'
     | 'deviceId'
+    | 'deviceName'
     | 'device'
   >;
 
@@ -43,14 +45,27 @@ export function auditActorText(fields: AuditActorFields): string | null {
   return secondary ? `${primary} ${secondary}` : primary;
 }
 
-/** The customer's name now, else its stored id (a deleted customer); null for the tenant's own events. */
-export function auditCustomerText(fields: AuditEventFields<'organization' | 'organizationId'>): string | null {
-  return clean(fields.organization?.name) ?? clean(fields.organizationId);
+/**
+ * The customer's name now; once it is deleted, its name at the time of the event (oss-lib #3358), else its stored id
+ * (an event from before names were kept). Null for the tenant's own events.
+ */
+export function auditCustomerText(
+  fields: AuditEventFields<'organization' | 'organizationName' | 'organizationId'>,
+): string | null {
+  return clean(fields.organization?.name) ?? clean(fields.organizationName) ?? clean(fields.organizationId);
 }
 
-/** The device's name now, else its stored id (a deleted device); null when the event names no device. */
-export function auditDeviceText(fields: AuditEventFields<'device' | 'deviceId'>): string | null {
-  return clean(fields.device?.displayName) ?? clean(fields.device?.hostname) ?? clean(fields.deviceId);
+/**
+ * The device's name now; once it is deleted, its name at the time of the event (oss-lib #3358), else its stored id (an
+ * event from before names were kept). Null when the event names no device.
+ */
+export function auditDeviceText(fields: AuditEventFields<'device' | 'deviceName' | 'deviceId'>): string | null {
+  return (
+    clean(fields.device?.displayName) ??
+    clean(fields.device?.hostname) ??
+    clean(fields.deviceName) ??
+    clean(fields.deviceId)
+  );
 }
 
 /**
