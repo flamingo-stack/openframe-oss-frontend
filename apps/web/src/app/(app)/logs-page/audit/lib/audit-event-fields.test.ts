@@ -53,7 +53,14 @@ describe('auditFullRecord', () => {
       changes: { status: { before: 'A', after: 'B' } },
     });
     const keys = Object.keys(record);
-    expect(keys).toHaveLength(30);
+    expect(keys).toHaveLength(32);
+    // The names the record keeps, each after its id, as the backend orders them.
+    expect(keys.slice(keys.indexOf('organizationId'), keys.indexOf('organizationId') + 4)).toEqual([
+      'organizationId',
+      'organizationName',
+      'deviceId',
+      'deviceName',
+    ]);
     expect(keys.slice(0, 4)).toEqual(['eventId', 'schemaVersion', 'occurredAt', 'action']);
     expect(keys.at(-1)).toBe('changes');
     expect(record.eventId).toBe('ev-1');
