@@ -16,6 +16,7 @@ import { type EmployeesTab, routes, TAB_IDS } from '@/lib/routes';
 import { AddUsersModal } from '../add-users-modal';
 import { type EmployeeSelections, NO_EMPLOYEE_SELECTIONS } from '../employees/employee-filters';
 import { INVITATIONS_PAGE_SIZE, USERS_PAGE_SIZE } from '../employees/employees-columns';
+import { EMPLOYEES_TITLE } from '../employees/employees-title';
 import { InvitationsListTable } from '../employees/invitations-list-table';
 import { UsersListTable } from '../employees/users-list-table';
 
@@ -106,7 +107,7 @@ export function CompanyAndUsersTab() {
 
   return (
     <PageLayout
-      title="Openframe"
+      title={EMPLOYEES_TITLE}
       actions={actions}
       actionsVariant="icon-buttons"
       backButton={{ label: 'Back', onClick: handleBack }}

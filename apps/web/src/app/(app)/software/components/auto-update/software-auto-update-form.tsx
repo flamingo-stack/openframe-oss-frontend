@@ -8,6 +8,7 @@ import {
   type SoftwareUpdatePolicy,
   SoftwareUpdatePolicyFields,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
+import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import {
   CheckboxBlock,
   type PageActionButton,
@@ -28,6 +29,7 @@ import { routes } from '@/lib/routes';
 import { BundleDevicePicker } from '../action-form/bundle-device-picker';
 import { fromPolicySettings, toPolicyInput } from '../action-form/update-settings-input';
 import { useDraftBundle } from '../action-form/use-draft-bundle';
+import { softwareTitleParent } from '../software-column-parents';
 import { useSeededBundle } from './use-seeded-bundle';
 
 /**
@@ -108,6 +110,8 @@ export function SoftwareAutoUpdateForm({ softwareId, title, os, loading = false 
   const { toast } = useToast();
   const detailsRoute = routes.software.details(softwareId);
   const handleBack = useSafeBack(detailsRoute);
+  // The header's breadcrumbs: Software / <title> / <title> Auto-update; a bar while the title is read.
+  useColumnParents([softwareTitleParent(detailsRoute, title?.name)]);
   // Picks only what the settings open on: the server's 7-day deadline where devices can notify, Force otherwise.
   const notificationsGate = useFeatureFlagGate('software-update-notifications');
   const userNotifications = notificationsGate === 'on';

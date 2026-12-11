@@ -2,6 +2,7 @@
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { Copy02Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import {
   Button,
   InfoSection,
@@ -111,6 +112,10 @@ function EndConnectionPage({
 }: EndConnectionPageProps & { connection: EndConnectionRecord | null }) {
   const details = routes.cloudTenantManagement.details(id);
   const handleBack = useSafeBack(details);
+  // The header's breadcrumbs: <module> / <tenant> / Disconnect <tenant>; a bar while the tenant is read.
+  useColumnParents([
+    connection ? { label: connection.name, href: details } : { label: '', href: details, loading: true },
+  ]);
   const router = useRouter();
   const { submit, isSubmitting } = useEndConnection(connection?.id ?? null, mode);
   const provider = connection?.provider ?? null;

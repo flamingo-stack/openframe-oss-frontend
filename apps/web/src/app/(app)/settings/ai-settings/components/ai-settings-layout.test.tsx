@@ -8,6 +8,7 @@ import type { PageActionButton } from '@flamingo-stack/openframe-frontend-core/c
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { InColumn, readCrumbs } from '@/app/components/shared/column-crumbs.fixtures';
 
 const safeBack = vi.hoisted(() => vi.fn());
 vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => safeBack }));
@@ -110,5 +111,20 @@ describe("AiSettingsLayout Back in the page column's header (CU-17tkuw67ep4)", (
     renderInSlot(false);
     expect(headerBack()).toBeNull();
     expect(pageBacks()).toHaveLength(1);
+  });
+});
+
+describe("AiSettingsLayout in the page column's header breadcrumbs (CU-17tkuw6dnq7)", () => {
+  it('hands the header its title with its Back: the trail ends on the page, with no level above it', () => {
+    act(() =>
+      root.render(
+        <InColumn>
+          <AiSettingsLayout>
+            <p>body</p>
+          </AiSettingsLayout>
+        </InColumn>,
+      ),
+    );
+    expect(readCrumbs(container)).toEqual({ title: 'Guardrails & AI Settings', titleLoading: false, parents: [] });
   });
 });

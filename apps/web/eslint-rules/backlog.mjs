@@ -242,7 +242,7 @@ export const PUBLIC_ENV_READERS = [
  * picture itself, which ODS has no token for; the AI settings preview draws a scrim over a screenshot.
  */
 export const BLACK_CANVAS = [
-  'src/app/(app)/devices/components/remote-access/remote-access-gate.tsx',
+  'src/app/(app)/devices/components/remote-access/remote-access-gate-page.tsx',
   'src/app/(app)/devices/components/remote-sessions/live-session-view.tsx',
   'src/app/(app)/devices/components/remote-sessions/recording-player.tsx',
   'src/app/(app)/devices/details/remote-desktop/page.tsx',

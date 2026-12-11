@@ -16,6 +16,7 @@ import type { Device } from '../../../devices/types/device.types';
 import { getFleetHostId } from '../../../devices/utils/device-action-utils';
 import { ScriptEditor } from '../../../scripts/shared/components/script-editor';
 import { TestQuerySection } from '../../components/test-query-section';
+import { useEditRecordColumnParents } from '../../hooks/use-edit-record-column-parents';
 import { usePolicies } from '../../hooks/use-policies';
 import { usePolicyDetails } from '../hooks/use-policy-details';
 import { usePolicyDevices } from '../hooks/use-policy-devices';
@@ -127,9 +128,9 @@ export function EditPolicyPage({ policyId }: EditPolicyPageProps) {
     }
   }
 
-  const handleBack = useSafeBack(
-    isExistingPolicy && numericId ? routes.monitoring.policy(numericId) : routes.monitoring.root({ tab: 'policies' }),
-  );
+  const policyRoute = isExistingPolicy && numericId ? routes.monitoring.policy(numericId) : null;
+  const handleBack = useSafeBack(policyRoute ?? routes.monitoring.root({ tab: 'policies' }));
+  useEditRecordColumnParents(policyRoute, policyDetails, isLoadingPolicy);
 
   const onSubmit = useCallback(
     (data: PolicyFormData) => {
