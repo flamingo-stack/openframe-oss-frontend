@@ -171,6 +171,19 @@ describe('MeshCentralFileManager uploads', () => {
     expect(upload).toMatchObject({ action: 'upload', reqid: id });
   });
 
+  it('tells the agent to delete a cancelled file and lists the folder again once it has', async () => {
+    const { manager, id } = await startUpload();
+    await sentFrames(1);
+    tunnel.onBinaryData(new TextEncoder().encode(JSON.stringify({ action: 'uploadhash', reqid: id, hash: null })));
+    await sentFrames(2);
+
+    manager.getUploader().cancelUpload(id);
+    expect((await sentFrames(3))[2]).toEqual({ action: 'uploadcancel', reqid: id });
+
+    tunnel.onBinaryData(new TextEncoder().encode(JSON.stringify({ action: 'uploadcancel', reqid: id })));
+    expect((await sentFrames(4))[3]).toMatchObject({ action: 'ls' });
+  });
+
   it('reports a running upload as failed when the tunnel drops', async () => {
     const { failures } = await startUpload();
 

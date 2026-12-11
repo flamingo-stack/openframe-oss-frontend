@@ -63,6 +63,7 @@ export function FileManagerContainer({
     deleteItems,
     renameItem,
     uploadFile,
+    canStartUpload,
     downloadFile,
     cancelDownload,
     cancelUpload,
@@ -170,7 +171,8 @@ export function FileManagerContainer({
   const handleFileAction = useCallback(
     async (action: FileAction, fileId?: string) => {
       if (action === 'upload') {
-        fileInputRef.current?.click();
+        // One upload at a time: while one is going, a toast instead of the picker.
+        if (canStartUpload()) fileInputRef.current?.click();
       } else if (action === 'download' && fileId) {
         const fileName = fileId.split('/').pop() || fileId;
         downloadFile(fileName);
@@ -191,7 +193,7 @@ export function FileManagerContainer({
         await handleAction(action, fileId);
       }
     },
-    [handleAction, selectedFiles, downloadFile],
+    [handleAction, selectedFiles, downloadFile, canStartUpload],
   );
 
   const handleFileUpload = useCallback(
