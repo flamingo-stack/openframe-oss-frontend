@@ -126,6 +126,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', () => {
       panel.engine = engine;
       return children;
     },
+    ChatHostExtensionsProvider: ({ children }: { children: ReactNode }) => children,
     ChatIdentityProvider: ({ children, enabled }: { children: ReactNode; enabled: boolean }) => {
       identity.enabled = enabled;
       return children;
@@ -217,6 +218,8 @@ vi.mock('../dev-onboarding-shortcuts', () => ({
 // The chip has tests of its own (its sources import Relay queries); none here.
 const pageChip = vi.hoisted(() => ({ node: null as ReactNode }));
 vi.mock('./use-page-chip', () => ({ usePageChip: () => pageChip.node }));
+// Mingo Memory's chat seams have their own tests; the dock only hands them to the chat.
+vi.mock('@/app/(app)/mingo/memory/chat/use-memory-chat-extensions', () => ({ useMemoryChatExtensions: () => ({}) }));
 // The files have tests of their own (`use-mingo-attachments.test.tsx`); here: what the dock hands the chat.
 const mingoFiles = vi.hoisted((): { value: unknown; state: unknown } => ({ value: undefined, state: null }));
 vi.mock('./use-mingo-attachments', () => ({

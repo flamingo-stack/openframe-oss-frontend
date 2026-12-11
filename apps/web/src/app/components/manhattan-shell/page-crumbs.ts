@@ -17,6 +17,7 @@ export interface PageSection {
  * history's ⋯ or a notification). Path prefixes, compared as the sidebar's active checks are.
  */
 const PAGES_OUTSIDE_NAV: ReadonlyArray<{ prefix: string; title: string }> = [
+  { prefix: routes.mingo.memory(), title: 'Memory' },
   { prefix: routes.mingo.archive, title: 'Chat Archive' },
   { prefix: routes.approvals, title: 'Needs approval' },
   { prefix: routes.notifications(), title: 'Notifications' },

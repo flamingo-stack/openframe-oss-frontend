@@ -4,13 +4,12 @@ import {
   OnboardingCarousel,
   type OnboardingCarouselStep,
 } from '@flamingo-stack/openframe-frontend-core/components/chat';
-import { PoweredByFlamingo } from '@flamingo-stack/openframe-frontend-core/components/features';
 import {
   ClockCheckIcon,
   MessagesIcon,
   UserCheckIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { SquareAvatar } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { ByFlamingo, SquareAvatar } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { OpenFrameMark } from './openframe-mark';
 import { previewAccentStyle } from './preview-accent';
@@ -90,7 +89,7 @@ export function FaeWelcomePreview({
       >
         <OnboardingCarousel steps={steps} onComplete={onComplete ?? (() => undefined)} />
       </div>
-      <PoweredByFlamingo />
+      <ByFlamingo lead="Powered by" size="footer" />
     </div>
   );
 

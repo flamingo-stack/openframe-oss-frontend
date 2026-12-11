@@ -101,6 +101,7 @@ const NAMED_PAGES: Record<string, MessagePageRef> = {
   [routes.mingo.home]: { kind: 'HOME', title: 'New chat' },
   [routes.mingo.archive]: { kind: 'CHAT_ARCHIVE', title: 'Chat Archive' },
   [routes.approvals]: { kind: 'NEEDS_APPROVAL', title: 'Needs approval' },
+  // No page kind of its own in the ai-agent's enum yet.
   [routes.notifications()]: { kind: 'OTHER', title: 'Notifications' },
   [routes.devices.remoteSessions]: { kind: 'OTHER', title: 'Remote Sessions' },
 };
@@ -204,6 +205,15 @@ export function resolvePageContext(
   const url = new URL(href, 'http://local');
   const pathname = trimSlash(url.pathname);
   const query = url.searchParams;
+
+  if (pathname === routes.mingo.memory()) {
+    const tab = query.get('tab');
+    const section = tab === 'notes' || tab === 'forgotten' ? tab : 'rules';
+    return { currentPage: pageRef('MEMORY', 'Memory', section) };
+  }
+  if (pathname === '/customers/details' && query.get('tab') === 'memory') {
+    return { currentPage: pageRef('MEMORY', 'Memory', 'customer') };
+  }
 
   const named = NAMED_PAGES[pathname];
   if (named) return { currentPage: named };

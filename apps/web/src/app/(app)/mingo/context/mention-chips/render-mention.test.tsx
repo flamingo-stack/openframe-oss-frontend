@@ -1,5 +1,5 @@
 /**
- * `record://chat/<dialogId>` reaches the chat-reference chip, and an inline chip draws no icon.
+ * `record://chat/<dialogId>` reaches the chat-reference chip, and an inline chip draws no icon; a saved rule opens Memory.
  */
 
 import { RecordChip } from '@flamingo-stack/openframe-frontend-core/components/chat';
@@ -39,6 +39,13 @@ describe('renderMingoRecordChip', () => {
     expect(chip?.type).toBe(RecordChip);
     expect(chip?.props.label).toBe('CVE-2024-1234');
     expect(chip?.props.href).toContain('CVE-2024-1234');
+  });
+
+  it('links a saved rule an answer cites to the rules of Mingo › Memory', () => {
+    const chip = propsOf(renderMingoRecordChip({ type: 'memoryRule', id: 'rev-1', label: 'Saved Rule' }));
+    expect(chip?.type).toBe(RecordChip);
+    expect(chip?.props.label).toBe('Saved Rule');
+    expect(chip?.props.href).toBe('/mingo/memory?tab=rules');
   });
 
   it("hands a record's known name to its chip as the fallback", () => {

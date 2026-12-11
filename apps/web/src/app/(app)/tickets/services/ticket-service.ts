@@ -13,6 +13,7 @@ import {
   type MingoUserErrors,
   throwOnUserErrors,
 } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
+import type { ChatApprovalOptions } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { noteApprovalDecision } from '@/app/components/approvals/approval-decisions';
 import { type ApiRequestOptions, apiClient } from '@/lib/api-client';
 import { type DialogMessagesPage, fetchDialogMessagesPage } from '@/lib/dialog-messages-page';
@@ -543,8 +544,14 @@ export class TicketService implements TicketServiceInterface {
     });
   }
 
-  async resolveApprovalRequest(requestId: string, approve: boolean): Promise<void> {
-    const input: MingoResolveApprovalRequestInput = { id: requestId, approve };
+  async resolveApprovalRequest(requestId: string, approve: boolean, options?: ChatApprovalOptions): Promise<void> {
+    const input: MingoResolveApprovalRequestInput = {
+      id: requestId,
+      approve,
+      // Only what was chosen: a backend without these fields still takes a plain approve.
+      ...(approve && options?.ruleScope ? { ruleScope: options.ruleScope } : {}),
+      ...(approve && options?.toolCallInputs?.length ? { toolCallInputs: options.toolCallInputs } : {}),
+    };
     await runCommand('resolveApprovalRequest', MINGO_RESOLVE_APPROVAL_REQUEST_MUTATION, input);
     // Every surface decides through here, so this is where the Needs approval page and its
     // badge learn that a request is settled, whichever surface settled it.
