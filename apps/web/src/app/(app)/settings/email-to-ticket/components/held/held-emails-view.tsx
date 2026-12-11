@@ -1,5 +1,6 @@
 'use client';
 
+import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { LoadingWhen, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { CURSOR_PAGER_KEYS, useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { SearchToolbar } from '@/app/components/shared/search-toolbar';
@@ -9,6 +10,7 @@ import { useSearchParam } from '@/app/hooks/use-search-param';
 import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { routes } from '@/lib/routes';
 import { TICKETS_ON_HOLD_TITLE } from '../../utils/held-email-presentation';
+import { EMAIL_TO_TICKET_PARENTS } from '../shared/email-to-ticket-parents';
 import { HeldEmailsTable } from './held-emails-table';
 
 /**
@@ -20,6 +22,8 @@ import { HeldEmailsTable } from './held-emails-table';
  */
 export function HeldEmailsView({ loading = false }: { loading?: boolean }) {
   const handleBack = useSafeBack(routes.settings.emailToTicket.list);
+  // The header's breadcrumbs: Settings / Email to ticket / Tickets on Hold.
+  useColumnParents(EMAIL_TO_TICKET_PARENTS);
   const { params, setParam } = useApiParams(
     {
       search: { type: 'string', default: '' },

@@ -8,6 +8,9 @@ import type { ReactNode } from 'react';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 
+/** The page's title, as its heading reads from md up; the header's current crumb. */
+const AI_SETTINGS_TITLE = 'Guardrails & AI Settings';
+
 interface AiSettingsLayoutProps {
   children: ReactNode;
   actions?: PageActionButton[];
@@ -24,7 +27,8 @@ export function AiSettingsLayout({ children, actions, selector, mobileBottomActi
   const handleBack = useSafeBack(routes.settings.root());
   // Beside the chat the page column's header draws this Back (CU-17tkuw67ep4), as it does a
   // `PageLayout` title's; the page draws its own only where no header takes it (one column).
-  const backInHeader = useHandColumnBack({ label: 'Back', onClick: handleBack });
+  // The title goes with it: the header's breadcrumbs end on it (CU-17tkuw6dnq7).
+  const backInHeader = useHandColumnBack({ label: 'Back', onClick: handleBack }, { title: AI_SETTINGS_TITLE });
   const hasActions = !!actions && actions.length > 0;
   const useMobileBottomBar = mobileBottomActions && hasActions;
 

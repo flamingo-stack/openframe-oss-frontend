@@ -16,6 +16,26 @@ import {
 import { useAgentLogKey } from './use-agent-log-key';
 import { useRegistrationSecret } from './use-registration-secret';
 
+/**
+ * Where the registration secret stands. Every command this hook builds carries it as `--initialKey`, so a page draws a
+ * command only when it is `ready`: while it is `loading` the command area is a skeleton, and when its request `failed`
+ * the page says so and offers `retrySecret`. A command drawn before then would read `--initialKey` with nothing after
+ * it, and a copy of it is refused (CU-17tkuw6e5x3).
+ */
+export type RegistrationSecretStatus = 'loading' | 'ready' | 'failed';
+
+/** What the page says when the secret's request failed: in the command area, and in the toast of a refused copy. */
+export const SECRET_LOAD_FAILED = 'Registration secret could not be loaded';
+
+/** The toast of a copy (or a local install) refused because the secret is not there, by where it stands. */
+export function secretUnavailableToast(status: Exclude<RegistrationSecretStatus, 'ready'>) {
+  return {
+    title: 'Secret unavailable',
+    description: status === 'failed' ? SECRET_LOAD_FAILED : 'Registration secret not loaded yet',
+    variant: 'destructive' as const,
+  };
+}
+
 interface UseInstallCommandOptions {
   organizationId: string;
   platform: OSPlatformId;
@@ -118,7 +138,9 @@ export function useInstallCommand({
   remoteAccessMode = null,
   reinstall = false,
 }: UseInstallCommandOptions) {
-  const { initialKey, error: secretError } = useRegistrationSecret();
+  const { initialKey, error: secretError, refetch: retrySecret } = useRegistrationSecret();
+  // A retry clears the error before it asks again, so the status goes back to `loading` until the answer.
+  const secretStatus: RegistrationSecretStatus = initialKey ? 'ready' : secretError ? 'failed' : 'loading';
   // Unlike the install key, nothing waits for it: a command copied before it
   // arrives still enrolls the device (see useAgentLogKey).
   const logKey = useAgentLogKey();
@@ -203,5 +225,5 @@ export function useInstallCommand({
     userId: userId || undefined,
   };
 
-  return { command, registerCommand, initialKey, secretError, installRequest, rotateMachineId };
+  return { command, registerCommand, secretStatus, retrySecret, installRequest, rotateMachineId };
 }

@@ -22,7 +22,7 @@ describe('snapshotSendContext', () => {
   afterEach(() => {
     window.history.replaceState(null, '', '/');
     useMingoContextStore.setState({ openView: null, recentViews: [] });
-    useMingoSheetStore.setState({ lastPage: null });
+    useMingoSheetStore.setState({ lastPage: null, openerDialogId: null });
     useFeatureFlagsStore.getState().reset();
   });
 
@@ -46,6 +46,36 @@ describe('snapshotSendContext', () => {
     });
   });
 
+  it('only carries the profile as the opener for its own chat with MDM enabled', () => {
+    const profile = {
+      type: MDM_PROFILE_CONTEXT_KIND,
+      id: 'profile-1',
+      label: 'Camera',
+      page: { path: '/monitoring/profiles/details', id: 'profile-1' },
+    } as const;
+    window.history.replaceState(null, '', '/mingo/chat/?id=d-1');
+    useMingoSheetStore.setState({ lastPage: '/monitoring/profiles/details/?id=profile-1', openerDialogId: 'd-1' });
+    useMingoContextStore.setState({ openView: null, recentViews: [profile] });
+
+    expect(snapshotSendContext(undefined, 'd-1')).toMatchObject({
+      currentList: { module: 'POLICIES' },
+      openView: undefined,
+      recentViews: [],
+    });
+
+    useFeatureFlagsStore.getState().setFlags([{ name: 'windows-mdm-profiles', enabled: true }]);
+    expect(snapshotSendContext(undefined, 'd-1')).toMatchObject({
+      currentPage: { kind: 'ENTITY' },
+      openView: { type: MDM_PROFILE_CONTEXT_KIND, id: 'profile-1' },
+      recentViews: [],
+    });
+    expect(snapshotSendContext(undefined, 'd-2')).toMatchObject({
+      currentPage: { kind: 'OTHER' },
+      openView: undefined,
+      recentViews: [{ type: MDM_PROFILE_CONTEXT_KIND, id: 'profile-1' }],
+    });
+  });
+
   it('carries the page on screen and the filters in its URL', () => {
     window.history.replaceState(null, '', '/devices/?connectivity=OFFLINE');
 
@@ -60,6 +90,44 @@ describe('snapshotSendContext', () => {
     useMingoSheetStore.setState({ lastPage: '/settings/?tab=api-keys' });
 
     expect(snapshotSendContext().currentPage).toEqual({ kind: 'SETTINGS', title: 'Settings', section: 'api-keys' });
+  });
+
+  describe("on a chat page opened from an incident's page", () => {
+    const INCIDENT = {
+      type: 'INSIGHT' as const,
+      id: 'ins-1',
+      label: 'Disk full',
+      page: { path: '/incidents/details', id: 'i-1' },
+    };
+    const SCRIPT = { type: 'SCRIPT' as const, id: 's-1', label: 'Cleanup' };
+    const onChat = (dialogId: string) => {
+      window.history.replaceState(null, '', `/mingo/chat/?id=${dialogId}`);
+      useMingoContextStore.setState({ openView: null, recentViews: [INCIDENT, SCRIPT] });
+      useMingoSheetStore.setState({ lastPage: '/incidents/details/?id=i-1', openerDialogId: 'd-1' });
+    };
+
+    it('carries the incident as the current view, for the chat it was opened with, and not as a recent one too', () => {
+      onChat('d-1');
+      expect(snapshotSendContext(undefined, 'd-1')).toMatchObject({
+        currentPage: { kind: 'ENTITY', title: 'Incident: Disk full' },
+        openView: { type: 'INSIGHT', id: 'ins-1' },
+        recentViews: [{ type: 'SCRIPT', id: 's-1' }],
+      });
+    });
+
+    it('carries no record and no ENTITY for another chat opened there, nor once the incident was taken out', () => {
+      onChat('d-2');
+      expect(snapshotSendContext(undefined, 'd-2')).toMatchObject({
+        currentPage: { kind: 'OTHER', title: 'Incidents' },
+        openView: undefined,
+      });
+      onChat('d-1');
+      useMingoContextStore.getState().removeView({ type: 'INSIGHT', id: 'ins-1' });
+      expect(snapshotSendContext(undefined, 'd-1')).toMatchObject({
+        currentPage: { kind: 'OTHER', title: 'Incidents' },
+        openView: undefined,
+      });
+    });
   });
 
   it("on a phone, carries from Mingo's home the page the chat list was opened over", () => {

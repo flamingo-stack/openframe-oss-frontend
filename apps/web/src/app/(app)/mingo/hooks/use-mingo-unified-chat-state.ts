@@ -68,7 +68,7 @@ import { ticketService } from '../../tickets/services';
 import type { MessageListRef, MessagePageRef, SendMessageContext } from '../../tickets/services/ticket-service.types';
 import type { GraphQlResponse } from '../../tickets/utils/graphql';
 import { CONTEXT_ITEMS_MAX, isContextKindAvailable, RECENT_VIEWS_MAX } from '../context/context-types';
-import { pageContextHref, resolvePageContext } from '../context/page-context';
+import { messagePageContext } from '../context/page-context';
 import { adoptDraftModel, clearDraftModelIfCurrent, useMingoModelDraftStore } from '../models/mingo-model-draft-store';
 import { MINGO_MODEL_FLAG } from '../models/mingo-model-flag';
 import { type MingoModelSelection, useMingoModelSelection } from '../models/use-mingo-model-selection';
@@ -225,27 +225,42 @@ export interface MingoSendContext {
 }
 
 /**
- * What a Mingo message carries besides its text, as it stands when it is sent: the page (read from the URL: under the
- * sheet, the page beneath it; on the chat page, the page it was opened from), the open view and recent views from the
- * navigation store, and the picker's selection from the lib's send options. Read imperatively (`getState`) so a send
- * does not re-create on every navigation.
+ * What a Mingo message carries besides its text, as it stands when it is sent: the page and its record
+ * (`messagePageContext`: under the sheet, the page beneath it and its open view; on the chat page, the page it was
+ * opened from and that page's record, for the chat it was opened with), the recent views from the navigation store,
+ * and the picker's selection from the lib's send options. Read imperatively (`getState`) so a send does not re-create
+ * on every navigation. `dialogId` is the chat the message goes to.
  */
-export function snapshotSendContext(options?: UnifiedSendMessageOptions): MingoSendContext {
+export function snapshotSendContext(
+  options?: UnifiedSendMessageOptions,
+  dialogId: string | null = null,
+): MingoSendContext {
   const { openView, recentViews } = useMingoContextStore.getState();
-  const { lastPage, newChatPage } = useMingoSheetStore.getState();
+  const { lastPage, newChatPage, openerDialogId } = useMingoSheetStore.getState();
   const windowsMdmProfiles = windowsMdmProfilesEnabled();
   const isContextAvailable = ({ type }: { type: string }) => isContextKindAvailable(type, windowsMdmProfiles);
-  const visibleOpenView = openView && isContextAvailable(openView) ? openView : null;
-  // On a phone the home and a chat started there are about the page the new chat was started over.
-  const href = pageContextHref(window.location, lastPage, isMobileViewportNow() ? { newChatPage } : undefined);
+  const { view, currentPage, currentList } = messagePageContext({
+    location: window.location,
+    lastPage,
+    // On a phone the home and a chat started there are about the page the new chat was started over.
+    phone: isMobileViewportNow() ? { newChatPage } : undefined,
+    openView,
+    recentViews,
+    dialogId,
+    openerDialogId,
+    windowsMdmProfiles,
+  });
+  const isView = (ref: { type: string; id: string }) => view !== null && ref.type === view.type && ref.id === view.id;
   return {
-    ...resolvePageContext(href, visibleOpenView, windowsMdmProfiles),
+    currentPage,
+    ...(currentList ? { currentList } : {}),
     // Hard-capped at the backend's limits (10 context items, 5 recent views): a selection that slipped past the
     // picker's `atLimit` (the @-mention path), or a corrupted persisted store, must not 400 the whole message.
     contextItems: options?.contextItems?.filter(isContextAvailable).slice(0, CONTEXT_ITEMS_MAX),
-    openView: visibleOpenView ? { type: visibleOpenView.type, id: visibleOpenView.id } : undefined,
+    openView: view ? { type: view.type, id: view.id } : undefined,
+    // The record sent as the current view is not a recent one as well (the chat page's opener comes from here).
     recentViews: recentViews
-      .filter(isContextAvailable)
+      .filter(r => isContextAvailable(r) && !isView(r))
       .slice(0, RECENT_VIEWS_MAX)
       .map(r => ({ type: r.type, id: r.id })),
   };
@@ -302,7 +317,7 @@ function useMingoTransport(): ChatTransport {
       }),
       publish: async (text, options) => {
         if (!options.dialogId) return false;
-        await publishMingoMessage(options.dialogId, text, snapshotSendContext(options), {
+        await publishMingoMessage(options.dialogId, text, snapshotSendContext(options, options.dialogId), {
           attachmentIds: options.openframeAttachments?.map(file => file.id),
         });
         return true;

@@ -90,6 +90,12 @@ export function PendingMailboxForm({ mailbox, onLeavingChange }: PendingMailboxF
   const router = useRouter();
   const provider = knownValue(MailboxProvider, data.provider) ?? MailboxProvider.MICROSOFT_365;
   const [address, setAddress] = useState(data.supportAddress);
+  // Generate replaces the mailbox under this form: the field takes the new one's address as the server spells it.
+  const [addressOf, setAddressOf] = useState(data.id);
+  if (addressOf !== data.id) {
+    setAddressOf(data.id);
+    setAddress(data.supportAddress);
+  }
   const { generate, isGenerating } = useGenerateMailbox();
   const [commitProvider, isChangingProvider] = useMutation<ProviderMutationType>(providerMutation);
   const [commitActivate, isSaving] = useMutation<ActivateMutationType>(activateMutation);

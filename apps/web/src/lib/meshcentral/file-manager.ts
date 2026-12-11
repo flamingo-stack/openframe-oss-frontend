@@ -310,6 +310,11 @@ export class MeshCentralFileManager {
           this.loadDirectory(this.currentPath || '');
           break;
 
+        case 'uploadcancel':
+          // The agent closed and deleted the cancelled file (one it overwrote is gone too): the listing follows.
+          this.loadDirectory(this.currentPath || '');
+          break;
+
         case 'uploaderror':
           // The agent sends no reason, and no `reqid` when a write fails after the file was opened.
           this.uploader.handleUploadError(message.reqid, message.error || 'The device could not write the file');

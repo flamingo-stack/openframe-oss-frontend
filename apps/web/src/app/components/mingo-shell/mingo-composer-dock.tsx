@@ -402,6 +402,8 @@ function DockChat({ route, chat }: DockChatProps) {
   });
   useComposerLauncherDrain({
     handle,
+    // What the panel draws (`ChatEngineProvider` below): a draft waits until it shows no chat (CU-17tkuw6ebka).
+    activeDialogId: tour.state.activeDialogId ?? null,
     route,
     sendInNewDialog: target.sendInNewDialog,
     createIntentDialog: target.createIntentDialog,

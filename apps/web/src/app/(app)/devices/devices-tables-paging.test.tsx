@@ -50,6 +50,7 @@ vi.mock('@/app/(app)/devices/hooks/use-device-filters', () => ({
     tagKeys: [],
     filteredCount: 2,
   }),
+  useRefetchDeviceFilters: () => async () => undefined,
 }));
 vi.mock('@/app/(app)/devices/components/device-actions-dropdown', () => ({ DeviceActionsDropdown: () => null }));
 vi.mock('@/app/(app)/devices/hooks/use-remote-access-policy', () => ({ useRowRemoteAccessPolicies: () => undefined }));

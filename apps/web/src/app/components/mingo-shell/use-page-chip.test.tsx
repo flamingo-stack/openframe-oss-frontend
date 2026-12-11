@@ -54,7 +54,7 @@ describe('usePageChip', () => {
   beforeEach(() => {
     onAsk.mockReset();
     useMingoContextStore.setState({ openView: null, recentViews: [] });
-    useMingoSheetStore.setState({ lastPage: null, outsidePage: null, newChatPage: null });
+    useMingoSheetStore.setState({ lastPage: null, outsidePage: null, newChatPage: null, openerDialogId: null });
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
@@ -143,10 +143,13 @@ describe('usePageChip', () => {
     expect(onAsk).toHaveBeenCalledWith(PAGE_OVERVIEW_PROMPT);
   });
 
-  it('names the page by its kind for an entity whose module is off, or before it lands', () => {
+  it("names an entity page by its module before its entity lands, as Mingo is told it (never an entity it can't see)", () => {
+    render('page', '/customers/details/', 'id=o-1');
+    expect(container.textContent).toBe('Customers');
+    // An entity of a kind whose module is off is not this page's either.
     useMingoContextStore.setState({ openView: { type: 'INSIGHT', id: 'i-1', label: 'Disk low' } });
     render('page', '/customers/details/', 'id=o-1');
-    expect(container.textContent).toBe('Customer');
+    expect(container.textContent).toBe('Customers');
   });
 
   it("takes the entity out of Mingo's context with its ×", () => {
@@ -155,7 +158,7 @@ describe('usePageChip', () => {
     click(named('Remove Device: MacBook'));
     expect(useMingoContextStore.getState().openView).toBeNull();
     expect(onAsk).not.toHaveBeenCalled();
-    expect(container.textContent).toBe('Device');
+    expect(container.textContent).toBe('Devices');
   });
 
   it('names on the chat page the page it was opened from, which its messages are about', () => {
@@ -164,6 +167,47 @@ describe('usePageChip', () => {
     expect(container.textContent).toBe('Devices');
     click(named('Ask Mingo about this page: Devices'));
     expect(onAsk).toHaveBeenCalledWith(PAGE_OVERVIEW_PROMPT);
+  });
+
+  describe("on a chat page opened from an entity's page", () => {
+    const MACBOOK = {
+      type: 'DEVICE' as const,
+      id: 'm-1',
+      label: 'MacBook',
+      page: { path: '/devices/details', id: 'm-1' },
+    };
+    beforeEach(() => {
+      useMingoContextStore.setState({ openView: null, recentViews: [MACBOOK] });
+      useMingoSheetStore.setState({ lastPage: '/devices/details/?id=m-1', openerDialogId: 'd-1' });
+    });
+
+    it("names that page's entity, as its messages carry it, and asks about it", () => {
+      render('chat', '/mingo/chat/', 'id=d-1');
+      expect(container.textContent).toBe('Device: MacBook');
+      click(named('Ask Mingo about this page: Device: MacBook'));
+      expect(onAsk).toHaveBeenCalledWith(PAGE_OVERVIEW_PROMPT);
+    });
+
+    it('finds it whatever tab the page was left on', () => {
+      useMingoSheetStore.setState({ lastPage: '/devices/details/?id=m-1&tab=software' });
+      render('chat', '/mingo/chat/', 'id=d-1');
+      expect(container.textContent).toBe('Device: MacBook');
+    });
+
+    it("takes it out of Mingo's context with its ×, and names the page by its module after", () => {
+      render('chat', '/mingo/chat/', 'id=d-1');
+      click(named('Remove Device: MacBook'));
+      expect(useMingoContextStore.getState().recentViews).toEqual([]);
+      expect(container.textContent).toBe('Devices');
+    });
+
+    it('names no entity for another chat opened there, nor for an entity no longer in the context', () => {
+      render('chat', '/mingo/chat/', 'id=d-2');
+      expect(container.textContent).toBe('Devices');
+      useMingoContextStore.setState({ recentViews: [] });
+      render('chat', '/mingo/chat/', 'id=d-1');
+      expect(container.textContent).toBe('Devices');
+    });
   });
 
   it('shows nothing on a chat page opened from no page, or from the home', () => {

@@ -53,6 +53,13 @@ describe('toRelayDeviceFilter, the MANAGED status', () => {
     ]);
   });
 
+  it('takes the answer from the caller when it passes one, over the one the tab holds', () => {
+    setManagedStatusSupported(false);
+    expect(toRelayDeviceFilter({ statuses: ['MANAGED'] }, true)?.statuses).toEqual(['MANAGED', 'ONLINE', 'OFFLINE']);
+    setManagedStatusSupported(true);
+    expect(toRelayDeviceFilter({ statuses: ['MANAGED'] }, false)?.statuses).toEqual(['ONLINE', 'OFFLINE']);
+  });
+
   it('never sends MANAGED to a backend without it, nor before the answer is known', () => {
     for (const supported of [false, null]) {
       setManagedStatusSupported(supported);

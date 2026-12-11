@@ -4,8 +4,6 @@ import type { UnifiedChatState } from '@flamingo-stack/openframe-frontend-core/c
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useRelayEnvironment } from 'react-relay';
-import { fetchFirstDevice } from '@/app/(app)/setup/hooks/use-first-device-enrollment';
 import { useTourState } from '@/app/(app)/setup/lib/tour-state';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
@@ -17,7 +15,15 @@ import { useOnboardingStore } from '@/stores/onboarding-store';
 import { GettingStartedBlock } from './getting-started-block';
 import { clearGettingStartedView, useGettingStartedAside } from './getting-started-view';
 import { doneTourStepIds } from './tour-progress';
-import { TOUR_DIALOG_TITLE, type TourAction, type TourStep, tourGreeting, tourPrompt, tourSteps } from './tour-steps';
+import {
+  TOUR_DIALOG_TITLE,
+  type TourAction,
+  type TourDevice,
+  type TourStep,
+  tourGreeting,
+  tourPrompt,
+  tourSteps,
+} from './tour-steps';
 
 type ChatMessage = UnifiedChatState['messages'][number];
 
@@ -81,7 +87,6 @@ export function useMingoTour({
   onClose,
 }: MingoTourInput): MingoTour {
   const router = useRouter();
-  const environment = useRelayEnvironment();
   const { toast } = useToast();
   const handoff = useTourState();
   const firstName = useAuthStore(s => s.user?.firstName);
@@ -151,7 +156,7 @@ export function useMingoTour({
   const doneStepIds = useMemo(() => doneTourStepIds(serverSteps), [serverSteps]);
 
   const handleAction = useCallback(
-    (step: TourStep, action: TourAction): boolean => {
+    (step: TourStep, action: TourAction, device: TourDevice | null): boolean => {
       // While Mingo is answering, the chat refuses a send; the step is not
       // done then, and the block stays where it is. The block disables its
       // chips meanwhile (`busy`), so this only catches a click that lands
@@ -165,23 +170,22 @@ export function useMingoTour({
         return false;
       }
       // The block shows in the tour's conversation only, so this lands there.
-      // A prompt about the first device names it by its mention; "my device"
-      // stands in while there is no device to name (or the read fails). The
-      // chip opens its section beside the chat.
+      // A prompt about the first device names it by its record link: the block
+      // offers such a chip only once the device resolves (`useTourDevice`), and
+      // nothing is sent without it. The chip opens its section beside the chat.
       // The step is done once the prompt is in the conversation: a refused
       // or failed send leaves it to try again.
+      const prompt = tourPrompt(action, device);
+      if (prompt === null) return false;
       router.push(action.href);
       onStepOpened?.(action.href);
-      void fetchFirstDevice(environment)
-        .catch(() => null)
-        .then(device => sendMessage(tourPrompt(action, device)))
-        .then(sent => {
-          if (sent === false) return;
-          if (!(serverSteps?.includes(step.userStep) ?? false)) completeUserStepInBackground(step.userStep);
-        });
+      void sendMessage(prompt).then(sent => {
+        if (sent === false) return;
+        if (!(serverSteps?.includes(step.userStep) ?? false)) completeUserStepInBackground(step.userStep);
+      });
       return true;
     },
-    [isLoading, toast, sendMessage, router, serverSteps, completeUserStepInBackground, environment, onStepOpened],
+    [isLoading, toast, sendMessage, router, serverSteps, completeUserStepInBackground, onStepOpened],
   );
 
   const handleFinish = useCallback(() => completeUserInBackground(), [completeUserInBackground]);

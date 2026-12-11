@@ -17,6 +17,7 @@
 import { useEffect } from 'react';
 import { useMingoContextStore } from '../stores/mingo-context-store';
 import type { ContextEntityKind } from './context-types';
+import { viewPageOf } from './page-context';
 
 export interface TrackOpenViewInput {
   type: ContextEntityKind;
@@ -51,7 +52,10 @@ export function useTrackOpenView(
 
   useEffect(() => {
     if (!type || !id) return undefined;
-    setOpenView({ type, id, label: label ?? id, description });
+    // The page it is the view of, read where it is set: a chat page opened from here later
+    // finds this record by it, once this page is gone (`openerView`).
+    const page = viewPageOf(`${window.location.pathname}${window.location.search}`);
+    setOpenView({ type, id, label: label ?? id, description, page });
     // Clear only if THIS entity is still the open view — a newer detail page
     // mounting during a route transition may already have set its own.
     return () => clearOpenView({ type, id });

@@ -1,6 +1,7 @@
 'use client';
 
 import { LoadingFallback } from '@flamingo-stack/openframe-frontend-core/components';
+import { ContentLoader } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { type ReactNode, Suspense } from 'react';
 import { DashboardOverviews } from '@/app/(app)/dashboard/components/dashboard-content';
 import { ManhattanStartWork } from '@/app/(app)/mingo/home/manhattan-start-work';
@@ -12,11 +13,17 @@ import { composerRouteOf } from './mingo-shell/mingo-dock-route';
 import { PageFallbackProvider } from './page-fallback-context';
 
 /**
- * The landing page's skeleton (Mingo's home, the dashboard), `null` on any other route. Mingo's home is a new chat:
- * its greeting, nothing that loads; in Manhattan v2 it is Start Work, its "Needs you" in its loading form.
+ * What the slot draws while the page cannot: the landing page's skeleton (Mingo's home, the dashboard), the shell's
+ * loader on any other route. Mingo's home is a new chat: its greeting, nothing that loads; in Manhattan v2 it is Start
+ * Work, its "Needs you" in its loading form.
  */
-function landingSkeletonFor(pathname: string | null, manhattan: boolean): ReactNode {
-  if (!isLandingRoute(pathname)) return null;
+function pageFallbackFor(pathname: string | null, manhattan: boolean): ReactNode {
+  if (!isLandingRoute(pathname)) {
+    // The shell cannot draw another route's own loading form (it would import every page), and drawing nothing left
+    // the header over an empty centre while the device status gate waited (CU-17tkuw6e5x4).
+    // loading-standard-ok(LOADER_COMPONENT): the shell's stand-in for any page, above the page's own loading state
+    return <ContentLoader variant="list" label="Loading the page" />;
+  }
   if (composerRouteOf(pathname) === 'home') return manhattan ? <ManhattanStartWork live={false} /> : <MingoNewChat />;
   return (
     <LoadingFallback label="Loading dashboard">
@@ -30,11 +37,11 @@ function landingSkeletonFor(pathname: string | null, manhattan: boolean): ReactN
  * loading state (its components in a loading scope, behind its own boundaries), so this one only keeps a read that
  * escapes a page from suspending the chrome around it.
  *
- * On a landing route the slot draws the landing skeleton while the shell holds the page (`held`: the onboarding answer
- * is not in), and keeps drawing it until the page can draw itself: as the boundary's fallback (the page's chunk still
- * loading on a cold cache) and through `PageFallbackProvider` for the device status gate above the page (its probe
- * still out in a new tab). Each drew nothing before, and the centre went empty between the skeleton and the page
- * (CU-17tkuw69uzq). Any other route draws nothing while it waits, as before.
+ * Until the page can draw itself the slot draws its stand-in (`pageFallbackFor`): as the boundary's fallback (the
+ * page's chunk still loading on a cold cache) and through `PageFallbackProvider` for the device status gate above the
+ * page (its probe still out in a new tab). On a landing route that is the landing skeleton, also while the shell holds
+ * the page (`held`: the onboarding answer is not in); elsewhere the shell's loader. Each drew nothing before, and the
+ * centre went empty under the header (CU-17tkuw69uzq, CU-17tkuw6e5x4).
  */
 export function PageSlot({
   pathname,
@@ -47,11 +54,11 @@ export function PageSlot({
   held: boolean;
   children: ReactNode;
 }) {
-  const landingSkeleton = landingSkeletonFor(pathname, manhattan);
+  const fallback = pageFallbackFor(pathname, manhattan);
   return (
-    <PageFallbackProvider value={landingSkeleton}>
-      {/* loading-standard-ok(RAW_SUSPENSE): the segment's backstop, not a reader's: a landing route keeps its skeleton, the rest draw nothing */}
-      <Suspense fallback={landingSkeleton}>{held ? landingSkeleton : children}</Suspense>
+    <PageFallbackProvider value={fallback}>
+      {/* loading-standard-ok(RAW_SUSPENSE): the segment's backstop, not a reader's: a landing route keeps its skeleton, the rest the shell's loader */}
+      <Suspense fallback={fallback}>{held ? fallback : children}</Suspense>
     </PageFallbackProvider>
   );
 }

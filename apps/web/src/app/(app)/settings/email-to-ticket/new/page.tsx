@@ -18,8 +18,8 @@ export default function NewMailboxPage() {
     >
       {loading => (
         <LoadingWhen loading={loading}>
-          {/* Keyed by id: another mailbox is another form. */}
-          {mailboxId ? <PendingMailboxSetup key={mailboxId} id={mailboxId} /> : <NewMailboxForm />}
+          {/* Not keyed by id: a second Generate replaces the mailbox under the same form, and the typed settings stay. */}
+          {mailboxId ? <PendingMailboxSetup id={mailboxId} /> : <NewMailboxForm />}
         </LoadingWhen>
       )}
     </EmailToTicketPageShell>

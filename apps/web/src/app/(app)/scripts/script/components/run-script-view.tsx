@@ -4,6 +4,7 @@
 import { NotFoundError, PageLayout, ScriptArguments } from '@flamingo-stack/openframe-frontend-core';
 import { OPENFRAME_RECORD_KIND } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
+import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import {
   CheckboxBlock,
   Input,
@@ -39,6 +40,7 @@ import { envVarsToInput, envVarsToPairs, platformsToIds, shellToId } from '../..
 import { runDeviceFilter } from '../../shared/utils/script-utils';
 import type { ScriptDetailData } from '../types/script-detail.types';
 import { ExecutionStartedModal } from './execution-started-modal';
+import { scriptColumnParent } from './script-column-parent';
 import { ScriptSummaryCard } from './script-summary-card';
 
 interface RunScriptViewProps {
@@ -67,10 +69,13 @@ interface RunScriptFormProps {
 function RunScriptForm({ scriptId, script }: RunScriptFormProps) {
   const router = useRouter();
   const { toast } = useToast();
-  const handleBack = useSafeBack(routes.scripts.details(scriptId));
+  const detailsRoute = routes.scripts.details(scriptId);
+  const handleBack = useSafeBack(detailsRoute);
   // The script is being read (the form's loading scope): Mingo's context strip draws its loading row meanwhile. A
   // script that is never found never reaches this form (the page draws "Script not found" in its place).
   const readingScript = useLoadingScope();
+  // The header's breadcrumbs: Scripts / <the script> / Run Script; a bar while the script is read.
+  useColumnParents([scriptColumnParent(detailsRoute, script)]);
   // Without the script the run config is not seeded yet: its fields are locked and show no value.
   const loading = readingScript || !script;
 
