@@ -19,8 +19,10 @@ const event = (fields: Partial<AuditSentenceFields> = {}): AuditSentenceFields =
   targetId: null,
   targetName: null,
   organizationId: null,
+  organizationName: null,
   organization: null,
   deviceId: null,
+  deviceName: null,
   device: null,
   ...fields,
 });
@@ -78,7 +80,24 @@ describe('auditSentence', () => {
     ).toBe(`On ${formatAuditUtcTime(AT)}, Kai Novak via Mingo API key authentication failed: Refused, Key revoked`);
   });
 
-  it('names a deleted customer and device by their stored ids, and a target by its id when it has no name', () => {
+  it('names a deleted customer and device by their names at the time of the event', () => {
+    expect(
+      auditSentence(
+        event({
+          organizationId: 'org-gone',
+          organizationName: 'Acme Freight',
+          organization: null,
+          deviceId: 'm-gone',
+          deviceName: 'NW-LT-0455',
+          device: null,
+        }),
+      ),
+    ).toBe(
+      `On ${formatAuditUtcTime(AT)}, Kai Novak via Mingo AI chat message sent of Acme Freight on NW-LT-0455: Success`,
+    );
+  });
+
+  it('names a deleted customer and device with no stored names by their ids, and a target by its id', () => {
     expect(
       auditSentence(
         event({

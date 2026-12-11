@@ -27,10 +27,12 @@ export const auditEventRecordHeaderFragment = graphql`
     targetId
     targetName
     organizationId
+    organizationName
     organization {
       name
     }
     deviceId
+    deviceName
     device {
       displayName
       hostname
@@ -65,7 +67,9 @@ export const auditEventRecordFragment = graphql`
     rootEventId
     tenantId
     organizationId
+    organizationName
     deviceId
+    deviceName
     targetType
     targetId
     targetName
@@ -96,8 +100,10 @@ export function readAuditEventHeader(ref: auditEventRecord_header$key): AuditEve
     targetId: event.targetId,
     targetName: event.targetName,
     organizationId: event.organizationId,
+    organizationName: event.organizationName,
     organization: event.organization && { name: event.organization.name },
     deviceId: event.deviceId,
+    deviceName: event.deviceName,
     device: event.device && { displayName: event.device.displayName, hostname: event.device.hostname },
   };
 }
@@ -130,7 +136,9 @@ export function readAuditEventRecord(ref: auditEventRecord_record$key): ReturnTy
     rootEventId: event.rootEventId,
     tenantId: event.tenantId,
     organizationId: event.organizationId,
+    organizationName: event.organizationName,
     deviceId: event.deviceId,
+    deviceName: event.deviceName,
     targetType: event.targetType,
     targetId: event.targetId,
     targetName: event.targetName,
