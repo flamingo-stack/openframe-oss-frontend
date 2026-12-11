@@ -16,7 +16,12 @@ import { routes } from '@/lib/routes';
 const env = vi.hoisted(() => ({
   /** The ids the customer's read was asked for (null: asked for nothing). */
   customerReads: [] as (string | null | undefined)[],
-  customer: { organization: null as { name: string } | null, isLoading: false, error: null as string | null },
+  customer: {
+    organization: null as { name: string } | null,
+    isLoading: false,
+    isOffline: false,
+    error: null as string | null,
+  },
 }));
 
 // Vitest runs no Relay Babel transform: the page's query resolves to its compiled artifact, as the transform makes it.
@@ -69,7 +74,7 @@ let root: Root;
 
 beforeEach(() => {
   env.customerReads = [];
-  env.customer = { organization: { name: 'Acme Corp' }, isLoading: false, error: null };
+  env.customer = { organization: { name: 'Acme Corp' }, isLoading: false, isOffline: false, error: null };
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
@@ -104,13 +109,20 @@ describe("a group page's header breadcrumbs (CU-17tkuw6e71m)", () => {
   });
 
   it('draws a bar for the customer while its name loads', () => {
-    env.customer = { organization: null, isLoading: true, error: null };
+    env.customer = { organization: null, isLoading: true, isOffline: false, error: null };
+    open({ customerId: 'org-1' });
+    expect(readCrumbs(container)?.parents).toEqual([{ label: '', href: CUSTOMER_GROUPS, loading: true }]);
+  });
+
+  it('keeps the bar while the read waits offline: unanswered is not failed', () => {
+    // A paused query (offline) is not loading by queryState's rule, and has neither data nor an error.
+    env.customer = { organization: null, isLoading: false, isOffline: true, error: null };
     open({ customerId: 'org-1' });
     expect(readCrumbs(container)?.parents).toEqual([{ label: '', href: CUSTOMER_GROUPS, loading: true }]);
   });
 
   it('leaves the customer out when its name cannot be read', () => {
-    env.customer = { organization: null, isLoading: false, error: 'Customer not found' };
+    env.customer = { organization: null, isLoading: false, isOffline: false, error: 'Customer not found' };
     open({ customerId: 'org-1' });
     expect(readCrumbs(container)).toEqual({ title: 'Group Details', titleLoading: false, parents: [] });
   });

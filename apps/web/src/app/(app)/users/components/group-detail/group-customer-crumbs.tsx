@@ -14,15 +14,16 @@ interface GroupCustomerCrumbsProps {
 /**
  * The customer a group page was opened from, as its level in the header's breadcrumbs (CU-17tkuw6e71m):
  * "Customers / <customer> / Group Details", linking to the customer's tab its Back goes to. The name is the customer
- * page's own read (cached when the group is opened from it); a bar while it loads, and a customer that cannot be read
- * leaves its level out.
+ * page's own read (cached when the group is opened from it); a bar while it loads (offline too), and a customer that
+ * cannot be read leaves its level out.
  */
 export function GroupCustomerCrumbs({ customerId, loading = false }: GroupCustomerCrumbsProps) {
-  const { organization, isLoading } = useCustomerDetails(loading ? null : customerId);
+  const { organization, isLoading, isOffline } = useCustomerDetails(loading ? null : customerId);
   const href = groupPageBackRoute(customerId);
   let levels: ColumnParent[] = [];
   if (organization?.name) levels = [{ label: organization.name, href }];
-  else if (loading || isLoading) levels = [{ label: '', href, loading: true }];
+  // Offline the read waits for the link (paused): unanswered, not failed, so the bar stays.
+  else if (loading || isLoading || isOffline) levels = [{ label: '', href, loading: true }];
   useColumnParents(levels);
   return null;
 }

@@ -18,14 +18,16 @@ interface CustomerTrashCrumbsProps {
 /**
  * The header breadcrumbs of a customer's Trash (CU-17tkuw6e71m): "Customers / <customer> / Trash", where the page's
  * path alone would say "Devices / Trash". The name is the customer page's own read (cached when the Trash is opened
- * from it); a bar while it loads, and a customer that cannot be read leaves its level out ("Customers / Trash").
+ * from it); a bar while it loads (offline too), and a customer that cannot be read leaves its level out
+ * ("Customers / Trash").
  */
 export function CustomerTrashCrumbs({ organizationId, loading = false }: CustomerTrashCrumbsProps) {
-  const { organization, isLoading } = useCustomerDetails(loading ? null : organizationId);
+  const { organization, isLoading, isOffline } = useCustomerDetails(loading ? null : organizationId);
   const href = routes.customers.details(organizationId, { tab: 'devices' });
   let levels: ColumnParent[] = [];
   if (organization?.name) levels = [{ label: organization.name, href }];
-  else if (loading || isLoading) levels = [{ label: '', href, loading: true }];
+  // Offline the read waits for the link (paused): unanswered, not failed, so the bar stays.
+  else if (loading || isLoading || isOffline) levels = [{ label: '', href, loading: true }];
   useColumnParents(levels, { section: CUSTOMERS_SECTION });
   return null;
 }

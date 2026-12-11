@@ -1,11 +1,12 @@
 'use client';
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import { type ColumnParent, useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import type { ColumnParent } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { Component, type ReactNode } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { scheduleRunCrumbsQuery as ScheduleRunCrumbsQueryType } from '@/__generated__/scheduleRunCrumbsQuery.graphql';
+import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared/content-error-boundary';
+import { HeaderLevels, NO_LEVELS } from '@/app/components/shared/header-levels';
 import { routes } from '@/lib/routes';
 
 /**
@@ -29,19 +30,6 @@ function loadingLevel(scheduleId: string | undefined): ColumnParent {
   };
 }
 
-/** A schedule that fails to load costs the header its level, never the page. */
-class LevelBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  render() {
-    return this.state.failed ? null : this.props.children;
-  }
-}
-
 /**
  * A run's schedule as its level in the header's breadcrumbs (CU-17tkuw6e71m): "Scheduled Scripts / <schedule> /
  * Script Schedule Execution Details". `scheduleId`: undefined while the run is read (a bar), `''` for an id that is no
@@ -52,9 +40,14 @@ export function ScheduleRunCrumbs({ scheduleId }: { scheduleId: string | undefin
   if (scheduleId === undefined) return <HeaderLevels parents={[loadingLevel(undefined)]} />;
   if (!scheduleId) return null;
   return (
-    <LevelBoundary>
+    // A schedule that fails to load costs the header its level, never the page.
+    <ContentErrorBoundary
+      label="ScheduleRunCrumbs"
+      resetKey={scheduleId}
+      fallback={() => <HeaderLevels parents={NO_LEVELS} />}
+    >
       <ScheduleLevel scheduleId={scheduleId} />
-    </LevelBoundary>
+    </ContentErrorBoundary>
   );
 }
 
@@ -73,18 +66,15 @@ function ScheduleLevelReader({ scheduleId }: { scheduleId: string }) {
 }
 
 function ScheduleLevelLive({ scheduleId }: { scheduleId: string }) {
+  // The boundary's retry key: a reset reads the schedule again instead of Relay's retained failure.
+  const fetchKey = useRetryKey();
   const { scriptSchedule } = useLazyLoadQuery<ScheduleRunCrumbsQueryType>(
     scheduleRunCrumbsQuery,
     { id: scheduleId },
-    { fetchPolicy: 'store-or-network' },
+    { fetchPolicy: 'store-or-network', fetchKey },
   );
   // Typed non-null, but an answer without the record must cost the level, never the page.
   const name = (scriptSchedule as typeof scriptSchedule | null)?.name;
   const parents: ColumnParent[] = name ? [{ label: name, href: routes.scripts.schedules.details(scheduleId) }] : [];
   return <HeaderLevels parents={parents} />;
-}
-
-function HeaderLevels({ parents }: { parents: readonly ColumnParent[] }) {
-  useColumnParents(parents);
-  return null;
 }

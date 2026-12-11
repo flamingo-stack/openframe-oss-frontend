@@ -1,11 +1,12 @@
 'use client';
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import { type ColumnParent, useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import type { ColumnParent } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { Component, type ReactNode } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { folderChainCrumbsQuery as FolderChainCrumbsQueryType } from '@/__generated__/folderChainCrumbsQuery.graphql';
+import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared/content-error-boundary';
+import { HeaderLevels, NO_LEVELS } from '@/app/components/shared/header-levels';
 import { routes } from '@/lib/routes';
 import { folderChain, readFlatFolders } from './folder-tree';
 
@@ -25,19 +26,6 @@ const folderChainCrumbsQuery = graphql`
 /** One bar while the tree loads: how many levels there are is not known yet. */
 const LOADING_CHAIN: readonly ColumnParent[] = [{ label: '', href: routes.knowledgeBase.list, loading: true }];
 
-/** A tree that fails to load costs the header its levels, never the page. */
-class ChainBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  render() {
-    return this.state.failed ? null : this.props.children;
-  }
-}
-
 interface KnowledgeBaseFolderCrumbsProps {
   /** The folder whose chain the header shows; null (the root) shows none. */
   folderId: string | null;
@@ -53,9 +41,14 @@ interface KnowledgeBaseFolderCrumbsProps {
 export function KnowledgeBaseFolderCrumbs({ folderId, includeFolder }: KnowledgeBaseFolderCrumbsProps) {
   if (folderId === null) return null;
   return (
-    <ChainBoundary>
+    // A tree that fails to load costs the header its levels, never the page; another folder reads it again.
+    <ContentErrorBoundary
+      label="KnowledgeBaseFolderCrumbs"
+      resetKey={folderId}
+      fallback={() => <HeaderLevels parents={NO_LEVELS} />}
+    >
       <FolderChain folderId={folderId} includeFolder={includeFolder} />
-    </ChainBoundary>
+    </ContentErrorBoundary>
   );
 }
 
@@ -79,10 +72,12 @@ function FolderChainReader(props: FolderChainProps) {
 }
 
 function FolderChainLevels({ folderId, includeFolder }: FolderChainProps) {
+  // The boundary's retry key: a reset reads the tree again instead of Relay's retained failure.
+  const fetchKey = useRetryKey();
   const data = useLazyLoadQuery<FolderChainCrumbsQueryType>(
     folderChainCrumbsQuery,
     {},
-    { fetchPolicy: 'store-or-network' },
+    { fetchPolicy: 'store-or-network', fetchKey },
   );
   const chain = folderChain(readFlatFolders(data.knowledgeBaseFolderTree), folderId);
   const levels = includeFolder ? chain : chain.slice(0, -1);
@@ -91,9 +86,4 @@ function FolderChainLevels({ folderId, includeFolder }: FolderChainProps) {
       parents={levels.map(folder => ({ label: folder.name, href: routes.knowledgeBase.folder(folder.id) }))}
     />
   );
-}
-
-function HeaderLevels({ parents }: { parents: readonly ColumnParent[] }) {
-  useColumnParents(parents);
-  return null;
 }

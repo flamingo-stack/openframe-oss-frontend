@@ -2,7 +2,8 @@
  * The folders above a Knowledge Base page in its header breadcrumbs (CU-17tkuw6e71m), over a real Relay store and a
  * fake network:
  * - a folder page shows the folders above it, an article page its folder too, each linking to its folder's page
- * - a bar stands for the chain while the tree loads; a tree that fails to load leaves the levels out, never the page
+ * - a bar stands for the chain while the tree loads; a tree that fails to load leaves the levels out, never the page,
+ *   and another folder reads it again
  * - a move or a rename edits the records the chain reads, so it follows without a refetch
  */
 
@@ -47,9 +48,11 @@ const TREE = [
 
 type Answer = { data: unknown } | Error | 'pending';
 
-function environmentAnswering(answer: Answer) {
+/** A store over a network that gives every request `answer` (or what `answer()` returns at that request). */
+function environmentAnswering(answerOrNext: Answer | (() => Answer)) {
   const network = Network.create(() =>
     Observable.create(sink => {
+      const answer = typeof answerOrNext === 'function' ? answerOrNext() : answerOrNext;
       if (answer === 'pending') return;
       if (answer instanceof Error) {
         sink.error(answer);
@@ -134,6 +137,18 @@ describe('KnowledgeBaseFolderCrumbs', () => {
     await open(environmentAnswering(new Error('Network down')), 'runbooks', true);
 
     expect(readCrumbs(container)).toMatchObject({ title: 'The page', parents: [] });
+  });
+
+  it('reads the tree again for another folder after a failed load', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let answer: Answer = new Error('Network down');
+    const environment = environmentAnswering(() => answer);
+    await open(environment, 'runbooks', true);
+    expect(levelsOf()).toEqual([]);
+
+    answer = { data: { knowledgeBaseFolderTree: TREE } };
+    await open(environment, 'platform', true);
+    expect(levelsOf()?.map(level => level.label)).toEqual(['Engineering', 'Platform']);
   });
 
   it('follows a move and a rename made while the page is open', async () => {

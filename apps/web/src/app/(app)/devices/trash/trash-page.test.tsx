@@ -30,7 +30,12 @@ const env = vi.hoisted(() => ({
   tableGate: null as FeatureFlagGate | null,
   /** The ids the customer's read was asked for (null: asked for nothing). */
   customerReads: [] as (string | null | undefined)[],
-  customer: { organization: null as { name: string } | null, isLoading: false, error: null as string | null },
+  customer: {
+    organization: null as { name: string } | null,
+    isLoading: false,
+    isOffline: false,
+    error: null as string | null,
+  },
 }));
 
 // The shared barrel reaches modules with Relay tags, which need the Babel transform vitest does not run.
@@ -101,7 +106,7 @@ describe('the devices Trash', () => {
     env.back = [];
     env.tableGate = null;
     env.customerReads = [];
-    env.customer = { organization: { name: 'Acme Corp' }, isLoading: false, error: null };
+    env.customer = { organization: { name: 'Acme Corp' }, isLoading: false, isOffline: false, error: null };
     useFeatureFlagsStore.getState().reset();
     flags(true);
     container = document.createElement('div');
@@ -195,7 +200,7 @@ describe("the devices Trash's header breadcrumbs (CU-17tkuw6e71m)", () => {
     env.back = [];
     env.tableGate = null;
     env.customerReads = [];
-    env.customer = { organization: { name: 'Acme Corp' }, isLoading: false, error: null };
+    env.customer = { organization: { name: 'Acme Corp' }, isLoading: false, isOffline: false, error: null };
     header.crumbs = null;
     useFeatureFlagsStore.getState().reset();
     flags(true);
@@ -234,14 +239,20 @@ describe("the devices Trash's header breadcrumbs (CU-17tkuw6e71m)", () => {
   });
 
   it('draws a bar for the customer while its name loads', () => {
-    env.customer = { organization: null, isLoading: true, error: null };
+    env.customer = { organization: null, isLoading: true, isOffline: false, error: null };
     renderInColumn('?organizationId=org-1');
     expect(header.crumbs?.section).toEqual(CUSTOMERS);
     expect(readCrumbs(container)?.parents).toEqual([{ label: '', href: CUSTOMER_DEVICES, loading: true }]);
   });
 
+  it('keeps the bar while the read waits offline: unanswered is not failed', () => {
+    env.customer = { organization: null, isLoading: false, isOffline: true, error: null };
+    renderInColumn('?organizationId=org-1');
+    expect(readCrumbs(container)?.parents).toEqual([{ label: '', href: CUSTOMER_DEVICES, loading: true }]);
+  });
+
   it('leaves the customer out when its name cannot be read, and still starts at Customers', () => {
-    env.customer = { organization: null, isLoading: false, error: 'Customer not found' };
+    env.customer = { organization: null, isLoading: false, isOffline: false, error: 'Customer not found' };
     renderInColumn('?organizationId=org-1');
     expect(header.crumbs?.section).toEqual(CUSTOMERS);
     expect(readCrumbs(container)).toEqual({ title: 'Trash', titleLoading: false, parents: [] });
