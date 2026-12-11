@@ -1,7 +1,7 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { stepsBackToPreviousPage, useSafeBack } from './use-safe-back';
+import { leavePageOrReplace, stepsBackToPreviousPage, useSafeBack } from './use-safe-back';
 
 const router = { back: vi.fn(), push: vi.fn(), replace: vi.fn() };
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
@@ -82,5 +82,46 @@ describe('useSafeBack', () => {
     const back = renderBack('/devices');
     act(() => back());
     expect(router.push).toHaveBeenCalledWith('/devices');
+  });
+});
+
+describe('leavePageOrReplace', () => {
+  const go = vi.fn();
+
+  beforeEach(() => {
+    router.back.mockClear();
+    router.replace.mockClear();
+    go.mockClear();
+    window.history.go = go;
+  });
+
+  afterEach(() => {
+    delete (window as unknown as { navigation?: unknown }).navigation;
+  });
+
+  it("goes back past the entries a list on the page pushed (a deleted recording's audit ticks)", () => {
+    setHistory([
+      '/devices/details?id=d1&tab=remote-sessions',
+      '/devices/details/remote-session?id=r1',
+      '/devices/details/remote-session?id=r1&auditActor=USER',
+      '/devices/details/remote-session?id=r1&auditActor=USER&auditCursor=c-2&auditPage=2',
+    ]);
+    leavePageOrReplace(router as never, '/devices');
+    expect(go).toHaveBeenCalledWith(-3);
+    expect(router.back).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it('goes back one step when the page before is right behind', () => {
+    setHistory(['/devices/remote-sessions', '/devices/details/remote-session?id=r1']);
+    leavePageOrReplace(router as never, '/devices');
+    expect(router.back).toHaveBeenCalledTimes(1);
+  });
+
+  it('replaces the page with the fallback when nothing else is behind', () => {
+    setHistory(['/devices/details/remote-session?id=r1', '/devices/details/remote-session?id=r1&auditActor=USER']);
+    leavePageOrReplace(router as never, '/devices');
+    expect(router.replace).toHaveBeenCalledWith('/devices');
+    expect(go).not.toHaveBeenCalled();
   });
 });

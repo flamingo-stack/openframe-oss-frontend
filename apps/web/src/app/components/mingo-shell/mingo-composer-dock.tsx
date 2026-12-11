@@ -62,15 +62,16 @@ import type { MingoUnifiedChat } from '@/app/(app)/mingo/hooks/use-mingo-unified
 import { MINGO_MODEL_FLAG } from '@/app/(app)/mingo/models/mingo-model-flag';
 import { useMingoChatSurface } from '@/app/(app)/mingo/providers/mingo-chat-provider';
 import { useMingoTour } from '@/app/(app)/mingo/tour/use-mingo-tour';
-import { MINGO_MESSAGE_MAX_LENGTH } from '@/app/(app)/mingo/utils/send-failure-text';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { useHydrated } from '@/app/hooks/use-hydrated';
+import { CHAT_MESSAGE_MAX_LENGTH } from '@/lib/chat-message-limit';
 import { isMobileShell } from '@/lib/platform';
 import { isMingoWhatToAsk, routes } from '@/lib/routes';
 import { ResetInitialSetupDialog, useDevOnboardingMenuItems } from '../dev-onboarding-shortcuts';
 import { effectiveModeOf, useManhattanCentreStore, workAreaModeOf } from '../manhattan-shell/manhattan-centre-store';
 import { manhattanHeaderActions } from '../manhattan-shell/manhattan-chat-header-actions';
 import { useManhattanDock } from '../manhattan-shell/manhattan-dock-context';
+import { useShowColumnForNewChat } from '../manhattan-shell/use-show-column-for-new-chat';
 import { ResetOnboardingDialog, useCanResetOnboarding } from '../reset-onboarding-dialog';
 import { useChatPageNodeStore } from './chat-page-node-store';
 import { MingoDockErrorBoundary } from './mingo-dock-error-boundary';
@@ -276,6 +277,8 @@ function DockChat({ route, chat }: DockChatProps) {
   const shownMode = useManhattanCentreStore(s => s.shownMode);
   const whatToAskInColumn = useManhattanCentreStore(s => s.whatToAskInColumn);
   const setWhatToAskInColumn = useManhattanCentreStore(s => s.setWhatToAskInColumn);
+  // New Chat on a page, with two columns: the new chat starts beside the page (CU-17tkuw6dvzc).
+  const showColumnForNewChat = useShowColumnForNewChat();
   // As the centre decides it (`ManhattanCentre`): the open chat, its first send on the way, or
   // the "What to ask Mingo?" answer; none, and the column is Start Work.
   const hasConversation =
@@ -399,6 +402,7 @@ function DockChat({ route, chat }: DockChatProps) {
     whatToAskPage,
     phone,
     navigate,
+    showColumnForNewChat,
   });
 
   // Start Work's "What to ask Mingo?" in the column: the answer opens in a new chat there, once
@@ -609,7 +613,7 @@ function DockChat({ route, chat }: DockChatProps) {
           modelTooltip={modelGate === 'off' ? 'Change in Settings → AI Settings' : undefined}
           composerModelMenu={chat.modelSelection?.menu ?? undefined}
           // The ai-agent refuses a message over it: the composer counts down to it and does not send past it.
-          composerMaxLength={MINGO_MESSAGE_MAX_LENGTH}
+          composerMaxLength={CHAT_MESSAGE_MAX_LENGTH}
           // Over the page the thread is the chat's: its prompt; behind it, "continue or ask anew".
           composerPlaceholder={
             startWorkColumn

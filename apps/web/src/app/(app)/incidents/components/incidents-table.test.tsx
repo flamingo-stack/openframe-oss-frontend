@@ -11,7 +11,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 
-const env = vi.hoisted(() => ({ queries: 0 }));
+const env = vi.hoisted(() => ({ queries: 0, mingoControlsRenders: 0, recreateMingoControls: false }));
 
 /** One incident, as the table's query selects it. */
 const NODE = vi.hoisted(() => ({
@@ -81,7 +81,15 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components', async importOrigin
 vi.mock('../hooks/use-fix-with-mingo', () => {
   const controls = {};
   const action = { label: 'Fix with Mingo', onClick: () => undefined, disabled: false, loading: false };
-  return { useFixWithMingo: () => controls, mingoActionFor: () => action };
+  return {
+    useFixWithMingo: () => {
+      if (!env.recreateMingoControls) return controls;
+      env.mingoControlsRenders += 1;
+      if (env.mingoControlsRenders > 30) throw new Error('Incident table repeatedly resets its page');
+      return {};
+    },
+    mingoActionFor: () => action,
+  };
 });
 vi.mock('../hooks/use-incident-dialogs', () => {
   const sessions = {};
@@ -170,6 +178,8 @@ describe('the incidents table and the table flag', () => {
 
   beforeEach(() => {
     env.queries = 0;
+    env.mingoControlsRenders = 0;
+    env.recreateMingoControls = false;
     useFeatureFlagsStore.getState().reset();
     container = document.createElement('div');
     document.body.appendChild(container);
@@ -183,6 +193,14 @@ describe('the incidents table and the table flag', () => {
   });
 
   describe('the Incidents page', () => {
+    it('does not repeatedly reset its page when Mingo row actions change', async () => {
+      env.recreateMingoControls = true;
+      flag(true);
+      await act(async () => root.render(<IncidentsTable tab="current" />));
+      await act(async () => root.render(<IncidentsTable tab="current" />));
+      expect(button('Fix with Mingo').disabled).toBe(false);
+    });
+
     it('draws the grid table where the flag is on: it fills the page, with the gear in its header', () => {
       flag(true);
       const markup = render(<IncidentsTable tab="current" />);

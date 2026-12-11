@@ -334,6 +334,7 @@ describe('row builders', () => {
   });
 
   const incident: IncidentRow = {
+    insightGroupId: null,
     id: 'SW5zaWdodDox',
     insightId: 'i-1',
     title: 'Disk is almost full',

@@ -21,11 +21,13 @@ import {
   jetStreamLiveTail,
   useChatEngine,
 } from '@flamingo-stack/openframe-frontend-core/components/chat';
+import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { postMingoGraphql } from '@/app/(app)/mingo/hooks/use-mingo-unified-chat-state';
 import { CHAT_TYPE, NATS_TOPICS, OWNER_TYPE } from '@/app/(app)/tickets/constants';
 import { ticketService } from '@/app/(app)/tickets/services';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
+import { isSendMessageRefusal, SEND_UNKNOWN_OUTCOME_TOAST, sendMessageRefusalToast } from '@/lib/chat-message-limit';
 import { getFullImageUrl } from '@/lib/image-url';
 import { useNatsAppConfig } from '@/lib/nats/nats-app-config';
 import { sessionPollsAllowed } from '@/lib/session-poll';
@@ -204,7 +206,8 @@ export function useRemoteSessionChat(
   );
 
   // A send that failed is no line: the engine leaves the technician's row with an error turn after it, which this chat
-  // does not draw, and the draft goes back to the composer. Drawn, it read as delivered, and a retry drew it twice.
+  // does not draw, and the draft goes back to the composer (`send` says why). Drawn, it read as delivered, and a retry
+  // drew it twice.
   const { messages, endUserMarks } = useMemo(() => {
     const lines: RemoteSessionChatMessage[] = [];
     const marks: LineMark[] = [];
@@ -251,18 +254,32 @@ export function useRemoteSessionChat(
 
   const [sending, setSending] = useState(false);
   const { sendMessage } = chat;
+  const { toast } = useToast();
   const send = useCallback(
     async (body: string) => {
       const text = body.trim();
       if (!dialogId || !text) return false;
       setSending(true);
+      // Why the send failed, when the engine says (`onSendFailed`): the draft comes back to the composer, and the
+      // technician is told why. A refusal (over the limit) stored nothing; a send with no answer may have been stored.
+      // Set in the engine's callback: typed by assertion, so the check after the await is not narrowed to `null`.
+      let failure = null as { error: unknown } | null;
       try {
-        return (await sendMessage(text)) !== false;
+        const sent = await sendMessage(text, {
+          onSendFailed: error => {
+            failure = { error };
+          },
+        });
+        if (failure) {
+          const { error } = failure;
+          toast(isSendMessageRefusal(error) ? sendMessageRefusalToast(error) : SEND_UNKNOWN_OUTCOME_TOAST);
+        }
+        return sent !== false;
       } finally {
         setSending(false);
       }
     },
-    [dialogId, sendMessage],
+    [dialogId, sendMessage, toast],
   );
 
   return {

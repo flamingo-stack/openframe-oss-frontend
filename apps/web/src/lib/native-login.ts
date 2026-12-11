@@ -1,36 +1,44 @@
 /**
- * Native-shell login: runs the gateway BFF OAuth flow in a browser, receives
- * the dev-ticket on the app's scheme, exchanges it natively, and
- * puts the tokens in the Keychain. On mobile the browser is an
- * ASWebAuthenticationSession completing on the app's custom scheme (Google
- * blocks OAuth in embedded webviews — 403 disallowed_useragent), and the gateway
- * 302s the devTicket straight to it. On desktop it is the user's default
+ * Native-shell login: runs the gateway BFF OAuth flow in a browser and stores
+ * the session it ends with. Only an `authMobile=true` login gets a ticket.
+ * On mobile the browser is an ASWebAuthenticationSession completing on the
+ * app's custom scheme (Google blocks OAuth in embedded webviews — 403
+ * disallowed_useragent); the gateway 302s the devTicket straight to it, and the
+ * page exchanges it over the native bridge. On desktop it is the user's default
  * browser, and the gateway sends the ticket to a page on the shared host that
- * shows the outcome and hands it on to the scheme (`desktop-auth-return.ts`).
- * Only an `authMobile=true` login gets a ticket. Hardening still pending on the
- * ticket path (PKCE, POST exchange, rotation).
+ * shows the outcome and hands it on to the scheme (`desktop-auth-return.ts`);
+ * the shell keeps it and hands the page the outcome, never the ticket.
+ * Hardening still pending on the ticket path (PKCE, POST exchange, rotation).
  */
 import { appWordedMessage, isAuthErrorRef, MOBILE_AUTH_ERROR, MOBILE_AUTH_ERROR_PARAM } from '@/lib/mobile-auth-return';
 import { authApiClient } from './auth-api-client';
 import { clientBundleVersion } from './client-identity';
 import { DESKTOP_APP_SCHEME, desktopAuthReturnTarget } from './desktop-auth-return';
 import { beginDesktopSignInWait, DESKTOP_LOGIN_TIMEOUT_MS } from './desktop-sign-in-wait';
-import { DESKTOP_LOGIN_ERROR, type NativeAuthPlugin, nativeAuthPlugin, storeTenantHost } from './native-shell';
+import {
+  DESKTOP_LOGIN_ERROR,
+  type DesktopLoginOutcome,
+  type NativeAuthPlugin,
+  nativeAuthPlugin,
+  type NativeLoginStart,
+  type NativeTokens,
+  storeTenantHost,
+} from './native-shell';
 import { isDesktopShell, mobilePlatform } from './platform';
 import { runtimeEnv } from './runtime-config';
 import { setTokens } from './token-store';
 
 /**
- * Thrown when a browser-flow SSO identity has no OpenFrame account yet. Carries the ticket that
- * names the pending identity server-side, so the app can collect the organization on its own screen
- * and complete without a second trip through the provider.
+ * Thrown when a browser-flow SSO identity has no OpenFrame account yet. Carries the handle to the
+ * pending identity server-side, so the app can collect the organization on its own screen and
+ * complete without a second trip through the provider.
  */
 export class SsoRegistrationRequiredError extends Error {
-  readonly signupTicket: string;
-  constructor(signupTicket: string) {
+  readonly pending: TicketSsoSignup;
+  constructor(pending: TicketSsoSignup) {
     super('SSO_REGISTRATION_REQUIRED');
     this.name = 'SsoRegistrationRequiredError';
-    this.signupTicket = signupTicket;
+    this.pending = pending;
   }
 }
 
@@ -45,20 +53,6 @@ export class AppleRegistrationRequiredError extends Error {
     super('APPLE_REGISTRATION_REQUIRED');
     this.name = 'AppleRegistrationRequiredError';
     this.credential = credential;
-  }
-}
-
-/**
- * A failed native Apple signup, carrying whether Apple's single-use authorization code was
- * consumed. When it was not, the screen can stay up and accept another submit; when it was, the
- * only way forward is a fresh trip through the Apple sheet.
- */
-export class AppleRegisterError extends Error {
-  readonly credentialSpent: boolean;
-  constructor(message: string, credentialSpent: boolean) {
-    super(message);
-    this.name = 'AppleRegisterError';
-    this.credentialSpent = credentialSpent;
   }
 }
 
@@ -200,16 +194,19 @@ export async function nativeLogin(options: {
   const endWait = isDesktopShell()
     ? beginDesktopSignInWait({ loginUrl, email: options.email, deadline: Date.now() + DESKTOP_LOGIN_TIMEOUT_MS })
     : undefined;
-  let resultUrl: string;
+  let started: NativeLoginStart;
   try {
-    ({ callbackUrl: resultUrl } = await plugin.start({ url: loginUrl, callbackScheme }));
+    started = await plugin.start({ url: loginUrl, callbackScheme });
   } catch (error) {
     throw browserSignInError(error);
   } finally {
     endWait?.();
   }
 
-  return completeTicketFlow(plugin, resultUrl, {
+  if (!('callbackUrl' in started)) {
+    return completeShellLogin(plugin, started, { tenantHost, bootHost, tenantHostKnown });
+  }
+  return completeTicketFlow(plugin, started.callbackUrl, {
     tenantHost,
     bootHost,
     tenantHostKnown,
@@ -271,12 +268,12 @@ async function learnTenantHostFromToken(accessToken?: string | null): Promise<st
 }
 
 /** Trailing slashes off, so `${base}/path` cannot produce the `//path` the shell's path pin rejects. */
-function trimBase(base: string): string {
+export function trimBase(base: string): string {
   return base.replace(/\/+$/, '');
 }
 
 /** A tenant domain as an origin — the field is sometimes stored bare, sometimes with the scheme. */
-function tenantOrigin(domain: string): string {
+export function tenantOrigin(domain: string): string {
   return domain.startsWith('http') ? domain : `https://${domain}`;
 }
 
@@ -285,7 +282,7 @@ function tenantOrigin(domain: string): string {
  * networking. The shared host goes along so a shell-side refresher targets the
  * same gateway this side always has (see NativeAuthPlugin.setTenantHost).
  */
-async function persistTenantHost(plugin: NativeAuthPlugin, origin: string): Promise<void> {
+export async function persistTenantHost(plugin: NativeAuthPlugin, origin: string): Promise<void> {
   storeTenantHost(origin);
   try {
     await plugin.setTenantHost?.({
@@ -299,8 +296,8 @@ async function persistTenantHost(plugin: NativeAuthPlugin, origin: string): Prom
 }
 
 /**
- * Shared tail of both dev-ticket flows: take the ticket off the callback URL,
- * exchange it natively, store the tokens, and learn the tenant host.
+ * The mobile login's tail: take the ticket off the callback URL, exchange it
+ * natively, store the tokens, and learn the tenant host.
  */
 async function completeTicketFlow(
   plugin: NativeAuthPlugin,
@@ -315,7 +312,7 @@ async function completeTicketFlow(
   // leaving the user in a browser sheet that cannot hand control back.
   const signupTicket = parsedResult.searchParams.get('signupTicket');
   if (signupTicket) {
-    throw new SsoRegistrationRequiredError(signupTicket);
+    throw new SsoRegistrationRequiredError({ kind: 'ticket', ticket: signupTicket });
   }
 
   // A page shown mid-flow (the "One Last Step" consent) leaves the sheet through the same scheme
@@ -345,23 +342,61 @@ async function completeTicketFlow(
         : '';
 
   const exchangeBase = trimBase(runtimeEnv.sharedHostUrl() || tenantHost);
-  const { accessToken, refreshToken } = await plugin.exchangeTicket({
+  const tokens = await plugin.exchangeTicket?.({
     url: `${exchangeBase}/oauth/dev-exchange?ticket=${encodeURIComponent(ticket)}`,
   });
 
-  if (!accessToken && !refreshToken) {
+  if (!tokens?.accessToken && !tokens?.refreshToken) {
     throw new Error('Ticket exchange returned no tokens');
   }
 
-  // Nothing in an identity-first flow named the tenant, so fall back to the account the tokens
-  // identify. Done before `setTokens`: a session that cannot reach its gateway should not be
-  // written to the Keychain and broadcast, only to be cleared again.
-  const learnedHost = callbackHost || (await learnTenantHostFromToken(accessToken));
+  return storeSession(plugin, tokens, callbackHost, bootHost);
+}
+
+/**
+ * The desktop login's tail. The shell read the callback and kept its ticket, so what arrives is the
+ * outcome: a session it redeemed and holds until `setTokens` names the access token, a signup whose
+ * ticket it holds, or a code.
+ */
+async function completeShellLogin(
+  plugin: NativeAuthPlugin,
+  outcome: DesktopLoginOutcome,
+  options: { tenantHost: string; bootHost: string; tenantHostKnown: boolean },
+): Promise<NativeLoginResult> {
+  switch (outcome.outcome) {
+    case 'signup':
+      throw new SsoRegistrationRequiredError({ kind: 'shell' });
+    case 'error':
+      throw await outcomeError(outcome.code);
+    case 'session':
+      if (outcome.accessToken) {
+        // The scheme callback carries no host, so the discovery-resolved one is the gateway (see above).
+        const callbackHost = options.tenantHostKnown ? new URL(options.tenantHost).origin : '';
+        return storeSession(plugin, { accessToken: outcome.accessToken }, callbackHost, options.bootHost);
+      }
+  }
+  // The answer crosses the bridge unchecked: anything but a session with its bearer is no sign-in.
+  throw noSignInResult();
+}
+
+/**
+ * Store a session and its gateway. Nothing in an identity-first flow named the tenant, so without a
+ * host from the callback, fall back to the account the tokens identify. Done before `setTokens`: a
+ * session that cannot reach its gateway should not be written to the Keychain and broadcast, only to
+ * be cleared again.
+ */
+async function storeSession(
+  plugin: NativeAuthPlugin,
+  tokens: NativeTokens,
+  callbackHost: string,
+  bootHost: string,
+): Promise<NativeLoginResult> {
+  const learnedHost = callbackHost || (await learnTenantHostFromToken(tokens.accessToken));
   if (!learnedHost) {
     throw new Error(UNKNOWN_TENANT_HOST_MESSAGE);
   }
 
-  await setTokens({ accessToken, refreshToken });
+  await setTokens(tokens);
   await persistTenantHost(plugin, learnedHost);
 
   return { tenantHostChanged: learnedHost !== bootHost.replace(/\/$/, '') };
@@ -456,110 +491,18 @@ async function appleNativeLogin(
 }
 
 /**
- * Fully native Apple signup: creates the tenant for a verified Apple identity and signs in with the
- * SAME authorization code in one request. Only reachable after {@link AppleRegistrationRequiredError}.
- *
- * The gateway answers 204 with Access-Token / Refresh-Token headers on success, and
- * 400 {"error": …} otherwise, where the value is a machine code (`account_exists`) for some cases
- * and a human sentence for others — a taken domain arrives as prose, not a code.
+ * A browser-flow SSO identity with no account: the ticket that names it server-side, held by the page
+ * on mobile and by the shell on desktop.
  */
-export async function appleNativeRegister(options: {
-  credential: AppleCredential;
-  tenantName: string;
-  tenantDomain: string;
-}): Promise<void> {
-  const plugin = nativeAuthPlugin();
-  if (!plugin?.exchangeApple) {
-    throw new Error('This app version cannot complete Apple signup. Please update.');
-  }
-  const base = trimBase(runtimeEnv.sharedHostUrl());
-  if (!base) {
-    throw new Error('No shared host configured');
-  }
-
-  const result = await plugin.exchangeApple({
-    url: `${base}/oauth/apple/native-register`,
-    body: {
-      identityToken: options.credential.identityToken,
-      authorizationCode: options.credential.authorizationCode,
-      nonce: options.credential.nonce,
-      tenantName: options.tenantName,
-      tenantDomain: options.tenantDomain,
-      ...(options.credential.firstName ? { firstName: options.credential.firstName } : {}),
-      ...(options.credential.lastName ? { lastName: options.credential.lastName } : {}),
-    },
-  });
-
-  if (!result?.accessToken && !result?.refreshToken) {
-    // Two legs, and only the second one redeems the authorization code. The gateway creates the
-    // tenant first and reports its failures (a taken domain, `account_exists`) as 400 with a body;
-    // the code is still unspent then, so the caller can let the user correct the domain and
-    // resubmit rather than sending them back through the Apple sheet. Anything else — the exchange
-    // leg, or a transport failure with no status — is treated as spent, which is the safe default.
-    throw new AppleRegisterError(
-      appleErrorMessage("Couldn't finish creating your organization. Please try again.", result?.body),
-      result?.status !== 400,
-    );
-  }
-
-  await setTokens({ accessToken: result.accessToken, refreshToken: result.refreshToken });
-
-  // The tenant was created from `tenantDomain` in this same request, so unlike the exchange the
-  // gateway host is known here. Every other native path persists it; without this the app lands on
-  // the dashboard with no tenant host and resolves API calls relative to capacitor://localhost.
-  const learnedHost = new URL(tenantOrigin(options.tenantDomain)).origin;
-  await persistTenantHost(plugin, learnedHost);
-}
-
-/**
- * Finishes a browser-flow SSO signup from inside the app.
- *
- * The organization details are POSTed with the ticket that names the pending identity, and the
- * server answers with a devTicket — so completion runs through the same `/oauth/dev-exchange` the
- * shell already uses for login, and no new native surface is needed. The tenant host comes from the
- * domain just submitted, exactly as it does for the native Apple signup.
- */
-export async function completeNativeSsoSignup(options: {
-  ticket: string;
-  tenantName: string;
-  tenantDomain: string;
-}): Promise<void> {
-  const plugin = nativeAuthPlugin();
-  if (!plugin) {
-    throw new Error('Native auth plugin unavailable');
-  }
-
-  const res = await authApiClient.completeSsoRegistrationByTicket(options);
-  const body = res.data as { devTicket?: string; error?: string } | undefined;
-  if (!res.ok || !body?.devTicket) {
-    // A 400 carries the actual reason ("This domain is already in use…") and is correctable in the
-    // form; `requestPublic` only synthesises a status line, so read the body before falling back.
-    throw new Error(
-      (typeof body?.error === 'string' && body.error) ||
-        'Could not finish creating your organization. Please try again.',
-    );
-  }
-  const devTicket = body.devTicket;
-
-  const exchangeBase = trimBase(runtimeEnv.sharedHostUrl());
-  const { accessToken, refreshToken } = await plugin.exchangeTicket({
-    url: `${exchangeBase}/oauth/dev-exchange?ticket=${encodeURIComponent(devTicket)}`,
-  });
-  if (!accessToken && !refreshToken) {
-    throw new Error('Ticket exchange returned no tokens');
-  }
-
-  await setTokens({ accessToken, refreshToken });
-  await persistTenantHost(plugin, new URL(tenantOrigin(options.tenantDomain)).origin);
-}
+export type TicketSsoSignup = { kind: 'ticket'; ticket: string } | { kind: 'shell' };
 
 /**
  * A verified SSO identity that has no OpenFrame account yet, in whichever form the flow handed it
  * back: Apple's native sheet returns the credential itself, the browser flows return a ticket that
- * names the identity server-side. Both are memory-only and both complete without a second trip
+ * names the identity server-side. All are memory-only and all complete without a second trip
  * through the provider.
  */
-export type PendingSsoSignup = { kind: 'apple'; credential: AppleCredential } | { kind: 'ticket'; ticket: string };
+export type PendingSsoSignup = { kind: 'apple'; credential: AppleCredential } | TicketSsoSignup;
 
 export interface AppleCredential {
   identityToken: string;
@@ -582,7 +525,7 @@ const APPLE_ERROR_COPY: Record<string, string> = {
   account_exists: 'An account already exists for this Apple ID. Sign in instead.',
 };
 
-function appleErrorMessage(fallback: string, body?: string): string {
+export function appleErrorMessage(fallback: string, body?: string): string {
   const code = parseErrorCode(body);
   // `hasOwn`, not a bare lookup: the code comes off the wire, and `toString`/`constructor` would
   // otherwise resolve up the prototype chain and put a function where the copy should be.

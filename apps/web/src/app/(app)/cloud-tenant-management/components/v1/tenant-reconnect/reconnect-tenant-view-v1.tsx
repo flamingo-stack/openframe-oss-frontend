@@ -14,9 +14,9 @@ import { SectionLoadError, useRetryKey } from '@/app/components/shared';
 import { safeBackOrReplace } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import { ConsentBlock } from '../../consent/consent-block';
-import { useCheckConnection } from '../../consent/use-check-connection';
 import { MINT_FAILED, useStartConsent } from '../../consent/use-start-consent';
 import { SAVE_PLACEHOLDER, TenantFormFrame } from '../../shared/tenant-form-frame';
+import { useCheckConnectionV1 } from '../consent/use-check-connection-v1';
 import { TenantIdentityCardV1 } from '../tenant-detail/tenant-summary-card-v1';
 
 const reconnectTenantViewV1Query = graphql`
@@ -66,7 +66,7 @@ function ReconnectTenantContentQuery({ id }: { id: string }) {
   const { mint, isMinting, mintFailed } = useStartConsent(connectionId, {
     autoMintWhen: connectionId !== null && !outstandingUrl,
   });
-  const { check, isChecking, verdict } = useCheckConnection(connectionId);
+  const { check, isChecking, verdict } = useCheckConnectionV1(connectionId);
 
   const actions: PageActionButton[] = [
     {

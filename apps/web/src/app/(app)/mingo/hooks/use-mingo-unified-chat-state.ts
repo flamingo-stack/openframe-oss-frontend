@@ -61,14 +61,14 @@ import { getQueryClient } from '@/lib/query-client';
 import { mingoDialogLink } from '@/lib/routes';
 import { runtimeEnv } from '@/lib/runtime-config';
 import { sessionPollsAllowed } from '@/lib/session-poll';
-import { linkedInsightId } from '../../incidents/utils/fix-with-mingo-draft';
+import { incidentDialogTarget, linkedInsightId } from '../../incidents/utils/fix-with-mingo-draft';
 import { CHAT_TYPE, type DialogIntent, NATS_TOPICS } from '../../tickets/constants';
 import { ticketService } from '../../tickets/services';
 import type { MessageListRef, MessagePageRef } from '../../tickets/services/ticket-service.types';
 import type { GraphQlResponse } from '../../tickets/utils/graphql';
 import { CONTEXT_ITEMS_MAX, RECENT_VIEWS_MAX } from '../context/context-types';
 import { pageContextHref, resolvePageContext } from '../context/page-context';
-import { adoptDraftModel, useMingoModelDraftStore } from '../models/mingo-model-draft-store';
+import { adoptDraftModel, clearDraftModelIfCurrent, useMingoModelDraftStore } from '../models/mingo-model-draft-store';
 import { MINGO_MODEL_FLAG } from '../models/mingo-model-flag';
 import { type MingoModelSelection, useMingoModelSelection } from '../models/use-mingo-model-selection';
 import { useMingoCompactionStore } from '../stores/mingo-compaction-store';
@@ -332,16 +332,20 @@ function useMingoHistory(): ChatHistoryBackend {
       fetchDialogMessages: fetchMingoHistory,
       createDialog: async ({ title, intent, sendOptions, firstMessage }) => {
         try {
+          const incidentId = incidentDialogTarget(sendOptions?.contextItems);
           const insightId = insightIdOf(sendOptions, firstMessage);
           const draft = modelSelectionEnabled ? useMingoModelDraftStore.getState().draft : null;
           const model = draft && { provider: draft.provider, modelName: draft.modelName };
-          const dialogId = await ticketService.createDialog({
-            agentType: 'ADMIN',
-            ...(insightId ? { insightId } : {}),
-            ...(intent ? { intent: intent as DialogIntent } : {}),
-            ...(model ? { model } : {}),
-          });
-          if (draft) adoptDraftModel(dialogId, draft);
+          const dialogId = incidentId
+            ? await ticketService.getOrCreateIncidentDialog({ incidentId, ...(model ? { model } : {}) })
+            : await ticketService.createDialog({
+                agentType: 'ADMIN',
+                ...(insightId ? { insightId } : {}),
+                ...(intent ? { intent: intent as DialogIntent } : {}),
+                ...(model ? { model } : {}),
+              });
+          if (draft && incidentId) clearDraftModelIfCurrent(draft);
+          else if (draft) adoptDraftModel(dialogId, draft);
           if (title) appNamed.add(dialogId);
           invalidateDialogLookups();
           return { dialogId };
