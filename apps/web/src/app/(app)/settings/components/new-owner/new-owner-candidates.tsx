@@ -31,7 +31,7 @@ const newOwnerCandidatesQueryNode = graphql`
 
 const CANDIDATES_LIMIT = 20;
 const NO_OPTIONS: AutocompleteOption[] = [];
-const SUPPORT_EMAIL = 'hello@openframe.ai';
+const SUPPORT_EMAIL = 'support@flamingo.run';
 
 interface NewOwnerCandidatesProps {
   currentUserId: string;

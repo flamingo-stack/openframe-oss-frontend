@@ -1798,6 +1798,7 @@ Every field is multi-select; leaving one out means it does not narrow anything.
 input InsightFilter {
   organizationIds: [String!]
   machineIds: [String!]
+  insightGroupIds: [String!]
   types: [InsightType!]
 
   """

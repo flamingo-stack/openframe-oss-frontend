@@ -67,6 +67,18 @@ export function stepsBackToPreviousPage(): number | null {
 }
 
 /**
+ * Leave a page whose subject is gone (a deleted record): back to the page before it, past the entries the page added
+ * for itself (`stepsBackToPreviousPage`), so the gone page is never shown again; `router.replace(fallback)` when
+ * nothing safe is behind, which also keeps the gone page out of history.
+ */
+export function leavePageOrReplace(router: AppRouter, fallback: string): void {
+  const steps = navCanGoBack() ? stepsBackToPreviousPage() : null;
+  if (steps === 1) router.back();
+  else if (steps !== null) window.history.go(-steps);
+  else router.replace(fallback);
+}
+
+/**
  * After a save/edit submit, navigate back when safe so the form entry is
  * popped from history (the form is then "forward", not in the back stack).
  * This lets browser back from the resulting page return to wherever the

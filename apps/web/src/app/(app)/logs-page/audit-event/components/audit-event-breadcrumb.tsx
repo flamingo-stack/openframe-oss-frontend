@@ -16,7 +16,7 @@ import { navigatesCurrentWindow } from '@/lib/link-click';
 import { routes } from '@/lib/routes';
 import { stepsBackToAuditList } from '../../audit/lib/audit-event-fields';
 
-/** The list the breadcrumb leads to: the Logs page on its Audit log tab. */
+/** The list the breadcrumb opens when no audit list is behind this page: the Logs page on its Audit log tab. */
 const AUDIT_LIST_HREF = routes.logs.root({ tab: 'audit' });
 
 /** How far back the list is in history (`historyEntries`): null where the Navigation API is missing. */
@@ -26,9 +26,10 @@ function stepsBackToList(): number | null {
 }
 
 /**
- * Going back to the list keeps its filters, search and page (they are in its URL): when the list is behind this page
- * in history (directly, or behind events opened from a chain), the click goes back to that entry; otherwise the link
- * opens the list. A click that opens a new tab is left alone.
+ * Going back to the list keeps its filters, search and page (they are in its URL): when an audit list (Logs › Audit
+ * log, a device's Activity, a recording's section) is behind this page in history (directly, or behind events opened
+ * from a chain), the click goes back to that entry; otherwise the link opens Logs › Audit log. A click that opens a new
+ * tab is left alone.
  */
 function backToList(event: MouseEvent<HTMLAnchorElement>) {
   if (!navigatesCurrentWindow(event)) return;

@@ -50,7 +50,7 @@ import type { relayMentionChipsScheduleQuery } from '@/__generated__/relayMentio
 import type { relayMentionChipsScriptQuery } from '@/__generated__/relayMentionChipsScriptQuery.graphql';
 import type { relayMentionChipsSoftwareQuery } from '@/__generated__/relayMentionChipsSoftwareQuery.graphql';
 import { toUserSummary } from '@/graphql/users/user-summary-fields';
-import { ensureGlobalIdForType } from '@/lib/relay-id';
+import { ensureGlobalIdForType, rawIdOfType } from '@/lib/relay-id';
 import { routes } from '@/lib/routes';
 import { CONTEXT_RELAY_TYPENAME } from '../context-types';
 
@@ -129,10 +129,17 @@ const INSIGHT_QUERY = graphql`
 `;
 
 const INSIGHT_GROUP_QUERY = graphql`
-  query relayMentionChipsInsightGroupQuery($id: ID!) {
+  query relayMentionChipsInsightGroupQuery($id: ID!, $groupId: String!) {
     insightGroup(id: $id) {
       id
       title
+    }
+    insights(filter: { insightGroupIds: [$groupId] }, first: 1) {
+      edges {
+        node {
+          id
+        }
+      }
     }
   }
 `;
@@ -259,17 +266,18 @@ function InsightInner({ kind, id, globalId, fallbackLabel }: InnerProps) {
 type InsightFallbackProps = Pick<GraphqlMentionChipProps, 'id' | 'fallbackLabel'>;
 
 function InsightGroupChip({ id, fallbackLabel }: InsightFallbackProps) {
-  const { insightGroup } = useLazyLoadQuery<relayMentionChipsInsightGroupQuery>(
+  const { insightGroup, insights } = useLazyLoadQuery<relayMentionChipsInsightGroupQuery>(
     INSIGHT_GROUP_QUERY,
-    { id: ensureGlobalIdForType('InsightGroup', id) },
+    { id: ensureGlobalIdForType('InsightGroup', id), groupId: rawIdOfType('InsightGroup', id) },
     { fetchPolicy: 'store-or-network' },
   );
+  const [latestFinding] = insights.edges;
   return (
     <RecordChip
       type={OPENFRAME_RECORD_TYPE.INSIGHT}
       id={id}
       label={insightGroup.title || fallbackLabel || id}
-      href={routes.incidents.list}
+      href={latestFinding ? routes.incidents.details(latestFinding.node.id) : routes.incidents.list}
     />
   );
 }

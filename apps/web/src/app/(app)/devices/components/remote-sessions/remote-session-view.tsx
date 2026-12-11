@@ -27,7 +27,7 @@ import { cn, FullscreenSwitchController } from '@flamingo-stack/openframe-fronte
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTicketSearchOptions } from '@/app/(app)/tickets/hooks/use-ticket-options';
-import { safeBackOrReplace, useSafeBack } from '@/app/hooks/use-safe-back';
+import { leavePageOrReplace, useSafeBack } from '@/app/hooks/use-safe-back';
 import { tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { formatDate, formatDateTime } from '@/lib/format-date';
 import { loadErrorProps, queryState } from '@/lib/query-state';
@@ -52,6 +52,7 @@ import { RecordingNotFoundError } from '../../services/session-recordings-servic
 import { DeleteSessionDialog } from './delete-session-dialog';
 import { DevLocalFileLoader } from './dev-local-file-loader';
 import { PlayerControls } from './player-controls';
+import { RecordingAuditSection } from './recording-audit-section';
 import { keepReasonText, keptUsageText, releaseDueOn } from './recording-keep';
 import { RecordingMetaCard } from './recording-meta-card';
 import { RecordingPlayer } from './recording-player';
@@ -72,7 +73,8 @@ interface RemoteSessionViewProps {
  * 2164-113294 without it): the metadata card, then the player, then the chat
  * transcript when the session had a chat (under the player, not beside it), then the
  * Session Events list (the events also mark the player's track, and both
- * seek), then the tickets linked to the session.
+ * seek), then the session's audit log where the audit log is on, then the tickets
+ * linked to the session.
  *
  * Fullscreen is the player element's own (`requestFullscreen` on it, not on the
  * document): the browser lifts it into the top layer, above the app's chrome. A
@@ -360,6 +362,13 @@ export function RemoteSessionView({ recordingId }: RemoteSessionViewProps) {
             />
           </div>
         )}
+        {/* The session's audit log, once the recording answers (its session id). The section leaves itself out where the
+            audit log is off and while the session has no events; `contents`, so it then takes no gap of the page. */}
+        {!isFullscreen && recording && (
+          <div className="contents" data-loading-optional="">
+            <RecordingAuditSection sessionId={recording.id} startedAt={recording.startedAt} />
+          </div>
+        )}
         {/* With no ticket linked the whole section, title included, is left out. It also waits for the table flag's
             answer (it is drawn only once its tickets are read anyway), so its table never draws one layout and swaps. */}
         {!isFullscreen && tickets.length > 0 && tableGate !== 'loading' && (
@@ -447,10 +456,12 @@ export function RemoteSessionView({ recordingId }: RemoteSessionViewProps) {
             { sessionId: recording.id, recordingId },
             {
               // Back to the list the page was opened from (the device's tab or
-              // the tenant-wide page), without the session; the device's tab
-              // when there is none. A refusal is toasted and the page stays.
+              // the tenant-wide page), without the session, past the entries
+              // the page added for itself (the audit list's ticks and pages);
+              // the device's tab when there is none. A refusal is toasted and
+              // the page stays.
               onSuccess: () =>
-                safeBackOrReplace(router, routes.devices.details(recording.deviceId, { tab: 'remote-sessions' })),
+                leavePageOrReplace(router, routes.devices.details(recording.deviceId, { tab: 'remote-sessions' })),
               onSettled: () => setIsDeleteOpen(false),
             },
           );
