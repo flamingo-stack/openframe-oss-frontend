@@ -8,6 +8,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DevicesPanelProps } from '@/app/components/shared';
+import { formatCount } from '@/lib/format-number';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 
 const env = vi.hoisted(() => ({ panel: null as DevicesPanelProps | null }));
@@ -104,6 +105,10 @@ describe('the Devices page and PENDING devices (CU-17tkuw6edqb)', () => {
 
     drawPending(1);
     expect(container.textContent).toContain('1 device is still connecting');
+
+    // Grouped in the viewer's locale, as every other device count ("1,234").
+    drawPending(1234);
+    expect(container.textContent).toContain(`${formatCount(1234)} devices are still connecting`);
   });
 
   it('links its button to the Devices list with Pending picked', () => {

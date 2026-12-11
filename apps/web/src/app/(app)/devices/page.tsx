@@ -10,6 +10,7 @@ import {
 import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { DevicesPanel, EmptyState, onboardingGuideButton } from '@/app/components/shared';
 import { tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
+import { pluralize, pluralNoun } from '@/lib/pluralize';
 import { routes } from '@/lib/routes';
 import { DevicesTabNavigation } from './components/devices-tab-navigation';
 import { useHasOrganizations } from './hooks/use-has-organizations';
@@ -22,7 +23,7 @@ function PendingDevicesState({ count }: { count: number }) {
   return (
     <EmptyState
       icon={<MonitorIcon />}
-      title={count === 1 ? '1 device is still connecting' : `${count} devices are still connecting`}
+      title={`${pluralize(count, 'device')} ${pluralNoun(count, 'is', 'are')} still connecting`}
       description="They join the list once the agent, Fleet and MeshCentral are connected."
       buttonLabel="Show pending devices"
       buttonProps={{ href: routes.devices.filtered({ statuses: [DEVICE_STATUS.PENDING] }) }}
