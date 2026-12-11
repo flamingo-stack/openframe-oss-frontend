@@ -8,11 +8,31 @@ import { type ChatRuntime, ChatRuntimeContext } from '@flamingo-stack/openframe-
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { toGlobalId } from '@/lib/relay-id';
 import { routes } from '@/lib/routes';
 import { renderMingoRecordChip } from './render-mention';
 
-vi.mock('react-relay', () => ({ graphql: () => ({}), useLazyLoadQuery: vi.fn() }));
-vi.mock('./relay-mention-chips', () => ({ GraphqlMentionChip: vi.fn() }));
+vi.mock('react-relay', () => ({
+  graphql: (source: TemplateStringsArray) => source.join(''),
+  useLazyLoadQuery: (query: string, { id, groupId }: { id: string; groupId?: string }) => {
+    if (query.includes('query relayMentionChipsInsightQuery') && id === toGlobalId('Insight', 'finding-1')) {
+      return { insight: { title: 'Disk space low' } };
+    }
+    if (query.includes('query relayMentionChipsInsightGroupQuery')) {
+      if (id === toGlobalId('InsightGroup', 'group-1')) {
+        const edges = groupId === 'group-1' ? [{ node: { id: toGlobalId('Insight', 'finding-2') } }] : [];
+        return {
+          insightGroup: { title: 'Disk space low on three devices' },
+          insights: { edges },
+        };
+      }
+      if (id === toGlobalId('InsightGroup', 'empty-group')) {
+        return { insightGroup: { title: 'Disk space low' }, insights: { edges: [] } };
+      }
+    }
+    throw new Error('Record unavailable');
+  },
+}));
 vi.mock('./rest-mention-chips', () => ({ RestMentionChip: vi.fn() }));
 vi.mock('../context-sources', () => ({ MINGO_CONTEXT_ENTITY_TYPES: [] }));
 
@@ -56,11 +76,14 @@ afterEach(() => {
   container.remove();
 });
 
-function renderChip(opensTabs: boolean) {
+function renderChip(
+  opensTabs: boolean,
+  record: Parameters<typeof renderMingoRecordChip>[0] = { type: 'vulnerability', id: CVE },
+) {
   act(() => {
     root.render(
       <ChatRuntimeContext.Provider value={runtimeFor(opensTabs)}>
-        {renderMingoRecordChip({ type: 'vulnerability', id: CVE })}
+        {renderMingoRecordChip(record)}
       </ChatRuntimeContext.Provider>,
     );
   });
@@ -87,6 +110,34 @@ describe('a host record chip', () => {
     const event = click(anchor);
     expect(event.defaultPrevented).toBe(true);
     expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ href: HREF }));
+  });
+
+  it('opens the detail for a standalone finding', () => {
+    renderChip(true, { type: 'insight', id: 'finding-1' });
+    expect(nameLink()?.getAttribute('aria-label')).toBe('Disk space low');
+    expect(nameLink()?.getAttribute('href')).toBe(routes.incidents.details(toGlobalId('Insight', 'finding-1')));
+  });
+
+  it.each(['group-1', toGlobalId('InsightGroup', 'group-1')])('opens the latest finding for group %s', id => {
+    const expectedLookupError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      renderChip(true, { type: 'insight', id });
+      expect(nameLink()?.getAttribute('aria-label')).toBe('Disk space low on three devices');
+      expect(nameLink()?.getAttribute('href')).toBe(routes.incidents.details(toGlobalId('Insight', 'finding-2')));
+    } finally {
+      expectedLookupError.mockRestore();
+    }
+  });
+
+  it('keeps the incidents list available for a group without findings', () => {
+    const expectedLookupError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      renderChip(true, { type: 'insight', id: 'empty-group' });
+      expect(nameLink()?.getAttribute('aria-label')).toBe('Disk space low');
+      expect(nameLink()?.getAttribute('href')).toBe(routes.incidents.list);
+    } finally {
+      expectedLookupError.mockRestore();
+    }
   });
 
   it('lets a modifier click hand the href to the browser', () => {

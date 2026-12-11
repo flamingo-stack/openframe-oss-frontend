@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { InsightSeverity, InsightStatus, InsightType } from '@/generated/schema-enums';
-import { incidentMingoDraft, linkedInsightId } from './fix-with-mingo-draft';
+import { incidentDialogTarget, incidentMingoDraft, linkedInsightId } from './fix-with-mingo-draft';
 import type { IncidentRow } from './incident-transform';
 
 const incident: IncidentRow = {
   id: 'SW5zaWdodDpxYS1pbnNpZ2h0LTI',
   insightId: 'qa-insight-2',
+  insightGroupId: null,
   title: 'macOS firewall is off',
   type: InsightType.SECURITY,
   severity: InsightSeverity.HIGH,
@@ -29,10 +30,22 @@ describe('incidentMingoDraft', () => {
       incident,
     );
     expect(draft.mentions).toEqual([
-      { type: 'INSIGHT', id: 'qa-insight-2', label: 'macOS firewall is off' },
+      { type: 'INSIGHT', id: 'qa-insight-2', label: 'macOS firewall is off', openIncidentDialog: true },
       { type: 'DEVICE', id: 'm-1', label: 'MacBook-Pro-Kirill.local' },
     ]);
     expect(draft.text).toBe('Using the insight and device context, investigate this problem.');
+  });
+
+  it('attaches the group rather than the finding when a grouped incident is opened', () => {
+    const draft = incidentMingoDraft('[this incident](record://insight/group-2)\n\nInvestigate this incident.', {
+      ...incident,
+      insightGroupId: 'group-2',
+    });
+    expect(draft.mentions).toEqual([
+      { type: 'INSIGHT', id: 'group-2', label: incident.title, openIncidentDialog: true },
+    ]);
+    expect(incidentDialogTarget(draft.mentions)).toBe('group-2');
+    expect(draft.text).toBe('Investigate this incident.');
   });
 
   it('reads a leading link whose address is in angle brackets, the form the record-link grammar allows', () => {
@@ -40,7 +53,9 @@ describe('incidentMingoDraft', () => {
       '[this incident](<record://insight/qa-insight-2>)\n\nInvestigate this problem.',
       incident,
     );
-    expect(draft.mentions).toEqual([{ type: 'INSIGHT', id: 'qa-insight-2', label: 'macOS firewall is off' }]);
+    expect(draft.mentions).toEqual([
+      { type: 'INSIGHT', id: 'qa-insight-2', label: 'macOS firewall is off', openIncidentDialog: true },
+    ]);
     expect(draft.text).toBe('Investigate this problem.');
   });
 
@@ -53,6 +68,7 @@ describe('incidentMingoDraft', () => {
   it('labels an unexpected id with the id itself and keeps a link of an unknown type in the text', () => {
     const draft = incidentMingoDraft('[a](record://insight/other) [w](record://widget/w-1) look', incident);
     expect(draft.mentions).toEqual([{ type: 'INSIGHT', id: 'other', label: 'other' }]);
+    expect(incidentDialogTarget(draft.mentions)).toBeUndefined();
     expect(draft.text).toBe('[w](record://widget/w-1) look');
   });
 

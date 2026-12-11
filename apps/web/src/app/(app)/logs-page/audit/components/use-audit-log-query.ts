@@ -35,6 +35,7 @@ import {
   DEFAULT_AUDIT_TIME,
   hasAuditNarrowing,
 } from '../lib/audit-filters';
+import { type AuditListPlace, placeListFilter, placeSelections } from '../lib/audit-place';
 
 /** What the table reads, as one value: the query's variables, the Refresh count, and whether anything narrows it. */
 export interface AuditListQuery {
@@ -61,7 +62,7 @@ export interface AuditLogQueryState {
   customRange: DateRange | undefined;
   /** The search the query sends: cut at 200 characters, trimmed. */
   search: string;
-  /** The list's filter now (the funnels read their counts under it, without `topLevelOnly`). */
+  /** The list's filter now, a place's fixed part included (the funnels read their counts under it, without `topLevelOnly`). */
   filter: AuditEventFilterInput;
   /** "Now" for the Time presets, as last taken. */
   anchorAt: number;
@@ -88,8 +89,11 @@ export interface AuditLogQueryState {
  * chip, Clear All) or presses Refresh, never per render: a preset's `occurredFrom` stays put between those. The query
  * reads the last URL write this list issued (`pendingParams`), so the new window and the new narrowing land in one
  * render and one request; the page is the first one until that write lands (it clears the cursor in the same write).
+ *
+ * On a place (`place`) the list reads only the ticks of the funnels it shows, and the place's own events; without the
+ * place's toolbar it reads the default window, unsearched, whatever the URL says.
  */
-export function useAuditLogQuery(): AuditLogQueryState {
+export function useAuditLogQuery(place?: AuditListPlace): AuditLogQueryState {
   const { params, pendingParams, setParams } = useApiParams(AUDIT_PARAM_SCHEMA, {
     prefix: AUDIT_PARAM_PREFIX,
     resetKeys: CURSOR_PAGER_KEYS,
@@ -110,11 +114,17 @@ export function useAuditLogQuery(): AuditLogQueryState {
     resetOn: JSON.stringify([params, anchor.refreshes]),
   });
 
-  const selections = auditSelectionsFrom(pendingParams);
+  const selections = placeSelections(auditSelectionsFrom(pendingParams), place);
+  const toolbar = place?.toolbar ?? true;
   // A custom range from a link is held to the last 92 days here, once, for the Time control, the chip and the query.
-  const { time, customRange } = auditTimeWindow(pendingParams, anchor.at);
-  const search = clampAuditSearch(pendingParams.search).trim();
-  const filter = auditListFilter(selections, auditTimeBounds(time, customRange, anchor.at), search);
+  const { time, customRange } = toolbar
+    ? auditTimeWindow(pendingParams, anchor.at)
+    : { time: DEFAULT_AUDIT_TIME, customRange: undefined };
+  const search = toolbar ? clampAuditSearch(pendingParams.search).trim() : '';
+  const filter = placeListFilter(
+    auditListFilter(selections, auditTimeBounds(time, customRange, anchor.at), search),
+    place,
+  );
   // A write of this list is on its way: it clears the cursor, so the page is the first one already.
   const writing = JSON.stringify(pendingParams) !== JSON.stringify(params);
   const page = forwardPage(writing ? FIRST_PAGE : pager.variables, AUDIT_PAGE_SIZE);

@@ -68,6 +68,7 @@ export const TAB_IDS = {
     'remote-sessions',
     'device-logs',
     'assigned-articles',
+    'activity',
   ],
   scriptDetails: ['details', 'executions'],
   softwareDetails: ['devices', 'vulnerabilities'],

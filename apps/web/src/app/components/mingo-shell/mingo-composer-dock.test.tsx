@@ -1005,6 +1005,73 @@ describe('MingoComposerDock', () => {
       expect(useManhattanCentreStore.getState().chatView).toBe('hidden');
     });
 
+    describe('New Chat beside a page (CU-17tkuw6dvzc)', () => {
+      const devicePage = '/devices/details/?id=m-1';
+
+      it('starts the new chat in the column beside the page: no way home, the page kept, its chip in the composer', () => {
+        pageChip.node = 'Device: web-01';
+        setSurface({ activeDialogId: 'd-1' });
+        renderV2(devicePage);
+        act(() => useMingoLauncherStore.getState().startNewChat());
+
+        expect(nav.push).not.toHaveBeenCalled();
+        expect(panel.startNewChat).toHaveBeenCalledOnce();
+        expect(panel.focusComposer).toHaveBeenCalledOnce();
+        expect(useManhattanCentreStore.getState().chatView).toBe('split');
+        expect(useMingoLauncherStore.getState().dockRequest).toBeNull();
+
+        // The chat state the reset leaves: no chat open, so Start Work holds the column, the page's chip in its composer.
+        setSurface();
+        renderV2(devicePage);
+        expect(props().threadContainer).toBeNull();
+        expect(props().composerPlaceholder).toBe(dockViewOf('home').placeholder);
+        expect(renderLeading().textContent).toContain('Device: web-01');
+      });
+
+      it.each(['hidden', 'full'] as const)('brings the two columns back from %s', chatView => {
+        setSurface({ activeDialogId: 'd-1' });
+        useManhattanCentreStore.setState({ chatView });
+        renderV2(devicePage);
+        act(() => useMingoLauncherStore.getState().startNewChat());
+
+        expect(nav.push).not.toHaveBeenCalled();
+        expect(panel.startNewChat).toHaveBeenCalledOnce();
+        expect(useManhattanCentreStore.getState().chatView).toBe('split');
+      });
+
+      it('lets Start Work\'s "What to ask Mingo?" answer go', () => {
+        renderV2(devicePage);
+        act(() => useManhattanCentreStore.setState({ whatToAskInColumn: true }));
+        act(() => useMingoLauncherStore.getState().startNewChat());
+
+        expect(nav.push).not.toHaveBeenCalled();
+        expect(useManhattanCentreStore.getState().whatToAskInColumn).toBe(false);
+      });
+
+      it('goes home in one column, as before', () => {
+        setSurface({ activeDialogId: 'd-1' });
+        useManhattanCentreStore.setState({ compact: true });
+        renderV2(devicePage);
+        act(() => useMingoLauncherStore.getState().startNewChat());
+
+        expect(nav.push).toHaveBeenCalledWith(routes.mingo.home);
+        expect(panel.startNewChat).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        ['on a phone', false],
+        ['before the viewport is known', undefined],
+      ] as const)('goes home %s, as before', (_name, mdUp) => {
+        viewport.mdUp = mdUp;
+        setSurface({ activeDialogId: 'd-1' });
+        renderV2(devicePage);
+        act(() => useMingoLauncherStore.getState().startNewChat());
+
+        expect(nav.push).toHaveBeenCalledWith(routes.mingo.home);
+        expect(panel.startNewChat).not.toHaveBeenCalled();
+      });
+    });
+
     it('answers Start Work\'s "What to ask Mingo?" in the column, once per request', () => {
       renderV2('/devices/');
       act(() => useManhattanCentreStore.setState({ whatToAskInColumn: true }));

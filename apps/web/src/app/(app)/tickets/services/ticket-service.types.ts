@@ -113,6 +113,11 @@ export interface CreateDialogParams {
   intent?: DialogIntent;
 }
 
+export interface GetOrCreateIncidentDialogParams {
+  incidentId: string;
+  model?: CreateDialogParams['model'];
+}
+
 /** Minimal entity ref carried in the message payload (`ContextItemInput`). */
 export interface MessageContextRef {
   type: string;
@@ -190,6 +195,7 @@ export interface TicketService {
   fetchTicketStatusTransitionRules(): Promise<TicketStatusTransitionRule[]>;
   /** Resolves to the new dialog's raw id. */
   createDialog(params: CreateDialogParams): Promise<string>;
+  getOrCreateIncidentDialog(params: GetOrCreateIncidentDialogParams): Promise<string>;
   updateDialogMode(dialogId: string, mode: DialogModeValue): Promise<void>;
   /** Throws when no reply is running; the stream winds down asynchronously. */
   stopDialogGeneration(dialogId: string, chatType: ChatType): Promise<void>;

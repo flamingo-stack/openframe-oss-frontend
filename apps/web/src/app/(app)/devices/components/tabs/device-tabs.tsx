@@ -14,6 +14,7 @@ import {
   HardDrivesIcon,
   Hierarchy02Icon,
   Menu02Icon,
+  ShieldCheckIcon,
   ShieldIcon,
   TagIcon,
   TerminalBrowserIcon,
@@ -30,11 +31,13 @@ import { AssignedArticlesTab } from '@/app/(app)/knowledge-base/components/assig
 import { deviceArticlesTarget } from '@/app/(app)/knowledge-base/components/assigned-articles/assigned-articles-target';
 import { useWindowsMdmProfilesGate } from '@/app/(app)/monitoring/profiles/use-windows-mdm-profiles-gate';
 import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
+import { useAuditLogGate } from '@/app/hooks/use-audit-log-gate';
 import { type TableLayout, tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import type { FeatureFlagGate } from '@/lib/feature-flags';
 import type { DeviceDetailTab } from '@/lib/routes';
 import { useSessionRecordingsGate } from '../../hooks/use-session-recordings-gate';
 import type { Device } from '../../types/device.types';
+import { ActivityTab } from './activity-tab';
 import { AgentsTab } from './agents-tab';
 import { DeviceLogsTab } from './device-logs/device-logs-tab';
 import { DirectoryTab } from './directory-tab';
@@ -172,6 +175,7 @@ const DEVICE_LOGS_TAB_ID = 'device-logs' satisfies DeviceDetailTab;
 const DIRECTORY_TAB_ID = 'directory' satisfies DeviceDetailTab;
 const USERS_TAB_ID = 'users' satisfies DeviceDetailTab;
 const LOCAL_ACCOUNTS_TAB_ID = 'local-accounts' satisfies DeviceDetailTab;
+const ACTIVITY_TAB_ID = 'activity' satisfies DeviceDetailTab;
 const MDM_TAB_ID = 'mdm' satisfies DeviceDetailTab;
 /** Windows enrolls; a Mac's tab says that Apple MDM is not here yet. */
 const MDM_TAB_OS = new Set<string | undefined>(['WINDOWS', 'MACOS']);
@@ -300,6 +304,14 @@ export const ALL_DEVICE_TABS: TabItem[] = [
     icon: BookBookmarkIcon,
     component: ArticlesTab,
   },
+  {
+    id: ACTIVITY_TAB_ID,
+    label: 'Activity',
+    icon: ShieldCheckIcon,
+    // The audit trail's new tab, last (design doc #56): the stamp says so until it is a familiar one.
+    badge: 'New',
+    component: ActivityTab,
+  },
 ];
 
 /**
@@ -313,11 +325,14 @@ export const ALL_DEVICE_TABS: TabItem[] = [
  * are read it is absent and a link to it falls back to Overview, and once phase 2
  * is on it keeps its place while the synced-connection count is out. Users (the
  * directory's users) goes with it. Local Accounts, the machine's own accounts, is
- * always shown under that name.
+ * always shown under that name. Activity is the audit log's (`useAuditLogGate`), off
+ * for most tenants: absent while the gate is read (a link to it opens Overview, then
+ * Activity once the gate says on), never drawn as a placeholder.
  */
 export function useDeviceTabs(directoryGate: FeatureFlagGate, osType?: string | null): TabItem[] {
   const recordingsGate = useSessionRecordingsGate();
   const incidentsGate = useIncidentsGate();
+  const auditGate = useAuditLogGate();
   const phase2 = useTenantManagementV2Gate();
   const mdmGate = useWindowsMdmProfilesGate();
   const hasDirectory = phase2 === 'on' && directoryGate !== 'off';
@@ -326,6 +341,7 @@ export function useDeviceTabs(directoryGate: FeatureFlagGate, osType?: string | 
       (tab.id !== MDM_TAB_ID || (mdmGate === 'on' && MDM_TAB_OS.has(normalizeOSType(osType ?? undefined)))) &&
       (tab.id !== REMOTE_SESSIONS_TAB_ID || recordingsGate !== 'off') &&
       (tab.id !== INCIDENTS_TAB_ID || incidentsGate !== 'off') &&
+      (tab.id !== ACTIVITY_TAB_ID || auditGate === 'on') &&
       ((tab.id !== DIRECTORY_TAB_ID && tab.id !== USERS_TAB_ID) || hasDirectory),
   );
 }

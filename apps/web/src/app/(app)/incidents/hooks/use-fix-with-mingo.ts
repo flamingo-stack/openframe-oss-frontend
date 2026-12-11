@@ -1,7 +1,7 @@
 'use client';
 
-import type { MingoDialogNode } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { fetchQuery, useRelayEnvironment } from 'react-relay';
 import type { insightChatPromptRelayQuery as InsightChatPromptQueryType } from '@/__generated__/insightChatPromptRelayQuery.graphql';
@@ -9,8 +9,9 @@ import { openMingoDialog } from '@/app/components/notifications/open-mingo-dialo
 import { insightChatPromptRelayQuery } from '@/graphql/insights/insight-chat-prompt-relay';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { useMingoLauncherStore } from '../../mingo/stores/mingo-launcher-store';
-import { incidentMingoDraft } from '../utils/fix-with-mingo-draft';
+import { incidentMingoDraft, mingoIncidentId, mingoPromptId } from '../utils/fix-with-mingo-draft';
 import type { IncidentRow } from '../utils/incident-transform';
+import { type IncidentDialogSession, refreshIncidentDialog } from './use-incident-dialogs';
 
 /**
  * "Fix with Mingo": fetch the server's prompt for the incident and open a fresh
@@ -19,6 +20,7 @@ import type { IncidentRow } from '../utils/incident-transform';
  */
 export function useFixWithMingo() {
   const environment = useRelayEnvironment();
+  const queryClient = useQueryClient();
   const { toast } = useToast();
   const canOpenMingo = useMingoLauncherStore(state => state.dockMounted);
   const [pendingId, setPendingId] = useState<string | null>(null);
@@ -26,38 +28,43 @@ export function useFixWithMingo() {
   // frame read the same stale state.
   const inFlightRef = useRef(false);
 
-  const fixWithMingo = (incident: IncidentRow) => {
+  const fixWithMingo = async (incident: IncidentRow) => {
     if (inFlightRef.current) return;
     inFlightRef.current = true;
-    setPendingId(incident.id);
-    fetchQuery<InsightChatPromptQueryType>(
-      environment,
-      insightChatPromptRelayQuery,
-      { id: incident.id },
-      { fetchPolicy: 'network-only' },
-    )
-      .toPromise()
-      .then(data => {
-        if (!data) return;
+    const chatIncidentId = mingoIncidentId(incident);
+    setPendingId(chatIncidentId);
+    try {
+      const session = await refreshIncidentDialog(queryClient, chatIncidentId);
+      if (session) {
+        openMingoDialog(session.dialogId);
+        return;
+      }
+
+      const data = await fetchQuery<InsightChatPromptQueryType>(
+        environment,
+        insightChatPromptRelayQuery,
+        { id: mingoPromptId(incident) },
+        { fetchPolicy: 'network-only' },
+      ).toPromise();
+      if (data) {
         useMingoLauncherStore.getState().draftToMingo(incidentMingoDraft(data.insightChatPrompt, incident));
-      })
-      .catch((error: unknown) => {
-        toast({
-          title: 'Error',
-          description: getRelayErrorMessage(error, 'Failed to prepare the Mingo chat'),
-          variant: 'destructive',
-        });
-      })
-      .finally(() => {
-        inFlightRef.current = false;
-        setPendingId(null);
+      }
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: getRelayErrorMessage(error, 'Failed to prepare the Mingo chat'),
+        variant: 'destructive',
       });
+    } finally {
+      inFlightRef.current = false;
+      setPendingId(null);
+    }
   };
 
   return { fixWithMingo, pendingId, canOpenMingo };
 }
 
-/** What the Mingo button does and says — the header and the table row share one decision. */
+/** What the Mingo button does and says — the Summary and the table row share one decision. */
 export interface MingoAction {
   label: 'Fix with Mingo' | 'Open Mingo Session';
   onClick: () => void;
@@ -69,12 +76,11 @@ type MingoControls = ReturnType<typeof useFixWithMingo>;
 
 /**
  * `session`: the chat about the incident, null for none, undefined while the
- * lookup is pending (table rows only — the header suspends on it). Inert until
- * the answer is in and while Mingo cannot take it (locked workspace).
+ * lookup is pending or unavailable. The click checks again before opening a fresh draft.
  */
 export function mingoActionFor(
   incident: IncidentRow,
-  session: MingoDialogNode | null | undefined,
+  session: IncidentDialogSession | null | undefined,
   { fixWithMingo, canOpenMingo, pendingId }: MingoControls,
 ): MingoAction {
   if (session) {
@@ -91,8 +97,8 @@ export function mingoActionFor(
   }
   return {
     label: 'Fix with Mingo',
-    onClick: () => fixWithMingo(incident),
-    disabled: !canOpenMingo || session === undefined || pendingId !== null,
-    loading: pendingId === incident.id,
+    onClick: () => void fixWithMingo(incident),
+    disabled: !canOpenMingo || pendingId !== null,
+    loading: pendingId === mingoIncidentId(incident),
   };
 }

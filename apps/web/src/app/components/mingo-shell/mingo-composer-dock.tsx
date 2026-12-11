@@ -76,6 +76,7 @@ import { ResetInitialSetupDialog, useDevOnboardingMenuItems } from '../dev-onboa
 import { effectiveModeOf, useManhattanCentreStore, workAreaModeOf } from '../manhattan-shell/manhattan-centre-store';
 import { manhattanHeaderActions } from '../manhattan-shell/manhattan-chat-header-actions';
 import { useManhattanDock } from '../manhattan-shell/manhattan-dock-context';
+import { useShowColumnForNewChat } from '../manhattan-shell/use-show-column-for-new-chat';
 import { ResetOnboardingDialog, useCanResetOnboarding } from '../reset-onboarding-dialog';
 import { useChatPageNodeStore } from './chat-page-node-store';
 import { MingoDockErrorBoundary } from './mingo-dock-error-boundary';
@@ -281,6 +282,8 @@ function DockChat({ route, chat }: DockChatProps) {
   const shownMode = useManhattanCentreStore(s => s.shownMode);
   const whatToAskInColumn = useManhattanCentreStore(s => s.whatToAskInColumn);
   const setWhatToAskInColumn = useManhattanCentreStore(s => s.setWhatToAskInColumn);
+  // New Chat on a page, with two columns: the new chat starts beside the page (CU-17tkuw6dvzc).
+  const showColumnForNewChat = useShowColumnForNewChat();
   // As the centre decides it (`ManhattanCentre`): the open chat, its first send on the way, or
   // the "What to ask Mingo?" answer; none, and the column is Start Work.
   const hasConversation =
@@ -407,6 +410,7 @@ function DockChat({ route, chat }: DockChatProps) {
     whatToAskPage,
     phone,
     navigate,
+    showColumnForNewChat,
   });
 
   // Start Work's "What to ask Mingo?" in the column: the answer opens in a new chat there, once

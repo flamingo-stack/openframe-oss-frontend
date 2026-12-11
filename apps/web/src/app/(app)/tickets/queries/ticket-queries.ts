@@ -811,3 +811,12 @@ export const ARCHIVE_RESOLVED_TICKETS_MUTATION = `
     }
   }
 `;
+
+export const GET_OR_CREATE_INCIDENT_DIALOG_MUTATION = `
+  mutation GetOrCreateIncidentDialog($input: GetOrCreateIncidentDialogInput!) {
+    getOrCreateIncidentDialog(input: $input) {
+      dialog { dialogId }
+      userErrors { field message code }
+    }
+  }
+`;
