@@ -8,7 +8,8 @@
  *              itself), and the ai-agent's send / approve / reject commands; with email-to-ticket a send goes by email
  *              while the composer is on it, a refused message is taken back (`sendRefused`), and a stored one is read
  *              back from history, so its bubble becomes the email it is;
- *   history    the dialog's persisted client-chat pages, read with the lib's GraphQL document;
+ *   history    the dialog's persisted client-chat pages, read with the lib's GraphQL document, and read again when an
+ *              email arrives live (`useLiveEmailReread`);
  *   store      `ticketChatStore`, the client side of the dialog's two sides;
  *   observers  the ticket's own events (reopened, resolved), which read the ticket again (the engine draws their card);
  *   actions    the engine's, without the thread's ask and suggestion answers while a send would go by email.
@@ -40,6 +41,7 @@ import { postMingoGraphql } from '../../mingo/hooks/use-mingo-unified-chat-state
 import { ASSISTANT_CONFIG, CHAT_TYPE, NATS_TOPICS, OWNER_TYPE } from '../constants';
 import { isTicketSendRefusal } from '../email/send-ticket-reply';
 import { useEmailReplyPublisher } from '../email/use-email-reply-publisher';
+import { useLiveEmailReread } from '../email/use-live-email-reread';
 import type { TicketChatEmail } from '../email/use-ticket-email-side';
 import { ticketService } from '../services';
 import { ticketChatStore } from '../stores/ticket-chat-store';
@@ -112,6 +114,13 @@ export function useTicketClientChat({
   const emailSend = useRef({ email, publisher });
   // The engine's history reread, set once the engine below exists; a send only runs after that.
   const reloadThread = useRef<(() => void) | undefined>(undefined);
+  const liveEmail = useLiveEmailReread({
+    enabled: email.enabled,
+    dialogId,
+    read: fetchClientChatHistoryWithEmail,
+    reloadThread,
+    onEmailArrived: onTicketChanged,
+  });
   useEffect(() => {
     emailSend.current = { email, publisher };
   });
@@ -162,7 +171,7 @@ export function useTicketClientChat({
   const chat = useChatEngine(
     {
       transport,
-      history: { fetchDialogMessages: email.enabled ? fetchClientChatHistoryWithEmail : fetchClientChatHistory },
+      history: { fetchDialogMessages: email.enabled ? liveEmail.fetchDialogMessages : fetchClientChatHistory },
       store: ticketChatStore,
       side: 'client',
       dialogId,
@@ -171,6 +180,9 @@ export function useTicketClientChat({
       assistantType: ASSISTANT_CONFIG.FAE.type,
       displayApprovalTypes: DISPLAY_APPROVAL_TYPES,
       directMode: isDirectMode,
+      // A send by email draws as that email, Sending…, until the stored reply is read (QA 17tkuw6e4ju).
+      emailOfSend: () => emailSend.current.email.sendingEnvelope ?? undefined,
+      transformChunk: liveEmail.transformChunk,
       observers: { onTicketEvent: onTicketChanged },
       directMessages: { ownDirectOwnerType: OWNER_TYPE.ADMIN, ownUserId },
       // The backend rejects a pending approval under a chat message, and leaves it pending under a reply by email.
