@@ -20,6 +20,7 @@ import {
   type AuditFilterColumn,
   type AuditSelections,
 } from '../lib/audit-filters';
+import type { AuditListPlace } from '../lib/audit-place';
 import { type AuditRow, toAuditRow } from '../lib/audit-row';
 import { AUDIT_LOG_TABLE_SETTINGS, type AuditColumnFilter, auditLogColumns } from './audit-log-columns';
 import type { AuditListQuery } from './use-audit-log-query';
@@ -57,13 +58,26 @@ export interface AuditLogTableProps {
   query: AuditListQuery;
   isPending: boolean;
   pager: UseCursorPagerReturn;
-  filters: Record<AuditFilterColumn, AuditColumnFilter>;
+  /** The funnels of the columns shown. */
+  filters: Partial<Record<AuditFilterColumn, AuditColumnFilter>>;
   /** The funnels' ticks as the URL will hold them (live: a tick shows at once). */
   selections: AuditSelections;
   onSelectionsChange: (next: Record<AuditFilterColumn, string[]>) => void;
   onClearAll: () => void;
-  /** The rows of a page read: their names for the chips, and the tenant's own name. */
-  onRead: (nodes: readonly auditRow_event$key[], tenantName: string | null) => void;
+  /**
+   * The rows of a page read: their names for the chips, and the tenant's own name. `empty`: the first page holds no
+   * event and nothing narrows the list (a place may then leave the list out).
+   */
+  onRead: (nodes: readonly auditRow_event$key[], tenantName: string | null, empty: boolean) => void;
+  /** A place's list (`AuditListPlace`): its columns only, its own height (no inner scroll), no gear. */
+  place?: AuditListPlace;
+}
+
+/** The grid's props that differ on a place: the whole log fills the page and has the gear, a place's list neither. */
+function tableFrame(place: AuditListPlace | undefined) {
+  return place
+    ? { maxHeight: undefined, settings: undefined }
+    : { maxHeight: 'fill' as const, settings: AUDIT_LOG_TABLE_SETTINGS };
 }
 
 /**
@@ -93,11 +107,10 @@ function AuditLogReader(props: AuditLogTableProps) {
   if (useLoadingScope()) {
     return (
       <LiveTable
-        columns={auditLogColumns({ filters: null })}
+        columns={auditLogColumns({ filters: null, columns: props.place?.columns })}
         pageSize={AUDIT_PAGE_SIZE}
         layout="grid"
-        maxHeight="fill"
-        settings={AUDIT_LOG_TABLE_SETTINGS}
+        {...tableFrame(props.place)}
         itemName="result"
         pager={null}
       />
@@ -115,6 +128,7 @@ function AuditLogLive({
   onSelectionsChange,
   onClearAll,
   onRead,
+  place,
 }: AuditLogTableProps) {
   const retryKey = useRetryKey();
   const data = useLazyLoadQuery<AuditLogTableQueryType>(auditLogTableQuery, query.variables, {
@@ -138,17 +152,19 @@ function AuditLogLive({
   // A manual memo on purpose: TanStack compares `data` by identity.
   const rows = useMemo<AuditRow[]>(() => edges.map(({ node }) => toAuditRow(node, tenantName)), [edges, tenantName]);
 
+  const empty = edges.length === 0 && !query.narrowed && !query.variables.after;
   useEffect(() => {
     onRead(
       edges.map(({ node }) => node),
       tenantName,
+      empty,
     );
-  }, [edges, tenantName, onRead]);
+  }, [edges, tenantName, empty, onRead]);
 
   const { columnFilters, onColumnFiltersChange } = multiColumnFilter(selections, onSelectionsChange);
   const table = useDataTable<AuditRow>({
     data: rows,
-    columns: auditLogColumns({ filters }),
+    columns: auditLogColumns({ filters, columns: place?.columns }),
     getRowId: (row: AuditRow) => row.id,
     enableSorting: false,
     state: { columnFilters },
@@ -160,8 +176,7 @@ function AuditLogLive({
       table={table}
       pageSize={AUDIT_PAGE_SIZE}
       layout="grid"
-      maxHeight="fill"
-      settings={AUDIT_LOG_TABLE_SETTINGS}
+      {...tableFrame(place)}
       itemName="result"
       isPending={isPending}
       emptyState={
