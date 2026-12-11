@@ -16,6 +16,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type UserOnboardingProgress, useOnboardingStore } from '@/stores/onboarding-store';
 import { clearGettingStartedView } from './getting-started-view';
+import type { TourAction, TourDevice, TourStep } from './tour-steps';
 import { type MingoTour, useMingoTour } from './use-mingo-tour';
 
 const { skipUser, skipUserInBackground, trackDashboardActivity } = vi.hoisted(() => ({
@@ -36,7 +37,6 @@ vi.mock('@/app/(auth)/auth/stores/auth-store', () => ({
 }));
 vi.mock('@/app/hooks/use-feature-flag', () => ({ useFeatureFlag: () => false }));
 vi.mock('@/app/(app)/setup/lib/tour-state', () => ({ useTourState: () => null }));
-vi.mock('@/app/(app)/setup/hooks/use-first-device-enrollment', () => ({ fetchFirstDevice: vi.fn() }));
 vi.mock('@/graphql/onboarding/use-onboarding-mutations', () => ({
   useOnboardingMutations: () => ({
     completeUserStepInBackground: vi.fn(),
@@ -51,15 +51,32 @@ vi.mock('@/lib/analytics', async importOriginal => ({
   ...(await importOriginal<object>()),
   trackDashboardActivity,
 }));
-// The block and the dialog as their buttons: what is pinned here is the hook's wiring.
+// The block and the dialog as their buttons: what is pinned here is the hook's wiring. "Check my device" is the
+// first chip, about the first device, pressed with the device the block resolved or without one.
 vi.mock('./getting-started-block', () => ({
-  GettingStartedBlock: ({ onSkip, onClose }: { onSkip: () => void; onClose: () => void }) => (
+  GettingStartedBlock: ({
+    onSkip,
+    onClose,
+    onAction,
+    steps,
+  }: {
+    onSkip: () => void;
+    onClose: () => void;
+    onAction: (step: TourStep, action: TourAction, device: TourDevice | null) => boolean;
+    steps: readonly TourStep[];
+  }) => (
     <>
       <button type="button" onClick={onSkip}>
         Skip Onboarding
       </button>
       <button type="button" onClick={onClose}>
         Close
+      </button>
+      <button type="button" onClick={() => onAction(steps[0], steps[0].actions[0], { mentionId: 'm-1', name: 'mac' })}>
+        Check my device
+      </button>
+      <button type="button" onClick={() => onAction(steps[0], steps[0].actions[0], null)}>
+        Check my device, no device
       </button>
     </>
   ),
@@ -300,5 +317,36 @@ describe("useMingoTour - the block's ×", () => {
       { onScreen: false },
     );
     expect(tour.aboveComposer).toBeNull();
+  });
+});
+
+describe('useMingoTour - a chip about the first device', () => {
+  const click = (text: string) =>
+    act(() =>
+      [...container.querySelectorAll('button')]
+        .find(button => button.textContent?.trim() === text)
+        ?.dispatchEvent(new MouseEvent('click', { bubbles: true })),
+    );
+
+  it('sends it naming the device by its record link, never "my device"', async () => {
+    useOnboardingStore.getState().setUser(progress());
+    const state = renderTour(vi.fn(async () => {}));
+    vi.mocked(state.sendMessage).mockResolvedValue(true);
+
+    click('Check my device');
+    await act(async () => {});
+    expect(state.sendMessage).toHaveBeenCalledTimes(1);
+    const sent = vi.mocked(state.sendMessage).mock.calls[0][0];
+    expect(sent).toContain('[mac](record://device/m-1)');
+    expect(sent).not.toContain('my device');
+  });
+
+  it('sends nothing without the device', async () => {
+    useOnboardingStore.getState().setUser(progress());
+    const state = renderTour(vi.fn(async () => {}));
+
+    click('Check my device, no device');
+    await act(async () => {});
+    expect(state.sendMessage).not.toHaveBeenCalled();
   });
 });

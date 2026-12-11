@@ -6,9 +6,10 @@ import { Alert, Button } from '@flamingo-stack/openframe-frontend-core/component
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import type { OSPlatformId } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useCopyToClipboard } from '@/app/hooks/use-copy-to-clipboard';
-import { useInstallCommand } from '../hooks/use-install-command';
+import { secretUnavailableToast, useInstallCommand } from '../hooks/use-install-command';
 import type { Device } from '../types/device.types';
 import { normalizeDevicePlatform } from '../utils/device-command-utils';
+import { RegistrationSecretError } from './registration-secret-error';
 
 /**
  * "OpenFrame client is outdated" on the device page, with the install command that updates it.
@@ -39,7 +40,7 @@ function OutdatedClientReinstall({ organizationId, platform }: OutdatedClientRei
   const { toast } = useToast();
   // No tags and no remote access mode: a re-install keeps what the device has, and the server
   // would add a tag the command repeats as a second assignment.
-  const { command, initialKey, secretError, rotateMachineId } = useInstallCommand({
+  const { command, secretStatus, retrySecret, rotateMachineId } = useInstallCommand({
     organizationId,
     platform,
     reinstall: true,
@@ -56,12 +57,8 @@ function OutdatedClientReinstall({ organizationId, platform }: OutdatedClientRei
   });
 
   const copyWith = (copy: (text: string) => Promise<void>) => {
-    if (!initialKey) {
-      toast({
-        title: 'Secret unavailable',
-        description: secretError ? 'Registration secret could not be loaded' : 'Registration secret not loaded yet',
-        variant: 'destructive',
-      });
+    if (secretStatus !== 'ready') {
+      toast(secretUnavailableToast(secretStatus));
       return;
     }
     void copy(command);
@@ -87,15 +84,18 @@ function OutdatedClientReinstall({ organizationId, platform }: OutdatedClientRei
           </p>
         </div>
       </Alert>
-      <CommandBox
-        title="OpenFrame Installation Script"
-        command={command}
-        // A failed read is not a pending one: the box then shows the command, which copies nothing without its key.
-        loading={!initialKey && !secretError}
-        onCopy={() => copyWith(copyBoxCommand)}
-        copyAriaLabel="Copy installation script"
-        commandClassName="text-ods-accent"
-      />
+      {secretStatus === 'failed' ? (
+        <RegistrationSecretError onRetry={retrySecret} />
+      ) : (
+        <CommandBox
+          title="OpenFrame Installation Script"
+          command={command}
+          loading={secretStatus === 'loading'}
+          onCopy={() => copyWith(copyBoxCommand)}
+          copyAriaLabel="Copy installation script"
+          commandClassName="text-ods-accent"
+        />
+      )}
       <Button
         type="button"
         variant="outline"

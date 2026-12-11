@@ -5,6 +5,7 @@
  * - the rows never depend on the directory: they are asked for at once and a failing count cannot strand them
  * - a table does not change shape under its rows on the common path, and rows are never pulled away once drawn
  * - USER and SOURCES filters in the address apply only where their columns are drawn, and can always be cleared there
+ * - a tenant whose only devices are PENDING gets the pending state, never "No devices connected" (CU-17tkuw6edqb)
  */
 
 import { act } from 'react';
@@ -25,15 +26,23 @@ const env = vi.hoisted(() => ({
   listOut: null as Promise<void> | null,
   /** Set to answer the list with no devices. */
   noDevices: false,
-  fleetFacets: {
-    statuses: [{ value: 'ONLINE', label: 'Online', count: 1 }],
-    deviceTypes: [],
-    osTypes: [{ value: 'WINDOWS', label: 'Windows', count: 1 }],
-    organizationIds: [{ value: 'o1', label: 'Org', count: 1 }],
-    tagKeys: [],
-    filteredCount: 1,
-  },
+  fleetFacets: null as unknown as Record<string, unknown>,
+  /** Set to fail the fleet facet query: the panel is drawn without facets. */
+  facetsFail: false,
+  /** The facets' silent refetch (`useRefetchDeviceFilters`), the auto-refresh tick's on an empty page. */
+  refetchFacets: async (): Promise<void> => undefined,
+  /** The auto-refresh tick's refetch, as the panel last handed it to the timer. */
+  tick: null as (() => Promise<unknown>) | null,
 }));
+
+const FLEET_FACETS = {
+  statuses: [{ value: 'ONLINE', label: 'Online', count: 1 }],
+  deviceTypes: [],
+  osTypes: [{ value: 'WINDOWS', label: 'Windows', count: 1 }],
+  organizationIds: [{ value: 'o1', label: 'Org', count: 1 }],
+  tagKeys: [],
+  filteredCount: 1,
+};
 
 vi.mock('@/lib/runtime-config', async importOriginal => {
   const actual = await importOriginal<{ runtimeEnv: object }>();
@@ -71,8 +80,25 @@ vi.mock('@/app/(app)/devices/hooks/v1/use-devices-v1', () => ({
   useDevicesV1: (filters: Record<string, unknown>) => fakeList('main', filters),
 }));
 vi.mock('@/app/(app)/devices/hooks/use-device-filters', () => ({
-  useDeviceFilters: () => env.fleetFacets,
+  useDeviceFilters: () => {
+    if (env.facetsFail) throw new Error('facets failed');
+    return env.fleetFacets;
+  },
+  useRefetchDeviceFilters: () => env.refetchFacets,
 }));
+// The real timer, with the refetch it is handed kept, so a test can run a tick without waiting for one.
+vi.mock('@/app/hooks/use-auto-refresh', async importOriginal => {
+  const actual = await importOriginal<{
+    useAutoRefresh: (options: { refetch?: () => Promise<unknown> }) => unknown;
+  }>();
+  return {
+    ...actual,
+    useAutoRefresh: (options: { refetch?: () => Promise<unknown> }) => {
+      if (options.refetch) env.tick = options.refetch;
+      return actual.useAutoRefresh(options);
+    },
+  };
+});
 // The pager row's auto-refresh (30s by default) waits for the subscription's answer: no guard is mounted here.
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
 vi.mock('@/app/(app)/devices/components/device-actions-dropdown', () => ({ DeviceActionsDropdown: () => null }));
@@ -165,6 +191,10 @@ describe('DevicesPanel and the directory gate', () => {
     env.listsAsked = [];
     env.listOut = null;
     env.noDevices = false;
+    env.fleetFacets = FLEET_FACETS;
+    env.facetsFail = false;
+    env.refetchFacets = async () => undefined;
+    env.tick = null;
     const Observer = class {
       observe() {}
       unobserve() {}
@@ -489,6 +519,128 @@ describe('DevicesPanel and the directory gate', () => {
     expect(text()).toContain('host-1');
     expect(text()).not.toContain('USER');
     expect(env.listFilters.at(-1)).not.toHaveProperty('userLinks');
+  });
+
+  describe.each([
+    ['Tenant Management Phase 2', true],
+    ["main's", false],
+  ])('a tenant whose only devices are PENDING, %s panel (CU-17tkuw6edqb)', (_panel, v2) => {
+    const flags = () =>
+      useFeatureFlagsStore.getState().setFlags([
+        { name: 'tenant-management', enabled: true },
+        { name: 'tenant-management-v2', enabled: v2 },
+      ]);
+    const withPending = (count: number) => ({
+      ...FLEET_FACETS,
+      statuses: [
+        { value: 'PENDING', label: 'Pending', count },
+        { value: 'MANAGED', label: 'Managed', count: 0 },
+      ],
+    });
+    const props = (): DevicesPanelProps => ({
+      emptyState: <div>No devices yet</div>,
+      pendingEmptyState: count => <div>{`${count} still connecting`}</div>,
+    });
+    /** The header's Add Device button is the accented one (`buildDevicePanelActions`'s `accent`). */
+    const addDeviceAccented = () => {
+      const button = [...container.querySelectorAll('button, a')].find(node =>
+        node.textContent?.includes('Add Device'),
+      );
+      expect(button).toBeDefined();
+      return button?.querySelector('.text-ods-text-on-accent') !== null;
+    };
+
+    beforeEach(() => {
+      env.noDevices = true;
+    });
+
+    it('draws the pending state with their count, not the empty state, and no accented Add Device', async () => {
+      env.fleetFacets = withPending(2);
+      flags();
+      render(props());
+      await settle();
+      expect(text()).toContain('2 still connecting');
+      expect(text()).not.toContain('No devices yet');
+      expect(addDeviceAccented()).toBe(false);
+    });
+
+    it('keeps the empty state and its accented Add Device where the tenant has no PENDING device', async () => {
+      env.fleetFacets = withPending(0);
+      flags();
+      render(props());
+      await settle();
+      expect(text()).toContain('No devices yet');
+      expect(text()).not.toContain('still connecting');
+      expect(addDeviceAccented()).toBe(true);
+    });
+
+    it('keeps the empty state when the facet query fails: the count is unknown', async () => {
+      env.facetsFail = true;
+      flags();
+      render(props());
+      await settle();
+      expect(text()).toContain('No devices yet');
+      expect(text()).not.toContain('still connecting');
+    });
+
+    it('keeps the empty state where the host draws no pending state (the Trash, a customer tab)', async () => {
+      env.fleetFacets = withPending(2);
+      flags();
+      render({ emptyState: <div>No devices yet</div> });
+      await settle();
+      expect(text()).toContain('No devices yet');
+    });
+
+    it('draws neither, but the toolbar, when a filter in the address matches nothing', async () => {
+      setAddress('?osTypes=WINDOWS');
+      env.fleetFacets = withPending(2);
+      flags();
+      render(props());
+      await settle();
+      expect(text()).not.toContain('still connecting');
+      expect(text()).not.toContain('No devices yet');
+      expect(funnels()).toContain('Filter by OS');
+    });
+
+    it('turns "No devices connected" into the pending state on the tick after a device registers', async () => {
+      env.fleetFacets = withPending(0);
+      let facetReads = 0;
+      env.refetchFacets = async () => {
+        facetReads += 1;
+        env.fleetFacets = withPending(1);
+      };
+      flags();
+      render(props());
+      await settle();
+      expect(text()).toContain('No devices yet');
+
+      await act(async () => {
+        await env.tick?.();
+      });
+      // The refetched facets land in the store, which draws the panel again.
+      render(props());
+      await settle();
+      expect(facetReads).toBe(1);
+      expect(text()).toContain('1 still connecting');
+      expect(text()).not.toContain('No devices yet');
+    });
+
+    it('reads only the page on the tick of a list with rows', async () => {
+      env.noDevices = false;
+      let facetReads = 0;
+      env.refetchFacets = async () => {
+        facetReads += 1;
+      };
+      flags();
+      render(props());
+      await settle();
+      expect(text()).toContain('host-1');
+      await act(async () => {
+        await env.tick?.();
+      });
+      expect(env.tick).not.toBeNull();
+      expect(facetReads).toBe(0);
+    });
   });
 
   describe('the grid table (`tableLayout`)', () => {

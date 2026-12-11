@@ -11,7 +11,11 @@ import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { type ReactNode, useState } from 'react';
 import { useGettingStartedView } from './getting-started-view';
-import type { TourAction, TourStep, TourStepId } from './tour-steps';
+import { needsDevice, type TourAction, type TourDevice, type TourStep, type TourStepId } from './tour-steps';
+import { useTourDevice } from './use-tour-device';
+
+/** Under the "try asking" chips while the ones about the first device wait for it (`useTourDevice`). */
+export const TOUR_DEVICE_HINT = 'Available once your device is connected';
 
 /**
  * A chip under a disabled fieldset: the lib's disabled `Tag` look. The chip
@@ -85,10 +89,12 @@ export interface GettingStartedBlockProps {
   steps: readonly TourStep[];
   doneStepIds: ReadonlySet<TourStepId>;
   /**
-   * A "try asking" chip: send its prompt and open its section. False when
-   * the chip was refused (the chat is busy): the step stays open.
+   * A "try asking" chip: send its prompt and open its section. `device` is the
+   * workspace's first device, which a chip about it is offered only with (null
+   * for the others until it resolves). False when the chip was refused (the
+   * chat is busy): the step stays open.
    */
-  onAction: (step: TourStep, action: TourAction) => boolean;
+  onAction: (step: TourStep, action: TourAction, device: TourDevice | null) => boolean;
   /** "Finish tour", offered on the last step. */
   onFinish: () => void;
   /** "Skip Onboarding", offered in the title row whatever the shape and the step. */
@@ -164,8 +170,13 @@ export function GettingStartedBlock({
     setPickedId(id);
   };
 
+  // The chips about the first device wait for it; it is asked for again only while such a step is open.
+  const openHasDeviceChips = !folded && (steps.find(step => step.id === openId)?.actions.some(needsDevice) ?? false);
+  const tourDevice = useTourDevice(openHasDeviceChips);
+  const device = tourDevice.status === 'ready' ? tourDevice.device : null;
+
   const handleAction = (step: TourStep, action: TourAction) => {
-    if (busy || !onAction(step, action)) return;
+    if (busy || (needsDevice(action) && !device) || !onAction(step, action, device)) return;
     setPickedId(undefined);
     setFolded(true);
   };
@@ -302,17 +313,32 @@ export function GettingStartedBlock({
                         Mingo is answering…
                       </p>
                     )}
+                    {!device && step.actions.some(needsDevice) && (
+                      <p id={`${panelId}-device`} className="text-ods-text-secondary text-h6">
+                        {TOUR_DEVICE_HINT}
+                      </p>
+                    )}
                     <ul className="flex flex-col items-start gap-[var(--spacing-system-xxs)]">
-                      {step.actions.map(action => (
-                        <li key={action.id} className="max-w-full">
-                          <QuickActionChipButton
-                            label={action.label}
-                            icon={<action.Icon size={16} className="text-ods-flamingo-cyan" />}
-                            onSelect={() => handleAction(step, action)}
-                            className={DISABLED_CHIP}
-                          />
-                        </li>
-                      ))}
+                      {step.actions.map(action => {
+                        const waits = needsDevice(action) && !device;
+                        return (
+                          <li key={action.id} className="max-w-full">
+                            {/* A chip about the first device is disabled, as a busy chat disables them all, until the device resolves. */}
+                            <fieldset
+                              disabled={waits}
+                              aria-describedby={waits ? `${panelId}-device` : undefined}
+                              className="group m-0 min-w-0 border-0 p-0"
+                            >
+                              <QuickActionChipButton
+                                label={action.label}
+                                icon={<action.Icon size={16} className="text-ods-flamingo-cyan" />}
+                                onSelect={() => handleAction(step, action)}
+                                className={DISABLED_CHIP}
+                              />
+                            </fieldset>
+                          </li>
+                        );
+                      })}
                     </ul>
                   </fieldset>
                   {/* Not a prompt, so it stays live while Mingo answers. */}

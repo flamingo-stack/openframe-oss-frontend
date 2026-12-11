@@ -350,7 +350,8 @@ export function stripNotificationMarkup(text: string): string {
       .replace(/<[^>]+>/g, '') // HTML tags
       .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1') // images -> alt text
       .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1') // links -> label
-      .replace(/(\*{1,3}|_{1,3}|~~)(\S(?:.*?\S)?)\1/g, '$2') // bold / italic / strikethrough
+      // Bold / italic / strikethrough; an underscore counts at a word's edges only, so an address keeps its own.
+      .replace(/(\*{1,3}|~~)(\S(?:.*?\S)?)\1|(?<![\p{L}\p{N}_])(_{1,3})(\S(?:.*?\S)?)\3(?![\p{L}\p{N}_])/gu, '$2$4')
       .replace(/`{1,3}([^`]*)`{1,3}/g, '$1') // inline / fenced code
       .replace(/^[^\S\n]{0,3}#{1,6}[^\S\n]+/gm, '') // headings
       .replace(/[^\S\n]#{2,6}[^\S\n]+/g, ' ') // stray mid-line heading markers ("text. ## Summary"); 2+ hashes so "#238" survives
