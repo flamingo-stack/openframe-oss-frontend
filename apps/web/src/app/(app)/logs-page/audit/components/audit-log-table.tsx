@@ -69,7 +69,7 @@ export interface AuditLogTableProps {
    * event and nothing narrows the list (a place may then leave the list out).
    */
   onRead: (nodes: readonly auditRow_event$key[], tenantName: string | null, empty: boolean) => void;
-  /** A place's list (`AuditListPlace`): its columns only, its own height (no inner scroll), no gear. */
+  /** A place's list (`AuditListPlace`): its columns only, its own height (no inner scroll), no gear, no auto-refresh. */
   place?: AuditListPlace;
 }
 
@@ -105,7 +105,8 @@ function AuditLogReader(props: AuditLogTableProps) {
   const loading = useLoadingScope();
   const waiting = useLoadingPagedTable(AUDIT_PARAM_PREFIX);
   // In a loading scope it draws itself with no data and runs no read: the same table, its rows and range drawing
-  // themselves, the funnels drawn (inert), the pager drawn, waiting, and the auto-refresh picker on the URL's interval.
+  // themselves, the funnels drawn (inert), the pager drawn, waiting, and the whole log's auto-refresh picker on the
+  // URL's interval (a place's list has none).
   if (loading) {
     return (
       <LiveTable
@@ -115,7 +116,7 @@ function AuditLogReader(props: AuditLogTableProps) {
         {...tableFrame(props.place)}
         itemName="result"
         pager={waiting.pager}
-        refresh={waiting.refresh}
+        refresh={props.place ? undefined : waiting.refresh}
       />
     );
   }
@@ -142,13 +143,15 @@ function AuditLogLive({
   const { edges, pageInfo } = data.auditEvents;
   const tenantName = data.tenantInfo?.name ?? null;
   // Auto-refresh as on Logs (30 s by default, the interval at `auditRefresh`; design doc audit-trail, 8 Dec). Each read
-  // of the first page is an "Audit log viewed" event, which BE keeps to one an hour per person.
+  // of the first page is an "Audit log viewed" event, which BE keeps to one an hour per person. A place's list (a
+  // device's Activity, a recording's section) has no auto-refresh and no picker: the prototype's 30 s is left out there.
   const paged = usePagedTable({
     pager,
     pageInfo,
     rowCount: edges.length,
     prefix: AUDIT_PARAM_PREFIX,
     refetch,
+    autoRefresh: !place,
     isPending,
   });
 
@@ -189,7 +192,7 @@ function AuditLogLive({
       }
       rowHref={(row: AuditRow) => (row.eventId ? routes.logs.auditEvent(row.eventId) : null)}
       pager={paged.pager}
-      refresh={paged.refresh}
+      refresh={place ? undefined : paged.refresh}
     />
   );
 }

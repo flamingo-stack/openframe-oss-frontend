@@ -514,6 +514,22 @@ describe('auto-refresh', () => {
     expect(reads()).toHaveLength(1);
     expect(pagerRow()).toContain('Off');
   });
+
+  it("leaves a place's list alone: a device's Activity has no picker and reads nothing more", async () => {
+    fakeRefreshTimers();
+    subscription.open = true;
+    await render(<AuditLogList place={deviceAuditPlace('7e2d9f84-72a7-40a3-9e88-1dfdf7772301')} />);
+
+    expect(pagerRow()).toContain('1–2 results');
+    expect(pagerRow()).not.toContain('30s');
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5 * 60_000);
+    });
+    await settle();
+
+    expect(reads()).toHaveLength(1);
+  });
 });
 
 /**
