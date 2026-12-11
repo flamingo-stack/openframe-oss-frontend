@@ -36,7 +36,7 @@ interface UseSaveMailboxArgs {
   /** Null while the mailbox is read: Save is locked and does nothing. */
   mailboxId: string | null;
   form: UseFormReturn<MailboxSettingsFormData>;
-  /** The Block list as read when the page opened. */
+  /** The Block list as read so far: a page loaded later is added at its end. */
   storedEntries: readonly StoredBlockListEntry[];
 }
 
@@ -50,8 +50,10 @@ export function useSaveMailbox({ mailboxId, form, storedEntries }: UseSaveMailbo
   const router = useRouter();
   const [commitUpdate, isUpdating] = useMutation<UpdateMutationType>(updateMutation);
   const blockList = useBlockListMutations(mailboxId ?? '');
-  // What the Block list holds on the server, as of the last read or save: a save sends the difference.
-  const [stored, setStored] = useState(storedEntries);
+  const [lastSave, setLastSave] = useState({ stored: storedEntries, loaded: storedEntries.length });
+  // What the Block list holds on the server, of the pages read: as the last save left it, then the pages read since. A
+  // save sends the difference.
+  const stored = [...lastSave.stored, ...storedEntries.slice(lastSave.loaded)];
   const [isSavingBlockList, setSavingBlockList] = useState(false);
 
   const fail = (description: string) => {
@@ -64,7 +66,7 @@ export function useSaveMailbox({ mailboxId, form, storedEntries }: UseSaveMailbo
     setSavingBlockList(false);
     // The details page reads one page of the list: whatever this save added or removed, it reads that page again.
     markListChanged('emailBlockList');
-    setStored(result.stored);
+    setLastSave({ stored: result.stored, loaded: storedEntries.length });
     form.setValue('blockList', result.rows);
     for (const { index, message } of result.rowErrors) form.setError(`blockList.${index}.value`, { message });
     if (result.error) {
