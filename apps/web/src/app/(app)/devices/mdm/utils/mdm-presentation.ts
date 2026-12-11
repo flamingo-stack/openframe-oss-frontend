@@ -16,8 +16,8 @@ const WIPED_CAPTION = "Can't reach a wiped device.";
 
 /**
  * The MDM card's value on the MDM tab, plain text. A lock or wipe that is only sent still reads Enrolled: its banner
- * carries it. Null where the tab has no card: the enrolling and not-supported empty states, and the statuses with no
- * design.
+ * carries it. Null where the tab has no card: the enrolling, enrollment-failed and not-supported empty states, and the
+ * statuses with no design.
  */
 const CARD_STATUS = {
   [MdmStatus.ENROLLED]: 'Enrolled',
@@ -26,6 +26,7 @@ const CARD_STATUS = {
   [MdmStatus.LOCKED]: 'Locked',
   [MdmStatus.WIPED]: 'Wiped',
   [MdmStatus.PENDING]: null,
+  [MdmStatus.ENROLLMENT_FAILED]: null,
   [MdmStatus.NOT_SUPPORTED]: null,
   [MdmStatus.OTHER_MDM]: null,
   [MdmStatus.LEAVING]: null,

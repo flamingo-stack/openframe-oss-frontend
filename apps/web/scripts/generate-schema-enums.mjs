@@ -30,7 +30,7 @@ const OUT_PATH = resolve(ROOT, 'src/generated/schema-enums.ts');
 const sdl = readFileSync(SCHEMA_PATH, 'utf-8');
 const doc = parse(sdl);
 
-// The backend writes some enums as `extend enum` (mdm.graphqls adds phone platforms to OsType). An introspected
+// The backend can write an enum as `extend enum` (mdm.graphqls did for OsType until oss-lib #3424). An introspected
 // schema has them merged in, but a hand-pasted one keeps the extension, whose values this script would drop
 // while relay-compiler still types them.
 const extensions = doc.definitions.filter(d => d.kind === 'EnumTypeExtension').map(d => d.name.value);
