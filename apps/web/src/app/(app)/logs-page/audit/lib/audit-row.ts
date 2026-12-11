@@ -25,10 +25,12 @@ export const auditRowFragment = graphql`
     parentEventId
     hasFailures
     organizationId
+    organizationName
     organization {
       name
     }
     deviceId
+    deviceName
     device {
       displayName
       hostname
@@ -60,7 +62,7 @@ export interface AuditRow {
   actorTypeCode?: string;
   actor?: AuditActorDisplay;
   actorEmail?: string | null;
-  /** The device's name as it is now, else its id. */
+  /** The device's name as it is now; once it is deleted, its name at the time of the event, else its id. */
   device?: string | null;
   sourceIp?: string | null;
   originTool?: string | null;
@@ -72,8 +74,8 @@ export interface AuditRow {
   /** What it was done to: its name at the time, else its id. */
   target?: string | null;
   /**
-   * The customer as it is now, its id once it no longer exists, or the tenant's own organization for an event of no
-   * customer.
+   * The customer as it is now; once it is deleted, its name at the time of the event, else its id; the tenant's own
+   * organization for an event of no customer.
    */
   customer?: string | null;
 }
@@ -119,9 +121,10 @@ export function toAuditRow(ref: auditRow_event$key, tenantName: string | null | 
       actorEmail: node.actorEmail,
       onBehalfOfName: node.onBehalfOfName,
       device,
+      deviceName: node.deviceName,
     }),
     actorEmail: clean(node.actorEmail),
-    device: auditDeviceText({ device, deviceId: node.deviceId }),
+    device: auditDeviceText({ device, deviceName: node.deviceName, deviceId: node.deviceId }),
     sourceIp: clean(node.sourceIp),
     originTool: originToolLabel(node.originTool),
     correlationId: clean(node.correlationId),
@@ -157,7 +160,7 @@ export function rememberRowLabels(known: AuditRowLabels, refs: readonly auditRow
     const node = readInlineData(auditRowFragment, ref);
     const action = add(next.action, node.action, node.actionLabel);
     const target = add(next.target, node.targetType, node.targetTypeLabel);
-    const customer = add(next.customer, node.organizationId, node.organization?.name);
+    const customer = add(next.customer, node.organizationId, clean(node.organization?.name) ?? node.organizationName);
     if (action !== next.action || target !== next.target || customer !== next.customer) {
       next = { action, target, customer };
     }

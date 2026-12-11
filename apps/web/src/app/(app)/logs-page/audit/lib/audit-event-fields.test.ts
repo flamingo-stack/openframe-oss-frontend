@@ -53,7 +53,14 @@ describe('auditFullRecord', () => {
       changes: { status: { before: 'A', after: 'B' } },
     });
     const keys = Object.keys(record);
-    expect(keys).toHaveLength(30);
+    expect(keys).toHaveLength(32);
+    // The names the record keeps, each after its id, as the backend orders them.
+    expect(keys.slice(keys.indexOf('organizationId'), keys.indexOf('organizationId') + 4)).toEqual([
+      'organizationId',
+      'organizationName',
+      'deviceId',
+      'deviceName',
+    ]);
     expect(keys.slice(0, 4)).toEqual(['eventId', 'schemaVersion', 'occurredAt', 'action']);
     expect(keys.at(-1)).toBe('changes');
     expect(record.eventId).toBe('ev-1');
@@ -97,9 +104,17 @@ describe('stepsBackToAuditList', () => {
     expect(stepsBackToAuditList([list, event('a'), event('b'), event('c')], 3)).toBe(3);
   });
 
-  it('is nothing when the page behind is not the Audit log tab', () => {
+  it("goes back to a device's Activity and to a recording, with their ticks and page", () => {
+    const activity = at('/devices/details/?id=m-1&tab=activity&auditActor=MINGO&auditCursor=c-2');
+    const recording = at('/devices/details/remote-session/?id=rec-1&auditOutcome=FAILURE');
+    expect(stepsBackToAuditList([at('/devices/'), activity, event('a')], 2)).toBe(1);
+    expect(stepsBackToAuditList([recording, event('a'), event('b')], 2)).toBe(2);
+  });
+
+  it('is nothing when the page behind has no audit list', () => {
     expect(stepsBackToAuditList([at('/logs-page/'), event('a')], 1)).toBeNull();
     expect(stepsBackToAuditList([list, at('/devices/details/?id=m-1'), event('a')], 2)).toBeNull();
+    expect(stepsBackToAuditList([list, at('/devices/details/?id=m-1&tab=remote-sessions'), event('a')], 2)).toBeNull();
     expect(stepsBackToAuditList([event('a')], 0)).toBeNull();
     expect(stepsBackToAuditList([{ url: null }, event('a')], 1)).toBeNull();
   });

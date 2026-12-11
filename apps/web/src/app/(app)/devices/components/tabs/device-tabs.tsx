@@ -12,6 +12,7 @@ import {
   HardDrivesIcon,
   Hierarchy02Icon,
   Menu02Icon,
+  ShieldCheckIcon,
   ShieldIcon,
   TagIcon,
   TerminalBrowserIcon,
@@ -26,11 +27,13 @@ import { useTenantManagementV2Gate } from '@/app/(app)/cloud-tenant-management/c
 import { useIncidentsGate } from '@/app/(app)/incidents/hooks/use-incidents-gate';
 import { AssignedArticlesTab } from '@/app/(app)/knowledge-base/components/assigned-articles/assigned-articles-tab';
 import { deviceArticlesTarget } from '@/app/(app)/knowledge-base/components/assigned-articles/assigned-articles-target';
+import { useAuditLogGate } from '@/app/hooks/use-audit-log-gate';
 import { type TableLayout, tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import type { FeatureFlagGate } from '@/lib/feature-flags';
 import type { DeviceDetailTab } from '@/lib/routes';
 import { useSessionRecordingsGate } from '../../hooks/use-session-recordings-gate';
 import type { Device } from '../../types/device.types';
+import { ActivityTab } from './activity-tab';
 import { AgentsTab } from './agents-tab';
 import { DeviceLogsTab } from './device-logs/device-logs-tab';
 import { DirectoryTab } from './directory-tab';
@@ -167,6 +170,7 @@ const DEVICE_LOGS_TAB_ID = 'device-logs' satisfies DeviceDetailTab;
 const DIRECTORY_TAB_ID = 'directory' satisfies DeviceDetailTab;
 const USERS_TAB_ID = 'users' satisfies DeviceDetailTab;
 const LOCAL_ACCOUNTS_TAB_ID = 'local-accounts' satisfies DeviceDetailTab;
+const ACTIVITY_TAB_ID = 'activity' satisfies DeviceDetailTab;
 
 /** Every tab, gated ones included — `useDeviceTabs` narrows it to the visible set. */
 export const ALL_DEVICE_TABS: TabItem[] = [
@@ -283,6 +287,14 @@ export const ALL_DEVICE_TABS: TabItem[] = [
     icon: BookBookmarkIcon,
     component: ArticlesTab,
   },
+  {
+    id: ACTIVITY_TAB_ID,
+    label: 'Activity',
+    icon: ShieldCheckIcon,
+    // The audit trail's new tab, last (design doc #56): the stamp says so until it is a familiar one.
+    badge: 'New',
+    component: ActivityTab,
+  },
 ];
 
 /**
@@ -294,17 +306,21 @@ export const ALL_DEVICE_TABS: TabItem[] = [
  * are read it is absent and a link to it falls back to Overview, and once phase 2
  * is on it keeps its place while the synced-connection count is out. Users (the
  * directory's users) goes with it. Local Accounts, the machine's own accounts, is
- * always shown under that name.
+ * always shown under that name. Activity is the audit log's (`useAuditLogGate`), off
+ * for most tenants: absent while the gate is read (a link to it opens Overview, then
+ * Activity once the gate says on), never drawn as a placeholder.
  */
 export function useDeviceTabs(directoryGate: FeatureFlagGate): TabItem[] {
   const recordingsGate = useSessionRecordingsGate();
   const incidentsGate = useIncidentsGate();
+  const auditGate = useAuditLogGate();
   const phase2 = useTenantManagementV2Gate();
   const hasDirectory = phase2 === 'on' && directoryGate !== 'off';
   return ALL_DEVICE_TABS.filter(
     tab =>
       (tab.id !== REMOTE_SESSIONS_TAB_ID || recordingsGate !== 'off') &&
       (tab.id !== INCIDENTS_TAB_ID || incidentsGate !== 'off') &&
+      (tab.id !== ACTIVITY_TAB_ID || auditGate === 'on') &&
       ((tab.id !== DIRECTORY_TAB_ID && tab.id !== USERS_TAB_ID) || hasDirectory),
   );
 }

@@ -31,6 +31,7 @@ import { initiatorName } from '../../shared/utils/execution-helpers';
 import { platformsToIds, shellToId } from '../../shared/utils/script-mappers';
 import { useScriptArchive } from '../hooks/use-script-archive';
 import { DETAIL_TABS, SCRIPT_DEFAULT_TAB, scriptTabBody } from './script-detail-tabs';
+import { SCRIPT_DETAILS_TITLE } from './script-details-title';
 import { ScriptSummaryCard } from './script-summary-card';
 
 interface ScriptDetailsViewProps {
@@ -177,7 +178,7 @@ function ScriptHeaderView({ scriptId, script }: ScriptDetailsViewProps & { scrip
 
   return (
     <TitleBlock
-      title="Script Details"
+      title={SCRIPT_DETAILS_TITLE}
       titleAdornment={isArchived ? <Tag label="Archived" variant="grey" /> : undefined}
       backButton={{ label: 'Back', onClick: handleBack }}
       actions={actions}

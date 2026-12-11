@@ -129,6 +129,15 @@ to discover against, are out of scope for this shell.
   lives there. Companion-app links (`APP_LINK_SCHEMES`: `openframe-chat://`, Fae's
   "Open Fae") are handed to the OS, which opens the app that claims the scheme.
   Other schemes are blocked.
+- **An event reaches the window it names because the page asks for it.** Tauri
+  hands an `emit_to(label, …)` event to every page listener registered with no
+  target, in any window. The page registers each listener for its own window's
+  label (`tauriEventApi` in `apps/web/src/lib/native-shell.ts`), so an event
+  emitted to `MAIN_LABEL` stays in the main window; one every window needs is
+  emitted to each of them (`emit_token_update`). On macOS a child's `listen`,
+  like its `invoke`, arrives labelled `main` (see Capabilities below), so Tauri
+  files its listeners in the main webview and the child hears none of these
+  events, scoped or not.
 - **No white flash.** Windows are created hidden with a dark background colour and
   revealed on `PageLoadEvent::Finished`, with a timer as a safety net.
   `background_color` alone is not enough on macOS, where it is not applied to the

@@ -21,11 +21,13 @@ const targetFragment = graphql`
     targetId
     targetName
     organizationId
+    organizationName
     organization {
       organizationId
       name
     }
     deviceId
+    deviceName
     device {
       machineId
       displayName
@@ -44,12 +46,18 @@ interface LiveEntity {
   href: string;
 }
 
+/** A customer or a device as the record keeps it: its id, and its name at the time of the event (oss-lib #3358). */
+interface StoredEntity {
+  id: string | null | undefined;
+  name: string | null | undefined;
+}
+
 /**
- * A customer or a device on the event: a link to its page while it exists; its stored id and "Deleted" in the
- * secondary tone, with no link, once it is gone (the record keeps only the id). Null when the event has none, so the
- * cell draws its "—".
+ * A customer or a device on the event: a link to its page while it exists. Once it is gone, no link: its name at the
+ * time of the event, else its stored id (an event from before names were kept), and "Deleted" in the secondary tone.
+ * Null when the event has none, so the cell draws its "—".
  */
-function entityValue(storedId: string | null | undefined, live: LiveEntity | null): ReactNode {
+function entityValue(stored: StoredEntity, live: LiveEntity | null): ReactNode {
   if (live) {
     return (
       <Link href={live.href} className={LINK_CLASS}>
@@ -57,11 +65,12 @@ function entityValue(storedId: string | null | undefined, live: LiveEntity | nul
       </Link>
     );
   }
-  const id = storedId?.trim();
+  const id = stored.id?.trim();
   if (!id) return null;
+  const name = stored.name?.trim();
   return (
     <span className="flex min-w-0 items-center gap-[var(--spacing-system-xs)]">
-      <TruncateText mono>{id}</TruncateText>
+      {name ? <TruncateText>{name}</TruncateText> : <TruncateText mono>{id}</TruncateText>}
       <span className="shrink-0 text-ods-text-secondary text-h6">Deleted</span>
     </span>
   );
@@ -85,7 +94,7 @@ export function AuditTargetBlock({ eventRef }: { eventRef: auditTargetBlock_even
           value={
             event
               ? entityValue(
-                  event.organizationId,
+                  { id: event.organizationId, name: event.organizationName },
                   organization
                     ? {
                         name: auditCustomerText(event) ?? organization.organizationId,
@@ -101,7 +110,7 @@ export function AuditTargetBlock({ eventRef }: { eventRef: auditTargetBlock_even
           value={
             event
               ? entityValue(
-                  event.deviceId,
+                  { id: event.deviceId, name: event.deviceName },
                   device
                     ? {
                         name: auditDeviceText(event) ?? device.machineId,

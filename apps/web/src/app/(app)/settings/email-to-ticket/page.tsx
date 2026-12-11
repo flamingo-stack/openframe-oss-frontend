@@ -1,7 +1,8 @@
 'use client';
 
-import { EMAIL_TO_TICKET_TITLE, MailboxesView } from './components/list/mailboxes-view';
+import { MailboxesView } from './components/list/mailboxes-view';
 import { EmailToTicketPageShell } from './components/shared/email-to-ticket-page-shell';
+import { EMAIL_TO_TICKET_TITLE } from './components/shared/email-to-ticket-parents';
 
 export default function EmailToTicketPage() {
   return (
