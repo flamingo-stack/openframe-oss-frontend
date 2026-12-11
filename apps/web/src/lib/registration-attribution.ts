@@ -279,8 +279,10 @@ function readHandoffFbc(): string | undefined {
   return parseFbc(fbc) ? fbc : undefined;
 }
 
-/** The visits and clicks of this page load, recorded (see `visit-attribution.ts`). Safe to call any number of times. */
-/** The login error page names its error in `?ref=`: no code is read there. */
+/**
+ * The visits and clicks of this page load, recorded (see `visit-attribution.ts`). Safe to call any
+ * number of times. The login error page names its error in `?ref=`: no code is read there.
+ */
 function captureVisitOfPage(): void {
   captureVisit({ visitUrls: !isAppShell(), codes: !isLoginErrorPage() });
 }

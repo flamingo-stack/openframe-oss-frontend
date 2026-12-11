@@ -430,7 +430,7 @@ function mergeHandoff(handoff: VisitAttribution): void {
 function readArrival(
   params: URLSearchParams,
   pageLoad: boolean,
-  { visitUrls, codes }: CaptureOptions,
+  { visitUrls, codes }: Required<CaptureOptions>,
 ): VisitFields | undefined {
   const fields: VisitFields = {};
   for (const param of VISIT_SOURCE_PARAMS) {
@@ -487,8 +487,8 @@ let capturedUrls = new Set<string>();
 interface CaptureOptions {
   /** `false` records no referrer or landing page and no direct visit, for a page that is not on the web. */
   visitUrls: boolean;
-  /** `false` reads no code, for a page whose `?ref=` means something else. */
-  codes: boolean;
+  /** `false` reads no code, for a page whose `?ref=` means something else; read by default. */
+  codes?: boolean;
 }
 
 /**
@@ -499,7 +499,7 @@ interface CaptureOptions {
  * reads no code from `?ref=`, for a page that puts something else there (openframe.ai's login
  * error page names its error).
  */
-export function captureVisit({ visitUrls, codes = true }: { visitUrls: boolean; codes?: boolean }): void {
+export function captureVisit({ visitUrls, codes = true }: CaptureOptions): void {
   if (!isBrowser()) return;
   migrateLegacyEntries();
   let href: string;
