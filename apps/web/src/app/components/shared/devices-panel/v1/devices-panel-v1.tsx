@@ -35,6 +35,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { type ReactNode, useCallback, useDeferredValue, useMemo } from 'react';
 import { DeviceActionsDropdown } from '@/app/(app)/devices/components/device-actions-dropdown';
 import { DeviceFacets } from '@/app/(app)/devices/components/device-facets';
+import { useRefetchDeviceFilters } from '@/app/(app)/devices/hooks/use-device-filters';
 import { useOutdatedClientFacet } from '@/app/(app)/devices/hooks/use-outdated-client-facet';
 import { useRowRemoteAccessPolicies } from '@/app/(app)/devices/hooks/use-remote-access-policy';
 import { useDevicesUrlParamsV1 } from '@/app/(app)/devices/hooks/v1/use-devices-url-params-v1';
@@ -54,6 +55,7 @@ import { ContentErrorBoundary } from '../../content-error-boundary';
 import { EMBEDDED_PAGE_OFFSET } from '../../embedded-page';
 import { NO_ITEMS } from '../../no-next-page';
 import { readCursor, StaleCursorBoundary } from '../../stale-cursor-boundary';
+import { devicesEmptyView, pendingDeviceCount, refreshWithFacets } from '../devices-empty-view';
 import { devicesTableGridProps } from '../devices-table-settings';
 import { devicesViewMode } from '../devices-view-mode';
 
@@ -120,6 +122,8 @@ export interface DevicesPanelPropsV1 {
    * page; omit in embedded contexts to keep the inline "no results" message.
    */
   emptyState?: ReactNode;
+  /** The pending state (`DevicesPanelProps.pendingEmptyState`): the tenant's only devices are PENDING. */
+  pendingEmptyState?: (pendingCount: number) => ReactNode;
   /**
    * When true, the tenant has no organizations (customers) to attach a device to.
    * Surfaces an "Add Customer" action and shows a banner prompting the user to add
@@ -148,15 +152,16 @@ function DevicesPanelContent({ panel: props, urlParams, pager, query }: DevicesP
     offersAgentVersion(props),
   );
   const list = useDevicesV1(query.filters, query.search, query.sort, query.page);
+  const refetchFacets = useRefetchDeviceFilters(query.filters);
   const epoch = useDeviceEpoch();
   // One page per read: the pager row, the auto-refresh picker and its timer, and the drop of a cursor the server
-  // ignored (an empty page 2+, e.g. after an edit emptied it).
+  // ignored (an empty page 2+, e.g. after an edit emptied it). An empty page's tick reads the facets too.
   const paged = usePagedTable({
     pager,
     pageInfo: list.pageInfo,
     rowCount: list.rowCount,
     prefix: props.paramPrefix,
-    refetch: list.refetch,
+    refetch: refreshWithFacets(list, refetchFacets),
     isPending: query.isPending,
   });
 
@@ -212,6 +217,7 @@ function DevicesPanelLoaded({ panel, urlParams, list, paged, isNarrowing, device
     className = '',
     embedded = false,
     emptyState,
+    pendingEmptyState,
     noOrganizations = false,
     isCheckingOrganizations = false,
     tableLayout,
@@ -250,13 +256,13 @@ function DevicesPanelLoaded({ panel, urlParams, list, paged, isNarrowing, device
   // clearing a filter that matched nothing flashes the marketing empty state —
   // pulling the toolbar out from under the user — before the rows arrive.
   // "No devices yet" is page 1's to say: an empty LATER page is a cursor about to be dropped.
-  const showEmptyState =
-    !!emptyState &&
-    !isNarrowing &&
-    paged.pager.isFirstPage &&
-    !params.search &&
-    !hasActiveDeviceFilters &&
-    devices.length === 0;
+  // A tenant whose only devices are PENDING gets the pending state instead (`devicesEmptyView`).
+  const pristineEmpty =
+    !isNarrowing && paged.pager.isFirstPage && !params.search && !hasActiveDeviceFilters && devices.length === 0;
+  const pendingCount = pendingDeviceCount(deviceFilters);
+  const emptyView = devicesEmptyView(pristineEmpty, pendingCount, !!pendingEmptyState);
+  const showEmptyState = !!emptyState && emptyView === 'empty';
+  const pendingNode = emptyView === 'pending' && pendingCount !== null ? pendingEmptyState?.(pendingCount) : undefined;
 
   const statusDisplay = useDeviceStatusDisplay();
   const filterColumns = useMemo(() => {
@@ -333,7 +339,7 @@ function DevicesPanelLoaded({ panel, urlParams, list, paged, isNarrowing, device
       onViewModeChange={setViewMode}
       actions={actions}
       noOrganizations={noOrganizations}
-      emptyState={showEmptyState ? emptyState : undefined}
+      emptyState={showEmptyState ? emptyState : pendingNode}
       isNarrowing={isNarrowing}
       devices={devices}
       totalCount={filteredCount}

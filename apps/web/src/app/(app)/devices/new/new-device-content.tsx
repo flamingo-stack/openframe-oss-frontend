@@ -36,8 +36,9 @@ import { AdminPrivilegesWarning } from '../components/admin-privileges-warning';
 import { AntivirusWarning } from '../components/antivirus-warning';
 import { DoctorModeWarning } from '../components/doctor-mode-warning';
 import { MacosFleetRequirementAlert } from '../components/macos-fleet-requirement-alert';
+import { RegistrationSecretError } from '../components/registration-secret-error';
 import { type DeviceOrganizationOption, useDeviceOrganizations } from '../hooks/use-device-organizations';
-import { useInstallCommand } from '../hooks/use-install-command';
+import { secretUnavailableToast, useInstallCommand } from '../hooks/use-install-command';
 import { useRemoteAccessApprovalGate } from '../hooks/use-remote-access-approval-gate';
 import { useOrganizationRemoteAccessPolicy } from '../hooks/use-remote-access-policy';
 import {
@@ -147,7 +148,7 @@ function NewDeviceForm({ orgs, preselectedOrgId }: NewDeviceFormProps) {
     });
   }, [tags]);
 
-  const { command, registerCommand, initialKey, rotateMachineId } = useInstallCommand({
+  const { command, registerCommand, secretStatus, retrySecret, rotateMachineId } = useInstallCommand({
     organizationId,
     platform,
     tags: validTags,
@@ -180,8 +181,8 @@ function NewDeviceForm({ orgs, preselectedOrgId }: NewDeviceFormProps) {
       toast({ title: 'Validation error', description: 'Please select a customer', variant: 'destructive' });
       return false;
     }
-    if (!initialKey) {
-      toast({ title: 'Secret unavailable', description: 'Registration secret not loaded yet', variant: 'destructive' });
+    if (secretStatus !== 'ready') {
+      toast(secretUnavailableToast(secretStatus));
       return false;
     }
     const filledTags = tags.filter(t => t.key);
@@ -204,7 +205,7 @@ function NewDeviceForm({ orgs, preselectedOrgId }: NewDeviceFormProps) {
       return false;
     }
     return true;
-  }, [form, initialKey, tags, toast]);
+  }, [form, secretStatus, tags, toast]);
 
   const { copy: doCopy, copied: commandCopied } = useCopyToClipboard({
     successDescription: 'Command copied to clipboard',
@@ -351,14 +352,21 @@ function NewDeviceForm({ orgs, preselectedOrgId }: NewDeviceFormProps) {
         <TagsEditor tags={tags} onTagsChange={setTags} addLabel="Add Device Tag" />
 
         <div className="flex flex-col gap-[var(--spacing-system-m)]">
+          {/* The script and the register command carry the registration secret: a skeleton until it is read, and
+              in their place, when it could not be, the reason and a retry. The package manager's line needs no key. */}
           {installMethod === 'script' ? (
-            <CommandBox
-              title="OpenFrame Installation Script"
-              command={command}
-              onCopy={copyInstallScript}
-              copyAriaLabel="Copy installation script"
-              commandClassName="text-ods-accent"
-            />
+            secretStatus === 'failed' ? (
+              <RegistrationSecretError onRetry={retrySecret} />
+            ) : (
+              <CommandBox
+                title="OpenFrame Installation Script"
+                command={command}
+                loading={secretStatus === 'loading'}
+                onCopy={copyInstallScript}
+                copyAriaLabel="Copy installation script"
+                commandClassName="text-ods-accent"
+              />
+            )
           ) : (
             <>
               <CommandBox
@@ -368,13 +376,18 @@ function NewDeviceForm({ orgs, preselectedOrgId }: NewDeviceFormProps) {
                 copyAriaLabel="Copy install command"
                 commandClassName="text-ods-accent"
               />
-              <CommandBox
-                title="OpenFrame Register Command"
-                command={registerCommand}
-                onCopy={copyRegisterCommand}
-                copyAriaLabel="Copy register command"
-                commandClassName="text-ods-accent"
-              />
+              {secretStatus === 'failed' ? (
+                <RegistrationSecretError onRetry={retrySecret} />
+              ) : (
+                <CommandBox
+                  title="OpenFrame Register Command"
+                  command={registerCommand}
+                  loading={secretStatus === 'loading'}
+                  onCopy={copyRegisterCommand}
+                  copyAriaLabel="Copy register command"
+                  commandClassName="text-ods-accent"
+                />
+              )}
             </>
           )}
           <Button

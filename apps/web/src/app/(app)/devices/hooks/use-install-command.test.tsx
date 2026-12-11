@@ -14,10 +14,11 @@ import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RemoteAccessMode } from '../types/remote-access';
 import { MACHINE_ID_HEADER } from '../utils/device-command-utils';
-import { useInstallCommand } from './use-install-command';
+import { secretUnavailableToast, useInstallCommand } from './use-install-command';
 
+const secret = vi.hoisted(() => ({ initialKey: 'secret-1', error: null as string | null, refetch: vi.fn() }));
 vi.mock('./use-registration-secret', () => ({
-  useRegistrationSecret: () => ({ initialKey: 'secret-1', isLoading: false, error: null, refetch: vi.fn() }),
+  useRegistrationSecret: () => ({ ...secret, isLoading: false }),
 }));
 
 const logKey = vi.hoisted(() => ({ value: undefined as string | undefined }));
@@ -256,5 +257,46 @@ describe('useInstallCommand log key', () => {
     expect(current().registerCommand).toContain('--initialKey secret-1 --logKey log-1 --orgId org-1');
 
     act(() => root.unmount());
+  });
+});
+
+describe('useInstallCommand registration secret', () => {
+  afterEach(() => {
+    secret.initialKey = 'secret-1';
+    secret.error = null;
+    secret.refetch.mockReset();
+    unmountOnce();
+  });
+
+  it('is ready once the key is read, and the command carries it', () => {
+    const result = renderOnce();
+    expect(result.secretStatus).toBe('ready');
+    expect(result.command).toContain('--initialKey secret-1');
+  });
+
+  it('is loading while neither the key nor an error is in, failed after an error', () => {
+    secret.initialKey = '';
+    expect(renderOnce().secretStatus).toBe('loading');
+    unmountOnce();
+    secret.error = 'Request failed with status 401';
+    expect(renderOnce().secretStatus).toBe('failed');
+  });
+
+  it("retries through the secret's own read", () => {
+    secret.initialKey = '';
+    secret.error = 'Request failed with status 401';
+    renderOnce().retrySecret();
+    expect(secret.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('words the refused copy by where the key stands', () => {
+    expect(secretUnavailableToast('loading')).toMatchObject({
+      title: 'Secret unavailable',
+      description: 'Registration secret not loaded yet',
+    });
+    expect(secretUnavailableToast('failed')).toMatchObject({
+      title: 'Secret unavailable',
+      description: 'Registration secret could not be loaded',
+    });
   });
 });
