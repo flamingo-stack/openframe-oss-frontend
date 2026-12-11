@@ -150,10 +150,10 @@ static WINDOW_COUNTER: AtomicUsize = AtomicUsize::new(0);
 /// reading costs a redundant refetch rather than a frozen conversation. The two
 /// are coalesced page-side.
 ///
-/// Addressed to the main window, though a `listen()` that names no target
-/// receives it in any window — the same reach `notification:click` and
-/// `native-auth:token-update` already have, and harmless here: a child window
-/// running this bundle was away for the same absence.
+/// Addressed to the main window only, and a page listener registered through
+/// `tauriEventApi` (native-shell.ts) hears only events addressed to its own
+/// window. For child windows to hear it too, emit to each window, as
+/// `tokens::emit_token_update` does.
 ///
 /// Consumed by `onNativeShellResumed` in the frontend's native-shell.ts.
 const RESUME_EVENT: &str = "shell:resumed";

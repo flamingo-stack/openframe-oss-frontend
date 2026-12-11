@@ -11,7 +11,7 @@ import { multiColumnFilter } from '@/app/(app)/software/components/shared/column
 import { oneLineEmptyState, useRetryKey } from '@/app/components/shared';
 import { LiveTable } from '@/app/components/shared/live-table';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
-import { usePagedTable } from '@/app/hooks/use-paged-table';
+import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { routes } from '@/lib/routes';
 import {
@@ -69,7 +69,7 @@ export interface AuditLogTableProps {
    * event and nothing narrows the list (a place may then leave the list out).
    */
   onRead: (nodes: readonly auditRow_event$key[], tenantName: string | null, empty: boolean) => void;
-  /** A place's list (`AuditListPlace`): its columns only, its own height (no inner scroll), no gear. */
+  /** A place's list (`AuditListPlace`): its columns only, its own height (no inner scroll), no gear, no auto-refresh. */
   place?: AuditListPlace;
 }
 
@@ -102,9 +102,12 @@ function AuditLogLoading(props: AuditLogTableProps) {
 }
 
 function AuditLogReader(props: AuditLogTableProps) {
+  const loading = useLoadingScope();
+  const waiting = useLoadingPagedTable(AUDIT_PARAM_PREFIX);
   // In a loading scope it draws itself with no data and runs no read: the same table, its rows and range drawing
-  // themselves, the funnels drawn (inert), the pager drawn, waiting.
-  if (useLoadingScope()) {
+  // themselves, the funnels drawn (inert), the pager drawn, waiting, and the whole log's auto-refresh picker on the
+  // URL's interval (a place's list has none).
+  if (loading) {
     return (
       <LiveTable
         columns={auditLogColumns({ filters: null, columns: props.place?.columns })}
@@ -112,7 +115,8 @@ function AuditLogReader(props: AuditLogTableProps) {
         layout="grid"
         {...tableFrame(props.place)}
         itemName="result"
-        pager={null}
+        pager={waiting.pager}
+        refresh={props.place ? undefined : waiting.refresh}
       />
     );
   }
@@ -138,14 +142,16 @@ function AuditLogLive({
   const refetch = useRefetchPage<AuditLogTableQueryType>(auditLogTableQuery, query.variables);
   const { edges, pageInfo } = data.auditEvents;
   const tenantName = data.tenantInfo?.name ?? null;
-  // No auto-refresh on the audit log: Refresh is the way to the newest events.
+  // Auto-refresh as on Logs (30 s by default, the interval at `auditRefresh`; design doc audit-trail, 8 Dec). Each read
+  // of the first page is an "Audit log viewed" event, which BE keeps to one an hour per person. A place's list (a
+  // device's Activity, a recording's section) has no auto-refresh and no picker: the prototype's 30 s is left out there.
   const paged = usePagedTable({
     pager,
     pageInfo,
     rowCount: edges.length,
     prefix: AUDIT_PARAM_PREFIX,
     refetch,
-    autoRefresh: false,
+    autoRefresh: !place,
     isPending,
   });
 
@@ -186,6 +192,7 @@ function AuditLogLive({
       }
       rowHref={(row: AuditRow) => (row.eventId ? routes.logs.auditEvent(row.eventId) : null)}
       pager={paged.pager}
+      refresh={place ? undefined : paged.refresh}
     />
   );
 }
