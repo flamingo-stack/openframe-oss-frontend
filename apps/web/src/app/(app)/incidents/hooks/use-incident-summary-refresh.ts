@@ -5,12 +5,13 @@ import { fetchQuery, useRelayEnvironment } from 'react-relay';
 import { createOperationDescriptor, getRequest, type GraphQLTaggedNode, type Subscription } from 'relay-runtime';
 import type { incidentMingoSummaryQuery as IncidentMingoSummaryQueryType } from '@/__generated__/incidentMingoSummaryQuery.graphql';
 import { useSubscriptionOpen } from '@/app/components/subscription-lock/subscription-guard';
+import { IncidentMingoSummaryStatus } from '@/generated/schema-enums';
 import { sessionPollsAllowed } from '@/lib/session-poll';
 
 const FAST_REFRESH_INTERVAL_MS = 5_000;
 const FAST_REFRESH_WINDOW_MS = 120_000;
 const SLOW_REFRESH_INTERVAL_MS = 30_000;
-const TRANSITION_RETRY_WINDOW_MS = 30_000;
+const TRANSITION_WATCH_WINDOW_MS = 30_000;
 
 /** A status change asking the summary to be read again; a new object for every change. */
 export interface SummaryRefreshRequest {
@@ -22,9 +23,18 @@ export interface SummaryRefreshTarget {
   refreshRequest?: SummaryRefreshRequest;
 }
 
+type SummaryState = IncidentMingoSummaryQueryType['response']['insight']['mingoSummary'];
+
 interface TransitionRefresh {
   request: SummaryRefreshRequest;
-  retryUntil: number;
+  /** The summary's generation when the status changed; the watch ends once a read brings another. */
+  generation: string;
+  watchUntil: number;
+}
+
+/** Status and generation time. Not the text: the overdue notice is added on read and changes without a new summary. */
+function generationOf(state: SummaryState): string {
+  return state ? `${state.status}|${state.summary?.generatedAt ?? ''}` : '';
 }
 
 function nextRefreshDelay(
@@ -38,7 +48,12 @@ function nextRefreshDelay(
   return now < fastRefreshUntil ? FAST_REFRESH_INTERVAL_MS : SLOW_REFRESH_INTERVAL_MS;
 }
 
-/** Keeps the summary read while it is PENDING and after a status change; true when the read owed to that change failed. */
+/**
+ * Keeps the summary read while it is PENDING and after a status change; true when a read owed to that change failed.
+ * The backend queues the new summary on a later scheduler pass, so the first reads after a status change can still
+ * return the old READY summary: the watch ends when a read started after the change brings PENDING or another
+ * generation, or when its window passes without one.
+ */
 export function useIncidentSummaryRefresh(
   query: GraphQLTaggedNode,
   { incidentId, refreshRequest }: SummaryRefreshTarget,
@@ -53,12 +68,15 @@ export function useIncidentSummaryRefresh(
   useEffect(() => {
     if (!subscriptionOpen) return undefined;
     let lastRefreshAt = Date.now();
+    const variables = { id: incidentId };
+    const operation = createOperationDescriptor(getRequest(query), variables);
     const newTransition =
       requestForIncident !== undefined && activeTransitionRefresh.current?.request !== requestForIncident;
     if (newTransition) {
       activeTransitionRefresh.current = {
         request: requestForIncident,
-        retryUntil: lastRefreshAt + TRANSITION_RETRY_WINDOW_MS,
+        generation: generationOf(storedSummary()),
+        watchUntil: lastRefreshAt + TRANSITION_WATCH_WINDOW_MS,
       };
     }
     const transitionRefresh =
@@ -66,14 +84,28 @@ export function useIncidentSummaryRefresh(
     if (!pending && !needsTransitionRefresh()) return undefined;
 
     const fastRefreshUntil = lastRefreshAt + FAST_REFRESH_WINDOW_MS;
-    const variables = { id: incidentId };
-    const requestIdentifier = createOperationDescriptor(getRequest(query), variables).request.identifier;
+    const requestIdentifier = operation.request.identifier;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let request: Subscription | undefined;
     let stopped = false;
 
+    function storedSummary(): SummaryState {
+      const stored = environment.lookup(operation.fragment).data as IncidentMingoSummaryQueryType['response'] | null;
+      return stored?.insight?.mingoSummary;
+    }
+
+    function endWatchOnNewGeneration(state: SummaryState) {
+      if (!transitionRefresh) return;
+      if (
+        state?.status === IncidentMingoSummaryStatus.PENDING ||
+        generationOf(state) !== transitionRefresh.generation
+      ) {
+        transitionRefresh.watchUntil = 0;
+      }
+    }
+
     function needsTransitionRefresh() {
-      return transitionRefresh !== undefined && Date.now() < transitionRefresh.retryUntil;
+      return transitionRefresh !== undefined && Date.now() < transitionRefresh.watchUntil;
     }
 
     function scheduleRefresh() {
@@ -98,7 +130,6 @@ export function useIncidentSummaryRefresh(
       request = undefined;
       if (transitionRefresh) {
         if (completed) {
-          transitionRefresh.retryUntil = 0;
           setFailedRefresh(undefined);
         } else if (owedToTransition) {
           setFailedRefresh(transitionRefresh.request);
@@ -126,6 +157,9 @@ export function useIncidentSummaryRefresh(
       }).subscribe({
         start: subscription => {
           request = subscription;
+        },
+        next: response => {
+          if (refreshingAfterTransition) endWatchOnNewGeneration(response.insight.mingoSummary);
         },
         complete: () => finishRefresh(true, refreshingAfterTransition),
         error: () => finishRefresh(false, refreshingAfterTransition),
