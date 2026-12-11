@@ -3,6 +3,7 @@
 import { Button, PageLayout } from '@flamingo-stack/openframe-frontend-core';
 import { OPENFRAME_RECORD_KIND } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { getDeviceName } from '@flamingo-stack/openframe-frontend-core/components/features';
+import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import type { FitAddon } from '@xterm/addon-fit';
@@ -10,6 +11,7 @@ import type { Terminal } from '@xterm/xterm';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { RemoteShellDeviceBar } from '@/app/(app)/devices/components/remote-shell/remote-shell-device-bar';
+import { deviceColumnParents } from '@/app/(app)/devices/hooks/use-device-column-parents';
 import { useDeviceDetails } from '@/app/(app)/devices/hooks/use-device-details';
 import { getMeshCentralBlockedCopy, getToolConnectionState } from '@/app/(app)/devices/utils/tool-connection-status';
 import { useTrackOpenView } from '@/app/(app)/mingo/context/use-track-open-view';
@@ -69,6 +71,8 @@ function RemoteShellSession() {
     deviceDetails ? { type: OPENFRAME_RECORD_KIND.DEVICE, id: deviceId, label: deviceName || deviceId } : null,
     { loading: isDeviceLoading },
   );
+  // The header's breadcrumbs: Devices / <device> / Remote Shell. The unmount stops the tunnel, as Back does.
+  useColumnParents(deviceColumnParents(deviceId, deviceDetails, isDeviceLoading));
 
   const containerRef = useRef<HTMLDivElement>(null);
   const termRef = useRef<Terminal | null>(null);

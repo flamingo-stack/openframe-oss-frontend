@@ -16,7 +16,7 @@ import { useNonSuspendingQuery } from '@/app/hooks/use-non-suspending-query';
 import { outdatedClientCountRelayQuery as query } from '@/graphql/devices/outdated-client-count-relay';
 import { toRelayDeviceFilter } from '@/graphql/devices/to-relay-device-filter';
 import { routes } from '@/lib/routes';
-import { useDeviceStatusReady } from './device-status-support-gate';
+import { useDeviceStatusReady, useManagedStatusSupported } from './device-status-support-gate';
 import { useSubscriptionOpen } from './subscription-lock/subscription-guard';
 
 /** What the bar reads before it asks: `list: false` reads nothing and sends nothing. */
@@ -30,9 +30,9 @@ const IDLE_VARIABLES = { filter: null, list: false } as const;
  * whether the backend's status enum has MANAGED (`DeviceStatusSupportGate`), and a base built before it left MANAGED
  * out, counting none of the migrated devices.
  */
-function outdatedClientCountVariables(display: DeviceStatusDisplay) {
+function outdatedClientCountVariables(display: DeviceStatusDisplay, managed: boolean) {
   return {
-    filter: toRelayDeviceFilter({ statuses: agentVersionStatuses(DEFAULT_DEVICES_LIST_STATUSES, display) }),
+    filter: toRelayDeviceFilter({ statuses: agentVersionStatuses(DEFAULT_DEVICES_LIST_STATUSES, display) }, managed),
     list: true,
   };
 }
@@ -46,8 +46,9 @@ function outdatedClientCountVariables(display: DeviceStatusDisplay) {
  * likely to have changed it. No polling. Never suspends or throws: a failure costs the bar, never the shell.
  *
  * The bar sits above `DeviceStatusSupportGate`, so it also waits for what the base is built from, as the gate does
- * (`useDeviceStatusReady`). Like a page's, its base keeps the answer it was built with: a probe that answers after the
- * gate stopped waiting is taken up on the next load of the tab.
+ * (`useDeviceStatusReady`), and builds its base with the answer as an input (`useManagedStatusSupported`): a probe that
+ * answers after the gate stopped waiting asks again with MANAGED, as the page below the gate is remounted for it
+ * (CU-17tkuw6e5x4).
  */
 export function useOutdatedClientCount(enabled: boolean): number {
   const environment = useRelayEnvironment();
@@ -57,7 +58,11 @@ export function useOutdatedClientCount(enabled: boolean): number {
   const asking = enabled && open && statusesReady;
   const inDevices = usePathname()?.startsWith(routes.devices.list) ?? false;
   // A memo the effect below needs: it asks again whenever `variables` changes identity.
-  const variables = useMemo(() => (asking ? outdatedClientCountVariables(display) : IDLE_VARIABLES), [asking, display]);
+  const managed = useManagedStatusSupported();
+  const variables = useMemo(
+    () => (asking ? outdatedClientCountVariables(display, managed) : IDLE_VARIABLES),
+    [asking, display, managed],
+  );
 
   const { data } = useNonSuspendingQuery<outdatedClientCountRelayQuery>(query, variables, asking);
 

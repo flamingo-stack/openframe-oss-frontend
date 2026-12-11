@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { FileTransferFailure, FileTransferProgress, UploadRequest } from './file-manager-types';
-import { FileUploader } from './file-uploader';
+import { FileUploader, UploadInProgressError } from './file-uploader';
 
 const HASH = 'ab12cd';
 
@@ -113,6 +113,7 @@ describe('FileUploader', () => {
     const { uploader, failures } = setup();
     const id = await uploader.uploadFile(fileOf(10), '/docs');
     uploader.handleHashResponse(id, null);
+    uploader.handleUploadStart(id, 0);
 
     uploader.handleUploadError(undefined, 'The device could not write the file');
 
@@ -177,19 +178,101 @@ describe('FileUploader', () => {
     expect(progress.map(p => p.phase)).toEqual(['preparing']);
   });
 
-  it('puts a write error without reqid on the file being written, not on one still hashed', async () => {
+  it('puts a late write error of a cancelled upload on nothing, and a later one on the file being written', async () => {
     const { uploader, failures } = setup();
-    let finishBigHash: (hash: string) => void = () => {};
-    vi.mocked(uploader.calculateFileHash).mockReturnValueOnce(new Promise(resolve => (finishBigHash = resolve)));
-    const big = uploader.uploadFile(fileOf(10, 'big.iso'), '/docs');
-    const small = await uploader.uploadFile(fileOf(10, 'small.txt'), '/docs');
-    uploader.handleHashResponse(small, null);
+    const cancelled = await uploader.uploadFile(fileOf(10, 'big.iso'), '/docs');
+    uploader.handleHashResponse(cancelled, null);
+    uploader.handleUploadStart(cancelled, 0);
+    uploader.cancelUpload(cancelled);
 
+    // The next file is hashed, then asked for: the agent has not opened it until its `uploadstart`.
+    const next = uploader.uploadFile(fileOf(10, 'small.txt'), '/docs');
     uploader.handleUploadError(undefined, 'The device could not write the file');
+    const nextId = await next;
+    uploader.handleHashResponse(nextId, null);
+    uploader.handleUploadError(undefined, 'The device could not write the file');
+    expect(failures).toEqual([]);
+    expect(uploader.getUpload(nextId)?.status).toBe('uploading');
 
+    uploader.handleUploadStart(nextId, 0);
+    uploader.handleUploadError(undefined, 'The device could not write the file');
     expect(failures.map(f => f.file)).toEqual(['small.txt']);
-    finishBigHash(HASH);
-    expect(uploader.getUpload(await big)?.status).toBe('hashing');
+  });
+
+  describe('one upload at a time (the agent writes one file per tunnel)', () => {
+    it('refuses a second upload while the first is hashed, and sends nothing for it', async () => {
+      const { uploader, requests } = setup();
+      let finishHash: (hash: string) => void = () => {};
+      vi.mocked(uploader.calculateFileHash).mockReturnValueOnce(new Promise(resolve => (finishHash = resolve)));
+      const first = uploader.uploadFile(fileOf(10, 'a.bin'), '/docs');
+
+      await expect(uploader.uploadFile(fileOf(10, 'b.bin'), '/docs')).rejects.toEqual(
+        expect.objectContaining({ name: 'UploadInProgressError', runningFile: 'a.bin' }),
+      );
+      expect(uploader.getAllUploads().map(u => u.fileName)).toEqual(['a.bin']);
+
+      finishHash(HASH);
+      const id = await first;
+      expect(requests()).toEqual([expect.objectContaining({ action: 'uploadhash', reqid: id, name: 'a.bin' })]);
+    });
+
+    it('refuses a second upload while the first is sent; the first ends whole with one done', async () => {
+      const { uploader, requests, progress } = setup();
+      const id = await uploader.uploadFile(fileOf(10, 'a.bin'), '/docs');
+      uploader.handleHashResponse(id, null);
+      uploader.handleUploadStart(id, 0);
+
+      await expect(uploader.uploadFile(fileOf(10, 'b.bin'), '/docs')).rejects.toBeInstanceOf(UploadInProgressError);
+
+      await vi.waitFor(() => expect(uploader.getUpload(id)?.pendingBytes).toBe(10));
+      uploader.handleUploadAck(id);
+      uploader.handleUploadDone(id);
+      expect(requests().map(r => r.action)).toEqual(['uploadhash', 'upload', 'uploaddone']);
+      expect(requests().every(r => !('name' in r) || r.name === 'a.bin')).toBe(true);
+      expect(progress.filter(p => p.phase === 'done')).toEqual([expect.objectContaining({ file: 'a.bin' })]);
+    });
+
+    it.each([
+      ['done', (u: FileUploader, id: string) => u.handleUploadDone(id)],
+      ['failed', (u: FileUploader, id: string) => u.handleUploadError(id, 'Access denied')],
+      ['cancelled', (u: FileUploader, id: string) => u.cancelUpload(id)],
+      ['the tunnel closed', (u: FileUploader) => u.failActiveUploads('The connection to the device was lost')],
+    ])('starts the next upload once the running one is %s', async (_end, end) => {
+      const { uploader } = setup();
+      const id = await uploader.uploadFile(fileOf(10, 'a.bin'), '/docs');
+      uploader.handleHashResponse(id, null);
+      uploader.handleUploadStart(id, 0);
+
+      end(uploader, id);
+
+      const next = await uploader.uploadFile(fileOf(10, 'b.bin'), '/docs');
+      expect(uploader.getUpload(next)?.status).toBe('hashing');
+    });
+
+    it('frees Upload when a file still hashed is cancelled, and tells the agent nothing', async () => {
+      const { uploader, requests } = setup();
+      let finishHash: (hash: string) => void = () => {};
+      vi.mocked(uploader.calculateFileHash).mockReturnValueOnce(new Promise(resolve => (finishHash = resolve)));
+      const first = uploader.uploadFile(fileOf(10, 'a.bin'), '/docs');
+
+      uploader.cancelUpload(uploader.getActiveUploadId() ?? '');
+      finishHash(HASH);
+      await first;
+
+      expect(requests()).toEqual([]);
+      await expect(uploader.uploadFile(fileOf(10, 'b.bin'), '/docs')).resolves.toEqual(expect.any(String));
+    });
+
+    it('tells the agent to close and delete the file when a sent upload is cancelled', async () => {
+      const { uploader, requests } = setup();
+      const id = await uploader.uploadFile(fileOf(10, 'a.bin'), '/docs');
+      uploader.handleHashResponse(id, null);
+
+      uploader.cancelUpload(id);
+
+      expect(requests().at(-1)).toEqual({ action: 'uploadcancel', reqid: id });
+      expect(uploader.hasActiveUpload()).toBe(false);
+    });
   });
 
   it('fails the upload when a chunk of the file cannot be read', async () => {

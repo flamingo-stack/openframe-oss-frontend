@@ -9,6 +9,7 @@ import type {
   FileTransferProgress,
 } from '@/lib/meshcentral/file-manager-types';
 import { FileDeleteError } from '@/lib/meshcentral/file-operations';
+import { UploadInProgressError } from '@/lib/meshcentral/file-uploader';
 import { MeshControlClient } from '@/lib/meshcentral/meshcentral-control';
 import { convertFileEntriesToItems, sanitizePath } from '../utils/file-manager-utils';
 
@@ -17,6 +18,15 @@ const activeFileManagers = new Map<string, boolean>();
 
 // The control socket retries with backoff for about 3 minutes before it reports a failure. Users leave long before that.
 const CONNECT_TIMEOUT_MS = 15000;
+
+/** The agent writes one file at a time: a second upload is refused until the running one ends or is cancelled. */
+function uploadInProgressToast(runningFile: string) {
+  return {
+    title: 'Upload In Progress',
+    description: `Cancel ${runningFile} or wait until it finishes`,
+    variant: 'default' as const,
+  };
+}
 
 // Extract directory path from file IDs
 function getDirectoryFromFileIds(fileIds: string[]): string {
@@ -54,6 +64,8 @@ interface UseMeshFileManagerReturn {
   deleteItems: (fileIds: string[]) => Promise<void>;
   renameItem: (oldName: string, newName: string) => Promise<void>;
   uploadFile: (file: File) => Promise<void>;
+  /** False, with a toast naming the running file, while an upload is hashed or sent. */
+  canStartUpload: () => boolean;
   downloadFile: (fileName: string) => void;
   cancelDownload: () => void;
   cancelUpload: () => void;
@@ -512,6 +524,11 @@ export function useMeshFileManager({
       try {
         await fileManager.uploadFile(file);
       } catch (error) {
+        if (error instanceof UploadInProgressError) {
+          // Refused before anything was sent: the running upload keeps its card.
+          toast(uploadInProgressToast(error.runningFile));
+          return;
+        }
         // Reading or hashing the file failed here, before the device was asked: this toast is the only one.
         setUploadProgress(null);
         toast({
@@ -523,6 +540,13 @@ export function useMeshFileManager({
     },
     [toast],
   );
+
+  const canStartUpload = () => {
+    const running = fileManagerRef.current?.getUploader().getActiveUpload();
+    if (!running) return true;
+    toast(uploadInProgressToast(running.fileName));
+    return false;
+  };
 
   const downloadFile = useCallback(
     (fileName: string) => {
@@ -870,6 +894,7 @@ export function useMeshFileManager({
     deleteItems,
     renameItem,
     uploadFile,
+    canStartUpload,
     downloadFile,
     cancelDownload,
     cancelUpload,

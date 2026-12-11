@@ -1,0 +1,125 @@
+/**
+ * The file manager's header breadcrumbs (CU-17tkuw6dnq7): Devices / <device> / File Manager, over the file manager and
+ * over the page's own states (a device with no live MeshCentral connection).
+ */
+
+import { useHandColumnBack } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import type { ReactNode } from 'react';
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { InColumn, readCrumbs } from '@/app/components/shared/column-crumbs.fixtures';
+import { routes } from '@/lib/routes';
+
+const device = vi.hoisted(() => ({
+  state: { deviceDetails: null as unknown, isLoading: false, error: null as string | null },
+}));
+
+type Back = { label?: string; onClick: () => void } | undefined;
+
+// Hands its Back and title to the column's header, as the real one's `TitleBlock` does. A declaration, not imported in
+// the factories: the lib's navigation module imports its own `components/ui`.
+function PageLayoutMock({ children, title, backButton }: { children?: ReactNode; title?: string; backButton?: Back }) {
+  useHandColumnBack(backButton, { title });
+  return <div>{children}</div>;
+}
+
+vi.mock('@flamingo-stack/openframe-frontend-core', () => ({ Button: () => null, PageLayout: PageLayoutMock }));
+vi.mock('@flamingo-stack/openframe-frontend-core/components/ui', () => ({
+  LoadError: () => null,
+  LoadingWhen: ({ children }: { children?: ReactNode }) => <>{children}</>,
+  PageLayout: PageLayoutMock,
+  useLoadingScope: () => false,
+}));
+vi.mock('@flamingo-stack/openframe-frontend-core/components/ui/file-manager', () => ({ FileManager: () => null }));
+vi.mock('@flamingo-stack/openframe-frontend-core/chat-protocol', () => ({
+  OPENFRAME_RECORD_KIND: { DEVICE: 'DEVICE' },
+}));
+vi.mock('@flamingo-stack/openframe-frontend-core/components/features', () => ({
+  getDeviceName: (d?: { hostname?: string } | null) => d?.hostname ?? '',
+}));
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams('id=machine-1') }));
+vi.mock('@/app/(app)/devices/hooks/use-device-details', () => ({ useDeviceDetails: () => device.state }));
+vi.mock('@/app/(app)/devices/utils/device-action-utils', () => ({
+  getToolConnection: (connections: { toolType: string }[] | undefined, type: string) =>
+    connections?.find(connection => connection.toolType === type),
+}));
+vi.mock('@/app/(app)/devices/hooks/use-mesh-file-manager', () => ({
+  useMeshFileManager: () => ({
+    files: [],
+    currentPath: '',
+    selectedFiles: [],
+    connectionState: 'connecting',
+    loading: false,
+    isSearching: false,
+    isSearchActive: () => false,
+    uploadProgress: null,
+    downloadProgress: null,
+    clipboard: null,
+  }),
+}));
+vi.mock('@/app/(app)/mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => {} }));
+vi.mock('@/app/components/shared', () => ({ NO_ITEMS: [] }));
+vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
+vi.mock('./components/delete-confirmation-modal', () => ({ DeleteConfirmationModal: () => null }));
+vi.mock('./components/file-transfer-status', () => ({ FileTransferStatus: () => null }));
+vi.mock('./components/new-folder-modal', () => ({ NewFolderModal: () => null }));
+vi.mock('./components/rename-item-modal', () => ({ RenameItemModal: () => null }));
+
+import FileManagerPage from './page';
+
+const LIVE = { toolType: 'MESHCENTRAL', agentToolId: 'node//agent-1', status: 'CONNECTED' };
+const DEVICE_LEVEL = { label: 'flamingo-mac', href: routes.devices.details('machine-1') };
+
+let container: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  device.state = { deviceDetails: null, isLoading: false, error: null };
+  container = document.createElement('div');
+  document.body.append(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+function render() {
+  act(() =>
+    root.render(
+      <InColumn>
+        <FileManagerPage />
+      </InColumn>,
+    ),
+  );
+}
+
+describe('FileManagerPage header breadcrumbs (CU-17tkuw6dnq7)', () => {
+  it('the file manager: the device above File Manager', () => {
+    device.state.deviceDetails = { nickname: null, hostname: 'flamingo-mac', toolConnections: [LIVE] };
+    render();
+    expect(readCrumbs(container)).toEqual({ title: 'File Manager', titleLoading: false, parents: [DEVICE_LEVEL] });
+  });
+
+  it('the device is a bar while it is read', () => {
+    device.state.isLoading = true;
+    render();
+    expect(readCrumbs(container)?.parents).toEqual([
+      { label: '', href: routes.devices.details('machine-1'), loading: true },
+    ]);
+  });
+
+  it("the page's own state for a device it cannot reach keeps the trail", () => {
+    device.state.deviceDetails = { nickname: null, hostname: 'flamingo-mac', toolConnections: [] };
+    render();
+    expect(readCrumbs(container)).toEqual({ title: 'File Manager', titleLoading: false, parents: [DEVICE_LEVEL] });
+  });
+
+  it('a device that could not be read is left out', () => {
+    device.state.error = 'Device not found';
+    render();
+    expect(readCrumbs(container)).toEqual({ title: 'File Manager', titleLoading: false, parents: [] });
+  });
+});

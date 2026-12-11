@@ -7,6 +7,8 @@ import {
   blockListValues,
   DUPLICATE_OF_ROW_MESSAGE,
   DUPLICATE_OF_STORED_MESSAGE,
+  keepsStoredEntry,
+  senderOf,
 } from './block-list-rows';
 
 describe('blockListValues', () => {
@@ -38,6 +40,15 @@ describe('blockListRowsOf', () => {
     expect(blockListRowsOf([{ id: 'e1', value: 'a.com' }])).toEqual([
       { value: 'a.com', entry: { id: 'e1', value: 'a.com' } },
     ]);
+  });
+});
+
+describe('senderOf', () => {
+  it.each([
+    [' Bob@A.com ', 'bob@a.com'],
+    ['UI-Check.Example.com', 'ui-check.example.com'],
+  ])('compares %j as %j', (typed, sender) => {
+    expect(senderOf(typed)).toBe(sender);
   });
 });
 
@@ -78,6 +89,13 @@ describe('blockListDuplicates', () => {
     ]);
   });
 
+  it('keeps a stored row retyped in another letter case, and marks the new row repeating it (QA MINOR 9)', () => {
+    expect(keepsStoredEntry({ value: ' A.Com ', entry: A })).toBe(true);
+    expect(blockListDuplicates([{ value: 'A.Com', entry: A }, { value: 'a.com' }])).toEqual([
+      { index: 1, message: DUPLICATE_OF_STORED_MESSAGE },
+    ]);
+  });
+
   it('ignores blank rows and distinct values', () => {
     expect(blockListDuplicates([{ value: '' }, { value: ' ' }, { value: 'a.com' }, { value: 'x@a.com' }])).toEqual([]);
   });
@@ -88,5 +106,14 @@ describe('blockListDuplicates', () => {
     expect(parsed.error?.issues.map(issue => [issue.path, issue.message])).toEqual([
       [[1, 'value'], DUPLICATE_OF_ROW_MESSAGE],
     ]);
+  });
+});
+
+describe('blockListRowsSchema', () => {
+  const issuesOf = (rows: unknown) =>
+    blockListRowsSchema.safeParse(rows).error?.issues.map(issue => [issue.path, issue.message]) ?? [];
+
+  it('never marks a stored row left unchanged', () => {
+    expect(issuesOf([{ value: 'odd:value', entry: { id: 'e1', value: 'odd:value' } }])).toEqual([]);
   });
 });

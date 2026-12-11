@@ -1,6 +1,7 @@
-// Pins what the page slot draws on a landing route between the shell's hold and the page (CU-17tkuw69uzq): the
+// Pins what the page slot draws between the shell's hold and the page (CU-17tkuw69uzq): on a landing route the
 // landing skeleton while held, while the page's chunk is still loading (the page suspends) and while the device status
-// gate above the page waits; never an empty slot. Any other route draws nothing while it waits, as before.
+// gate above the page waits; on any other route the shell's loader in those last two waits (CU-17tkuw6e5x4). Never an
+// empty slot.
 
 import { act, type ReactNode, use } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -109,11 +110,27 @@ describe('PageSlot', () => {
     expect(skeleton()?.getAttribute('data-skeleton')).toBe('oss-dashboard');
   });
 
-  it('draws nothing while another route waits', () => {
+  /** The shell's loader, shown: a busy region announcing "Loading the page". */
+  const loader = () =>
+    [...container.querySelectorAll('[aria-busy="true"]')].find(
+      element => shown(element) && element.textContent?.includes('Loading the page'),
+    ) ?? null;
+
+  it('draws the shell’s loader while another route’s page is still loading (CU-17tkuw6e5x4)', () => {
     render('/devices', false, <LoadingPage />);
     expect(skeleton()).toBeNull();
-    expect(container.textContent).toBe('');
+    expect(loader()).not.toBeNull();
+  });
+
+  it('gives the gate above another route’s page the shell’s loader to draw while it waits (CU-17tkuw6e5x4)', () => {
     render('/devices', false, <WaitingGate />);
-    expect(container.innerHTML).toBe('');
+    expect(loader()).not.toBeNull();
+    expect(skeleton()).toBeNull();
+  });
+
+  it('draws another route’s page, and no loader, once it can', () => {
+    render('/devices', false, <p data-page="" />);
+    expect(container.querySelector('[data-page]')).not.toBeNull();
+    expect(loader()).toBeNull();
   });
 });

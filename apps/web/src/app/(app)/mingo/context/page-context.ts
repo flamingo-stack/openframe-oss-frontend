@@ -1,4 +1,3 @@
-import type { OpenFrameRecordKind } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { clientOutdatedFilter, TRASH_STATUSES } from '@flamingo-stack/openframe-frontend-core/components/features';
 /**
  * The page a Mingo message is sent from, as the ai-agent's `currentPage` (what kind of
@@ -15,7 +14,13 @@ import { routes } from '@/lib/routes';
 import { readDeviceStatusPicks } from '../../devices/utils/device-status-picks';
 import type { ListModule, MessageListRef, MessagePageRef } from '../../tickets/services/ticket-service.types';
 import { MINGO_CONTEXT_ENTITY_TYPES } from './context-sources';
-import type { ContextRefWithLabel } from './context-types';
+import {
+  type ContextEntityKind,
+  type ContextRefWithLabel,
+  isContextKindAvailable,
+  MDM_PROFILE_CONTEXT_KIND,
+  type ViewPage,
+} from './context-types';
 
 /** The ai-agent's limits on these inputs: past one, the whole message is rejected. */
 export const PAGE_CONTEXT_LIMITS = {
@@ -67,7 +72,7 @@ const LIST_PAGES: Record<string, ListPage> = {
 };
 
 /** Entity pages: their detail page registers the entity as `openView` (`useTrackOpenView`). */
-const ENTITY_PAGES: Record<string, OpenFrameRecordKind> = {
+const ENTITY_PAGES: Record<string, ContextEntityKind> = {
   '/devices/details': 'DEVICE',
   '/devices/details/remote-shell': 'DEVICE',
   '/devices/details/remote-desktop': 'DEVICE',
@@ -76,6 +81,8 @@ const ENTITY_PAGES: Record<string, OpenFrameRecordKind> = {
   '/customers/details': 'ORGANIZATION',
   '/scripts/details': 'SCRIPT',
   '/scripts/schedules/details': 'SCHEDULED_SCRIPT',
+  [routes.monitoring.profileDetails]: MDM_PROFILE_CONTEXT_KIND,
+  [routes.monitoring.profileEditPath]: MDM_PROFILE_CONTEXT_KIND,
   '/monitoring/policy': 'POLICY',
   '/monitoring/query': 'QUERY',
   '/tickets/dialog': 'TICKET',
@@ -188,9 +195,13 @@ function pageRef(kind: MessagePageRef['kind'], title: string, section?: string |
 /**
  * The page context of `href` (a path with its query). `openView` names the entity of
  * an entity page ("Device: MacBook"); without it, or for another entity, the page is
- * named by its kind alone ("Device").
+ * its module's page, OTHER ("Devices"), never an ENTITY with no record.
  */
-export function resolvePageContext(href: string, openView: ContextRefWithLabel | null): PageContext {
+export function resolvePageContext(
+  href: string,
+  openView: ContextRefWithLabel | null,
+  windowsMdmProfiles = false,
+): PageContext {
   const url = new URL(href, 'http://local');
   const pathname = trimSlash(url.pathname);
   const query = url.searchParams;
@@ -210,7 +221,17 @@ export function resolvePageContext(href: string, openView: ContextRefWithLabel |
   // Monitoring → Checks is the built-in checks' settings: no list module of the agent's names it.
   if (pathname === routes.monitoring.checks) return { currentPage: pageRef('OTHER', navModuleLabel('checks')) };
 
+  if (
+    !windowsMdmProfiles &&
+    (pathname === routes.monitoring.profileDetails ||
+      pathname === routes.monitoring.profileNew ||
+      pathname === routes.monitoring.profileEditPath)
+  )
+    return resolvePageContext(routes.monitoring.root(), null);
+
   if (pathname === '/monitoring') {
+    if (windowsMdmProfiles && query.get('tab') === 'profiles')
+      return { currentPage: pageRef('OTHER', navModuleLabel('profiles')) };
     const queries = query.get('tab') === 'queries';
     const list: ListPage = queries ? { module: 'QUERIES', nav: 'queries' } : { module: 'POLICIES', nav: 'policies' };
     return { currentPage: pageRef('LIST', navModuleLabel(list.nav)), currentList: listOf(list, query) };
@@ -221,11 +242,15 @@ export function resolvePageContext(href: string, openView: ContextRefWithLabel |
     return { currentPage: pageRef('LIST', navModuleLabel(list.nav), list.section), currentList: listOf(list, query) };
   }
 
+  // An entity page is ENTITY only with its record: the agent's ENTITY guidance promises a `<current_view>`
+  // (the record this page shows), and without one Mingo would say it cannot see the item. While the page
+  // reads its record, or when it is gone, it is its module's page (OTHER, "Incidents").
   const entity = ENTITY_PAGES[pathname];
   if (entity) {
     const kindLabel = entityLabel(entity) ?? entity;
-    const title = openView?.type === entity ? `${kindLabel}: ${openView.label}` : kindLabel;
-    return { currentPage: pageRef('ENTITY', title) };
+    if (openView?.type === entity) return { currentPage: pageRef('ENTITY', `${kindLabel}: ${openView.label}`) };
+    const nav = navModuleOf(pathname);
+    return { currentPage: pageRef('OTHER', nav ? navModuleLabel(nav) : kindLabel) };
   }
 
   if (pathname === SETTINGS_PATH || pathname.startsWith(`${SETTINGS_PATH}/`)) {
@@ -274,4 +299,76 @@ export function pageContextHref(
 /** Whether `href` is Mingo's home: no page to tell Mingo about. */
 export function isMingoHomeHref(href: string): boolean {
   return trimSlash(href.split('?')[0]) === routes.mingo.home;
+}
+
+/** The detail page `href` is, by its path and `?id=`: its tab, filters and pager do not change it. */
+export function viewPageOf(href: string): ViewPage {
+  const url = new URL(href, 'http://local');
+  return { path: trimSlash(url.pathname), id: url.searchParams.get('id') };
+}
+
+/**
+ * The record of the entity page `href` once that page is gone: the open view it set (`ViewPage`), while
+ * that record is still in Mingo's context (open or recent). Taken out of it (a chip's ×, the memory strip,
+ * logout) it is not sent again.
+ */
+export function openerView(href: string, views: readonly ContextRefWithLabel[]): ContextRefWithLabel | null {
+  const page = viewPageOf(href);
+  const kind = ENTITY_PAGES[page.path];
+  if (!kind) return null;
+  return views.find(view => view.type === kind && view.page?.path === page.path && view.page.id === page.id) ?? null;
+}
+
+export interface MessagePageSources {
+  location: { pathname: string; search: string };
+  /** The last page other than the chat page this tab was on (`useMingoSheetStore`). */
+  lastPage: string | null;
+  /** A phone: the page its new chat was started over (`pageContextHref`). */
+  phone?: { newChatPage: string | null };
+  openView: ContextRefWithLabel | null;
+  recentViews: readonly ContextRefWithLabel[];
+  /** The chat a message goes to, and the one that was open when this tab entered the chat page. */
+  dialogId: string | null;
+  openerDialogId: string | null;
+  windowsMdmProfiles?: boolean;
+}
+
+export interface MessagePageContext extends PageContext {
+  /** The page it is about (`pageContextHref`). */
+  href: string;
+  /** The record the page is about, sent as `currentView`; null when none. */
+  view: ContextRefWithLabel | null;
+}
+
+/**
+ * The page a message is about and its record, as it is sent (`snapshotSendContext`) and as the composer's
+ * page chip names it (`usePageChip`), so the two never disagree.
+ *
+ * On a page on screen the record is the open view. The chat page is about the page it was opened from,
+ * which is gone: its record is the opener's (`openerView`), and only for the chat that was open when the
+ * chat page was entered; another chat opened there in place is about no record. A phone's home is about
+ * the page its new chat was started over, the same way.
+ */
+export function messagePageContext(sources: MessagePageSources): MessagePageContext {
+  const {
+    location,
+    lastPage,
+    phone,
+    openView,
+    recentViews,
+    dialogId,
+    openerDialogId,
+    windowsMdmProfiles = false,
+  } = sources;
+  const href = pageContextHref(location, lastPage, phone);
+  const path = trimSlash(location.pathname);
+  let view: ContextRefWithLabel | null = openView;
+  if (path === CHAT_PATH) {
+    const openerChat = dialogId !== null && dialogId === openerDialogId;
+    view = openerChat ? openerView(href, openView ? [openView, ...recentViews] : recentViews) : null;
+  } else if (path === routes.mingo.home && phone) {
+    view = openerView(href, openView ? [openView, ...recentViews] : recentViews);
+  }
+  if (view && !isContextKindAvailable(view.type, windowsMdmProfiles)) view = null;
+  return { ...resolvePageContext(href, view, windowsMdmProfiles), href, view };
 }

@@ -28,6 +28,7 @@ import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import { useTrackOpenView } from '../../mingo/context/use-track-open-view';
 import { useDeviceActionsMenu } from '../hooks/use-device-actions-menu';
+import { UNKNOWN_DEVICE_TITLE } from '../hooks/use-device-column-parents';
 import { useDeviceDetails } from '../hooks/use-device-details';
 import { useDirectoryGate } from '../hooks/use-directory-gate';
 import type { Device } from '../types/device.types';
@@ -94,7 +95,8 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
   // doesn't have are excluded automatically. Otherwise a URL like `?tab=queries`
   // would pass validation but render a blank panel (no component).
   const directoryGate = useDirectoryGate();
-  const deviceTabs = useDeviceTabs(directoryGate);
+  const { deviceDetails, isLoading, error, refreshError } = useDeviceDetails(deviceId);
+  const deviceTabs = useDeviceTabs(directoryGate, deviceDetails?.osType);
   const deviceTabIds = deviceTabs.map(tab => tab.id);
 
   const requestedTab = searchParams.get('tab') ?? DEFAULT_DEVICE_TAB;
@@ -119,7 +121,6 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
     [pathname],
   );
 
-  const { deviceDetails, isLoading, error, refreshError } = useDeviceDetails(deviceId);
   const statusDisplay = useDeviceStatusDisplay();
 
   const [isScriptsModalOpen, setIsScriptsModalOpen] = useState(false);
@@ -233,7 +234,7 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
   ];
 
   // While the device is read the title and the subtitle are empty: the header draws their bars in the scope.
-  const title = normalizedDevice ? getDeviceName(normalizedDevice) || 'Unknown Device' : '';
+  const title = normalizedDevice ? getDeviceName(normalizedDevice) || UNKNOWN_DEVICE_TITLE : '';
   const lastUpdated = normalizedDevice?.updatedAt || normalizedDevice?.lastSeen;
   const updated = lastUpdated ? `Updated ${formatRelativeTime(lastUpdated)}` : undefined;
   // A refresh that failed leaves the loaded device on screen; the subtitle says it is not current until one works.

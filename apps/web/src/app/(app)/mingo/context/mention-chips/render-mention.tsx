@@ -29,7 +29,9 @@ import { type ChatContextItem, RecordChip } from '@flamingo-stack/openframe-fron
 import type { ReactNode } from 'react';
 import { routes } from '@/lib/routes';
 import { MEMORY_RULE_RECORD_TYPE } from '../../memory/chat/memory-record-type';
+import { MDM_PROFILE_CONTEXT_KIND, MDM_PROFILE_RECORD_TYPE } from '../context-types';
 import { ChatReferenceChip } from './chat-reference-chip';
+import { MdmProfileRecordChip } from './mdm-profile-record-chip';
 import { GraphqlMentionChip } from './relay-mention-chips';
 import { RestMentionChip } from './rest-mention-chips';
 
@@ -52,6 +54,7 @@ export function renderMingoRecordChip({
       <RecordChip type={type} id={id} label={label || 'Saved rule'} href={routes.mingo.memory({ tab: 'rules' })} />
     );
   }
+  if (type === MDM_PROFILE_RECORD_TYPE) return <MdmProfileRecordChip id={id} label={label} />;
   const kind = openFrameRecordKindOf(type);
   switch (kind) {
     case undefined:
@@ -77,7 +80,10 @@ export function renderMingoRecordChip({
  * message memo depends on it).
  */
 export function renderMingoContextItem(item: ChatContextItem): ReactNode {
-  const marker = OPENFRAME_RECORD_TYPE[item.type as OpenFrameRecordKind];
+  const marker =
+    item.type === MDM_PROFILE_CONTEXT_KIND
+      ? MDM_PROFILE_RECORD_TYPE
+      : OPENFRAME_RECORD_TYPE[item.type as OpenFrameRecordKind];
   if (!marker) return null;
   // Context items carry the picked display name: pass it as the chip's fallback so it shows the name immediately
   // (and never a bare id) even if the live re-fetch cannot resolve. `label === id` (history with the label stripped

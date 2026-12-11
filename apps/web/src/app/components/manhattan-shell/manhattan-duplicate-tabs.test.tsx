@@ -17,6 +17,7 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('@/app/(app)/monitoring/components/tabs/policies', () => ({ Policies: () => null }));
 vi.mock('@/app/(app)/monitoring/components/tabs/queries', () => ({ Queries: () => null }));
+vi.mock('@/app/(app)/monitoring/profiles/profiles-list', () => ({ WindowsProfiles: () => null }));
 
 // TabNavigation measures its tabs; jsdom has no ResizeObserver.
 class ResizeObserverStub {

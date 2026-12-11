@@ -24,6 +24,7 @@ import type {
   DeviceStatus,
   InsightSeverity,
   InsightStatus,
+  MdmProfileStatus,
   NotificationEntityType,
 } from '@/generated/schema-enums';
 
@@ -54,6 +55,7 @@ export const TAB_IDS = {
     'policies',
     'queries',
     'security',
+    'mdm',
     'agents',
     'tickets',
     'incidents',
@@ -67,11 +69,12 @@ export const TAB_IDS = {
     'remote-sessions',
     'device-logs',
     'assigned-articles',
+    'activity',
   ],
   scriptDetails: ['details', 'executions'],
   softwareDetails: ['devices', 'vulnerabilities'],
   scheduleDetails: ['scripts', 'devices', 'runs', 'executions'],
-  monitoring: ['policies', 'queries'],
+  monitoring: ['policies', 'queries', 'profiles'],
   /** The Logs page (`/logs-page`): the log lines, and the audit log (gated by `audit-log`). */
   logs: ['logs', 'audit'],
   /** Query detail page (`/monitoring/query?id=`) — the panel under its tab bar. */
@@ -239,6 +242,8 @@ export function isMingoWhatToAsk(query: Pick<URLSearchParams, 'get'>): boolean {
 const DEVICES_LIST_PATH = '/devices';
 const TICKETS_LIST_PATH = '/tickets';
 const INCIDENTS_LIST_PATH = '/incidents';
+const PROFILE_DETAILS_PATH = '/monitoring/profiles/details';
+const PROFILE_EDIT_PATH = '/monitoring/profiles/edit';
 
 export const routes = {
   root: '/',
@@ -489,6 +494,14 @@ export const routes = {
     check: (check: string) => withQuery('/monitoring/check', { id: check }),
     policyNew: '/monitoring/policy/new',
     policyEdit: (id: string | number) => withQuery('/monitoring/policy/edit', { id }),
+    /** The Configuration Profiles list: a tab of Monitoring. */
+    profiles: withQuery('/monitoring', { tab: 'profiles' satisfies MonitoringTab }),
+    profileDetails: PROFILE_DETAILS_PATH,
+    profile: (id: string | number, o?: { status?: MdmProfileStatus }) =>
+      withQuery(PROFILE_DETAILS_PATH, { id, status: o?.status }),
+    profileNew: '/monitoring/profiles/new',
+    profileEditPath: PROFILE_EDIT_PATH,
+    profileEdit: (id: string | number) => withQuery(PROFILE_EDIT_PATH, { id }),
   },
 
   tickets: {

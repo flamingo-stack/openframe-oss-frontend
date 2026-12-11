@@ -162,6 +162,16 @@ async function tick(ms = 5_000) {
   });
 }
 
+function summaryStatusText() {
+  return container.querySelector('[aria-label="Mingo incident summary"] [role="status"]')?.textContent;
+}
+
+async function expectNoFurtherReads() {
+  const requestsBefore = requestCount;
+  await tick(60_000);
+  expect(requestCount).toBe(requestsBefore);
+}
+
 async function acknowledgeIncident() {
   const acknowledgeButton = [...container.querySelectorAll('button')].find(
     button => button.textContent === 'Acknowledge',
@@ -316,7 +326,10 @@ describe('Mingo summary in Incident Details', () => {
 
       expect(container.textContent).not.toContain(OVERDUE_NOTICE);
       expect(container.textContent).toContain(SUMMARY.whatToDo);
-      expect(requestCount).toBe(2);
+      expect(requestCount).toBeGreaterThan(1);
+
+      await tick(30_000);
+      await expectNoFurtherReads();
     },
   );
 
@@ -333,9 +346,6 @@ describe('Mingo summary in Incident Details', () => {
     await tick();
     expect(container.textContent).toContain(SUMMARY.whatToDo);
     expect(container.textContent).not.toContain(OVERDUE_NOTICE);
-
-    await tick(30_000);
-    expect(requestCount).toBe(3);
   });
 
   it('keeps showing the update in progress when a poll fails after the acknowledgement refresh', async () => {
@@ -349,9 +359,7 @@ describe('Mingo summary in Incident Details', () => {
     rejectSummaryRefresh = true;
     await tick();
     expect(requestCount).toBe(3);
-    expect(container.querySelector('[aria-label="Mingo incident summary"] [role="status"]')?.textContent).toBe(
-      'Updating summary…',
-    );
+    expect(summaryStatusText()).toBe('Updating summary…');
   });
 
   it('waits for the session to recover before refreshing the acknowledged summary', async () => {
@@ -375,15 +383,143 @@ describe('Mingo summary in Incident Details', () => {
 
     await acknowledgeIncident();
     await tick(30_000);
-    const requestsAfterRetryWindow = requestCount;
-    expect(requestsAfterRetryWindow).toBeGreaterThan(2);
+    expect(requestCount).toBeGreaterThan(2);
     expect(container.textContent).toContain(OVERDUE_NOTICE);
 
-    await tick(60_000);
-    expect(requestCount).toBe(requestsAfterRetryWindow);
-    expect(container.querySelector('[aria-label="Mingo incident summary"] [role="status"]')?.textContent).toBe(
-      'Could not update the summary.',
+    await expectNoFurtherReads();
+    expect(summaryStatusText()).toBe('Could not update the summary.');
+  });
+
+  // Acknowledge stands in for resolve and reopen: the frontend cannot tell which changes queue a new summary, so it
+  // watches after each, and the backend serves the old summary until a scheduler pass queues the new one.
+  describe('after a status change, while the old summary is still served', () => {
+    const EARLIER = { ...SUMMARY, generatedAt: '2026-12-07T10:02:00Z' };
+    const REGENERATED = {
+      ...SUMMARY,
+      whatIsWrong: 'One kiosk still exceeds the startup threshold.',
+      generatedAt: '2026-12-07T10:05:00Z',
+    };
+
+    it('keeps reading past the old summary until the new one is generated, then stops', async () => {
+      await openIncident({ status: 'READY', summary: SUMMARY });
+
+      await acknowledgeIncident();
+      expect(requestCount).toBe(2);
+
+      state = { status: 'PENDING', summary: SUMMARY };
+      await tick();
+      expect(requestCount).toBe(3);
+      expect(summaryStatusText()).toBe('Updating summary…');
+
+      state = { status: 'READY', summary: REGENERATED };
+      await tick();
+      expect(container.textContent).toContain(REGENERATED.whatIsWrong);
+      expect(container.querySelector(`time[datetime="${REGENERATED.generatedAt}"]`)).not.toBeNull();
+      expect(summaryStatusText()).toBe('');
+
+      await expectNoFurtherReads();
+    });
+
+    it('shows a new summary that replaced the old one between two reads', async () => {
+      await openIncident({ status: 'READY', summary: SUMMARY });
+
+      await acknowledgeIncident();
+      await tick();
+      expect(container.textContent).toContain(SUMMARY.whatIsWrong);
+
+      state = { status: 'READY', summary: REGENERATED };
+      await tick();
+      expect(container.textContent).toContain(REGENERATED.whatIsWrong);
+      expect(container.querySelector(`time[datetime="${REGENERATED.generatedAt}"]`)).not.toBeNull();
+
+      await expectNoFurtherReads();
+    });
+
+    it('stops reading when no new summary comes within the follow-up window', async () => {
+      await openIncident({ status: 'READY', summary: SUMMARY });
+
+      await acknowledgeIncident();
+      await tick(30_000);
+      expect(requestCount).toBeGreaterThan(2);
+
+      await expectNoFurtherReads();
+      expect(container.textContent).toContain(SUMMARY.whatIsWrong);
+      expect(summaryStatusText()).toBe('');
+    });
+
+    it.each([
+      ['within', 0],
+      ['after', 35_000],
+    ])(
+      'follows the new summary when an earlier one is still being generated at the change, finishing %s the window',
+      async (_, generationTime) => {
+        await openIncident({ status: 'PENDING', summary: SUMMARY });
+        stateAfterAcknowledge = { status: 'PENDING', summary: SUMMARY };
+
+        await acknowledgeIncident();
+        await tick(generationTime);
+        state = { status: 'READY', summary: EARLIER };
+        await tick();
+        expect(container.querySelector(`time[datetime="${EARLIER.generatedAt}"]`)).not.toBeNull();
+
+        state = { status: 'PENDING', summary: EARLIER };
+        await tick();
+        expect(summaryStatusText()).toBe('Updating summary…');
+
+        state = { status: 'READY', summary: REGENERATED };
+        await tick();
+        expect(container.textContent).toContain(REGENERATED.whatIsWrong);
+
+        await expectNoFurtherReads();
+      },
     );
+
+    it('compares with the summary a read in flight at the change brings, not an older cached one', async () => {
+      const summaryOperation = createOperationDescriptor(getRequest(incidentMingoSummaryQuery), { id: INCIDENT_ID });
+      environment.commitPayload(summaryOperation, {
+        insight: {
+          id: INCIDENT_ID,
+          mingoSummary: { status: 'READY', summary: { ...SUMMARY, generatedAt: '2026-12-07T09:00:00Z' } },
+        },
+      });
+      holdRefresh = true;
+      await openIncident({ status: 'READY', summary: SUMMARY });
+
+      await acknowledgeIncident();
+      holdRefresh = false;
+      await act(async () => sendHeldRefresh?.());
+      await tick();
+      state = { status: 'READY', summary: REGENERATED };
+      await tick();
+
+      expect(container.textContent).toContain(REGENERATED.whatIsWrong);
+    });
+
+    it('keeps reading while the tab is hidden', async () => {
+      await openIncident({ status: 'READY', summary: SUMMARY });
+      await acknowledgeIncident();
+      const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+      try {
+        act(() => document.dispatchEvent(new Event('visibilitychange')));
+        state = { status: 'READY', summary: REGENERATED };
+        await tick();
+        expect(container.textContent).toContain(REGENERATED.whatIsWrong);
+      } finally {
+        visibility.mockRestore();
+      }
+    });
+
+    it('does not report a failed update when a read fails after the old summary was read', async () => {
+      await openIncident({ status: 'READY', summary: SUMMARY });
+
+      await acknowledgeIncident();
+      await tick();
+      rejectSummaryRefresh = true;
+      await tick(30_000);
+
+      expect(requestCount).toBeGreaterThan(3);
+      expect(summaryStatusText()).toBe('');
+    });
   });
 
   it('loads the ready summary in place and stops polling after generation', async () => {

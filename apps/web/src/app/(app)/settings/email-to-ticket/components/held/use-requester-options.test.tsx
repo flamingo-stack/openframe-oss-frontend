@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { type DocumentNode, Kind } from 'graphql';
+import { type DocumentNode, Kind, print } from 'graphql';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -101,7 +101,15 @@ describe('held email requester options', () => {
     fetchQuery.mockReturnValue({
       toPromise: async () => ({
         directoryUsers: {
-          edges: [{ node: { displayName: 'Alex Lee', email: 'alex@ms.invalid', accounts: [{ id: 'microsoft-1' }] } }],
+          edges: [
+            {
+              node: {
+                displayName: 'Alex Lee',
+                email: 'alex@ms.invalid',
+                accounts: [{ id: 'microsoft-1', source: 'MICROSOFT_365' }],
+              },
+            },
+          ],
         },
       }),
     });
@@ -111,6 +119,33 @@ describe('held email requester options', () => {
     expect(requestedSelections()).toEqual([{ field: 'directoryUsers' }]);
     expect(JSON.parse(container.textContent ?? '')).toEqual([
       { value: 'microsoft-1', label: 'Alex Lee', description: 'alex@ms.invalid' },
+    ]);
+  });
+
+  it('offers a person by a synced account, and not one added by hand (QA D14)', async () => {
+    setFlags(true, true);
+    const person = (displayName: string, ...accounts: { id: string; source: string }[]) => ({
+      node: { displayName, email: null, accounts },
+    });
+    const byHand = { id: 'manual-1', source: 'OPENFRAME' };
+    fetchQuery.mockReturnValue({
+      toPromise: async () => ({
+        directoryUsers: {
+          edges: [
+            person('Added by hand', byHand),
+            person('Both, Microsoft', byHand, { id: 'microsoft-1', source: 'MICROSOFT_365' }),
+            person('Both, Google', byHand, { id: 'google-1', source: 'GOOGLE_WORKSPACE' }),
+          ],
+        },
+      }),
+    });
+
+    await show();
+
+    expect(print(fetchQuery.mock.calls[0]?.[1] as DocumentNode)).toMatch(/accounts {\s+id\s+source\s+}/);
+    expect(JSON.parse(container.textContent ?? '')).toEqual([
+      { value: 'microsoft-1', label: 'Both, Microsoft' },
+      { value: 'google-1', label: 'Both, Google' },
     ]);
   });
 

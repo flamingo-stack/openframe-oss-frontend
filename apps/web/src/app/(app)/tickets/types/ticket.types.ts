@@ -1,11 +1,11 @@
 // Ticket system types matching the backend GraphQL schema (openframe-saas-ai-agent)
 
-import type { Machine } from './dialog.types';
+import type { DialogOwnerEnum, Machine } from './dialog.types';
 
 export type TicketStatus = 'ACTIVE' | 'TECH_REQUIRED' | 'ON_HOLD' | 'RESOLVED' | 'ARCHIVED';
 
 export interface TicketOwner {
-  type: 'CLIENT' | 'ADMIN';
+  type: DialogOwnerEnum;
   machineId?: string;
   /** Resolved from the device registry for a CLIENT owner — the machine that opened the ticket. */
   machine?: Machine;

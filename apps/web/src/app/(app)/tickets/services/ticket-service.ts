@@ -61,7 +61,7 @@ interface TicketNode {
   statusDefinition?: { id: string; name: string; color: string; kind?: string } | null;
   availableTransitions?: Array<{ id: string; name: string; color: string }> | null;
   owner: {
-    type: 'CLIENT' | 'ADMIN';
+    type: DialogOwnerEnum;
     machineId?: string;
     machine?: { id: string; machineId: string; hostname: string; nickname?: string | null; organizationId?: string };
     userId?: string;
@@ -202,7 +202,7 @@ function normalizeTicketToDialog(ticket: TicketNode): Dialog {
             machineId: ticket.owner.machineId || '',
             machine: ticket.owner.machine,
           }
-        : { type: ticket.owner.type as DialogOwnerEnum },
+        : { type: ticket.owner.type },
     createdAt: ticket.createdAt,
     statusUpdatedAt: ticket.updatedAt || null,
     resolvedAt: ticket.resolvedAt || null,
@@ -517,9 +517,10 @@ export class TicketService implements TicketServiceInterface {
     chatType: ChatType,
     context?: SendMessageContext,
   ): Promise<void> {
-    const { contextItems, currentView, recentViews, currentPage, currentList, attachmentIds } = context ?? {};
+    const { contextItems, currentView, recentViews, currentPage, currentList, attachmentIds, windowsMdmProfileXml } =
+      context ?? {};
     const withFiles = !!attachmentIds?.length;
-    const input: MingoSendMessageInput = {
+    const input: MingoSendMessageInput & Pick<SendMessageContext, 'windowsMdmProfileXml'> = {
       dialogId,
       content,
       chatType,
@@ -528,6 +529,7 @@ export class TicketService implements TicketServiceInterface {
       ...(recentViews?.length ? { recentViews } : {}),
       ...(currentPage ? { currentPage } : {}),
       ...(currentList ? { currentList } : {}),
+      ...(windowsMdmProfileXml !== undefined ? { windowsMdmProfileXml } : {}),
       // A backend without the field refuses the message: sent only with files, which only the flag lets stage.
       ...(withFiles ? { attachmentIds } : {}),
     };

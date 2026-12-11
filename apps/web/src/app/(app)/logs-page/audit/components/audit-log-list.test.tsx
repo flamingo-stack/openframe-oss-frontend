@@ -15,6 +15,7 @@
  *   and one with no day left in them reads as the default window; the link is left as it is
  * - Refresh on a later page reads the first page; an empty log, a missed narrowing and a failed read each say so
  * - the gear offers "Reset to default" (a table opts in to it)
+ * - auto-refresh as on Logs: the picker after the pager, the page re-read every 30 s by default, none when it is off
  */
 
 import { endOfDay, startOfDay } from 'date-fns';
@@ -38,6 +39,8 @@ interface CapturedGroup {
 }
 
 const router = vi.hoisted(() => ({ push: () => {}, replace: () => {}, back: () => {} }));
+/** Whether the workspace is open: the auto-refresh ticks only then. Closed unless a test opens it. */
+const subscription = vi.hoisted(() => ({ open: false }));
 const captured = vi.hoisted(() => ({
   table: null as null | { getColumn: (id: string) => CapturedColumn | undefined },
   sheet: [] as CapturedGroup[],
@@ -49,7 +52,9 @@ vi.mock('next/navigation', () => ({
   usePathname: () => window.location.pathname,
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
-vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
+vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({
+  useSubscriptionOpen: () => subscription.open,
+}));
 // The agents' marks are drawn from their server identities, provided at the app's root: a stand-in here.
 vi.mock('@flamingo-stack/openframe-frontend-core/components', async importOriginal => ({
   ...(await importOriginal<object>()),
@@ -107,6 +112,8 @@ vi.mock('react-relay', async importOriginal => {
 });
 
 import { AUDIT_SEARCH_PLACEHOLDER, auditPickerBounds, auditTimeLabel } from '../lib/audit-filters';
+import { DEVICE_AUDIT_SEARCH_PLACEHOLDER, deviceAuditPlace, sessionAuditPlace } from '../lib/audit-place';
+import { CHILD_EVENT_HINT } from './audit-log-columns';
 import { AUDIT_LOAD_ERROR_MESSAGE, AuditLogList, type AuditLogListRef, CHAIN_STARTERS_HINT } from './audit-log-list';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -129,8 +136,10 @@ const node = (id: string, actionLabel: string, fields: Record<string, unknown> =
   parentEventId: null,
   hasFailures: false,
   organizationId: 'org-1',
+  organizationName: 'Acme Logistics',
   organization: { id: 'Organization:org-1', name: 'Acme Logistics' },
   deviceId: null,
+  deviceName: null,
   device: null,
   targetType: 'TICKET',
   targetTypeLabel: 'Ticket',
@@ -240,6 +249,8 @@ afterEach(() => {
   act(() => root.unmount());
   container.remove();
   vi.restoreAllMocks();
+  vi.useRealTimers();
+  subscription.open = false;
 });
 
 describe('the audit list', () => {
@@ -402,17 +413,35 @@ describe('the audit list', () => {
     expect(urlParams().get('auditTo')).toBe('2026-12-31');
   });
 
-  it('reads a custom range from the link with no day in the last 92 days as the default window, with no chip', async () => {
-    openAt('?auditTime=custom&auditFrom=2026-01-01&auditTo=2026-02-01');
+  it.each([
+    ['no day in the last 92 days', '?auditTime=custom&auditFrom=2026-01-01&auditTo=2026-02-01'],
+    ['only an end day', '?auditTime=custom&auditTo=2026-12-05'],
+    ['days that are no dates', '?auditTime=custom&auditFrom=2026-02-30&auditTo=abc'],
+  ])('reads a custom range from the link with %s as the default window, with no chip', async (_case, link) => {
+    openAt(link);
     await render(<AuditLogList />);
 
     expect(reads()).toHaveLength(1);
     expect(Date.parse(String(filterOf(reads()[0])?.occurredFrom))).toBe(ANCHOR - 92 * DAY);
     expect(filterOf(reads()[0])).not.toHaveProperty('occurredTo');
     expect(container.textContent).not.toContain('Time:');
+    expect(container.textContent).not.toContain('Select dates');
     expect(button('Clear all')).toBeUndefined();
     expect(container.querySelector('[aria-label="Time"]')?.textContent).toBe('Last 92 days');
     expect(captured.picker).toBeUndefined();
+    expect(urlParams().get('auditTime')).toBe('custom');
+  });
+
+  it('keeps Custom range with an empty date field while no day is picked yet, the list on the last 92 days', async () => {
+    openAt('?auditTime=custom');
+    await render(<AuditLogList />);
+
+    expect(reads()).toHaveLength(1);
+    expect(Date.parse(String(filterOf(reads()[0])?.occurredFrom))).toBe(ANCHOR - 92 * DAY);
+    expect(container.querySelector('[aria-label="Time"]')?.textContent).toBe('Custom range');
+    expect(container.textContent).toContain('Select dates');
+    expect(container.textContent).not.toContain('Time:');
+    expect(button('Clear all')).toBeUndefined();
   });
 
   it('moves the window on Refresh and, on a later page, reads the first page once', async () => {
@@ -467,5 +496,176 @@ describe('the audit list', () => {
 
     expect(container.textContent).toContain('Ticket edited');
     expect(container.textContent).not.toContain(AUDIT_LOAD_ERROR_MESSAGE);
+  });
+});
+
+describe('auto-refresh', () => {
+  // Only the timers the refresh runs on: `Date.now` keeps the spy above, and real time still moves the waits.
+  const fakeRefreshTimers = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
+
+  it('re-reads the page on screen every 30 s by default, as on Logs, its picker after the pager', async () => {
+    fakeRefreshTimers();
+    subscription.open = true;
+    await render(<AuditLogList />);
+
+    expect(reads()).toHaveLength(1);
+    expect(pagerRow()).toContain('30s');
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000);
+    });
+    await settle();
+
+    expect(reads()).toHaveLength(2);
+    expect(reads()[1]?.variables).toEqual(reads()[0]?.variables);
+  });
+
+  it('reads nothing more when the interval is off', async () => {
+    fakeRefreshTimers();
+    subscription.open = true;
+    openAt('?auditRefresh=off');
+    await render(<AuditLogList />);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5 * 60_000);
+    });
+    await settle();
+
+    expect(reads()).toHaveLength(1);
+    expect(pagerRow()).toContain('Off');
+  });
+
+  it("leaves a place's list alone: a device's Activity has no picker and reads nothing more", async () => {
+    fakeRefreshTimers();
+    subscription.open = true;
+    await render(<AuditLogList place={deviceAuditPlace('7e2d9f84-72a7-40a3-9e88-1dfdf7772301')} />);
+
+    expect(pagerRow()).toContain('1–2 results');
+    expect(pagerRow()).not.toContain('30s');
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5 * 60_000);
+    });
+    await settle();
+
+    expect(reads()).toHaveLength(1);
+  });
+});
+
+/**
+ * The same list on the page of one thing: a device's Activity (`deviceAuditPlace`) and a recording's section
+ * (`sessionAuditPlace`). What matters:
+ * - every read carries the place's filter, never `topLevelOnly`: child events are listed, marked, with no hint
+ * - opening the page asks for no counts; a funnel's opening asks for its own list only, under the place's filter
+ * - the place's funnels only (no Customer), no gear, the table at its own height; a tick of another funnel is ignored
+ * - the recording's list has no search and no Time control, and reads the default window whatever the link says
+ * - a recording's list with no event and no tick is left out, header included, unless it is kept (past retention)
+ */
+describe('the audit list on a place', () => {
+  const MACHINE = '7e2d9f84-72a7-40a3-9e88-1dfdf7772301';
+  const SESSION = '01M8VGH1AZNZJRFX5W4H3M7ZRQ';
+  const CHILD_PAGE = {
+    ...PAGE,
+    auditEvents: {
+      ...PAGE.auditEvents,
+      edges: [
+        ...PAGE.auditEvents.edges,
+        { cursor: 'c-3', node: node('evt-3', 'Script result', { action: 'script.result', parentEventId: 'evt-2' }) },
+      ],
+    },
+  };
+  const header = <h2>Audit Log</h2>;
+  const leftOut = () => {
+    const heading = container.querySelector('h2');
+    expect(heading).toBeTruthy();
+    return heading?.closest('.hidden') != null;
+  };
+
+  it("reads the device's events, child events too and marked, with no chain-starters hint and no count request", async () => {
+    listAnswer = () => CHILD_PAGE;
+    openAt('?id=d-1&tab=activity');
+    await render(<AuditLogList place={deviceAuditPlace(MACHINE)} />);
+
+    expect(reads()).toHaveLength(1);
+    expect(filterOf(reads()[0])).toMatchObject({ deviceIds: [MACHINE] });
+    expect(filterOf(reads()[0])).not.toHaveProperty('topLevelOnly');
+    expect(Date.parse(String(filterOf(reads()[0])?.occurredFrom))).toBe(ANCHOR - 92 * DAY);
+    expect(facetReads()).toHaveLength(0);
+    expect(container.textContent).toContain('Script result');
+    expect(container.querySelector(`[aria-label="${CHILD_EVENT_HINT}"]`)).toBeTruthy();
+    expect(container.textContent).not.toContain(CHAIN_STARTERS_HINT);
+    expect(pagerRow()).toContain('1–3 results');
+  });
+
+  it('shows Time, Actor, Action, Target and Outcome, no Customer and no gear, with the search that names no device', async () => {
+    await render(<AuditLogList place={deviceAuditPlace(MACHINE)} />);
+
+    for (const id of ['time', 'actor', 'action', 'target', 'outcome'])
+      expect(captured.table?.getColumn(id)).toBeTruthy();
+    for (const id of ['customer', 'device', 'eventId']) expect(captured.table?.getColumn(id)).toBeUndefined();
+    expect(button('Table settings')).toBeUndefined();
+    expect(container.querySelector(`input[placeholder="${DEVICE_AUDIT_SEARCH_PLACEHOLDER}"]`)).toBeTruthy();
+  });
+
+  it("opens a funnel with one request for its own list, under the device's filter", async () => {
+    await render(<AuditLogList place={deviceAuditPlace(MACHINE)} />);
+
+    act(() => column('actor').columnDef.meta?.filter?.onOpenChange?.(true));
+    await settle();
+
+    expect(facetReads()).toHaveLength(1);
+    expect(facetReads()[0]?.variables).toMatchObject({
+      actorTypes: true,
+      actions: false,
+      targetTypes: false,
+      organizations: false,
+      outcomes: false,
+    });
+    expect(filterOf(facetReads()[0])).toEqual(filterOf(reads()[0]));
+    expect(filterOf(facetReads()[0])).toMatchObject({ deviceIds: [MACHINE] });
+  });
+
+  it("reads a tick of the device's funnels, and ignores a Customer tick from the link (no filter, no chip)", async () => {
+    openAt('?auditActor=MINGO&auditCustomer=org-1');
+    await render(<AuditLogList place={deviceAuditPlace(MACHINE)} />);
+
+    expect(filterOf(reads()[0])).toMatchObject({ deviceIds: [MACHINE], actorTypes: ['MINGO'] });
+    expect(filterOf(reads()[0])).not.toHaveProperty('organizationIds');
+    expect(container.textContent).not.toContain('Customer:');
+  });
+
+  it("reads the session's events by target, with no search or Time control, whatever the link says", async () => {
+    openAt('?id=rec-1&auditSearch=kai&auditTime=24h&auditTarget=TICKET');
+    await render(<AuditLogList place={sessionAuditPlace(SESSION, { keepWhenEmpty: false })} header={header} />);
+
+    expect(filterOf(reads()[0])).toMatchObject({ targetTypes: ['REMOTE_SESSION'], targetIds: [SESSION] });
+    expect(filterOf(reads()[0])).not.toHaveProperty('topLevelOnly');
+    expect(Date.parse(String(filterOf(reads()[0])?.occurredFrom))).toBe(ANCHOR - 92 * DAY);
+    expect(reads()[0]?.variables).toMatchObject({ search: null });
+    expect(container.querySelector('input')).toBeNull();
+    for (const id of ['time', 'actor', 'action', 'outcome']) expect(captured.table?.getColumn(id)).toBeTruthy();
+    for (const id of ['target', 'customer']) expect(captured.table?.getColumn(id)).toBeUndefined();
+    expect(leftOut()).toBe(false);
+  });
+
+  it('leaves out a session list with no event and no tick, header included', async () => {
+    listAnswer = () => EMPTY;
+    await render(<AuditLogList place={sessionAuditPlace(SESSION, { keepWhenEmpty: false })} header={header} />);
+
+    expect(leftOut()).toBe(true);
+  });
+
+  it('keeps an empty session list past the retention, and one a tick narrowed (Clear filters)', async () => {
+    listAnswer = () => EMPTY;
+    await render(<AuditLogList place={sessionAuditPlace(SESSION, { keepWhenEmpty: true })} header={header} />);
+    expect(leftOut()).toBe(false);
+    expect(container.textContent).toContain('No events yet');
+
+    act(() => root.unmount());
+    root = createRoot(container);
+    openAt('?auditOutcome=FAILURE');
+    await render(<AuditLogList place={sessionAuditPlace(SESSION, { keepWhenEmpty: false })} header={header} />);
+    expect(leftOut()).toBe(false);
+    expect(button('Clear filters')).toBeTruthy();
   });
 });

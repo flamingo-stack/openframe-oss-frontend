@@ -41,6 +41,7 @@ import {
 } from '@/app/(app)/cloud-tenant-management/components/shared/use-tenant-management-gate';
 import { DeviceActionsDropdown } from '@/app/(app)/devices/components/device-actions-dropdown';
 import { DeviceFacets } from '@/app/(app)/devices/components/device-facets';
+import { useRefetchDeviceFilters } from '@/app/(app)/devices/hooks/use-device-filters';
 import { type UseDevicesResult, useDevices } from '@/app/(app)/devices/hooks/use-devices';
 import { useDevicesUrlParams } from '@/app/(app)/devices/hooks/use-devices-url-params';
 import { useDirectoryFacets } from '@/app/(app)/devices/hooks/use-directory-facets';
@@ -62,6 +63,7 @@ import { ContentErrorBoundary } from '../content-error-boundary';
 import { EMBEDDED_PAGE_OFFSET } from '../embedded-page';
 import { NO_ITEMS } from '../no-next-page';
 import { readCursor, StaleCursorBoundary } from '../stale-cursor-boundary';
+import { devicesEmptyView, pendingDeviceCount, refreshWithFacets } from './devices-empty-view';
 import { devicesTableGridProps } from './devices-table-settings';
 import { devicesViewMode } from './devices-view-mode';
 import { DevicesPanelV1 } from './v1/devices-panel-v1';
@@ -151,6 +153,11 @@ export interface DevicesPanelProps {
    */
   emptyState?: ReactNode;
   /**
+   * Drawn in place of `emptyState` where the tenant's only devices are PENDING, which the list leaves out until a
+   * status is picked (CU-17tkuw6edqb); gets their count. Omitted: `emptyState` whatever they are.
+   */
+  pendingEmptyState?: (pendingCount: number) => ReactNode;
+  /**
    * When true, the tenant has no organizations (customers) to attach a device to.
    * Surfaces an "Add Customer" action and shows a banner prompting the user to add
    * a customer first. Pass from the standalone Devices page; omit in embedded
@@ -195,15 +202,16 @@ function DevicesPanelContent(body: DevicesPanelBodyProps) {
     offersAgentVersion(props),
   );
   const list = useDevices(query.filters, query.search, query.sort, query.page);
+  const refetchFacets = useRefetchDeviceFilters(query.filters);
   const epoch = useDeviceEpoch();
   // One page per read: the pager row, the auto-refresh picker and its timer, and the drop of a cursor the server
-  // ignored (an empty page 2+, e.g. after an edit emptied it).
+  // ignored (an empty page 2+, e.g. after an edit emptied it). An empty page's tick reads the facets too.
   const paged = usePagedTable({
     pager,
     pageInfo: list.pageInfo,
     rowCount: list.rowCount,
     prefix: props.paramPrefix,
-    refetch: list.refetch,
+    refetch: refreshWithFacets(list, refetchFacets),
     isPending: query.isPending,
   });
 
@@ -286,6 +294,7 @@ function DevicesPanelLoaded({
     className = '',
     embedded = false,
     emptyState,
+    pendingEmptyState,
     noOrganizations = false,
     isCheckingOrganizations = false,
     tableLayout,
@@ -341,13 +350,13 @@ function DevicesPanelLoaded({
   // clearing a filter that matched nothing flashes the marketing empty state —
   // pulling the toolbar out from under the user — before the rows arrive.
   // "No devices yet" is page 1's to say: an empty LATER page is a cursor about to be dropped.
-  const showEmptyState =
-    !!emptyState &&
-    !isNarrowing &&
-    paged.pager.isFirstPage &&
-    !params.search &&
-    !hasActiveDeviceFilters &&
-    devices.length === 0;
+  // A tenant whose only devices are PENDING gets the pending state instead (`devicesEmptyView`).
+  const pristineEmpty =
+    !isNarrowing && paged.pager.isFirstPage && !params.search && !hasActiveDeviceFilters && devices.length === 0;
+  const pendingCount = pendingDeviceCount(fleetFacets);
+  const emptyView = devicesEmptyView(pristineEmpty, pendingCount, !!pendingEmptyState);
+  const showEmptyState = !!emptyState && emptyView === 'empty';
+  const pendingNode = emptyView === 'pending' && pendingCount !== null ? pendingEmptyState?.(pendingCount) : undefined;
 
   const filterColumns = useMemo(() => {
     const hidden = new Set(hideFilters ?? []);
@@ -419,7 +428,7 @@ function DevicesPanelLoaded({
       onViewModeChange={setViewMode}
       actions={actions}
       noOrganizations={noOrganizations}
-      emptyState={showEmptyState ? emptyState : undefined}
+      emptyState={showEmptyState ? emptyState : pendingNode}
       isNarrowing={isNarrowing}
       devices={devices}
       totalCount={filteredCount}

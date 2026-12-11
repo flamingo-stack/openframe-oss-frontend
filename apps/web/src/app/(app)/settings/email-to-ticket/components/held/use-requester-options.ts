@@ -6,11 +6,14 @@ import { fetchQuery, graphql } from 'react-relay';
 import type { useRequesterOptionsOrgUsersQuery as UseRequesterOptionsOrgUsersQueryType } from '@/__generated__/useRequesterOptionsOrgUsersQuery.graphql';
 import type { useRequesterOptionsQuery as UseRequesterOptionsQueryType } from '@/__generated__/useRequesterOptionsQuery.graphql';
 import { useTenantManagementV2Gate } from '@/app/(app)/cloud-tenant-management/components/shared/use-tenant-management-gate';
+import { OrgUserSource } from '@/generated/schema-enums';
 import type { FeatureFlagGate } from '@/lib/feature-flags';
 import { getErrorMessage } from '@/lib/handle-api-error';
 import { getRelayEnvironment } from '@/lib/relay';
 
 const REQUESTER_OPTIONS_LIMIT = 50;
+/** The sources of the accounts a release takes as the requester. */
+const SYNCED_SOURCES: readonly string[] = [OrgUserSource.MICROSOFT_365, OrgUserSource.GOOGLE_WORKSPACE];
 const heldEmailRequesterQueryKeys = {
   options: (organizationId: string | null, directoryGate: FeatureFlagGate, search: string) =>
     ['held-email-requesters', organizationId, directoryGate, search] as const,
@@ -18,7 +21,8 @@ const heldEmailRequesterQueryKeys = {
 
 /**
  * The people a customer's directory rules claim, by name (contract part D: the requester is a directory user, recorded
- * by its `org_users` id). A person with several accounts is offered once, by its first account.
+ * by its `org_users` id). A person with several accounts is offered once, by its first synced account; the API refuses
+ * one added by hand.
  */
 const useRequesterOptionsQuery = graphql`
   query useRequesterOptionsQuery($organizationId: ID!, $search: String, $first: Int!) {
@@ -29,6 +33,7 @@ const useRequesterOptionsQuery = graphql`
           email
           accounts {
             id
+            source
           }
         }
       }
@@ -81,7 +86,7 @@ async function fetchRequesterOptions(organizationId: string, search: string): Pr
     first: REQUESTER_OPTIONS_LIMIT,
   }).toPromise();
   return (data?.directoryUsers.edges ?? []).flatMap(({ node }) => {
-    const account = node.accounts[0];
+    const account = node.accounts.find(({ source }) => SYNCED_SOURCES.includes(source));
     return account ? [{ value: account.id, label: node.displayName, description: node.email ?? undefined }] : [];
   });
 }

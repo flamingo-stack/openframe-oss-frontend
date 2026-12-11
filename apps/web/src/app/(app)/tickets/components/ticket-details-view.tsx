@@ -3,7 +3,6 @@
 import {
   CHAT_APPEARANCE,
   ChatAppearanceContext,
-  ChatInput,
   ChatMessageList,
   LoadError,
   ModelDisplay,
@@ -36,7 +35,6 @@ import {
   type PageActionButton,
   PageLayout,
   resolveStatusTagProps,
-  SimpleMarkdownRenderer,
   type TabItem,
   TabNavigation,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
@@ -57,7 +55,6 @@ import { startTimerMutation } from '@/graphql/time-tracker/start-timer-mutation'
 import { makeSetCurrentTimerUpdater, toTicketGlobalId } from '@/graphql/time-tracker/time-tracker-helpers';
 import { EVENT_SUBTYPE, type EventSubtype, trackDashboardActivity } from '@/lib/analytics';
 import { DISPLAY_APPROVAL_TYPES } from '@/lib/chat-approval-tiers';
-import { CHAT_MESSAGE_MAX_LENGTH } from '@/lib/chat-message-limit';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { formatDateTime } from '@/lib/format-date';
 import { getFullImageUrl } from '@/lib/image-url';
@@ -70,7 +67,6 @@ import { WATCH_LIVE_ITEM_ID } from '../../devices/utils/device-menu-items';
 import { useSentChatFiles } from '../../mingo/attachments/use-sent-chat-files';
 import { useTrackOpenView } from '../../mingo/context/use-track-open-view';
 import { ASSISTANT_CONFIG, CHAT_TYPE, CREATION_SOURCE } from '../constants';
-import { EmailReplyComposer } from '../email/email-reply-composer';
 import { sendRestoringRefusedDraft } from '../email/send-ticket-reply';
 import { useTicketEmailSide } from '../email/use-ticket-email-side';
 import { useAssignTicket } from '../hooks/use-assign-ticket';
@@ -94,6 +90,8 @@ import { TICKET_STATUS_KIND } from '../utils/ticket-statistics';
 import { ReopenTicketModal, type ReopenTicketTarget } from './reopen-ticket-modal';
 import { TakeOverTicketModal, type TakeOverTicketTarget } from './take-over-ticket-modal';
 import { TicketAttachmentsSection } from './ticket-attachments-section';
+import { TicketComposer } from './ticket-composer';
+import { TicketDescription } from './ticket-description';
 import { TicketNotificationsAutoReader } from './ticket-notifications-auto-reader';
 import { TicketTagsSection } from './ticket-tags-section';
 
@@ -331,7 +329,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
     assistantName,
     baselineModel: orgClientModel,
     modelsByProvider,
-    onApprovalAnswered: refetchDialog,
+    onTicketChanged: refetchDialog,
     email: emailSide.chat,
   });
   const clientMessages = clientChat.messages;
@@ -536,14 +534,13 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
     return <NotFoundError message="Ticket not found" />;
   }
 
-  const isAdminOwner = dialog?.owner?.type === 'ADMIN';
   const isResolved = dialog?.statusKind === TICKET_STATUS_KIND.RESOLVED;
   const isArchived = dialog?.statusKind === TICKET_STATUS_KIND.ARCHIVED;
   const isClosed = isResolved || isArchived;
   const clientTokenUsage = dialog?.tokenUsage?.find(t => t.chatType === CHAT_TYPE.CLIENT);
   // A ticket from email never runs the assistant (contract part C: no AI Handling), so it has no model to show.
   const isFromEmail = dialog?.creationSource === CREATION_SOURCE.EMAIL;
-  const showTokenMemory = !isClosed && !isFromEmail;
+  const showTokenMemory = !isClosed && !isFromEmail && dialog?.owner?.type !== 'SYSTEM';
 
   // The status tag is an inline changer driven by the ticket's available
   // transitions. resolveStatusTagProps applies the
@@ -561,7 +558,8 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
   // handoff cancels the pending approval on the backend, which unlocks.
   const isStatusLocked = isStatusLockedByPendingApproval(dialog);
 
-  const hasClientChat = !isAdminOwner;
+  const ownerType = dialog?.owner?.type;
+  const hasClientChat = ownerType !== 'ADMIN' && ownerType !== 'SYSTEM';
   // While the ticket loads the page draws the TYPICAL ticket, one with no description: the desktop column is the
   // Client Chat heading and its chat, and the tab strip appears only once a description is read.
   const hasDescription = !!dialog?.description?.trim();
@@ -779,33 +777,17 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
           </Button>
         </div>
       )}
-      {/* The composer: part of the typical ticket, so it is drawn (locked) while the ticket loads. */}
-      {(loading || (!isClosed && isDirectMode)) &&
-        (emailSide.gate === 'on' ? (
-          <EmailReplyComposer
-            // One per ticket: a refused reply that answers after the page moved to another ticket puts no draft there.
-            key={ticketId}
-            reply={emailSide.reply}
-            loading={loading}
-            appearance={clientChatAppearance}
-            onSend={text => sendRestoringRefusedDraft(clientChat.sendMessage, text)}
-            sending={clientChat.isLoading || isClientChatTyping || isClientCompacting}
-            maxLength={CHAT_MESSAGE_MAX_LENGTH}
-          />
-        ) : (
-          <ChatInput
-            appearance={clientChatAppearance}
-            placeholder="Enter your Message..."
-            // Locked until the email-to-ticket flag answers too: whether a reply line heads it is decided then.
-            disabled={loading || emailSide.gate === 'loading'}
-            disabledPlaceholder="Enter your Message..."
-            onSend={text => sendRestoringRefusedDraft(clientChat.sendMessage, text)}
-            sending={clientChat.isLoading || isClientChatTyping || isClientCompacting}
-            maxLength={CHAT_MESSAGE_MAX_LENGTH}
-            autoFocus={false}
-            className="mt-[var(--spacing-system-xsf)] !max-w-full rounded-lg bg-ods-card"
-          />
-        ))}
+      <TicketComposer
+        // One per ticket: a draft, and a refused reply that answers after the page moved on, stay with their ticket.
+        key={ticketId}
+        loading={loading}
+        isDirectMode={isDirectMode}
+        isClosed={isClosed}
+        emailSide={emailSide}
+        appearance={clientChatAppearance}
+        onSend={text => sendRestoringRefusedDraft(clientChat.sendMessage, text)}
+        sending={clientChat.isLoading || isClientChatTyping || isClientCompacting}
+      />
       {/* The model row's place is kept while the ticket loads (an open ticket shows it); the row draws its own
           skeleton in the loading scope. */}
       {(loading || (showTokenMemory && (displayClientModel || clientTokenUsage))) && (
@@ -835,7 +817,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
         <section className="flex flex-col gap-[var(--spacing-system-xxs)]">
           <p className="text-ods-text-secondary text-h5">Ticket Description</p>
           <div className="rounded-md border border-ods-border bg-ods-card p-[var(--spacing-system-mf)]">
-            <SimpleMarkdownRenderer content={dialog?.description ?? ''} />
+            <TicketDescription content={dialog?.description ?? ''} plainText={isFromEmail} />
           </div>
         </section>
       ) : (

@@ -1,5 +1,6 @@
 'use client';
 
+import { TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
 import { CheckCircleIcon, DotsLoaderIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
   Autocomplete,
@@ -17,8 +18,13 @@ import { OsPlatformSelector } from '@/app/components/shared/os-platform-selector
 import { useCopyToClipboard } from '@/app/hooks/use-copy-to-clipboard';
 import { EVENT_SUBTYPE, trackDashboardActivity } from '@/lib/analytics';
 import { AVAILABLE_PLATFORMS, DISABLED_PLATFORMS } from '@/lib/platforms';
+import { RegistrationSecretError } from '../../devices/components/registration-secret-error';
 import { useDeviceOrganizations } from '../../devices/hooks/use-device-organizations';
-import { useInstallCommand } from '../../devices/hooks/use-install-command';
+import {
+  type RegistrationSecretStatus,
+  secretUnavailableToast,
+  useInstallCommand,
+} from '../../devices/hooks/use-install-command';
 import { onboardingHintUrl } from '../onboarding-coach-marks';
 
 /**
@@ -69,7 +75,7 @@ export function DeviceSetupStep({
     if (defaultOrg) setOrganizationId(defaultOrg.organizationId);
   }
 
-  const { command, initialKey } = useInstallCommand({ organizationId, platform });
+  const { command, secretStatus, retrySecret } = useInstallCommand({ organizationId, platform });
 
   const orgOptions: AutocompleteOption[] = useMemo(
     () => orgs.map(o => ({ label: o.name, value: o.organizationId })),
@@ -87,8 +93,8 @@ export function DeviceSetupStep({
       toast({ title: 'Validation error', description: 'Please select a customer', variant: 'destructive' });
       return;
     }
-    if (!initialKey) {
-      toast({ title: 'Secret unavailable', description: 'Registration secret not loaded yet', variant: 'destructive' });
+    if (secretStatus !== 'ready') {
+      toast(secretUnavailableToast(secretStatus));
       return;
     }
     trackDashboardActivity(EVENT_SUBTYPE.ADD_DEVICE);
@@ -143,16 +149,13 @@ export function DeviceSetupStep({
       {/* OpenFrame Installation Script — click the box to copy */}
       <div className="flex flex-col gap-[var(--spacing-system-xxs)]">
         <p className="text-ods-text-primary text-h4">OpenFrame Installation Script</p>
-        <button
-          type="button"
-          onClick={handleCopyCommand}
-          className="flex w-full flex-col items-start gap-[var(--spacing-system-s)] overflow-hidden rounded-md border border-ods-border bg-ods-card p-[var(--spacing-system-m)] text-left transition-colors hover:bg-ods-bg-hover"
-        >
-          <p className="w-full break-all text-ods-text-primary text-h4">{command}</p>
-          <p className="text-ods-text-secondary text-h4">
-            {copied ? 'Copied to clipboard' : 'Click on the command to copy'}
-          </p>
-        </button>
+        <InstallCommandBox
+          command={command}
+          secretStatus={secretStatus}
+          copied={copied}
+          onCopy={handleCopyCommand}
+          onRetry={retrySecret}
+        />
       </div>
 
       {/* Device connected → "Mark as Complete" + "Go to Devices"; otherwise the
@@ -202,5 +205,41 @@ export function DeviceSetupStep({
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * The install command, a click on it copies. It carries the registration secret: a skeleton until the secret is read,
+ * and in its place, when it could not be, the reason and a retry.
+ */
+function InstallCommandBox({
+  command,
+  secretStatus,
+  copied,
+  onCopy,
+  onRetry,
+}: {
+  command: string;
+  secretStatus: RegistrationSecretStatus;
+  copied: boolean;
+  onCopy: () => void;
+  onRetry: () => void;
+}) {
+  if (secretStatus === 'failed') return <RegistrationSecretError onRetry={onRetry} />;
+  return (
+    <button
+      type="button"
+      onClick={onCopy}
+      className="flex w-full flex-col items-start gap-[var(--spacing-system-s)] overflow-hidden rounded-md border border-ods-border bg-ods-card p-[var(--spacing-system-m)] text-left transition-colors hover:bg-ods-bg-hover"
+    >
+      {secretStatus === 'loading' ? (
+        <TextLineSkeleton type="h4" lines={3} as="span" className="w-full" />
+      ) : (
+        <p className="w-full break-all text-ods-text-primary text-h4">{command}</p>
+      )}
+      <p className="text-ods-text-secondary text-h4">
+        {copied ? 'Copied to clipboard' : 'Click on the command to copy'}
+      </p>
+    </button>
   );
 }

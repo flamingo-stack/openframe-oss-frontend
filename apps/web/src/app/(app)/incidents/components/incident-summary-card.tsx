@@ -14,6 +14,7 @@ import { formatInterval } from '../utils/format-interval';
 import { INCIDENT_TYPE_LABELS, labelOf } from '../utils/incident-labels';
 import type { Incident } from '../utils/incident-transform';
 import { IncidentCheckRow } from './incident-check-row';
+import { IncidentProfileRow } from './incident-profile-row';
 import { SummaryCell } from './incident-summary-cell';
 import { SummaryRow } from './incident-summary-row';
 import { IncidentSeverityTag, IncidentStatusTag } from './incident-tags';
@@ -138,6 +139,7 @@ export function IncidentSummaryCard({ incident, assigneeSlot }: IncidentSummaryC
       {/* What the finding was measured against and the check that made it: an optional strip, absent from an
           incident no built-in check opened and from one recorded before thresholds were kept. */}
       {incident && <IncidentCheckRow incidentId={incident.id} />}
+      {incident && <IncidentProfileRow incidentId={incident.id} />}
     </div>
   );
 }

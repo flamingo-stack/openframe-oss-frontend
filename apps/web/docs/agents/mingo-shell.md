@@ -23,7 +23,10 @@ paint, so nothing waits for a flag and no page shows a loader on the way.
   read, no URL changes), else on its chat page; a link to one is `mingoDialogLink(id)`. "Start
   a new chat", a prompt, a draft or an open goes through the launcher store
   (`mingo-launcher-store.ts`), which the dock drains; a draft fills the composer of the page it
-  was raised on. A new chat goes home, except on a page beside the Manhattan v2 chat column with
+  was raised on. With a chat open, the drain starts the new chat first and writes the draft once
+  the dock shows no chat: the chat state runs in `MingoChatRunner` and reaches the dock a render
+  late, and a draft written into the open chat's composer is dropped when the new chat replaces
+  it (CU-17tkuw6ebka). A new chat goes home, except on a page beside the Manhattan v2 chat column with
   two columns: there it starts in the column (Start Work), the page kept and the chat about it
   (`showColumnForNewChat`, CU-17tkuw6dvzc). "What to ask Mingo?" is the full chat at once (`routes.mingo.whatToAsk`,
   `/mingo/chat?view=what-to-ask`): a new chat on the chat page that sends the `/what-can-you-do`
@@ -60,6 +63,11 @@ paint, so nothing waits for a flag and no page shows a loader on the way.
   composer's context strip (`mingo-shell/use-page-chip.tsx`), named as Mingo is told it (the entity on
   its page) and drawn as the "Continue …" chip is, in one row that scrolls sideways: a click asks for an
   overview of it in the sheet. A chat page's chip is the page it was opened from; a desktop's new chat has none.
+  An entity page is ENTITY only with its record (the open view; the agent's ENTITY guidance promises a
+  `<current_view>`), else OTHER under its module's name. The chat page sends the record of the page it was opened
+  from: the open view carries the page it was set on (`ViewPage`, path + `?id=`), and `messagePageContext` finds it
+  in the open or recent views, for the chat the tab came to the chat page with (`openerDialogId`) only; the chip
+  names it and its × takes it out, as the send and the chip share that one helper.
 - **A chat over the page: the sheet** (`MingoComposerSheet`, `AppLayout`'s `composerSheet`). Every
   chat opens there first: on every page but the chat page, home included, a send, a history row
   or a notification opens the chat over the page instead of leaving it (`useComposerTarget` /
@@ -76,7 +84,8 @@ paint, so nothing waits for a flag and no page shows a loader on the way.
 - **A phone (below md) has no composer under its pages**: the dock hides there in CSS (`max-md:hidden`),
   still mounted, except on Mingo's home and the chat page, which are the chat already. A chat there is always
   its page (`/mingo/chat?id=`), never the sheet: a history row, a notification, a send from home and a launcher
-  all go there (`useComposerTarget` / `useComposerLauncherDrain` with `phone`), and a draft goes home. The top
+  all go there (`useComposerTarget` / `useComposerLauncherDrain` with `phone`), and a draft goes home (where it
+  waits for the new chat the same way). The top
   bar's Mingo button is on every page: with Mingo closed it opens the chat list over the page in the sheet
   (`MingoPhoneChatList`, the lib's `MingoHistoryRail`: Start New Chat, My / All Chats, the chats, as the classic
   drawer opened; `listOpen`), and with Mingo open (the list, home, a chat page) it is the ×, back to the last page

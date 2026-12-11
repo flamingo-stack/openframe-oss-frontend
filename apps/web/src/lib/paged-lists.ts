@@ -127,6 +127,10 @@ export const PAGED_LISTS = {
   mailboxes: FORWARD_ONLY,
   emailBlockList: FORWARD_ONLY,
   heldEmails: FORWARD_ONLY,
+  // Windows configuration profiles: keyset on the profile's name, `last` / `before` page back (oss-lib #3339).
+  mdmProfiles: SERVER_PREV,
+  // One profile's devices: `first` / `after` only.
+  mdmProfileDevices: FORWARD_ONLY,
   // The Mingo archive: the lib's dialog reader asks forward only and returns no start cursor.
   archivedDialogs: FORWARD_ONLY,
   // Mingo Memory (`mingoMemoryEntries`, `/chat/graphql`): `first` / `after` keyset cursors bound to the filter.

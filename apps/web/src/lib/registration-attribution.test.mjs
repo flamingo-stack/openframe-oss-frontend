@@ -375,6 +375,96 @@ test("an older marketing site's flat handoff is an arrival with the visit it saw
   });
 });
 
+// A link's code (`?ref=`, a partner's or Product Hunt's) is part of the visit it arrived with, sent
+// as `code`. The partner credit (`ref`, the cookie) is a separate thing and is unchanged.
+test('a link with only a code is a visit, sent with it as firstVisit.code and lastVisit.code', () => {
+  pageLoad({ pathname: '/auth/signup/', search: '?ref=acme-msp' });
+  const got = A.collectRegistrationAttribution();
+  const visit = { code: 'acme-msp', landingUrl: 'https://auth.openframe.ai/auth/signup/', landedAt: T0 };
+  assert.deepEqual(got.firstVisit, visit);
+  assert.deepEqual(got.lastVisit, visit);
+  assert.equal(got.ref, 'acme-msp', 'the credit is still sent as ref');
+
+  const params = new URLSearchParams();
+  A.appendAttributionQueryParams(params, got);
+  assert.equal(params.get('firstVisit.code'), 'acme-msp');
+  assert.equal(params.get('lastVisit.code'), 'acme-msp');
+});
+
+test('a later visit without a code is the latest visit, whole; the credit stays', () => {
+  pageLoad({ search: '?ref=producthunt&utm_source=producthunt', referrer: 'https://www.producthunt.com/' });
+  pageLoad({ search: '?utm_source=google&gclid=G1', referrer: 'https://www.google.com/', time: T0 + DAY_MS });
+  const got = A.collectRegistrationAttribution();
+  assert.equal(got.firstVisit.code, 'producthunt');
+  assert.equal(got.lastVisit.code, undefined);
+  assert.equal(got.ref, 'producthunt');
+});
+
+test("the marketing site's visits bring their codes; its flat ref is the credit, never a visit's code", () => {
+  const handoff = new URLSearchParams({
+    'first_visit.code': 'producthunt',
+    'first_visit.utm_source': 'producthunt',
+    'first_visit.landed_at': String(T0 - DAY_MS),
+    'last_visit.code': 'acme-msp',
+    'last_visit.landing_url': 'https://flamingo.run/partners',
+    'last_visit.landed_at': String(T0 - 1000),
+    ref: 'acme-msp',
+  });
+  pageLoad({ search: `?${handoff}`, referrer: 'https://flamingo.run/partners' });
+  const got = A.collectRegistrationAttribution();
+  assert.deepEqual(got.firstVisit, { utmSource: 'producthunt', code: 'producthunt', landedAt: T0 - DAY_MS });
+  assert.deepEqual(got.lastVisit, {
+    code: 'acme-msp',
+    landingUrl: 'https://flamingo.run/partners',
+    landedAt: T0 - 1000,
+  });
+  assert.equal(got.ref, 'acme-msp');
+
+  pageLoad({
+    search: `?${new URLSearchParams({ 'first_visit.utm_source': 'x', 'first_visit.landed_at': String(T0), ref: 'praesto' })}`,
+    time: T0 + 1000,
+  });
+  assert.equal(A.collectRegistrationAttribution().lastVisit.code, 'acme-msp', 'a handoff without codes adds none');
+});
+
+test("an older marketing site's flat handoff reads no code: its ref is the code that site kept", () => {
+  pageLoad({
+    search: `?utm_source=x&ref=acme-msp&landing_url=${encodeURIComponent('https://flamingo.run/pricing')}`,
+    referrer: 'https://flamingo.run/pricing',
+  });
+  assert.equal(A.collectRegistrationAttribution().firstVisit.code, undefined);
+});
+
+test('a value that is not a code, or is over 64 characters, is no code', () => {
+  pageLoad({ referrer: 'https://www.bing.com/' });
+  for (const [i, raw] of ['a;b=c', 'a'.repeat(65)].entries()) {
+    pageLoad({ search: `?ref=${encodeURIComponent(raw)}`, time: T0 + 1000 * (i + 1) });
+    assert.deepEqual(A.collectTouchpoint().lastVisit, {
+      referrer: 'https://www.bing.com/',
+      landingUrl: 'https://auth.openframe.ai/auth/',
+      landedAt: T0,
+    });
+  }
+});
+
+test('?code= is not a code: alone it leaves the stored visit as it was', () => {
+  pageLoad({ referrer: 'https://www.bing.com/' });
+  pageLoad({ pathname: '/auth/sso-continue/', search: '?code=4%2F0AbCd', time: T0 + 1000 });
+  assert.equal(A.collectTouchpoint().lastVisit.referrer, 'https://www.bing.com/');
+  assert.equal(A.collectTouchpoint().lastVisit.code, undefined);
+});
+
+// The login error page names its error in `?ref=` (SSO_LOGIN_FAILED, VERIFICATION_LINK_INVALID).
+test('the login error page records no code: its ?ref= is the error name', () => {
+  pageLoad({ search: '?ref=acme-msp', referrer: 'https://www.google.com/' });
+  for (const pathname of ['/auth/error', '/auth/error/']) {
+    pageLoad({ pathname, search: '?ref=SSO_LOGIN_FAILED', time: T0 + 1000 });
+    const got = A.collectRegistrationAttribution();
+    assert.equal(got.lastVisit.code, 'acme-msp', `${pathname} must not replace the latest visit`);
+    assert.equal(got.lastVisit.landedAt, T0);
+  }
+});
+
 test('entries saved before visits become both visits and the clicks, then are gone', () => {
   for (const [param, value, t] of [
     ['utm_source', 'facebook', T0 - 3 * DAY_MS],

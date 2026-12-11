@@ -2,6 +2,7 @@
 
 import { TitleBlock } from '@flamingo-stack/openframe-frontend-core';
 import { PenEditIcon, TrashIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useState } from 'react';
 import { graphql, useFragment } from 'react-relay';
@@ -13,6 +14,7 @@ import { toUserSummary } from '@/graphql/users/user-summary-fields';
 import { routes } from '@/lib/routes';
 import { DeleteAccountModal } from '../delete-account-modal';
 import { EditProfileModal } from '../edit-profile-modal';
+import { EMPLOYEES_TITLE } from '../employees/employees-title';
 import { ConfirmDeleteUserModal } from './confirm-delete-user-modal';
 import { EMPLOYEE_DETAILS_TITLE } from './employee-details-title';
 
@@ -39,6 +41,8 @@ export function EmployeeDetailsHeader({ user }: { user: employeeDetailsHeader_us
   const data = useFragment(employeeDetailsHeaderFragment, user);
   const currentUser = useAuthStore(state => state.user);
   const handleBack = useSafeBack(routes.settings.employees);
+  // The header's breadcrumbs: Settings / <the Employees page's title> / <the user>.
+  useColumnParents([{ label: EMPLOYEES_TITLE, href: routes.settings.employees }]);
   const [dialog, setDialog] = useState<HeaderDialog | null>(null);
   const backButton = { label: 'Back', onClick: handleBack };
 

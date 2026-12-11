@@ -11,11 +11,19 @@ import { useFeatureFlag } from './use-feature-flag';
 export function useNavigationFlags(): NavigationFlags {
   const insights = useFeatureFlag('insights');
   const insightCheckSettings = useFeatureFlag('insight-check-settings');
+  const windowsMdmProfiles = useFeatureFlag('windows-mdm-profiles');
   const softwareManagement = useFeatureFlag('software-management');
   const tenantManagement = useFeatureFlag('tenant-management');
   const tenantManagementV2 = useFeatureFlag('tenant-management-v2');
   return useMemo(
-    () => ({ insights, insightCheckSettings, softwareManagement, tenantManagement, tenantManagementV2 }),
-    [insights, insightCheckSettings, softwareManagement, tenantManagement, tenantManagementV2],
+    () => ({
+      insights,
+      insightCheckSettings,
+      windowsMdmProfiles,
+      softwareManagement,
+      tenantManagement,
+      tenantManagementV2,
+    }),
+    [insights, insightCheckSettings, windowsMdmProfiles, softwareManagement, tenantManagement, tenantManagementV2],
   );
 }

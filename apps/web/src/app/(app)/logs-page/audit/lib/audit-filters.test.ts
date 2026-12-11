@@ -242,6 +242,20 @@ describe('the Time filter', () => {
       },
     );
 
+    it.each([
+      ['only an end', '', '2026-12-05'],
+      ['a start that is no date, a readable end', '2026-02-30', '2026-12-05'],
+      ['neither day a date', '2026-02-30', 'abc'],
+      ['only a start that is no date', 'abc', ''],
+    ])('reads a range with no readable start day (%s) as the default: no custom range, no chip', (_case, from, to) => {
+      const window = custom(from, to);
+      expect(window).toEqual({ time: '92d', customRange: undefined });
+      expect(auditTimeBounds(window.time, window.customRange, ANCHOR)).toEqual(WINDOW);
+      expect(auditTimeLabel(window.time, window.customRange)).toBe('Last 92 days');
+      expect(auditChips(NO_AUDIT_SELECTIONS, window.time, window.customRange, (_column, value) => value)).toEqual([]);
+      expect(hasAuditNarrowing(NO_AUDIT_SELECTIONS, '', window.time, window.customRange)).toBe(false);
+    });
+
     it('leaves a custom range with no day picked yet, and a preset, as they are', () => {
       expect(custom('', '')).toEqual({ time: 'custom', customRange: undefined });
       expect(auditTimeWindow({ time: '7d', from: '', to: '' }, ANCHOR)).toEqual({ time: '7d', customRange: undefined });

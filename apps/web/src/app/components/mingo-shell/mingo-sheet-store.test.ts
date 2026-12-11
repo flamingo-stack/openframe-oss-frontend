@@ -16,6 +16,7 @@ describe('mingo sheet store', () => {
       listAfterNavigation: false,
       outsidePage: null,
       newChatPage: null,
+      openerDialogId: null,
     });
     window.sessionStorage.clear();
   });
@@ -99,6 +100,31 @@ describe('mingo sheet store', () => {
     expect(window.sessionStorage.getItem('of.mingo-last-page')).toBe('/devices/?statuses=ONLINE');
     store().rememberPage('/mingo/');
     expect(store().lastPage).toBe('/mingo/');
+  });
+
+  it('keeps the chat this tab came to the chat page with, until a page other than the chat page is on screen', () => {
+    store().rememberPage('/incidents/details/?id=i-1');
+    store().enterChat('d-1');
+    // Another chat opened in place on the chat page is not the one it came with.
+    store().enterChat('d-2');
+    expect(store().openerDialogId).toBe('d-1');
+    // Kept for this tab: a reload of the chat page still knows it.
+    expect(window.sessionStorage.getItem('of.mingo-opener-dialog')).toBe('d-1');
+
+    // Back to the page (the same href), then to the chat page with another chat.
+    store().rememberPage('/incidents/details/?id=i-1');
+    expect(store().openerDialogId).toBeNull();
+    expect(window.sessionStorage.getItem('of.mingo-opener-dialog')).toBeNull();
+    store().enterChat('d-2');
+    expect(store().openerDialogId).toBe('d-2');
+  });
+
+  it('takes the first chat the chat page shows when it was entered with none yet', () => {
+    store().rememberPage('/devices/');
+    store().enterChat(null);
+    expect(store().openerDialogId).toBeNull();
+    store().enterChat('d-3');
+    expect(store().openerDialogId).toBe('d-3');
   });
 
   it('keeps the page a new chat was started over until a page outside Mingo is on screen again', () => {

@@ -3,6 +3,7 @@
 import { NotFoundError } from '@flamingo-stack/openframe-frontend-core';
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import {
   Button,
   type PageActionButton,
@@ -17,6 +18,7 @@ import type { Device } from '@/app/(app)/devices/types/device.types';
 import { EmptyState, noop, useRetryKey } from '@/app/components/shared';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
+import { softwareTitleParent } from '../software-column-parents';
 import { AdoptDevicePicker, adoptDeviceKey } from './adopt-device-picker';
 import { AdoptPackageRow } from './adopt-package-row';
 import { ADOPT_DEVICE_LIMIT } from './adoptable-devices';
@@ -86,7 +88,10 @@ interface AdoptTitle {
 }
 
 function SoftwareAdoptForm({ software, loading = false }: { software: AdoptTitle; loading?: boolean }) {
-  const handleBack = useSafeBack(routes.software.details(software.id, { tab: 'devices' }));
+  const detailsRoute = routes.software.details(software.id, { tab: 'devices' });
+  const handleBack = useSafeBack(detailsRoute);
+  // The header's breadcrumbs: Software / <title> / Adopt <title>; a bar while the title is read.
+  useColumnParents([softwareTitleParent(detailsRoute, loading ? undefined : software.name)]);
   const [selected, setSelected] = useState<Device[]>([]);
   const { adopt, isAdopting } = useAdoptSoftware(software);
   const nothingToAdopt = !loading && !software.hasPackage;

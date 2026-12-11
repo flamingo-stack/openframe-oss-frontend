@@ -19,6 +19,20 @@ export interface UploadTask {
   append?: boolean;
 }
 
+/**
+ * `uploadFile` while another upload is hashed or sent. The agent keeps one open file per tunnel and the chunks carry
+ * no upload id, so a second upload would write into the first one's file and corrupt both.
+ */
+export class UploadInProgressError extends Error {
+  readonly runningFile: string;
+
+  constructor(runningFile: string) {
+    super(`${runningFile} is still uploading`);
+    this.name = 'UploadInProgressError';
+    this.runningFile = runningFile;
+  }
+}
+
 export class FileUploader {
   private uploads = new Map<string, UploadTask>();
   private requestIdCounter = 0;
@@ -26,7 +40,10 @@ export class FileUploader {
   private onProgress?: (progress: FileTransferProgress) => void;
   private onFailure?: (failure: FileTransferFailure) => void;
   private sendMessage?: (data: string | ArrayBuffer) => boolean;
-  /** The upload the agent writes now: the last one asked for with `upload` (it keeps one open file per tunnel). */
+  /**
+   * The upload the agent writes now (it keeps one open file per tunnel): set by its `uploadstart`, which the agent
+   * sends once the file is open, so a late write error of a cancelled upload never lands on the next one.
+   */
   private writingUploadId: string | null = null;
 
   constructor(
@@ -100,7 +117,11 @@ export class FileUploader {
     return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
   }
 
+  /** Refuses with `UploadInProgressError` while another upload is hashed or sent: nothing is registered or sent. */
   async uploadFile(file: File, remotePath: string, checkHash = true): Promise<string> {
+    const running = this.getActiveUpload();
+    if (running) throw new UploadInProgressError(running.fileName);
+
     const uploadId = this.generateRequestId();
 
     const task: UploadTask = {
@@ -156,7 +177,6 @@ export class FileUploader {
     if (!task) return;
 
     task.status = 'uploading';
-    this.writingUploadId = uploadId;
     task.append = append;
     task.nextOffset = resumeOffset;
     task.bytesUploaded = resumeOffset;
@@ -179,6 +199,7 @@ export class FileUploader {
     // A failed upload stays failed: a late `uploadstart` must not send its chunks.
     if (!task || task.status !== 'uploading') return;
 
+    this.writingUploadId = uploadId;
     task.nextOffset = offset;
     task.bytesUploaded = offset;
     this.sendNextChunk(uploadId);
@@ -250,22 +271,32 @@ export class FileUploader {
   }
 
   hasActiveUpload(): boolean {
-    return this.getActiveUploadId() !== null;
+    return this.getActiveUpload() !== undefined;
   }
 
   getActiveUploadId(): string | null {
-    for (const [id, task] of this.uploads.entries()) {
-      if (FileUploader.isActive(task)) {
-        return id;
-      }
-    }
-    return null;
+    return this.getActiveUpload()?.id ?? null;
   }
 
+  /** The upload being hashed or sent: at most one, since `uploadFile` refuses a second. */
+  getActiveUpload(): UploadTask | undefined {
+    for (const task of this.uploads.values()) {
+      if (FileUploader.isActive(task)) return task;
+    }
+    return undefined;
+  }
+
+  /**
+   * Stops sending. Once `upload` went out the agent may have the file open, so it is told to close and delete it
+   * (`uploadcancel`); it acts only on the file it has open, and ignores the message when there is none. A file still
+   * hashed was never asked for: nothing goes to the agent.
+   */
   cancelUpload(uploadId: string): void {
     const task = this.uploads.get(uploadId);
     if (!task) return;
 
+    if (task.status === 'uploading') this.sendMessage?.(JSON.stringify({ action: 'uploadcancel', reqid: uploadId }));
+    if (this.writingUploadId === uploadId) this.writingUploadId = null;
     task.status = 'cancelled';
     this.uploads.delete(uploadId);
   }

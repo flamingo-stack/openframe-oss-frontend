@@ -77,6 +77,7 @@ export interface NavigationFlags {
   insights: boolean;
   /** `insight-check-settings`: Monitoring → Checks. */
   insightCheckSettings: boolean;
+  windowsMdmProfiles: boolean;
   softwareManagement: boolean;
   tenantManagement: boolean;
   tenantManagementV2: boolean;
@@ -192,6 +193,14 @@ const NAV_MODULES = {
     prefixes: ['/monitoring/query'],
     match: [{ path: '/monitoring', exact: true, query: { tab: ['queries'] } }, '/monitoring/query'],
   },
+  profiles: {
+    label: 'Configuration Profiles',
+    icon: Settings02Icon,
+    path: routes.monitoring.profiles,
+    prefixes: ['/monitoring/profiles'],
+    match: [{ path: '/monitoring', exact: true, query: { tab: ['profiles'] } }, '/monitoring/profiles'],
+    gates: ['saas-tenant', 'windowsMdmProfiles'],
+  },
   // The built-in health checks and a check's page. saas-tenant only, beside Incidents: the checks raise them.
   checks: {
     label: 'Checks',
@@ -270,6 +279,12 @@ export type NavModuleId = keyof typeof NAV_MODULES;
 export function navModuleLabel(id: NavModuleId): string {
   const entry: NavModule = NAV_MODULES[id];
   return entry.groupedLabel ?? entry.label;
+}
+
+/** Where a module's entry leads: its list, the first crumb of its pages' breadcrumbs. */
+export function navModulePath(id: NavModuleId): string {
+  const entry: NavModule = NAV_MODULES[id];
+  return entry.path;
 }
 
 /** A module's sidebar icon. */
@@ -351,7 +366,7 @@ const GROUPED_LAYOUT: { groups: readonly NavGroup[]; leaves: readonly NavModuleI
       id: 'automation',
       label: 'Automation',
       icon: BracketCurlyIcon,
-      children: ['scripts', 'schedules', 'policies', 'queries'],
+      children: ['scripts', 'schedules', 'policies', 'profiles', 'queries'],
     },
     { id: 'monitor', label: 'Monitor', icon: ActivityIcon, children: ['incidents', 'checks', 'logs'] },
   ],
@@ -531,7 +546,7 @@ const SECTIONED_LAYOUT: { groups: readonly NavGroup[]; secondary: readonly NavMo
       id: 'automation',
       label: 'Automation',
       icon: RouteIcon,
-      children: ['scripts', 'schedules', 'policies', 'queries'],
+      children: ['scripts', 'schedules', 'policies', 'profiles', 'queries'],
     },
   ],
   secondary: ['knowledge-base', 'help-center', 'settings'],
@@ -541,6 +556,7 @@ const SECTIONED_LAYOUT: { groups: readonly NavGroup[]; secondary: readonly NavMo
 const ALL_FLAGS_ON: NavigationFlags = {
   insights: true,
   insightCheckSettings: true,
+  windowsMdmProfiles: true,
   softwareManagement: true,
   tenantManagement: true,
   tenantManagementV2: true,

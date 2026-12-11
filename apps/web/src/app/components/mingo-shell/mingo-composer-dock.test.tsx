@@ -16,6 +16,12 @@ import type { ContextRefWithLabel } from '@/app/(app)/mingo/context/context-type
 import { MINGO_MODEL_FLAG } from '@/app/(app)/mingo/models/mingo-model-flag';
 import { useMingoContextStore } from '@/app/(app)/mingo/stores/mingo-context-store';
 import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
+import { registerProfileFileReader } from '@/app/(app)/monitoring/profiles/profile-file-check';
+import {
+  CHECK_PROFILE_FILE,
+  CHECK_PROFILE_FILE_REQUEST,
+  OPEN_PROFILE_COMPOSER,
+} from '@/app/(app)/monitoring/profiles/profile-quick-actions';
 import { routes } from '@/lib/routes';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 import { useManhattanCentreStore } from '../manhattan-shell/manhattan-centre-store';
@@ -24,6 +30,11 @@ import { useChatPageNodeStore } from './chat-page-node-store';
 import { MingoComposerDock } from './mingo-composer-dock';
 import { composerRouteOf, dockViewOf } from './mingo-dock-route';
 import { useMingoSheetStore } from './mingo-sheet-store';
+
+vi.mock('@/lib/app-mode', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  isSaasTenantMode: () => true,
+}));
 
 const {
   panel,
@@ -36,6 +47,7 @@ const {
   viewport,
   composer,
   tour,
+  fileCheck,
   CONTEXT_MEMORY,
   RENDER_MENTION,
   RENDER_CONTEXT_ITEM,
@@ -72,6 +84,7 @@ const {
     /** What the tour returns as its block (`aboveComposer`): null unless a test sets it. */
     block: null as ReactNode,
   },
+  fileCheck: { publish: vi.fn(), toast: vi.fn() },
   CONTEXT_MEMORY: { items: [{ type: 'DEVICE', id: 'm-1', label: 'web-01' }], onRemove: () => {} },
   RENDER_MENTION: () => null,
   RENDER_CONTEXT_ITEM: () => null,
@@ -154,7 +167,10 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/ui', () => ({
     </button>
   ),
 }));
-vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({ useMdUp: () => viewport.mdUp }));
+vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({
+  useMdUp: () => viewport.mdUp,
+  useToast: () => ({ toast: fileCheck.toast }),
+}));
 vi.mock('../manhattan-shell/manhattan-composer-host', () => ({ useManhattanComposerPlace: () => composer.place }));
 vi.mock('@flamingo-stack/openframe-frontend-core/utils', () => ({
   cn: (...classes: unknown[]) => classes.filter(Boolean).join(' '),
@@ -171,6 +187,11 @@ vi.mock('@/lib/platform', async importOriginal => ({
 vi.mock('@/app/(app)/mingo/providers/mingo-chat-provider', () => ({
   useMingoChatSurface: () => surface.value,
 }));
+vi.mock('@/app/(app)/mingo/hooks/use-mingo-unified-chat-state', () => ({
+  publishMingoMessage: fileCheck.publish,
+  snapshotSendContext: () => ({ currentPage: { kind: 'OTHER', title: 'New Configuration Profile' } }),
+}));
+vi.mock('@/app/(app)/tickets/constants', () => ({ DIALOG_INTENT: { CREATE_PROFILE: 'CREATE_PROFILE' } }));
 // The chips have tests of their own; here: where they show and what a click does.
 vi.mock('./mingo-dock-quick-actions', () => ({
   MingoDockQuickActions: ({ onSend }: { onSend: (text: string) => void }) => {
@@ -221,7 +242,9 @@ vi.mock('./use-openframe-chat-props', () => ({
 }));
 
 /** The engine's one way to start a chat: a prompt sent at once, or an intent. */
-const startNewDialog = vi.fn(async (_options?: { prompt?: string; intent?: string; title?: string }) => null);
+const startNewDialog = vi.fn(
+  async (_options?: { prompt?: string; intent?: string; title?: string }): Promise<string | null> => null,
+);
 const selectDialog = vi.fn();
 /** The session's thread handlers: the dock must hand them to the chat untouched. */
 const loadMoreMessages = vi.fn();
@@ -729,6 +752,102 @@ describe('MingoComposerDock', () => {
     expect(panel.prefillDraft).not.toHaveBeenCalled();
   });
 
+  it('only sends unsaved profile XML for the explicit editor file check', async () => {
+    useFeatureFlagsStore.getState().setFlags([{ name: 'windows-mdm-profiles', enabled: true }]);
+    const xml = '<Replace><Item /></Replace>';
+    const unregister = registerProfileFileReader(() => xml);
+    fileCheck.publish.mockClear();
+    try {
+      startNewDialog.mockResolvedValueOnce('check-1');
+      render('/monitoring/profiles/new/');
+      await act(async () => (props().onQuickActionSend as (text: string) => void)(CHECK_PROFILE_FILE));
+      expect(startNewDialog).toHaveBeenLastCalledWith({ title: 'Check this file' });
+      expect(fileCheck.publish).toHaveBeenCalledExactlyOnceWith(
+        'check-1',
+        CHECK_PROFILE_FILE_REQUEST,
+        { currentPage: { kind: 'OTHER', title: 'New Configuration Profile' } },
+        { windowsMdmProfileXml: xml },
+      );
+      startNewDialog.mockClear();
+      act(() => (props().onQuickActionSend as (text: string) => void)('Summarize this page'));
+      expect(startNewDialog).toHaveBeenCalledExactlyOnceWith({ prompt: 'Summarize this page' });
+
+      startNewDialog.mockClear();
+      render('/monitoring/profiles/details/');
+      await act(async () => (props().onQuickActionSend as (text: string) => void)(CHECK_PROFILE_FILE));
+      expect(startNewDialog).not.toHaveBeenCalled();
+      expect(fileCheck.publish).toHaveBeenCalledTimes(1);
+    } finally {
+      unregister();
+    }
+  });
+
+  it('asks the technician for a file when the editor has no XML and keeps the current chat', async () => {
+    useFeatureFlagsStore.getState().setFlags([{ name: 'windows-mdm-profiles', enabled: true }]);
+    const unregister = registerProfileFileReader(() => ' ');
+    fileCheck.toast.mockClear();
+    try {
+      render('/monitoring/profiles/new/');
+      await act(async () => (props().onQuickActionSend as (text: string) => void)(CHECK_PROFILE_FILE));
+      expect(fileCheck.toast).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Upload or paste an XML file first' }),
+      );
+      expect(startNewDialog).not.toHaveBeenCalled();
+    } finally {
+      unregister();
+    }
+  });
+
+  it('reports a file check that could not start a chat and lets the technician retry', async () => {
+    useFeatureFlagsStore.getState().setFlags([{ name: 'windows-mdm-profiles', enabled: true }]);
+    const xml = '<Replace><Item /></Replace>';
+    const unregister = registerProfileFileReader(() => xml);
+    try {
+      startNewDialog.mockResolvedValueOnce(null).mockResolvedValueOnce('check-1');
+      render('/monitoring/profiles/new/');
+      const checkFile = props().onQuickActionSend as (text: string) => void;
+
+      await act(async () => checkFile(CHECK_PROFILE_FILE));
+      expect(fileCheck.toast).toHaveBeenCalledWith({
+        title: 'Could not check the profile file',
+        description: 'Could not start a chat for the profile file check.',
+        variant: 'destructive',
+      });
+      expect(fileCheck.publish).not.toHaveBeenCalled();
+
+      await act(async () => checkFile(CHECK_PROFILE_FILE));
+      expect(fileCheck.publish).toHaveBeenCalledOnce();
+    } finally {
+      unregister();
+    }
+  });
+
+  it('starts the profile intent from Profiles and leaves other Monitoring tabs alone', () => {
+    render('/monitoring/?tab=policies');
+    act(() => (props().onQuickActionSend as (text: string) => void)(OPEN_PROFILE_COMPOSER));
+    expect(startNewDialog).not.toHaveBeenCalled();
+
+    render('/monitoring/?tab=profiles');
+    act(() => (props().onQuickActionSend as (text: string) => void)(OPEN_PROFILE_COMPOSER));
+    expect(startNewDialog).not.toHaveBeenCalled();
+
+    act(() => useFeatureFlagsStore.getState().setFlags([{ name: 'windows-mdm-profiles', enabled: true }]));
+    act(() => (props().onQuickActionSend as (text: string) => void)(OPEN_PROFILE_COMPOSER));
+    expect(startNewDialog).toHaveBeenCalledExactlyOnceWith({ intent: 'CREATE_PROFILE' });
+  });
+
+  it("keeps a profile page's quick actions loading until the profiles flag answers", () => {
+    useFeatureFlagsStore.getState().reset();
+    render('/monitoring/?tab=profiles');
+    expect(builder.lastOptions).toMatchObject({ profileQuickActionPage: undefined, profileQuickActionsLoading: true });
+
+    act(() => useFeatureFlagsStore.getState().setFlags([{ name: 'windows-mdm-profiles', enabled: true }]));
+    expect(builder.lastOptions).toMatchObject({ profileQuickActionPage: 'list', profileQuickActionsLoading: false });
+
+    render('/devices/');
+    expect(builder.lastOptions).toMatchObject({ profileQuickActionPage: undefined, profileQuickActionsLoading: false });
+  });
+
   it("draws the session's engine as it is, and is told of the panel's sends", () => {
     render('/devices/');
     const { chat } = surface.value as { chat: { state: unknown } };
@@ -869,6 +988,13 @@ describe('MingoComposerDock', () => {
       setSurface({ activeDialogId: 'd-1' });
       renderV2('/devices/details/remote-shell/?id=m-1');
       expect(props().threadContainer).toBe(columnNode);
+    });
+
+    it('draws the Configuration Profiles chips under the page while the column holds the thread', () => {
+      useFeatureFlagsStore.getState().setFlags([{ name: 'windows-mdm-profiles', enabled: true }]);
+      useManhattanCentreStore.setState({ chatView: 'hidden' });
+      renderV2('/monitoring/?tab=profiles');
+      expect(builder.lastOptions).toMatchObject({ profileQuickActionPage: 'list' });
     });
 
     it('"Close chat" beside a page lets the chat go and leaves the page alone', () => {
