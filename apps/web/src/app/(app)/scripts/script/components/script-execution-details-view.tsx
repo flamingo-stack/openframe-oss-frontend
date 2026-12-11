@@ -36,7 +36,7 @@ import {
   privilegeLevelLabel,
 } from '../../shared/utils/execution-helpers';
 import { ExecutionFailureNotice } from './execution-failure-notice';
-import { SCRIPT_DETAILS_TITLE } from './script-details-title';
+import { scriptColumnParent } from './script-column-parent';
 
 interface ScriptExecutionDetailsViewProps {
   executionId: string;
@@ -60,9 +60,9 @@ function scriptExecutionsRoute(scriptId: string): string {
  * run has none). A bar while the execution is read (its script is not known yet); none for a run whose script is gone.
  */
 function executionColumnParents(execution: ExecutionNode | null): ColumnParent[] {
-  if (!execution) return [{ label: '', href: routes.scripts.list, loading: true }];
+  if (!execution) return [scriptColumnParent(routes.scripts.list, undefined)];
   if (!execution.scriptId) return [];
-  return [{ label: execution.scriptName || SCRIPT_DETAILS_TITLE, href: scriptExecutionsRoute(execution.scriptId) }];
+  return [scriptColumnParent(scriptExecutionsRoute(execution.scriptId), { name: execution.scriptName })];
 }
 
 /**

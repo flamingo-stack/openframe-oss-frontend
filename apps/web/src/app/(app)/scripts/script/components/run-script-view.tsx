@@ -40,7 +40,7 @@ import { envVarsToInput, envVarsToPairs, platformsToIds, shellToId } from '../..
 import { runDeviceFilter } from '../../shared/utils/script-utils';
 import type { ScriptDetailData } from '../types/script-detail.types';
 import { ExecutionStartedModal } from './execution-started-modal';
-import { SCRIPT_DETAILS_TITLE } from './script-details-title';
+import { scriptColumnParent } from './script-column-parent';
 import { ScriptSummaryCard } from './script-summary-card';
 
 interface RunScriptViewProps {
@@ -75,11 +75,7 @@ function RunScriptForm({ scriptId, script }: RunScriptFormProps) {
   // script that is never found never reaches this form (the page draws "Script not found" in its place).
   const readingScript = useLoadingScope();
   // The header's breadcrumbs: Scripts / <the script> / Run Script; a bar while the script is read.
-  useColumnParents([
-    script
-      ? { label: script.name || SCRIPT_DETAILS_TITLE, href: detailsRoute }
-      : { label: '', href: detailsRoute, loading: true },
-  ]);
+  useColumnParents([scriptColumnParent(detailsRoute, script)]);
   // Without the script the run config is not seeded yet: its fields are locked and show no value.
   const loading = readingScript || !script;
 

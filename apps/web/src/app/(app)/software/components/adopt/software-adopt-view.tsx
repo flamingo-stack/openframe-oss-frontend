@@ -18,6 +18,7 @@ import type { Device } from '@/app/(app)/devices/types/device.types';
 import { EmptyState, noop, useRetryKey } from '@/app/components/shared';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
+import { softwareTitleParent } from '../software-column-parents';
 import { AdoptDevicePicker, adoptDeviceKey } from './adopt-device-picker';
 import { AdoptPackageRow } from './adopt-package-row';
 import { ADOPT_DEVICE_LIMIT } from './adoptable-devices';
@@ -90,9 +91,7 @@ function SoftwareAdoptForm({ software, loading = false }: { software: AdoptTitle
   const detailsRoute = routes.software.details(software.id, { tab: 'devices' });
   const handleBack = useSafeBack(detailsRoute);
   // The header's breadcrumbs: Software / <title> / Adopt <title>; a bar while the title is read.
-  useColumnParents([
-    loading ? { label: '', href: detailsRoute, loading: true } : { label: software.name, href: detailsRoute },
-  ]);
+  useColumnParents([softwareTitleParent(detailsRoute, loading ? undefined : software.name)]);
   const [selected, setSelected] = useState<Device[]>([]);
   const { adopt, isAdopting } = useAdoptSoftware(software);
   const nothingToAdopt = !loading && !software.hasPackage;

@@ -37,7 +37,7 @@ import { RemoteAccessGate } from '@/app/(app)/devices/components/remote-access/r
 import { useRemoteAccessSession } from '@/app/(app)/devices/components/remote-access/remote-access-session-context';
 import { RemoteDesktopDeviceInfo } from '@/app/(app)/devices/components/remote-desktop/remote-desktop-device-info';
 import { RecordingWarningAlert } from '@/app/(app)/devices/components/remote-sessions/recording-storage-banner';
-import { deviceColumnParents, useDeviceColumnParents } from '@/app/(app)/devices/hooks/use-device-column-parents';
+import { deviceColumnParents } from '@/app/(app)/devices/hooks/use-device-column-parents';
 import { useDeviceDetails } from '@/app/(app)/devices/hooks/use-device-details';
 import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remote-access-approval-gate';
 import { useRemoteControlViewers } from '@/app/(app)/devices/hooks/use-remote-control-viewers';
@@ -57,6 +57,8 @@ import { MeshTunnel, type TunnelState } from '@/lib/meshcentral/meshcentral-tunn
 import { DEFAULT_SETTINGS, RemoteDesktopSettings, type RemoteSettingsConfig } from '@/lib/meshcentral/remote-settings';
 import { routes } from '@/lib/routes';
 import { type ActionHandlers, createActionsMenuGroups } from './actions-menu-config';
+import { REMOTE_DESKTOP_TITLE } from './remote-desktop-title';
+import { RemoteDesktopUnsupported } from './remote-desktop-unsupported';
 import { RemoteSettingsModal } from './remote-settings-modal';
 import {
   comboLabel,
@@ -70,9 +72,6 @@ import { SessionToolbar } from './session-toolbar';
 import { ShortcutsSettingsModal } from './shortcuts-settings-modal';
 import { REMOTE_TOOLBAR_AUTO_HIDE_STORAGE_KEY, useAutoHideToolbar } from './use-auto-hide-toolbar';
 import { leaveDocumentFullscreen, useDocumentFullscreen } from './use-document-fullscreen';
-
-/** The page's title: drawn over the session, the approval flow and the phone notice, and the header's current crumb. */
-const REMOTE_DESKTOP_TITLE = 'Remote Desktop';
 
 interface LegacyDeviceData {
   id: string;
@@ -119,22 +118,6 @@ export default function RemoteDesktopPage() {
     <RemoteAccessGate deviceId={deviceId} title={REMOTE_DESKTOP_TITLE} onBack={handleBack}>
       <RemoteDesktopSession />
     </RemoteAccessGate>
-  );
-}
-
-/** The phone's dead end. Its own component: the device level in the header's breadcrumbs is read only here. */
-function RemoteDesktopUnsupported({ deviceId, onBack }: { deviceId: string; onBack: () => void }) {
-  useDeviceColumnParents(deviceId);
-  return (
-    <PageLayout
-      title={REMOTE_DESKTOP_TITLE}
-      className="h-full overflow-hidden px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
-      backButton={{ label: 'Back', onClick: onBack }}
-    >
-      <div className="flex min-h-0 flex-1 items-center justify-center">
-        <NoData icon={<MonitorOffIcon />} description="Remote desktop is not supported on mobile devices." />
-      </div>
-    </PageLayout>
   );
 }
 
