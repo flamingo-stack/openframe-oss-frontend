@@ -26,10 +26,11 @@ import { sanitizeLandingUrl } from '@flamingo-stack/openframe-frontend-core/util
  *   direct one; the latest visit is replaced by every arrival.
  * - **A code** is the link's `?ref=` (a partner's, or Product Hunt's), kept in the visit as `code`:
  *   the backend reads a visit's channel from it. Only a value the backend accepts counts
- *   (`CODE_PATTERN`). It is not the code each site keeps for the partner's credit (the last code
- *   the person came with, which a visit without one does not erase): that one is the site's own,
- *   outside the visits. So a handoff's flat `ref`, the sender's credit, is never a visit's code, and
- *   a page whose `?ref=` means something else captures with `codes: false`.
+ *   (`cleanCode`, which each site's partner credit applies to the same parameter too). It is not
+ *   the code each site keeps for the partner's credit (the last code the person came with, which a
+ *   visit without one does not erase): that one is the site's own, outside the visits. So a
+ *   handoff's flat `ref`, the sender's credit, is never a visit's code, and a page whose `?ref=`
+ *   means something else captures with `codes: false`.
  * - **A click** is a platform's click id with the time it was first seen: Meta's `fbclid`,
  *   Google's `gclid`, Reddit's `rdt_cid`, LinkedIn's `li_fat_id`. A different id of the same
  *   platform replaces it. Google's `gbraid` and `wbraid` stay in the visits only. Meta's click
@@ -67,8 +68,8 @@ export const VISIT_SOURCE_PARAMS = [
   'li_fat_id',
 ] as const;
 
-/** The parameter a link carries its code in; the visit keeps it as `code`. */
-const CODE_PARAM = 'ref';
+/** The parameter a link carries its code in: the visit keeps it as `code`, each site's partner credit reads it too. */
+export const CODE_PARAM = 'ref';
 
 /** A code the backend accepts. */
 const CODE_PATTERN = /^[A-Za-z0-9._-]{1,64}$/;
@@ -249,8 +250,11 @@ function readDocumentReferrer(): string | undefined {
   }
 }
 
-/** A code as the backend accepts it; `undefined` for anything else. */
-function cleanCode(raw: string | null | undefined): string | undefined {
+/**
+ * A code as the backend accepts it, trimmed; `undefined` for anything else. The one rule for a code:
+ * a visit's, and each site's partner credit.
+ */
+export function cleanCode(raw: string | null | undefined): string | undefined {
   const code = raw?.trim();
   return code && CODE_PATTERN.test(code) ? code : undefined;
 }
