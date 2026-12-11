@@ -1,6 +1,6 @@
 'use client';
 
-import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import { type ColumnParent, useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { type PageActionButton, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { ReactNode } from 'react';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
@@ -15,16 +15,19 @@ interface MailboxPageFrameProps {
   subtitle?: string;
   loading?: boolean;
   actions?: PageActionButton[];
+  /** Levels between the list and this page (Edit: the mailbox it edits). */
+  parents?: readonly ColumnParent[];
   children: ReactNode;
 }
 
 /**
  * The frame of a mailbox page (new, details, edit): Back to the list, the actions in the title bar, and the list as
- * its level in the header's breadcrumbs (Settings / Email to ticket / <title>).
+ * its level in the header's breadcrumbs (Settings / Email to ticket / <title>), then any `parents` the page adds
+ * (Settings / Email to ticket / <address> / Edit Mailbox).
  */
-export function MailboxPageFrame({ title, subtitle, loading, actions, children }: MailboxPageFrameProps) {
+export function MailboxPageFrame({ title, subtitle, loading, actions, parents = [], children }: MailboxPageFrameProps) {
   const handleBack = useSafeBack(routes.settings.emailToTicket.list);
-  useColumnParents(EMAIL_TO_TICKET_PARENTS);
+  useColumnParents([...EMAIL_TO_TICKET_PARENTS, ...parents]);
   return (
     <PageLayout
       title={title}

@@ -8,6 +8,7 @@
  * - a failed action leads with the error alert and its reason
  * - the chain reads its middle ancestors among the chain's events, and only the root by `auditEvent` (a view event
  *   each); a root it cannot read stops the walk, under the archive line or quietly
+ * - its way back is Back and the header's "Logs / Audit log / <action>" (CU-17tkuw6e71m), no breadcrumb in the page
  */
 
 import { act } from 'react';
@@ -15,7 +16,9 @@ import { createRoot, type Root } from 'react-dom/client';
 import { RelayEnvironmentProvider } from 'react-relay';
 import { Environment, Network, RecordSource, Store } from 'relay-runtime';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { InColumn, readCrumbs } from '@/app/components/shared/column-crumbs.fixtures';
 import type { FeatureFlagGate } from '@/lib/feature-flags';
+import { routes } from '@/lib/routes';
 
 const gate = vi.hoisted(() => ({ value: 'on' as FeatureFlagGate }));
 const notFound = vi.hoisted(() => vi.fn());
@@ -123,7 +126,8 @@ const settle = async () => {
   });
 };
 
-async function render() {
+/** The page, alone or in its work-area column (where it hands its Back, title and levels to the header). */
+async function render({ inColumn = false }: { inColumn?: boolean } = {}) {
   const environment = new Environment({
     network: Network.create(async (request, variables) => {
       requests.push({ name: request.name, variables });
@@ -138,7 +142,13 @@ async function render() {
   act(() =>
     root.render(
       <RelayEnvironmentProvider environment={environment}>
-        <AuditEventPage />
+        {inColumn ? (
+          <InColumn>
+            <AuditEventPage />
+          </InColumn>
+        ) : (
+          <AuditEventPage />
+        )}
       </RelayEnvironmentProvider>,
     ),
   );
@@ -184,7 +194,7 @@ describe('the audit event page', () => {
     expect(isLoading()).toBe(true);
     expect(requests).toEqual([]);
     // The page's own words are real while it loads: the way back and the blocks' names.
-    expect(text()).toContain('Audit log');
+    expect(button('Back')).toBeTruthy();
     expect(text()).toContain('Actor');
     expect(text()).toContain('Target, origin and IDs');
     expect(text()).not.toContain('Not Found');
@@ -201,7 +211,7 @@ describe('the audit event page', () => {
     await render();
     expect(text()).toContain('This event is older than 92 days and is in the archive.');
     expect(text()).toContain('Audit event');
-    expect(text()).toContain('Audit log');
+    expect(button('Back')).toBeTruthy();
     expect(text()).not.toContain('Not Found');
     expect(text()).not.toContain("Couldn't load");
     expect(button('Try Again')).toBeUndefined();
@@ -382,5 +392,41 @@ describe('the chain above the open event', () => {
     expect(chain()?.textContent).toContain("Couldn't load the chain.");
     expect(text()).toContain('This action failed');
     expect(text()).not.toContain("Couldn't load this audit event.");
+  });
+});
+
+describe("the audit event page's way back (CU-17tkuw6e71m)", () => {
+  const AUDIT_LOG = { label: 'Audit log', href: routes.logs.root({ tab: 'audit' }) };
+
+  it('draws no breadcrumb in the page: its way back is Back', async () => {
+    await render();
+    expect(text()).toContain('Script run');
+    expect(text()).not.toContain('Audit log');
+    expect(container.querySelector(`a[href="${AUDIT_LOG.href}"]`)).toBeNull();
+    expect(button('Back')).toBeTruthy();
+  });
+
+  it('hands the header "Audit log" between Logs and the action', async () => {
+    await render({ inColumn: true });
+    expect(readCrumbs(container)).toEqual({ title: 'Script run', titleLoading: false, parents: [AUDIT_LOG] });
+  });
+
+  it('hands the header the same level while the event is read, the action a bar', async () => {
+    gate.value = 'loading';
+    await render({ inColumn: true });
+    expect(readCrumbs(container)).toEqual({ title: null, titleLoading: true, parents: [AUDIT_LOG] });
+  });
+
+  it('names a page with no event "Audit event" under the same level', async () => {
+    answers.auditEventViewQuery = fieldError('AUDIT_EVENT_ARCHIVED');
+    await render({ inColumn: true });
+    expect(readCrumbs(container)).toEqual({ title: 'Audit event', titleLoading: false, parents: [AUDIT_LOG] });
+  });
+
+  it('keeps the level over a failed read', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    answers.auditEventViewQuery = new Error('Internal server error');
+    await render({ inColumn: true });
+    expect(readCrumbs(container)).toEqual({ title: 'Audit event', titleLoading: false, parents: [AUDIT_LOG] });
   });
 });

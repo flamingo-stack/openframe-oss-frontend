@@ -54,6 +54,10 @@ vi.mock('@/app/(app)/devices/hooks/use-device-filters', () => ({
 }));
 vi.mock('@/app/(app)/devices/components/device-actions-dropdown', () => ({ DeviceActionsDropdown: () => null }));
 vi.mock('@/app/(app)/devices/hooks/use-remote-access-policy', () => ({ useRowRemoteAccessPolicies: () => undefined }));
+// A customer's Trash names the customer in the header's breadcrumbs (a TanStack read): not what this file pages.
+vi.mock('@/app/(app)/customers/hooks/use-customer-details', () => ({
+  useCustomerDetails: () => ({ organization: null, isLoading: false, error: null }),
+}));
 
 // Vitest runs no Relay Babel transform, so the tags resolve to their compiled artifacts, as the transform makes them.
 vi.mock('react-relay', async importOriginal => {

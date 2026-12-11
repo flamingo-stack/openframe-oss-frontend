@@ -11,6 +11,7 @@ import { DEVICES_TRASH_TABLE_SETTINGS } from '@/app/components/shared/devices-pa
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { routes } from '@/lib/routes';
+import { CustomerTrashCrumbs } from './customer-trash-crumbs';
 
 const ORGANIZATION = ['organization'];
 
@@ -60,6 +61,10 @@ export default function DevicesTrash() {
           />
         }
       />
+      {/* A customer's Trash starts its header breadcrumbs at Customers and that customer, not at Devices. */}
+      {organizationId ? (
+        <CustomerTrashCrumbs organizationId={organizationId} loading={customerTrashGate === 'loading'} />
+      ) : null}
     </LoadingWhen>
   );
 }
