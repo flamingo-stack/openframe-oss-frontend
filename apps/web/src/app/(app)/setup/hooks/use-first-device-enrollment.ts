@@ -108,13 +108,16 @@ function sameEnrollment(a: FirstDevice, b: FirstDevice | null): boolean {
 }
 
 /**
- * The first device, read once from the network: for a handler that needs it
- * at the moment of a click (the tour's chips that open the device's page)
- * rather than a component that renders it.
+ * The first device, read once (from the store when it holds it, or from the
+ * network with `network-only`): for code that reads it imperatively rather
+ * than a component that suspends on it (the tour's device chips, `useTourDevice`).
  */
-export async function fetchFirstDevice(environment: Environment): Promise<FirstDevice | null> {
+export async function fetchFirstDevice(
+  environment: Environment,
+  fetchPolicy: 'store-or-network' | 'network-only' = 'store-or-network',
+): Promise<FirstDevice | null> {
   const data = await fetchQuery<EnrollmentQuery>(environment, firstDeviceEnrollmentRelayQuery, enrollmentVariables(), {
-    fetchPolicy: 'store-or-network',
+    fetchPolicy,
   }).toPromise();
   return toFirstDevice(data?.devices.edges?.[0]?.node);
 }

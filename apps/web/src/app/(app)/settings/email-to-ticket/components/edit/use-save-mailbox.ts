@@ -66,12 +66,12 @@ export function useSaveMailbox({ mailboxId, form, storedEntries }: UseSaveMailbo
     markListChanged('emailBlockList');
     setStored(result.stored);
     form.setValue('blockList', result.rows);
+    for (const { index, message } of result.rowErrors) form.setError(`blockList.${index}.value`, { message });
     if (result.error) {
       fail(result.error);
       return;
     }
     if (result.rowErrors.length > 0) {
-      for (const { index, message } of result.rowErrors) form.setError(`blockList.${index}.value`, { message });
       // The settings and the other senders are saved: only the marked rows are left to fix.
       const refused = result.rowErrors.map(({ value }) => value);
       toast({ ...partialBlockListSaveToast(result.added, refused), variant: 'warning' });

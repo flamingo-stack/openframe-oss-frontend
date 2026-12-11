@@ -405,8 +405,9 @@ dials with a fresh bearer.
 - The click payload is the envelope narrowed to its routing fields, in the
   envelope's own shape: top-level `type` and `category` plus `attributes` with
   `ticketId`, `dialogId`, `insightId`, `recordingId`, `deviceId`,
-  `approvalRequestId` and `link` — what the frontend's mapping
-  (`resolveNatsNotificationAction`) reads, plus the id the action buttons need.
+  `connectionId`, `mailboxId`, `approvalRequestId` and `link` — what the
+  frontend's mapping (`resolveNatsNotificationAction`) reads, plus the id the
+  action buttons need.
   `link` is an announcement's page (an https URL of up to 1,024 characters), which
   the webview opens in the system browser, or in the app when it is on the tenant's
   own origin. A click with a link also carries the top-level `notificationId`: no

@@ -110,7 +110,8 @@ function MailboxesTableQuery({ pager, pageVariables, ...props }: MailboxesTableP
     <MailboxesRows
       {...props}
       page={{
-        rows: edges.map(({ node }) => toMailboxRow(node)),
+        // A disconnect deletes the record from the store: until the network answers, a cached page holds an edge with no node.
+        rows: edges.flatMap(({ node }) => (node ? [toMailboxRow(node)] : [])),
         totalCount: filteredCount,
         pager: paged.pager,
         refresh: paged.refresh,

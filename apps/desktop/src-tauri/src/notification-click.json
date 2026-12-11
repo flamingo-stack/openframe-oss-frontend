@@ -260,6 +260,43 @@
       }
     },
     {
+      "name": "a mailbox that stopped receiving opens its page",
+      "envelope": {
+        "id": "6729a1f0c3b4d5e6f7a8b921",
+        "title": "Mailbox support@acme.test is not receiving email",
+        "type": "MAILBOX_NOT_RECEIVING",
+        "category": "TICKETS",
+        "attributes": {
+          "mailboxId": "6729a1f0c3b4d5e6f7a8b922",
+          "mailboxAddress": "support@acme.test",
+          "provider": "GOOGLE_WORKSPACE"
+        }
+      },
+      "click": {
+        "type": "MAILBOX_NOT_RECEIVING",
+        "category": "TICKETS",
+        "attributes": {
+          "mailboxId": "6729a1f0c3b4d5e6f7a8b922"
+        }
+      }
+    },
+    {
+      "name": "held emails open Tickets on Hold",
+      "envelope": {
+        "id": "6729a1f0c3b4d5e6f7a8b923",
+        "title": "Emails are waiting for review",
+        "type": "HELD_EMAILS_WAITING",
+        "category": "TICKETS",
+        "attributes": {
+          "heldCount": "3"
+        }
+      },
+      "click": {
+        "type": "HELD_EMAILS_WAITING",
+        "category": "TICKETS"
+      }
+    },
+    {
       "name": "an envelope with nothing to route on has no click",
       "envelope": {
         "id": "6729a1f0c3b4d5e6f7a8b915",

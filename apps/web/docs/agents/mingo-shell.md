@@ -60,6 +60,11 @@ paint, so nothing waits for a flag and no page shows a loader on the way.
   composer's context strip (`mingo-shell/use-page-chip.tsx`), named as Mingo is told it (the entity on
   its page) and drawn as the "Continue …" chip is, in one row that scrolls sideways: a click asks for an
   overview of it in the sheet. A chat page's chip is the page it was opened from; a desktop's new chat has none.
+  An entity page is ENTITY only with its record (the open view; the agent's ENTITY guidance promises a
+  `<current_view>`), else OTHER under its module's name. The chat page sends the record of the page it was opened
+  from: the open view carries the page it was set on (`ViewPage`, path + `?id=`), and `messagePageContext` finds it
+  in the open or recent views, for the chat the tab came to the chat page with (`openerDialogId`) only; the chip
+  names it and its × takes it out, as the send and the chip share that one helper.
 - **A chat over the page: the sheet** (`MingoComposerSheet`, `AppLayout`'s `composerSheet`). Every
   chat opens there first: on every page but the chat page, home included, a send, a history row
   or a notification opens the chat over the page instead of leaving it (`useComposerTarget` /

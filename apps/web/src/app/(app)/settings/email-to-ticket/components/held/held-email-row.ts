@@ -1,5 +1,6 @@
 import { graphql, readInlineData } from 'react-relay';
 import type { heldEmailRow_email$key } from '@/__generated__/heldEmailRow_email.graphql';
+import { HeldEmailReason } from '@/generated/schema-enums';
 import type { Instant } from '@/lib/graphql-scalars';
 
 /** One held email, as its row and the Create Ticket dialog read it (contract part D, `HeldEmail`). */
@@ -38,7 +39,7 @@ export interface HeldEmailSuggestion {
 export interface HeldEmailRow {
   /** The Relay id: what `discardHeldEmail` and `releaseHeldEmail` take. */
   id: string;
-  /** Null when the email had no subject. */
+  /** Null or empty when the email had no subject. */
   subject?: string | null;
   senderName?: string | null;
   senderAddress?: string | null;
@@ -77,10 +78,35 @@ export function heldEmailSender(row: HeldEmailRow): string {
   return row.forwardedForAddress || row.senderAddress || row.senderName || '';
 }
 
+/** What Discard asks before it deletes the email. */
+export function discardHeldEmailWarning(row: HeldEmailRow): string {
+  const sender = heldEmailSender(row);
+  return `${sender ? `The email from ${sender}` : 'This email'} is deleted and will not become a ticket. This cannot be undone.`;
+}
+
+/**
+ * Whether a release has to name the requester: no address stands in for one. It mirrors the server's effective sender
+ * (`HELD_EMAIL_REQUESTER_REQUIRED`): a hand forward is from the address read in its body, not from the technician.
+ */
+export function needsRequester(row: HeldEmailRow): boolean {
+  return row.reason === HeldEmailReason.FORWARDED_BY_HAND ? !row.forwardedForAddress : !row.senderAddress;
+}
+
+/**
+ * Whether the picked requester outlives a change of the customer: only the suggested person who came without one. No
+ * customer claims their directory, so the search of the customer just picked would never find them.
+ */
+export function keepsRequesterOnCustomerChange(row: HeldEmailRow, requesterAccountId: string | null): boolean {
+  const { suggestedPerson } = row;
+  return (
+    suggestedPerson != null && suggestedPerson.organization == null && requesterAccountId === suggestedPerson.accountId
+  );
+}
+
 export const NO_SUBJECT = '(no subject)';
 
 /** The subject, or that it has none; a placeholder row (its `id` alone, no `reason`) has nothing to say yet. */
 export function heldEmailSubject(row: HeldEmailRow): string {
   if (!row.reason) return '';
-  return row.subject ?? NO_SUBJECT;
+  return row.subject || NO_SUBJECT;
 }

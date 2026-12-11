@@ -2,9 +2,11 @@ import type { Notification } from '@flamingo-stack/openframe-frontend-core';
 import {
   DIRECTORY_CUSTOMER_DEACTIVATED_TYPE,
   DIRECTORY_RULE_VALUE_REMOVED_TYPE,
+  HELD_EMAILS_WAITING_TYPE,
   INCIDENT_DETECTED_TYPE,
   isApprovalNotificationType,
   isIncidentNotificationType,
+  isMailboxNotificationType,
   isRecordingNotificationType,
   isRecordingStorageNotificationType,
   NEW_PERMISSIONS_REQUIRED_TYPE,
@@ -129,6 +131,15 @@ const tenantAction = (connectionId: string): NotificationAction => ({
   label: 'Tenant Details',
   route: routes.cloudTenantManagement.details(connectionId),
 });
+// The attribute carries the STORED mailbox id; the page, as the list links it, takes the Relay global id.
+const mailboxAction = (mailboxId: string): NotificationAction => ({
+  label: 'Mailbox',
+  route: routes.settings.emailToTicket.details(ensureGlobalIdForType('Mailbox', mailboxId)),
+});
+const MAILBOX_LIST_ACTION: NotificationAction = {
+  label: 'Email to ticket',
+  route: routes.settings.emailToTicket.list,
+};
 
 /** Action for a Mingo dialog: the canonical chat link, plus the dialog id. */
 const mingoDialogAction = (dialogId: string): NotificationAction => ({
@@ -194,6 +205,7 @@ export const NOTIFICATION_ACTION_FIELDS = [
   'deviceId',
   'link',
   'connectionId',
+  'mailboxId',
 ] as const;
 
 type NotificationFacts = Record<(typeof NOTIFICATION_ACTION_FIELDS)[number], string | null> & {
@@ -204,6 +216,18 @@ type NotificationFacts = Record<(typeof NOTIFICATION_ACTION_FIELDS)[number], str
    */
   connections: string | null;
 };
+
+const readFacts = (read: (key: keyof NotificationFacts) => string | null): NotificationFacts => ({
+  ticketId: read('ticketId'),
+  dialogId: read('dialogId'),
+  insightId: read('insightId'),
+  recordingId: read('recordingId'),
+  deviceId: read('deviceId'),
+  link: read('link'),
+  connectionId: read('connectionId'),
+  mailboxId: read('mailboxId'),
+  connections: read('connections'),
+});
 
 /**
  * The two attribution notices are Tenant Management Phase 2's: with it off they take the unknown-type routing, as on
@@ -216,7 +240,17 @@ function routesDirectoryNotices(): boolean {
 
 function resolveAction(
   type: string | null,
-  { ticketId, dialogId, insightId, recordingId, deviceId, link, connectionId, connections }: NotificationFacts,
+  {
+    ticketId,
+    dialogId,
+    insightId,
+    recordingId,
+    deviceId,
+    link,
+    connectionId,
+    mailboxId,
+    connections,
+  }: NotificationFacts,
   category: string | null,
 ): NotificationAction | null {
   // Approval requests live in their ticket when one exists, otherwise the mingo dialog.
@@ -288,6 +322,17 @@ function resolveAction(
     return link ? linkAction(link) : null;
   }
 
+  // The mailbox's page shows what it receives and its sign-in to reply. Without the id (a desktop build released
+  // before its click carried it) the list is the nearest place to find it.
+  if (isMailboxNotificationType(type)) {
+    return mailboxId ? mailboxAction(mailboxId) : MAILBOX_LIST_ACTION;
+  }
+
+  // Held emails of every mailbox wait on one page.
+  if (type === HELD_EMAILS_WAITING_TYPE) {
+    return { label: 'Tickets on Hold', route: routes.settings.emailToTicket.held };
+  }
+
   // Unknown type. The contract requires new types to reach users without a client release —
   // "an unfamiliar string still routes by ids, never drops the message silently" — so route
   // by the entity ids rather than giving up.
@@ -312,16 +357,7 @@ export function resolveNotificationAction(notification: Notification): Notificat
   const meta = notification.meta ?? {};
   return resolveAction(
     nonEmptyString(meta.notificationType),
-    {
-      ticketId: nonEmptyString(meta.ticketId),
-      dialogId: nonEmptyString(meta.dialogId),
-      insightId: nonEmptyString(meta.insightId),
-      recordingId: nonEmptyString(meta.recordingId),
-      deviceId: nonEmptyString(meta.deviceId),
-      link: nonEmptyString(meta.link),
-      connectionId: nonEmptyString(meta.connectionId),
-      connections: nonEmptyString(meta.connections),
-    },
+    readFacts(key => nonEmptyString(meta[key])),
     nonEmptyString(notification.category),
   );
 }
@@ -345,19 +381,9 @@ function actionFromWireFields(fields: Record<string, unknown>): NotificationActi
   // puts them (see resolvePushNotificationAction). Read the map first and fall back to the
   // flat keys.
   const attributes = readNotificationAttributes(fields.attributes);
-  const fact = (key: keyof NotificationFacts) => attributes[NOTIFICATION_ATTR[key]] ?? nonEmptyString(fields[key]);
   return resolveAction(
     nonEmptyString(fields.type),
-    {
-      ticketId: fact('ticketId'),
-      dialogId: fact('dialogId'),
-      insightId: fact('insightId'),
-      recordingId: fact('recordingId'),
-      deviceId: fact('deviceId'),
-      link: fact('link'),
-      connectionId: fact('connectionId'),
-      connections: fact('connections'),
-    },
+    readFacts(key => attributes[NOTIFICATION_ATTR[key]] ?? nonEmptyString(fields[key])),
     nonEmptyString(fields.category),
   );
 }
