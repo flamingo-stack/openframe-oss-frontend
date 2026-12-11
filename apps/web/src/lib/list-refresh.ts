@@ -19,7 +19,9 @@ export type RefreshableList =
   | 'directoryGroups'
   | 'customers'
   | 'emailBlockList'
-  | 'heldEmails';
+  | 'heldEmails'
+  /** Every Windows configuration profile read: the list, the picker, a profile and its devices, a device's profiles. */
+  | 'mdmProfiles';
 
 interface ListRefreshStore {
   /** Bumped once per change; a paged list adds its own to its query's `fetchKey`. */

@@ -12,12 +12,11 @@ export const CREATE_TICKET_MUTATION = `
         title
         description
         owner {
+          type
           ... on ClientTicketOwner {
-            type
             machineId
           }
           ... on AdminTicketOwner {
-            type
             userId
           }
         }
@@ -118,8 +117,8 @@ export const GET_TICKET_QUERY = `
       }
       creationSource
       owner {
+        type
         ... on ClientTicketOwner {
-          type
           machineId
           machine {
             id
@@ -130,7 +129,6 @@ export const GET_TICKET_QUERY = `
           }
         }
         ... on AdminTicketOwner {
-          type
           userId
           user {
             id
@@ -229,8 +227,8 @@ const TICKET_LIST_ROW_FRAGMENT = `
       kind
     }
     owner {
+      type
       ... on ClientTicketOwner {
-        type
         machineId
         machine {
           id
@@ -241,7 +239,6 @@ const TICKET_LIST_ROW_FRAGMENT = `
         }
       }
       ... on AdminTicketOwner {
-        type
         userId
         user {
           id
@@ -372,8 +369,8 @@ const BOARD_CARD_TICKET_FRAGMENT = `
       currentMode
     }
     owner {
+      type
       ... on ClientTicketOwner {
-        type
         machineId
         machine {
           id
@@ -384,7 +381,6 @@ const BOARD_CARD_TICKET_FRAGMENT = `
         }
       }
       ... on AdminTicketOwner {
-        type
         userId
         user {
           id
@@ -653,12 +649,11 @@ export const UPDATE_TICKET_MUTATION = `
         title
         description
         owner {
+          type
           ... on ClientTicketOwner {
-            type
             machineId
           }
           ... on AdminTicketOwner {
-            type
             userId
           }
         }

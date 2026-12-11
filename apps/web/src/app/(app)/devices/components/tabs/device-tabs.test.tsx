@@ -70,6 +70,7 @@ vi.mock('./agents-tab', () => ({ AgentsTab: () => null }));
 vi.mock('./device-logs/device-logs-tab', () => ({ DeviceLogsTab: () => null }));
 vi.mock('./hardware-tab', () => ({ HardwareTab: () => null }));
 vi.mock('./incidents-tab', () => ({ IncidentsTab: () => null }));
+vi.mock('./mdm-profiles-tab', () => ({ MdmProfilesTab: () => null }));
 vi.mock('./network-tab', () => ({ NetworkTab: () => null }));
 vi.mock('./os-tab', () => ({ OsTab: () => null }));
 vi.mock('./overview-tab', () => ({ OverviewTab: () => null }));
@@ -137,6 +138,11 @@ describe('device tabs and the directory gate', () => {
 
   it('labels the local accounts tab Local Accounts', () => {
     expect(ALL_DEVICE_TABS.find(tab => tab.id === 'local-accounts')?.label).toBe('Local Accounts');
+  });
+
+  it('puts MDM after Security in the device navigation', () => {
+    const ids = ALL_DEVICE_TABS.map(tab => tab.id);
+    expect(ids.indexOf('mdm')).toBe(ids.indexOf('security') + 1);
   });
 
   it('shows directory users, the local accounts beside them and the Directory tab where it has one', () => {

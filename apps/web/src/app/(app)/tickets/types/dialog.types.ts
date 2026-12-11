@@ -11,7 +11,7 @@ export type TicketActivityState = 'AI_WORKING' | 'AWAITING_EXTERNAL' | 'IDLE';
 // the list, AND against the other filter params.
 export type TicketActivityFilter = 'ACTIVE' | 'STALE' | 'AWAITING_EXTERNAL';
 
-export type DialogOwnerEnum = 'CLIENT' | 'ADMIN';
+export type DialogOwnerEnum = 'CLIENT' | 'ADMIN' | 'EMAIL' | 'SYSTEM';
 
 export interface DialogOwner {
   type: DialogOwnerEnum;

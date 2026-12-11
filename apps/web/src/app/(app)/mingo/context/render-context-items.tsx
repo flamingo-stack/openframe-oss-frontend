@@ -12,8 +12,10 @@ import { OPENFRAME_RECORD_KIND } from '@flamingo-stack/openframe-frontend-core/c
  * type's hook state is isolated.
  */
 import type { ContextItemsRenderArgs } from '@flamingo-stack/openframe-frontend-core/components/chat';
-import type { ReactNode } from 'react';
+import type { ComponentType, ReactNode } from 'react';
+import { MDM_PROFILE_CONTEXT_KIND } from './context-types';
 import type { ContextItemsProps } from './items-shared';
+import { MdmProfileItems } from './mdm-profile-items';
 import {
   DeviceItems,
   IncidentItems,
@@ -28,13 +30,14 @@ import {
 } from './relay-items';
 import { PolicyItems, QueryItems, TicketItems } from './rest-items';
 
-const COMPONENTS: Record<string, (p: ContextItemsProps) => ReactNode> = {
+const COMPONENTS: Record<string, ComponentType<ContextItemsProps>> = {
   [OPENFRAME_RECORD_KIND.DEVICE]: DeviceItems,
   [OPENFRAME_RECORD_KIND.ORGANIZATION]: OrganizationItems,
   [OPENFRAME_RECORD_KIND.KB_ARTICLE]: KnowledgeBaseItems,
   [OPENFRAME_RECORD_KIND.KB_FOLDER]: KnowledgeBaseFolderItems,
   [OPENFRAME_RECORD_KIND.TICKET]: TicketItems,
   [OPENFRAME_RECORD_KIND.POLICY]: PolicyItems,
+  [MDM_PROFILE_CONTEXT_KIND]: MdmProfileItems,
   [OPENFRAME_RECORD_KIND.QUERY]: QueryItems,
   [OPENFRAME_RECORD_KIND.USER]: UserItems,
   [OPENFRAME_RECORD_KIND.SCRIPT]: ScriptItems,

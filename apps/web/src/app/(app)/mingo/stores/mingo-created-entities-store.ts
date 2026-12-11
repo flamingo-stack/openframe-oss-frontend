@@ -2,6 +2,7 @@
 
 import { useDeferredValue } from 'react';
 import { create } from 'zustand';
+import { markListChanged } from '@/lib/list-refresh';
 import { getQueryClient } from '@/lib/query-client';
 import { policiesQueryKeys } from '../../monitoring/hooks/use-policies';
 import { queriesQueryKeys } from '../../monitoring/hooks/use-queries';
@@ -9,7 +10,8 @@ import { MESSAGE_TYPE } from '../../tickets/constants';
 import { dialogsQueryKeys } from '../../tickets/utils/query-keys';
 
 /** The lists a Mingo write tool can change a row of. */
-export type MingoCreatedEntity = 'script' | 'scriptSchedule' | 'policy' | 'query' | 'ticket' | 'knowledgeBase';
+export type MingoCreatedEntity =
+  'script' | 'scriptSchedule' | 'policy' | 'query' | 'ticket' | 'knowledgeBase' | 'mdmProfile';
 
 /** The Relay lists, refreshed through a `fetchKey` (see `useMingoCreatedEpoch`). */
 type RelayListEntity = Extract<MingoCreatedEntity, 'script' | 'scriptSchedule' | 'knowledgeBase'>;
@@ -73,6 +75,11 @@ const WRITE_TOOL_ENTITY: Readonly<Record<string, MingoCreatedEntity>> = {
   unarchiveKnowledgeBaseArticle: 'knowledgeBase',
   addTagToKnowledgeBaseItem: 'knowledgeBase',
   removeTagFromKnowledgeBaseItem: 'knowledgeBase',
+  createMdmProfile: 'mdmProfile',
+  assignMdmProfile: 'mdmProfile',
+  updateMdmProfileIncidentRule: 'mdmProfile',
+  deleteMdmProfile: 'mdmProfile',
+  retryMdmProfile: 'mdmProfile',
 };
 
 /** What of a stream chunk tells whether a tool call changed something. */
@@ -113,6 +120,9 @@ export const useMingoCreatedEntitiesStore = create<MingoCreatedEntitiesStore>()(
 
 function refreshList(entity: MingoCreatedEntity): void {
   switch (entity) {
+    case 'mdmProfile':
+      markListChanged('mdmProfiles');
+      return;
     case 'policy':
       void getQueryClient().invalidateQueries({ queryKey: policiesQueryKeys.lists() });
       return;

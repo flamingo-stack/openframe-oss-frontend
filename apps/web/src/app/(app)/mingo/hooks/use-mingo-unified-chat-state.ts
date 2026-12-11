@@ -45,6 +45,7 @@ import {
 import { useChatRuntime } from '@flamingo-stack/openframe-frontend-core/contexts';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMemo, useState } from 'react';
+import { windowsMdmProfilesEnabled } from '@/app/(app)/monitoring/profiles/use-windows-mdm-profiles-gate';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
 import { useMingoSheetStore } from '@/app/components/mingo-shell/mingo-sheet-store';
 import { graphqlErrorCode } from '@/app/components/shared/stale-cursor-boundary';
@@ -64,9 +65,9 @@ import { sessionPollsAllowed } from '@/lib/session-poll';
 import { incidentDialogTarget, linkedInsightId } from '../../incidents/utils/fix-with-mingo-draft';
 import { CHAT_TYPE, type DialogIntent, NATS_TOPICS } from '../../tickets/constants';
 import { ticketService } from '../../tickets/services';
-import type { MessageListRef, MessagePageRef } from '../../tickets/services/ticket-service.types';
+import type { MessageListRef, MessagePageRef, SendMessageContext } from '../../tickets/services/ticket-service.types';
 import type { GraphQlResponse } from '../../tickets/utils/graphql';
-import { CONTEXT_ITEMS_MAX, RECENT_VIEWS_MAX } from '../context/context-types';
+import { CONTEXT_ITEMS_MAX, isContextKindAvailable, RECENT_VIEWS_MAX } from '../context/context-types';
 import { messagePageContext } from '../context/page-context';
 import { adoptDraftModel, clearDraftModelIfCurrent, useMingoModelDraftStore } from '../models/mingo-model-draft-store';
 import { MINGO_MODEL_FLAG } from '../models/mingo-model-flag';
@@ -236,6 +237,8 @@ export function snapshotSendContext(
 ): MingoSendContext {
   const { openView, recentViews } = useMingoContextStore.getState();
   const { lastPage, newChatPage, openerDialogId } = useMingoSheetStore.getState();
+  const windowsMdmProfiles = windowsMdmProfilesEnabled();
+  const isContextAvailable = ({ type }: { type: string }) => isContextKindAvailable(type, windowsMdmProfiles);
   const { view, currentPage, currentList } = messagePageContext({
     location: window.location,
     lastPage,
@@ -245,6 +248,7 @@ export function snapshotSendContext(
     recentViews,
     dialogId,
     openerDialogId,
+    windowsMdmProfiles,
   });
   const isView = (ref: { type: string; id: string }) => view !== null && ref.type === view.type && ref.id === view.id;
   return {
@@ -252,11 +256,11 @@ export function snapshotSendContext(
     ...(currentList ? { currentList } : {}),
     // Hard-capped at the backend's limits (10 context items, 5 recent views): a selection that slipped past the
     // picker's `atLimit` (the @-mention path), or a corrupted persisted store, must not 400 the whole message.
-    contextItems: options?.contextItems?.slice(0, CONTEXT_ITEMS_MAX),
+    contextItems: options?.contextItems?.filter(isContextAvailable).slice(0, CONTEXT_ITEMS_MAX),
     openView: view ? { type: view.type, id: view.id } : undefined,
     // The record sent as the current view is not a recent one as well (the chat page's opener comes from here).
     recentViews: recentViews
-      .filter(r => !isView(r))
+      .filter(r => isContextAvailable(r) && !isView(r))
       .slice(0, RECENT_VIEWS_MAX)
       .map(r => ({ type: r.type, id: r.id })),
   };
@@ -283,6 +287,23 @@ export interface MingoUnifiedChat {
   modelSelection?: MingoModelSelection;
 }
 
+export async function publishMingoMessage(
+  dialogId: string,
+  text: string,
+  { contextItems, openView, recentViews, currentPage, currentList }: MingoSendContext,
+  payload?: Pick<SendMessageContext, 'attachmentIds' | 'windowsMdmProfileXml'>,
+): Promise<void> {
+  await ticketService.sendMessage(dialogId, text.trim(), CHAT_TYPE.ADMIN, {
+    contextItems: contextItems?.map(item => ({ type: item.type, id: item.id })),
+    currentView: openView ?? undefined,
+    recentViews,
+    currentPage,
+    currentList,
+    ...payload,
+  });
+  trackDashboardActivity(EVENT_SUBTYPE.SEND_MINGO_MESSAGE);
+}
+
 /** The ai-agent's commands, for the dialog the engine names. */
 function useMingoTransport(): ChatTransport {
   const { getWsUrl, onBeforeReconnect } = useNatsAppConfig();
@@ -296,21 +317,9 @@ function useMingoTransport(): ChatTransport {
       }),
       publish: async (text, options) => {
         if (!options.dialogId) return false;
-        const { contextItems, openView, recentViews, currentPage, currentList } = snapshotSendContext(
-          options,
-          options.dialogId,
-        );
-        await ticketService.sendMessage(options.dialogId, text.trim(), CHAT_TYPE.ADMIN, {
-          contextItems: contextItems?.map(item => ({ type: item.type, id: item.id })),
-          currentView: openView ?? undefined,
-          recentViews,
-          currentPage,
-          currentList,
-          // The files the composer handed over on Send (`useMingoAttachments`), by the server's ids.
+        await publishMingoMessage(options.dialogId, text, snapshotSendContext(options, options.dialogId), {
           attachmentIds: options.openframeAttachments?.map(file => file.id),
         });
-        // A successful send is a tracked dashboard-activity event (relayed to HubSpot by the backend).
-        trackDashboardActivity(EVENT_SUBTYPE.SEND_MINGO_MESSAGE);
         return true;
       },
       stop: dialogId => ticketService.stopDialogGeneration(dialogId, CHAT_TYPE.ADMIN),

@@ -1683,6 +1683,9 @@ type Insight {
   """
   machineId: String!
 
+  """The profile that caused this incident, when it is a Windows MDM profile failure."""
+  mdmProfileId: ID
+
   """
   The full machine. Resolved through the shared machineDataLoader — batched, no N+1.
   """
@@ -1860,6 +1863,7 @@ enum InsightKind {
   GATEKEEPER_OFF
   MEMORY_PRESSURE
   PATCHING_DISABLED
+  PROFILE_FAILED
   RDP_ENABLED
   RECENT_CRASHES
   REMOTE_LOGIN_ENABLED
@@ -2418,6 +2422,23 @@ enum MdmDeviceEventType {
 type MdmProfileDeviceEdge {
   node: MdmProfileDeviceStatus!
   cursor: String!
+}
+
+type MdmProfileConnection {
+  edges: [MdmProfileEdge!]!
+  pageInfo: PageInfo!
+  filteredCount: Int!
+  organizationIds: [String!]!
+}
+
+type MdmProfileEdge {
+  node: MdmProfile!
+  cursor: String!
+}
+
+input MdmProfileFilterInput {
+  organizationIds: [ID!]
+  statuses: [MdmProfileStatus!]
 }
 
 type MdmProfileDeviceConnection {
@@ -3906,6 +3927,9 @@ type Organization implements Node & AssignableTarget {
 
   """ Logo for the organization"""
   image: OrganizationImage
+
+  """Windows PCs currently enrolled in the workspace MDM and eligible for profile assignment."""
+  windowsMdmEnrolledDeviceCount: Int
 }
 
 type OrganizationConnection {
@@ -5026,6 +5050,7 @@ type Query {
   them: windowsDiskEncryption.
   """
   mdmProfiles(platform: MdmPlatform): [MdmProfile!]!
+  mdmProfilesConnection(platform: MdmPlatform, search: String, filter: MdmProfileFilterInput, first: Int, after: String, last: Int, before: String): MdmProfileConnection!
 
   """
   What a new profile does when a PC refuses it, until the profile changes it.

@@ -12,8 +12,10 @@ import { useMingoContextEntityTypes } from '@/app/(app)/mingo/context/context-so
 import type { ContextRefWithLabel } from '@/app/(app)/mingo/context/context-types';
 import { isMingoHomeHref, messagePageContext, resolvePageContext } from '@/app/(app)/mingo/context/page-context';
 import { useMingoContextStore } from '@/app/(app)/mingo/stores/mingo-context-store';
+import { useWindowsMdmProfilesGate } from '@/app/(app)/monitoring/profiles/use-windows-mdm-profiles-gate';
 import { isSaasOnboardingRoute } from '@/app/components/app-shell-chrome';
 import { useIsMobileViewport } from '@/app/hooks/use-is-mobile-viewport';
+import type { FeatureFlagGate } from '@/lib/feature-flags';
 import { navModuleIcon, navModuleOf } from '@/lib/navigation-config';
 import { routes } from '@/lib/routes';
 import type { ComposerRoute } from './mingo-dock-route';
@@ -66,6 +68,7 @@ export function usePageChip(route: ComposerRoute, onAsk: (prompt: string) => voi
   const recentViews = useMingoContextStore(s => s.recentViews);
   const removeView = useMingoContextStore(s => s.removeView);
   const entityTypes = useMingoContextEntityTypes();
+  const profilesGate = useWindowsMdmProfilesGate();
   const lastPage = useMingoSheetStore(s => s.lastPage);
   const newChatPage = useMingoSheetStore(s => s.newChatPage);
   const openerDialogId = useMingoSheetStore(s => s.openerDialogId);
@@ -118,19 +121,40 @@ export function usePageChip(route: ComposerRoute, onAsk: (prompt: string) => voi
       recentViews,
       dialogId: route === 'chat' ? new URLSearchParams(search).get('id') : null,
       openerDialogId,
+      windowsMdmProfiles: profilesGate === 'on',
     });
     if (isMingoHomeHref(href)) return null;
-    return entityChip(view) ?? <PageChip href={href} view={view} onAsk={ask} />;
+    return entityChip(view) ?? <PageChip href={href} view={view} onAsk={ask} profilesGate={profilesGate} />;
   }
 
   return (
-    entityChip(openView) ?? <PageChip href={search ? `${pathname}?${search}` : pathname} view={openView} onAsk={ask} />
+    entityChip(openView) ?? (
+      <PageChip
+        href={search ? `${pathname}?${search}` : pathname}
+        view={openView}
+        onAsk={ask}
+        profilesGate={profilesGate}
+      />
+    )
   );
 }
 
 /** A page's chip, named and marked as Mingo is told about it (`href` with its query, `view` its record). */
-function PageChip({ href, view, onAsk }: { href: string; view: ContextRefWithLabel | null; onAsk: () => void }) {
-  const { currentPage } = resolvePageContext(href, view);
+function PageChip({
+  href,
+  view,
+  onAsk,
+  profilesGate,
+}: {
+  href: string;
+  view: ContextRefWithLabel | null;
+  onAsk: () => void;
+  profilesGate: FeatureFlagGate;
+}) {
+  const { currentPage } = resolvePageContext(href, view, profilesGate !== 'off');
+  // Keep the chip in its loading state while the flag determines the profile page's name.
+  const loading =
+    profilesGate === 'loading' && currentPage.title !== resolvePageContext(href, view, false).currentPage.title;
   return (
     <Button
       variant="outline"
@@ -139,6 +163,7 @@ function PageChip({ href, view, onAsk }: { href: string; view: ContextRefWithLab
       onClick={onAsk}
       title={`${ASK_HINT}: ${currentPage.title}`}
       aria-label={`${ASK_HINT}: ${currentPage.title}`}
+      loading={loading}
       className="shrink-0"
     >
       <ChipLabel>{currentPage.title}</ChipLabel>

@@ -128,6 +128,16 @@ describe('resolvePageContext', () => {
     });
   });
 
+  it('names the Configuration Profiles tab and pages only while profiles are on here', () => {
+    const profilesPage = { currentPage: { kind: 'OTHER', title: 'Configuration Profiles' } };
+    expect(resolvePageContext('/monitoring/?tab=profiles', null, true)).toEqual(profilesPage);
+    expect(resolvePageContext('/monitoring/profiles/new/', null, true)).toMatchObject(profilesPage);
+
+    const policies = { currentPage: { kind: 'LIST', title: 'Policies' }, currentList: { module: 'POLICIES' } };
+    expect(resolvePageContext('/monitoring/?tab=profiles', null)).toMatchObject(policies);
+    expect(resolvePageContext('/monitoring/profiles/details/?id=p-1', null)).toMatchObject(policies);
+  });
+
   it("names a list's archive as its section", () => {
     expect(resolvePageContext('/scripts/archived/', null)).toMatchObject({
       currentPage: { kind: 'LIST', title: 'Scripts', section: 'archive' },

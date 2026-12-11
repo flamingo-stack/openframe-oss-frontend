@@ -20,16 +20,20 @@ import {
   BracketSquareCheckIcon,
   FolderShieldIcon,
   IdCardIcon,
+  LayersIcon,
   MonitorIcon,
   Parcel02Icon,
   TagIcon,
   TimerIcon,
   UserIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { useMemo } from 'react';
 import { KB_ITEM_ICON } from '@/app/(app)/knowledge-base/components/shared/knowledge-base-item-icon';
+import { useWindowsMdmProfilesGate } from '@/app/(app)/monitoring/profiles/use-windows-mdm-profiles-gate';
 import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
 import { KnowledgeBaseItemType } from '@/generated/schema-enums';
 import type { FeatureFlagName } from '@/lib/feature-flags';
+import { isContextKindAvailable, MDM_PROFILE_CONTEXT_KIND, MDM_PROFILE_RECORD_TYPE } from './context-types';
 
 const KbArticleIcon = KB_ITEM_ICON[KnowledgeBaseItemType.ARTICLE];
 const KbFolderIcon = KB_ITEM_ICON[KnowledgeBaseItemType.FOLDER];
@@ -96,6 +100,12 @@ export const MINGO_CONTEXT_ENTITY_TYPES: ChatContextEntityType[] = [
     icon: <FolderShieldIcon size={24} />,
   },
   {
+    type: MDM_PROFILE_CONTEXT_KIND,
+    label: 'Configuration Profile',
+    marker: MDM_PROFILE_RECORD_TYPE,
+    icon: <LayersIcon size={24} />,
+  },
+  {
     type: OPENFRAME_RECORD_KIND.QUERY,
     label: 'Query',
     marker: OPENFRAME_RECORD_TYPE.QUERY,
@@ -141,20 +151,20 @@ const KIND_FLAG: Partial<Record<OpenFrameRecordKind, ModuleFlag>> = {
 };
 
 /**
- * The picker's list, shaped by the flags. The compiler memoizes the filter on
- * the flag booleans, so the picker config that memoizes on the result stays
- * put while the flags hold still. Appearing late is fine here: an entry absent
- * until its flag answers changes nothing else, and a mention already in a chat
- * renders as a chip regardless (`renderMingoRecordChip` dispatches by type, not
- * by this list).
+ * The picker's list, shaped by the flags. Its identity is held while the flags hold still: the lib's picker
+ * configuration compares it by reference. Existing mentions render through `renderMingoRecordChip` regardless.
  */
 export function useMingoContextEntityTypes(): ChatContextEntityType[] {
-  const enabled: Record<ModuleFlag, boolean> = {
-    insights: useFeatureFlag('insights'),
-    'software-management': useFeatureFlag('software-management'),
-  };
-  return MINGO_CONTEXT_ENTITY_TYPES.filter(t => {
-    const flag = KIND_FLAG[t.type as OpenFrameRecordKind];
-    return flag === undefined || enabled[flag];
-  });
+  const insights = useFeatureFlag('insights');
+  const softwareManagement = useFeatureFlag('software-management');
+  const windowsMdmProfiles = useWindowsMdmProfilesGate() === 'on';
+
+  return useMemo(() => {
+    const enabled: Record<ModuleFlag, boolean> = { insights, 'software-management': softwareManagement };
+    return MINGO_CONTEXT_ENTITY_TYPES.filter(({ type }) => {
+      if (!isContextKindAvailable(type, windowsMdmProfiles)) return false;
+      const flag = KIND_FLAG[type as OpenFrameRecordKind];
+      return flag === undefined || enabled[flag];
+    });
+  }, [insights, softwareManagement, windowsMdmProfiles]);
 }

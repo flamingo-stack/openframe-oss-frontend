@@ -62,6 +62,11 @@ import type { MingoUnifiedChat } from '@/app/(app)/mingo/hooks/use-mingo-unified
 import { MINGO_MODEL_FLAG } from '@/app/(app)/mingo/models/mingo-model-flag';
 import { useMingoChatSurface } from '@/app/(app)/mingo/providers/mingo-chat-provider';
 import { useMingoTour } from '@/app/(app)/mingo/tour/use-mingo-tour';
+import { useProfileDraftCard } from '@/app/(app)/monitoring/profiles/use-profile-draft-card';
+import {
+  startProfileFileCheck,
+  useProfileQuickActions,
+} from '@/app/(app)/monitoring/profiles/use-profile-quick-actions';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { useHydrated } from '@/app/hooks/use-hydrated';
 import { CHAT_MESSAGE_MAX_LENGTH } from '@/lib/chat-message-limit';
@@ -385,7 +390,10 @@ function DockChat({ route, chat }: DockChatProps) {
   const target = useComposerTarget({
     route,
     state: tour.state,
-    sendInNewDialog: prompt => startNewDialog({ prompt }),
+    sendInNewDialog: (prompt, windowsMdmProfileXml) =>
+      windowsMdmProfileXml === undefined
+        ? startNewDialog({ prompt })
+        : startProfileFileCheck(startNewDialog, prompt, windowsMdmProfileXml),
     createIntentDialog: intent => startNewDialog({ intent }),
     navigate,
     openSheet: showSheet,
@@ -420,9 +428,21 @@ function DockChat({ route, chat }: DockChatProps) {
     handle.showWhatToAsk();
   }, [whatToAskInColumn, manhattan, handle]);
 
-  const chatProps = useOpenframeChatProps({ dialogStatusOf: chat.dialogStatusOf });
-  // The composer's files (behind `mingo-chat-attachments`): undefined while off, so no attach control is drawn.
+  const profileActions = useProfileQuickActions({
+    shown: composerQuickActions,
+    sendInNewDialog: target.sendInNewDialog,
+    createIntentDialog: target.createIntentDialog,
+  });
+  const chatProps = useOpenframeChatProps({
+    dialogStatusOf: chat.dialogStatusOf,
+    profileQuickActionPage: profileActions.page,
+    profileQuickActionsLoading: profileActions.loading,
+  });
   const attachments = useMingoAttachments(chat.state);
+
+  function sendQuickAction(text: string) {
+    if (!profileActions.send(text)) void target.sendInNewDialog(text);
+  }
 
   // Over a page: the open chat is one click away. Up, its header leads to the chat's
   // own page or back to this one; down, a chip at the start of the composer's context
@@ -556,6 +576,15 @@ function DockChat({ route, chat }: DockChatProps) {
     ...devOnboardingItems,
   ];
   const modelGate = chat.modelSelection?.gate ?? 'off';
+  const profileDraftCard = useProfileDraftCard(chat, route === 'chat' || sheetOpen);
+  const composerHeader = profileDraftCard ? (
+    <>
+      {tour.aboveComposer}
+      {profileDraftCard}
+    </>
+  ) : (
+    tour.aboveComposer
+  );
   const chatMenuExtraItems = onboardingV2 === 'on' && onboardingItems.length > 0 ? onboardingItems : undefined;
 
   return (
@@ -578,12 +607,10 @@ function DockChat({ route, chat }: DockChatProps) {
           // conversation is open. Not on Mingo's home with the sheet down: a chat that becomes
           // active there leaves for its page (`followsToChatPage`), and home would draw the tall
           // block until the chat page replaces it (CU-17tkuw66yf1).
-          aboveComposer={followsToChatPage(route, sheetOpen) ? null : tour.aboveComposer}
-          // A quick action's click sends it in a new chat, and the keyboard stays in the composer.
+          aboveComposer={followsToChatPage(route, sheetOpen) ? null : composerHeader}
+          // A quick action sends it in a new chat, and the keyboard stays in the composer.
           composerQuickActions={composerQuickActions}
-          onQuickActionSend={(text: string) => {
-            void target.sendInNewDialog(text);
-          }}
+          onQuickActionSend={sendQuickAction}
           chatMenuExtraItems={chatMenuExtraItems}
           contextMemory={view.showContextMemory ? chatProps.contextMemory : undefined}
           // An element or `null` — never `undefined`, which switches the chat back to its

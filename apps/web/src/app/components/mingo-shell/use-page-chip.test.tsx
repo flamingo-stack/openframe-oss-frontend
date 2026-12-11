@@ -2,6 +2,7 @@ import { act, type ReactNode, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useMingoContextStore } from '@/app/(app)/mingo/stores/mingo-context-store';
+import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 import type { ComposerRoute } from './mingo-dock-route';
 import { useMingoSheetStore } from './mingo-sheet-store';
 import { PAGE_OVERVIEW_PROMPT, usePageChip } from './use-page-chip';
@@ -101,6 +102,28 @@ describe('usePageChip', () => {
     render('home', '/onboarding/');
     expect(probe.node).toBeNull();
     mode.saas = false;
+  });
+
+  it("holds a profile page's chip, loading, until the profiles flag answers, and no other page's", () => {
+    mode.saas = true;
+    try {
+      useFeatureFlagsStore.getState().reset();
+      render('page', '/monitoring/', 'tab=profiles');
+      expect(named('Ask Mingo about this page: Configuration Profiles')?.disabled).toBe(true);
+      expect(container.textContent).not.toContain('Policies');
+
+      render('page', '/devices/');
+      expect(named('Ask Mingo about this page: Devices')?.disabled).toBe(false);
+      expect(container.textContent).toBe('Devices');
+
+      render('page', '/monitoring/', 'tab=profiles');
+      act(() => useFeatureFlagsStore.getState().setFlags([{ name: 'windows-mdm-profiles', enabled: true }]));
+      expect(named('Ask Mingo about this page: Configuration Profiles')?.disabled).toBe(false);
+      expect(container.textContent).toBe('Configuration Profiles');
+    } finally {
+      useFeatureFlagsStore.getState().reset();
+      mode.saas = false;
+    }
   });
 
   it("shows nothing on a desktop's new chat: no page to ask about, wherever the tab was", () => {

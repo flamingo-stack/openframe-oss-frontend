@@ -95,7 +95,8 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
   // doesn't have are excluded automatically. Otherwise a URL like `?tab=queries`
   // would pass validation but render a blank panel (no component).
   const directoryGate = useDirectoryGate();
-  const deviceTabs = useDeviceTabs(directoryGate);
+  const { deviceDetails, isLoading, error, refreshError } = useDeviceDetails(deviceId);
+  const deviceTabs = useDeviceTabs(directoryGate, deviceDetails?.osType);
   const deviceTabIds = deviceTabs.map(tab => tab.id);
 
   const requestedTab = searchParams.get('tab') ?? DEFAULT_DEVICE_TAB;
@@ -120,7 +121,6 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
     [pathname],
   );
 
-  const { deviceDetails, isLoading, error, refreshError } = useDeviceDetails(deviceId);
   const statusDisplay = useDeviceStatusDisplay();
 
   const [isScriptsModalOpen, setIsScriptsModalOpen] = useState(false);

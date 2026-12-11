@@ -1,6 +1,5 @@
 'use client';
 
-import type { OpenFrameRecordKind } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 /**
  * `useTrackOpenView` — call from an entity detail page to register it as the
  * Mingo "open view". Sets `openView` on mount / id-change and clears it on
@@ -17,10 +16,11 @@ import type { OpenFrameRecordKind } from '@flamingo-stack/openframe-frontend-cor
  */
 import { useEffect } from 'react';
 import { useMingoContextStore } from '../stores/mingo-context-store';
+import type { ContextEntityKind } from './context-types';
 import { viewPageOf } from './page-context';
 
 export interface TrackOpenViewInput {
-  type: OpenFrameRecordKind;
+  type: ContextEntityKind;
   id: string;
   label: string;
   description?: string;

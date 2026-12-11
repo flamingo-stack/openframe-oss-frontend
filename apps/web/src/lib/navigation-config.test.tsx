@@ -28,7 +28,9 @@ const ALL_UNREAD: UnreadCountsByCategory = Object.fromEntries(
   Object.values(NotificationCategory).map((category, index) => [category, index + 1]),
 );
 
-const FLAG_COMBOS: NavigationFlags[] = [false, true].flatMap(insights =>
+type ExistingFlags = Omit<NavigationFlags, 'windowsMdmProfiles'>;
+
+const FLAG_COMBOS: ExistingFlags[] = [false, true].flatMap(insights =>
   [false, true].flatMap(softwareManagement =>
     [false, true].flatMap(tenantManagement =>
       // Checks sits on top of Incidents, so its flag rides with `insights`; its own gate has a test below.
@@ -66,7 +68,7 @@ function describeItem(item: NavigationSidebarItem): string {
   ].join(' | ');
 }
 
-function flagsLabel(flags: NavigationFlags): string {
+function flagsLabel(flags: ExistingFlags): string {
   return Object.entries(flags)
     .map(([name, on]) => `${name}:${on ? 'on' : 'off'}`)
     .join(' ');
@@ -85,7 +87,12 @@ describe('flat navigation (classic shell)', () => {
       for (const flags of FLAG_COMBOS) {
         for (const onboarding of ONBOARDING_CASES) {
           const key = `${mode} | ${flagsLabel(flags)} | onboarding:${onboarding ? 'in-progress' : 'none'}`;
-          output[key] = getNavigationItems('/devices', flags, ALL_UNREAD, onboarding).map(describeItem);
+          output[key] = getNavigationItems(
+            '/devices',
+            { ...flags, windowsMdmProfiles: true },
+            ALL_UNREAD,
+            onboarding,
+          ).map(describeItem);
         }
       }
     }
@@ -97,6 +104,7 @@ describe('flat navigation (classic shell)', () => {
     const allOn: NavigationFlags = {
       insights: true,
       insightCheckSettings: true,
+      windowsMdmProfiles: true,
       softwareManagement: true,
       tenantManagement: true,
       tenantManagementV2: true,
@@ -155,6 +163,7 @@ describe('flat navigation (classic shell)', () => {
     const allOn: NavigationFlags = {
       insights: true,
       insightCheckSettings: true,
+      windowsMdmProfiles: true,
       softwareManagement: true,
       tenantManagement: true,
       tenantManagementV2: true,
@@ -166,6 +175,7 @@ describe('flat navigation (classic shell)', () => {
 const ALL_ON: NavigationFlags = {
   insights: true,
   insightCheckSettings: true,
+  windowsMdmProfiles: true,
   softwareManagement: true,
   tenantManagement: true,
   tenantManagementV2: true,
@@ -173,6 +183,7 @@ const ALL_ON: NavigationFlags = {
 const ALL_OFF: NavigationFlags = {
   insights: false,
   insightCheckSettings: false,
+  windowsMdmProfiles: false,
   softwareManagement: false,
   tenantManagement: false,
   tenantManagementV2: false,
@@ -192,7 +203,7 @@ describe('grouped navigation (Mingo-first shell)', () => {
     expect(outline(getGroupedNavigationItems(ALL_ON))).toEqual([
       'inventory: organizations, devices, software, users, integrations',
       'service-desk: tickets, worktime',
-      'automation: scripts, schedules, policies, queries',
+      'automation: scripts, schedules, policies, profiles, queries',
       'monitor: incidents, checks, logs',
       'knowledge-base',
     ]);
@@ -207,6 +218,18 @@ describe('grouped navigation (Mingo-first shell)', () => {
     expect(ids).not.toContain('settings');
     // The placeholder is as tall as the loaded tree: four groups and Knowledge Base.
     expect(NAVIGATION_LOADING_ROWS.grouped).toEqual({ primary: 5, secondary: 0 });
+  });
+
+  it('only exposes Windows profiles on the SaaS tenant when the flag is on', () => {
+    const hasProfiles = (flags: NavigationFlags) =>
+      getSectionedNavigationItems(flags).some(item => item.children?.some(child => child.id === 'profiles'));
+
+    setAppMode('saas-tenant');
+    expect(hasProfiles(ALL_ON)).toBe(true);
+    expect(hasProfiles({ ...ALL_ON, windowsMdmProfiles: false })).toBe(false);
+
+    setAppMode('oss-tenant');
+    expect(hasProfiles(ALL_ON)).toBe(false);
   });
 
   it('keeps an oss tenant with every flag off to the ungated modules', () => {
@@ -225,8 +248,11 @@ describe('grouped navigation (Mingo-first shell)', () => {
       setAppMode(mode);
       const saas = mode === 'saas-tenant';
       for (const flags of FLAG_COMBOS) {
-        const grouped = getGroupedNavigationItems(flags).flatMap(item => [item, ...(item.children ?? [])]);
-        const flat = getNavigationItems('/', flags);
+        const grouped = getGroupedNavigationItems({ ...flags, windowsMdmProfiles: true }).flatMap(item => [
+          item,
+          ...(item.children ?? []),
+        ]);
+        const flat = getNavigationItems('/', { ...flags, windowsMdmProfiles: true });
         const has = (items: NavigationSidebarItem[], id: string) => items.some(item => item.id === id);
         const context = `${mode} ${flagsLabel(flags)}`;
 
@@ -379,7 +405,7 @@ describe('sectioned navigation (Manhattan v2 shell)', () => {
       ['monitoring', 'Monitoring', ['Incidents', 'Checks', 'Logs']],
       ['assets', 'Assets', ['Devices', 'Software']],
       ['directory', 'Directory', ['Customers', 'Users', 'Cloud Tenants']],
-      ['automation', 'Automation', ['Scripts', 'Scheduled Scripts', 'Policies', 'Queries']],
+      ['automation', 'Automation', ['Scripts', 'Scheduled Scripts', 'Policies', 'Configuration Profiles', 'Queries']],
       ['knowledge-base', 'Knowledge Base', []],
       ['help-center', 'Help Center', []],
       ['settings', 'Settings', []],
@@ -406,7 +432,13 @@ describe('sectioned navigation (Manhattan v2 shell)', () => {
       [
         'automation',
         'RouteIcon@20',
-        ['BracketCurlyIcon@20', 'TimerIcon@20', 'FolderShieldIcon@20', 'BracketCurlyEllipsisVrIcon@20'],
+        [
+          'BracketCurlyIcon@20',
+          'TimerIcon@20',
+          'FolderShieldIcon@20',
+          'Settings02Icon@20',
+          'BracketCurlyEllipsisVrIcon@20',
+        ],
       ],
       ['knowledge-base', 'BookBookmarkIcon@20', []],
       ['help-center', 'QuestionCircleIcon@20', []],
@@ -436,6 +468,7 @@ describe('sectioned navigation (Manhattan v2 shell)', () => {
     const off = getSectionedNavigationItems({
       insights: false,
       insightCheckSettings: false,
+      windowsMdmProfiles: false,
       softwareManagement: false,
       tenantManagement: false,
       tenantManagementV2: false,
@@ -456,7 +489,7 @@ describe('sectioned navigation (Manhattan v2 shell)', () => {
     expect(rows.sections).toEqual(
       loaded.filter(item => item.children).map(item => ({ id: item.id, rows: item.children?.length ?? 0 })),
     );
-    expect(rows.sections.map(section => section.rows)).toEqual([2, 3, 2, 3, 4]);
+    expect(rows.sections.map(section => section.rows)).toEqual([2, 3, 2, 3, 5]);
     expect(rows.secondary).toBe(loaded.filter(item => item.section === 'secondary').length);
   });
 
