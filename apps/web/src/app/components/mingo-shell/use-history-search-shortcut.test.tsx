@@ -21,6 +21,13 @@ const WINDOWS_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36
 
 type ShortcutEvent = Parameters<typeof isHistorySearchShortcut>[0];
 
+/** A button with these attributes (an empty value for a bare one), added to `host`. */
+function addButton(host: HTMLElement, attributes: Record<string, string>): void {
+  const button = document.createElement('button');
+  for (const [name, value] of Object.entries(attributes)) button.setAttribute(name, value);
+  host.appendChild(button);
+}
+
 function keyEvent(init: Partial<ShortcutEvent>): ShortcutEvent {
   const { target, ...rest } = init;
   return {
@@ -76,13 +83,13 @@ describe('isHistorySearchShortcut', () => {
     const host = document.createElement('div');
     document.body.appendChild(host);
     // The sidebar's Search declares ⌘K but is no launcher: the shell keeps the key.
-    host.innerHTML = '<button aria-keyshortcuts="Meta+K">Search</button>';
+    addButton(host, { 'aria-keyshortcuts': 'Meta+K' });
     expect(isHistorySearchShortcut(keyEvent({ metaKey: true }), true)).toBe(true);
     // A launcher without its key cap (`shortcutHint` off) binds nothing.
-    host.innerHTML += `<button ${ASK_AI_TRIGGER_ATTRIBUTE}>Mingo</button>`;
+    addButton(host, { [ASK_AI_TRIGGER_ATTRIBUTE]: '' });
     expect(isHistorySearchShortcut(keyEvent({ metaKey: true }), true)).toBe(true);
     // The ask card's launcher, key cap on: the key is its.
-    host.innerHTML += `<button ${ASK_AI_TRIGGER_ATTRIBUTE} aria-keyshortcuts="Control+K">Mingo</button>`;
+    addButton(host, { [ASK_AI_TRIGGER_ATTRIBUTE]: '', 'aria-keyshortcuts': 'Control+K' });
     expect(isHistorySearchShortcut(keyEvent({ ctrlKey: true }), false)).toBe(false);
     host.remove();
     expect(isHistorySearchShortcut(keyEvent({ ctrlKey: true }), false)).toBe(true);
@@ -93,7 +100,7 @@ describe('pageLauncherBindsShortcut', () => {
   it('finds a launcher that declares its shortcut, and nothing without a document', () => {
     const host = document.createElement('div');
     expect(pageLauncherBindsShortcut(host)).toBe(false);
-    host.innerHTML = `<button ${ASK_AI_TRIGGER_ATTRIBUTE} aria-keyshortcuts="Meta+K">Mingo</button>`;
+    addButton(host, { [ASK_AI_TRIGGER_ATTRIBUTE]: '', 'aria-keyshortcuts': 'Meta+K' });
     expect(pageLauncherBindsShortcut(host)).toBe(true);
     expect(pageLauncherBindsShortcut(null)).toBe(false);
   });
