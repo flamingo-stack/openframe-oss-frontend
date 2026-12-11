@@ -16,6 +16,8 @@ const reads = vi.hoisted(() => ({
   device: null as unknown,
   local: { supported: false, status: 'idle' as string, settledAt: null as number | null },
   copy: vi.fn(),
+  secretStatus: 'ready' as 'loading' | 'ready' | 'failed',
+  retrySecret: vi.fn(),
 }));
 
 vi.mock('@/app/(app)/devices/hooks/use-device-organizations', () => ({
@@ -25,10 +27,12 @@ vi.mock('@/app/(app)/devices/hooks/use-device-organizations', () => ({
     return [{ organizationId: 'org-1', isDefault: true }];
   },
 }));
-vi.mock('@/app/(app)/devices/hooks/use-install-command', () => ({
+vi.mock('@/app/(app)/devices/hooks/use-install-command', async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   useInstallCommand: () => ({
     command: 'sudo ./openframe-client install',
-    initialKey: 'key',
+    secretStatus: reads.secretStatus,
+    retrySecret: reads.retrySecret,
     installRequest: { orgId: 'org', initialKey: 'key' },
   }),
 }));
@@ -66,6 +70,8 @@ afterEach(() => {
   reads.local = { supported: false, status: 'idle', settledAt: null };
   onContinue.mockReset();
   reads.copy.mockReset();
+  reads.secretStatus = 'ready';
+  reads.retrySecret.mockReset();
   vi.useRealTimers();
 });
 
@@ -309,5 +315,31 @@ describe('DeployDeviceStep', () => {
     reads.device = enrolledDevice({ inventoryReceived: true, aiReady: true });
     renderStep(true);
     expect(button('Continue')?.disabled).toBe(true);
+  });
+  it('draws a bar, never a command without its key, while the registration secret loads', () => {
+    reads.secretStatus = 'loading';
+    renderStep();
+    expect(container.textContent).not.toContain('openframe-client install');
+    expect(container.textContent).not.toContain('could not be loaded');
+    act(() => button('Copy Command')?.click());
+    expect(reads.copy).not.toHaveBeenCalled();
+  });
+
+  it('says the registration secret could not be loaded, in place of the command, and asks for it again', () => {
+    reads.secretStatus = 'failed';
+    renderStep();
+    expect(container.textContent).not.toContain('openframe-client install');
+    expect(container.textContent).toContain('Registration secret could not be loaded.');
+    act(() => button('Copy Command')?.click());
+    expect(reads.copy).not.toHaveBeenCalled();
+    act(() => button('Retry')?.click());
+    expect(reads.retrySecret).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows and copies the command once the registration secret is read', () => {
+    renderStep();
+    expect(container.textContent).toContain('sudo ./openframe-client install');
+    act(() => button('Copy Command')?.click());
+    expect(reads.copy).toHaveBeenCalledWith('sudo ./openframe-client install');
   });
 });
