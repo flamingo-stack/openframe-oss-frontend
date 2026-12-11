@@ -50,8 +50,15 @@ export function useLiveEmailReread({
   useEffect(() => {
     latest.current = { enabled, dialogId, onEmailArrived };
   });
-  // The emails the live tail drew, by dialog, until a first page of that dialog was read.
+  // The emails the live tail drew, by dialog, until a first page of that dialog was read. A dialog that is left is
+  // forgotten: opened again, its history has them by then.
   const awaited = useRef(new Map<string, Set<string>>());
+  useEffect(() => {
+    const emails = awaited.current;
+    return () => {
+      if (dialogId) emails.delete(dialogId);
+    };
+  }, [dialogId]);
   const rereadQueued = useRef(false);
 
   const transformChunk = useCallback(
@@ -81,6 +88,8 @@ export function useLiveEmailReread({
       const ids = [...(waiting ?? [])];
       const page = await readHoldingEmails(read, params, ids);
       for (const id of ids) waiting?.delete(id);
+      if (waiting?.size === 0 && awaited.current.get(params.dialogId) === waiting)
+        awaited.current.delete(params.dialogId);
       return page;
     },
     [read],

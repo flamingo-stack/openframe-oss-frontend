@@ -169,4 +169,14 @@ describe('useLiveEmailReread: the page read after it', () => {
     await vi.advanceTimersByTimeAsync(ALL_WAITS_MS);
     await expect(page).resolves.toEqual(pageOf('m-0', 'm-1'));
   });
+
+  it('does not wait, in a ticket opened again, for an email that arrived before it was left', async () => {
+    render();
+    await arrive(emailChunk('m-1'));
+    render({ dialogId: 'dialog-2' });
+    render();
+    read.mockResolvedValue(pageOf('m-0'));
+    await live().fetchDialogMessages(FIRST_PAGE);
+    expect(read).toHaveBeenCalledTimes(1);
+  });
 });
