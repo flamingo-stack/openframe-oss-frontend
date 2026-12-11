@@ -7,6 +7,7 @@
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { isManagedStatusSupported as IsManagedStatusSupported } from '@/lib/device-status-support';
 
 const state = vi.hoisted(() => ({
   open: true,
@@ -34,8 +35,17 @@ vi.mock('@/app/hooks/use-non-suspending-query', () => ({
   },
 }));
 vi.mock('./subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => state.open }));
-// The readiness rule (MANAGED answer, flags) is the gate's, tested there; the bar only waits on it.
-vi.mock('./device-status-support-gate', () => ({ useDeviceStatusReady: () => state.statusesReady }));
+// The readiness rule (MANAGED answer, flags) is the gate's, tested there; the bar only waits on it, and reads the
+// answer itself as the tab holds it.
+vi.mock('./device-status-support-gate', async () => {
+  const support = await vi.importActual<{ isManagedStatusSupported: typeof IsManagedStatusSupported }>(
+    '@/lib/device-status-support',
+  );
+  return {
+    useDeviceStatusReady: () => state.statusesReady,
+    useManagedStatusSupported: support.isManagedStatusSupported,
+  };
+});
 vi.mock('next/navigation', () => ({ usePathname: () => state.pathname }));
 
 import { setManagedStatusSupported } from '@/lib/device-status-support';
@@ -106,6 +116,19 @@ describe('useOutdatedClientCount', () => {
     expect(state.asked.at(-1)?.enabled).toBe(false);
 
     state.statusesReady = true;
+    setManagedStatusSupported(true);
+    count();
+    expect(state.asked.at(-1)).toMatchObject({
+      variables: { filter: { statuses: ['MANAGED', 'ONLINE', 'OFFLINE'] } },
+      enabled: true,
+    });
+  });
+
+  it('asks again with MANAGED when the answer arrives after the gate went on without it (CU-17tkuw6e5x4)', () => {
+    setManagedStatusSupported(false);
+    count();
+    expect(state.asked.at(-1)).toMatchObject({ variables: { filter: { statuses: ['ONLINE', 'OFFLINE'] } } });
+
     setManagedStatusSupported(true);
     count();
     expect(state.asked.at(-1)).toMatchObject({
