@@ -20,7 +20,9 @@ export type MingoDockRequest =
  *   - `sendToMingo(prompt)` — send a prompt in a new chat (Meet Mingo, Help Center "Ask Mingo");
  *   - `draftToMingo(draft)` — a new chat with the composer prefilled (text + context chips)
  *     and nothing sent: the user decides ("Fix with Mingo" on an incident);
- *   - `startNewChat()` — land on Mingo's home with a new, empty chat;
+ *   - `startNewChat()` — land on Mingo's home with a new, empty chat; on a page beside the
+ *     Manhattan v2 chat column (two columns), the new chat starts in that column instead,
+ *     the page kept and the chat about it (CU-17tkuw6dvzc);
  *   - `startIntentChat(intent)` — a new chat created to make one entity ("Generate with
  *     AI" on a create button): the server greets in it, nothing is sent;
  *   - `openDialog(id)` — an existing chat, over the page it was asked from (a notification,

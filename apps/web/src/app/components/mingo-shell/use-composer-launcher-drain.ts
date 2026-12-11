@@ -37,6 +37,13 @@ interface ComposerLauncherDrainOptions {
   /** A phone: no composer under its pages, and a chat takes the screen there (its page). */
   phone: boolean;
   navigate: (href: string) => void;
+  /**
+   * The Manhattan v2 centre with two columns: puts the chat column on screen beside the page
+   * for a new chat (`ManhattanChatView` `split`). Given, a new chat asked for on a page starts
+   * there instead of on Mingo's home (CU-17tkuw6dvzc). Undefined where there is no column to
+   * show it in (one column, a phone, the Mingo-first shell): the new chat goes home.
+   */
+  showColumnForNewChat?: () => void;
 }
 
 /**
@@ -50,6 +57,11 @@ interface ComposerLauncherDrainOptions {
  *    request waits until the dock is there; the way home does not wait for the chat
  *    module to load. A phone has no composer under its pages: there a draft goes home,
  *    a new chat that takes the screen, about the page it was raised on (`newChatPage`);
+ *  - a new chat (New Chat in the sidebar, an ask surface with no question) goes home,
+ *    a new chat with no page; in the Manhattan v2 centre with two columns, asked for on a
+ *    page it starts in the chat column beside that page instead (`showColumnForNewChat`),
+ *    the page kept and the chat about it: its chip in the composer, sent with every message
+ *    (CU-17tkuw6dvzc). The chat is reset in place, so that one waits for the chat module;
  *  - a prompt (Meet Mingo, Help Center "Ask Mingo") is sent at once in a new chat,
  *    which then opens over the page, home included (`useComposerTarget`);
  *  - an intent ("Generate with AI" on a create button) creates its chat at once —
@@ -71,6 +83,7 @@ export function useComposerLauncherDrain({
   whatToAskPage,
   phone,
   navigate,
+  showColumnForNewChat,
 }: ComposerLauncherDrainOptions): void {
   const dockRequest = useMingoLauncherStore(s => s.dockRequest);
   const consumeDockRequest = useMingoLauncherStore(s => s.consumeDockRequest);
@@ -96,12 +109,14 @@ export function useComposerLauncherDrain({
     }
     // A prompt and an intent create their chat at once, from wherever they were raised;
     // a draft fills the composer of the page it was raised on; the suggestions show on
-    // their page, which this is by now.
+    // their page, which this is by now; a new chat beside a page starts in the chat column.
+    const besidePage = dockRequest.kind === 'newChat' && isSheetRoute(route) && showColumnForNewChat !== undefined;
     const inPlace =
       dockRequest.kind === 'prompt' ||
       dockRequest.kind === 'intent' ||
       dockRequest.kind === 'whatToAsk' ||
-      (dockRequest.kind === 'draft' && isSheetRoute(route) && !phone);
+      (dockRequest.kind === 'draft' && isSheetRoute(route) && !phone) ||
+      besidePage;
     if (!inPlace && route !== 'home') {
       if (sentHomeRef.current !== dockRequest) {
         sentHomeRef.current = dockRequest;
@@ -116,8 +131,14 @@ export function useComposerLauncherDrain({
     if (request.kind === 'prompt') void sendInNewDialog(request.prompt);
     else if (request.kind === 'intent') void createIntentDialog(request.intent);
     else if (request.kind === 'draft') handle.prefillDraft(request.draft);
-    else if (request.kind === 'newChat') handle.startNewChat();
-    else if (request.kind === 'whatToAsk') handle.showWhatToAsk();
+    else if (request.kind === 'newChat') {
+      handle.startNewChat();
+      if (besidePage) {
+        showColumnForNewChat();
+        // Asked from the sidebar: the keyboard goes to the composer, where the new chat is typed.
+        handle.focusComposer();
+      }
+    } else if (request.kind === 'whatToAsk') handle.showWhatToAsk();
   }, [
     dockRequest,
     handle,
@@ -130,6 +151,7 @@ export function useComposerLauncherDrain({
     phone,
     route,
     navigate,
+    showColumnForNewChat,
   ]);
 
   // Arriving at "What to ask Mingo?" shows its suggestions, once per visit: the way there
