@@ -15,15 +15,21 @@ import { sanitizeLandingUrl } from '@flamingo-stack/openframe-frontend-core/util
  * keeps its own copy of the data, under the same localStorage keys, and the links between our
  * sites carry it across. Change it in both.
  *
- * - **An arrival** is a page load that names a source: its URL carries UTM tags or a click id,
- *   or its referrer is another site (not one of ours, not a sign-in page). A page load with
+ * - **An arrival** is a page load that names a source: its URL carries UTM tags, a click id or a
+ *   code, or its referrer is another site (not one of ours, not a sign-in page). A page load with
  *   neither is a direct visit, kept only while nothing better is stored. Only the page load
  *   itself has a referrer: a later client-side navigation in it came from this site, so it is an
  *   arrival only when its own URL carries a source.
- * - **A visit** is one arrival, whole: its UTM tags, click ids, referrer, landing page
+ * - **A visit** is one arrival, whole: its UTM tags, click ids, code, referrer, landing page
  *   (`origin + pathname`, `sanitizeLandingUrl`: a raw URL can carry tokens) and time. Two arrivals
  *   are never mixed in one visit. The first visit is saved once and replaced only while it is a
  *   direct one; the latest visit is replaced by every arrival.
+ * - **A code** is the link's `?ref=` (a partner's, or Product Hunt's), kept in the visit as `code`:
+ *   the backend reads a visit's channel from it. Only a value the backend accepts counts
+ *   (`CODE_PATTERN`). It is not the code each site keeps for the partner's credit (the last code
+ *   the person came with, which a visit without one does not erase): that one is the site's own,
+ *   outside the visits. So a handoff's flat `ref`, the sender's credit, is never a visit's code, and
+ *   a page whose `?ref=` means something else captures with `codes: false`.
  * - **A click** is a platform's click id with the time it was first seen: Meta's `fbclid`,
  *   Google's `gclid`, Reddit's `rdt_cid`, LinkedIn's `li_fat_id`. A different id of the same
  *   platform replaces it. Google's `gbraid` and `wbraid` stay in the visits only. Meta's click
@@ -61,8 +67,14 @@ export const VISIT_SOURCE_PARAMS = [
   'li_fat_id',
 ] as const;
 
-/** Every field of a visit, as the link names it. */
-export const VISIT_FIELDS = [...VISIT_SOURCE_PARAMS, 'referrer', 'landing_url'] as const;
+/** The parameter a link carries its code in; the visit keeps it as `code`. */
+const CODE_PARAM = 'ref';
+
+/** A code the backend accepts. */
+const CODE_PATTERN = /^[A-Za-z0-9._-]{1,64}$/;
+
+/** Every field of a visit, as a handoff link names it (`first_visit.<field>`). */
+export const VISIT_FIELDS = [...VISIT_SOURCE_PARAMS, 'code', 'referrer', 'landing_url'] as const;
 
 export type VisitField = (typeof VISIT_FIELDS)[number];
 
@@ -237,14 +249,21 @@ function readDocumentReferrer(): string | undefined {
   }
 }
 
+/** A code as the backend accepts it; `undefined` for anything else. */
+function cleanCode(raw: string | null | undefined): string | undefined {
+  const code = raw?.trim();
+  return code && CODE_PATTERN.test(code) ? code : undefined;
+}
+
 function cleanField(field: VisitField, raw: unknown): string | undefined {
   if (typeof raw !== 'string') return undefined;
+  if (field === 'code') return cleanCode(raw);
   return VISIT_URL_FIELDS.has(field) ? toVisitUrl(raw) : raw.trim() || undefined;
 }
 
-/** A direct visit names no source: no UTM tag, no click id, no referrer. */
+/** A direct visit names no source: no UTM tag, no click id, no code, no referrer. */
 function isDirect(fields: VisitFields): boolean {
-  return !fields.referrer && VISIT_SOURCE_PARAMS.every(param => !fields[param]);
+  return !fields.referrer && !fields.code && VISIT_SOURCE_PARAMS.every(param => !fields[param]);
 }
 
 function sameFields(a: VisitFields, b: VisitFields): boolean {
@@ -406,24 +425,33 @@ function mergeHandoff(handoff: VisitAttribution): void {
 /**
  * The visit this page view stands for, or `undefined` when it is not an arrival and not a direct
  * visit either. An older site's handoff comes first: it saw the real landing page and the
- * referrer before it.
+ * referrer before it, and its `ref` is the code that site kept, not this visit's.
  */
-function readArrival(params: URLSearchParams, pageLoad: boolean, visitUrls: boolean): VisitFields | undefined {
+function readArrival(
+  params: URLSearchParams,
+  pageLoad: boolean,
+  { visitUrls, codes }: CaptureOptions,
+): VisitFields | undefined {
   const fields: VisitFields = {};
   for (const param of VISIT_SOURCE_PARAMS) {
     const value = params.get(param)?.trim();
     if (value) fields[param] = value;
   }
+
+  if (visitUrls) {
+    const handoffReferrer = toVisitUrl(params.get('referrer'));
+    const handoffLandingUrl = toVisitUrl(params.get('landing_url'));
+    if (handoffReferrer || handoffLandingUrl) {
+      if (handoffReferrer && !isInsideReferrer(handoffReferrer)) fields.referrer = handoffReferrer;
+      if (handoffLandingUrl) fields.landing_url = handoffLandingUrl;
+      return fields;
+    }
+  }
+
+  const code = codes ? cleanCode(params.get(CODE_PARAM)) : undefined;
+  if (code) fields.code = code;
   const named = Object.keys(fields).length > 0;
   if (!visitUrls) return named ? fields : undefined;
-
-  const handoffReferrer = toVisitUrl(params.get('referrer'));
-  const handoffLandingUrl = toVisitUrl(params.get('landing_url'));
-  if (handoffReferrer || handoffLandingUrl) {
-    if (handoffReferrer && !isInsideReferrer(handoffReferrer)) fields.referrer = handoffReferrer;
-    if (handoffLandingUrl) fields.landing_url = handoffLandingUrl;
-    return fields;
-  }
 
   const referrer = pageLoad ? readDocumentReferrer() : undefined;
   const inside = referrer !== undefined && isInsideReferrer(referrer);
@@ -456,13 +484,22 @@ function recordArrival(fields: VisitFields, now: number): void {
 /** The addresses this page load has already captured. A module lives as long as its page load. */
 let capturedUrls = new Set<string>();
 
+interface CaptureOptions {
+  /** `false` records no referrer or landing page and no direct visit, for a page that is not on the web. */
+  visitUrls: boolean;
+  /** `false` reads no code, for a page whose `?ref=` means something else. */
+  codes: boolean;
+}
+
 /**
  * Record what the current address stands for: a handoff, an arrival or a direct visit. Safe to
  * call any number of times: each address of the page load counts once, and only the first one
  * has the document's referrer. `visitUrls: false` records no referrer or landing page and no
- * direct visit, for a page that is not on the web (the app shells' bundle URLs).
+ * direct visit, for a page that is not on the web (the app shells' bundle URLs). `codes: false`
+ * reads no code from `?ref=`, for a page that puts something else there (openframe.ai's login
+ * error page names its error).
  */
-export function captureVisit({ visitUrls }: { visitUrls: boolean }): void {
+export function captureVisit({ visitUrls, codes = true }: { visitUrls: boolean; codes?: boolean }): void {
   if (!isBrowser()) return;
   migrateLegacyEntries();
   let href: string;
@@ -482,7 +519,7 @@ export function captureVisit({ visitUrls }: { visitUrls: boolean }): void {
     mergeHandoff(handoff);
     return;
   }
-  const arrival = readArrival(params, pageLoad, visitUrls);
+  const arrival = readArrival(params, pageLoad, { visitUrls, codes });
   if (arrival) recordArrival(arrival, Date.now());
 }
 

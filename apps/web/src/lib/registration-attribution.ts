@@ -1,6 +1,12 @@
 import { readCookie } from './cookies';
 import { isAppShell } from './platform';
-import { captureReferralFromUrl, REFERRAL_URL_PARAM, readReferralCode, sanitizeReferralCode } from './referral-cookie';
+import {
+  captureReferralFromUrl,
+  isLoginErrorPage,
+  REFERRAL_URL_PARAM,
+  readReferralCode,
+  sanitizeReferralCode,
+} from './referral-cookie';
 import { readSignupStartedIn, type SignupStartedIn } from './signup-started-in';
 import {
   CLICK_PLATFORMS,
@@ -68,6 +74,9 @@ import {
  *   (`openframe.ai`) and redeemed on the signup app (`auth.openframe.ai`) — localStorage is
  *   origin-scoped, so it cannot make that hop. It gets its own 90-day cookie on the shared
  *   base domain; `referral-cookie.ts` owns that mechanism and the last-touch policy behind it.
+ *   That cookie is the partner's credit (`ref`). The same `?ref=` is also the code of the visit it
+ *   arrived with (`firstVisit.code`, `lastVisit.code`, `visit-attribution.ts`), which the backend
+ *   reads the visit's channel from.
  */
 
 /** Backend DTO shape. Every field optional; absent means "never send this property". */
@@ -116,6 +125,9 @@ export interface TouchpointVisit {
   wbraid?: string;
   rdtCid?: string;
   liFatId?: string;
+  /** The link's code (`?ref=`, a partner's or Product Hunt's) the visit came with; not the credit,
+   * which is `ref` (see `visit-attribution.ts`). */
+  code?: string;
   /** The page the visitor came from, `origin + pathname` (see the header). The backend reads the
    * channel from its host: a search engine, an AI assistant, or another site. */
   referrer?: string;
@@ -146,6 +158,7 @@ const VISIT_FIELD_TO_DTO: Record<VisitField, Exclude<keyof TouchpointVisit, 'lan
   wbraid: 'wbraid',
   rdt_cid: 'rdtCid',
   li_fat_id: 'liFatId',
+  code: 'code',
   referrer: 'referrer',
   landing_url: 'landingUrl',
 };
@@ -267,8 +280,9 @@ function readHandoffFbc(): string | undefined {
 }
 
 /** The visits and clicks of this page load, recorded (see `visit-attribution.ts`). Safe to call any number of times. */
+/** The login error page names its error in `?ref=`: no code is read there. */
 function captureVisitOfPage(): void {
-  captureVisit({ visitUrls: !isAppShell() });
+  captureVisit({ visitUrls: !isAppShell(), codes: !isLoginErrorPage() });
 }
 
 /**

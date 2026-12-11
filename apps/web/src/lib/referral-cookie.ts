@@ -94,13 +94,18 @@ export function readReferralCode(): string | undefined {
   return sanitizeReferralCode(readCookie(REFERRAL_COOKIE_NAME));
 }
 
+/** Whether this is the login error page, whose `?ref=` names the error, not a partner. */
+export function isLoginErrorPage(): boolean {
+  return window.location.pathname.replace(/\/$/, '') === routes.auth.error();
+}
+
 /**
  * Store the referral carried by the current URL. Called from the app-wide attribution capture
  * on every page load, and safe there: without `?ref=` it does nothing, and it skips the write
  * when the cookie already holds this exact code — see the ITP note at the top of the file.
  */
 export function captureReferralFromUrl(): void {
-  if (typeof window === 'undefined' || window.location.pathname.replace(/\/$/, '') === routes.auth.error()) return;
+  if (typeof window === 'undefined' || isLoginErrorPage()) return;
 
   let code: string | undefined;
   try {
