@@ -9,6 +9,7 @@ import type { editMailboxViewQuery as EditMailboxViewQueryType } from '@/__gener
 import { useRetryKey } from '@/app/components/shared';
 import { routes } from '@/lib/routes';
 import { EMAIL_SIGN_IN_PARAM } from '../../utils/send-as-presentation';
+import { mailboxColumnParent } from '../shared/email-to-ticket-parents';
 import { MailboxPageFrame } from '../shared/mailbox-page-frame';
 import { EDIT_MAILBOX_TITLE, EditMailboxForm } from './edit-mailbox-form';
 
@@ -17,6 +18,8 @@ const editMailboxViewQuery = graphql`
     mailbox(id: $id) {
       id
       setUpAt
+      # The mailbox's level in the header's breadcrumbs (Settings / Email to ticket / <address> / Edit Mailbox).
+      supportAddress
       ...editMailboxForm_mailbox
     }
     emailBlockList(mailboxId: $id, first: 100) {
@@ -38,7 +41,10 @@ export function EditMailboxView({ id, loading = false }: { id: string; loading?:
 }
 
 function EditMailboxReader({ id }: { id: string }) {
-  if (useLoadingScope()) return <EditMailboxForm mailbox={null} blockList={null} />;
+  if (useLoadingScope()) {
+    // The mailbox's level in the header is a bar while it is read.
+    return <EditMailboxForm mailbox={null} blockList={null} mailboxLevel={mailboxColumnParent(id)} />;
+  }
   return <EditMailboxQuery id={id} />;
 }
 
@@ -68,5 +74,12 @@ function EditMailboxQuery({ id }: { id: string }) {
     );
   }
   // On its way to the setup page: the form locked, not a blank page.
-  return <EditMailboxForm key={mailbox.id} mailbox={pending ? null : mailbox} blockList={emailBlockList} />;
+  return (
+    <EditMailboxForm
+      key={mailbox.id}
+      mailbox={pending ? null : mailbox}
+      blockList={emailBlockList}
+      mailboxLevel={mailboxColumnParent(id, mailbox.supportAddress)}
+    />
+  );
 }

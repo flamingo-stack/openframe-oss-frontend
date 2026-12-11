@@ -1,6 +1,7 @@
 'use client';
 'use no memo';
 
+import type { ColumnParent } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { graphql, useFragment } from 'react-relay';
@@ -45,6 +46,8 @@ const editMailboxFormBlockListFragment = graphql`
 interface EditMailboxFormProps {
   mailbox: editMailboxForm_mailbox$key | null;
   blockList: editMailboxForm_blockList$key | null;
+  /** The mailbox's level in the header's breadcrumbs, between the list and this page (`mailboxColumnParent`). */
+  mailboxLevel: ColumnParent;
 }
 
 /**
@@ -52,7 +55,7 @@ interface EditMailboxFormProps {
  * With no mailbox (the record is still being read, or the page is on its way elsewhere) it is the same form, locked:
  * nothing fetches and nothing submits.
  */
-export function EditMailboxForm({ mailbox, blockList }: EditMailboxFormProps) {
+export function EditMailboxForm({ mailbox, blockList, mailboxLevel }: EditMailboxFormProps) {
   const data = useFragment(editMailboxFormFragment, mailbox);
   const blockListData = useFragment(editMailboxFormBlockListFragment, blockList);
   const stored = data ? toStoredDefaults(data) : null;
@@ -67,6 +70,7 @@ export function EditMailboxForm({ mailbox, blockList }: EditMailboxFormProps) {
   return (
     <MailboxPageFrame
       title={EDIT_MAILBOX_TITLE}
+      parents={[mailboxLevel]}
       actions={[{ ...SAVE_MAILBOX_ACTION, disabled: locked, loading: busy, onClick: form.handleSubmit(save) }]}
     >
       <SendAsSignInCard mailbox={data ?? null} disabled={busy} />

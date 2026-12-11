@@ -11,6 +11,7 @@ import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { routes } from '@/lib/routes';
 import { NewFolderModal } from '../dialogs/new-folder-modal';
+import { KnowledgeBaseFolderCrumbs } from '../shared/folder-chain-crumbs';
 import { ROOT_FOLDER } from '../shared/folder-tree';
 import { KNOWLEDGE_BASE_PAGE_SIZE } from '../shared/knowledge-base-item-columns';
 import { KnowledgeBaseSearchToolbar } from '../shared/knowledge-base-search-toolbar';
@@ -119,8 +120,12 @@ export function KnowledgeBaseView({ folderId }: KnowledgeBaseViewProps) {
       {folderId === null ? (
         <KnowledgeBaseListTitle title={ROOT_FOLDER.name} actions={actions} />
       ) : (
-        // The folder's name is read: the title places its own boundary and draws its loading form there.
-        <KnowledgeBaseFolderTitle folderId={folderId} actions={actions} />
+        <>
+          {/* The folder's name is read: the title places its own boundary and draws its loading form there. */}
+          <KnowledgeBaseFolderTitle folderId={folderId} actions={actions} />
+          {/* The folders above it, for the header's breadcrumbs (CU-17tkuw6e71m). */}
+          <KnowledgeBaseFolderCrumbs folderId={folderId} includeFolder={false} />
+        </>
       )}
 
       <div className="flex flex-col" style={containerStyle}>
