@@ -10,16 +10,16 @@ import { useRetryKey } from '@/app/components/shared';
 import { routes } from '@/lib/routes';
 import { EMAIL_SIGN_IN_PARAM } from '../../utils/send-as-presentation';
 import { MailboxPageFrame } from '../shared/mailbox-page-frame';
-import { EDIT_MAILBOX_TITLE, EditMailboxForm } from './edit-mailbox-form';
+import { EDIT_BLOCK_LIST_PAGE_SIZE, EDIT_MAILBOX_TITLE, EditMailboxForm } from './edit-mailbox-form';
 
 const editMailboxViewQuery = graphql`
-  query editMailboxViewQuery($id: ID!) {
+  query editMailboxViewQuery($id: ID!, $first: Int!) {
     mailbox(id: $id) {
       id
       setUpAt
       ...editMailboxForm_mailbox
     }
-    ...editMailboxForm_query @arguments(mailboxId: $id)
+    ...editMailboxForm_query @arguments(mailboxId: $id, first: $first)
   }
 `;
 
@@ -46,7 +46,7 @@ function EditMailboxQuery({ id }: { id: string }) {
   const retryKey = useRetryKey();
   const data = useLazyLoadQuery<EditMailboxViewQueryType>(
     editMailboxViewQuery,
-    { id },
+    { id, first: EDIT_BLOCK_LIST_PAGE_SIZE },
     // The form takes its values once, when it mounts: it starts from the server, never from a cached Block list that a
     // save since has changed.
     { fetchPolicy: 'network-only', fetchKey: retryKey },
