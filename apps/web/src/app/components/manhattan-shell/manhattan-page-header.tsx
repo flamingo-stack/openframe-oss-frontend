@@ -28,9 +28,9 @@ interface ManhattanPageHeaderProps {
 
 /**
  * What of the page header needs a window wide enough for two rails and the centre
- * (`MANHATTAN_COMPACT_BELOW`, 912px): Start Work's title, and on a page the layout and close
- * buttons (there is no second column to go full screen over or close back to). Below it the
- * breadcrumbs stay, under the phone or compact top bar (CU-17tkuw6dnq7). The centre drops these
+ * (`MANHATTAN_COMPACT_BELOW`, 912px): Start Work's title, a section's main page's header, and on a page the layout
+ * and close buttons (there is no second column to go full screen over or close back to). Below it a page with a
+ * parent keeps its breadcrumbs, under the phone or compact top bar (CU-17tkuw6dnq7). The centre drops these
  * in JS too (`phone`, `oneColumn`), but those read the window only once the page has hydrated:
  * the server's markup, and the first paint with it, would show them on a phone and then take them
  * away. Hidden in CSS, the first paint is right. `max-[911px]`, not `max-[912px]`: Tailwind's
@@ -90,12 +90,15 @@ export function ManhattanPageHeader({
         : undefined;
   // The breadcrumbs start where a section's title does, 24px in (16px on a phone): no Back cell before them
   // (CU-17tkuw6dnq7). The layout and close buttons only where the window fits two columns, hidden in CSS too so the
-  // first paint is right.
+  // first paint is right. Below 912px a section's main page (no Back) draws no header: under the top bar it would
+  // only repeat the menu's open item (designer's answer, 2026-12-11). Known by the first paint: the page passes its
+  // Back from a layout effect, and the shell renders on the client only (`AppLayout`'s prerender bail-out).
   return (
     <AppColumnHeader
       title={section?.label ?? ''}
       crumbs={crumbs}
       back={crumbs ? null : page?.back}
+      className={page ? undefined : PAGE_HEADER_WINDOW_CLASS}
       buttons={{
         layout,
         close: twoColumns ? { onClick: closePage, label: 'Close page' } : undefined,

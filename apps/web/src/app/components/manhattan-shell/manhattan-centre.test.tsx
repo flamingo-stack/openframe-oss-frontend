@@ -284,14 +284,16 @@ describe('ManhattanCentre', () => {
     expect(currentMode()).toBe('page');
   });
 
-  it('one column (compact): the breadcrumbs under the top bar, no layout or close buttons (CU-17tkuw6dnq7)', () => {
+  it("one column (compact): a section's main page draws no header under the top bar (CU-17tkuw6dnq7)", () => {
     chatState.activeDialogId = 'd-1';
     render(
       <ManhattanCentre enabled compact>
         {slots => <>{slots?.pageHeader}</>}
       </ManhattanCentre>,
     );
+    // Its name only, hidden in CSS below 912px: there it would repeat the menu's open item.
     expect(container.textContent).toBe('Devices');
+    expect(container.querySelector('[data-column-header]')?.className).toContain('max-[911px]:hidden');
     expect(container.querySelector('button')).toBeNull();
   });
 
@@ -336,15 +338,15 @@ describe('ManhattanCentre', () => {
     expect(container.querySelector('button')).toBeNull();
   });
 
-  it("hides in CSS, below two rails and the centre, Start Work's title and a page's layout and close buttons", () => {
-    // The first paint on a phone has none of them; a page's breadcrumbs stay (CU-17tkuw6dnq7).
+  it("hides in CSS, below two rails and the centre, Start Work's title, a section's main page's header and a page's layout and close buttons", () => {
+    // The first paint on a phone has none of them (CU-17tkuw6dnq7).
     nav.pathname = '/mingo/';
     renderCentre();
     expect(container.querySelector('[data-column-header]')?.className).toContain('max-[911px]:hidden');
     nav.pathname = '/devices/';
     chatState.activeDialogId = 'd-1';
     renderCentre();
-    expect(container.querySelector('[data-column-header]')?.className).not.toContain('max-[911px]:hidden');
+    expect(container.querySelector('[data-column-header]')?.className).toContain('max-[911px]:hidden');
     expect(button('Close page')?.className).toContain('max-[911px]:hidden');
     expect(button('Full screen page')?.className).toContain('max-[911px]:hidden');
   });
@@ -508,6 +510,8 @@ describe('ManhattanCentre', () => {
       nav.pathname = '/devices/details/remote-session/';
       renderPage(BACK, { compact: true });
       expect(trail()).toBe('Devices / Remote Session Recording');
+      // A page with a parent keeps its header under the top bar.
+      expect(header()?.className).not.toContain('max-[911px]:hidden');
       expect(button('Close page')).toBeNull();
       expect(pageOwnBacks()).toHaveLength(0);
     });
