@@ -258,6 +258,7 @@ export function ManhattanCentre({
   // The pages the chat goes back beside ("Show side by side" on a chat's page). The
   // Mingo-first shell records them in its sheet, which v2 does not draw.
   const rememberPage = useMingoSheetStore(s => s.rememberPage);
+  const enterChat = useMingoSheetStore(s => s.enterChat);
   const rememberOutsidePage = useMingoSheetStore(s => s.rememberOutsidePage);
   useEffect(() => {
     if (!enabled) return;
@@ -265,8 +266,9 @@ export function ManhattanCentre({
     // back to the page with it would land on the chat again).
     const href = withMingoDialog(search ? `${pathname}?${search}` : pathname, null);
     if (route !== 'chat') rememberPage(href);
+    else enterChat(new URLSearchParams(search).get('id'));
     if (isSheetRoute(route)) rememberOutsidePage(href);
-  }, [enabled, pathname, search, route, rememberPage, rememberOutsidePage]);
+  }, [enabled, pathname, search, route, rememberPage, enterChat, rememberOutsidePage]);
 
   // Two columns fit the window: Start Work's title, and the page header's layout and close buttons.
   const fitsTwoColumns = !oneColumn && !phone;

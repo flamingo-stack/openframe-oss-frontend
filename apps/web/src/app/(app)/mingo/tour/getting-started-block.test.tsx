@@ -8,9 +8,24 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
-import { GettingStartedBlock } from './getting-started-block';
+import { GettingStartedBlock, TOUR_DEVICE_HINT } from './getting-started-block';
 import { clearGettingStartedView } from './getting-started-view';
 import { TOUR_STEPS, type TourStepId } from './tour-steps';
+import type { TourDeviceState } from './use-tour-device';
+
+// The workspace's first device, as the block reads it: resolved unless a test says otherwise. `active` records
+// whether the block asked for it to be read again (a step with device chips open).
+const MAC = { mentionId: 'm-1', name: 'mac' };
+const tourDevice = vi.hoisted(() => ({
+  state: { status: 'ready' } as TourDeviceState,
+  active: [] as boolean[],
+}));
+vi.mock('./use-tour-device', () => ({
+  useTourDevice: (active: boolean) => {
+    tourDevice.active.push(active);
+    return tourDevice.state;
+  },
+}));
 
 // The lib `Tag` measures its label for the truncation tooltip; jsdom has no
 // `ResizeObserver`, and nothing here depends on the measurement.
@@ -25,6 +40,8 @@ let container: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
+  tourDevice.state = { status: 'ready', device: MAC };
+  tourDevice.active = [];
   // No signed-in user here: the remembered view lives in memory, and starts empty.
   clearGettingStartedView(undefined);
   container = document.createElement('div');
@@ -152,7 +169,7 @@ describe('GettingStartedBlock', () => {
     render();
     click(button('Check my device'));
 
-    expect(onAction).toHaveBeenCalledWith(TOUR_STEPS[0], TOUR_STEPS[0].actions[0]);
+    expect(onAction).toHaveBeenCalledWith(TOUR_STEPS[0], TOUR_STEPS[0].actions[0], MAC);
     expect(shownText()).not.toContain('Try asking:');
     expect(gridShown()).toBe(true);
     // Every step is a chip of the grid.
@@ -221,6 +238,65 @@ describe('GettingStartedBlock', () => {
     expect(shown('[role="status"]')).toHaveLength(0);
     click(chip);
     expect(onAction).toHaveBeenCalledTimes(1);
+  });
+
+  describe('while the first device has not resolved', () => {
+    for (const state of [{ status: 'loading' }, { status: 'none' }] as const) {
+      it(`(${state.status}) disables the chips about it, says why, and leaves the others live`, () => {
+        tourDevice.state = state;
+        onAction.mockClear();
+        render();
+
+        const deviceChip = button('Check my device');
+        expect(deviceChip.matches(':disabled')).toBe(true);
+        expect(shownText()).toContain(TOUR_DEVICE_HINT);
+        const hint = shown('p').find(p => p.textContent === TOUR_DEVICE_HINT);
+        expect(deviceChip.closest('fieldset')?.getAttribute('aria-describedby')).toBe(hint?.id);
+        click(deviceChip);
+        expect(onAction).not.toHaveBeenCalled();
+        expect(gridShown()).toBe(false);
+
+        // Incidents has a chip about the device and one that is not.
+        click(button('IncidentsIT and Security findings'));
+        expect(button('Incidents on my device').matches(':disabled')).toBe(true);
+        const other = button('Critical first');
+        expect(other.matches(':disabled')).toBe(false);
+        click(other);
+        expect(onAction).toHaveBeenCalledWith(
+          TOUR_STEPS.find(step => step.id === 'incidents'),
+          expect.objectContaining({ id: 'critical-first' }),
+          null,
+        );
+      });
+    }
+
+    it('says nothing on a step with no chip about the device', () => {
+      tourDevice.state = { status: 'none' };
+      render();
+      click(button('Knowledge ManagementArticles for AI and team'));
+      expect(shownText()).not.toContain(TOUR_DEVICE_HINT);
+    });
+
+    it('enables them once it resolves', () => {
+      tourDevice.state = { status: 'none' };
+      render();
+      tourDevice.state = { status: 'ready', device: MAC };
+      render();
+      expect(button('Check my device').matches(':disabled')).toBe(false);
+      expect(shownText()).not.toContain(TOUR_DEVICE_HINT);
+    });
+  });
+
+  it('asks for the device to be read again only while a step with chips about it is open', () => {
+    render();
+    expect(tourDevice.active.at(-1)).toBe(true);
+    click(button('Knowledge ManagementArticles for AI and team'));
+    expect(tourDevice.active.at(-1)).toBe(false);
+    click(button('DevicesMachines running the agent'));
+    expect(tourDevice.active.at(-1)).toBe(true);
+    // Folded into the grid: no step is open.
+    click(container.querySelector('button[aria-label="Hide the steps"]') as Element);
+    expect(tourDevice.active.at(-1)).toBe(false);
   });
 
   it('offers Open Fae on Tickets alone, live while Mingo answers, without folding', () => {
