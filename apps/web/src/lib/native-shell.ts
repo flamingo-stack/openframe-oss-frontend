@@ -427,6 +427,8 @@ export interface NativeUpdatePlugin {
   applyPending?(): Promise<void>;
 }
 
+type TauriEventHandler = (event: { payload?: unknown }) => void;
+
 /**
  * What the two shells inject onto `window`. Nothing here is guaranteed to exist:
  * the web bundle has none of it, and a shell binary that predates a plugin has
@@ -435,7 +437,12 @@ export interface NativeUpdatePlugin {
  * that is what makes every consumer of it typed.
  */
 interface TauriEventApi {
-  listen(event: string, handler: (event: { payload?: unknown }) => void): Promise<unknown>;
+  /** A string `target` is Tauri's `{ kind: 'AnyLabel', label }`. */
+  listen(event: string, handler: TauriEventHandler, options?: { target: string }): Promise<unknown>;
+}
+
+interface TauriWebviewWindowApi {
+  getCurrentWebviewWindow(): { label: string };
 }
 
 interface TauriCoreApi {
@@ -445,7 +452,7 @@ interface TauriCoreApi {
 interface ShellWindow {
   Capacitor?: { Plugins?: Record<string, unknown> };
   __OPENFRAME_SHELL__?: { nativeAuth?: unknown };
-  __TAURI__?: { event?: TauriEventApi; core?: TauriCoreApi };
+  __TAURI__?: { event?: TauriEventApi; core?: TauriCoreApi; webviewWindow?: TauriWebviewWindowApi };
 }
 
 function shellWindow(): ShellWindow | undefined {
@@ -461,9 +468,24 @@ function desktopShellBridge(): ShellWindow['__OPENFRAME_SHELL__'] {
   return shellWindow()?.__OPENFRAME_SHELL__;
 }
 
-function tauriEventApi(): TauriEventApi | undefined {
-  const api = shellWindow()?.__TAURI__?.event;
-  return typeof api?.listen === 'function' ? api : undefined;
+/**
+ * `listen` for the events the shell addresses to the window this document runs in.
+ *
+ * Tauri's `listen` with no target registers for the `Any` target, and an `Any`
+ * listener receives an event whatever window `emit_to` names. Unscoped, a child
+ * window on Windows and Linux received what the shell sends the main one: the
+ * update offer, whose Update & Restart the shell refuses outside the main window,
+ * notification clicks, and the token update the shell sends each window, once
+ * per open window. A macOS child heard none of them either way: its `listen`,
+ * like its `invoke`, arrives labelled `main`, so Tauri files it in the main webview.
+ */
+function tauriEventApi(): { listen(event: string, handler: TauriEventHandler): Promise<unknown> } | undefined {
+  const tauri = shellWindow()?.__TAURI__;
+  const api = tauri?.event;
+  const windows = tauri?.webviewWindow;
+  if (typeof api?.listen !== 'function' || typeof windows?.getCurrentWebviewWindow !== 'function') return undefined;
+  const target = windows.getCurrentWebviewWindow().label;
+  return { listen: (event, handler) => api.listen(event, handler, { target }) };
 }
 
 function tauriInvoke(): TauriCoreApi['invoke'] | undefined {
