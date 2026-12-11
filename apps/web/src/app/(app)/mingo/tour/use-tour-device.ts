@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRelayEnvironment } from 'react-relay';
 import { fetchFirstDevice } from '@/app/(app)/setup/hooks/use-first-device-enrollment';
+import { useSubscriptionOpen } from '@/app/components/subscription-lock/subscription-guard';
 import { sessionPollsAllowed } from '@/lib/session-poll';
 import type { TourDevice } from './tour-steps';
 
@@ -26,16 +27,19 @@ function stateOf(device: { mentionId: string | null; name: string } | null): Tou
  * it, so Mingo is never asked about a device it is not told by name.
  *
  * Read imperatively (`fetchFirstDevice`), never by suspending: the block sits in the composer on every page. Read
- * once on mount; while `active` (a step with device chips is open) and not resolved, read again every
+ * once the subscription answers open (`useSubscriptionOpen`: nothing automatic goes out before that or while the
+ * workspace is locked); while `active` (a step with device chips is open) and not resolved, read again every
  * `TOUR_DEVICE_POLL_MS` and when the tab comes back to the front, only in a visible tab and a healthy session
  * (`sessionPollsAllowed`). Once it resolves it is not read again: the tour's first device does not go away.
  */
 export function useTourDevice(active: boolean): TourDeviceState {
   const environment = useRelayEnvironment();
+  const subscriptionOpen = useSubscriptionOpen();
   const [state, setState] = useState<TourDeviceState>({ status: 'loading' });
   const resolved = state.status === 'ready';
 
   useEffect(() => {
+    if (!subscriptionOpen) return undefined;
     let live = true;
     fetchFirstDevice(environment).then(
       // A poll that answered first is not taken back.
@@ -49,10 +53,10 @@ export function useTourDevice(active: boolean): TourDeviceState {
     return () => {
       live = false;
     };
-  }, [environment]);
+  }, [environment, subscriptionOpen]);
 
   useEffect(() => {
-    if (!active || resolved) return undefined;
+    if (!active || resolved || !subscriptionOpen) return undefined;
     let live = true;
     const read = () => {
       if (document.visibilityState !== 'visible' || !sessionPollsAllowed()) return;
@@ -77,7 +81,7 @@ export function useTourDevice(active: boolean): TourDeviceState {
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('focus', read);
     };
-  }, [active, resolved, environment]);
+  }, [active, resolved, subscriptionOpen, environment]);
 
   return state;
 }

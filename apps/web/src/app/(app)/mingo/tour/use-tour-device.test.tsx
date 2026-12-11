@@ -1,21 +1,24 @@
 /**
- * The first device as the tour's chips wait for it: read once, then again only while a step with device chips is
- * open and the device has not resolved, in a visible tab and a healthy session, and never once it resolved.
+ * The first device as the tour's chips wait for it: read once the subscription answers open, then again only while a
+ * step with device chips is open and the device has not resolved, in a visible tab and a healthy session, and never
+ * once it resolved.
  */
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TOUR_DEVICE_POLL_MS, type TourDeviceState, useTourDevice } from './use-tour-device';
 
-const { environment, fetchFirstDevice, session } = vi.hoisted(() => ({
+const { environment, fetchFirstDevice, gate, session } = vi.hoisted(() => ({
   // One environment, as the app's provider gives: a new one each render would read again each render.
   environment: {},
   fetchFirstDevice: vi.fn(),
+  gate: { open: true },
   session: { healthy: true },
 }));
 vi.mock('react-relay', () => ({ useRelayEnvironment: () => environment }));
 vi.mock('@/app/(app)/setup/hooks/use-first-device-enrollment', () => ({ fetchFirstDevice }));
 vi.mock('@/lib/session-poll', () => ({ sessionPollsAllowed: () => session.healthy }));
+vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => gate.open }));
 
 const MAC = { machineId: 'm-1', mentionId: 'm-1', name: 'mac' };
 
@@ -45,6 +48,7 @@ beforeEach(() => {
   fetchFirstDevice.mockReset();
   fetchFirstDevice.mockResolvedValue(null);
   session.healthy = true;
+  gate.open = true;
   visibility = 'visible';
   vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility);
   container = document.createElement('div');
@@ -99,6 +103,21 @@ describe('useTourDevice', () => {
     const calls = fetchFirstDevice.mock.calls.length;
     await tick(TOUR_DEVICE_POLL_MS * 3);
     expect(fetchFirstDevice).toHaveBeenCalledTimes(calls);
+  });
+
+  it('asks nothing before the subscription answers or while the workspace is locked, then reads once it opens', async () => {
+    fetchFirstDevice.mockResolvedValue(MAC);
+    gate.open = false;
+    await render(true);
+    await tick(TOUR_DEVICE_POLL_MS * 3);
+    window.dispatchEvent(new Event('focus'));
+    expect(fetchFirstDevice).not.toHaveBeenCalled();
+    expect(probe.state).toEqual({ status: 'loading' });
+
+    gate.open = true;
+    await render(true);
+    expect(fetchFirstDevice).toHaveBeenCalledTimes(1);
+    expect(probe.state).toEqual({ status: 'ready', device: { mentionId: 'm-1', name: 'mac' } });
   });
 
   it('asks nothing more while no step with device chips is open', async () => {
