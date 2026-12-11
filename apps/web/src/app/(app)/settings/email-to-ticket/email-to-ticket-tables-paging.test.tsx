@@ -12,6 +12,7 @@
  * - the Mailboxes keep their own keys (`search`, `status`, `ticketsSort`), and a search drops the cursor in the same
  *   URL write; the Block list, a section of the details page, writes its keys under `block` (`blockCursor`)
  * - Edit Mailbox's save marks the Block list changed: the page on screen is read again (no connection to edit)
+ * - a disconnected mailbox leaves the cached page without taking the list down
  */
 
 import { act, type ReactElement } from 'react';
@@ -147,6 +148,7 @@ async function render(element: ReactElement) {
   });
   act(() => root.render(<RelayEnvironmentProvider environment={environment}>{element}</RelayEnvironmentProvider>));
   await settle();
+  return environment;
 }
 
 /** The page's URL, as the browser shows it. */
@@ -264,6 +266,31 @@ describe('the Mailboxes list', () => {
       filter: { receivingStates: ['RECEIVING'] },
       after: null,
     });
+  });
+
+  it('draws the rest of a cached page whose mailbox was disconnected (QA M8)', async () => {
+    openAt(PATH);
+    const environment = await render(<MailboxesView />);
+
+    act(() => environment.commitUpdate(store => store.delete('mailbox-1')));
+
+    expect(container.textContent).not.toContain('support-1@acme.test');
+    expect(container.textContent).toContain('support-2@acme.test');
+  });
+
+  it('says no mailbox is connected once the only one was disconnected (QA M8)', async () => {
+    const answer = ANSWERS.mailboxesTableQuery;
+    ANSWERS.mailboxesTableQuery = {
+      mailboxes: { filteredCount: 1, edges: [{ node: mailbox(1) }], pageInfo: { ...PAGE_INFO, hasNextPage: false } },
+    };
+    try {
+      openAt(PATH);
+      const environment = await render(<MailboxesView />);
+      act(() => environment.commitUpdate(store => store.delete('mailbox-1')));
+      expect(container.textContent).toContain('No mailboxes connected yet');
+    } finally {
+      ANSWERS.mailboxesTableQuery = answer;
+    }
   });
 });
 

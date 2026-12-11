@@ -1,7 +1,7 @@
 'use client';
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import { NotFoundError, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { LoadingScope, NotFoundError, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
@@ -10,18 +10,16 @@ import { useRetryKey } from '@/app/components/shared';
 import { routes } from '@/lib/routes';
 import { EMAIL_SIGN_IN_PARAM } from '../../utils/send-as-presentation';
 import { MailboxPageFrame } from '../shared/mailbox-page-frame';
-import { EDIT_MAILBOX_TITLE, EditMailboxForm } from './edit-mailbox-form';
+import { EDIT_BLOCK_LIST_PAGE_SIZE, EDIT_MAILBOX_TITLE, EditMailboxForm } from './edit-mailbox-form';
 
 const editMailboxViewQuery = graphql`
-  query editMailboxViewQuery($id: ID!) {
+  query editMailboxViewQuery($id: ID!, $first: Int!) {
     mailbox(id: $id) {
       id
       setUpAt
       ...editMailboxForm_mailbox
     }
-    emailBlockList(mailboxId: $id, first: 100) {
-      ...editMailboxForm_blockList
-    }
+    ...editMailboxForm_query @arguments(mailboxId: $id, first: $first)
   }
 `;
 
@@ -46,13 +44,14 @@ function EditMailboxQuery({ id }: { id: string }) {
   const router = useRouter();
   const emailSignIn = useSearchParams().get(EMAIL_SIGN_IN_PARAM);
   const retryKey = useRetryKey();
-  const { mailbox, emailBlockList } = useLazyLoadQuery<EditMailboxViewQueryType>(
+  const data = useLazyLoadQuery<EditMailboxViewQueryType>(
     editMailboxViewQuery,
-    { id },
+    { id, first: EDIT_BLOCK_LIST_PAGE_SIZE },
     // The form takes its values once, when it mounts: it starts from the server, never from a cached Block list that a
     // save since has changed.
     { fetchPolicy: 'network-only', fetchKey: retryKey },
   );
+  const { mailbox } = data;
   // Not saved yet (D52: `setUpAt` is null): its settings are the setup page's. The send-only sign-in returns here
   // (the server builds the return), so its answer goes on with the mailbox to the setup page.
   const pending = mailbox != null && mailbox.setUpAt == null;
@@ -67,6 +66,14 @@ function EditMailboxQuery({ id }: { id: string }) {
       </MailboxPageFrame>
     );
   }
-  // On its way to the setup page: the form locked, not a blank page.
-  return <EditMailboxForm key={mailbox.id} mailbox={pending ? null : mailbox} blockList={emailBlockList} />;
+  // On its way to the setup page: the form as it loads, not a blank page. The loaded one below is another mount: the
+  // form takes its values once, when it mounts.
+  if (pending) {
+    return (
+      <LoadingScope>
+        <EditMailboxForm mailbox={null} blockList={null} />
+      </LoadingScope>
+    );
+  }
+  return <EditMailboxForm key={mailbox.id} mailbox={mailbox} blockList={data} />;
 }
