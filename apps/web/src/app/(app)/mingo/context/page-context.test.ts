@@ -160,6 +160,19 @@ describe('resolvePageContext', () => {
     expect(resolvePageContext('/settings/', null).currentPage).toEqual({ kind: 'SETTINGS', title: 'Settings' });
   });
 
+  it('sends Memory context for general and customer Memory pages', () => {
+    expect(resolvePageContext('/mingo/memory?tab=notes', null).currentPage).toEqual({
+      kind: 'MEMORY',
+      title: 'Memory',
+      section: 'notes',
+    });
+    expect(resolvePageContext('/customers/details?id=o-1&tab=memory', null).currentPage).toEqual({
+      kind: 'MEMORY',
+      title: 'Memory',
+      section: 'customer',
+    });
+  });
+
   it("sends any other page as OTHER, under its module's name", () => {
     expect(resolvePageContext('/scripts/new/', null).currentPage).toEqual({
       kind: 'OTHER',

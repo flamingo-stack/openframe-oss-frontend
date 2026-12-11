@@ -66,12 +66,18 @@ export function KindCell({ entry }: { entry: MemoryEntry }) {
 }
 
 /** Who recalls the fact: the layer's icon, its subject ("Northwind Logistics", "Workspace"), and its reach in words. */
-export function LayerCell({ entry }: { entry: MemoryEntry }) {
+export function LayerCell({
+  entry,
+  customerNames,
+}: {
+  entry: MemoryEntry;
+  customerNames: ReadonlyMap<string, string>;
+}) {
   const loading = useLoadingScope();
   const Icon = SCOPE_ICON[loading ? 'TENANT' : entry.scope.kind];
   return (
     <InfoCell
-      value={loading ? null : scopeSubject(entry.scope)}
+      value={loading ? null : scopeSubject(entry.scope, customerNames)}
       label={loading ? '' : scopeReach(entry.scope)}
       icon={<Icon className="size-5 text-ods-text-secondary" />}
       iconSkeleton={{ size: 'sm' }}

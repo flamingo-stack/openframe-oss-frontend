@@ -8,6 +8,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { toGlobalId } from '@/lib/relay-id';
 import { ForgetApprovalEditor } from './forget-approval-editor';
 import { RememberApprovalEditor } from './remember-approval-editor';
 
@@ -19,11 +20,15 @@ const spies = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/api-client', () => ({ apiClient: { post: spies.post } }));
+vi.mock('@/app/(app)/tickets/hooks/use-ticket-options', () => ({
+  useOrganizationOptions: () => ({ options: [{ value: 'org-2', label: 'Second customer' }], isLoading: false }),
+}));
 
 let container: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
+  spies.post.mockResolvedValue({ ok: true, data: { data: { nodes: [], organizations: { edges: [] } } } });
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   container = document.createElement('div');
   document.body.appendChild(container);
@@ -169,7 +174,7 @@ describe('RememberApprovalEditor', () => {
     expect(lastState(onChange)).toEqual({ ready: false });
   });
 
-  it('offers the customer layer only for the customer Mingo named', async () => {
+  it('offers a customer even when Mingo proposed Personal', async () => {
     const onChange = vi.fn();
     await render(
       <RememberApprovalEditor
@@ -179,7 +184,7 @@ describe('RememberApprovalEditor', () => {
         onChange={onChange}
       />,
     );
-    expect(container.textContent).not.toContain('Customers');
+    expect(container.textContent).toContain('Customers');
     expect(container.textContent).toContain('Workspace');
   });
 
@@ -194,6 +199,29 @@ describe('RememberApprovalEditor', () => {
       />,
     );
     expect(lastState(onChange)).toEqual({ ready: false });
-    expect(container.textContent).toContain('Mingo did not name the customer');
+    expect(container.textContent).toContain('Customer');
+    expect(container.querySelector('input[placeholder="Pick a customer"]')).not.toBeNull();
+  });
+
+  it('sends an Organization GraphQL ID when the approver picks another customer', async () => {
+    const onChange = vi.fn();
+    await render(
+      <RememberApprovalEditor approvalRequestId="req-5" call={rememberCall} disabled={false} onChange={onChange} />,
+    );
+    const picker = container.querySelector<HTMLInputElement>('input[placeholder="Pick a customer"]');
+    await act(async () => picker?.focus());
+    const option = Array.from(document.querySelectorAll<HTMLElement>('[role="option"]')).find(element =>
+      element.textContent?.includes('Second customer'),
+    );
+    expect(option).toBeDefined();
+    await act(async () => option?.click());
+    expect(lastState(onChange)).toEqual({
+      ready: true,
+      input: {
+        text: 'Patch on Sundays',
+        kind: 'RULE',
+        scope: { kind: 'CUSTOMER', customerId: toGlobalId('Organization', 'org-2') },
+      },
+    });
   });
 });

@@ -1,13 +1,18 @@
 'use client';
 
 import type { ApprovalInputEditorProps } from '@flamingo-stack/openframe-frontend-core/components/chat';
-import { RadioGroupBlock, Textarea } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { Autocomplete, RadioGroupBlock, Textarea } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useDebounce } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useEffect, useState } from 'react';
+import { useOrganizationOptions } from '@/app/(app)/tickets/hooks/use-ticket-options';
+import { rawIdOfType, toGlobalId } from '@/lib/relay-id';
 import type { MemoryKind, MemoryScopeKind } from '../api/memory-api';
+import { useMemoryCustomerNames } from '../hooks/use-memory-customer-names';
 import { isMemoryScopeKind, SCOPE_AUDIENCE, scopeLabel } from '../utils/memory-presentation';
 
 /** The backend refuses a remember longer than this (`RememberConversationMemoryRuleToolCallArguments`). */
 const MAX_TEXT_LENGTH = 4000;
+const SCOPES = ['SESSION', 'PERSONAL', 'CUSTOMER', 'TENANT'] as const;
 
 const KIND_OPTIONS = [
   { value: 'RULE', label: 'Rule', description: 'Loaded into every chat it belongs to' },
@@ -33,23 +38,30 @@ function proposalOf(args: Record<string, unknown> | null | undefined): RememberA
   };
 }
 
-/**
- * A rule or note Mingo asks to keep, editable before it is approved: the wording, rule or note, and who recalls it. A
- * customer layer is offered only for the customer Mingo named. Nothing changed sends nothing (the backend keeps the
- * proposal); a change goes out as `{ text, kind, scope: { kind, customerId? } }`.
- */
 export function RememberApprovalEditor({ call, disabled, onChange }: ApprovalInputEditorProps) {
   const proposal = proposalOf(call.toolCallArguments);
+  const proposedCustomerId = proposal.customerId && rawIdOfType('Organization', proposal.customerId);
   const [text, setText] = useState(proposal.text);
   const [kind, setKind] = useState<MemoryKind>(proposal.kind);
   const [scope, setScope] = useState<MemoryScopeKind>(proposal.scope);
+  const [pickedCustomerId, setPickedCustomerId] = useState(proposedCustomerId);
+  const [customerSearch, setCustomerSearch] = useState('');
+  const search = useDebounce(customerSearch, 300);
+  const isCustomer = scope === 'CUSTOMER';
+  const { options, isLoading } = useOrganizationOptions(search, isCustomer);
+  const names = useMemoryCustomerNames(pickedCustomerId ? [pickedCustomerId] : [], isCustomer);
 
   const trimmed = text.trim();
   const tooLong = text.length > MAX_TEXT_LENGTH;
-  const changed = text !== proposal.text || kind !== proposal.kind || scope !== proposal.scope;
-  const customerId = scope === 'CUSTOMER' ? proposal.customerId : null;
-  // A customer layer with no customer named: the backend refuses it, so another layer has to be picked.
-  const customerMissing = scope === 'CUSTOMER' && !customerId;
+  const changedCustomer = isCustomer && pickedCustomerId !== proposedCustomerId;
+  const changed = text !== proposal.text || kind !== proposal.kind || scope !== proposal.scope || changedCustomer;
+  const customerMissing = isCustomer && !pickedCustomerId;
+  const customerId =
+    isCustomer && pickedCustomerId
+      ? changedCustomer
+        ? toGlobalId('Organization', pickedCustomerId)
+        : proposal.customerId
+      : null;
   useEffect(() => {
     if (!trimmed || tooLong || customerMissing) {
       onChange({ ready: false });
@@ -65,12 +77,13 @@ export function RememberApprovalEditor({ call, disabled, onChange }: ApprovalInp
     });
   }, [trimmed, tooLong, customerMissing, changed, kind, scope, customerId, onChange]);
 
-  // The customer layer is offered for the customer Mingo named, and shown (not pickable) when Mingo proposed it
-  // without naming one, so the radio group never starts on a layer it does not list.
-  const scopes: MemoryScopeKind[] =
-    proposal.customerId || proposal.scope === 'CUSTOMER'
-      ? ['SESSION', 'PERSONAL', 'CUSTOMER', 'TENANT']
-      : ['SESSION', 'PERSONAL', 'TENANT'];
+  const selectedCustomer = pickedCustomerId
+    ? { value: pickedCustomerId, label: names.get(pickedCustomerId) ?? 'Selected customer' }
+    : null;
+  const customerOptions =
+    selectedCustomer && !options.some(option => option.value === selectedCustomer.value)
+      ? [selectedCustomer, ...options]
+      : options;
 
   return (
     <div className="flex flex-col gap-[var(--spacing-system-s)]">
@@ -102,19 +115,30 @@ export function RememberApprovalEditor({ call, disabled, onChange }: ApprovalInp
         onValueChange={value => {
           if (isMemoryScopeKind(value)) setScope(value);
         }}
-        options={scopes.map(option => ({
+        options={SCOPES.map(option => ({
           value: option,
           label: scopeLabel(option),
-          description:
-            option === 'CUSTOMER' && !proposal.customerId
-              ? 'Mingo did not name the customer: pick another layer'
-              : SCOPE_AUDIENCE[option],
-          disabled: option === 'CUSTOMER' && !proposal.customerId,
+          description: SCOPE_AUDIENCE[option],
         }))}
         variant="grouped"
         disabled={disabled}
         aria-label="Who recalls it"
       />
+      {isCustomer && (
+        <Autocomplete
+          label="Customer"
+          labelVariant="large"
+          options={customerOptions}
+          value={pickedCustomerId}
+          onChange={setPickedCustomerId}
+          onInputChange={setCustomerSearch}
+          disableClientFilter
+          loading={isLoading}
+          placeholder="Pick a customer"
+          disabled={disabled}
+          invalid={customerMissing}
+        />
+      )}
     </div>
   );
 }

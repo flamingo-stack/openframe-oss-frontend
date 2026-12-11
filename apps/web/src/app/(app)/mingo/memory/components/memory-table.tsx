@@ -19,6 +19,7 @@ import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { useRowDialog } from '@/app/components/shared/use-row-dialog';
 import type { MingoMemoryTab } from '@/lib/routes';
 import type { MemoryEntry } from '../api/memory-api';
+import { useMemoryCustomerNames } from '../hooks/use-memory-customer-names';
 import { MEMORY_PAGE_SIZE } from '../hooks/use-memory-entries';
 import { useMemoryMutations } from '../hooks/use-memory-mutations';
 import { ForgetMemoryModal } from './forget-memory-modal';
@@ -46,6 +47,7 @@ type CellProps = { row: Row<MemoryEntry> };
 
 function buildColumns(
   tab: MingoMemoryTab,
+  customerNames: ReadonlyMap<string, string>,
   canOpenSource: (entry: MemoryEntry) => boolean,
   onAction: (entry: MemoryEntry, action: MemoryRowAction) => void,
 ): ColumnDef<MemoryEntry>[] {
@@ -73,7 +75,7 @@ function buildColumns(
     {
       id: COLUMNS.layer.id,
       header: COLUMNS.layer.header,
-      cell: ({ row }: CellProps) => <LayerCell entry={row.original} />,
+      cell: ({ row }: CellProps) => <LayerCell entry={row.original} customerNames={customerNames} />,
       size: 260,
       meta: liveColumnMeta(COLUMNS.layer),
     },
@@ -143,6 +145,10 @@ export function MemoryTable({
   storageKey,
 }: MemoryTableProps) {
   const loading = useLoadingScope();
+  const customerNames = useMemoryCustomerNames(
+    rows.flatMap(row => row.scope.organizationIds),
+    !loading,
+  );
   const tableGrid = useTableGrid(storageKey);
   const viewerId = useAuthStore(s => s.user?.id ?? null);
   const { restore } = useMemoryMutations();
@@ -175,7 +181,7 @@ export function MemoryTable({
   );
   const table = useDataTable<MemoryEntry>({
     data: placeholderRows ?? (rows as MemoryEntry[]),
-    columns: buildColumns(tab, canOpenSource, onAction),
+    columns: buildColumns(tab, customerNames, canOpenSource, onAction),
     getRowId: (row: MemoryEntry) => row.id,
     enableSorting: false,
   });
@@ -203,6 +209,7 @@ export function MemoryTable({
           key={`${dialog.row.id}:${dialog.row.currentRevisionId}:${dialog.kind}`}
           mode={dialog.kind}
           entry={dialog.row}
+          customerNames={customerNames}
           isOpen={dialog.isOpen}
           onClose={close}
         />

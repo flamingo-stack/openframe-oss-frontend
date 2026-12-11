@@ -18,6 +18,7 @@ import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { useOrganizationOptions } from '@/app/(app)/tickets/hooks/use-ticket-options';
+import { rawIdOfType } from '@/lib/relay-id';
 import type { MemoryEntry } from '../api/memory-api';
 import { useMemoryMutations } from '../hooks/use-memory-mutations';
 import {
@@ -63,6 +64,7 @@ interface MemoryFactModalProps {
   entry?: MemoryEntry;
   /** Add Rule from a customer's page: the layer starts as that customer. */
   defaultOrganization?: { id: string; name: string | null };
+  customerNames?: ReadonlyMap<string, string>;
   isOpen: boolean;
   onClose: () => void;
 }
@@ -74,13 +76,39 @@ function defaultValues(
 ): FactValues {
   if (!entry) {
     return organization
-      ? { text: '', scope: 'CUSTOMER', organizationIds: [organization.id] }
+      ? { text: '', scope: 'CUSTOMER', organizationIds: [rawIdOfType('Organization', organization.id)] }
       : { text: '', scope: 'TENANT', organizationIds: [] };
   }
   const scope: PickableScope = entry.scope.kind === 'SESSION' ? 'PERSONAL' : entry.scope.kind;
   // A note the analyzer flags as a rule comes with the wording it suggests.
   const text = mode === 'promote' && entry.candidate ? entry.candidate.suggestedText : entry.text;
-  return { text, scope, organizationIds: entry.scope.organizationIds };
+  return { text, scope, organizationIds: entry.scope.organizationIds.map(id => rawIdOfType('Organization', id)) };
+}
+
+function storedCustomerOptions(
+  entry: MemoryEntry | undefined,
+  organization: MemoryFactModalProps['defaultOrganization'],
+) {
+  const savedId = entry?.scope.organizationIds[0];
+  return [
+    ...(organization?.name ? [{ value: rawIdOfType('Organization', organization.id), label: organization.name }] : []),
+    ...(savedId && entry?.scope.organizationName
+      ? [{ value: rawIdOfType('Organization', savedId), label: entry.scope.organizationName }]
+      : []),
+  ];
+}
+
+function selectedCustomerOptions(
+  ids: string[],
+  options: ReturnType<typeof useOrganizationOptions>['options'],
+  known: ReturnType<typeof storedCustomerOptions>,
+  names?: ReadonlyMap<string, string>,
+) {
+  return ids.map(
+    id =>
+      options.find(option => option.value === id) ??
+      known.find(option => option.value === id) ?? { value: id, label: names?.get(id) ?? 'Customer' },
+  );
 }
 
 /**
@@ -88,10 +116,10 @@ function defaultValues(
  * customers it names), and on an existing fact its history. A person adds rules only: notes are Mingo's. Saving a shared
  * fact says whose Mingo it changes. The page is the deliberate act, so there is no approval step.
  */
-export function MemoryFactModal({ mode, entry, defaultOrganization, isOpen, onClose }: MemoryFactModalProps) {
+export function MemoryFactModal(props: MemoryFactModalProps) {
+  const { mode, entry, defaultOrganization, customerNames, isOpen, onClose } = props;
   const { toast } = useToast();
   const { create, update, promote } = useMemoryMutations();
-  // One id per opened dialog: a retried Add Rule (a timeout, a double click) writes the rule once.
   const [requestId] = useState(() => crypto.randomUUID());
   const [customerSearch, setCustomerSearch] = useState('');
   const debouncedSearch = useDebounce(customerSearch, 300);
@@ -104,18 +132,11 @@ export function MemoryFactModal({ mode, entry, defaultOrganization, isOpen, onCl
   const scope = form.watch('scope');
   const organizationIds = form.watch('organizationIds');
 
-  // The names the picker cannot know until a search finds them: the customer the page is about, and the one the
-  // stored fact names. The rest come from the list of the first matches.
-  const knownCustomers = [
-    ...(defaultOrganization?.name ? [{ value: defaultOrganization.id, label: defaultOrganization.name }] : []),
-    ...(entry?.scope.organizationName && entry.scope.organizationIds[0]
-      ? [{ value: entry.scope.organizationIds[0], label: entry.scope.organizationName }]
-      : []),
-  ];
-  const selectedCustomers = organizationIds.map(
-    id =>
-      customerOptions.find(option => option.value === id) ??
-      knownCustomers.find(option => option.value === id) ?? { value: id, label: 'Customer' },
+  const selectedCustomers = selectedCustomerOptions(
+    organizationIds,
+    customerOptions,
+    storedCustomerOptions(entry, defaultOrganization),
+    customerNames,
   );
 
   const pending = create.isPending || update.isPending || promote.isPending;

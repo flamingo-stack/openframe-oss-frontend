@@ -61,6 +61,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useMingoContextMemory } from '@/app/(app)/mingo/context/use-context-memory';
 import type { MingoUnifiedChat } from '@/app/(app)/mingo/hooks/use-mingo-unified-chat-state';
+import { resolveManageMemoryHref } from '@/app/(app)/mingo/memory/api/memory-chat-api';
 import { useMemoryChatExtensions } from '@/app/(app)/mingo/memory/chat/use-memory-chat-extensions';
 import { MINGO_MODEL_FLAG } from '@/app/(app)/mingo/models/mingo-model-flag';
 import { useMingoChatSurface } from '@/app/(app)/mingo/providers/mingo-chat-provider';
@@ -569,7 +570,9 @@ function DockChat({ route, chat }: DockChatProps) {
             id: 'manage-memory',
             label: 'Manage Memory',
             icon: <BrainIcon className="h-5 w-5 text-ods-text-secondary" />,
-            onClick: () => navigate(routes.mingo.memory()),
+            onClick: () => {
+              void resolveManageMemoryHref(openDialogId).then(navigate);
+            },
           },
         ]
       : []),

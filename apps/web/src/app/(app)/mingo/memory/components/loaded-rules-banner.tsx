@@ -8,21 +8,6 @@ import { formatCount } from '@/lib/format-number';
 import { memoryQueryKeys } from '../api/memory-api';
 import { fetchLoadedRulesSummary } from '../api/memory-loaded-rules-api';
 
-/** The ai-agent's cap on the rules a chat loads, in tokens (brief 5.1). */
-const RULES_TOKEN_CAP = 2000;
-
-function rulesPhrase(count: number, who: string) {
-  return `${formatCount(count)} ${who} ${count === 1 ? 'rule' : 'rules'}`;
-}
-
-async function fetchLoadedRules(organizationId: string | null, signal: AbortSignal) {
-  const [tenant, customer] = await Promise.all([
-    fetchLoadedRulesSummary({ scope: 'TENANT' }, signal),
-    organizationId ? fetchLoadedRulesSummary({ scope: 'CUSTOMER', organizationId }, signal) : Promise.resolve(null),
-  ]);
-  return { tenant, customer };
-}
-
 /**
  * What Mingo loads into every chat (brief 5.1): the workspace's rules, and on a customer's page that customer's, with
  * their token estimate against the cap. Personal rules and notes are said in words: the first load for their owner only,
@@ -39,17 +24,9 @@ export function LoadedRulesBanner({
   const organizationId = organization?.id ?? null;
   const { data, isLoading } = useQuery({
     queryKey: memoryQueryKeys.loadedRules(organizationId),
-    queryFn: ({ signal }) => fetchLoadedRules(organizationId, signal),
+    queryFn: ({ signal }) => fetchLoadedRulesSummary(organizationId, signal),
     enabled,
   });
-
-  const parts = data
-    ? [
-        rulesPhrase(data.tenant.count, 'workspace'),
-        ...(data.customer ? [rulesPhrase(data.customer.count, organization?.name ?? 'customer')] : []),
-      ]
-    : [];
-  const tokens = (data?.tenant.tokens ?? 0) + (data?.customer?.tokens ?? 0);
 
   return (
     <div className="flex items-center gap-[var(--spacing-system-s)] rounded-md border border-ods-border bg-ods-card p-[var(--spacing-system-s)]">
@@ -60,7 +37,7 @@ export function LoadedRulesBanner({
         ) : (
           <p className="text-ods-text-primary text-h4">
             {data
-              ? `Loaded into every chat${organization ? ' about this customer' : ''}: ${parts.join(' and ')}, about ${formatCount(tokens)} of ${formatCount(RULES_TOKEN_CAP)} tokens`
+              ? `Loaded into every chat${organization ? ' about this customer' : ''}: ${formatCount(data.ruleCount)} ${data.ruleCount === 1 ? 'rule' : 'rules'}, about ${formatCount(data.estimatedTokens)} of ${formatCount(data.maxTokens)} tokens`
               : 'Rules are loaded into every chat they apply to'}
           </p>
         )}

@@ -4,6 +4,7 @@ import {
   MINGO_APPLIED_RULES_SELECTION,
 } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import type { Instant } from '@/lib/graphql-scalars';
+import { routes } from '@/lib/routes';
 import { type MemoryActor, type MemoryKind, memoryGraphql } from './memory-api';
 
 /**
@@ -15,6 +16,28 @@ import { type MemoryActor, type MemoryKind, memoryGraphql } from './memory-api';
 export const FORGET_MEMORY_TOOL = 'forgetConversationMemory';
 /** The tool Mingo calls to keep a rule or a note; its approval input is `{ text, kind, scope }`. */
 export const REMEMBER_MEMORY_TOOL = 'rememberConversationMemoryRule';
+
+const CHAT_MEMORY_CUSTOMERS_QUERY = `
+  query MingoChatMemoryCustomers($id: ID!) {
+    dialog(id: $id) { mingoMemoryContext { organizationIds } }
+  }
+`;
+
+export async function resolveManageMemoryHref(dialogId: string | null): Promise<string> {
+  if (!dialogId) return routes.mingo.memory();
+  try {
+    const data = await memoryGraphql<{ dialog: { mingoMemoryContext: { organizationIds: string[] } | null } | null }>(
+      CHAT_MEMORY_CUSTOMERS_QUERY,
+      { id: dialogId },
+    );
+    const ids = data.dialog?.mingoMemoryContext?.organizationIds ?? [];
+    const [only, ...rest] = ids;
+    if (only && rest.length === 0) return routes.customers.details(only, { tab: 'memory' });
+  } catch {
+    return routes.mingo.memory();
+  }
+  return routes.mingo.memory();
+}
 
 export type ForgetCandidateStatus = 'READY' | 'STALE' | 'UNAVAILABLE';
 

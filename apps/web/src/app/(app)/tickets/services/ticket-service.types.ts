@@ -125,7 +125,7 @@ export interface MessageContextRef {
 }
 
 /** The ai-agent's `PageKind`: a closed enum, so a value it does not know rejects the message. */
-export type PageKind = 'HOME' | 'LIST' | 'ENTITY' | 'CHAT_ARCHIVE' | 'NEEDS_APPROVAL' | 'SETTINGS' | 'OTHER';
+export type PageKind = 'HOME' | 'LIST' | 'ENTITY' | 'CHAT_ARCHIVE' | 'NEEDS_APPROVAL' | 'SETTINGS' | 'MEMORY' | 'OTHER';
 
 /** The ai-agent's `ListModule`. */
 export type ListModule =

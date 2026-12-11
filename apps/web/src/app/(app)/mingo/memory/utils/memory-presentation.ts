@@ -1,4 +1,5 @@
 import { formatDate } from '@/lib/format-date';
+import { rawIdOfType } from '@/lib/relay-id';
 import type {
   MemoryActor,
   MemoryChange,
@@ -38,9 +39,16 @@ export function scopeLabel(kind: MemoryScopeKind): string {
 }
 
 /** The layer cell's first line: the customer's name ("Bayfront Dental +1"), or the layer's. */
-export function scopeSubject(scope: MemoryScope): string {
+export function scopeSubject(scope: MemoryScope, customerNames?: ReadonlyMap<string, string>): string {
   if (scope.kind !== 'CUSTOMER') return SCOPE_LABEL[scope.kind];
+  const names = scope.organizationIds
+    .map(id => customerNames?.get(rawIdOfType('Organization', id)))
+    .filter((name): name is string => !!name);
   const count = scope.organizationIds.length;
+  if (names.length) {
+    const remaining = count - names.length;
+    return remaining ? `${names.join(', ')} +${remaining}` : names.join(', ');
+  }
   const name = scope.organizationName ?? (count === 1 ? '1 customer' : `${count} customers`);
   return count > 1 && scope.organizationName ? `${name} +${count - 1}` : name;
 }
