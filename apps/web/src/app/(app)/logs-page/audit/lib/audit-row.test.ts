@@ -35,8 +35,11 @@ const event = (fields: Partial<AuditRowFields> = {}): auditRow_event$key => {
     parentEventId: null,
     hasFailures: false,
     organizationId: 'org-1',
+    // Its name at the time of the event; the name it has now wins while it exists.
+    organizationName: 'Acme Freight',
     organization: { name: 'Acme Logistics' },
     deviceId: null,
+    deviceName: null,
     device: null,
     targetType: 'TICKET',
     targetTypeLabel: 'Ticket',
@@ -64,9 +67,16 @@ describe('toAuditRow', () => {
     });
   });
 
-  it("names the tenant's own organization for an event of no customer, and a gone customer by its id", () => {
-    expect(toAuditRow(event({ organizationId: null, organization: null }), 'Acme MSP').customer).toBe('Acme MSP');
-    expect(toAuditRow(event({ organization: null }), 'Acme MSP').customer).toBe('org-1');
+  it("names the tenant's own organization for an event of no customer, and a customer by its name now", () => {
+    expect(
+      toAuditRow(event({ organizationId: null, organizationName: null, organization: null }), 'Acme MSP').customer,
+    ).toBe('Acme MSP');
+    expect(toAuditRow(event(), 'Acme MSP').customer).toBe('Acme Logistics');
+  });
+
+  it('names a gone customer by its name at the time of the event, else by its id', () => {
+    expect(toAuditRow(event({ organization: null }), 'Acme MSP').customer).toBe('Acme Freight');
+    expect(toAuditRow(event({ organization: null, organizationName: ' ' }), 'Acme MSP').customer).toBe('org-1');
   });
 
   it('marks an event another one started, and shows the code of an action the backend has no name for', () => {
@@ -88,10 +98,27 @@ describe('toAuditRow', () => {
     expect(row.actor?.primary).toBe('Kai Novak');
   });
 
-  it('falls back to the target id, and to the device id when the device is gone', () => {
-    const row = toAuditRow(event({ targetName: null, deviceId: 'm-1', device: null }), null);
-    expect(row.target).toBe('tkt-9');
-    expect(row.device).toBe('m-1');
+  it('falls back to the target id when the target has no name', () => {
+    expect(toAuditRow(event({ targetName: null }), null).target).toBe('tkt-9');
+  });
+
+  it('names a device by its name now; a gone one by its name at the time of the event, else by its id', () => {
+    const live = { displayName: 'Reception PC', hostname: 'rcp-01' };
+    expect(toAuditRow(event({ deviceId: 'm-1', deviceName: 'NW-LT-0455', device: live }), null).device).toBe(
+      'Reception PC',
+    );
+    expect(toAuditRow(event({ deviceId: 'm-1', deviceName: 'NW-LT-0455', device: null }), null).device).toBe(
+      'NW-LT-0455',
+    );
+    expect(toAuditRow(event({ deviceId: 'm-1', deviceName: null, device: null }), null).device).toBe('m-1');
+  });
+
+  it('names the device behind Fae by its name at the time of the event once it is gone', () => {
+    const row = toAuditRow(
+      event({ actorType: 'FAE', actorName: null, deviceId: 'm-1', deviceName: 'NW-LT-0455', device: null }),
+      null,
+    );
+    expect(row.actor).toEqual({ primary: 'NW-LT-0455', secondary: 'via Fae' });
   });
 
   it('names the integrated tools as people call them', () => {
@@ -110,6 +137,15 @@ describe('rememberRowLabels', () => {
       target: { TICKET: 'Ticket' },
       customer: { 'org-1': 'Acme Logistics' },
     });
+  });
+
+  it("learns a gone customer's name at the time of the event, and no name when none is stored", () => {
+    expect(rememberRowLabels(NO_ROW_LABELS, [event({ organization: null })]).customer).toEqual({
+      'org-1': 'Acme Freight',
+    });
+    expect(rememberRowLabels(NO_ROW_LABELS, [event({ organization: null, organizationName: null })]).customer).toEqual(
+      {},
+    );
   });
 
   it('keeps the first name seen for a value when two rows name it differently', () => {
