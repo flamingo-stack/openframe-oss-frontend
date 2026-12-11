@@ -29,7 +29,6 @@ import { HeldEmailReason } from '@/generated/schema-enums';
 import { knownValues } from '@/lib/exhaustive-map';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { PAGED_LISTS } from '@/lib/paged-lists';
-import { pickOneReason } from '../../utils/held-email-presentation';
 import { HELD_EMAIL_COLUMNS, heldEmailColumns } from './held-email-columns';
 import { discardHeldEmailWarning, getHeldEmailRowId, type HeldEmailRow, toHeldEmailRow } from './held-email-row';
 import { ReleaseHeldEmailDialog } from './release-held-email-dialog';
@@ -201,7 +200,8 @@ function HeldEmailsRows({
   const [discarding, setDiscarding] = useState<HeldEmailRow | null>(null);
   const [releasing, setReleasing] = useState<HeldEmailRow | null>(null);
   const { columnFilters, onColumnFiltersChange } = singleColumnFilter(HELD_EMAIL_COLUMNS.status.id, reasons, next =>
-    onReasonsChange(pickOneReason(reasons, next)),
+    // The API filters by one reason (contract part D): the funnel holds one pick (`single`).
+    onReasonsChange(next.slice(0, 1)),
   );
   const table = useDataTable<HeldEmailRow>({
     data: loading ? loadingPlaceholderRows<HeldEmailRow>(HELD_EMAILS_PAGE_SIZE) : (rows as HeldEmailRow[]),

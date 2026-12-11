@@ -11,7 +11,7 @@ import { apiClient } from '@/lib/api-client';
 import { getErrorMessage } from '@/lib/handle-api-error';
 import { markListChanged } from '@/lib/list-refresh';
 import { heldEmailErrorMessage, HELD_EMAIL_GONE_CODES } from '../../utils/held-email-presentation';
-import { mailboxErrorsUserErrorFragment, mailboxRequestErrorMessage } from '../../utils/mailbox-errors';
+import { mailboxErrorsUserErrorFragment } from '../../utils/mailbox-errors';
 
 // Discard is the api's (`openframe-saas-api`), release the ai-agent's (`/chat/graphql`, which creates the ticket;
 // contract part D): the release stays a raw POST, as every `/chat/graphql` call does.
@@ -96,7 +96,7 @@ export function useHeldEmailActions() {
           resolve(true);
         },
         onError: error => {
-          fail({ message: mailboxRequestErrorMessage(error), gone: false }, "Couldn't discard the email");
+          fail({ message: getErrorMessage(error), gone: false }, "Couldn't discard the email");
           resolve(false);
         },
       });

@@ -66,18 +66,6 @@ export const HELD_REASON_FILTER_OPTIONS = [
   HeldEmailReason.LOOP,
 ].map(reason => ({ id: reason, label: REASON_PRESENTATION[reason].label, value: reason }));
 
-/**
- * The funnel's selection as the API takes it: `heldEmails(reason:)` filters by one reason (contract part D, Open point
- * 8). The funnel holds one pick itself (`single`); this is the guard for a hand-written URL that names several: the
- * reason just picked replaces them, and every reason at once is no filter at all.
- */
-export function pickOneReason(current: readonly string[], next: readonly string[]): string[] {
-  if (next.length >= HELD_REASON_FILTER_OPTIONS.length) return [];
-  const added = next.find(reason => !current.includes(reason));
-  const picked = added ?? next[0];
-  return picked ? [picked] : [];
-}
-
 export const TICKETS_ON_HOLD_TITLE = 'Tickets on Hold';
 
 /** The notice over the mailbox list and the tickets board (Figma settings 6236-119721, service desk 9288-47241). */

@@ -32,7 +32,7 @@ export function inboundEmailIdOf(raw: unknown): string | null {
  * The thread read again when an email arrives while the ticket is open. Its live chunk has the text and the message's
  * id, not the envelope, so the engine draws a plain chat bubble; the stored message makes it the email it is. The first
  * page read after it waits until it holds the email (`readHoldingEmails`), because the history may be read from a
- * replica that does not have the message yet; a page without it would take the bubble out of the thread.
+ * replica that does not have the message yet; a page without it would leave the plain bubble.
  *
  * A technician's reply by email is left alone: its chunk goes out while the reply is still being sent, and no chunk
  * follows when it has gone, so a reread would leave it under "Sending" on every other page that shows the ticket.

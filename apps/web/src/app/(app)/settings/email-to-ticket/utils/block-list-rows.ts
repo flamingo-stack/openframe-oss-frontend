@@ -1,6 +1,6 @@
 // The Block list rows of a mailbox form (contract part D). What a value may be is the server's to say: it answers a
-// refused value with a user error naming its field, and the form marks that row. The form itself drops blank rows, marks a
-// row that repeats one above it, and stops a link.
+// refused value with a user error naming its field, and the form marks that row. The form itself drops blank rows and
+// marks a row that repeats one above it.
 
 import { z } from 'zod';
 
@@ -21,36 +21,16 @@ export const DUPLICATE_OF_STORED_MESSAGE = 'This sender is already in the Block 
 /** A row that repeats a row above it that is not kept as stored: new, or a stored entry edited into this value. */
 export const DUPLICATE_OF_ROW_MESSAGE = 'This sender is already listed above.';
 
-/** A row with a colon in it: a link, not a sender. The gateway refuses a request that carries one (QA MINOR 8). */
-export const NOT_A_SENDER_MESSAGE = 'Enter one email address or one domain, such as name@example.com or example.com.';
-
 const DUPLICATE_MESSAGES: readonly string[] = [DUPLICATE_OF_STORED_MESSAGE, DUPLICATE_OF_ROW_MESSAGE];
 
 export function isDuplicateMessage(message: string | undefined): boolean {
   return message != null && DUPLICATE_MESSAGES.includes(message);
 }
 
-/** A non-ASCII domain in its xn-- form, as the server stores it; any other text, or what is not a domain, as it is. */
-function asciiDomain(domain: string): string {
-  if (/^\p{ASCII}*$/u.test(domain) || /[\s/\\?#:@%]/.test(domain)) return domain;
-  try {
-    return new URL(`http://${domain}`).hostname;
-  } catch {
-    return domain;
-  }
-}
-
-/** What the server drops at both ends of a value: whitespace, space separators and invisible format characters. */
-const EDGES = /^[\s\p{Z}\p{Cf}]+|[\s\p{Z}\p{Cf}]+$/gu;
-
-/**
- * A sender as the server stores it: without what surrounds it (`EDGES`), in lower case, a non-ASCII domain in its xn--
- * form. Two spellings of one sender are one entry.
- */
+/** A sender as the form compares it: without the spaces around it, in lower case. Two spellings of one sender are one
+ *  entry; what else the server makes of a value (invisible characters, a non-ASCII domain), its answer says. */
 export function senderOf(value: string): string {
-  const sender = value.replace(EDGES, '').toLowerCase();
-  const domainStart = sender.lastIndexOf('@') + 1;
-  return sender.slice(0, domainStart) + asciiDomain(sender.slice(domainStart));
+  return value.trim().toLowerCase();
 }
 
 /**
@@ -77,10 +57,6 @@ export function blockListDuplicates(rows: readonly BlockListRow[]): { index: num
 export const blockListRowsSchema = z
   .array(z.object({ value: z.string(), entry: z.object({ id: z.string(), value: z.string() }).optional() }))
   .superRefine((rows, ctx) => {
-    rows.forEach((row, index) => {
-      if (keepsStoredEntry(row) || !row.value.includes(':')) return;
-      ctx.addIssue({ code: 'custom', path: [index, 'value'], message: NOT_A_SENDER_MESSAGE });
-    });
     for (const { index, message } of blockListDuplicates(rows)) {
       ctx.addIssue({ code: 'custom', path: [index, 'value'], message });
     }
