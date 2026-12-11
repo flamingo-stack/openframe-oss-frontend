@@ -11,7 +11,8 @@
  * The lib's per-message memo relies on `renderRecordChip` keeping reference equality across streaming chunks.
  *
  * `chat` (`record://chat/<id>`) is an earlier conversation recalled from chat memory: not an entity, it opens in the
- * drawer rather than on a page (`ChatReferenceChip`). Policy, query and ticket resolve through `RestMentionChip`; a
+ * drawer rather than on a page (`ChatReferenceChip`). `memoryRule` is a saved rule an answer cites: it opens the rules.
+ * Policy, query and ticket resolve through `RestMentionChip`; a
  * vulnerability needs no fetch at all (its CVE id is its name); every other kind resolves through Relay
  * (`GraphqlMentionChip`). Every chip falls back to a plain id chip (clickable where a route exists) when its fetch
  * cannot resolve a name.
@@ -27,6 +28,7 @@ import {
 import { type ChatContextItem, RecordChip } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import type { ReactNode } from 'react';
 import { routes } from '@/lib/routes';
+import { MEMORY_RULE_RECORD_TYPE } from '../../memory/chat/memory-record-type';
 import { ChatReferenceChip } from './chat-reference-chip';
 import { GraphqlMentionChip } from './relay-mention-chips';
 import { RestMentionChip } from './rest-mention-chips';
@@ -44,6 +46,12 @@ export function renderMingoRecordChip({
 }): ReactNode {
   // Not an entity: an earlier conversation Mingo cites from chat memory. Opens IN the drawer, never on a page.
   if (type === OPENFRAME_CHAT_RECORD_TYPE) return <ChatReferenceChip id={id} />;
+  // A saved rule the answer followed: its revision has no page of its own, so the chip opens Mingo › Memory's rules.
+  if (type === MEMORY_RULE_RECORD_TYPE) {
+    return (
+      <RecordChip type={type} id={id} label={label || 'Saved rule'} href={routes.mingo.memory({ tab: 'rules' })} />
+    );
+  }
   const kind = openFrameRecordKindOf(type);
   switch (kind) {
     case undefined:
