@@ -8,8 +8,8 @@
  *              itself), and the ai-agent's send / approve / reject commands; with email-to-ticket a send goes by email
  *              while the composer is on it, a refused message is taken back (`sendRefused`), and a stored one is read
  *              back from history, so its bubble becomes the email it is;
- *   history    the dialog's persisted client-chat pages, read with the lib's GraphQL document, and read again when a
- *              page was read while a chat message went out or came in;
+ *   history    the dialog's persisted client-chat pages, read with the lib's GraphQL document, and read again when an
+ *              email arrives live (`useLiveEmailReread`) or a page was read while a chat message went out or came in;
  *   store      `ticketChatStore`, the client side of the dialog's two sides;
  *   observers  the ticket's own events (reopened, resolved), which read the ticket again;
  *   actions    the engine's, without the thread's ask and suggestion answers while a send would go by email.
@@ -43,6 +43,7 @@ import { postMingoGraphql } from '../../mingo/hooks/use-mingo-unified-chat-state
 import { ASSISTANT_CONFIG, CHAT_TYPE, MESSAGE_TYPE, NATS_TOPICS, OWNER_TYPE } from '../constants';
 import { isTicketSendRefusal } from '../email/send-ticket-reply';
 import { useEmailReplyPublisher } from '../email/use-email-reply-publisher';
+import { inboundEmailIdOf, useLiveEmailReread } from '../email/use-live-email-reread';
 import type { TicketChatEmail } from '../email/use-ticket-email-side';
 import { ticketService } from '../services';
 import { ticketChatStore } from '../stores/ticket-chat-store';
@@ -117,11 +118,18 @@ export function useTicketClientChat({
   // The engine's history reread, set once the engine below exists; a send or a ticket event only runs after that.
   const reloadThread = useRef<(() => void) | undefined>(undefined);
   const refreshTicket = useTicketRefresh({ dialogId, isDirectMode, onTicketChanged, reloadThread });
+  const liveEmail = useLiveEmailReread({
+    enabled: email.enabled,
+    dialogId,
+    read: fetchClientChatHistoryWithEmail,
+    reloadThread,
+    onEmailArrived: () => refreshTicket({ rereadThread: false }),
+  });
   useEffect(() => {
     emailSend.current = { email, publisher };
   });
 
-  const readPage = email.enabled ? fetchClientChatHistoryWithEmail : fetchClientChatHistory;
+  const readPage = email.enabled ? liveEmail.fetchDialogMessages : fetchClientChatHistory;
   // The reads of the thread's first page: how many are running, how many have started, and when the live tail last drew
   // a chat message. Such a page replaces the thread, so one read while a chat message goes out or comes in can take its
   // bubble away, and the live tail does not deliver it again.
@@ -145,15 +153,18 @@ export function useTicketClientChat({
     [readPage, refreshTicket],
   );
 
+  const { transformChunk: transformEmailChunk } = liveEmail;
   const transformChunk = useCallback(
     (raw: unknown): unknown => {
-      if ((raw as { type?: unknown } | null)?.type === MESSAGE_TYPE.DIRECT_MESSAGE) {
+      const isDirect = (raw as { type?: unknown } | null)?.type === MESSAGE_TYPE.DIRECT_MESSAGE;
+      // An arriving email asks for its own reread, which waits for it (`useLiveEmailReread`).
+      if (isDirect && !(email.enabled && inboundEmailIdOf(raw))) {
         firstPageReads.current.lastDirectAt = Date.now();
         if (firstPageReads.current.running > 0) refreshTicket({ rereadThread: true });
       }
-      return raw;
+      return transformEmailChunk(raw);
     },
-    [refreshTicket],
+    [email.enabled, refreshTicket, transformEmailChunk],
   );
 
   const transport = useMemo<ChatTransport>(

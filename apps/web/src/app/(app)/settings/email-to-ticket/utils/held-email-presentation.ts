@@ -68,7 +68,8 @@ export const HELD_REASON_FILTER_OPTIONS = [
 
 /**
  * The funnel's selection as the API takes it: `heldEmails(reason:)` filters by one reason (contract part D, Open point
- * 8), so a tick replaces the one before it, and Select All (every reason) is no filter at all.
+ * 8). The funnel holds one pick itself (`single`); this is the guard for a hand-written URL that names several: the
+ * reason just picked replaces them, and every reason at once is no filter at all.
  */
 export function pickOneReason(current: readonly string[], next: readonly string[]): string[] {
   if (next.length >= HELD_REASON_FILTER_OPTIONS.length) return [];

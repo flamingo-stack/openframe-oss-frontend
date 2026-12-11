@@ -1,9 +1,10 @@
 /**
  * What a ticket's client chat hands the lib's chat engine: the client side of the dialog's two sides, the direct-mode
  * barrier, the technician's own direct echo, the commands it sends, the events it refreshes the ticket on, and the
- * history pages it reads (with the end user's files behind their flag), and with email-to-ticket where a send goes and
- * which refusals it takes back. What it hands the page leaves out the thread's ask and suggestion answers while a send
- * would go by email. The engine does the rest; this pins only that the ticket names them.
+ * history pages it reads (with the end user's files behind their flag), and with email-to-ticket where a send goes,
+ * which refusals it takes back and the reread an arriving email asks for. What it hands the page leaves out the
+ * thread's ask and suggestion answers while a send would go by email. The engine does the rest; this pins only that the
+ * ticket names them.
  */
 
 import { MingoUserError } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
@@ -166,7 +167,28 @@ describe('useTicketClientChat: the engine config', () => {
     }
   });
 
+  it('reads the thread and the ticket again when an email arrives live, on an email-to-ticket chat only', async () => {
+    vi.useFakeTimers();
+    try {
+      const chunk = { type: 'DIRECT_MESSAGE', channel: 'EMAIL', ownerType: 'EMAIL', messageId: 'message-1' };
+      render('dialog-1', true, false);
+      config().transformChunk?.(chunk);
+      await vi.runAllTimersAsync();
+      expect(reloadHistory).not.toHaveBeenCalled();
+      expect(onTicketChanged).not.toHaveBeenCalled();
+
+      render('dialog-1', true, true);
+      expect(config().transformChunk?.(chunk)).toBe(chunk);
+      await vi.runAllTimersAsync();
+      expect(reloadHistory).toHaveBeenCalledTimes(1);
+      expect(onTicketChanged).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   describe('a chat message sent around a read of the first page, which may lack it', () => {
+    const CHUNK = { type: 'DIRECT_MESSAGE', channel: 'EMAIL', ownerType: 'EMAIL', messageId: 'message-1' };
     const emptyPage = { ok: true, status: 200, data: { data: { messages: null } } };
 
     beforeEach(() => {
@@ -186,11 +208,14 @@ describe('useTicketClientChat: the engine config', () => {
 
     it('reads the thread again when the page was being read as the message went out', async () => {
       vi.spyOn(apiClient, 'post').mockResolvedValue(emptyPage);
+      config().transformChunk?.(CHUNK);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(reloadHistory).toHaveBeenCalledTimes(1);
       const page = readPage();
       await send();
       await vi.runAllTimersAsync();
       await page;
-      expect(reloadHistory).toHaveBeenCalledTimes(1);
+      expect(reloadHistory).toHaveBeenCalledTimes(2);
     });
 
     it('reads the thread again when the page read started before the message was stored', async () => {
@@ -202,6 +227,16 @@ describe('useTicketClientChat: the engine config', () => {
       store();
       await sent;
       await vi.runAllTimersAsync();
+      expect(reloadHistory).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves an arriving email to its own reread, which waits for it', async () => {
+      vi.spyOn(apiClient, 'post').mockResolvedValue(emptyPage);
+      config().transformChunk?.(CHUNK);
+      await vi.advanceTimersByTimeAsync(0);
+      const page = readPage();
+      await vi.runAllTimersAsync();
+      await page;
       expect(reloadHistory).toHaveBeenCalledTimes(1);
     });
 
@@ -371,6 +406,42 @@ describe('useTicketClientChat: the engine config', () => {
       await readPage();
       expect(lastQuery(post)).toMatch(ATTACHMENTS);
       expect(lastQuery(post)).toMatch(EMAIL);
+    });
+
+    it('reads the page again until it holds the email that arrived live', async () => {
+      const messages = (...ids: string[]) => ({
+        ok: true,
+        status: 200,
+        data: {
+          data: {
+            messages: {
+              edges: ids.map(id => ({ node: { id, createdAt: '2026-12-10T00:00:00Z', messageData: [] } })),
+              pageInfo: { hasNextPage: false, endCursor: null },
+            },
+          },
+        },
+      });
+      flags(false);
+      vi.useFakeTimers();
+      try {
+        render('dialog-1', true, true);
+        config().transformChunk?.({
+          type: 'DIRECT_MESSAGE',
+          channel: 'EMAIL',
+          ownerType: 'EMAIL',
+          messageId: 'message-1',
+        });
+        const post = vi
+          .spyOn(apiClient, 'post')
+          .mockResolvedValueOnce(messages('message-0'))
+          .mockResolvedValueOnce(messages('message-1', 'message-0'));
+        const page = readPage();
+        await vi.runAllTimersAsync();
+        expect((await page).messages?.map(message => message.id)).toContain('message-1');
+        expect(post).toHaveBeenCalledTimes(2);
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it('holds a page until the flags answer, so the first page asks for the files too', async () => {
