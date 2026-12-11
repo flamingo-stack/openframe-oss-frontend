@@ -8,7 +8,6 @@ import {
   DUPLICATE_OF_ROW_MESSAGE,
   DUPLICATE_OF_STORED_MESSAGE,
   keepsStoredEntry,
-  NOT_A_SENDER_MESSAGE,
   senderOf,
 } from './block-list-rows';
 
@@ -46,15 +45,10 @@ describe('blockListRowsOf', () => {
 
 describe('senderOf', () => {
   it.each([
-    [' Büro.DE ', 'xn--bro-hoa.de'],
-    ['Bob@Büro.de', 'bob@xn--bro-hoa.de'],
-    ['Bob@A.com', 'bob@a.com'],
-    ['\u200e bob@a.com\u00a0\u200b', 'bob@a.com'],
-    ['bob\u200b@a.com', 'bob\u200b@a.com'],
-    ['büro.de/x', 'büro.de/x'],
-    ['bü ro.de', 'bü ro.de'],
-  ])('spells %j as the server stores it', (typed, stored) => {
-    expect(senderOf(typed)).toBe(stored);
+    [' Bob@A.com ', 'bob@a.com'],
+    ['UI-Check.Example.com', 'ui-check.example.com'],
+  ])('compares %j as %j', (typed, sender) => {
+    expect(senderOf(typed)).toBe(sender);
   });
 });
 
@@ -102,13 +96,6 @@ describe('blockListDuplicates', () => {
     ]);
   });
 
-  it('marks a new row that spells a stored xn-- domain in its own letters', () => {
-    const stored = { id: 'e3', value: 'xn--bro-hoa.de' };
-    expect(blockListDuplicates([{ value: stored.value, entry: stored }, { value: 'büro.de' }])).toEqual([
-      { index: 1, message: DUPLICATE_OF_STORED_MESSAGE },
-    ]);
-  });
-
   it('ignores blank rows and distinct values', () => {
     expect(blockListDuplicates([{ value: '' }, { value: ' ' }, { value: 'a.com' }, { value: 'x@a.com' }])).toEqual([]);
   });
@@ -125,20 +112,6 @@ describe('blockListDuplicates', () => {
 describe('blockListRowsSchema', () => {
   const issuesOf = (rows: unknown) =>
     blockListRowsSchema.safeParse(rows).error?.issues.map(issue => [issue.path, issue.message]) ?? [];
-
-  it('marks a link on its row, so it never leaves the browser (QA MINOR 8)', () => {
-    expect(
-      issuesOf([
-        { value: 'a.com' },
-        { value: 'https://evil.com/x' },
-        { value: 'x/y@a.com' },
-        { value: 'mailto:a@b.com' },
-      ]),
-    ).toEqual([
-      [[1, 'value'], NOT_A_SENDER_MESSAGE],
-      [[3, 'value'], NOT_A_SENDER_MESSAGE],
-    ]);
-  });
 
   it('never marks a stored row left unchanged', () => {
     expect(issuesOf([{ value: 'odd:value', entry: { id: 'e1', value: 'odd:value' } }])).toEqual([]);

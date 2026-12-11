@@ -1,15 +1,18 @@
 'use client';
 'use no memo';
 
-import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { LoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { graphql, useFragment, usePaginationFragment } from 'react-relay';
-import type { editMailboxForm_mailbox$key } from '@/__generated__/editMailboxForm_mailbox.graphql';
+import type {
+  editMailboxForm_mailbox$data,
+  editMailboxForm_mailbox$key,
+} from '@/__generated__/editMailboxForm_mailbox.graphql';
 import type { editMailboxForm_query$key } from '@/__generated__/editMailboxForm_query.graphql';
 import type { editMailboxFormBlockListPaginationQuery as BlockListPaginationQueryType } from '@/__generated__/editMailboxFormBlockListPaginationQuery.graphql';
-import { blockListRowsOf } from '../../utils/block-list-rows';
-import { mailboxRequestErrorMessage } from '../../utils/mailbox-errors';
+import { blockListRowsOf, type StoredBlockListEntry } from '../../utils/block-list-rows';
 import { BlockListFields } from '../form/block-list-fields';
 import {
   EMPTY_MAILBOX_SETTINGS,
@@ -32,7 +35,7 @@ const editMailboxFormFragment = graphql`
   }
 `;
 
-/** The most entries one page holds (the API caps `first`): the view's query reads the first page with it. */
+/** The most entries one page holds (the API caps `first`): the view's query reads the first page with it, the form the rest. */
 export const EDIT_BLOCK_LIST_PAGE_SIZE = 100;
 
 // The stored Block list, newest first (contract part D). It pages by entry id, so what a save adds comes before the
@@ -58,14 +61,16 @@ interface EditMailboxFormProps {
   blockList: editMailboxForm_query$key | null;
 }
 
+const NO_ENTRIES: readonly StoredBlockListEntry[] = [];
+
 /**
- * Edit Mailbox (Figma 4679-130269): the send-only sign-in, the routing defaults and the Block list of a saved mailbox,
- * a page at a time: Load More reads the next one under the rows (QA D12).
- * With no mailbox (the record is still being read, or the page is on its way elsewhere) it is the same form, locked:
- * nothing fetches and nothing submits.
+ * Edit Mailbox (Figma 4679-130269): the send-only sign-in, the routing defaults and the Block list of a saved mailbox.
+ * The whole Block list is read before the form opens (QA D12): a save sends what changed against it, and a sender in a
+ * page not read would look unblocked. Until then, and with no mailbox (the record is still being read, or the page is on
+ * its way elsewhere), it is the same form, locked: nothing submits. A page that fails to load fails the page, whose
+ * Retry reads the list again.
  */
 export function EditMailboxForm({ mailbox, blockList }: EditMailboxFormProps) {
-  const { toast } = useToast();
   const data = useFragment(editMailboxFormFragment, mailbox);
   const {
     data: blockListData,
@@ -76,55 +81,56 @@ export function EditMailboxForm({ mailbox, blockList }: EditMailboxFormProps) {
     editMailboxFormBlockListFragment,
     blockList,
   );
-  const storedEntries = (blockListData?.emailBlockList.edges ?? []).map(({ node }) => ({
-    id: node.id,
-    value: node.value,
-  }));
-  const stored = data ? toStoredDefaults(data) : null;
+  const [pageError, setPageError] = useState<Error | null>(null);
+  useEffect(() => {
+    if (!hasNext || isLoadingNext || pageError) return;
+    loadNext(EDIT_BLOCK_LIST_PAGE_SIZE, {
+      onComplete: error => {
+        if (error) setPageError(error);
+      },
+    });
+  }, [hasNext, isLoadingNext, pageError, loadNext]);
+  if (pageError) throw pageError;
+
+  if (!data || !blockListData || hasNext) {
+    return (
+      <LoadingScope>
+        <EditMailboxFields mailbox={null} storedEntries={NO_ENTRIES} />
+      </LoadingScope>
+    );
+  }
+  const storedEntries = blockListData.emailBlockList.edges.map(({ node }) => ({ id: node.id, value: node.value }));
+  return <EditMailboxFields mailbox={data} storedEntries={storedEntries} />;
+}
+
+interface EditMailboxFieldsProps {
+  mailbox: editMailboxForm_mailbox$data | null;
+  storedEntries: readonly StoredBlockListEntry[];
+}
+
+/** The form over the whole stored Block list. It takes its values once, when it mounts. */
+function EditMailboxFields({ mailbox, storedEntries }: EditMailboxFieldsProps) {
+  const stored = mailbox ? toStoredDefaults(mailbox) : null;
   const form = useForm<MailboxSettingsFormData>({
     resolver: zodResolver(mailboxSettingsSchema),
     defaultValues: stored ? { ...stored.values, blockList: blockListRowsOf(storedEntries) } : EMPTY_MAILBOX_SETTINGS,
   });
-  const { save, busy } = useSaveMailbox({ mailboxId: data?.id ?? null, form, storedEntries });
-  const locked = !data || busy;
-  const loadMoreEntries = () => {
-    loadNext(EDIT_BLOCK_LIST_PAGE_SIZE, {
-      onComplete: error => {
-        if (!error) return;
-        toast({
-          title: 'Could not load more senders',
-          description: mailboxRequestErrorMessage(error),
-          variant: 'destructive',
-        });
-      },
-    });
-  };
+  const { save, busy } = useSaveMailbox({ mailboxId: mailbox?.id ?? null, form, storedEntries });
+  const locked = !mailbox || busy;
 
   return (
     <MailboxPageFrame
       title={EDIT_MAILBOX_TITLE}
-      actions={[
-        {
-          ...SAVE_MAILBOX_ACTION,
-          // A save rewrites the rows from what it was sent: a page that landed in the middle of it would lose its rows.
-          disabled: locked || isLoadingNext,
-          loading: busy,
-          onClick: form.handleSubmit(save),
-        },
-      ]}
+      actions={[{ ...SAVE_MAILBOX_ACTION, disabled: locked, loading: busy, onClick: form.handleSubmit(save) }]}
     >
-      <SendAsSignInCard mailbox={data ?? null} disabled={busy} />
+      <SendAsSignInCard mailbox={mailbox} disabled={busy} />
       <MailboxDefaultsFields
         control={form.control}
         setValue={form.setValue}
         disabled={locked}
         stored={stored?.options}
       />
-      <BlockListFields
-        control={form.control}
-        disabled={locked}
-        stored={{ entries: storedEntries, hasMore: hasNext, isLoadingMore: isLoadingNext, onLoadMore: loadMoreEntries }}
-      />
+      <BlockListFields control={form.control} disabled={locked} />
     </MailboxPageFrame>
   );
 }

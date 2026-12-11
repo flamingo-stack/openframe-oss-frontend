@@ -8,8 +8,8 @@ import type { useRequesterOptionsQuery as UseRequesterOptionsQueryType } from '@
 import { useTenantManagementV2Gate } from '@/app/(app)/cloud-tenant-management/components/shared/use-tenant-management-gate';
 import { OrgUserSource } from '@/generated/schema-enums';
 import type { FeatureFlagGate } from '@/lib/feature-flags';
+import { getErrorMessage } from '@/lib/handle-api-error';
 import { getRelayEnvironment } from '@/lib/relay';
-import { mailboxRequestErrorMessage } from '../../utils/mailbox-errors';
 
 const REQUESTER_OPTIONS_LIMIT = 50;
 /** The sources of the accounts a release takes as the requester. */
@@ -123,6 +123,6 @@ export function useRequesterOptions(organizationId: string | null, search: strin
   return {
     options: organizationId ? (query.data ?? NO_OPTIONS) : NO_OPTIONS,
     isLoading: !!organizationId && (directoryGate === 'loading' || query.isLoading),
-    error: query.isError ? mailboxRequestErrorMessage(query.error) : undefined,
+    error: query.isError ? getErrorMessage(query.error) : undefined,
   };
 }

@@ -179,15 +179,4 @@ describe('held email requester options', () => {
 
     expect(container.querySelector('output')?.getAttribute('aria-label')).toBe('Requester lookup unavailable');
   });
-
-  it('says a lookup the gateway refused in plain words, not as transport text (QA MINOR 8)', async () => {
-    setFlags(false, false);
-    fetchQuery.mockReturnValue({
-      toPromise: async () => Promise.reject(new Error('Relay fetch failed: 502 Bad Gateway')),
-    });
-
-    await show();
-
-    expect(container.querySelector('output')?.getAttribute('aria-label')).toMatch(/^The request did not go through\./);
-  });
 });

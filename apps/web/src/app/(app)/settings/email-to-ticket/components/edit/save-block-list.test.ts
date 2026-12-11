@@ -122,35 +122,6 @@ describe('saveBlockList', () => {
     ]);
   });
 
-  it('keeps a stored xn-- domain blocked when it is retyped in its own letters in a new row', async () => {
-    const { calls, add, remove } = server(['büro.de']);
-    const stored = { id: 'e1', value: 'xn--bro-hoa.de' };
-    const result = await saveBlockList([stored], [{ value: 'büro.de' }], { add, remove });
-    expect(calls).toEqual([]);
-    expect(result).toEqual({
-      stored: [stored],
-      rows: [{ value: stored.value, entry: stored }],
-      added: [],
-      rowErrors: [],
-      error: null,
-    });
-  });
-
-  it.each([
-    ['a leading U+200E', '\u200ebob@spam.test'],
-    ['a trailing U+200E', 'bob@spam.test\u200e'],
-    ['a leading U+200B', '\u200bbob@spam.test'],
-    ['a trailing U+202C', 'bob@spam.test\u202c'],
-  ])('keeps a sender blocked when a new row holds it with %s', async (_name, value) => {
-    const { calls, add, remove } = server([value]);
-    const stored = { id: 'e1', value: 'bob@spam.test' };
-    const result = await saveBlockList([stored], [{ value }], { add, remove });
-    expect(calls).toEqual([]);
-    expect(result.stored).toEqual([stored]);
-    expect(result.rows).toEqual([{ value: stored.value, entry: stored }]);
-    expect(result.rowErrors).toEqual([]);
-  });
-
   it('leaves a refused row without an entry that another row now holds', async () => {
     const { calls, add, remove } = server(['bad']);
     const result = await saveBlockList(

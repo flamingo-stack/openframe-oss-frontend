@@ -37,7 +37,8 @@ function setup(channel: ReplyChannel, channels: ReplyChannels = CHANNELS) {
     root.render(
       <EmailReplyComposer
         reply={{ channels, channel, onChannelChange: vi.fn() }}
-        locked={false}
+        loading={false}
+        closed={false}
         onSend={onSend}
         sending={false}
         maxLength={CHAT_MESSAGE_MAX_LENGTH}

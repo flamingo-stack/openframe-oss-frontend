@@ -40,7 +40,8 @@ export function TicketComposer({
     return (
       <EmailReplyComposer
         reply={emailSide.reply}
-        locked={loading || isClosed}
+        loading={loading}
+        closed={isClosed}
         appearance={appearance}
         onSend={onSend}
         sending={sending}
