@@ -1,7 +1,7 @@
 'use client';
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import { NotFoundError, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { LoadingScope, NotFoundError, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
@@ -11,6 +11,7 @@ import { routes } from '@/lib/routes';
 import { EMAIL_SIGN_IN_PARAM } from '../../utils/send-as-presentation';
 import { MailboxPageFrame } from '../shared/mailbox-page-frame';
 import { EDIT_MAILBOX_TITLE, EditMailboxForm } from './edit-mailbox-form';
+import { useWholeBlockList } from './use-whole-block-list';
 
 const editMailboxViewQuery = graphql`
   query editMailboxViewQuery($id: ID!) {
@@ -20,7 +21,16 @@ const editMailboxViewQuery = graphql`
       ...editMailboxForm_mailbox
     }
     emailBlockList(mailboxId: $id, first: 100) {
-      ...editMailboxForm_blockList
+      edges {
+        node {
+          id
+          value
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
     }
   }
 `;
@@ -38,7 +48,7 @@ export function EditMailboxView({ id, loading = false }: { id: string; loading?:
 }
 
 function EditMailboxReader({ id }: { id: string }) {
-  if (useLoadingScope()) return <EditMailboxForm mailbox={null} blockList={null} />;
+  if (useLoadingScope()) return <EditMailboxForm mailbox={null} storedEntries={[]} />;
   return <EditMailboxQuery id={id} />;
 }
 
@@ -56,6 +66,15 @@ function EditMailboxQuery({ id }: { id: string }) {
   // Not saved yet (D52: `setUpAt` is null): its settings are the setup page's. The send-only sign-in returns here
   // (the server builds the return), so its answer goes on with the mailbox to the setup page.
   const pending = mailbox != null && mailbox.setUpAt == null;
+  const { edges, pageInfo } = emailBlockList;
+  const storedEntries = useWholeBlockList({
+    mailboxId: id,
+    firstEntries: edges.map(({ node }) => ({ id: node.id, value: node.value })),
+    hasNextPage: pageInfo.hasNextPage,
+    endCursor: pageInfo.endCursor ?? null,
+    retryKey,
+    enabled: mailbox != null && !pending,
+  });
   useEffect(() => {
     if (pending) router.replace(routes.settings.emailToTicket.new({ id, emailSignIn }));
   }, [pending, id, emailSignIn, router]);
@@ -67,6 +86,14 @@ function EditMailboxQuery({ id }: { id: string }) {
       </MailboxPageFrame>
     );
   }
-  // On its way to the setup page: the form locked, not a blank page.
-  return <EditMailboxForm key={mailbox.id} mailbox={pending ? null : mailbox} blockList={emailBlockList} />;
+  // On its way to the setup page, or the rest of a long Block list still being read: the form as it loads, not a blank
+  // page. The loaded one below is another mount: the form takes its values once, when it mounts.
+  if (pending || !storedEntries) {
+    return (
+      <LoadingScope>
+        <EditMailboxForm mailbox={null} storedEntries={[]} />
+      </LoadingScope>
+    );
+  }
+  return <EditMailboxForm key={mailbox.id} mailbox={mailbox} storedEntries={storedEntries} />;
 }

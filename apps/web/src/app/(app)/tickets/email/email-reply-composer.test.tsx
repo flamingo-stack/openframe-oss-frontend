@@ -1,6 +1,7 @@
 /**
  * The email-to-ticket composer holds the chat's 10,000-character limit on both channels: the count past 9,000, the
- * limit in words and no send over it, a message of exactly the limit sent.
+ * limit in words and no send over it, a message of exactly the limit sent. Its line names who else a reply by email
+ * goes to.
  */
 
 import { act } from 'react';
@@ -12,7 +13,7 @@ import type { ReplyChannel, ReplyChannels } from './reply-channels';
 
 const CHANNELS: ReplyChannels = {
   chat: { available: true },
-  email: { available: true, route: { mailboxId: 'mailbox-1' } },
+  email: { available: true, route: { mailboxId: 'mailbox-1' }, cc: [] },
   fromEmail: true,
 };
 
@@ -30,13 +31,13 @@ afterEach(() => {
   container.remove();
 });
 
-function setup(channel: ReplyChannel) {
+function setup(channel: ReplyChannel, channels: ReplyChannels = CHANNELS) {
   const onSend = vi.fn(() => Promise.resolve(true));
   act(() =>
     root.render(
       <EmailReplyComposer
-        reply={{ channels: CHANNELS, channel, onChannelChange: vi.fn() }}
-        loading={false}
+        reply={{ channels, channel, onChannelChange: vi.fn() }}
+        locked={false}
         onSend={onSend}
         sending={false}
         maxLength={CHAT_MESSAGE_MAX_LENGTH}
@@ -93,5 +94,24 @@ describe.each<ReplyChannel>(['email', 'chat'])('EmailReplyComposer on %s', chann
       editor().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     });
     expect(onSend).not.toHaveBeenCalled();
+  });
+});
+
+describe('the Cc of a reply by email', () => {
+  const withCc: ReplyChannels = {
+    ...CHANNELS,
+    email: { available: true, route: {}, cc: ['boss@customer.test', 'it@customer.test'] },
+  };
+
+  it('is named on the email channel, and only there', () => {
+    setup('email', withCc);
+    expect(container.textContent).toContain('Cc: boss@customer.test, it@customer.test');
+    setup('chat', withCc);
+    expect(container.textContent).not.toContain('Cc:');
+  });
+
+  it('draws no line when the reply has none', () => {
+    setup('email');
+    expect(container.textContent).not.toContain('Cc:');
   });
 });

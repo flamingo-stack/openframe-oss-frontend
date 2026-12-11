@@ -31,7 +31,7 @@ import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { pickOneReason } from '../../utils/held-email-presentation';
 import { HELD_EMAIL_COLUMNS, heldEmailColumns } from './held-email-columns';
-import { getHeldEmailRowId, type HeldEmailRow, heldEmailSender, toHeldEmailRow } from './held-email-row';
+import { discardHeldEmailWarning, getHeldEmailRowId, type HeldEmailRow, toHeldEmailRow } from './held-email-row';
 import { ReleaseHeldEmailDialog } from './release-held-email-dialog';
 import { useHeldEmailActions } from './use-held-email-actions';
 
@@ -237,11 +237,7 @@ function HeldEmailsRows({
         open={!!discarding}
         onOpenChange={open => !open && setDiscarding(null)}
         title="Discard email"
-        description={
-          discarding
-            ? `The email from ${heldEmailSender(discarding)} is deleted and will not become a ticket. This cannot be undone.`
-            : ''
-        }
+        description={discarding ? discardHeldEmailWarning(discarding) : ''}
         confirmLabel="Discard"
         isPending={actions.discarding}
         onConfirm={async () => {

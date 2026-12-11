@@ -8,8 +8,10 @@
  *              itself), and the ai-agent's send / approve / reject commands; with email-to-ticket a send goes by email
  *              while the composer is on it, a refused message is taken back (`sendRefused`), and a stored one is read
  *              back from history, so its bubble becomes the email it is;
- *   history    the dialog's persisted client-chat pages, read with the lib's GraphQL document;
+ *   history    the dialog's persisted client-chat pages, read with the lib's GraphQL document, and read again when a
+ *              page was read while a chat message went out or came in;
  *   store      `ticketChatStore`, the client side of the dialog's two sides;
+ *   observers  the ticket's own events (reopened, resolved), which read the ticket again;
  *   actions    the engine's, without the thread's ask and suggestion answers while a send would go by email.
  *
  * The engine applies the direct-mode barrier, rejects a pending approval when the technician writes over it in chat,
@@ -19,6 +21,8 @@
 import {
   type ChatTransport,
   createMingoGraphqlHistory,
+  type FetchDialogMessagesParams,
+  type FetchDialogMessagesResult,
   jetStreamLiveTail,
   type UnifiedChatState,
   useChatEngine,
@@ -36,12 +40,13 @@ import { featureFlags, waitForFeatureFlags } from '@/lib/feature-flags';
 import { useNatsAppConfig } from '@/lib/nats/nats-app-config';
 import { useAuthStore } from '@/stores';
 import { postMingoGraphql } from '../../mingo/hooks/use-mingo-unified-chat-state';
-import { ASSISTANT_CONFIG, CHAT_TYPE, NATS_TOPICS, OWNER_TYPE } from '../constants';
+import { ASSISTANT_CONFIG, CHAT_TYPE, MESSAGE_TYPE, NATS_TOPICS, OWNER_TYPE } from '../constants';
 import { isTicketSendRefusal } from '../email/send-ticket-reply';
 import { useEmailReplyPublisher } from '../email/use-email-reply-publisher';
 import type { TicketChatEmail } from '../email/use-ticket-email-side';
 import { ticketService } from '../services';
 import { ticketChatStore } from '../stores/ticket-chat-store';
+import { TICKET_REREAD_MS, useTicketRefresh } from './use-ticket-refresh';
 
 /**
  * The files the end user sent from Fae, drawn under their messages: asked for page by page while
@@ -86,8 +91,8 @@ interface UseTicketClientChatOptions {
   /** The model the NEXT reply would use: the customer's effective AI configuration. */
   baselineModel: AiModel | null;
   modelsByProvider: SupportedModelsByProvider | undefined;
-  /** An approval was answered: the ticket's status lock and transitions moved. */
-  onApprovalAnswered: () => void;
+  /** The ticket changed: an approval answered here, or an event of the ticket's own (reopened, resolved). */
+  onTicketChanged: () => void;
   /**
    * Email-to-ticket (the `email-to-ticket` flag): emails draw as emails, and a message the composer sends by email goes
    * out as a reply by email (`sendTicketReply`) instead of a chat message.
@@ -101,7 +106,7 @@ export function useTicketClientChat({
   assistantName,
   baselineModel,
   modelsByProvider,
-  onApprovalAnswered,
+  onTicketChanged,
   email,
 }: UseTicketClientChatOptions): UnifiedChatState {
   const { toast } = useToast();
@@ -109,11 +114,47 @@ export function useTicketClientChat({
   const publisher = useEmailReplyPublisher();
   // Read at send time, so the transport (and the live tail under it) is not rebuilt when the composer's channel moves.
   const emailSend = useRef({ email, publisher });
-  // The engine's history reread, set once the engine below exists; a send only runs after that.
+  // The engine's history reread, set once the engine below exists; a send or a ticket event only runs after that.
   const reloadThread = useRef<(() => void) | undefined>(undefined);
+  const refreshTicket = useTicketRefresh({ dialogId, isDirectMode, onTicketChanged, reloadThread });
   useEffect(() => {
     emailSend.current = { email, publisher };
   });
+
+  const readPage = email.enabled ? fetchClientChatHistoryWithEmail : fetchClientChatHistory;
+  // The reads of the thread's first page: how many are running, how many have started, and when the live tail last drew
+  // a chat message. Such a page replaces the thread, so one read while a chat message goes out or comes in can take its
+  // bubble away, and the live tail does not deliver it again.
+  const firstPageReads = useRef({ running: 0, started: 0, lastDirectAt: 0 });
+  useEffect(() => {
+    firstPageReads.current.lastDirectAt = 0;
+  }, [dialogId]);
+  // The engine reads the history by the function's identity.
+  const fetchDialogMessages = useCallback(
+    (params: FetchDialogMessagesParams): Promise<FetchDialogMessagesResult> => {
+      if (params.cursor !== undefined) return readPage(params);
+      const reads = firstPageReads.current;
+      reads.running += 1;
+      reads.started += 1;
+      // The chunk goes out before its message is stored, and a replica may be behind: this page may lack it too.
+      if (Date.now() - reads.lastDirectAt < TICKET_REREAD_MS) refreshTicket({ rereadThread: true });
+      return readPage(params).finally(() => {
+        reads.running -= 1;
+      });
+    },
+    [readPage, refreshTicket],
+  );
+
+  const transformChunk = useCallback(
+    (raw: unknown): unknown => {
+      if ((raw as { type?: unknown } | null)?.type === MESSAGE_TYPE.DIRECT_MESSAGE) {
+        firstPageReads.current.lastDirectAt = Date.now();
+        if (firstPageReads.current.running > 0) refreshTicket({ rereadThread: true });
+      }
+      return raw;
+    },
+    [refreshTicket],
+  );
 
   const transport = useMemo<ChatTransport>(
     () => ({
@@ -131,6 +172,7 @@ export function useTicketClientChat({
           return sent;
         }
         if (!options.dialogId) return false;
+        const { running, started } = firstPageReads.current;
         try {
           await ticketService.sendMessage(options.dialogId, text.trim(), CHAT_TYPE.CLIENT);
         } catch (error) {
@@ -139,18 +181,20 @@ export function useTicketClientChat({
           if (isSendMessageRefusal(error)) toast(sendMessageRefusalToast(error));
           throw side.enabled ? replies.chatSendFailure(side.ticketId, error) : error;
         }
+        // The page read meanwhile may lack the message: the thread is read once more, after the refresh's pause.
+        if (running > 0 || firstPageReads.current.started !== started) refreshTicket({ rereadThread: true });
         return true;
       },
       approve: async requestId => {
         await ticketService.resolveApprovalRequest(requestId, true);
-        onApprovalAnswered();
+        onTicketChanged();
       },
       reject: async requestId => {
         await ticketService.resolveApprovalRequest(requestId, false);
-        onApprovalAnswered();
+        onTicketChanged();
       },
     }),
-    [getWsUrl, onBeforeReconnect, onApprovalAnswered, toast],
+    [getWsUrl, onBeforeReconnect, onTicketChanged, refreshTicket, toast],
   );
 
   const historyModelLabel = useCallback(
@@ -161,7 +205,7 @@ export function useTicketClientChat({
   const chat = useChatEngine(
     {
       transport,
-      history: { fetchDialogMessages: email.enabled ? fetchClientChatHistoryWithEmail : fetchClientChatHistory },
+      history: { fetchDialogMessages },
       store: ticketChatStore,
       side: 'client',
       dialogId,
@@ -170,6 +214,8 @@ export function useTicketClientChat({
       assistantType: ASSISTANT_CONFIG.FAE.type,
       displayApprovalTypes: DISPLAY_APPROVAL_TYPES,
       directMode: isDirectMode,
+      transformChunk,
+      observers: { onTicketEvent: () => refreshTicket({ rereadThread: true }) },
       directMessages: { ownDirectOwnerType: OWNER_TYPE.ADMIN, ownUserId },
       // The backend rejects a pending approval under a chat message, and leaves it pending under a reply by email.
       sendSupersedesPending: !email.replyRoute,

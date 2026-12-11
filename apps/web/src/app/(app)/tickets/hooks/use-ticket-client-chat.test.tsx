@@ -1,9 +1,9 @@
 /**
  * What a ticket's client chat hands the lib's chat engine: the client side of the dialog's two sides, the direct-mode
- * barrier, the technician's own direct echo, the commands it sends, and the history pages it reads (with the end
- * user's files behind their flag), and with email-to-ticket where a send goes and which refusals it takes back. What
- * it hands the page leaves out the thread's ask and suggestion answers while a send would go by email. The engine
- * does the rest; this pins only that the ticket names them.
+ * barrier, the technician's own direct echo, the commands it sends, the events it refreshes the ticket on, and the
+ * history pages it reads (with the end user's files behind their flag), and with email-to-ticket where a send goes and
+ * which refusals it takes back. What it hands the page leaves out the thread's ask and suggestion answers while a send
+ * would go by email. The engine does the rest; this pins only that the ticket names them.
  */
 
 import { MingoUserError } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
@@ -51,7 +51,7 @@ vi.mock('../email/use-email-reply-publisher', () => ({
 
 let container: HTMLDivElement;
 let root: Root;
-const onApprovalAnswered = vi.fn();
+const onTicketChanged = vi.fn();
 
 const EMAIL_ROUTE = { mailboxId: 'mailbox-2' };
 
@@ -70,7 +70,7 @@ function Probe({ dialogId, isDirectMode, email, byEmail = false }: ProbeProps) {
     assistantName: 'Fae',
     baselineModel: { provider: 'Claude', modelName: 'claude-sonnet', displayName: 'Sonnet' },
     modelsByProvider: undefined,
-    onApprovalAnswered,
+    onTicketChanged,
     email: { enabled: email, ticketId: 'ticket-1', replyRoute: byEmail ? EMAIL_ROUTE : null },
   });
   useEffect(() => {
@@ -144,7 +144,77 @@ describe('useTicketClientChat: the engine config', () => {
     await transport.reject?.('request-2');
     expect(service.resolveApprovalRequest).toHaveBeenNthCalledWith(1, 'request-1', true);
     expect(service.resolveApprovalRequest).toHaveBeenNthCalledWith(2, 'request-2', false);
-    expect(onApprovalAnswered).toHaveBeenCalledTimes(2);
+    expect(onTicketChanged).toHaveBeenCalledTimes(2);
+  });
+
+  it('refreshes the ticket on its own event, and reads the thread again where direct mode leaves the card out', () => {
+    vi.useFakeTimers();
+    try {
+      render('dialog-1', true);
+      config().observers?.onTicketEvent?.({ kind: 'REOPENED' });
+      vi.runAllTimers();
+      expect(onTicketChanged).toHaveBeenCalledTimes(2);
+      expect(reloadHistory).toHaveBeenCalledTimes(1);
+
+      render('dialog-1', false);
+      config().observers?.onTicketEvent?.({ kind: 'RESOLVED' });
+      vi.runAllTimers();
+      expect(onTicketChanged).toHaveBeenCalledTimes(4);
+      expect(reloadHistory).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  describe('a chat message sent around a read of the first page, which may lack it', () => {
+    const emptyPage = { ok: true, status: 200, data: { data: { messages: null } } };
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      useFeatureFlagsStore.getState().setFlags([]);
+      render('dialog-1', true, true);
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+      useFeatureFlagsStore.getState().reset();
+    });
+
+    const readPage = (cursor?: string) => config().history?.fetchDialogMessages?.({ dialogId: 'dialog-1', cursor });
+    const send = () => liveTail().publish('hello', { dialogId: 'dialog-1' });
+
+    it('reads the thread again when the page was being read as the message went out', async () => {
+      vi.spyOn(apiClient, 'post').mockResolvedValue(emptyPage);
+      const page = readPage();
+      await send();
+      await vi.runAllTimersAsync();
+      await page;
+      expect(reloadHistory).toHaveBeenCalledTimes(1);
+    });
+
+    it('reads the thread again when the page read started before the message was stored', async () => {
+      vi.spyOn(apiClient, 'post').mockResolvedValue(emptyPage);
+      let store = () => {};
+      service.sendMessage.mockReturnValueOnce(new Promise<void>(resolve => (store = resolve)));
+      const sent = send();
+      await readPage();
+      store();
+      await sent;
+      await vi.runAllTimersAsync();
+      expect(reloadHistory).toHaveBeenCalledTimes(1);
+    });
+
+    it('reads nothing more after a page that was done before it, or for an older page', async () => {
+      vi.spyOn(apiClient, 'post').mockResolvedValue(emptyPage);
+      await readPage();
+      const older = readPage('older');
+      await send();
+      await older;
+      await vi.runAllTimersAsync();
+      expect(reloadHistory).not.toHaveBeenCalled();
+      expect(onTicketChanged).not.toHaveBeenCalled();
+    });
   });
 
   it('sends by email while the composer is on Reply by Email, and takes back a refused reply', async () => {

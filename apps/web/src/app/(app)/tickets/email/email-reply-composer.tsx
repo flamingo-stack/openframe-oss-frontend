@@ -10,8 +10,8 @@ type ChatInputProps = ComponentProps<typeof ChatInput>;
 interface EmailReplyComposerProps extends Pick<ChatInputProps, 'appearance' | 'onSend' | 'sending' | 'maxLength'> {
   /** The reply line: its channels (null while the email side is read), the one in use and the switch. */
   reply: ReplyComposerState;
-  /** The ticket itself is still read. */
-  loading: boolean;
+  /** No reply can go now: the ticket is still read, or it was closed over a draft. */
+  locked: boolean;
 }
 
 /**
@@ -19,14 +19,7 @@ interface EmailReplyComposerProps extends Pick<ChatInputProps, 'appearance' | 'o
  * the switch between email and chat, over the input, in one frame. The send goes the way the line says (the client
  * chat's transport reads it). A reply that can reach no one locks it, and so does one not known yet.
  */
-export function EmailReplyComposer({
-  reply,
-  loading,
-  appearance,
-  onSend,
-  sending,
-  maxLength,
-}: EmailReplyComposerProps) {
+export function EmailReplyComposer({ reply, locked, appearance, onSend, sending, maxLength }: EmailReplyComposerProps) {
   const { channels, channel } = reply;
   const reachable = !!channels?.[channel].available;
   return (
@@ -35,7 +28,7 @@ export function EmailReplyComposer({
       <ChatInput
         appearance={appearance}
         placeholder="Write your reply..."
-        disabled={loading || !reachable}
+        disabled={locked || !reachable}
         disabledPlaceholder={channels && !reachable ? 'Replies are not available' : 'Write your reply...'}
         onSend={onSend}
         sending={sending}

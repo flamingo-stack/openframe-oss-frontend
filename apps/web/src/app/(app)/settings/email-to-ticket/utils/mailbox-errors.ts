@@ -41,7 +41,14 @@ export function mailboxUserErrorField(ref: mailboxErrors_userError$key): string 
   return readInlineData(mailboxErrorsUserErrorFragment, ref).field ?? null;
 }
 
-/** The sentence for a mutation that failed as a whole (a top-level GraphQL error, a network failure). */
+// What `src/lib/relay/environment.ts` throws when the answer was not one of the API's (the gateway's firewall, a 5xx) or
+// none came in time.
+const TRANSPORT_FAILURE = /^Relay fetch (failed|timed out)/;
+
+/** The sentence for a request that failed as a whole (a top-level GraphQL error, a network failure). */
 export function mailboxRequestErrorMessage(error: unknown): string {
+  if (error instanceof Error && TRANSPORT_FAILURE.test(error.message)) {
+    return 'The request did not go through. Try again in a moment; if it keeps failing, contact support.';
+  }
   return getRelayErrorMessage(error, 'Try again in a moment.');
 }

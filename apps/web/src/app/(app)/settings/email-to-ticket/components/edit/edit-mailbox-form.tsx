@@ -4,9 +4,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { graphql, useFragment } from 'react-relay';
-import type { editMailboxForm_blockList$key } from '@/__generated__/editMailboxForm_blockList.graphql';
 import type { editMailboxForm_mailbox$key } from '@/__generated__/editMailboxForm_mailbox.graphql';
-import { blockListRowsOf } from '../../utils/block-list-rows';
+import { blockListRowsOf, type StoredBlockListEntry } from '../../utils/block-list-rows';
 import { BlockListFields } from '../form/block-list-fields';
 import {
   EMPTY_MAILBOX_SETTINGS,
@@ -29,22 +28,10 @@ const editMailboxFormFragment = graphql`
   }
 `;
 
-// The stored Block list (contract part D, newest first): the first 100, the most one page holds. Entries past them are
-// not shown here and a save leaves them as they are.
-const editMailboxFormBlockListFragment = graphql`
-  fragment editMailboxForm_blockList on EmailBlockListEntryConnection {
-    edges {
-      node {
-        id
-        value
-      }
-    }
-  }
-`;
-
 interface EditMailboxFormProps {
   mailbox: editMailboxForm_mailbox$key | null;
-  blockList: editMailboxForm_blockList$key | null;
+  /** The whole stored Block list, newest first (contract part D). */
+  storedEntries: readonly StoredBlockListEntry[];
 }
 
 /**
@@ -52,11 +39,9 @@ interface EditMailboxFormProps {
  * With no mailbox (the record is still being read, or the page is on its way elsewhere) it is the same form, locked:
  * nothing fetches and nothing submits.
  */
-export function EditMailboxForm({ mailbox, blockList }: EditMailboxFormProps) {
+export function EditMailboxForm({ mailbox, storedEntries }: EditMailboxFormProps) {
   const data = useFragment(editMailboxFormFragment, mailbox);
-  const blockListData = useFragment(editMailboxFormBlockListFragment, blockList);
   const stored = data ? toStoredDefaults(data) : null;
-  const storedEntries = blockListData?.edges.map(({ node }) => ({ id: node.id, value: node.value })) ?? [];
   const form = useForm<MailboxSettingsFormData>({
     resolver: zodResolver(mailboxSettingsSchema),
     defaultValues: stored ? { ...stored.values, blockList: blockListRowsOf(storedEntries) } : EMPTY_MAILBOX_SETTINGS,
