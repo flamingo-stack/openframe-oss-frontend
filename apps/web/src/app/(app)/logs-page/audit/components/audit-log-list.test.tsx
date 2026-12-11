@@ -413,17 +413,35 @@ describe('the audit list', () => {
     expect(urlParams().get('auditTo')).toBe('2026-12-31');
   });
 
-  it('reads a custom range from the link with no day in the last 92 days as the default window, with no chip', async () => {
-    openAt('?auditTime=custom&auditFrom=2026-01-01&auditTo=2026-02-01');
+  it.each([
+    ['no day in the last 92 days', '?auditTime=custom&auditFrom=2026-01-01&auditTo=2026-02-01'],
+    ['only an end day', '?auditTime=custom&auditTo=2026-12-05'],
+    ['days that are no dates', '?auditTime=custom&auditFrom=2026-02-30&auditTo=abc'],
+  ])('reads a custom range from the link with %s as the default window, with no chip', async (_case, link) => {
+    openAt(link);
     await render(<AuditLogList />);
 
     expect(reads()).toHaveLength(1);
     expect(Date.parse(String(filterOf(reads()[0])?.occurredFrom))).toBe(ANCHOR - 92 * DAY);
     expect(filterOf(reads()[0])).not.toHaveProperty('occurredTo');
     expect(container.textContent).not.toContain('Time:');
+    expect(container.textContent).not.toContain('Select dates');
     expect(button('Clear all')).toBeUndefined();
     expect(container.querySelector('[aria-label="Time"]')?.textContent).toBe('Last 92 days');
     expect(captured.picker).toBeUndefined();
+    expect(urlParams().get('auditTime')).toBe('custom');
+  });
+
+  it('keeps Custom range with an empty date field while no day is picked yet, the list on the last 92 days', async () => {
+    openAt('?auditTime=custom');
+    await render(<AuditLogList />);
+
+    expect(reads()).toHaveLength(1);
+    expect(Date.parse(String(filterOf(reads()[0])?.occurredFrom))).toBe(ANCHOR - 92 * DAY);
+    expect(container.querySelector('[aria-label="Time"]')?.textContent).toBe('Custom range');
+    expect(container.textContent).toContain('Select dates');
+    expect(container.textContent).not.toContain('Time:');
+    expect(button('Clear all')).toBeUndefined();
   });
 
   it('moves the window on Refresh and, on a later page, reads the first page once', async () => {

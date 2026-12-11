@@ -149,14 +149,17 @@ export interface AuditTimeWindow {
 /**
  * The URL's time choice and its custom range, held to the days the picker offers ({@link auditPickerBounds}): a link may
  * carry any days, so a start before the first of them reads as the first, an end after today as today. A range with no
- * day left in them (all older, all ahead, or its start after its end) reads as the default window. The Time control,
- * the chip and the request all read this, so they show and send the same days; the URL is left as it is.
+ * day left in them (all older, all ahead, or its start after its end) reads as the default window, and so does one
+ * with no start day that reads (only an end, or days that are no dates). A custom range with no days at all is the one
+ * the Time control writes before a day is picked: it stays custom, with no range. The Time control, the chip and the
+ * request all read this, so they show and send the same days; the URL is left as it is.
  */
 export function auditTimeWindow(params: Pick<AuditParams, 'time' | 'from' | 'to'>, anchorMs: number): AuditTimeWindow {
   const time = auditTimeFrom(params.time);
   if (time !== 'custom') return { time, customRange: undefined };
+  if (!params.from && !params.to) return { time, customRange: undefined };
   const picked = dateRangeFromParams(params.from, params.to);
-  if (!picked?.from) return { time, customRange: picked };
+  if (!picked?.from) return { time: DEFAULT_AUDIT_TIME, customRange: undefined };
   const { fromDate, toDate } = auditPickerBounds(anchorMs);
   const lastDay = startOfDay(toDate);
   const from = max([picked.from, fromDate]);
