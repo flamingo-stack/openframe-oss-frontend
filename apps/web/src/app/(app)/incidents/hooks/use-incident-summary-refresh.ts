@@ -25,16 +25,26 @@ export interface SummaryRefreshTarget {
 
 type SummaryState = IncidentMingoSummaryQueryType['response']['insight']['mingoSummary'];
 
+interface SummarySnapshot {
+  /** Status and generation time. Not the text: the overdue notice is added on read and changes without a new summary. */
+  generation: string;
+  pending: boolean;
+}
+
 interface TransitionRefresh {
   request: SummaryRefreshRequest;
-  /** The summary's generation when the status changed; the watch ends once a read brings another. */
-  generation: string;
+  /** The stored summary when the first read after the change went out; the watch ends once a read brings another. */
+  baseline?: SummarySnapshot;
+  /** A read after the change succeeded, so a later failed read is not the change failing to update the summary. */
+  answered: boolean;
   watchUntil: number;
 }
 
-/** Status and generation time. Not the text: the overdue notice is added on read and changes without a new summary. */
-function generationOf(state: SummaryState): string {
-  return state ? `${state.status}|${state.summary?.generatedAt ?? ''}` : '';
+function snapshotOf(state: SummaryState): SummarySnapshot {
+  return {
+    generation: state ? `${state.status}|${state.summary?.generatedAt ?? ''}` : '',
+    pending: state?.status === IncidentMingoSummaryStatus.PENDING,
+  };
 }
 
 function nextRefreshDelay(
@@ -51,8 +61,9 @@ function nextRefreshDelay(
 /**
  * Keeps the summary read while it is PENDING and after a status change; true when a read owed to that change failed.
  * The backend queues the new summary on a later scheduler pass, so the first reads after a status change can still
- * return the old READY summary: the watch ends when a read started after the change brings PENDING or another
- * generation, or when its window passes without one.
+ * return the old READY summary: the watch ends when a read brings PENDING or another generation, or when its window
+ * passes without one. A summary already PENDING at the change starts the watch again from the result it brings. Watch
+ * reads go out in a hidden tab too: the window bounds them, and nothing reads on return.
  */
 export function useIncidentSummaryRefresh(
   query: GraphQLTaggedNode,
@@ -75,7 +86,7 @@ export function useIncidentSummaryRefresh(
     if (newTransition) {
       activeTransitionRefresh.current = {
         request: requestForIncident,
-        generation: generationOf(storedSummary()),
+        answered: false,
         watchUntil: lastRefreshAt + TRANSITION_WATCH_WINDOW_MS,
       };
     }
@@ -94,12 +105,17 @@ export function useIncidentSummaryRefresh(
       return stored?.insight?.mingoSummary;
     }
 
-    function endWatchOnNewGeneration(state: SummaryState) {
-      if (!transitionRefresh) return;
-      if (
-        state?.status === IncidentMingoSummaryStatus.PENDING ||
-        generationOf(state) !== transitionRefresh.generation
-      ) {
+    // Ends the watch on PENDING or another generation. A summary already being generated at the change can finish
+    // before the backend queues the one for the change, so its result starts the watch again instead of ending it.
+    function followChange(state: SummaryState) {
+      const baseline = transitionRefresh?.baseline;
+      if (!transitionRefresh || !baseline) return;
+      const read = snapshotOf(state);
+      if (baseline.pending) {
+        if (read.pending) return;
+        transitionRefresh.baseline = read;
+        transitionRefresh.watchUntil = Date.now() + TRANSITION_WATCH_WINDOW_MS;
+      } else if (read.pending || read.generation !== baseline.generation) {
         transitionRefresh.watchUntil = 0;
       }
     }
@@ -125,25 +141,27 @@ export function useIncidentSummaryRefresh(
       timer = undefined;
     }
 
-    // Only the read owed to the transition can fail it: a later pending poll that errors keeps "Updating summary…".
+    // Only the watch's reads can fail the change, and only until one of them succeeds: a pending poll or a later
+    // watch read that errors leaves the card as it was.
     function finishRefresh(completed: boolean, owedToTransition: boolean) {
       request = undefined;
       if (transitionRefresh) {
         if (completed) {
+          transitionRefresh.answered = true;
           setFailedRefresh(undefined);
-        } else if (owedToTransition) {
+        } else if (owedToTransition && !transitionRefresh.answered) {
           setFailedRefresh(transitionRefresh.request);
         }
       }
       scheduleRefresh();
     }
 
-    function refresh(afterTransition = false) {
+    function refresh() {
       clearRefreshTimer();
       const refreshingAfterTransition = needsTransitionRefresh();
       if (stopped || request || (!pending && !refreshingAfterTransition)) return;
       if (
-        (!afterTransition && document.visibilityState === 'hidden') ||
+        (!refreshingAfterTransition && document.visibilityState === 'hidden') ||
         !sessionPollsAllowed() ||
         // Relay coalesces identical reads, so a status-triggered refresh waits for the earlier read to finish.
         (refreshingAfterTransition && environment.isRequestActive(requestIdentifier))
@@ -152,15 +170,16 @@ export function useIncidentSummaryRefresh(
         return;
       }
       lastRefreshAt = Date.now();
+      if (refreshingAfterTransition && transitionRefresh && !transitionRefresh.baseline) {
+        transitionRefresh.baseline = snapshotOf(storedSummary());
+      }
       fetchQuery<IncidentMingoSummaryQueryType>(environment, query, variables, {
         fetchPolicy: 'network-only',
       }).subscribe({
         start: subscription => {
           request = subscription;
         },
-        next: response => {
-          if (refreshingAfterTransition) endWatchOnNewGeneration(response.insight.mingoSummary);
-        },
+        next: response => followChange(response.insight.mingoSummary),
         complete: () => finishRefresh(true, refreshingAfterTransition),
         error: () => finishRefresh(false, refreshingAfterTransition),
       });
@@ -180,7 +199,7 @@ export function useIncidentSummaryRefresh(
       }
     }
 
-    if (needsTransitionRefresh()) refresh(newTransition);
+    if (needsTransitionRefresh()) refresh();
     else scheduleRefresh();
     if (pending) {
       document.addEventListener('visibilitychange', refreshOnReturn);
