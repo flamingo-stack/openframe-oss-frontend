@@ -54,11 +54,23 @@ export interface ContextRef {
   id: string;
 }
 
+/**
+ * The detail page an open view was set on: its path (no trailing slash) and its `?id=`. A chat page
+ * finds the record of the page it was opened from by it (`openerView`), whatever tab or filter that
+ * page showed then.
+ */
+export interface ViewPage {
+  path: string;
+  id: string | null;
+}
+
 /** A context ref enriched with display metadata (label + optional secondary
  *  line). Persisted in the recent-views store and rendered in the dev window. */
 export interface ContextRefWithLabel extends ContextRef {
   label: string;
   description?: string;
+  /** The page it was the open view of (`useTrackOpenView`); never sent. */
+  page?: ViewPage;
 }
 
 /** Limits from the spec. */
