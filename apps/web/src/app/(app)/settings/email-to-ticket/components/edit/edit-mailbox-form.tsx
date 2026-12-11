@@ -32,19 +32,15 @@ const editMailboxFormFragment = graphql`
   }
 `;
 
-/** The most entries one page holds (the API caps `first`), as the fragment's own `first`. */
-const BLOCK_LIST_PAGE_SIZE = 100;
+/** The most entries one page holds (the API caps `first`): the view's query reads the first page with it. */
+export const EDIT_BLOCK_LIST_PAGE_SIZE = 100;
 
 // The stored Block list, newest first (contract part D). It pages by entry id, so what a save adds comes before the
 // pages not read yet, and what it removes moves none of them: the connection only ever grows at its end.
 const editMailboxFormBlockListFragment = graphql`
   fragment editMailboxForm_query on Query
   @refetchable(queryName: "editMailboxFormBlockListPaginationQuery")
-  @argumentDefinitions(
-    mailboxId: { type: "ID!" }
-    first: { type: "Int", defaultValue: 100 }
-    after: { type: "String" }
-  ) {
+  @argumentDefinitions(mailboxId: { type: "ID!" }, first: { type: "Int!" }, after: { type: "String" }) {
     emailBlockList(mailboxId: $mailboxId, first: $first, after: $after)
       @connection(key: "editMailboxForm_emailBlockList") {
       edges {
@@ -92,7 +88,7 @@ export function EditMailboxForm({ mailbox, blockList }: EditMailboxFormProps) {
   const { save, busy } = useSaveMailbox({ mailboxId: data?.id ?? null, form, storedEntries });
   const locked = !data || busy;
   const loadMoreEntries = () => {
-    loadNext(BLOCK_LIST_PAGE_SIZE, {
+    loadNext(EDIT_BLOCK_LIST_PAGE_SIZE, {
       onComplete: error => {
         if (!error) return;
         toast({
