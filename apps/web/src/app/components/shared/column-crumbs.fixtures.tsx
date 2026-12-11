@@ -20,7 +20,9 @@ export interface CrumbsRead {
 }
 
 const PROBE = 'column-crumbs';
-const LEAVE = 'column-crumbs-leave';
+
+/** The `onLeave` each probe holds, by its element: what a crumb runs before it leaves the page. */
+const leaves = new WeakMap<Element, (() => void) | undefined>();
 
 function CrumbsProbe() {
   const crumbs = useColumnCrumbs();
@@ -31,10 +33,14 @@ function CrumbsProbe() {
     parents: [...crumbs.parents],
   };
   return (
-    <>
-      <output data-testid={PROBE}>{JSON.stringify(read)}</output>
-      <button type="button" data-testid={LEAVE} onClick={() => crumbs.onLeave?.()} />
-    </>
+    <output
+      data-testid={PROBE}
+      ref={element => {
+        if (element) leaves.set(element, crumbs.onLeave);
+      }}
+    >
+      {JSON.stringify(read)}
+    </output>
   );
 }
 
@@ -56,7 +62,7 @@ export function readCrumbs(container: ParentNode = document): CrumbsRead | null 
 
 /** What a crumb runs before it takes the user off the page (the page's `onLeave`). */
 export function leaveByCrumb(container: ParentNode = document): void {
-  const button = container.querySelector<HTMLButtonElement>(`[data-testid="${LEAVE}"]`);
-  if (!button) throw new Error('The page handed the header no crumbs');
-  act(() => button.click());
+  const probe = container.querySelector(`[data-testid="${PROBE}"]`);
+  if (!probe) throw new Error('The page handed the header no crumbs');
+  act(() => leaves.get(probe)?.());
 }

@@ -14,7 +14,6 @@ import {
   SelectValue,
   Textarea,
 } from '@flamingo-stack/openframe-frontend-core';
-import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -29,6 +28,7 @@ import type { Device } from '../../../devices/types/device.types';
 import { getFleetHostId } from '../../../devices/utils/device-action-utils';
 import { ScriptEditor } from '../../../scripts/shared/components/script-editor';
 import { TestQuerySection } from '../../components/test-query-section';
+import { useEditRecordColumnParents } from '../../hooks/use-edit-record-column-parents';
 import { useQueries } from '../../hooks/use-queries';
 import { usePolicyDevices } from '../../policy/hooks/use-policy-devices';
 import { useQueryDetails } from '../hooks/use-query-details';
@@ -176,18 +176,7 @@ export function EditQueryPage({ queryId }: EditQueryPageProps) {
 
   const queryRoute = isExistingQuery && numericId ? routes.monitoring.query(numericId) : null;
   const handleBack = useSafeBack(queryRoute ?? routes.monitoring.root({ tab: 'queries' }));
-  // The header's breadcrumbs on Edit: <section> / <query> / Edit (the page's title is the query's name, so the
-  // crumb is named "Edit" instead of repeating it); a bar while the query is read. New has no level.
-  useColumnParents(
-    !queryRoute
-      ? []
-      : isLoadingQuery
-        ? [{ label: '', href: queryRoute, loading: true }]
-        : queryDetails
-          ? [{ label: queryDetails.name, href: queryRoute }]
-          : [],
-    { current: queryRoute ? 'Edit' : undefined },
-  );
+  useEditRecordColumnParents(queryRoute, queryDetails, isLoadingQuery);
 
   const onSubmit = useCallback(
     (data: QueryFormData) => {

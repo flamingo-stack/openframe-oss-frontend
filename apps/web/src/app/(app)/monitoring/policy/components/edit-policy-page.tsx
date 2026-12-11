@@ -2,7 +2,6 @@
 'use no memo';
 
 import { Input, Label, LoadError, NotFoundError, PageLayout, Textarea } from '@flamingo-stack/openframe-frontend-core';
-import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -17,6 +16,7 @@ import type { Device } from '../../../devices/types/device.types';
 import { getFleetHostId } from '../../../devices/utils/device-action-utils';
 import { ScriptEditor } from '../../../scripts/shared/components/script-editor';
 import { TestQuerySection } from '../../components/test-query-section';
+import { useEditRecordColumnParents } from '../../hooks/use-edit-record-column-parents';
 import { usePolicies } from '../../hooks/use-policies';
 import { usePolicyDetails } from '../hooks/use-policy-details';
 import { usePolicyDevices } from '../hooks/use-policy-devices';
@@ -130,18 +130,7 @@ export function EditPolicyPage({ policyId }: EditPolicyPageProps) {
 
   const policyRoute = isExistingPolicy && numericId ? routes.monitoring.policy(numericId) : null;
   const handleBack = useSafeBack(policyRoute ?? routes.monitoring.root({ tab: 'policies' }));
-  // The header's breadcrumbs on Edit: <section> / <policy> / Edit (the page's title is the policy's name, so the
-  // crumb is named "Edit" instead of repeating it); a bar while the policy is read. New has no level.
-  useColumnParents(
-    !policyRoute
-      ? []
-      : isLoadingPolicy
-        ? [{ label: '', href: policyRoute, loading: true }]
-        : policyDetails
-          ? [{ label: policyDetails.name, href: policyRoute }]
-          : [],
-    { current: policyRoute ? 'Edit' : undefined },
-  );
+  useEditRecordColumnParents(policyRoute, policyDetails, isLoadingPolicy);
 
   const onSubmit = useCallback(
     (data: PolicyFormData) => {

@@ -2,34 +2,30 @@
 
 import {
   AppColumnHeader,
-  type AppColumnHeaderCrumbs,
   type AppLayoutWorkAreaMode,
   ColumnBackSlot,
-  type ColumnCrumbs,
-  useColumnCrumbs,
 } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { previewFadeMask } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useMdUp } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { ManhattanStartWork } from '@/app/(app)/mingo/home/manhattan-start-work';
 import { useMingoChat, useMingoChatThreadOnScreen } from '@/app/(app)/mingo/providers/mingo-chat-provider';
 import { useChatPageNodeStore } from '@/app/components/mingo-shell/chat-page-node-store';
-import { type ComposerRoute, composerRouteOf, isSheetRoute } from '@/app/components/mingo-shell/mingo-dock-route';
+import { composerRouteOf, isSheetRoute } from '@/app/components/mingo-shell/mingo-dock-route';
 import { useMingoSheetStore } from '@/app/components/mingo-shell/mingo-sheet-store';
-import { navModuleOf, navModulePath, navModuleSectionedLabel } from '@/lib/navigation-config';
 import {
   MANHATTAN_CHAT_CLOSED_SEED_ATTRIBUTE,
   readManhattanChatClosed,
   writeManhattanChatClosed,
 } from '@/lib/navigation-sidebar-state';
-import { routes, withMingoDialog } from '@/lib/routes';
-import { crumbClick } from './crumb-click';
+import { withMingoDialog } from '@/lib/routes';
 import { effectiveModeOf, useManhattanCentreStore, workAreaModeOf } from './manhattan-centre-store';
 import { ManhattanComposerPortal, ManhattanComposerSlot } from './manhattan-composer-host';
 import { ManhattanDockContext } from './manhattan-dock-context';
+import { ManhattanPageHeader } from './manhattan-page-header';
 import { MANHATTAN_COMPACT_BELOW } from './use-manhattan-squeeze';
 
 /** What the Manhattan v2 centre hands `AppLayout` (`chatColumn`, `workAreaMode`, `pageHeader`, the dock). */
@@ -380,7 +376,10 @@ function ManhattanChatColumn({
           data-testid="manhattan-start-work-column"
           className={cn('flex min-h-0 flex-1 flex-col', !startWork && 'hidden')}
         >
-          <AppColumnHeader title="Start Work" onClose={onCloseStartWork} closeLabel="Close Start Work" />
+          <AppColumnHeader
+            title="Start Work"
+            buttons={{ close: { onClick: onCloseStartWork, label: 'Close Start Work' } }}
+          />
           <div
             data-testid="manhattan-start-work-scroller"
             className="min-h-0 flex-1 overflow-y-auto"
@@ -444,143 +443,4 @@ function useElementHeight(element: HTMLElement | null): number {
 function ThreadOnScreen() {
   useMingoChatThreadOnScreen();
   return null;
-}
-
-/**
- * The title of a page the navigation has no entry for (reached from Start Work, the chat
- * history's ⋯ or a notification). Path prefixes, compared as the sidebar's active checks are.
- */
-const PAGES_OUTSIDE_NAV: ReadonlyArray<{ prefix: string; title: string }> = [
-  { prefix: routes.mingo.archive, title: 'Chat Archive' },
-  { prefix: routes.approvals, title: 'Needs approval' },
-  { prefix: routes.notifications(), title: 'Notifications' },
-];
-
-/** The first crumb of a page: its module (or its page outside the navigation), and where that leads. */
-function sectionOf(pathname: string | null): { label: string; href: string } | null {
-  if (!pathname) return null;
-  const moduleId = navModuleOf(pathname);
-  if (moduleId) return { label: navModuleSectionedLabel(moduleId), href: navModulePath(moduleId) };
-  const page = PAGES_OUTSIDE_NAV.find(entry => pathname.startsWith(entry.prefix));
-  return page ? { label: page.title, href: page.prefix } : null;
-}
-
-/**
- * The page header's breadcrumbs (CU-17tkuw6dnq7): a section's main page (no Back) its section's name alone; a page
- * with a Back, the section, the levels the page passes (`useColumnParents`), then its own title. Each crumb goes back
- * in history to its page when that page is the one right behind (`crumbClick`), else opens it. `null` for a page
- * with a Back and no title: the header keeps the section's name and the Back.
- */
-function pageCrumbsOf(
-  section: { label: string; href: string } | null,
-  page: ColumnCrumbs | null,
-): AppColumnHeaderCrumbs | null {
-  if (!page) return { parents: [], current: section?.label ?? '' };
-  if (!page.title && !page.titleLoading) return null;
-  const levels = section ? [section, ...page.parents] : page.parents;
-  return {
-    parents: levels.map(level => ({ ...level, onClick: crumbClick(level.href, page.onLeave) })),
-    current: page.title ?? '',
-    currentLoading: page.titleLoading,
-  };
-}
-
-interface ManhattanPageHeaderProps {
-  route: ComposerRoute;
-  pathname: string | null;
-  /** The window fits two columns: Start Work's title and the layout and close buttons are drawn. */
-  twoColumns: boolean;
-  mode: AppLayoutWorkAreaMode;
-  openDialogId: string | null;
-  /** The session has a chat to bring back beside the page (not behind the paywall). */
-  canShowChat: boolean;
-  onFullScreen: () => void;
-  onRestoreSplit: () => void;
-  /** "Close page" with a chat waiting behind: it no longer waits (`chatView` back to `split` once its page is up). */
-  onShowChat: () => void;
-}
-
-/**
- * The page column's header (plan matrix H): Start Work's title alone; on a page its
- * breadcrumbs (its module's name, the levels above it and its title, CU-17tkuw6dnq7), then in split "Full screen" (the chat waits behind the page) and
- * "Close page" (the chat alone, on its page), alone (the user's full screen or closed chat)
- * "Show the chat beside the page" — the chat, or Start Work with none open — and "Close page"
- * (that chat on its page; Start Work when no chat is open). A chat's own page draws none: the
- * chat's header is its header. Closing a page ends it, a remote session with it (CU-17tkuw66n0m).
- */
-/**
- * What of the page header needs a window wide enough for two rails and the centre
- * (`MANHATTAN_COMPACT_BELOW`, 912px): Start Work's title, and on a page the layout and close
- * buttons (there is no second column to go full screen over or close back to). Below it the
- * breadcrumbs stay, under the phone or compact top bar (CU-17tkuw6dnq7). The centre drops these
- * in JS too (`phone`, `oneColumn`), but those read the window only once the page has hydrated:
- * the server's markup, and the first paint with it, would show them on a phone and then take them
- * away. Hidden in CSS, the first paint is right. `max-[911px]`, not `max-[912px]`: Tailwind's
- * `max-[N]` is `max-width: N`, inclusive, and at exactly 912px the window is wide enough for the
- * two columns.
- */
-const PAGE_HEADER_WINDOW_CLASS = 'max-[911px]:hidden';
-
-function ManhattanPageHeader({
-  route,
-  pathname,
-  twoColumns,
-  mode,
-  openDialogId,
-  canShowChat,
-  onFullScreen,
-  onRestoreSplit,
-  onShowChat,
-}: ManhattanPageHeaderProps) {
-  const router = useRouter();
-  // The page's Back, title and levels, handed over by its title (`ColumnBackSlot` above): the
-  // breadcrumbs, and the Back's own handler where the page has no title (CU-17tkuw6dnq7).
-  const page = useColumnCrumbs();
-  if (route === 'chat') return null;
-  if (route === 'home') {
-    return twoColumns ? <AppColumnHeader title="Start Work" className={PAGE_HEADER_WINDOW_CLASS} /> : null;
-  }
-  const section = sectionOf(pathname);
-  const crumbs = pageCrumbsOf(section, page) ?? undefined;
-  // The open chat alone, on its page, whether it sits beside the page or waits behind it
-  // (page full screen); Start Work only when no chat is open.
-  // The chat comes forward: the next page shows it beside, as after closing from split.
-  const closePage = () => {
-    if (!openDialogId) {
-      router.push(routes.mingo.home);
-      return;
-    }
-    if (mode !== 'split') onShowChat();
-    router.push(routes.mingo.chat(openDialogId));
-  };
-  // The breadcrumbs start where a section's title does, 24px in (16px on a phone): no Back cell before them
-  // (CU-17tkuw6dnq7). The layout and close buttons only where the window fits two columns, hidden in CSS too so the
-  // first paint is right.
-  const shared = {
-    title: section?.label ?? '',
-    crumbs,
-    back: crumbs ? null : page?.back,
-    buttonCellClassName: PAGE_HEADER_WINDOW_CLASS,
-    onClose: twoColumns ? closePage : undefined,
-    closeLabel: 'Close page',
-  };
-  if (mode === 'split') {
-    return (
-      <AppColumnHeader
-        {...shared}
-        layoutAction={twoColumns ? 'fullscreen' : undefined}
-        layoutActionLabel="Full screen page"
-        onLayoutAction={onFullScreen}
-      />
-    );
-  }
-  return (
-    <AppColumnHeader
-      {...shared}
-      // The chat (or Start Work) comes back beside the page, with or without an open chat.
-      layoutAction={twoColumns && canShowChat ? 'restore-split' : undefined}
-      layoutActionLabel="Show the chat beside the page"
-      onLayoutAction={onRestoreSplit}
-    />
-  );
 }
