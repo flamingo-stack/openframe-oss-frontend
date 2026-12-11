@@ -176,7 +176,7 @@ describe('OutdatedClientBanner', () => {
     expect(toast).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'Secret unavailable', description: 'Registration secret could not be loaded' }),
     );
-    const retry = [...container.querySelectorAll('button')].find(b => b.textContent === 'Retry');
+    const retry = [...container.querySelectorAll('button')].find(b => b.textContent === 'Try Again');
     await act(async () => retry?.click());
     expect(refetch).toHaveBeenCalledTimes(1);
   });

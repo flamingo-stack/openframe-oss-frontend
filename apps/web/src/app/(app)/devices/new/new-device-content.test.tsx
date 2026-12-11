@@ -113,7 +113,7 @@ describe('NewDeviceContent install command', () => {
     expect(state.toast).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'Secret unavailable', description: 'Registration secret could not be loaded' }),
     );
-    await click('Retry');
+    await click('Try Again');
     expect(state.retrySecret).toHaveBeenCalledTimes(1);
   });
 });

@@ -332,7 +332,7 @@ describe('DeployDeviceStep', () => {
     expect(container.textContent).toContain('Registration secret could not be loaded.');
     act(() => button('Copy Command')?.click());
     expect(reads.copy).not.toHaveBeenCalled();
-    act(() => button('Retry')?.click());
+    act(() => button('Try Again')?.click());
     expect(reads.retrySecret).toHaveBeenCalledTimes(1);
   });
 

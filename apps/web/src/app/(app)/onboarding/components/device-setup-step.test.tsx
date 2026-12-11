@@ -89,7 +89,7 @@ describe('DeviceSetupStep install command', () => {
     expect(container.textContent).not.toContain('openframe-client install');
     expect(commandBox()).toBeUndefined();
     expect(container.textContent).toContain('Registration secret could not be loaded.');
-    const retry = [...container.querySelectorAll('button')].find(element => element.textContent === 'Retry');
+    const retry = [...container.querySelectorAll('button')].find(element => element.textContent === 'Try Again');
     act(() => retry?.click());
     expect(state.retrySecret).toHaveBeenCalledTimes(1);
   });
