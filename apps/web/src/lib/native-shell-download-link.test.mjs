@@ -20,6 +20,7 @@ globalThis.window = {
         return () => {};
       },
     },
+    webviewWindow: { getCurrentWebviewWindow: () => ({ label: 'main' }) },
   },
 };
 
