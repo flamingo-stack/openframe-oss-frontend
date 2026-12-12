@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { graphql, useFragment } from 'react-relay';
 import type { usePlanCheckout_query$key } from '@/__generated__/usePlanCheckout_query.graphql';
 import { OpenframeProduct } from '@/generated/schema-enums';
+import { browserCountry } from '@/lib/country-from-time-zone';
 import type { IsoCountryCode } from '@/lib/iso-countries';
 import { type AiTopUp, NO_TOP_UP, TOP_UP_PRESETS_USD, useAiTopUp } from '../ai-balance/use-ai-top-up';
 import { aiTokenPrice } from '../shared/ai-token-price';
@@ -113,10 +114,19 @@ export interface PlanCheckout {
   /**
    * The buyer's country (`CheckoutInput.billingCountry`), asked before Checkout:
    * it decides whether Stripe requires a tax ID and starts the address there.
-   * Nothing is chosen up front, and the checkout waits for it.
+   * It starts on the browser's country (`browserCountry`), shown in the field
+   * for the buyer to confirm or change; `null` when that says nothing, and then
+   * the checkout waits for one.
    */
   billingCountry: IsoCountryCode | null;
   setBillingCountry: (country: IsoCountryCode) => void;
+  /**
+   * How many times the button was pressed with no country: 0 until the first,
+   * then the field says what it is waiting for and takes the focus, again on
+   * every press after.
+   */
+  billingCountryPrompt: number;
+  promptBillingCountry: () => void;
   /** ADD/CANCEL diff, for an existing subscription. */
   packageUpdates: PackageUpdateInput[];
   /** The whole target plan, for a checkout. */
@@ -191,7 +201,9 @@ export function usePlanCheckout(query: usePlanCheckout_query$key | null): PlanCh
     allowNone: prepaidYear || !purchaseRequired,
   });
   const [autoTopUp, setAutoTopUp] = useState(false);
-  const [billingCountry, setBillingCountry] = useState<IsoCountryCode | null>(null);
+  // Only a starting point: a buyer whose bank is elsewhere changes it, and Stripe's page can change it again.
+  const [billingCountry, setBillingCountry] = useState<IsoCountryCode | null>(browserCountry);
+  const [billingCountryPrompt, setBillingCountryPrompt] = useState(0);
   const topUpUsd = topUp.amountUsd != null && topUp.amountUsd > 0 ? topUp.amountUsd : null;
 
   /**
@@ -232,6 +244,8 @@ export function usePlanCheckout(query: usePlanCheckout_query$key | null): PlanCh
     canAutoTopUp: topUp.amountUsd !== 0,
     billingCountry,
     setBillingCountry,
+    billingCountryPrompt,
+    promptBillingCountry: () => setBillingCountryPrompt(count => count + 1),
     packageUpdates: deviceUpdates?.packageUpdates ?? [],
     checkoutProducts: deviceUpdates?.checkout ? [deviceUpdates.checkout, ...otherProducts] : [],
     hasInvalidCustom: deviceUpdates != null && !deviceUpdates.valid,
