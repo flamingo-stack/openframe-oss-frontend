@@ -7,12 +7,16 @@ import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 import { useInsuranceReportMenu } from './incident-insurance-report-dialog';
 
 const requestBlob = vi.hoisted(() => vi.fn());
+const toast = vi.hoisted(() => vi.fn());
 const GROUP_ID = 'incident/one';
 const REPORT_PATH = '/api/v1/incidents/incident%2Fone/insurance-report';
 const SNAPSHOT_ID = '1'.repeat(64);
+const REPLACEMENT_SNAPSHOT_ID = '2'.repeat(64);
 const MENU_LABEL = 'Create Cyber Insurance Incident Report';
 const DOWNLOAD_LABEL = 'Download PDF';
+const RELOAD_LABEL = 'Reload preview';
 
+vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({ useToast: () => ({ toast }) }));
 vi.mock('@/lib/api-client', () => ({ apiClient: { requestBlob } }));
 vi.mock('@/lib/platform', () => ({ isMobileShell: () => false }));
 vi.mock('./incident-report-preview', () => ({ IncidentReportPreview: () => null }));
@@ -40,12 +44,12 @@ function ReportMenu({ onDownloaded }: { onDownloaded: (groupId: string) => void 
   );
 }
 
-function reportResponse() {
+function reportResponse(snapshotId = SNAPSHOT_ID) {
   return {
     ok: true,
     status: 200,
     data: new Blob(['%PDF-fixture'], { type: 'application/pdf' }),
-    headers: new Headers({ 'X-Incident-Report-Id': SNAPSHOT_ID }),
+    headers: new Headers({ 'X-Incident-Report-Id': snapshotId }),
   };
 }
 
@@ -53,6 +57,7 @@ let root: Root;
 let container: HTMLDivElement;
 let queryClient: QueryClient;
 const onDownloaded = vi.fn();
+const createObjectURL = vi.fn();
 
 function reportButton(label: string) {
   return [...container.querySelectorAll('button')].find(button => button.textContent?.trim() === label);
@@ -68,9 +73,23 @@ function setReportFlag(enabled: boolean) {
   act(() => useFeatureFlagsStore.getState().setFlags([{ name: INCIDENT_INSURANCE_PDF_FLAG, enabled }]));
 }
 
+async function openReportPreview() {
+  setReportFlag(true);
+  await clickReportButton(MENU_LABEL);
+  await vi.waitFor(() => expect(reportButton(DOWNLOAD_LABEL)?.disabled).toBe(false));
+}
+
 beforeEach(() => {
   requestBlob.mockReset();
+  toast.mockReset();
+  createObjectURL.mockReset();
   onDownloaded.mockClear();
+  vi.stubGlobal(
+    'URL',
+    class extends URL {
+      static createObjectURL = createObjectURL;
+    },
+  );
   useFeatureFlagsStore.getState().reset();
   queryClient = new QueryClient();
   container = document.createElement('div');
@@ -109,17 +128,8 @@ describe('incident insurance report flag', () => {
 
   it('cancels the pending download when the flag is disabled even if re-enabled before the response', async () => {
     const pending = Promise.withResolvers<ReturnType<typeof reportResponse>>();
-    const createObjectURL = vi.fn();
-    vi.stubGlobal(
-      'URL',
-      class extends URL {
-        static createObjectURL = createObjectURL;
-      },
-    );
     requestBlob.mockResolvedValueOnce(reportResponse()).mockReturnValueOnce(pending.promise);
-    setReportFlag(true);
-    await clickReportButton(MENU_LABEL);
-    await vi.waitFor(() => expect(reportButton(DOWNLOAD_LABEL)?.disabled).toBe(false));
+    await openReportPreview();
     await clickReportButton(DOWNLOAD_LABEL);
     expect(requestBlob).toHaveBeenLastCalledWith(`${REPORT_PATH}/${SNAPSHOT_ID}/download`, {
       method: 'POST',
@@ -142,5 +152,39 @@ describe('incident insurance report flag', () => {
     expect(onDownloaded).not.toHaveBeenCalled();
 
     expect(requestBlob).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('incident insurance report snapshot', () => {
+  it('lets the technician reload the preview when the snapshot has expired', async () => {
+    requestBlob
+      .mockResolvedValueOnce(reportResponse())
+      .mockResolvedValueOnce({ ok: false, status: 404 })
+      .mockResolvedValueOnce(reportResponse(REPLACEMENT_SNAPSHOT_ID));
+
+    await openReportPreview();
+    await clickReportButton(DOWNLOAD_LABEL);
+    await vi.waitFor(() => expect(reportButton(RELOAD_LABEL)).toBeDefined());
+    expect(reportButton(DOWNLOAD_LABEL)).toBeUndefined();
+    expect(createObjectURL).not.toHaveBeenCalled();
+
+    await clickReportButton(RELOAD_LABEL);
+    expect(requestBlob).toHaveBeenLastCalledWith(REPORT_PATH, expect.objectContaining({ method: 'GET' }));
+    await vi.waitFor(() => expect(reportButton(DOWNLOAD_LABEL)?.disabled).toBe(false));
+  });
+
+  it('reports a snapshot mismatch without saving the PDF', async () => {
+    requestBlob.mockResolvedValueOnce(reportResponse()).mockResolvedValueOnce(reportResponse(REPLACEMENT_SNAPSHOT_ID));
+
+    await openReportPreview();
+    await clickReportButton(DOWNLOAD_LABEL);
+
+    await vi.waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({ description: 'The server returned a different report snapshot.' }),
+      ),
+    );
+    expect(createObjectURL).not.toHaveBeenCalled();
+    expect(onDownloaded).not.toHaveBeenCalled();
   });
 });

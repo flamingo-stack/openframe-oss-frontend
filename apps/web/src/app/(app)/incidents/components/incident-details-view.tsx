@@ -26,7 +26,6 @@ import { INCIDENT_TRANSITION_ACTIONS } from '../utils/incident-labels';
 import { type Incident, type IncidentTransitionTable, transitionsFrom } from '../utils/incident-transform';
 import type { ActivityRefreshRequest } from './incident-activity';
 import { IncidentAssignedTickets } from './incident-assigned-tickets';
-import { IncidentAssignee } from './incident-assignee';
 import { IncidentDetailsTabs } from './incident-details-tabs';
 import { useInsuranceReportMenu } from './incident-insurance-report-dialog';
 import { IncidentMingoSummary } from './incident-mingo-summary';
@@ -223,19 +222,6 @@ function IncidentHeaderLoaded({
   );
 }
 
-type IncidentSummaryProps = IncidentDetailsViewProps & { onAssignmentChanged: (groupId: string) => void };
-
-function IncidentSummary(props: IncidentSummaryProps) {
-  if (useLoadingScope()) return <IncidentSummaryCard assigneeSlot={<IncidentAssignee />} />;
-  return <IncidentSummaryLive {...props} />;
-}
-
-function IncidentSummaryLive({ incidentId, onAssignmentChanged }: IncidentSummaryProps) {
-  const incident = useIncident(incidentId);
-  const assignee = <IncidentAssignee incident={incident} onAssignmentChanged={onAssignmentChanged} />;
-  return <IncidentSummaryCard incident={incident} assigneeSlot={assignee} />;
-}
-
 function IncidentMingoSummaryAction(props: IncidentDetailsViewProps) {
   return (
     <LoadingSuspense as="span" className="contents" status={false}>
@@ -320,11 +306,11 @@ export const IncidentDetailsView = memo(function IncidentDetailsViewImpl({ incid
       <IncidentDetailsFrame
         header={<IncidentHeaderView />}
         body={
-          <>
-            <IncidentSummaryCard assigneeSlot={<IncidentAssignee />} />
+          <IncidentDetailsTabs incidentId={incidentId}>
+            <IncidentSummaryCard incidentId={incidentId} onAssignmentChanged={refreshActivity} />
             <IncidentNotes incidentId={incidentId} />
             <IncidentQueryResults />
-          </>
+          </IncidentDetailsTabs>
         }
       />
     );
@@ -348,9 +334,7 @@ export const IncidentDetailsView = memo(function IncidentDetailsViewImpl({ incid
             refreshRequest={summaryRefresh}
             action={<IncidentMingoSummaryAction incidentId={incidentId} />}
           />
-          <LoadingSuspense label="Loading incident summary">
-            <IncidentSummary incidentId={incidentId} onAssignmentChanged={refreshActivity} />
-          </LoadingSuspense>
+          <IncidentSummaryCard incidentId={incidentId} onAssignmentChanged={refreshActivity} />
           <IncidentNotes incidentId={incidentId} />
           <IncidentAssignedTickets incidentId={incidentId} />
           <IncidentProfileDetails incidentId={incidentId} />

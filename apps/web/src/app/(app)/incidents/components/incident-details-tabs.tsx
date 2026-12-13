@@ -9,21 +9,32 @@ import {
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { ReactNode } from 'react';
-import { TAB_IDS } from '@/lib/routes';
 import { useIncident } from '../hooks/use-incident';
 import { type ActivityRefreshRequest, IncidentActivity } from './incident-activity';
 
-const [OVERVIEW_TAB, ACTIVITY_TAB] = TAB_IDS.incidentDetails;
+const OVERVIEW_TAB = 'overview';
+const ACTIVITY_TAB = 'what-was-done';
 
-function IncidentDetailsTabList({ incidentId }: { incidentId: string }) {
-  if (useLoadingScope()) return null;
-  return <IncidentDetailsTabListLive incidentId={incidentId} />;
+function IncidentDetailsRail({ incidentId }: { incidentId: string }) {
+  return (
+    <LoadingSuspense className="contents" status={false}>
+      <IncidentDetailsRailReader incidentId={incidentId} />
+    </LoadingSuspense>
+  );
 }
 
-function IncidentDetailsTabListLive({ incidentId }: { incidentId: string }) {
+function IncidentDetailsRailReader({ incidentId }: { incidentId: string }) {
+  if (useLoadingScope()) return <IncidentDetailsTabList />;
+  return <IncidentDetailsRailLive incidentId={incidentId} />;
+}
+
+function IncidentDetailsRailLive({ incidentId }: { incidentId: string }) {
   const { insightGroupId } = useIncident(incidentId);
   if (!insightGroupId) return null;
+  return <IncidentDetailsTabList />;
+}
 
+function IncidentDetailsTabList() {
   return (
     <TabsList aria-label="Incident details" variant="admin-rail">
       <TabsTrigger value={OVERVIEW_TAB} variant="admin-rail">
@@ -45,9 +56,7 @@ interface IncidentDetailsTabsProps {
 export function IncidentDetailsTabs({ incidentId, refreshRequest, children }: IncidentDetailsTabsProps) {
   return (
     <Tabs key={incidentId} defaultValue={OVERVIEW_TAB} className="flex flex-col gap-[var(--spacing-system-l)]">
-      <LoadingSuspense as="div" className="contents" status={false}>
-        <IncidentDetailsTabList incidentId={incidentId} />
-      </LoadingSuspense>
+      <IncidentDetailsRail incidentId={incidentId} />
       <TabsContent
         value={OVERVIEW_TAB}
         forceMount

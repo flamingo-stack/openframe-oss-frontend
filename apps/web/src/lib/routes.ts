@@ -84,7 +84,6 @@ export const TAB_IDS = {
   aiSettings: ['mingo', 'customer', 'guardrails', 'device-guardrails'],
   notifications: ['history'],
   incidents: ['current', 'snoozed', 'archived'],
-  incidentDetails: ['overview', 'what-was-done'],
   /** A directory user's page (`/users/details`). */
   userDetails: ['details', 'devices', 'user-groups', 'licences'],
   /** An email-to-ticket mailbox's page (`/settings/email-to-ticket/details`): its held emails, its Block list. */

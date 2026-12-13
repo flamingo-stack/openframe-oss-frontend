@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { markSessionHealthy, markSessionPaused, resetSessionHealth } from '@/lib/session-health';
+import { resumeSessionPolls } from '@/lib/session-poll';
 import { type ActivityRefreshRequest, IncidentActivity } from './incident-activity';
 
 const get = vi.hoisted(() => vi.fn());
@@ -28,7 +30,6 @@ const SECOND_DOWNLOAD = { ...FIRST_DOWNLOAD, eventId: 'download-2', occurredAt: 
 
 vi.mock('@/lib/api-client', () => ({ apiClient: { get } }));
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => true }));
-vi.mock('@/lib/session-poll', () => ({ sessionPollsAllowed: () => true, sessionRetry: () => false }));
 vi.mock('../hooks/use-incident', () => ({ useIncident: () => ({ insightGroupId: GROUP_ID }) }));
 
 const page = (events: unknown[], nextCursor: string | null = null) => ({ ok: true, data: { events, nextCursor } });
@@ -36,6 +37,7 @@ const page = (events: unknown[], nextCursor: string | null = null) => ({ ok: tru
 let root: Root;
 let container: HTMLDivElement;
 let queryClient: QueryClient;
+let stopSessionPollRecovery: () => void;
 
 async function display(refreshRequest?: ActivityRefreshRequest) {
   await act(async () => {
@@ -65,7 +67,9 @@ async function clickButton(label: string) {
 
 beforeEach(() => {
   get.mockReset();
-  queryClient = new QueryClient();
+  resetSessionHealth();
+  queryClient = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } });
+  stopSessionPollRecovery = resumeSessionPolls(queryClient);
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -74,29 +78,36 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  stopSessionPollRecovery();
   queryClient.clear();
+  vi.useRealTimers();
 });
 
 describe('What Was Done incident activity', () => {
-  it('refreshes for late audit events and shows each download beside the previous finding action', async () => {
+  it('pauses scheduled refreshes and shows late audit events when the session recovers', async () => {
+    vi.useFakeTimers();
     get.mockResolvedValue(page([RESPONSE]));
     await display();
-    await waitForActivity(RESPONSE.actionLabel);
+    await act(() => vi.advanceTimersByTimeAsync(1));
     expect(actionLabels()).toEqual([RESPONSE.actionLabel]);
     expect(get).toHaveBeenLastCalledWith(PATH, { signal: expect.any(AbortSignal) });
 
     await display({ groupId: GROUP_ID, requestedAt: Date.now() });
-    await vi.waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(get).toHaveBeenCalledTimes(2);
     expect(actionLabels()).toEqual([RESPONSE.actionLabel]);
 
     get.mockResolvedValue(page([SECOND_DOWNLOAD, FIRST_DOWNLOAD, RESPONSE]));
-    await vi.waitFor(
-      async () => {
-        await act(async () => {});
-        expect(actionLabels()).toEqual([SECOND_DOWNLOAD.actionLabel, FIRST_DOWNLOAD.actionLabel, RESPONSE.actionLabel]);
-      },
-      { timeout: 2500 },
-    );
+    markSessionPaused('transient');
+    await act(() => vi.advanceTimersByTimeAsync(15_000));
+    expect(get).toHaveBeenCalledTimes(2);
+
+    await act(async () => {
+      markSessionHealthy();
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(get).toHaveBeenCalledTimes(3);
+    expect(actionLabels()).toEqual([SECOND_DOWNLOAD.actionLabel, FIRST_DOWNLOAD.actionLabel, RESPONSE.actionLabel]);
     expect([...container.querySelectorAll('time')].map(time => time.dateTime)).toEqual([
       SECOND_DOWNLOAD.occurredAt,
       FIRST_DOWNLOAD.occurredAt,
@@ -124,13 +135,17 @@ describe('What Was Done incident activity', () => {
 
   it('shows loading and a retryable failure, then distinguishes an empty successful result', async () => {
     let reject!: () => void;
-    get.mockReturnValueOnce(
-      new Promise((_, onError) => {
-        reject = () => onError(new Error('Connection lost'));
-      }),
-    );
+    get
+      .mockReturnValueOnce(
+        new Promise((_, onError) => {
+          reject = () => onError(new Error('Connection lost'));
+        }),
+      )
+      .mockRejectedValueOnce(new Error('Connection lost'));
     await display();
-    expect(container.querySelector('[aria-label="Loading incident activity"]')).not.toBeNull();
+    expect(container.querySelector('[role="status"]')?.textContent).toBe('Loading incident activity');
+    expect([...container.querySelectorAll('th')].map(heading => heading.textContent)).toEqual(['Time', 'Action', 'By']);
+    expect(container.querySelector<HTMLTableRowElement>('tbody tr')?.cells).toHaveLength(3);
 
     await act(async () => reject());
     await waitForActivity('Could not load incident activity.');
