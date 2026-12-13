@@ -62,6 +62,7 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 're
 import { useMingoContextMemory } from '@/app/(app)/mingo/context/use-context-memory';
 import type { MingoUnifiedChat } from '@/app/(app)/mingo/hooks/use-mingo-unified-chat-state';
 import { resolveManageMemoryHref } from '@/app/(app)/mingo/memory/api/memory-chat-api';
+import { ChatMemoryStrip } from '@/app/(app)/mingo/memory/chat/chat-memory-strip';
 import { useMemoryChatExtensions } from '@/app/(app)/mingo/memory/chat/use-memory-chat-extensions';
 import { MINGO_MODEL_FLAG } from '@/app/(app)/mingo/models/mingo-model-flag';
 import { useMingoChatSurface } from '@/app/(app)/mingo/providers/mingo-chat-provider';
@@ -594,6 +595,7 @@ function DockChat({ route, chat }: DockChatProps) {
   // "Manage Memory": Mingo › Memory, the rules and notes chats load (brief 5.5). Before the onboarding items, which
   // are the tour's, not the chat's.
   const memory = useFeatureFlagGate('ai-mingo-conversation-memory-management') === 'on';
+  const showMemoryStrip = memory && openDialogId && (route === 'chat' || sheetOpen);
   const extraItems = [
     ...(memory
       ? [
@@ -632,7 +634,16 @@ function DockChat({ route, chat }: DockChatProps) {
             // conversation is open. Not on Mingo's home with the sheet down: a chat that becomes
             // active there leaves for its page (`followsToChatPage`), and home would draw the tall
             // block until the chat page replaces it (CU-17tkuw66yf1).
-            aboveComposer={followsToChatPage(route, sheetOpen) ? null : composerHeader}
+            aboveComposer={
+              followsToChatPage(route, sheetOpen) ? null : showMemoryStrip ? (
+                <>
+                  {composerHeader}
+                  <ChatMemoryStrip key={openDialogId} dialogId={openDialogId} />
+                </>
+              ) : (
+                composerHeader
+              )
+            }
             // A quick action sends it in a new chat, and the keyboard stays in the composer.
             composerQuickActions={composerQuickActions}
             onQuickActionSend={sendQuickAction}

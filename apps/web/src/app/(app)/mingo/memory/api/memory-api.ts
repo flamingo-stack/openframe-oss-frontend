@@ -42,6 +42,11 @@ export interface MemorySource {
   recordedAt: Instant;
 }
 
+export interface MemoryTarget {
+  type: string;
+  id: string;
+}
+
 export interface MemoryEntry {
   id: string;
   currentRevisionId: string;
@@ -49,6 +54,7 @@ export interface MemoryEntry {
   status: MemoryStatus;
   text: string;
   scope: MemoryScope;
+  targets: MemoryTarget[];
   author: MemoryActor;
   source: MemorySource | null;
   /** The analyzer's "this note reads like a rule", with the wording it suggests. */
@@ -76,6 +82,7 @@ export interface MemoryRevision {
 export interface MemoryFilter {
   kinds?: MemoryKind[];
   statuses?: MemoryStatus[];
+  isCandidate?: boolean;
   scope?: MemoryScopeKind | null;
   organizationId?: string | null;
   search?: string | null;
@@ -129,6 +136,7 @@ const ENTRY_FIELDS = `
   status
   text
   scope { ${SCOPE_FIELDS} }
+  targets { type id }
   author { ${ACTOR_FIELDS} }
   source { dialogId title quote recordedAt contributor { ${ACTOR_FIELDS} } }
   candidate { suggestedText }
@@ -242,6 +250,7 @@ export function filterInput(filter: MemoryFilter): Record<string, unknown> {
   return {
     ...(filter.kinds?.length ? { kinds: filter.kinds } : {}),
     ...(filter.statuses?.length ? { statuses: filter.statuses } : {}),
+    ...(typeof filter.isCandidate === 'boolean' ? { isCandidate: filter.isCandidate } : {}),
     ...(filter.scope ? { scope: filter.scope } : {}),
     ...(filter.organizationId ? { organizationId: filter.organizationId } : {}),
     ...(filter.search?.trim() ? { search: filter.search.trim() } : {}),
@@ -262,29 +271,30 @@ export async function fetchMemoryEntries(
 }
 
 /** Every revision of an entry, newest first; `null` when the entry is gone or not the viewer's to read. */
-export async function fetchMemoryHistory(id: string, signal?: AbortSignal): Promise<MemoryHistoryPage | null> {
+export async function fetchMemoryHistory(
+  id: string,
+  after: string | null,
+  signal?: AbortSignal,
+): Promise<MemoryHistoryPage | null> {
   const data = await memoryGraphql<{
     mingoMemoryHistory: { edges: { node: MemoryRevision }[]; pageInfo: MemoryPageInfo } | null;
-  }>(MEMORY_HISTORY_QUERY, { id, first: 100 }, signal);
+  }>(MEMORY_HISTORY_QUERY, { id, first: 20, after }, signal);
   const history = data.mingoMemoryHistory;
-  if (!history) return null;
-  return { revisions: history.edges.map(edge => edge.node), pageInfo: history.pageInfo };
+  return history && { revisions: history.edges.map(({ node }) => node), pageInfo: history.pageInfo };
 }
 
 export interface MemoryContentInput {
   text: string;
   scope: MemoryScopeInput;
+  targets: MemoryTarget[];
 }
 
-function contentInput({ text, scope }: MemoryContentInput) {
-  return {
-    text,
-    scope: {
-      kind: scope.kind,
-      ...(scope.kind === 'CUSTOMER' ? { organizationIds: scope.organizationIds ?? [] } : {}),
-    },
-    targets: [],
-  };
+export function memoryScopeInput({ kind, organizationIds }: MemoryScopeInput) {
+  return { kind, ...(kind === 'CUSTOMER' ? { organizationIds: organizationIds ?? [] } : {}) };
+}
+
+function contentInput({ text, scope, targets }: MemoryContentInput) {
+  return { text, scope: memoryScopeInput(scope), targets: targets.map(({ type, id }) => ({ type, id })) };
 }
 
 export async function createMemoryRule(content: MemoryContentInput, requestId: string): Promise<MemoryEntry | null> {

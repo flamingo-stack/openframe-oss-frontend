@@ -144,6 +144,8 @@ export const NOTIFICATION_ATTR = {
   connectionId: 'connectionId',
   /** The directory connections a deactivated-customer card is about: a JSON list (`readConnectionIds`). */
   connections: 'connections',
+  destination: 'destination',
+  organizationId: 'organizationId',
 } as const;
 
 /**

@@ -1,7 +1,7 @@
 'use client';
 
 import type { ApprovalInputEditorProps } from '@flamingo-stack/openframe-frontend-core/components/chat';
-import { CheckboxBlock } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { Button, CheckboxBlock } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { formatDate } from '@/lib/format-date';
@@ -23,7 +23,8 @@ const UNAVAILABLE_NOTE: Record<Exclude<ForgetCandidateStatus, 'READY'>, string> 
 function candidateCaption(candidate: ForgetCandidate): string {
   if (candidate.status !== 'READY') return UNAVAILABLE_NOTE[candidate.status];
   const kind = candidate.kind === 'NOTE' ? 'Note' : 'Rule';
-  return candidate.recordedAt ? `${kind} · ${formatDate(candidate.recordedAt)}` : kind;
+  const author = candidate.author?.displayName ?? (candidate.author?.kind === 'ANALYZER' ? 'Mingo' : null);
+  return [kind, author, candidate.recordedAt ? formatDate(candidate.recordedAt) : null].filter(Boolean).join(' · ');
 }
 
 /**
@@ -40,24 +41,43 @@ export function ForgetApprovalEditor({ approvalRequestId, call, disabled, onChan
     preview.data?.find(entry => entry.toolExecutionRequestId === call.toolExecutionRequestId)?.candidates ?? [];
   // `null`: untouched, the proposals as Mingo made them.
   const [picked, setPicked] = useState<string[] | null>(null);
-  const selected =
-    picked ?? candidates.filter(candidate => candidate.suggested && candidate.status === 'READY').map(c => c.factId);
+  const selected = candidates
+    .filter(
+      candidate => candidate.status === 'READY' && (picked ? picked.includes(candidate.factId) : candidate.suggested),
+    )
+    .map(candidate => candidate.factId);
 
-  // A preview that failed, or named nothing for this call, leaves the approval as Mingo proposed it: the backend
-  // forgets its own selection.
   const failed = preview.isError || (preview.isSuccess && candidates.length === 0);
-  const loaded = preview.isSuccess;
+  const loaded = preview.isSuccess && !preview.isFetching;
+  const args = call.toolCallArguments;
+  const entries = args?.entries;
+  const singleProposal = Array.isArray(entries)
+    ? entries.length === 1
+    : typeof args?.factId === 'string' && typeof args?.revisionId === 'string';
   const selectedKey = selected.join('\n');
   useEffect(() => {
-    if (failed) onChange({ ready: true });
+    if (failed && !preview.isFetching && singleProposal) onChange({ ready: true });
     else if (loaded && selectedKey) onChange({ ready: true, input: { factIds: selectedKey.split('\n') } });
     // Still loading, or nothing ticked: the backend refuses an empty forget.
     else onChange({ ready: false });
-  }, [failed, loaded, selectedKey, onChange]);
+  }, [failed, loaded, selectedKey, onChange, preview.isFetching, singleProposal]);
 
   if (failed) {
     return (
-      <p className="text-ods-text-secondary text-h6">Could not load the facts. Approve forgets what Mingo named.</p>
+      <div className="flex items-center gap-[var(--spacing-system-xs)]">
+        <p role="status" className="text-ods-text-secondary text-h6">
+          {singleProposal ? 'Could not load the preview for this single fact.' : 'Could not load the facts to forget.'}
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          size="compact"
+          disabled={disabled || preview.isFetching}
+          onClick={() => void preview.refetch()}
+        >
+          Retry
+        </Button>
+      </div>
     );
   }
 

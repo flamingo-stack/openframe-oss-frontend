@@ -33,6 +33,7 @@ import {
   SourceCell,
 } from './memory-cells';
 import { MemoryFactModal } from './memory-fact-modal';
+import { MemoryHistoryDialog } from './memory-history';
 
 const COLUMNS = {
   fact: { id: 'fact', header: 'Fact', width: 'flex-1 min-w-0' },
@@ -116,7 +117,7 @@ const EMPTY_TITLES: Record<MingoMemoryTab, string> = {
   forgotten: 'Nothing forgotten.',
 };
 
-type RowDialogKind = 'edit' | 'promote' | 'forget' | 'delete';
+type RowDialogKind = 'edit' | 'promote' | 'forget' | 'delete' | 'history';
 
 interface MemoryTableProps {
   tab: MingoMemoryTab;
@@ -213,6 +214,9 @@ export function MemoryTable({
           isOpen={dialog.isOpen}
           onClose={close}
         />
+      )}
+      {dialog?.kind === 'history' && (
+        <MemoryHistoryDialog entryId={dialog.row.id} isOpen={dialog.isOpen} onClose={close} />
       )}
       {dialog && (dialog.kind === 'forget' || dialog.kind === 'delete') && (
         <ForgetMemoryModal

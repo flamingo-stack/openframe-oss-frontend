@@ -100,7 +100,7 @@ export function LastUsedCell({ entry }: { entry: MemoryEntry }) {
   return <InfoCell value={line?.primary ?? null} label={line?.secondary ?? ''} />;
 }
 
-export type MemoryRowAction = 'edit' | 'promote' | 'openSource' | 'forget' | 'delete' | 'restore';
+export type MemoryRowAction = 'edit' | 'promote' | 'openSource' | 'forget' | 'delete' | 'restore' | 'history';
 
 /** The row's ⋯: every operation the server allows on it (`allowedActions`), in the brief's order. */
 export function MemoryActionsCell({
@@ -115,6 +115,9 @@ export function MemoryActionsCell({
   const loading = useLoadingScope();
   const allowed = new Set(loading ? [] : entry.allowedActions);
   const items: ActionsMenuItem[] = [];
+  if (!loading && entry.status === 'FORGOTTEN') {
+    items.push({ id: 'history', label: 'View history', onClick: () => onAction('history') });
+  }
   if (allowed.has('RESTORE')) items.push({ id: 'restore', label: 'Restore', onClick: () => onAction('restore') });
   if (allowed.has('EDIT')) items.push({ id: 'edit', label: 'Edit', onClick: () => onAction('edit') });
   if (allowed.has('PROMOTE') && entry.kind === 'NOTE') {

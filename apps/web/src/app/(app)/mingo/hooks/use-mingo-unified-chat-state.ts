@@ -196,6 +196,7 @@ const readMingoHistory = createMingoGraphqlHistory(postMingoGraphql, {
   // The saved rules each answer followed, asked for while Mingo Memory is on: a backend without the field refuses the
   // whole query.
   appliedRules: () => featureFlags.mingoMemory.enabled(),
+  approvalRuleScopes: () => featureFlags.mingoMemory.enabled(),
 });
 
 /**

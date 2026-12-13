@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import { ContentErrorBoundary } from '@/app/components/shared';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { loadErrorProps } from '@/lib/query-state';
+import { ApprovalRulesPanel } from './approval-rules-panel';
 import { MemoryPanel } from './memory-panel';
 
 const TITLE = 'Memory';
@@ -52,6 +53,7 @@ export function MemoryPageView() {
               actionsVariant="icon-buttons"
             >
               {content}
+              {gate === 'on' && <ApprovalRulesPanel />}
             </PageLayout>
           )}
         />

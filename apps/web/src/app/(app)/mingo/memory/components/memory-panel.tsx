@@ -40,11 +40,17 @@ const TAB_ITEMS: { id: MingoMemoryTab; label: string }[] = [
 
 const ALL_LAYERS = 'all';
 
+const SEARCH_PLACEHOLDERS: Record<MingoMemoryTab, string> = {
+  rules: 'Search rules',
+  notes: 'Search notes',
+  forgotten: 'Search forgotten facts',
+};
+
 const FOOTERS: Record<MingoMemoryTab, string> = {
   rules:
     'People save rules, in a chat or here; Mingo never writes one on its own. Rules are kept until someone forgets them.',
   notes:
-    'Mingo writes notes on its own after a chat, for the customer the chat was about. Notes are kept 90 days. Nothing before 30 Sep 2026 is in memory.',
+    'Mingo writes notes from chats. Notes are shared when the customer is known, or personal otherwise. Mingo recalls them for 90 days after the last edit.',
   forgotten:
     'Forgotten facts stay in the history as true until the day they were forgotten, and Mingo does not learn them again from older chats.',
 };
@@ -53,6 +59,7 @@ const SCHEMA = {
   tab: { type: 'string', default: 'rules' },
   search: { type: 'string', default: '' },
   layer: { type: 'string', default: ALL_LAYERS },
+  candidates: { type: 'string', default: '' },
   customer: { type: 'string', default: '' },
 } as const;
 
@@ -62,6 +69,20 @@ function knownTab(value: string): MingoMemoryTab {
 
 function knownLayer(value: string): MemoryScopeKind | null {
   return PICKABLE_SCOPES.find(scope => scope === value) ?? null;
+}
+
+function CandidateFilter({ selected, onChange }: { selected: boolean; onChange: (value: string) => void }) {
+  return (
+    <Select value={selected ? 'only' : 'all'} onValueChange={value => onChange(value === 'only' ? 'only' : '')}>
+      <SelectTrigger className="w-40 shrink-0 bg-ods-card" aria-label="Rule candidates">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="all">All notes</SelectItem>
+        <SelectItem value="only">Candidate rules</SelectItem>
+      </SelectContent>
+    </Select>
+  );
 }
 
 interface MemoryPanelProps {
@@ -116,6 +137,7 @@ export function MemoryPanel({ organization, prefix, storageKey, loading = false,
     search: params.search,
     scope: layer,
     organizationId,
+    candidatesOnly: params.candidates === 'only',
     pager,
     prefix,
     enabled: !loading,
@@ -129,7 +151,10 @@ export function MemoryPanel({ organization, prefix, storageKey, loading = false,
   );
 
   const entries = list.data?.entries ?? [];
-  const isFiltered = !!params.search || (!scoped && (layer !== null || !!params.customer));
+  const isFiltered =
+    !!params.search ||
+    (tab === 'notes' && params.candidates === 'only') ||
+    (!scoped && (layer !== null || !!params.customer));
 
   const content = (
     <LoadingWhen loading={loading}>
@@ -147,45 +172,51 @@ export function MemoryPanel({ organization, prefix, storageKey, loading = false,
           <div className="flex flex-col" style={containerStyle}>
             <SearchToolbar
               toolbarRef={toolbarRef}
-              placeholder={
-                tab === 'notes' ? 'Search notes' : tab === 'rules' ? 'Search rules' : 'Search forgotten facts'
-              }
+              placeholder={SEARCH_PLACEHOLDERS[tab]}
               value={search}
               onChange={setSearch}
               actions={
-                scoped ? null : (
-                  <>
-                    <Select
-                      value={layer ?? ALL_LAYERS}
-                      onValueChange={value => setParam('layer', knownLayer(value) ?? ALL_LAYERS)}
-                    >
-                      <SelectTrigger className="w-44 shrink-0 bg-ods-card" aria-label="Layer">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value={ALL_LAYERS}>All layers</SelectItem>
-                        {PICKABLE_SCOPES.map(scope => (
-                          <SelectItem key={scope} value={scope}>
-                            {scopeLabel(scope)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <Autocomplete
-                      options={customerOptions}
-                      value={params.customer || null}
-                      onChange={value =>
-                        // A customer narrows the list to the facts that name it: the layer follows.
-                        setParams({ customer: value ?? '', ...(value ? { layer: 'CUSTOMER' } : {}) })
-                      }
-                      onInputChange={setCustomerSearch}
-                      disableClientFilter
-                      loading={customersLoading}
-                      placeholder="Every customer"
-                      className="hidden w-60 shrink-0 content-md:block"
+                <>
+                  {tab === 'notes' && (
+                    <CandidateFilter
+                      selected={params.candidates === 'only'}
+                      onChange={value => setParam('candidates', value)}
                     />
-                  </>
-                )
+                  )}
+                  {!scoped && (
+                    <>
+                      <Select
+                        value={layer ?? ALL_LAYERS}
+                        onValueChange={value => setParam('layer', knownLayer(value) ?? ALL_LAYERS)}
+                      >
+                        <SelectTrigger className="w-44 shrink-0 bg-ods-card" aria-label="Layer">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value={ALL_LAYERS}>All layers</SelectItem>
+                          {PICKABLE_SCOPES.map(scope => (
+                            <SelectItem key={scope} value={scope}>
+                              {scopeLabel(scope)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Autocomplete
+                        options={customerOptions}
+                        value={params.customer || null}
+                        onChange={value =>
+                          // A customer narrows the list to the facts that name it: the layer follows.
+                          setParams({ customer: value ?? '', ...(value ? { layer: 'CUSTOMER' } : {}) })
+                        }
+                        onInputChange={setCustomerSearch}
+                        disableClientFilter
+                        loading={customersLoading}
+                        placeholder="Every customer"
+                        className="hidden w-60 shrink-0 content-md:block"
+                      />
+                    </>
+                  )}
+                </>
               }
             />
             {list.error && entries.length === 0 ? (

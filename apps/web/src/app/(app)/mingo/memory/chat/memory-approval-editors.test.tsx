@@ -115,23 +115,22 @@ describe('ForgetApprovalEditor', () => {
     expect(lastState(onChange)).toEqual({ ready: false });
   });
 
-  it('lets Approve go with the proposal when the preview fails', async () => {
+  it('blocks approval and offers a retry when a multi-fact preview fails', async () => {
     spies.post.mockResolvedValue({ ok: false, error: 'boom' });
     const onChange = vi.fn();
-    await render(
-      <ForgetApprovalEditor approvalRequestId="req-1" call={forgetCall} disabled={false} onChange={onChange} />,
-    );
+    const call = { ...forgetCall, toolCallArguments: { entries: [candidate('f1', true), candidate('f2', true)] } };
+    await render(<ForgetApprovalEditor approvalRequestId="req-1" call={call} disabled={false} onChange={onChange} />);
     await flush();
-    expect(lastState(onChange)).toEqual({ ready: true });
-    expect(container.textContent).toContain('Approve forgets what Mingo named');
+    expect(lastState(onChange)).toEqual({ ready: false });
+    expect(container.textContent).toContain('Could not load the facts to forget.');
+    expect(container.textContent).toContain('Retry');
   });
 
-  it('lets Approve go with the proposal when the preview names nothing for this call', async () => {
+  it('retains the single-fact legacy approval when the preview is unavailable', async () => {
     spies.post.mockResolvedValue({ ok: true, data: { data: { forgetApprovalPreview: null } } });
     const onChange = vi.fn();
-    await render(
-      <ForgetApprovalEditor approvalRequestId="req-1" call={forgetCall} disabled={false} onChange={onChange} />,
-    );
+    const call = { ...forgetCall, toolCallArguments: { factId: 'f1', revisionId: 'f1-r1' } };
+    await render(<ForgetApprovalEditor approvalRequestId="req-1" call={call} disabled={false} onChange={onChange} />);
     await flush();
     expect(lastState(onChange)).toEqual({ ready: true });
   });

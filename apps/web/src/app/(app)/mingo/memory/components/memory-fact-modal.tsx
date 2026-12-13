@@ -145,6 +145,7 @@ export function MemoryFactModal(props: MemoryFactModalProps) {
     values => {
       const content = {
         text: values.text.trim(),
+        targets: entry ? entry.targets : [],
         scope: { kind: values.scope, organizationIds: values.scope === 'CUSTOMER' ? values.organizationIds : [] },
       };
       const done = { onSuccess: onClose };

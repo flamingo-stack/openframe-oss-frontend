@@ -93,7 +93,8 @@ export function lastUsedLine(entry: MemoryEntry): { primary: string; secondary?:
   }
   const used = entry.lastRecalledAt ? `Used ${formatDate(entry.lastRecalledAt)}` : 'Not used yet';
   if (entry.kind === 'NOTE' && entry.expiresAt) {
-    return { primary: used, secondary: `Kept until ${formatDate(entry.expiresAt)}` };
+    const label = entry.status === 'EXPIRED' ? 'Expired' : 'Kept until';
+    return { primary: used, secondary: `${label} ${formatDate(entry.expiresAt)}` };
   }
   return { primary: used };
 }

@@ -20,6 +20,9 @@ import { ensureGlobalIdForType } from '@/lib/relay-id';
 import { mingoDialogLink, routes } from '@/lib/routes';
 import { runtimeEnv } from '@/lib/runtime-config';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
+import { type NotificationFacts, readFacts } from './notification-routing-fields';
+
+export { NOTIFICATION_ACTION_FIELDS } from './notification-routing-fields';
 
 // Backend notification `type` discriminators (`TenantNotificationType`). GraphQL rows and NATS
 // payloads carry the same string, so it is the single source of truth for routing.
@@ -152,6 +155,7 @@ const nonEmptyString = (value: unknown): string | null => (typeof value === 'str
 
 /** Backend `NotificationCategory` for Mingo — the signal that an unknown type's dialog is an admin one. */
 const MINGO_CATEGORY = 'MINGO';
+const SHARED_MEMORY_CHANGED = 'MINGO_SHARED_MEMORY_RULE_CHANGED';
 
 /** The app's own origin: the tenant host, which in a shell is not the page's origin. */
 function appOrigin(): string | null {
@@ -192,44 +196,6 @@ function linkAction(link: string): NotificationAction | null {
 }
 
 /**
- * What an action is resolved from besides `type` and `category`: the entity ids, and an
- * announcement's link, read from `attributes` (or the flat push keys). A shell that forwards
- * a notification's click has to keep every one: the desktop's `click_payload`, held to this
- * list by the cases in `apps/desktop/src-tauri/src/notification-click.json`.
- */
-export const NOTIFICATION_ACTION_FIELDS = [
-  'ticketId',
-  'dialogId',
-  'insightId',
-  'recordingId',
-  'deviceId',
-  'link',
-  'connectionId',
-  'mailboxId',
-] as const;
-
-type NotificationFacts = Record<(typeof NOTIFICATION_ACTION_FIELDS)[number], string | null> & {
-  /**
-   * A deactivated customer's tenants, a JSON list read by `readConnectionIds`. Not in the list above: it has no fixed
-   * size, and a Windows toast past its size cap is dropped, so no shell carries it. Without it the click opens the
-   * tenant list, as a push that dropped it does.
-   */
-  connections: string | null;
-};
-
-const readFacts = (read: (key: keyof NotificationFacts) => string | null): NotificationFacts => ({
-  ticketId: read('ticketId'),
-  dialogId: read('dialogId'),
-  insightId: read('insightId'),
-  recordingId: read('recordingId'),
-  deviceId: read('deviceId'),
-  link: read('link'),
-  connectionId: read('connectionId'),
-  mailboxId: read('mailboxId'),
-  connections: read('connections'),
-});
-
-/**
  * The two attribution notices are Tenant Management Phase 2's: with it off they take the unknown-type routing, as on
  * main. Only an answered "off" counts as off: a cold desktop or push tap resolves once, before the flags answer, and an
  * environment running phase 2 off never sends them.
@@ -249,10 +215,21 @@ function resolveAction(
     link,
     connectionId,
     mailboxId,
+    destination,
+    organizationId,
     connections,
   }: NotificationFacts,
   category: string | null,
 ): NotificationAction | null {
+  if (type === SHARED_MEMORY_CHANGED) {
+    if (useFeatureFlagsStore.getState().isLoaded && !featureFlags.mingoMemory.enabled()) return null;
+    const route =
+      destination === 'CUSTOMER_MEMORY' && organizationId
+        ? routes.customers.details(organizationId, { tab: 'memory' })
+        : routes.mingo.memory();
+    return { label: 'Open Memory', route };
+  }
+
   // Approval requests live in their ticket when one exists, otherwise the mingo dialog.
   if (isApprovalNotificationType(type)) {
     if (ticketId) return { label: 'Ticket Details', route: ticketRoute(ticketId) };
