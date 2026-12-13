@@ -2,7 +2,6 @@
 
 import {
   accentFromIdentityIcon,
-  emptyStateChipsOf,
   getAgentAccent,
   type QuickActionChip,
   QuickActionWall,
@@ -80,7 +79,7 @@ export function MingoStep({
   // sends that action's prompt via the launcher's one-shot `sendToMingo`.
   const chips = useMemo<QuickActionChip[]>(() => {
     const accent = accentFromIdentityIcon(config.icon) ?? getAgentAccent(MINGO_AGENT_SLUG);
-    return emptyStateChipsOf(config).map(action => ({
+    return config.quickActions.map(action => ({
       id: action.id,
       label: action.label,
       icon: {
@@ -91,7 +90,7 @@ export function MingoStep({
       },
       onSelect: () => useMingoLauncherStore.getState().sendToMingo(action.prompt),
     }));
-  }, [config]);
+  }, [config.quickActions, config.icon]);
 
   const wallRows = Math.min(MAX_WALL_ROWS, Math.max(1, Math.floor(chips.length / MIN_UNIQUE_CHIPS_PER_ROW)));
 

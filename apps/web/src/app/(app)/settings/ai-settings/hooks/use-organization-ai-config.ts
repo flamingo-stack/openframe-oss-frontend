@@ -28,7 +28,7 @@ const ORGANIZATION_CLIENT_AI_CONFIG_FIELDS = `
   quickActions {
     id
     name
-    message: instructions
+    instructions
     iconName
     iconUrl
     iconProps

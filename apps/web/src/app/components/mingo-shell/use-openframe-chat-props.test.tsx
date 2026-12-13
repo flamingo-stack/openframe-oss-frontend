@@ -29,8 +29,8 @@ vi.mock('@/app/(app)/mingo/context/use-context-memory', () => ({ useMingoContext
 vi.mock('@/app/(app)/mingo/hooks/use-mingo-quick-actions', () => ({
   useMingoQuickActions: () => ({
     actions: [
-      { id: 'qa-1', name: 'Disk cleanup', message: 'Free up disk space' },
-      { id: 'qa-2', name: 'Check this file', message: 'Generic file check' },
+      { id: 'qa-1', name: 'Disk cleanup', instructions: 'Free up disk space' },
+      { id: 'qa-2', name: 'Check this file', instructions: 'Generic file check' },
     ],
     loading: false,
   }),
@@ -80,7 +80,7 @@ describe('useOpenframeChatProps', () => {
     expect(seen.props).not.toHaveProperty('mingoDialogCapabilities');
   });
 
-  it("hands the chat each quick action's message", () => {
+  it("hands the chat each quick action's instructions", () => {
     const [action] = seen.props?.mingoWelcome?.quickActions ?? [];
     expect(action).toMatchObject({ id: 'qa-1', label: 'Disk cleanup', prompt: 'Free up disk space' });
     // The chat wires the click itself; the chips send nothing of their own.

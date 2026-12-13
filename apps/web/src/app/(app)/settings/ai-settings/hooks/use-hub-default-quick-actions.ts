@@ -1,6 +1,6 @@
 'use client';
 
-import { emptyStateChipsOf, useEmptyStateConfig } from '@flamingo-stack/openframe-frontend-core/components/chat';
+import { useEmptyStateConfig } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { useMemo } from 'react';
 import { CONTENT_BASE } from '@/app/(app)/help-center/endpoints';
 import type { AiQuickAction } from '../types/ai-settings';
@@ -30,11 +30,10 @@ export function useHubDefaultQuickActions(agentSlug: string, options: { enabled?
 
   const actions = useMemo<AiQuickAction[]>(
     () =>
-      // The agent's playbooks for this page and its record once its chat has any, its quick actions until then.
-      emptyStateChipsOf(config).map(action => ({
+      config.quickActions.map(action => ({
         id: action.id,
         name: action.label,
-        message: action.prompt,
+        instructions: action.prompt,
         description: action.description,
         // Preserve the hub glyph: the chat chips and the settings lists render
         // it, and the editor seeds `iconName` from it when defaults are turned
@@ -44,7 +43,7 @@ export function useHubDefaultQuickActions(agentSlug: string, options: { enabled?
         iconUrl: action.iconUrl,
         iconProps: action.iconProps,
       })),
-    [config],
+    [config.quickActions],
   );
 
   return { actions, loading, loaded };

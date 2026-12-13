@@ -23,9 +23,8 @@ export interface AiImage {
 export interface AiQuickAction {
   id: string;
   name: string;
-  /** What a tap sends. */
-  message: string;
-  /** One line under the name in the list of all, filled from the page; the hub's playbooks only. */
+  instructions: string;
+  /** One line under the name in the list of all; the hub's playbooks only. */
   description?: string;
   /**
    * Optional glyph, rendered on the chat chip and in the settings lists.

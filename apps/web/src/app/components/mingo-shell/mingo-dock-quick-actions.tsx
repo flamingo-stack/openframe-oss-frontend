@@ -13,8 +13,8 @@ const ROW_INSET_CLASS = {
 } as const;
 
 interface MingoDockQuickActionsProps {
-  /** Sends an action's message in a new chat (the dock's own send, which then opens it). */
-  onSend: (message: string) => void;
+  /** Sends an action's instructions in a new chat (the dock's own send, which then opens it). */
+  onSend: (instructions: string) => void;
 }
 
 /**
@@ -22,7 +22,7 @@ interface MingoDockQuickActionsProps {
  * draws the page's quick actions over its composer (`showsDockQuickActions`, `EmbeddableChat` `composerQuickActions`):
  * the chat's own quick-action row (`MingoQuickActionWall`, what the chat's empty state draws:
  * one line of tags that scrolls sideways, "All" at its right), with no caption over it ("What to ask Mingo?" is the home's button and in the chat history's ⋯).
- * A click sends the action's message at once (`onSend`).
+ * A click sends the action's instructions at once (`onSend`).
  */
 export function MingoDockQuickActions({ onSend }: MingoDockQuickActionsProps) {
   // The composer's own inset, from the one rule the dock reads too.

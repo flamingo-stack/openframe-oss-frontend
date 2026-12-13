@@ -22,7 +22,7 @@ export const agentAiConfigQueryKeys = {
 interface QuickActionGql {
   id: string;
   name: string;
-  message: string;
+  instructions: string;
   iconName?: string | null;
   iconUrl?: string | null;
   /** `JSON` scalar - arrives as the stored object (e.g. `{ color }`). */
@@ -55,7 +55,7 @@ function toAgentAiConfig(raw: AgentAiConfigGql): AgentAiConfig {
     quickActions: (raw.quickActions ?? []).map(q => ({
       id: q.id,
       name: q.name,
-      message: q.message,
+      instructions: q.instructions,
       iconName: q.iconName ?? null,
       iconUrl: q.iconUrl ?? null,
       iconProps: q.iconProps ?? null,

@@ -118,7 +118,7 @@ export function AiSettingsQuickActionsEditor<T extends QuickActionsFormValues & 
         replace(
           (defaultActions ?? NO_ITEMS).map(action => ({
             name: action.name,
-            message: action.message,
+            instructions: action.instructions,
             iconName: action.iconName ?? null,
           })),
         );
@@ -226,7 +226,7 @@ export function AiSettingsQuickActionsEditor<T extends QuickActionsFormValues & 
           <Button
             type="button"
             variant="transparent"
-            onClick={() => append({ name: '', message: '', iconName: null })}
+            onClick={() => append({ name: '', instructions: '', iconName: null })}
             leftIcon={<PlusCircleIcon className="h-5 w-5 text-ods-text-secondary" />}
             className="self-start"
           >
@@ -310,7 +310,7 @@ function QuickActionCard({ index, control, accent, onRemove, drag }: QuickAction
         )}
       >
         <Controller
-          name={`quickActions.${index}.message`}
+          name={`quickActions.${index}.instructions`}
           control={control}
           render={({ field, fieldState }) => (
             <Textarea

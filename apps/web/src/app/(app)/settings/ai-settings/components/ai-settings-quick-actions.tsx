@@ -134,13 +134,13 @@ export function AiSettingsQuickActionsSection({
 }
 
 /**
- * One action's row: its glyph tile (when it has one) beside the name and message. While the row is read the tile is
+ * One action's row: its glyph tile (when it has one) beside the name and instructions. While the row is read the tile is
  * a bar of the tile's size and the two lines bars of their type steps (`TruncateText` with no text, in the scope).
  */
 function QuickActionGridCell({ action, accent }: { action: AiQuickAction; accent: QuickActionAccent | undefined }) {
   const loading = useLoadingScope();
   // The grid's one line: the glyph as the cell's leading icon (no tile: the 48px row has no room for one), the name,
-  // the message after it. A bar while the row is read.
+  // the instructions after it. A bar while the row is read.
   if (loading) return <DataTable.Cell leading={{ type: 'icon', icon: <MediaSkeleton.Icon size="sm" /> }} text="" />;
   const icon = renderQuickActionIcon({
     name: action.iconName ?? undefined,
@@ -153,7 +153,7 @@ function QuickActionGridCell({ action, accent }: { action: AiQuickAction; accent
     <DataTable.Cell
       leading={icon ? { type: 'icon', icon } : undefined}
       text={action.name}
-      secondary={action.message || undefined}
+      secondary={action.instructions || undefined}
     />
   );
 }
@@ -178,7 +178,7 @@ function QuickActionCell({ action, accent }: { action: AiQuickAction; accent: Qu
       <div className="flex min-w-0 flex-col justify-center">
         <TruncateText>{action.name}</TruncateText>
         <TruncateText variant="h6" tone="secondary">
-          {action.message}
+          {action.instructions}
         </TruncateText>
       </div>
     </div>
@@ -207,7 +207,7 @@ interface AiSettingsQuickActionsProps {
  * ("OpenFrame Mingo Quick Actions" / "Organization ... "), the right slot the
  * row count, and each row an icon tile (when the action has a glyph - the
  * same `renderQuickActionIcon` resolution as the chat chip, so url / hub
- * props / picked name all render) beside the name + message.
+ * props / picked name all render) beside the name + instructions.
  */
 export function AiSettingsQuickActions({
   actions,

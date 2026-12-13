@@ -14,5 +14,5 @@ const RECORD_TYPE_OF: ReadonlyMap<string, string> = new Map(Object.entries(OPENF
 export function OpenPageRecord() {
   const openView = useMingoContextStore(state => state.openView);
   const type = openView ? RECORD_TYPE_OF.get(openView.type) : undefined;
-  return <PageRecord uri={openView && type ? recordHref(type, openView.id) : null} />;
+  return <PageRecord uri={openView && type ? recordHref(type, openView.id) : null} name={openView?.label} />;
 }

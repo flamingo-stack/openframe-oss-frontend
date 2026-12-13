@@ -6,9 +6,7 @@ import {
   renderQuickActionIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { useMemo } from 'react';
-import { nameCommandRecord } from '@/app/(app)/mingo/context/command-record';
 import { useMingoQuickActions } from '@/app/(app)/mingo/hooks/use-mingo-quick-actions';
-import { useMingoContextStore } from '@/app/(app)/mingo/stores/mingo-context-store';
 
 /**
  * The icon tint of every quick action in OpenFrame (the dock's row, the chat's empty states, the
@@ -20,22 +18,16 @@ export const OPENFRAME_QUICK_ACTION_ACCENT = 'grey' satisfies QuickActionAccent;
 /**
  * Admin-configured Mingo quick actions (AI Settings → "Mingo AI Chat" tab, else the hub
  * defaults) as the chat's quick-action chips: the chat's empty state (`mingoWelcome`) and
- * the dock's set draw the same ones. The chip's `prompt` is the action's message: the
+ * the dock's set draw the same ones. The chip's `prompt` is the action's instructions: the
  * chat sends it on a click by itself; a host that draws the set outside the chat (the dock)
  * passes `send` for its click.
  */
-export function useMingoQuickActionChips(send?: (message: string) => void): {
+export function useMingoQuickActionChips(send?: (instructions: string) => void): {
   chips: MingoQuickAction[];
   /** The actions are still read: a wall holds its place with its loading form. */
   loading: boolean;
 } {
-  const { actions, loading } = useMingoQuickActions();
-  // On a record's page the hub answers its commands with the record's address; its name is this page's.
-  const openView = useMingoContextStore(state => state.openView);
-  const quickActions = useMemo(
-    () => actions.map(action => ({ ...action, message: nameCommandRecord(action.message, openView) })),
-    [actions, openView],
-  );
+  const { actions: quickActions, loading } = useMingoQuickActions();
   const chips = useMemo<MingoQuickAction[]>(
     () =>
       quickActions.map(action => ({
@@ -55,8 +47,8 @@ export function useMingoQuickActionChips(send?: (message: string) => void): {
           accent: OPENFRAME_QUICK_ACTION_ACCENT,
         }),
         // The full instruction; the chip `label` is just the short name.
-        prompt: action.message,
-        onClick: send ? () => send(action.message) : undefined,
+        prompt: action.instructions,
+        onClick: send ? () => send(action.instructions) : undefined,
       })),
     [quickActions, send],
   );
