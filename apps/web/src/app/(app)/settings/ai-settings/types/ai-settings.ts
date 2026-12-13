@@ -23,7 +23,10 @@ export interface AiImage {
 export interface AiQuickAction {
   id: string;
   name: string;
-  instructions: string;
+  /** What a tap sends. */
+  message: string;
+  /** One line under the name in the list of all, filled from the page; the hub's playbooks only. */
+  description?: string;
   /**
    * Optional glyph, rendered on the chat chip and in the settings lists.
    * `iconName` is a library glyph key (the core-lib icon registry): Product Hub

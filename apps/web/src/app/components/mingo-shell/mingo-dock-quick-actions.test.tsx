@@ -80,7 +80,7 @@ function chip(label: string): HTMLButtonElement {
 describe('MingoDockQuickActions', () => {
   it('hands a clicked quick action to the dock, which sends it', () => {
     quickActions.value = [
-      { id: 'qa-1', name: 'Machines online', instructions: 'List every online machine with its customer' },
+      { id: 'qa-1', name: 'Machines online', message: 'List every online machine with its customer' },
     ];
     render();
     act(() => chip('Machines online').click());
@@ -90,8 +90,8 @@ describe('MingoDockQuickActions', () => {
   // Figma `chat/dock` (node 4368:14042): OpenFrame's quick-action glyphs, "All" among them, are grey.
   it("draws the actions' icons and the All glyph in the shell's grey", () => {
     quickActions.value = [
-      { id: 'qa-1', name: 'Machines online', instructions: 'List every online machine', iconName: 'search' },
-      { id: 'qa-2', name: 'Run a script', instructions: 'Run a script', iconName: 'code' },
+      { id: 'qa-1', name: 'Machines online', message: 'List every online machine', iconName: 'search' },
+      { id: 'qa-2', name: 'Run a script', message: 'Run a script', iconName: 'code' },
     ];
     render();
     expect(chip('Machines online').querySelector('.text-ods-text-panel-secondary')).not.toBeNull();
@@ -112,7 +112,7 @@ describe('MingoDockQuickActions', () => {
   ] as const)('is inset like the composer under it (%s)', (_name, manhattan, mdUp, place, expected, absent) => {
     viewport.mdUp = mdUp;
     composer.place = place;
-    quickActions.value = [{ id: 'qa-1', name: 'Machines online', instructions: 'List every online machine' }];
+    quickActions.value = [{ id: 'qa-1', name: 'Machines online', message: 'List every online machine' }];
     act(() =>
       root.render(
         <ManhattanDockContext.Provider value={manhattan}>
@@ -126,7 +126,7 @@ describe('MingoDockQuickActions', () => {
   });
 
   it('draws the wall with no caption and no "What to ask Mingo?"', () => {
-    quickActions.value = [{ id: 'qa-1', name: 'Machines online', instructions: 'List every online machine' }];
+    quickActions.value = [{ id: 'qa-1', name: 'Machines online', message: 'List every online machine' }];
     render();
     expect(container.querySelector('h2')).toBeNull();
     expect(container.textContent).not.toContain('Quick actions');
@@ -146,7 +146,7 @@ describe('MingoDockQuickActions', () => {
   });
 
   it("draws its loading form in a loading scope: the dock's first frame, before its chat has loaded", () => {
-    quickActions.value = [{ id: 'qa-1', name: 'Machines online', instructions: 'List every online machine' }];
+    quickActions.value = [{ id: 'qa-1', name: 'Machines online', message: 'List every online machine' }];
     act(() =>
       root.render(
         <LoadingRegion label="Loading Mingo">

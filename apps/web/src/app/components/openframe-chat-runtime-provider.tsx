@@ -55,6 +55,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useCallback, useMemo } from 'react';
+import { useRelayEnvironment } from 'react-relay';
 import { CONTENT_ORIGIN, IMAGE_PROXY_SKIP_DOMAINS } from '@/app/(app)/help-center/endpoints';
 /**
  * Content-href seam for openframe. The type→route map is shared with the Help
@@ -68,6 +69,8 @@ import { CONTENT_ORIGIN, IMAGE_PROXY_SKIP_DOMAINS } from '@/app/(app)/help-cente
  * the content hub.
  */
 import { composeOpenframeInAppContentUrl } from '@/app/(app)/help-center/help-center-content-href';
+import { OpenPageRecord } from '@/app/(app)/mingo/context/open-page-record';
+import { openFrameRecordSearch } from '@/app/(app)/mingo/context/record-search';
 import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
 import { useAuthSession } from '@/app/(auth)/auth/hooks/use-auth-session';
 import { useManhattanCentreStore } from '@/app/components/manhattan-shell/manhattan-centre-store';
@@ -97,6 +100,7 @@ function openMingo({ prompt }: AssistantOpenRequest): void {
 
 export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const environment = useRelayEnvironment();
   // In-app doc-tree swap bridge: the same hook the hub wires into `navigate`,
   // its provider mounted by the app layout. When a knowledge-base viewer is on the
   // page it swaps the doc in place; otherwise it finds no navigator, returns false
@@ -276,13 +280,15 @@ export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode
       // every other type opens OUT to its hub home. See
       // `composeOpenframeInAppContentUrl`.
       composeContentUrl: composeOpenframeInAppContentUrl,
+      // The record typed after a playbook's command (`/disk-cleanup ACME…`), found here: its name never leaves OpenFrame.
+      searchOpenFrameRecords: openFrameRecordSearch(environment),
       source: CHAT_SOURCE,
     };
     // `navigate` / `decideNewTab` / `openExternal` / `sameWindow` are the only reactive deps.
     // The first two are stable `useCallback`s; the last two change only on a
     // resize across the md breakpoint, so the runtime object is rebuilt about as
     // often as never.
-  }, [navigate, decideNewTab, openExternal, sameWindow]);
+  }, [navigate, decideNewTab, openExternal, sameWindow, environment]);
 
   // The lib's "ask" surfaces (the "Ask Mingo" card beside a FAQ) read the SAME
   // runtime configuration through its assistant context: whether this app's chat
@@ -308,11 +314,13 @@ export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode
   const sessionReady = sessionResolved && isAuthenticated;
   const { config: platformConfig, loaded: platformLoaded } = useEmptyStateConfig(runtime.endpoints.emptyStateUrl, {
     enabled: sessionReady,
+    forPageRecord: false,
   });
   const agentConfigUrl = runtime.endpoints.aiAgentConfigUrl?.(ASSISTANT_AGENT_SLUG);
   const needsAgent = sessionReady && platformLoaded && (!platformConfig.name || !platformConfig.icon);
   const { config: agentConfig } = useEmptyStateConfig(agentConfigUrl, {
     enabled: needsAgent && Boolean(agentConfigUrl),
+    forPageRecord: false,
   });
   const assistantName = platformConfig.name ?? agentConfig.name ?? null;
   const assistantIcon = platformConfig.icon ?? agentConfig.icon ?? null;
@@ -342,6 +350,7 @@ export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode
             the hub's own rule: the page's own address (`/help-center/roadmap`), and on hover, where the Help
             Center mount makes them differ, the path to tag on the hub ("Tagged as /roadmap"). */}
         <PageTopicsProvider basePath={routes.helpCenter.root} showTopic>
+          <OpenPageRecord />
           {children}
         </PageTopicsProvider>
       </AssistantRuntimeContext.Provider>

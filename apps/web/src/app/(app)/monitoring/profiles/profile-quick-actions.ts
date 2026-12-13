@@ -8,7 +8,12 @@ export const CHECK_PROFILE_FILE_REQUEST =
 
 const FIRST_REPEATED_ACTION_SUFFIX = 2;
 
-export type ProfileQuickActionPage = 'list' | 'new' | 'edit' | 'detail';
+/**
+ * The profile pages whose composer offers a button that calls the app: opening the profile composer, and checking the
+ * file in the form, which only this page can read. What only sends a message is a playbook, placed on the hub by the
+ * page's path.
+ */
+export type ProfileQuickActionPage = 'list' | 'new' | 'edit';
 
 const CHECK_FILE_ACTION: MingoQuickAction = {
   id: 'mdm-check-profile-file',
@@ -16,66 +21,20 @@ const CHECK_FILE_ACTION: MingoQuickAction = {
   prompt: CHECK_PROFILE_FILE,
   variant: 'outline',
 };
-const EXPLAIN_SETTING_ACTION: MingoQuickAction = {
-  id: 'mdm-explain-setting',
-  label: 'Explain a setting',
-  prompt:
-    'Ask me which Windows setting (LocURI), then explain what it does, which Windows editions apply it and the risk of changing it.',
-  variant: 'outline',
-};
 
 const profileQuickActions: Record<ProfileQuickActionPage, readonly MingoQuickAction[]> = {
-  list: [
-    { id: 'mdm-create-profile', label: 'Create a profile', prompt: OPEN_PROFILE_COMPOSER, variant: 'outline' },
-    {
-      id: 'mdm-explain-profile-failure',
-      label: 'Why did a profile fail?',
-      prompt: 'Explain why the selected or named Windows MDM profile failed. Ask which profile if none is specified.',
-      variant: 'outline',
-    },
-    {
-      id: 'mdm-find-pending-devices',
-      label: 'Which devices are still pending?',
-      prompt:
-        'List the devices still pending for the selected or named Windows MDM profile. Ask which profile if none is specified.',
-      variant: 'outline',
-    },
-    {
-      id: 'mdm-check-disk-encryption',
-      label: 'Check disk encryption',
-      prompt: 'Which Windows devices in MDM are not encrypted with BitLocker, and why?',
-      variant: 'outline',
-    },
-  ],
+  list: [{ id: 'mdm-create-profile', label: 'Create a profile', prompt: OPEN_PROFILE_COMPOSER, variant: 'outline' }],
   new: [
     { id: 'mdm-write-profile', label: 'Write it with Mingo', prompt: OPEN_PROFILE_COMPOSER, variant: 'outline' },
     CHECK_FILE_ACTION,
-    EXPLAIN_SETTING_ACTION,
   ],
-  // A saved profile's file is read-only: no new profile is written from here.
-  edit: [CHECK_FILE_ACTION, EXPLAIN_SETTING_ACTION],
-  detail: [
-    {
-      id: 'mdm-explain-failure',
-      label: 'Why did this profile fail?',
-      prompt: 'Why did this profile fail?',
-      variant: 'outline',
-    },
-    { id: 'mdm-explain-profile', label: 'Explain this profile', prompt: 'Explain this profile', variant: 'outline' },
-    {
-      id: 'mdm-pending-devices',
-      label: 'Which devices are still pending?',
-      prompt: 'Which devices are still pending for this profile?',
-      variant: 'outline',
-    },
-  ],
+  edit: [CHECK_FILE_ACTION],
 };
 
 export function profileQuickActionPage(pathname: string, tab: string | null): ProfileQuickActionPage | undefined {
   const path = pathname.replace(/\/$/, '');
   if (path === routes.monitoring.profileNew) return 'new';
   if (path === routes.monitoring.profileEditPath) return 'edit';
-  if (path === routes.monitoring.profileDetails) return 'detail';
   if (path === routes.monitoring.root() && tab === ('profiles' satisfies MonitoringTab)) return 'list';
   return undefined;
 }

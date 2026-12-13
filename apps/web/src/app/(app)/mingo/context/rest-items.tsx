@@ -43,7 +43,7 @@ interface TicketsData {
   };
 }
 
-async function fetchTicketsPage(
+export async function fetchTicketsPage(
   query: string,
   cursor: string | null,
 ): Promise<{ items: ChatContextItem[]; nextCursor: string | null }> {
@@ -96,7 +96,7 @@ export function TicketItems({ query, selectedKeys, onToggle, atLimit }: ContextI
 
 // ───────────────────────────── Policy ───────────────────────────────────────
 
-async function fetchPolicies(query: string): Promise<ChatContextItem[]> {
+export async function fetchPolicies(query: string): Promise<ChatContextItem[]> {
   const res = await fleetApiClient.getPolicies(query ? { query } : undefined);
   if (!res.ok) throw new Error(res.error || 'Failed to load policies');
   return (res.data?.policies ?? []).map(pol => ({
@@ -129,7 +129,10 @@ export function PolicyItems({ query, selectedKeys, onToggle, atLimit }: ContextI
 
 // ───────────────────────────── Query ────────────────────────────────────────
 
-async function fetchQueriesPage(query: string, page: number): Promise<{ items: ChatContextItem[]; hasMore: boolean }> {
+export async function fetchQueriesPage(
+  query: string,
+  page: number,
+): Promise<{ items: ChatContextItem[]; hasMore: boolean }> {
   const res = await fleetApiClient.getQueries({ ...(query ? { query } : {}), page, per_page: MINGO_CONTEXT_PAGE_SIZE });
   if (!res.ok) throw new Error(res.error || 'Failed to load queries');
   const items = (res.data?.queries ?? []).map(q => ({

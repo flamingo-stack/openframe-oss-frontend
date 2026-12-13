@@ -29,8 +29,8 @@ vi.mock('@/app/(app)/mingo/context/use-context-memory', () => ({ useMingoContext
 vi.mock('@/app/(app)/mingo/hooks/use-mingo-quick-actions', () => ({
   useMingoQuickActions: () => ({
     actions: [
-      { id: 'qa-1', name: 'Disk cleanup', instructions: 'Free up disk space' },
-      { id: 'qa-2', name: 'Check this file', instructions: 'Generic file check' },
+      { id: 'qa-1', name: 'Disk cleanup', message: 'Free up disk space' },
+      { id: 'qa-2', name: 'Check this file', message: 'Generic file check' },
     ],
     loading: false,
   }),
@@ -80,7 +80,7 @@ describe('useOpenframeChatProps', () => {
     expect(seen.props).not.toHaveProperty('mingoDialogCapabilities');
   });
 
-  it("hands the chat each quick action's instructions, which it puts into its composer", () => {
+  it("hands the chat each quick action's message", () => {
     const [action] = seen.props?.mingoWelcome?.quickActions ?? [];
     expect(action).toMatchObject({ id: 'qa-1', label: 'Disk cleanup', prompt: 'Free up disk space' });
     // The chat wires the click itself; the chips send nothing of their own.
@@ -94,7 +94,6 @@ describe('useOpenframeChatProps', () => {
     expect(actions.map(action => action.label)).toEqual([
       'Write it with Mingo',
       'Check this file (Windows MDM)',
-      'Explain a setting',
       'Disk cleanup',
       'Check this file',
     ]);
@@ -105,12 +104,8 @@ describe('useOpenframeChatProps', () => {
   });
 
   it.each([
-    [
-      'list',
-      ['Create a profile', 'Why did a profile fail?', 'Which devices are still pending?', 'Check disk encryption'],
-    ],
-    ['edit', ['Check this file (Windows MDM)', 'Explain a setting']],
-    ['detail', ['Why did this profile fail?', 'Explain this profile', 'Which devices are still pending?']],
+    ['list', ['Create a profile']],
+    ['edit', ['Check this file (Windows MDM)']],
   ] satisfies Array<[ProfileQuickActionPage, string[]]>)(
     'adds the expected actions on the %s screen',
     (page, labels) => {

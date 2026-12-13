@@ -36,6 +36,14 @@ paint, so nothing waits for a flag and no page shows a loader on the way.
   the hub's command catalog lists it (the runtime's `commandsUrl`, read by `useWhatToAsk`) and under
   the label the hub gives it; the quick actions are edited in Product Hub (Chat config, Mingo, Groups).
   A screen laid out around the entry holds its place while the catalog is read.
+- **Playbooks** (the hub's one format for a clickable prompt and a `/command`) are never listed here: the chips come from
+  the hub's answer for the page's path and its open record (`OpenPageRecord`, the open view as a record link). A command
+  that works on an OpenFrame record (`recordSource`) finds it here (`openFrameRecordSearch`, the `@` pickers' own
+  queries): the record's name is never sent to the hub, and the one picked is attached to the message. Only a button that
+  calls the app stays in code (`profile-quick-actions.ts`).
+- **`openframe-console://mingo/playbook?name=/command …`** (the desktop shell, `mingo_link.rs`) writes the command in a new
+  chat's composer and sends nothing (`useMingoPlaybookLink`). The shell refuses anything that is not one command, since
+  any website can launch the link.
 - **One chat state per session: `MingoChatProvider`** (`(app)/mingo/providers/`, mounted by
   `AppShell`) runs the dialog list, the open dialog, its live tail and the compaction
   watchers. A component that shows the chat calls `useMingoChatSurface()` (the state runs while one is

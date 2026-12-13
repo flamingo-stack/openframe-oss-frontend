@@ -23,6 +23,7 @@
     "allow-update-check",
     "allow-update-apply-now",
     "allow-agent-install-start",
-    "allow-take-pending-download-id"
+    "allow-take-pending-download-id",
+    "allow-take-pending-mingo-command"
   ]
 }

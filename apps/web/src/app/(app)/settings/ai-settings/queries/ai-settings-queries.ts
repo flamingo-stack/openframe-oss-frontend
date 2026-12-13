@@ -1,4 +1,6 @@
-// AI logic config (tenant-wide per agent). Avatar/appearance live on ClientView.
+// AI logic config (tenant-wide per agent). A quick action is a one-message playbook: its message is read under that
+// name through an alias of `instructions`, which every tenant API has (`message` itself only since playbooks, and a
+// field the API does not know refuses the whole query). Avatar/appearance live on ClientView.
 const AGENT_AI_CONFIG_FIELDS = `
   id
   agentType
@@ -10,7 +12,7 @@ const AGENT_AI_CONFIG_FIELDS = `
   quickActions {
     id
     name
-    instructions
+    message: instructions
     iconName
     iconUrl
     iconProps

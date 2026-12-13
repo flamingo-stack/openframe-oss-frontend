@@ -44,7 +44,7 @@ function getCustomerAiConfigurationDefaults(
       : (config?.quickActions ?? []).map(q => ({
           id: q.id,
           name: q.name,
-          instructions: q.instructions,
+          message: q.message,
           iconName: q.iconName ?? null,
         })),
   };

@@ -67,6 +67,7 @@ import { CHAT_TYPE, type DialogIntent, NATS_TOPICS } from '../../tickets/constan
 import { ticketService } from '../../tickets/services';
 import type { MessageListRef, MessagePageRef, SendMessageContext } from '../../tickets/services/ticket-service.types';
 import type { GraphQlResponse } from '../../tickets/utils/graphql';
+import { withCommandRecords } from '../context/command-record';
 import { CONTEXT_ITEMS_MAX, isContextKindAvailable, RECENT_VIEWS_MAX } from '../context/context-types';
 import { messagePageContext } from '../context/page-context';
 import { adoptDraftModel, clearDraftModelIfCurrent, useMingoModelDraftStore } from '../models/mingo-model-draft-store';
@@ -317,7 +318,8 @@ function useMingoTransport(): ChatTransport {
       }),
       publish: async (text, options) => {
         if (!options.dialogId) return false;
-        await publishMingoMessage(options.dialogId, text, snapshotSendContext(options, options.dialogId), {
+        const sent = { ...options, contextItems: withCommandRecords(text, options.contextItems) };
+        await publishMingoMessage(options.dialogId, text, snapshotSendContext(sent, options.dialogId), {
           attachmentIds: options.openframeAttachments?.map(file => file.id),
         });
         return true;

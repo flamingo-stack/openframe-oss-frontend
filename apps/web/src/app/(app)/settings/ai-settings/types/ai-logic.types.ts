@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import type { AgentAiConfig, AgentAiConfigInput } from './ai-settings';
-import { quickActionSchema } from './quick-action.types';
+import type { AgentAiConfig, AgentAiConfigInput, AiQuickActionInput } from './ai-settings';
+import { type QuickActionFormValue, quickActionSchema } from './quick-action.types';
 
 /**
  * Shared AI-logic form fields (provider, model, answer style, custom prompt,
@@ -39,10 +39,15 @@ export function getAiLogicDefaults(config: AgentAiConfig): AiLogicFormValues {
       : (config.quickActions ?? []).map(q => ({
           id: q.id,
           name: q.name,
-          instructions: q.instructions,
+          message: q.message,
           iconName: q.iconName ?? null,
         })),
   };
+}
+
+/** A row as the tenant API's input takes it: the input still names the message `instructions`. */
+function toQuickActionInput({ message, ...action }: QuickActionFormValue): AiQuickActionInput {
+  return { ...action, instructions: message };
 }
 
 /** Maps the AI-logic form fields to the GraphQL `AgentAiConfigInput`. */
@@ -54,6 +59,6 @@ export function toAgentAiConfigInput(values: AiLogicFormValues): AgentAiConfigIn
     customPrompt: values.answerStyle === 'CUSTOM' ? values.customPrompt : undefined,
     quickActionsIsDefault: values.quickActionsIsDefault,
     // Defaults active → the BE owns the action list (Product Hub); don't send one.
-    quickActions: values.quickActionsIsDefault ? undefined : values.quickActions,
+    quickActions: values.quickActionsIsDefault ? undefined : values.quickActions.map(toQuickActionInput),
   };
 }

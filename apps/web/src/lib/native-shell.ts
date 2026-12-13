@@ -905,6 +905,30 @@ export function onDesktopDownloadLink(callback: () => void): Promise<boolean> {
 }
 
 /**
+ * The command the desktop shell holds from a playbook link (`openframe-console://mingo/playbook?name=/opensec …`),
+ * taken once: the page writes it in Mingo's message box and the person sends it. The shell has already refused
+ * anything that is not one command. Resolves null when there is none, and outside the desktop shell.
+ */
+export async function takeDesktopMingoCommand(): Promise<string | null> {
+  if (!isDesktopShell()) return null;
+  const invoke = tauriInvoke();
+  if (!invoke) return null;
+  try {
+    const command = await invoke('take_pending_mingo_command');
+    return typeof command === 'string' ? command : null;
+  } catch (error) {
+    // The command returns an Option and cannot fail, so it never ran: a misconfigured capability.
+    console.error('[Native Shell] take_pending_mingo_command failed:', error);
+    return null;
+  }
+}
+
+/** A playbook link reached the app while this page was open. Take its command with `takeDesktopMingoCommand`. */
+export function onDesktopMingoLink(callback: () => void): Promise<boolean> {
+  return listenDesktop('mingo-link:received', () => callback());
+}
+
+/**
  * Why a local agent install did not happen, classified SHELL-side
  * (installer.rs). `message` is for the log; the kind is what the UI acts on.
  *

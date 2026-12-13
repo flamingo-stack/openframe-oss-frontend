@@ -28,8 +28,8 @@ vi.mock('react-relay', async importOriginal => ({
 import { AiSettingsQuickActions, MINGO_QUICK_ACTIONS_CONFIG } from './ai-settings-quick-actions';
 
 const ACTIONS: AiQuickAction[] = [
-  { id: 'a-1', name: 'Summarize device', instructions: 'Give a short health summary of the device.' },
-  { id: 'a-2', name: 'Draft a reply', instructions: 'Draft a reply to the customer.' },
+  { id: 'a-1', name: 'Summarize device', message: 'Give a short health summary of the device.' },
+  { id: 'a-2', name: 'Draft a reply', message: 'Draft a reply to the customer.' },
 ];
 
 const list = () =>
