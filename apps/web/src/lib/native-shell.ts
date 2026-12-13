@@ -905,27 +905,27 @@ export function onDesktopDownloadLink(callback: () => void): Promise<boolean> {
 }
 
 /**
- * The command the desktop shell holds from a playbook link (`openframe-console://mingo/playbook?name=/opensec …`),
+ * The command the desktop shell holds from a playbook link (`openframe-console://ai/playbook?name=/opensec …`),
  * taken once: the page writes it in Mingo's message box and the person sends it. The shell has already refused
  * anything that is not one command. Resolves null when there is none, and outside the desktop shell.
  */
-export async function takeDesktopMingoCommand(): Promise<string | null> {
+export async function takeDesktopPlaybookCommand(): Promise<string | null> {
   if (!isDesktopShell()) return null;
   const invoke = tauriInvoke();
   if (!invoke) return null;
   try {
-    const command = await invoke('take_pending_mingo_command');
+    const command = await invoke('take_pending_playbook_command');
     return typeof command === 'string' ? command : null;
   } catch (error) {
     // The command returns an Option and cannot fail, so it never ran: a misconfigured capability.
-    console.error('[Native Shell] take_pending_mingo_command failed:', error);
+    console.error('[Native Shell] take_pending_playbook_command failed:', error);
     return null;
   }
 }
 
-/** A playbook link reached the app while this page was open. Take its command with `takeDesktopMingoCommand`. */
-export function onDesktopMingoLink(callback: () => void): Promise<boolean> {
-  return listenDesktop('mingo-link:received', () => callback());
+/** A playbook link reached the app while this page was open. Take its command with `takeDesktopPlaybookCommand`. */
+export function onDesktopPlaybookLink(callback: () => void): Promise<boolean> {
+  return listenDesktop('playbook-link:received', () => callback());
 }
 
 /**

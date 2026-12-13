@@ -1,4 +1,4 @@
-//! The "Open it in Mingo" link: `openframe-console://mingo/playbook?name=<command>`.
+//! The "open a playbook" link: `openframe-console://ai/playbook?name=<command>`.
 //!
 //! `name` is a chat command as it is typed (`/disk-cleanup`, `/opensec sharepoint-toolshell`).
 //! The page writes it in the message box of a new Mingo chat and sends nothing: any website can
@@ -21,7 +21,7 @@ use crate::notifications::lock;
 
 /// Host and path that mark a URL on [`crate::URI_SCHEME`] as a playbook link.
 #[cfg(any(target_os = "macos", target_os = "windows", test))]
-const HOST: &str = "mingo";
+const HOST: &str = "ai";
 #[cfg(any(target_os = "macos", target_os = "windows", test))]
 const PLAYBOOK_PATH: &str = "/playbook";
 
@@ -29,21 +29,21 @@ const PLAYBOOK_PATH: &str = "/playbook";
 #[cfg(any(target_os = "macos", target_os = "windows", test))]
 const MAX_COMMAND_CHARS: usize = 200;
 
-/// Consumed by `onDesktopMingoLink` in the frontend's native-shell.ts; a rename
+/// Consumed by `onDesktopPlaybookLink` in the frontend's native-shell.ts; a rename
 /// here silently stops the page from taking commands that arrive while it runs.
 #[cfg(any(target_os = "macos", target_os = "windows"))]
-const EVENT_RECEIVED: &str = "mingo-link:received";
+const EVENT_RECEIVED: &str = "playbook-link:received";
 
 /// The latest command, until the page takes it.
 #[derive(Default)]
-pub(crate) struct MingoLinkState {
+pub(crate) struct PlaybookLinkState {
     pending: Mutex<Option<String>>,
 }
 
-/// Whether a URL is Mingo's: our scheme and the `mingo` host (compared
+/// Whether a URL is a playbook link: our scheme and the `ai` host (compared
 /// case-insensitively, as the other hosts are).
 #[cfg(any(target_os = "macos", target_os = "windows", test))]
-fn is_mingo_link(url: &url::Url) -> bool {
+fn is_playbook_link(url: &url::Url) -> bool {
     url.scheme() == crate::URI_SCHEME
         && url
             .host_str()
@@ -68,23 +68,23 @@ fn command_of(url: &url::Url) -> Option<String> {
     (names_a_command && fits).then(|| command.to_string())
 }
 
-/// Take in a URL the OS delivered on our scheme. Returns `true` when it was Mingo's, usable
+/// Take in a URL the OS delivered on our scheme. Returns `true` when it was a playbook link, usable
 /// command or not: either way the person asked for the app, and the caller brings its window up.
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 pub(crate) fn handle_url(app: &AppHandle, url: &str) -> bool {
     let Ok(parsed) = url::Url::parse(url) else {
         return false;
     };
-    if !is_mingo_link(&parsed) {
+    if !is_playbook_link(&parsed) {
         return false;
     }
     match command_of(&parsed) {
         Some(command) => {
-            log::info!("[mingo-link] command received");
-            *lock(&app.state::<MingoLinkState>().pending) = Some(command);
+            log::info!("[playbook-link] command received");
+            *lock(&app.state::<PlaybookLinkState>().pending) = Some(command);
             let _ = app.emit_to(crate::MAIN_LABEL, EVENT_RECEIVED, ());
         }
-        None => log::info!("[mingo-link] link without a usable command, ignored"),
+        None => log::info!("[playbook-link] link without a usable command, ignored"),
     }
     true
 }
@@ -92,9 +92,9 @@ pub(crate) fn handle_url(app: &AppHandle, url: &str) -> bool {
 /// The command a playbook link brought, once. Child windows run the same page: only the main one,
 /// the window the link raises, may take it.
 #[tauri::command]
-pub(crate) fn take_pending_mingo_command(
+pub(crate) fn take_pending_playbook_command(
     window: WebviewWindow,
-    state: State<'_, MingoLinkState>,
+    state: State<'_, PlaybookLinkState>,
 ) -> Option<String> {
     if window.label() != crate::MAIN_LABEL {
         return None;
@@ -114,20 +114,20 @@ mod tests {
     fn a_playbook_link_carries_its_command() {
         for (url, command) in [
             (
-                "openframe-console://mingo/playbook?name=%2Fdisk-cleanup",
+                "openframe-console://ai/playbook?name=%2Fdisk-cleanup",
                 "/disk-cleanup",
             ),
             (
-                "openframe-console://mingo/playbook?name=%2Fopensec%20a-b&source=opensec",
+                "openframe-console://ai/playbook?name=%2Fopensec%20a-b&source=opensec",
                 "/opensec a-b",
             ),
             (
-                "openframe-console://MINGO/playbook/?name=%2Fopensec+a-b",
+                "openframe-console://AI/playbook/?name=%2Fopensec+a-b",
                 "/opensec a-b",
             ),
         ] {
             let url = parse(url);
-            assert!(is_mingo_link(&url), "{url}");
+            assert!(is_playbook_link(&url), "{url}");
             assert_eq!(command_of(&url).as_deref(), Some(command), "{url}");
         }
     }
@@ -135,33 +135,33 @@ mod tests {
     // A website writes these links, so free text never reaches the message box.
     #[test]
     fn anything_but_one_command_is_ignored() {
-        let long = format!("openframe-console://mingo/playbook?name=%2Fa%20{}", "b".repeat(300));
+        let long = format!("openframe-console://ai/playbook?name=%2Fa%20{}", "b".repeat(300));
         for url in [
-            "openframe-console://mingo",
-            "openframe-console://mingo/playbook",
-            "openframe-console://mingo/playbook?name=",
-            "openframe-console://mingo/playbook?name=delete%20every%20device",
-            "openframe-console://mingo/playbook?name=%2F",
-            "openframe-console://mingo/playbook?name=%2F%20delete%20every%20device",
-            "openframe-console://mingo/playbook?name=%2Fa%0Adelete%20every%20device",
-            "openframe-console://mingo/chat?name=%2Fdisk-cleanup",
+            "openframe-console://ai",
+            "openframe-console://ai/playbook",
+            "openframe-console://ai/playbook?name=",
+            "openframe-console://ai/playbook?name=delete%20every%20device",
+            "openframe-console://ai/playbook?name=%2F",
+            "openframe-console://ai/playbook?name=%2F%20delete%20every%20device",
+            "openframe-console://ai/playbook?name=%2Fa%0Adelete%20every%20device",
+            "openframe-console://ai/chat?name=%2Fdisk-cleanup",
             &long,
         ] {
             let url = parse(url);
-            assert!(is_mingo_link(&url), "{url}");
+            assert!(is_playbook_link(&url), "{url}");
             assert_eq!(command_of(&url), None, "{url}");
         }
     }
 
     #[test]
-    fn other_urls_are_not_mingo_links() {
+    fn other_urls_are_not_playbook_links() {
         for url in [
             "openframe-console://auth?name=%2Fa",
             "openframe-console://download?id=x",
-            "openframe://mingo/playbook?name=%2Fa",
-            "https://mingo/playbook?name=%2Fa",
+            "openframe://ai/playbook?name=%2Fa",
+            "https://ai/playbook?name=%2Fa",
         ] {
-            assert!(!is_mingo_link(&parse(url)), "{url}");
+            assert!(!is_playbook_link(&parse(url)), "{url}");
         }
     }
 }

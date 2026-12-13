@@ -41,8 +41,8 @@ paint, so nothing waits for a flag and no page shows a loader on the way.
   that works on an OpenFrame record (`recordSource`) finds it here (`openFrameRecordSearch`, the `@` pickers' own
   queries): the record's name is never sent to the hub, and the one picked is attached to the message. Only a button that
   calls the app stays in code (`profile-quick-actions.ts`).
-- **`openframe-console://mingo/playbook?name=/command …`** (the desktop shell, `mingo_link.rs`) writes the command in a new
-  chat's composer and sends nothing (`useMingoPlaybookLink`). The shell refuses anything that is not one command, since
+- **`openframe-console://ai/playbook?name=/command …`** (the desktop shell, `playbook_link.rs`) writes the command in a new
+  chat's composer and sends nothing (`useAiPlaybookLink`). The shell refuses anything that is not one command, since
   any website can launch the link.
 - **One chat state per session: `MingoChatProvider`** (`(app)/mingo/providers/`, mounted by
   `AppShell`) runs the dialog list, the open dialog, its live tail and the compaction

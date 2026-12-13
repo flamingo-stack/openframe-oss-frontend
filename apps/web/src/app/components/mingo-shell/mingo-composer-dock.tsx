@@ -90,12 +90,12 @@ import {
   showsDockQuickActions,
 } from './mingo-dock-route';
 import { isSheetUp, useMingoSheetStore } from './mingo-sheet-store';
+import { useAiPlaybookLink } from './use-ai-playbook-link';
 import { useChatBehindPage } from './use-chat-behind-page';
 import { useComposerLauncherDrain, usePublishComposerDock } from './use-composer-launcher-drain';
 import { followsToChatPage, useComposerTarget } from './use-composer-target';
 import { useDockComposerInset } from './use-dock-composer-inset';
 import { useMingoAttachments } from './use-mingo-attachments';
-import { useMingoPlaybookLink } from './use-mingo-playbook-link';
 import { useOpenframeChatProps } from './use-openframe-chat-props';
 import { usePageChip } from './use-page-chip';
 
@@ -205,7 +205,7 @@ export function MingoComposerDock({ held = false }: { held?: boolean }) {
   const pathname = usePathname();
   const route = composerRouteOf(pathname);
   usePublishComposerDock();
-  useMingoPlaybookLink();
+  useAiPlaybookLink();
   // A phone has no composer under its pages: the chat takes the screen when it is
   // asked for (the top bar's Mingo button, a history row, a notification), in the
   // sheet over the page, with this composer under it. Mingo's home and the chat page

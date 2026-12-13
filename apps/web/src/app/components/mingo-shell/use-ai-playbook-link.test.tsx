@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
-import { useMingoPlaybookLink } from './use-mingo-playbook-link';
+import { useAiPlaybookLink } from './use-ai-playbook-link';
 
 const shell = vi.hoisted(() => ({ pending: null as string | null, arrived: [] as (() => void)[] }));
 
@@ -12,11 +12,11 @@ vi.mock('@/lib/platform', async importOriginal => ({
 }));
 vi.mock('@/lib/native-shell', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  onDesktopMingoLink: (callback: () => void) => {
+  onDesktopPlaybookLink: (callback: () => void) => {
     shell.arrived.push(callback);
     return Promise.resolve(true);
   },
-  takeDesktopMingoCommand: () => {
+  takeDesktopPlaybookCommand: () => {
     const command = shell.pending;
     shell.pending = null;
     return Promise.resolve(command);
@@ -24,7 +24,7 @@ vi.mock('@/lib/native-shell', async importOriginal => ({
 }));
 
 function Dock() {
-  useMingoPlaybookLink();
+  useAiPlaybookLink();
   return null;
 }
 

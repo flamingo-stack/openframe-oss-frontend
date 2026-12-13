@@ -28,7 +28,7 @@ fn main() {
             "autostart_set",
             "agent_install_start",
             "take_pending_download_id",
-            "take_pending_mingo_command",
+            "take_pending_playbook_command",
         ]),
     ))
     .expect("failed to run the tauri build script");
