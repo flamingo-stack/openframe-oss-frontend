@@ -6,6 +6,7 @@
 interface ApiRequestOptions extends Omit<RequestInit, 'headers'> {
   headers?: Record<string, string>;
   skipAuth?: boolean;
+  responseType?: 'blob';
   /**
    * Issue the request without waiting for either bootstrap latch — the session
    * one (`session-ready.ts`) or the subscription one (`subscription-gate.ts`).
@@ -51,6 +52,7 @@ export const REQUEST_TIMEOUT_MS = 30_000;
 
 interface ApiResponse<T = unknown> {
   data?: T;
+  headers?: Headers;
   error?: string;
   status: number;
   ok: boolean;
@@ -176,6 +178,7 @@ class ApiClient {
   ): Promise<ApiResponse<T>> {
     const {
       skipAuth = false,
+      responseType,
       skipSessionGate = false,
       timeoutMs = REQUEST_TIMEOUT_MS,
       headers = {},
@@ -314,11 +317,24 @@ class ApiClient {
         markSessionPaused('rejected');
       }
 
+      const shouldReadBlob = response.ok && responseType === 'blob';
+      if (shouldReadBlob) {
+        return {
+          data: (await response.blob()) as T,
+          headers: response.headers,
+          status: response.status,
+          ok: true,
+        };
+      }
+
       // Parse response
       let data: T | undefined;
       const contentType = response.headers.get('content-type');
 
-      if (contentType?.includes('application/json')) {
+      const shouldParseJson =
+        contentType?.includes('application/json') === true ||
+        (responseType === 'blob' && contentType?.includes('+json') === true);
+      if (shouldParseJson) {
         try {
           data = await response.json();
         } catch (error) {
@@ -329,8 +345,12 @@ class ApiClient {
       // Extract error message from response body if available
       let errorMessage: string | undefined;
       if (!response.ok) {
-        const errorData = data as { message?: string; error?: string } | undefined;
-        errorMessage = errorData?.message || errorData?.error || `Request failed with status ${response.status}`;
+        const errorData = data as { message?: string; error?: string; detail?: string } | undefined;
+        errorMessage =
+          errorData?.message ||
+          errorData?.error ||
+          errorData?.detail ||
+          `Request failed with status ${response.status}`;
       }
 
       return {
@@ -360,6 +380,10 @@ class ApiClient {
     } finally {
       if (timeoutTimer) clearTimeout(timeoutTimer);
     }
+  }
+
+  requestBlob(path: string, options: ApiRequestOptions): Promise<ApiResponse<Blob>> {
+    return this.request<Blob>(path, { ...options, responseType: 'blob' });
   }
 
   /**

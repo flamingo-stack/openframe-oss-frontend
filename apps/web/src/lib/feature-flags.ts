@@ -1,5 +1,7 @@
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 
+export const INCIDENT_INSURANCE_PDF_FLAG = 'incident-insurance-pdf';
+
 /**
  * Server-known flag names. Must be passed to `feFeatureFlags(names: ...)`;
  * the backend only returns flags that are explicitly requested.
@@ -52,6 +54,7 @@ export const FEATURE_FLAG_NAMES = [
   'remote-session-watch',
   // The Incidents module (`/incidents`) over saas-api's `insights` API.
   'insights',
+  INCIDENT_INSURANCE_PDF_FLAG,
   'insight-check-settings',
   'windows-mdm-profiles',
   // Cloud Tenant Management (`/cloud-tenant-management/*`, the sidebar's
@@ -255,6 +258,11 @@ function isDebugChunkLogForced(): boolean {
  * Server-loaded via feFeatureFlags GraphQL query with env-var fallbacks
  */
 export const featureFlags = {
+  incidentInsurancePdf: {
+    enabled(): boolean {
+      return getFlagValue(INCIDENT_INSURANCE_PDF_FLAG, () => false);
+    },
+  },
   windowsMdmProfiles: {
     enabled(): boolean {
       return getFlagValue('windows-mdm-profiles', () => false);

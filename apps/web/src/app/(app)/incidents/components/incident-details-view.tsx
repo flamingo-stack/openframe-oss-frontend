@@ -4,7 +4,12 @@ import { TitleBlock } from '@flamingo-stack/openframe-frontend-core';
 import { OPENFRAME_RECORD_KIND } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { AgentMark, LoadingSuspense, UnifiedSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
 import { TagIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { Button, type PageActionButton, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import {
+  type ActionsMenuGroup,
+  Button,
+  type PageActionButton,
+  useLoadingScope,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { memo, type ReactNode, useState } from 'react';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { InsightStatus } from '@/generated/schema-enums';
@@ -19,8 +24,11 @@ import { useIncidentTransitions } from '../hooks/use-incident-transitions';
 import { mingoIncidentId } from '../utils/fix-with-mingo-draft';
 import { INCIDENT_TRANSITION_ACTIONS } from '../utils/incident-labels';
 import { type Incident, type IncidentTransitionTable, transitionsFrom } from '../utils/incident-transform';
+import type { ActivityRefreshRequest } from './incident-activity';
 import { IncidentAssignedTickets } from './incident-assigned-tickets';
 import { IncidentAssignee } from './incident-assignee';
+import { IncidentDetailsTabs } from './incident-details-tabs';
+import { useInsuranceReportMenu } from './incident-insurance-report-dialog';
 import { IncidentMingoSummary } from './incident-mingo-summary';
 import { IncidentNotes } from './incident-notes';
 import { IncidentProfileDetails } from './incident-profile-details';
@@ -34,7 +42,8 @@ interface IncidentDetailsViewProps {
 }
 
 interface IncidentHeaderProps extends IncidentDetailsViewProps {
-  onStatusTransitioned: () => void;
+  onStatusTransitioned: (groupId: string | null) => void;
+  onReportDownloaded: (groupId: string) => void;
 }
 
 /**
@@ -64,10 +73,15 @@ function IncidentHeaderReader(props: IncidentHeaderProps) {
   return <IncidentHeaderLive {...props} />;
 }
 
-function IncidentHeaderLive({ incidentId, onStatusTransitioned }: IncidentHeaderProps) {
+function IncidentHeaderLive({ incidentId, onStatusTransitioned, onReportDownloaded }: IncidentHeaderProps) {
   const { incident, transitions } = useIncidentDetail(incidentId);
   return (
-    <IncidentHeaderView incident={incident} transitions={transitions} onStatusTransitioned={onStatusTransitioned} />
+    <IncidentHeaderView
+      incident={incident}
+      transitions={transitions}
+      onStatusTransitioned={onStatusTransitioned}
+      onReportDownloaded={onReportDownloaded}
+    />
   );
 }
 
@@ -75,7 +89,8 @@ interface IncidentHeaderViewProps {
   /** Absent while the record loads: the header draws its own skeleton. */
   incident?: Incident;
   transitions?: IncidentTransitionTable;
-  onStatusTransitioned?: () => void;
+  onStatusTransitioned?: (groupId: string | null) => void;
+  onReportDownloaded?: (groupId: string) => void;
 }
 
 // Both muted, as every outline action's icon is. The mark's glyph names its own color (the theme's text) unless told
@@ -96,29 +111,54 @@ const LOADING_ACTIONS: PageActionButton[] = [
  * The header over a record. Without one (or in a loading scope) the same header draws itself: the static title and
  * back button real, the record's actions as placeholders.
  */
-function IncidentHeaderView({ incident, transitions, onStatusTransitioned }: IncidentHeaderViewProps) {
-  const loading = useLoadingScope() || !incident || !transitions || !onStatusTransitioned;
+function IncidentHeaderView({
+  incident,
+  transitions,
+  onStatusTransitioned,
+  onReportDownloaded,
+}: IncidentHeaderViewProps) {
+  const loading = useLoadingScope() || !incident || !transitions || !onStatusTransitioned || !onReportDownloaded;
   if (loading) return <IncidentTitleBlock actions={LOADING_ACTIONS} loading />;
   return (
-    <IncidentHeaderLoaded incident={incident} transitions={transitions} onStatusTransitioned={onStatusTransitioned} />
+    <IncidentHeaderLoaded
+      incident={incident}
+      transitions={transitions}
+      onStatusTransitioned={onStatusTransitioned}
+      onReportDownloaded={onReportDownloaded}
+    />
   );
 }
 
 /** The page's title block, loaded or loading: the static title, Back to the list, the actions given. */
-function IncidentTitleBlock({ actions, loading = false }: { actions: PageActionButton[]; loading?: boolean }) {
+function IncidentTitleBlock({
+  actions,
+  menuActions,
+  loading = false,
+}: {
+  actions: PageActionButton[];
+  menuActions?: ActionsMenuGroup[];
+  loading?: boolean;
+}) {
   const handleBack = useSafeBack(routes.incidents.list);
   return (
     <TitleBlock
       title="Incident Details"
       backButton={{ label: 'Back', onClick: handleBack }}
       actions={actions}
+      menuActions={menuActions}
       loadingActions={loading}
       actionsVariant="icon-buttons"
     />
   );
 }
 
-function IncidentHeaderLoaded({ incident, transitions, onStatusTransitioned }: Required<IncidentHeaderViewProps>) {
+function IncidentHeaderLoaded({
+  incident,
+  transitions,
+  onStatusTransitioned,
+  onReportDownloaded,
+}: Required<IncidentHeaderViewProps>) {
+  const report = useInsuranceReportMenu(incident.insightGroupId, onReportDownloaded);
   // Mingo's "open view": this incident rides on every message sent while the page is up.
   useTrackOpenView({ type: OPENFRAME_RECORD_KIND.INSIGHT, id: incident.insightId, label: incident.title });
   // A transition moves the incident between the lists' tabs and their counts: an incidents list mounted elsewhere
@@ -126,7 +166,7 @@ function IncidentHeaderLoaded({ incident, transitions, onStatusTransitioned }: R
   const { transition, snoozeTarget, cancelSnooze, confirmSnooze, isMutating, isSnoozing } = useIncidentTransitions(
     () => {
       markListChanged('insights');
-      onStatusTransitioned();
+      onStatusTransitioned(incident.insightGroupId);
     },
   );
 
@@ -170,7 +210,8 @@ function IncidentHeaderLoaded({ incident, transitions, onStatusTransitioned }: R
 
   return (
     <>
-      <IncidentTitleBlock actions={actions} />
+      <IncidentTitleBlock actions={actions} menuActions={report.menuActions} />
+      {report.dialog}
       <SnoozeIncidentModal
         key={snoozeTarget?.id ?? 'closed'}
         open={snoozeTarget !== null}
@@ -182,24 +223,17 @@ function IncidentHeaderLoaded({ incident, transitions, onStatusTransitioned }: R
   );
 }
 
-/** The summary card: the same record as the header (see `useIncident`), with its own boundary. */
-function IncidentSummary(props: IncidentDetailsViewProps) {
-  return (
-    <LoadingSuspense label="Loading incident summary">
-      <IncidentSummaryReader {...props} />
-    </LoadingSuspense>
-  );
-}
+type IncidentSummaryProps = IncidentDetailsViewProps & { onAssignmentChanged: (groupId: string) => void };
 
-function IncidentSummaryReader(props: IncidentDetailsViewProps) {
-  // In a loading scope it draws itself with no data and runs no read.
+function IncidentSummary(props: IncidentSummaryProps) {
   if (useLoadingScope()) return <IncidentSummaryCard assigneeSlot={<IncidentAssignee />} />;
   return <IncidentSummaryLive {...props} />;
 }
 
-function IncidentSummaryLive({ incidentId }: IncidentDetailsViewProps) {
+function IncidentSummaryLive({ incidentId, onAssignmentChanged }: IncidentSummaryProps) {
   const incident = useIncident(incidentId);
-  return <IncidentSummaryCard incident={incident} assigneeSlot={<IncidentAssignee incident={incident} />} />;
+  const assignee = <IncidentAssignee incident={incident} onAssignmentChanged={onAssignmentChanged} />;
+  return <IncidentSummaryCard incident={incident} assigneeSlot={assignee} />;
 }
 
 function IncidentMingoSummaryAction(props: IncidentDetailsViewProps) {
@@ -278,6 +312,8 @@ function IncidentDetailsFrame({ header, body }: { header: ReactNode; body: React
  */
 export const IncidentDetailsView = memo(function IncidentDetailsViewImpl({ incidentId }: IncidentDetailsViewProps) {
   const [summaryRefresh, requestSummaryRefresh] = useState<SummaryRefreshRequest>();
+  const [activityRefresh, requestActivityRefresh] = useState<ActivityRefreshRequest>();
+  const refreshActivity = (groupId: string) => requestActivityRefresh({ groupId, requestedAt: Date.now() });
   // In a loading scope (the feature flag still unanswered) nothing may read: every part draws itself without data.
   if (useLoadingScope()) {
     return (
@@ -296,24 +332,30 @@ export const IncidentDetailsView = memo(function IncidentDetailsViewImpl({ incid
   return (
     <IncidentDetailsFrame
       header={
-        <IncidentHeader incidentId={incidentId} onStatusTransitioned={() => requestSummaryRefresh({ incidentId })} />
+        <IncidentHeader
+          incidentId={incidentId}
+          onStatusTransitioned={groupId => {
+            requestSummaryRefresh({ incidentId });
+            if (groupId) refreshActivity(groupId);
+          }}
+          onReportDownloaded={refreshActivity}
+        />
       }
       body={
-        // Notes sit between the card and the evidence but fetch on their own:
-        // they need only the id, so they do not wait behind the record. Most
-        // incidents have no assigned tickets: an optional part, drawn with its rows.
-        <>
+        <IncidentDetailsTabs incidentId={incidentId} refreshRequest={activityRefresh}>
           <IncidentMingoSummary
             incidentId={incidentId}
             refreshRequest={summaryRefresh}
             action={<IncidentMingoSummaryAction incidentId={incidentId} />}
           />
-          <IncidentSummary incidentId={incidentId} />
+          <LoadingSuspense label="Loading incident summary">
+            <IncidentSummary incidentId={incidentId} onAssignmentChanged={refreshActivity} />
+          </LoadingSuspense>
           <IncidentNotes incidentId={incidentId} />
           <IncidentAssignedTickets incidentId={incidentId} />
           <IncidentProfileDetails incidentId={incidentId} />
           <IncidentEvidence incidentId={incidentId} />
-        </>
+        </IncidentDetailsTabs>
       }
     />
   );

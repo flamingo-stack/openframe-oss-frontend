@@ -1,0 +1,146 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, type ReactNode } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { INCIDENT_INSURANCE_PDF_FLAG } from '@/lib/feature-flags';
+import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
+import { useInsuranceReportMenu } from './incident-insurance-report-dialog';
+
+const requestBlob = vi.hoisted(() => vi.fn());
+const GROUP_ID = 'incident/one';
+const REPORT_PATH = '/api/v1/incidents/incident%2Fone/insurance-report';
+const SNAPSHOT_ID = '1'.repeat(64);
+const MENU_LABEL = 'Create Cyber Insurance Incident Report';
+const DOWNLOAD_LABEL = 'Download PDF';
+
+vi.mock('@/lib/api-client', () => ({ apiClient: { requestBlob } }));
+vi.mock('@/lib/platform', () => ({ isMobileShell: () => false }));
+vi.mock('./incident-report-preview', () => ({ IncidentReportPreview: () => null }));
+vi.mock('@/app/components/shared/simple-modal', () => ({
+  SimpleModal: ({ children, footer }: { children: ReactNode; footer: ReactNode }) => (
+    <>
+      {children}
+      {footer}
+    </>
+  ),
+}));
+
+function ReportMenu({ onDownloaded }: { onDownloaded: (groupId: string) => void }) {
+  const { menuActions, dialog } = useInsuranceReportMenu(GROUP_ID, onDownloaded);
+  const reportAction = menuActions?.flatMap(group => group.items).find(item => item.id === 'insurance-report');
+  return (
+    <>
+      {reportAction && (
+        <button type="button" onClick={reportAction.onClick}>
+          {reportAction.label}
+        </button>
+      )}
+      {dialog}
+    </>
+  );
+}
+
+function reportResponse() {
+  return {
+    ok: true,
+    status: 200,
+    data: new Blob(['%PDF-fixture'], { type: 'application/pdf' }),
+    headers: new Headers({ 'X-Incident-Report-Id': SNAPSHOT_ID }),
+  };
+}
+
+let root: Root;
+let container: HTMLDivElement;
+let queryClient: QueryClient;
+const onDownloaded = vi.fn();
+
+function reportButton(label: string) {
+  return [...container.querySelectorAll('button')].find(button => button.textContent?.trim() === label);
+}
+
+async function clickReportButton(label: string) {
+  const button = reportButton(label);
+  expect(button).toBeDefined();
+  await act(async () => button?.click());
+}
+
+function setReportFlag(enabled: boolean) {
+  act(() => useFeatureFlagsStore.getState().setFlags([{ name: INCIDENT_INSURANCE_PDF_FLAG, enabled }]));
+}
+
+beforeEach(() => {
+  requestBlob.mockReset();
+  onDownloaded.mockClear();
+  useFeatureFlagsStore.getState().reset();
+  queryClient = new QueryClient();
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  root = createRoot(container);
+  act(() =>
+    root.render(
+      <QueryClientProvider client={queryClient}>
+        <ReportMenu onDownloaded={onDownloaded} />
+      </QueryClientProvider>,
+    ),
+  );
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+  queryClient.clear();
+  useFeatureFlagsStore.getState().reset();
+  vi.unstubAllGlobals();
+});
+
+describe('incident insurance report flag', () => {
+  it('hides the report until the flag is explicitly enabled', () => {
+    expect(reportButton(MENU_LABEL)).toBeUndefined();
+    act(() => useFeatureFlagsStore.getState().setFlags([]));
+    expect(reportButton(MENU_LABEL)).toBeUndefined();
+    setReportFlag(false);
+    expect(reportButton(MENU_LABEL)).toBeUndefined();
+    expect(reportButton(DOWNLOAD_LABEL)).toBeUndefined();
+    expect(requestBlob).not.toHaveBeenCalled();
+
+    setReportFlag(true);
+    expect(reportButton(MENU_LABEL)).toBeDefined();
+  });
+
+  it('cancels the pending download when the flag is disabled even if re-enabled before the response', async () => {
+    const pending = Promise.withResolvers<ReturnType<typeof reportResponse>>();
+    const createObjectURL = vi.fn();
+    vi.stubGlobal(
+      'URL',
+      class extends URL {
+        static createObjectURL = createObjectURL;
+      },
+    );
+    requestBlob.mockResolvedValueOnce(reportResponse()).mockReturnValueOnce(pending.promise);
+    setReportFlag(true);
+    await clickReportButton(MENU_LABEL);
+    await vi.waitFor(() => expect(reportButton(DOWNLOAD_LABEL)?.disabled).toBe(false));
+    await clickReportButton(DOWNLOAD_LABEL);
+    expect(requestBlob).toHaveBeenLastCalledWith(`${REPORT_PATH}/${SNAPSHOT_ID}/download`, {
+      method: 'POST',
+      signal: expect.any(AbortSignal),
+      timeoutMs: 0,
+      headers: { Accept: 'application/pdf' },
+    });
+
+    setReportFlag(false);
+    expect(reportButton(MENU_LABEL)).toBeUndefined();
+    expect(reportButton(DOWNLOAD_LABEL)).toBeUndefined();
+    expect(requestBlob.mock.lastCall?.[1]?.signal?.aborted).toBe(true);
+
+    setReportFlag(true);
+    expect(reportButton(MENU_LABEL)).toBeDefined();
+    expect(reportButton(DOWNLOAD_LABEL)).toBeUndefined();
+    await act(async () => pending.resolve(reportResponse()));
+    await vi.waitFor(() => expect(queryClient.isMutating()).toBe(0));
+    expect(createObjectURL).not.toHaveBeenCalled();
+    expect(onDownloaded).not.toHaveBeenCalled();
+
+    expect(requestBlob).toHaveBeenCalledTimes(2);
+  });
+});

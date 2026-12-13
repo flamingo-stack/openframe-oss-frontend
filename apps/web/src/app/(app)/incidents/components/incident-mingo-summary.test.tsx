@@ -83,6 +83,7 @@ vi.mock('./incident-assignee', () => ({ IncidentAssignee: () => <span>Unassigned
 vi.mock('./incident-check-row', () => ({ IncidentCheckRow: () => null }));
 vi.mock('./incident-notes', () => ({ IncidentNotes: () => null }));
 vi.mock('./incident-query-results', () => ({ IncidentQueryResults: () => null }));
+vi.mock('./incident-activity', () => ({ IncidentActivity: () => <span>Recorded response</span> }));
 vi.mock('./snooze-incident-modal', () => ({ SnoozeIncidentModal: () => null }));
 
 const INCIDENT_ID = 'SW5zaWdodDppLTE=';
@@ -271,6 +272,27 @@ describe('Mingo summary in Incident Details', () => {
     expect(mingo.trackOpenView).toHaveBeenCalledWith(expect.objectContaining({ id: FINDING_ID }));
     await act(async () => action?.click());
     expect(mingo.start).toHaveBeenCalledWith(expect.objectContaining({ insightGroupId: GROUP_ID }));
+  });
+
+  it('keeps the overview mounted while opening What Was Done as a separate tab', async () => {
+    await openIncident({ status: 'READY', summary: SUMMARY });
+
+    const [overviewTab, activityTab] = [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const overviewPanel = container.querySelector(`[id="${overviewTab.getAttribute('aria-controls')}"]`);
+    expect(overviewTab.textContent).toBe('Overview');
+    expect(overviewTab.getAttribute('aria-selected')).toBe('true');
+    expect(overviewPanel?.textContent).toContain(SUMMARY.whatIsWrong);
+    expect(activityTab.textContent).toBe('What Was Done');
+    expect(container.textContent).not.toContain('Recorded response');
+
+    await act(async () => activityTab.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })));
+
+    expect(activityTab.getAttribute('aria-selected')).toBe('true');
+    expect(container.querySelector(`[id="${activityTab.getAttribute('aria-controls')}"]`)?.textContent).toBe(
+      'Recorded response',
+    );
+    expect(overviewPanel?.getAttribute('data-state')).toBe('inactive');
+    expect(overviewPanel?.textContent).toContain(SUMMARY.whatIsWrong);
   });
 
   it('removes overdue guidance from an already open summary after acknowledgement succeeds', async () => {
