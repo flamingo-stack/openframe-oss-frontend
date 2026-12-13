@@ -26,13 +26,13 @@ interface RememberArguments {
   customerId: string | null;
 }
 
-/** What Mingo proposed, from the call's arguments (`text`, `visibility`, `customerId`, `approvedKind`). */
 function proposalOf(args: Record<string, unknown> | null | undefined): RememberArguments {
   const customerId = typeof args?.customerId === 'string' && args.customerId ? args.customerId : null;
   const scope = isMemoryScopeKind(args?.visibility) ? args.visibility : 'PERSONAL';
+  const kind = args?.approvedKind ?? args?.proposedKind;
   return {
     text: typeof args?.text === 'string' ? args.text : '',
-    kind: args?.approvedKind === 'NOTE' ? 'NOTE' : 'RULE',
+    kind: kind === 'NOTE' ? 'NOTE' : 'RULE',
     scope,
     customerId,
   };

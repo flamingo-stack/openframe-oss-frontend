@@ -140,7 +140,7 @@ const rememberCall = {
   toolExecutionRequestId: 'call-2',
   toolName: 'rememberConversationMemoryRule',
   requiresApproval: true,
-  toolCallArguments: { text: 'Patch on Sundays', visibility: 'CUSTOMER', customerId: 'org-1', approvedKind: 'RULE' },
+  toolCallArguments: { text: 'Patch on Sundays', visibility: 'CUSTOMER', customerId: 'org-1' },
 };
 
 function setTextarea(value: string) {
@@ -152,7 +152,7 @@ function setTextarea(value: string) {
 }
 
 describe('RememberApprovalEditor', () => {
-  it('sends nothing while the proposal is untouched, and the edit once it changes', async () => {
+  it('keeps Rule as the default for older proposals and sends an edit only when changed', async () => {
     const onChange = vi.fn();
     await render(
       <RememberApprovalEditor approvalRequestId="req-2" call={rememberCall} disabled={false} onChange={onChange} />,
@@ -171,6 +171,27 @@ describe('RememberApprovalEditor', () => {
 
     await act(async () => setTextarea('   '));
     expect(lastState(onChange)).toEqual({ ready: false });
+  });
+
+  it('starts on the proposed Note and keeps it through a text edit until Rule is explicitly selected', async () => {
+    const onChange = vi.fn();
+    const call = {
+      ...rememberCall,
+      toolCallArguments: { text: 'The spare laptop is in the cabinet.', visibility: 'SESSION', proposedKind: 'NOTE' },
+    };
+    await render(<RememberApprovalEditor approvalRequestId="req-2" call={call} disabled={false} onChange={onChange} />);
+    const note = container.querySelector<HTMLButtonElement>('[role="radio"][value="NOTE"]');
+    const rule = container.querySelector<HTMLButtonElement>('[role="radio"][value="RULE"]');
+    expect(note?.getAttribute('aria-checked')).toBe('true');
+    expect(rule).not.toBeNull();
+    expect(lastState(onChange)).toEqual({ ready: true });
+
+    const text = 'The spare laptop is in the top cabinet.';
+    await act(async () => setTextarea(text));
+    expect(lastState(onChange)).toEqual({ ready: true, input: { text, kind: 'NOTE', scope: { kind: 'SESSION' } } });
+
+    await act(async () => rule?.click());
+    expect(lastState(onChange)).toEqual({ ready: true, input: { text, kind: 'RULE', scope: { kind: 'SESSION' } } });
   });
 
   it('offers a customer even when Mingo proposed Personal', async () => {
