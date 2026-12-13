@@ -13,7 +13,7 @@ import { GreetingText, useGreeting } from './mingo-home-greeting';
  * Mingo's home (`/mingo`), what "New chat" opens: the greeting in the middle of the page
  * and "What to ask Mingo?" under it (the full chat with its suggestions), and under the
  * page the shell's docked composer with Mingo's quick actions over it
- * (`MingoDockQuickActions`), always on a new chat. The fleet overview is the dashboard's
+ * (the chat's own, `composerQuickActions`), always on a new chat. The fleet overview is the dashboard's
  * (`MingoDashboard`).
  *
  * The greeting and the button carry Mingo's mark from its identity (`AgentMark`), as every

@@ -21,8 +21,7 @@ const ARCHIVE_PAGE_QUERY_KEY = ['mingo-dialogs', 'archive-page'] as const;
 const ARCHIVE_PAGE_SIZE = 20;
 
 /**
- * Archived chats, a page of the Mingo-first shell: the lib's `ChatArchivePage` (its embedded form, under the page's
- * own title) over the archived-dialog reader of the session's chat (`mingoDialogs`), a page at a time with its cursor
+ * Archived chats, a page of the Mingo-first shell: the lib's `ChatArchivePage` (under the page's own title) over the archived-dialog reader of the session's chat (`mingoDialogs`), a page at a time with its cursor
  * in the URL (`cursor`, `page`: the route has no other params). The reader pages forward only (no `before`, no start
  * cursor), so Previous goes back through the browser's history, and First from a shared link. Only archived chats are
  * listed. A row opens the chat page, where an archived chat is read-only and its header offers Unarchive (with its
@@ -60,7 +59,6 @@ export function MingoArchiveView() {
       contentClassName="min-h-0"
     >
       <ChatArchivePage
-        embedded
         dialogs={dialogs}
         onSelectDialog={id => router.push(routes.mingo.chat(id))}
         isLoading={archive.isLoading || (failed && fetching)}

@@ -7,7 +7,7 @@ import { EmailReplyComposer } from '../email/email-reply-composer';
 import { TICKET_CLOSED_REPLY } from '../email/reply-channels';
 import type { TicketEmailSide } from '../email/use-ticket-email-side';
 
-interface TicketComposerProps extends Pick<ComponentProps<typeof ChatInput>, 'appearance' | 'onSend' | 'sending'> {
+interface TicketComposerProps extends Pick<ComponentProps<typeof ChatInput>, 'onSend' | 'sending'> {
   /** The ticket itself is still read. */
   loading: boolean;
   isDirectMode: boolean;
@@ -21,15 +21,7 @@ interface TicketComposerProps extends Pick<ComponentProps<typeof ChatInput>, 'ap
  * while the ticket loads. A ticket closed while its composer is on screen (another person resolved it) locks it
  * instead of taking it away: the input holds the draft, and a reopen gives it back.
  */
-export function TicketComposer({
-  loading,
-  isDirectMode,
-  isClosed,
-  emailSide,
-  appearance,
-  onSend,
-  sending,
-}: TicketComposerProps) {
+export function TicketComposer({ loading, isDirectMode, isClosed, emailSide, onSend, sending }: TicketComposerProps) {
   const open = !loading && isDirectMode && !isClosed;
   const [wasOpen, setWasOpen] = useState(open);
   if (open && !wasOpen) setWasOpen(true);
@@ -42,7 +34,6 @@ export function TicketComposer({
         reply={emailSide.reply}
         loading={loading}
         closed={isClosed}
-        appearance={appearance}
         onSend={onSend}
         sending={sending}
         maxLength={CHAT_MESSAGE_MAX_LENGTH}
@@ -51,7 +42,6 @@ export function TicketComposer({
   }
   return (
     <ChatInput
-      appearance={appearance}
       placeholder="Enter your Message..."
       // Locked until the email-to-ticket flag answers too: whether a reply line heads it is decided then.
       disabled={loading || isClosed || emailSide.gate === 'loading'}

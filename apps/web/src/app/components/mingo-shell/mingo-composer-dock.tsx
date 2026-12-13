@@ -42,6 +42,7 @@ import {
   ChatIdentityProvider,
   EmbeddableChat,
   type EmbeddableChatHandle,
+  MingoQuickActionWall,
   ModelDisplay,
 } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import {
@@ -80,7 +81,6 @@ import { useShowColumnForNewChat } from '../manhattan-shell/use-show-column-for-
 import { ResetOnboardingDialog, useCanResetOnboarding } from '../reset-onboarding-dialog';
 import { useChatPageNodeStore } from './chat-page-node-store';
 import { MingoDockErrorBoundary } from './mingo-dock-error-boundary';
-import { MingoDockQuickActions } from './mingo-dock-quick-actions';
 import {
   canShowSheet,
   type ComposerRoute,
@@ -96,7 +96,7 @@ import { useComposerLauncherDrain, usePublishComposerDock } from './use-composer
 import { followsToChatPage, useComposerTarget } from './use-composer-target';
 import { useDockComposerInset } from './use-dock-composer-inset';
 import { useMingoAttachments } from './use-mingo-attachments';
-import { useOpenframeChatProps } from './use-openframe-chat-props';
+import { OPENFRAME_QUICK_ACTION_ACCENT, useOpenframeChatProps } from './use-openframe-chat-props';
 import { usePageChip } from './use-page-chip';
 
 /** Whether `href` points at the page `pathname` is on (query aside; `trailingSlash` puts a slash after paths). */
@@ -124,6 +124,12 @@ const CONTINUE_TITLE_MAX = 34;
 /** Nothing closes the dock: the lib still reports a same-tab navigation from a thread card as a close. */
 const ignoreClose = () => {};
 const noop = () => {};
+
+/** The quick-action row's side inset while the chat loads, the composer's (`ChatComposer` `inset`). */
+const LOADING_ROW_INSET_CLASS = {
+  always: 'px-[var(--spacing-system-m)]',
+  wide: 'px-0 content-md:px-[var(--spacing-system-m)]',
+} as const;
 
 /** The locked composer takes no input; its `+` menu needs a picker to draw the card it sits in. */
 const LOADING_PICKER = { entityTypes: [], renderItems: () => null };
@@ -163,7 +169,14 @@ function DockComposerLoading({ route, quickActions = false }: { route: ComposerR
     <LoadingRegion label="Loading Mingo">
       {/* The home's quick actions in their loading form (the scope), so the dock is its
           loaded height from the first frame and the greeting centred above it stays put. */}
-      {quickActions && <MingoDockQuickActions onSend={noop} />}
+      {quickActions && (
+        <MingoQuickActionWall
+          quickActions={[]}
+          loading
+          accent={OPENFRAME_QUICK_ACTION_ACCENT}
+          className={cn('mb-[var(--spacing-system-xs)]', LOADING_ROW_INSET_CLASS[inset])}
+        />
+      )}
       <ChatComposer
         lock={{ placeholder: view.placeholder }}
         inset={inset}
@@ -598,7 +611,6 @@ function DockChat({ route, chat }: DockChatProps) {
         <EmbeddableChat
           ref={setHandle}
           shell="inline"
-          appearance="v2"
           open
           onOpenChange={ignoreClose}
           closable={false}

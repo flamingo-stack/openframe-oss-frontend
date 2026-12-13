@@ -156,13 +156,7 @@ export function FaeChatPreview({
         />
 
         <main className="ods-glow-accent-corner flex min-h-0 flex-1 flex-col gap-[var(--spacing-system-m)] px-[var(--spacing-system-m)] pb-[var(--spacing-system-m)] pt-[var(--spacing-system-mf)]">
-          <ChatMessageList
-            messages={messages}
-            assistantType="fae"
-            approvalVariant="client"
-            appearance="v2"
-            autoScroll
-          />
+          <ChatMessageList messages={messages} assistantType="fae" approvalVariant="client" autoScroll />
 
           <div className="shrink-0">
             <p className="mb-[var(--spacing-system-xsf)] text-center text-ods-text-secondary text-h6">
@@ -171,7 +165,6 @@ export function FaeChatPreview({
             </p>
             <ChatInput
               fullWidth
-              appearance="v2"
               onSend={noop}
               awaitingResponse
               awaitingTeam={SAMPLE_SUPPORT_TEAM}

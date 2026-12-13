@@ -43,13 +43,14 @@ function labelKey(label: string): string {
   return label.trim().toLowerCase();
 }
 
-export function withProfileQuickActions(
-  actions: MingoQuickAction[],
+/** The page's own buttons, told apart by name from the actions the organization wrote (`own`). */
+export function profilePageQuickActions(
   page: ProfileQuickActionPage | undefined,
-): MingoQuickAction[] {
-  if (!page) return actions;
-  const labels = new Set(actions.map(action => labelKey(action.label)));
-  const scopedActions = profileQuickActions[page].map(action => {
+  own: readonly MingoQuickAction[] = [],
+): readonly MingoQuickAction[] | undefined {
+  if (!page) return undefined;
+  const labels = new Set(own.map(action => labelKey(action.label)));
+  return profileQuickActions[page].map(action => {
     if (!labels.has(labelKey(action.label))) return action;
     const qualifier = `${action.label} (Windows MDM)`;
     let label = qualifier;
@@ -58,5 +59,4 @@ export function withProfileQuickActions(
     }
     return { ...action, label };
   });
-  return [...scopedActions, ...actions];
 }

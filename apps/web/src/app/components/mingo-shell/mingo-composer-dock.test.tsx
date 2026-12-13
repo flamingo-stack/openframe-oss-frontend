@@ -43,7 +43,6 @@ const {
   builder,
   shell,
   identity,
-  chips,
   viewport,
   composer,
   tour,
@@ -73,7 +72,6 @@ const {
   builder: { lastOptions: null as Record<string, unknown> | null },
   shell: { mobile: false },
   identity: { enabled: null as boolean | null },
-  chips: { onSend: null as ((text: string) => void) | null },
   /** `useMdUp()`: false on a phone. */
   viewport: { mdUp: true as boolean | undefined },
   /** The slot the v2 composer hangs in (`useManhattanComposerPlace`). */
@@ -98,6 +96,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', () => {
     return null;
   }
   return {
+    MingoQuickActionWall: () => <div>quick actions loading</div>,
     EmbeddableChat: forwardRef<unknown, Record<string, unknown>>(function FakeEmbeddableChat(props, ref) {
       const { loaded } = panel;
       useImperativeHandle(
@@ -191,13 +190,6 @@ vi.mock('@/app/(app)/mingo/hooks/use-mingo-unified-chat-state', () => ({
   snapshotSendContext: () => ({ currentPage: { kind: 'OTHER', title: 'New Configuration Profile' } }),
 }));
 vi.mock('@/app/(app)/tickets/constants', () => ({ DIALOG_INTENT: { CREATE_PROFILE: 'CREATE_PROFILE' } }));
-// The chips have tests of their own; here: where they show and what a click does.
-vi.mock('./mingo-dock-quick-actions', () => ({
-  MingoDockQuickActions: ({ onSend }: { onSend: (text: string) => void }) => {
-    chips.onSend = onSend;
-    return null;
-  },
-}));
 // The tour has tests of its own (and its Relay reads need the compiler): no tour here,
 // the state passes through.
 vi.mock('@/app/(app)/mingo/tour/use-mingo-tour', () => ({
@@ -227,6 +219,7 @@ vi.mock('./use-mingo-attachments', () => ({
 }));
 // The props builder has tests of its own; here: what the dock asks of it.
 vi.mock('./use-openframe-chat-props', () => ({
+  OPENFRAME_QUICK_ACTION_ACCENT: 'grey',
   useOpenframeChatProps: (options: Record<string, unknown>) => {
     builder.lastOptions = options;
     return {
@@ -696,11 +689,10 @@ describe('MingoComposerDock', () => {
     });
   });
 
-  it('is a docked v2 chat that cannot close, without a rail, renaming inline', () => {
+  it('is a docked chat that cannot close, without a rail, renaming inline', () => {
     render('/devices/');
     expect(props()).toMatchObject({
       shell: 'inline',
-      appearance: 'v2',
       open: true,
       closable: false,
       rail: 'none',
@@ -934,7 +926,6 @@ describe('MingoComposerDock', () => {
       );
     }
     beforeEach(() => {
-      chips.onSend = null;
       useManhattanCentreStore.setState({
         chatView: 'split',
         compact: false,
@@ -1290,7 +1281,7 @@ describe('MingoComposerDock', () => {
 
       expect(panel.props).toBeNull();
       expect(panel.loading).toMatchObject({ lock: { placeholder: 'Ask Mingo about this page…' } });
-      expect(container.textContent).toBe('locked composer');
+      expect(container.textContent).toBe('quick actions loadinglocked composer');
     });
 
     it("heads the locked composer with the page's chip, as the chat will: the dock does not grow when it lands", () => {
@@ -1366,19 +1357,17 @@ describe('MingoComposerDock', () => {
     // CU-17tkuw6d6en: the chat lands with Mingo's quick actions over its composer; a loading form without them
     // shrank the dock by their row for the frames the chat module took to load, and grew it back.
     it("draws Mingo's quick actions over the locked composer while the chat module loads, as the chat will", () => {
-      chips.onSend = null;
       panel.loaded = false;
       render('/mingo/');
       expect(container.textContent).toContain('locked composer');
-      expect(chips.onSend).not.toBeNull();
+      expect(container.textContent).toContain('quick actions loading');
     });
 
     it('draws none while the chat module loads on the chat page, whose chat draws none over its composer', () => {
-      chips.onSend = null;
       panel.loaded = false;
       render('/mingo/chat/?id=d-1');
       expect(container.textContent).toContain('locked composer');
-      expect(chips.onSend).toBeNull();
+      expect(container.textContent).not.toContain('quick actions loading');
     });
 
     // CU-17tkuw6d6en: with the model picker on, the live model row is its 24px trigger, taller than the bar.

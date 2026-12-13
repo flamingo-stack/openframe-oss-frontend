@@ -1,8 +1,10 @@
 'use client';
 
-import type {
-  ChatContextPickerConfig,
-  EmbeddableChatProps,
+import {
+  type ChatContextPickerConfig,
+  type EmbeddableChatProps,
+  type QuickActionAccent,
+  renderQuickActionIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { useMemo } from 'react';
 import { useMingoContextEntityTypes } from '@/app/(app)/mingo/context/context-sources';
@@ -11,13 +13,30 @@ import { renderMingoContextItem, renderMingoRecordChip } from '@/app/(app)/mingo
 import { renderMingoContextItems } from '@/app/(app)/mingo/context/render-context-items';
 import { useMingoContextMemory } from '@/app/(app)/mingo/context/use-context-memory';
 import { MINGO_DIALOGS_PAGE_SIZE, type MingoUnifiedChat } from '@/app/(app)/mingo/hooks/use-mingo-unified-chat-state';
+import { useOwnMingoQuickActions } from '@/app/(app)/mingo/hooks/use-own-mingo-quick-actions';
 import {
+  profilePageQuickActions,
   type ProfileQuickActionPage,
-  withProfileQuickActions,
 } from '@/app/(app)/monitoring/profiles/profile-quick-actions';
+import type { AiQuickAction } from '@/app/(app)/settings/ai-settings/types/ai-settings';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
 import { getFullImageUrl } from '@/lib/image-url';
-import { OPENFRAME_QUICK_ACTION_ACCENT, useMingoQuickActionChips } from './use-mingo-quick-action-chips';
+
+/**
+ * The icon tint of every quick action in OpenFrame: the shell's grey, not an agent's accent, as the design's row draws
+ * them (Figma `chat/dock`, node 4368:14042). A hub icon that sets its own colour keeps it.
+ */
+export const OPENFRAME_QUICK_ACTION_ACCENT = 'grey' satisfies QuickActionAccent;
+
+/** An action the organization wrote, as the chat's chip. A click sends its instructions (the chat wires it). */
+const chipOf = (action: AiQuickAction) => ({
+  id: action.id,
+  label: action.name,
+  description: action.description,
+  prompt: action.instructions,
+  variant: 'outline' as const,
+  icon: renderQuickActionIcon({ name: action.iconName ?? undefined, accent: OPENFRAME_QUICK_ACTION_ACCENT }),
+});
 
 /**
  * What OpenFrame's chat can do, as `EmbeddableChat` props: the context picker, `@`,
@@ -27,12 +46,13 @@ import { OPENFRAME_QUICK_ACTION_ACCENT, useMingoQuickActionChips } from './use-m
  */
 export type OpenframeChatProps = Pick<
   EmbeddableChatProps,
+  | 'activeAgentSlug'
   | 'contextMemory'
   | 'contextPicker'
   | 'dialogStatusOf'
   | 'historyPageSize'
   | 'mingoWelcome'
-  | 'modes'
+  | 'pageQuickActions'
   | 'quickActionAccent'
   | 'renderContextItem'
   | 'renderRecordChip'
@@ -83,11 +103,14 @@ export function useOpenframeChatProps({
   // droppable from the `⋯` dropdown.
   const contextMemory = useMingoContextMemory();
 
-  // Admin-configured Mingo quick actions become starter chips in the empty state. The chat
-  // puts a clicked one's instructions into its composer to edit and send.
-  const { chips: mingoQuickActions, loading: mingoQuickActionsLoading } = useMingoQuickActionChips();
-  const quickActions = withProfileQuickActions(mingoQuickActions, profileQuickActionPage);
-  const quickActionsLoading = mingoQuickActionsLoading || profileQuickActionsLoading;
+  // The organization's own quick actions, when it wrote any; else the chat reads Mingo's from the hub, with the
+  // playbooks of the page on screen.
+  const { actions: ownActions, loading: ownActionsLoading } = useOwnMingoQuickActions();
+  const ownQuickActions = useMemo(() => ownActions?.map(chipOf), [ownActions]);
+  const pageQuickActions = useMemo(
+    () => profilePageQuickActions(profileQuickActionPage, ownQuickActions),
+    [profileQuickActionPage, ownQuickActions],
+  );
 
   return {
     dialogStatusOf,
@@ -98,25 +121,13 @@ export function useOpenframeChatProps({
     // returns no name — sourced from the host auth store.
     userDisplayName,
     userAvatarUrl,
-    // Mingo runs on the lib's chat engine in the session's provider (one engine for
-    // every surface: the dock, the sidebar's history, the approvals), which the dock
-    // hands to the panel (`ChatEngineProvider`), so `modes.mingo` is not passed. The
-    // EXPLICIT empty object matters: omitting `modes` entirely makes the lib fall back
-    // to its guide-only default. With no `modes.guide`, the panel is Mingo-only.
-    modes: {},
-    // Admin-configured Mingo quick actions rendered as the lib's quick-action set in the
-    // Mingo empty state. While they are read the set holds its slots (its chips' loading
-    // form), so the empty state keeps its height when they land. Omitted when none are
-    // configured so the lib keeps its default welcome content.
-    mingoWelcome:
-      quickActions.length > 0 || quickActionsLoading
-        ? {
-            quickActions,
-            quickActionsLoading,
-            quickActionAccent: OPENFRAME_QUICK_ACTION_ACCENT,
-          }
-        : undefined,
-    // The quick actions the chat reads itself (Guide mode) are drawn as the dock's are.
+    // Whose name, icon, greeting and quick actions the chat wears. Its engine is the session's (`ChatEngineProvider`).
+    activeAgentSlug: 'mingo',
+    mingoWelcome: {
+      quickActions: ownQuickActions,
+      quickActionsLoading: ownActionsLoading || profileQuickActionsLoading,
+    },
+    pageQuickActions,
     quickActionAccent: OPENFRAME_QUICK_ACTION_ACCENT,
     contextPicker,
     // Renders the chip of a record link (`[MacBook](record://device/<id>)`) in
