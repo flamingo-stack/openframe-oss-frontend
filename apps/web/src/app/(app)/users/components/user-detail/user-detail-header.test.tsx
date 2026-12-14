@@ -14,6 +14,7 @@ const relay = vi.hoisted(() => ({ commit: vi.fn(), inFlight: false }));
 vi.mock('react-relay', () => ({
   graphql: () => null,
   useFragment: (_: unknown, ref: unknown) => ref,
+  readInlineData: (_: unknown, ref: unknown) => ref,
   useMutation: () => [relay.commit, relay.inFlight],
 }));
 vi.mock('next/navigation', () => ({
