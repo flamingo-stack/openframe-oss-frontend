@@ -42,6 +42,11 @@ interface UseDeviceActionsMenuOptions {
    * (`useRowRemoteAccessPolicies`), and the row watches the result.
    */
   policyContext?: 'page' | 'row';
+  /**
+   * Why no command reaches the device (a PC locked or wiped through MDM, `useDeviceMdmMenu`): Remote Shell, Remote
+   * Control, Manage Files, Run Script and Reboot are greyed with it as their reason, whatever the agent reports.
+   */
+  commandsBlockedReason?: string | null;
 }
 
 export interface DeviceActionsMenuItems {
@@ -75,6 +80,7 @@ export function useDeviceActionsMenu(
     deviceId: deviceIdOverride,
     iconSize = DEFAULT_ICON_SIZE,
     navigateOnDestructive,
+    commandsBlockedReason = null,
   }: UseDeviceActionsMenuOptions = {},
 ): UseDeviceActionsMenuResult {
   const router = useRouter();
@@ -108,8 +114,20 @@ export function useDeviceActionsMenu(
   const remoteAccessGate = useRemoteAccessApprovalGate();
   const effectiveRemoteAccessMode = useEffectiveDeviceRemoteAccessMode(device, { context: policyContext });
   const remoteAccessDenied = effectiveRemoteAccessMode === 'DENY_ACCESS';
-  const actionAvailability =
+  const policyAvailability =
     baseAvailability && remoteAccessDenied ? { ...baseAvailability, remoteControlEnabled: false } : baseAvailability;
+  const actionAvailability =
+    policyAvailability && commandsBlockedReason
+      ? {
+          ...policyAvailability,
+          remoteShellEnabled: false,
+          remoteControlEnabled: false,
+          manageFilesEnabled: false,
+          runScriptEnabled: false,
+          rebootEnabled: false,
+        }
+      : policyAvailability;
+  const blocked = commandsBlockedReason ? { description: commandsBlockedReason } : {};
 
   const isWindows = device
     ? normalizeOSType(device.platform || device.osType || device.operating_system) === 'WINDOWS'
@@ -150,6 +168,7 @@ export function useDeviceActionsMenu(
     icon: <BracketCurlyIcon className={`${iconSize} text-ods-text-secondary`} />,
     disabled: runScriptDisabled,
     onClick: handleRunScript,
+    ...blocked,
   };
 
   const editDisplayName: ActionsMenuItem | null = actionAvailability?.editDisplayNameEnabled
@@ -172,7 +191,15 @@ export function useDeviceActionsMenu(
         disabled: isRebooting,
         onClick: openReboot,
       }
-    : null;
+    : commandsBlockedReason
+      ? {
+          id: 'reboot',
+          label: 'Reboot Device',
+          icon: <Refresh01LeftIcon className={iconSize} />,
+          disabled: true,
+          ...blocked,
+        }
+      : null;
 
   const deleteItem: ActionsMenuItem | null = actionAvailability?.deleteEnabled
     ? {
@@ -194,7 +221,13 @@ export function useDeviceActionsMenu(
 
   const items: DeviceActionsMenuItems = {
     deviceDetails: base.deviceDetails,
-    remoteShell: base.remoteShell,
+    // Windows folds CMD and PowerShell into a submenu: each shell carries the reason too, as the narrow header folds
+    // the button into the menu as its shells.
+    remoteShell: {
+      ...base.remoteShell,
+      ...blocked,
+      submenu: base.remoteShell.submenu?.map(shell => ({ ...shell, ...blocked })),
+    },
     // The MeshCentral canvas is pointer-and-keyboard software — a remote desktop
     // scaled into a phone viewport, with no mouse, no modifier keys and no
     // Ctrl+Alt+Del. Dropping the item here (rather than disabling it) is what
@@ -202,8 +235,8 @@ export function useDeviceActionsMenu(
     // dropdown, the device-details header buttons and the ticket-details menu.
     // The route itself redirects, for a restored URL that never passed through
     // a menu.
-    remoteControl: isMobileShell ? null : base.remoteControl,
-    manageFiles: base.manageFiles,
+    remoteControl: isMobileShell ? null : { ...base.remoteControl, ...blocked },
+    manageFiles: { ...base.manageFiles, ...blocked },
     runScript,
     editDisplayName,
     reboot,

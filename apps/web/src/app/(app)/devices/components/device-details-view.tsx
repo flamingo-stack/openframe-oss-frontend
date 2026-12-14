@@ -32,6 +32,7 @@ import { useDeviceActionsMenu } from '../hooks/use-device-actions-menu';
 import { UNKNOWN_DEVICE_TITLE } from '../hooks/use-device-column-parents';
 import { useDeviceDetails } from '../hooks/use-device-details';
 import { useDirectoryGate } from '../hooks/use-directory-gate';
+import { useDeviceMdmMenu } from '../mdm/hooks/use-device-mdm-menu';
 import type { Device } from '../types/device.types';
 import { deviceHeaderStatus } from '../utils/device-header-status';
 import { displayOsVersion, getUnsupportedTool, isDeviceStillConnecting } from '../utils/tool-connection-status';
@@ -176,6 +177,9 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
 
   const handleBack = useSafeBack(routes.devices.list);
 
+  const mdmMenu = useDeviceMdmMenu(normalizedDevice, { iconSize: DETAIL_ICON_SIZE });
+  const commandsBlocked = mdmMenu.commandsBlockedReason !== null;
+
   const {
     items: deviceMenuItems,
     dialogs: confirmationDialogs,
@@ -185,27 +189,23 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
     iconSize: DETAIL_ICON_SIZE,
     onRunScript: () => setIsScriptsModalOpen(true),
     navigateOnDestructive: true,
+    commandsBlockedReason: mdmMenu.commandsBlockedReason,
   });
 
   const menuActions = useMemo<ActionsMenuGroup[]>(() => {
-    const groups: ActionsMenuGroup[] = [];
     const primaryItems: ActionsMenuItem[] = [];
     const destructiveItems: ActionsMenuItem[] = [];
 
-    if (actionAvailability?.runScriptEnabled) primaryItems.push(deviceMenuItems.runScript);
+    // A command an offline device cannot take is left out; one MDM keeps from it stays, greyed with the reason.
+    if (actionAvailability?.runScriptEnabled || commandsBlocked) primaryItems.push(deviceMenuItems.runScript);
     if (deviceMenuItems.editDisplayName) primaryItems.push(deviceMenuItems.editDisplayName);
-    if (actionAvailability?.manageFilesEnabled) primaryItems.push(deviceMenuItems.manageFiles);
+    if (actionAvailability?.manageFilesEnabled || commandsBlocked) primaryItems.push(deviceMenuItems.manageFiles);
     if (deviceMenuItems.reboot) primaryItems.push(deviceMenuItems.reboot);
     if (deviceMenuItems.delete) destructiveItems.push(deviceMenuItems.delete);
 
-    if (primaryItems.length > 0) {
-      groups.push({ items: primaryItems, separator: destructiveItems.length > 0 });
-    }
-    if (destructiveItems.length > 0) {
-      groups.push({ items: destructiveItems });
-    }
-    return groups;
-  }, [actionAvailability, deviceMenuItems]);
+    const sections = [primaryItems, mdmMenu.items, destructiveItems].filter(items => items.length > 0);
+    return sections.map((items, index) => ({ items, separator: index < sections.length - 1 }));
+  }, [actionAvailability, commandsBlocked, deviceMenuItems, mdmMenu.items]);
 
   const handleDeviceLogs = () => {
     const params = new URLSearchParams(window.location.search);
@@ -329,6 +329,7 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
         )}
 
         {confirmationDialogs}
+        {mdmMenu.dialogs}
       </PageLayout>
     </LoadingWhen>
   );
