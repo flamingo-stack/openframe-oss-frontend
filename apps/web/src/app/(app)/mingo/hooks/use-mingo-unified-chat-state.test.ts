@@ -4,7 +4,7 @@ import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 import { MDM_PROFILE_CONTEXT_KIND } from '../context/context-types';
 import { useMingoContextStore } from '../stores/mingo-context-store';
 import type { MingoDialogRow } from '../stores/mingo-dialog-rows-store';
-import { awaitsOwnReply, snapshotSendContext } from './use-mingo-unified-chat-state';
+import { awaitsOwnReply, playbookInputOf, snapshotSendContext } from './use-mingo-unified-chat-state';
 
 vi.mock('@/lib/app-mode', async importOriginal => ({
   ...(await importOriginal<object>()),
@@ -182,5 +182,24 @@ describe('awaitsOwnReply', () => {
     expect(awaitsOwnReply(others, 'u-1')).toBe(false);
     expect(awaitsOwnReply(new Map([['d-1', row({ ownerUserId: 'u-1' })]]), 'u-1')).toBe(false);
     expect(awaitsOwnReply(new Map([['d-1', row({ streaming: true })]]), undefined)).toBe(false);
+  });
+});
+
+describe('playbookInputOf', () => {
+  const ref = '/move-device [Front desk](record://device/machine-1)';
+
+  it("sends a form's answers whether or not the playbooks flag is on: without them the form is asked again", () => {
+    useFeatureFlagsStore.setState({ flags: { 'mingo-playbooks': false }, isLoaded: true });
+    expect(playbookInputOf({ ref, inputs: { customer: '[Acme](record://organization/org-1)' } })).toEqual({
+      ref,
+      inputs: [{ name: 'customer', value: '[Acme](record://organization/org-1)' }],
+    });
+  });
+
+  it('names the playbook of a chip only while the flag is on', () => {
+    useFeatureFlagsStore.setState({ flags: { 'mingo-playbooks': false }, isLoaded: true });
+    expect(playbookInputOf({ ref })).toBeUndefined();
+    useFeatureFlagsStore.setState({ flags: { 'mingo-playbooks': true }, isLoaded: true });
+    expect(playbookInputOf({ ref })).toEqual({ ref });
   });
 });

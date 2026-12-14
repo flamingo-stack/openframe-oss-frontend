@@ -288,10 +288,14 @@ export interface MingoUnifiedChat {
   modelSelection?: MingoModelSelection;
 }
 
-/** What the send says about the playbook it starts, in the server's shape; nothing while `mingo-playbooks` is off. */
-function playbookInputOf(playbook: PlaybookRequest | undefined): SendMessageContext['playbook'] {
-  if (!playbook || !featureFlags.mingoPlaybooks.enabled()) return undefined;
+/**
+ * What the send says about the playbook it starts, in the server's shape. A form's answers always go: only a server that
+ * takes them asks with a form, and without them it asks the same again. The rest waits for `mingo-playbooks`.
+ */
+export function playbookInputOf(playbook: PlaybookRequest | undefined): SendMessageContext['playbook'] {
+  if (!playbook) return undefined;
   const inputs = Object.entries(playbook.inputs ?? {}).map(([name, value]) => ({ name, value }));
+  if (inputs.length === 0 && !featureFlags.mingoPlaybooks.enabled()) return undefined;
   return { ref: playbook.ref, ...(inputs.length > 0 ? { inputs } : {}) };
 }
 
