@@ -9,7 +9,7 @@ import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/compone
 import { RecordChip } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { ErrorBoundary, getDeviceName } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { type ReactNode, use } from 'react';
+import type { ReactNode } from 'react';
 /**
  * Self-fetching record-link chips for the GraphQL-resolvable entity types
  * (device, organization, kb article). Each suspends on first fetch (→ skeleton), reads from the Relay store
@@ -40,14 +40,14 @@ import { type ReactNode, use } from 'react';
  *   - software              → `software(id:)` on the inventory's OWN id — not a
  *     global id, so nothing is re-encoded; the `/software/details` route takes
  *     the same id.
- *   - incident              → `insight(id:)`, then `insightGroup(id:)`, both
- *     erroring (not null) on an unknown id. A mention carries a finding id or a
- *     group id (Fix with Mingo sends the group's), and checks re-create findings,
- *     so a miss is routine: the lookup reads it as "try the next one", ending in
- *     a plain chip, never a throw, once per id (`lookUpIncident`).
+ *   - incident              → `insights(filter: group)` first, then
+ *     `insightGroup(id:)` or `insight(id:)`. A mention carries a finding id or,
+ *     from Fix with Mingo, its group's id; the list answers either without an
+ *     error, so a group mention never reaches `insight(id:)`, which errors on
+ *     any id that is not a finding (`IncidentInner`).
  */
-import { fetchQuery, graphql, useLazyLoadQuery, useRelayEnvironment } from 'react-relay';
-import type { IEnvironment } from 'relay-runtime';
+import { graphql, useLazyLoadQuery } from 'react-relay';
+import type { relayMentionChipsInsightGroupFindingsQuery } from '@/__generated__/relayMentionChipsInsightGroupFindingsQuery.graphql';
 import type { relayMentionChipsInsightGroupQuery } from '@/__generated__/relayMentionChipsInsightGroupQuery.graphql';
 import type { relayMentionChipsInsightQuery } from '@/__generated__/relayMentionChipsInsightQuery.graphql';
 import type { relayMentionChipsKbQuery } from '@/__generated__/relayMentionChipsKbQuery.graphql';
@@ -124,8 +124,8 @@ const SCHEDULE_QUERY = graphql`
 `;
 
 /** incident — `insight(id:)` takes `Insight.id`, which is already the opaque id
- *  the mention carries; the incidents route keys on the same id. Errors (not
- *  null) on a missing id, which `lookUpIncident` reads as "not this one". */
+ *  the mention carries; the incidents route keys on the same id. Throws (not
+ *  null) on a missing id → the error boundary below turns it into a plain chip. */
 const INSIGHT_QUERY = graphql`
   query relayMentionChipsInsightQuery($id: ID!) {
     insight(id: $id) {
@@ -134,18 +134,26 @@ const INSIGHT_QUERY = graphql`
   }
 `;
 
-const INSIGHT_GROUP_QUERY = graphql`
-  query relayMentionChipsInsightGroupQuery($id: ID!, $groupId: String!) {
-    insightGroup(id: $id) {
-      id
-      title
-    }
+/** incident group — the group's latest finding, through a list: an id that is no
+ *  group's (a finding's, or a group now empty) answers an empty list, not an error. */
+const INSIGHT_GROUP_FINDINGS_QUERY = graphql`
+  query relayMentionChipsInsightGroupFindingsQuery($groupId: String!) {
     insights(filter: { insightGroupIds: [$groupId] }, first: 1) {
       edges {
         node {
           id
         }
       }
+    }
+  }
+`;
+
+/** incident group's title — asked only once the list above has found the group,
+ *  since `insightGroup(id:)` errors (not null) on an unknown id. */
+const INSIGHT_GROUP_QUERY = graphql`
+  query relayMentionChipsInsightGroupQuery($id: ID!) {
+    insightGroup(id: $id) {
+      title
     }
   }
 `;
@@ -161,8 +169,8 @@ const SOFTWARE_QUERY = graphql`
 `;
 
 /** Detail-page URL for a resolved entity. Device/org/software routes key on the
- *  RAW id; the kb + script + schedule routes key on the GLOBAL id (same id their
- *  queries take). An incident's page comes from its lookup (`lookUpIncident`). */
+ *  RAW id; the kb + script + schedule + incident routes key on the GLOBAL id
+ *  (same id their queries take). */
 function hrefFor(kind: OpenFrameRecordKind, rawId: string, globalId: string): string | null {
   switch (kind) {
     case OPENFRAME_RECORD_KIND.DEVICE:
@@ -181,6 +189,8 @@ function hrefFor(kind: OpenFrameRecordKind, rawId: string, globalId: string): st
       return routes.scripts.details(globalId);
     case OPENFRAME_RECORD_KIND.SCHEDULED_SCRIPT:
       return routes.scripts.schedules.details(globalId);
+    case OPENFRAME_RECORD_KIND.INSIGHT:
+      return routes.incidents.details(globalId);
     default:
       return null;
   }
@@ -258,82 +268,63 @@ function ScheduleInner({ kind, id, globalId, fallbackLabel }: InnerProps) {
   return <KindChip kind={kind} id={id} globalId={globalId} label={data.scriptSchedule?.name || fallbackLabel || id} />;
 }
 
-/** An incident mention resolved: its title and the page it opens. */
-interface IncidentMention {
-  title: string;
-  href: string;
+/**
+ * An incident mention carries a finding id (`Insight`) or, from Fix with Mingo, the id of the finding's group
+ * (`InsightGroup`). `insight(id:)` and `insightGroup(id:)` both ERROR on an id that is not theirs (non-null in the
+ * schema), so a group mention read as a finding threw into the chip's error boundary, again on every streaming
+ * remount: a failed query is not stored. The group's findings list never errors, so it goes first: a finding in it
+ * means a group mention (its title, opening its latest finding), an empty one a finding mention. Every read is
+ * stored, so a remount draws from the store.
+ */
+function IncidentInner({ kind, id, globalId, fallbackLabel }: InnerProps) {
+  const { insights } = useLazyLoadQuery<relayMentionChipsInsightGroupFindingsQuery>(
+    INSIGHT_GROUP_FINDINGS_QUERY,
+    { groupId: rawIdOfType('InsightGroup', id) },
+    { fetchPolicy: 'store-or-network' },
+  );
+  const [latestFinding] = insights.edges;
+  if (latestFinding)
+    return <IncidentGroupChip id={id} findingId={latestFinding.node.id} fallbackLabel={fallbackLabel} />;
+  return <InsightInner kind={kind} id={id} globalId={globalId} fallbackLabel={fallbackLabel} />;
 }
 
-const STORE_OR_NETWORK = { fetchPolicy: 'store-or-network' } as const;
+function IncidentGroupChip({
+  id,
+  findingId,
+  fallbackLabel,
+}: {
+  id: string;
+  findingId: string;
+  fallbackLabel?: string;
+}) {
+  const { insightGroup } = useLazyLoadQuery<relayMentionChipsInsightGroupQuery>(
+    INSIGHT_GROUP_QUERY,
+    { id: ensureGlobalIdForType('InsightGroup', id) },
+    { fetchPolicy: 'store-or-network' },
+  );
+  return (
+    <RecordChip
+      type={OPENFRAME_RECORD_TYPE.INSIGHT}
+      id={id}
+      label={insightGroup.title || fallbackLabel || id}
+      href={routes.incidents.details(findingId)}
+    />
+  );
+}
 
-/**
- * An incident mention's id is a finding (`Insight`) or a group of findings (`InsightGroup`; Fix with Mingo sends the
- * group's), and a finding may be gone by the time the message is read: the checks re-create them. Both queries ERROR
- * on an unknown id (non-null in the schema), and a failed query is not stored, so reading them with
- * `useLazyLoadQuery` threw into the chip's error boundary for every group mention, again on every streaming remount.
- * This lookup asks the finding, then the group, settles on `null` when neither exists, and never rejects.
- */
-async function resolveIncident(environment: IEnvironment, id: string, globalId: string) {
-  const finding = await fetchQuery<relayMentionChipsInsightQuery>(
-    environment,
+/** A finding mention. A finding that is gone still throws into the chip's boundary (→ `PlainIncidentChip`). */
+function InsightInner({ kind, id, globalId, fallbackLabel }: InnerProps) {
+  const data = useLazyLoadQuery<relayMentionChipsInsightQuery>(
     INSIGHT_QUERY,
     { id: globalId },
-    STORE_OR_NETWORK,
-  )
-    .toPromise()
-    .catch(() => undefined);
-  if (finding) return { title: finding.insight.title, href: routes.incidents.details(globalId) };
-  const group = await fetchQuery<relayMentionChipsInsightGroupQuery>(
-    environment,
-    INSIGHT_GROUP_QUERY,
-    { id: ensureGlobalIdForType('InsightGroup', id), groupId: rawIdOfType('InsightGroup', id) },
-    STORE_OR_NETWORK,
-  )
-    .toPromise()
-    .catch(() => undefined);
-  if (!group) return null;
-  const [latestFinding] = group.insights.edges;
-  return {
-    title: group.insightGroup.title,
-    href: latestFinding ? routes.incidents.details(latestFinding.node.id) : routes.incidents.list,
-  };
-}
-
-/** One lookup per incident id for the page's life: `use()` needs the same promise on every render, and a chip
- *  remounted mid-stream must not ask again for an incident that is gone. Keyed by environment, as the store is. */
-const incidentLookups = new WeakMap<IEnvironment, Map<string, Promise<IncidentMention | null>>>();
-
-function lookUpIncident(environment: IEnvironment, id: string, globalId: string) {
-  let lookups = incidentLookups.get(environment);
-  if (!lookups) {
-    lookups = new Map();
-    incidentLookups.set(environment, lookups);
-  }
-  let lookup = lookups.get(id);
-  if (!lookup) {
-    lookup = resolveIncident(environment, id, globalId);
-    lookups.set(id, lookup);
-  }
-  return lookup;
+    { fetchPolicy: 'store-or-network' },
+  );
+  return <KindChip kind={kind} id={id} globalId={globalId} label={data.insight.title || fallbackLabel || id} />;
 }
 
 /** An incident that cannot be opened: the mention's own label (else its id), leading to the incidents list. */
 function PlainIncidentChip({ id, label }: { id: string; label: string }) {
   return <RecordChip type={OPENFRAME_RECORD_TYPE.INSIGHT} id={id} label={label} href={routes.incidents.list} />;
-}
-
-function IncidentInner({ id, globalId, fallbackLabel }: InnerProps) {
-  const environment = useRelayEnvironment();
-  const incident = use(lookUpIncident(environment, id, globalId));
-  if (!incident) return <PlainIncidentChip id={id} label={fallbackLabel || id} />;
-  return (
-    <RecordChip
-      type={OPENFRAME_RECORD_TYPE.INSIGHT}
-      id={id}
-      label={incident.title || fallbackLabel || id}
-      href={incident.href}
-    />
-  );
 }
 
 function SoftwareInner({ kind, id, globalId, fallbackLabel }: InnerProps) {

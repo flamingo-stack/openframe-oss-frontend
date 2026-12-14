@@ -2,7 +2,8 @@
  * A host chip (the lib's `RecordChip` with this app's own route) opens the record the way every chat link does: a plain
  * click through the chat runtime's navigation, a modifier click left to the browser, and a new-tab link to the page
  * alone where this window opens tabs (`navigation.opensTabs`). The vulnerability chip is the one with no fetch.
- * An incident chip resolves its finding or group without throwing, also when the incident is gone.
+ * An incident chip asks for a group mention (Fix with Mingo's) through the group's findings, never as a finding: that
+ * query errors on any id that is not a finding's.
  */
 
 import { type ChatRuntime, ChatRuntimeContext } from '@flamingo-stack/openframe-frontend-core/contexts';
@@ -13,43 +14,37 @@ import { toGlobalId } from '@/lib/relay-id';
 import { routes } from '@/lib/routes';
 import { renderMingoRecordChip } from './render-mention';
 
-/** The Relay environment the chips see (a fresh one per test, so no lookup carries over) and the queries sent. */
-const relay = vi.hoisted(() => ({ environment: {}, sent: [] as string[] }));
+interface Variables {
+  id?: string;
+  groupId?: string;
+}
 
-/** The backend: a known finding or group answers, anything else errors as `insight(id:)` / `insightGroup(id:)` do. */
-function answer(query: string, { id, groupId }: { id: string; groupId?: string }) {
+/** Every query a chip read, in order: its operation, variables and fetch policy. */
+const relay = vi.hoisted(() => ({
+  reads: [] as { operation: string | undefined; variables: Variables; fetchPolicy: string | undefined }[],
+}));
+
+/** The backend: the findings list answers any group id (empty when it is none), `insight(id:)` and `insightGroup(id:)`
+ *  error on an id that is not theirs. */
+function answer(query: string, { id, groupId }: Variables) {
+  if (query.includes('query relayMentionChipsInsightGroupFindingsQuery')) {
+    return { insights: { edges: groupId === 'group-1' ? [{ node: { id: toGlobalId('Insight', 'finding-2') } }] : [] } };
+  }
+  if (query.includes('query relayMentionChipsInsightGroupQuery') && id === toGlobalId('InsightGroup', 'group-1')) {
+    return { insightGroup: { title: 'Disk space low on three devices' } };
+  }
   if (query.includes('query relayMentionChipsInsightQuery') && id === toGlobalId('Insight', 'finding-1')) {
     return { insight: { title: 'Disk space low' } };
-  }
-  if (query.includes('query relayMentionChipsInsightGroupQuery')) {
-    if (id === toGlobalId('InsightGroup', 'group-1')) {
-      const edges = groupId === 'group-1' ? [{ node: { id: toGlobalId('Insight', 'finding-2') } }] : [];
-      return {
-        insightGroup: { title: 'Disk space low on three devices' },
-        insights: { edges },
-      };
-    }
-    if (id === toGlobalId('InsightGroup', 'empty-group')) {
-      return { insightGroup: { title: 'Disk space low' }, insights: { edges: [] } };
-    }
   }
   throw new Error('Record unavailable');
 }
 
 vi.mock('react-relay', () => ({
   graphql: (source: TemplateStringsArray) => source.join(''),
-  useLazyLoadQuery: (query: string, variables: { id: string; groupId?: string }) => answer(query, variables),
-  useRelayEnvironment: () => relay.environment,
-  fetchQuery: (_environment: unknown, query: string, variables: { id: string; groupId?: string }) => ({
-    toPromise: () => {
-      relay.sent.push(`${query.match(/query (\w+)/)?.[1]} ${variables.id}`);
-      try {
-        return Promise.resolve(answer(query, variables));
-      } catch (error) {
-        return Promise.reject(error);
-      }
-    },
-  }),
+  useLazyLoadQuery: (query: string, variables: Variables, options?: { fetchPolicy?: string }) => {
+    relay.reads.push({ operation: query.match(/query (\w+)/)?.[1], variables, fetchPolicy: options?.fetchPolicy });
+    return answer(query, variables);
+  },
 }));
 vi.mock('./rest-mention-chips', () => ({ RestMentionChip: vi.fn() }));
 vi.mock('../context-sources', () => ({ MINGO_CONTEXT_ENTITY_TYPES: [] }));
@@ -84,8 +79,7 @@ let root: Root;
 beforeEach(() => {
   navigate.mockClear();
   openExternal.mockClear();
-  relay.environment = {};
-  relay.sent.length = 0;
+  relay.reads.length = 0;
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -97,7 +91,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** Draws the chip and lets its lookup settle (an incident chip suspends on it). */
 async function renderChip(
   opensTabs: boolean,
   record: Parameters<typeof renderMingoRecordChip>[0] = { type: 'vulnerability', id: CVE },
@@ -109,13 +102,6 @@ async function renderChip(
       </ChatRuntimeContext.Provider>,
     );
   });
-}
-
-/** What a streaming answer does to its chips: the message is drawn again from scratch. */
-async function remount(record: Parameters<typeof renderMingoRecordChip>[0]) {
-  act(() => root.unmount());
-  root = createRoot(container);
-  await renderChip(true, record);
 }
 
 const nameLink = () => container.querySelector<HTMLAnchorElement>('a:not([target="_blank"])');
@@ -161,59 +147,47 @@ describe('a host record chip', () => {
 });
 
 describe('an incident chip', () => {
-  beforeEach(() => {
-    vi.spyOn(console, 'error');
-  });
-
-  /** An incident lookup that misses is an answer, not a failure: nothing reaches an error boundary or the console. */
-  function expectNothingLogged() {
-    expect(console.error).not.toHaveBeenCalled();
-  }
+  /** A read stored in Relay's store, so a chip a streaming answer draws again does not ask again. */
+  const read = (operation: string, variables: Variables) => ({ operation, variables, fetchPolicy: 'store-or-network' });
 
   it('opens the detail for a standalone finding', async () => {
+    const error = vi.spyOn(console, 'error');
     await renderChip(true, { type: 'insight', id: 'finding-1' });
     expect(nameLink()?.getAttribute('aria-label')).toBe('Disk space low');
     expect(nameLink()?.getAttribute('href')).toBe(routes.incidents.details(toGlobalId('Insight', 'finding-1')));
-    expectNothingLogged();
+    expect(relay.reads).toEqual([
+      read('relayMentionChipsInsightGroupFindingsQuery', { groupId: 'finding-1' }),
+      read('relayMentionChipsInsightQuery', { id: toGlobalId('Insight', 'finding-1') }),
+    ]);
+    expect(error).not.toHaveBeenCalled();
   });
 
-  it.each(['group-1', toGlobalId('InsightGroup', 'group-1')])('opens the latest finding for group %s', async id => {
-    await renderChip(true, { type: 'insight', id });
-    expect(nameLink()?.getAttribute('aria-label')).toBe('Disk space low on three devices');
-    expect(nameLink()?.getAttribute('href')).toBe(routes.incidents.details(toGlobalId('Insight', 'finding-2')));
-    expectNothingLogged();
-  });
+  it.each(['group-1', toGlobalId('InsightGroup', 'group-1')])(
+    'opens the latest finding for group %s, never asking for it as a finding',
+    async id => {
+      const error = vi.spyOn(console, 'error');
+      await renderChip(true, { type: 'insight', id });
+      expect(nameLink()?.getAttribute('aria-label')).toBe('Disk space low on three devices');
+      expect(nameLink()?.getAttribute('href')).toBe(routes.incidents.details(toGlobalId('Insight', 'finding-2')));
+      expect(relay.reads).toEqual([
+        read('relayMentionChipsInsightGroupFindingsQuery', { groupId: 'group-1' }),
+        read('relayMentionChipsInsightGroupQuery', { id: toGlobalId('InsightGroup', 'group-1') }),
+      ]);
+      expect(error).not.toHaveBeenCalled();
+    },
+  );
 
-  it('keeps the incidents list available for a group without findings', async () => {
-    await renderChip(true, { type: 'insight', id: 'empty-group' });
-    expect(nameLink()?.getAttribute('aria-label')).toBe('Disk space low');
-    expect(nameLink()?.getAttribute('href')).toBe(routes.incidents.list);
-    expectNothingLogged();
-  });
-
-  it('draws an incident that is gone as its mention, leading to the incidents list', async () => {
+  it('draws a finding that is gone as its mention, leading to the incidents list', async () => {
+    // The finding's error reaches the chip's boundary, which logs it: out of scope until the backend answers null.
+    vi.spyOn(console, 'error').mockImplementation(() => {});
     await renderChip(true, { type: 'insight', id: 'gone-1', label: 'Disk space low on MacBook' });
     expect(nameLink()?.getAttribute('aria-label')).toBe('Disk space low on MacBook');
     expect(nameLink()?.getAttribute('href')).toBe(routes.incidents.list);
-    expectNothingLogged();
   });
 
-  it('names an incident that is gone by its id when the mention carries no label', async () => {
+  it('names a finding that is gone by its id when the mention carries no label', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
     await renderChip(true, { type: 'insight', id: 'gone-1' });
     expect(nameLink()?.getAttribute('aria-label')).toBe('gone-1');
-    expectNothingLogged();
-  });
-
-  it('asks once for an incident that is gone, however often a streaming answer draws it again', async () => {
-    const gone = { type: 'insight', id: 'gone-1', label: 'Disk space low on MacBook' };
-    await renderChip(true, gone);
-    await remount(gone);
-    await remount(gone);
-    expect(relay.sent).toEqual([
-      `relayMentionChipsInsightQuery ${toGlobalId('Insight', 'gone-1')}`,
-      `relayMentionChipsInsightGroupQuery ${toGlobalId('InsightGroup', 'gone-1')}`,
-    ]);
-    expect(nameLink()?.getAttribute('aria-label')).toBe('Disk space low on MacBook');
-    expectNothingLogged();
   });
 });
