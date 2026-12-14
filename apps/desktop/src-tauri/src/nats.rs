@@ -97,7 +97,7 @@ async fn read_server_url(app: &AppHandle) -> Option<String> {
 /// `tokens::REFRESH_GRACE_SECS`). A rejected dial is
 /// cheap by comparison — it backs off and retries, by which time the rotation
 /// this kicked off has landed.
-async fn read_token(app: &AppHandle) -> Option<String> {
+fn read_token(app: &AppHandle) -> Option<String> {
     tokens::refresh_soon(app, "NATS needs a bearer");
     tokens::load_tokens(app).access_token
 }
@@ -109,7 +109,7 @@ async fn read_token(app: &AppHandle) -> Option<String> {
 /// silence — which is exactly what had happened in one of them. Not free to
 /// call: reading the token also asks for a rotation when one is due.
 async fn credentials(app: &AppHandle) -> (Option<String>, Option<String>) {
-    (read_server_url(app).await, read_token(app).await)
+    (read_server_url(app).await, read_token(app))
 }
 
 /// Spawn the connect/reconnect lifecycle. Call once, after
@@ -252,17 +252,11 @@ async fn run(connector: Arc<Connector>) {
             })
             // No header rather than Err: an Err never reaches auth_url_callback, a gateway 401 can.
             .websocket_headers_callback(move || {
-                let connector = headers_connector.clone();
-                async move {
-                    // A replaced connection's last dial goes to the previous tenant's gateway.
-                    if superseded(&connector.generation, generation) {
-                        return Ok(HeaderMap::new());
-                    }
-                    Ok(read_token(&connector.app)
-                        .await
-                        .map(|token| auth_headers(&token))
-                        .unwrap_or_default())
-                }
+                let connector = &headers_connector;
+                let headers = dial_headers(&connector.generation, generation, || {
+                    read_token(&connector.app)
+                });
+                async move { Ok(headers) }
             });
 
         match connect_options.connect(&connect_url).await {
@@ -383,6 +377,20 @@ async fn park_while_gone(connector: &Arc<Connector>) {
     log::info!("[nats] tenant answers again — resuming the reconnect loop");
 }
 
+/// The bearer for one dial; none on a replaced connection, which dials the previous tenant's gateway.
+fn dial_headers(
+    current: &AtomicU64,
+    generation: u64,
+    read_token: impl FnOnce() -> Option<String>,
+) -> HeaderMap {
+    if superseded(current, generation) {
+        return HeaderMap::new();
+    }
+    read_token()
+        .map(|token| auth_headers(&token))
+        .unwrap_or_default()
+}
+
 fn superseded(current: &AtomicU64, generation: u64) -> bool {
     current.load(Ordering::Acquire) != generation
 }
@@ -486,6 +494,20 @@ mod tests {
             assert!(reconnect_delay(FAST_RETRIES) <= Duration::from_millis(200));
             assert!(reconnect_delay(FAST_RETRIES + 1) >= Duration::from_millis(500));
         }
+    }
+
+    #[test]
+    fn only_the_current_connection_dials_with_the_stored_bearer() {
+        let current = AtomicU64::new(0);
+        let headers = dial_headers(&current, 0, || Some("new-token".into()));
+        assert_eq!(headers["authorization"], "Bearer new-token");
+        assert!(dial_headers(&current, 0, || None).is_empty());
+
+        current.fetch_add(1, Ordering::AcqRel);
+        let headers = dial_headers(&current, 0, || {
+            panic!("a replaced connection read the token")
+        });
+        assert!(headers.is_empty());
     }
 
     #[test]
