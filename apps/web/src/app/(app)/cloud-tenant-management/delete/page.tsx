@@ -18,7 +18,12 @@ export default function DeleteConnectionPage() {
     return null;
   }
   return (
-    <TenantPageShell title="Delete Connection" errorMessage="Couldn't load this tenant." resetKey={id}>
+    <TenantPageShell
+      title="Delete Connection"
+      errorMessage="Couldn't load this tenant."
+      resetKey={id}
+      listHref={routes.cloudTenantManagement.list}
+    >
       <LoadingWhen loading={gate === 'loading'}>
         <EndConnectionView key={id} id={id} mode="delete" />
       </LoadingWhen>
