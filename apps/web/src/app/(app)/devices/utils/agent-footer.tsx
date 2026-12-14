@@ -20,12 +20,15 @@ function isLinkedToolType(toolType: string): toolType is ToolType {
   return Object.hasOwn(AGENT_REPO_LINKS, toolType);
 }
 
-/** A trust-mark footer: the shield, the label and the Flamingo mark, with its link when there is one. */
+/**
+ * A trust-mark footer: the shield, the label and the Flamingo mark, with its link when there is one. The mark keeps
+ * its own default colour, the brand pink, on every platform (not the platform accent).
+ */
 function trustFooter(text: string, href: string | undefined): InfoCardFooterData {
   return {
     icon: <ShieldCheckIcon size={24} className="text-ods-success" />,
     text,
-    logo: <FlamingoMarkIcon color="var(--ods-flamingo-pink-base)" size={24} />,
+    logo: <FlamingoMarkIcon size={24} />,
     ...(href ? { link: { href } } : {}),
   };
 }
