@@ -1,6 +1,7 @@
 'use client';
 'use no memo';
 
+import type { ColumnParent } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { LoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useState } from 'react';
@@ -59,6 +60,8 @@ const editMailboxFormBlockListFragment = graphql`
 interface EditMailboxFormProps {
   mailbox: editMailboxForm_mailbox$key | null;
   blockList: editMailboxForm_query$key | null;
+  /** The mailbox's level in the header's breadcrumbs, between the list and this page (`mailboxColumnParent`). */
+  mailboxLevel: ColumnParent;
 }
 
 const NO_ENTRIES: readonly StoredBlockListEntry[] = [];
@@ -70,7 +73,7 @@ const NO_ENTRIES: readonly StoredBlockListEntry[] = [];
  * its way elsewhere), it is the same form, locked: nothing submits. A page that fails to load fails the page, whose
  * Retry reads the list again.
  */
-export function EditMailboxForm({ mailbox, blockList }: EditMailboxFormProps) {
+export function EditMailboxForm({ mailbox, blockList, mailboxLevel }: EditMailboxFormProps) {
   const data = useFragment(editMailboxFormFragment, mailbox);
   const {
     data: blockListData,
@@ -95,21 +98,22 @@ export function EditMailboxForm({ mailbox, blockList }: EditMailboxFormProps) {
   if (!data || !blockListData || hasNext) {
     return (
       <LoadingScope>
-        <EditMailboxFields mailbox={null} storedEntries={NO_ENTRIES} />
+        <EditMailboxFields mailbox={null} storedEntries={NO_ENTRIES} mailboxLevel={mailboxLevel} />
       </LoadingScope>
     );
   }
   const storedEntries = blockListData.emailBlockList.edges.map(({ node }) => ({ id: node.id, value: node.value }));
-  return <EditMailboxFields mailbox={data} storedEntries={storedEntries} />;
+  return <EditMailboxFields mailbox={data} storedEntries={storedEntries} mailboxLevel={mailboxLevel} />;
 }
 
 interface EditMailboxFieldsProps {
   mailbox: editMailboxForm_mailbox$data | null;
   storedEntries: readonly StoredBlockListEntry[];
+  mailboxLevel: ColumnParent;
 }
 
 /** The form over the whole stored Block list. It takes its values once, when it mounts. */
-function EditMailboxFields({ mailbox, storedEntries }: EditMailboxFieldsProps) {
+function EditMailboxFields({ mailbox, storedEntries, mailboxLevel }: EditMailboxFieldsProps) {
   const stored = mailbox ? toStoredDefaults(mailbox) : null;
   const form = useForm<MailboxSettingsFormData>({
     resolver: zodResolver(mailboxSettingsSchema),
@@ -121,6 +125,7 @@ function EditMailboxFields({ mailbox, storedEntries }: EditMailboxFieldsProps) {
   return (
     <MailboxPageFrame
       title={EDIT_MAILBOX_TITLE}
+      parents={[mailboxLevel]}
       actions={[{ ...SAVE_MAILBOX_ACTION, disabled: locked, loading: busy, onClick: form.handleSubmit(save) }]}
     >
       <SendAsSignInCard mailbox={mailbox} disabled={busy} />

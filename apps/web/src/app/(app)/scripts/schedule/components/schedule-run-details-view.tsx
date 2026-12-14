@@ -34,6 +34,7 @@ import { InitiatorIdentity, toInitiator } from '../../shared/components/initiato
 import { executionStatusLabel, executionStatusVariant } from '../../shared/utils/execution-helpers';
 import { SCRIPTS_TABLE_SETTINGS } from '../../shared/utils/grid-columns';
 import { DIVIDED_CELL_CLASS, INFO_BAR_FRAME_CLASS, infoBarCell } from './schedule-info-bar';
+import { ScheduleRunCrumbs } from './schedule-run-crumbs';
 
 interface ScheduleRunDetailsViewProps {
   /** `ScheduleRun` global id — see `routes.scripts.schedules.run`. */
@@ -165,9 +166,10 @@ function RunHeaderLive({ runId }: ScheduleRunDetailsViewProps) {
 /**
  * The header over the run. Without it (`executionId` undefined, a loading scope)
  * the subtitle reads as `''`, which `TitleBlock` draws as a bar in its scope; the
- * title is a constant and stays real.
+ * title is a constant and stays real. `scheduleId` is undefined until the run is
+ * read, `''` for an id that is no run.
  */
-function RunHeaderView({ executionId, scheduleId = '' }: { executionId?: string | null; scheduleId?: string }) {
+function RunHeaderView({ executionId, scheduleId }: { executionId?: string | null; scheduleId?: string }) {
   // Back to the fires of the schedule this run belongs to; a bad id has no
   // schedule to return to, so it falls back to the list.
   const handleBack = useSafeBack(
@@ -175,15 +177,19 @@ function RunHeaderView({ executionId, scheduleId = '' }: { executionId?: string 
   );
 
   return (
-    <TitleBlock
-      title={PAGE_TITLE}
-      subtitle={executionId === undefined ? '' : (executionId ?? undefined)}
-      // A run always has an executionId, so the row never collapses once loaded —
-      // and the fallback below holds the same line with a bar in it.
-      subtitleRow="always"
-      backButton={{ label: 'Back', onClick: handleBack }}
-      actions={NO_ITEMS}
-    />
+    <>
+      <TitleBlock
+        title={PAGE_TITLE}
+        subtitle={executionId === undefined ? '' : (executionId ?? undefined)}
+        // A run always has an executionId, so the row never collapses once loaded —
+        // and the fallback below holds the same line with a bar in it.
+        subtitleRow="always"
+        backButton={{ label: 'Back', onClick: handleBack }}
+        actions={NO_ITEMS}
+      />
+      {/* The schedule between the module and this page in the header's breadcrumbs, read in its own island. */}
+      <ScheduleRunCrumbs scheduleId={scheduleId} />
+    </>
   );
 }
 

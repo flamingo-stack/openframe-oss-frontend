@@ -13,7 +13,7 @@ vi.mock('react-relay', async importOriginal => ({
   graphql: () => ({}),
 }));
 
-import { buildFolderTree, findFolderName, folderMenuItems } from './folder-tree';
+import { buildFolderTree, findFolderName, folderChain, folderMenuItems } from './folder-tree';
 
 const folder = (id: string, name: string, parentId: string | null = null) => ({ id, name, parentId });
 
@@ -78,5 +78,35 @@ describe('folderMenuItems', () => {
     const [guides] = folderMenuItems(tree, vi.fn(), 'setup');
     expect(guides.type).toBeUndefined();
     expect(guides.submenu).toBeUndefined();
+  });
+});
+
+describe('folderChain', () => {
+  const folders = [
+    folder('eng', 'Engineering'),
+    folder('platform', 'Platform', 'eng'),
+    folder('runbooks', 'Runbooks', 'platform'),
+  ];
+
+  it('walks a folder up to the root, outermost first, ending with the folder itself', () => {
+    expect(folderChain(folders, 'runbooks').map(entry => entry.id)).toEqual(['eng', 'platform', 'runbooks']);
+  });
+
+  it('is just the folder at the root', () => {
+    expect(folderChain(folders, 'eng').map(entry => entry.id)).toEqual(['eng']);
+  });
+
+  it('has nothing for an id the list does not hold', () => {
+    expect(folderChain(folders, 'gone')).toEqual([]);
+  });
+
+  it('stops at a parent the list does not hold, keeping what is known below it', () => {
+    const orphaned = [folder('platform', 'Platform', 'gone'), folder('runbooks', 'Runbooks', 'platform')];
+    expect(folderChain(orphaned, 'runbooks').map(entry => entry.id)).toEqual(['platform', 'runbooks']);
+  });
+
+  it('stops at a cycle instead of walking it forever', () => {
+    const cycle = [folder('a', 'A', 'b'), folder('b', 'B', 'a'), folder('c', 'C', 'a')];
+    expect(folderChain(cycle, 'c').map(entry => entry.id)).toEqual(['b', 'a', 'c']);
   });
 });
