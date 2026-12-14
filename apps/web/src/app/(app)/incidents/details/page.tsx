@@ -24,7 +24,7 @@ export default function IncidentDetailsPage() {
 
   // While the flag is unanswered the page draws itself in a loading scope: each part its own skeleton.
   return (
-    <ContentErrorBoundary title="Incident" message="Couldn't load this incident.">
+    <ContentErrorBoundary title="Incident" message="Couldn't load this incident." listHref={routes.incidents.list}>
       <LoadingWhen loading={gate === 'loading'}>
         <IncidentDetailsView incidentId={id} />
       </LoadingWhen>

@@ -16,7 +16,11 @@ export default function SoftwareActionDetailsPage() {
   if (!actionId) return null;
 
   return (
-    <SoftwarePageShell title={SOFTWARE_ACTION_DETAIL_TITLE} errorMessage="Couldn't load this run.">
+    <SoftwarePageShell
+      title={SOFTWARE_ACTION_DETAIL_TITLE}
+      errorMessage="Couldn't load this run."
+      listHref={routes.software.actions}
+    >
       {/* The tables are sections of a longer page: in the grid layout the page scrolls, not a table. */}
       <TableLayoutScope>
         <SoftwareActionDetailView actionId={actionId} loading={gate === 'loading'} />

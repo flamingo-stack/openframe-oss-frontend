@@ -20,9 +20,8 @@ import { useRouter } from 'next/navigation';
 import { type ComponentProps, type ReactNode, useCallback, useMemo, useState } from 'react';
 import { useLazyLoadQuery } from 'react-relay';
 import type { scriptScheduleDevicesSettingsRelayQuery as ScheduleDevicesSettingsQueryType } from '@/__generated__/scriptScheduleDevicesSettingsRelayQuery.graphql';
-import { NO_ITEMS, noop } from '@/app/components/shared';
-import { DEVICE_PICKER_TABLE_KEY, DevicePicker } from '@/app/components/shared/device-selector/device-picker';
-import { DEVICE_PICKER_PAGE_SIZE } from '@/app/components/shared/device-selector/picker-narrowing';
+import { NO_ITEMS } from '@/app/components/shared';
+import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { safeBackOrReplace, useSafeBack } from '@/app/hooks/use-safe-back';
 import { ScheduleDeviceSelectionMode } from '@/generated/schema-enums';
@@ -31,17 +30,12 @@ import { routes } from '@/lib/routes';
 import { platformsToIds } from '../../shared/utils/script-mappers';
 import { useScheduleDeviceAssignment } from '../hooks/use-schedule-device-assignment';
 import { useScheduleSelectionMode } from '../hooks/use-schedule-selection-mode';
-import {
-  criteriaEqual,
-  criteriaFromStored,
-  EMPTY_SCHEDULE_CRITERIA,
-  type ScheduleCriteria,
-} from '../utils/schedule-criteria';
+import { criteriaEqual, criteriaFromStored, type ScheduleCriteria } from '../utils/schedule-criteria';
 import { formatScheduleStartAt, repeatToLabel } from '../utils/schedule-timing';
-import { ScheduleCriteriaFields } from './schedule-criteria-fields';
 import { ScheduleCriteriaPicker } from './schedule-criteria-picker';
 import { ScheduleInfoBarFromData } from './schedule-info-bar';
 import { SchedulePickerLists } from './schedule-picker-lists';
+import { SchedulePickerLoading } from './schedule-picker-loading';
 
 interface ScheduleDevicesViewProps {
   scheduleId: string;
@@ -101,6 +95,11 @@ function ScheduleDevicesReader({ scheduleId }: ScheduleDevicesViewProps) {
  */
 const LOADING_ACTIONS: PageActionButton[] = [{ label: 'Finish', variant: 'accent' }];
 
+const PAGE_TITLE = 'Schedule Devices';
+
+/** The page's frame, its failed state's too. */
+const PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
+
 type ScheduleSettings = NonNullable<ScheduleDevicesSettingsQueryType['response']['scriptSchedule']>;
 
 interface ScheduleDevicesFrameProps extends ScheduleDevicesViewProps {
@@ -137,12 +136,12 @@ function ScheduleDevicesFrame({
   const start = schedule ? formatScheduleStartAt(schedule.startAt, schedule.timeReference) : null;
   return (
     <PageLayout
-      title="Schedule Devices"
+      title={PAGE_TITLE}
       backButton={{ label: 'Back', onClick: handleBack }}
       actions={actions}
       loadingActions={!schedule}
       actionsVariant="primary-buttons"
-      className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
+      className={PAGE_CLASS}
     >
       <div className="flex flex-col gap-[var(--spacing-system-l)]">
         <ScheduleInfoBarFromData
@@ -175,35 +174,6 @@ function ScheduleDevicesShell({ scheduleId }: ScheduleDevicesViewProps) {
         <SchedulePickerLoading mode="specific" />
       </LoadingScope>
     </ScheduleDevicesFrame>
-  );
-}
-
-/**
- * The picker half while its devices load: the real `DeviceSelector` both halves
- * draw, in its loading state for the mode being loaded, locked, with the
- * criteria fields drawing their own skeleton.
- */
-function SchedulePickerLoading({ mode }: { mode: DeviceSelectionMode }) {
-  return (
-    <DevicePicker
-      // The key of the picker this stands in for: the loading rows are drawn in the layout it will load with.
-      tableStorageKey={
-        mode === 'criteria' ? DEVICE_PICKER_TABLE_KEY.scheduleCriteria : DEVICE_PICKER_TABLE_KEY.schedule
-      }
-      devices={NO_ITEMS}
-      loading
-      // One picker page of rows, the page the halves read first; the fallback around it already announces itself.
-      skeletonRows={DEVICE_PICKER_PAGE_SIZE}
-      loadingRegion={false}
-      disabled
-      showSelectionModeRadio={false}
-      selectionMode={mode}
-      criteriaContent={
-        mode === 'criteria' ? (
-          <ScheduleCriteriaFields criteria={EMPTY_SCHEDULE_CRITERIA} onChange={noop} deviceFilters={undefined} />
-        ) : undefined
-      }
-    />
   );
 }
 
@@ -387,8 +357,14 @@ function ScheduleDevicesContent({ scheduleId }: ScheduleDevicesViewProps) {
     handleBack,
   ]);
 
+  // A schedule that is not there: the error under the page's title, so the header keeps its section and crumb
+  // (CU-17tkuw6egnj). Back's way out is the schedules list, not the missing schedule's page.
   if (!schedule) {
-    return <NotFoundError message="Schedule not found" />;
+    return (
+      <PageLoadFailure title={PAGE_TITLE} listHref={routes.scripts.schedules.list} className={PAGE_CLASS}>
+        <NotFoundError message="Schedule not found" />
+      </PageLoadFailure>
+    );
   }
 
   return (

@@ -6,6 +6,8 @@ import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/compone
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { softwareAutoUpdateViewQuery as SoftwareAutoUpdateViewQueryType } from '@/__generated__/softwareAutoUpdateViewQuery.graphql';
 import { useRetryKey } from '@/app/components/shared';
+import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
+import { routes } from '@/lib/routes';
 import { type SoftwareAutoUpdateTitle, SoftwareAutoUpdateForm } from './software-auto-update-form';
 
 const softwareAutoUpdateViewQuery = graphql`
@@ -20,6 +22,12 @@ const softwareAutoUpdateViewQuery = graphql`
     }
   }
 `;
+
+/** The form's frame (`SoftwareAutoUpdateForm`), its failed state's too. */
+const PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
+
+/** The heading the form reads with no title to name it by. */
+const PAGE_TITLE = 'Auto-update';
 
 /**
  * One title's Auto-update settings (design 1569:1890): whether new versions are installed as they come out, what an
@@ -49,7 +57,15 @@ function SoftwareAutoUpdateQuery({ softwareId }: { softwareId: string }) {
     // The saved policy refreshed on every visit (another tab may have changed it); a cached one draws meanwhile.
     { fetchPolicy: 'store-and-network', fetchKey: retryKey },
   );
-  if (!software) return <NotFoundError message="Software not found" />;
+  // A title that is not there: the error under the page's own title, so the header keeps its section and crumb
+  // (CU-17tkuw6egnj). Back falls back to the list, since the title's page is missing too.
+  if (!software) {
+    return (
+      <PageLoadFailure title={PAGE_TITLE} listHref={routes.software.list} className={PAGE_CLASS}>
+        <NotFoundError message="Software not found" />
+      </PageLoadFailure>
+    );
+  }
   const title: SoftwareAutoUpdateTitle = { name: software.name, policy: softwareAutoUpdatePolicy };
   return <SoftwareAutoUpdateForm softwareId={software.id} title={title} os={software.os ?? null} />;
 }

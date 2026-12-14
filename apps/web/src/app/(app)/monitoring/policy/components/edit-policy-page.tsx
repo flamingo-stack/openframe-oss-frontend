@@ -10,6 +10,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { DEVICE_PICKER_TABLE_KEY, DevicePicker } from '@/app/components/shared/device-selector/device-picker';
+import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { safeBackOrReplace, useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import type { Device } from '../../../devices/types/device.types';
@@ -38,6 +39,11 @@ const getDeviceKey = (d: Device) => {
   const id = getFleetHostId(d);
   return id !== undefined ? String(id) : undefined;
 };
+
+/** The page's frame, its failed state's too. */
+const PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
+
+const POLICIES_LIST = routes.monitoring.root({ tab: 'policies' });
 
 export function EditPolicyPage({ policyId }: EditPolicyPageProps) {
   const router = useRouter();
@@ -129,7 +135,7 @@ export function EditPolicyPage({ policyId }: EditPolicyPageProps) {
   }
 
   const policyRoute = isExistingPolicy && numericId ? routes.monitoring.policy(numericId) : null;
-  const handleBack = useSafeBack(policyRoute ?? routes.monitoring.root({ tab: 'policies' }));
+  const handleBack = useSafeBack(policyRoute ?? POLICIES_LIST);
   useEditRecordColumnParents(policyRoute, policyDetails, isLoadingPolicy);
 
   const onSubmit = useCallback(
@@ -164,7 +170,7 @@ export function EditPolicyPage({ policyId }: EditPolicyPageProps) {
             } catch {
               // Policy created but hosts failed — error toast shown by mutation hook
             }
-            router.replace(routes.monitoring.root({ tab: 'policies' }));
+            router.replace(POLICIES_LIST);
           },
         });
       }
@@ -196,12 +202,21 @@ export function EditPolicyPage({ policyId }: EditPolicyPageProps) {
     [handleSubmit, onSubmit, onFormError, isSaving, hasName],
   );
 
+  // A policy that could not be read: the error under the page's title, so the header keeps its section and crumb.
   if (policyError && isExistingPolicy) {
-    return <LoadError message={`Error loading policy: ${policyError}`} />;
+    return (
+      <PageLoadFailure title="Edit Policy" listHref={POLICIES_LIST} className={PAGE_CLASS}>
+        <LoadError message={`Error loading policy: ${policyError}`} />
+      </PageLoadFailure>
+    );
   }
 
   if (isExistingPolicy && !policyDetails && !isLoadingPolicy) {
-    return <NotFoundError message="Policy not found" />;
+    return (
+      <PageLoadFailure title="Edit Policy" listHref={POLICIES_LIST} className={PAGE_CLASS}>
+        <NotFoundError message="Policy not found" />
+      </PageLoadFailure>
+    );
   }
 
   // While the record loads the form draws itself empty in a loading scope: each part its own skeleton.
@@ -216,7 +231,7 @@ export function EditPolicyPage({ policyId }: EditPolicyPageProps) {
         }}
         actions={actions}
         actionsVariant="primary-buttons"
-        className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
+        className={PAGE_CLASS}
       >
         <div className="space-y-6 content-md:space-y-8">
           {/* Name */}
