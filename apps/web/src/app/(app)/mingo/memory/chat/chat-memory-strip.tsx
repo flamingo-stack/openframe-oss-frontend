@@ -5,6 +5,7 @@ import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useState } from 'react';
+import { formatCount } from '@/lib/format-number';
 import {
   fetchChatMemoryContext,
   memoryChatQueryKeys,
@@ -70,7 +71,7 @@ export function ChatMemoryStrip({ dialogId }: { dialogId: string }) {
         {expanded && (
           <div className="flex max-h-52 flex-col gap-[var(--spacing-system-xs)] overflow-y-auto">
             <p className="text-ods-text-secondary text-h6">
-              About {totalEstimatedTokens} of {maxTokens} rule tokens
+              About {formatCount(totalEstimatedTokens)} of {formatCount(maxTokens)} rule tokens
             </p>
             {activeRules.length > 0 && (
               <ul aria-label="Active rules" className="flex flex-col gap-[var(--spacing-system-xs)]">

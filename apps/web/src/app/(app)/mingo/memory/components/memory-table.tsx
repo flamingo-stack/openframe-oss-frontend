@@ -22,6 +22,7 @@ import type { MemoryEntry } from '../api/memory-api';
 import { useMemoryCustomerNames } from '../hooks/use-memory-customer-names';
 import { MEMORY_PAGE_SIZE } from '../hooks/use-memory-entries';
 import { useMemoryMutations } from '../hooks/use-memory-mutations';
+import { isOwnSourceChat } from '../utils/memory-presentation';
 import { ForgetMemoryModal } from './forget-memory-modal';
 import {
   FactCell,
@@ -155,13 +156,7 @@ export function MemoryTable({
   const { restore } = useMemoryMutations();
   const { dialog, open, close } = useRowDialog<MemoryEntry, RowDialogKind>();
 
-  // The source chat is the viewer's own only: a colleague's chat stays private, and its note shows its text alone.
-  const canOpenSource = (entry: MemoryEntry) => {
-    const dialogId = entry.source?.dialogId;
-    if (!dialogId || !viewerId) return false;
-    const writer = entry.author.kind === 'TECHNICIAN' ? entry.author : entry.source?.contributor;
-    return writer?.userId === viewerId;
-  };
+  const canOpenSource = (entry: MemoryEntry) => isOwnSourceChat(entry, viewerId);
 
   const onAction = (entry: MemoryEntry, action: MemoryRowAction) => {
     switch (action) {

@@ -98,7 +98,7 @@ export function KeepSessionMemoryDialog({
             control={form.control}
             render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange} disabled={keep.isPending}>
-                <SelectTrigger aria-label="Memory kind">
+                <SelectTrigger label="Kind" labelVariant="large">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -113,7 +113,7 @@ export function KeepSessionMemoryDialog({
             control={form.control}
             render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange} disabled={keep.isPending}>
-                <SelectTrigger aria-label="Who recalls it">
+                <SelectTrigger label="Who recalls it" labelVariant="large">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

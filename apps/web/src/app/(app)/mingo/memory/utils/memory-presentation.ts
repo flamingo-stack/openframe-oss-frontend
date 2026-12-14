@@ -73,6 +73,16 @@ function actorName(actor: MemoryActor | null | undefined): string {
   return actor.displayName?.trim() || 'A technician';
 }
 
+/**
+ * Whether the viewer may open the chat a fact came from: their own only, since a colleague's chat stays private and its
+ * note shows its text alone. The API names people by Relay id (`User:<id>`, encoded), the session by the raw id.
+ */
+export function isOwnSourceChat(entry: MemoryEntry, viewerId: string | null): boolean {
+  if (!entry.source?.dialogId || !viewerId) return false;
+  const writer = entry.author.kind === 'TECHNICIAN' ? entry.author : entry.source.contributor;
+  return !!writer?.userId && rawIdOfType('User', writer.userId) === rawIdOfType('User', viewerId);
+}
+
 /** Who wrote a fact, and how: "Mingo · after Tomás Reyes's chat", "Dana Ortiz · saved in chat", "added on this page". */
 export function sourceLine(entry: MemoryEntry): { who: string; how: string } {
   const { author, source } = entry;

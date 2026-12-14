@@ -102,6 +102,10 @@ export function ForgetApprovalEditor({ approvalRequestId, call, disabled, onChan
         : Array.from({ length: LOADING_ROWS }, (_, index) => (
             <CheckboxBlock key={index} label={null} description={null} loading disabled />
           ))}
+      {/* The promise the Memory page's Forget makes, so the chat and the page say the same (brief 5.11). */}
+      <p className="text-ods-text-secondary text-h6">
+        Forgotten facts stay in the history as true until today, and Mingo will not learn them again from older chats.
+      </p>
     </div>
   );
 }

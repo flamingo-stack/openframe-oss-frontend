@@ -51,11 +51,8 @@ export function MemoryHistory({ entryId, enabled }: { entryId: string; enabled: 
           disabled={history.isFetching}
           onClick={() => void history.fetchNextPage()}
         >
-          {history.isFetchingNextPage
-            ? 'Loading older changes…'
-            : history.isFetchNextPageError
-              ? 'Retry older changes'
-              : 'Load older changes'}
+          {/* The control keeps its words while the page loads: it is disabled, not relabelled as a loader. */}
+          {history.isFetchNextPageError ? 'Retry older changes' : 'Load older changes'}
         </Button>
       )}
     </div>
