@@ -1,6 +1,6 @@
 /**
  * The Security tab's agent cards on a Mac below Fleet's minimum: Orbit is installed there but never starts, so its
- * status says Not supported (as the Agents tab does), never Active.
+ * status says Not supported (as the Tools tab does), never Active.
  */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';

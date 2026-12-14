@@ -1,8 +1,10 @@
 /**
- * Every agent the platform installs keeps a card on the Agents tab from the moment the device
- * registers: one that has not reported yet reads PENDING instead of being absent, and the slot
- * turns into the live card once its installed-agent / tool-connection row lands.
+ * The device's Tools tab (formerly Agents, CU-17tkuw6ax7k): OpenFrame Tools, Integrated Tools and Package Managers.
+ * Every agent the platform installs keeps a card from the moment the device registers: one that has not reported yet
+ * reads PENDING instead of being absent, and the slot turns into the live card once its installed-agent /
+ * tool-connection row lands.
  */
+import { BRAND_NAME } from '@flamingo-stack/openframe-frontend-core/utils/platform-identity';
 import { act, type ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,7 +13,9 @@ import { EMPTY_VALUE } from '@/lib/empty-value';
 import type { Instant } from '@/lib/graphql-scalars';
 import type { DevicePackageManager } from '../../hooks/device-package-managers';
 import type { Device, InstalledAgent, ToolConnection, ToolType } from '../../types/device.types';
-import { AgentsTab, packageManagerCardData } from './agents-tab';
+import { AgentsTab } from './agents-tab';
+import { packageManagerCardData } from './package-manager-card';
+import { InstalledStatus } from './tool-card-rows';
 
 const appMode = vi.hoisted(() => ({ isSaasTenantMode: vi.fn(() => false) }));
 
@@ -31,6 +35,10 @@ class ResizeObserverStub {
   disconnect(): void {}
 }
 globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObserver;
+
+/** The trust marks, in the brand's own spelling (the frames capitalise it; the app writes it as the lib does). */
+const APPROVED_BY = `Approved by ${BRAND_NAME}`;
+const SIGNED_BY = `Signed by ${BRAND_NAME}`;
 
 function device(overrides: Partial<Device>): Device {
   return { id: 'd-1', machineId: 'm-1', hostname: 'host', status: 'ONLINE', ...overrides } as Device;
@@ -60,14 +68,41 @@ function render(target: Device) {
   });
 }
 
-/** Text of each agent card, in render order. */
+/** The card elements of every section, in render order. */
+function cardElements(): Element[] {
+  return Array.from(container.querySelectorAll('section > div')).flatMap(grid => Array.from(grid.children));
+}
+
+/** Text of every card, in render order across the sections. */
 function cards(): string[] {
-  const grid = container.querySelector('section > div');
-  return Array.from(grid?.children ?? []).map(card => card.textContent ?? '');
+  return cardElements().map(card => card.textContent ?? '');
 }
 
 function pendingCount(): number {
   return cards().filter(text => /pending/i.test(text)).length;
+}
+
+/** Each section's heading and the text of its cards, in render order. */
+function sections(): Array<{ title: string; cards: string[] }> {
+  return Array.from(container.querySelectorAll('section')).map(section => ({
+    title: section.querySelector('h3')?.textContent ?? '',
+    cards: Array.from(section.querySelector('div')?.children ?? []).map(card => card.textContent ?? ''),
+  }));
+}
+
+/** The tool a card is for: the text after its "Tool" label, up to the next row. */
+function toolNames(texts: string[]): string[] {
+  const names = [
+    'OpenFrame Client',
+    'OpenFrame Chat',
+    'Fleet',
+    'MeshCentral',
+    'Osquery',
+    'Chocolatey',
+    'WinGet',
+    'Homebrew',
+  ];
+  return texts.map(text => names.find(name => text.startsWith(`Tool${name}`)) ?? text);
 }
 
 beforeEach(() => {
@@ -87,7 +122,7 @@ describe('AgentsTab placeholders', () => {
   it('shows a pending card per expected agent on a device that has reported nothing yet', () => {
     render(device({ installedAgents: [], toolConnections: [] }));
 
-    expect(container.textContent).not.toContain('No agents found');
+    expect(container.textContent).not.toContain('No tools found');
     expect(cards()).toHaveLength(2);
     expect(pendingCount()).toBe(2);
   });
@@ -138,7 +173,8 @@ describe('AgentsTab placeholders', () => {
   it('keeps no slots on archived devices', () => {
     render(device({ status: 'ARCHIVED', installedAgents: [], toolConnections: [] }));
 
-    expect(container.textContent).toContain('No agents found');
+    expect(container.textContent).toContain('No tools found');
+    expect(container.textContent).toContain('Tools installed on this device will appear here.');
   });
 });
 
@@ -167,6 +203,7 @@ describe('AgentsTab on an OS below the Fleet minimum', () => {
     expect(fleet).toContain('NOT SUPPORTED');
     expect(fleet).toContain('4.70.0');
     expect(osquery).toContain('NOT SUPPORTED');
+    expect(osquery).not.toContain('Installed');
     expect(mesh).toContain('ONLINE');
     expect(mesh).not.toContain('NOT SUPPORTED');
   });
@@ -191,28 +228,125 @@ function manager(overrides: Partial<DevicePackageManager>): DevicePackageManager
   };
 }
 
-/** Each section's heading and the text of its cards, in render order. */
-function sections(): Array<{ title: string; cards: string[] }> {
-  return Array.from(container.querySelectorAll('section')).map(section => ({
-    title: section.querySelector('h3')?.textContent ?? '',
-    cards: Array.from(section.querySelector('div')?.children ?? []).map(card => card.textContent ?? ''),
-  }));
-}
-
-const windowsAgents = {
-  installedAgents: [agent('fleetmdm-agent'), agent('meshcentral-agent')],
-  toolConnections: [connection('FLEET_MDM'), connection('MESHCENTRAL')],
+/** A Windows device on a SaaS tenant with every tool reported, listed in an order the tab must not keep. */
+const everyTool = {
+  installedAgents: [
+    agent('osqueryd', '5.12.0'),
+    agent('openframe-chat', '1.7.49'),
+    agent('fleetmdm-agent', '4.70.0'),
+    agent('openframe-client', '1.7.49'),
+  ],
+  // MeshCentral is known only by its connection: it still sits between Fleet and Osquery.
+  toolConnections: [connection('MESHCENTRAL'), connection('FLEET_MDM')],
 };
 
-describe('AgentsTab package managers', () => {
-  it('heads the agents Agents, with no Agent Versions heading left', () => {
-    render(device(windowsAgents));
+describe('AgentsTab sections and order', () => {
+  it('splits the tools into OpenFrame Tools, Integrated Tools and Package Managers, in the design order', () => {
+    appMode.isSaasTenantMode.mockReturnValue(true);
+    packageManagers.data = [manager({ type: 'WINGET' }), manager({ type: 'CHOCO', version: '2.7.5' })];
+    render(device(everyTool));
 
-    expect(sections().map(section => section.title)).toEqual(['Agents']);
+    expect(sections().map(section => ({ title: section.title, tools: toolNames(section.cards) }))).toEqual([
+      { title: 'OpenFrame Tools', tools: ['OpenFrame Client', 'OpenFrame Chat'] },
+      { title: 'Integrated Tools', tools: ['Fleet', 'MeshCentral', 'Osquery'] },
+      { title: 'Package Managers', tools: ['Chocolatey', 'WinGet'] },
+    ]);
     expect(container.textContent).not.toContain('Agent Versions');
   });
 
-  it('draws Chocolatey then WinGet under Package Managers, with Version and Updated and no Status', () => {
+  it('heads every card with Tool, and no card with Agent', () => {
+    appMode.isSaasTenantMode.mockReturnValue(true);
+    packageManagers.data = [manager({})];
+    render(device(everyTool));
+
+    expect(cards()).toHaveLength(6);
+    cards().forEach(text => {
+      expect(text.startsWith('Tool')).toBe(true);
+      expect(text).not.toMatch(/^Agent/);
+    });
+  });
+
+  it('draws a section only when it has cards', () => {
+    render(device({ installedAgents: [agent('fleetmdm-agent')], toolConnections: [connection('FLEET_MDM')] }));
+
+    expect(sections().map(section => section.title)).toEqual(['Integrated Tools']);
+  });
+
+  it('names an OpenFrame app without a mark, and draws the integrated tools with theirs', () => {
+    render(device(everyTool));
+
+    const [client, , fleet] = cardElements();
+    expect(client.textContent).toMatch(/^ToolOpenFrame Client/);
+    expect(client.querySelector('svg')).toBeNull();
+    expect(fleet.querySelector('svg')).not.toBeNull();
+  });
+
+  it('puts an OpenFrame app it does not know at the end of OpenFrame Tools, and any other at the end of Integrated', () => {
+    render(
+      device({
+        installedAgents: [agent('openframe-zeta'), agent('zz-tool'), agent('openframe-client'), agent('osqueryd')],
+        toolConnections: [connection('FLEET_MDM')],
+      }),
+    );
+
+    const [openframe, integrated] = sections();
+    expect(openframe.title).toBe('OpenFrame Tools');
+    expect(openframe.cards).toHaveLength(2);
+    expect(openframe.cards[0]).toMatch(/^ToolOpenFrame Client/);
+    expect(openframe.cards[1]).not.toMatch(/^ToolOpenFrame Client/);
+    // Fleet by its connection, MeshCentral still pending, Osquery, then the unknown tool.
+    expect(integrated.cards).toHaveLength(4);
+    expect(toolNames(integrated.cards).slice(0, 3)).toEqual(['Fleet', 'MeshCentral', 'Osquery']);
+    expect(integrated.cards[3]).not.toMatch(/^Tool(Fleet|MeshCentral|Osquery)/);
+  });
+});
+
+describe('AgentsTab Installed status', () => {
+  /** The innermost element that says Installed: the status itself, inside the card's value cell. */
+  function statusValue(card: Element): Element | null {
+    return Array.from(card.querySelectorAll('span')).findLast(span => span.textContent === 'Installed') ?? null;
+  }
+
+  it('says Installed in grey text, not a tag, for OpenFrame Client, OpenFrame Chat and Osquery', () => {
+    appMode.isSaasTenantMode.mockReturnValue(true);
+    render(device(everyTool));
+
+    const [client, chat, fleet, mesh, osquery] = cardElements();
+    for (const card of [client, chat, osquery]) {
+      expect(card.textContent).toContain('StatusInstalled');
+      expect(card.textContent).toContain('Version');
+      expect(card.textContent).not.toContain('ID');
+      expect(statusValue(card)?.className).toContain('text-ods-text-secondary');
+    }
+    expect(fleet.textContent).toContain('ONLINE');
+    expect(fleet.textContent).toContain(SIGNED_BY);
+    expect(mesh.textContent).toContain('ONLINE');
+    expect(fleet.textContent).not.toContain('Installed');
+    expect(mesh.textContent).not.toContain('Installed');
+  });
+
+  it('keeps PENDING, not Installed, for the chat app while it installs', () => {
+    appMode.isSaasTenantMode.mockReturnValue(true);
+    render(device({ installedAgents: [agent('fleetmdm-agent')], toolConnections: [connection('FLEET_MDM')] }));
+
+    const [chat] = sections()[0].cards;
+    expect(chat).toMatch(/^ToolOpenFrame Chat/);
+    expect(chat).toContain('PENDING');
+    expect(chat).not.toContain('Installed');
+  });
+
+  it('says nothing about being installed on an archived device', () => {
+    packageManagers.data = [manager({})];
+    render(device({ ...everyTool, status: 'ARCHIVED' }));
+
+    expect(container.textContent).not.toContain('Installed');
+    expect(container.textContent).toContain('OpenFrame Client');
+    expect(container.textContent).toContain(APPROVED_BY);
+  });
+});
+
+describe('AgentsTab package managers', () => {
+  it('draws Chocolatey then WinGet under Package Managers, Installed with Version, Updated and the trust mark', () => {
     packageManagers.data = [
       manager({ type: 'WINGET' }),
       manager({
@@ -221,44 +355,62 @@ describe('AgentsTab package managers', () => {
         versionChangedAt: new Date(Date.now() - 21 * 24 * 3_600_000).toISOString() as Instant,
       }),
     ];
-    render(device(windowsAgents));
+    render(device({ installedAgents: [agent('fleetmdm-agent')], toolConnections: [connection('FLEET_MDM')] }));
 
-    const [agents, managers] = sections();
-    expect(agents.title).toBe('Agents');
+    const [integrated, managers] = sections();
+    expect(integrated.title).toBe('Integrated Tools');
     expect(managers.title).toBe('Package Managers');
     const [choco, winget] = managers.cards;
-    expect(choco).toContain('Chocolatey');
+    expect(choco).toMatch(/^ToolChocolatey/);
+    expect(choco).toContain('StatusInstalled');
     expect(choco).toContain('2.7.5');
     expect(choco).toContain('Updated');
-    expect(choco).not.toContain('Status');
-    expect(choco).not.toContain('Signed by Flamingo');
-    expect(winget).toContain('WinGet');
+    expect(choco).toContain(APPROVED_BY);
+    expect(choco).not.toContain(SIGNED_BY);
+    expect(winget).toMatch(/^ToolWinGet/);
     expect(winget).toContain('1.12.470');
+    expect(winget).toContain(APPROVED_BY);
   });
 
-  it('shows Homebrew on a Mac', () => {
+  it('shows Homebrew on a Mac, Installed and with the trust mark', () => {
     packageManagers.data = [
       manager({ type: 'BREW', version: '5.1.3' }),
       manager({ type: 'WINGET', state: 'UNSUPPORTED', managed: false, version: null }),
     ];
-    render(device(windowsAgents));
+    render(device({ installedAgents: [agent('fleetmdm-agent')], toolConnections: [connection('FLEET_MDM')] }));
 
-    expect(sections()[1].cards).toEqual([expect.stringContaining('Homebrew')]);
+    const [homebrew] = sections()[1].cards;
+    expect(sections()[1].cards).toHaveLength(1);
+    expect(homebrew).toMatch(/^ToolHomebrew/);
+    expect(homebrew).toContain('StatusInstalled');
+    expect(homebrew).toContain('5.1.3');
+    expect(homebrew).toContain(APPROVED_BY);
   });
 
-  it('shows PENDING without Version or Updated while OpenFrame installs a manager', () => {
+  it('shows PENDING without Version or Updated while OpenFrame installs a manager, and keeps the trust mark', () => {
     packageManagers.data = [manager({ type: 'CHOCO', state: 'MISSING', installing: true, version: null })];
-    render(device(windowsAgents));
+    render(device({ installedAgents: [agent('fleetmdm-agent')], toolConnections: [connection('FLEET_MDM')] }));
 
     const [card] = sections()[1].cards;
     expect(card).toContain('PENDING');
+    expect(card).not.toContain('Installed');
     expect(card).not.toContain('Version');
     expect(card).not.toContain('Updated');
+    expect(card).toContain(APPROVED_BY);
+  });
+
+  it('draws the trust mark without a link until one is decided', () => {
+    packageManagers.data = [manager({})];
+    render(device({ installedAgents: [], toolConnections: [], status: 'ARCHIVED' }));
+
+    const [card] = cardElements();
+    expect(card.textContent).toContain(APPROVED_BY);
+    expect(card.querySelector('a')).toBeNull();
   });
 
   it('hides the Updated row while the change time is unknown', () => {
     packageManagers.data = [manager({ versionChangedAt: null })];
-    render(device(windowsAgents));
+    render(device({ installedAgents: [agent('fleetmdm-agent')], toolConnections: [connection('FLEET_MDM')] }));
 
     const [card] = sections()[1].cards;
     expect(card).toContain('1.12.470');
@@ -267,7 +419,7 @@ describe('AgentsTab package managers', () => {
 
   it('shows the empty mark as the Version of an installed manager reported without one', () => {
     packageManagers.data = [manager({ type: 'CHOCO', version: null, versionChangedAt: null })];
-    render(device(windowsAgents));
+    render(device({ installedAgents: [agent('fleetmdm-agent')], toolConnections: [connection('FLEET_MDM')] }));
 
     const [card] = sections()[1].cards;
     expect(card).toContain('Chocolatey');
@@ -276,12 +428,13 @@ describe('AgentsTab package managers', () => {
   });
 
   it('draws no section when no manager gets a card, or the backend has no such field', () => {
+    const fleetOnly = { installedAgents: [agent('fleetmdm-agent')], toolConnections: [connection('FLEET_MDM')] };
     packageManagers.data = [manager({ managed: false }), manager({ type: 'CHOCO', state: 'MISSING' })];
-    render(device(windowsAgents));
+    render(device(fleetOnly));
     expect(sections()).toHaveLength(1);
 
     packageManagers.data = null;
-    render(device(windowsAgents));
+    render(device(fleetOnly));
     expect(container.textContent).not.toContain('Package Managers');
   });
 
@@ -289,7 +442,7 @@ describe('AgentsTab package managers', () => {
     packageManagers.data = [manager({})];
     render(device({ status: 'ARCHIVED', installedAgents: [], toolConnections: [] }));
 
-    expect(container.textContent).not.toContain('No agents found');
+    expect(container.textContent).not.toContain('No tools found');
     expect(sections().map(section => section.title)).toEqual(['Package Managers']);
   });
 
@@ -297,13 +450,13 @@ describe('AgentsTab package managers', () => {
     packageManagers.data = [];
     render(device({ status: 'ARCHIVED', installedAgents: [], toolConnections: [] }));
 
-    expect(container.textContent).toContain('No agents found');
+    expect(container.textContent).toContain('No tools found');
   });
 });
 
 describe('packageManagerCardData', () => {
-  const rowLabels = (card: Parameters<typeof packageManagerCardData>[0]) =>
-    packageManagerCardData(card).items.map(item => item.label);
+  const rowLabels = (card: Parameters<typeof packageManagerCardData>[0], archived?: boolean) =>
+    packageManagerCardData(card, archived).items.map(item => item.label);
   const base = {
     type: 'CHOCO' as const,
     label: 'Chocolatey',
@@ -312,27 +465,36 @@ describe('packageManagerCardData', () => {
     versionChangedAt: new Date(Date.now() - 3 * 24 * 3_600_000).toISOString() as Instant,
   };
 
-  it('gives an installed manager Agent, Version and Updated, and no footer', () => {
+  it('gives an installed manager Tool, Status Installed, Version and Updated, and the Approved by footer', () => {
     const data = packageManagerCardData(base);
 
-    expect(data.items.map(item => item.label)).toEqual(['Agent', 'Version', 'Updated']);
-    expect(data.items[1].value).toBe('2.7.5');
-    expect(data.items[2].value).toBe('3d ago');
-    expect(data.footer).toBeUndefined();
+    expect(data.items.map(item => item.label)).toEqual(['Tool', 'Status', 'Version', 'Updated']);
+    expect((data.items[1].value as unknown as ReactElement).type).toBe(InstalledStatus);
+    expect(data.items[2].value).toBe('2.7.5');
+    expect(data.items[3].value).toBe('3d ago');
+    expect(data.footer?.text).toBe(APPROVED_BY);
+    expect(data.footer?.link).toBeUndefined();
   });
 
-  it('gives a pending manager Agent and Status only', () => {
-    expect(rowLabels({ ...base, pending: true, version: null, versionChangedAt: null })).toEqual(['Agent', 'Status']);
+  it('gives a pending manager Tool and Status only, and the same footer', () => {
+    const data = packageManagerCardData({ ...base, pending: true, version: null, versionChangedAt: null });
+
+    expect(data.items.map(item => item.label)).toEqual(['Tool', 'Status']);
+    expect(data.footer?.text).toBe(APPROVED_BY);
+  });
+
+  it('drops the Installed status on an archived device', () => {
+    expect(rowLabels(base, true)).toEqual(['Tool', 'Version', 'Updated']);
   });
 
   it('keeps the Version row with the empty mark and drops Updated when neither was reported', () => {
     const data = packageManagerCardData({ ...base, version: null, versionChangedAt: null });
 
-    expect(data.items.map(item => item.label)).toEqual(['Agent', 'Version']);
-    expect((data.items[1].value as unknown as ReactElement).type).toBe(EmptyValue);
+    expect(data.items.map(item => item.label)).toEqual(['Tool', 'Status', 'Version']);
+    expect((data.items[2].value as unknown as ReactElement).type).toBe(EmptyValue);
   });
 
   it('drops Updated for a change time it cannot read', () => {
-    expect(rowLabels({ ...base, versionChangedAt: 'not a date' as Instant })).toEqual(['Agent', 'Version']);
+    expect(rowLabels({ ...base, versionChangedAt: 'not a date' as Instant })).toEqual(['Tool', 'Status', 'Version']);
   });
 });

@@ -9,7 +9,7 @@ import { getRelayEnvironment } from '@/lib/relay/environment';
 import { deviceQueryKeys } from '../utils/query-keys';
 
 /**
- * The package managers of one device as the Agents tab reads them (CU-17tkuw6a84n). Asked on its own, beside the
+ * The package managers of one device as the Tools tab reads them (CU-17tkuw6a84n). Asked on its own, beside the
  * device query, so a backend without the field fails only this request and the device page keeps working.
  */
 const devicePackageManagersQuery = graphql`
@@ -93,7 +93,7 @@ export async function fetchDevicePackageManagers(machineId: string): Promise<Dev
 const PACKAGE_MANAGERS_STALE_MS = 5 * 60_000;
 
 /**
- * The Agents tab's read of the device's package managers. It is the tab's own query, not part of the device page's
+ * The Tools tab's read of the device's package managers. It is the tab's own query, not part of the device page's
  * poll: the data changes at most once per agent report. A failed refetch keeps the last answer on screen.
  */
 export function useDevicePackageManagers(machineId: string | null | undefined) {
