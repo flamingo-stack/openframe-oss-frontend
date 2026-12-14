@@ -160,7 +160,8 @@ export const PACKAGE_MANAGER_METHODS: Record<Exclude<InstallMethod, 'script'>, P
   winget: {
     label: 'Winget',
     commandTitle: 'Winget Install Command',
-    installCommand: () => 'winget install openframe',
+    // The package's moniker: a bare `openframe` would also match the Console once it is in winget
+    installCommand: () => 'winget install openframe-client',
   },
   chocolatey: {
     label: 'Chocolatey',
@@ -180,7 +181,7 @@ export function installMethodLabel(method: InstallMethod): string {
 }
 
 /** Methods whose package is published; the rest are pending DevOps publishing. */
-const ENABLED_INSTALL_METHODS: ReadonlySet<InstallMethod> = new Set(['script', 'chocolatey', 'brew']);
+const ENABLED_INSTALL_METHODS: ReadonlySet<InstallMethod> = new Set(['script', 'winget', 'chocolatey', 'brew']);
 
 /**
  * A method whose package is not live yet is shown disabled in the Install
@@ -207,14 +208,21 @@ export interface RegisterCommandOptions {
   additionalArgs?: string[];
 }
 
+/**
+ * Where `openframe-client install` puts the agent on Windows (`%ProgramFiles%\OpenFrame\bin`). The install adds
+ * that folder to the machine PATH only, which a PowerShell already open never re-reads, so step 2 calls the agent
+ * by this path: it then works in the window that ran step 1 and in the one-paste copy of both steps.
+ */
+const WINDOWS_INSTALLED_CLIENT = '"$env:ProgramFiles\\OpenFrame\\bin\\openframe-client.exe"';
+
 /** Step 2 after a package-manager install: enroll the already-installed agent. */
 export function buildRegisterCommand(options: RegisterCommandOptions): string {
   const { platform, serverUrl, initialKey, logKey, orgId, userId, additionalArgs = [] } = options;
 
   const userArg = userId ? ` --userId ${userId}` : '';
   const extras = additionalArgs.length ? ' ' + additionalArgs.join(' ') : '';
-  const command = `openframe-client auth --serverUrl ${serverUrl} ${buildKeyArgs(initialKey, logKey)} --orgId ${orgId}${userArg}${extras}`;
-  return platform === 'windows' ? command : `sudo ${command}`;
+  const args = `auth --serverUrl ${serverUrl} ${buildKeyArgs(initialKey, logKey)} --orgId ${orgId}${userArg}${extras}`;
+  return platform === 'windows' ? `& ${WINDOWS_INSTALLED_CLIENT} ${args}` : `sudo openframe-client ${args}`;
 }
 
 export interface UninstallCommandOptions {
