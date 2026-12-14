@@ -68,6 +68,7 @@ vi.mock('react-relay', async importOriginal => {
     import('@/__generated__/useDirectoryGateQuery.graphql'),
     import('@/__generated__/useDirectoryFacetsQuery.graphql'),
     import('@/__generated__/outdatedClientCountRelayQuery.graphql'),
+    import('@/__generated__/useDeviceFacetScopeQuery.graphql'),
   ]);
   const names = [
     'useDevicesQuery',
@@ -79,6 +80,7 @@ vi.mock('react-relay', async importOriginal => {
     'useDirectoryGateQuery',
     'useDirectoryFacetsQuery',
     'outdatedClientCountRelayQuery',
+    'useDeviceFacetScopeQuery',
   ];
   const artifacts = Object.fromEntries(names.map((name, index) => [name, loaded[index]]));
   const actual = await importOriginal<Record<string, unknown> & { default?: Record<string, unknown> }>();
@@ -178,6 +180,9 @@ function answer(name: string, variables: Record<string, unknown>) {
   }
   if (name === 'useDirectoryGateQuery') return { data: { directoryConnections: { totalCount: 0 } } };
   if (name === 'outdatedClientCountRelayQuery') return { data: { deviceFilters: { clientOutdated: [] } } };
+  if (name === 'useDeviceFacetScopeQuery') {
+    return { data: { deviceFilters: { statuses: [], connectivity: [], osTypes: [], organizationIds: [] } } };
+  }
   return { data: {} };
 }
 
