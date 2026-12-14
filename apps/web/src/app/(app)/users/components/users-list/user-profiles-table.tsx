@@ -6,19 +6,17 @@ import { useMemo } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { userProfilesTableLeftOutQuery as LeftOutQueryType } from '@/__generated__/userProfilesTableLeftOutQuery.graphql';
 import type { userProfilesTableQuery as ProfilesQueryType } from '@/__generated__/userProfilesTableQuery.graphql';
-import { NO_ITEMS, useRetryKey } from '@/app/components/shared';
+import { useRetryKey } from '@/app/components/shared';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { forwardPage } from '@/app/hooks/forward-page';
-import { type PagedListPosition, useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
+import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
-import { UsersRows } from './directory-users-table';
 import { toLeftOutRow, toProfileRow } from './profile-rows';
 import type { ProfileListQuery } from './profiles-filter';
 import { useProfileFilters } from './use-profile-filters';
-import type { UserFilterOptions } from './use-user-filters';
 import { USERS_PAGE_SIZE } from './users-columns';
-import type { UserSelections } from './users-filter';
+import { unreadPage, UsersRows, type UsersRowsList, type UsersTableFrameProps } from './users-rows';
 
 /**
  * The Users list on profiles (`client-identity`, CONTRACT.md 0.12 §2): one row per person, a person with accounts in
@@ -80,24 +78,15 @@ const userProfilesTableLeftOutQuery = graphql`
   }
 `;
 
-interface ProfilesTableProps {
-  /** The customer whose users these are (its Users tab); absent on the global Users page. */
-  organizationId?: string;
+interface ProfilesTableProps extends UsersTableFrameProps {
   /** Deferred funnel selection as the list sends it; null when nothing is ticked. */
   query: ProfileListQuery | null;
-  /** Deferred — the URL's search. */
-  debouncedSearch: string;
-  /** Live funnel selection — what the headers draw as ticked. */
-  selections: UserSelections;
-  onSelectionsChange: (next: UserSelections) => void;
-  isPending: boolean;
-  onEmptyChange: (isEmpty: boolean) => void;
-  stickyHeaderOffset: string;
-  filtersWindow: { open: boolean; onClose: () => void };
-  position: PagedListPosition;
 }
 
-const UNREAD_FILTER_OPTIONS: UserFilterOptions = { customers: [], statuses: [], licenses: [] };
+/** The profiles list: the Phone column and its own saved layout. */
+function profilesList({ organizationId, query }: Pick<ProfilesTableProps, 'organizationId' | 'query'>): UsersRowsList {
+  return { organizationId, profiles: true, filtered: query !== null };
+}
 
 /**
  * The rows, with their own boundary; in its scope the reader draws placeholder rows and does not fetch. A cursor the
@@ -125,17 +114,7 @@ function ProfilesTableLoading(props: ProfilesTableProps) {
 function ProfilesTableReader(props: ProfilesTableProps) {
   const controls = useLoadingPagedTable(props.position.paramPrefix);
   if (useLoadingScope()) {
-    return (
-      <UsersRows
-        {...props}
-        backendFilters={props.query}
-        profiles
-        rows={NO_ITEMS}
-        totalCount={0}
-        filterOptions={UNREAD_FILTER_OPTIONS}
-        {...controls}
-      />
-    );
+    return <UsersRows {...props} list={profilesList(props)} page={unreadPage(controls)} />;
   }
   return props.query?.list === 'leftOut' ? <LeftOutRowsQuery {...props} /> : <ProfileRowsQuery {...props} />;
 }
@@ -167,13 +146,8 @@ function ProfileRowsQuery({ position, ...props }: ProfilesTableProps) {
   return (
     <UsersRows
       {...props}
-      backendFilters={query}
-      profiles
-      rows={rows}
-      totalCount={totalCount}
-      filterOptions={filterOptions}
-      pager={paged.pager}
-      refresh={paged.refresh}
+      list={profilesList(props)}
+      page={{ rows, totalCount, filterOptions, pager: paged.pager, refresh: paged.refresh }}
     />
   );
 }
@@ -202,13 +176,8 @@ function LeftOutRowsQuery({ position, ...props }: ProfilesTableProps) {
   return (
     <UsersRows
       {...props}
-      backendFilters={query}
-      profiles
-      rows={rows}
-      totalCount={totalCount}
-      filterOptions={filterOptions}
-      pager={paged.pager}
-      refresh={paged.refresh}
+      list={profilesList(props)}
+      page={{ rows, totalCount, filterOptions, pager: paged.pager, refresh: paged.refresh }}
     />
   );
 }

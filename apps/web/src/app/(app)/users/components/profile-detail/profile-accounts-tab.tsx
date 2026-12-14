@@ -9,7 +9,10 @@ import type {
   profileAccountsTab_profile$data,
   profileAccountsTab_profile$key,
 } from '@/__generated__/profileAccountsTab_profile.graphql';
-import type { profileAccountsTabConnectionsQuery as ConnectionsQueryType } from '@/__generated__/profileAccountsTabConnectionsQuery.graphql';
+import type {
+  profileAccountsTabConnectionsQuery as ConnectionsQueryType,
+  profileAccountsTabConnectionsQuery$data,
+} from '@/__generated__/profileAccountsTabConnectionsQuery.graphql';
 import { EmptyState, useRetryKey } from '@/app/components/shared';
 import { InfoCell } from '@/app/components/shared/info-cell';
 import { formatDate } from '@/lib/format-date';
@@ -200,7 +203,7 @@ function AccountsQuery({ profile }: { profile: profileAccountsTab_profile$data }
   return <AccountCards profile={profile} connections={connections} />;
 }
 
-type Connection = { readonly id: string; readonly name: string; readonly provider: string };
+type Connection = profileAccountsTabConnectionsQuery$data['directoryConnections']['edges'][number]['node'];
 
 function AccountCards({
   profile,

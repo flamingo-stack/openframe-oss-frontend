@@ -1,7 +1,7 @@
 import { providerMark } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { graphql, readInlineData } from 'react-relay';
 import type { profileRows_leftOut$key } from '@/__generated__/profileRows_leftOut.graphql';
-import type { profileRows_profile$key } from '@/__generated__/profileRows_profile.graphql';
+import type { profileRows_profile$data, profileRows_profile$key } from '@/__generated__/profileRows_profile.graphql';
 import { DirectoryReadability, TopAdminState } from '@/generated/schema-enums';
 import { toClaimingCustomer, toCustomer } from '@/graphql/directory/customer-claim-fields';
 import { toCustomerOption } from '@/graphql/directory/customer-option';
@@ -23,6 +23,7 @@ import {
   userStatusTag,
   userStatusTooltip,
 } from '../../utils/user-presentation';
+import { deviceNames } from './device-names';
 import type { UserRow } from './user-row-cells';
 
 /**
@@ -62,20 +63,7 @@ const profileRowFragment = graphql`
         name
       }
       devices {
-        managed {
-          machine {
-            displayName
-            hostname
-          }
-          directoryDevice {
-            displayName
-          }
-        }
-        unmanaged {
-          directoryDevice {
-            displayName
-          }
-        }
+        ...deviceNames_devices
       }
     }
   }
@@ -107,52 +95,14 @@ const leftOutRowFragment = graphql`
         ...customerClaimFields_claim
       }
       devices {
-        managed {
-          machine {
-            displayName
-            hostname
-          }
-          directoryDevice {
-            displayName
-          }
-        }
-        unmanaged {
-          directoryDevice {
-            displayName
-          }
-        }
+        ...deviceNames_devices
       }
     }
   }
 `;
 
-interface AccountDevices {
-  readonly managed: ReadonlyArray<{
-    readonly machine:
-      | { readonly displayName: string | null | undefined; readonly hostname: string | null | undefined }
-      | null
-      | undefined;
-    readonly directoryDevice: { readonly displayName: string };
-  }>;
-  readonly unmanaged: ReadonlyArray<{ readonly directoryDevice: { readonly displayName: string } }>;
-}
-
-/** An account's devices by name, as Tenant Management's list names them. */
-function deviceNames({ managed, unmanaged }: AccountDevices): string[] {
-  return [
-    ...managed.map(
-      ({ machine, directoryDevice }) => machine?.displayName || machine?.hostname || directoryDevice.displayName,
-    ),
-    ...unmanaged.map(({ directoryDevice }) => directoryDevice.displayName),
-  ];
-}
-
 /** "Microsoft 365 · Contoso: Active", one per account, for a person whose accounts do not share one status. */
-function accountStatusLine(account: {
-  readonly source: string;
-  readonly status: string;
-  readonly connection: { readonly name: string } | null | undefined;
-}): string {
+function accountStatusLine(account: profileRows_profile$data['directoryAccounts'][number]): string {
   const where = account.connection
     ? `${providerMark(account.source).label} · ${account.connection.name}`
     : providerMark(account.source).label;

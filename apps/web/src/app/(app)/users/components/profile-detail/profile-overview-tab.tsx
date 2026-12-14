@@ -4,7 +4,10 @@ import { Tag } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import Link from 'next/link';
 import { Fragment, type ReactNode } from 'react';
 import { graphql, useFragment } from 'react-relay';
-import type { profileOverviewTab_profile$key } from '@/__generated__/profileOverviewTab_profile.graphql';
+import type {
+  profileOverviewTab_profile$data,
+  profileOverviewTab_profile$key,
+} from '@/__generated__/profileOverviewTab_profile.graphql';
 import { CustomerInfoCell } from '@/app/components/shared';
 import { InfoCell } from '@/app/components/shared/info-cell';
 import { ClientAccountState } from '@/generated/schema-enums';
@@ -48,7 +51,7 @@ function AddedByHand() {
   return <Tag label="Added by hand" variant="grey" />;
 }
 
-type Phone = { readonly number: string; readonly type: string; readonly source: string };
+type Phone = profileOverviewTab_profile$data['phones'][number];
 
 function PhonesValue({ phones }: { phones: readonly Phone[] }) {
   return (

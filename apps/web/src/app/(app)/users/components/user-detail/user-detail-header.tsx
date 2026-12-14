@@ -11,7 +11,11 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useState } from 'react';
-import { graphql, useFragment } from 'react-relay';
+import { graphql, readInlineData, useFragment } from 'react-relay';
+import type {
+  userDetailHeader_actionAccount$data,
+  userDetailHeader_actionAccount$key,
+} from '@/__generated__/userDetailHeader_actionAccount.graphql';
 import type { userDetailHeader_person$key } from '@/__generated__/userDetailHeader_person.graphql';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
@@ -25,18 +29,28 @@ const userDetailHeaderFragment = graphql`
   fragment userDetailHeader_person on DirectoryPerson {
     displayName
     accounts {
-      id
-      source
-      status
-      statusReason
-      readOnlyReasons
-      customers {
-        organization {
-          organizationId
-        }
-      }
+      ...userDetailHeader_actionAccount
       details {
         jobTitle
+      }
+    }
+  }
+`;
+
+/**
+ * The account the title's Suspend and Edit User act on: one directory account of the person. Read wherever a user
+ * title acts on an account: Tenant Management's page and the profile page (`client-identity`).
+ */
+const actionAccountFragment = graphql`
+  fragment userDetailHeader_actionAccount on DirectoryAccount @inline {
+    id
+    source
+    status
+    statusReason
+    readOnlyReasons
+    customers {
+      organization {
+        organizationId
       }
     }
   }
@@ -152,33 +166,24 @@ export function UserTitle({
   );
 }
 
-/** The account the title's Suspend and Edit User act on: one directory account of the person. */
-export interface ActionAccount {
-  id: string;
-  source: string;
-  status: string;
-  statusReason: string | null | undefined;
-  readOnlyReasons: readonly string[];
+/** An account the title acts on, with the customer a write is made for. */
+export interface ActionAccount extends Pick<
+  userDetailHeader_actionAccount$data,
+  'id' | 'source' | 'status' | 'statusReason' | 'readOnlyReasons'
+> {
   /** A customer that claims the account: a write is made for it (contract §6). */
-  organizationId: string | undefined;
+  readonly organizationId: string | undefined;
 }
 
-/** A person's account as the title reads it, with the customer a write is made for. */
-export function toActionAccount(account: {
-  readonly id: string;
-  readonly source: string;
-  readonly status: string;
-  readonly statusReason: string | null | undefined;
-  readonly readOnlyReasons: readonly string[];
-  readonly customers: ReadonlyArray<{ readonly organization: { readonly organizationId: string } }>;
-}): ActionAccount {
+export function toActionAccount(ref: userDetailHeader_actionAccount$key): ActionAccount {
+  const { id, source, status, statusReason, readOnlyReasons, customers } = readInlineData(actionAccountFragment, ref);
   return {
-    id: account.id,
-    source: account.source,
-    status: account.status,
-    statusReason: account.statusReason,
-    readOnlyReasons: account.readOnlyReasons,
-    organizationId: account.customers[0]?.organization.organizationId,
+    id,
+    source,
+    status,
+    statusReason,
+    readOnlyReasons,
+    organizationId: customers[0]?.organization.organizationId,
   };
 }
 
