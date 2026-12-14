@@ -34,6 +34,34 @@ describe('sectionOf', () => {
   it('has none for no path', () => {
     expect(sectionOf(null)).toBeNull();
   });
+
+  // CU-17tkuw6egng: the list and its pages carry the same first crumb, named and linked as the sidebar's entry.
+  describe("a `?tab=` list: its tab's module, the same crumb as its pages'", () => {
+    const policies = { label: 'Policies', href: routes.monitoring.root({ tab: 'policies' }) };
+    const queries = { label: 'Queries', href: routes.monitoring.root({ tab: 'queries' }) };
+    const profiles = { label: 'Configuration Profiles', href: routes.monitoring.profiles };
+
+    it.each([
+      ['no tab (the default tab)', '/monitoring', '', policies],
+      ['the policies tab, with a trailing slash', '/monitoring/', 'tab=policies', policies],
+      ['the queries tab beside other params', '/monitoring/', 'search=port&tab=queries', queries],
+      ['the profiles tab', '/monitoring/', 'tab=profiles', profiles],
+    ])('%s', (_name, pathname, search, section) => {
+      expect(sectionOf(pathname, search)).toEqual(section);
+    });
+
+    it.each([
+      ['a policy', '/monitoring/policy/', 'id=1', policies],
+      ['a query, on its own tab', '/monitoring/query/', 'id=1&tab=results', queries],
+      ['a profile', '/monitoring/profiles/details/', 'id=1', profiles],
+    ])("%s: its list's crumb", (_name, pathname, search, section) => {
+      expect(sectionOf(pathname, search)).toEqual(section);
+    });
+
+    it("keeps a page's module when no tab rule claims its query", () => {
+      expect(sectionOf(`${routes.devices.list}/`, 'tab=all')).toEqual(DEVICES);
+    });
+  });
 });
 
 describe('pageCrumbsOf', () => {
