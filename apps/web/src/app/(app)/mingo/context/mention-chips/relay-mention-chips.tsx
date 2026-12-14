@@ -41,9 +41,10 @@ import { type ReactNode, use } from 'react';
  *     global id, so nothing is re-encoded; the `/software/details` route takes
  *     the same id.
  *   - incident              → `insight(id:)`, then `insightGroup(id:)`, both
- *     erroring (not null) on an unknown id. Incidents are re-created by their
- *     checks, so a mention often outlives its incident: the lookup turns "not
- *     found" into a plain chip instead of a throw, once per id (`lookUpIncident`).
+ *     erroring (not null) on an unknown id. A mention carries a finding id or a
+ *     group id (Fix with Mingo sends the group's), and checks re-create findings,
+ *     so a miss is routine: the lookup reads it as "try the next one", ending in
+ *     a plain chip, never a throw, once per id (`lookUpIncident`).
  */
 import { fetchQuery, graphql, useLazyLoadQuery, useRelayEnvironment } from 'react-relay';
 import type { IEnvironment } from 'relay-runtime';
@@ -266,11 +267,11 @@ interface IncidentMention {
 const STORE_OR_NETWORK = { fetchPolicy: 'store-or-network' } as const;
 
 /**
- * An incident mention's id is a finding (`Insight`) or a group of findings (`InsightGroup`), and either may be gone
- * by the time the message is read: the checks re-create incidents every few minutes. Both queries ERROR on an
- * unknown id (non-null in the schema), and a failed query is not stored, so reading them with `useLazyLoadQuery`
- * threw into the chip's error boundary again on every streaming remount. This lookup asks the finding, then the
- * group, settles on `null` when neither exists, and never rejects.
+ * An incident mention's id is a finding (`Insight`) or a group of findings (`InsightGroup`; Fix with Mingo sends the
+ * group's), and a finding may be gone by the time the message is read: the checks re-create them. Both queries ERROR
+ * on an unknown id (non-null in the schema), and a failed query is not stored, so reading them with
+ * `useLazyLoadQuery` threw into the chip's error boundary for every group mention, again on every streaming remount.
+ * This lookup asks the finding, then the group, settles on `null` when neither exists, and never rejects.
  */
 async function resolveIncident(environment: IEnvironment, id: string, globalId: string) {
   const finding = await fetchQuery<relayMentionChipsInsightQuery>(
