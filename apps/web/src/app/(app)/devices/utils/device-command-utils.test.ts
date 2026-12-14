@@ -118,14 +118,16 @@ describe('buildUninstallCommand', () => {
 });
 
 describe('package manager install methods', () => {
-  it('offers the script, Chocolatey and Brew, and keeps the unpublished winget package disabled', () => {
+  it('offers every published method: the script, Winget, Chocolatey and Brew', () => {
     expect(isInstallMethodEnabled('script')).toBe(true);
+    expect(isInstallMethodEnabled('winget')).toBe(true);
     expect(isInstallMethodEnabled('chocolatey')).toBe(true);
     expect(isInstallMethodEnabled('brew')).toBe(true);
-    expect(isInstallMethodEnabled('winget')).toBe(false);
   });
 
   it('installs the published packages under their published names', () => {
+    // winget by the package's moniker, which the OpenFrame Console package will not match
+    expect(PACKAGE_MANAGER_METHODS.winget.installCommand()).toBe('winget install openframe-client');
     expect(PACKAGE_MANAGER_METHODS.chocolatey.installCommand()).toBe('choco install openframe-client -y');
     expect(PACKAGE_MANAGER_METHODS.brew.installCommand()).toBe(
       'brew install --cask flamingo-stack/openframe/openframe-client',
@@ -143,19 +145,34 @@ describe('package manager install methods', () => {
     );
   });
 
-  it('registers through the installed openframe-client binary', () => {
+  // The Windows install puts the agent's folder on the machine PATH only, which the PowerShell that ran step 1
+  // never re-reads: step 2 calls the agent by its install path, so it runs in that same window.
+  const WINDOWS_CLIENT = `& "$env:ProgramFiles\\OpenFrame\\bin\\openframe-client.exe"`;
+
+  it('registers through the installed agent: by its install path on Windows, from PATH with sudo on macOS', () => {
     const options = { serverUrl: 'tenant.example.com', initialKey: 'key', orgId: 'org', userId: 'user' };
-    const args = 'openframe-client auth --serverUrl tenant.example.com --initialKey key --orgId org --userId user';
-    expect(buildRegisterCommand({ platform: 'windows', ...options })).toBe(args);
-    expect(buildRegisterCommand({ platform: 'darwin', ...options })).toBe(`sudo ${args}`);
+    const args = 'auth --serverUrl tenant.example.com --initialKey key --orgId org --userId user';
+    expect(buildRegisterCommand({ platform: 'windows', ...options })).toBe(`${WINDOWS_CLIENT} ${args}`);
+    expect(buildRegisterCommand({ platform: 'darwin', ...options })).toBe(`sudo openframe-client ${args}`);
   });
 
   it('registers with the log key right after the install key when the tenant has one', () => {
     const options = { serverUrl: 'tenant.example.com', initialKey: 'key', logKey: 'log', orgId: 'org', userId: 'user' };
-    const args =
-      'openframe-client auth --serverUrl tenant.example.com --initialKey key --logKey log --orgId org --userId user';
-    expect(buildRegisterCommand({ platform: 'windows', ...options })).toBe(args);
-    expect(buildRegisterCommand({ platform: 'darwin', ...options })).toBe(`sudo ${args}`);
+    const args = 'auth --serverUrl tenant.example.com --initialKey key --logKey log --orgId org --userId user';
+    expect(buildRegisterCommand({ platform: 'windows', ...options })).toBe(`${WINDOWS_CLIENT} ${args}`);
+    expect(buildRegisterCommand({ platform: 'darwin', ...options })).toBe(`sudo openframe-client ${args}`);
+  });
+
+  it('keeps extra arguments after the registration values on both platforms', () => {
+    const options = {
+      serverUrl: 'tenant.example.com',
+      initialKey: 'key',
+      orgId: 'org',
+      additionalArgs: ['--tag "env=prod"'],
+    };
+    const args = 'auth --serverUrl tenant.example.com --initialKey key --orgId org --tag "env=prod"';
+    expect(buildRegisterCommand({ platform: 'windows', ...options })).toBe(`${WINDOWS_CLIENT} ${args}`);
+    expect(buildRegisterCommand({ platform: 'darwin', ...options })).toBe(`sudo openframe-client ${args}`);
   });
 });
 
