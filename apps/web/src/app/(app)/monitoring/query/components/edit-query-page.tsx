@@ -32,6 +32,7 @@ import { TestQuerySection } from '../../components/test-query-section';
 import { useEditRecordColumnParents } from '../../hooks/use-edit-record-column-parents';
 import { useQueries } from '../../hooks/use-queries';
 import { usePolicyDevices } from '../../policy/hooks/use-policy-devices';
+import { fleetQuerySchema, hasFleetQuery } from '../../utils/fleet-query-schema';
 import { useQueryDetails } from '../hooks/use-query-details';
 import { useQueryHosts, useReplaceQueryHosts } from '../hooks/use-query-hosts';
 
@@ -62,7 +63,7 @@ function unitValueToSeconds(value: number, unit: TimeUnit): number {
 const queryFormSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   description: z.string(),
-  query: z.string(),
+  query: fleetQuerySchema(),
   interval: z.number().min(300, 'Minimum interval is 5 minutes'),
 });
 
@@ -172,7 +173,7 @@ export function EditQueryPage({ queryId }: EditQueryPageProps) {
         query: queryDetails.query || '',
         interval: intervalSeconds,
       });
-      setHasQuery(!!queryDetails.query?.trim());
+      setHasQuery(hasFleetQuery(queryDetails.query));
       setHasName(!!queryDetails.name?.trim());
       const { value, unit } = secondsToUnitValue(intervalSeconds);
       setFrequencyValue(value);
@@ -243,10 +244,10 @@ export function EditQueryPage({ queryId }: EditQueryPageProps) {
         label: 'Save Query',
         onClick: handleSubmit(onSubmit, onFormError),
         variant: 'accent' as const,
-        disabled: isSaving || !hasName,
+        disabled: isSaving || !hasName || !hasQuery,
       },
     ],
-    [handleSubmit, onSubmit, onFormError, isSaving, hasName],
+    [handleSubmit, onSubmit, onFormError, isSaving, hasName, hasQuery],
   );
 
   // A query that could not be read: the error under the page's title, so the header keeps its section and crumb.
@@ -372,7 +373,7 @@ export function EditQueryPage({ queryId }: EditQueryPageProps) {
                   value={field.value}
                   onChange={val => {
                     field.onChange(val);
-                    setHasQuery(!!val?.trim());
+                    setHasQuery(hasFleetQuery(val));
                   }}
                   shell="sql"
                   height="300px"

@@ -19,6 +19,7 @@ import { ScriptEditor } from '../../../scripts/shared/components/script-editor';
 import { TestQuerySection } from '../../components/test-query-section';
 import { useEditRecordColumnParents } from '../../hooks/use-edit-record-column-parents';
 import { usePolicies } from '../../hooks/use-policies';
+import { fleetQuerySchema, hasFleetQuery } from '../../utils/fleet-query-schema';
 import { usePolicyDetails } from '../hooks/use-policy-details';
 import { usePolicyDevices } from '../hooks/use-policy-devices';
 import { usePolicyHosts, useReplacePolicyHosts } from '../hooks/use-policy-hosts';
@@ -26,7 +27,7 @@ import { usePolicyHosts, useReplacePolicyHosts } from '../hooks/use-policy-hosts
 const policyFormSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   description: z.string(),
-  query: z.string(),
+  query: fleetQuerySchema(),
 });
 
 type PolicyFormData = z.infer<typeof policyFormSchema>;
@@ -129,7 +130,7 @@ export function EditPolicyPage({ policyId }: EditPolicyPageProps) {
         description: policyDetails.description || '',
         query: policyDetails.query || '',
       });
-      setHasQuery(!!policyDetails.query?.trim());
+      setHasQuery(hasFleetQuery(policyDetails.query));
       setHasName(!!policyDetails.name?.trim());
     }
   }
@@ -196,10 +197,10 @@ export function EditPolicyPage({ policyId }: EditPolicyPageProps) {
         label: 'Save Policy',
         onClick: handleSubmit(onSubmit, onFormError),
         variant: 'accent' as const,
-        disabled: isSaving || !hasName,
+        disabled: isSaving || !hasName || !hasQuery,
       },
     ],
-    [handleSubmit, onSubmit, onFormError, isSaving, hasName],
+    [handleSubmit, onSubmit, onFormError, isSaving, hasName, hasQuery],
   );
 
   // A policy that could not be read: the error under the page's title, so the header keeps its section and crumb.
@@ -269,7 +270,7 @@ export function EditPolicyPage({ policyId }: EditPolicyPageProps) {
                   value={field.value}
                   onChange={val => {
                     field.onChange(val);
-                    setHasQuery(!!val?.trim());
+                    setHasQuery(hasFleetQuery(val));
                   }}
                   shell="sql"
                   height="300px"
