@@ -62,12 +62,30 @@ export function buildAssetsDownloadUrl(baseUrl: string, platform: OSPlatformId):
  * header, and leave an executable `openframe-client` in the home directory.
  * The command-specific tail (`install …` / `uninstall`) is appended by the
  * caller.
+ *
+ * Windows statements are joined by `;`, which runs the next one whatever
+ * happened, so the download and unpack stop the command themselves: a failed,
+ * blocked or corrupt download ends it with one clear line instead of the
+ * tail's "not recognized as the name of a cmdlet" (CU-17tkuw6e5x5).
+ * - `-ErrorAction Stop` on each cmdlet, never a global
+ *   `$ErrorActionPreference`: that would outlive the command in the person's
+ *   own window, and Windows PowerShell 5.1 turns a native program's stderr
+ *   into a terminating error under it.
+ * - `throw`, never `exit`: `exit` closes the window the command was pasted
+ *   into, message and all. The desktop shell's script catches the throw and
+ *   exits 1 (`windows_script_body` in installer.rs).
+ * - `$_.Exception.GetBaseException().Message`, not `$_`: for an HTTP error
+ *   the record's text is the response body, a whole HTML page when an edge or
+ *   a proxy blocks it. The base exception, because Expand-Archive on
+ *   PowerShell 7 leaves its own message empty and keeps the reason ("End of
+ *   Central Directory record could not be found.") in an inner one.
+ * - Only single quotes, like the rest of the command.
  */
 function buildDownloadStep(platform: OSPlatformId, downloadBaseUrl: string, machineId: string): string {
   const url = buildAssetsDownloadUrl(downloadBaseUrl, platform);
 
   if (platform === 'windows') {
-    return `Set-Location ~; Remove-Item -Path 'openframe-client.zip','openframe-client.exe' -Force -ErrorAction SilentlyContinue; Invoke-WebRequest -Uri '${url}' -Headers @{ '${MACHINE_ID_HEADER}' = '${machineId}' } -OutFile 'openframe-client.zip'; Expand-Archive -Path 'openframe-client.zip' -DestinationPath '.' -Force`;
+    return `Set-Location ~; Remove-Item -Path 'openframe-client.zip','openframe-client.exe' -Force -ErrorAction SilentlyContinue; try { Invoke-WebRequest -Uri '${url}' -Headers @{ '${MACHINE_ID_HEADER}' = '${machineId}' } -OutFile 'openframe-client.zip' -ErrorAction Stop; Expand-Archive -Path 'openframe-client.zip' -DestinationPath '.' -Force -ErrorAction Stop; if (-not (Test-Path '.\\openframe-client.exe')) { throw 'openframe-client.exe is missing from the download' } } catch { throw ('OpenFrame client download failed or was blocked, please retry. ' + $_.Exception.GetBaseException().Message) }`;
   }
 
   // macOS / darwin (and linux - same bundle, see buildAssetsDownloadUrl)
