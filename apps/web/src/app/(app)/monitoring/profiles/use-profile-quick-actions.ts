@@ -38,7 +38,7 @@ export async function startProfileFileCheck(
 interface ProfileQuickActionsOptions {
   /** The composer draws its quick actions here (the dock's `composerQuickActions`). */
   shown: boolean;
-  sendInNewDialog: (text: string, windowsMdmProfileXml?: string) => Promise<string | null>;
+  sendInNewDialog: (text: string, sent: { windowsMdmProfileXml: string }) => Promise<string | null>;
   createIntentDialog: (intent: DialogIntent) => Promise<string | null>;
 }
 
@@ -79,7 +79,7 @@ export function useProfileQuickActions({
     }
 
     checkingFile.current = true;
-    void sendInNewDialog(CHECK_PROFILE_FILE_REQUEST, xml)
+    void sendInNewDialog(CHECK_PROFILE_FILE_REQUEST, { windowsMdmProfileXml: xml })
       .catch((error: unknown) =>
         toast({ title: FILE_CHECK_FAILED, description: getErrorMessage(error), variant: 'destructive' }),
       )

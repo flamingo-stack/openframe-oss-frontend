@@ -1,5 +1,6 @@
 'use client';
 
+import type { PlaybookRequest } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import type { UnifiedChatState } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { useEffect, useRef } from 'react';
 import type { DialogIntent } from '@/app/(app)/tickets/constants';
@@ -35,11 +36,18 @@ import type { ComposerRoute } from './mingo-dock-route';
  * chips, launcher prompts) need this selection-based follow anyway, and two mechanisms would navigate twice for one
  * send.
  */
+/** What a message sent into a new chat carries beside its text. */
+export interface NewChatSend {
+  windowsMdmProfileXml?: string;
+  /** The playbook it starts. */
+  playbook?: PlaybookRequest;
+}
+
 interface ComposerTargetOptions {
   route: ComposerRoute;
   state: UnifiedChatState;
   /** A new chat sent `text` at once (`UnifiedChatState.startNewDialog({ prompt })`). */
-  sendInNewDialog: (text: string, windowsMdmProfileXml?: string) => Promise<string | null>;
+  sendInNewDialog: (text: string, sent?: NewChatSend) => Promise<string | null>;
   /** A new chat created to make one entity (`UnifiedChatState.startNewDialog({ intent })`). */
   createIntentDialog: (intent: DialogIntent) => Promise<string | null>;
   navigate: (href: string) => void;
@@ -55,7 +63,7 @@ interface ComposerTarget {
   /** A send from the panel went out (`EmbeddableChat.onMessageSent`): the chat it goes into, or null for a new one. */
   onMessageSent: (send: { dialogId: string | null }) => void;
   /** `sendInNewDialog` that follows the chat it creates. */
-  sendInNewDialog: (text: string, windowsMdmProfileXml?: string) => Promise<string | null>;
+  sendInNewDialog: (text: string, sent?: NewChatSend) => Promise<string | null>;
   /** `createIntentDialog` that follows the chat it creates. */
   createIntentDialog: (intent: DialogIntent) => Promise<string | null>;
 }
@@ -191,7 +199,7 @@ export function useComposerTarget({
 
   return {
     onMessageSent,
-    sendInNewDialog: (text, windowsMdmProfileXml) => following(() => sendInNewDialog(text, windowsMdmProfileXml)),
+    sendInNewDialog: (text, sent) => following(() => sendInNewDialog(text, sent)),
     createIntentDialog: intent => following(() => createIntentDialog(intent)),
   };
 }

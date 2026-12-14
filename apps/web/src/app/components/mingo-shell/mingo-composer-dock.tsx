@@ -35,6 +35,7 @@
  * the `@` / slash menus and the memory popover open above the composer.
  */
 
+import type { PlaybookRequest } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { LoadingRegion } from '@flamingo-stack/openframe-frontend-core/components';
 import {
   ChatComposer,
@@ -405,9 +406,9 @@ function DockChat({ route, chat }: DockChatProps) {
   const target = useComposerTarget({
     route,
     state: tour.state,
-    sendInNewDialog: (prompt, windowsMdmProfileXml) =>
+    sendInNewDialog: (prompt, { windowsMdmProfileXml, playbook } = {}) =>
       windowsMdmProfileXml === undefined
-        ? startNewDialog({ prompt })
+        ? startNewDialog({ prompt, playbook })
         : startProfileFileCheck(startNewDialog, prompt, windowsMdmProfileXml),
     createIntentDialog: intent => startNewDialog({ intent }),
     navigate,
@@ -455,8 +456,8 @@ function DockChat({ route, chat }: DockChatProps) {
   });
   const attachments = useMingoAttachments(chat.state);
 
-  function sendQuickAction(text: string) {
-    if (!profileActions.send(text)) void target.sendInNewDialog(text);
+  function sendQuickAction(text: string, playbook?: PlaybookRequest) {
+    if (!profileActions.send(text)) void target.sendInNewDialog(text, { playbook });
   }
 
   // Over a page: the open chat is one click away. Up, its header leads to the chat's

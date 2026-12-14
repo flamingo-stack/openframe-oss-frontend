@@ -516,8 +516,16 @@ export class TicketService implements TicketServiceInterface {
     chatType: ChatType,
     context?: SendMessageContext,
   ): Promise<void> {
-    const { contextItems, currentView, recentViews, currentPage, currentList, attachmentIds, windowsMdmProfileXml } =
-      context ?? {};
+    const {
+      contextItems,
+      currentView,
+      recentViews,
+      currentPage,
+      currentList,
+      attachmentIds,
+      windowsMdmProfileXml,
+      playbook,
+    } = context ?? {};
     const withFiles = !!attachmentIds?.length;
     const input: MingoSendMessageInput & Pick<SendMessageContext, 'windowsMdmProfileXml'> = {
       dialogId,
@@ -529,6 +537,7 @@ export class TicketService implements TicketServiceInterface {
       ...(currentPage ? { currentPage } : {}),
       ...(currentList ? { currentList } : {}),
       ...(windowsMdmProfileXml !== undefined ? { windowsMdmProfileXml } : {}),
+      ...(playbook ? { playbook } : {}),
       // A backend without the field refuses the message: sent only with files, which only the flag lets stage.
       ...(withFiles ? { attachmentIds } : {}),
     };

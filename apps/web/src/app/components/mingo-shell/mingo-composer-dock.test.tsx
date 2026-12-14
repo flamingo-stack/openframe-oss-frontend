@@ -738,6 +738,10 @@ describe('MingoComposerDock', () => {
     render('/mingo/');
     act(() => (props().onQuickActionSend as (text: string) => void)('List every online machine'));
     expect(startNewDialog).toHaveBeenCalledWith({ prompt: 'List every online machine' });
+
+    const playbook = { ref: '/slow-device', start: 'chip' };
+    act(() => (props().onQuickActionSend as (text: string, started: object) => void)('/slow-device', playbook));
+    expect(startNewDialog).toHaveBeenLastCalledWith({ prompt: '/slow-device', playbook });
     expect(panel.prefillDraft).not.toHaveBeenCalled();
   });
 

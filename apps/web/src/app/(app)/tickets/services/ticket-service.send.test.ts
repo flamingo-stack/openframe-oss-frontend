@@ -48,6 +48,15 @@ describe('ticketService.sendMessage', () => {
     });
   });
 
+  it('sends the playbook a message starts, and nothing when it starts none', async () => {
+    const playbook = { ref: '/slow-device', inputs: [{ name: 'reason', value: 'Slow' }] };
+    await ticketService.sendMessage('d-1', '/slow-device', 'ADMIN_AI_CHAT', { playbook });
+    expect(sentInput()).toMatchObject({ content: '/slow-device', playbook });
+
+    await ticketService.sendMessage('d-1', 'hi', 'ADMIN_AI_CHAT', {});
+    expect(sentInput()).not.toHaveProperty('playbook');
+  });
+
   it("sends a message's files by their ids, also with no text", async () => {
     await ticketService.sendMessage('d-1', '', 'ADMIN_AI_CHAT', { attachmentIds: ['att_1', 'att_2'] });
 

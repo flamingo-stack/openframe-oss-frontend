@@ -1,3 +1,4 @@
+import type { MingoPlaybookInput } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import type { CursorPagerVariables } from '@flamingo-stack/openframe-frontend-core/hooks';
 import type { AIProvider } from '@/generated/schema-enums';
 import type { DialogMessagesPage } from '@/lib/dialog-messages-page';
@@ -174,6 +175,8 @@ export interface SendMessageContext {
   windowsMdmProfileXml?: string;
   /** The chat files the message carries (ready uploads, by the server's ids). Sent only when there are any. */
   attachmentIds?: string[];
+  /** The playbook the message starts. Admin chats only; a server without the field rejects the message. */
+  playbook?: MingoPlaybookInput;
 }
 
 export interface TicketService {

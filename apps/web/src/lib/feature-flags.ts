@@ -107,6 +107,10 @@ export const FEATURE_FLAG_NAMES = [
   // asks for an attachment field the backend may not have yet. On for dev /
   // qa, absent elsewhere, which reads as off.
   'mingo-chat-attachments',
+  // Mingo's AI playbooks (CU-17tkuw6dcd9): a message says which playbook it starts and with which answers. Off = the
+  // field is left out, because a backend without it refuses the whole message; the agent still reads a typed command.
+  // On for dev, absent elsewhere, which reads as off.
+  'mingo-playbooks',
   // Per-chat model in Mingo: picked in the chat's and the composer's ⋯ menus, the
   // footer name only shows it, and AI Settings stops offering the Mingo model.
   // Off = one model for every chat, chosen in AI Settings. Needs saas-tenant #4610.
@@ -282,6 +286,12 @@ export const featureFlags = {
   mingoChatAttachments: {
     enabled(): boolean {
       return getFlagValue('mingo-chat-attachments', () => false);
+    },
+  },
+  /** Mingo's playbooks: a message names the playbook it starts only while it is on. */
+  mingoPlaybooks: {
+    enabled(): boolean {
+      return getFlagValue('mingo-playbooks', () => false);
     },
   },
   /**

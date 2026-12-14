@@ -24,6 +24,7 @@ import {
   isOpenFrameSendRefusal,
   type MingoChatType,
   OPENFRAME_RECORD_KIND,
+  type PlaybookRequest,
 } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import {
   type ChatContextItem,
@@ -287,11 +288,18 @@ export interface MingoUnifiedChat {
   modelSelection?: MingoModelSelection;
 }
 
+/** What the send says about the playbook it starts, in the server's shape; nothing while `mingo-playbooks` is off. */
+function playbookInputOf(playbook: PlaybookRequest | undefined): SendMessageContext['playbook'] {
+  if (!playbook || !featureFlags.mingoPlaybooks.enabled()) return undefined;
+  const inputs = Object.entries(playbook.inputs ?? {}).map(([name, value]) => ({ name, value }));
+  return { ref: playbook.ref, ...(inputs.length > 0 ? { inputs } : {}) };
+}
+
 export async function publishMingoMessage(
   dialogId: string,
   text: string,
   { contextItems, openView, recentViews, currentPage, currentList }: MingoSendContext,
-  payload?: Pick<SendMessageContext, 'attachmentIds' | 'windowsMdmProfileXml'>,
+  payload?: Pick<SendMessageContext, 'attachmentIds' | 'windowsMdmProfileXml' | 'playbook'>,
 ): Promise<void> {
   await ticketService.sendMessage(dialogId, text.trim(), CHAT_TYPE.ADMIN, {
     contextItems: contextItems?.map(item => ({ type: item.type, id: item.id })),
@@ -319,6 +327,7 @@ function useMingoTransport(): ChatTransport {
         if (!options.dialogId) return false;
         await publishMingoMessage(options.dialogId, text, snapshotSendContext(options, options.dialogId), {
           attachmentIds: options.openframeAttachments?.map(file => file.id),
+          playbook: playbookInputOf(options.playbook),
         });
         return true;
       },
