@@ -23,6 +23,7 @@ import { z } from 'zod';
 import type { batchRunScriptMutation as BatchRunScriptMutationType } from '@/__generated__/batchRunScriptMutation.graphql';
 import type { scriptDetailRelayQuery as ScriptDetailQueryType } from '@/__generated__/scriptDetailRelayQuery.graphql';
 import { DEVICE_PICKER_TABLE_KEY, DeviceListPicker } from '@/app/components/shared/device-selector';
+import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { batchRunScriptMutation } from '@/graphql/scripts/batch-run-script-mutation';
 import { scriptDetailRelayQuery } from '@/graphql/scripts/script-detail-relay';
@@ -56,6 +57,11 @@ const runFormSchema = z.object({
 
 type RunFormData = z.infer<typeof runFormSchema>;
 
+const PAGE_TITLE = 'Run Script';
+
+/** The page's frame, its failed state's too. */
+const PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
+
 function getMachineId(device: Device): string | undefined {
   return device.machineId || undefined;
 }
@@ -74,7 +80,8 @@ function RunScriptForm({ scriptId, script }: RunScriptFormProps) {
   // The script is being read (the form's loading scope): Mingo's context strip draws its loading row meanwhile. A
   // script that is never found never reaches this form (the page draws "Script not found" in its place).
   const readingScript = useLoadingScope();
-  // The header's breadcrumbs: Scripts / <the script> / Run Script; a bar while the script is read.
+  // The header's breadcrumbs: Scripts / <the script> / Run Script; a bar while the script is read. A script that is
+  // not there registers no level: this form is not mounted then.
   useColumnParents([scriptColumnParent(detailsRoute, script)]);
   // Without the script the run config is not seeded yet: its fields are locked and show no value.
   const loading = readingScript || !script;
@@ -233,11 +240,11 @@ function RunScriptForm({ scriptId, script }: RunScriptFormProps) {
   return (
     <>
       <PageLayout
-        title="Run Script"
+        title={PAGE_TITLE}
         backButton={{ label: 'Back', onClick: handleBack }}
         actions={actions}
         actionsVariant="primary-buttons"
-        className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
+        className={PAGE_CLASS}
       >
         {/* The body is inert until the script answers: its fields would take input the loaded form, mounted in its
             place, never sees. */}
@@ -349,8 +356,14 @@ function RunScriptContent({ scriptId }: RunScriptViewProps) {
     { fetchPolicy: 'store-and-network' },
   );
 
+  // A script that is not there: the error under the page's title, so the header keeps its section and crumb
+  // (CU-17tkuw6egnj). Back's way out is the scripts list, not the missing script's page.
   if (!data.script) {
-    return <NotFoundError message="Script not found" />;
+    return (
+      <PageLoadFailure title={PAGE_TITLE} listHref={routes.scripts.list} className={PAGE_CLASS}>
+        <NotFoundError message="Script not found" />
+      </PageLoadFailure>
+    );
   }
 
   // Keyed by id: the router reuses this route segment when only `?id=` changes,

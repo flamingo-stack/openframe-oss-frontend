@@ -1,6 +1,7 @@
 /**
  * The header breadcrumbs of the pages under a script (CU-17tkuw6dnq7): Run Script and Script Execution Details sit
- * under the script's page, named by the script (the name the page already reads).
+ * under the script's page, named by the script (the name the page already reads). A page whose record failed to load
+ * keeps its title after the section, with no level for what it could not read (CU-17tkuw6egnj).
  */
 
 import { useHandColumnBack } from '@flamingo-stack/openframe-frontend-core/components/navigation';
@@ -12,7 +13,17 @@ import { InColumn, readCrumbs } from '@/app/components/shared/column-crumbs.fixt
 import { ensureGlobalIdForType } from '@/lib/relay-id';
 import { routes } from '@/lib/routes';
 
-const relay = vi.hoisted(() => ({ data: {} as Record<string, unknown>, loadingScope: false }));
+const relay = vi.hoisted(() => ({
+  data: {} as Record<string, unknown>,
+  /** Thrown by the read instead of answering: a request that failed. */
+  error: null as Error | null,
+  loadingScope: false,
+}));
+
+/** Where each Back goes when nothing is behind it, in render order. */
+const safeBack = vi.hoisted(() => ({ fallbacks: [] as string[] }));
+
+const nav = vi.hoisted(() => ({ id: '' }));
 
 type Back = { label?: string; onClick: () => void } | undefined;
 
@@ -23,10 +34,17 @@ function PageLayoutMock({ children, title, backButton }: { children?: ReactNode;
   return <div>{children}</div>;
 }
 
+function TitleBlockMock({ title, loading, backButton }: { title?: string; loading?: boolean; backButton?: Back }) {
+  useHandColumnBack(backButton, { title, loading });
+  return null;
+}
+
 vi.mock('@flamingo-stack/openframe-frontend-core', () => ({
   NotFoundError: () => null,
   PageLayout: PageLayoutMock,
   ScriptArguments: () => null,
+  Tag: () => null,
+  TitleBlock: TitleBlockMock,
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/components', () => ({
   LoadingSuspense: ({ children }: { children?: ReactNode }) => <>{children}</>,
@@ -38,6 +56,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/ui', async importOri
   Input: () => null,
   Label: () => null,
   LoadingScope: ({ children }: { children?: ReactNode }) => <>{children}</>,
+  TabNavigation: () => null,
   useLoadingScope: () => relay.loadingScope,
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/components/features', async importOriginal => ({
@@ -47,21 +66,39 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/features', async imp
   ScriptExecutionResult: () => null,
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({ useToast: () => ({ toast: () => {} }) }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: () => {}, replace: () => {} }) }));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: () => {}, replace: () => {} }),
+  useSearchParams: () => new URLSearchParams({ id: nav.id }),
+}));
 vi.mock('react-relay', () => ({
   fetchQuery: () => ({ subscribe: () => {} }),
   graphql: () => ({}),
-  useLazyLoadQuery: () => relay.data,
+  useLazyLoadQuery: () => {
+    if (relay.error) throw relay.error;
+    return relay.data;
+  },
   useMutation: () => [() => {}, false],
   useRelayEnvironment: () => ({}),
 }));
-vi.mock('@/app/components/shared', () => ({ noop: () => {}, useRetryKey: () => 0 }));
+vi.mock('@/app/components/shared', async () => ({
+  // The real boundary: the routes' failed reads land in it.
+  ContentErrorBoundary: (await import('@/app/components/shared/content-error-boundary')).ContentErrorBoundary,
+  NO_ITEMS: [],
+  noop: () => {},
+  useRetryKey: () => 0,
+  ValueText: () => null,
+}));
 vi.mock('@/app/components/shared/info-cell', () => ({ InfoCell: () => null }));
 vi.mock('@/app/components/shared/device-selector', () => ({
   DEVICE_PICKER_TABLE_KEY: { runScript: 'run-script' },
   DeviceListPicker: () => null,
 }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
+vi.mock('@/app/hooks/use-safe-back', () => ({
+  useSafeBack: (fallback: string) => {
+    safeBack.fallbacks.push(fallback);
+    return () => {};
+  },
+}));
 vi.mock('../../../mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => {} }));
 vi.mock('../../shared/components/initiator-identity', () => ({
   InitiatorIdentity: () => null,
@@ -70,11 +107,26 @@ vi.mock('../../shared/components/initiator-identity', () => ({
 vi.mock('./execution-failure-notice', () => ({ ExecutionFailureNotice: () => null }));
 vi.mock('./execution-started-modal', () => ({ ExecutionStartedModal: () => null }));
 vi.mock('./script-summary-card', () => ({ ScriptSummaryCard: () => null }));
+vi.mock('../hooks/use-script-archive', () => ({
+  useScriptArchive: () => ({ setArchived: () => {}, isUnarchiving: false }),
+}));
+vi.mock('./script-detail-tabs', () => ({
+  DETAIL_TABS: [],
+  SCRIPT_DEFAULT_TAB: 'details',
+  scriptTabBody: () => () => null,
+}));
 
+import ScriptDetailsPage from '../../details/page';
+import ScriptExecutionDetailsPage from '../../executions/page';
 import { RunScriptView } from './run-script-view';
+import { SCRIPT_DETAILS_TITLE } from './script-details-title';
+import { ScriptDetailsView } from './script-details-view';
 import { ScriptExecutionDetailsView } from './script-execution-details-view';
 
 const SCRIPT_ID = ensureGlobalIdForType('Script', '7');
+
+/** The ticket's repro: an execution id that names no execution (`ScriptExecution:bogus`). */
+const BOGUS_EXECUTION_ID = 'U2NyaXB0RXhlY3V0aW9uOmJvZ3Vz';
 
 const SCRIPT = {
   name: 'Clear temp files',
@@ -112,7 +164,10 @@ let root: Root;
 
 beforeEach(() => {
   relay.data = { script: SCRIPT, node: EXECUTION };
+  relay.error = null;
   relay.loadingScope = false;
+  safeBack.fallbacks = [];
+  nav.id = '';
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
@@ -121,6 +176,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  vi.restoreAllMocks();
 });
 
 function render(view: ReactNode) {
@@ -144,6 +200,35 @@ describe('Run Script header breadcrumbs (CU-17tkuw6dnq7)', () => {
       { label: '', href: routes.scripts.details(SCRIPT_ID), loading: true },
     ]);
   });
+
+  it('a script that is not there: "Run Script" after the section, the bar gone (CU-17tkuw6egnj)', () => {
+    relay.loadingScope = true;
+    render(<RunScriptView scriptId={SCRIPT_ID} />);
+    relay.loadingScope = false;
+    relay.data = { script: null };
+    render(<RunScriptView scriptId={SCRIPT_ID} />);
+    expect(readCrumbs(container)).toEqual({ title: 'Run Script', titleLoading: false, parents: [] });
+    // Back's way out is the list, not the missing script's page.
+    expect(safeBack.fallbacks.at(-1)).toBe(routes.scripts.list);
+  });
+});
+
+describe('Script Details header breadcrumbs (CU-17tkuw6egnj)', () => {
+  it("a script that is not there keeps the page's title after the section", () => {
+    relay.data = { script: null };
+    render(<ScriptDetailsView scriptId={SCRIPT_ID} />);
+    expect(readCrumbs(container)).toEqual({ title: SCRIPT_DETAILS_TITLE, titleLoading: false, parents: [] });
+    expect(safeBack.fallbacks.at(-1)).toBe(routes.scripts.list);
+  });
+
+  it('a script that could not be read: the same, with the list as the way out', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    relay.error = new Error('Relay fetch failed: 500');
+    nav.id = SCRIPT_ID;
+    render(<ScriptDetailsPage />);
+    expect(readCrumbs(container)).toEqual({ title: SCRIPT_DETAILS_TITLE, titleLoading: false, parents: [] });
+    expect(safeBack.fallbacks.at(-1)).toBe(routes.scripts.list);
+  });
 });
 
 describe('Script Execution Details header breadcrumbs (CU-17tkuw6dnq7)', () => {
@@ -166,5 +251,24 @@ describe('Script Execution Details header breadcrumbs (CU-17tkuw6dnq7)', () => {
     relay.data = { node: { ...EXECUTION, scriptId: null } };
     render(<ScriptExecutionDetailsView executionId="exec-1" />);
     expect(readCrumbs(container)?.parents).toEqual([]);
+  });
+
+  it('an execution that is not there: "Script Execution Details" after the section, the bar gone (CU-17tkuw6egnj)', () => {
+    relay.loadingScope = true;
+    render(<ScriptExecutionDetailsView executionId={BOGUS_EXECUTION_ID} />);
+    relay.loadingScope = false;
+    relay.data = { node: null };
+    render(<ScriptExecutionDetailsView executionId={BOGUS_EXECUTION_ID} />);
+    expect(readCrumbs(container)).toEqual({ title: 'Script Execution Details', titleLoading: false, parents: [] });
+    expect(safeBack.fallbacks.at(-1)).toBe(routes.scripts.list);
+  });
+
+  it('an execution that could not be read: the same (CU-17tkuw6egnj)', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    relay.error = new Error('Relay fetch failed: 500');
+    nav.id = BOGUS_EXECUTION_ID;
+    render(<ScriptExecutionDetailsPage />);
+    expect(readCrumbs(container)).toEqual({ title: 'Script Execution Details', titleLoading: false, parents: [] });
+    expect(safeBack.fallbacks.at(-1)).toBe(routes.scripts.list);
   });
 });
