@@ -1,5 +1,5 @@
 /**
- * Which package managers get a card on the Agents tab: only one OpenFrame runs on the device, installed or being
+ * Which package managers get a card on the Tools tab: only one OpenFrame runs on the device, installed or being
  * installed by OpenFrame, in the order Chocolatey, WinGet, Homebrew.
  */
 import { describe, expect, it } from 'vitest';

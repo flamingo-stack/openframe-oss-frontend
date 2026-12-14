@@ -432,8 +432,9 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
   const setMobileMenuOpen = useMobileMenuStore(state => state.setOpen);
   const setHistorySearchOpen = useHistorySearchStore(state => state.setOpen);
   // ⌘K / Ctrl+K anywhere: the sidebar (or the phone drawer) opens on the chat-history
-  // search. Not on a page that forwards the keyboard to a remote machine, and not
-  // behind the paywall, where the history is not shown.
+  // search. Not on a page that forwards the keyboard to a remote machine, not behind the
+  // paywall, where the history is not shown, and not while a Mingo launcher in the page
+  // shows ⌘K (the Help Center ask card): the key is the launcher's there.
   useHistorySearchShortcut(mingoShell && chatEnabled && !bareChrome && !forwardsKeyboard(pathname), () => {
     // Desktop: expands a collapsed sidebar (through `onCollapsedChange`); tablet: opens
     // the overlay without touching the desktop preference.

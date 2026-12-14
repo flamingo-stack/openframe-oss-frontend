@@ -2,8 +2,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SeekFrame } from './mcrec-types';
 import { DesktopRecordingRenderer } from './renderers';
 
+/** The screen-size listener the last decoder was given, to play the stream's own screen-size command. */
+const decoder = vi.hoisted(() => ({ onScreenSize: null as ((width: number, height: number) => void) | null }));
+
+/** The stream's screen-size command, as the last decoder would report it. */
+function playScreenSize(width: number, height: number) {
+  decoder.onScreenSize?.(width, height);
+}
+
 vi.mock('@/lib/meshcentral/meshcentral-desktop', () => ({
   MeshDesktop: class {
+    onScreenSizeChange(callback: (width: number, height: number) => void) {
+      decoder.onScreenSize = callback;
+    }
     attachRenderOnly() {}
     detach() {}
     onBinaryFrame() {}
@@ -106,5 +117,32 @@ describe('DesktopRecordingRenderer.paint', () => {
     vi.stubGlobal('createImageBitmap', undefined);
     await expect(new DesktopRecordingRenderer(canvas).paint(frame)).rejects.toThrow();
     expect(drawImage).not.toHaveBeenCalled();
+  });
+});
+
+describe('DesktopRecordingRenderer screen size (CU-17tkuw6e11n)', () => {
+  it("reports a painted frame's size once it is drawn", async () => {
+    const onScreenSize = vi.fn();
+    const painting = new DesktopRecordingRenderer(canvas, onScreenSize).paint(frame);
+    await vi.waitFor(() => expect(decodes).toHaveLength(3));
+    expect(onScreenSize).not.toHaveBeenCalled();
+    await settleBackwards();
+    await painting;
+    expect(onScreenSize).toHaveBeenCalledWith(64, 32);
+  });
+
+  it("hands the listener to every fresh decoder, so the stream's own size reaches it after a seek", () => {
+    const onScreenSize = vi.fn();
+    const renderer = new DesktopRecordingRenderer(canvas, onScreenSize);
+    decoder.onScreenSize = null;
+    renderer.reset();
+    playScreenSize(1920, 1080);
+    decoder.onScreenSize = null;
+    renderer.reset();
+    playScreenSize(1280, 720);
+    expect(onScreenSize.mock.calls).toEqual([
+      [1920, 1080],
+      [1280, 720],
+    ]);
   });
 });

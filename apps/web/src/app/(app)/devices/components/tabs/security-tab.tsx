@@ -195,7 +195,7 @@ function buildSections(device: Device): SecuritySection[] {
       ],
     });
   }
-  // Orbit and the osquery it starts do not run on an OS below Fleet's minimum: say so, as the Agents tab does,
+  // Orbit and the osquery it starts do not run on an OS below Fleet's minimum: say so, as the Tools tab does,
   // instead of "Active" for an agent that is installed but never starts there.
   const fleetStatus: SecurityRow = getUnsupportedTool(device, 'FLEET_MDM')
     ? { label: ROW.status, value: 'Not supported', status: 'error' }

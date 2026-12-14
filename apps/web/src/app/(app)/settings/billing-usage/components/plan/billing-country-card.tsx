@@ -18,7 +18,7 @@ interface BillingCountryCardProps extends BillingCountryFieldProps {
  * whether the payment page requires a tax ID (UK, EU, Norway) and starts the
  * address there. The buyer can still change the address on that page.
  */
-export function BillingCountryCard({ value, onChange, disabled, action }: BillingCountryCardProps) {
+export function BillingCountryCard({ value, onChange, disabled, prompt, action }: BillingCountryCardProps) {
   const id = 'billing-country';
   return (
     <section
@@ -36,6 +36,7 @@ export function BillingCountryCard({ value, onChange, disabled, action }: Billin
         value={value}
         onChange={onChange}
         disabled={disabled}
+        prompt={prompt}
         className="w-full content-md:w-auto content-md:min-w-[274px]"
       />
       <div className="hidden shrink-0 md:flex">{action}</div>

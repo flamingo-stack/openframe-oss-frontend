@@ -62,12 +62,30 @@ export function buildAssetsDownloadUrl(baseUrl: string, platform: OSPlatformId):
  * header, and leave an executable `openframe-client` in the home directory.
  * The command-specific tail (`install …` / `uninstall`) is appended by the
  * caller.
+ *
+ * Windows statements are joined by `;`, which runs the next one whatever
+ * happened, so the download and unpack stop the command themselves: a failed,
+ * blocked or corrupt download ends it with one clear line instead of the
+ * tail's "not recognized as the name of a cmdlet" (CU-17tkuw6e5x5).
+ * - `-ErrorAction Stop` on each cmdlet, never a global
+ *   `$ErrorActionPreference`: that would outlive the command in the person's
+ *   own window, and Windows PowerShell 5.1 turns a native program's stderr
+ *   into a terminating error under it.
+ * - `throw`, never `exit`: `exit` closes the window the command was pasted
+ *   into, message and all. The desktop shell's script catches the throw and
+ *   exits 1 (`windows_script_body` in installer.rs).
+ * - `$_.Exception.GetBaseException().Message`, not `$_`: for an HTTP error
+ *   the record's text is the response body, a whole HTML page when an edge or
+ *   a proxy blocks it. The base exception, because Expand-Archive on
+ *   PowerShell 7 leaves its own message empty and keeps the reason ("End of
+ *   Central Directory record could not be found.") in an inner one.
+ * - Only single quotes, like the rest of the command.
  */
 function buildDownloadStep(platform: OSPlatformId, downloadBaseUrl: string, machineId: string): string {
   const url = buildAssetsDownloadUrl(downloadBaseUrl, platform);
 
   if (platform === 'windows') {
-    return `Set-Location ~; Remove-Item -Path 'openframe-client.zip','openframe-client.exe' -Force -ErrorAction SilentlyContinue; Invoke-WebRequest -Uri '${url}' -Headers @{ '${MACHINE_ID_HEADER}' = '${machineId}' } -OutFile 'openframe-client.zip'; Expand-Archive -Path 'openframe-client.zip' -DestinationPath '.' -Force`;
+    return `Set-Location ~; Remove-Item -Path 'openframe-client.zip','openframe-client.exe' -Force -ErrorAction SilentlyContinue; try { Invoke-WebRequest -Uri '${url}' -Headers @{ '${MACHINE_ID_HEADER}' = '${machineId}' } -OutFile 'openframe-client.zip' -ErrorAction Stop; Expand-Archive -Path 'openframe-client.zip' -DestinationPath '.' -Force -ErrorAction Stop; if (-not (Test-Path '.\\openframe-client.exe')) { throw 'openframe-client.exe is missing from the download' } } catch { throw ('OpenFrame client download failed or was blocked, please retry. ' + $_.Exception.GetBaseException().Message) }`;
   }
 
   // macOS / darwin (and linux - same bundle, see buildAssetsDownloadUrl)
@@ -160,7 +178,8 @@ export const PACKAGE_MANAGER_METHODS: Record<Exclude<InstallMethod, 'script'>, P
   winget: {
     label: 'Winget',
     commandTitle: 'Winget Install Command',
-    installCommand: () => 'winget install openframe',
+    // The package's moniker: a bare `openframe` would also match the Console once it is in winget
+    installCommand: () => 'winget install openframe-client',
   },
   chocolatey: {
     label: 'Chocolatey',
@@ -180,7 +199,7 @@ export function installMethodLabel(method: InstallMethod): string {
 }
 
 /** Methods whose package is published; the rest are pending DevOps publishing. */
-const ENABLED_INSTALL_METHODS: ReadonlySet<InstallMethod> = new Set(['script', 'chocolatey', 'brew']);
+const ENABLED_INSTALL_METHODS: ReadonlySet<InstallMethod> = new Set(['script', 'winget', 'chocolatey', 'brew']);
 
 /**
  * A method whose package is not live yet is shown disabled in the Install
@@ -207,14 +226,21 @@ export interface RegisterCommandOptions {
   additionalArgs?: string[];
 }
 
+/**
+ * Where `openframe-client install` puts the agent on Windows (`%ProgramFiles%\OpenFrame\bin`). The install adds
+ * that folder to the machine PATH only, which a PowerShell already open never re-reads, so step 2 calls the agent
+ * by this path: it then works in the window that ran step 1 and in the one-paste copy of both steps.
+ */
+const WINDOWS_INSTALLED_CLIENT = '"$env:ProgramFiles\\OpenFrame\\bin\\openframe-client.exe"';
+
 /** Step 2 after a package-manager install: enroll the already-installed agent. */
 export function buildRegisterCommand(options: RegisterCommandOptions): string {
   const { platform, serverUrl, initialKey, logKey, orgId, userId, additionalArgs = [] } = options;
 
   const userArg = userId ? ` --userId ${userId}` : '';
   const extras = additionalArgs.length ? ' ' + additionalArgs.join(' ') : '';
-  const command = `openframe-client auth --serverUrl ${serverUrl} ${buildKeyArgs(initialKey, logKey)} --orgId ${orgId}${userArg}${extras}`;
-  return platform === 'windows' ? command : `sudo ${command}`;
+  const args = `auth --serverUrl ${serverUrl} ${buildKeyArgs(initialKey, logKey)} --orgId ${orgId}${userArg}${extras}`;
+  return platform === 'windows' ? `& ${WINDOWS_INSTALLED_CLIENT} ${args}` : `sudo openframe-client ${args}`;
 }
 
 export interface UninstallCommandOptions {

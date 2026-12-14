@@ -86,6 +86,7 @@ vi.mock('./use-recording-player', () => ({
     speed: 1,
     protocol: playback.state === 'empty' ? null : 2,
     timeline: playback.state === 'empty' ? null : { baseTimeMs: T0, durationMs: 60_000 },
+    resolution: playback.state === 'empty' ? null : { width: 1920, height: 1080 },
     canvasRef: { current: null },
     terminalHostRef: { current: null },
     loadSegments: vi.fn(),
@@ -223,6 +224,14 @@ describe('RemoteSessionView with a recording', () => {
   });
 
   const rows = () => Array.from(container.querySelectorAll<HTMLButtonElement>('ol button'));
+
+  it("the card's Resolution is the size the player decodes the frames at (CU-17tkuw6e11n)", () => {
+    render();
+    expect(container.textContent).not.toContain('1920 × 1080');
+    playback.state = 'paused';
+    render();
+    expect(container.textContent).toContain('1920 × 1080');
+  });
 
   it('lists the events at their place in the video, the one under the playhead highlighted, and seeks to a row', () => {
     playback.state = 'paused';

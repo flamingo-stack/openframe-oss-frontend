@@ -230,7 +230,7 @@ export const ALL_DEVICE_TABS: TabItem[] = [
   { id: MDM_TAB_ID, label: 'MDM', icon: LayersIcon, component: TableMdmProfilesTab },
   {
     id: 'agents',
-    label: 'Agents',
+    label: 'Tools',
     icon: TerminalBrowserIcon,
     component: AgentsTab,
   },

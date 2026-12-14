@@ -51,6 +51,7 @@ import { sessionRecordingsApiService } from '../../services/session-recordings-a
 import { RecordingNotFoundError } from '../../services/session-recordings-service';
 import { DeleteSessionDialog } from './delete-session-dialog';
 import { DevLocalFileLoader } from './dev-local-file-loader';
+import { formatResolution } from './format';
 import { PlayerControls } from './player-controls';
 import { RecordingAuditSection } from './recording-audit-section';
 import { keepReasonText, keptUsageText, releaseDueOn } from './recording-keep';
@@ -285,7 +286,7 @@ export function RemoteSessionView({ recordingId }: RemoteSessionViewProps) {
       <div className={cn('contents', (failedToLoad || notFound) && 'hidden')}>
         {!isFullscreen && (isLoading || recording) && (
           <LoadingWhen loading={isLoading}>
-            <RecordingMetaCard recording={recording ?? null} />
+            <RecordingMetaCard recording={recording ?? null} resolution={formatResolution(player.resolution)} />
           </LoadingWhen>
         )}
         {/* With a chat the player and the transcript are two columns on desktop, each under its own label; without
