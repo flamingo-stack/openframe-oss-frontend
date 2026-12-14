@@ -105,6 +105,7 @@ import { type UnreadCountsByCategory, UnreadCountsHydrator } from './notificatio
 import { OnboardingCoachMark } from './onboarding-coach-mark';
 import { OnboardingProgressHydrator } from './onboarding-progress-hydrator';
 import { OnboardingV2Redirect } from './onboarding-v2-redirect';
+import { OssPageCrumbs } from './oss-page-crumbs';
 import { OUTDATED_CLIENT_DEVICES_HREF, OutdatedClientBar, useOutdatedClientCount } from './outdated-client-bar';
 import { PageSlot } from './page-slot';
 import { PresenceHeartbeat } from './presence-heartbeat';
@@ -946,6 +947,8 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
               compact={squeeze.compact}
               chatEnabled={chatEnabled}
               startWorkLive={!dashboardHeld}
+              // An OSS tenant: the page's Back becomes a crumb row above it (`OssPageCrumbs`, CU-17tkuw6e71m).
+              crumbRow={!manhattan && !bareChrome}
             >
               {centre =>
                 bareChrome ? (
@@ -1054,6 +1057,8 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
               unmounts, so moving between them is a swap inside `<main>` and not
               a re-mount of the sidebar + header — which also means the lock
               arriving late costs a content swap, not a second chrome mount. */}
+                    {/* An OSS tenant's crumb row, above the page, in place of its Back (CU-17tkuw6e71m). */}
+                    {!mingoShell && <OssPageCrumbs />}
                     {pageContent}
                   </CoreAppLayout>
                 )

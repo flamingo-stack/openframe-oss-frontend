@@ -281,6 +281,12 @@ export function navModuleLabel(id: NavModuleId): string {
   return entry.groupedLabel ?? entry.label;
 }
 
+/** A module's name as the classic (OSS) sidebar shows it: the first crumb of an OSS page's crumb row. */
+export function navModuleFlatLabel(id: NavModuleId): string {
+  const entry: NavModule = NAV_MODULES[id];
+  return entry.label;
+}
+
 /** Where a module's entry leads: its list, the first crumb of its pages' breadcrumbs. */
 export function navModulePath(id: NavModuleId): string {
   const entry: NavModule = NAV_MODULES[id];
@@ -410,7 +416,7 @@ function flatItem(
   const Icon = entry.icon;
   const item: NavigationSidebarItem = {
     id,
-    label: entry.label,
+    label: navModuleFlatLabel(id),
     icon: <Icon size={24} />,
     path: entry.path,
     isActive: entry.prefixes.some(prefix => pathname.startsWith(prefix)),
