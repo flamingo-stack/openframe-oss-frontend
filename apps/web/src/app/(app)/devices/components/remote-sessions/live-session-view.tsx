@@ -33,7 +33,7 @@ import { useLiveSession } from '../../hooks/use-session-recordings';
 import { SessionNotFoundError } from '../../services/session-recordings-service';
 import { toRecordingChatMessage } from '../../types/remote-session-chat';
 import type { LiveSessionDetail } from '../../types/session-recording';
-import { formatDurationMs } from './format';
+import { formatDurationMs, formatResolution } from './format';
 import { LiveSessionMetaCard } from './recording-meta-card';
 import { RecordingWarningAlert } from './recording-storage-banner';
 import { SessionChat } from './session-chat';
@@ -224,7 +224,7 @@ export function LiveSessionView({ sessionId }: LiveSessionViewProps) {
         userId,
       )
     : [];
-  const resolution = watch.resolution ? `${watch.resolution.width} × ${watch.resolution.height}` : undefined;
+  const resolution = formatResolution(watch.resolution);
 
   return (
     <PageLayout

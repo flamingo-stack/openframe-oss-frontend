@@ -18,13 +18,18 @@ export class DesktopRecordingRenderer implements RecordingRenderer {
   /** Bumped by every reset, so a paint still decoding when the next seek starts draws nothing. */
   private generation = 0;
 
-  constructor(private readonly canvas: HTMLCanvasElement) {}
+  /** `onScreenSize`: the recorded screen's size in pixels, each time the stream or a painted frame sets it. */
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    private readonly onScreenSize?: (width: number, height: number) => void,
+  ) {}
 
   reset(): void {
     this.generation++;
     this.desktop?.detach();
     this.desktop = new MeshDesktop();
     this.desktop.attachRenderOnly(this.canvas);
+    if (this.onScreenSize) this.desktop.onScreenSizeChange(this.onScreenSize);
   }
 
   /** Decodes every tile first and only then clears and draws, so the old picture stays up until the new one is whole. */
@@ -42,6 +47,7 @@ export class DesktopRecordingRenderer implements RecordingRenderer {
       // Setting the size clears the canvas, as the stream's own screen-size command does.
       this.canvas.width = frame.width;
       this.canvas.height = frame.height;
+      this.onScreenSize?.(frame.width, frame.height);
       for (const [index, tile] of frame.tiles.entries()) ctx.drawImage(bitmaps[index] as ImageBitmap, tile.x, tile.y);
     } finally {
       for (const bitmap of bitmaps) bitmap?.close();
