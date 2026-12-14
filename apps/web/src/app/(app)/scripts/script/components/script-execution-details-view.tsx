@@ -19,6 +19,7 @@ import type { scriptExecutionDetailRelayQuery as ScriptExecutionDetailQueryType 
 import { noop, useRetryKey } from '@/app/components/shared';
 import { DETAIL_CELL_CLASS, DETAIL_CELL_GAP_CLASS } from '@/app/components/shared/detail-cell';
 import { InfoCell } from '@/app/components/shared/info-cell';
+import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { scriptExecutionDetailRelayQuery } from '@/graphql/scripts/script-execution-detail-relay';
 import { displayValue, EMPTY_VALUE, isEmptyValue } from '@/lib/empty-value';
@@ -42,6 +43,12 @@ interface ScriptExecutionDetailsViewProps {
   executionId: string;
 }
 
+/** The page's title: the header's crumb too, an execution that could not be read included (CU-17tkuw6egnj). */
+export const EXECUTION_DETAILS_TITLE = 'Script Execution Details';
+
+/** The page's frame, its failed state's too. */
+const PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
+
 /** How often an in-flight execution is re-fetched so its status/output stay live. */
 const IN_FLIGHT_POLL_INTERVAL_MS = 5000;
 
@@ -57,7 +64,8 @@ function scriptExecutionsRoute(scriptId: string): string {
 
 /**
  * The level above the execution in the header's breadcrumbs: its script, by name (the script page's own title when the
- * run has none). A bar while the execution is read (its script is not known yet); none for a run whose script is gone.
+ * run has none). A bar while the execution is read (`null`: its script is not known yet); none for a run whose script
+ * is gone. An execution that is not there never gets here: its page registers no level (CU-17tkuw6egnj).
  */
 function executionColumnParents(execution: ExecutionNode | null): ColumnParent[] {
   if (!execution) return [scriptColumnParent(routes.scripts.list, undefined)];
@@ -223,11 +231,11 @@ function ExecutionDetailsPage({
   useColumnParents(executionColumnParents(execution));
   return (
     <PageLayout
-      title="Script Execution Details"
+      title={EXECUTION_DETAILS_TITLE}
       subtitle={execution?.executionId ?? ''}
       backButton={{ label: 'Back', onClick: onBack }}
       actions={actions}
-      className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
+      className={PAGE_CLASS}
     >
       <div className="flex flex-col gap-[var(--spacing-system-m)]">
         {/* A failed run's reason, what it means and what to do, above the facts: the first thing the page answers. */}
@@ -313,8 +321,14 @@ function ScriptExecutionDetailsContent({ executionId }: ScriptExecutionDetailsVi
     ];
   }, [execution, toast]);
 
+  // An execution that is not there: the error under the page's title, so the header keeps its section and crumb
+  // (CU-17tkuw6egnj). Its script is not known, so Back's way out is the scripts list, as the page's own Back's.
   if (!execution) {
-    return <NotFoundError message="Execution not found" />;
+    return (
+      <PageLoadFailure title={EXECUTION_DETAILS_TITLE} listHref={routes.scripts.list} className={PAGE_CLASS}>
+        <NotFoundError message="Execution not found" />
+      </PageLoadFailure>
+    );
   }
 
   return <ExecutionDetailsPage execution={execution} isInFlight={isInFlight} onBack={handleBack} actions={actions} />;

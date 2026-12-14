@@ -20,7 +20,12 @@ export default function UserDetailsPage() {
     return null;
   }
   return (
-    <TenantPageShell title={USER_DETAIL_TITLE} errorMessage="Couldn't load this user." resetKey={id}>
+    <TenantPageShell
+      title={USER_DETAIL_TITLE}
+      errorMessage="Couldn't load this user."
+      resetKey={id}
+      listHref={routes.users.list}
+    >
       {/* The tabs' tables are sections of a longer page: in the grid layout the page scrolls, not a table. */}
       <TableLayoutScope>
         {/* Keyed by id: the router reuses this segment when only `?id=` changes. */}

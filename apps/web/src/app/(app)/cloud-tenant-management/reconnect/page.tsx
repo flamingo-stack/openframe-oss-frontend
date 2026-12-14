@@ -20,7 +20,12 @@ export default function ReconnectTenantPage() {
     return null;
   }
   return (
-    <TenantPageShell title="Reconnect Tenant Integration" errorMessage="Couldn't load this tenant." resetKey={id}>
+    <TenantPageShell
+      title="Reconnect Tenant Integration"
+      errorMessage="Couldn't load this tenant."
+      resetKey={id}
+      listHref={routes.cloudTenantManagement.list}
+    >
       {/* Until the flag is known the view draws in a loading scope and reads nothing. Keyed by id: the mint guard
           and the probe verdict belong to one tenant. */}
       <LoadingWhen loading={gate === 'loading' || v2 === 'loading'}>

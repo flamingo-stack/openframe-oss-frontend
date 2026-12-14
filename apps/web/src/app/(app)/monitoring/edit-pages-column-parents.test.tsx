@@ -1,6 +1,7 @@
 /**
  * The header breadcrumbs of Edit Policy and Edit Query (CU-17tkuw6dnq7): the record's own page above the form, named
- * as that page titles itself (the record's name); a bar while it is read. New Policy and New Query have no level.
+ * as that page titles itself (the record's name); a bar while it is read. New Policy and New Query have no level. A
+ * record that failed to load keeps "Edit" after the section (CU-17tkuw6egnj).
  */
 
 import { useHandColumnBack } from '@flamingo-stack/openframe-frontend-core/components/navigation';
@@ -124,6 +125,18 @@ describe('Edit Policy header breadcrumbs (CU-17tkuw6dnq7)', () => {
     expect(readCrumbs(container)?.parents).toEqual([{ label: '', href: routes.monitoring.policy(42), loading: true }]);
   });
 
+  it('a policy that failed to load: "Edit" after the section, the level it could not read left out (CU-17tkuw6egnj)', () => {
+    record.policy = { policyDetails: null, isLoading: false, error: 'Resource Not Found' };
+    render(<EditPolicyPage policyId="999999" />);
+    expect(readCrumbs(container)).toEqual({ title: 'Edit', titleLoading: false, parents: [] });
+  });
+
+  it('a policy that is not there: "Edit" after the section (CU-17tkuw6egnj)', () => {
+    record.policy = { policyDetails: null, isLoading: false, error: null };
+    render(<EditPolicyPage policyId="999999" />);
+    expect(readCrumbs(container)).toEqual({ title: 'Edit', titleLoading: false, parents: [] });
+  });
+
   it('New Policy has no level', () => {
     render(<EditPolicyPage policyId={null} />);
     expect(readCrumbs(container)).toEqual({ title: 'New Policy', titleLoading: false, parents: [] });
@@ -144,6 +157,18 @@ describe('Edit Query header breadcrumbs (CU-17tkuw6dnq7)', () => {
     record.query = { queryDetails: null, isLoading: true, error: null };
     render(<EditQueryPage queryId="7" />);
     expect(readCrumbs(container)?.parents).toEqual([{ label: '', href: routes.monitoring.query(7), loading: true }]);
+  });
+
+  it('a query that failed to load: "Edit" after the section, the level it could not read left out (CU-17tkuw6egnj)', () => {
+    record.query = { queryDetails: null, isLoading: false, error: 'Resource Not Found' };
+    render(<EditQueryPage queryId="999999" />);
+    expect(readCrumbs(container)).toEqual({ title: 'Edit', titleLoading: false, parents: [] });
+  });
+
+  it('a query that is not there: "Edit" after the section (CU-17tkuw6egnj)', () => {
+    record.query = { queryDetails: null, isLoading: false, error: null };
+    render(<EditQueryPage queryId="999999" />);
+    expect(readCrumbs(container)).toEqual({ title: 'Edit', titleLoading: false, parents: [] });
   });
 
   it('New Query has no level', () => {

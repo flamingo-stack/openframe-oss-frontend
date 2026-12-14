@@ -45,12 +45,19 @@ interface ScheduleDetailsViewProps {
 }
 
 /**
+ * The page's title while it has no schedule to name it by (not found, or a read that failed): what the record is. A
+ * titled page hands the header its crumb, so the section stays a link back before it (CU-17tkuw6egnj).
+ */
+export const SCHEDULE_TITLE = 'Schedule';
+
+/**
  * The header island, with its own boundary: the title, the "Archived" tag and
  * the ACTION SET are all the record's own answer, so this is what waits for it.
  * In its scope the reader draws the header with no record.
  *
- * A missing schedule keeps the Back button and drops everything else — the way
- * out has to survive a bad id, and the timing bar below reports the miss once.
+ * A missing schedule keeps the Back button and the page's title (`SCHEDULE_TITLE`)
+ * and drops everything else — the way out has to survive a bad id, and the timing
+ * bar below reports the miss once.
  */
 function ScheduleHeader({ scheduleId }: ScheduleDetailsViewProps) {
   return (
@@ -160,11 +167,11 @@ function ScheduleHeaderView({ scheduleId, schedule }: ScheduleDetailsViewProps &
   return (
     <>
       <TitleBlock
-        // The schedule names its own page (design node 1:48789). `while-loading`
-        // rather than `always`: the description line is drawn while the header is
-        // loading, but a schedule that has none settles one line shorter instead
-        // of keeping an empty row forever.
-        title={schedule?.name ?? ''}
+        // The schedule names its own page (design node 1:48789); a missing one is
+        // named by its kind. `while-loading` rather than `always`: the description
+        // line is drawn while the header is loading, but a schedule that has none
+        // settles one line shorter instead of keeping an empty row forever.
+        title={schedule === null ? SCHEDULE_TITLE : (schedule?.name ?? '')}
         loading={loading}
         loadingActions={loading}
         subtitle={schedule?.description ?? undefined}

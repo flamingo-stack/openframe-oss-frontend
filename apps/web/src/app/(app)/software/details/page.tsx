@@ -17,7 +17,11 @@ export default function SoftwareDetailsPage() {
   if (!softwareId) return null;
 
   return (
-    <SoftwarePageShell title={SOFTWARE_DETAIL_TITLE} errorMessage="Couldn't load this software.">
+    <SoftwarePageShell
+      title={SOFTWARE_DETAIL_TITLE}
+      errorMessage="Couldn't load this software."
+      listHref={routes.software.list}
+    >
       {/* The tables are sections of a longer page: in the grid layout the page scrolls, not a table. */}
       <TableLayoutScope>
         <SoftwareDetailView softwareId={softwareId} loading={gate === 'loading'} />
