@@ -1,10 +1,8 @@
 'use client';
 
-import { NotFoundError, PageLayout } from '@flamingo-stack/openframe-frontend-core';
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import {
   type DeviceSelectionMode,
-  DeviceSelectionModeRadio,
   type DeviceSelectorNarrowing,
   EMPTY_NARROWING,
   narrowingToFilter,
@@ -17,25 +15,29 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useDebounce } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
-import { type ComponentProps, type ReactNode, useCallback, useMemo, useState } from 'react';
+import { type ComponentProps, useCallback, useMemo, useState } from 'react';
 import { useLazyLoadQuery } from 'react-relay';
 import type { scriptScheduleDevicesSettingsRelayQuery as ScheduleDevicesSettingsQueryType } from '@/__generated__/scriptScheduleDevicesSettingsRelayQuery.graphql';
-import { NO_ITEMS } from '@/app/components/shared';
-import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
+import { NO_ITEMS, noop } from '@/app/components/shared';
+import { DEVICE_PICKER_TABLE_KEY, DevicePicker } from '@/app/components/shared/device-selector/device-picker';
+import { DEVICE_PICKER_PAGE_SIZE } from '@/app/components/shared/device-selector/picker-narrowing';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { safeBackOrReplace, useSafeBack } from '@/app/hooks/use-safe-back';
 import { ScheduleDeviceSelectionMode } from '@/generated/schema-enums';
 import { scriptScheduleDevicesSettingsRelayQuery } from '@/graphql/scripts/script-schedule-devices-settings-relay';
 import { routes } from '@/lib/routes';
-import { platformsToIds } from '../../shared/utils/script-mappers';
 import { useScheduleDeviceAssignment } from '../hooks/use-schedule-device-assignment';
 import { useScheduleSelectionMode } from '../hooks/use-schedule-selection-mode';
-import { criteriaEqual, criteriaFromStored, type ScheduleCriteria } from '../utils/schedule-criteria';
-import { formatScheduleStartAt, repeatToLabel } from '../utils/schedule-timing';
+import {
+  criteriaEqual,
+  criteriaFromStored,
+  EMPTY_SCHEDULE_CRITERIA,
+  type ScheduleCriteria,
+} from '../utils/schedule-criteria';
+import { ScheduleCriteriaFields } from './schedule-criteria-fields';
 import { ScheduleCriteriaPicker } from './schedule-criteria-picker';
-import { ScheduleInfoBarFromData } from './schedule-info-bar';
+import { ScheduleDevicesFrame, ScheduleDevicesMissing } from './schedule-devices-frame';
 import { SchedulePickerLists } from './schedule-picker-lists';
-import { SchedulePickerLoading } from './schedule-picker-loading';
 
 interface ScheduleDevicesViewProps {
   scheduleId: string;
@@ -95,72 +97,6 @@ function ScheduleDevicesReader({ scheduleId }: ScheduleDevicesViewProps) {
  */
 const LOADING_ACTIONS: PageActionButton[] = [{ label: 'Finish', variant: 'accent' }];
 
-const PAGE_TITLE = 'Schedule Devices';
-
-/** The page's frame, its failed state's too. */
-const PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
-
-type ScheduleSettings = NonNullable<ScheduleDevicesSettingsQueryType['response']['scriptSchedule']>;
-
-interface ScheduleDevicesFrameProps extends ScheduleDevicesViewProps {
-  /** The schedule's settings; null before they land, when every part draws its own loading state in the scope. */
-  schedule: ScheduleSettings | null;
-  actions: PageActionButton[];
-  /** The mode marked on the radio; none before the settings land. */
-  selectionMode: DeviceSelectionMode | '';
-  onModeChange?: (mode: DeviceSelectionMode) => void;
-  modeLocked: boolean;
-  /** The picker half for the mode. */
-  children: ReactNode;
-}
-
-/**
- * The page around the picker, one frame for both forms: the title, a working Back, the info bar and the mode radio.
- * Before the settings land (`schedule` null, the boundary's fallback) the info bar draws its own skeleton in the
- * scope, the radio is locked with nothing marked and the finish button is a placeholder (`loadingActions`).
- *
- * The info bar and the radio are rendered HERE, not inside the halves. Each mode is its own data island, so switching
- * unmounts one subtree and mounts the other; anything drawn inside goes with it, and a remounted radio restarts its own
- * transitions — the control you just clicked blinks. Above the swap, it simply stays put.
- */
-function ScheduleDevicesFrame({
-  scheduleId,
-  schedule,
-  actions,
-  selectionMode,
-  onModeChange,
-  modeLocked,
-  children,
-}: ScheduleDevicesFrameProps) {
-  const handleBack = useSafeBack(routes.scripts.schedules.details(scheduleId));
-  const start = schedule ? formatScheduleStartAt(schedule.startAt, schedule.timeReference) : null;
-  return (
-    <PageLayout
-      title={PAGE_TITLE}
-      backButton={{ label: 'Back', onClick: handleBack }}
-      actions={actions}
-      loadingActions={!schedule}
-      actionsVariant="primary-buttons"
-      className={PAGE_CLASS}
-    >
-      <div className="flex flex-col gap-[var(--spacing-system-l)]">
-        <ScheduleInfoBarFromData
-          name={schedule?.name ?? ''}
-          note={schedule?.description ?? ''}
-          date={start?.date ?? ''}
-          time={start?.time ?? ''}
-          repeat={schedule ? repeatToLabel(schedule.repeat) : ''}
-          platforms={schedule ? platformsToIds(schedule.supportedPlatforms) : NO_ITEMS}
-          trigger={schedule?.trigger}
-          timeReference={schedule?.timeReference}
-        />
-        <DeviceSelectionModeRadio value={selectionMode} onChange={onModeChange} disabled={modeLocked} />
-        {children}
-      </div>
-    </PageLayout>
-  );
-}
-
 /**
  * The page before its settings land: the frame with no schedule, and the picker's loading form for the specific half
  * (the mode a schedule is in unless a rule was written for it).
@@ -174,6 +110,35 @@ function ScheduleDevicesShell({ scheduleId }: ScheduleDevicesViewProps) {
         <SchedulePickerLoading mode="specific" />
       </LoadingScope>
     </ScheduleDevicesFrame>
+  );
+}
+
+/**
+ * The picker half while its devices load: the real `DeviceSelector` both halves
+ * draw, in its loading state for the mode being loaded, locked, with the
+ * criteria fields drawing their own skeleton.
+ */
+function SchedulePickerLoading({ mode }: { mode: DeviceSelectionMode }) {
+  return (
+    <DevicePicker
+      // The key of the picker this stands in for: the loading rows are drawn in the layout it will load with.
+      tableStorageKey={
+        mode === 'criteria' ? DEVICE_PICKER_TABLE_KEY.scheduleCriteria : DEVICE_PICKER_TABLE_KEY.schedule
+      }
+      devices={NO_ITEMS}
+      loading
+      // One picker page of rows, the page the halves read first; the fallback around it already announces itself.
+      skeletonRows={DEVICE_PICKER_PAGE_SIZE}
+      loadingRegion={false}
+      disabled
+      showSelectionModeRadio={false}
+      selectionMode={mode}
+      criteriaContent={
+        mode === 'criteria' ? (
+          <ScheduleCriteriaFields criteria={EMPTY_SCHEDULE_CRITERIA} onChange={noop} deviceFilters={undefined} />
+        ) : undefined
+      }
+    />
   );
 }
 
@@ -357,14 +322,8 @@ function ScheduleDevicesContent({ scheduleId }: ScheduleDevicesViewProps) {
     handleBack,
   ]);
 
-  // A schedule that is not there: the error under the page's title, so the header keeps its section and crumb
-  // (CU-17tkuw6egnj). Back's way out is the schedules list, not the missing schedule's page.
   if (!schedule) {
-    return (
-      <PageLoadFailure title={PAGE_TITLE} listHref={routes.scripts.schedules.list} className={PAGE_CLASS}>
-        <NotFoundError message="Schedule not found" />
-      </PageLoadFailure>
-    );
+    return <ScheduleDevicesMissing />;
   }
 
   return (

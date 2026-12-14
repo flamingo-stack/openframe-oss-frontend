@@ -8,7 +8,12 @@ import type { softwareAutoUpdateViewQuery as SoftwareAutoUpdateViewQueryType } f
 import { useRetryKey } from '@/app/components/shared';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { routes } from '@/lib/routes';
-import { type SoftwareAutoUpdateTitle, SoftwareAutoUpdateForm } from './software-auto-update-form';
+import {
+  AUTO_UPDATE_PAGE_CLASS,
+  AUTO_UPDATE_TITLE,
+  type SoftwareAutoUpdateTitle,
+  SoftwareAutoUpdateForm,
+} from './software-auto-update-form';
 
 const softwareAutoUpdateViewQuery = graphql`
   query softwareAutoUpdateViewQuery($id: ID!) {
@@ -22,12 +27,6 @@ const softwareAutoUpdateViewQuery = graphql`
     }
   }
 `;
-
-/** The form's frame (`SoftwareAutoUpdateForm`), its failed state's too. */
-const PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
-
-/** The heading the form reads with no title to name it by. */
-const PAGE_TITLE = 'Auto-update';
 
 /**
  * One title's Auto-update settings (design 1569:1890): whether new versions are installed as they come out, what an
@@ -61,7 +60,7 @@ function SoftwareAutoUpdateQuery({ softwareId }: { softwareId: string }) {
   // (CU-17tkuw6egnj). Back falls back to the list, since the title's page is missing too.
   if (!software) {
     return (
-      <PageLoadFailure title={PAGE_TITLE} listHref={routes.software.list} className={PAGE_CLASS}>
+      <PageLoadFailure title={AUTO_UPDATE_TITLE} listHref={routes.software.list} className={AUTO_UPDATE_PAGE_CLASS}>
         <NotFoundError message="Software not found" />
       </PageLoadFailure>
     );
