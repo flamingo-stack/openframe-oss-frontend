@@ -5,7 +5,8 @@ import type { ReactNode } from 'react';
 import { graphql, useFragment } from 'react-relay';
 import type { profileTitle_profile$data, profileTitle_profile$key } from '@/__generated__/profileTitle_profile.graphql';
 import { deprovisionedSinceLabel, deprovisionedTag } from '../../utils/profile-presentation';
-import { type ActionAccount, readOnlyAdornment, UserTitle, useAccountActions } from '../user-detail/user-detail-header';
+import { type ActionAccount, readOnlyAdornment, UserTitle } from '../user-detail/user-detail-header';
+import { ProfileTitleWithActions } from './profile-title-with-actions';
 
 const profileTitleFragment = graphql`
   fragment profileTitle_profile on Profile {
@@ -39,29 +40,23 @@ export function ProfileTitle({
   account: ActionAccount | null;
 }) {
   const profile = useFragment(profileTitleFragment, profileKey);
-  if (account) return <ProfileTitleWithActions profile={profile} account={account} />;
+  const subtitle = profile.jobTitle ?? undefined;
+  if (account) {
+    return (
+      <ProfileTitleWithActions
+        title={profile.displayName}
+        subtitle={subtitle}
+        adornment={<TitleMarks marks={[deprovisionedMark(profile), readOnlyAdornment(account)]} />}
+        account={account}
+      />
+    );
+  }
   return (
     <UserTitle
       title={profile.displayName}
-      subtitle={profile.jobTitle ?? undefined}
+      subtitle={subtitle}
       adornment={<TitleMarks marks={[deprovisionedMark(profile)]} />}
     />
-  );
-}
-
-function ProfileTitleWithActions({ profile, account }: { profile: profileTitle_profile$data; account: ActionAccount }) {
-  const { actions, selector, confirmation } = useAccountActions(account, profile.displayName);
-  return (
-    <>
-      <UserTitle
-        title={profile.displayName}
-        subtitle={profile.jobTitle ?? undefined}
-        adornment={<TitleMarks marks={[deprovisionedMark(profile), readOnlyAdornment(account)]} />}
-        actions={actions}
-        selector={selector.length > 0 ? selector : undefined}
-      />
-      {confirmation}
-    </>
   );
 }
 
