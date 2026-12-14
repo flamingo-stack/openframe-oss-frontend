@@ -1,7 +1,7 @@
 'use client';
 
-import { OPENFRAME_RECORD_KIND, type OpenFrameRecordKind } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
-import { type ChatContextItem, ContextItemsList } from '@flamingo-stack/openframe-frontend-core/components/chat';
+import { OPENFRAME_RECORD_KIND } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
+import { ContextItemsList } from '@flamingo-stack/openframe-frontend-core/components/chat';
 /**
  * Relay-backed context items for the GraphQL sources on OUR endpoint
  * (`/api/graphql`): Device, Organization, User, Knowledge Article, Knowledge Folder,
@@ -21,15 +21,7 @@ import {
   useDeviceStatusDisplay,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { useMemo } from 'react';
-import { fetchQuery, graphql, useLazyLoadQuery, usePaginationFragment } from 'react-relay';
-import type { KeyTypeData } from 'react-relay/relay-hooks/helpers';
-import {
-  getFragment,
-  getSingularSelector,
-  type GraphQLTaggedNode,
-  type IEnvironment,
-  type Variables,
-} from 'relay-runtime';
+import { graphql, useLazyLoadQuery, usePaginationFragment } from 'react-relay';
 import type { relayItemsDevices_query$key } from '@/__generated__/relayItemsDevices_query.graphql';
 import type { relayItemsDevicesListQuery } from '@/__generated__/relayItemsDevicesListQuery.graphql';
 import type { relayItemsDevicesPaginationQuery } from '@/__generated__/relayItemsDevicesPaginationQuery.graphql';
@@ -112,41 +104,6 @@ const DEVICES_LIST_QUERY = graphql`
   }
 `;
 
-function toDeviceItems(
-  data: KeyTypeData<relayItemsDevices_query$key>,
-  statusDisplay?: ReturnType<typeof useDeviceStatusDisplay>,
-): ChatContextItem[] {
-  return (data.devices?.edges ?? []).flatMap(e =>
-    e?.node
-      ? [
-          {
-            type: OPENFRAME_RECORD_KIND.DEVICE,
-            // Store the RAW db id, decoded from the Relay global `id`
-            // (`base64("Machine:<rawId>")`) — that's what the backend's
-            // DEVICE context resolver + the `record://device/<id>` link expect.
-            // The chip re-encodes it to a global id for its `node(id:)` fetch
-            // (see relay-mention-chips). Falls back to `machineId` if decode
-            // ever fails.
-            id: decodeGlobalId(e.node.id)?.rawId ?? e.node.machineId,
-            // `getDeviceName` (nickname → displayName → hostname) — the same
-            // name the device page, the devices table and the mention chip
-            // show, so the picked label can't disagree with the chip it
-            // becomes.
-            label: getDeviceName(e.node) || e.node.machineId,
-            // The lifecycle and whether it is online right now, as the device views show them; the one legacy
-            // label (ONLINE / OFFLINE / PENDING) in the legacy display.
-            description:
-              e.node.status && statusDisplay
-                ? statusDisplay === 'legacy'
-                  ? getLegacyDeviceStatusConfig(e.node.status, e.node.connectivity ?? null).label
-                  : `${getDeviceLifecycleConfig(e.node.status).label} · ${getDeviceConnectivityConfig(e.node.connectivity).label}`
-                : undefined,
-          },
-        ]
-      : [],
-  );
-}
-
 export function DeviceItems({ query, selectedKeys, onToggle, atLimit }: ContextItemsProps) {
   const root = useLazyLoadQuery<relayItemsDevicesListQuery>(DEVICES_LIST_QUERY, {
     filter: mingoDeviceFilter(),
@@ -158,7 +115,38 @@ export function DeviceItems({ query, selectedKeys, onToggle, atLimit }: ContextI
     relayItemsDevices_query$key
   >(DEVICES_FRAGMENT, root as relayItemsDevices_query$key);
   const statusDisplay = useDeviceStatusDisplay();
-  const items = useMemo(() => toDeviceItems(data, statusDisplay), [data, statusDisplay]);
+  const items = useMemo(
+    () =>
+      (data.devices?.edges ?? []).flatMap(e =>
+        e?.node
+          ? [
+              {
+                type: OPENFRAME_RECORD_KIND.DEVICE,
+                // Store the RAW db id, decoded from the Relay global `id`
+                // (`base64("Machine:<rawId>")`) — that's what the backend's
+                // DEVICE context resolver + the `record://device/<id>` link expect.
+                // The chip re-encodes it to a global id for its `node(id:)` fetch
+                // (see relay-mention-chips). Falls back to `machineId` if decode
+                // ever fails.
+                id: decodeGlobalId(e.node.id)?.rawId ?? e.node.machineId,
+                // `getDeviceName` (nickname → displayName → hostname) — the same
+                // name the device page, the devices table and the mention chip
+                // show, so the picked label can't disagree with the chip it
+                // becomes.
+                label: getDeviceName(e.node) || e.node.machineId,
+                // The lifecycle and whether it is online right now, as the device views show them; the one legacy
+                // label (ONLINE / OFFLINE / PENDING) in the legacy display.
+                description: e.node.status
+                  ? statusDisplay === 'legacy'
+                    ? getLegacyDeviceStatusConfig(e.node.status, e.node.connectivity ?? null).label
+                    : `${getDeviceLifecycleConfig(e.node.status).label} · ${getDeviceConnectivityConfig(e.node.connectivity).label}`
+                  : undefined,
+              },
+            ]
+          : [],
+      ),
+    [data, statusDisplay],
+  );
   return (
     <ContextItemsList
       items={items}
@@ -201,23 +189,6 @@ const ORGS_LIST_QUERY = graphql`
   }
 `;
 
-function toOrganizationItems(data: KeyTypeData<relayItemsOrgs_query$key>): ChatContextItem[] {
-  return (data.organizations?.edges ?? []).flatMap(e =>
-    e?.node
-      ? [
-          {
-            type: OPENFRAME_RECORD_KIND.ORGANIZATION,
-            // Raw db id (organizationId), decoded from the global `id`
-            // (`base64("Organization:<rawId>")`); the chip re-encodes it.
-            id: rawIdOf(e.node.id),
-            label: e.node.name || e.node.id,
-            description: e.node.category ?? undefined,
-          },
-        ]
-      : [],
-  );
-}
-
 export function OrganizationItems({ query, selectedKeys, onToggle, atLimit }: ContextItemsProps) {
   const root = useLazyLoadQuery<relayItemsOrgsListQuery>(ORGS_LIST_QUERY, {
     search: query || null,
@@ -227,7 +198,24 @@ export function OrganizationItems({ query, selectedKeys, onToggle, atLimit }: Co
     relayItemsOrgsPaginationQuery,
     relayItemsOrgs_query$key
   >(ORGS_FRAGMENT, root as relayItemsOrgs_query$key);
-  const items = useMemo(() => toOrganizationItems(data), [data]);
+  const items = useMemo(
+    () =>
+      (data.organizations?.edges ?? []).flatMap(e =>
+        e?.node
+          ? [
+              {
+                type: OPENFRAME_RECORD_KIND.ORGANIZATION,
+                // Raw db id (organizationId), decoded from the global `id`
+                // (`base64("Organization:<rawId>")`); the chip re-encodes it.
+                id: rawIdOf(e.node.id),
+                label: e.node.name || e.node.id,
+                description: e.node.category ?? undefined,
+              },
+            ]
+          : [],
+      ),
+    [data],
+  );
   return (
     <ContextItemsList
       items={items}
@@ -268,20 +256,6 @@ const USERS_LIST_QUERY = graphql`
   }
 `;
 
-// Raw db id: the USER context resolver, the `record://user/<id>` link and the
-// mention chip all take it.
-function toUserItems(data: KeyTypeData<relayItemsUsers_query$key>): ChatContextItem[] {
-  return data.users.edges.map(({ node }) => {
-    const { rawId, name, email } = toUserSummary(node);
-    return {
-      type: OPENFRAME_RECORD_KIND.USER,
-      id: rawId,
-      label: name,
-      description: email && email !== name ? email : undefined,
-    };
-  });
-}
-
 export function UserItems({ query, selectedKeys, onToggle, atLimit }: ContextItemsProps) {
   const root = useLazyLoadQuery<relayItemsUsersListQuery>(USERS_LIST_QUERY, {
     search: query || null,
@@ -291,7 +265,17 @@ export function UserItems({ query, selectedKeys, onToggle, atLimit }: ContextIte
     relayItemsUsersPaginationQuery,
     relayItemsUsers_query$key
   >(USERS_FRAGMENT, root as relayItemsUsers_query$key);
-  const items = toUserItems(data);
+  // Raw db id: the USER context resolver, the `record://user/<id>` link and the
+  // mention chip all take it.
+  const items = data.users.edges.map(({ node }) => {
+    const { rawId, name, email } = toUserSummary(node);
+    return {
+      type: OPENFRAME_RECORD_KIND.USER,
+      id: rawId,
+      label: name,
+      description: email && email !== name ? email : undefined,
+    };
+  });
   return (
     <ContextItemsList
       items={items}
@@ -341,24 +325,6 @@ const KB_LIST_QUERY = graphql`
   }
 `;
 
-function toKnowledgeBaseItems(data: KeyTypeData<relayItemsKb_query$key>): ChatContextItem[] {
-  return (data.knowledgeBaseItems?.edges ?? []).flatMap(e =>
-    e?.node
-      ? [
-          {
-            type: OPENFRAME_RECORD_KIND.KB_ARTICLE,
-            // Raw db id, decoded from the global `id`
-            // (`base64("KnowledgeBaseItem:<rawId>")`); the chip re-encodes it.
-            id: rawIdOf(e.node.id),
-            label: e.node.name || e.node.id,
-            // The folder it is in — what tells two articles of one name apart.
-            description: e.node.parent?.name ?? ROOT_FOLDER.name,
-          },
-        ]
-      : [],
-  );
-}
-
 export function KnowledgeBaseItems({ query, selectedKeys, onToggle, atLimit }: ContextItemsProps) {
   const root = useLazyLoadQuery<relayItemsKbListQuery>(KB_LIST_QUERY, {
     search: query || null,
@@ -368,7 +334,25 @@ export function KnowledgeBaseItems({ query, selectedKeys, onToggle, atLimit }: C
     relayItemsKbPaginationQuery,
     relayItemsKb_query$key
   >(KB_FRAGMENT, root as relayItemsKb_query$key);
-  const items = useMemo(() => toKnowledgeBaseItems(data), [data]);
+  const items = useMemo(
+    () =>
+      (data.knowledgeBaseItems?.edges ?? []).flatMap(e =>
+        e?.node
+          ? [
+              {
+                type: OPENFRAME_RECORD_KIND.KB_ARTICLE,
+                // Raw db id, decoded from the global `id`
+                // (`base64("KnowledgeBaseItem:<rawId>")`); the chip re-encodes it.
+                id: rawIdOf(e.node.id),
+                label: e.node.name || e.node.id,
+                // The folder it is in — what tells two articles of one name apart.
+                description: e.node.parent?.name ?? ROOT_FOLDER.name,
+              },
+            ]
+          : [],
+      ),
+    [data],
+  );
   return (
     <ContextItemsList
       items={items}
@@ -418,24 +402,6 @@ const KB_FOLDERS_LIST_QUERY = graphql`
   }
 `;
 
-function toKnowledgeBaseFolderItems(data: KeyTypeData<relayItemsKbFolders_query$key>): ChatContextItem[] {
-  return (data.knowledgeBaseItems?.edges ?? []).flatMap(e =>
-    e?.node
-      ? [
-          {
-            type: OPENFRAME_RECORD_KIND.KB_FOLDER,
-            // Raw db id, as for an article: the `record://kbFolder/<id>` link and the
-            // folder resolver take it, and the chip re-encodes it.
-            id: rawIdOf(e.node.id),
-            label: e.node.name || e.node.id,
-            // The folder it sits in — what tells two folders of one name apart.
-            description: e.node.parent?.name ?? ROOT_FOLDER.name,
-          },
-        ]
-      : [],
-  );
-}
-
 export function KnowledgeBaseFolderItems({ query, selectedKeys, onToggle, atLimit }: ContextItemsProps) {
   const root = useLazyLoadQuery<relayItemsKbFoldersListQuery>(KB_FOLDERS_LIST_QUERY, {
     search: query || null,
@@ -445,7 +411,25 @@ export function KnowledgeBaseFolderItems({ query, selectedKeys, onToggle, atLimi
     relayItemsKbFoldersPaginationQuery,
     relayItemsKbFolders_query$key
   >(KB_FOLDERS_FRAGMENT, root as relayItemsKbFolders_query$key);
-  const items = useMemo(() => toKnowledgeBaseFolderItems(data), [data]);
+  const items = useMemo(
+    () =>
+      (data.knowledgeBaseItems?.edges ?? []).flatMap(e =>
+        e?.node
+          ? [
+              {
+                type: OPENFRAME_RECORD_KIND.KB_FOLDER,
+                // Raw db id, as for an article: the `record://kbFolder/<id>` link and the
+                // folder resolver take it, and the chip re-encodes it.
+                id: rawIdOf(e.node.id),
+                label: e.node.name || e.node.id,
+                // The folder it sits in — what tells two folders of one name apart.
+                description: e.node.parent?.name ?? ROOT_FOLDER.name,
+              },
+            ]
+          : [],
+      ),
+    [data],
+  );
   return (
     <ContextItemsList
       items={items}
@@ -493,27 +477,6 @@ const SCRIPTS_LIST_QUERY = graphql`
   }
 `;
 
-function toScriptItems(data: KeyTypeData<relayItemsScripts_query$key>): ChatContextItem[] {
-  return (data.scripts?.edges ?? []).flatMap(e => {
-    // Raw db id, decoded from the global `id` (`base64("Script:<rawId>")`);
-    // that's what the backend's SCRIPT context resolver + `record://script/<id>` marker
-    // expect. The chip re-encodes it to a global id for its `script(id:)` fetch
-    // (see relay-mention-chips). Drop any edge we can't decode to a raw id — a
-    // global id stored here would misroute the chip to the legacy Tactical
-    // resolver (its id-shape dispatch treats non-24-hex as a Tactical id).
-    const rawId = e?.node ? decodeGlobalId(e.node.id)?.rawId : null;
-    if (!e?.node || !rawId) return [];
-    return [
-      {
-        type: OPENFRAME_RECORD_KIND.SCRIPT,
-        id: rawId,
-        label: e.node.name || rawId,
-        description: e.node.description ?? undefined,
-      },
-    ];
-  });
-}
-
 export function ScriptItems({ query, selectedKeys, onToggle, atLimit }: ContextItemsProps) {
   const root = useLazyLoadQuery<relayItemsScriptsListQuery>(SCRIPTS_LIST_QUERY, {
     search: query || null,
@@ -523,7 +486,28 @@ export function ScriptItems({ query, selectedKeys, onToggle, atLimit }: ContextI
     relayItemsScriptsPaginationQuery,
     relayItemsScripts_query$key
   >(SCRIPTS_FRAGMENT, root as relayItemsScripts_query$key);
-  const items = useMemo(() => toScriptItems(data), [data]);
+  const items = useMemo(
+    () =>
+      (data.scripts?.edges ?? []).flatMap(e => {
+        // Raw db id, decoded from the global `id` (`base64("Script:<rawId>")`);
+        // that's what the backend's SCRIPT context resolver + `record://script/<id>` marker
+        // expect. The chip re-encodes it to a global id for its `script(id:)` fetch
+        // (see relay-mention-chips). Drop any edge we can't decode to a raw id — a
+        // global id stored here would misroute the chip to the legacy Tactical
+        // resolver (its id-shape dispatch treats non-24-hex as a Tactical id).
+        const rawId = e?.node ? decodeGlobalId(e.node.id)?.rawId : null;
+        if (!e?.node || !rawId) return [];
+        return [
+          {
+            type: OPENFRAME_RECORD_KIND.SCRIPT,
+            id: rawId,
+            label: e.node.name || rawId,
+            description: e.node.description ?? undefined,
+          },
+        ];
+      }),
+    [data],
+  );
   return (
     <ContextItemsList
       items={items}
@@ -570,27 +554,6 @@ const SCHEDULES_LIST_QUERY = graphql`
   }
 `;
 
-function toScheduleItems(data: KeyTypeData<relayItemsSchedules_query$key>): ChatContextItem[] {
-  return (data.scriptSchedules?.edges ?? []).flatMap(e => {
-    // Raw db id, decoded from the global `id` (`base64("ScriptSchedule:<rawId>")`)
-    // — that's what the backend's SCHEDULED_SCRIPT resolver
-    // (`ScriptScheduleService.findById`) + the `record://scheduledScript/<id>` marker
-    // expect. The chip re-encodes it to a global id for its `scriptSchedule(id:)`
-    // fetch. Drop any edge we can't decode: a global id stored here would be
-    // double-encoded on the way back and resolve to nothing.
-    const rawId = e?.node ? decodeGlobalId(e.node.id)?.rawId : null;
-    if (!e?.node || !rawId) return [];
-    return [
-      {
-        type: OPENFRAME_RECORD_KIND.SCHEDULED_SCRIPT,
-        id: rawId,
-        label: e.node.name || rawId,
-        description: e.node.description ?? undefined,
-      },
-    ];
-  });
-}
-
 export function ScheduleItems({ query, selectedKeys, onToggle, atLimit }: ContextItemsProps) {
   const root = useLazyLoadQuery<relayItemsSchedulesListQuery>(SCHEDULES_LIST_QUERY, {
     search: query || null,
@@ -600,7 +563,28 @@ export function ScheduleItems({ query, selectedKeys, onToggle, atLimit }: Contex
     relayItemsSchedulesPaginationQuery,
     relayItemsSchedules_query$key
   >(SCHEDULES_FRAGMENT, root as relayItemsSchedules_query$key);
-  const items = useMemo(() => toScheduleItems(data), [data]);
+  const items = useMemo(
+    () =>
+      (data.scriptSchedules?.edges ?? []).flatMap(e => {
+        // Raw db id, decoded from the global `id` (`base64("ScriptSchedule:<rawId>")`)
+        // — that's what the backend's SCHEDULED_SCRIPT resolver
+        // (`ScriptScheduleService.findById`) + the `record://scheduledScript/<id>` marker
+        // expect. The chip re-encodes it to a global id for its `scriptSchedule(id:)`
+        // fetch. Drop any edge we can't decode: a global id stored here would be
+        // double-encoded on the way back and resolve to nothing.
+        const rawId = e?.node ? decodeGlobalId(e.node.id)?.rawId : null;
+        if (!e?.node || !rawId) return [];
+        return [
+          {
+            type: OPENFRAME_RECORD_KIND.SCHEDULED_SCRIPT,
+            id: rawId,
+            label: e.node.name || rawId,
+            description: e.node.description ?? undefined,
+          },
+        ];
+      }),
+    [data],
+  );
   return (
     <ContextItemsList
       items={items}
@@ -656,21 +640,6 @@ const INCIDENTS_LIST_QUERY = graphql`
   }
 `;
 
-function toIncidentItems(data: KeyTypeData<relayItemsIncidents_query$key>): ChatContextItem[] {
-  return (data.insights?.edges ?? []).flatMap(e => {
-    if (!e?.node) return [];
-    const device = getDeviceName(e.node.machine);
-    return [
-      {
-        type: OPENFRAME_RECORD_KIND.INSIGHT,
-        id: rawIdOf(e.node.id),
-        label: e.node.title,
-        description: [labelOf(INCIDENT_SEVERITY_LABELS, e.node.severity), device].filter(Boolean).join(' · '),
-      },
-    ];
-  });
-}
-
 export function IncidentItems({ query, selectedKeys, onToggle, atLimit }: ContextItemsProps) {
   const root = useLazyLoadQuery<relayItemsIncidentsListQuery>(INCIDENTS_LIST_QUERY, {
     filter: INCIDENT_CONTEXT_FILTER,
@@ -681,7 +650,22 @@ export function IncidentItems({ query, selectedKeys, onToggle, atLimit }: Contex
     relayItemsIncidentsPaginationQuery,
     relayItemsIncidents_query$key
   >(INCIDENTS_FRAGMENT, root as relayItemsIncidents_query$key);
-  const items = useMemo(() => toIncidentItems(data), [data]);
+  const items = useMemo(
+    () =>
+      (data.insights?.edges ?? []).flatMap(e => {
+        if (!e?.node) return [];
+        const device = getDeviceName(e.node.machine);
+        return [
+          {
+            type: OPENFRAME_RECORD_KIND.INSIGHT,
+            id: rawIdOf(e.node.id),
+            label: e.node.title,
+            description: [labelOf(INCIDENT_SEVERITY_LABELS, e.node.severity), device].filter(Boolean).join(' · '),
+          },
+        ];
+      }),
+    [data],
+  );
   return (
     <ContextItemsList
       items={items}
@@ -729,23 +713,6 @@ const SOFTWARE_LIST_QUERY = graphql`
   }
 `;
 
-function toSoftwareItems(data: KeyTypeData<relayItemsSoftware_query$key>): ChatContextItem[] {
-  return (data.softwares?.edges ?? []).flatMap(e =>
-    e?.node
-      ? [
-          {
-            type: OPENFRAME_RECORD_KIND.SOFTWARE,
-            id: e.node.id,
-            label: e.node.name || e.node.id,
-            // The publisher and the version in use, as the Software list
-            // reads under a title.
-            description: [e.node.publisher, e.node.currentVersion].filter(Boolean).join(' · ') || undefined,
-          },
-        ]
-      : [],
-  );
-}
-
 export function SoftwareItems({ query, selectedKeys, onToggle, atLimit }: ContextItemsProps) {
   const root = useLazyLoadQuery<relayItemsSoftwareListQuery>(SOFTWARE_LIST_QUERY, {
     search: query || null,
@@ -755,7 +722,24 @@ export function SoftwareItems({ query, selectedKeys, onToggle, atLimit }: Contex
     relayItemsSoftwarePaginationQuery,
     relayItemsSoftware_query$key
   >(SOFTWARE_FRAGMENT, root as relayItemsSoftware_query$key);
-  const items = useMemo(() => toSoftwareItems(data), [data]);
+  const items = useMemo(
+    () =>
+      (data.softwares?.edges ?? []).flatMap(e =>
+        e?.node
+          ? [
+              {
+                type: OPENFRAME_RECORD_KIND.SOFTWARE,
+                id: e.node.id,
+                label: e.node.name || e.node.id,
+                // The publisher and the version in use, as the Software list
+                // reads under a title.
+                description: [e.node.publisher, e.node.currentVersion].filter(Boolean).join(' · ') || undefined,
+              },
+            ]
+          : [],
+      ),
+    [data],
+  );
   return (
     <ContextItemsList
       items={items}
@@ -802,20 +786,6 @@ const VULNERABILITIES_LIST_QUERY = graphql`
   }
 `;
 
-function toVulnerabilityItems(data: KeyTypeData<relayItemsVulnerabilities_query$key>): ChatContextItem[] {
-  return (data.vulnerabilities?.edges ?? []).flatMap(e =>
-    e?.node
-      ? [
-          {
-            type: OPENFRAME_RECORD_KIND.VULNERABILITY,
-            id: e.node.cveId,
-            label: e.node.cveId,
-          },
-        ]
-      : [],
-  );
-}
-
 export function VulnerabilityItems({ query, selectedKeys, onToggle, atLimit }: ContextItemsProps) {
   const root = useLazyLoadQuery<relayItemsVulnerabilitiesListQuery>(VULNERABILITIES_LIST_QUERY, {
     search: query || null,
@@ -825,7 +795,21 @@ export function VulnerabilityItems({ query, selectedKeys, onToggle, atLimit }: C
     relayItemsVulnerabilitiesPaginationQuery,
     relayItemsVulnerabilities_query$key
   >(VULNERABILITIES_FRAGMENT, root as relayItemsVulnerabilities_query$key);
-  const items = useMemo(() => toVulnerabilityItems(data), [data]);
+  const items = useMemo(
+    () =>
+      (data.vulnerabilities?.edges ?? []).flatMap(e =>
+        e?.node
+          ? [
+              {
+                type: OPENFRAME_RECORD_KIND.VULNERABILITY,
+                id: e.node.cveId,
+                label: e.node.cveId,
+              },
+            ]
+          : [],
+      ),
+    [data],
+  );
   return (
     <ContextItemsList
       items={items}
@@ -838,61 +822,4 @@ export function VulnerabilityItems({ query, selectedKeys, onToggle, atLimit }: C
       emptyLabel="No vulnerabilities"
     />
   );
-}
-
-// ───────────────────────────── Search ───────────────────────────────────────
-
-/**
- * One of the lists above read once, outside a component: the query and the fragment its picker reads with, and the
- * same items. `variables` is what narrows that list beside the search.
- */
-interface RelaySearch {
-  query: GraphQLTaggedNode;
-  fragment: GraphQLTaggedNode;
-  toItems: (data: never) => ChatContextItem[];
-  variables?: () => Variables;
-}
-
-const RELAY_SEARCHES = {
-  DEVICE: {
-    query: DEVICES_LIST_QUERY,
-    fragment: DEVICES_FRAGMENT,
-    toItems: toDeviceItems,
-    variables: () => ({ filter: mingoDeviceFilter() }),
-  },
-  ORGANIZATION: { query: ORGS_LIST_QUERY, fragment: ORGS_FRAGMENT, toItems: toOrganizationItems },
-  USER: { query: USERS_LIST_QUERY, fragment: USERS_FRAGMENT, toItems: toUserItems },
-  KB_ARTICLE: { query: KB_LIST_QUERY, fragment: KB_FRAGMENT, toItems: toKnowledgeBaseItems },
-  KB_FOLDER: { query: KB_FOLDERS_LIST_QUERY, fragment: KB_FOLDERS_FRAGMENT, toItems: toKnowledgeBaseFolderItems },
-  SCRIPT: { query: SCRIPTS_LIST_QUERY, fragment: SCRIPTS_FRAGMENT, toItems: toScriptItems },
-  SCHEDULED_SCRIPT: { query: SCHEDULES_LIST_QUERY, fragment: SCHEDULES_FRAGMENT, toItems: toScheduleItems },
-  INSIGHT: {
-    query: INCIDENTS_LIST_QUERY,
-    fragment: INCIDENTS_FRAGMENT,
-    toItems: toIncidentItems,
-    variables: () => ({ filter: INCIDENT_CONTEXT_FILTER }),
-  },
-  SOFTWARE: { query: SOFTWARE_LIST_QUERY, fragment: SOFTWARE_FRAGMENT, toItems: toSoftwareItems },
-  VULNERABILITY: {
-    query: VULNERABILITIES_LIST_QUERY,
-    fragment: VULNERABILITIES_FRAGMENT,
-    toItems: toVulnerabilityItems,
-  },
-} satisfies Partial<Record<OpenFrameRecordKind, RelaySearch>>;
-
-export type RelayRecordKind = keyof typeof RELAY_SEARCHES;
-
-/** The first `first` records of a kind for what is typed, as its picker lists them. */
-export async function searchRelayRecords(
-  environment: IEnvironment,
-  kind: RelayRecordKind,
-  search: string,
-  first: number,
-): Promise<ChatContextItem[]> {
-  const { query, fragment, toItems, variables }: RelaySearch = RELAY_SEARCHES[kind];
-  const root = await fetchQuery(environment, query, { ...variables?.(), search: search || null, first }).toPromise();
-  const selector = getSingularSelector(getFragment(fragment), root);
-  if (!selector) return [];
-  // The selector is this list's own fragment, so what it reads is what `toItems` takes.
-  return toItems(environment.lookup(selector).data as never);
 }

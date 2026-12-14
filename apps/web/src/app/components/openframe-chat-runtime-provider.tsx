@@ -55,7 +55,6 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useCallback, useMemo } from 'react';
-import { useRelayEnvironment } from 'react-relay';
 import { CONTENT_ORIGIN, IMAGE_PROXY_SKIP_DOMAINS } from '@/app/(app)/help-center/endpoints';
 /**
  * Content-href seam for openframe. The type→route map is shared with the Help
@@ -70,7 +69,6 @@ import { CONTENT_ORIGIN, IMAGE_PROXY_SKIP_DOMAINS } from '@/app/(app)/help-cente
  */
 import { composeOpenframeInAppContentUrl } from '@/app/(app)/help-center/help-center-content-href';
 import { OpenPageRecord } from '@/app/(app)/mingo/context/open-page-record';
-import { openFrameRecordSearch } from '@/app/(app)/mingo/context/record-search';
 import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
 import { useAuthSession } from '@/app/(auth)/auth/hooks/use-auth-session';
 import { useManhattanCentreStore } from '@/app/components/manhattan-shell/manhattan-centre-store';
@@ -100,7 +98,6 @@ function openMingo({ prompt }: AssistantOpenRequest): void {
 
 export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const environment = useRelayEnvironment();
   // In-app doc-tree swap bridge: the same hook the hub wires into `navigate`,
   // its provider mounted by the app layout. When a knowledge-base viewer is on the
   // page it swaps the doc in place; otherwise it finds no navigator, returns false
@@ -280,15 +277,13 @@ export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode
       // every other type opens OUT to its hub home. See
       // `composeOpenframeInAppContentUrl`.
       composeContentUrl: composeOpenframeInAppContentUrl,
-      // The record typed after a playbook's command (`/disk-cleanup ACME…`), found here: its name never leaves OpenFrame.
-      searchOpenFrameRecords: openFrameRecordSearch(environment),
       source: CHAT_SOURCE,
     };
     // `navigate` / `decideNewTab` / `openExternal` / `sameWindow` are the only reactive deps.
     // The first two are stable `useCallback`s; the last two change only on a
     // resize across the md breakpoint, so the runtime object is rebuilt about as
     // often as never.
-  }, [navigate, decideNewTab, openExternal, sameWindow, environment]);
+  }, [navigate, decideNewTab, openExternal, sameWindow]);
 
   // The lib's "ask" surfaces (the "Ask Mingo" card beside a FAQ) read the SAME
   // runtime configuration through its assistant context: whether this app's chat

@@ -170,21 +170,23 @@ describe('useMingoUnifiedChatState: the engine config', () => {
     );
   });
 
-  it('names the playbook a message starts, with its answers, only while its flag is on', async () => {
+  it("names the playbook a message starts while its flag is on, and always sends a form's answers", async () => {
     const sendMessage = vi.spyOn(ticketService, 'sendMessage').mockResolvedValue();
     render();
     const transport = config().transport as Extract<UseChatEngineConfig['transport'], { publish: unknown }>;
-    const playbook = { ref: '/slow-device', start: 'command' as const, inputs: { reason: 'Slow' } };
+    const command = { ref: '/slow-device', start: 'command' as const };
 
     useFeatureFlagsStore.getState().setFlags([{ name: 'mingo-playbooks', enabled: false }]);
-    await transport.publish('/slow-device', { dialogId: 'd-1', playbook });
+    await transport.publish('/slow-device', { dialogId: 'd-1', playbook: command });
     expect(sendMessage.mock.lastCall?.[3]).toMatchObject({ playbook: undefined });
-
-    useFeatureFlagsStore.getState().setFlags([{ name: 'mingo-playbooks', enabled: true }]);
-    await transport.publish('/slow-device', { dialogId: 'd-1', playbook });
+    await transport.publish('/slow-device', { dialogId: 'd-1', playbook: { ...command, inputs: { reason: 'Slow' } } });
     expect(sendMessage.mock.lastCall?.[3]).toMatchObject({
       playbook: { ref: '/slow-device', inputs: [{ name: 'reason', value: 'Slow' }] },
     });
+
+    useFeatureFlagsStore.getState().setFlags([{ name: 'mingo-playbooks', enabled: true }]);
+    await transport.publish('/slow-device', { dialogId: 'd-1', playbook: command });
+    expect(sendMessage.mock.lastCall?.[3]).toMatchObject({ playbook: { ref: '/slow-device' } });
   });
 
   it("asks each history page for the messages' files only while their flag is on", async () => {
