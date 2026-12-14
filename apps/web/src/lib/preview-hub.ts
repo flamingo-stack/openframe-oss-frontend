@@ -4,10 +4,18 @@
  * The test environment's gateway is shared and reads the live hub, which does not have the playbooks yet. On that
  * environment only, the two public lists the chat reads while a person types (the commands with their records, and the
  * quick actions) come from the playbooks preview of the hub. They are public, so nothing of the session is sent.
+ *
+ * Its GraphQL router is shared too and composes its schema from main, so it refuses a message that names a playbook.
+ * That message goes to the assistant's own endpoint on the same gateway, the one the router calls.
  */
 const TEST_ENVIRONMENT = 'tenant-5042-83.dev.openframe.build';
 const PREVIEW_HUB = 'https://openframe-git-feat-chat-playbooks-flamingocx.vercel.app';
 const PUBLIC_LISTS = /^\/content(\/api\/docs\/(?:commands(?:\/records)?|empty-state))\/?$/;
+const SHARED_ROUTER = '/api/router/graphql';
+const ASSISTANT = '/chat/graphql';
+
+const namesPlaybook = (init: RequestInit | undefined) =>
+  typeof init?.body === 'string' && init.body.includes('"playbook":{');
 
 export function readPlaybooksFromPreviewHub(): void {
   if (typeof window === 'undefined' || window.location.hostname !== TEST_ENVIRONMENT) return;
@@ -15,7 +23,9 @@ export function readPlaybooksFromPreviewHub(): void {
   window.fetch = (input, init) => {
     const address = input instanceof Request ? input.url : String(input);
     const url = new URL(address, window.location.origin);
-    const list = url.origin === window.location.origin ? PUBLIC_LISTS.exec(url.pathname)?.[1] : undefined;
+    if (url.origin !== window.location.origin) return original(input, init);
+    if (url.pathname === SHARED_ROUTER && namesPlaybook(init)) return original(ASSISTANT, init);
+    const list = PUBLIC_LISTS.exec(url.pathname)?.[1];
     if (!list) return original(input, init);
     return original(`${PREVIEW_HUB}${list}${url.search}`, { signal: init?.signal, credentials: 'omit' });
   };
