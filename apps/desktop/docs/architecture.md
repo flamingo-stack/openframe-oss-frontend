@@ -259,7 +259,10 @@ install - and it writes the command itself.
   read, so the runner redirects everything into `install.log` and a thread polls
   it every 200 ms, emitting whole lines as `agent-install:output` to the main
   window; `agent-install:done` carries the exit code the runner wrote to `status`
-  (zero = success), or the error when the command never ran.
+  (zero = success), or the error when the command never ran. The Windows command
+  stops a failed or corrupt download with `throw` (an `exit` would close the
+  window a person pasted it into); the shell's script catches it and exits 1 with
+  one `Error: …` line, so the wizard shows a failed run, not one that never started.
 - **One run at a time** (`InstallerState`): a second start while one is running
   is refused as `busy` rather than raising a second prompt.
 - Linux has no elevation path here and answers `unsupported`; the UI never

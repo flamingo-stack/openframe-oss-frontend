@@ -18,7 +18,12 @@ export default function DisconnectTenantPage() {
     return null;
   }
   return (
-    <TenantPageShell title="Disconnect Tenant" errorMessage="Couldn't load this tenant." resetKey={id}>
+    <TenantPageShell
+      title="Disconnect Tenant"
+      errorMessage="Couldn't load this tenant."
+      resetKey={id}
+      listHref={routes.cloudTenantManagement.list}
+    >
       <LoadingWhen loading={gate === 'loading'}>
         <EndConnectionView key={id} id={id} mode="disconnect" />
       </LoadingWhen>
