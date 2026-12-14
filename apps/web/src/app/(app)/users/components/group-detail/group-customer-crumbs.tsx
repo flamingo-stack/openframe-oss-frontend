@@ -1,7 +1,8 @@
 'use client';
 
-import { type ColumnParent, useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import type { ColumnParent } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { useCustomerDetails } from '@/app/(app)/customers/hooks/use-customer-details';
+import { HeaderLevels } from '@/app/components/shared/header-levels';
 import { groupPageBackRoute } from './group-detail-title';
 
 interface GroupCustomerCrumbsProps {
@@ -24,6 +25,5 @@ export function GroupCustomerCrumbs({ customerId, loading = false }: GroupCustom
   if (organization?.name) levels = [{ label: organization.name, href }];
   // Offline the read waits for the link (paused): unanswered, not failed, so the bar stays.
   else if (loading || isLoading || isOffline) levels = [{ label: '', href, loading: true }];
-  useColumnParents(levels);
-  return null;
+  return <HeaderLevels parents={levels} />;
 }

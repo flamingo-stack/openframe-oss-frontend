@@ -11,7 +11,11 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useState } from 'react';
-import { graphql, useFragment } from 'react-relay';
+import { graphql, readInlineData, useFragment } from 'react-relay';
+import type {
+  userDetailHeader_actionAccount$data,
+  userDetailHeader_actionAccount$key,
+} from '@/__generated__/userDetailHeader_actionAccount.graphql';
 import type { userDetailHeader_person$key } from '@/__generated__/userDetailHeader_person.graphql';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
@@ -25,18 +29,28 @@ const userDetailHeaderFragment = graphql`
   fragment userDetailHeader_person on DirectoryPerson {
     displayName
     accounts {
-      id
-      source
-      status
-      statusReason
-      readOnlyReasons
-      customers {
-        organization {
-          organizationId
-        }
-      }
+      ...userDetailHeader_actionAccount
       details {
         jobTitle
+      }
+    }
+  }
+`;
+
+/**
+ * The account the title's Suspend and Edit User act on: one directory account of the person. Read wherever a user
+ * title acts on an account: Tenant Management's page and the profile page (`client-identity`).
+ */
+const actionAccountFragment = graphql`
+  fragment userDetailHeader_actionAccount on DirectoryAccount @inline {
+    id
+    source
+    status
+    statusReason
+    readOnlyReasons
+    customers {
+      organization {
+        organizationId
       }
     }
   }
@@ -152,31 +166,48 @@ export function UserTitle({
   );
 }
 
-/** The title once the record answered; a missing person is "User not found" (contract §4: null, not an error). */
-export function UserDetailHeader({ person: personKey }: { person: userDetailHeader_person$key | null }) {
+/** An account the title acts on, with the customer a write is made for. */
+export interface ActionAccount extends Pick<
+  userDetailHeader_actionAccount$data,
+  'id' | 'source' | 'status' | 'statusReason' | 'readOnlyReasons'
+> {
+  /** A customer that claims the account: a write is made for it (contract §6). */
+  readonly organizationId: string | undefined;
+}
+
+export function toActionAccount(ref: userDetailHeader_actionAccount$key): ActionAccount {
+  const { id, source, status, statusReason, readOnlyReasons, customers } = readInlineData(actionAccountFragment, ref);
+  return {
+    id,
+    source,
+    status,
+    statusReason,
+    readOnlyReasons,
+    organizationId: customers[0]?.organization.organizationId,
+  };
+}
+
+/** Figma 1019:38344: the provider fields cannot be changed. Edit User stays, for the local ones (FE-Q15). */
+export function readOnlyAdornment(account: ActionAccount | null): ReactNode {
+  return account && account.readOnlyReasons.length > 0 ? (
+    <FloatingTooltip content={readOnlyTooltip(account.readOnlyReasons)} as="span">
+      <Tag label="Read only" variant="grey" />
+    </FloatingTooltip>
+  ) : undefined;
+}
+
+/**
+ * Suspend and Edit User for one account: the actions it allows, the ones it does not (each saying why, in the title's
+ * `selector` slot), and Suspend's confirmation. With no account, Edit User says why it is off.
+ */
+export function useAccountActions(
+  account: ActionAccount | null,
+  name: string,
+): { actions: PageActionButton[]; selector: ReactNode[]; confirmation: ReactNode } {
   const router = useRouter();
-  const person = useFragment(userDetailHeaderFragment, personKey);
   const { setSuspended, isSaving } = useSuspendUser();
   const [confirmingSuspend, setConfirmingSuspend] = useState(false);
-  if (!person) {
-    return (
-      <>
-        <UserTitle title={USER_DETAIL_TITLE} />
-        <NotFoundError message="User not found" onHome={() => router.replace(routes.users.list)} />
-      </>
-    );
-  }
-  const account = person.accounts[0];
-  const subtitle = account?.details?.jobTitle ?? undefined;
-  // Figma 1019:38344: the provider fields cannot be changed. Edit User stays, for the local ones (FE-Q15).
-  const adornment =
-    account && account.readOnlyReasons.length > 0 ? (
-      <FloatingTooltip content={readOnlyTooltip(account.readOnlyReasons)} as="span">
-        <Tag label="Read only" variant="grey" />
-      </FloatingTooltip>
-    ) : undefined;
-  // A write is made for a customer that claims this account (contract §6).
-  const organizationId = account?.customers[0]?.organization.organizationId;
+  const organizationId = account?.organizationId;
 
   const selector: ReactNode[] = [];
   const actions: PageActionButton[] = [];
@@ -201,7 +232,7 @@ export function UserDetailHeader({ person: personKey }: { person: userDetailHead
     } else if (suspended && account.statusReason === OrgUserStatusReason.ARCHIVED) {
       selector.push(<UnavailableAction key="suspend" label={label} icon={icon} reason={ARCHIVED_REASON} />);
     } else {
-      const target = { accountId: account.id, organizationId, name: person.displayName };
+      const target = { accountId: account.id, organizationId, name };
       actions.push({
         label,
         icon,
@@ -217,7 +248,7 @@ export function UserDetailHeader({ person: personKey }: { person: userDetailHead
           open={confirmingSuspend}
           onOpenChange={setConfirmingSuspend}
           title="Suspend User"
-          description={suspendConfirmation(account.source, person.displayName)}
+          description={suspendConfirmation(account.source, name)}
           confirmLabel="Suspend User"
           variant="warning"
           isPending={isSaving}
@@ -239,12 +270,32 @@ export function UserDetailHeader({ person: personKey }: { person: userDetailHead
     });
   }
 
+  return { actions, selector, confirmation };
+}
+
+/** The title once the record answered; a missing person is "User not found" (contract §4: null, not an error). */
+export function UserDetailHeader({ person: personKey }: { person: userDetailHeader_person$key | null }) {
+  const router = useRouter();
+  const person = useFragment(userDetailHeaderFragment, personKey);
+  const firstAccount = person?.accounts[0];
+  const account = firstAccount ? toActionAccount(firstAccount) : null;
+  const { actions, selector, confirmation } = useAccountActions(account, person?.displayName ?? '');
+  if (!person) {
+    return (
+      <>
+        <UserTitle title={USER_DETAIL_TITLE} />
+        <NotFoundError message="User not found" onHome={() => router.replace(routes.users.list)} />
+      </>
+    );
+  }
+  const subtitle = firstAccount?.details?.jobTitle ?? undefined;
+
   return (
     <>
       <UserTitle
         title={person.displayName}
         subtitle={subtitle}
-        adornment={adornment}
+        adornment={readOnlyAdornment(account)}
         actions={actions}
         selector={selector.length > 0 ? selector : undefined}
       />

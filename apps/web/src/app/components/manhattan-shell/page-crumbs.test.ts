@@ -176,4 +176,34 @@ describe('pageTrailOf', () => {
     expect(untitled).not.toHaveProperty('current');
     expect(pageTrailOf(null, page({ title: undefined }))).toBeNull();
   });
+  it('starts with the section the page names instead of its module (CU-17tkuw6e71m)', () => {
+    const crumbs = pageCrumbsOf(
+      DEVICES,
+      page({
+        title: 'Trash',
+        section: { label: 'Customers', href: routes.customers.list() },
+        parents: [{ label: 'Acme', href: '/customers/details?id=7' }],
+      }),
+    );
+    expect(crumbs?.parents.map(({ label, href }) => [label, href])).toEqual([
+      ['Customers', routes.customers.list()],
+      ['Acme', '/customers/details?id=7'],
+    ]);
+  });
+
+  it("keeps a level's own click, after the page's onLeave (CU-17tkuw6e71m)", () => {
+    const calls: string[] = [];
+    const own = vi.fn(() => calls.push('own'));
+    const crumbs = pageCrumbsOf(
+      DEVICES,
+      page({
+        parents: [{ label: 'Audit log', href: '/logs-page?tab=audit', onClick: own }],
+        onLeave: () => calls.push('leave'),
+      }),
+    );
+    const event = { preventDefault: vi.fn() } as unknown as MouseEvent<HTMLAnchorElement>;
+    crumbs?.parents[1]?.onClick?.(event);
+    expect(own).toHaveBeenCalledWith(event);
+    expect(calls).toEqual(['leave', 'own']);
+  });
 });

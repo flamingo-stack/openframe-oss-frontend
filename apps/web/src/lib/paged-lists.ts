@@ -121,6 +121,9 @@ export const PAGED_LISTS = {
   auditEvents: FORWARD_ONLY,
   directoryConnections: FORWARD_ONLY,
   directoryUsers: FORWARD_ONLY,
+  // Client identity (`client-identity`): the Users list on profiles, and its Left out rows. `first` / `after` only.
+  profiles: FORWARD_ONLY,
+  leftOutAccounts: FORWARD_ONLY,
   directoryGroups: FORWARD_ONLY,
   groupMembers: FORWARD_ONLY,
   accountGroups: FORWARD_ONLY,
