@@ -286,12 +286,28 @@ describe('useTicketClientChat: the engine config', () => {
     // What Firefox throws for a dropped connection (QA 17tkuw6eaad); Chrome says `Failed to fetch`.
     const dropped = new TypeError('NetworkError when attempting to fetch resource.');
 
-    it('leaves no turn in the thread, by chat or by email: the toast says what happened', () => {
+    it('leaves no turn in the thread, by chat or by email: the toast says what happened', async () => {
       render('dialog-1');
+      const serverError = new Error('Internal Server Error');
+      service.sendMessage.mockRejectedValueOnce(dropped).mockRejectedValueOnce(serverError);
+      await expect(liveTail().publish('hello', { dialogId: 'dialog-1' })).rejects.toBe(dropped);
+      await expect(liveTail().publish('hello', { dialogId: 'dialog-1' })).rejects.toBe(serverError);
       expect(config().sendFailureText?.(dropped)).toBeNull();
-      expect(config().sendFailureText?.(new Error('Internal Server Error'))).toBeNull();
+      expect(config().sendFailureText?.(serverError)).toBeNull();
+
       render('dialog-1', true, true, true);
-      expect(config().sendFailureText?.(dropped)).toBeNull();
+      const emailDropped = new TypeError('Failed to fetch');
+      publishEmail.mockRejectedValueOnce(emailDropped);
+      await expect(liveTail().publish('hello', { dialogId: 'dialog-1' })).rejects.toBe(emailDropped);
+      expect(config().sendFailureText?.(emailDropped)).toBeNull();
+    });
+
+    it("keeps the engine's own sentence for a send that never went out: no toast says it", () => {
+      render('dialog-1');
+      // The engine throws this before `publish` when the dialog never became readable or subscribed.
+      const notConnected = new Error('The chat could not connect. Please try again.');
+      expect(config().sendFailureText?.(notConnected)).toBe('The chat could not connect. Please try again.');
+      expect(toast).not.toHaveBeenCalled();
     });
 
     it('keeps its bubble, and the toast says it may have been sent, never the raw browser error', async () => {
