@@ -10,9 +10,19 @@ import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { PAGED_LISTS } from '@/lib/paged-lists';
+import { useClientIdentityGate } from '../../../cloud-tenant-management/components/shared/use-tenant-management-gate';
 import { DirectoryUsersTable } from './directory-users-table';
+import { pickStatuses, type ProfileListQuery, toProfileQuery } from './profiles-filter';
+import { ProfilesTable } from './user-profiles-table';
 import { USERS_PAGE_SIZE } from './users-columns';
 import { toFilter, type UserSelections } from './users-filter';
+
+/**
+ * What the list sends for the funnels: Tenant Management's `directoryUsers` narrowing, or, with `client-identity` on,
+ * the profiles list's (`profiles` or, for Left out, `leftOutAccounts`).
+ */
+type UsersListFilter =
+  { profiles: false; filter: ReturnType<typeof toFilter> } | { profiles: true; query: ProfileListQuery | null };
 
 interface UsersViewProps {
   /** A customer's Users tab (Figma 733:98943): only the people its rules claim. Absent on `/users`. */
@@ -43,8 +53,13 @@ function usersParamPrefix(organizationId: string | undefined): string | undefine
  * returns to the old view). The box keeps the typed search locally; the query reads the URL's, so a search and a cursor
  * from another narrowing never meet in one request.
  */
-export function UsersView({ organizationId, embedded = false, loading = false }: UsersViewProps) {
+export function UsersView({ organizationId, embedded = false, loading: flagLoading = false }: UsersViewProps) {
   const paramPrefix = usersParamPrefix(organizationId);
+  // With `client-identity` on the same URL state reads profiles; until the flag answers, the frame draws and nothing is
+  // sent, as for the page's own flag.
+  const identity = useClientIdentityGate();
+  const profiles = identity === 'on';
+  const loading = flagLoading || identity === 'loading';
   const { params, setParam, setParams } = useApiParams(
     {
       search: { type: 'string', default: '' },
@@ -58,7 +73,8 @@ export function UsersView({ organizationId, embedded = false, loading = false }:
   const pager = useCursorPager({
     prefix: paramPrefix,
     pageSize: USERS_PAGE_SIZE,
-    ...PAGED_LISTS.directoryUsers,
+    // `profiles` and `leftOutAccounts` page as `directoryUsers` does: forward only.
+    ...(profiles ? PAGED_LISTS.profiles : PAGED_LISTS.directoryUsers),
     resetOn: JSON.stringify(params),
   });
   const { search: searchInput, setSearch: setSearchInput } = useSearchParam(
@@ -75,7 +91,13 @@ export function UsersView({ organizationId, embedded = false, loading = false }:
     () => ({ customer: params.customer, status: params.status, license: params.license }),
     [params.customer, params.status, params.license],
   );
-  const filter = useMemo(() => toFilter(selections), [selections]);
+  const filter = useMemo<UsersListFilter>(
+    () => (profiles ? { profiles, query: toProfileQuery(selections) } : { profiles, filter: toFilter(selections) }),
+    [selections, profiles],
+  );
+  // On the profiles list Deprovisioned and Left out each stand alone in the Status funnel (`pickStatuses`).
+  const onSelectionsChange = (next: UserSelections) =>
+    setParams(profiles ? { ...next, status: pickStatuses(params.status, next.status) } : next);
   // The funnels, the search and the page are deferred together, so `isPending` covers all three.
   const { deferredFilters, deferredSearch, deferredPage, isPending } = useDeferredQuery(
     filter,
@@ -115,18 +137,33 @@ export function UsersView({ organizationId, embedded = false, loading = false }:
         )}
         {/* The rows before they answer, the same for a query in flight and for the flag's own window. */}
         <LoadingWhen loading={loading}>
-          <DirectoryUsersTable
-            organizationId={organizationId}
-            backendFilters={deferredFilters}
-            debouncedSearch={deferredSearch}
-            selections={selections}
-            onSelectionsChange={next => setParams(next)}
-            isPending={isPending}
-            onEmptyChange={setIsEmpty}
-            stickyHeaderOffset={stickyHeaderOffset}
-            filtersWindow={{ open: filtersOpen, onClose: () => setFiltersOpen(false) }}
-            position={{ pager, pageVariables: deferredPage, paramPrefix }}
-          />
+          {deferredFilters.profiles ? (
+            <ProfilesTable
+              organizationId={organizationId}
+              query={deferredFilters.query}
+              debouncedSearch={deferredSearch}
+              selections={selections}
+              onSelectionsChange={onSelectionsChange}
+              isPending={isPending}
+              onEmptyChange={setIsEmpty}
+              stickyHeaderOffset={stickyHeaderOffset}
+              filtersWindow={{ open: filtersOpen, onClose: () => setFiltersOpen(false) }}
+              position={{ pager, pageVariables: deferredPage, paramPrefix }}
+            />
+          ) : (
+            <DirectoryUsersTable
+              organizationId={organizationId}
+              backendFilters={deferredFilters.filter}
+              debouncedSearch={deferredSearch}
+              selections={selections}
+              onSelectionsChange={onSelectionsChange}
+              isPending={isPending}
+              onEmptyChange={setIsEmpty}
+              stickyHeaderOffset={stickyHeaderOffset}
+              filtersWindow={{ open: filtersOpen, onClose: () => setFiltersOpen(false) }}
+              position={{ pager, pageVariables: deferredPage, paramPrefix }}
+            />
+          )}
         </LoadingWhen>
       </div>
     </PageLayout>

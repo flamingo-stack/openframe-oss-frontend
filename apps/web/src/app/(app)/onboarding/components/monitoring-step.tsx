@@ -17,6 +17,7 @@ import { getFleetHostId } from '../../devices/utils/device-action-utils';
 import { usePolicies } from '../../monitoring/hooks/use-policies';
 import { usePolicyDevices } from '../../monitoring/policy/hooks/use-policy-devices';
 import { useReplacePolicyHosts } from '../../monitoring/policy/hooks/use-policy-hosts';
+import { fleetQuerySchema } from '../../monitoring/utils/fleet-query-schema';
 import { ScriptEditor } from '../../scripts/shared/components/script-editor';
 import { onboardingHintUrl } from '../onboarding-coach-marks';
 import { useStepActionState } from '../use-step-action-state';
@@ -24,7 +25,7 @@ import { FullFormLink } from './full-form-link';
 
 const monitoringPolicySchema = z.object({
   name: z.string().min(1, 'Please enter a policy name'),
-  query: z.string(),
+  query: fleetQuerySchema('Please enter a query'),
 });
 
 type MonitoringPolicyForm = z.infer<typeof monitoringPolicySchema>;

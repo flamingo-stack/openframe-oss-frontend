@@ -1,10 +1,8 @@
 'use client';
 
-import { NotFoundError, PageLayout } from '@flamingo-stack/openframe-frontend-core';
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import {
   type DeviceSelectionMode,
-  DeviceSelectionModeRadio,
   type DeviceSelectorNarrowing,
   EMPTY_NARROWING,
   narrowingToFilter,
@@ -17,7 +15,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useDebounce } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
-import { type ComponentProps, type ReactNode, useCallback, useMemo, useState } from 'react';
+import { type ComponentProps, useCallback, useMemo, useState } from 'react';
 import { useLazyLoadQuery } from 'react-relay';
 import type { scriptScheduleDevicesSettingsRelayQuery as ScheduleDevicesSettingsQueryType } from '@/__generated__/scriptScheduleDevicesSettingsRelayQuery.graphql';
 import { NO_ITEMS, noop } from '@/app/components/shared';
@@ -28,7 +26,6 @@ import { safeBackOrReplace, useSafeBack } from '@/app/hooks/use-safe-back';
 import { ScheduleDeviceSelectionMode } from '@/generated/schema-enums';
 import { scriptScheduleDevicesSettingsRelayQuery } from '@/graphql/scripts/script-schedule-devices-settings-relay';
 import { routes } from '@/lib/routes';
-import { platformsToIds } from '../../shared/utils/script-mappers';
 import { useScheduleDeviceAssignment } from '../hooks/use-schedule-device-assignment';
 import { useScheduleSelectionMode } from '../hooks/use-schedule-selection-mode';
 import {
@@ -37,10 +34,10 @@ import {
   EMPTY_SCHEDULE_CRITERIA,
   type ScheduleCriteria,
 } from '../utils/schedule-criteria';
-import { formatScheduleStartAt, repeatToLabel } from '../utils/schedule-timing';
 import { ScheduleCriteriaFields } from './schedule-criteria-fields';
 import { ScheduleCriteriaPicker } from './schedule-criteria-picker';
-import { ScheduleInfoBarFromData } from './schedule-info-bar';
+import { ScheduleDevicesFrame } from './schedule-devices-frame';
+import { ScheduleDevicesMissing } from './schedule-devices-missing';
 import { SchedulePickerLists } from './schedule-picker-lists';
 
 interface ScheduleDevicesViewProps {
@@ -100,67 +97,6 @@ function ScheduleDevicesReader({ scheduleId }: ScheduleDevicesViewProps) {
  * assignment exits through "Done", a rule is saved through "Save Devices").
  */
 const LOADING_ACTIONS: PageActionButton[] = [{ label: 'Finish', variant: 'accent' }];
-
-type ScheduleSettings = NonNullable<ScheduleDevicesSettingsQueryType['response']['scriptSchedule']>;
-
-interface ScheduleDevicesFrameProps extends ScheduleDevicesViewProps {
-  /** The schedule's settings; null before they land, when every part draws its own loading state in the scope. */
-  schedule: ScheduleSettings | null;
-  actions: PageActionButton[];
-  /** The mode marked on the radio; none before the settings land. */
-  selectionMode: DeviceSelectionMode | '';
-  onModeChange?: (mode: DeviceSelectionMode) => void;
-  modeLocked: boolean;
-  /** The picker half for the mode. */
-  children: ReactNode;
-}
-
-/**
- * The page around the picker, one frame for both forms: the title, a working Back, the info bar and the mode radio.
- * Before the settings land (`schedule` null, the boundary's fallback) the info bar draws its own skeleton in the
- * scope, the radio is locked with nothing marked and the finish button is a placeholder (`loadingActions`).
- *
- * The info bar and the radio are rendered HERE, not inside the halves. Each mode is its own data island, so switching
- * unmounts one subtree and mounts the other; anything drawn inside goes with it, and a remounted radio restarts its own
- * transitions — the control you just clicked blinks. Above the swap, it simply stays put.
- */
-function ScheduleDevicesFrame({
-  scheduleId,
-  schedule,
-  actions,
-  selectionMode,
-  onModeChange,
-  modeLocked,
-  children,
-}: ScheduleDevicesFrameProps) {
-  const handleBack = useSafeBack(routes.scripts.schedules.details(scheduleId));
-  const start = schedule ? formatScheduleStartAt(schedule.startAt, schedule.timeReference) : null;
-  return (
-    <PageLayout
-      title="Schedule Devices"
-      backButton={{ label: 'Back', onClick: handleBack }}
-      actions={actions}
-      loadingActions={!schedule}
-      actionsVariant="primary-buttons"
-      className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
-    >
-      <div className="flex flex-col gap-[var(--spacing-system-l)]">
-        <ScheduleInfoBarFromData
-          name={schedule?.name ?? ''}
-          note={schedule?.description ?? ''}
-          date={start?.date ?? ''}
-          time={start?.time ?? ''}
-          repeat={schedule ? repeatToLabel(schedule.repeat) : ''}
-          platforms={schedule ? platformsToIds(schedule.supportedPlatforms) : NO_ITEMS}
-          trigger={schedule?.trigger}
-          timeReference={schedule?.timeReference}
-        />
-        <DeviceSelectionModeRadio value={selectionMode} onChange={onModeChange} disabled={modeLocked} />
-        {children}
-      </div>
-    </PageLayout>
-  );
-}
 
 /**
  * The page before its settings land: the frame with no schedule, and the picker's loading form for the specific half
@@ -388,7 +324,7 @@ function ScheduleDevicesContent({ scheduleId }: ScheduleDevicesViewProps) {
   ]);
 
   if (!schedule) {
-    return <NotFoundError message="Schedule not found" />;
+    return <ScheduleDevicesMissing />;
   }
 
   return (

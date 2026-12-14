@@ -265,6 +265,32 @@ export function buildUninstallCommand(options: UninstallCommandOptions): string 
   return `${download} && sudo ./openframe-client uninstall`;
 }
 
+export interface DoctorCommandOptions {
+  platform: OSPlatformId;
+  downloadBaseUrl: string;
+  /** Value of the download's machine-id header; see `newDownloadMachineId`. */
+  machineId: string;
+}
+
+/**
+ * The doctor command of Add device's "Device not appearing or stuck pending?":
+ * fetch the client exactly as the install command does, then run its health
+ * check. `doctor` stops at its first check without admin rights, so macOS runs
+ * it under sudo like `install`; on Windows the window is already the
+ * administrator PowerShell the install instructions ask for.
+ */
+export function buildDoctorCommand(options: DoctorCommandOptions): string {
+  const { platform, downloadBaseUrl, machineId } = options;
+  const download = buildDownloadStep(platform, downloadBaseUrl, machineId);
+
+  if (platform === 'windows') {
+    return `${download}; & '.\\openframe-client.exe' doctor`;
+  }
+
+  // macOS / darwin (and linux - same bundle, see buildAssetsDownloadUrl)
+  return `${download} && sudo ./openframe-client doctor`;
+}
+
 /**
  * Normalize OS type from various device fields to OSPlatformId
  */

@@ -9,6 +9,7 @@ import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AgentInstallRequest } from '@/lib/native-shell';
 import {
+  buildDoctorCommand,
   buildInstallCommand,
   type InstallCommandOptions,
   buildRegisterCommand,
@@ -124,6 +125,7 @@ describe('the Windows download stops on a failed download', () => {
       machineId: MACHINE_ID,
     }),
     uninstall: buildUninstallCommand({ platform: 'windows', downloadBaseUrl: BASE, machineId: MACHINE_ID }),
+    doctor: buildDoctorCommand({ platform: 'windows', downloadBaseUrl: BASE, machineId: MACHINE_ID }),
   };
 
   it.each(Object.entries(windows))('%s: the download and the unpack each stop on their own error', (_, command) => {
@@ -155,6 +157,28 @@ describe('buildUninstallCommand', () => {
     );
     expect(buildUninstallCommand({ platform: 'darwin', downloadBaseUrl: BASE, machineId: MACHINE_ID })).toBe(
       `${MAC_DOWNLOAD} && sudo ./openframe-client uninstall`,
+    );
+  });
+});
+
+describe('buildDoctorCommand', () => {
+  // CU-17tkuw6f2ab: the doctor command of Add device fetches the real client from the tenant, the same
+  // download as the install command, instead of a placeholder address, and runs its health check.
+  it('windows: downloads the client like the install command, then runs doctor from it', () => {
+    expect(buildDoctorCommand({ platform: 'windows', downloadBaseUrl: BASE, machineId: MACHINE_ID })).toBe(
+      `${WINDOWS_DOWNLOAD}; & '.\\openframe-client.exe' doctor`,
+    );
+  });
+
+  it('darwin: downloads the client like the install command, then runs doctor under sudo', () => {
+    expect(buildDoctorCommand({ platform: 'darwin', downloadBaseUrl: BASE, machineId: MACHINE_ID })).toBe(
+      `${MAC_DOWNLOAD} && sudo ./openframe-client doctor`,
+    );
+  });
+
+  it('linux: shares the macos bundle', () => {
+    expect(buildDoctorCommand({ platform: 'linux', downloadBaseUrl: BASE, machineId: MACHINE_ID })).toBe(
+      `${MAC_DOWNLOAD} && sudo ./openframe-client doctor`,
     );
   });
 });

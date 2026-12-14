@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   blockListDuplicates,
+  blockListRowMessage,
   blockListRowOfField,
   blockListRowsOf,
   blockListRowsSchema,
@@ -9,6 +10,7 @@ import {
   DUPLICATE_OF_STORED_MESSAGE,
   keepsStoredEntry,
   senderOf,
+  SERVER_REFUSAL,
 } from './block-list-rows';
 
 describe('blockListValues', () => {
@@ -115,5 +117,26 @@ describe('blockListRowsSchema', () => {
 
   it('never marks a stored row left unchanged', () => {
     expect(issuesOf([{ value: 'odd:value', entry: { id: 'e1', value: 'odd:value' } }])).toEqual([]);
+  });
+});
+
+describe('blockListRowMessage', () => {
+  it('keeps a refusal in the words of the duplicate check, where the rows no longer repeat (QA 17tkuw6e4jr)', () => {
+    expect(blockListRowMessage({ type: SERVER_REFUSAL, message: DUPLICATE_OF_STORED_MESSAGE }, undefined)).toBe(
+      DUPLICATE_OF_STORED_MESSAGE,
+    );
+  });
+
+  it("reads the form's own duplicate mark from the rows as they are now", () => {
+    expect(blockListRowMessage({ type: 'custom', message: DUPLICATE_OF_ROW_MESSAGE }, undefined)).toBeUndefined();
+    expect(
+      blockListRowMessage({ type: 'custom', message: DUPLICATE_OF_ROW_MESSAGE }, DUPLICATE_OF_STORED_MESSAGE),
+    ).toBe(DUPLICATE_OF_STORED_MESSAGE);
+  });
+
+  it('shows any other refusal, and the live duplicate mark of a row with none', () => {
+    expect(blockListRowMessage({ type: SERVER_REFUSAL, message: 'Not a sender' }, undefined)).toBe('Not a sender');
+    expect(blockListRowMessage(undefined, DUPLICATE_OF_ROW_MESSAGE)).toBe(DUPLICATE_OF_ROW_MESSAGE);
+    expect(blockListRowMessage(undefined, undefined)).toBeUndefined();
   });
 });

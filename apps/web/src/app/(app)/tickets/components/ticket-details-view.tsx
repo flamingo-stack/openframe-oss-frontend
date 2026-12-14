@@ -1,6 +1,6 @@
 'use client';
 
-import { ChatMessageList, LoadError, ModelDisplay, NotFoundError } from '@flamingo-stack/openframe-frontend-core';
+import { ChatMessageList, ModelDisplay } from '@flamingo-stack/openframe-frontend-core';
 import {
   type ChatMessage,
   emailEnvelopeOf,
@@ -51,7 +51,6 @@ import { DISPLAY_APPROVAL_TYPES } from '@/lib/chat-approval-tiers';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { formatDateTime } from '@/lib/format-date';
 import { getFullImageUrl } from '@/lib/image-url';
-import { loadErrorProps } from '@/lib/query-state';
 import { routes } from '@/lib/routes';
 import { useAuthStore } from '@/stores';
 import { useDeviceActionsMenu } from '../../devices/hooks/use-device-actions-menu';
@@ -85,6 +84,7 @@ import { TakeOverTicketModal, type TakeOverTicketTarget } from './take-over-tick
 import { TicketAttachmentsSection } from './ticket-attachments-section';
 import { TicketComposer } from './ticket-composer';
 import { TicketDescription } from './ticket-description';
+import { TICKET_PAGE_CLASS, TicketDetailsLoadFailure } from './ticket-details-load-failure';
 import { TicketNotificationsAutoReader } from './ticket-notifications-auto-reader';
 import { TicketTagsSection } from './ticket-tags-section';
 
@@ -520,11 +520,11 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
   // query PAUSES with no data, and this route answered that by telling the user
   // their ticket does not exist.
   if (!loading && (dialogError || isOffline)) {
-    return <LoadError {...loadErrorProps(isOffline, "Couldn't load this ticket.", () => refetchTicket())} />;
+    return <TicketDetailsLoadFailure reason="unreadable" isOffline={isOffline} onRetry={() => refetchTicket()} />;
   }
 
   if (!loading && !dialog) {
-    return <NotFoundError message="Ticket not found" />;
+    return <TicketDetailsLoadFailure reason="missing" />;
   }
 
   const isResolved = dialog?.statusKind === TICKET_STATUS_KIND.RESOLVED;
@@ -865,7 +865,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
           title={dialog ? dialog.title || 'Untitled Dialog' : ''}
           titleSkeletonLines={TICKET_TITLE_SKELETON_LINES}
           backButton={{ label: 'Back', onClick: handleBackToTickets }}
-          className="h-[calc(100%)] px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
+          className={TICKET_PAGE_CLASS}
           actions={sidebarActions}
           actionsVariant="icon-buttons"
           contentClassName="flex min-h-0 flex-col"

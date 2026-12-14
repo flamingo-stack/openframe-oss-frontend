@@ -38,6 +38,21 @@ export interface UserRow {
   lastSignIn?: string;
   /** Product names, one per SKU. */
   licenses?: readonly string[];
+  /**
+   * The profiles list (`client-identity`): the first phone and its type, null when the person has none. Absent on
+   * Tenant Management's list, which has no Phone column.
+   */
+  phone?: { number: string; type: string } | null;
+  /**
+   * The line under the Status tag in place of the last sign-in: a Left out row's reason, or null for no line (a contact
+   * has no sign-in). Absent: the last sign-in.
+   */
+  statusNote?: string | null;
+}
+
+/** The line under the Status tag: the row's own note, else the last sign-in. */
+function statusLine(row: UserRow): string | null {
+  return row.statusNote === undefined ? `Last sign-in: ${row.lastSignIn ?? 'Never'}` : row.statusNote;
 }
 
 /** The provider marks in front of a name: which console the account lives in (brief). */
@@ -165,11 +180,13 @@ export function StatusCell({ row }: { row: UserRow }) {
         <Tag label={row.status?.label ?? ''} variant={row.status?.variant} loading={loading} />
       </FloatingTooltip>
       {/* A phone shows the tag alone (Figma 907:31981). */}
-      <div className="hidden w-full min-w-0 content-md:block">
-        <TruncateText variant="h6" tone="secondary" loading={loading}>
-          {`Last sign-in: ${row.lastSignIn ?? 'Never'}`}
-        </TruncateText>
-      </div>
+      {(loading || statusLine(row) !== null) && (
+        <div className="hidden w-full min-w-0 content-md:block">
+          <TruncateText variant="h6" tone="secondary" loading={loading}>
+            {statusLine(row) ?? ''}
+          </TruncateText>
+        </div>
+      )}
     </div>
   );
 }
@@ -185,7 +202,29 @@ export function StatusGridCell({ row }: { row: UserRow }) {
         </FloatingTooltip>
       }
       // While the row is read there is no sign-in to print: the tag's own skeleton is the cell.
-      secondary={loading ? undefined : `Last sign-in: ${row.lastSignIn ?? 'Never'}`}
+      secondary={loading ? undefined : (statusLine(row) ?? undefined)}
     />
   );
+}
+
+/** "Phone" on the profiles list (CONTRACT.md 0.12 §2): the first number over its type, the empty mark when none. */
+export function PhoneCell({ row }: { row: UserRow }) {
+  const loading = useLoadingScope();
+  return (
+    <div className="flex min-w-0 flex-col justify-center">
+      <TruncateText loading={loading}>{row.phone?.number ?? EMPTY_VALUE}</TruncateText>
+      {(loading || row.phone) && (
+        <TruncateText variant="h6" tone="secondary" loading={loading}>
+          {row.phone?.type ?? ''}
+        </TruncateText>
+      )}
+    </div>
+  );
+}
+
+/** PHONE column in the grid layout: one line, the number with its type after it. */
+export function PhoneGridCell({ row }: { row: UserRow }) {
+  const loading = useLoadingScope();
+  if (loading) return <DataTable.Cell text="" />;
+  return <DataTable.Cell text={row.phone?.number ?? EMPTY_VALUE} secondary={row.phone?.type} />;
 }

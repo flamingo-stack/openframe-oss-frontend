@@ -10,7 +10,7 @@ import type { useSaveMailboxUpdateMutation as UpdateMutationType } from '@/__gen
 import { markListChanged } from '@/lib/list-refresh';
 import { routes } from '@/lib/routes';
 import { partialBlockListSaveToast } from '../../utils/block-list-presentation';
-import type { StoredBlockListEntry } from '../../utils/block-list-rows';
+import { SERVER_REFUSAL, type StoredBlockListEntry } from '../../utils/block-list-rows';
 import { mailboxRequestErrorMessage, mailboxUserErrorMessage } from '../../utils/mailbox-errors';
 import { type MailboxSettingsFormData, mailboxDefaultsValues } from '../form/mailbox-defaults';
 import { saveBlockList } from './save-block-list';
@@ -66,7 +66,8 @@ export function useSaveMailbox({ mailboxId, form, storedEntries }: UseSaveMailbo
     markListChanged('emailBlockList');
     setStored(result.stored);
     form.setValue('blockList', result.rows);
-    for (const { index, message } of result.rowErrors) form.setError(`blockList.${index}.value`, { message });
+    for (const { index, message } of result.rowErrors)
+      form.setError(`blockList.${index}.value`, { type: SERVER_REFUSAL, message });
     if (result.error) {
       fail(result.error);
       return;

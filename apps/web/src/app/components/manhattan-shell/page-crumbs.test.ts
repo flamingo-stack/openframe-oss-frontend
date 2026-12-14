@@ -1,4 +1,5 @@
 import type { ColumnCrumbs } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import type { MouseEvent } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { navModuleOf, navModulePath, navModuleSectionedLabel } from '@/lib/navigation-config';
 import { routes } from '@/lib/routes';
@@ -34,6 +35,34 @@ describe('sectionOf', () => {
   it('has none for no path', () => {
     expect(sectionOf(null)).toBeNull();
   });
+
+  // CU-17tkuw6egng: the list and its pages carry the same first crumb, named and linked as the sidebar's entry.
+  describe("a `?tab=` list: its tab's module, the same crumb as its pages'", () => {
+    const policies = { label: 'Policies', href: routes.monitoring.root({ tab: 'policies' }) };
+    const queries = { label: 'Queries', href: routes.monitoring.root({ tab: 'queries' }) };
+    const profiles = { label: 'Configuration Profiles', href: routes.monitoring.profiles };
+
+    it.each([
+      ['no tab (the default tab)', '/monitoring', '', policies],
+      ['the policies tab, with a trailing slash', '/monitoring/', 'tab=policies', policies],
+      ['the queries tab beside other params', '/monitoring/', 'search=port&tab=queries', queries],
+      ['the profiles tab', '/monitoring/', 'tab=profiles', profiles],
+    ])('%s', (_name, pathname, search, section) => {
+      expect(sectionOf(pathname, search)).toEqual(section);
+    });
+
+    it.each([
+      ['a policy', '/monitoring/policy/', 'id=1', policies],
+      ['a query, on its own tab', '/monitoring/query/', 'id=1&tab=results', queries],
+      ['a profile', '/monitoring/profiles/details/', 'id=1', profiles],
+    ])("%s: its list's crumb", (_name, pathname, search, section) => {
+      expect(sectionOf(pathname, search)).toEqual(section);
+    });
+
+    it("keeps a page's module when no tab rule claims its query", () => {
+      expect(sectionOf(`${routes.devices.list}/`, 'tab=all')).toEqual(DEVICES);
+    });
+  });
 });
 
 describe('pageCrumbsOf', () => {
@@ -61,5 +90,35 @@ describe('pageCrumbsOf', () => {
 
   it('hands nothing for a page with a Back and no title (the header keeps the Back)', () => {
     expect(pageCrumbsOf(DEVICES, page({ title: undefined }))).toBeNull();
+  });
+  it('starts with the section the page names instead of its module (CU-17tkuw6e71m)', () => {
+    const crumbs = pageCrumbsOf(
+      DEVICES,
+      page({
+        title: 'Trash',
+        section: { label: 'Customers', href: routes.customers.list() },
+        parents: [{ label: 'Acme', href: '/customers/details?id=7' }],
+      }),
+    );
+    expect(crumbs?.parents.map(({ label, href }) => [label, href])).toEqual([
+      ['Customers', routes.customers.list()],
+      ['Acme', '/customers/details?id=7'],
+    ]);
+  });
+
+  it("keeps a level's own click, after the page's onLeave (CU-17tkuw6e71m)", () => {
+    const calls: string[] = [];
+    const own = vi.fn(() => calls.push('own'));
+    const crumbs = pageCrumbsOf(
+      DEVICES,
+      page({
+        parents: [{ label: 'Audit log', href: '/logs-page?tab=audit', onClick: own }],
+        onLeave: () => calls.push('leave'),
+      }),
+    );
+    const event = { preventDefault: vi.fn() } as unknown as MouseEvent<HTMLAnchorElement>;
+    crumbs?.parents[1]?.onClick?.(event);
+    expect(own).toHaveBeenCalledWith(event);
+    expect(calls).toEqual(['leave', 'own']);
   });
 });
