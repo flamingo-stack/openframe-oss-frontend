@@ -26,8 +26,10 @@ const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f
 
 const WINDOWS_DOWNLOAD =
   `Set-Location ~; Remove-Item -Path 'openframe-client.zip','openframe-client.exe' -Force -ErrorAction SilentlyContinue; ` +
-  `Invoke-WebRequest -Uri '${BASE}/v0/api/assets/download?agent=client&platform=windows' -Headers @{ '${MACHINE_ID_HEADER}' = '${MACHINE_ID}' } -OutFile 'openframe-client.zip'; ` +
-  `Expand-Archive -Path 'openframe-client.zip' -DestinationPath '.' -Force`;
+  `try { Invoke-WebRequest -Uri '${BASE}/v0/api/assets/download?agent=client&platform=windows' -Headers @{ '${MACHINE_ID_HEADER}' = '${MACHINE_ID}' } -OutFile 'openframe-client.zip' -ErrorAction Stop; ` +
+  `Expand-Archive -Path 'openframe-client.zip' -DestinationPath '.' -Force -ErrorAction Stop; ` +
+  `if (-not (Test-Path '.\\openframe-client.exe')) { throw 'openframe-client.exe is missing from the download' } } ` +
+  `catch { throw ('OpenFrame client download failed or was blocked, please retry. ' + $_.Exception.GetBaseException().Message) }`;
 
 const MAC_DOWNLOAD =
   `cd ~ && rm -f openframe-client_macos.tar.gz openframe-client 2>/dev/null; ` +
@@ -104,6 +106,46 @@ describe('buildInstallCommand', () => {
     expect(a).not.toBe(b);
     expect(a).toMatch(new RegExp(`-H '${MACHINE_ID_HEADER}: [0-9a-f-]{36}'`));
   });
+});
+
+/**
+ * A failed, blocked or corrupt download stops the Windows command with one
+ * clear line, and nothing after the unpack runs (CU-17tkuw6e5x5). The text is
+ * pinned above; these are the properties the text has to keep.
+ */
+describe('the Windows download stops on a failed download', () => {
+  const windows = {
+    install: buildInstallCommand({
+      platform: 'windows',
+      serverUrl: 'tenant.example.com',
+      initialKey: 'secret-1',
+      orgId: 'org-1',
+      downloadBaseUrl: BASE,
+      machineId: MACHINE_ID,
+    }),
+    uninstall: buildUninstallCommand({ platform: 'windows', downloadBaseUrl: BASE, machineId: MACHINE_ID }),
+  };
+
+  it.each(Object.entries(windows))('%s: the download and the unpack each stop on their own error', (_, command) => {
+    expect(command).toMatch(/Invoke-WebRequest [^;]* -ErrorAction Stop;/);
+    expect(command).toMatch(/Expand-Archive [^;]* -ErrorAction Stop;/);
+  });
+
+  it.each(Object.entries(windows))('%s: the agent runs only after the guarded step', (_, command) => {
+    const guardEnd = command.indexOf('+ $_.Exception.GetBaseException().Message) }');
+    expect(guardEnd).toBeGreaterThan(command.indexOf('try {'));
+    expect(command.indexOf("'.\\openframe-client.exe'", guardEnd)).toBeGreaterThan(guardEnd);
+  });
+
+  it.each(Object.entries(windows))(
+    '%s: throws a clear message, never exits the window or changes its error preference',
+    (_, command) => {
+      expect(command).toContain("throw ('OpenFrame client download failed or was blocked, please retry. '");
+      expect(command).not.toMatch(/\bexit\b/);
+      expect(command).not.toContain('$ErrorActionPreference');
+      expect(command).not.toContain('"');
+    },
+  );
 });
 
 describe('buildUninstallCommand', () => {
