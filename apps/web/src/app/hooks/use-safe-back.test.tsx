@@ -1,7 +1,7 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { leavePageOrReplace, stepsBackToPreviousPage, useSafeBack } from './use-safe-back';
+import { backToPageOrReplace, leavePageOrReplace, stepsBackToPreviousPage, useSafeBack } from './use-safe-back';
 
 const router = { back: vi.fn(), push: vi.fn(), replace: vi.fn() };
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
@@ -123,5 +123,59 @@ describe('leavePageOrReplace', () => {
     leavePageOrReplace(router as never, '/devices');
     expect(router.replace).toHaveBeenCalledWith('/devices');
     expect(go).not.toHaveBeenCalled();
+  });
+});
+
+describe('backToPageOrReplace (CU-17tkuw6e11n)', () => {
+  const go = vi.fn();
+  const DEVICE = '/devices/details?id=d1';
+
+  beforeEach(() => {
+    router.back.mockClear();
+    router.replace.mockClear();
+    go.mockClear();
+    window.history.go = go;
+  });
+
+  afterEach(() => {
+    delete (window as unknown as { navigation?: unknown }).navigation;
+  });
+
+  it('goes back when the page behind is the one it names (any tab of it)', () => {
+    setHistory(['/devices/details?id=d1&tab=software', '/devices/details/remote-desktop?id=d1']);
+    backToPageOrReplace(router as never, DEVICE);
+    expect(router.back).toHaveBeenCalledTimes(1);
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it('goes back past the entries the page it leaves pushed for itself', () => {
+    setHistory([DEVICE, '/devices/details/remote-desktop?id=d1', '/devices/details/remote-desktop?id=d1&retry=1']);
+    backToPageOrReplace(router as never, DEVICE);
+    expect(go).toHaveBeenCalledWith(-2);
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it('replaces with the named page when another page is behind (a ticket, an ended session)', () => {
+    setHistory(['/tickets/details?id=t1', '/devices/details/remote-desktop?id=d1']);
+    backToPageOrReplace(router as never, DEVICE);
+    expect(router.replace).toHaveBeenCalledWith(DEVICE);
+    expect(router.back).not.toHaveBeenCalled();
+    expect(go).not.toHaveBeenCalled();
+  });
+
+  it("replaces when the page behind is another device's details", () => {
+    setHistory(['/devices/details?id=d2', '/devices/details/remote-desktop?id=d1']);
+    backToPageOrReplace(router as never, DEVICE);
+    expect(router.replace).toHaveBeenCalledWith(DEVICE);
+  });
+
+  it('replaces when nothing is behind, or without the Navigation API', () => {
+    setHistory(['/devices/details/remote-desktop?id=d1']);
+    backToPageOrReplace(router as never, DEVICE);
+    delete (window as unknown as { navigation?: unknown }).navigation;
+    backToPageOrReplace(router as never, DEVICE);
+    expect(router.replace).toHaveBeenNthCalledWith(1, DEVICE);
+    expect(router.replace).toHaveBeenNthCalledWith(2, DEVICE);
+    expect(router.back).not.toHaveBeenCalled();
   });
 });

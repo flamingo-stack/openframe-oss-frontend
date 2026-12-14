@@ -49,7 +49,7 @@ import { getMeshCentralBlockedCopy, getToolConnectionState } from '@/app/(app)/d
 import { useTrackOpenView } from '@/app/(app)/mingo/context/use-track-open-view';
 import { NO_ITEMS } from '@/app/components/shared';
 import { useIsMobileShell } from '@/app/hooks/use-is-mobile-shell';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
+import { backToPageOrReplace, useSafeBack } from '@/app/hooks/use-safe-back';
 import { CHAT_MESSAGE_MAX_LENGTH } from '@/lib/chat-message-limit';
 import { MeshControlClient } from '@/lib/meshcentral/meshcentral-control';
 import { type DisplayInfo, MeshDesktop } from '@/lib/meshcentral/meshcentral-desktop';
@@ -135,6 +135,9 @@ function displayLabel(displayId: number): string {
   return `Display ${displayId}`;
 }
 
+/** The toast when the browser refuses fullscreen (a site setting, a policy, a frame without `allowfullscreen`). */
+const FULLSCREEN_BLOCKED_COPY = 'Your browser blocked fullscreen.';
+
 /** The "Session ended" line per end reason; the dev lever plays the end user's end. */
 const SESSION_ENDED_COPY: Record<RemoteSessionEndReason, string> = {
   client: 'The user ended the remote session',
@@ -146,6 +149,7 @@ const SESSION_ENDED_COPY: Record<RemoteSessionEndReason, string> = {
 };
 
 function RemoteDesktopSession() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const deviceId = searchParams.get('id') ?? '';
   // The approval this session runs under (null with the flag off): its id is
@@ -571,19 +575,31 @@ function RemoteDesktopSession() {
     };
   }, [clipboardEnabled, meshcentralAgentId, isPageReady]);
 
-  const handleBack = () => {
+  const leaveSession = () => {
     endSession();
     tunnelRef.current?.stop();
     // Before navigating, so the device page's first frame is not drawn fullscreen (unmount leaves it as well).
     leaveDocumentFullscreen();
+  };
+
+  /** The header's "Back": the page the user came from. */
+  const handleBack = () => {
+    leaveSession();
     safeBackToDevice();
+  };
+
+  /** "Back to Device Details": that page, never an ended session or a ticket behind it in history. */
+  const backToDeviceDetails = () => {
+    leaveSession();
+    backToPageOrReplace(router, routes.devices.details(deviceId));
   };
 
   const enterFullscreen = async () => {
     try {
       await document.documentElement.requestFullscreen();
-    } catch (e) {
-      toast({ title: 'Fullscreen failed', description: (e as Error).message, variant: 'destructive' });
+    } catch {
+      // The browser's own rejection text ("Permissions check failed", "not granted") means nothing to the user.
+      toast({ title: 'Fullscreen failed', description: FULLSCREEN_BLOCKED_COPY, variant: 'destructive' });
     }
   };
 
@@ -860,7 +876,7 @@ function RemoteDesktopSession() {
             description="Couldn't establish a remote session. Check the device status and try again."
             button={
               <div className="flex items-stretch gap-[var(--spacing-system-mf)]">
-                <Button variant="outline" onClick={handleBack}>
+                <Button variant="outline" onClick={backToDeviceDetails}>
                   Back to Device Details
                 </Button>
                 <Button
@@ -890,7 +906,7 @@ function RemoteDesktopSession() {
               // new session); the ended session cannot carry a tunnel any more.
               remoteSessionEnd?.endReason === 'never_connected' && requestAgain ? (
                 <div className="flex items-stretch gap-[var(--spacing-system-mf)]">
-                  <Button variant="outline" onClick={handleBack}>
+                  <Button variant="outline" onClick={backToDeviceDetails}>
                     Back to Device Details
                   </Button>
                   <Button variant="accent" onClick={requestAgain}>
@@ -898,7 +914,7 @@ function RemoteDesktopSession() {
                   </Button>
                 </div>
               ) : (
-                <Button variant="outline" onClick={handleBack}>
+                <Button variant="outline" onClick={backToDeviceDetails}>
                   Back to Device Details
                 </Button>
               )

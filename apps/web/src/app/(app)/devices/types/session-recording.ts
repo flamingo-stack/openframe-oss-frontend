@@ -85,8 +85,6 @@ export interface RecordingDetail extends RecordingSummary {
   hostname?: string;
   /** `id` is absent for a customer the session could not link to a page. */
   organization: { id?: string; name: string; logoUrl?: string };
-  /** e.g. "1280 × 720" - may be unknown until the file is decoded. */
-  resolution?: string;
   /** Every file of the session, oldest first; the player joins them into one timeline. */
   segments: RecordingSegment[];
   chat: RecordingChatMessage[];

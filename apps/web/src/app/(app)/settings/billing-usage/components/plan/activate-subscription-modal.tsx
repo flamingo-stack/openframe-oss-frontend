@@ -153,6 +153,7 @@ function ActivateSubscriptionBody({ copy, query }: ActivateSubscriptionBodyProps
             <BillingCountryFooterField
               value={form.billingCountry}
               onChange={form.setBillingCountry}
+              prompt={form.billingCountryPrompt}
               disabled={form.loading}
             />
           )}
@@ -166,6 +167,7 @@ function ActivateSubscriptionBody({ copy, query }: ActivateSubscriptionBodyProps
               autoTopUpEnabled: form.autoTopUp,
               validateTopUp: form.topUp.validate,
               billingCountry: form.billingCountry,
+              onCountryMissing: form.promptBillingCountry,
             }}
             className="shrink-0"
           />

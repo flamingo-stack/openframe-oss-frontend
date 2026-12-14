@@ -2,32 +2,31 @@
 
 import { InfoCard, type InfoCardData, Tag } from '@flamingo-stack/openframe-frontend-core';
 import { ToolBadge } from '@flamingo-stack/openframe-frontend-core/components';
-import {
-  ChocolateyLogoGreyIcon,
-  HomebrewLogoGreyIcon,
-  TerminalBrowserIcon,
-  WingetLogoGreyIcon,
-} from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { isArchiveLifecycle } from '@flamingo-stack/openframe-frontend-core/components/features';
+import { TerminalBrowserIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { LoadingItems, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { formatRelativeTime, normalizeToolTypeWithFallback } from '@flamingo-stack/openframe-frontend-core/utils';
-import type { ComponentType, ReactNode } from 'react';
-import { EmptyValue } from '@/app/components/shared/empty-value';
+import {
+  formatRelativeTime,
+  getToolLabel,
+  normalizeToolTypeWithFallback,
+} from '@flamingo-stack/openframe-frontend-core/utils';
+import type { ReactNode } from 'react';
 import { EMPTY_CARD } from '@/app/components/shared/info-card-loading';
-import { PackageManagerType } from '@/generated/schema-enums';
 import { isSaasTenantMode } from '@/lib/app-mode';
 import { formatDateTime } from '@/lib/format-date';
-import { parseInstant } from '@/lib/graphql-scalars';
 import { useDevicePackageManagers } from '../../hooks/device-package-managers';
 import type { Device, InstalledAgent, ToolConnection } from '../../types/device.types';
 import { getAgentFooter } from '../../utils/agent-footer';
-import { type PackageManagerCard, packageManagerCards } from '../../utils/package-manager-cards';
+import { packageManagerCards } from '../../utils/package-manager-cards';
 import {
   getExpectedAgentTypes,
   getToolConnectionDisplayStatus,
   getUnsupportedTool,
   type ToolConnectionDisplayStatus,
 } from '../../utils/tool-connection-status';
+import { packageManagerCardData } from './package-manager-card';
 import { TabEmptyState } from './tab-empty-state';
+import { getAgentStatusTag, InstalledStatus, TOOL_ROW_LABELS } from './tool-card-rows';
 
 interface AgentsTabProps {
   device: Device;
@@ -41,35 +40,58 @@ const agentTypeToToolType: Record<string, string> = {
   osqueryd: 'OSQUERY',
 };
 
-/** The labels of an agent card's rows: static copy, read by the loaded card and by its loading form. */
-const AGENT_ROW_LABELS = {
-  agent: 'Agent',
-  status: 'Status',
-  lastSeen: 'Last Seen',
-  id: 'ID',
-  version: 'Version',
-  updated: 'Updated',
-} as const;
-
-/** The agents that report a live status (their cards carry Status and Last Seen). */
+/** The tools that report a live status (their cards carry a status tag, Last Seen and ID). */
 const AGENT_TYPES_WITH_STATUS = new Set(['FLEET_MDM', 'MESHCENTRAL']);
 
-/** The rows a connected, reporting agent's card shows: Status and Last Seen only for an agent with a live status. */
-function agentRowLabels(toolType: string): string[] {
-  const { agent, status, lastSeen, id, version, updated } = AGENT_ROW_LABELS;
+type ToolSectionId = 'openframe' | 'integrated';
+
+/**
+ * The tab's sections of agent-installed tools, in order, each with its tools in their card order (Figma: OPENFRAME
+ * TOOLS, then INTEGRATED TOOLS; the caption face sets the case). The package managers follow in a section of their own.
+ */
+const TOOL_SECTIONS: ReadonlyArray<{ id: ToolSectionId; title: string; toolTypes: readonly string[] }> = [
+  { id: 'openframe', title: 'OpenFrame Tools', toolTypes: ['OPENFRAME_CLIENT', 'OPENFRAME_CHAT'] },
+  { id: 'integrated', title: 'Integrated Tools', toolTypes: ['FLEET_MDM', 'MESHCENTRAL', 'OSQUERY'] },
+];
+
+const PACKAGE_MANAGERS_TITLE = 'Package Managers';
+
+/** Every listed tool type in card order, across the sections. */
+const TOOL_ORDER = TOOL_SECTIONS.flatMap(section => section.toolTypes);
+
+/** A tool's section: OpenFrame's own apps (any OPENFRAME_* type, a new one too), every other tool is integrated. */
+function toolSection(toolType: string): ToolSectionId {
+  return toolType.startsWith('OPENFRAME_') ? 'openframe' : 'integrated';
+}
+
+/** A tool's place in the card order; a type not listed comes after the listed ones. */
+function toolRank(toolType: string): number {
+  const index = TOOL_ORDER.indexOf(toolType);
+  return index === -1 ? TOOL_ORDER.length : index;
+}
+
+/** The rows a reported tool's card shows: a live tool's status block, or Installed for one with no live status. */
+function toolRowLabels(toolType: string): string[] {
+  const { tool, status, lastSeen, id, version, updated } = TOOL_ROW_LABELS;
   return AGENT_TYPES_WITH_STATUS.has(toolType)
-    ? [agent, status, lastSeen, id, version, updated]
-    : [agent, id, version, updated];
+    ? [tool, status, lastSeen, id, version, updated]
+    : [tool, status, version, updated];
 }
 
 /**
- * The cards the tab draws while the device is read, in the loaded order. The agent list has no page size: a typical
- * device reports one card per agent type the platform knows, each with the rows that agent's loaded card shows and
- * its real footer.
+ * The sections the tab draws while the device is read, with the loaded order of cards. The tool list has no page
+ * size: a typical device reports one card per tool type the platform knows, each with the rows that tool's loaded
+ * card shows and its real footer.
  */
-const AGENT_CARD_SKELETONS = Object.entries(agentTypeToToolType)
-  .sort(([a], [b]) => a.localeCompare(b))
-  .map(([, toolType]) => ({ rows: agentRowLabels(toolType), title: false, footer: getAgentFooter(toolType) ?? false }));
+const TOOL_SECTION_SKELETONS = TOOL_SECTIONS.map(section => ({
+  id: section.id,
+  title: section.title,
+  cards: section.toolTypes.map(toolType => ({
+    rows: toolRowLabels(toolType),
+    title: false,
+    footer: getAgentFooter(toolType) ?? false,
+  })),
+}));
 
 function getAgentDisplayStatus(
   toolType: string,
@@ -112,7 +134,7 @@ type CombinedAgent = {
 /** The agents that do not run where Fleet does not: osquery ships inside the Fleet agent, and Orbit starts it. */
 const FLEET_BUNDLED_TOOL_TYPES = new Set(['FLEET_MDM', 'OSQUERY']);
 
-/** One card per installed agent, tool connection and expected agent not reported yet, in a stable order. */
+/** One card per installed agent, tool connection and expected agent not reported yet, in the tab's card order. */
 function combineAgents(device: Device): CombinedAgent[] {
   const toolConnections = Array.isArray(device?.toolConnections) ? device.toolConnections : [];
   const installedAgents = Array.isArray(device?.installedAgents) ? device.installedAgents : [];
@@ -190,33 +212,24 @@ function combineAgents(device: Device): CombinedAgent[] {
     });
   });
 
-  // Sort agents alphabetically by agentType for a stable, predictable order across reloads.
-  // Tie-break on the upstream agentToolId so equal types never reorder by API response order.
+  // The design's order by tool type, whichever source reported the tool (an installed-agent row, a tool connection
+  // alone, an expected slot): a connection-only MeshCentral still sits between Fleet and Osquery. Types outside the
+  // list follow by name; equal types tie-break on the upstream agentToolId so they never reorder by API response order.
   combinedAgents.sort(
-    (a, b) => a.agentType.localeCompare(b.agentType) || (a.agentToolId ?? '').localeCompare(b.agentToolId ?? ''),
+    (a, b) =>
+      toolRank(a.toolType) - toolRank(b.toolType) ||
+      a.toolType.localeCompare(b.toolType) ||
+      (a.agentToolId ?? '').localeCompare(b.agentToolId ?? ''),
   );
   return combinedAgents;
 }
 
 /**
- * An agent's status as its tag: the tool connection's own display status (online / offline / pending, or
- * not-supported when the device's OS is below the agent's minimum), not the device's lifecycle, so it has its own
- * mapper rather than the device's.
+ * The rows and footer one agent-installed tool's card shows. An OpenFrame app's Tool row is its name alone (Figma has no
+ * mark there); an integrated tool's carries its mark. On an archived device a tool with no live status says nothing
+ * about being installed: the device is being torn down.
  */
-export function getAgentStatusTag(status: string | null | undefined): {
-  label: string;
-  variant: 'success' | 'error' | 'warning' | 'grey';
-} {
-  const value = (status ?? 'offline').toLowerCase();
-  if (value === 'online') return { label: 'ONLINE', variant: 'success' };
-  if (value === 'offline') return { label: 'OFFLINE', variant: 'error' };
-  if (value === 'pending') return { label: 'PENDING', variant: 'warning' };
-  if (value === 'not-supported') return { label: 'NOT SUPPORTED', variant: 'error' };
-  return { label: value.toUpperCase(), variant: 'grey' };
-}
-
-/** The rows and footer one agent's card shows. */
-function agentCardData(agent: CombinedAgent): InfoCardData {
+function agentCardData(agent: CombinedAgent, archived: boolean): InfoCardData {
   const toolType = normalizeToolTypeWithFallback(agent.toolType);
   const statusConfig = getAgentStatusTag(agent.status);
   // A placeholder shows its pending status whatever the agent: openframe-chat
@@ -227,71 +240,41 @@ function agentCardData(agent: CombinedAgent): InfoCardData {
     agent.status === 'not-supported' ||
     (AGENT_TYPES_WITH_STATUS.has(agent.toolType) &&
       (agent.status != null || agent.lastSeen != null || agent.lastFetched != null));
+  const installed = !showStatusBlock && !AGENT_TYPES_WITH_STATUS.has(agent.toolType) && !archived;
 
   // InfoCard's own row type says `value: string | string[]`, but the card
   // renders whatever it is handed and these rows carry ReactNodes (Tag,
   // ToolBadge). Widened locally rather than cast at the call site so each
   // push below is still checked against a real shape.
   const items: Array<{ label?: string; value: ReactNode; copyable?: boolean; icon?: ReactNode }> = [
-    { label: AGENT_ROW_LABELS.agent, value: <ToolBadge toolType={toolType} /> },
+    {
+      label: TOOL_ROW_LABELS.tool,
+      value: toolSection(agent.toolType) === 'openframe' ? getToolLabel(toolType) : <ToolBadge toolType={toolType} />,
+    },
   ];
 
   if (showStatusBlock && agent.status != null) {
     items.push({
-      label: AGENT_ROW_LABELS.status,
+      label: TOOL_ROW_LABELS.status,
       value: <Tag label={statusConfig.label} variant={statusConfig.variant} />,
     });
+  } else if (installed) {
+    items.push({ label: TOOL_ROW_LABELS.status, value: <InstalledStatus /> });
   }
 
   const lastSeen = showStatusBlock ? formatTimestamp(agent.lastSeen) : undefined;
-  if (lastSeen) items.push({ label: AGENT_ROW_LABELS.lastSeen, value: lastSeen });
+  if (lastSeen) items.push({ label: TOOL_ROW_LABELS.lastSeen, value: lastSeen });
 
-  if (agent.agentToolId) items.push({ label: AGENT_ROW_LABELS.id, value: agent.agentToolId, copyable: true });
-  if (agent.version) items.push({ label: AGENT_ROW_LABELS.version, value: agent.version });
+  if (agent.agentToolId) items.push({ label: TOOL_ROW_LABELS.id, value: agent.agentToolId, copyable: true });
+  if (agent.version) items.push({ label: TOOL_ROW_LABELS.version, value: agent.version });
 
   const updated = formatRelative(agent.updatedAt) ?? (showStatusBlock ? formatRelative(agent.lastFetched) : undefined);
-  if (updated) items.push({ label: AGENT_ROW_LABELS.updated, value: updated });
+  if (updated) items.push({ label: TOOL_ROW_LABELS.updated, value: updated });
 
   // The cast is what the loose `any[]` used to be, now confined to the
   // one boundary that needs it: InfoCard's props model `value` as a
   // string, and these rows are Tags and badges.
   return { items: items as InfoCardData['items'], footer: getAgentFooter(agent.toolType) };
-}
-
-/** The tab's section headings (Figma: AGENTS, then PACKAGE MANAGERS; the caption face sets the case). */
-const SECTION_TITLES = {
-  agents: 'Agents',
-  packageManagers: 'Package Managers',
-} as const;
-
-/** Each package manager's grey mark, as the agents' marks are drawn. */
-const PACKAGE_MANAGER_ICON: Record<PackageManagerType, ComponentType<{ size?: number }>> = {
-  [PackageManagerType.CHOCO]: ChocolateyLogoGreyIcon,
-  [PackageManagerType.WINGET]: WingetLogoGreyIcon,
-  [PackageManagerType.BREW]: HomebrewLogoGreyIcon,
-};
-
-/**
- * The rows of a package manager's card: Agent, then Version and Updated (when its version arrived on the device, not
- * when it last reported), or Status PENDING while OpenFrame installs it. No footer: the managers are not Flamingo builds.
- * An installed manager reported without a version (an agent older than the version report) keeps its Version row with
- * the empty mark, so the card does not read as broken.
- */
-export function packageManagerCardData(card: PackageManagerCard): InfoCardData {
-  const Icon = PACKAGE_MANAGER_ICON[card.type];
-  const items: Array<{ label?: string; value: ReactNode }> = [
-    { label: AGENT_ROW_LABELS.agent, value: <ToolBadge label={card.label} icon={Icon ? <Icon size={16} /> : null} /> },
-  ];
-  if (card.pending) {
-    const pending = getAgentStatusTag('pending');
-    items.push({ label: AGENT_ROW_LABELS.status, value: <Tag label={pending.label} variant={pending.variant} /> });
-  } else {
-    items.push({ label: AGENT_ROW_LABELS.version, value: card.version ?? <EmptyValue /> });
-  }
-  const changedAt = card.versionChangedAt ? parseInstant(card.versionChangedAt) : null;
-  if (changedAt) items.push({ label: AGENT_ROW_LABELS.updated, value: formatRelativeTime(changedAt) });
-  // InfoCard models `value` as a string; these rows carry a badge and a tag (see agentCardData).
-  return { items: items as InfoCardData['items'] };
 }
 
 export function AgentsTab({ device }: AgentsTabProps) {
@@ -301,55 +284,75 @@ export function AgentsTab({ device }: AgentsTabProps) {
   const { data: packageManagers } = useDevicePackageManagers(device?.machineId);
 
   if (loading) {
-    // The data is not touched: each slot is a card with no rows, drawn in its agent's loading shape. The package
+    // The data is not touched: each slot is a card with no rows, drawn in its tool's loading shape. The package
     // managers have no skeleton: which ones a device has is unknown until its data arrives, and on a device with none
     // the section would flash and go.
     return (
-      <CardSection title={SECTION_TITLES.agents}>
-        <LoadingItems count={AGENT_CARD_SKELETONS.length}>
-          {index => (
-            <InfoCard data={EMPTY_CARD} skeleton={AGENT_CARD_SKELETONS[index]} className="h-full" data-loading-item />
-          )}
-        </LoadingItems>
-      </CardSection>
+      <SectionStack>
+        {TOOL_SECTION_SKELETONS.map(section => (
+          <CardSection key={section.id} title={section.title}>
+            <LoadingItems count={section.cards.length}>
+              {index => (
+                <InfoCard data={EMPTY_CARD} skeleton={section.cards[index]} className="h-full" data-loading-item />
+              )}
+            </LoadingItems>
+          </CardSection>
+        ))}
+      </SectionStack>
     );
   }
 
+  const archived = isArchiveLifecycle(device);
   const agents = combineAgents(device);
   const managers = packageManagerCards(packageManagers);
   if (agents.length === 0 && managers.length === 0) {
     return (
       <TabEmptyState
         icon={<TerminalBrowserIcon />}
-        title="No agents found"
-        description="Agents installed on this device will appear here."
+        title="No tools found"
+        description="Tools installed on this device will appear here."
       />
     );
   }
 
+  const toolSections = TOOL_SECTIONS.map(section => ({
+    ...section,
+    agents: agents.filter(agent => toolSection(agent.toolType) === section.id),
+  })).filter(section => section.agents.length > 0);
+
   return (
-    <div className="flex flex-col gap-[var(--spacing-system-l)]">
-      {agents.length > 0 && (
-        <CardSection title={SECTION_TITLES.agents}>
-          {agents.map((agent, idx) => (
+    <SectionStack>
+      {toolSections.map(section => (
+        <CardSection key={section.id} title={section.title}>
+          {section.agents.map((agent, idx) => (
             <InfoCard
               key={`${agent.agentType}-${agent.agentToolId || idx}`}
-              data={agentCardData(agent)}
+              data={agentCardData(agent, archived)}
+              className="h-full"
+              data-loading-item
+            />
+          ))}
+        </CardSection>
+      ))}
+      {managers.length > 0 && (
+        <CardSection title={PACKAGE_MANAGERS_TITLE}>
+          {managers.map(card => (
+            <InfoCard
+              key={card.type}
+              data={packageManagerCardData(card, archived)}
               className="h-full"
               data-loading-item
             />
           ))}
         </CardSection>
       )}
-      {managers.length > 0 && (
-        <CardSection title={SECTION_TITLES.packageManagers}>
-          {managers.map(card => (
-            <InfoCard key={card.type} data={packageManagerCardData(card)} className="h-full" data-loading-item />
-          ))}
-        </CardSection>
-      )}
-    </div>
+    </SectionStack>
   );
+}
+
+/** The tab's sections, one under another, loading and loaded alike. */
+function SectionStack({ children }: { children: ReactNode }) {
+  return <div className="flex flex-col gap-[var(--spacing-system-l)]">{children}</div>;
 }
 
 /** A section heading and the grid its cards sit in, loading and loaded alike. */
