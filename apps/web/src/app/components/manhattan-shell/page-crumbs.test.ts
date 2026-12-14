@@ -114,22 +114,29 @@ describe('pageTrailOf', () => {
     expect(pageTrailOf(DEVICES, null)).toBeNull();
   });
 
-  it('draws the section and the levels the page passes, each a link, and not the page itself', () => {
+  it('draws the section, the levels the page passes, each a link, then the page itself', () => {
     const trail = pageTrailOf(DEVICES, page({ parents: [{ label: 'HP', href: routes.devices.details('1') }] }));
     expect(trail?.parents.map(({ label, href }) => ({ label, href }))).toEqual([
       DEVICES,
       { label: 'HP', href: routes.devices.details('1') },
     ]);
     expect(trail?.parents.every(parent => typeof parent.onClick === 'function')).toBe(true);
-    expect(trail).not.toHaveProperty('current');
+    expect(trail).toMatchObject({ current: 'Printer', currentLoading: false });
+  });
+
+  it("keeps the page's place while its title loads", () => {
+    expect(pageTrailOf(DEVICES, page({ title: undefined, titleLoading: true }))).toMatchObject({
+      current: '',
+      currentLoading: true,
+    });
   });
 
   it('starts at the section the page names instead, and keeps it for a page without a title', () => {
     const customers = { label: 'Customers', href: routes.customers.list() };
     expect(pageTrailOf(DEVICES, page({ title: 'Trash', section: customers }))?.parents[0]).toMatchObject(customers);
-    expect(pageTrailOf(DEVICES, page({ title: undefined }))?.parents.map(({ label }) => label)).toEqual([
-      DEVICES.label,
-    ]);
+    const untitled = pageTrailOf(DEVICES, page({ title: undefined }));
+    expect(untitled?.parents.map(({ label }) => label)).toEqual([DEVICES.label]);
+    expect(untitled).not.toHaveProperty('current');
     expect(pageTrailOf(null, page({ title: undefined }))).toBeNull();
   });
 });

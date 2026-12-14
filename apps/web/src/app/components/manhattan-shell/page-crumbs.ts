@@ -72,12 +72,10 @@ export function pageCrumbsOf(section: PageSection | null, page: ColumnCrumbs | n
 }
 
 /**
- * The OSS shell's crumb row, above the page's own title, in place of its Back (CU-17tkuw6e71m): the levels alone,
- * the section first, the last one still a link; the title below names the page. `null` for a page without a Back
- * (a section's main page), which has nothing above it.
+ * The OSS shell's crumb row, above the page's own title, in place of its Back (CU-17tkuw6e71m): the section, the
+ * levels, then the page itself, as Manhattan v2's header draws them on a phone (`pageCrumbsOf`); a page without a
+ * title, its levels alone. `null` for a page without a Back (a section's main page), which has nothing above it.
  */
 export function pageTrailOf(section: PageSection | null, page: ColumnCrumbs | null): AppColumnHeaderCrumbs | null {
-  if (!page) return null;
-  const parents = levelsOf(section, page);
-  return parents.length > 0 ? { parents } : null;
+  return page ? pageCrumbsOf(section, page) : null;
 }

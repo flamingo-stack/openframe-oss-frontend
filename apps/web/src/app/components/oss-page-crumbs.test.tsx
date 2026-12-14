@@ -59,15 +59,13 @@ const backButtons = () => [...container.querySelectorAll('button')].filter(b => 
 
 /** The OSS shell's crumb row in place of the page's Back (CU-17tkuw6e71m). */
 describe('OssPageCrumbs', () => {
-  it('draws the module as the classic sidebar names it, then the levels, each a link; no Back', () => {
+  it('draws the module as the classic sidebar names it, the levels, each a link, then the page itself; no Back', () => {
     nav.pathname = '/scripts/schedules/run/';
     renderInShell(<RunDetails />);
     expect(rowLinks().map(link => link.textContent)).toEqual(['Schedules', 'Nightly cleanup']);
     expect(rowLinks()[1]?.getAttribute('href')).toBe(routes.scripts.schedules.details('7'));
-    // The title below names the page: the row does not repeat it, and nothing in it is "current".
-    expect(row()?.querySelector('[aria-current="page"]')).toBeNull();
-    expect(row()?.textContent).not.toContain('Script Schedule Execution Details');
-    expect(container.textContent).toContain('Script Schedule Execution Details');
+    // The page itself ends the row, as Manhattan v2's header ends it on a phone: not a link.
+    expect(row()?.querySelector('[aria-current="page"]')?.textContent).toBe('Script Schedule Execution Details');
     expect(backButtons()).toHaveLength(0);
   });
 
@@ -75,6 +73,7 @@ describe('OssPageCrumbs', () => {
     nav.pathname = '/scripts/schedules/run/';
     renderInShell(<RunDetails title="" />);
     expect(rowLinks().map(link => link.textContent)).toEqual(['Schedules']);
+    expect(row()?.querySelector('[aria-current="page"]')).toBeNull();
     expect(backButtons()).toHaveLength(0);
   });
 
