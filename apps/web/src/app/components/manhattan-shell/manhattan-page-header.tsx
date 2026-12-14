@@ -14,6 +14,8 @@ import { pageCrumbsOf, sectionOf } from './page-crumbs';
 interface ManhattanPageHeaderProps {
   route: ComposerRoute;
   pathname: string | null;
+  /** The page's query (`useSearchParams().toString()`): a `?tab=` view's module names its first crumb. */
+  search: string;
   /** The window fits two columns: Start Work's title and the layout and close buttons are drawn. */
   twoColumns: boolean;
   mode: AppLayoutWorkAreaMode;
@@ -50,6 +52,7 @@ const PAGE_HEADER_WINDOW_CLASS = 'max-[911px]:hidden';
 export function ManhattanPageHeader({
   route,
   pathname,
+  search,
   twoColumns,
   mode,
   openDialogId,
@@ -66,7 +69,7 @@ export function ManhattanPageHeader({
   if (route === 'home') {
     return twoColumns ? <AppColumnHeader title="Start Work" className={PAGE_HEADER_WINDOW_CLASS} /> : null;
   }
-  const section = sectionOf(pathname);
+  const section = sectionOf(pathname, search);
   const crumbs = pageCrumbsOf(section, page) ?? undefined;
   // The open chat alone, on its page, whether it sits beside the page or waits behind it
   // (page full screen); Start Work only when no chat is open.

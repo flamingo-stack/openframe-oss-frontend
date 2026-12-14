@@ -302,6 +302,7 @@ export function ManhattanCentre({
           <ManhattanPageHeader
             route={route}
             pathname={pathname}
+            search={search}
             twoColumns={fitsTwoColumns}
             mode={shown}
             openDialogId={openDialogId}

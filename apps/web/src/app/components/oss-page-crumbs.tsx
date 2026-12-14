@@ -14,7 +14,7 @@ import { pageTrailOf, sectionOf } from './manhattan-shell/page-crumbs';
 export function OssPageCrumbs() {
   const pathname = usePathname();
   const page = useColumnCrumbs();
-  const trail = pageTrailOf(sectionOf(pathname, 'flat'), page);
+  const trail = pageTrailOf(sectionOf(pathname, '', 'flat'), page);
   if (!trail) return null;
   return (
     <div data-oss-page-crumbs="" className="px-[var(--spacing-system-l)] pt-[var(--spacing-system-l)]">

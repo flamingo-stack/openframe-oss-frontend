@@ -13,6 +13,21 @@ export function getErrorMessage(error: unknown): string {
   return 'An unexpected error occurred';
 }
 
+/**
+ * The reasons in a Fleet error body. Fleet answers a rejected request with
+ * `{ message, errors: [{ name, reason }] }`: `message` only names the status ("Bad request"),
+ * the reasons say what was wrong. Undefined when the body carries none.
+ */
+export function getFleetErrorReasons(body: unknown): string | undefined {
+  const errors = (body as { errors?: unknown } | null | undefined)?.errors;
+  if (!Array.isArray(errors)) return undefined;
+  const reasons = errors
+    .map(entry => (entry as { reason?: unknown } | null)?.reason)
+    .filter((reason): reason is string => typeof reason === 'string' && reason.trim().length > 0)
+    .map(reason => reason.trim());
+  return reasons.length > 0 ? Array.from(new Set(reasons)).join('\n') : undefined;
+}
+
 /** graphql-java's non-nullable-field-returned-null wrapper — noise, not a user message. */
 function isNonNullFieldNoise(message: string): boolean {
   return /^The field at path .* was (?:declared as a non ?null type|null)/i.test(message);
