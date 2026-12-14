@@ -7,30 +7,7 @@ import {
   heldEmailReasonHint,
   heldEmailReasonTag,
   heldEmailsNotice,
-  pickOneReason,
 } from './held-email-presentation';
-
-describe('pickOneReason', () => {
-  it('keeps the reason just ticked, dropping the one before it (the API filters by one)', () => {
-    expect(pickOneReason([HeldEmailReason.LOOP], [HeldEmailReason.LOOP, HeldEmailReason.NO_CUSTOMER])).toEqual([
-      HeldEmailReason.NO_CUSTOMER,
-    ]);
-  });
-
-  it('clears when the one reason is unticked', () => {
-    expect(pickOneReason([HeldEmailReason.LOOP], [])).toEqual([]);
-  });
-
-  it('reads Select All as no filter', () => {
-    expect(pickOneReason([], Object.values(HeldEmailReason))).toEqual([]);
-  });
-
-  it('takes the first of a selection that added nothing new', () => {
-    expect(pickOneReason([HeldEmailReason.LOOP, HeldEmailReason.NO_CUSTOMER], [HeldEmailReason.NO_CUSTOMER])).toEqual([
-      HeldEmailReason.NO_CUSTOMER,
-    ]);
-  });
-});
 
 describe('held email presentation', () => {
   it('offers every reason in the funnel, each with its tag label', () => {

@@ -12,6 +12,7 @@ const createMutation = graphql`
       mailbox {
         id
         receivingState
+        setUpAt
         ...pendingMailboxForm_mailbox
       }
       userErrors {

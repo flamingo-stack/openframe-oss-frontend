@@ -1,22 +1,24 @@
 'use client';
 'use no memo';
 
+import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
-import { useForm } from 'react-hook-form';
+import { type FieldErrors, useForm } from 'react-hook-form';
 import { isOptimisticTagId } from '@/app/components/shared/tags';
 import { safeBackOrReplace } from '@/app/hooks/use-safe-back';
 import { useApplyAssignmentsDiff, useAssignedItems } from '@/components/assignments';
 import { EVENT_SUBTYPE, trackDashboardActivity } from '@/lib/analytics';
 import { apiClient } from '@/lib/api-client';
+import { collectFormErrorMessages } from '@/lib/collect-form-error-messages';
 import { queryState } from '@/lib/query-state';
 import { routes, type TicketPrefill } from '@/lib/routes';
 import { API_ENDPOINTS, CREATION_SOURCE } from '../constants';
 import { GET_TICKET_QUERY } from '../queries/ticket-queries';
 import { useTicketStatusesQuery } from '../statuses/hooks/use-ticket-statuses-query';
-import { type CreateTicketFormData, createTicketSchema } from '../types/create-ticket.types';
+import { type CreateTicketFormData, createTicketSchema, editTicketSchema } from '../types/create-ticket.types';
 import type { Ticket } from '../types/ticket.types';
 import type { GraphQlResponse } from '../utils/graphql';
 import { extractGraphQlData } from '../utils/graphql';
@@ -34,9 +36,20 @@ interface UseCreateTicketFormOptions {
   prefill?: TicketPrefill;
 }
 
+/** Why the form cannot be saved: not every field draws its own error (the description, the tags). */
+function cannotSaveToast(errors: FieldErrors<CreateTicketFormData>) {
+  const messages = collectFormErrorMessages(errors);
+  return {
+    title: 'Cannot save yet',
+    description: messages.length > 0 ? messages.join(', ') : 'Please review the fields.',
+    variant: 'destructive' as const,
+  };
+}
+
 export function useCreateTicketForm({ ticketId, prefill }: UseCreateTicketFormOptions = {}) {
   const isEditMode = !!ticketId;
   const router = useRouter();
+  const { toast } = useToast();
   const createTicketMutation = useCreateTicket();
   const updateTicketMutation = useUpdateTicket();
   const transitionTicketMutation = useTransitionTicket();
@@ -69,7 +82,7 @@ export function useCreateTicketForm({ ticketId, prefill }: UseCreateTicketFormOp
   const currentStatus = resolveCurrentStatus(ticket, statusesQuery.data?.snapshot);
 
   const form = useForm<CreateTicketFormData>({
-    resolver: zodResolver(createTicketSchema),
+    resolver: zodResolver(isEditMode ? editTicketSchema : createTicketSchema),
     defaultValues: {
       title: prefill?.title ?? '',
       statusId: undefined,
@@ -135,6 +148,8 @@ export function useCreateTicketForm({ ticketId, prefill }: UseCreateTicketFormOp
       tempAttachments.initializeExisting(ticket.attachments);
     }
   }, [prefillReady, ticket, form, tempAttachments, assignedItems.value, currentStatus?.id]);
+
+  const onInvalid = (errors: FieldErrors<CreateTicketFormData>) => toast(cannotSaveToast(errors));
 
   // Navigation is the LAST step here, not a mutation's `onSuccess`: the
   // assignments diff runs after the ticket write, and a failure there has to
@@ -212,7 +227,7 @@ export function useCreateTicketForm({ ticketId, prefill }: UseCreateTicketFormOp
     } catch {
       // Reported by the mutation that threw; see above.
     }
-  });
+  }, onInvalid);
 
   const isFaeForm = ticket?.creationSource === CREATION_SOURCE.FAE_FORM;
 

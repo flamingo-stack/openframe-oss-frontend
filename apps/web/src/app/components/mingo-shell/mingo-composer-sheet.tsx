@@ -66,6 +66,7 @@ export function MingoComposerSheet() {
   const setNode = useMingoSheetStore(s => s.setNode);
   const navigated = useMingoSheetStore(s => s.navigated);
   const rememberPage = useMingoSheetStore(s => s.rememberPage);
+  const enterChat = useMingoSheetStore(s => s.enterChat);
   const rememberOutsidePage = useMingoSheetStore(s => s.rememberOutsidePage);
   const phone = useMdUp() === false;
   const manhattan = useManhattanDock();
@@ -84,12 +85,14 @@ export function MingoComposerSheet() {
     navigated(isSheetRoute(route));
   }, [pathname, route, navigated]);
 
-  // The page a chat page collapses back to: the last one on screen, with its query.
+  // The page a chat page collapses back to: the last one on screen, with its query; on the chat
+  // page, the chat it came there with (the one that page's record goes with).
   useEffect(() => {
     const href = search ? `${pathname}?${search}` : pathname;
     if (route !== 'chat') rememberPage(href);
+    else enterChat(new URLSearchParams(search).get('id'));
     if (isSheetRoute(route)) rememberOutsidePage(href);
-  }, [pathname, search, route, rememberPage, rememberOutsidePage]);
+  }, [pathname, search, route, rememberPage, enterChat, rememberOutsidePage]);
 
   useNativeBackDismissible(shown || listShown, dismiss);
 

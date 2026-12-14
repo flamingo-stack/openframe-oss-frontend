@@ -27,10 +27,13 @@ const runMutation = graphql`
 
 /** How often a waiting run is read again. The run lasts at most a minute. */
 export const FORWARDING_TEST_POLL_MS = 3_000;
-/** Past the deadline the server never answers WAITING; this covers a clock skew and a slow answer. */
+/** Past the deadline the server never answers WAITING, so it is the server that ends a run; this covers a slow answer. */
 const DEADLINE_GRACE_MS = 30_000;
-/** A run read as WAITING with no deadline (not expected) is still given up after the test's minute and the grace. */
-const FALLBACK_RUN_MS = 60_000;
+/**
+ * How long a run is followed at least, on this computer's clock. The deadline is the server's clock, and this one may
+ * be ahead of it: the limit is only a safety cap.
+ */
+const RUN_MS = 60_000;
 
 /** Postmark did not take the test email: a top-level error, nothing started (contract part A, errors). */
 const SEND_FAILED = 'EMAIL_FORWARDING_TEST_SEND_FAILED';
@@ -57,8 +60,8 @@ export function useForwardingTest({ mailboxId, pollQuery, state, deadlineAt }: U
 
   useEffect(() => {
     if (!waiting) return undefined;
-    const deadline = (deadlineAt ? parseInstant(deadlineAt)?.getTime() : undefined) ?? Date.now() + FALLBACK_RUN_MS;
-    const giveUpAt = deadline + DEADLINE_GRACE_MS;
+    const deadline = deadlineAt ? parseInstant(deadlineAt)?.getTime() : undefined;
+    const giveUpAt = Math.max(deadline ?? 0, Date.now() + RUN_MS) + DEADLINE_GRACE_MS;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let request: { unsubscribe: () => void } | undefined;

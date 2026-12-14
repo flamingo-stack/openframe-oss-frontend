@@ -23,6 +23,7 @@ import { IncidentAssignedTickets } from './incident-assigned-tickets';
 import { IncidentAssignee } from './incident-assignee';
 import { IncidentMingoSummary } from './incident-mingo-summary';
 import { IncidentNotes } from './incident-notes';
+import { IncidentProfileDetails } from './incident-profile-details';
 import { IncidentQueryResults } from './incident-query-results';
 import { IncidentSummaryCard } from './incident-summary-card';
 import { SnoozeIncidentModal } from './snooze-incident-modal';
@@ -310,6 +311,7 @@ export const IncidentDetailsView = memo(function IncidentDetailsViewImpl({ incid
           <IncidentSummary incidentId={incidentId} />
           <IncidentNotes incidentId={incidentId} />
           <IncidentAssignedTickets incidentId={incidentId} />
+          <IncidentProfileDetails incidentId={incidentId} />
           <IncidentEvidence incidentId={incidentId} />
         </>
       }

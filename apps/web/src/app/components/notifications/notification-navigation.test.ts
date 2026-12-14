@@ -413,6 +413,54 @@ describe('remote session recording cards', () => {
 });
 
 /**
+ * The email-to-ticket notices: the three about one mailbox open its page (`mailboxId` is the STORED id, the page takes
+ * the Relay global one), held emails open Tickets on Hold and name no entity.
+ */
+describe('email to ticket notices', () => {
+  const globalId = toGlobalId('Mailbox', 'mb-1');
+  const mailboxPage = `/settings/email-to-ticket/details?id=${globalId}`;
+  const MAILBOX_TYPES = ['MAILBOX_NOT_RECEIVING', 'MAILBOX_RECEIVING_AGAIN', 'MAILBOX_CANNOT_SEND'];
+  const card = (meta: Record<string, string>) => ({ meta }) as unknown as Notification;
+
+  it.each(MAILBOX_TYPES)('opens the mailbox of %s from every transport', type => {
+    const facts = { mailboxId: 'mb-1', mailboxAddress: 'support@acme.test' };
+    expect(pushRoute({ type, ...facts })).toBe(mailboxPage);
+    expect(natsRoute({ type, attributes: facts })).toBe(mailboxPage);
+    expect(resolveNotificationAction(card({ notificationType: type, ...facts }))).toEqual({
+      label: 'Mailbox',
+      route: mailboxPage,
+    });
+  });
+
+  it('does not double-encode an id that is already global', () => {
+    expect(pushRoute({ type: 'MAILBOX_NOT_RECEIVING', mailboxId: globalId })).toBe(mailboxPage);
+  });
+
+  // A desktop build released before the click carried `mailboxId`.
+  it('opens the mailbox list when the mailbox is not named', () => {
+    expect(resolveNatsNotificationAction({ type: 'MAILBOX_CANNOT_SEND' })).toEqual({
+      label: 'Email to ticket',
+      route: '/settings/email-to-ticket',
+    });
+  });
+
+  it('opens Tickets on Hold for held emails', () => {
+    const held = { label: 'Tickets on Hold', route: '/settings/email-to-ticket/held' };
+    expect(resolvePushNotificationAction({ type: 'HELD_EMAILS_WAITING', heldCount: '3' })).toEqual(held);
+    expect(resolveNatsNotificationAction({ type: 'HELD_EMAILS_WAITING' })).toEqual(held);
+    expect(resolveNotificationAction(card({ notificationType: 'HELD_EMAILS_WAITING', heldCount: '3' }))).toEqual(held);
+  });
+
+  it('reads as opened on the page of its own mailbox only', () => {
+    const notification = card({ notificationType: 'MAILBOX_NOT_RECEIVING', mailboxId: 'mb-1' });
+    const onMailbox = (id: string) =>
+      notificationTargetsLocation(notification, '/settings/email-to-ticket/details', new URLSearchParams({ id }));
+    expect(onMailbox(globalId)).toBe(true);
+    expect(onMailbox(toGlobalId('Mailbox', 'mb-2'))).toBe(false);
+  });
+});
+
+/**
  * An announcement names no entity, so its link is the one destination a payload names.
  * Inside the app it navigates; anywhere else it opens outside the app and is never routed.
  */

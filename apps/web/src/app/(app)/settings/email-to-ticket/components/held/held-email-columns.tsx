@@ -108,7 +108,7 @@ export function heldEmailColumns({
       filterFn: multiSelectFilterFn,
       size: 260,
       meta: liveColumnMeta(HELD_EMAIL_COLUMNS.status, {
-        filter: { options: HELD_REASON_FILTER_OPTIONS },
+        filter: { options: HELD_REASON_FILTER_OPTIONS, single: true },
         gridCell: ({ row }: CellProps) => <HeldStatusGridCell row={row.original} />,
       }),
     },

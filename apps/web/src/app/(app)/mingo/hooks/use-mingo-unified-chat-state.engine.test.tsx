@@ -20,6 +20,11 @@ import type { MingoModelSelection } from '../models/use-mingo-model-selection';
 import { useMingoCompactionStore } from '../stores/mingo-compaction-store';
 import { useMingoUnifiedChatState } from './use-mingo-unified-chat-state';
 
+vi.mock('@/lib/app-mode', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  isSaasTenantMode: () => true,
+}));
+
 const { captured, toast, flags, tenantHost, commands, modelSelection } = vi.hoisted(() => ({
   captured: { config: null as UseChatEngineConfig | null },
   toast: vi.fn(),

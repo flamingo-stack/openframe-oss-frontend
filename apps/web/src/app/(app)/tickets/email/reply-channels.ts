@@ -34,7 +34,8 @@ export interface EmailReplyRoute {
 /** What the composer offers and, for a channel it does not, why (contract part C, F64). */
 export interface ReplyChannels {
   chat: { available: true } | { available: false; reason: string };
-  email: { available: true; route: EmailReplyRoute } | { available: false; reason: string };
+  /** `cc`: who gets a copy of the reply, the server's pick, only shown. */
+  email: { available: true; route: EmailReplyRoute; cc: string[] } | { available: false; reason: string };
   /** The ticket came from an email: a reply by email lands in that thread. */
   fromEmail: boolean;
 }
@@ -65,10 +66,11 @@ function emailChannel(reply: TicketEmailReply | null): ReplyChannels['email'] {
   const mailbox = several ? reply.mailboxes.find(entry => entry.suggested) : reply.mailboxes[0];
   if (!mailbox) return { available: false, reason: NO_MAILBOX_REPLY };
   const route: EmailReplyRoute = several ? { mailboxId: mailbox.mailbox.id } : {};
-  if (reply.toOptions.length === 0) return { available: true, route };
+  const { cc } = reply;
+  if (reply.toOptions.length === 0) return { available: true, route, cc };
   const picked = reply.toOptions.find(option => option.suggested);
   return picked
-    ? { available: true, route: { ...route, to: picked.address } }
+    ? { available: true, route: { ...route, to: picked.address }, cc }
     : { available: false, reason: RECIPIENT_NOT_PICKED };
 }
 

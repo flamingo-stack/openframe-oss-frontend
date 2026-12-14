@@ -27,20 +27,25 @@ export function isDuplicateMessage(message: string | undefined): boolean {
   return message != null && DUPLICATE_MESSAGES.includes(message);
 }
 
+/** A sender as the form compares it: without the spaces around it, in lower case. Two spellings of one sender are one
+ *  entry; what else the server makes of a value (invisible characters, a non-ASCII domain), its answer says. */
+export function senderOf(value: string): string {
+  return value.trim().toLowerCase();
+}
+
 /**
  * The rows that repeat another. The server matches a sender without regard to case (`UI-Check.Example.com` and
  * `ui-check.example.com` are one sender), so the form does too, before anything is sent. A row that repeats an entry
  * the save keeps is already in the Block list, wherever that entry's row stands. Otherwise the later of two rows is
- * marked: an edited row is a new value (the save removes its entry and adds the value), so it is a row above, not the
- * Block list (QA 17tkuw6dfc6).
+ * marked: an edited row is a new value (the save adds it and removes the entry it replaces), so it is a row above, not
+ * the Block list (QA 17tkuw6dfc6).
  */
 export function blockListDuplicates(rows: readonly BlockListRow[]): { index: number; message: string }[] {
-  const senderOf = (row: BlockListRow) => blockListRowValue(row).toLowerCase();
-  const kept = new Set(rows.filter(keepsStoredEntry).map(senderOf));
+  const kept = new Set(rows.filter(keepsStoredEntry).map(row => senderOf(row.value)));
   const seen = new Set<string>();
   const duplicates: { index: number; message: string }[] = [];
   rows.forEach((row, index) => {
-    const sender = senderOf(row);
+    const sender = senderOf(row.value);
     if (!sender || keepsStoredEntry(row)) return;
     if (kept.has(sender)) duplicates.push({ index, message: DUPLICATE_OF_STORED_MESSAGE });
     else if (seen.has(sender)) duplicates.push({ index, message: DUPLICATE_OF_ROW_MESSAGE });
@@ -62,9 +67,9 @@ export function blockListRowValue(row: BlockListRow): string {
   return row.value.trim();
 }
 
-/** Whether a row still shows its stored entry unchanged, so a save keeps that entry. */
+/** Whether a row still shows its stored entry unchanged, letter case aside, so a save keeps that entry. */
 export function keepsStoredEntry(row: BlockListRow): boolean {
-  return row.entry != null && blockListRowValue(row) === row.entry.value;
+  return row.entry != null && senderOf(row.value) === senderOf(row.entry.value);
 }
 
 /** The values Save Mailbox sends (`activateMailbox.blockList`): blank rows dropped. */

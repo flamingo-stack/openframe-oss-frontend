@@ -18,4 +18,7 @@ export const createTicketSchema = z.object({
   assignments: assignmentsSchema,
 });
 
+// An email ticket's description can be longer than a new ticket's, and updateTicket has no limit on it.
+export const editTicketSchema = createTicketSchema.extend({ description: z.string() });
+
 export type CreateTicketFormData = z.infer<typeof createTicketSchema>;

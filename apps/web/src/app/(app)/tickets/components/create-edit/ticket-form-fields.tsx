@@ -14,11 +14,12 @@ import {
 import { useDebounce } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Controller, type UseFormReturn, useWatch } from 'react-hook-form';
-import { lazyMarkdownEditor, SimpleMarkdownRenderer } from '@/app/components/shared/lazy-markdown';
+import { lazyMarkdownEditor } from '@/app/components/shared/lazy-markdown';
 import { AssignmentsField } from '@/components/assignments';
 import { getFullImageUrl } from '@/lib/image-url';
 import { nativeFilePicker, type UploadSource } from '@/lib/native-files';
 import type { TicketPrefill } from '@/lib/routes';
+import { CREATION_SOURCE } from '../../constants';
 import { useAssigneeOptions } from '../../hooks/use-assignee-options';
 import type { useTempAttachments } from '../../hooks/use-temp-attachments';
 import {
@@ -36,6 +37,7 @@ import { getTicketDeviceName } from '../../utils/ticket-device-name';
 import { TICKET_STATUS_KIND } from '../../utils/ticket-statistics';
 import { avatarStartAdornment, renderAvatarOption } from '../avatar-autocomplete';
 import { renderStatusOption, type StatusOption, statusStartAdornment } from '../status-autocomplete';
+import { TicketDescription } from '../ticket-description';
 import { TicketTagsManager } from './ticket-tags-manager';
 
 /** The editor's height: the field the form draws and the skeleton its code-split loader draws. */
@@ -179,13 +181,14 @@ export function TicketFormFields({
       setValue('statusId', defaultStatusId);
     }
   }, [isEditMode, selectedStatusId, defaultStatusId, setValue]);
+  const isEmailTicket = ticket?.creationSource === CREATION_SOURCE.EMAIL;
   const renderPreview = useCallback(
     (source: string) => (
       <div className="custom-preview-wrapper" style={{ height: '100%', overflow: 'auto' }}>
-        <SimpleMarkdownRenderer content={source} />
+        <TicketDescription content={source} plainText={isEmailTicket} />
       </div>
     ),
-    [],
+    [isEmailTicket],
   );
 
   const handleFilesAdded = (files: UploadSource | UploadSource[] | undefined) => {

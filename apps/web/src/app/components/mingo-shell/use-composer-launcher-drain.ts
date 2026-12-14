@@ -23,6 +23,11 @@ export function usePublishComposerDock(): void {
 interface ComposerLauncherDrainOptions {
   /** The dock chat's handle; null until its lazily loaded module has mounted. Requests wait for it. */
   handle: EmbeddableChatHandle | null;
+  /**
+   * The chat open in the dock, as the panel draws it (`UnifiedChatState.activeDialogId`): a draft
+   * waits until it is none (CU-17tkuw6ebka).
+   */
+  activeDialogId: string | null;
   route: ComposerRoute;
   /** The follow-wrapped always-new send (`useComposerTarget`). */
   sendInNewDialog: (text: string) => Promise<string | null>;
@@ -56,7 +61,11 @@ interface ComposerLauncherDrainOptions {
  *    chat back before it is left, and draw the empty new chat on its way out). The
  *    request waits until the dock is there; the way home does not wait for the chat
  *    module to load. A phone has no composer under its pages: there a draft goes home,
- *    a new chat that takes the screen, about the page it was raised on (`newChatPage`);
+ *    a new chat that takes the screen, about the page it was raised on (`newChatPage`).
+ *    Wherever it lands, with a chat open the new chat starts first and the draft is written
+ *    once the dock shows none: the chat state runs in `MingoChatRunner` and reaches the dock
+ *    a render after it changes, so a draft written while the old chat is still drawn is
+ *    dropped by the composer reset the switch to the new chat brings (CU-17tkuw6ebka);
  *  - a new chat (New Chat in the sidebar, an ask surface with no question) goes home,
  *    a new chat with no page; in the Manhattan v2 centre with two columns, asked for on a
  *    page it starts in the chat column beside that page instead (`showColumnForNewChat`),
@@ -75,6 +84,7 @@ interface ComposerLauncherDrainOptions {
  */
 export function useComposerLauncherDrain({
   handle,
+  activeDialogId,
   route,
   sendInNewDialog,
   createIntentDialog,
@@ -89,6 +99,8 @@ export function useComposerLauncherDrain({
   const consumeDockRequest = useMingoLauncherStore(s => s.consumeDockRequest);
   // The request already sent home, so re-renders while that navigation is pending do not push again.
   const sentHomeRef = useRef<MingoDockRequest | null>(null);
+  // The draft a new chat was started for, so re-renders while that chat is on its way do not start it again.
+  const newChatForDraftRef = useRef<MingoDockRequest | null>(null);
 
   useEffect(() => {
     if (!dockRequest) return;
@@ -126,6 +138,16 @@ export function useComposerLauncherDrain({
       return;
     }
     if (!handle) return;
+    // A draft fills a new chat's composer. With a chat still open here, `prefillDraft` would write it into the
+    // open chat's composer, which the new chat then replaces (CU-17tkuw6ebka): the new chat starts first, and
+    // the draft waits, kept, for the render that shows no chat.
+    if (dockRequest.kind === 'draft' && activeDialogId !== null) {
+      if (newChatForDraftRef.current !== dockRequest) {
+        newChatForDraftRef.current = dockRequest;
+        handle.startNewChat();
+      }
+      return;
+    }
     const request = consumeDockRequest();
     if (!request) return;
     if (request.kind === 'prompt') void sendInNewDialog(request.prompt);
@@ -142,6 +164,7 @@ export function useComposerLauncherDrain({
   }, [
     dockRequest,
     handle,
+    activeDialogId,
     consumeDockRequest,
     sendInNewDialog,
     createIntentDialog,

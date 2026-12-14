@@ -1,6 +1,6 @@
 import { extractRecordLinks } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { describe, expect, it } from 'vitest';
-import { TOUR_DEVICE_FALLBACK, TOUR_STEPS, type TourAction, tourPrompt } from './tour-steps';
+import { needsDevice, TOUR_STEPS, type TourAction, tourPrompt } from './tour-steps';
 
 const action = (id: string): TourAction => {
   const found = TOUR_STEPS.flatMap(step => step.actions).find(a => a.id === id);
@@ -18,11 +18,16 @@ describe('tourPrompt', () => {
     );
   });
 
-  it('falls back to "my device" without a device to name', () => {
-    expect(tourPrompt(action('check-device'), null)).toContain(`Check ${TOUR_DEVICE_FALLBACK}:`);
-    expect(tourPrompt(action('errors-since-install'), { mentionId: null, name: 'mac' })).toBe(
-      `Show any errors or warnings the agent logged on ${TOUR_DEVICE_FALLBACK} since it was installed.`,
-    );
+  it('has nothing to send for a device prompt without the device: Mingo refuses "my device"', () => {
+    expect(tourPrompt(action('check-device'), null)).toBeNull();
+    expect(tourPrompt(action('errors-since-install'), null)).toBeNull();
+  });
+
+  it('tells the chips that wait for the device from the others', () => {
+    expect(needsDevice(action('check-device'))).toBe(true);
+    expect(needsDevice(action('flush-dns'))).toBe(true);
+    expect(needsDevice(action('critical-first'))).toBe(false);
+    expect(needsDevice(action('kb-folders'))).toBe(false);
   });
 
   it('sends a prompt that is not about the device as written', () => {
@@ -36,7 +41,9 @@ describe('tourPrompt', () => {
     for (const step of TOUR_STEPS) {
       for (const a of step.actions) {
         if (typeof a.prompt === 'string') continue;
-        const links = extractRecordLinks(tourPrompt(a, { mentionId: 'abc123', name: 'mac' }));
+        const text = tourPrompt(a, { mentionId: 'abc123', name: 'mac' }) ?? '';
+        expect(text).not.toContain('my device');
+        const links = extractRecordLinks(text);
         expect(links).toMatchObject([{ type: 'device', id: 'abc123', label: 'mac' }]);
       }
     }

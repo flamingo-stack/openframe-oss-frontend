@@ -19,7 +19,9 @@
 
 import type { ChatContextItem } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { useCallback, useMemo } from 'react';
+import { useWindowsMdmProfilesGate } from '@/app/(app)/monitoring/profiles/use-windows-mdm-profiles-gate';
 import { useMingoContextStore } from '../stores/mingo-context-store';
+import { isContextKindAvailable } from './context-types';
 
 export interface MingoContextMemory {
   items: ChatContextItem[];
@@ -32,12 +34,19 @@ export function useMingoContextMemory(): MingoContextMemory {
   const openView = useMingoContextStore(s => s.openView);
   const recentViews = useMingoContextStore(s => s.recentViews);
   const removeView = useMingoContextStore(s => s.removeView);
-  const pending = useMingoContextStore(s => s.openViewPending);
+  const openViewPending = useMingoContextStore(s => s.openViewPending);
+  const profilesGate = useWindowsMdmProfilesGate();
 
+  // Memoized for its identity, not for speed: `items` below is memoized on it for the lib's strip.
+  const views = useMemo(() => (openView ? [openView, ...recentViews] : recentViews), [openView, recentViews]);
+  // Until the profiles flag answers, a memory that holds a profile is drawn in its loading form: listing the rest
+  // first would add the profile a moment later and shift the strip.
+  const flagPending = profilesGate === 'loading' && views.some(view => !isContextKindAvailable(view.type, false));
   const items = useMemo<ChatContextItem[]>(
-    () => (openView ? [openView, ...recentViews] : recentViews),
-    [openView, recentViews],
+    () => (flagPending ? [] : views.filter(view => isContextKindAvailable(view.type, profilesGate === 'on'))),
+    [flagPending, views, profilesGate],
   );
+  const pending = openViewPending || flagPending;
 
   // The store keys on `type:id`, which is exactly what the lib's row hands back.
   const onRemove = useCallback((item: ChatContextItem) => removeView(item), [removeView]);

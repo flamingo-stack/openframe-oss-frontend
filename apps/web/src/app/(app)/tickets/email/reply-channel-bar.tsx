@@ -13,6 +13,7 @@ import {
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
+  TruncateText,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { emailRouteOf, type ReplyChannel, type ReplyChannels } from './reply-channels';
 import type { ReplyComposerState } from './use-ticket-email-side';
@@ -49,14 +50,21 @@ function lineOf(channels: ReplyChannels, channel: ReplyChannel): string {
   return 'No reply can reach the requester from here yet';
 }
 
+/** Who else gets the reply while it goes by email; none for chat. */
+function ccOf(channels: ReplyChannels, channel: ReplyChannel): string[] {
+  return channel === 'email' && channels.email.available ? channels.email.cc : [];
+}
+
 /**
- * The line over a ticket's composer (Figma tickets 9355-67458 to 9355-68705): where a reply goes; Email and Chat with
- * the switch between them when both can reach the requester, else the channel that cannot, with its reason. Null
- * channels while the ticket's email side is read: the line holds its place, so the composer does not move when it lands.
+ * The line over a ticket's composer (Figma tickets 9355-67458 to 9355-68705): where a reply goes, with
+ * the Cc of a reply by email under it; Email and Chat with the switch between them when both can reach the requester,
+ * else the channel that cannot, with its reason. Null channels while the ticket's email side is read: the line holds
+ * its place, so the composer does not move when it lands.
  */
 export function ReplyChannelBar({ reply }: { reply: ReplyComposerState }) {
   const { channels, channel, onChannelChange } = reply;
   const both = !!channels?.email.available && !!channels.chat.available;
+  const cc = channels ? ccOf(channels, channel) : [];
   const emailLine = emailRouteOf(channels, channel) != null;
   const Icon = emailLine ? EmailIcon : channels && !channels.chat.available ? ChatOffIcon : ChatsIcon;
   return (
@@ -64,7 +72,14 @@ export function ReplyChannelBar({ reply }: { reply: ReplyComposerState }) {
       <Icon size={16} className="shrink-0 text-ods-text-secondary" aria-hidden />
       {channels ? (
         <>
-          <span className="min-w-0 flex-1 truncate text-ods-text-secondary">{lineOf(channels, channel)}</span>
+          <div className="min-w-0 flex-1 text-ods-text-secondary">
+            <p className="truncate">{lineOf(channels, channel)}</p>
+            {cc.length > 0 && (
+              <TruncateText variant="h6" tone="secondary">
+                {`Cc: ${cc.join(', ')}`}
+              </TruncateText>
+            )}
+          </div>
           {both && (
             <div
               role="group"

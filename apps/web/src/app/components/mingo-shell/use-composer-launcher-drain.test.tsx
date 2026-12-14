@@ -2,6 +2,8 @@
  * What goes home from the launcher: from a page it is a new chat about that page, what
  * the home's chip and the first message then read. From the chat page, about no page.
  * Beside a page in the two-column v2 shell, a new chat stays there (CU-17tkuw6dvzc).
+ * A draft raised with a chat open waits for the new chat (CU-17tkuw6ebka; the real
+ * panel's side of it is `use-composer-launcher-drain.draft.test.tsx`).
  */
 
 import type { EmbeddableChatHandle } from '@flamingo-stack/openframe-frontend-core/components/chat';
@@ -33,15 +35,19 @@ function Harness({
   handle = null,
   phone = true,
   besidePage = false,
+  activeDialogId = null,
 }: {
   route: ComposerRoute;
   handle?: EmbeddableChatHandle | null;
   phone?: boolean;
   /** The dock offers the chat column for a new chat (Manhattan v2, two columns). */
   besidePage?: boolean;
+  /** The chat open in the dock, as the panel draws it. */
+  activeDialogId?: string | null;
 }) {
   useComposerLauncherDrain({
     handle,
+    activeDialogId,
     route,
     sendInNewDialog: async () => null,
     createIntentDialog: async () => null,
@@ -188,5 +194,105 @@ describe('useComposerLauncherDrain: a new chat beside a page (Manhattan v2, two 
 
     expect(handle.prefillDraft).toHaveBeenCalledWith({ text: 'Fix this' });
     expect(showColumnForNewChat).not.toHaveBeenCalled();
+  });
+});
+
+describe('useComposerLauncherDrain: a draft with a chat open (CU-17tkuw6ebka)', () => {
+  const draft = { text: 'Fix this', mentions: [{ type: 'INSIGHT', id: 'incident-7', label: 'Disk is almost full' }] };
+
+  it('starts the new chat first and keeps the draft until the dock shows no chat', () => {
+    const handle = fakeHandle();
+    act(() => {
+      useMingoLauncherStore.getState().draftToMingo(draft);
+      root.render(<Harness route="page" handle={handle} phone={false} besidePage activeDialogId="d-1" />);
+    });
+
+    expect(handle.startNewChat).toHaveBeenCalledOnce();
+    expect(handle.prefillDraft).not.toHaveBeenCalled();
+    expect(useMingoLauncherStore.getState().dockRequest).toEqual({ kind: 'draft', draft });
+
+    act(() => root.render(<Harness route="page" handle={handle} phone={false} besidePage activeDialogId={null} />));
+
+    expect(handle.prefillDraft).toHaveBeenCalledExactlyOnceWith(draft);
+    expect(handle.startNewChat).toHaveBeenCalledOnce();
+    expect(useMingoLauncherStore.getState().dockRequest).toBeNull();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('starts the new chat once for one draft, however often the dock renders before it arrives', () => {
+    const handle = fakeHandle();
+    act(() => {
+      useMingoLauncherStore.getState().draftToMingo(draft);
+      root.render(<Harness route="page" handle={handle} phone={false} activeDialogId="d-1" />);
+    });
+    act(() => root.render(<Harness route="full-width" handle={handle} phone={false} activeDialogId="d-1" />));
+
+    expect(handle.startNewChat).toHaveBeenCalledOnce();
+    expect(handle.prefillDraft).not.toHaveBeenCalled();
+  });
+
+  it('starts a new chat again for the next draft', () => {
+    const handle = fakeHandle();
+    act(() => {
+      useMingoLauncherStore.getState().draftToMingo(draft);
+      root.render(<Harness route="page" handle={handle} phone={false} activeDialogId="d-1" />);
+    });
+    act(() => root.render(<Harness route="page" handle={handle} phone={false} activeDialogId={null} />));
+    act(() => root.render(<Harness route="page" handle={handle} phone={false} activeDialogId="d-2" />));
+    act(() => useMingoLauncherStore.getState().draftToMingo({ text: 'And this' }));
+
+    expect(handle.startNewChat).toHaveBeenCalledTimes(2);
+    expect(handle.prefillDraft).toHaveBeenCalledOnce();
+  });
+
+  it('on Mingo home (a draft from a phone or the chat page) waits the same way', () => {
+    const handle = fakeHandle();
+    act(() => {
+      useMingoLauncherStore.getState().draftToMingo(draft);
+      root.render(<Harness route="home" handle={handle} activeDialogId="d-1" />);
+    });
+
+    expect(handle.startNewChat).toHaveBeenCalledOnce();
+    expect(handle.prefillDraft).not.toHaveBeenCalled();
+
+    act(() => root.render(<Harness route="home" handle={handle} activeDialogId={null} />));
+
+    expect(handle.prefillDraft).toHaveBeenCalledWith(draft);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('with no chat open, writes the draft at once and starts nothing', () => {
+    const handle = fakeHandle();
+    act(() => {
+      useMingoLauncherStore.getState().draftToMingo(draft);
+      root.render(<Harness route="page" handle={handle} phone={false} activeDialogId={null} />);
+    });
+
+    expect(handle.prefillDraft).toHaveBeenCalledWith(draft);
+    expect(handle.startNewChat).not.toHaveBeenCalled();
+  });
+
+  it('still sends a draft from a page home on a phone first, open chat or not', () => {
+    const handle = fakeHandle();
+    act(() => {
+      useMingoLauncherStore.getState().draftToMingo(draft);
+      root.render(<Harness route="page" handle={handle} activeDialogId="d-1" />);
+    });
+
+    expect(navigate).toHaveBeenCalledWith(routes.mingo.home);
+    expect(handle.startNewChat).not.toHaveBeenCalled();
+    expect(handle.prefillDraft).not.toHaveBeenCalled();
+  });
+
+  it('leaves a new chat beside a page as it was (CU-17tkuw6dvzc)', () => {
+    const handle = fakeHandle();
+    act(() => {
+      useMingoLauncherStore.getState().startNewChat();
+      root.render(<Harness route="page" handle={handle} phone={false} besidePage activeDialogId="d-1" />);
+    });
+
+    expect(handle.startNewChat).toHaveBeenCalledOnce();
+    expect(showColumnForNewChat).toHaveBeenCalledOnce();
+    expect(useMingoLauncherStore.getState().dockRequest).toBeNull();
   });
 });

@@ -2,31 +2,36 @@
 
 import { getTabComponent } from '@flamingo-stack/openframe-frontend-core';
 import { useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { MONITORING_TABS, MonitoringTabNavigation } from './components/tabs/monitoring-tabs';
+import { MonitoringTabNavigation, PROFILES_TAB_ID, useMonitoringTabs } from './components/tabs/monitoring-tabs';
 import { POLICIES_PAGER_PARAMS } from './components/tabs/policies';
 import { QUERIES_PAGER_PARAMS } from './components/tabs/queries';
+import { PROFILES_RESET_PARAMS } from './profiles/profiles-table';
 
-/** Both tabs' pager keys: a tab switch drops them, so each tab starts on its first page. */
-const TAB_PAGER_PARAMS = [...POLICIES_PAGER_PARAMS, ...QUERIES_PAGER_PARAMS];
+/** Every tab's pager keys: a tab switch drops them, so each tab starts on its first page. */
+const TAB_LIST_PARAMS = [...POLICIES_PAGER_PARAMS, ...QUERIES_PAGER_PARAMS, ...PROFILES_RESET_PARAMS];
 
 export default function Monitoring() {
   // `search` is declared here too (owned by the tabs) so we can clear it on a tab switch: each tab starts with a fresh
-  // search. The switch drops both tabs' cursors in the same URL write (the tab remounts, which its pager's `resetOn`
+  // search. The switch drops every tab's cursor in the same URL write (the tab remounts, which its pager's `resetOn`
   // does not catch).
   const { params, setParams } = useApiParams(
     {
       tab: { type: 'string', default: 'policies' },
       search: { type: 'string', default: '' },
     },
-    { resetKeys: TAB_PAGER_PARAMS, resetHistory: 'push' },
+    { resetKeys: TAB_LIST_PARAMS, resetHistory: 'push' },
   );
 
-  const TabComponent = getTabComponent(MONITORING_TABS, params.tab);
+  const { tabs, loadingProfiles } = useMonitoringTabs();
+  if (params.tab === PROFILES_TAB_ID && loadingProfiles) return null;
+
+  const activeTab = tabs.some(tab => tab.id === params.tab) ? params.tab : 'policies';
+  const TabComponent = getTabComponent(tabs, activeTab);
 
   return (
     <div className="flex w-full flex-col">
       <div className="flex w-full flex-col">
-        <MonitoringTabNavigation activeTab={params.tab} onTabChange={tab => setParams({ tab, search: '' })} />
+        <MonitoringTabNavigation activeTab={activeTab} onTabChange={tab => setParams({ tab, search: '' })} />
         {TabComponent ? <TabComponent /> : null}
       </div>
     </div>

@@ -84,6 +84,23 @@ export function isRecordingStorageNotificationType(type: unknown): type is strin
   return typeof type === 'string' && RECORDING_STORAGE_TYPES.has(type);
 }
 
+/** The email-to-ticket notices about one mailbox; each carries the mailbox's `mailboxId`, its stored id. */
+export const MAILBOX_NOTIFICATION_TYPES = {
+  notReceiving: 'MAILBOX_NOT_RECEIVING',
+  receivingAgain: 'MAILBOX_RECEIVING_AGAIN',
+  cannotSend: 'MAILBOX_CANNOT_SEND',
+} as const;
+
+const MAILBOX_TYPES: ReadonlySet<string> = new Set(Object.values(MAILBOX_NOTIFICATION_TYPES));
+
+/** A card about one support mailbox. */
+export function isMailboxNotificationType(type: unknown): type is string {
+  return typeof type === 'string' && MAILBOX_TYPES.has(type);
+}
+
+/** Emails wait for a technician's decision on Tickets on Hold; names no entity. */
+export const HELD_EMAILS_WAITING_TYPE = 'HELD_EMAILS_WAITING';
+
 /**
  * True for any member of the family, including one this release has never heard of: the
  * family shares a prefix by backend convention, and a transition added later should still
@@ -121,6 +138,8 @@ export const NOTIFICATION_ATTR = {
   deviceId: 'deviceId',
   /** The page an announcement opens on tap: an absolute https URL of at most 1,024 characters (management-api). */
   link: 'link',
+  /** The support mailbox a mailbox card is about. */
+  mailboxId: 'mailboxId',
   /** The directory connection a rule-value card is about. */
   connectionId: 'connectionId',
   /** The directory connections a deactivated-customer card is about: a JSON list (`readConnectionIds`). */
