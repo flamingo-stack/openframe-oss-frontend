@@ -39,15 +39,15 @@ tokio = { version = "1", features = ["sync", "time", "rt", "macros"] }
 # JWT payload decode (exp claim) for the shell-owned token refresh schedule.
 base64 = "0.22"
 # Background notification plane (NATS user.<id>.notification -> OS toasts).
-# The flamingo fork adds auth_url_callback — async-nats re-invokes it on every
-# reconnect so the expiring bearer riding on the WS URL can be re-supplied.
+# The flamingo fork adds websocket_headers_callback, which puts the current bearer
+# on every WS handshake, and auth_url_callback, re-invoked after a rejected one.
 async-nats = { git = "https://github.com/flamingo-stack/nats.rs.git", branch = "main", version = "0.53.1", features = ["websockets"] }
 futures = "0.3"
 rand = "0.8"
 percent-encoding = "2"
 uuid = { version = "1", features = ["v4"] }
 # OS notifications and NATS connect helpers, shared with the chat app.
-openframe-common = { git = "https://github.com/flamingo-stack/openframe-oss-lib.git", tag = "v0.0.67", features = ["notify", "connect"] }
+openframe-common = { git = "https://github.com/flamingo-stack/openframe-oss-lib.git", rev = "2c9404b3c1cd434efcdfd6f49ac135800026f97d", features = ["notify", "connect"] }
 
 # The two things a toast button needs that protocol activation cannot give it —
 # an in-process call and the inline reply text — arrive through a COM activator

@@ -1,10 +1,10 @@
 // NATS-over-WebSocket connection lifecycle for the shell's background
-// notification plane. The gateway's WS endpoint takes the bearer on the
-// connect URL (`?authorization=`), so the connection expires with the token:
-// the flamingo async-nats fork's `auth_url_callback` re-asks us for a fresh URL
-// whenever the server rejects the current one, which is where the shell-owned
-// token refresh plugs in. Ported from openframe-chat's
-// nats_bridge/connection.rs.
+// notification plane. The gateway's WS endpoint takes the bearer in the
+// upgrade's `Authorization` header, which the flamingo async-nats fork's
+// `websocket_headers_callback` reads fresh on every handshake; its
+// `auth_url_callback`, re-asked whenever the server rejects the bearer, is
+// where the backoff and the parking while signed out plug in. Ported from
+// openframe-chat's nats_bridge/connection.rs.
 //
 // async-nats replays plain SUBs across reconnects by itself; the Connected
 // handler still runs `ensure_subscription` on every connect so a change of
@@ -14,9 +14,9 @@ use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
-use async_nats::{Client, Event};
+use async_nats::{http::HeaderMap, Client, Event};
 use openframe_common::connect::{
-    backoff_ms, build_connect_url, mask_connect_url, mask_token, reconnect_delay,
+    auth_headers, backoff_ms, build_connect_url, mask_token, reconnect_delay,
 };
 use tauri::{AppHandle, Manager};
 use tokio::sync::RwLock;
@@ -25,8 +25,8 @@ use crate::{load_config, notifications, tenant_host, tokens};
 
 /// NATS client name, as it shows up server-side.
 const CLIENT_NAME: &str = "openframe-console";
-/// NATS-protocol-level credentials — the real auth is the URL bearer, which
-/// the gateway validates at upgrade time.
+/// NATS-protocol-level credentials — the real auth is the bearer in the
+/// upgrade's `Authorization` header, which the gateway validates.
 const NATS_USER: &str = "machine";
 const NATS_PASS: &str = "";
 
@@ -87,7 +87,7 @@ async fn read_server_url(app: &AppHandle) -> Option<String> {
     tenant_host(&load_config(app))
 }
 
-/// Bearer for the `?authorization=` query param. None = not signed in yet.
+/// Bearer for the upgrade's `Authorization` header. None = not signed in yet.
 ///
 /// Reads what is stored and asks for a rotation in the background rather than
 /// awaiting one. Awaiting it put a token rotation inside this reconnect loop,
@@ -207,10 +207,9 @@ async fn run(connector: Arc<Connector>) {
             }
         };
 
-        let connect_url = build_connect_url(&server_url, &token);
+        let connect_url = build_connect_url(&server_url);
         log::info!(
-            "[nats] initial connect: url={} token={}",
-            mask_connect_url(&connect_url),
+            "[nats] initial connect: url={connect_url} token={}",
             mask_token(&token)
         );
 
@@ -218,6 +217,7 @@ async fn run(connector: Arc<Connector>) {
         let delay_connector = connector.clone();
         let event_connector = connector.clone();
         let auth_connector = connector.clone();
+        let headers_connector = connector.clone();
 
         let connect_options = async_nats::ConnectOptions::new()
             .name(CLIENT_NAME)
@@ -248,6 +248,20 @@ async fn run(connector: Arc<Connector>) {
                             "auth refresh task failed: {join_err}"
                         )))
                     })
+                }
+            })
+            // No header rather than Err: an Err never reaches auth_url_callback, a gateway 401 can.
+            .websocket_headers_callback(move || {
+                let connector = headers_connector.clone();
+                async move {
+                    // A replaced connection's last dial goes to the previous tenant's gateway.
+                    if superseded(&connector.generation, generation) {
+                        return Ok(HeaderMap::new());
+                    }
+                    Ok(read_token(&connector.app)
+                        .await
+                        .map(|token| auth_headers(&token))
+                        .unwrap_or_default())
                 }
             });
 
@@ -286,8 +300,8 @@ async fn run(connector: Arc<Connector>) {
 /// `handle_auth_error`, i.e. on an AuthorizationViolation — so every invocation
 /// does mean the server rejected the previous token, and from the second
 /// consecutive one on we back off: a revoked token must not re-dial with full
-/// TLS+WS handshakes every ~200ms forever. Asks for the token at the moment
-/// async-nats needs it, so the reconnect uses the freshest rotation.
+/// TLS+WS handshakes every ~200ms forever. The URL carries no token: the
+/// handshake's header callback reads the freshest rotation when it dials.
 async fn rebuild_connect_url(
     connector: &Arc<Connector>,
     generation: u64,
@@ -311,10 +325,10 @@ async fn rebuild_connect_url(
     let url = match credentials(&connector.app).await {
         (Some(url), Some(token)) => {
             log::info!(
-                "[nats] auth_url_callback: supplying token for (re)connect ({})",
+                "[nats] auth_url_callback: credentials present, reconnecting with a fresh token ({})",
                 mask_token(&token)
             );
-            build_connect_url(&url, &token)
+            build_connect_url(&url)
         }
         _ => park_until_credentials(connector, generation).await,
     };
@@ -348,10 +362,10 @@ async fn park_until_credentials(connector: &Arc<Connector>, generation: u64) -> 
         if superseded(&connector.generation, generation) {
             return park_superseded().await;
         }
-        if let (Some(url), Some(token)) = credentials(&connector.app).await {
+        if let (Some(url), Some(_)) = credentials(&connector.app).await {
             log::info!("[nats] credentials are back — resuming the reconnect loop");
             connector.auth_failures.store(0, Ordering::Relaxed);
-            return build_connect_url(&url, &token);
+            return build_connect_url(&url);
         }
     }
 }
