@@ -5,7 +5,7 @@ import { PlusCircleIcon, TrashIcon } from '@flamingo-stack/openframe-frontend-co
 import { Button, Input, Label } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { type Control, Controller, useFieldArray, useWatch } from 'react-hook-form';
-import { blockListDuplicates, isDuplicateMessage } from '../../utils/block-list-rows';
+import { blockListDuplicates, blockListRowMessage } from '../../utils/block-list-rows';
 import { BlockListHeading } from '../block-list/block-list-heading';
 import type { MailboxSettingsFormData } from './mailbox-defaults';
 
@@ -36,10 +36,7 @@ export function BlockListFields({ control, disabled = false }: BlockListFieldsPr
               name={`blockList.${index}.value`}
               control={control}
               render={({ field, fieldState: { error } }) => {
-                // A duplicate mark the last Save left is read live instead: the rows may no longer repeat.
-                const message = isDuplicateMessage(error?.message)
-                  ? duplicates.get(index)
-                  : (error?.message ?? duplicates.get(index));
+                const message = blockListRowMessage(error, duplicates.get(index));
                 return (
                   // The message hangs below its field (FieldWrapper): a row that has one keeps clear of the next row.
                   <div

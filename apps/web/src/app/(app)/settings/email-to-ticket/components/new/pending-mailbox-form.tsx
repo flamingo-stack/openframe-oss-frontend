@@ -15,7 +15,7 @@ import type { pendingMailboxFormProviderMutation as ProviderMutationType } from 
 import { MailboxProvider } from '@/generated/schema-enums';
 import { knownValue } from '@/lib/exhaustive-map';
 import { routes } from '@/lib/routes';
-import { blockListRowOfField, blockListValues } from '../../utils/block-list-rows';
+import { blockListRowOfField, blockListValues, SERVER_REFUSAL } from '../../utils/block-list-rows';
 import { mailboxRequestErrorMessage, mailboxUserErrorField, mailboxUserErrorMessage } from '../../utils/mailbox-errors';
 import { DisconnectMailboxDialog } from '../details/disconnect-mailbox-dialog';
 import { BlockListFields } from '../form/block-list-fields';
@@ -138,7 +138,8 @@ export function PendingMailboxForm({ mailbox, onLeavingChange }: PendingMailboxF
           const message = mailboxUserErrorMessage(refusal);
           // A refused Block list value (`blockList.<i>`) is marked on its row as well.
           const row = blockListRowOfField(values.blockList, mailboxUserErrorField(refusal));
-          if (row != null) form.setError(`blockList.${row}.value`, { message }, { shouldFocus: true });
+          if (row != null)
+            form.setError(`blockList.${row}.value`, { type: SERVER_REFUSAL, message }, { shouldFocus: true });
           fail(message);
           return;
         }
