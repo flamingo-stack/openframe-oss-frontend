@@ -22,6 +22,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { DEVICE_PICKER_TABLE_KEY, DevicePicker } from '@/app/components/shared/device-selector/device-picker';
+import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { safeBackOrReplace, useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import type { Device } from '../../../devices/types/device.types';
@@ -76,6 +77,11 @@ const getDeviceKey = (d: Device) => {
   const id = getFleetHostId(d);
   return id !== undefined ? String(id) : undefined;
 };
+
+/** The page's frame, its failed state's too. */
+const PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
+
+const QUERIES_LIST = routes.monitoring.root({ tab: 'queries' });
 
 export function EditQueryPage({ queryId }: EditQueryPageProps) {
   const router = useRouter();
@@ -176,7 +182,7 @@ export function EditQueryPage({ queryId }: EditQueryPageProps) {
   }
 
   const queryRoute = isExistingQuery && numericId ? routes.monitoring.query(numericId) : null;
-  const handleBack = useSafeBack(queryRoute ?? routes.monitoring.root({ tab: 'queries' }));
+  const handleBack = useSafeBack(queryRoute ?? QUERIES_LIST);
   useEditRecordColumnParents(queryRoute, queryDetails, isLoadingQuery);
 
   const onSubmit = useCallback(
@@ -211,7 +217,7 @@ export function EditQueryPage({ queryId }: EditQueryPageProps) {
             } catch {
               // Query created but hosts failed — error toast shown by mutation hook
             }
-            router.replace(routes.monitoring.root({ tab: 'queries' }));
+            router.replace(QUERIES_LIST);
           },
         });
       }
@@ -244,12 +250,21 @@ export function EditQueryPage({ queryId }: EditQueryPageProps) {
     [handleSubmit, onSubmit, onFormError, isSaving, hasName, hasQuery],
   );
 
+  // A query that could not be read: the error under the page's title, so the header keeps its section and crumb.
   if (queryError && isExistingQuery) {
-    return <LoadError message={`Error loading query: ${queryError}`} />;
+    return (
+      <PageLoadFailure title="Edit Query" listHref={QUERIES_LIST} className={PAGE_CLASS}>
+        <LoadError message={`Error loading query: ${queryError}`} />
+      </PageLoadFailure>
+    );
   }
 
   if (isExistingQuery && !queryDetails && !isLoadingQuery) {
-    return <NotFoundError message="Query not found" />;
+    return (
+      <PageLoadFailure title="Edit Query" listHref={QUERIES_LIST} className={PAGE_CLASS}>
+        <NotFoundError message="Query not found" />
+      </PageLoadFailure>
+    );
   }
 
   // While the record loads the form draws itself empty in a loading scope: each part its own skeleton.
@@ -264,7 +279,7 @@ export function EditQueryPage({ queryId }: EditQueryPageProps) {
         }}
         actions={actions}
         actionsVariant="primary-buttons"
-        className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
+        className={PAGE_CLASS}
       >
         <div className="space-y-6 content-md:space-y-8">
           {/* Name & Frequency */}

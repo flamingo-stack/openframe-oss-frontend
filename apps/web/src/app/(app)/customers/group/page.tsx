@@ -20,7 +20,12 @@ export default function CustomerGroupPage() {
     return null;
   }
   return (
-    <TenantPageShell title={GROUP_DETAIL_TITLE} errorMessage="Couldn't load this group." resetKey={id}>
+    <TenantPageShell
+      title={GROUP_DETAIL_TITLE}
+      errorMessage="Couldn't load this group."
+      resetKey={id}
+      listHref={groupPageBackRoute(customerId)}
+    >
       {/* The members are one section of the group's page: in the grid layout the page scrolls, not the table. */}
       <TableLayoutScope>
         {/* Keyed by id: the router reuses this segment when only `?id=` changes (a subgroup opening). */}

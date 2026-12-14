@@ -24,6 +24,7 @@ import { formatRelativeTime } from '@flamingo-stack/openframe-frontend-core/util
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AttentionAlert } from '@/app/components/shared/attention-alert';
+import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import { useTrackOpenView } from '../../mingo/context/use-track-open-view';
@@ -84,6 +85,9 @@ interface DeviceDetailsViewProps {
 }
 
 const DEFAULT_DEVICE_TAB = 'overview';
+
+/** The page's frame, its failed state's too. */
+const PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
 
 export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
   const router = useRouter();
@@ -211,12 +215,21 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
     router.push(`${window.location.pathname}?${params.toString()}`);
   };
 
+  // A device that could not be read: the error under the page's title, so the header keeps its section and crumb.
   if (!isLoading && error) {
-    return <LoadError message={`Error loading device: ${error}`} />;
+    return (
+      <PageLoadFailure title="Device" listHref={routes.devices.list} className={PAGE_CLASS}>
+        <LoadError message={`Error loading device: ${error}`} />
+      </PageLoadFailure>
+    );
   }
 
   if (!isLoading && !normalizedDevice) {
-    return <NotFoundError message="Device not found" />;
+    return (
+      <PageLoadFailure title="Device" listHref={routes.devices.list} className={PAGE_CLASS}>
+        <NotFoundError message="Device not found" />
+      </PageLoadFailure>
+    );
   }
 
   // Top-level header buttons reuse the shared menu items registry — only the
@@ -259,7 +272,7 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
         loadingActions={isLoading}
         actionsVariant="menu-primary"
         titleAdornment={<DeviceStatusAdornment device={normalizedDevice ?? null} tag={headerStatus.tag} />}
-        className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
+        className={PAGE_CLASS}
       >
         {/* An OS below Fleet's minimum: Fleet will never deploy here, so say why instead of "still connecting". The
           versions come from the backend's report (Machine.unsupportedTools). An optional part, like the strip below. */}
