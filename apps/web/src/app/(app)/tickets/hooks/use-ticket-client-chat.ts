@@ -6,8 +6,9 @@
  *
  *   transport  the JetStream live tail of the dialog's `message` subject (it replays a gap and drops a redelivery
  *              itself), and the ai-agent's send / approve / reject commands; with email-to-ticket a send goes by email
- *              while the composer is on it, a refused message is taken back (`sendRefused`), and a stored one is read
- *              back from history, so its bubble becomes the email it is;
+ *              while the composer is on it, a refused message is taken back (`sendRefused`), a failed send leaves no
+ *              turn, only a toast (`sendFailureText`), and a stored one is read back from history, so its bubble
+ *              becomes the email it is;
  *   history    the dialog's persisted client-chat pages, read with the lib's GraphQL document, and read again when an
  *              email arrives live (`useLiveEmailReread`);
  *   store      `ticketChatStore`, the client side of the dialog's two sides;
@@ -33,7 +34,7 @@ import {
 } from '@/app/(app)/settings/ai-settings/hooks/use-supported-models';
 import type { AiModel } from '@/app/hooks/use-ai-model';
 import { DISPLAY_APPROVAL_TYPES } from '@/lib/chat-approval-tiers';
-import { isSendMessageRefusal, sendMessageRefusalToast } from '@/lib/chat-message-limit';
+import { isSendMessageRefusal, SEND_UNKNOWN_OUTCOME_TOAST, sendMessageRefusalToast } from '@/lib/chat-message-limit';
 import { featureFlags, waitForFeatureFlags } from '@/lib/feature-flags';
 import { useNatsAppConfig } from '@/lib/nats/nats-app-config';
 import { useAuthStore } from '@/stores';
@@ -145,9 +146,14 @@ export function useTicketClientChat({
           await ticketService.sendMessage(options.dialogId, text.trim(), CHAT_TYPE.CLIENT);
         } catch (error) {
           // The ai-agent refused the message's input (over the limit): nothing was stored. The engine takes the bubble
-          // back (`sendRefused`) and the composer gets the draft back; the toast says why, never the raw path.
+          // back (`sendRefused`) and the composer gets the draft back; the toast says why, never the raw path. A
+          // refusal of the email side is said by the email side. Any other failure (no answer, a dropped connection)
+          // may have stored the message: its bubble stays, and the toast says to look before sending it again, as the
+          // remote desktop chat does.
+          const failure = side.enabled ? replies.chatSendFailure(side.ticketId, error) : error;
           if (isSendMessageRefusal(error)) toast(sendMessageRefusalToast(error));
-          throw side.enabled ? replies.chatSendFailure(side.ticketId, error) : error;
+          else if (!isTicketSendRefusal(failure)) toast(SEND_UNKNOWN_OUTCOME_TOAST);
+          throw failure;
         }
         return true;
       },
@@ -190,6 +196,10 @@ export function useTicketClientChat({
       // A message the server refused (by email, by chat that cannot reach the requester, or its input over the limit)
       // stored nothing: its bubble is taken back (the toast says why).
       sendRefused: isTicketSendRefusal,
+      // A failed send leaves no turn in the thread: the toast says what happened, by chat or by email (a refusal, or
+      // no answer). The engine's default drew the raw error (`NetworkError when attempting to fetch resource.`) as a
+      // turn of the assistant, even in a direct chat.
+      sendFailureText: () => null,
       historyModelLabel,
       modelProvider: baselineModel?.provider ?? null,
       modelLabel: baselineModel?.displayName ?? null,

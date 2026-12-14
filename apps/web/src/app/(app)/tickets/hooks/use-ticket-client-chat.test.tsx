@@ -54,6 +54,12 @@ let container: HTMLDivElement;
 let root: Root;
 const onTicketChanged = vi.fn();
 
+const UNKNOWN_OUTCOME = {
+  title: 'The message may have been sent',
+  description: 'No answer came back. Check the chat before sending it again.',
+  variant: 'destructive',
+};
+
 const EMAIL_ROUTE = { mailboxId: 'mailbox-2' };
 const SENDING_ENVELOPE = {
   direction: 'OUTBOUND' as const,
@@ -270,8 +276,62 @@ describe('useTicketClientChat: the engine config', () => {
       const timeout = new Error('Request timed out after 30000ms');
       service.sendMessage.mockRejectedValueOnce(timeout);
       await expect(liveTail().publish('hello', { dialogId: 'dialog-1' })).rejects.toBe(timeout);
-      expect(toast).not.toHaveBeenCalled();
+      expect(toast).toHaveBeenCalledTimes(1);
+      expect(toast).toHaveBeenCalledWith(UNKNOWN_OUTCOME);
       expect(config().sendRefused?.(timeout)).toBe(false);
+    });
+  });
+
+  describe('a send that got no answer', () => {
+    // What Firefox throws for a dropped connection (QA 17tkuw6eaad); Chrome says `Failed to fetch`.
+    const dropped = new TypeError('NetworkError when attempting to fetch resource.');
+
+    it('leaves no turn in the thread, by chat or by email: the toast says what happened', () => {
+      render('dialog-1');
+      expect(config().sendFailureText?.(dropped)).toBeNull();
+      expect(config().sendFailureText?.(new Error('Internal Server Error'))).toBeNull();
+      render('dialog-1', true, true, true);
+      expect(config().sendFailureText?.(dropped)).toBeNull();
+    });
+
+    it('keeps its bubble, and the toast says it may have been sent, never the raw browser error', async () => {
+      render('dialog-1');
+      service.sendMessage.mockRejectedValueOnce(dropped);
+      await expect(liveTail().publish('hello', { dialogId: 'dialog-1' })).rejects.toBe(dropped);
+      expect(toast).toHaveBeenCalledTimes(1);
+      expect(toast).toHaveBeenCalledWith(UNKNOWN_OUTCOME);
+      expect(JSON.stringify(toast.mock.calls)).not.toMatch(/NetworkError/i);
+      expect(config().sendRefused?.(dropped)).toBe(false);
+    });
+
+    it('is said once on an email-to-ticket chat, where the email side hands it back as it came', async () => {
+      render('dialog-1', true, true, false);
+      service.sendMessage.mockRejectedValueOnce(dropped);
+      chatSendFailure.mockReturnValueOnce(dropped);
+      await expect(liveTail().publish('hello', { dialogId: 'dialog-1' })).rejects.toBe(dropped);
+      expect(chatSendFailure).toHaveBeenCalledWith('ticket-1', dropped);
+      expect(toast).toHaveBeenCalledTimes(1);
+      expect(toast).toHaveBeenCalledWith(UNKNOWN_OUTCOME);
+    });
+
+    it('is not said for a chat message the email side turned into a refusal: that side says it', async () => {
+      const failed = new MingoUserError([
+        { code: 'EMAIL_REPLY_CHAT_NOT_AVAILABLE', message: 'Chat is not available.' },
+      ]);
+      const refusal = new EmailReplyRefusedError(failed.errors);
+      render('dialog-1', true, true, false);
+      service.sendMessage.mockRejectedValueOnce(failed);
+      chatSendFailure.mockReturnValueOnce(refusal);
+      await expect(liveTail().publish('hello', { dialogId: 'dialog-1' })).rejects.toBe(refusal);
+      expect(toast).not.toHaveBeenCalled();
+    });
+
+    it('by email is said by the email side alone: no second toast', async () => {
+      render('dialog-1', true, true, true);
+      publishEmail.mockRejectedValueOnce(dropped);
+      await expect(liveTail().publish('hello', { dialogId: 'dialog-1' })).rejects.toBe(dropped);
+      expect(toast).not.toHaveBeenCalled();
+      expect(service.sendMessage).not.toHaveBeenCalled();
     });
   });
 
