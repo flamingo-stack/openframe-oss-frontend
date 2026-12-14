@@ -8,16 +8,16 @@
 //!
 //! The shell holds the latest command until the page takes it, as `download_link` does with its
 //! id: the link may have started the app, or come before anyone signed in. The page takes it once
-//! Mingo can be written to, and on [`EVENT_RECEIVED`] for a link that arrives while it runs. The
+//! Mingo can be written to, and on the received event for a link that arrives while it runs. The
 //! event carries nothing.
 
-use std::sync::Mutex;
-
 #[cfg(any(target_os = "macos", target_os = "windows"))]
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Manager};
 use tauri::{State, WebviewWindow};
 
-use crate::notifications::lock;
+use crate::pending_link::PendingValue;
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+use crate::pending_link::{self, Link};
 
 /// Host and path that mark a URL on [`crate::URI_SCHEME`] as a playbook link.
 #[cfg(any(target_os = "macos", target_os = "windows", test))]
@@ -29,26 +29,19 @@ const PLAYBOOK_PATH: &str = "/playbook";
 #[cfg(any(target_os = "macos", target_os = "windows", test))]
 const MAX_COMMAND_CHARS: usize = 200;
 
-/// Consumed by `onDesktopPlaybookLink` in the frontend's native-shell.ts; a rename
-/// here silently stops the page from taking commands that arrive while it runs.
-#[cfg(any(target_os = "macos", target_os = "windows"))]
-const EVENT_RECEIVED: &str = "playbook-link:received";
-
 /// The latest command, until the page takes it.
 #[derive(Default)]
 pub(crate) struct PlaybookLinkState {
-    pending: Mutex<Option<String>>,
+    pending: PendingValue,
 }
 
-/// Whether a URL is a playbook link: our scheme and the `ai` host (compared
-/// case-insensitively, as the other hosts are).
-#[cfg(any(target_os = "macos", target_os = "windows", test))]
-fn is_playbook_link(url: &url::Url) -> bool {
-    url.scheme() == crate::URI_SCHEME
-        && url
-            .host_str()
-            .is_some_and(|host| host.eq_ignore_ascii_case(HOST))
-}
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+const LINK: Link = Link {
+    host: HOST,
+    name: "playbook-link",
+    event: "playbook-link:received",
+    value_of: command_of,
+};
 
 /// The command a playbook link carries; `None` when it is not one line that starts with a
 /// command's name.
@@ -68,25 +61,12 @@ fn command_of(url: &url::Url) -> Option<String> {
     (names_a_command && fits).then(|| command.to_string())
 }
 
-/// Take in a URL the OS delivered on our scheme. Returns `true` when it was a playbook link, usable
-/// command or not: either way the person asked for the app, and the caller brings its window up.
+/// See [`pending_link::receive`].
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 pub(crate) fn handle_url(app: &AppHandle, url: &str) -> bool {
-    let Ok(parsed) = url::Url::parse(url) else {
-        return false;
-    };
-    if !is_playbook_link(&parsed) {
-        return false;
-    }
-    match command_of(&parsed) {
-        Some(command) => {
-            log::info!("[playbook-link] command received");
-            *lock(&app.state::<PlaybookLinkState>().pending) = Some(command);
-            let _ = app.emit_to(crate::MAIN_LABEL, EVENT_RECEIVED, ());
-        }
-        None => log::info!("[playbook-link] link without a usable command, ignored"),
-    }
-    true
+    pending_link::receive(app, url, &LINK, |command| {
+        app.state::<PlaybookLinkState>().pending.hold(command)
+    })
 }
 
 /// The command a playbook link brought, once. Child windows run the same page: only the main one,
@@ -99,12 +79,13 @@ pub(crate) fn take_pending_playbook_command(
     if window.label() != crate::MAIN_LABEL {
         return None;
     }
-    lock(&state.pending).take()
+    state.pending.take()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::pending_link::is_link_to;
 
     fn parse(url: &str) -> url::Url {
         url::Url::parse(url).unwrap()
@@ -127,7 +108,7 @@ mod tests {
             ),
         ] {
             let url = parse(url);
-            assert!(is_playbook_link(&url), "{url}");
+            assert!(is_link_to(&url, HOST), "{url}");
             assert_eq!(command_of(&url).as_deref(), Some(command), "{url}");
         }
     }
@@ -148,7 +129,7 @@ mod tests {
             &long,
         ] {
             let url = parse(url);
-            assert!(is_playbook_link(&url), "{url}");
+            assert!(is_link_to(&url, HOST), "{url}");
             assert_eq!(command_of(&url), None, "{url}");
         }
     }
@@ -161,7 +142,7 @@ mod tests {
             "openframe://ai/playbook?name=%2Fa",
             "https://ai/playbook?name=%2Fa",
         ] {
-            assert!(!is_playbook_link(&parse(url)), "{url}");
+            assert!(!is_link_to(&parse(url), HOST), "{url}");
         }
     }
 }

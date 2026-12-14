@@ -106,11 +106,8 @@ export function useOpenframeChatProps({
   // The organization's own quick actions, when it wrote any; else the chat reads Mingo's from the hub, with the
   // playbooks of the page on screen.
   const { actions: ownActions, loading: ownActionsLoading } = useOwnMingoQuickActions();
-  const ownQuickActions = useMemo(() => ownActions?.map(chipOf), [ownActions]);
-  const pageQuickActions = useMemo(
-    () => profilePageQuickActions(profileQuickActionPage, ownQuickActions),
-    [profileQuickActionPage, ownQuickActions],
-  );
+  const ownQuickActions = ownActions?.map(chipOf);
+  const pageQuickActions = profilePageQuickActions(profileQuickActionPage, ownQuickActions);
 
   return {
     dialogStatusOf,

@@ -876,24 +876,29 @@ export function onDesktopUpdateError(callback: (error: DesktopUpdateError) => vo
   return listenDesktop('update:error', callback);
 }
 
+/** The value the desktop shell holds from one of the app's own links, taken once; null when there is none. */
+async function takePending(command: string): Promise<string | null> {
+  if (!isDesktopShell()) return null;
+  const invoke = tauriInvoke();
+  if (!invoke) return null;
+  try {
+    const value = await invoke(command);
+    return typeof value === 'string' ? value : null;
+  } catch (error) {
+    // The command returns an Option and cannot fail, so it never ran: a
+    // misconfigured capability. The value stays with the shell for the next take.
+    console.error(`[Native Shell] ${command} failed:`, error);
+    return null;
+  }
+}
+
 /**
  * The download id the desktop shell holds from the download page's "Open the
  * app" link, taken once: the page keeps it until signup. Resolves null when
  * there is none, and outside the desktop shell.
  */
-export async function takeDesktopDownloadId(): Promise<string | null> {
-  if (!isDesktopShell()) return null;
-  const invoke = tauriInvoke();
-  if (!invoke) return null;
-  try {
-    const id = await invoke('take_pending_download_id');
-    return typeof id === 'string' ? id : null;
-  } catch (error) {
-    // The command returns an Option and cannot fail, so it never ran: a
-    // misconfigured capability. The id stays with the shell for the next take.
-    console.error('[Native Shell] take_pending_download_id failed:', error);
-    return null;
-  }
+export function takeDesktopDownloadId(): Promise<string | null> {
+  return takePending('take_pending_download_id');
 }
 
 /**
@@ -909,18 +914,8 @@ export function onDesktopDownloadLink(callback: () => void): Promise<boolean> {
  * taken once: the page writes it in Mingo's message box and the person sends it. The shell has already refused
  * anything that is not one command. Resolves null when there is none, and outside the desktop shell.
  */
-export async function takeDesktopPlaybookCommand(): Promise<string | null> {
-  if (!isDesktopShell()) return null;
-  const invoke = tauriInvoke();
-  if (!invoke) return null;
-  try {
-    const command = await invoke('take_pending_playbook_command');
-    return typeof command === 'string' ? command : null;
-  } catch (error) {
-    // The command returns an Option and cannot fail, so it never ran: a misconfigured capability.
-    console.error('[Native Shell] take_pending_playbook_command failed:', error);
-    return null;
-  }
+export function takeDesktopPlaybookCommand(): Promise<string | null> {
+  return takePending('take_pending_playbook_command');
 }
 
 /** A playbook link reached the app while this page was open. Take its command with `takeDesktopPlaybookCommand`. */

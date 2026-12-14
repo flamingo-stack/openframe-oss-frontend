@@ -10,6 +10,7 @@ mod chat_api;
 mod macos_un;
 #[cfg(target_os = "macos")]
 mod macos_wake;
+mod pending_link;
 mod playbook_link;
 mod nats;
 #[cfg(any(target_os = "macos", target_os = "windows"))]

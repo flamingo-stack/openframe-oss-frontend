@@ -7,6 +7,13 @@ import type { DialogIntent } from '@/app/(app)/tickets/constants';
 import { routes } from '@/lib/routes';
 import type { ComposerRoute } from './mingo-dock-route';
 
+/** What a message sent into a new chat carries beside its text. */
+export interface NewChatSend {
+  windowsMdmProfileXml?: string;
+  /** The playbook it starts. */
+  playbook?: PlaybookRequest;
+}
+
 /**
  * Which chat the docked composer writes into, and where the user goes when they send
  * (PLAN §3.7).
@@ -36,13 +43,6 @@ import type { ComposerRoute } from './mingo-dock-route';
  * chips, launcher prompts) need this selection-based follow anyway, and two mechanisms would navigate twice for one
  * send.
  */
-/** What a message sent into a new chat carries beside its text. */
-export interface NewChatSend {
-  windowsMdmProfileXml?: string;
-  /** The playbook it starts. */
-  playbook?: PlaybookRequest;
-}
-
 interface ComposerTargetOptions {
   route: ComposerRoute;
   state: UnifiedChatState;

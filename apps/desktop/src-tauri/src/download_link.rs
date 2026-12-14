@@ -17,43 +17,36 @@
 //!
 //! The webview keeps the id until signup (in its localStorage), so the shell only
 //! holds the latest one until the page takes it: on load, for a link that
-//! started the app, and on [`EVENT_RECEIVED`] for one that arrives while it
+//! started the app, and on the received event for one that arrives while it
 //! runs. The event carries nothing; the page takes the id through the same
 //! command either way, so a signal sent while the page was still loading costs
 //! nothing.
 
-use std::sync::Mutex;
-
 use tauri::State;
 #[cfg(any(target_os = "macos", target_os = "windows"))]
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Manager};
 
-use crate::notifications::lock;
+use crate::pending_link::PendingValue;
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+use crate::pending_link::{self, Link};
 
 /// Host that marks a URL on [`crate::URI_SCHEME`] as an "Open the app" link.
 #[cfg(any(target_os = "macos", target_os = "windows", test))]
 const HOST: &str = "download";
 
-/// Consumed by `onDesktopDownloadLink` in the frontend's native-shell.ts; a
-/// rename here silently stops the page from taking ids that arrive while it runs.
-#[cfg(any(target_os = "macos", target_os = "windows"))]
-const EVENT_RECEIVED: &str = "download-link:received";
-
 /// The latest download id, until the page takes it.
 #[derive(Default)]
 pub(crate) struct DownloadLinkState {
-    pending: Mutex<Option<String>>,
+    pending: PendingValue,
 }
 
-/// Whether a URL is an "Open the app" link: our scheme, the `download` host
-/// (compared case-insensitively, as the `auth` host is).
-#[cfg(any(target_os = "macos", target_os = "windows", test))]
-fn is_download_link(url: &url::Url) -> bool {
-    url.scheme() == crate::URI_SCHEME
-        && url
-            .host_str()
-            .is_some_and(|host| host.eq_ignore_ascii_case(HOST))
-}
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+const LINK: Link = Link {
+    host: HOST,
+    name: "download-link",
+    event: "download-link:received",
+    value_of: download_id_of,
+};
 
 /// The id an "Open the app" link carries, in the lowercase hyphenated form the
 /// gateway records; `None` when it has none or it is not a UUID.
@@ -65,38 +58,25 @@ fn download_id_of(url: &url::Url) -> Option<String> {
         .map(|id| id.hyphenated().to_string())
 }
 
-/// Take in a URL the OS delivered on our scheme. Returns `true` when it was an
-/// "Open the app" link, usable id or not: either way the person asked for the
-/// app, and the caller brings its window up.
+/// See [`pending_link::receive`].
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 pub(crate) fn handle_url(app: &AppHandle, url: &str) -> bool {
-    let Ok(parsed) = url::Url::parse(url) else {
-        return false;
-    };
-    if !is_download_link(&parsed) {
-        return false;
-    }
-    match download_id_of(&parsed) {
-        Some(id) => {
-            log::info!("[download-link] download id received");
-            *lock(&app.state::<DownloadLinkState>().pending) = Some(id);
-            let _ = app.emit_to(crate::MAIN_LABEL, EVENT_RECEIVED, ());
-        }
-        None => log::info!("[download-link] link without a usable id, ignored"),
-    }
-    true
+    pending_link::receive(app, url, &LINK, |id| {
+        app.state::<DownloadLinkState>().pending.hold(id)
+    })
 }
 
 /// The download id an "Open the app" link brought, once: the page stores it
 /// until signup.
 #[tauri::command]
 pub(crate) fn take_pending_download_id(state: State<'_, DownloadLinkState>) -> Option<String> {
-    lock(&state.pending).take()
+    state.pending.take()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::pending_link::is_link_to;
 
     fn parse(url: &str) -> url::Url {
         url::Url::parse(url).unwrap()
@@ -105,7 +85,7 @@ mod tests {
     #[test]
     fn a_download_link_carries_its_id() {
         let url = parse("openframe-console://download?id=0f8fad5b-d9cb-469f-a165-70867728950e");
-        assert!(is_download_link(&url));
+        assert!(is_link_to(&url, HOST));
         assert_eq!(
             download_id_of(&url).as_deref(),
             Some("0f8fad5b-d9cb-469f-a165-70867728950e")
@@ -137,7 +117,7 @@ mod tests {
             "openframe-console://download?download=0f8fad5b-d9cb-469f-a165-70867728950e",
         ] {
             let url = parse(url);
-            assert!(is_download_link(&url), "{url}");
+            assert!(is_link_to(&url, HOST), "{url}");
             assert_eq!(download_id_of(&url), None, "{url}");
         }
     }
@@ -145,9 +125,10 @@ mod tests {
     // `Url::parse` keeps a non-special scheme's host verbatim, like the `auth` host.
     #[test]
     fn the_host_is_matched_case_insensitively() {
-        assert!(is_download_link(&parse(
-            "openframe-console://DOWNLOAD?id=x"
-        )));
+        assert!(is_link_to(
+            &parse("openframe-console://DOWNLOAD?id=x"),
+            HOST
+        ));
     }
 
     // The two other hosts on the scheme, and the same host on another scheme, are not download links.
@@ -159,7 +140,7 @@ mod tests {
             "openframe://download?id=0f8fad5b-d9cb-469f-a165-70867728950e",
             "https://download/?id=0f8fad5b-d9cb-469f-a165-70867728950e",
         ] {
-            assert!(!is_download_link(&parse(url)), "{url}");
+            assert!(!is_link_to(&parse(url), HOST), "{url}");
         }
     }
 }
