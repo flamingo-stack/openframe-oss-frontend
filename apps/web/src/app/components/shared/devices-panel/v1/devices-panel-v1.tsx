@@ -35,6 +35,11 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { type ReactNode, useCallback, useDeferredValue, useMemo } from 'react';
 import { DeviceActionsDropdown } from '@/app/(app)/devices/components/device-actions-dropdown';
 import { DeviceFacets } from '@/app/(app)/devices/components/device-facets';
+import {
+  deviceFacetScopeFilter,
+  useDeviceFacetScope,
+  withDeviceFacetScope,
+} from '@/app/(app)/devices/hooks/use-device-facet-scope';
 import { useRefetchDeviceFilters } from '@/app/(app)/devices/hooks/use-device-filters';
 import { useOutdatedClientFacet } from '@/app/(app)/devices/hooks/use-outdated-client-facet';
 import { useRowRemoteAccessPolicies } from '@/app/(app)/devices/hooks/use-remote-access-policy';
@@ -146,6 +151,8 @@ export interface DevicesPanelPropsV1 {
 }
 
 function DevicesPanelContent({ panel: props, urlParams, pager, query }: DevicesPanelBodyProps) {
+  // Every value the list holds with nothing picked stays on offer, at zero where the picks leave it out.
+  const fleetScope = useDeviceFacetScope(deviceFacetScopeFilter(props.statusOptions, props.lockedFilters));
   const outdatedFacet = useOutdatedClientFacet(
     query.outdatedFacetFilters,
     urlParams.params.agentVersion,
@@ -172,7 +179,7 @@ function DevicesPanelContent({ panel: props, urlParams, pager, query }: DevicesP
       list={list}
       paged={paged}
       isNarrowing={query.isPending}
-      deviceFilters={deviceFilters && { ...deviceFilters, ...outdatedFacet }}
+      deviceFilters={deviceFilters && { ...withDeviceFacetScope(deviceFilters, fleetScope), ...outdatedFacet }}
     />
   );
 
