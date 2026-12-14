@@ -63,7 +63,7 @@ export function ManhattanPageHeader({
 }: ManhattanPageHeaderProps) {
   const router = useRouter();
   // The page's Back, title and levels, handed over by its title (`ColumnBackSlot` in the centre): the
-  // breadcrumbs, and the Back's own handler where the page has no title (CU-17tkuw6dnq7).
+  // breadcrumbs (CU-17tkuw6dnq7), its levels alone where it has no title: no Back anywhere (CU-17tkuw6e71m).
   const page = useColumnCrumbs();
   if (route === 'chat') return null;
   if (route === 'home') {
@@ -100,7 +100,6 @@ export function ManhattanPageHeader({
     <AppColumnHeader
       title={section?.label ?? ''}
       crumbs={crumbs}
-      back={crumbs ? null : page?.back}
       className={page ? undefined : PAGE_HEADER_WINDOW_CLASS}
       buttons={{
         layout,
