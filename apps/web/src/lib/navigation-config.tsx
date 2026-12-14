@@ -30,6 +30,7 @@ import {
 import type {
   NavigationSidebarItem,
   NavigationSidebarMatch,
+  NavigationSidebarMatchRule,
 } from '@flamingo-stack/openframe-frontend-core/types/navigation';
 import type { ComponentType } from 'react';
 import type { UnreadCountsByCategory } from '@/app/components/notifications/unread-counts-hydrator';
@@ -307,6 +308,48 @@ export function navModuleOf(pathname: string): NavModuleId | null {
     }
   }
   return found;
+}
+
+/** `/monitoring/` → `/monitoring`, the root stays `/`: the static export serves its pages with a trailing slash. */
+function withoutTrailingSlash(pathname: string): string {
+  return pathname.replace(/\/+$/, '') || '/';
+}
+
+/** Does an exact rule with a query (a `?tab=` view of one page) claim this page, as the sidebar marks it active? */
+function claimsView(
+  rule: string | NavigationSidebarMatchRule,
+  pathname: string,
+  searchParams: URLSearchParams,
+): boolean {
+  if (typeof rule === 'string' || !rule.exact || withoutTrailingSlash(rule.path) !== pathname) return false;
+  const constraints = Object.entries(rule.query ?? {});
+  return (
+    constraints.length > 0 &&
+    constraints.every(([key, expected]) => {
+      const accepted: ReadonlyArray<string | null> = Array.isArray(expected) ? expected : [expected];
+      return accepted.includes(searchParams.get(key));
+    })
+  );
+}
+
+/**
+ * The module a page belongs to with its query too: a `?tab=` view goes to the entry whose `match` claims it, as the
+ * sidebar marks it active (`/monitoring?tab=queries` → Queries, `/monitoring` with no tab → Policies, the page's
+ * default), any other page to its longest prefix ({@link navModuleOf}). The page header's first crumb, so a list and
+ * its pages carry the same one (CU-17tkuw6egng). Only exact rules count: every `?tab=` view in the table is one page's.
+ */
+export function navModuleAt(pathname: string, search: string): NavModuleId | null {
+  const path = withoutTrailingSlash(pathname);
+  const searchParams = new URLSearchParams(search);
+  for (const [id, entry] of Object.entries(NAV_MODULES) as Array<[NavModuleId, NavModule]>) {
+    if (!entry.match || typeof entry.match === 'function') continue;
+    // `Array.isArray` does not narrow a ReadonlyArray union, hence the cast.
+    const rules = (Array.isArray(entry.match) ? entry.match : [entry.match]) as ReadonlyArray<
+      string | NavigationSidebarMatchRule
+    >;
+    if (rules.some(rule => claimsView(rule, path, searchParams))) return id;
+  }
+  return navModuleOf(pathname);
 }
 
 /**
