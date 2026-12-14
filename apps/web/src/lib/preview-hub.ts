@@ -8,7 +8,8 @@
  * Its GraphQL router is shared too and composes its schema from main, so it refuses a message that names a playbook.
  * That message goes to the assistant's own endpoint on the same gateway, the one the router calls.
  */
-const TEST_ENVIRONMENT = 'tenant-5042-83.dev.openframe.build';
+/** The number after the pull request's changes with every rebuild of the environment. */
+const TEST_ENVIRONMENT = /^tenant-5042-\d+\.dev\.openframe\.build$/;
 const PREVIEW_HUB = 'https://openframe-git-feat-chat-playbooks-flamingocx.vercel.app';
 const PUBLIC_LISTS = /^\/content(\/api\/docs\/(?:commands(?:\/records)?|empty-state))\/?$/;
 const SHARED_ROUTER = '/api/router/graphql';
@@ -18,7 +19,7 @@ const namesPlaybook = (init: RequestInit | undefined) =>
   typeof init?.body === 'string' && init.body.includes('"playbook":{');
 
 export function readPlaybooksFromPreviewHub(): void {
-  if (typeof window === 'undefined' || window.location.hostname !== TEST_ENVIRONMENT) return;
+  if (typeof window === 'undefined' || !TEST_ENVIRONMENT.test(window.location.hostname)) return;
   const original = window.fetch.bind(window);
   window.fetch = (input, init) => {
     const address = input instanceof Request ? input.url : String(input);
