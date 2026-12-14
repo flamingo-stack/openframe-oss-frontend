@@ -105,17 +105,18 @@ const LINK_MATCHES = {
   [LinkMatch.HAND]: 'By hand',
 } satisfies Record<LinkMatch, string>;
 
+// Each reads after "Automatically," / "By hand,", so each brings its own preposition.
 const LINK_EVIDENCE = {
-  [LinkEvidence.VERIFIED_EMAIL]: 'verified email address',
-  [LinkEvidence.SYNC_CREATED]: 'created by the sync',
-  [LinkEvidence.TECHNICIAN_DECISION]: 'a technician’s decision',
+  [LinkEvidence.VERIFIED_EMAIL]: 'by verified email address',
+  [LinkEvidence.SYNC_CREATED]: 'when the sync created the profile',
+  [LinkEvidence.TECHNICIAN_DECISION]: 'by a technician’s decision',
 } satisfies Record<LinkEvidence, string>;
 
 /** How an account was matched to the person: "Automatically, by verified email address". */
 export function linkMatchLabel(matchedBy: string, evidence: string): string {
   const how = presentationFor(LINK_MATCHES, matchedBy) ?? matchedBy;
   const why = presentationFor(LINK_EVIDENCE, evidence) ?? evidence;
-  return `${how}, by ${why}`;
+  return `${how}, ${why}`;
 }
 
 const LINK_STATES = {

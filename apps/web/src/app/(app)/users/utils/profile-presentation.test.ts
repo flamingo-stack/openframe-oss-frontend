@@ -29,6 +29,8 @@ describe('linked accounts', () => {
   it('says how and why an account was matched', () => {
     expect(linkMatchLabel('AUTO', 'VERIFIED_EMAIL')).toBe('Automatically, by verified email address');
     expect(linkMatchLabel('HAND', 'TECHNICIAN_DECISION')).toBe('By hand, by a technician’s decision');
+    // Seen on tenant-5017-12: the sync's own links once read "Automatically, by created by the sync".
+    expect(linkMatchLabel('AUTO', 'SYNC_CREATED')).toBe('Automatically, when the sync created the profile');
   });
 
   it('counts only active and blocked links as live, so Not linked is drawn for a gone or unlinked one', () => {
