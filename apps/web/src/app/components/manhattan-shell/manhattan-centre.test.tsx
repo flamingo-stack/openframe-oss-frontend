@@ -466,6 +466,20 @@ describe('ManhattanCentre', () => {
       expect(titleCell()).toBe(sectionCell);
     });
 
+    it('a `?tab=` list carries the first crumb of its pages, not its route\'s "Monitoring" (CU-17tkuw6egng)', () => {
+      nav.pathname = '/monitoring/';
+      renderPage(undefined, { title: 'Monitoring' });
+      expect(trail()).toBe('Policies');
+      nav.search = 'tab=queries';
+      renderPage(undefined, { title: 'Monitoring' });
+      expect(trail()).toBe('Queries');
+      nav.pathname = '/monitoring/policy/';
+      nav.search = 'id=1';
+      renderPage(BACK, { title: 'Windows Firewall is on' });
+      expect(trail()).toBe('Policies / Windows Firewall is on');
+      expect(crumbLink('Policies')?.getAttribute('href')).toBe(routes.monitoring.root({ tab: 'policies' }));
+    });
+
     it('a crumb goes back to its page when it is right behind, so its filters come back', () => {
       nav.pathname = '/devices/details/remote-session/';
       historyOf('/devices/?search=hp', '/devices/details/remote-session/?id=1');

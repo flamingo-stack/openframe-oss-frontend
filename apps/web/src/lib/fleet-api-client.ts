@@ -12,6 +12,7 @@ import type {
   QueryReportResponse,
 } from '@/app/(app)/monitoring/types/queries.types';
 import { type ApiRequestOptions, type ApiResponse, apiClient } from './api-client';
+import { getFleetErrorReasons } from './handle-api-error';
 import { runtimeEnv } from './runtime-config';
 
 export interface PolicyHost {
@@ -69,7 +70,11 @@ class FleetApiClient {
   async request<T = unknown>(path: string, options: ApiRequestOptions = {}): Promise<ApiResponse<T>> {
     const fleetUrl = this.buildFleetUrl(path);
 
-    return apiClient.request<T>(fleetUrl, options);
+    const res = await apiClient.request<T>(fleetUrl, options);
+    if (res.ok) return res;
+    // apiClient reads `message`, which Fleet fills with the status alone; its reasons say what was wrong.
+    const reasons = getFleetErrorReasons(res.data);
+    return reasons ? { ...res, error: reasons } : res;
   }
 
   async get<T = unknown>(path: string, options?: ApiRequestOptions): Promise<ApiResponse<T>> {
