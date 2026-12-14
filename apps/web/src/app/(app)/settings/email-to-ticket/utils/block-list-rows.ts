@@ -27,6 +27,24 @@ export function isDuplicateMessage(message: string | undefined): boolean {
   return message != null && DUPLICATE_MESSAGES.includes(message);
 }
 
+/**
+ * The error type of a mark a save's refusal leaves on a row (`setError`). The server refuses a duplicate in the words
+ * the form's own check uses, so the type, not the text, tells the two apart (QA 17tkuw6e4jr).
+ */
+export const SERVER_REFUSAL = 'server';
+
+/**
+ * What a row says: a refusal as the server said it, until the row is edited; a duplicate mark of the last Save read from
+ * the rows as they are now (`liveDuplicate`), since they may no longer repeat; otherwise the live duplicate mark.
+ */
+export function blockListRowMessage(
+  error: { type?: string; message?: string } | undefined,
+  liveDuplicate: string | undefined,
+): string | undefined {
+  if (error?.type !== SERVER_REFUSAL && isDuplicateMessage(error?.message)) return liveDuplicate;
+  return error?.message ?? liveDuplicate;
+}
+
 /** A sender as the form compares it: without the spaces around it, in lower case. Two spellings of one sender are one
  *  entry; what else the server makes of a value (invisible characters, a non-ASCII domain), its answer says. */
 export function senderOf(value: string): string {
