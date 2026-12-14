@@ -36,12 +36,18 @@ const itemsListQuery = graphql`
   }
 `;
 
-export function MdmProfileItemsList({ query, selectedKeys, onToggle, atLimit }: ContextItemsProps) {
+export function MdmProfileItemsList({
+  query,
+  selectedKeys,
+  onToggle,
+  atLimit,
+  pageSize = MINGO_CONTEXT_PAGE_SIZE,
+}: ContextItemsProps) {
   // A profile Mingo or this tab created or removed shows in the next read.
   const changed = useListRefreshEpoch('mdmProfiles');
   const root = useLazyLoadQuery<mdmProfileItemsListQuery>(
     itemsListQuery,
-    { search: query.trim() || null, first: MINGO_CONTEXT_PAGE_SIZE },
+    { search: query.trim() || null, first: pageSize },
     { fetchPolicy: 'store-and-network', fetchKey: changed },
   );
   const { data, loadNext, hasNext, isLoadingNext } = usePaginationFragment<
@@ -60,7 +66,7 @@ export function MdmProfileItemsList({ query, selectedKeys, onToggle, atLimit }: 
       onToggle={onToggle}
       atLimit={atLimit}
       hasMore={hasNext}
-      onLoadMore={() => loadNext(MINGO_CONTEXT_PAGE_SIZE)}
+      onLoadMore={() => loadNext(pageSize)}
       loadingMore={isLoadingNext}
       emptyLabel="No configuration profiles"
     />

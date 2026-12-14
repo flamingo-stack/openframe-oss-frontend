@@ -20,6 +20,8 @@ export interface ContextItemsProps {
   selectedKeys: Set<string>;
   onToggle: (item: ChatContextItem) => void;
   atLimit: boolean;
+  /** How many items to read at once: a form's field asks for more than the picker's page. */
+  pageSize?: number;
 }
 
 /**

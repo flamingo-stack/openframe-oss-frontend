@@ -46,12 +46,13 @@ interface TicketsData {
 async function fetchTicketsPage(
   query: string,
   cursor: string | null,
+  pageSize: number,
 ): Promise<{ items: ChatContextItem[]; nextCursor: string | null }> {
   const res = await apiClient.post<GraphQlEnvelope<TicketsData>>('/chat/graphql', {
     query: TICKETS_QUERY,
     variables: {
       search: query || undefined,
-      first: MINGO_CONTEXT_PAGE_SIZE,
+      first: pageSize,
       after: cursor ?? undefined,
     },
   });
@@ -71,10 +72,16 @@ async function fetchTicketsPage(
   return { items, nextCursor: conn?.pageInfo?.hasNextPage ? (conn.pageInfo.endCursor ?? null) : null };
 }
 
-export function TicketItems({ query, selectedKeys, onToggle, atLimit }: ContextItemsProps) {
+export function TicketItems({
+  query,
+  selectedKeys,
+  onToggle,
+  atLimit,
+  pageSize = MINGO_CONTEXT_PAGE_SIZE,
+}: ContextItemsProps) {
   const q = useSuspenseInfiniteQuery({
-    queryKey: ['mingo-context', 'tickets', query],
-    queryFn: ({ pageParam }) => fetchTicketsPage(query, pageParam),
+    queryKey: ['mingo-context', 'tickets', query, pageSize],
+    queryFn: ({ pageParam }) => fetchTicketsPage(query, pageParam, pageSize),
     initialPageParam: null as string | null,
     getNextPageParam: last => last.nextCursor,
     staleTime: 30 * 1000,
@@ -107,13 +114,19 @@ async function fetchPolicies(query: string): Promise<ChatContextItem[]> {
   }));
 }
 
-export function PolicyItems({ query, selectedKeys, onToggle, atLimit }: ContextItemsProps) {
+export function PolicyItems({
+  query,
+  selectedKeys,
+  onToggle,
+  atLimit,
+  pageSize = MINGO_CONTEXT_PAGE_SIZE,
+}: ContextItemsProps) {
   const { data } = useSuspenseQuery({
     queryKey: ['mingo-context', 'policies', query],
     queryFn: () => fetchPolicies(query),
     staleTime: 30 * 1000,
   });
-  const { items, hasMore, loadMore } = useClientPaging(data);
+  const { items, hasMore, loadMore } = useClientPaging(data, pageSize);
   return (
     <ContextItemsList
       items={items}
@@ -129,8 +142,12 @@ export function PolicyItems({ query, selectedKeys, onToggle, atLimit }: ContextI
 
 // ───────────────────────────── Query ────────────────────────────────────────
 
-async function fetchQueriesPage(query: string, page: number): Promise<{ items: ChatContextItem[]; hasMore: boolean }> {
-  const res = await fleetApiClient.getQueries({ ...(query ? { query } : {}), page, per_page: MINGO_CONTEXT_PAGE_SIZE });
+async function fetchQueriesPage(
+  query: string,
+  page: number,
+  pageSize: number,
+): Promise<{ items: ChatContextItem[]; hasMore: boolean }> {
+  const res = await fleetApiClient.getQueries({ ...(query ? { query } : {}), page, per_page: pageSize });
   if (!res.ok) throw new Error(res.error || 'Failed to load queries');
   const items = (res.data?.queries ?? []).map(q => ({
     type: OPENFRAME_RECORD_KIND.QUERY,
@@ -138,13 +155,19 @@ async function fetchQueriesPage(query: string, page: number): Promise<{ items: C
     label: q.name || String(q.id),
     description: q.description || undefined,
   }));
-  return { items, hasMore: items.length === MINGO_CONTEXT_PAGE_SIZE };
+  return { items, hasMore: items.length === pageSize };
 }
 
-export function QueryItems({ query, selectedKeys, onToggle, atLimit }: ContextItemsProps) {
+export function QueryItems({
+  query,
+  selectedKeys,
+  onToggle,
+  atLimit,
+  pageSize = MINGO_CONTEXT_PAGE_SIZE,
+}: ContextItemsProps) {
   const q = useSuspenseInfiniteQuery({
-    queryKey: ['mingo-context', 'queries', query],
-    queryFn: ({ pageParam }) => fetchQueriesPage(query, pageParam),
+    queryKey: ['mingo-context', 'queries', query, pageSize],
+    queryFn: ({ pageParam }) => fetchQueriesPage(query, pageParam, pageSize),
     initialPageParam: 0,
     getNextPageParam: (last, all) => (last.hasMore ? all.length : undefined),
     staleTime: 30 * 1000,
