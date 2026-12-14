@@ -65,7 +65,7 @@ function DetailsQuery({ id }: { id: string }) {
 }
 
 /** `memo`'d: `TabNavigation` defers the body, so one switch runs the render prop twice. */
-const DetailsTabBody = memo(function DetailsTabBodyImpl({ id, loading = false }: IslandProps) {
+export const DetailsTabBody = memo(function DetailsTabBodyImpl({ id, loading = false }: IslandProps) {
   return (
     <LoadingSuspense live label="Loading user details" gated={loading}>
       <DetailsReader id={id} />
@@ -100,6 +100,8 @@ const USER_TAB_ERRORS: Record<UserDetailTab, string> = {
   devices: "Couldn't load this user's devices.",
   'user-groups': "Couldn't load this user's groups.",
   licences: "Couldn't load this user's licences.",
+  overview: "Couldn't load this user's overview.",
+  accounts: "Couldn't load this user's accounts.",
 };
 
 const userTabError = (tabId: string) => USER_TAB_ERRORS[tabId as UserDetailTab] ?? USER_TAB_ERRORS.details;

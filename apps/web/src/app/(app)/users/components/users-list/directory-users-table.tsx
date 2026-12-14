@@ -47,13 +47,21 @@ import {
   CustomerCell,
   CustomerGridCell,
   FirstPlusCountCell,
+  PhoneCell,
+  PhoneGridCell,
   StatusCell,
   StatusGridCell,
   UserCell,
   UserGridCell,
   type UserRow,
 } from './user-row-cells';
-import { CUSTOMER_USER_COLUMNS, USER_COLUMNS, USERS_PAGE_SIZE } from './users-columns';
+import {
+  CUSTOMER_PHONE_COLUMN,
+  CUSTOMER_USER_COLUMNS,
+  PHONE_COLUMN,
+  USER_COLUMNS,
+  USERS_PAGE_SIZE,
+} from './users-columns';
 import type { UserSelections } from './users-filter';
 
 /**
@@ -168,14 +176,30 @@ function toUserRow(node: PersonNode): UserRow {
   };
 }
 
+/** Phone, on the profiles list only (`client-identity`, CONTRACT.md 0.12 §2). */
+function phoneColumn(customerScoped: boolean): ColumnDef<UserRow> {
+  const layout = customerScoped ? CUSTOMER_PHONE_COLUMN : PHONE_COLUMN;
+  return {
+    id: layout.id,
+    header: layout.header,
+    cell: ({ row }: { row: Row<UserRow> }) => <PhoneCell row={row.original} />,
+    enableSorting: false,
+    size: 200,
+    meta: liveColumnMeta(layout, {
+      gridCell: ({ row }: { row: Row<UserRow> }) => <PhoneGridCell row={row.original} />,
+    }),
+  };
+}
+
 /**
  * The columns. The global page (Figma 733:99047) names the customer and narrows by it; a customer's Users tab
- * (733:98943) is already one customer, so it shows the licences instead and narrows by them.
+ * (733:98943) is already one customer, so it shows the licences instead and narrows by them. The profiles list
+ * (`withPhone`) adds Phone after Status.
  *
  * Each data column also states what the grid layout reads: a `size` (its designed width) and a one-line `gridCell`
  * where the card cell has a second line. A column without a `gridCell` is one line already.
  */
-function buildColumns(options: UserFilterOptions, customerScoped: boolean): ColumnDef<UserRow>[] {
+function buildColumns(options: UserFilterOptions, customerScoped: boolean, withPhone = false): ColumnDef<UserRow>[] {
   const layout = customerScoped ? CUSTOMER_USER_COLUMNS : USER_COLUMNS;
   return [
     {
@@ -226,6 +250,7 @@ function buildColumns(options: UserFilterOptions, customerScoped: boolean): Colu
         gridCell: ({ row }: { row: Row<UserRow> }) => <StatusGridCell row={row.original} />,
       }),
     },
+    ...(withPhone ? [phoneColumn(customerScoped)] : []),
     ...(customerScoped
       ? [
           {
@@ -267,8 +292,14 @@ function filterGroups(options: UserFilterOptions, customerScoped: boolean): Filt
 const getRowId = (row: UserRow) => row.id;
 const rowHref = (row: UserRow) => row.href ?? null;
 
-/** The viewer's saved column layout, one per column set: the global list and a customer's tab draw different columns. */
-const settingsKey = (customerScoped: boolean) => (customerScoped ? 'customer-users' : 'directory-users');
+/**
+ * The viewer's saved column layout, one per column set: the global list and a customer's tab draw different columns,
+ * and the profiles list adds Phone to each.
+ */
+function settingsKey(customerScoped: boolean, profiles: boolean): string {
+  if (profiles) return customerScoped ? 'customer-profiles' : 'profiles';
+  return customerScoped ? 'customer-users' : 'directory-users';
+}
 
 interface DirectoryUsersTableProps {
   /** The customer whose users these are (its Users tab); absent on the global Users page. */
@@ -366,7 +397,24 @@ function DirectoryUsersTableQuery({ position, ...props }: DirectoryUsersTablePro
   );
 }
 
-interface UsersRowsProps extends Omit<DirectoryUsersTableProps, 'position'> {
+export interface UsersRowsProps {
+  /** The customer whose users these are (its Users tab); absent on the global Users page. */
+  organizationId?: string;
+  /** The funnels' narrowing as the query sends it: null when nothing is ticked. */
+  backendFilters: object | null;
+  /** Deferred — the URL's search. */
+  debouncedSearch: string;
+  /** Live funnel selection — what the headers draw as ticked. */
+  selections: UserSelections;
+  onSelectionsChange: (next: UserSelections) => void;
+  /** A refetch is in flight and the rows on screen are the previous result. */
+  isPending: boolean;
+  /** No user at all (not a search or funnel miss) — the view drops its toolbar. */
+  onEmptyChange: (isEmpty: boolean) => void;
+  stickyHeaderOffset: string;
+  filtersWindow: { open: boolean; onClose: () => void };
+  /** The profiles list (`client-identity`): the Phone column and its own saved layout. */
+  profiles?: boolean;
   rows: readonly UserRow[];
   /** The server's total for the search and the funnels, not the rows on the page. */
   totalCount: number;
@@ -378,7 +426,7 @@ interface UsersRowsProps extends Omit<DirectoryUsersTableProps, 'position'> {
 }
 
 /** The table itself, from the rows it is handed: no query, so it also draws in a loading scope. */
-function UsersRows({
+export function UsersRows({
   rows,
   totalCount,
   filterOptions,
@@ -393,15 +441,16 @@ function UsersRows({
   onEmptyChange,
   stickyHeaderOffset,
   filtersWindow,
+  profiles = false,
 }: UsersRowsProps) {
   const loading = useLoadingScope();
-  const tableGrid = useTableGrid(settingsKey(!!organizationId));
+  const tableGrid = useTableGrid(settingsKey(!!organizationId, profiles));
   const { columnFilters, onColumnFiltersChange } = multiColumnFilter(selections, onSelectionsChange);
   const placeholderRows = useMemo(() => (loading ? loadingPlaceholderRows<UserRow>(USERS_PAGE_SIZE) : null), [loading]);
 
   const table = useDataTable<UserRow>({
     data: placeholderRows ?? (rows as UserRow[]),
-    columns: buildColumns(filterOptions, !!organizationId),
+    columns: buildColumns(filterOptions, !!organizationId, profiles),
     getRowId,
     enableSorting: false,
     state: { columnFilters },

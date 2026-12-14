@@ -85,7 +85,8 @@ export const TAB_IDS = {
   notifications: ['history'],
   incidents: ['current', 'snoozed', 'archived'],
   /** A directory user's page (`/users/details`). */
-  userDetails: ['details', 'devices', 'user-groups', 'licences'],
+  // `overview` and `accounts` only with `client-identity` on (a profile's page); the rest are a directory account's.
+  userDetails: ['details', 'devices', 'user-groups', 'licences', 'overview', 'accounts'],
   /** An email-to-ticket mailbox's page (`/settings/email-to-ticket/details`): its held emails, its Block list. */
   mailboxDetails: ['held', 'block-list'],
 } as const;
@@ -594,10 +595,13 @@ export const routes = {
     delete: (id: string | number) => withQuery('/cloud-tenant-management/delete', { id }),
   },
 
-  // Directory users of every connected tenant. `id` is an account id: the page shows that account's person.
+  // Directory users of every connected tenant. `id` is an account id: the page shows that account's person. With
+  // `client-identity` on, `id` is a profile id (an account id still opens that account's page), and `account` names
+  // the profile's directory account whose tabs and actions the page shows.
   users: {
     list: '/users',
-    details: (id: string | number, o?: { tab?: UserDetailTab }) => withQuery('/users/details', { id, tab: o?.tab }),
+    details: (id: string | number, o?: { tab?: UserDetailTab; account?: string }) =>
+      withQuery('/users/details', { id, tab: o?.tab, account: o?.account }),
     edit: (id: string | number) => withQuery('/users/edit', { id }),
   },
 

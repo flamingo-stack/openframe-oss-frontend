@@ -1,0 +1,236 @@
+'use client';
+
+import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
+import { providerMark } from '@flamingo-stack/openframe-frontend-core/components/features';
+import { Link01Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { Tag, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { graphql, useFragment, useLazyLoadQuery } from 'react-relay';
+import type {
+  profileAccountsTab_profile$data,
+  profileAccountsTab_profile$key,
+} from '@/__generated__/profileAccountsTab_profile.graphql';
+import type { profileAccountsTabConnectionsQuery as ConnectionsQueryType } from '@/__generated__/profileAccountsTabConnectionsQuery.graphql';
+import { EmptyState, useRetryKey } from '@/app/components/shared';
+import { InfoCell } from '@/app/components/shared/info-cell';
+import { formatDate } from '@/lib/format-date';
+import { parseInstant } from '@/lib/graphql-scalars';
+import { isLiveLink, linkMatchLabel, linkStateTag } from '../../utils/profile-presentation';
+import { DETAIL_CARD_CLASSES, DetailCell, RowDivider } from '../user-detail/detail-card';
+import { UserTabHeading } from '../user-detail/user-tab-heading';
+
+/**
+ * The person's directory accounts (CONTRACT.md 0.12 §2, "User page"; F20, F21, F138): one card per linked account with
+ * its sign-in name, the key OpenFrame stores, how it was matched, by whom and when; a "Not linked" card for each
+ * directory of the person's customers with no live link on this profile; and the empty state of a customer with no
+ * directory connected.
+ *
+ * Link on a "Not linked" card opens the join wizard, and Unlink on a linked one is a decision on Left out: each has its
+ * own frontend ticket (17tkuw6e7w1, 17tkuw6e7w0). No frame draws this tab (FE questions #2, #8, #10).
+ */
+const profileAccountsTabFragment = graphql`
+  fragment profileAccountsTab_profile on Profile {
+    customers {
+      organizationId
+    }
+    linkedAccounts {
+      id
+      system
+      connection {
+        id
+        name
+      }
+      externalKey
+      signInName
+      matchedBy
+      evidence
+      linkedAt
+      state
+      linkedBy {
+        firstName
+        lastName
+        email
+      }
+    }
+  }
+`;
+
+/**
+ * The directories of the person's customers: a connection with no live link on this profile is a "Not linked" card
+ * (the frontend derives it, CONTRACT.md 0.12 §2). A customer has one directory per provider at most, so one page
+ * holds every connection a person's customers have.
+ */
+const profileAccountsTabConnectionsQuery = graphql`
+  query profileAccountsTabConnectionsQuery($organizationIds: [ID!]) {
+    directoryConnections(filter: { organizationIds: $organizationIds }, first: 100) {
+      edges {
+        node {
+          id
+          name
+          provider
+          customers {
+            organizationId
+          }
+        }
+      }
+    }
+  }
+`;
+
+type LinkedAccount = profileAccountsTab_profile$data['linkedAccounts'][number];
+
+/** "sync" when the directory sync linked the account (CONTRACT.md 0.12 §2), the technician's name otherwise. */
+function linkedByLabel(linkedBy: LinkedAccount['linkedBy']): string {
+  if (!linkedBy) return 'Sync';
+  return [linkedBy.firstName, linkedBy.lastName].filter(Boolean).join(' ') || linkedBy.email;
+}
+
+function DirectoryTitle({ provider, name }: { provider: string; name: string | null | undefined }) {
+  const { Logo, label } = providerMark(provider);
+  return (
+    <span className="flex min-w-0 items-center gap-[var(--spacing-system-xs)]">
+      <Logo size={24} role="img" aria-label={label} />
+      <span className="truncate">{name ? `${label} · ${name}` : label}</span>
+    </span>
+  );
+}
+
+function AccountCard({
+  title,
+  tag,
+  children,
+}: {
+  title: React.ReactNode;
+  tag: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-[var(--spacing-system-xxs)]">
+      <h3 className="flex min-w-0 items-center justify-between gap-[var(--spacing-system-s)] text-ods-text-secondary text-h5">
+        {title}
+        {tag}
+      </h3>
+      <div className={DETAIL_CARD_CLASSES}>{children}</div>
+    </section>
+  );
+}
+
+function LinkedAccountCard({ account }: { account: LinkedAccount }) {
+  const state = linkStateTag(account.state);
+  const linkedAt = parseInstant(account.linkedAt);
+  return (
+    <AccountCard
+      title={<DirectoryTitle provider={account.system} name={account.connection?.name} />}
+      tag={<Tag label={state.label} variant={state.variant} />}
+    >
+      <DetailCell>
+        <InfoCell label="Sign-in name" value={account.signInName ?? null} />
+      </DetailCell>
+      <DetailCell>
+        <InfoCell label="Stored key" value={account.externalKey} />
+      </DetailCell>
+      <RowDivider at="narrow" />
+      <DetailCell>
+        <InfoCell label="Matched" value={linkMatchLabel(account.matchedBy, account.evidence)} />
+      </DetailCell>
+      <DetailCell>
+        <InfoCell label="Linked by" value={linkedByLabel(account.linkedBy)} />
+      </DetailCell>
+      <RowDivider at="all" />
+      <DetailCell className="col-span-2 content-lg:col-span-4">
+        <InfoCell label="Linked on" value={linkedAt ? formatDate(linkedAt) : null} />
+      </DetailCell>
+    </AccountCard>
+  );
+}
+
+/**
+ * A directory of the person's customers where no account is linked to this person.
+ *
+ * TODO(17tkuw6e7w1): Link on this card opens the join wizard (FL5, D15), in the Link accounts ticket.
+ */
+function NotLinkedCard({ provider, name }: { provider: string; name: string }) {
+  return (
+    <AccountCard
+      title={<DirectoryTitle provider={provider} name={name} />}
+      tag={<Tag label="Not linked" variant="grey" />}
+    >
+      <DetailCell className="col-span-2 content-lg:col-span-4">
+        <InfoCell label="Account" value="No account in this directory is linked to this person." />
+      </DetailCell>
+    </AccountCard>
+  );
+}
+
+export function ProfileAccountsTab({ profile: profileKey }: { profile: profileAccountsTab_profile$key }) {
+  const profile = useFragment(profileAccountsTabFragment, profileKey);
+  return (
+    <div className="flex flex-col gap-[var(--spacing-system-l)]">
+      <UserTabHeading title="Accounts" />
+      <AccountsLoading profile={profile} />
+    </div>
+  );
+}
+
+/** The accounts list waits for the customer's connections (the "Not linked" rows); the heading does not. */
+function AccountsLoading({ profile }: { profile: profileAccountsTab_profile$data }) {
+  return (
+    <LoadingSuspense live label="Loading accounts">
+      <AccountsReader profile={profile} />
+    </LoadingSuspense>
+  );
+}
+
+function AccountsReader({ profile }: { profile: profileAccountsTab_profile$data }) {
+  if (useLoadingScope()) return <AccountCards profile={profile} connections={null} />;
+  return <AccountsQuery profile={profile} />;
+}
+
+function AccountsQuery({ profile }: { profile: profileAccountsTab_profile$data }) {
+  const retryKey = useRetryKey();
+  const organizationIds = profile.customers.map(customer => customer.organizationId);
+  const data = useLazyLoadQuery<ConnectionsQueryType>(
+    profileAccountsTabConnectionsQuery,
+    { organizationIds },
+    { fetchPolicy: 'store-and-network', fetchKey: retryKey },
+  );
+  // Only the connections that serve one of the person's customers, whatever else the filter lets through.
+  const connections = data.directoryConnections.edges
+    .map(edge => edge.node)
+    .filter(connection => connection.customers.some(customer => organizationIds.includes(customer.organizationId)));
+  return <AccountCards profile={profile} connections={connections} />;
+}
+
+type Connection = { readonly id: string; readonly name: string; readonly provider: string };
+
+function AccountCards({
+  profile,
+  connections,
+}: {
+  profile: profileAccountsTab_profile$data;
+  /** Null while the customers' directories are read. */
+  connections: readonly Connection[] | null;
+}) {
+  const linkedConnections = new Set(
+    profile.linkedAccounts
+      .filter(account => isLiveLink(account.state) && account.connection)
+      .map(account => account.connection?.id),
+  );
+  const notLinked = (connections ?? []).filter(connection => !linkedConnections.has(connection.id));
+
+  // F138: the person's customers have no directory connected, and nothing is linked.
+  if (connections && connections.length === 0 && profile.linkedAccounts.length === 0) {
+    return (
+      <EmptyState icon={<Link01Icon />} title="No directory connected" description="There is nothing to link here." />
+    );
+  }
+  return (
+    <div className="flex flex-col gap-[var(--spacing-system-l)]">
+      {profile.linkedAccounts.map(account => (
+        <LinkedAccountCard key={account.id} account={account} />
+      ))}
+      {notLinked.map(connection => (
+        <NotLinkedCard key={connection.id} provider={connection.provider} name={connection.name} />
+      ))}
+    </div>
+  );
+}
