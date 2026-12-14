@@ -4,9 +4,7 @@ import {
   CHAT_APPEARANCE,
   ChatAppearanceContext,
   ChatMessageList,
-  LoadError,
   ModelDisplay,
-  NotFoundError,
 } from '@flamingo-stack/openframe-frontend-core';
 import {
   type ChatMessage,
@@ -48,7 +46,6 @@ import { useClientView } from '@/app/(app)/settings/ai-settings/hooks/use-client
 import { useOrganizationClientAiConfig } from '@/app/(app)/settings/ai-settings/hooks/use-organization-ai-config';
 import { getProviderModelLabel, useSupportedModels } from '@/app/(app)/settings/ai-settings/hooks/use-supported-models';
 import { NotesSection } from '@/app/components/shared';
-import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useUserStatusMap } from '@/app/hooks/use-user-status-map';
 import { AssignedItemsView, useAssignedItems } from '@/components/assignments';
@@ -59,7 +56,6 @@ import { DISPLAY_APPROVAL_TYPES } from '@/lib/chat-approval-tiers';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { formatDateTime } from '@/lib/format-date';
 import { getFullImageUrl } from '@/lib/image-url';
-import { loadErrorProps } from '@/lib/query-state';
 import { routes } from '@/lib/routes';
 import { useAuthStore } from '@/stores';
 import { useDeviceActionsMenu } from '../../devices/hooks/use-device-actions-menu';
@@ -93,6 +89,7 @@ import { TakeOverTicketModal, type TakeOverTicketTarget } from './take-over-tick
 import { TicketAttachmentsSection } from './ticket-attachments-section';
 import { TicketComposer } from './ticket-composer';
 import { TicketDescription } from './ticket-description';
+import { TICKET_PAGE_CLASS, TicketDetailsLoadFailure } from './ticket-details-load-failure';
 import { TicketNotificationsAutoReader } from './ticket-notifications-auto-reader';
 import { TicketTagsSection } from './ticket-tags-section';
 
@@ -143,9 +140,6 @@ function withActivityTracking(
  * phone's title line holds: 29 of 50 in a measured tenant, median 21), one truncated line from `content-md` up.
  */
 const TICKET_TITLE_SKELETON_LINES = { phone: 2, md: 1, lg: 1 } as const;
-
-/** The page's frame, its failed state's too. */
-const PAGE_CLASS = 'h-[calc(100%)] px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
 
 export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
   const router = useRouter();
@@ -530,21 +524,12 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
   // Before the not-found below, and not showing `dialogError` raw: offline the
   // query PAUSES with no data, and this route answered that by telling the user
   // their ticket does not exist.
-  // A ticket that could not be read: the error under the page's title, so the header keeps its section and crumb.
   if (!loading && (dialogError || isOffline)) {
-    return (
-      <PageLoadFailure title="Ticket" listHref={routes.tickets.list} className={PAGE_CLASS}>
-        <LoadError {...loadErrorProps(isOffline, "Couldn't load this ticket.", () => refetchTicket())} />
-      </PageLoadFailure>
-    );
+    return <TicketDetailsLoadFailure reason="unreadable" isOffline={isOffline} onRetry={() => refetchTicket()} />;
   }
 
   if (!loading && !dialog) {
-    return (
-      <PageLoadFailure title="Ticket" listHref={routes.tickets.list} className={PAGE_CLASS}>
-        <NotFoundError message="Ticket not found" />
-      </PageLoadFailure>
-    );
+    return <TicketDetailsLoadFailure reason="missing" />;
   }
 
   const isResolved = dialog?.statusKind === TICKET_STATUS_KIND.RESOLVED;
@@ -890,7 +875,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
           title={dialog ? dialog.title || 'Untitled Dialog' : ''}
           titleSkeletonLines={TICKET_TITLE_SKELETON_LINES}
           backButton={{ label: 'Back', onClick: handleBackToTickets }}
-          className={PAGE_CLASS}
+          className={TICKET_PAGE_CLASS}
           actions={sidebarActions}
           actionsVariant="icon-buttons"
           contentClassName="flex min-h-0 flex-col"

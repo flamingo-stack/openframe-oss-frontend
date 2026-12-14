@@ -1,6 +1,6 @@
 'use client';
 
-import { NotFoundError, PageLayout } from '@flamingo-stack/openframe-frontend-core';
+import { PageLayout } from '@flamingo-stack/openframe-frontend-core';
 import {
   type DeviceSelectionMode,
   DeviceSelectionModeRadio,
@@ -8,7 +8,6 @@ import {
 import type { PageActionButton } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { ReactNode } from 'react';
 import { NO_ITEMS } from '@/app/components/shared';
-import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import { platformsToIds } from '../../shared/utils/script-mappers';
@@ -16,10 +15,10 @@ import type { ScheduleDevicesSettingsData } from '../types/schedule-detail.types
 import { formatScheduleStartAt, repeatToLabel } from '../utils/schedule-timing';
 import { ScheduleInfoBarFromData } from './schedule-info-bar';
 
-const PAGE_TITLE = 'Schedule Devices';
+export const SCHEDULE_DEVICES_TITLE = 'Schedule Devices';
 
-/** The page's frame, its failed state's too. */
-const PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
+/** The page's frame, its failed state's too (`ScheduleDevicesMissing`). */
+export const SCHEDULE_DEVICES_PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
 
 interface ScheduleDevicesFrameProps {
   scheduleId: string;
@@ -56,12 +55,12 @@ export function ScheduleDevicesFrame({
   const start = schedule ? formatScheduleStartAt(schedule.startAt, schedule.timeReference) : null;
   return (
     <PageLayout
-      title={PAGE_TITLE}
+      title={SCHEDULE_DEVICES_TITLE}
       backButton={{ label: 'Back', onClick: handleBack }}
       actions={actions}
       loadingActions={!schedule}
       actionsVariant="primary-buttons"
-      className={PAGE_CLASS}
+      className={SCHEDULE_DEVICES_PAGE_CLASS}
     >
       <div className="flex flex-col gap-[var(--spacing-system-l)]">
         <ScheduleInfoBarFromData
@@ -78,17 +77,5 @@ export function ScheduleDevicesFrame({
         {children}
       </div>
     </PageLayout>
-  );
-}
-
-/**
- * The page for a schedule that is not there: the error under the page's title, so the header keeps its section and
- * crumb (CU-17tkuw6egnj). Back's way out is the schedules list, not the missing schedule's page.
- */
-export function ScheduleDevicesMissing() {
-  return (
-    <PageLoadFailure title={PAGE_TITLE} listHref={routes.scripts.schedules.list} className={PAGE_CLASS}>
-      <NotFoundError message="Schedule not found" />
-    </PageLoadFailure>
   );
 }

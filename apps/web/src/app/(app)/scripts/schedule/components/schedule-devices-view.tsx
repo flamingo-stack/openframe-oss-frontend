@@ -36,7 +36,8 @@ import {
 } from '../utils/schedule-criteria';
 import { ScheduleCriteriaFields } from './schedule-criteria-fields';
 import { ScheduleCriteriaPicker } from './schedule-criteria-picker';
-import { ScheduleDevicesFrame, ScheduleDevicesMissing } from './schedule-devices-frame';
+import { ScheduleDevicesFrame } from './schedule-devices-frame';
+import { ScheduleDevicesMissing } from './schedule-devices-missing';
 import { SchedulePickerLists } from './schedule-picker-lists';
 
 interface ScheduleDevicesViewProps {
