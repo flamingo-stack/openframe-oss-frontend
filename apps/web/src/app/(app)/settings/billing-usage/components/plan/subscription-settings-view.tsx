@@ -156,6 +156,7 @@ function PaywallBody({ copy, query }: PaywallBodyProps) {
         autoTopUpEnabled: form.autoTopUp,
         validateTopUp: form.topUp.validate,
         billingCountry: form.billingCountry,
+        onCountryMissing: form.promptBillingCountry,
       }}
       onUpdated={handleUpdated}
       className={className}
@@ -191,6 +192,7 @@ function PaywallBody({ copy, query }: PaywallBodyProps) {
           <BillingCountryCard
             value={form.billingCountry}
             onChange={form.setBillingCountry}
+            prompt={form.billingCountryPrompt}
             disabled={form.loading}
             action={submitButton('w-[306px]')}
           />

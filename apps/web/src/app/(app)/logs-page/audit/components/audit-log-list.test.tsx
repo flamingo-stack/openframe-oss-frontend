@@ -16,6 +16,7 @@
  * - Refresh on a later page reads the first page; an empty log, a missed narrowing and a failed read each say so
  * - the gear offers "Reset to default" (a table opts in to it)
  * - auto-refresh as on Logs: the picker after the pager, the page re-read every 30 s by default, none when it is off
+ * - a device's Activity opened before the device is read reads once, by the device's id, never by an empty one
  */
 
 import { endOfDay, startOfDay } from 'date-fns';
@@ -111,6 +112,8 @@ vi.mock('react-relay', async importOriginal => {
   };
 });
 
+import { ActivityTab } from '@/app/(app)/devices/components/tabs/activity-tab';
+import type { Device } from '@/app/(app)/devices/types/device.types';
 import { AUDIT_SEARCH_PLACEHOLDER, auditPickerBounds, auditTimeLabel } from '../lib/audit-filters';
 import { DEVICE_AUDIT_SEARCH_PLACEHOLDER, deviceAuditPlace, sessionAuditPlace } from '../lib/audit-place';
 import { CHILD_EVENT_HINT } from './audit-log-columns';
@@ -189,8 +192,11 @@ const settle = async (ms = 10) => {
   });
 };
 
+/** The environment of the last `render`: `rerender` draws a new element over the same store and network. */
+let environment: Environment;
+
 async function render(element: ReactElement) {
-  const environment = new Environment({
+  environment = new Environment({
     network: Network.create(async (request, variables) => {
       requests.push({ name: request.name, variables });
       if (request.name === 'auditLogTableQuery') return { data: listAnswer() as never };
@@ -198,6 +204,11 @@ async function render(element: ReactElement) {
     }),
     store: new Store(new RecordSource()),
   });
+  act(() => root.render(<RelayEnvironmentProvider environment={environment}>{element}</RelayEnvironmentProvider>));
+  await settle();
+}
+
+async function rerender(element: ReactElement) {
   act(() => root.render(<RelayEnvironmentProvider environment={environment}>{element}</RelayEnvironmentProvider>));
   await settle();
 }
@@ -595,6 +606,18 @@ describe('the audit list on a place', () => {
     expect(container.querySelector(`[aria-label="${CHILD_EVENT_HINT}"]`)).toBeTruthy();
     expect(container.textContent).not.toContain(CHAIN_STARTERS_HINT);
     expect(pagerRow()).toContain('1–3 results');
+  });
+
+  it("reads a device's Activity once, by the device, when the tab opens before the device is read", async () => {
+    openAt('?id=d-1&tab=activity');
+    await render(<ActivityTab device={null} />);
+    expect(reads()).toHaveLength(0);
+
+    const device = { id: 'd-1', machineId: MACHINE, hostname: 'NW-LT-0455', displayName: 'NW-LT-0455' } as Device;
+    await rerender(<ActivityTab device={device} />);
+
+    expect(reads().map(read => filterOf(read)?.deviceIds)).toEqual([[MACHINE]]);
+    expect(container.textContent).toContain('Ticket edited');
   });
 
   it('shows Time, Actor, Action, Target and Outcome, no Customer and no gear, with the search that names no device', async () => {

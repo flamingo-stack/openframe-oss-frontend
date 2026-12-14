@@ -18,6 +18,7 @@ function player(state: UseRecordingPlayerResult['state']): UseRecordingPlayerRes
     speed: 1,
     protocol: 2,
     timeline: null,
+    resolution: null,
     canvasRef: { current: null },
     terminalHostRef: { current: null },
     loadSegments: vi.fn(),
