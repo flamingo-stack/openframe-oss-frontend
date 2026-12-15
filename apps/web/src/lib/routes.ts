@@ -133,6 +133,9 @@ export type MailboxDetailTab = (typeof TAB_IDS.mailboxDetails)[number];
  * `User.id`); the names label those picks before the option lists have loaded.
  * `insightId` is the STORED insight id (`CreateTicketInput.insightId`), which
  * links the ticket to the incident it is filed from; `insightTitle` labels it.
+ * `insightGroupId` is the stored id of that incident's group
+ * (`CreateTicketInput.insightGroupId`): the form links the ticket to the group
+ * and reads the group's devices itself, as a list of them does not fit a URL.
  */
 export const TICKET_PREFILL_KEYS = [
   'title',
@@ -145,6 +148,7 @@ export const TICKET_PREFILL_KEYS = [
   'assigneeName',
   'insightId',
   'insightTitle',
+  'insightGroupId',
 ] as const;
 
 export type TicketPrefill = Partial<Record<(typeof TICKET_PREFILL_KEYS)[number], string>>;

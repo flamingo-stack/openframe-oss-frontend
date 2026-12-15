@@ -39,12 +39,19 @@ vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({ useToast: () =
 vi.mock('@/app/components/shared/tags', () => vi.importActual('@/app/components/shared/tags/optimistic-tag-id'));
 vi.mock('@/components/assignments', async () => {
   const schema = await vi.importActual('@/components/assignments/schema');
+  const targetIds = await vi.importActual('@/components/assignments/assigned-target-ids');
   return {
     ...schema,
+    ...targetIds,
     useAssignedItems: () => ({ value: {}, isReady: true, isLoading: false }),
     useApplyAssignmentsDiff: () => ({ mutateAsync: vi.fn() }),
   };
 });
+// Its Relay `graphql` tag needs the Babel transform; a ticket filed from no incident group asks for no devices.
+vi.mock('./use-incident-group-devices', () => ({
+  MAX_TICKET_DEVICES: 50,
+  useIncidentGroupDevices: () => ({ devices: null, isLoading: false, failed: false }),
+}));
 vi.mock('@/lib/api-client', () => ({ apiClient: { post, get: vi.fn(async () => ({ ok: true, data: {} })) } }));
 
 interface GraphQlBody {
