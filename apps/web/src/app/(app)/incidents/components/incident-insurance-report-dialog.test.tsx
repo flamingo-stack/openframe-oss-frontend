@@ -233,6 +233,29 @@ describe('incident insurance report snapshot', () => {
     }
   });
 
+  it.each([
+    ['a body that is not a PDF', { data: new Blob(['<html>'], { type: 'text/html' }) }],
+    ['an empty PDF', { data: new Blob([], { type: 'application/pdf' }) }],
+    ['no snapshot id', { headers: new Headers() }],
+    [
+      'a snapshot id that is not 64 hex characters',
+      { headers: new Headers({ 'X-Incident-Report-Id': 'Z'.repeat(64) }) },
+    ],
+  ])('refuses a preview with %s and offers to reload it', async (_case, override) => {
+    requestBlob.mockResolvedValueOnce({ ...reportResponse(), ...override });
+    setReportFlag(true);
+    await clickReportButton(MENU_LABEL);
+
+    await vi.waitFor(() =>
+      expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+        'The server did not return a valid PDF report.',
+      ),
+    );
+    expect(previews()).toEqual([]);
+    expect(reportButton(RELOAD_LABEL)).toBeDefined();
+    expect(reportButton(DOWNLOAD_LABEL)).toBeUndefined();
+  });
+
   it('reports a snapshot mismatch without saving the PDF', async () => {
     requestBlob.mockResolvedValueOnce(reportResponse()).mockResolvedValueOnce(reportResponse(REPLACEMENT_SNAPSHOT_ID));
 
