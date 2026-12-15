@@ -249,7 +249,7 @@ function RunScriptForm({ scriptId, script }: RunScriptFormProps) {
       >
         {/* The body is inert until the script answers: its fields would take input the loaded form, mounted in its
             place, never sees. */}
-        <LoadingScope active={loading} className="contents">
+        <LoadingScope loading={loading} className="contents">
           <ScriptSummaryCard
             name={script?.name ?? ''}
             description={script?.description}
