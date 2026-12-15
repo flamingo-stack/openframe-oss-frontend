@@ -26,6 +26,7 @@ import {
   customerTenantStepsText,
   deleteSections,
   disconnectSections,
+  END_CONNECTION_TITLE,
   endConnectionIntro,
   type EndConnectionMode,
   type EndConnectionRecord,
@@ -51,12 +52,6 @@ const endConnectionViewQuery = graphql`
 `;
 
 const VERB: Record<EndConnectionMode, string> = { disconnect: 'Disconnect', delete: 'Delete' };
-
-/** The page's title with no tenant to name it by: the one its page's `TenantPageShell` error state draws too. */
-const MISSING_TITLE: Record<EndConnectionMode, string> = {
-  disconnect: 'Disconnect Tenant',
-  delete: 'Delete Connection',
-};
 
 const BUTTON: Record<EndConnectionMode, Pick<PageActionButton, 'label' | 'variant'>> = {
   disconnect: { label: 'Disconnect', variant: 'accent' },
@@ -190,7 +185,7 @@ function EndConnectionQuery(props: EndConnectionPageProps) {
   if (!connection) {
     // Under the page's title and Back, so the header keeps the section as a link to its list (CU-17tkuw6f5md).
     return (
-      <PageLoadFailure title={MISSING_TITLE[props.mode]} listHref={routes.cloudTenantManagement.list}>
+      <PageLoadFailure title={END_CONNECTION_TITLE[props.mode]} listHref={routes.cloudTenantManagement.list}>
         <NotFoundError message="Tenant not found" onHome={() => router.replace(routes.cloudTenantManagement.list)} />
       </PageLoadFailure>
     );
