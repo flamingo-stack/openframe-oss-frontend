@@ -27,6 +27,7 @@ import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 import { useManhattanCentreStore } from '../manhattan-shell/manhattan-centre-store';
 import { ManhattanDockContext } from '../manhattan-shell/manhattan-dock-context';
 import { useChatPageNodeStore } from './chat-page-node-store';
+import { useDockFileDropStore } from './dock-file-drop';
 import { MingoComposerDock } from './mingo-composer-dock';
 import { composerRouteOf, dockViewOf } from './mingo-dock-route';
 import { useMingoSheetStore } from './mingo-sheet-store';
@@ -727,6 +728,29 @@ describe('MingoComposerDock', () => {
     expect(props().openframeAttachments).toBe(mingoFiles.value);
   });
 
+  it("lends the pages without a thread its tray's drop once the chat is up, and takes it back", () => {
+    const onAddFiles = vi.fn();
+    mingoFiles.value = { items: [], onAddFiles };
+    panel.loaded = false;
+    render('/mingo/');
+    // The chat module has not loaded: no zone, as the thread has none yet.
+    expect(useDockFileDropStore.getState().addFiles).toBeUndefined();
+
+    panel.loaded = true;
+    render('/mingo/');
+    expect(useDockFileDropStore.getState().addFiles).toBe(onAddFiles);
+
+    // The files are off.
+    mingoFiles.value = undefined;
+    render('/mingo/');
+    expect(useDockFileDropStore.getState().addFiles).toBeUndefined();
+
+    mingoFiles.value = { items: [], onAddFiles };
+    render('/mingo/');
+    act(() => root.render(null));
+    expect(useDockFileDropStore.getState().addFiles).toBeUndefined();
+  });
+
   it("lights the composer's edge on every route", () => {
     for (const path of ['/mingo/', '/devices/', '/mingo/chat/']) {
       render(path);
@@ -1372,6 +1396,66 @@ describe('MingoComposerDock', () => {
       render('/mingo/chat/?id=d-1');
       expect(container.textContent).toContain('locked composer');
       expect(container.textContent).not.toContain('quick actions loading');
+    });
+
+    // CU-17tkuw6dfxm: a reload bringing the tab's chat back beside the page: the column draws the chat on its way, and
+    // the chat draws no quick actions over its composer then, so its loading form draws none either.
+    describe('while a reload brings the chat back beside the page', () => {
+      // The tab's chat, as the reload finds it (`useChatBehindPage` selects it and settles the restore).
+      beforeEach(() => window.sessionStorage.setItem('of.mingo-chat-behind-page', 'd-1'));
+      afterEach(() => {
+        window.sessionStorage.clear();
+        useManhattanCentreStore.setState({ restoringDialogId: null, chatView: 'split' });
+      });
+      // The v2 centre is what reads the restore (two columns): the dock in its context.
+      function renderV2(pathname: string) {
+        nav.pathname = pathname;
+        nav.search = '';
+        act(() =>
+          root.render(
+            <ManhattanDockContext.Provider value>
+              <MingoComposerDock />
+            </ManhattanDockContext.Provider>,
+          ),
+        );
+      }
+
+      it('draws none while the chat module loads', () => {
+        panel.loaded = false;
+        useManhattanCentreStore.setState({
+          restoringDialogId: 'd-1',
+          compact: false,
+          shownMode: null,
+          chatView: 'split',
+        });
+        renderV2('/devices/');
+        expect(container.textContent).toContain('locked composer');
+        expect(container.textContent).not.toContain('quick actions loading');
+      });
+
+      it('draws none before the session is up', () => {
+        setSurface({ enabled: false });
+        useManhattanCentreStore.setState({
+          restoringDialogId: 'd-1',
+          compact: false,
+          shownMode: null,
+          chatView: 'split',
+        });
+        renderV2('/devices/');
+        expect(container.textContent).not.toContain('quick actions loading');
+      });
+
+      it('draws them under the page when the chat column was closed: the chat waits behind it', () => {
+        panel.loaded = false;
+        useManhattanCentreStore.setState({
+          restoringDialogId: 'd-1',
+          compact: false,
+          shownMode: null,
+          chatView: 'hidden',
+        });
+        renderV2('/devices/');
+        expect(container.textContent).toContain('quick actions loading');
+      });
     });
 
     // CU-17tkuw6d6en: with the model picker on, the live model row is its 24px trigger, taller than the bar.

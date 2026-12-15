@@ -528,7 +528,7 @@ fn is_tenant_host_name(host: &str) -> bool {
 /// the origin, if it is a tenant of the shared host this app was built for.
 ///
 /// Everything the shell does on the tenant goes to this origin: it dials NATS with
-/// the bearer on the URL, fetches the updater manifest from it, and downloads the
+/// the bearer in a header, fetches the updater manifest from it, and downloads the
 /// agent it runs as root from it. The page supplies the value, so it has to name a
 /// host the backend could have issued. Tenants live on `<slug>.<zone>`, where the
 /// zone is the shared host itself (`openframe.tenancy.base-domain` and the

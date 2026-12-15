@@ -354,11 +354,16 @@ callback when it is landed on with nothing, so the app stops waiting at once.
 
 ### Connection (`src-tauri/src/nats.rs`)
 
-NATS over WebSocket against the gateway, where the bearer rides on the connect
-URL — so the connection expires with the token. The fork's `auth_url_callback` is
-invoked when the server rejects the current token, and re-asks for a URL; that is
-where the shell's token refresh plugs in, so a reconnect after hours in the tray
-dials with a fresh bearer.
+NATS over WebSocket against the gateway, with the bearer in the upgrade's
+`Authorization` header and never in the URL, which load balancers log. The fork's
+`websocket_headers_callback` reads the stored bearer on every dial, so a reconnect
+after a rotation needs no rejected round trip first, and a reconnect after hours in
+the tray dials with a fresh bearer. With no bearer stored the upgrade goes out
+without the header. The fork's `auth_url_callback` is invoked when the gateway
+rejects the upgrade (a 401) and returns the bare connect URL; it is where the
+backoff on consecutive rejections and the parking below plug in. A connection
+replaced by a tenant switch dials without a bearer, so the new tenant's token never
+reaches the old tenant's gateway.
 
 - Credentials are read before every dial. A capped exponential backoff, plus a
   separate guard on consecutive auth failures — without it a revoked token

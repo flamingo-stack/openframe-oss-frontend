@@ -18,6 +18,8 @@ import { composerRouteOf, isSheetRoute } from '@/app/components/mingo-shell/ming
 import { useMingoSheetStore } from '@/app/components/mingo-shell/mingo-sheet-store';
 import {
   MANHATTAN_CHAT_CLOSED_SEED_ATTRIBUTE,
+  MINGO_CHAT_RESTORING_SEED_ATTRIBUTE,
+  readChatBehindPage,
   readManhattanChatClosed,
   writeManhattanChatClosed,
 } from '@/lib/navigation-sidebar-state';
@@ -106,15 +108,19 @@ export function ManhattanCentre({
   const setShownMode = useManhattanCentreStore(s => s.setShownMode);
   const whatToAskInColumn = useManhattanCentreStore(s => s.whatToAskInColumn);
   const setWhatToAskInColumn = useManhattanCentreStore(s => s.setWhatToAskInColumn);
+  const setRestoringDialogId = useManhattanCentreStore(s => s.setRestoringDialogId);
   const oneColumn = enabled && compact;
   // A phone: the page alone (its chats are their pages, its list the top bar's Mingo button).
   // `undefined` until the media query answers (a layout effect after the first render): until
   // then a phone reads as a desktop.
   const mdUp = useMdUp();
   const phone = mdUp === false;
-  // Something in the chat column to show: the open chat, its first send on the way (no id yet),
-  // or the "What to ask Mingo?" answer. Without one the column is Start Work.
-  const hasConversation = openDialogId !== null || whatToAskInColumn || (chat?.state.messages.length ?? 0) > 0;
+  // Something in the chat column to show: the open chat, the one a reload brings back (`restoringDialogId`, before the
+  // chat state is up), its first send on the way (no id yet), or the "What to ask Mingo?" answer. Without one the
+  // column is Start Work.
+  const restoring = useManhattanCentreStore(s => s.restoringDialogId !== null);
+  const hasConversation =
+    openDialogId !== null || restoring || whatToAskInColumn || (chat?.state.messages.length ?? 0) > 0;
   const chatPageThread = useChatPageNodeStore(s => s.threadReady);
   const mode = workAreaModeOf(route, hasConversation, chatView, {
     compact: oneColumn,
@@ -152,7 +158,14 @@ export function ManhattanCentre({
       else chatClosedPendingRef.current = true;
     }
     document.documentElement.removeAttribute(MANHATTAN_CHAT_CLOSED_SEED_ATTRIBUTE);
-  }, [enabled, setChatView]);
+    // The chat this tab had beside its pages comes back (`useChatBehindPage` selects it once the chat state is up):
+    // from this first paint the column and the dock draw it on its way, not Start Work (CU-17tkuw6dfxm). Two columns
+    // only, as the seed's stylesheet; one column keeps its own rules.
+    const storedChat = readChatBehindPage();
+    if (storedChat !== null && twoColumns && chatEnabled && isSheetRoute(route)) setRestoringDialogId(storedChat);
+    document.documentElement.removeAttribute(MINGO_CHAT_RESTORING_SEED_ATTRIBUTE);
+    // Read once (the ref above): the route and the session's chat are the ones the reload landed on.
+  }, [enabled, setChatView, chatEnabled, route, setRestoringDialogId]);
 
   // The dock reads it from the store (it is rendered elsewhere).
   const setCompact = useManhattanCentreStore(s => s.setCompact);

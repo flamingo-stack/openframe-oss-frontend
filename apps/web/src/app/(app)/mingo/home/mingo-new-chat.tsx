@@ -1,8 +1,10 @@
 'use client';
 
 import { AgentMark, InteractiveSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
+import { OpenFrameDropOverlay } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { BackButton, Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useMdUp } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { useDockFileDropZone } from '@/app/components/mingo-shell/dock-file-drop';
 import { useMingoSheetStore } from '@/app/components/mingo-shell/mingo-sheet-store';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
@@ -26,6 +28,9 @@ import { GreetingText, useGreeting } from './mingo-home-greeting';
  * there with the list open over it again, the screen "Start New Chat" was pressed on, as a
  * desktop page's back button returns to the page before; out of the flow, so the greeting
  * stays put.
+ *
+ * Files dropped anywhere on it join the composer's tray, as on an open chat's thread
+ * (`useDockFileDropZone`).
  */
 export function MingoNewChat() {
   const greeting = useGreeting();
@@ -34,13 +39,18 @@ export function MingoNewChat() {
   const newChatPage = useMingoSheetStore(s => s.newChatPage);
   const showListAfterNavigation = useMingoSheetStore(s => s.showListAfterNavigation);
   const toPage = useSafeBack(newChatPage ?? routes.dashboard);
+  const dropZone = useDockFileDropZone();
   const back = () => {
     showListAfterNavigation();
     toPage();
   };
 
   return (
-    <div className="relative flex min-h-full flex-col items-center justify-center px-[var(--spacing-system-l)] py-[var(--spacing-system-xl)] text-center">
+    <div
+      {...dropZone.handlers}
+      className="relative flex min-h-full flex-col items-center justify-center px-[var(--spacing-system-l)] py-[var(--spacing-system-xl)] text-center"
+    >
+      <OpenFrameDropOverlay visible={dropZone.dragging} />
       {phone && newChatPage && (
         <BackButton onClick={back} className="absolute left-[var(--spacing-system-l)] top-[var(--spacing-system-xs)]" />
       )}

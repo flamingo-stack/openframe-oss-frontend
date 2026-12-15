@@ -10,7 +10,7 @@ import type { scheduleExecutionsRelay_query$key as ScheduleExecutionsFragmentKey
 import type { scheduleExecutionsRelayPaginationQuery as ScheduleExecutionsPaginationQueryType } from '@/__generated__/scheduleExecutionsRelayPaginationQuery.graphql';
 import type { scheduleExecutionsRelayQuery as ScheduleExecutionsQueryType } from '@/__generated__/scheduleExecutionsRelayQuery.graphql';
 import type { scheduleRunDetailRelayQuery as ScheduleRunDetailQueryType } from '@/__generated__/scheduleRunDetailRelayQuery.graphql';
-import { NO_ITEMS } from '@/app/components/shared';
+import { NO_ITEMS, useRetryKey } from '@/app/components/shared';
 import { InfoCell } from '@/app/components/shared/info-cell';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import {
@@ -41,7 +41,10 @@ interface ScheduleRunDetailsViewProps {
   runId: string;
 }
 
-const PAGE_TITLE = 'Script Schedule Execution Details';
+export const SCHEDULE_RUN_TITLE = 'Script Schedule Execution Details';
+
+/** The page's padding, its failed state's too (the route's error fallback). */
+export const SCHEDULE_RUN_PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
 
 /** The schedule tab's placeholder (design 1:48878), named for one fire. */
 const EXECUTIONS_EMPTY_STATE = {
@@ -120,10 +123,13 @@ function RunInfoBar({ run }: { run?: RunNode }) {
  * identical in-flight requests, so the page still costs one round trip.
  */
 function useScheduleRun(runId: string, fetchPolicy: 'store-and-network' | 'store-or-network') {
+  // The route's error boundary retries by bumping this key: without it in `fetchKey` Relay rethrows the retained
+  // failure and Try Again does nothing (CU-17tkuw6f5mc). One key for all three islands, so they still share a request.
+  const retryKey = useRetryKey();
   const data = useLazyLoadQuery<ScheduleRunDetailQueryType>(
     scheduleRunDetailRelayQuery,
     { id: runId },
-    { fetchPolicy },
+    { fetchPolicy, fetchKey: retryKey },
   );
   const run = data.node;
 
@@ -179,7 +185,7 @@ function RunHeaderView({ executionId, scheduleId }: { executionId?: string | nul
   return (
     <>
       <TitleBlock
-        title={PAGE_TITLE}
+        title={SCHEDULE_RUN_TITLE}
         subtitle={executionId === undefined ? '' : (executionId ?? undefined)}
         // A run always has an executionId, so the row never collapses once loaded —
         // and the fallback below holds the same line with a bar in it.
@@ -253,6 +259,7 @@ function RunExecutionRows({
   state: ExecutionsTabState;
 }) {
   const { backendFilters, sort, narrowSearch, ...tableState } = state;
+  const retryKey = useRetryKey();
 
   const queryData = useLazyLoadQuery<ScheduleExecutionsQueryType>(
     scheduleExecutionsRelayQuery,
@@ -261,7 +268,7 @@ function RunExecutionRows({
     // that narrows on it (`ScriptExecutionFilterInput` has no execution-id field,
     // and `ScheduleRun` has no executions connection of its own).
     { scheduleId, filter: backendFilters, search: executionId, sort, first: EXECUTIONS_PAGE_SIZE, after: null },
-    { fetchPolicy: 'store-and-network' },
+    { fetchPolicy: 'store-and-network', fetchKey: retryKey },
   );
 
   const facetOptions = useExecutionFacetOptions(queryData.scheduleExecutionFilters);
@@ -323,7 +330,7 @@ function RunExecutionRows({
  */
 export function ScheduleRunDetailsView({ runId }: ScheduleRunDetailsViewProps) {
   return (
-    <div className="flex w-full flex-col px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]">
+    <div className={`flex w-full flex-col ${SCHEDULE_RUN_PAGE_CLASS}`}>
       <RunHeader runId={runId} />
 
       {/* No gap: the executions block carries its own top padding (the sticky
