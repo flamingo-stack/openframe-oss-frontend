@@ -2,7 +2,7 @@
 
 import { UnifiedSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
 import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
+import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { useEffect, useRef, useState } from 'react';
 
 const PAGE_SCALE = 1.5;
@@ -18,9 +18,14 @@ export function IncidentReportPreview({ blob }: { blob: Blob }) {
     let closed = false;
     let loading: PDFDocumentLoadingTask | undefined;
     async function open() {
-      const [pdfjs, data] = await Promise.all([import('pdfjs-dist'), blob.arrayBuffer()]);
+      const [pdfjs, data] = await Promise.all([import('pdfjs-dist/legacy/build/pdf.mjs'), blob.arrayBuffer()]);
       if (closed) return;
-      pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
+      // The legacy build polyfills Map.prototype.getOrInsertComputed, which the modern one calls and the
+      // desktop shell's system WebKit lacks on older macOS. Promise.withResolvers is still required (Safari 17.4+).
+      pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+        'pdfjs-dist/legacy/build/pdf.worker.min.mjs',
+        import.meta.url,
+      ).toString();
       loading = pdfjs.getDocument({ data, enableXfa: false });
       const opened = await loading.promise;
       if (!closed) setDocument(opened);

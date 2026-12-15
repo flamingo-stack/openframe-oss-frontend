@@ -2,13 +2,16 @@
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import {
+  LoadingWhen,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
+import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
+import { INCIDENT_INSURANCE_PDF_FLAG } from '@/lib/feature-flags';
 import { useIncident } from '../hooks/use-incident';
 import { type ActivityRefreshRequest, IncidentActivity } from './incident-activity';
 
@@ -54,9 +57,22 @@ interface IncidentDetailsTabsProps {
 }
 
 export function IncidentDetailsTabs({ incidentId, refreshRequest, children }: IncidentDetailsTabsProps) {
+  // What Was Done reads saas-api's /activity, which ships with the insurance report under the same flag.
+  const activityGate = useFeatureFlagGate(INCIDENT_INSURANCE_PDF_FLAG);
+  const [selected, setSelected] = useState({ incidentId, tab: OVERVIEW_TAB });
+  const tab = activityGate === 'on' && selected.incidentId === incidentId ? selected.tab : OVERVIEW_TAB;
   return (
-    <Tabs key={incidentId} defaultValue={OVERVIEW_TAB} className="flex flex-col gap-[var(--spacing-system-l)]">
-      <IncidentDetailsRail incidentId={incidentId} />
+    <Tabs
+      key={incidentId}
+      value={tab}
+      onValueChange={value => setSelected({ incidentId, tab: value })}
+      className="flex flex-col gap-[var(--spacing-system-l)]"
+    >
+      {activityGate !== 'off' && (
+        <LoadingWhen loading={activityGate === 'loading'}>
+          <IncidentDetailsRail incidentId={incidentId} />
+        </LoadingWhen>
+      )}
       <TabsContent
         value={OVERVIEW_TAB}
         forceMount
@@ -64,9 +80,11 @@ export function IncidentDetailsTabs({ incidentId, refreshRequest, children }: In
       >
         {children}
       </TabsContent>
-      <TabsContent value={ACTIVITY_TAB} className="mt-0">
-        <IncidentActivity incidentId={incidentId} refreshRequest={refreshRequest} />
-      </TabsContent>
+      {activityGate === 'on' && (
+        <TabsContent value={ACTIVITY_TAB} className="mt-0">
+          <IncidentActivity incidentId={incidentId} refreshRequest={refreshRequest} />
+        </TabsContent>
+      )}
     </Tabs>
   );
 }

@@ -10,6 +10,7 @@ import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
 import { apiClient } from '@/lib/api-client';
 import { featureFlags, INCIDENT_INSURANCE_PDF_FLAG } from '@/lib/feature-flags';
 import { getErrorMessage } from '@/lib/handle-api-error';
+import { saveBlobToDevice } from '@/lib/native-files';
 import { isMobileShell } from '@/lib/platform';
 import { IncidentReportPreview } from './incident-report-preview';
 
@@ -42,18 +43,6 @@ async function requestReport(path: string, method: 'GET' | 'POST', signal?: Abor
   return { blob, snapshotId, filename };
 }
 
-/** Keeps the object URL available long enough for the browser to start the download. */
-function savePdf(blob: Blob, filename: string) {
-  const objectUrl = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = objectUrl;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
-}
-
 interface IncidentInsuranceReportDialogProps {
   groupId: string;
   onClose: () => void;
@@ -83,7 +72,7 @@ function IncidentInsuranceReportDialog({ groupId, onClose, onDownloaded }: Incid
         const file = await requestReport(`${path}/${snapshotId}/download`, 'POST', controller.signal);
         if (controller.signal.aborted || !featureFlags.incidentInsurancePdf.enabled()) return false;
         if (file.snapshotId !== snapshotId) throw new Error('The server returned a different report snapshot.');
-        savePdf(file.blob, file.filename);
+        saveBlobToDevice(file.blob, file.filename);
         return true;
       } catch (error) {
         if (controller.signal.aborted) return false;

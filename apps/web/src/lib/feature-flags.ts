@@ -54,6 +54,9 @@ export const FEATURE_FLAG_NAMES = [
   'remote-session-watch',
   // The Incidents module (`/incidents`) over saas-api's `insights` API.
   'insights',
+  // Incident Details: the Cyber Insurance report (⋯ menu) and the What Was Done
+  // tab. Both read saas-api endpoints that ship with saas-tenant #5037 (audit
+  // action from oss-lib #3472); the backend reads the same key.
   INCIDENT_INSURANCE_PDF_FLAG,
   'insight-check-settings',
   'windows-mdm-profiles',

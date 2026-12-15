@@ -15,7 +15,9 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import incidentMingoSummaryQuery from '@/__generated__/incidentMingoSummaryQuery.graphql';
 import type { IncidentMingoSummaryStatus } from '@/generated/schema-enums';
+import { INCIDENT_INSURANCE_PDF_FLAG } from '@/lib/feature-flags';
 import { markSessionHealthy, markSessionPaused, resetSessionHealth } from '@/lib/session-health';
+import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 import type { IncidentRow } from '../utils/incident-transform';
 import { IncidentDetailsView } from './incident-details-view';
 
@@ -87,6 +89,7 @@ vi.mock('./incident-activity', () => ({ IncidentActivity: () => <span>Recorded r
 vi.mock('./snooze-incident-modal', () => ({ SnoozeIncidentModal: () => null }));
 
 const INCIDENT_ID = 'SW5zaWdodDppLTE=';
+const OTHER_INCIDENT_ID = 'SW5zaWdodDppLTI=';
 const GROUP_ID = 'incident-group-1';
 const FINDING_ID = 'i-1';
 const SUMMARY = {
@@ -104,11 +107,11 @@ type SummaryState = {
   summary: typeof SUMMARY | null;
 };
 
-function incidentResponse() {
+function incidentResponse(id: string) {
   return {
     data: {
       insight: {
-        id: INCIDENT_ID,
+        id,
         insightGroupId: GROUP_ID,
         insightId: FINDING_ID,
         title: 'Slow startup',
@@ -146,12 +149,12 @@ let acknowledgementInput: unknown;
 let stateAfterAcknowledge: SummaryState;
 let environment: Environment;
 
-async function openIncident(summaryState: SummaryState | null) {
+async function openIncident(summaryState: SummaryState | null, incidentId = INCIDENT_ID) {
   state = summaryState;
   await act(async () => {
     root?.render(
       <RelayEnvironmentProvider environment={environment}>
-        <IncidentDetailsView incidentId={INCIDENT_ID} />
+        <IncidentDetailsView incidentId={incidentId} />
       </RelayEnvironmentProvider>,
     );
   });
@@ -197,7 +200,7 @@ beforeEach(() => {
     network: Network.create((operation, variables) =>
       Observable.create(sink => {
         if (operation.name === 'incidentDetailRelayQuery') {
-          sink.next(incidentResponse());
+          sink.next(incidentResponse(variables.id as string));
           sink.complete();
           return;
         }
@@ -247,6 +250,7 @@ afterEach(() => {
   act(() => root?.unmount());
   container.remove();
   resetSessionHealth();
+  useFeatureFlagsStore.getState().reset();
   vi.useRealTimers();
 });
 
@@ -274,7 +278,17 @@ describe('Mingo summary in Incident Details', () => {
     expect(mingo.start).toHaveBeenCalledWith(expect.objectContaining({ insightGroupId: GROUP_ID }));
   });
 
+  it('shows no tabs and no What Was Done while the insurance flag is off', async () => {
+    useFeatureFlagsStore.getState().setFlags([{ name: INCIDENT_INSURANCE_PDF_FLAG, enabled: false }]);
+    await openIncident({ status: 'READY', summary: SUMMARY });
+
+    expect(container.querySelector('[role="tablist"]')).toBeNull();
+    expect(container.textContent).toContain(SUMMARY.whatIsWrong);
+    expect(container.textContent).not.toContain('Recorded response');
+  });
+
   it('keeps the overview mounted while opening What Was Done as a separate tab', async () => {
+    useFeatureFlagsStore.getState().setFlags([{ name: INCIDENT_INSURANCE_PDF_FLAG, enabled: true }]);
     await openIncident({ status: 'READY', summary: SUMMARY });
 
     const [overviewTab, activityTab] = [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
@@ -293,6 +307,41 @@ describe('Mingo summary in Incident Details', () => {
     );
     expect(overviewPanel?.getAttribute('data-state')).toBe('inactive');
     expect(overviewPanel?.textContent).toContain(SUMMARY.whatIsWrong);
+
+    act(() => useFeatureFlagsStore.getState().setFlags([{ name: INCIDENT_INSURANCE_PDF_FLAG, enabled: false }]));
+
+    expect(container.querySelector('[role="tablist"]')).toBeNull();
+    expect(overviewPanel?.getAttribute('data-state')).toBe('active');
+    expect(container.textContent).not.toContain('Recorded response');
+  });
+
+  it('draws the tab rail as a placeholder until the insurance flag is known', async () => {
+    await openIncident({ status: 'READY', summary: SUMMARY });
+
+    expect(container.querySelector('[role="tablist"]')).not.toBeNull();
+    expect(container.querySelectorAll('[role="tab"]')).toHaveLength(0);
+    expect(container.textContent).toContain(SUMMARY.whatIsWrong);
+
+    act(() => useFeatureFlagsStore.getState().setFlags([{ name: INCIDENT_INSURANCE_PDF_FLAG, enabled: true }]));
+
+    expect([...container.querySelectorAll('[role="tab"]')].map(tab => tab.textContent)).toEqual([
+      'Overview',
+      'What Was Done',
+    ]);
+  });
+
+  it('opens the next incident on Overview after What Was Done was selected', async () => {
+    useFeatureFlagsStore.getState().setFlags([{ name: INCIDENT_INSURANCE_PDF_FLAG, enabled: true }]);
+    await openIncident({ status: 'READY', summary: SUMMARY });
+    const activityTab = container.querySelectorAll<HTMLButtonElement>('[role="tab"]')[1];
+    await act(async () => activityTab.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })));
+    expect(container.textContent).toContain('Recorded response');
+
+    await openIncident({ status: 'READY', summary: SUMMARY }, OTHER_INCIDENT_ID);
+
+    const [overviewTab] = [...container.querySelectorAll('[role="tab"]')];
+    expect(overviewTab.getAttribute('aria-selected')).toBe('true');
+    expect(container.textContent).not.toContain('Recorded response');
   });
 
   it('removes overdue guidance from an already open summary after acknowledgement succeeds', async () => {
