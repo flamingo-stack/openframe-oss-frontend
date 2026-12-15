@@ -118,22 +118,22 @@ export function keptAliases(rows: readonly AliasRow[]): string[] {
   return rows.map(row => row.value.trim()).filter(value => value !== '');
 }
 
-const phoneRows = z
-  .array(z.object({ number: z.string(), type: z.string(), source: z.string().nullable() }))
-  .superRefine((rows, ctx) => {
-    rows.forEach((row, index) => {
-      if (!isDirectoryPhone(row) && row.number.trim().length > CONTACT_LIMITS.phone) {
-        ctx.addIssue({
-          code: 'custom',
-          path: [index, 'number'],
-          message: tooLong('Phone number', CONTACT_LIMITS.phone),
-        });
-      }
-    });
-    if (keptPhoneRows(rows).length > CONTACT_LIMITS.phones) {
-      ctx.addIssue({ code: 'custom', message: TOO_MANY_PHONES_MESSAGE });
+const phoneRow = z.object({ number: z.string(), type: z.string(), source: z.string().nullable() });
+
+const phoneRows = z.array(phoneRow).superRefine((rows, ctx) => {
+  rows.forEach((row, index) => {
+    if (!isDirectoryPhone(row) && row.number.trim().length > CONTACT_LIMITS.phone) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [index, 'number'],
+        message: tooLong('Phone number', CONTACT_LIMITS.phone),
+      });
     }
   });
+  if (keptPhoneRows(rows).length > CONTACT_LIMITS.phones) {
+    ctx.addIssue({ code: 'custom', message: TOO_MANY_PHONES_MESSAGE });
+  }
+});
 
 const aliasRows = z
   .array(z.object({ value: email('Address') }))
@@ -151,8 +151,8 @@ export function contactFieldsSchema(locked: (field: LockableContactField) => boo
     name: locked('name') ? z.string() : text('Name', CONTACT_LIMITS.name).min(1, NAME_REQUIRED_MESSAGE),
     jobTitle: locked('jobTitle') ? z.string() : text('Job title', CONTACT_LIMITS.jobTitle),
     email: locked('email') ? z.string() : email('Email'),
-    phones: phoneRows,
-    aliases: aliasRows,
+    phones: locked('phones') ? z.array(phoneRow) : phoneRows,
+    aliases: locked('aliases') ? z.array(z.object({ value: z.string() })) : aliasRows,
     notes: locked('notes') ? z.string() : text('Notes', CONTACT_LIMITS.notes),
     handCustomers: customers,
   });

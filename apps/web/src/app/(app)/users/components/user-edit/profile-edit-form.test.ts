@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PhoneType } from '@/generated/schema-enums';
+import { FieldSource, PhoneType, ProfileField } from '@/generated/schema-enums';
 
 // The fragment sits beside the pure mappers under test; the tag would throw at module scope on import. Nothing here
 // reads it. `readInlineData` hands the node back: the fixtures carry the nested fragments' fields flat.
@@ -80,6 +80,21 @@ describe('profileEditSchema', () => {
   it("does not check a synced person's name: the directory's, never sent", () => {
     const record = syncedRecord({ displayName: 'n'.repeat(300) });
     expect(profileEditSchema(record).safeParse(record.values).success).toBe(true);
+  });
+
+  it('saves the notes of a person whose locked phones and addresses a sync took past the limits', () => {
+    const record = syncedRecord({
+      editableFields: [ProfileField.NOTES],
+      phones: Array.from({ length: 12 }, (_, index) => ({
+        number: `+1 555 01${index}`,
+        type: PhoneType.WORK,
+        source: FieldSource.DIRECTORY,
+      })),
+      aliases: Array.from({ length: 21 }, (_, index) => `a${index}@acme.io`),
+    });
+    const values = { ...record.values, notes: 'Prefers calls' };
+    expect(profileEditSchema(record).safeParse(values).success).toBe(true);
+    expect(toUpdateProfileInput(record, values)).toEqual({ id: 'profile-1', notes: 'Prefers calls' });
   });
 });
 

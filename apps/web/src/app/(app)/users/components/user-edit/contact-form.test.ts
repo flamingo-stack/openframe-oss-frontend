@@ -95,6 +95,22 @@ describe('contactFieldsSchema', () => {
     expect(issues(locked, values({ name: '', email: 'from a sync' }))).toEqual({});
   });
 
+  it('does not check locked phones or addresses, however many a sync brought', () => {
+    const phones = Array.from({ length: 12 }, (_, index) => typed(`+1 555 01${index}`));
+    const aliases = [
+      ...Array.from({ length: 21 }, (_, index) => ({ value: `a${index}@x.io` })),
+      { value: 'no @ here' },
+    ];
+    const locked = contactFieldsSchema(field => field === 'phones' || field === 'aliases');
+    expect(issues(locked, values({ phones, aliases }))).toEqual({});
+    // Open, the same lists are refused: only the lock lets them through.
+    expect(Object.keys(issues(contactFieldsSchema(), values({ phones, aliases }))).sort()).toEqual([
+      'aliases',
+      'aliases.21.value',
+      'phones',
+    ]);
+  });
+
   it('does not check a directory phone, which goes back unchanged', () => {
     expect(issues(contactFieldsSchema(), values({ phones: [synced('1'.repeat(60))] }))).toEqual({});
   });
