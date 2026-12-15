@@ -2,6 +2,7 @@
 
 import { useLegalDocuments } from '@flamingo-stack/openframe-frontend-core/components';
 import {
+  ActivityCircleIcon,
   BookBookmarkIcon,
   CompassIcon,
   FileContentIcon,
@@ -17,6 +18,8 @@ import { TRUST_CENTER_TITLE } from '@flamingo-stack/openframe-frontend-core/type
 import { isLegalDocumentType } from '@flamingo-stack/openframe-frontend-core/utils';
 import type { ComponentType } from 'react';
 import { useIsMobileShell } from '@/app/hooks/use-is-mobile-shell';
+import { isOssTenantMode } from '@/lib/app-mode';
+import { STATUS_PAGE_URL } from '@/lib/legal-urls';
 import { routes } from '@/lib/routes';
 import { SettingMenuItem } from '../../settings/components/setting-menu-item';
 import { EP } from '../endpoints';
@@ -123,6 +126,17 @@ export function HelpCenterMenu() {
           />
         ))}
       </LoadingWhen>
+      {/* The one static card after the legal list, on purpose: the design puts it beside Security Policy, the
+          list's last card. It is static copy, drawn real while the list loads, and covers hosted OpenFrame only. */}
+      {!isOssTenantMode() && (
+        <SettingMenuItem
+          href={STATUS_PAGE_URL}
+          title="System Status"
+          description="Service availability and incident history."
+          icon={<ActivityCircleIcon className="size-6" />}
+          external
+        />
+      )}
     </div>
   );
 }
