@@ -1,5 +1,7 @@
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 
+export const INCIDENT_INSURANCE_PDF_FLAG = 'incident-insurance-pdf';
+
 /**
  * Server-known flag names. Must be passed to `feFeatureFlags(names: ...)`;
  * the backend only returns flags that are explicitly requested.
@@ -52,6 +54,10 @@ export const FEATURE_FLAG_NAMES = [
   'remote-session-watch',
   // The Incidents module (`/incidents`) over saas-api's `insights` API.
   'insights',
+  // Incident Details: the Cyber Insurance report (⋯ menu) and the What Was Done
+  // tab. Both read saas-api endpoints that ship with saas-tenant #5037 (audit
+  // action from oss-lib #3472); the backend reads the same key.
+  INCIDENT_INSURANCE_PDF_FLAG,
   'insight-check-settings',
   'windows-mdm-profiles',
   // Cloud Tenant Management (`/cloud-tenant-management/*`, the sidebar's
