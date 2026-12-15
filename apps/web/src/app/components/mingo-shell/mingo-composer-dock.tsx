@@ -79,6 +79,7 @@ import { useManhattanDock } from '../manhattan-shell/manhattan-dock-context';
 import { useShowColumnForNewChat } from '../manhattan-shell/use-show-column-for-new-chat';
 import { ResetOnboardingDialog, useCanResetOnboarding } from '../reset-onboarding-dialog';
 import { useChatPageNodeStore } from './chat-page-node-store';
+import { useDockFileDropStore } from './dock-file-drop';
 import { MingoDockErrorBoundary } from './mingo-dock-error-boundary';
 import { MingoDockQuickActions } from './mingo-dock-quick-actions';
 import {
@@ -213,6 +214,9 @@ export function MingoComposerDock({ held = false }: { held?: boolean }) {
   // v2's phone chat list is a panel from the left over the page and its scrim (`useMingoPhoneChatsPanel`): the
   // composer under it stays where it is.
   const offOnPhone = isSheetRoute(route) && !sheetUp;
+  // A reload bringing the tab's chat back beside the page (`restoringDialogId`): the column draws the chat on its way,
+  // so the composer's loading form draws no quick actions over it, as the chat then does not (CU-17tkuw6dfxm).
+  const restoringBeside = useRestoringBeside();
 
   return (
     // The dock's ground (Figma `chat/dock`, node 4368:14042): the page's background across the
@@ -230,14 +234,19 @@ export function MingoComposerDock({ held = false }: { held?: boolean }) {
       >
         <MingoDockErrorBoundary>
           {held ? (
-            <DockComposerLoading route={route} quickActions={showsDockQuickActions(route)} />
+            <DockComposerLoading route={route} quickActions={showsDockQuickActions(route) && !restoringBeside} />
           ) : (
-            <DockSurface route={route} quickActions={showsDockQuickActions(route) && !sheetUp} />
+            <DockSurface route={route} quickActions={showsDockQuickActions(route) && !sheetUp && !restoringBeside} />
           )}
         </MingoDockErrorBoundary>
       </section>
     </div>
   );
+}
+
+/** A chat on its way back beside the page after a reload, the column open for it (`ManhattanCentre`). */
+function useRestoringBeside(): boolean {
+  return useManhattanCentreStore(s => s.restoringDialogId !== null && s.chatView !== 'hidden');
 }
 
 function DockSurface({ route, quickActions }: { route: ComposerRoute; quickActions: boolean }) {
@@ -284,10 +293,11 @@ function DockChat({ route, chat }: DockChatProps) {
   const setWhatToAskInColumn = useManhattanCentreStore(s => s.setWhatToAskInColumn);
   // New Chat on a page, with two columns: the new chat starts beside the page (CU-17tkuw6dvzc).
   const showColumnForNewChat = useShowColumnForNewChat();
-  // As the centre decides it (`ManhattanCentre`): the open chat, its first send on the way, or
-  // the "What to ask Mingo?" answer; none, and the column is Start Work.
+  // As the centre decides it (`ManhattanCentre`): the open chat, the one a reload brings back, its
+  // first send on the way, or the "What to ask Mingo?" answer; none, and the column is Start Work.
+  const restoring = useManhattanCentreStore(s => s.restoringDialogId !== null);
   const hasConversation =
-    (chat.state.activeDialogId ?? null) !== null || whatToAskInColumn || chat.state.messages.length > 0;
+    (chat.state.activeDialogId ?? null) !== null || restoring || whatToAskInColumn || chat.state.messages.length > 0;
   const chatPageThread = useChatPageNodeStore(s => s.threadReady);
   const columnMode = effectiveModeOf(
     workAreaModeOf(route, hasConversation, chatView, { compact, phone: mdDown, chatPageThread }),
@@ -358,7 +368,7 @@ function DockChat({ route, chat }: DockChatProps) {
   if (inColumn !== threadWasInColumn) setThreadWasInColumn(inColumn);
 
   // A reload of this tab keeps the chat behind the pages (and their "Continue" chip).
-  useChatBehindPage({ route, state: chat.state });
+  useChatBehindPage({ route, state: chat.state, dialogNotFound: chat.dialogNotFound });
 
   // The tour decorates the session's state (its greeting at the head of its conversation,
   // the tour set aside when that conversation is archived), and that is what the panel
@@ -439,6 +449,13 @@ function DockChat({ route, chat }: DockChatProps) {
     profileQuickActionsLoading: profileActions.loading,
   });
   const attachments = useMingoAttachments(chat.state);
+  // The pages without a thread take drops into the tray (`dock-file-drop`), only once the chat is up, as the thread does.
+  const dropFiles = handle ? attachments?.onAddFiles : undefined;
+  const setDropFiles = useDockFileDropStore(s => s.setAddFiles);
+  useEffect(() => {
+    setDropFiles(dropFiles);
+    return () => setDropFiles(undefined);
+  }, [dropFiles, setDropFiles]);
 
   function sendQuickAction(text: string) {
     if (!profileActions.send(text)) void target.sendInNewDialog(text);

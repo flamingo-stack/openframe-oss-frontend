@@ -130,6 +130,8 @@ export const PAGED_LISTS = {
   mailboxes: FORWARD_ONLY,
   emailBlockList: FORWARD_ONLY,
   heldEmails: FORWARD_ONLY,
+  // An incident's What Was Done (saas-api `/v1/incidents/{groupId}/activity`): `after` only, newest first.
+  incidentActivity: FORWARD_ONLY,
   // Windows configuration profiles: keyset on the profile's name, `last` / `before` page back (oss-lib #3339).
   mdmProfiles: SERVER_PREV,
   // One profile's devices: `first` / `after` only.
