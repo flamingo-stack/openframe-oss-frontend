@@ -203,6 +203,36 @@ describe('incident insurance report snapshot', () => {
     expect(previews()).toEqual(['pdf (mounted pdf)']);
   });
 
+  it('saves the PDF under the server filename, confirms it and reports the download', async () => {
+    requestBlob.mockResolvedValueOnce(reportResponse()).mockResolvedValueOnce({
+      ...reportResponse(),
+      headers: new Headers({
+        'X-Incident-Report-Id': SNAPSHOT_ID,
+        'Content-Disposition': 'attachment; filename="incident-one.pdf"',
+      }),
+    });
+    createObjectURL.mockReturnValue('blob:report');
+    const saved: string[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      saved.push(this.download);
+    });
+    try {
+      await openReportPreview();
+      await clickReportButton(DOWNLOAD_LABEL);
+
+      await vi.waitFor(() => expect(onDownloaded).toHaveBeenCalledTimes(1));
+      expect(requestBlob).toHaveBeenLastCalledWith(
+        `${REPORT_PATH}/${SNAPSHOT_ID}/download`,
+        expect.objectContaining({ method: 'POST' }),
+      );
+      expect(saved).toEqual(['incident-one.pdf']);
+      expect(onDownloaded).toHaveBeenCalledWith(GROUP_ID);
+      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Report downloaded', variant: 'success' }));
+    } finally {
+      click.mockRestore();
+    }
+  });
+
   it('reports a snapshot mismatch without saving the PDF', async () => {
     requestBlob.mockResolvedValueOnce(reportResponse()).mockResolvedValueOnce(reportResponse(REPLACEMENT_SNAPSHOT_ID));
 

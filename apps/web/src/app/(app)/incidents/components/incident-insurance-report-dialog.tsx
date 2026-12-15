@@ -80,7 +80,9 @@ export function IncidentInsuranceReportDialog({ groupId, onClose, onDownloaded }
     },
     retry: false,
     onSuccess: downloaded => {
-      if (downloaded) onDownloaded();
+      if (!downloaded) return;
+      toast({ title: 'Report downloaded', description: REPORT_TITLE, variant: 'success' });
+      onDownloaded();
     },
     onError: error => {
       toast({ title: "Couldn't download the report", description: getErrorMessage(error), variant: 'destructive' });
