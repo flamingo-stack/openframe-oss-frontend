@@ -1,6 +1,7 @@
 'use client';
 
-import { graphql, readInlineData, useLazyLoadQuery } from 'react-relay';
+import { useEffect } from 'react';
+import { fetchQuery, graphql, readInlineData, useLazyLoadQuery, useRelayEnvironment } from 'react-relay';
 import type { useBillingNotices_notice$key } from '@/__generated__/useBillingNotices_notice.graphql';
 import type { useBillingNoticesQuery as UseBillingNoticesQueryType } from '@/__generated__/useBillingNoticesQuery.graphql';
 import {
@@ -10,6 +11,7 @@ import {
   BillingNoticeType,
 } from '@/generated/schema-enums';
 import type { Instant } from '@/lib/graphql-scalars';
+import { sessionPollsAllowed } from '@/lib/session-poll';
 
 /**
  * The billing notices that hold now, less the dismissed ones — the in-product
@@ -93,16 +95,57 @@ function toBillingNotice(ref: useBillingNotices_notice$key): BillingNotice | nul
   };
 }
 
+/** Readable in every subscription state: the overdue and suspended lock screens are where two of the notices go. */
+const NOTICES_CACHE_CONFIG = { metadata: { skipSubscriptionGate: true } };
+
+/** A return within this long of the last read asks nothing: focus and visibility both fire on a tab switch. */
+const REREAD_GAP_MS = 5_000;
+
 /**
- * Suspends. Readable in every subscription state, so it skips the subscription
- * gate: the overdue and suspended lock screens are where two of the notices go.
+ * Reads the notices again when the tab comes back into view or the window regains focus. An invoice paid on
+ * Stripe's page (opened from the declined-payment bar) clears its bar there, and a charge declined while the app
+ * sat in the background raises one, without a reload; the answer lands in the store, so every reader follows.
+ * Not a poll: nothing is asked while the tab stays in front, and nothing while the session is paused.
+ */
+function useRereadOnReturn() {
+  const environment = useRelayEnvironment();
+  useEffect(() => {
+    let lastRead = Date.now();
+    const reread = () => {
+      if (document.visibilityState !== 'visible' || !sessionPollsAllowed()) return;
+      if (Date.now() - lastRead < REREAD_GAP_MS) return;
+      lastRead = Date.now();
+      // A failed read leaves the notices as they are; the next return asks again.
+      fetchQuery<UseBillingNoticesQueryType>(
+        environment,
+        useBillingNoticesQuery,
+        {},
+        {
+          fetchPolicy: 'network-only',
+          networkCacheConfig: NOTICES_CACHE_CONFIG,
+        },
+      ).subscribe({ error: () => undefined });
+    };
+    document.addEventListener('visibilitychange', reread);
+    window.addEventListener('focus', reread);
+    return () => {
+      document.removeEventListener('visibilitychange', reread);
+      window.removeEventListener('focus', reread);
+    };
+  }, [environment]);
+}
+
+/**
+ * Suspends. Skips the subscription gate (see `NOTICES_CACHE_CONFIG`), and reads again when the user comes back to
+ * the tab (`useRereadOnReturn`).
  */
 export function useBillingNotices(): BillingNotice[] {
   const data = useLazyLoadQuery<UseBillingNoticesQueryType>(
     useBillingNoticesQuery,
     {},
-    { fetchPolicy: 'store-and-network', networkCacheConfig: { metadata: { skipSubscriptionGate: true } } },
+    { fetchPolicy: 'store-and-network', networkCacheConfig: NOTICES_CACHE_CONFIG },
   );
+  useRereadOnReturn();
   return data.billingNotices.map(toBillingNotice).filter(notice => notice != null);
 }
 

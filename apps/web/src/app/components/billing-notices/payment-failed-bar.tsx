@@ -40,8 +40,8 @@ interface PaymentFailedBarProps {
  *
  * Not dismissible, like the AI bar: something is breaking unless the invoice is paid. It goes when the invoice is
  * paid, voided or written off. **Pay Invoice** opens Stripe's page for the invoice in a new tab, the row tap (the
- * narrow bar's target) the same way the lib opens one; the notices are read when the shell mounts, so the bar
- * leaves on the next load after the payment.
+ * narrow bar's target) the same way the lib opens one; the notices are read again when the user comes back to the
+ * tab (`useBillingNotices`), so the bar leaves once the payment is in.
  */
 export function PaymentFailedBar({ notice, onOpenBilling }: PaymentFailedBarProps) {
   const { paymentUrl } = notice;
