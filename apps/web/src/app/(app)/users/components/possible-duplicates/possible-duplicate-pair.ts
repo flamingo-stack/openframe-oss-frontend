@@ -1,6 +1,9 @@
 import { graphql, readInlineData } from 'react-relay';
 import type { possibleDuplicatePair_pair$key } from '@/__generated__/possibleDuplicatePair_pair.graphql';
-import type { possibleDuplicatePair_profile$key } from '@/__generated__/possibleDuplicatePair_profile.graphql';
+import type {
+  possibleDuplicatePair_profile$data,
+  possibleDuplicatePair_profile$key,
+} from '@/__generated__/possibleDuplicatePair_profile.graphql';
 import { LinkedAccountState, ProfileOrigin } from '@/generated/schema-enums';
 import { presentationFor } from '@/lib/exhaustive-map';
 import { formatDate } from '@/lib/format-date';
@@ -74,11 +77,9 @@ const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1
  * Where a profile comes from. A live link names its directories and the day the profile was made; a profile whose
  * every link was unlinked by hand says so; a contact (no link at all) says how it was made.
  */
-export function profileOriginLabel(profile: {
-  createdBy: string;
-  createdAt: string;
-  linkedAccounts: readonly { system: string; state: string }[];
-}): string {
+export function profileOriginLabel(
+  profile: Pick<possibleDuplicatePair_profile$data, 'createdBy' | 'createdAt' | 'linkedAccounts'>,
+): string {
   const live = profile.linkedAccounts.filter(account => account.state !== LinkedAccountState.UNLINKED);
   if (live.length > 0) {
     const systems = [...new Set(live.map(account => linkedSystemName(account.system)))].join(' and ');

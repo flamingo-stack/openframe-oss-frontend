@@ -1,5 +1,8 @@
 import { graphql, readInlineData } from 'react-relay';
-import type { accessChangeRow_change$key } from '@/__generated__/accessChangeRow_change.graphql';
+import type {
+  accessChangeRow_change$data,
+  accessChangeRow_change$key,
+} from '@/__generated__/accessChangeRow_change.graphql';
 import { duplicateReasonLabels, linkedSystemName } from '@/app/(app)/users/utils/profile-presentation';
 import { AccessChangeAction, AccessChangeActorType } from '@/generated/schema-enums';
 import { presentationFor } from '@/lib/exhaustive-map';
@@ -76,11 +79,8 @@ const ACTOR_TYPE_LABELS = {
   [AccessChangeActorType.TECHNICIAN]: 'A technician',
 } satisfies Record<AccessChangeActorType, string>;
 
-interface ActorName {
-  firstName: string | null | undefined;
-  lastName: string | null | undefined;
-  email: string;
-}
+/** The technician of a change, as the fragment reads it. */
+type ActorName = NonNullable<accessChangeRow_change$data['actor']>;
 
 /** Who made the change: the technician by name (`actor` is null for SYNC and MIGRATION), else the actor type. */
 export function accessChangeActorLabel(actorType: string, actor: ActorName | null | undefined): string {

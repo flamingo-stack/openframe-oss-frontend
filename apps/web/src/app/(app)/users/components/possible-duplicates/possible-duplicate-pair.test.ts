@@ -11,6 +11,7 @@ vi.mock('react-relay', () => ({
   readInlineData: (_fragment: unknown, ref: unknown) => ref,
 }));
 
+import { asInstant } from '@/lib/graphql-scalars';
 import { duplicatesCountLabel, profileOriginLabel, toDuplicatePair } from './possible-duplicate-pair';
 
 const synced = {
@@ -19,18 +20,18 @@ const synced = {
   jobTitle: 'Engineer',
   email: 'misha@contoso.example',
   createdBy: 'SYNC',
-  createdAt: '2026-09-02T10:00:00Z',
+  createdAt: asInstant('2026-09-02T10:00:00Z'),
   linkedAccounts: [{ system: 'MICROSOFT_365', state: 'ACTIVE' }],
-};
+} as const;
 const contact = {
   id: 'p-2',
   displayName: 'Misha Nosan',
   jobTitle: null,
   email: 'misha.vendor@example.com',
   createdBy: 'HAND',
-  createdAt: '2026-12-01T10:00:00Z',
+  createdAt: asInstant('2026-12-01T10:00:00Z'),
   linkedAccounts: [],
-};
+} as const;
 
 describe('toDuplicatePair', () => {
   it('reads the keys that agree, address first, and both profiles with a link to each', () => {
