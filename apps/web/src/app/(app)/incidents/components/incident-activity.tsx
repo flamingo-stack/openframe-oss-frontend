@@ -1,28 +1,31 @@
 'use client';
 
+import { LoadError } from '@flamingo-stack/openframe-frontend-core';
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import {
   AnnouncedLoadingScope,
-  Button,
   type ColumnDef,
   DataTable,
-  type DataTableInfiniteFooterProps,
   type Row,
   useDataTable,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useContentMdUp } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useCursorPager } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo } from 'react';
+import { formatAuditUtcTime } from '@/app/(app)/logs-page/audit/lib/audit-time';
 import { oneLineEmptyState } from '@/app/components/shared/empty-state';
 import { LiveTable } from '@/app/components/shared/live-table';
+import { SectionLoadError } from '@/app/components/shared/section-load-error';
+import { INVALID_CURSOR } from '@/app/components/shared/stale-cursor-boundary';
 import { liveColumnMeta, type TableSkeletonColumn } from '@/app/components/shared/table-column-layout';
-import { TableLayoutScope, type TableGridProps, useTableGrid } from '@/app/components/shared/table-layout-scope';
+import { TableLayoutScope, useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { useSubscriptionOpen } from '@/app/components/subscription-lock/subscription-guard';
-import type { TableLayout } from '@/app/hooks/use-table-layout';
+import { useLoadingPagedTable } from '@/app/hooks/use-paged-table';
+import { useQueryPage } from '@/app/hooks/use-query-page';
 import { apiClient } from '@/lib/api-client';
-import { formatUtcDateTimeWithSeconds } from '@/lib/format-date';
-import { sessionPollMeta, sessionPollsAllowed, sessionRetry } from '@/lib/session-poll';
+import { PAGED_LISTS } from '@/lib/paged-lists';
+import { sessionPollsAllowed } from '@/lib/session-poll';
 import { useIncident } from '../hooks/use-incident';
 
 interface IncidentActivityEvent {
@@ -53,15 +56,20 @@ interface ActivityRow {
   actor?: string;
 }
 
+/** saas-api answers 20 events a page (`IncidentReportHistoryReader.ACTIVITY_PAGE_SIZE`) and takes no page size. */
+const ACTIVITY_PAGE_SIZE = 20;
+/** The pager's URL prefix: the details page also carries `id`, `tab` and overlay params. */
+const ACTIVITY_PREFIX = 'activity';
+const ACTIVITY_TABLE_KEY = 'incident-activity';
 /** Waits for Pinot to index an audit event after the action succeeds. */
-const ACTIVITY_REFRESH_DELAYS = [0, 1200, 3000, 6500, 12000];
+const ACTIVITY_REFRESH_DELAYS = [1200, 3000, 6500, 12000];
 const ACTIVITY_LOADING_LABEL = 'Loading incident activity';
-const ACTIVITY_SKELETON_ROWS = 3;
+const ACTIVITY_LOAD_ERROR = "Couldn't load incident activity.";
 
 const ACTIVITY_COLUMNS = {
-  time: { id: 'time', header: 'Time', width: 'w-64 shrink-0' },
+  time: { id: 'time', header: 'Time', width: 'w-64 shrink-0', hideAt: 'md' },
   action: { id: 'action', header: 'Action', width: 'flex-1 min-w-0' },
-  by: { id: 'by', header: 'By', width: 'w-56 shrink-0' },
+  by: { id: 'by', header: 'By', width: 'w-56 shrink-0', hideAt: 'md' },
 } satisfies Record<string, TableSkeletonColumn>;
 
 type Cell = { row: Row<ActivityRow> };
@@ -93,33 +101,9 @@ const COLUMNS: ColumnDef<ActivityRow>[] = [
   },
 ];
 
-/**
- * Card rows under 720px of content: the three columns would leave Action no width, so one column carries the row, its
- * details below. The grid scrolls sideways instead and keeps its columns.
- */
-const NARROW_COLUMNS: ColumnDef<ActivityRow>[] = [
-  {
-    id: ACTIVITY_COLUMNS.action.id,
-    header: ACTIVITY_COLUMNS.action.header,
-    cell: ({ row }: Cell) => (
-      <DataTable.Cell
-        text={row.original.action ?? ''}
-        secondary={[row.original.device, row.original.time, row.original.actor].filter(Boolean).join(' · ')}
-      />
-    ),
-    enableSorting: false,
-    meta: liveColumnMeta(ACTIVITY_COLUMNS.action, { gridSecondLine: true }),
-  },
-];
-
-const ACTIVITY_TABLE_KEY = 'incident-activity';
-
-function useActivityColumns(layout: TableLayout) {
-  const contentMdUp = useContentMdUp();
-  return layout === 'cards' && contentMdUp === false ? NARROW_COLUMNS : COLUMNS;
-}
-
 const getRowId = (row: ActivityRow) => row.id;
+
+const activityQueryKey = (groupId: string) => ['incident-activity', groupId];
 
 async function readActivity(groupId: string, after: string | null, signal: AbortSignal) {
   const cursorQuery = after ? `?${new URLSearchParams({ after })}` : '';
@@ -127,79 +111,44 @@ async function readActivity(groupId: string, after: string | null, signal: Abort
     `/api/v1/incidents/${encodeURIComponent(groupId)}/activity${cursorQuery}`,
     { signal },
   );
-  const activityPage = response.ok ? response.data : undefined;
-  const hasActivityPage = activityPage != null && Array.isArray(activityPage.events);
-  if (!hasActivityPage) {
-    throw new Error('Could not load incident activity.');
+  if (!response.ok) {
+    const failure = new Error(response.error || ACTIVITY_LOAD_ERROR);
+    // saas-api answers this endpoint with 400 only for an `after` it cannot read: useQueryPage then reads page 1.
+    throw after && response.status === 400 ? Object.assign(failure, { code: INVALID_CURSOR }) : failure;
   }
+  const activityPage = response.data;
+  if (activityPage == null || !Array.isArray(activityPage.events)) throw new Error(ACTIVITY_LOAD_ERROR);
   return activityPage;
 }
 
-/** Pages can overlap while Pinot indexes new events: the first copy of an event wins. */
-function toActivityRows(events: IncidentActivityEvent[]): ActivityRow[] {
-  const rows = new Map<string, ActivityRow>();
-  for (const { eventId, occurredAt, actionLabel, actorName, deviceName } of events) {
-    if (rows.has(eventId)) continue;
-    rows.set(eventId, {
-      id: eventId,
-      time: `${formatUtcDateTimeWithSeconds(occurredAt)} UTC`,
-      action: actionLabel,
-      device: deviceName ?? undefined,
-      actor: actorName,
-    });
-  }
-  return [...rows.values()];
+function toActivityRow({
+  eventId,
+  occurredAt,
+  actionLabel,
+  actorName,
+  deviceName,
+}: IncidentActivityEvent): ActivityRow {
+  return {
+    id: eventId,
+    time: formatAuditUtcTime(occurredAt),
+    action: actionLabel,
+    device: deviceName ?? undefined,
+    actor: actorName,
+  };
 }
 
+/** The table while the first page is read: the pager waiting, the auto-refresh picker, the real cells' placeholders. */
 function ActivityTableLoading() {
   const tableGrid = useTableGrid(ACTIVITY_TABLE_KEY);
-  const columns = useActivityColumns(tableGrid.layout);
+  const controls = useLoadingPagedTable(ACTIVITY_PREFIX);
   return (
     <LiveTable
       {...tableGrid}
-      columns={columns}
-      skeletonRows={ACTIVITY_SKELETON_ROWS}
+      columns={COLUMNS}
+      pageSize={ACTIVITY_PAGE_SIZE}
       stickyHeader={false}
-      showRowCount={false}
-    />
-  );
-}
-
-interface ActivityTableProps {
-  rows: ActivityRow[];
-  footer: Omit<DataTableInfiniteFooterProps, 'skeletonRows'>;
-}
-
-function ActivityTable(props: ActivityTableProps) {
-  const tableGrid = useTableGrid(ACTIVITY_TABLE_KEY);
-  const columns = useActivityColumns(tableGrid.layout);
-  // A row redraws only when its data changes, never for new columns: a layout change mounts a new table.
-  return (
-    <ActivityTableWith
-      key={columns === NARROW_COLUMNS ? 'narrow' : 'wide'}
-      tableGrid={tableGrid}
-      columns={columns}
-      {...props}
-    />
-  );
-}
-
-function ActivityTableWith({
-  rows,
-  footer,
-  tableGrid,
-  columns,
-}: ActivityTableProps & { tableGrid: TableGridProps; columns: ColumnDef<ActivityRow>[] }) {
-  const table = useDataTable<ActivityRow>({ data: rows, columns, getRowId, enableSorting: false });
-  return (
-    <LiveTable
-      {...tableGrid}
-      table={table}
-      skeletonRows={ACTIVITY_SKELETON_ROWS}
-      stickyHeader={false}
-      showRowCount={false}
-      emptyState={oneLineEmptyState('No actions have been recorded for this incident.')}
-      footer={footer}
+      itemName="event"
+      {...controls}
     />
   );
 }
@@ -212,30 +161,39 @@ function IncidentActivityHistory({
   refreshRequest?: ActivityRefreshRequest;
 }) {
   const subscriptionOpen = useSubscriptionOpen();
-  const history = useInfiniteQuery({
-    queryKey: ['incident-activity', groupId],
-    queryFn: ({ pageParam, signal }) => readActivity(groupId, pageParam, signal),
-    initialPageParam: null as string | null,
-    getNextPageParam: (last, _pages, _lastParam, pageParams) =>
-      last.nextCursor && !pageParams.includes(last.nextCursor) ? last.nextCursor : null,
-    enabled: subscriptionOpen,
-    staleTime: 0,
-    retry: sessionRetry(1),
-    meta: sessionPollMeta,
+  const queryClient = useQueryClient();
+  const tableGrid = useTableGrid(ACTIVITY_TABLE_KEY);
+  const pager = useCursorPager({
+    prefix: ACTIVITY_PREFIX,
+    pageSize: ACTIVITY_PAGE_SIZE,
+    ...PAGED_LISTS.incidentActivity,
   });
-  const { refetch } = history;
+  const history = useQueryPage({
+    queryKey: activityQueryKey(groupId),
+    pager,
+    fetchPage: (page, signal) => readActivity(groupId, page.after, signal),
+    pageInfo: page => ({ hasNextPage: page.nextCursor != null, endCursor: page.nextCursor }),
+    rowCount: page => page.events.length,
+    enabled: subscriptionOpen,
+    prefix: ACTIVITY_PREFIX,
+    // A return to the tab reads the page again: an action taken on Overview is listed here.
+    staleTime: 0,
+  });
   // A manual memo on purpose: TanStack compares `data` by identity.
-  const rows = useMemo(() => toActivityRows(history.data?.pages.flatMap(page => page.events) ?? []), [history.data]);
+  const rows = useMemo(() => history.data?.events.map(toActivityRow) ?? [], [history.data]);
+  const table = useDataTable<ActivityRow>({ data: rows, columns: COLUMNS, getRowId, enableSorting: false });
 
   useEffect(() => {
     const shouldRefreshActivity = subscriptionOpen && refreshRequest != null && refreshRequest.groupId === groupId;
     if (!shouldRefreshActivity) return undefined;
 
     const elapsed = Date.now() - refreshRequest.requestedAt;
-    const timers = ACTIVITY_REFRESH_DELAYS.filter(delay => delay >= elapsed || delay === 0).map(delay =>
+    const timers = ACTIVITY_REFRESH_DELAYS.filter(delay => delay >= elapsed).map(delay =>
       window.setTimeout(
         () => {
-          if (sessionPollsAllowed()) void refetch({ cancelRefetch: false });
+          if (sessionPollsAllowed()) {
+            void queryClient.refetchQueries({ queryKey: activityQueryKey(groupId), type: 'active' });
+          }
         },
         Math.max(0, delay - elapsed),
       ),
@@ -243,51 +201,32 @@ function IncidentActivityHistory({
     return () => {
       for (const timer of timers) window.clearTimeout(timer);
     };
-  }, [groupId, refetch, refreshRequest, subscriptionOpen]);
+  }, [groupId, queryClient, refreshRequest, subscriptionOpen]);
 
-  if (history.isPending) {
+  if (history.isLoading) {
     return (
       <AnnouncedLoadingScope label={ACTIVITY_LOADING_LABEL}>
         <ActivityTableLoading />
       </AnnouncedLoadingScope>
     );
   }
-
-  const failed = history.isError && !history.isFetchNextPageError;
+  if (history.error && rows.length === 0) {
+    return <LoadError message={ACTIVITY_LOAD_ERROR} onRetry={() => void history.refetch()} />;
+  }
   return (
-    <div className="flex flex-col gap-[var(--spacing-system-m)]">
-      {failed && (
-        <div className="flex items-center gap-[var(--spacing-system-m)]">
-          <p role="alert" className="text-ods-text-primary">
-            Could not load incident activity.
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            size="small"
-            loading={history.isFetching}
-            onClick={() => void refetch()}
-          >
-            Retry
-          </Button>
-        </div>
-      )}
-      {!(failed && rows.length === 0) && (
-        <ActivityTable
-          rows={rows}
-          footer={{
-            // A next page started during a refresh refetch would cancel it, and the event the refresh waits for with it.
-            hasNextPage: history.hasNextPage && !history.isRefetching,
-            isFetchingNextPage: history.isFetchingNextPage,
-            onLoadMore: () => void history.fetchNextPage(),
-          }}
-        />
-      )}
-      {history.isFetchNextPageError && (
-        <p role="alert" className="text-ods-text-primary">
-          Could not load more incident activity.
-        </p>
-      )}
+    <div className="flex flex-col">
+      {history.error && <SectionLoadError message={ACTIVITY_LOAD_ERROR} onRetry={() => void history.refetch()} />}
+      <LiveTable
+        {...tableGrid}
+        table={table}
+        pageSize={ACTIVITY_PAGE_SIZE}
+        stickyHeader={false}
+        itemName="event"
+        isPending={history.isPending}
+        emptyState={oneLineEmptyState('No actions have been recorded for this incident.')}
+        pager={history.pager}
+        refresh={history.refresh}
+      />
     </div>
   );
 }
@@ -308,13 +247,19 @@ function IncidentActivityLive({ incidentId, refreshRequest }: IncidentActivityPr
   return <IncidentActivityHistory groupId={insightGroupId} refreshRequest={refreshRequest} />;
 }
 
+function IncidentActivityBoundary(props: IncidentActivityProps) {
+  return (
+    <LoadingSuspense label={ACTIVITY_LOADING_LABEL}>
+      <IncidentActivityReader {...props} />
+    </LoadingSuspense>
+  );
+}
+
 export function IncidentActivity(props: IncidentActivityProps) {
   return (
-    // Its layout follows the app's table flag, as the devices list does. A tab of a details page: the page scrolls.
+    // A paged list in the app's table layout, as the devices list is. A tab of a details page: the page scrolls.
     <TableLayoutScope>
-      <LoadingSuspense label={ACTIVITY_LOADING_LABEL}>
-        <IncidentActivityReader {...props} />
-      </LoadingSuspense>
+      <IncidentActivityBoundary {...props} />
     </TableLayoutScope>
   );
 }

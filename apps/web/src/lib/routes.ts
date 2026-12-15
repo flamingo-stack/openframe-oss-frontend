@@ -540,7 +540,8 @@ export const routes = {
      */
     filtered: (o: { severity?: readonly InsightSeverity[]; status?: readonly InsightStatus[]; tab?: IncidentsTab }) =>
       withQuery(INCIDENTS_LIST_PATH, { tab: o.tab, severity: o.severity, status: o.status }),
-    details: (id: string | number) => withQuery('/incidents/details', { id }),
+    details: (id: string | number, o?: { tab?: IncidentDetailTab }) =>
+      withQuery('/incidents/details', { id, tab: o?.tab }),
   },
 
   knowledgeBase: {

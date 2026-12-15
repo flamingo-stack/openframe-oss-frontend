@@ -1,18 +1,29 @@
+/**
+ * What Was Done: an incident's activity, a page of 20 at a time with the cursor in the URL (`activityCursor`,
+ * `activityPage`), as the devices list pages. Over the real pager and react-query, with the REST client faked.
+ *
+ * What matters:
+ * - Next writes the cursor to the URL beside the page's own params and reads that page
+ * - after an action the page on screen is read again while Pinot indexes the event, and never while the session pauses
+ * - the table follows the app's table flag: the grid's columns, or card rows
+ * - a failed first page is a load error with Try Again; an empty page is the empty state
+ */
+
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { formatAuditUtcTime } from '@/app/(app)/logs-page/audit/lib/audit-time';
 import { stubTableBrowserApis } from '@/app/components/shared/table-grid-flag.fixtures';
 import { gridColumnLines, gridColumns, setTableGridFlag } from '@/app/components/shared/table-layout-scope.fixtures';
-import { formatUtcDateTimeWithSeconds } from '@/lib/format-date';
 import { markSessionHealthy, markSessionPaused, resetSessionHealth } from '@/lib/session-health';
 import { resumeSessionPolls } from '@/lib/session-poll';
 import { type ActivityRefreshRequest, IncidentActivity } from './incident-activity';
 
 const get = vi.hoisted(() => vi.fn());
-const contentArea = vi.hoisted(() => ({ mdUp: true }));
 const GROUP_ID = 'incident/one';
 const PATH = '/api/v1/incidents/incident%2Fone/activity';
+const PAGE_URL = '/incidents/details?id=finding-id&tab=what-was-done';
 const RESPONSE = {
   eventId: 'finding-action',
   occurredAt: '2026-12-13T15:22:05Z',
@@ -32,10 +43,6 @@ const FIRST_DOWNLOAD = {
 };
 const SECOND_DOWNLOAD = { ...FIRST_DOWNLOAD, eventId: 'download-2', occurredAt: '2026-12-13T15:26:06Z' };
 
-vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
-  ...(await importOriginal<object>()),
-  useContentMdUp: () => contentArea.mdUp,
-}));
 vi.mock('@/lib/api-client', () => ({ apiClient: { get } }));
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => true }));
 vi.mock('../hooks/use-incident', () => ({ useIncident: () => ({ insightGroupId: GROUP_ID }) }));
@@ -57,56 +64,13 @@ async function display(refreshRequest?: ActivityRefreshRequest) {
   });
 }
 
-/** Each row's cell lines: time, action, the action's device (when it has one), actor. */
+/** Each card row's cell lines: time, action, the action's device (when it has one), actor. */
 const rowLines = () =>
   [...container.querySelectorAll('[data-loading-item]')].map(row =>
     [...row.querySelectorAll('[data-part="line"], [data-part="secondary"]')].map(part => part.textContent),
   );
 const actionLabels = () => rowLines().map(lines => lines[1]);
-const utcTime = (instant: string) => `${formatUtcDateTimeWithSeconds(instant)} UTC`;
-
-/**
- * The infinite footer's sentinel. While `inView` (a short list), a footer that starts watching it sees it at once and
- * asks for the next page; otherwise only `scrollToEnd` shows it to the footers watching at that moment.
- */
-const sentinel = { inView: true, watchers: new Set<SentinelObserver>() };
-
-class SentinelObserver {
-  private target: Element | undefined;
-  constructor(private readonly callback: IntersectionObserverCallback) {}
-  observe(target: Element) {
-    this.target = target;
-    sentinel.watchers.add(this);
-    if (sentinel.inView) queueMicrotask(() => this.reveal());
-  }
-  reveal() {
-    if (!sentinel.watchers.has(this) || !this.target) return;
-    this.callback([{ isIntersecting: true, target: this.target } as IntersectionObserverEntry], this as never);
-  }
-  unobserve() {
-    sentinel.watchers.delete(this);
-  }
-  disconnect() {
-    sentinel.watchers.delete(this);
-  }
-  takeRecords() {
-    return [];
-  }
-}
-
-async function scrollToEnd() {
-  await act(async () => {
-    for (const watcher of [...sentinel.watchers]) watcher.reveal();
-  });
-}
-
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>(settle => {
-    resolve = settle;
-  });
-  return { promise, resolve };
-}
+const urlParams = () => new URLSearchParams(window.location.search);
 
 async function waitForActivity(text: string) {
   await vi.waitFor(async () => {
@@ -115,18 +79,18 @@ async function waitForActivity(text: string) {
   });
 }
 
-async function clickButton(label: string) {
-  const button = [...container.querySelectorAll('button')].find(item => item.textContent?.trim() === label);
-  expect(button).toBeDefined();
-  await act(async () => button?.click());
+async function click(button: Element | null | undefined) {
+  expect(button).toBeTruthy();
+  await act(async () => (button as HTMLButtonElement).click());
 }
 
+const buttonNamed = (label: string) =>
+  [...container.querySelectorAll('button')].find(item => item.textContent?.trim() === label);
+
 beforeEach(() => {
-  vi.stubGlobal('IntersectionObserver', SentinelObserver);
-  sentinel.inView = true;
-  sentinel.watchers.clear();
-  contentArea.mdUp = true;
+  stubTableBrowserApis();
   setTableGridFlag('off');
+  window.history.replaceState(null, '', PAGE_URL);
   get.mockReset();
   resetSessionHealth();
   queryClient = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } });
@@ -142,91 +106,120 @@ afterEach(() => {
   stopSessionPollRecovery();
   queryClient.clear();
   vi.useRealTimers();
-  vi.unstubAllGlobals();
   setTableGridFlag('loading');
 });
 
 describe('What Was Done incident activity', () => {
-  it('pauses scheduled refreshes and shows late audit events when the session recovers', async () => {
+  it('pages with Next, the cursor in the URL beside the page params, and reads that page', async () => {
+    const cursor = 'a+b /=';
+    get.mockResolvedValueOnce(page([SECOND_DOWNLOAD, FIRST_DOWNLOAD], cursor)).mockResolvedValueOnce(page([RESPONSE]));
+    await display();
+    await waitForActivity(FIRST_DOWNLOAD.actionLabel);
+    expect(get).toHaveBeenLastCalledWith(PATH, { signal: expect.any(AbortSignal) });
+    expect(container.textContent).toContain('1–2 events');
+
+    await click(container.querySelector('[aria-label="Go to next page"]'));
+    await waitForActivity(RESPONSE.actionLabel);
+
+    expect(get).toHaveBeenLastCalledWith(`${PATH}?after=a%2Bb+%2F%3D`, { signal: expect.any(AbortSignal) });
+    expect(urlParams().get('activityCursor')).toBe(cursor);
+    expect(urlParams().get('id')).toBe('finding-id');
+    expect(urlParams().get('tab')).toBe('what-was-done');
+    expect(actionLabels()).toEqual([RESPONSE.actionLabel]);
+    expect(container.querySelector<HTMLButtonElement>('[aria-label="Go to next page"]')?.disabled).toBe(true);
+  });
+
+  it('drops a cursor the server refuses and reads the first page', async () => {
+    window.history.replaceState(null, '', `${PAGE_URL}&activityCursor=stale`);
+    get.mockImplementation(async (url: string) =>
+      url.includes('after=') ? { ok: false, status: 400, error: 'Invalid incident activity cursor' } : page([RESPONSE]),
+    );
+    await display();
+    await waitForActivity(RESPONSE.actionLabel);
+
+    expect(get).toHaveBeenCalledWith(`${PATH}?after=stale`, { signal: expect.any(AbortSignal) });
+    expect(get).toHaveBeenLastCalledWith(PATH, { signal: expect.any(AbortSignal) });
+    expect(urlParams().get('activityCursor')).toBeNull();
+    expect(urlParams().get('tab')).toBe('what-was-done');
+  });
+
+  it('reads the page again when the tab opens again', async () => {
+    get.mockResolvedValue(page([RESPONSE]));
+    await display();
+    await waitForActivity(RESPONSE.actionLabel);
+    act(() => root.unmount());
+    root = createRoot(container);
+
+    await display();
+    await vi.waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+  });
+
+  it('reads the page again while Pinot indexes an action, pausing while the session does and catching up after', async () => {
     vi.useFakeTimers();
     get.mockResolvedValue(page([RESPONSE]));
     await display();
     await act(() => vi.advanceTimersByTimeAsync(1));
     expect(actionLabels()).toEqual([RESPONSE.actionLabel]);
-    expect(get).toHaveBeenLastCalledWith(PATH, { signal: expect.any(AbortSignal) });
 
     await display({ groupId: GROUP_ID, requestedAt: Date.now() });
+    await act(() => vi.advanceTimersByTimeAsync(1199));
+    expect(get).toHaveBeenCalledTimes(1);
     await act(() => vi.advanceTimersByTimeAsync(1));
     expect(get).toHaveBeenCalledTimes(2);
-    expect(actionLabels()).toEqual([RESPONSE.actionLabel]);
+    await act(() => vi.advanceTimersByTimeAsync(1800));
+    expect(get).toHaveBeenCalledTimes(3);
 
     get.mockResolvedValue(page([SECOND_DOWNLOAD, FIRST_DOWNLOAD, RESPONSE]));
     markSessionPaused('transient');
     await act(() => vi.advanceTimersByTimeAsync(15_000));
-    expect(get).toHaveBeenCalledTimes(2);
+    expect(get).toHaveBeenCalledTimes(3);
 
     await act(async () => {
       markSessionHealthy();
       await vi.advanceTimersByTimeAsync(1);
     });
-    expect(get).toHaveBeenCalledTimes(3);
-    expect(actionLabels()).toEqual([SECOND_DOWNLOAD.actionLabel, FIRST_DOWNLOAD.actionLabel, RESPONSE.actionLabel]);
+    expect(get).toHaveBeenCalledTimes(4);
     expect(rowLines()).toEqual([
-      [utcTime(SECOND_DOWNLOAD.occurredAt), SECOND_DOWNLOAD.actionLabel, SECOND_DOWNLOAD.actorName],
-      [utcTime(FIRST_DOWNLOAD.occurredAt), FIRST_DOWNLOAD.actionLabel, FIRST_DOWNLOAD.actorName],
-      [utcTime(RESPONSE.occurredAt), RESPONSE.actionLabel, RESPONSE.deviceName, RESPONSE.actorName],
+      [formatAuditUtcTime(SECOND_DOWNLOAD.occurredAt), SECOND_DOWNLOAD.actionLabel, SECOND_DOWNLOAD.actorName],
+      [formatAuditUtcTime(FIRST_DOWNLOAD.occurredAt), FIRST_DOWNLOAD.actionLabel, FIRST_DOWNLOAD.actorName],
+      [formatAuditUtcTime(RESPONSE.occurredAt), RESPONSE.actionLabel, RESPONSE.deviceName, RESPONSE.actorName],
     ]);
   });
 
-  it('uses the opaque cursor, suppresses overlapping event IDs and stops when the cursor repeats', async () => {
-    const cursor = 'a+b /=';
-    const secondPage = deferred<ReturnType<typeof page>>();
-    get.mockResolvedValueOnce(page([FIRST_DOWNLOAD], cursor)).mockReturnValueOnce(secondPage.promise);
-    await display();
-    await waitForActivity(FIRST_DOWNLOAD.actionLabel);
-    expect(get).toHaveBeenLastCalledWith(`${PATH}?after=a%2Bb+%2F%3D`, { signal: expect.any(AbortSignal) });
+  it("skips the delays already past, ignores another incident's action and stops when the request goes", async () => {
+    vi.useFakeTimers();
+    get.mockResolvedValue(page([RESPONSE]));
+    await display({ groupId: 'another-incident', requestedAt: Date.now() });
+    await act(() => vi.advanceTimersByTimeAsync(13_000));
+    expect(get).toHaveBeenCalledTimes(1);
 
-    await act(async () => secondPage.resolve(page([FIRST_DOWNLOAD, RESPONSE], cursor)));
-    await waitForActivity(RESPONSE.actionLabel);
-    await act(async () => {});
-
-    expect(actionLabels()).toEqual([FIRST_DOWNLOAD.actionLabel, RESPONSE.actionLabel]);
+    await display({ groupId: GROUP_ID, requestedAt: Date.now() - 4000 });
+    await act(() => vi.advanceTimersByTimeAsync(2499));
+    expect(get).toHaveBeenCalledTimes(1);
+    await act(() => vi.advanceTimersByTimeAsync(1));
     expect(get).toHaveBeenCalledTimes(2);
-    expect(sentinel.watchers.size).toBe(0);
+
+    await display();
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
+    expect(get).toHaveBeenCalledTimes(2);
   });
 
-  it('asks for the next page only after a refresh that is under way has finished', async () => {
-    sentinel.inView = false;
-    get.mockResolvedValueOnce(page([FIRST_DOWNLOAD], 'c1'));
-    await display();
-    await waitForActivity(FIRST_DOWNLOAD.actionLabel);
-
-    const refreshed = deferred<ReturnType<typeof page>>();
-    get.mockReturnValueOnce(refreshed.promise);
-    // Requested long ago: only the immediate refresh is still due.
-    await display({ groupId: GROUP_ID, requestedAt: Date.now() - 60_000 });
-    await vi.waitFor(() => expect(get).toHaveBeenCalledTimes(2));
-    await scrollToEnd();
-    expect(get).toHaveBeenCalledTimes(2);
-
+  it('keeps the rows on screen when a later read fails', async () => {
+    vi.useFakeTimers();
     get.mockResolvedValueOnce(page([RESPONSE]));
-    await act(async () => refreshed.resolve(page([SECOND_DOWNLOAD, FIRST_DOWNLOAD], 'c1')));
-    await waitForActivity(SECOND_DOWNLOAD.actionLabel);
-    await vi.waitFor(async () => {
-      await act(async () => {});
-      expect(sentinel.watchers.size).toBe(1);
-    });
-    await scrollToEnd();
-    await waitForActivity(RESPONSE.actionLabel);
+    await display();
+    await act(() => vi.advanceTimersByTimeAsync(1));
 
-    expect(get).toHaveBeenLastCalledWith(`${PATH}?after=c1`, { signal: expect.any(AbortSignal) });
-    expect(actionLabels()).toEqual([SECOND_DOWNLOAD.actionLabel, FIRST_DOWNLOAD.actionLabel, RESPONSE.actionLabel]);
+    get.mockRejectedValue(new Error('Connection lost'));
+    await display({ groupId: GROUP_ID, requestedAt: Date.now() });
+    await act(() => vi.advanceTimersByTimeAsync(1300));
+
+    expect(actionLabels()).toEqual([RESPONSE.actionLabel]);
+    expect(container.textContent).toContain("Couldn't load incident activity.");
   });
 
-  it("draws the grid table when the app's table flag is on, keeping its columns in a narrow content area", async () => {
-    stubTableBrowserApis();
+  it("draws the grid table when the app's table flag is on", async () => {
     setTableGridFlag('on');
-    contentArea.mdUp = false;
     get.mockResolvedValueOnce(page([RESPONSE, FIRST_DOWNLOAD]));
     await display();
     await waitForActivity(RESPONSE.actionLabel);
@@ -242,25 +235,6 @@ describe('What Was Done incident activity', () => {
     ]);
   });
 
-  it('lays a content area that narrows out as one column with the details under the action', async () => {
-    get.mockResolvedValueOnce(page([RESPONSE, FIRST_DOWNLOAD]));
-    await display();
-    await waitForActivity(RESPONSE.actionLabel);
-    expect(rowLines()[1]).toEqual([
-      utcTime(FIRST_DOWNLOAD.occurredAt),
-      FIRST_DOWNLOAD.actionLabel,
-      FIRST_DOWNLOAD.actorName,
-    ]);
-
-    contentArea.mdUp = false;
-    await display();
-
-    expect(rowLines()).toEqual([
-      [RESPONSE.actionLabel, `${RESPONSE.deviceName} · ${utcTime(RESPONSE.occurredAt)} · ${RESPONSE.actorName}`],
-      [FIRST_DOWNLOAD.actionLabel, `${utcTime(FIRST_DOWNLOAD.occurredAt)} · ${FIRST_DOWNLOAD.actorName}`],
-    ]);
-  });
-
   it('shows loading and a retryable failure, then distinguishes an empty successful result', async () => {
     let reject!: () => void;
     get
@@ -269,19 +243,24 @@ describe('What Was Done incident activity', () => {
           reject = () => onError(new Error('Connection lost'));
         }),
       )
-      .mockRejectedValueOnce(new Error('Connection lost'));
+      .mockRejectedValue(new Error('Connection lost'));
     await display();
     expect(container.querySelector('[role="status"]')?.textContent).toBe('Loading incident activity');
     expect(container.textContent).toContain('TimeActionBy');
-    expect(container.querySelectorAll('[data-loading-item]')).toHaveLength(3);
 
     await act(async () => reject());
-    await waitForActivity('Could not load incident activity.');
-    expect(container.querySelector('[role="alert"]')).not.toBeNull();
+    await waitForActivity("Couldn't load incident activity.");
 
-    get.mockResolvedValueOnce(page([]));
-    await clickButton('Retry');
+    get.mockReset();
+    let answer!: () => void;
+    get.mockReturnValueOnce(new Promise(resolve => (answer = () => resolve(page([])))));
+    await click(buttonNamed('Try Again'));
+    await vi.waitFor(async () => {
+      await act(async () => {});
+      expect(container.querySelector('[role="status"]')?.textContent).toBe('Loading incident activity');
+    });
+    await act(async () => answer());
     await waitForActivity('No actions have been recorded for this incident.');
-    expect(container.querySelector('[role="alert"]')).toBeNull();
+    expect(container.textContent).not.toContain("Couldn't load incident activity.");
   });
 });

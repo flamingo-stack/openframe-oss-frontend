@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 const PAGE_SCALE = 1.5;
 
 export function IncidentReportPreview({ blob }: { blob: Blob }) {
-  const [document, setDocument] = useState<PDFDocumentProxy>();
+  const [pdf, setPdf] = useState<PDFDocumentProxy>();
   const [pageNumber, setPageNumber] = useState(1);
   const [renderedPage, setRenderedPage] = useState(0);
   const [failed, setFailed] = useState(false);
@@ -28,7 +28,7 @@ export function IncidentReportPreview({ blob }: { blob: Blob }) {
       ).toString();
       loading = pdfjs.getDocument({ data, enableXfa: false });
       const opened = await loading.promise;
-      if (!closed) setDocument(opened);
+      if (!closed) setPdf(opened);
     }
 
     void open().catch(() => {
@@ -42,13 +42,13 @@ export function IncidentReportPreview({ blob }: { blob: Blob }) {
 
   useEffect(() => {
     const currentCanvas = canvas.current;
-    const canRenderPage = document != null && currentCanvas != null;
+    const canRenderPage = pdf != null && currentCanvas != null;
     if (!canRenderPage) return undefined;
 
     let closed = false;
     let rendering: RenderTask | undefined;
-    async function renderPage(pdf: PDFDocumentProxy, surface: HTMLCanvasElement) {
-      const page = await pdf.getPage(pageNumber);
+    async function renderPage(loaded: PDFDocumentProxy, surface: HTMLCanvasElement) {
+      const page = await loaded.getPage(pageNumber);
       if (closed) return;
       const viewport = page.getViewport({ scale: PAGE_SCALE });
       surface.setAttribute('width', String(Math.ceil(viewport.width)));
@@ -58,14 +58,14 @@ export function IncidentReportPreview({ blob }: { blob: Blob }) {
       if (!closed) setRenderedPage(pageNumber);
     }
 
-    void renderPage(document, currentCanvas).catch(() => {
+    void renderPage(pdf, currentCanvas).catch(() => {
       if (!closed) setFailed(true);
     });
     return () => {
       closed = true;
       rendering?.cancel();
     };
-  }, [document, pageNumber]);
+  }, [pdf, pageNumber]);
 
   if (failed) {
     return (
@@ -74,13 +74,13 @@ export function IncidentReportPreview({ blob }: { blob: Blob }) {
       </p>
     );
   }
-  const pageCount = document?.numPages ?? 0;
+  const pageCount = pdf?.numPages ?? 0;
   const loading = renderedPage !== pageNumber;
   return (
     <section aria-label="Insurance report PDF preview" aria-busy={loading}>
       <div className="flex h-[55vh] justify-center overflow-auto rounded-md border border-ods-border bg-ods-card">
-        {!document && <UnifiedSkeleton className="h-full w-full" />}
-        {document && (
+        {!pdf && <UnifiedSkeleton className="h-full w-full" />}
+        {pdf && (
           <canvas
             ref={canvas}
             role="img"
