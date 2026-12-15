@@ -14,6 +14,7 @@ import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import type { PagedListPosition } from '@/app/hooks/use-paged-table';
 import { multiColumnFilter } from '../../../software/components/shared/column-filters';
+import { ADD_CONTACT_TITLE } from './add-contact-form';
 import type { UserFilterOptions } from './use-user-filters';
 import type { UserRow } from './user-row-cells';
 import { USERS_PAGE_SIZE } from './users-columns';
@@ -38,6 +39,8 @@ export interface UsersTableFrameProps {
   filtersWindow: { open: boolean; onClose: () => void };
   /** The list's position in the URL, under the view's prefix (`users` in a customer's tab, none on `/users`). */
   position: PagedListPosition;
+  /** Opens Add Contact (the profiles list): the empty state's button. */
+  onAddContact?: () => void;
 }
 
 /** Which list the rows are of: the columns and saved layout they draw, and whether the funnels narrow it. */
@@ -96,6 +99,7 @@ export function UsersRows({
   onEmptyChange,
   stickyHeaderOffset,
   filtersWindow,
+  onAddContact,
 }: UsersRowsProps) {
   const loading = useLoadingScope();
   const tableGrid = useTableGrid(settingsKey(!!organizationId, profiles));
@@ -131,6 +135,8 @@ export function UsersRows({
               'This customer’s users will appear here.'
             : 'Users of your connected Microsoft 365 and Google Workspace tenants will be listed here.'
         }
+        buttonLabel={onAddContact ? ADD_CONTACT_TITLE : undefined}
+        onButtonClick={onAddContact}
       />
     );
   }

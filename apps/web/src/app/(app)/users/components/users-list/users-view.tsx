@@ -1,7 +1,12 @@
 'use client';
 
-import { Filter02Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { Button, LoadingWhen, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { Filter02Icon, PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import {
+  Button,
+  LoadingWhen,
+  type PageActionButton,
+  PageLayout,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { CURSOR_PAGER_KEYS, useApiParams, useCursorPager } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMemo, useState } from 'react';
 import { EMBEDDED_PAGE_OFFSET } from '@/app/components/shared';
@@ -11,6 +16,8 @@ import { useSearchParam } from '@/app/hooks/use-search-param';
 import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { useClientIdentityGate } from '../../../cloud-tenant-management/components/shared/use-tenant-management-gate';
+import { ADD_CONTACT_TITLE } from './add-contact-form';
+import { AddContactModal } from './add-contact-modal';
 import { DirectoryUsersTable } from './directory-users-table';
 import { pickStatuses, type ProfileListQuery, toProfileQuery } from './profiles-filter';
 import { ProfilesTable } from './user-profiles-table';
@@ -84,6 +91,7 @@ export function UsersView({ organizationId, embedded = false, loading: flagLoadi
   );
   const [isEmpty, setIsEmpty] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [addingContact, setAddingContact] = useState(false);
   const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
 
   // Memoized for its identity, not for speed: `useDeferredQuery` tells a pending refetch by comparing references.
@@ -105,14 +113,27 @@ export function UsersView({ organizationId, embedded = false, loading: flagLoadi
     pager.variables,
   );
 
-  // A customer with no users shows the placeholder alone under its tabs (Figma 882:74121).
+  // A customer with no users shows the placeholder alone under its tabs (Figma 882:74121); its button adds the contact.
   const showTitle = !(embedded && isEmpty);
+  // Add Contact (CONTRACT.md 0.12 §1, `createContact`): people are the profiles list's, so only with it.
+  const addContact = profiles ? () => setAddingContact(true) : undefined;
+  const actions: PageActionButton[] = addContact
+    ? [
+        {
+          label: ADD_CONTACT_TITLE,
+          variant: 'outline',
+          icon: <PlusCircleIcon size={24} className="text-ods-text-secondary" />,
+          onClick: addContact,
+        },
+      ]
+    : [];
 
   return (
     // No page padding here: it lives in the page shell (or the customer page), around the error boundary.
     <PageLayout
       title={showTitle ? 'Users' : undefined}
       className={embedded && showTitle ? EMBEDDED_PAGE_OFFSET : undefined}
+      actions={showTitle ? actions : undefined}
     >
       <div className="flex flex-col" style={containerStyle}>
         {!isEmpty && (
@@ -149,6 +170,7 @@ export function UsersView({ organizationId, embedded = false, loading: flagLoadi
               stickyHeaderOffset={stickyHeaderOffset}
               filtersWindow={{ open: filtersOpen, onClose: () => setFiltersOpen(false) }}
               position={{ pager, pageVariables: deferredPage, paramPrefix }}
+              onAddContact={addContact}
             />
           ) : (
             <DirectoryUsersTable
@@ -166,6 +188,7 @@ export function UsersView({ organizationId, embedded = false, loading: flagLoadi
           )}
         </LoadingWhen>
       </div>
+      {addingContact && <AddContactModal organizationId={organizationId} onClose={() => setAddingContact(false)} />}
     </PageLayout>
   );
 }
