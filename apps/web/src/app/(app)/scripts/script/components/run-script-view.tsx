@@ -22,6 +22,7 @@ import { useLazyLoadQuery, useMutation } from 'react-relay';
 import { z } from 'zod';
 import type { batchRunScriptMutation as BatchRunScriptMutationType } from '@/__generated__/batchRunScriptMutation.graphql';
 import type { scriptDetailRelayQuery as ScriptDetailQueryType } from '@/__generated__/scriptDetailRelayQuery.graphql';
+import { useRetryKey } from '@/app/components/shared';
 import { DEVICE_PICKER_TABLE_KEY, DeviceListPicker } from '@/app/components/shared/device-selector';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
@@ -350,10 +351,13 @@ function RunScriptForm({ scriptId, script }: RunScriptFormProps) {
 }
 
 function RunScriptContent({ scriptId }: RunScriptViewProps) {
+  // The route's error boundary retries by bumping this key: without it in `fetchKey` Relay rethrows the retained
+  // failure and Try Again does nothing (CU-17tkuw6f5mc).
+  const retryKey = useRetryKey();
   const data = useLazyLoadQuery<ScriptDetailQueryType>(
     scriptDetailRelayQuery,
     { id: scriptId },
-    { fetchPolicy: 'store-and-network' },
+    { fetchPolicy: 'store-and-network', fetchKey: retryKey },
   );
 
   // A script that is not there: the error under the page's title, so the header keeps its section and crumb
