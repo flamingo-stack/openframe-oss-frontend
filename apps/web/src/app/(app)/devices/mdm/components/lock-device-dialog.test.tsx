@@ -1,6 +1,6 @@
 /**
  * Lock Device: an offline device says the lock waits for it; the lock goes out for the device, and a sent lock toasts
- * and closes.
+ * and closes. A refused one keeps the dialog open and says why in an error toast.
  */
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -99,5 +99,21 @@ describe('LockDeviceDialog', () => {
     act(() => commits[0]?.onCompleted());
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Lock sent', variant: 'success' }));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [
+      "the server's reason",
+      Object.assign(new Error('Relay request failed'), { source: { errors: [{ message: 'BitLocker is off' }] } }),
+      'BitLocker is off',
+    ],
+    ['"The lock was not sent." when the server gives no reason', new Error(''), 'The lock was not sent.'],
+  ])('stays open when the lock is refused, and its error toast says %s', (_case, error, description) => {
+    render('ONLINE');
+    act(() => (container.querySelector('[data-action="primary"]') as HTMLButtonElement).click());
+    act(() => commits[0]?.onError(error));
+
+    expect(toast).toHaveBeenCalledWith({ title: "Couldn't lock the device", description, variant: 'destructive' });
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

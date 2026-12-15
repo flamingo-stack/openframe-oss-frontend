@@ -38,10 +38,11 @@ vi.mock('react-relay', async importOriginal => {
 });
 
 type DialogProps = { open: boolean; onClose: () => void };
+type MachineDialogProps = DialogProps & { machineId: string; name: string };
 
 const { gate, dialogs, mounts } = vi.hoisted(() => ({
   gate: { current: 'on' as FeatureFlagGate },
-  dialogs: {} as Record<'lock' | 'unlock' | 'wipe', DialogProps | undefined>,
+  dialogs: {} as { lock?: DialogProps; unlock?: MachineDialogProps; wipe?: MachineDialogProps },
   mounts: { unlock: 0 },
 }));
 vi.mock('./use-windows-mdm-gate', () => ({ useWindowsMdmGate: () => gate.current }));
@@ -54,7 +55,7 @@ vi.mock('../components/lock-device-dialog', () => ({
 vi.mock('../components/unlock-device-dialog', async () => {
   const react = await import('react');
   return {
-    UnlockDeviceDialog: (props: DialogProps) => {
+    UnlockDeviceDialog: (props: MachineDialogProps) => {
       dialogs.unlock = props;
       react.useEffect(() => {
         mounts.unlock += 1;
@@ -64,7 +65,7 @@ vi.mock('../components/unlock-device-dialog', async () => {
   };
 });
 vi.mock('../components/wipe-device-dialog', () => ({
-  WipeDeviceDialog: (props: DialogProps) => {
+  WipeDeviceDialog: (props: MachineDialogProps) => {
     dialogs.wipe = props;
     return null;
   },
@@ -186,6 +187,19 @@ describe('useDeviceMdmMenu', () => {
     expect(requests).toHaveLength(2);
     expect(menu.items).toEqual([]);
     expect(menu.commandsBlockedReason).toBeNull();
+  });
+
+  it('opens How to Unlock for the locked PC on screen, and closes it', async () => {
+    createEnvironment(LOCKED);
+    await render(device('WINDOWS'));
+
+    await act(async () => menu.items[0]?.onClick?.());
+    expect(dialogs.unlock).toMatchObject({ open: true, machineId: 'machine-7', name: 'NW-LT-007' });
+    expect(dialogs.lock?.open).toBe(false);
+    expect(dialogs.wipe?.open).toBe(false);
+
+    await act(async () => dialogs.unlock?.onClose());
+    expect(dialogs.unlock?.open).toBe(false);
   });
 
   it('a Lock answer landing after its dialog was dismissed leaves the dialog opened since', async () => {
