@@ -15,6 +15,8 @@ const relay = vi.hoisted(() => ({
   data: {} as Record<string, unknown>,
   /** Thrown by the read instead of answering: a request that failed. */
   error: null as Error | null,
+  /** The `fetchKey` of every read, in order: a retry must re-issue the request with a new one. */
+  fetchKeys: [] as unknown[],
 }));
 
 /** Where each Back goes when nothing is behind it, in render order. */
@@ -60,7 +62,8 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('react-relay', () => ({
   graphql: () => ({}),
-  useLazyLoadQuery: () => {
+  useLazyLoadQuery: (_query: unknown, _variables: unknown, options?: { fetchKey?: unknown }) => {
+    relay.fetchKeys.push(options?.fetchKey);
     if (relay.error) throw relay.error;
     return relay.data;
   },
@@ -71,7 +74,8 @@ vi.mock('@/app/components/shared', async () => ({
   ContentErrorBoundary: (await import('@/app/components/shared/content-error-boundary')).ContentErrorBoundary,
   NO_ITEMS: [],
   noop: () => {},
-  useRetryKey: () => 0,
+  // The real key: the boundary bumps it on Try Again.
+  useRetryKey: (await import('@/app/components/shared/content-error-boundary')).useRetryKey,
 }));
 vi.mock('@/app/components/shared/info-cell', () => ({ InfoCell: () => null }));
 vi.mock('@/app/components/shared/device-selector/device-picker', () => ({
@@ -138,6 +142,8 @@ vi.mock('./schedule-info-bar', () => ({
 vi.mock('./schedule-picker-lists', () => ({ SchedulePickerLists: () => null }));
 
 import ScheduleDetailsPage from '../../schedules/details/page';
+import ScheduleDevicesPage from '../../schedules/devices/page';
+import ScheduleRunDetailsPage from '../../schedules/run/page';
 import { ScheduleDetailsView } from './schedule-details-view';
 import { ScheduleDevicesView } from './schedule-devices-view';
 import { ScheduleRunDetailsView } from './schedule-run-details-view';
@@ -148,6 +154,7 @@ let root: Root;
 beforeEach(() => {
   relay.data = {};
   relay.error = null;
+  relay.fetchKeys = [];
   safeBack.fallbacks = [];
   container = document.createElement('div');
   document.body.append(container);
@@ -162,6 +169,13 @@ afterEach(() => {
 
 function render(view: ReactNode) {
   act(() => root.render(<InColumn>{view}</InColumn>));
+}
+
+/** The failed page's Try Again button. */
+function tryAgain(page: HTMLElement): HTMLButtonElement {
+  const button = [...page.querySelectorAll('button')].find(b => b.textContent?.includes('Try Again'));
+  if (!button) throw new Error('no Try Again button');
+  return button;
 }
 
 describe('Schedule details header breadcrumbs (CU-17tkuw6egnj)', () => {
@@ -194,6 +208,27 @@ describe('Schedule Devices header breadcrumbs (CU-17tkuw6egnj)', () => {
     expect(readCrumbs(container)).toEqual({ title: 'Schedule Devices', titleLoading: false, parents: [] });
     expect(safeBack.fallbacks.at(-1)).toBe(routes.scripts.schedules.list);
   });
+
+  it('a schedule that could not be read (an id that names none throws): the same, not the app-wide error page (CU-17tkuw6f5mc)', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    relay.error = new Error('Relay fetch failed: Resource Not Found');
+    render(<ScheduleDevicesPage />);
+    expect(readCrumbs(container)).toEqual({ title: 'Schedule Devices', titleLoading: false, parents: [] });
+    expect(container.textContent).toContain("Couldn't load this schedule.");
+    expect(safeBack.fallbacks.at(-1)).toBe(routes.scripts.schedules.list);
+  });
+
+  it('Try Again reads the schedule again with a new fetch key (CU-17tkuw6f5mc)', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    relay.error = new Error('Relay fetch failed: 500');
+    render(<ScheduleDevicesPage />);
+    const failedKey = relay.fetchKeys.at(-1);
+    relay.error = null;
+    relay.data = { scriptSchedule: null };
+    act(() => tryAgain(container).click());
+    expect(relay.fetchKeys.at(-1)).not.toBe(failedKey);
+    expect(container.textContent).not.toContain("Couldn't load this schedule.");
+  });
 });
 
 describe('Schedule run details header breadcrumbs (CU-17tkuw6egnj)', () => {
@@ -206,5 +241,30 @@ describe('Schedule run details header breadcrumbs (CU-17tkuw6egnj)', () => {
       parents: [],
     });
     expect(safeBack.fallbacks.at(-1)).toBe(routes.scripts.schedules.list);
+  });
+
+  it('a run that could not be read: the same, not the app-wide error page (CU-17tkuw6f5mc)', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    relay.error = new Error('Relay fetch failed: Resource Not Found');
+    render(<ScheduleRunDetailsPage />);
+    expect(readCrumbs(container)).toEqual({
+      title: 'Script Schedule Execution Details',
+      titleLoading: false,
+      parents: [],
+    });
+    expect(container.textContent).toContain("Couldn't load this schedule run.");
+    expect(safeBack.fallbacks.at(-1)).toBe(routes.scripts.schedules.list);
+  });
+
+  it('Try Again reads the run again with a new fetch key (CU-17tkuw6f5mc)', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    relay.error = new Error('Relay fetch failed: 500');
+    render(<ScheduleRunDetailsPage />);
+    const failedKey = relay.fetchKeys.at(-1);
+    relay.error = null;
+    relay.data = { node: null };
+    act(() => tryAgain(container).click());
+    expect(relay.fetchKeys.at(-1)).not.toBe(failedKey);
+    expect(container.textContent).not.toContain("Couldn't load this schedule run.");
   });
 });

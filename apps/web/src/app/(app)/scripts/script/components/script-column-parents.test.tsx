@@ -17,6 +17,8 @@ const relay = vi.hoisted(() => ({
   data: {} as Record<string, unknown>,
   /** Thrown by the read instead of answering: a request that failed. */
   error: null as Error | null,
+  /** The `fetchKey` of every read, in order: a retry must re-issue the request with a new one. */
+  fetchKeys: [] as unknown[],
   loadingScope: false,
 }));
 
@@ -73,7 +75,8 @@ vi.mock('next/navigation', () => ({
 vi.mock('react-relay', () => ({
   fetchQuery: () => ({ subscribe: () => {} }),
   graphql: () => ({}),
-  useLazyLoadQuery: () => {
+  useLazyLoadQuery: (_query: unknown, _variables: unknown, options?: { fetchKey?: unknown }) => {
+    relay.fetchKeys.push(options?.fetchKey);
     if (relay.error) throw relay.error;
     return relay.data;
   },
@@ -85,7 +88,8 @@ vi.mock('@/app/components/shared', async () => ({
   ContentErrorBoundary: (await import('@/app/components/shared/content-error-boundary')).ContentErrorBoundary,
   NO_ITEMS: [],
   noop: () => {},
-  useRetryKey: () => 0,
+  // The real key: the boundary bumps it on Try Again.
+  useRetryKey: (await import('@/app/components/shared/content-error-boundary')).useRetryKey,
   ValueText: () => null,
 }));
 vi.mock('@/app/components/shared/info-cell', () => ({ InfoCell: () => null }));
@@ -117,6 +121,7 @@ vi.mock('./script-detail-tabs', () => ({
 }));
 
 import ScriptDetailsPage from '../../details/page';
+import RunScriptPage from '../../details/run/page';
 import ScriptExecutionDetailsPage from '../../executions/page';
 import { RunScriptView } from './run-script-view';
 import { SCRIPT_DETAILS_TITLE } from './script-details-title';
@@ -165,6 +170,7 @@ let root: Root;
 beforeEach(() => {
   relay.data = { script: SCRIPT, node: EXECUTION };
   relay.error = null;
+  relay.fetchKeys = [];
   relay.loadingScope = false;
   safeBack.fallbacks = [];
   nav.id = '';
@@ -181,6 +187,13 @@ afterEach(() => {
 
 function render(view: ReactNode) {
   act(() => root.render(<InColumn>{view}</InColumn>));
+}
+
+/** The failed page's Try Again button. */
+function tryAgain(page: HTMLElement): HTMLButtonElement {
+  const button = [...page.querySelectorAll('button')].find(b => b.textContent?.includes('Try Again'));
+  if (!button) throw new Error('no Try Again button');
+  return button;
 }
 
 describe('Run Script header breadcrumbs (CU-17tkuw6dnq7)', () => {
@@ -210,6 +223,30 @@ describe('Run Script header breadcrumbs (CU-17tkuw6dnq7)', () => {
     expect(readCrumbs(container)).toEqual({ title: 'Run Script', titleLoading: false, parents: [] });
     // Back's way out is the list, not the missing script's page.
     expect(safeBack.fallbacks.at(-1)).toBe(routes.scripts.list);
+  });
+
+  it('a script that could not be read (an id that names none throws): the same, not the app-wide error page (CU-17tkuw6f5mc)', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    relay.error = new Error('Relay fetch failed: Resource Not Found');
+    nav.id = '999999';
+    render(<RunScriptPage />);
+    expect(readCrumbs(container)).toEqual({ title: 'Run Script', titleLoading: false, parents: [] });
+    expect(container.textContent).toContain("Couldn't load this script.");
+    expect(safeBack.fallbacks.at(-1)).toBe(routes.scripts.list);
+  });
+
+  it('Try Again reads the script again with a new fetch key, and the form comes back (CU-17tkuw6f5mc)', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    relay.error = new Error('Relay fetch failed: 500');
+    nav.id = SCRIPT_ID;
+    render(<RunScriptPage />);
+    const failedKey = relay.fetchKeys.at(-1);
+    relay.error = null;
+    act(() => tryAgain(container).click());
+    expect(relay.fetchKeys.at(-1)).not.toBe(failedKey);
+    expect(readCrumbs(container)?.parents).toEqual([
+      { label: 'Clear temp files', href: routes.scripts.details(SCRIPT_ID) },
+    ]);
   });
 });
 
