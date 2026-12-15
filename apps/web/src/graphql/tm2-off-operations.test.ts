@@ -96,7 +96,11 @@ const IDENTITY_FIELDS = [
 const IDENTITY_OPERATIONS = [
   'profileAccountsTabConnectionsQuery',
   'profileDetailViewQuery',
+  'profileEditRecordLoaderQuery',
+  'useAddContactFormMutation',
+  'useProfileEditFormMutation',
   'useProfileFiltersQuery',
+  'useRemoveContactMutation',
   'userProfilesTableLeftOutQuery',
   'userProfilesTableQuery',
 ];

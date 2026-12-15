@@ -76,6 +76,59 @@ describe('apiClient on 426', () => {
   });
 });
 
+describe('apiClient binary responses', () => {
+  it('returns problem details when a binary request fails', async () => {
+    const { apiClient } = await load();
+    const detail = 'The PDF transfer queue is full.';
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ detail }), {
+        status: 429,
+        headers: { 'Content-Type': 'application/problem+json' },
+      }),
+    );
+
+    const response = await apiClient.requestBlob('/api/v1/incidents/one/insurance-report/snapshot/download', {
+      method: 'POST',
+      headers: { Accept: 'application/pdf' },
+    });
+
+    expect(response).toMatchObject({ status: 429, ok: false, error: detail });
+  });
+
+  it('hands requestBlob the body as a Blob with its headers, and never reads bytes for the other methods', async () => {
+    const { apiClient } = await load();
+    const pdf = () =>
+      new Response('%PDF-fixture', {
+        status: 200,
+        headers: { 'Content-Type': 'application/pdf', 'X-Incident-Report-Id': 'snapshot' },
+      });
+    fetchMock.mockImplementation(() => Promise.resolve(pdf()));
+
+    const file = await apiClient.requestBlob('/api/v1/incidents/one/insurance-report', { method: 'GET' });
+    expect(file.data).toBeInstanceOf(Blob);
+    expect(await file.data?.text()).toBe('%PDF-fixture');
+    expect(file.headers?.get('X-Incident-Report-Id')).toBe('snapshot');
+
+    const plain = await apiClient.get('/api/v1/incidents/one/insurance-report');
+    expect(plain).toMatchObject({ ok: true, status: 200 });
+    expect(plain.data).toBeUndefined();
+  });
+
+  it('reads the bytes of a binary request retried after a token refresh', async () => {
+    const { apiClient } = await load();
+    mocks.refreshTokens.mockResolvedValue('refreshed');
+    fetchMock
+      .mockResolvedValueOnce(new Response('{}', { status: 401, headers: { 'Content-Type': 'application/json' } }))
+      .mockResolvedValueOnce(
+        new Response('%PDF-fixture', { status: 200, headers: { 'Content-Type': 'application/pdf' } }),
+      );
+
+    const file = await apiClient.requestBlob('/api/v1/incidents/one/insurance-report', { method: 'GET' });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(await file.data?.text()).toBe('%PDF-fixture');
+  });
+});
+
 describe('apiClient session health', () => {
   const respond =
     (status: number, type = status === 410 ? 'text/html' : 'application/json') =>
