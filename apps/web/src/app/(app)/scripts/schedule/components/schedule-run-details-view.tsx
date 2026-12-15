@@ -43,6 +43,9 @@ interface ScheduleRunDetailsViewProps {
 
 export const SCHEDULE_RUN_TITLE = 'Script Schedule Execution Details';
 
+/** The page's padding, its failed state's too (the route's error fallback). */
+export const SCHEDULE_RUN_PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
+
 /** The schedule tab's placeholder (design 1:48878), named for one fire. */
 const EXECUTIONS_EMPTY_STATE = {
   icon: <ClipboardListIcon />,
@@ -323,7 +326,7 @@ function RunExecutionRows({
  */
 export function ScheduleRunDetailsView({ runId }: ScheduleRunDetailsViewProps) {
   return (
-    <div className="flex w-full flex-col px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]">
+    <div className={`flex w-full flex-col ${SCHEDULE_RUN_PAGE_CLASS}`}>
       <RunHeader runId={runId} />
 
       {/* No gap: the executions block carries its own top padding (the sticky

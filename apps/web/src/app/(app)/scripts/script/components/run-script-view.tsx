@@ -59,8 +59,8 @@ type RunFormData = z.infer<typeof runFormSchema>;
 
 export const RUN_SCRIPT_TITLE = 'Run Script';
 
-/** The page's frame, its failed state's too. */
-const PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
+/** The page's frame, its failed state's too (the route's error fallback). */
+export const RUN_SCRIPT_PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
 
 function getMachineId(device: Device): string | undefined {
   return device.machineId || undefined;
@@ -244,7 +244,7 @@ function RunScriptForm({ scriptId, script }: RunScriptFormProps) {
         backButton={{ label: 'Back', onClick: handleBack }}
         actions={actions}
         actionsVariant="primary-buttons"
-        className={PAGE_CLASS}
+        className={RUN_SCRIPT_PAGE_CLASS}
       >
         {/* The body is inert until the script answers: its fields would take input the loaded form, mounted in its
             place, never sees. */}
@@ -360,7 +360,7 @@ function RunScriptContent({ scriptId }: RunScriptViewProps) {
   // (CU-17tkuw6egnj). Back's way out is the scripts list, not the missing script's page.
   if (!data.script) {
     return (
-      <PageLoadFailure title={RUN_SCRIPT_TITLE} listHref={routes.scripts.list} className={PAGE_CLASS}>
+      <PageLoadFailure title={RUN_SCRIPT_TITLE} listHref={routes.scripts.list} className={RUN_SCRIPT_PAGE_CLASS}>
         <NotFoundError message="Script not found" />
       </PageLoadFailure>
     );
