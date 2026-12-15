@@ -3,7 +3,7 @@
 import { Link01Icon, PenEditIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { FloatingTooltip, type PageActionButton, Tag } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { graphql, useFragment } from 'react-relay';
 import type { profileTitle_profile$data, profileTitle_profile$key } from '@/__generated__/profileTitle_profile.graphql';
 import { routes } from '@/lib/routes';
@@ -122,8 +122,12 @@ export function ProfileTitle({
   );
 }
 
+/** Each mark is keyed by its slot, so two marks at once render as a list React can key. */
 function TitleMarks({ marks }: { marks: readonly ReactNode[] }) {
-  const shown = marks.filter(Boolean);
-  if (shown.length === 0) return null;
-  return <span className="flex items-center gap-[var(--spacing-system-xs)]">{shown}</span>;
+  if (!marks.some(Boolean)) return null;
+  return (
+    <span className="flex items-center gap-[var(--spacing-system-xs)]">
+      {marks.map((mark, slot) => (mark ? <Fragment key={slot}>{mark}</Fragment> : null))}
+    </span>
+  );
 }

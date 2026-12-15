@@ -20,7 +20,8 @@ import { type AccessChangeRow, accessChangeTime } from '../lib/access-change-row
  * widths in the Logs table's manner.
  */
 export const ACCESS_CHANGES_COLUMNS = {
-  time: { id: 'time', header: 'Time', width: 'w-40 shrink-0 flex-none' },
+  // 200px, as the Logs table gives its time (the Log ID column): "15/12/2026 15:59" stays whole inside the padding.
+  time: { id: 'time', header: 'Time', width: 'w-[200px] shrink-0 flex-none' },
   action: { id: 'action', header: 'Action', width: 'flex-1 min-w-0' },
   actor: { id: 'actor', header: 'Actor', width: 'flex-1 min-w-0', hideAt: 'lg' },
   person: { id: 'person', header: 'Person', width: 'flex-1 min-w-0' },
@@ -34,6 +35,9 @@ function TextCell({ value }: { value: string | null | undefined }) {
 }
 
 type Cell = { row: Row<AccessChangeRow> };
+
+/** The narrowest the Time column goes: a whole date and time, inside the cell's padding. */
+const TIME_MIN_WIDTH = 180;
 
 function textColumn(
   column: TableSkeletonColumn,
@@ -54,10 +58,12 @@ export function accessChangesColumns(): ColumnDef<AccessChangeRow>[] {
   const { time, action, actor, person, customers, details } = ACCESS_CHANGES_COLUMNS;
   return [
     {
-      ...textColumn(time, 160, row => {
+      ...textColumn(time, 200, row => {
         const at = accessChangeTime(row);
         return at ? formatDateTime(at) : null;
       }),
+      // A narrow page shrinks the grid's columns toward their minimum; the time stays whole ("15/12/2026 15:59").
+      minSize: TIME_MIN_WIDTH,
       enableHiding: false,
     },
     { ...textColumn(action, 240, row => row.actionLabel), enableHiding: false },
