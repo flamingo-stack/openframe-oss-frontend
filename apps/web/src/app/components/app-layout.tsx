@@ -67,6 +67,7 @@ import {
   type NoticeBarsState,
   TrialEndingBar,
 } from './billing-bars';
+import { PaymentFailedBar } from './billing-notices/payment-failed-bar';
 import { useDismissBillingNotice } from './billing-notices/use-dismiss-billing-notice';
 import { BiometricEnrollPrompt } from './biometric-enroll-prompt';
 import {
@@ -276,9 +277,10 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
    */
   const [billingBars, setBillingBars] = useState<BillingBarsState>(NO_BARS);
   /**
-   * The bars the backend's billing notices raise (trial ending, auto top-up
-   * switched off). Both dismissible, for the workspace: dismissing removes the
-   * notice from the store, the hydrator reports it gone.
+   * The bars the backend's billing notices raise (a declined payment, trial
+   * ending, auto top-up switched off). The last two are dismissible, for the
+   * workspace: dismissing removes the notice from the store, the hydrator
+   * reports it gone. The declined payment goes only when its invoice is paid.
    */
   const [noticeBars, setNoticeBars] = useState<NoticeBarsState>(NO_NOTICE_BARS);
   const dismissBillingNotice = useDismissBillingNotice();
@@ -679,6 +681,17 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
     // workspace cannot act on it: the AI and trial bars send you to Billing &
     // Usage. Answered first, so no later branch has to remember the lock.
     topBar = undefined;
+  } else if (showBillingBars && noticeBars.paymentFailed) {
+    // First of all: a declined invoice stops OpenFrame (a plan) or the agents
+    // (a token purchase) unless it is paid, and only Stripe's email says so
+    // otherwise. If the same declined charge also switched automatic top-up
+    // off, this bar is the one that names the invoice and the way to pay it.
+    topBar = (
+      <PaymentFailedBar
+        notice={noticeBars.paymentFailed}
+        onOpenBilling={() => router.push(routes.settings.billingUsage())}
+      />
+    );
   } else if (showBillingBars && noticeBars.autoTopUpDisabled) {
     // Ahead of the balance bar: a top-up is tried when the balance runs low, so
     // when it fails the balance is low too, and below that bar this one would
