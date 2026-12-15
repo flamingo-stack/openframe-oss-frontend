@@ -3,6 +3,7 @@
 import {
   AlertTriangleIcon,
   CalendarDaysIcon,
+  ExternalLinkIcon,
   XmarkIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { AnnouncementBarView, Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
@@ -10,9 +11,15 @@ import { useEffect } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { billingBarsQuery as BillingBarsQueryType } from '@/__generated__/billingBarsQuery.graphql';
 import { useAiBalanceLowTokens } from '@/app/hooks/use-ai-balance-low-tokens';
-import { AutoTopUpDisabledReason, BillingNoticeType, SubscriptionStatus } from '@/generated/schema-enums';
+import {
+  AutoTopUpDisabledReason,
+  BillingNoticePaymentFor,
+  BillingNoticeType,
+  SubscriptionStatus,
+} from '@/generated/schema-enums';
 import { type AiBalanceTone, aiBalanceTone, freeTokensOf } from '@/lib/ai-balance-tone';
 import { withBonusTokenGrants } from '@/lib/bonus-token-grant-fields';
+import { formatCurrency } from '@/lib/format-currency';
 import { formatDate } from '@/lib/format-date';
 import type { Instant } from '@/lib/graphql-scalars';
 import { findNotice, useBillingNotices } from './billing-notices/use-billing-notices';
@@ -140,6 +147,83 @@ export function TrialEndingBar({ trialEndDate, onActivate, onDismiss }: TrialEnd
   );
 }
 
+/** What stops working unless the declined invoice is paid: the plan keeps OpenFrame running, tokens the agents. */
+const PAYMENT_FAILED_STAKE: Record<BillingNoticePaymentFor, string> = {
+  [BillingNoticePaymentFor.PLAN]: 'OpenFrame',
+  [BillingNoticePaymentFor.AI_TOKENS]: 'your AI agents',
+};
+
+/** The declined payment, as the bar states it; a part the notice leaves out is left out of the sentence. */
+export function paymentFailedTitle({ amountDue, failedAt, paymentFor }: PaymentFailedNotice): string {
+  const amount = amountDue != null ? ` of ${formatCurrency(amountDue)}` : '';
+  const date = failedAt != null ? ` on ${formatDate(failedAt)}` : '';
+  // A value this build does not know: the plan's wording, the wider of the two.
+  const stake = PAYMENT_FAILED_STAKE[paymentFor ?? BillingNoticePaymentFor.PLAN];
+  return `Your payment${amount} was declined${date}. Pay the invoice to keep ${stake} working.`;
+}
+
+/** What the declined-payment bar shows: the PAYMENT_FAILED notice's fields. */
+export interface PaymentFailedNotice {
+  /** What remains due on the invoice, in dollars. */
+  amountDue: number | null;
+  /** When the card was last declined. */
+  failedAt: Instant | null;
+  /** The Stripe page where the invoice is paid. */
+  paymentUrl: string | null;
+  paymentFor: BillingNoticePaymentFor | null;
+}
+
+interface PaymentFailedBarProps {
+  notice: PaymentFailedNotice;
+  /** Where to go when the notice carries no payment page: Billing & Usage, which lists the invoice. */
+  onOpenBilling: () => void;
+}
+
+/**
+ * A card payment was declined and its invoice is still open — the backend's PAYMENT_FAILED notice. Stripe retries
+ * the charge for about a week, and until then only its email says so, which spam filters often catch. Past that the
+ * subscription goes past due and the overdue lock screen takes over (the backend stops sending this notice for a
+ * plan invoice then); a token purchase keeps it until the invoice is settled.
+ *
+ * Not dismissible, like the AI bar: something is breaking unless the invoice is paid. It goes when the invoice is
+ * paid, voided or written off. **Pay Invoice** opens Stripe's page for the invoice in a new tab; the notices are
+ * read when the shell mounts, so the bar leaves on the next load after the payment.
+ */
+export function PaymentFailedBar({ notice, onOpenBilling }: PaymentFailedBarProps) {
+  const { paymentUrl } = notice;
+  const pay = () => {
+    if (paymentUrl) window.open(paymentUrl, '_blank', 'noopener,noreferrer');
+    else onOpenBilling();
+  };
+
+  return (
+    <AnnouncementBarView
+      className="app-top-bar shrink-0 bg-ods-warning text-ods-text-on-accent md:min-h-12"
+      contentClassName="cursor-pointer md:cursor-default"
+      onContentClick={pay}
+      startAdornment={<AlertTriangleIcon className="size-[var(--icon-size-icon-size)] shrink-0" />}
+      title={paymentFailedTitle(notice)}
+      actionBlock={
+        paymentUrl ? (
+          <Button
+            variant="outline"
+            size="small"
+            href={paymentUrl}
+            openInNewTab
+            rightIcon={<ExternalLinkIcon className="size-4" />}
+          >
+            Pay Invoice
+          </Button>
+        ) : (
+          <Button variant="outline" size="small" onClick={onOpenBilling}>
+            Pay Invoice
+          </Button>
+        )
+      }
+    />
+  );
+}
+
 /** Why the system switched automatic top-up off, as the bar says it. */
 const AUTO_TOP_UP_DISABLED_COPY: Partial<Record<AutoTopUpDisabledReason, string>> = {
   [AutoTopUpDisabledReason.PAYMENT_FAILED]:
@@ -237,13 +321,15 @@ export function BillingBarsHydrator({ onResolved }: { onResolved: (state: Billin
 
 /** The bars the backend's billing notices raise, with the event each one dismisses. */
 export interface NoticeBarsState {
+  /** PAYMENT_FAILED, the newest declined invoice. Not dismissible, so no event to name. */
+  paymentFailed: PaymentFailedNotice | null;
   /** TRIAL_ENDING. */
   trial: { trialEndDate: Instant; eventKey: string } | null;
   /** AUTO_TOP_UP_DISABLED. */
   autoTopUpDisabled: { reason: AutoTopUpDisabledReason | null; eventKey: string } | null;
 }
 
-const NO_NOTICE_BARS: NoticeBarsState = { trial: null, autoTopUpDisabled: null };
+const NO_NOTICE_BARS: NoticeBarsState = { paymentFailed: null, trial: null, autoTopUpDisabled: null };
 
 /**
  * Reads the billing notices and reports the bars they raise. Its own query and
@@ -255,18 +341,39 @@ export function BillingNoticesHydrator({ onResolved }: { onResolved: (state: Not
   const notices = useBillingNotices();
   const trialNotice = findNotice(notices, BillingNoticeType.TRIAL_ENDING);
   const autoTopUpNotice = findNotice(notices, BillingNoticeType.AUTO_TOP_UP_DISABLED);
+  const paymentFailedNotice = findNotice(notices, BillingNoticeType.PAYMENT_FAILED);
 
   // Primitives in the deps, as above.
   const trialEndDate = trialNotice?.trialEndDate ?? null;
   const trialEventKey = trialNotice?.eventKey ?? null;
   const autoTopUpEventKey = autoTopUpNotice?.eventKey ?? null;
   const autoTopUpReason = autoTopUpNotice?.reason ?? null;
+  const paymentFailedKey = paymentFailedNotice?.eventKey ?? null;
+  const paymentAmountDue = paymentFailedNotice?.amountDue ?? null;
+  const paymentFailedAt = paymentFailedNotice?.failedAt ?? null;
+  const paymentUrl = paymentFailedNotice?.paymentUrl ?? null;
+  const paymentFor = paymentFailedNotice?.paymentFor ?? null;
   useEffect(() => {
     onResolved({
+      paymentFailed:
+        paymentFailedKey != null
+          ? { amountDue: paymentAmountDue, failedAt: paymentFailedAt, paymentUrl, paymentFor }
+          : null,
       trial: trialEndDate != null && trialEventKey != null ? { trialEndDate, eventKey: trialEventKey } : null,
       autoTopUpDisabled: autoTopUpEventKey != null ? { reason: autoTopUpReason, eventKey: autoTopUpEventKey } : null,
     });
-  }, [trialEndDate, trialEventKey, autoTopUpEventKey, autoTopUpReason, onResolved]);
+  }, [
+    trialEndDate,
+    trialEventKey,
+    autoTopUpEventKey,
+    autoTopUpReason,
+    paymentFailedKey,
+    paymentAmountDue,
+    paymentFailedAt,
+    paymentUrl,
+    paymentFor,
+    onResolved,
+  ]);
 
   return null;
 }

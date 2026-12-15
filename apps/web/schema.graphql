@@ -6190,10 +6190,14 @@ type BillingNotice {
   eventKey: String!
   severity: BillingNoticeSeverity!
 
-  """PAYMENT_OVERDUE: total overdue, in major currency units."""
+  """
+  PAYMENT_OVERDUE: total overdue; PAYMENT_FAILED: what remains due on the invoice. In major currency units.
+  """
   amountDue: Float
 
-  """PAYMENT_OVERDUE: ISO 4217 code, lowercase as Stripe returns it."""
+  """
+  PAYMENT_OVERDUE, PAYMENT_FAILED: ISO 4217 code, lowercase as Stripe returns it.
+  """
   currency: String
 
   """PAYMENT_OVERDUE: when the account is suspended unless paid."""
@@ -6207,6 +6211,23 @@ type BillingNotice {
 
   """AUTO_TOP_UP_DISABLED: PAYMENT_FAILED or AUTHENTICATION_ABANDONED."""
   reason: AutoTopUpDisabledReason
+
+  """PAYMENT_FAILED: when the card was last declined."""
+  failedAt: Instant
+
+  """PAYMENT_FAILED: the Stripe page where the invoice is paid."""
+  paymentUrl: String
+
+  """PAYMENT_FAILED: whether the plan or AI tokens were being paid for."""
+  paymentFor: BillingNoticePaymentFor
+}
+
+"""
+What a declined payment was for: the plan keeps OpenFrame working, a token purchase the AI agents.
+"""
+enum BillingNoticePaymentFor {
+  PLAN
+  AI_TOKENS
 }
 
 """How urgent a billing notice is."""
@@ -6239,6 +6260,11 @@ enum BillingNoticeType {
   A card payment failed or 3-D Secure was not confirmed, so the system switched automatic top-up off; reason says which. Shown for seven days.
   """
   AUTO_TOP_UP_DISABLED
+
+  """
+  A card payment was declined; shown until its invoice is paid, voided or written off. A plan invoice gives way to PAYMENT_OVERDUE once the account is past due. Cannot be dismissed.
+  """
+  PAYMENT_FAILED
 }
 
 """Why automatic top-up is on but holding refills back for now."""

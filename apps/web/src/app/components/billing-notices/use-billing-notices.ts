@@ -3,7 +3,12 @@
 import { graphql, readInlineData, useLazyLoadQuery } from 'react-relay';
 import type { useBillingNotices_notice$key } from '@/__generated__/useBillingNotices_notice.graphql';
 import type { useBillingNoticesQuery as UseBillingNoticesQueryType } from '@/__generated__/useBillingNoticesQuery.graphql';
-import { AutoTopUpDisabledReason, BillingNoticeSeverity, BillingNoticeType } from '@/generated/schema-enums';
+import {
+  AutoTopUpDisabledReason,
+  BillingNoticePaymentFor,
+  BillingNoticeSeverity,
+  BillingNoticeType,
+} from '@/generated/schema-enums';
 import type { Instant } from '@/lib/graphql-scalars';
 
 /**
@@ -35,6 +40,9 @@ const billingNoticeFragment = graphql`
     deletionDate
     trialEndDate
     reason
+    failedAt
+    paymentUrl
+    paymentFor
   }
 `;
 
@@ -44,7 +52,7 @@ export interface BillingNotice {
   /** The event the notice is about; passed back to dismiss it. */
   eventKey: string;
   severity: BillingNoticeSeverity;
-  /** PAYMENT_OVERDUE, in dollars. */
+  /** PAYMENT_OVERDUE: the total overdue; PAYMENT_FAILED: what remains due on the invoice. In dollars. */
   amountDue: number | null;
   /** PAYMENT_OVERDUE. */
   suspensionDate: Instant | null;
@@ -54,6 +62,12 @@ export interface BillingNotice {
   trialEndDate: Instant | null;
   /** AUTO_TOP_UP_DISABLED; `null` for a reason this build does not know. */
   reason: AutoTopUpDisabledReason | null;
+  /** PAYMENT_FAILED: when the card was last declined. */
+  failedAt: Instant | null;
+  /** PAYMENT_FAILED: the Stripe page where the invoice is paid. */
+  paymentUrl: string | null;
+  /** PAYMENT_FAILED: the plan or AI tokens; `null` for a value this build does not know. */
+  paymentFor: BillingNoticePaymentFor | null;
 }
 
 function isKnown<T extends string>(values: Record<string, T>, value: string | null | undefined): value is T {
@@ -73,6 +87,9 @@ function toBillingNotice(ref: useBillingNotices_notice$key): BillingNotice | nul
     deletionDate: notice.deletionDate ?? null,
     trialEndDate: notice.trialEndDate ?? null,
     reason: isKnown(AutoTopUpDisabledReason, notice.reason) ? notice.reason : null,
+    failedAt: notice.failedAt ?? null,
+    paymentUrl: notice.paymentUrl ?? null,
+    paymentFor: isKnown(BillingNoticePaymentFor, notice.paymentFor) ? notice.paymentFor : null,
   };
 }
 
@@ -89,7 +106,10 @@ export function useBillingNotices(): BillingNotice[] {
   return data.billingNotices.map(toBillingNotice).filter(notice => notice != null);
 }
 
-/** The notice of this type, if it holds. The backend sends at most one per type. */
+/**
+ * The notice of this type, if it holds. The backend sends at most one per type, except PAYMENT_FAILED: one per
+ * declined invoice, the newest failure first, so this is the newest one.
+ */
 export function findNotice(notices: readonly BillingNotice[], type: BillingNoticeType): BillingNotice | null {
   return notices.find(notice => notice.type === type) ?? null;
 }
