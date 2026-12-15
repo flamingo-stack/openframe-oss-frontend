@@ -12,6 +12,8 @@ import { InColumn, readCrumbs } from '@/app/components/shared/column-crumbs.fixt
 import { routes } from '@/lib/routes';
 
 const relay = vi.hoisted(() => ({ data: {} as Record<string, unknown>, loadingScope: false }));
+// Where each Back the page draws falls back to when nothing is behind it.
+const backs = vi.hoisted(() => [] as string[]);
 
 type Back = { label?: string; onClick: () => void } | undefined;
 
@@ -49,7 +51,12 @@ vi.mock('react-relay', () => ({ graphql: () => ({}), useLazyLoadQuery: () => rel
 vi.mock('@/app/components/shared', () => ({ useRetryKey: () => 0 }));
 vi.mock('@/app/components/shared/loading-paragraph', () => ({ LoadingParagraph: () => null }));
 vi.mock('@/app/hooks/use-copy-to-clipboard', () => ({ useCopyToClipboard: () => ({ copy: () => {} }) }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
+vi.mock('@/app/hooks/use-safe-back', () => ({
+  useSafeBack: (fallback: string) => {
+    backs.push(fallback);
+    return () => {};
+  },
+}));
 vi.mock('../tenant-detail/tenant-integration-section', () => ({ wrapping: (text: string) => ({ text }) }));
 vi.mock('./use-end-connection', () => ({ useEndConnection: () => ({ submit: () => {}, isSubmitting: false }) }));
 
@@ -68,6 +75,7 @@ let root: Root;
 beforeEach(() => {
   relay.data = { directoryConnection: CONNECTION };
   relay.loadingScope = false;
+  backs.length = 0;
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
@@ -101,4 +109,19 @@ describe('End tenant connection header breadcrumbs (CU-17tkuw6dnq7)', () => {
       parents: [{ label: '', href: routes.cloudTenantManagement.details('conn-1'), loading: true }],
     });
   });
+});
+
+describe('End tenant connection, tenant not found (CU-17tkuw6f5md)', () => {
+  it.each([
+    ['disconnect', 'Disconnect Tenant'],
+    ['delete', 'Delete Connection'],
+  ] as const)(
+    "%s: the card under the page's title and a Back to the list, so the section stays a link",
+    (mode, title) => {
+      relay.data = { directoryConnection: null };
+      render(<EndConnectionView id="999999" mode={mode} />);
+      expect(readCrumbs(container)).toEqual({ title, titleLoading: false, parents: [] });
+      expect(backs).toContain(routes.cloudTenantManagement.list);
+    },
+  );
 });
