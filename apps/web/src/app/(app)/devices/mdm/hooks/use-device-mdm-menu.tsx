@@ -1,6 +1,6 @@
 'use client';
 
-import { type ActionsMenuItem, normalizeOSType } from '@flamingo-stack/openframe-frontend-core';
+import type { ActionsMenuItem } from '@flamingo-stack/openframe-frontend-core';
 import { getDeviceName } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { EraserIcon, LockIcon, UnlockIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
@@ -10,6 +10,7 @@ import type { useDeviceMdmMenuQuery as UseDeviceMdmMenuQueryType } from '@/__gen
 import { useNonSuspendingQuery } from '@/app/hooks/use-non-suspending-query';
 import { MdmDeviceAction } from '@/generated/schema-enums';
 import type { Device } from '../../types/device.types';
+import { isWindowsDevice } from '../../utils/device-action-utils';
 import { LockDeviceDialog } from '../components/lock-device-dialog';
 import { UnlockDeviceDialog } from '../components/unlock-device-dialog';
 import { WipeDeviceDialog } from '../components/wipe-device-dialog';
@@ -20,6 +21,7 @@ import { useWindowsMdmGate } from './use-windows-mdm-gate';
 const useDeviceMdmMenuQuery = graphql`
   query useDeviceMdmMenuQuery($machineId: String!, $list: Boolean!) {
     device(machineId: $machineId) @include(if: $list) {
+      machineId
       ...deviceMdmMenuFields_machine
     }
   }
@@ -47,23 +49,29 @@ export interface DeviceMdmMenu {
  */
 export function useDeviceMdmMenu(device: Device | null | undefined, { iconSize }: { iconSize: string }): DeviceMdmMenu {
   const gate = useWindowsMdmGate();
-  const [openDialog, setOpenDialog] = useState<MdmDialogKind | null>(null);
+  const [openDialog, setOpenDialog] = useState<{ kind: MdmDialogKind; machineId: string } | null>(null);
 
   const machineId = device?.machineId ?? '';
-  const isWindows =
-    !!device && normalizeOSType(device.platform || device.osType || device.operating_system) === 'WINDOWS';
-  const enabled = gate === 'on' && isWindows && machineId !== '';
+  // A dialog belongs to the device it was opened on: the page moving to another one (back/forward with it open) drops
+  // it, or it would come back by itself on that device once its answer lands.
+  if (openDialog && openDialog.machineId !== machineId) setOpenDialog(null);
+  const enabled = gate === 'on' && !!device && isWindowsDevice(device) && machineId !== '';
   const { data } = useNonSuspendingQuery<UseDeviceMdmMenuQueryType>(
     useDeviceMdmMenuQuery,
     { machineId, list: true },
     enabled,
   );
 
-  const source = enabled && data.device ? readDeviceMdmMenu(data.device) : null;
+  // The query keeps showing its last answer until the next one lands (and after a failed one): the page moving to
+  // another device must not draw the previous device's lock on it.
+  const answer = enabled && data.device?.machineId === machineId ? data.device : null;
+  const source = answer ? readDeviceMdmMenu(answer) : null;
   if (!device || !source) return { items: [], commandsBlockedReason: null, dialogs: null };
 
   const name = getDeviceName(device) || 'this device';
-  const close = () => setOpenDialog(null);
+  /** Closes `kind` on this device only: a Lock answer landing after its dialog was dismissed must not close a dialog of another kind, or on another device, opened since. */
+  const closeOf = (kind: MdmDialogKind) => () =>
+    setOpenDialog(open => (open?.kind === kind && open.machineId === machineId ? null : open));
 
   const items = mdmMenuItems(source, name).map((item): ActionsMenuItem => {
     const Icon = ICON[item.action];
@@ -75,20 +83,30 @@ export function useDeviceMdmMenu(device: Device | null | undefined, { iconSize }
       description: item.description,
       disabled: item.disabled,
       icon: <Icon className={cn(iconSize, !item.disabled && tone)} />,
-      onClick: () => setOpenDialog(item.action),
+      onClick: () => setOpenDialog({ kind: item.action, machineId }),
     };
   });
 
   const dialogs = (
     <>
-      <LockDeviceDialog open={openDialog === MdmDeviceAction.LOCK} onClose={close} device={device} name={name} />
+      <LockDeviceDialog
+        open={openDialog?.kind === MdmDeviceAction.LOCK}
+        onClose={closeOf(MdmDeviceAction.LOCK)}
+        device={device}
+        name={name}
+      />
       <UnlockDeviceDialog
-        open={openDialog === MdmDeviceAction.UNLOCK}
-        onClose={close}
+        open={openDialog?.kind === MdmDeviceAction.UNLOCK}
+        onClose={closeOf(MdmDeviceAction.UNLOCK)}
         machineId={machineId}
         name={name}
       />
-      <WipeDeviceDialog open={openDialog === MdmDeviceAction.WIPE} onClose={close} machineId={machineId} name={name} />
+      <WipeDeviceDialog
+        open={openDialog?.kind === MdmDeviceAction.WIPE}
+        onClose={closeOf(MdmDeviceAction.WIPE)}
+        machineId={machineId}
+        name={name}
+      />
     </>
   );
 

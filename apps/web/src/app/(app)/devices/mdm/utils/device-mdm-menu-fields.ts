@@ -24,6 +24,7 @@ export const deviceMdmMenuFieldsFragment = graphql`
 export function readDeviceMdmMenu(ref: deviceMdmMenuFields_machine$key): MdmMenuSource | null {
   const { mdm } = readInlineData(deviceMdmMenuFieldsFragment, ref);
   if (!mdm) return null;
+  // Field by field, not `mdm` itself: relay/unused-fields counts a field as read only where this file names it.
   return {
     status: mdm.status,
     notSupportedReason: mdm.notSupportedReason,

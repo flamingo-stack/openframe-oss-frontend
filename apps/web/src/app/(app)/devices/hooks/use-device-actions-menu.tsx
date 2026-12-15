@@ -1,7 +1,6 @@
 'use client';
 
 import type { ActionsMenuItem } from '@flamingo-stack/openframe-frontend-core';
-import { normalizeOSType } from '@flamingo-stack/openframe-frontend-core';
 import {
   BracketCurlyIcon,
   PenEditIcon,
@@ -14,7 +13,11 @@ import { useIsMobileShell } from '@/app/hooks/use-is-mobile-shell';
 import { routes } from '@/lib/routes';
 import { EditDisplayNameModal } from '../components/edit-display-name-modal';
 import type { Device } from '../types/device.types';
-import { type DeviceActionAvailability, getDeviceActionAvailability } from '../utils/device-action-utils';
+import {
+  type DeviceActionAvailability,
+  getDeviceActionAvailability,
+  isWindowsDevice,
+} from '../utils/device-action-utils';
 import { buildDeviceMenuItems } from '../utils/device-menu-items';
 import { useDeviceConfirmationDialogs } from './use-device-confirmation-dialogs';
 import { useRemoteAccessApprovalGate } from './use-remote-access-approval-gate';
@@ -129,9 +132,7 @@ export function useDeviceActionsMenu(
       : policyAvailability;
   const blocked = commandsBlockedReason ? { description: commandsBlockedReason } : {};
 
-  const isWindows = device
-    ? normalizeOSType(device.platform || device.osType || device.operating_system) === 'WINDOWS'
-    : undefined;
+  const isWindows = device ? isWindowsDevice(device) : undefined;
 
   const runScriptHref = routes.devices.details(deviceId, { action: 'runScript' });
 
@@ -183,20 +184,17 @@ export function useDeviceActionsMenu(
       }
     : null;
 
-  const reboot: ActionsMenuItem | null = actionAvailability?.rebootEnabled
-    ? {
-        id: 'reboot',
-        label: 'Reboot Device',
-        icon: <Refresh01LeftIcon className={`${iconSize} text-ods-text-secondary`} />,
-        disabled: isRebooting,
-        onClick: openReboot,
-      }
-    : commandsBlockedReason
+  // A blocked device keeps the item, greyed with the reason (its icon takes the row's disabled tone).
+  const reboot: ActionsMenuItem | null =
+    actionAvailability?.rebootEnabled || commandsBlockedReason
       ? {
           id: 'reboot',
           label: 'Reboot Device',
-          icon: <Refresh01LeftIcon className={iconSize} />,
-          disabled: true,
+          icon: (
+            <Refresh01LeftIcon className={commandsBlockedReason ? iconSize : `${iconSize} text-ods-text-secondary`} />
+          ),
+          disabled: isRebooting || !!commandsBlockedReason,
+          onClick: openReboot,
           ...blocked,
         }
       : null;

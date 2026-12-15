@@ -106,7 +106,7 @@ export function WipeDeviceDialog({
         <Input
           id={inputId}
           value={typed}
-          onChange={(event: React.ChangeEvent<HTMLInputElement>) => setTyped(event.target.value)}
+          onChange={event => setTyped(event.target.value)}
           onKeyDown={handleKeyDown}
           placeholder="Device name"
           autoComplete="off"

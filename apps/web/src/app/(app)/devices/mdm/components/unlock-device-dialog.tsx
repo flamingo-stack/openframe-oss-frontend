@@ -32,7 +32,7 @@ export function UnlockDeviceDialog({
     });
   };
 
-  // The key leaves the page with the dialog: the next open asks again, and is recorded again.
+  // The dialog forgets the key when it closes: the next open asks again, and is recorded again.
   const close = () => {
     ask.current += 1;
     setRecoveryKey(null);

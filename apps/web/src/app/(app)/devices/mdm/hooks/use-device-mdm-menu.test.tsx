@@ -37,11 +37,31 @@ vi.mock('react-relay', async importOriginal => {
   };
 });
 
-const { gate } = vi.hoisted(() => ({ gate: { current: 'on' as FeatureFlagGate } }));
+type DialogProps = { open: boolean; onClose: () => void };
+
+const { gate, dialogs } = vi.hoisted(() => ({
+  gate: { current: 'on' as FeatureFlagGate },
+  dialogs: {} as Record<'lock' | 'unlock' | 'wipe', DialogProps | undefined>,
+}));
 vi.mock('./use-windows-mdm-gate', () => ({ useWindowsMdmGate: () => gate.current }));
-vi.mock('../components/lock-device-dialog', () => ({ LockDeviceDialog: () => null }));
-vi.mock('../components/unlock-device-dialog', () => ({ UnlockDeviceDialog: () => null }));
-vi.mock('../components/wipe-device-dialog', () => ({ WipeDeviceDialog: () => null }));
+vi.mock('../components/lock-device-dialog', () => ({
+  LockDeviceDialog: (props: DialogProps) => {
+    dialogs.lock = props;
+    return null;
+  },
+}));
+vi.mock('../components/unlock-device-dialog', () => ({
+  UnlockDeviceDialog: (props: DialogProps) => {
+    dialogs.unlock = props;
+    return null;
+  },
+}));
+vi.mock('../components/wipe-device-dialog', () => ({
+  WipeDeviceDialog: (props: DialogProps) => {
+    dialogs.wipe = props;
+    return null;
+  },
+}));
 
 import { type DeviceMdmMenu, useDeviceMdmMenu } from './use-device-mdm-menu';
 
@@ -54,8 +74,8 @@ const unavailable = (action: string, reason: string): Availability => ({
   unavailableReason: reason,
 });
 
-function machine(status: string, actions: Availability[]) {
-  return { id: 'node-7', mdm: { status, notSupportedReason: null, actions } };
+function machine(status: string, actions: Availability[], machineId = 'machine-7') {
+  return { id: `node-${machineId}`, machineId, mdm: { status, notSupportedReason: null, actions } };
 }
 
 const ENROLLED = machine(MdmStatus.ENROLLED, [
@@ -70,8 +90,8 @@ const LOCKED = machine(MdmStatus.LOCKED, [
   unavailable(MdmDeviceAction.WIPE, MdmActionUnavailableReason.LOCKED),
 ]);
 
-const device = (osType: string) =>
-  ({ id: 'node-7', machineId: 'machine-7', hostname: 'NW-LT-007', osType, status: 'MANAGED' }) as unknown as Device;
+const device = (osType: string, machineId = 'machine-7') =>
+  ({ id: `node-${machineId}`, machineId, hostname: 'NW-LT-007', osType, status: 'MANAGED' }) as unknown as Device;
 
 let container: HTMLDivElement;
 let root: Root;
@@ -79,12 +99,17 @@ let environment: Environment;
 let requests: RequestParameters[];
 let menu: DeviceMdmMenu;
 
-function createEnvironment(answer: ReturnType<typeof machine>) {
+function createEnvironment(
+  answer: ReturnType<typeof machine>,
+  others: Record<string, ReturnType<typeof machine>> = {},
+) {
   requests = [];
   environment = new Environment({
-    network: Network.create(request => {
+    network: Network.create((request, variables) => {
       requests.push(request);
-      return Observable.from({ data: { device: answer } });
+      // machine-7 and the `others` answer: any other device's request stays in flight.
+      const found = variables.machineId === 'machine-7' ? answer : others[variables.machineId as string];
+      return found ? Observable.from({ data: { device: found } }) : Observable.create(() => undefined);
     }),
     store: new Store(new RecordSource()),
   });
@@ -95,7 +120,7 @@ function Harness({ target }: { target: Device }) {
   useEffect(() => {
     menu = result;
   });
-  return null;
+  return result.dialogs;
 }
 
 async function render(target: Device) {
@@ -142,6 +167,59 @@ describe('useDeviceMdmMenu', () => {
       ['Wipe Device', true, "Commands can't reach a locked device."],
     ]);
     expect(menu.commandsBlockedReason).toBe("Commands can't reach a locked device.");
+  });
+
+  it('draws no group for the next device until its own answer lands', async () => {
+    createEnvironment(LOCKED);
+    await render(device('WINDOWS'));
+    expect(menu.commandsBlockedReason).toBe("Commands can't reach a locked device.");
+
+    await render(device('WINDOWS', 'machine-8'));
+
+    expect(requests).toHaveLength(2);
+    expect(menu.items).toEqual([]);
+    expect(menu.commandsBlockedReason).toBeNull();
+  });
+
+  it('a Lock answer landing after its dialog was dismissed leaves the dialog opened since', async () => {
+    createEnvironment(ENROLLED);
+    await render(device('WINDOWS'));
+
+    await act(async () => menu.items[0]?.onClick?.());
+    const closeLock = dialogs.lock?.onClose;
+    expect(dialogs.lock?.open).toBe(true);
+
+    await act(async () => closeLock?.());
+    await act(async () => menu.items[1]?.onClick?.());
+    await act(async () => closeLock?.());
+
+    expect(dialogs.lock?.open).toBe(false);
+    expect(dialogs.wipe?.open).toBe(true);
+  });
+
+  it('a Lock answer from the previous device leaves the Lock dialog opened on this one', async () => {
+    createEnvironment(ENROLLED, { 'machine-8': { ...ENROLLED, id: 'node-machine-8', machineId: 'machine-8' } });
+    await render(device('WINDOWS'));
+    await act(async () => menu.items[0]?.onClick?.());
+    const closeLockOnPrevious = dialogs.lock?.onClose;
+
+    await render(device('WINDOWS', 'machine-8'));
+    await act(async () => menu.items[0]?.onClick?.());
+    await act(async () => closeLockOnPrevious?.());
+
+    expect(dialogs.lock?.open).toBe(true);
+  });
+
+  it('drops an open dialog when the page moves to another device', async () => {
+    createEnvironment(ENROLLED, { 'machine-8': { ...ENROLLED, id: 'node-machine-8', machineId: 'machine-8' } });
+    await render(device('WINDOWS'));
+    await act(async () => menu.items[1]?.onClick?.());
+    expect(dialogs.wipe?.open).toBe(true);
+
+    await render(device('WINDOWS', 'machine-8'));
+
+    expect(menu.items.map(item => item.label)).toEqual(['Lock Device', 'Wipe Device']);
+    expect(dialogs.wipe?.open).toBe(false);
   });
 
   it.each<[string, FeatureFlagGate, string]>([
