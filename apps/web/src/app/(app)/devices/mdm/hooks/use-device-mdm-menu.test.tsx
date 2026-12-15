@@ -256,6 +256,20 @@ describe('useDeviceMdmMenu', () => {
     expect(menu.commandsBlockedReason).toBeNull();
   });
 
+  // A disabled query keeps showing its last answer: turning the flag off must still take the lock off the page.
+  it('takes the group and the command block away when Windows MDM turns off on the open page', async () => {
+    createEnvironment(LOCKED);
+    await render(device('WINDOWS'));
+    expect(menu.commandsBlockedReason).toBe("Commands can't reach a locked device.");
+
+    gate.current = 'off';
+    await render(device('WINDOWS'));
+
+    expect(requests).toHaveLength(1);
+    expect(menu.items).toEqual([]);
+    expect(menu.commandsBlockedReason).toBeNull();
+  });
+
   it('greys Wipe from the wipe’s answer in the store, without asking again', async () => {
     createEnvironment(ENROLLED);
     await render(device('WINDOWS'));

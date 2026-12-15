@@ -1,12 +1,13 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { MdmDialog, MdmDialogText } from './mdm-dialog';
 import { type RecoveryKey, RecoveryKeyDialog, useRevealRecoveryKey } from './recovery-key-dialog';
 
 /**
  * How to unlock (Figma 6158:251467): no command reaches a locked PC, so unlocking is reading its recovery key to the
- * person at it. Show Recovery Key asks for the key and puts the key's dialog in this one's place.
+ * person at it. Show Recovery Key asks for the key and puts the key's dialog in this one's place. While the key is on
+ * its way the dialog can't be closed: the audit log records the key as viewed once it is sent, so it is always shown.
  */
 export function UnlockDeviceDialog({
   open,
@@ -22,19 +23,10 @@ export function UnlockDeviceDialog({
   const { reveal, isRevealing } = useRevealRecoveryKey();
   const [recoveryKey, setRecoveryKey] = useState<RecoveryKey | null>(null);
 
-  /** Which ask an answer belongs to: one that lands after the dialog closed is dropped. */
-  const ask = useRef(0);
-
-  const showKey = () => {
-    const current = ++ask.current;
-    reveal(machineId, key => {
-      if (ask.current === current) setRecoveryKey(key);
-    });
-  };
+  const showKey = () => reveal(machineId, setRecoveryKey);
 
   // The dialog forgets the key when it closes: the next open asks again, and is recorded again.
   const close = () => {
-    ask.current += 1;
     setRecoveryKey(null);
     onClose();
   };

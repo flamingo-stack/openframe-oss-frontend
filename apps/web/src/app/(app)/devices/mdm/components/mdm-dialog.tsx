@@ -36,11 +36,14 @@ export function MdmDialog({
   /** The left button; Cancel, closing the dialog, unless given. */
   secondary?: MdmDialogAction;
   primary: MdmDialogAction & { variant: NonNullable<ComponentProps<typeof Button>['variant']> };
-  /** The primary action is on its way: its button spins and Cancel waits for it. */
+  /**
+   * The primary action is on its way: its button spins and the user can't close the dialog until it answers (Cancel is
+   * greyed; Escape, the backdrop and the close button are ignored), as the lib's own confirmation modals do.
+   */
   pending?: boolean;
 }) {
   return (
-    <ModalV2 isOpen={open} onClose={onClose} className="text-left md:max-w-[600px]">
+    <ModalV2 isOpen={open} onClose={pending ? () => {} : onClose} className="text-left md:max-w-[600px]">
       <ModalV2Header>
         <ModalV2Title>{title}</ModalV2Title>
       </ModalV2Header>

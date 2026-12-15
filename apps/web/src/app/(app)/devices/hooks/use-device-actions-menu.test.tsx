@@ -156,7 +156,31 @@ describe('useDeviceActionsMenu on a device MDM keeps commands from', () => {
   });
 
   it('greys every command with the reason, Reboot and the Windows shells included, and leaves Edit and Delete', () => {
-    const windowsPc = { ...device('MANAGED', 'ONLINE'), osType: 'WINDOWS' } as Device;
+    // Its MeshCentral agent is up, so every command is offered until the block greys it.
+    const windowsPc = {
+      ...device('MANAGED', 'ONLINE'),
+      osType: 'WINDOWS',
+      toolConnections: [
+        { id: 'tc-4', machineId: 'machine-4', toolType: 'MESHCENTRAL', agentToolId: 'node//4', status: 'online' },
+      ],
+    } as Device;
+    const commands = () => [
+      menu.items.runScript,
+      menu.items.manageFiles,
+      menu.items.remoteShell,
+      menu.items.remoteControl,
+      menu.items.reboot,
+    ];
+    act(() => root.render(<Harness target={windowsPc} onPage />));
+    expect(menu.actionAvailability).toMatchObject({
+      runScriptEnabled: true,
+      manageFilesEnabled: true,
+      remoteShellEnabled: true,
+      remoteControlEnabled: true,
+      rebootEnabled: true,
+    });
+    for (const item of commands()) expect(item).toMatchObject({ disabled: false });
+
     act(() => root.render(<Harness target={windowsPc} onPage commandsBlockedReason={LOCKED} />));
 
     expect(menu.actionAvailability).toMatchObject({
@@ -166,15 +190,7 @@ describe('useDeviceActionsMenu on a device MDM keeps commands from', () => {
       remoteControlEnabled: false,
       rebootEnabled: false,
     });
-    for (const item of [
-      menu.items.runScript,
-      menu.items.manageFiles,
-      menu.items.remoteShell,
-      menu.items.remoteControl,
-      menu.items.reboot,
-    ]) {
-      expect(item).toMatchObject({ disabled: true, description: LOCKED });
-    }
+    for (const item of commands()) expect(item).toMatchObject({ disabled: true, description: LOCKED });
     expect(menu.items.remoteShell.submenu?.every(shell => shell.description === LOCKED)).toBe(true);
     expect(menu.items.editDisplayName?.disabled).toBeFalsy();
     expect(menu.items.delete?.disabled).toBeFalsy();

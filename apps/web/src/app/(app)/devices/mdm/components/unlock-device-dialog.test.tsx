@@ -1,6 +1,6 @@
 /**
  * How to unlock: Show Recovery Key asks for the key and puts the key's dialog in place of the how-to; Copy copies the
- * key. A key that arrives after the dialog closed is dropped, so the next open asks again (and is recorded again).
+ * key, Done closes it. The dialog never reopens on a key it showed: the next open asks again (and is recorded again).
  */
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -115,18 +115,21 @@ describe('UnlockDeviceDialog', () => {
     expect(writeText).toHaveBeenCalledWith(KEY.key);
   });
 
-  it('drops a key that arrives after the dialog closed', () => {
+  // It stays mounted between opens on the same device: without the reset it would reopen on the old key, asking (and
+  // recording) nothing.
+  it('asks for the key again when it is closed with Done and opened again', () => {
     click('primary');
-    click('secondary');
+    act(() => commits[0]?.onCompleted({ revealRecoveryKey: KEY }));
+    click('primary');
     expect(onClose).toHaveBeenCalledTimes(1);
     render();
-
-    act(() => commits[0]?.onCompleted({ revealRecoveryKey: KEY }));
     open = true;
     render();
 
     expect(dialogTitle()).toBe('How to unlock NW-LT-011');
     expect(container.textContent).not.toContain(KEY.key);
+    click('primary');
+    expect(commits).toHaveLength(2);
   });
 
   it('stays on the how-to with an error toast when the key is refused', () => {
