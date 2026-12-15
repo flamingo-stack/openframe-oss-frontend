@@ -73,7 +73,13 @@ export function RememberApprovalEditor({ call, disabled, onChange }: ApprovalInp
     }
     onChange({
       ready: true,
-      input: { text: trimmed, kind, scope: customerId ? { kind: scope, customerId } : { kind: scope } },
+      input: {
+        remember: {
+          text: trimmed,
+          kind,
+          scope: customerId ? { kind: scope, organizationIds: [customerId] } : { kind: scope },
+        },
+      },
     });
   }, [trimmed, tooLong, customerMissing, changed, kind, scope, customerId, onChange]);
 

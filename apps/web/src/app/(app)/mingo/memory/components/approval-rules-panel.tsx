@@ -3,14 +3,12 @@
 import { Button, PageError } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { rawIdOfType } from '@/lib/relay-id';
 import {
   type ApprovalRule,
   approvalRulesQueryKey,
   disableApprovalRule,
   fetchApprovalRules,
 } from '../api/approval-rules-api';
-import { useMemoryCustomerNames } from '../hooks/use-memory-customer-names';
 
 function toolLabel(name: string) {
   const words = name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/_/g, ' ');
@@ -25,10 +23,6 @@ export function ApprovalRulesPanel() {
     queryFn: ({ signal }) => fetchApprovalRules(signal),
   });
   const active = rules.isError ? [] : (rules.data?.filter(rule => rule.enabled) ?? []);
-  const names = useMemoryCustomerNames(
-    active.map(rule => rule.customerId),
-    active.length > 0,
-  );
   const disable = useMutation({
     mutationFn: disableApprovalRule,
     onSuccess: (_, id) => {
@@ -60,7 +54,7 @@ export function ApprovalRulesPanel() {
         <ul className="flex flex-col gap-[var(--spacing-system-xs)]">
           {active.map(rule => {
             const tool = toolLabel(rule.toolName);
-            const customer = names.get(rawIdOfType('Organization', rule.customerId)) ?? 'Selected customer';
+            const customer = rule.organization.name;
             return (
               <li key={rule.id} className="flex items-start justify-between gap-[var(--spacing-system-xs)]">
                 <div className="min-w-0 break-words">

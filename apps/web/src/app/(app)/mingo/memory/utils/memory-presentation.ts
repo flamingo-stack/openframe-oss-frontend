@@ -1,5 +1,4 @@
 import { formatDate } from '@/lib/format-date';
-import { rawIdOfType } from '@/lib/relay-id';
 import type {
   MemoryActor,
   MemoryChange,
@@ -39,18 +38,11 @@ export function scopeLabel(kind: MemoryScopeKind): string {
 }
 
 /** The layer cell's first line: the customer's name ("Bayfront Dental +1"), or the layer's. */
-export function scopeSubject(scope: MemoryScope, customerNames?: ReadonlyMap<string, string>): string {
+export function scopeSubject(scope: MemoryScope): string {
   if (scope.kind !== 'CUSTOMER') return SCOPE_LABEL[scope.kind];
-  const names = scope.organizationIds
-    .map(id => customerNames?.get(rawIdOfType('Organization', id)))
-    .filter((name): name is string => !!name);
-  const count = scope.organizationIds.length;
-  if (names.length) {
-    const remaining = count - names.length;
-    return remaining ? `${names.join(', ')} +${remaining}` : names.join(', ');
-  }
-  const name = scope.organizationName ?? (count === 1 ? '1 customer' : `${count} customers`);
-  return count > 1 && scope.organizationName ? `${name} +${count - 1}` : name;
+  const [first, ...others] = scope.organizations;
+  if (!first) return 'Customers';
+  return others.length ? `${first.name} +${others.length}` : first.name;
 }
 
 const SCOPE_REACH: Record<Exclude<MemoryScopeKind, 'CUSTOMER'>, string> = {
@@ -62,25 +54,20 @@ const SCOPE_REACH: Record<Exclude<MemoryScopeKind, 'CUSTOMER'>, string> = {
 /** The layer cell's second line: who recalls it. */
 export function scopeReach(scope: MemoryScope): string {
   if (scope.kind !== 'CUSTOMER') return SCOPE_REACH[scope.kind];
-  return scope.organizationIds.length > 1
-    ? `Chats about these ${scope.organizationIds.length} customers`
+  return scope.organizations.length > 1
+    ? `Chats about these ${scope.organizations.length} customers`
     : 'Chats about this customer';
 }
 
-function actorName(actor: MemoryActor | null | undefined): string {
+export function actorName(actor: MemoryActor | null | undefined): string {
   if (!actor) return 'Someone';
   if (actor.kind === 'ANALYZER') return 'Mingo';
-  return actor.displayName?.trim() || 'A technician';
+  return [actor.user?.firstName, actor.user?.lastName].filter(Boolean).join(' ').trim() || 'A technician';
 }
 
-/**
- * Whether the viewer may open the chat a fact came from: their own only, since a colleague's chat stays private and its
- * note shows its text alone. The API names people by Relay id (`User:<id>`, encoded), the session by the raw id.
- */
-export function isOwnSourceChat(entry: MemoryEntry, viewerId: string | null): boolean {
-  if (!entry.source?.dialogId || !viewerId) return false;
-  const writer = entry.author.kind === 'TECHNICIAN' ? entry.author : entry.source.contributor;
-  return !!writer?.userId && rawIdOfType('User', writer.userId) === rawIdOfType('User', viewerId);
+/** The server includes the dialog only when the viewer may open it. */
+export function memorySourceDialogId(entry: Pick<MemoryEntry, 'source'>): string | null {
+  return entry.source?.dialog?.id ?? null;
 }
 
 /** Who wrote a fact, and how: "Mingo · after Tomás Reyes's chat", "Dana Ortiz · saved in chat", "added on this page". */
@@ -93,7 +80,7 @@ export function sourceLine(entry: MemoryEntry): { who: string; how: string } {
       how: contributor && contributor.kind === 'TECHNICIAN' ? `After ${actorName(contributor)}'s chat` : 'After a chat',
     };
   }
-  return { who: actorName(author), how: source?.dialogId ? 'Saved in a chat' : 'Added on this page' };
+  return { who: actorName(author), how: source?.dialog ? 'Saved in a chat' : 'Added on this page' };
 }
 
 /** The "Last used" cell: what the fact did last, and for a note how long it is kept. */
@@ -137,6 +124,6 @@ export function isShared(scope: MemoryScope): boolean {
 /** "Northwind Logistics", "these 2 customers", "the whole workspace": whose Mingo a shared write changes. */
 export function sharedAudience(scope: MemoryScope): string {
   if (scope.kind === 'TENANT') return 'the whole workspace';
-  if (scope.organizationIds.length > 1) return `these ${scope.organizationIds.length} customers`;
-  return scope.organizationName ?? 'this customer';
+  if (scope.organizations.length > 1) return `these ${scope.organizations.length} customers`;
+  return scope.organizations[0]?.name ?? 'this customer';
 }

@@ -64,7 +64,6 @@ interface MemoryFactModalProps {
   entry?: MemoryEntry;
   /** Add Rule from a customer's page: the layer starts as that customer. */
   defaultOrganization?: { id: string; name: string | null };
-  customerNames?: ReadonlyMap<string, string>;
   isOpen: boolean;
   onClose: () => void;
 }
@@ -82,19 +81,19 @@ function defaultValues(
   const scope: PickableScope = entry.scope.kind === 'SESSION' ? 'PERSONAL' : entry.scope.kind;
   // A note the analyzer flags as a rule comes with the wording it suggests.
   const text = mode === 'promote' && entry.candidate ? entry.candidate.suggestedText : entry.text;
-  return { text, scope, organizationIds: entry.scope.organizationIds.map(id => rawIdOfType('Organization', id)) };
+  return { text, scope, organizationIds: entry.scope.organizations.map(({ id }) => rawIdOfType('Organization', id)) };
 }
 
 function storedCustomerOptions(
   entry: MemoryEntry | undefined,
   organization: MemoryFactModalProps['defaultOrganization'],
 ) {
-  const savedId = entry?.scope.organizationIds[0];
   return [
     ...(organization?.name ? [{ value: rawIdOfType('Organization', organization.id), label: organization.name }] : []),
-    ...(savedId && entry?.scope.organizationName
-      ? [{ value: rawIdOfType('Organization', savedId), label: entry.scope.organizationName }]
-      : []),
+    ...(entry?.scope.organizations.map(customer => ({
+      value: rawIdOfType('Organization', customer.id),
+      label: customer.name,
+    })) ?? []),
   ];
 }
 
@@ -102,12 +101,11 @@ function selectedCustomerOptions(
   ids: string[],
   options: ReturnType<typeof useOrganizationOptions>['options'],
   known: ReturnType<typeof storedCustomerOptions>,
-  names?: ReadonlyMap<string, string>,
 ) {
   return ids.map(
     id =>
       options.find(option => option.value === id) ??
-      known.find(option => option.value === id) ?? { value: id, label: names?.get(id) ?? 'Customer' },
+      known.find(option => option.value === id) ?? { value: id, label: 'Customer' },
   );
 }
 
@@ -117,7 +115,7 @@ function selectedCustomerOptions(
  * fact says whose Mingo it changes. The page is the deliberate act, so there is no approval step.
  */
 export function MemoryFactModal(props: MemoryFactModalProps) {
-  const { mode, entry, defaultOrganization, customerNames, isOpen, onClose } = props;
+  const { mode, entry, defaultOrganization, isOpen, onClose } = props;
   const { toast } = useToast();
   const { create, update, promote } = useMemoryMutations();
   const [requestId] = useState(() => crypto.randomUUID());
@@ -136,7 +134,6 @@ export function MemoryFactModal(props: MemoryFactModalProps) {
     organizationIds,
     customerOptions,
     storedCustomerOptions(entry, defaultOrganization),
-    customerNames,
   );
 
   const pending = create.isPending || update.isPending || promote.isPending;
@@ -159,7 +156,10 @@ export function MemoryFactModal(props: MemoryFactModalProps) {
     },
   );
 
-  const sharedNow = isShared({ kind: scope, organizationIds, organizationName: selectedCustomers[0]?.label ?? null });
+  const selectedScope = {
+    kind: scope,
+    organizations: selectedCustomers.map(customer => ({ id: customer.value, name: customer.label })),
+  };
 
   return (
     <ModalV2 isOpen={isOpen} onClose={onClose} size="medium">
@@ -250,11 +250,10 @@ export function MemoryFactModal(props: MemoryFactModalProps) {
             </p>
           </div>
 
-          {sharedNow ? (
+          {isShared(selectedScope) ? (
             <p className="text-ods-text-secondary text-h6">
-              This changes what every technician&apos;s Mingo knows about{' '}
-              {sharedAudience({ kind: scope, organizationIds, organizationName: selectedCustomers[0]?.label ?? null })}.
-              It is written down with your name, and the workspace is told.
+              This changes what every technician&apos;s Mingo knows about {sharedAudience(selectedScope)}. It is written
+              down with your name, and the workspace is told.
             </p>
           ) : null}
         </form>

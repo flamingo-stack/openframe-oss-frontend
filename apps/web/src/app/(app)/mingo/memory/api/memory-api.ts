@@ -22,21 +22,23 @@ export type MemoryActorKind = 'TECHNICIAN' | 'ANALYZER';
 /** The error code a write answers when the entry changed since it was read (another tab, a colleague, Mingo). */
 export const MEMORY_REVISION_CONFLICT = 'MEMORY_REVISION_CONFLICT';
 
+export interface MemoryOrganization {
+  id: string;
+  name: string;
+}
+
 export interface MemoryScope {
   kind: MemoryScopeKind;
-  organizationIds: string[];
-  organizationName: string | null;
+  organizations: MemoryOrganization[];
 }
 
 export interface MemoryActor {
   kind: MemoryActorKind;
-  userId: string | null;
-  displayName: string | null;
+  user: { id: string; firstName: string | null; lastName: string | null } | null;
 }
 
 export interface MemorySource {
-  dialogId: string | null;
-  title: string | null;
+  dialog: { id: string; title: string | null } | null;
   quote: string | null;
   contributor: MemoryActor | null;
   recordedAt: Instant;
@@ -49,7 +51,7 @@ export interface MemoryTarget {
 
 export interface MemoryEntry {
   id: string;
-  currentRevisionId: string;
+  currentRevision: { id: string };
   kind: MemoryKind;
   status: MemoryStatus;
   text: string;
@@ -126,19 +128,19 @@ export class MemoryWriteError extends Error {
   }
 }
 
-const SCOPE_FIELDS = `kind organizationIds organizationName`;
-const ACTOR_FIELDS = `kind userId displayName`;
+export const SCOPE_FIELDS = `kind organizations { id name }`;
+export const ACTOR_FIELDS = `kind user { id firstName lastName }`;
 
 const ENTRY_FIELDS = `
   id
-  currentRevisionId
+  currentRevision { id }
   kind
   status
   text
   scope { ${SCOPE_FIELDS} }
   targets { type id }
   author { ${ACTOR_FIELDS} }
-  source { dialogId title quote recordedAt contributor { ${ACTOR_FIELDS} } }
+  source { dialog { id title } quote recordedAt contributor { ${ACTOR_FIELDS} } }
   candidate { suggestedText }
   tokenEstimate
   createdAt
@@ -160,26 +162,25 @@ const MEMORY_ENTRIES_QUERY = `
 
 const MEMORY_HISTORY_QUERY = `
   query MingoMemoryHistory($id: ID!, $first: Int, $after: String) {
-    mingoMemoryHistory(id: $id, first: $first, after: $after) {
-      edges {
-        node {
-          id
-          kind
-          change
-          text
-          scope { ${SCOPE_FIELDS} }
-          actor { ${ACTOR_FIELDS} }
-          recordedAt
-          validFrom
-          validTo
+    node(id: $id) {
+      ... on MingoMemoryEntry {
+        history(first: $first, after: $after) {
+          edges {
+            node {
+              id kind change text
+              scope { ${SCOPE_FIELDS} }
+              actor { ${ACTOR_FIELDS} }
+              recordedAt validFrom validTo
+            }
+          }
+          pageInfo { hasNextPage hasPreviousPage startCursor endCursor }
         }
       }
-      pageInfo { hasNextPage hasPreviousPage startCursor endCursor }
     }
   }
 `;
 
-const WRITE_PAYLOAD = `entry { ${ENTRY_FIELDS} } deletedId userErrors { code message }`;
+const WRITE_PAYLOAD = `entry { ${ENTRY_FIELDS} } userErrors { code message }`;
 
 const CREATE_RULE_MUTATION = `
   mutation CreateMingoMemoryRule($input: CreateMingoMemoryRuleInput!) {
@@ -194,32 +195,32 @@ const UPDATE_ENTRY_MUTATION = `
 `;
 
 const PROMOTE_NOTE_MUTATION = `
-  mutation PromoteMingoMemoryNote($input: UpdateMingoMemoryEntryInput!) {
+  mutation PromoteMingoMemoryNote($input: PromoteMingoMemoryNoteInput!) {
     promoteMingoMemoryNote(input: $input) { ${WRITE_PAYLOAD} }
   }
 `;
 
 const FORGET_ENTRY_MUTATION = `
-  mutation ForgetMingoMemoryEntry($input: MingoMemoryVersionInput!) {
+  mutation ForgetMingoMemoryEntry($input: ForgetMingoMemoryEntryInput!) {
     forgetMingoMemoryEntry(input: $input) { ${WRITE_PAYLOAD} }
   }
 `;
 
 const RESTORE_ENTRY_MUTATION = `
-  mutation RestoreMingoMemoryEntry($input: MingoMemoryVersionInput!) {
+  mutation RestoreMingoMemoryEntry($input: RestoreMingoMemoryEntryInput!) {
     restoreMingoMemoryEntry(input: $input) { ${WRITE_PAYLOAD} }
   }
 `;
 
 const DELETE_ENTRY_MUTATION = `
-  mutation DeleteMingoMemoryEntry($input: MingoMemoryVersionInput!) {
-    deleteMingoMemoryEntry(input: $input) { ${WRITE_PAYLOAD} }
+  mutation DeleteMingoMemoryEntry($input: DeleteMingoMemoryEntryInput!) {
+    deleteMingoMemoryEntry(input: $input) { deletedEntryId userErrors { code message } }
   }
 `;
 
 interface WritePayloadGql {
   entry: MemoryEntry | null;
-  deletedId: string | null;
+  deletedEntryId?: string | null;
   userErrors: { code: string | null; message: string }[];
 }
 
@@ -239,9 +240,7 @@ async function write(
   const payload = data[field];
   if (!payload) throw new Error(fallback);
   const [first] = payload.userErrors;
-  if (first) {
-    throw new MemoryWriteError(payload.userErrors.map(e => e.message).join(', '), first.code ?? null);
-  }
+  if (first) throw new MemoryWriteError(payload.userErrors.map(e => e.message).join(', '), first.code ?? null);
   return payload;
 }
 
@@ -251,7 +250,7 @@ export function filterInput(filter: MemoryFilter): Record<string, unknown> {
     ...(filter.kinds?.length ? { kinds: filter.kinds } : {}),
     ...(filter.statuses?.length ? { statuses: filter.statuses } : {}),
     ...(typeof filter.isCandidate === 'boolean' ? { isCandidate: filter.isCandidate } : {}),
-    ...(filter.scope ? { scope: filter.scope } : {}),
+    ...(filter.scope ? { scopes: [filter.scope] } : {}),
     ...(filter.organizationId ? { organizationId: filter.organizationId } : {}),
     ...(filter.search?.trim() ? { search: filter.search.trim() } : {}),
   };
@@ -277,9 +276,9 @@ export async function fetchMemoryHistory(
   signal?: AbortSignal,
 ): Promise<MemoryHistoryPage | null> {
   const data = await memoryGraphql<{
-    mingoMemoryHistory: { edges: { node: MemoryRevision }[]; pageInfo: MemoryPageInfo } | null;
+    node: { history?: { edges: { node: MemoryRevision }[]; pageInfo: MemoryPageInfo } } | null;
   }>(MEMORY_HISTORY_QUERY, { id, first: 20, after }, signal);
-  const history = data.mingoMemoryHistory;
+  const history = data.node?.history ?? null;
   return history && { revisions: history.edges.map(({ node }) => node), pageInfo: history.pageInfo };
 }
 
@@ -308,7 +307,7 @@ export async function createMemoryRule(content: MemoryContentInput, requestId: s
 }
 
 export interface MemoryVersion {
-  id: string;
+  entryId: string;
   expectedRevisionId: string;
 }
 
@@ -341,7 +340,10 @@ export async function restoreMemoryEntry(version: MemoryVersion) {
 }
 
 export async function deleteMemoryEntry(version: MemoryVersion) {
-  return (await write(DELETE_ENTRY_MUTATION, 'deleteMingoMemoryEntry', { ...version }, 'Failed to delete')).deletedId;
+  return (
+    (await write(DELETE_ENTRY_MUTATION, 'deleteMingoMemoryEntry', { ...version }, 'Failed to delete')).deletedEntryId ??
+    null
+  );
 }
 
 export const memoryQueryKeys = {

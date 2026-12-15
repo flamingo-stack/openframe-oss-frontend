@@ -61,9 +61,9 @@ export function KeepSessionMemoryDialog({
     mutationFn: ({ kind, scope, customerId }: z.infer<typeof keepSchema>) =>
       keepSessionMemoryEntry({
         dialogId,
-        id: entry.id,
-        expectedRevisionId: entry.revisionId,
-        requestId: [entry.revisionId, kind, scope, scope === 'CUSTOMER' ? customerId : null].join(':'),
+        entryId: entry.id,
+        expectedRevisionId: entry.currentRevision.id,
+        requestId: [entry.currentRevision.id, kind, scope, scope === 'CUSTOMER' ? customerId : null].join(':'),
         kind,
         scope: { kind: scope, organizationIds: customerId ? [customerId] : [] },
       }),

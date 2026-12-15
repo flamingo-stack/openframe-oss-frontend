@@ -3,18 +3,25 @@
 import { BrainIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { replaceEqualDeep, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { formatCount } from '@/lib/format-number';
 import {
+  type ChatMemoryContext,
   fetchChatMemoryContext,
   memoryChatQueryKeys,
   type SessionMemoryEntry,
   setChatRuleExcluded,
 } from '../api/memory-chat-api';
-import { useMemoryCustomerNames } from '../hooks/use-memory-customer-names';
 import { scopeSubject } from '../utils/memory-presentation';
 import { KeepSessionMemoryDialog } from './keep-session-memory-dialog';
+
+function latestContext(previous: unknown, next: unknown): unknown {
+  const current = previous as ChatMemoryContext | undefined;
+  const updated = next as ChatMemoryContext | null;
+  if (current && updated && current.version > updated.version) return current;
+  return replaceEqualDeep(previous, next);
+}
 
 export function ChatMemoryStrip({ dialogId }: { dialogId: string }) {
   const queryClient = useQueryClient();
@@ -26,20 +33,19 @@ export function ChatMemoryStrip({ dialogId }: { dialogId: string }) {
   const contextQuery = useQuery({
     queryKey,
     queryFn: ({ signal }) => fetchChatMemoryContext(dialogId, signal),
+    structuralSharing: latestContext,
     refetchOnWindowFocus: 'always',
     refetchOnReconnect: 'always',
   });
   const context = contextQuery.isError ? null : contextQuery.data;
-  const customerIds = context
-    ? [...context.activeRules, ...context.excludedRules].flatMap(rule => rule.scope.organizationIds)
-    : [];
-  const customerNames = useMemoryCustomerNames(customerIds, expanded);
   const exclusion = useMutation({
-    mutationFn: ({ ruleId, excluded }: { ruleId: string; excluded: boolean }) =>
-      setChatRuleExcluded({ dialogId, ruleId, excluded }),
+    mutationFn: ({ entryId, excluded }: { entryId: string; excluded: boolean }) =>
+      setChatRuleExcluded({ dialogId, entryId, excluded }),
     onMutate: () => queryClient.cancelQueries({ queryKey }),
     onSuccess: updated => {
-      if (updated) queryClient.setQueryData(queryKey, updated);
+      if (updated) {
+        queryClient.setQueryData(queryKey, updated);
+      }
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey }),
     onError: (error: Error) =>
@@ -76,17 +82,17 @@ export function ChatMemoryStrip({ dialogId }: { dialogId: string }) {
             {activeRules.length > 0 && (
               <ul aria-label="Active rules" className="flex flex-col gap-[var(--spacing-system-xs)]">
                 {activeRules.map(rule => (
-                  <li key={rule.id} className="flex items-start justify-between gap-[var(--spacing-system-xs)]">
+                  <li key={rule.entry.id} className="flex items-start justify-between gap-[var(--spacing-system-xs)]">
                     <div className="min-w-0 break-words text-h6">
-                      <p>{rule.text}</p>
-                      <p className="text-ods-text-secondary">{scopeSubject(rule.scope, customerNames)}</p>
+                      <p>{rule.entry.text}</p>
+                      <p className="text-ods-text-secondary">{scopeSubject(rule.entry.scope)}</p>
                     </div>
                     <Button
                       type="button"
                       variant="outline"
                       size="compact"
                       disabled={exclusion.isPending}
-                      onClick={() => exclusion.mutate({ ruleId: rule.id, excluded: true })}
+                      onClick={() => exclusion.mutate({ entryId: rule.entry.id, excluded: true })}
                     >
                       Exclude
                     </Button>
@@ -97,17 +103,17 @@ export function ChatMemoryStrip({ dialogId }: { dialogId: string }) {
             {excludedRules.length > 0 && (
               <ul aria-label="Excluded rules" className="flex flex-col gap-[var(--spacing-system-xs)]">
                 {excludedRules.map(rule => (
-                  <li key={rule.id} className="flex items-start justify-between gap-[var(--spacing-system-xs)]">
+                  <li key={rule.entry.id} className="flex items-start justify-between gap-[var(--spacing-system-xs)]">
                     <div className="min-w-0 break-words text-h6">
-                      <p>{rule.text}</p>
-                      <p className="text-ods-text-secondary">Excluded · {scopeSubject(rule.scope, customerNames)}</p>
+                      <p>{rule.entry.text}</p>
+                      <p className="text-ods-text-secondary">Excluded · {scopeSubject(rule.entry.scope)}</p>
                     </div>
                     <Button
                       type="button"
                       variant="outline"
                       size="compact"
                       disabled={exclusion.isPending}
-                      onClick={() => exclusion.mutate({ ruleId: rule.id, excluded: false })}
+                      onClick={() => exclusion.mutate({ entryId: rule.entry.id, excluded: false })}
                     >
                       Include
                     </Button>

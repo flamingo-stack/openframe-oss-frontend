@@ -11,6 +11,7 @@ import {
   fetchForgetApprovalPreview,
   memoryChatQueryKeys,
 } from '../api/memory-chat-api';
+import { actorName } from '../utils/memory-presentation';
 
 /** Rows the list draws while the preview is read: a forget usually names one fact or two. */
 const LOADING_ROWS = 2;
@@ -22,14 +23,15 @@ const UNAVAILABLE_NOTE: Record<Exclude<ForgetCandidateStatus, 'READY'>, string> 
 
 function candidateCaption(candidate: ForgetCandidate): string {
   if (candidate.status !== 'READY') return UNAVAILABLE_NOTE[candidate.status];
-  const kind = candidate.kind === 'NOTE' ? 'Note' : 'Rule';
-  const author = candidate.author?.displayName ?? (candidate.author?.kind === 'ANALYZER' ? 'Mingo' : null);
-  return [kind, author, candidate.recordedAt ? formatDate(candidate.recordedAt) : null].filter(Boolean).join(' · ');
+  const revision = candidate.revision;
+  if (!revision) return '';
+  const kind = revision.kind === 'NOTE' ? 'Note' : 'Rule';
+  return [kind, actorName(revision.actor), formatDate(revision.recordedAt)].join(' · ');
 }
 
 /**
  * Which saved facts a forget approval removes: Mingo's proposals ticked, near matches unticked, a fact that changed or
- * is gone shown but locked. Approve waits for at least one ticked fact; its ids go out as `{ factIds }`.
+ * is gone shown but locked. Approve waits for at least one ticked fact; its ids go out as `{ entryIds }`.
  */
 export function ForgetApprovalEditor({ approvalRequestId, call, disabled, onChange }: ApprovalInputEditorProps) {
   const preview = useQuery({
@@ -41,11 +43,11 @@ export function ForgetApprovalEditor({ approvalRequestId, call, disabled, onChan
     preview.data?.find(entry => entry.toolExecutionRequestId === call.toolExecutionRequestId)?.candidates ?? [];
   // `null`: untouched, the proposals as Mingo made them.
   const [picked, setPicked] = useState<string[] | null>(null);
-  const selected = candidates
-    .filter(
-      candidate => candidate.status === 'READY' && (picked ? picked.includes(candidate.factId) : candidate.suggested),
-    )
-    .map(candidate => candidate.factId);
+  const selected = candidates.flatMap(candidate => {
+    const id = candidate.entry?.id;
+    if (!id || candidate.status !== 'READY') return [];
+    return (picked ? picked.includes(id) : candidate.suggested) ? [id] : [];
+  });
 
   const failed = preview.isError || (preview.isSuccess && candidates.length === 0);
   const loaded = preview.isSuccess && !preview.isFetching;
@@ -57,7 +59,7 @@ export function ForgetApprovalEditor({ approvalRequestId, call, disabled, onChan
   const selectedKey = selected.join('\n');
   useEffect(() => {
     if (failed && !preview.isFetching && singleProposal) onChange({ ready: true });
-    else if (loaded && selectedKey) onChange({ ready: true, input: { factIds: selectedKey.split('\n') } });
+    else if (loaded && selectedKey) onChange({ ready: true, input: { forget: { entryIds: selectedKey.split('\n') } } });
     // Still loading, or nothing ticked: the backend refuses an empty forget.
     else onChange({ ready: false });
   }, [failed, loaded, selectedKey, onChange, preview.isFetching, singleProposal]);
@@ -85,20 +87,21 @@ export function ForgetApprovalEditor({ approvalRequestId, call, disabled, onChan
     <div className="flex flex-col gap-[var(--spacing-system-xsf)]" aria-label="Facts to forget" role="group">
       <p className="text-ods-text-secondary text-h6">Forget these facts</p>
       {loaded
-        ? candidates.map(candidate => (
-            <CheckboxBlock
-              key={candidate.factId}
-              label={candidate.text ?? 'A saved fact'}
-              description={candidateCaption(candidate)}
-              checked={selected.includes(candidate.factId)}
-              disabled={disabled || candidate.status !== 'READY'}
-              onCheckedChange={checked =>
-                setPicked(
-                  checked ? [...selected, candidate.factId] : selected.filter(factId => factId !== candidate.factId),
-                )
-              }
-            />
-          ))
+        ? candidates.map((candidate, index) => {
+            const id = candidate.entry?.id;
+            return (
+              <CheckboxBlock
+                key={id ?? candidate.revision?.id ?? `unavailable-${index}`}
+                label={candidate.revision?.text ?? 'A saved fact'}
+                description={[candidateCaption(candidate), candidate.reason].filter(Boolean).join(' · ')}
+                checked={Boolean(id && selected.includes(id))}
+                disabled={disabled || candidate.status !== 'READY' || !id}
+                onCheckedChange={checked => {
+                  if (id) setPicked(checked ? [...selected, id] : selected.filter(entryId => entryId !== id));
+                }}
+              />
+            );
+          })
         : Array.from({ length: LOADING_ROWS }, (_, index) => (
             <CheckboxBlock key={index} label={null} description={null} loading disabled />
           ))}

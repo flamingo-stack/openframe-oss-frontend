@@ -1,9 +1,3 @@
-/**
- * Mingo Memory's approval editors: what each hands the approval card. Forget: Mingo's proposals ticked, a changed or gone
- * fact locked, `{ factIds }` out, Approve held while the preview loads or nothing is ticked, released when it fails or names nothing. Remember: nothing changed
- * sends nothing, an edit sends `{ text, kind, scope }`, an empty wording or an unnamed customer holds Approve.
- */
-
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -67,14 +61,11 @@ const forgetCall = {
 
 function candidate(factId: string, suggested: boolean, status: 'READY' | 'STALE' | 'UNAVAILABLE' = 'READY') {
   return {
-    factId,
-    revisionId: `${factId}-r1`,
+    entry: { id: factId },
+    revision: { id: `${factId}-r1`, text: `Fact ${factId}`, kind: 'RULE', recordedAt: null, actor: null },
     suggested,
     status,
-    text: `Fact ${factId}`,
-    kind: 'RULE',
-    recordedAt: null,
-    author: null,
+    reason: null,
   };
 }
 
@@ -102,13 +93,13 @@ describe('ForgetApprovalEditor', () => {
     expect(onChange).toHaveBeenCalledWith({ ready: false });
     await flush();
 
-    expect(lastState(onChange)).toEqual({ ready: true, input: { factIds: ['f1'] } });
+    expect(lastState(onChange)).toEqual({ ready: true, input: { forget: { entryIds: ['f1'] } } });
     const boxes = Array.from(container.querySelectorAll<HTMLButtonElement>('[role="checkbox"]'));
     expect(boxes).toHaveLength(3);
     expect(boxes[2]?.disabled).toBe(true);
 
     await act(async () => boxes[1]?.click());
-    expect(lastState(onChange)).toEqual({ ready: true, input: { factIds: ['f1', 'f2'] } });
+    expect(lastState(onChange)).toEqual({ ready: true, input: { forget: { entryIds: ['f1', 'f2'] } } });
 
     await act(async () => boxes[0]?.click());
     await act(async () => boxes[1]?.click());
@@ -163,9 +154,11 @@ describe('RememberApprovalEditor', () => {
     expect(lastState(onChange)).toEqual({
       ready: true,
       input: {
-        text: 'Patch on Sundays, 02:00-05:00',
-        kind: 'RULE',
-        scope: { kind: 'CUSTOMER', customerId: 'org-1' },
+        remember: {
+          text: 'Patch on Sundays, 02:00-05:00',
+          kind: 'RULE',
+          scope: { kind: 'CUSTOMER', organizationIds: ['org-1'] },
+        },
       },
     });
 
@@ -188,10 +181,16 @@ describe('RememberApprovalEditor', () => {
 
     const text = 'The spare laptop is in the top cabinet.';
     await act(async () => setTextarea(text));
-    expect(lastState(onChange)).toEqual({ ready: true, input: { text, kind: 'NOTE', scope: { kind: 'SESSION' } } });
+    expect(lastState(onChange)).toEqual({
+      ready: true,
+      input: { remember: { text, kind: 'NOTE', scope: { kind: 'SESSION' } } },
+    });
 
     await act(async () => rule?.click());
-    expect(lastState(onChange)).toEqual({ ready: true, input: { text, kind: 'RULE', scope: { kind: 'SESSION' } } });
+    expect(lastState(onChange)).toEqual({
+      ready: true,
+      input: { remember: { text, kind: 'RULE', scope: { kind: 'SESSION' } } },
+    });
   });
 
   it('offers a customer even when Mingo proposed Personal', async () => {
@@ -238,9 +237,11 @@ describe('RememberApprovalEditor', () => {
     expect(lastState(onChange)).toEqual({
       ready: true,
       input: {
-        text: 'Patch on Sundays',
-        kind: 'RULE',
-        scope: { kind: 'CUSTOMER', customerId: toGlobalId('Organization', 'org-2') },
+        remember: {
+          text: 'Patch on Sundays',
+          kind: 'RULE',
+          scope: { kind: 'CUSTOMER', organizationIds: [toGlobalId('Organization', 'org-2')] },
+        },
       },
     });
   });

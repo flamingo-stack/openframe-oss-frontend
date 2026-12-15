@@ -21,7 +21,7 @@ const CONFLICT_MESSAGE =
   'Someone changed this fact a moment ago. The list now shows the latest version: check it and try again.';
 
 function versionOf(entry: MemoryEntry): MemoryVersion {
-  return { id: entry.id, expectedRevisionId: entry.currentRevisionId };
+  return { entryId: entry.id, expectedRevisionId: entry.currentRevision.id };
 }
 
 /**

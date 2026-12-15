@@ -10,7 +10,6 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { CursorPagerFooterProps } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMemo } from 'react';
-import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
 import { openMingoDialog } from '@/app/components/notifications/open-mingo-dialog';
 import { liveColumnMeta, type TableSkeletonColumn } from '@/app/components/shared';
 import { oneLineEmptyState } from '@/app/components/shared/empty-state';
@@ -19,10 +18,9 @@ import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { useRowDialog } from '@/app/components/shared/use-row-dialog';
 import type { MingoMemoryTab } from '@/lib/routes';
 import type { MemoryEntry } from '../api/memory-api';
-import { useMemoryCustomerNames } from '../hooks/use-memory-customer-names';
 import { MEMORY_PAGE_SIZE } from '../hooks/use-memory-entries';
 import { useMemoryMutations } from '../hooks/use-memory-mutations';
-import { isOwnSourceChat } from '../utils/memory-presentation';
+import { memorySourceDialogId } from '../utils/memory-presentation';
 import { ForgetMemoryModal } from './forget-memory-modal';
 import {
   FactCell,
@@ -49,7 +47,6 @@ type CellProps = { row: Row<MemoryEntry> };
 
 function buildColumns(
   tab: MingoMemoryTab,
-  customerNames: ReadonlyMap<string, string>,
   canOpenSource: (entry: MemoryEntry) => boolean,
   onAction: (entry: MemoryEntry, action: MemoryRowAction) => void,
 ): ColumnDef<MemoryEntry>[] {
@@ -77,7 +74,7 @@ function buildColumns(
     {
       id: COLUMNS.layer.id,
       header: COLUMNS.layer.header,
-      cell: ({ row }: CellProps) => <LayerCell entry={row.original} customerNames={customerNames} />,
+      cell: ({ row }: CellProps) => <LayerCell entry={row.original} />,
       size: 260,
       meta: liveColumnMeta(COLUMNS.layer),
     },
@@ -147,25 +144,22 @@ export function MemoryTable({
   storageKey,
 }: MemoryTableProps) {
   const loading = useLoadingScope();
-  const customerNames = useMemoryCustomerNames(
-    rows.flatMap(row => row.scope.organizationIds),
-    !loading,
-  );
   const tableGrid = useTableGrid(storageKey);
-  const viewerId = useAuthStore(s => s.user?.id ?? null);
   const { restore } = useMemoryMutations();
   const { dialog, open, close } = useRowDialog<MemoryEntry, RowDialogKind>();
 
-  const canOpenSource = (entry: MemoryEntry) => isOwnSourceChat(entry, viewerId);
+  const canOpenSource = (entry: MemoryEntry) => Boolean(memorySourceDialogId(entry));
 
   const onAction = (entry: MemoryEntry, action: MemoryRowAction) => {
     switch (action) {
       case 'restore':
         restore.mutate(entry);
         return;
-      case 'openSource':
-        if (entry.source?.dialogId) openMingoDialog(entry.source.dialogId);
+      case 'openSource': {
+        const dialogId = memorySourceDialogId(entry);
+        if (dialogId) openMingoDialog(dialogId);
         return;
+      }
       default:
         open(entry, action);
     }
@@ -177,7 +171,7 @@ export function MemoryTable({
   );
   const table = useDataTable<MemoryEntry>({
     data: placeholderRows ?? (rows as MemoryEntry[]),
-    columns: buildColumns(tab, customerNames, canOpenSource, onAction),
+    columns: buildColumns(tab, canOpenSource, onAction),
     getRowId: (row: MemoryEntry) => row.id,
     enableSorting: false,
   });
@@ -202,10 +196,9 @@ export function MemoryTable({
       {dialog && (dialog.kind === 'edit' || dialog.kind === 'promote') && (
         <MemoryFactModal
           // A new row or a new revision is a new form: its fields start from what is stored.
-          key={`${dialog.row.id}:${dialog.row.currentRevisionId}:${dialog.kind}`}
+          key={`${dialog.row.id}:${dialog.row.currentRevision.id}:${dialog.kind}`}
           mode={dialog.kind}
           entry={dialog.row}
-          customerNames={customerNames}
           isOpen={dialog.isOpen}
           onClose={close}
         />

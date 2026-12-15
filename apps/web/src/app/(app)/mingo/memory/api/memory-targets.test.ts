@@ -4,7 +4,7 @@ import { createMemoryRule, filterInput, promoteMemoryNote, updateMemoryEntry } f
 const mocks = vi.hoisted(() => ({ post: vi.fn() }));
 vi.mock('@/lib/api-client', () => ({ apiClient: { post: mocks.post } }));
 
-const version = { id: 'memory-fact', expectedRevisionId: 'revision' };
+const version = { entryId: 'memory-fact', expectedRevisionId: 'revision' };
 const content = {
   text: 'Updated handoff wording.',
   scope: { kind: 'CUSTOMER' as const, organizationIds: ['customer'] },
@@ -14,7 +14,7 @@ const content = {
 describe('Memory write targets', () => {
   beforeEach(() => {
     mocks.post.mockReset();
-    const payload = { entry: null, deletedId: null, userErrors: [] };
+    const payload = { entry: null, deletedEntryId: null, userErrors: [] };
     mocks.post.mockResolvedValue({
       ok: true,
       data: {

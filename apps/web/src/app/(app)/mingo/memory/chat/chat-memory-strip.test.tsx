@@ -15,26 +15,29 @@ vi.mock('./keep-session-memory-dialog', () => ({
   KeepSessionMemoryDialog: ({ entry }: { entry: { id: string } }) => <div role="dialog">Keep {entry.id}</div>,
 }));
 
-it('reconciles an exclusion from the server and opens Keep for a session note', async () => {
+it('keeps the newer exclusion when a refetch returns an older context and opens Keep', async () => {
   const rule = {
-    id: 'rule-1',
-    revisionId: 'rule-r1',
-    text: 'Use the stable release',
-    scope: { kind: 'TENANT' as const, organizationIds: [], organizationName: null },
+    entry: {
+      id: 'rule-1',
+      text: 'Use the stable release',
+      scope: { kind: 'TENANT' as const, organizations: [] },
+    },
     tokenEstimate: 5,
   };
   const initial = {
+    version: 1,
     activeRules: [rule],
     excludedRules: [],
-    sessionEntries: [{ id: 'note-1', revisionId: 'note-r1', kind: 'NOTE' as const, text: 'Alice is out Wednesday' }],
-    organizationIds: [],
+    sessionEntries: [
+      { id: 'note-1', currentRevision: { id: 'note-r1' }, kind: 'NOTE' as const, text: 'Alice is out Wednesday' },
+    ],
+    organizations: [],
     totalEstimatedTokens: 5,
     maxTokens: 2000,
   };
-  const excluded = { ...initial, activeRules: [], excludedRules: [rule], totalEstimatedTokens: 0 };
+  const excluded = { ...initial, version: 2, activeRules: [], excludedRules: [rule], totalEstimatedTokens: 0 };
   vi.mocked(fetchChatMemoryContext).mockResolvedValue(initial);
   vi.mocked(setChatRuleExcluded).mockImplementation(async () => {
-    vi.mocked(fetchChatMemoryContext).mockResolvedValue(excluded);
     return excluded;
   });
 
@@ -62,10 +65,10 @@ it('reconciles an exclusion from the server and opens Keep for a session note', 
       });
     };
     await click('Memory in this chat');
-    expect(container.querySelector('[aria-label="Active rules"]')?.textContent).toContain(rule.text);
+    expect(container.querySelector('[aria-label="Active rules"]')?.textContent).toContain(rule.entry.text);
     await click('Exclude');
-    expect(setChatRuleExcluded).toHaveBeenCalledWith({ dialogId: 'dialog-1', ruleId: rule.id, excluded: true });
-    expect(container.querySelector('[aria-label="Excluded rules"]')?.textContent).toContain(rule.text);
+    expect(setChatRuleExcluded).toHaveBeenCalledWith({ dialogId: 'dialog-1', entryId: rule.entry.id, excluded: true });
+    expect(container.querySelector('[aria-label="Excluded rules"]')?.textContent).toContain(rule.entry.text);
     await click('Keep');
     expect(container.querySelector('[role="dialog"]')?.textContent).toBe('Keep note-1');
   } finally {

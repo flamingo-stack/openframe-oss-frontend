@@ -7,7 +7,10 @@ import type { Instant } from '@/lib/graphql-scalars';
 import { rawIdOfType } from '@/lib/relay-id';
 import { routes } from '@/lib/routes';
 import {
+  ACTOR_FIELDS,
+  SCOPE_FIELDS,
   type MemoryActor,
+  type MemoryOrganization,
   type MemoryKind,
   type MemoryScope,
   type MemoryScopeInput,
@@ -22,41 +25,40 @@ import {
  * proposes. Raw POST to `/chat/graphql`, as the rest of Mingo (its schema is not in `schema.graphql`).
  */
 
-/** The tool Mingo calls to forget saved facts; its approval input is `{ factIds }`. */
+/** The tool Mingo calls to forget saved facts; its approval input is `{ entryIds }`. */
 export const FORGET_MEMORY_TOOL = 'forgetConversationMemory';
 /** The tool Mingo calls to keep a rule or a note; its approval input is `{ text, kind, scope }`. */
 export const REMEMBER_MEMORY_TOOL = 'rememberConversationMemoryRule';
 
 interface ChatMemoryRule {
-  id: string;
-  revisionId: string;
-  text: string;
-  scope: MemoryScope;
+  entry: { id: string; text: string; scope: MemoryScope };
   tokenEstimate: number;
 }
 
 export interface SessionMemoryEntry {
   id: string;
-  revisionId: string;
+  currentRevision: { id: string };
   kind: MemoryKind;
   text: string;
 }
 
 export interface ChatMemoryContext {
+  version: number;
   activeRules: ChatMemoryRule[];
   excludedRules: ChatMemoryRule[];
   sessionEntries: SessionMemoryEntry[];
-  organizationIds: string[];
+  organizations: MemoryOrganization[];
   totalEstimatedTokens: number;
   maxTokens: number;
 }
 
-const CHAT_RULE_FIELDS = 'id revisionId text scope { kind organizationIds organizationName } tokenEstimate';
+const CHAT_RULE_FIELDS = `entry { id text scope { ${SCOPE_FIELDS} } } tokenEstimate`;
 const CHAT_MEMORY_FIELDS = `
+  version
   activeRules { ${CHAT_RULE_FIELDS} }
   excludedRules { ${CHAT_RULE_FIELDS} }
-  sessionEntries { id revisionId kind text }
-  organizationIds
+  sessionEntries { id currentRevision { id } kind text }
+  organizations { id name }
   totalEstimatedTokens
   maxTokens
 `;
@@ -69,7 +71,7 @@ const CHAT_MEMORY_QUERY = `
 
 const CHAT_MEMORY_CUSTOMERS_QUERY = `
   query MingoChatMemoryCustomers($id: ID!) {
-    dialog(id: $id) { mingoMemoryContext { organizationIds } }
+    dialog(id: $id) { mingoMemoryContext { organizations { id } } }
   }
 `;
 
@@ -83,11 +85,11 @@ export async function fetchChatMemoryContext(id: string, signal?: AbortSignal): 
 export async function resolveManageMemoryHref(dialogId: string | null): Promise<string> {
   if (!dialogId) return routes.mingo.memory();
   try {
-    const data = await memoryGraphql<ChatMemoryDialog<Pick<ChatMemoryContext, 'organizationIds'>>>(
+    const data = await memoryGraphql<ChatMemoryDialog<{ organizations: Pick<MemoryOrganization, 'id'>[] }>>(
       CHAT_MEMORY_CUSTOMERS_QUERY,
       { id: dialogId },
     );
-    const ids = data.dialog?.mingoMemoryContext?.organizationIds ?? [];
+    const ids = data.dialog?.mingoMemoryContext?.organizations.map(organization => organization.id) ?? [];
     const [only, ...rest] = [...new Set(ids.map(id => rawIdOfType('Organization', id)))];
     if (only && rest.length === 0) return routes.customers.details(only, { tab: 'memory' });
   } catch {
@@ -97,7 +99,7 @@ export async function resolveManageMemoryHref(dialogId: string | null): Promise<
 }
 
 const SET_CHAT_RULE_EXCLUDED = `
-  mutation SetMingoChatRuleExcluded($input: MingoChatRuleExclusionInput!) {
+  mutation SetMingoChatRuleExcluded($input: SetMingoChatRuleExcludedInput!) {
     setMingoChatRuleExcluded(input: $input) {
       context { ${CHAT_MEMORY_FIELDS} }
       userErrors { code message }
@@ -120,7 +122,7 @@ function checkWrite(payload: ChatMemoryWrite) {
   if (first) throw new MemoryWriteError(first.message, first.code);
 }
 
-export async function setChatRuleExcluded(input: { dialogId: string; ruleId: string; excluded: boolean }) {
+export async function setChatRuleExcluded(input: { dialogId: string; entryId: string; excluded: boolean }) {
   const data = await memoryGraphql<{
     setMingoChatRuleExcluded: ChatMemoryWrite & { context: ChatMemoryContext | null };
   }>(SET_CHAT_RULE_EXCLUDED, { input });
@@ -134,7 +136,7 @@ export async function keepSessionMemoryEntry({
   ...entry
 }: {
   dialogId: string;
-  id: string;
+  entryId: string;
   expectedRevisionId: string;
   requestId: string;
   kind: MemoryKind;
@@ -150,15 +152,11 @@ export async function keepSessionMemoryEntry({
 export type ForgetCandidateStatus = 'READY' | 'STALE' | 'UNAVAILABLE';
 
 export interface ForgetCandidate {
-  factId: string;
-  revisionId: string;
-  /** Mingo proposed this one; the others are near matches the technician may add. */
-  suggested: boolean | null;
+  entry: { id: string } | null;
+  revision: { id: string; text: string; kind: MemoryKind; actor: MemoryActor; recordedAt: Instant } | null;
+  suggested: boolean;
   status: ForgetCandidateStatus;
-  text: string | null;
-  kind: MemoryKind | null;
-  author: MemoryActor | null;
-  recordedAt: Instant | null;
+  reason: string | null;
 }
 
 export interface ForgetCallPreview {
@@ -186,14 +184,11 @@ const FORGET_PREVIEW_QUERY = `
       toolCalls {
         toolExecutionRequestId
         candidates {
-          factId
-          revisionId
+          entry { id }
+          revision { id text kind recordedAt actor { ${ACTOR_FIELDS} } }
           suggested
           status
-          text
-          kind
-          recordedAt
-          author { kind userId displayName }
+          reason
         }
       }
     }

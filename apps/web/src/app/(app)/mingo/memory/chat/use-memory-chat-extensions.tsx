@@ -5,7 +5,6 @@ import type { ChatHostExtensions } from '@flamingo-stack/openframe-frontend-core
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { routes } from '@/lib/routes';
 import { FORGET_MEMORY_TOOL, fetchAppliedRules, REMEMBER_MEMORY_TOOL } from '../api/memory-chat-api';
-import { useMemoryCustomerNames } from '../hooks/use-memory-customer-names';
 import { isMemoryScopeKind, scopeSubject } from '../utils/memory-presentation';
 import { ForgetApprovalEditor } from './forget-approval-editor';
 import { RememberApprovalEditor } from './remember-approval-editor';
@@ -23,20 +22,11 @@ const APPROVAL_INPUT: ChatHostExtensions['approvalInput'] = {
     ),
 };
 
-/**
- * "Workspace", "Northwind Logistics +1": the layer a followed rule came from, as the Memory page and the chat's memory
- * strip name it. The API leaves a customer's name out, so it is looked up as theirs are.
- */
-function AppliedRuleScope({ rule }: { rule: ChatAppliedRule }) {
-  const { kind, organizationIds, organizationName } = rule.scope;
-  const ids = organizationIds ?? [];
-  const names = useMemoryCustomerNames(kind === 'CUSTOMER' ? ids : []);
+/** "Workspace", "Northwind Logistics +1": the layer a followed rule came from, as the Memory page names it. */
+function ruleScopeLabel(rule: ChatAppliedRule): string {
+  const { kind, organizations } = rule.scope;
   if (!isMemoryScopeKind(kind)) return kind;
-  return scopeSubject({ kind, organizationIds: ids, organizationName: organizationName ?? null }, names);
-}
-
-function ruleScopeLabel(rule: ChatAppliedRule) {
-  return <AppliedRuleScope rule={rule} />;
+  return scopeSubject({ kind, organizations });
 }
 
 /**
