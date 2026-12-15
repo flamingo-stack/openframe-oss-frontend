@@ -9,23 +9,44 @@ import { useChatBehindPage } from './use-chat-behind-page';
 
 const KEY = 'of.mingo-chat-behind-page';
 
-/** The session's chat state as far as the hook reads it, settable from the test. */
-const session = create<{ active: string | null; loading: boolean; ids: string[] }>(() => ({
+interface Session {
+  active: string | null;
+  loading: boolean;
+  messagesLoading: boolean;
+  ids: string[];
+  /** The open chat's own record, as the host resolves it. */
+  record: { id: string; archived?: boolean } | null;
+  notFound: boolean;
+  dialogError: string | null;
+}
+
+const INITIAL: Session = {
   active: null,
   loading: true,
+  messagesLoading: false,
   ids: [],
-}));
+  record: null,
+  notFound: false,
+  dialogError: null,
+};
+
+/** The session's chat state as far as the hook reads it, settable from the test. */
+const session = create<Session>(() => INITIAL);
 const selectDialog = vi.fn((id: string | null) => session.setState({ active: id }));
 
 function Harness({ route }: { route: ComposerRoute }) {
-  const { active, loading, ids } = session();
+  const { active, loading, messagesLoading, ids, record, notFound, dialogError } = session();
   const state = {
     activeDialogId: active,
+    activeDialog: record,
     isDialogsLoading: loading,
+    isMessagesLoading: messagesLoading,
+    dialogsError: false,
+    dialogError,
     dialogs: ids.map(id => ({ id, title: id })),
     selectDialog,
   } as unknown as UnifiedChatState;
-  useChatBehindPage({ route, state });
+  useChatBehindPage({ route, state, dialogNotFound: notFound });
   return null;
 }
 
@@ -36,12 +57,14 @@ function render(route: ComposerRoute) {
   act(() => root.render(<Harness route={route} />));
 }
 
+const centre = () => useManhattanCentreStore.getState();
+
 describe('useChatBehindPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.sessionStorage.clear();
-    session.setState({ active: null, loading: true, ids: [] });
-    useManhattanCentreStore.setState({ restoredDialogId: null });
+    session.setState(INITIAL);
+    useManhattanCentreStore.setState({ restoredDialogId: null, restoringDialogId: null, quietNotFoundId: null });
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
@@ -52,42 +75,155 @@ describe('useChatBehindPage', () => {
     container.remove();
   });
 
-  it('brings the chat back on a page once the list has loaded', () => {
+  it('brings the chat back on a page at once, before the list has loaded (CU-17tkuw6dfxm)', () => {
     window.sessionStorage.setItem(KEY, 'a');
+    useManhattanCentreStore.setState({ restoringDialogId: 'a' });
     render('page');
-    expect(selectDialog).not.toHaveBeenCalled();
 
-    act(() => session.setState({ loading: false, ids: ['a', 'b'] }));
     expect(selectDialog).toHaveBeenCalledWith('a');
     expect(window.sessionStorage.getItem(KEY)).toBe('a');
     // Brought back, not opened: the v2 centre keeps a closed chat column closed (CU-17tkuw66xzn).
-    expect(useManhattanCentreStore.getState().restoredDialogId).toBe('a');
+    expect(centre().restoredDialogId).toBe('a');
+    // Still on its way until its own answer: the column and the dock draw it, not Start Work.
+    expect(centre().restoringDialogId).toBe('a');
+    expect(centre().quietNotFoundId).toBe('a');
   });
 
-  it('forgets a chat the list no longer has', () => {
+  it('ends the restore once the chat record answers that it is there', () => {
+    window.sessionStorage.setItem(KEY, 'a');
+    useManhattanCentreStore.setState({ restoringDialogId: 'a' });
+    render('page');
+    act(() => session.setState({ record: { id: 'a' } }));
+
+    expect(centre().restoringDialogId).toBeNull();
+    expect(centre().quietNotFoundId).toBeNull();
+    expect(session.getState().active).toBe('a');
+    expect(window.sessionStorage.getItem(KEY)).toBe('a');
+  });
+
+  it('keeps a chat past the first page of the list: it is loaded, not missing', () => {
+    window.sessionStorage.setItem(KEY, 'old');
+    useManhattanCentreStore.setState({ restoringDialogId: 'old' });
+    render('page');
+    act(() => session.setState({ loading: false, ids: ['a', 'b'] }));
+
+    expect(centre().restoringDialogId).toBeNull();
+    expect(session.getState().active).toBe('old');
+    expect(window.sessionStorage.getItem(KEY)).toBe('old');
+  });
+
+  it('lets a deleted chat go and forgets it, leaving the quiet mark to the runner', () => {
     window.sessionStorage.setItem(KEY, 'gone');
-    session.setState({ loading: false, ids: ['a'] });
+    useManhattanCentreStore.setState({ restoringDialogId: 'gone' });
     render('full-width');
-    expect(selectDialog).not.toHaveBeenCalled();
+    act(() => session.setState({ notFound: true, dialogError: 'not found' }));
+
+    expect(selectDialog).toHaveBeenLastCalledWith(null);
+    expect(session.getState().active).toBeNull();
+    expect(window.sessionStorage.getItem(KEY)).toBeNull();
+    expect(centre().restoringDialogId).toBeNull();
+    // The runner passes over the toast for it and clears the mark (`mingo-chat-runner`).
+    expect(centre().quietNotFoundId).toBe('gone');
+  });
+
+  it('lets an archived chat go and forgets it', () => {
+    window.sessionStorage.setItem(KEY, 'a');
+    useManhattanCentreStore.setState({ restoringDialogId: 'a' });
+    render('page');
+    act(() => session.setState({ record: { id: 'a', archived: true } }));
+
+    expect(session.getState().active).toBeNull();
+    expect(window.sessionStorage.getItem(KEY)).toBeNull();
+    expect(centre().restoringDialogId).toBeNull();
+    expect(centre().quietNotFoundId).toBeNull();
+  });
+
+  it('keeps the chat when it failed to load but its record says it is there: the runner toasts that one', () => {
+    window.sessionStorage.setItem(KEY, 'a');
+    useManhattanCentreStore.setState({ restoringDialogId: 'a' });
+    render('page');
+    act(() => session.setState({ dialogError: 'network' }));
+    // Its record has not answered yet: nothing is settled, the quiet mark holds the toast back.
+    expect(centre().restoringDialogId).toBe('a');
+    expect(centre().quietNotFoundId).toBe('a');
+
+    act(() => session.setState({ record: { id: 'a' } }));
+    expect(session.getState().active).toBe('a');
+    expect(window.sessionStorage.getItem(KEY)).toBe('a');
+    expect(centre().restoringDialogId).toBeNull();
+    expect(centre().quietNotFoundId).toBeNull();
+  });
+
+  it('lets a deleted chat go silently when its error comes a render before its "not found"', () => {
+    window.sessionStorage.setItem(KEY, 'gone');
+    useManhattanCentreStore.setState({ restoringDialogId: 'gone' });
+    render('page');
+    act(() => session.setState({ dialogError: 'not found', loading: false }));
+    expect(centre().restoringDialogId).toBe('gone');
+    act(() => session.setState({ notFound: true }));
+
+    expect(session.getState().active).toBeNull();
+    expect(window.sessionStorage.getItem(KEY)).toBeNull();
+    expect(centre().restoringDialogId).toBeNull();
+    expect(centre().quietNotFoundId).toBe('gone');
+  });
+
+  it('ends the restore a moment after a failure whose record never answers', () => {
+    vi.useFakeTimers();
+    try {
+      window.sessionStorage.setItem(KEY, 'a');
+      useManhattanCentreStore.setState({ restoringDialogId: 'a' });
+      render('page');
+      act(() => session.setState({ dialogError: 'network', loading: false }));
+      act(() => vi.advanceTimersByTime(2999));
+      expect(centre().restoringDialogId).toBe('a');
+      act(() => vi.advanceTimersByTime(1));
+      expect(centre().restoringDialogId).toBeNull();
+      expect(centre().quietNotFoundId).toBeNull();
+      expect(session.getState().active).toBe('a');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('never drops the chat the user picked while the restored one was loading', () => {
+    window.sessionStorage.setItem(KEY, 'a');
+    useManhattanCentreStore.setState({ restoringDialogId: 'a' });
+    render('page');
+    act(() => session.setState({ active: 'b' }));
+    act(() => session.setState({ record: { id: 'b', archived: true }, notFound: false }));
+
+    expect(session.getState().active).toBe('b');
+    expect(window.sessionStorage.getItem(KEY)).toBe('b');
+    expect(centre().restoringDialogId).toBeNull();
+  });
+
+  it('ends the restore when the user starts a new chat first', () => {
+    window.sessionStorage.setItem(KEY, 'a');
+    useManhattanCentreStore.setState({ restoringDialogId: 'a' });
+    render('page');
+    act(() => session.setState({ active: null }));
+
+    expect(centre().restoringDialogId).toBeNull();
     expect(window.sessionStorage.getItem(KEY)).toBeNull();
   });
 
-  it('brings nothing back on home or on the chat page', () => {
+  it('brings nothing back on home or on the chat page, and ends any restore', () => {
     for (const route of ['home', 'chat'] as const) {
       act(() => root.unmount());
       root = createRoot(container);
       window.sessionStorage.setItem(KEY, 'a');
-      session.setState({ active: null, loading: false, ids: ['a'] });
+      useManhattanCentreStore.setState({ restoringDialogId: 'a' });
+      session.setState({ ...INITIAL, loading: false, ids: ['a'] });
       render(route);
       expect(selectDialog).not.toHaveBeenCalled();
+      expect(centre().restoringDialogId).toBeNull();
     }
   });
 
-  it('remembers the chat a chat page selected before the list had loaded', () => {
+  it('remembers the chat a chat page selects', () => {
     render('chat');
     act(() => session.setState({ active: 'a' }));
-    expect(window.sessionStorage.getItem(KEY)).toBeNull();
-    act(() => session.setState({ loading: false, ids: ['a'] }));
     expect(window.sessionStorage.getItem(KEY)).toBe('a');
   });
 
@@ -102,8 +238,8 @@ describe('useChatBehindPage', () => {
 
   it('restores once per mount, not on every later deselect', () => {
     window.sessionStorage.setItem(KEY, 'a');
-    session.setState({ loading: false, ids: ['a'] });
     render('page');
+    act(() => session.setState({ record: { id: 'a' } }));
     expect(selectDialog).toHaveBeenCalledTimes(1);
     act(() => session.setState({ active: null }));
     render('page');

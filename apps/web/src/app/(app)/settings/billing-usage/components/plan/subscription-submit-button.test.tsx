@@ -166,18 +166,37 @@ describe('SubscriptionSubmitButton checkout input', () => {
 });
 
 describe('SubscriptionSubmitButton billing country', () => {
-  it('waits for the country before a checkout', () => {
+  it('stays pressable without a country, and the press asks for one instead of checking out', () => {
+    const onCountryMissing = vi.fn();
     const button = render(
       <SubscriptionSubmitButton
         needsCheckout
         packageUpdates={[]}
         checkoutProducts={CHECKOUT_PRODUCTS}
         hasInvalidCustom={false}
+        checkout={{ billingCountry: null, onCountryMissing }}
       />,
     );
-    expect(button.disabled).toBe(true);
+    expect(button.disabled).toBe(false);
     act(() => button.click());
+    expect(onCountryMissing).toHaveBeenCalledTimes(1);
     expect(spies.createCheckout).not.toHaveBeenCalled();
+  });
+
+  it('checks out with the country once there is one', () => {
+    const onCountryMissing = vi.fn();
+    const button = render(
+      <SubscriptionSubmitButton
+        needsCheckout
+        packageUpdates={[]}
+        checkoutProducts={CHECKOUT_PRODUCTS}
+        hasInvalidCustom={false}
+        checkout={{ billingCountry: 'DE', onCountryMissing }}
+      />,
+    );
+    act(() => button.click());
+    expect(onCountryMissing).not.toHaveBeenCalled();
+    expect(spies.createCheckout.mock.calls[0][0].billingCountry).toBe('DE');
   });
 
   it('does not ask for one on an in-place plan update', () => {

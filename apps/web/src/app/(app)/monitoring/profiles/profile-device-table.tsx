@@ -52,8 +52,8 @@ const PROFILE_DEVICES_PAGE_SIZE = 20;
 
 /** One page of the profile's devices, forward only; the cursor is in the URL. */
 const profileDeviceTableQuery = graphql`
-  query profileDeviceTableQuery($profileId: ID!, $statuses: [MdmProfileStatus!], $first: Int!, $after: String) {
-    mdmProfileDevices(profileId: $profileId, statuses: $statuses, first: $first, after: $after) {
+  query profileDeviceTableQuery($id: ID!, $statuses: [MdmProfileStatus!], $first: Int!, $after: String) {
+    mdmProfileDevices(profileId: $id, statuses: $statuses, first: $first, after: $after) {
       edges {
         node {
           machine {
@@ -237,7 +237,7 @@ function ProfileDevicesQueryReader(props: DevicesPageProps) {
   // A retry here or on the device's page, or Mingo's change to the profile: the page is read again.
   const changed = useListRefreshEpoch('mdmProfiles');
   const variables = {
-    profileId,
+    id: profileId,
     statuses: statuses.length ? [...statuses] : null,
     ...forwardPage(pageVariables, PROFILE_DEVICES_PAGE_SIZE),
   };

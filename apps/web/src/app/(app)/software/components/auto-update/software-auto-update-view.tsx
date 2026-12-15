@@ -6,7 +6,14 @@ import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/compone
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { softwareAutoUpdateViewQuery as SoftwareAutoUpdateViewQueryType } from '@/__generated__/softwareAutoUpdateViewQuery.graphql';
 import { useRetryKey } from '@/app/components/shared';
-import { type SoftwareAutoUpdateTitle, SoftwareAutoUpdateForm } from './software-auto-update-form';
+import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
+import { routes } from '@/lib/routes';
+import {
+  AUTO_UPDATE_PAGE_CLASS,
+  AUTO_UPDATE_TITLE,
+  type SoftwareAutoUpdateTitle,
+  SoftwareAutoUpdateForm,
+} from './software-auto-update-form';
 
 const softwareAutoUpdateViewQuery = graphql`
   query softwareAutoUpdateViewQuery($id: ID!) {
@@ -49,7 +56,15 @@ function SoftwareAutoUpdateQuery({ softwareId }: { softwareId: string }) {
     // The saved policy refreshed on every visit (another tab may have changed it); a cached one draws meanwhile.
     { fetchPolicy: 'store-and-network', fetchKey: retryKey },
   );
-  if (!software) return <NotFoundError message="Software not found" />;
+  // A title that is not there: the error under the page's own title, so the header keeps its section and crumb
+  // (CU-17tkuw6egnj). Back falls back to the list, since the title's page is missing too.
+  if (!software) {
+    return (
+      <PageLoadFailure title={AUTO_UPDATE_TITLE} listHref={routes.software.list} className={AUTO_UPDATE_PAGE_CLASS}>
+        <NotFoundError message="Software not found" />
+      </PageLoadFailure>
+    );
+  }
   const title: SoftwareAutoUpdateTitle = { name: software.name, policy: softwareAutoUpdatePolicy };
   return <SoftwareAutoUpdateForm softwareId={software.id} title={title} os={software.os ?? null} />;
 }

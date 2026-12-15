@@ -22,7 +22,12 @@ export default function TenantDetailsPage() {
   }
   const loading = gate === 'loading' || v2 === 'loading';
   return (
-    <TenantPageShell title={TENANT_DETAIL_TITLE} errorMessage="Couldn't load this tenant." resetKey={id}>
+    <TenantPageShell
+      title={TENANT_DETAIL_TITLE}
+      errorMessage="Couldn't load this tenant."
+      resetKey={id}
+      listHref={routes.cloudTenantManagement.list}
+    >
       {/* Keyed by id: the router reuses this segment when only `?id=` changes. */}
       {v2 === 'on' ? (
         <TenantDetailView key={id} id={id} loading={loading} />

@@ -1,0 +1,101 @@
+'use client';
+'use no memo';
+
+import { Label, SquareAvatar, Tag } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { type Control, Controller } from 'react-hook-form';
+import type { PickerCustomer } from '@/app/(app)/cloud-tenant-management/components/tenant-form/attribution-helpers';
+import { CustomerSelect } from '@/app/(app)/cloud-tenant-management/components/tenant-form/customer-select';
+import { getFullImageUrl } from '@/lib/image-url';
+import type { ContactCustomer, ContactFormData } from './contact-form';
+
+const CUSTOMERS_LABEL_ID = 'profile-customers-label';
+
+function CustomerTag({ customer, onRemove }: { customer: ContactCustomer; onRemove?: () => void }) {
+  return (
+    <Tag
+      variant="grey"
+      label={customer.name}
+      icon={
+        <SquareAvatar src={customer.imageUrl} alt={customer.name} fallback={customer.name} size="sm" variant="square" />
+      }
+      onClose={onRemove}
+      title={onRemove ? undefined : 'From the directory: change it there.'}
+    />
+  );
+}
+
+interface ProfileCustomersFieldProps {
+  control: Control<ContactFormData>;
+  /** The customers a directory rule gives: shown, never removed here (D17). */
+  directoryCustomers: readonly ContactCustomer[];
+  /** A write is in flight, or the record has not seeded the form yet. */
+  disabled: boolean;
+}
+
+/**
+ * The person's customers (CONTRACT.md 0.12 §1, `organizationIds`): the directory's ones locked, the ones set by hand
+ * removable, and a picker that adds one. A person keeps at least one (Q50).
+ */
+export function ProfileCustomersField({ control, directoryCustomers, disabled }: ProfileCustomersFieldProps) {
+  return (
+    <Controller
+      name="handCustomers"
+      control={control}
+      render={({ field, fieldState: { error } }) => {
+        const handCustomers = field.value;
+        const shown = [...directoryCustomers, ...handCustomers];
+        const add = (organizationId: string, organization?: PickerCustomer) => {
+          if (!organization || shown.some(customer => customer.id === organizationId)) return;
+          field.onChange([
+            ...handCustomers,
+            {
+              id: organizationId,
+              name: organization.name,
+              imageUrl: getFullImageUrl(organization.image?.imageUrl, organization.image?.hash),
+            },
+          ]);
+        };
+        return (
+          <div
+            role="group"
+            aria-labelledby={CUSTOMERS_LABEL_ID}
+            className="flex flex-col gap-[var(--spacing-system-sf)]"
+          >
+            <Label id={CUSTOMERS_LABEL_ID} variant="large">
+              Customers
+            </Label>
+            {shown.length === 0 ? (
+              <p className="text-ods-text-secondary text-h6">No customers yet.</p>
+            ) : (
+              <div className="flex flex-wrap gap-[var(--spacing-system-xsf)]">
+                {directoryCustomers.map(customer => (
+                  <CustomerTag key={`directory-${customer.id}`} customer={customer} />
+                ))}
+                {handCustomers.map(customer => (
+                  <CustomerTag
+                    key={`hand-${customer.id}`}
+                    customer={customer}
+                    onRemove={
+                      disabled ? undefined : () => field.onChange(handCustomers.filter(kept => kept.id !== customer.id))
+                    }
+                  />
+                ))}
+              </div>
+            )}
+            <div className="content-md:max-w-[360px]">
+              <CustomerSelect
+                label="Add a Customer"
+                value=""
+                onChange={add}
+                exclude={shown.map(customer => customer.id)}
+                disabled={disabled}
+                invalid={!!error}
+                error={error?.message}
+              />
+            </div>
+          </div>
+        );
+      }}
+    />
+  );
+}

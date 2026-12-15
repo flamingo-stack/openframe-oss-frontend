@@ -11,3 +11,9 @@ export const PRIVACY_POLICY_URL = 'https://www.flamingo.run/privacy-policy';
 
 /** Payment Terms, at the section that says how devices are counted and billed. */
 export const DEVICE_BILLING_TERMS_URL = 'https://www.flamingo.run/payment-terms#3-plans-and-what-you-pay-for';
+
+/**
+ * The public status page (CU-17tkuw6fcb8): the login card's legal row and the Help Center link to it.
+ * It covers hosted OpenFrame only, so a self-hosted install (`isOssTenantMode()`) shows neither.
+ */
+export const STATUS_PAGE_URL = 'https://status.openframe.ai/';

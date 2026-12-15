@@ -121,12 +121,17 @@ export const PAGED_LISTS = {
   auditEvents: FORWARD_ONLY,
   directoryConnections: FORWARD_ONLY,
   directoryUsers: FORWARD_ONLY,
+  // Client identity (`client-identity`): the Users list on profiles, and its Left out rows. `first` / `after` only.
+  profiles: FORWARD_ONLY,
+  leftOutAccounts: FORWARD_ONLY,
   directoryGroups: FORWARD_ONLY,
   groupMembers: FORWARD_ONLY,
   accountGroups: FORWARD_ONLY,
   mailboxes: FORWARD_ONLY,
   emailBlockList: FORWARD_ONLY,
   heldEmails: FORWARD_ONLY,
+  // An incident's What Was Done (saas-api `/v1/incidents/{groupId}/activity`): `after` only, newest first.
+  incidentActivity: FORWARD_ONLY,
   // Windows configuration profiles: keyset on the profile's name, `last` / `before` page back (oss-lib #3339).
   mdmProfiles: SERVER_PREV,
   // One profile's devices: `first` / `after` only.

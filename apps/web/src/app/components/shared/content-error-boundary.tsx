@@ -4,6 +4,7 @@ import { LoadError, PageLayout } from '@flamingo-stack/openframe-frontend-core/c
 import { Component, createContext, type ReactNode, useContext } from 'react';
 import { isOnline, subscribeConnectivity } from '@/lib/connectivity';
 import { isOfflineError, loadErrorProps } from '@/lib/query-state';
+import { PageLoadFailure } from './page-load-failure';
 
 /**
  * The retry counter a tripped `ContentErrorBoundary` publishes to its subtree.
@@ -70,6 +71,13 @@ interface ContentErrorBoundaryProps {
    * rebuilding a `PageLayout`.
    */
   title?: string;
+  /**
+   * With `title`, on a page below a list (a record's details, its edit page): the list its failed state's Back leads
+   * to when nothing is behind. The title then comes with a Back, so the column's header keeps the section as a link
+   * back to it (CU-17tkuw6egnj); without one the header draws the section as the page itself. Leave it out on a
+   * section's main page.
+   */
+  listHref?: string;
   /**
    * Renders the failed state instead of the default inline `LoadError`.
    *
@@ -165,8 +173,7 @@ export class ContentErrorBoundary extends Component<ContentErrorBoundaryProps, C
    *
    * A retry only works if the subtree's Relay queries compose `useRetryKey` into
    * their `fetchKey`, and several under a boundary still don't
-   * (`edit-schedule-page`, `knowledge-base-table`, `run-script-view`,
-   * `schedule-run-details-view`…).
+   * (`edit-schedule-page`, `knowledge-base-table`…).
    * For those the `cacheIdentifier` is unchanged, `QueryResource` rethrows the
    * RETAINED rejection during the very next render, and the boundary re-trips —
    * whose commit calls `componentDidUpdate` again. Without this latch that is an
@@ -293,6 +300,13 @@ export class ContentErrorBoundary extends Component<ContentErrorBoundaryProps, C
       const body = (
         <LoadError {...loadErrorProps(offline, this.props.message ?? "Couldn't load this content.", this.retry)} />
       );
+      if (this.props.title && this.props.listHref) {
+        return (
+          <PageLoadFailure title={this.props.title} listHref={this.props.listHref}>
+            {body}
+          </PageLoadFailure>
+        );
+      }
       return this.props.title ? (
         <PageLayout title={this.props.title} contentClassName="flex flex-col">
           {body}

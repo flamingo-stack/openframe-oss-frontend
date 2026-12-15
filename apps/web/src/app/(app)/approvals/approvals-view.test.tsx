@@ -323,7 +323,7 @@ describe('ApprovalsView', () => {
     expect(openMingoDialog).toHaveBeenCalledWith('d-2', { navigate: push });
 
     const ticketLink = cardTitled('1152: Customer Service Request')?.querySelector('a');
-    expect(ticketLink?.getAttribute('href')).toBe(routes.tickets.dialog('t-5'));
+    expect(ticketLink?.getAttribute('href')).toBe(routes.tickets.dialog('t-5', { tab: 'chat' }));
   });
 
   it('a decision here lands on the page, the badge and the drawer; one made elsewhere takes the card off', async () => {
