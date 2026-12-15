@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect } from 'react';
 import { fetchQuery, graphql, readInlineData, useLazyLoadQuery, useRelayEnvironment } from 'react-relay';
+import type { Environment } from 'relay-runtime';
 import type { useBillingNotices_notice$key } from '@/__generated__/useBillingNotices_notice.graphql';
 import type { useBillingNoticesQuery as UseBillingNoticesQueryType } from '@/__generated__/useBillingNoticesQuery.graphql';
+import { useOnTabReturn } from '@/app/hooks/use-on-tab-return';
 import {
   AutoTopUpDisabledReason,
   BillingNoticePaymentFor,
@@ -98,54 +99,37 @@ function toBillingNotice(ref: useBillingNotices_notice$key): BillingNotice | nul
 /** Readable in every subscription state: the overdue and suspended lock screens are where two of the notices go. */
 const NOTICES_CACHE_CONFIG = { metadata: { skipSubscriptionGate: true } };
 
-/** A return within this long of the last read asks nothing: focus and visibility both fire on a tab switch. */
-const REREAD_GAP_MS = 5_000;
-
 /**
- * Reads the notices again when the tab comes back into view or the window regains focus. An invoice paid on
- * Stripe's page (opened from the declined-payment bar) clears its bar there, and a charge declined while the app
- * sat in the background raises one, without a reload; the answer lands in the store, so every reader follows.
- * Not a poll: nothing is asked while the tab stays in front, and nothing while the session is paused.
+ * Asks the network for the notices again; the answer lands in the store, so every reader follows. Relay sends one
+ * request for readers asking at once. Nothing while the session is paused; a failed read leaves the notices as they are.
  */
-function useRereadOnReturn() {
-  const environment = useRelayEnvironment();
-  useEffect(() => {
-    let lastRead = Date.now();
-    const reread = () => {
-      if (document.visibilityState !== 'visible' || !sessionPollsAllowed()) return;
-      if (Date.now() - lastRead < REREAD_GAP_MS) return;
-      lastRead = Date.now();
-      // A failed read leaves the notices as they are; the next return asks again.
-      fetchQuery<UseBillingNoticesQueryType>(
-        environment,
-        useBillingNoticesQuery,
-        {},
-        {
-          fetchPolicy: 'network-only',
-          networkCacheConfig: NOTICES_CACHE_CONFIG,
-        },
-      ).subscribe({ error: () => undefined });
-    };
-    document.addEventListener('visibilitychange', reread);
-    window.addEventListener('focus', reread);
-    return () => {
-      document.removeEventListener('visibilitychange', reread);
-      window.removeEventListener('focus', reread);
-    };
-  }, [environment]);
+function rereadBillingNotices(environment: Environment): void {
+  if (!sessionPollsAllowed()) return;
+  fetchQuery<UseBillingNoticesQueryType>(
+    environment,
+    useBillingNoticesQuery,
+    {},
+    {
+      fetchPolicy: 'network-only',
+      networkCacheConfig: NOTICES_CACHE_CONFIG,
+    },
+  ).subscribe({ error: () => undefined });
 }
 
 /**
- * Suspends. Skips the subscription gate (see `NOTICES_CACHE_CONFIG`), and reads again when the user comes back to
- * the tab (`useRereadOnReturn`).
+ * Suspends. Skips the subscription gate (see `NOTICES_CACHE_CONFIG`). Read again when the user comes back to the tab:
+ * an invoice paid on Stripe's page (opened from the declined-payment bar) clears its bar, and a charge declined
+ * while the app sat in the background raises one, without a reload. Not with a `fetchKey`: a failed refetch would
+ * throw into the readers' boundary and take every billing bar down until the next load.
  */
 export function useBillingNotices(): BillingNotice[] {
+  const environment = useRelayEnvironment();
   const data = useLazyLoadQuery<UseBillingNoticesQueryType>(
     useBillingNoticesQuery,
     {},
     { fetchPolicy: 'store-and-network', networkCacheConfig: NOTICES_CACHE_CONFIG },
   );
-  useRereadOnReturn();
+  useOnTabReturn(() => rereadBillingNotices(environment));
   return data.billingNotices.map(toBillingNotice).filter(notice => notice != null);
 }
 

@@ -35,8 +35,6 @@ function comeBack(state: DocumentVisibilityState = 'visible') {
 
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  vi.useFakeTimers();
-  vi.setSystemTime(new Date('2026-12-15T12:00:00Z'));
   visibility = 'visible';
   vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility);
   session.healthy = true;
@@ -47,33 +45,21 @@ beforeEach(() => {
 
 afterEach(() => {
   act(() => root.unmount());
-  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
 describe('useBillingNotices, back in the tab', () => {
+  it('reads nothing while the tab stays in front', () => {
+    expect(relay.fetchQuery).not.toHaveBeenCalled();
+  });
+
   it('reads the notices from the network when the tab comes back', () => {
-    vi.advanceTimersByTime(60_000);
     comeBack();
     expect(relay.fetchQuery).toHaveBeenCalledOnce();
     expect(relay.fetchQuery.mock.calls[0]?.[3]).toMatchObject({ fetchPolicy: 'network-only' });
   });
 
-  it('asks once for a tab switch, which fires both visibility and focus', () => {
-    vi.advanceTimersByTime(60_000);
-    comeBack();
-    act(() => window.dispatchEvent(new Event('focus')));
-    expect(relay.fetchQuery).toHaveBeenCalledOnce();
-  });
-
-  it('asks nothing right after the first read', () => {
-    vi.advanceTimersByTime(1_000);
-    comeBack();
-    expect(relay.fetchQuery).not.toHaveBeenCalled();
-  });
-
   it('asks nothing for a hidden tab or a paused session', () => {
-    vi.advanceTimersByTime(60_000);
     comeBack('hidden');
     session.healthy = false;
     comeBack();
