@@ -60,7 +60,6 @@ import {
   AiBalanceBar,
   AutoTopUpDisabledBar,
   BillingBarsHydrator,
-  PaymentFailedBar,
   type BillingBarsState,
   BillingNoticesHydrator,
   NO_BARS,
@@ -68,6 +67,7 @@ import {
   type NoticeBarsState,
   TrialEndingBar,
 } from './billing-bars';
+import { PaymentFailedBar } from './billing-notices/payment-failed-bar';
 import { useDismissBillingNotice } from './billing-notices/use-dismiss-billing-notice';
 import { BiometricEnrollPrompt } from './biometric-enroll-prompt';
 import {

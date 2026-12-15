@@ -13,17 +13,9 @@ import {
   BillingNoticeSeverity,
   BillingNoticeType,
 } from '@/generated/schema-enums';
-import { formatCurrency } from '@/lib/format-currency';
 import { formatDate } from '@/lib/format-date';
 import { asInstant } from '@/lib/graphql-scalars';
-import {
-  AutoTopUpDisabledBar,
-  BillingNoticesHydrator,
-  type NoticeBarsState,
-  PaymentFailedBar,
-  paymentFailedTitle,
-  TrialEndingBar,
-} from './billing-bars';
+import { AutoTopUpDisabledBar, BillingNoticesHydrator, type NoticeBarsState, TrialEndingBar } from './billing-bars';
 import type { BillingNotice } from './billing-notices/use-billing-notices';
 
 // The `graphql` tag needs the Relay transform, which vitest has no equivalent of.
@@ -135,42 +127,6 @@ describe('BillingNoticesHydrator, PAYMENT_FAILED', () => {
     ]);
     expect(state.paymentFailed?.amountDue).toBe(50);
     expect(state.paymentFailed?.paymentFor).toBe(BillingNoticePaymentFor.AI_TOKENS);
-  });
-});
-
-describe('PaymentFailedBar', () => {
-  it('says the plan keeps OpenFrame working', () => {
-    expect(paymentFailedTitle(declined())).toBe(
-      `Your payment of ${formatCurrency(480)} was declined on ${formatDate(failedAt)}. Pay the invoice to keep OpenFrame working.`,
-    );
-  });
-
-  it('says a token purchase keeps the AI agents working', () => {
-    expect(paymentFailedTitle(declined({ amountDue: 50, paymentFor: BillingNoticePaymentFor.AI_TOKENS }))).toBe(
-      `Your payment of ${formatCurrency(50)} was declined on ${formatDate(failedAt)}. Pay the invoice to keep your AI agents working.`,
-    );
-  });
-
-  it('leaves out what the notice does not carry', () => {
-    expect(paymentFailedTitle(declined({ amountDue: null, failedAt: null, paymentFor: null }))).toBe(
-      'Your payment was declined. Pay the invoice to keep OpenFrame working.',
-    );
-  });
-
-  it("links Pay Invoice to Stripe's invoice page in a new tab, with no dismiss", () => {
-    act(() => root.render(<PaymentFailedBar notice={declined()} onOpenBilling={vi.fn()} />));
-    const link = [...container.querySelectorAll('a')].find(a => a.textContent?.includes('Pay Invoice'));
-    expect(link?.getAttribute('href')).toBe('https://invoice.stripe.com/i/acct_1/in_1');
-    expect(link?.getAttribute('target')).toBe('_blank');
-    expect(container.querySelector('[aria-label^="Dismiss"]')).toBeNull();
-  });
-
-  it('sends Pay Invoice to Billing & Usage when there is no payment page', () => {
-    const onOpenBilling = vi.fn();
-    act(() => root.render(<PaymentFailedBar notice={declined({ paymentUrl: null })} onOpenBilling={onOpenBilling} />));
-    const button = [...container.querySelectorAll('button')].find(b => b.textContent?.includes('Pay Invoice'));
-    act(() => button?.click());
-    expect(onOpenBilling).toHaveBeenCalledOnce();
   });
 });
 
