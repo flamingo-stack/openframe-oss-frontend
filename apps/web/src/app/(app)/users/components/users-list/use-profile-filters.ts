@@ -6,6 +6,7 @@ import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { useProfileFiltersQuery as ProfileFiltersQueryType } from '@/__generated__/useProfileFiltersQuery.graphql';
 import { useRetryKey } from '@/app/components/shared';
 import { type FacetRow, useSeenLabels, withSelected } from '@/lib/facet-options';
+import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { userStatusTag } from '../../utils/user-presentation';
 import { DEPROVISIONED_STATUS, LEFT_OUT_STATUS, type ProfileListQuery } from './profiles-filter';
 import type { UserFilterOptions } from './use-user-filters';
@@ -93,6 +94,8 @@ export function useProfileFilters(
   selections: UserSelections,
 ): UserFilterOptions {
   const retryKey = useRetryKey();
+  // A contact added, edited or removed changes the counts as it does the rows (`useListRefreshEpoch`).
+  const changed = useListRefreshEpoch('directoryUsers');
   const leftOut = query?.list === 'leftOut';
   const data = useLazyLoadQuery<ProfileFiltersQueryType>(
     profileFiltersQuery,
@@ -105,7 +108,7 @@ export function useProfileFilters(
       leftOutFilter: leftOut ? query.filter : null,
       leftOut,
     },
-    { fetchPolicy: 'store-and-network', fetchKey: retryKey },
+    { fetchPolicy: 'store-and-network', fetchKey: `${retryKey}:${changed}` },
   );
   const { profileFilters, leftOutAccountFilters } = data;
   // Left out's own Customer and Licence options while it is ticked: they count accounts, the rows below.

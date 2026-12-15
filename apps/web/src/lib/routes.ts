@@ -84,6 +84,8 @@ export const TAB_IDS = {
   aiSettings: ['mingo', 'customer', 'guardrails', 'device-guardrails'],
   notifications: ['history'],
   incidents: ['current', 'snoozed', 'archived'],
+  /** An incident's page (`/incidents/details`): what it is, and What Was Done (gated by `incident-insurance-pdf`). */
+  incidentDetails: ['overview', 'what-was-done'],
   /** A directory user's page (`/users/details`). */
   // `overview` and `accounts` only with `client-identity` on (a profile's page); the rest are a directory account's.
   userDetails: ['details', 'devices', 'user-groups', 'licences', 'overview', 'accounts'],
@@ -97,6 +99,7 @@ export type CustomerDetailTab = (typeof TAB_IDS.customerDetails)[number];
 export type CustomerEditTab = (typeof TAB_IDS.customerEdit)[number];
 export type DeviceDetailTab = (typeof TAB_IDS.deviceDetails)[number];
 export type IncidentsTab = (typeof TAB_IDS.incidents)[number];
+export type IncidentDetailTab = (typeof TAB_IDS.incidentDetails)[number];
 export type ScriptDetailTab = (typeof TAB_IDS.scriptDetails)[number];
 export type SoftwareDetailTab = (typeof TAB_IDS.softwareDetails)[number];
 export type ScheduleDetailTab = (typeof TAB_IDS.scheduleDetails)[number];
@@ -537,7 +540,8 @@ export const routes = {
      */
     filtered: (o: { severity?: readonly InsightSeverity[]; status?: readonly InsightStatus[]; tab?: IncidentsTab }) =>
       withQuery(INCIDENTS_LIST_PATH, { tab: o.tab, severity: o.severity, status: o.status }),
-    details: (id: string | number) => withQuery('/incidents/details', { id }),
+    details: (id: string | number, o?: { tab?: IncidentDetailTab }) =>
+      withQuery('/incidents/details', { id, tab: o?.tab }),
   },
 
   knowledgeBase: {

@@ -1,18 +1,20 @@
 'use client';
 
+import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { renderDeviceTypeIcon } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
 import { CustomerInfoCell, TitleLines } from '@/app/components/shared';
 import { InfoCell } from '@/app/components/shared/info-cell';
 import { InsightStatus } from '@/generated/schema-enums';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { formatDateTime } from '@/lib/format-date';
 import { routes } from '@/lib/routes';
+import { useIncident } from '../hooks/use-incident';
 import { formatInterval } from '../utils/format-interval';
 import { INCIDENT_TYPE_LABELS, labelOf } from '../utils/incident-labels';
 import type { Incident } from '../utils/incident-transform';
+import { IncidentAssignee } from './incident-assignee';
 import { IncidentCheckRow } from './incident-check-row';
 import { IncidentProfileRow } from './incident-profile-row';
 import { SummaryCell } from './incident-summary-cell';
@@ -26,10 +28,32 @@ const DESCRIPTION_SKELETON_LINES = 2;
 const DEVICE_ICON_CLASS = 'size-6';
 
 interface IncidentSummaryCardProps {
+  incidentId: string;
+  onAssignmentChanged: (groupId: string) => void;
+}
+
+export function IncidentSummaryCard(props: IncidentSummaryCardProps) {
+  return (
+    <LoadingSuspense label="Loading incident summary">
+      <IncidentSummaryReader {...props} />
+    </LoadingSuspense>
+  );
+}
+
+function IncidentSummaryReader(props: IncidentSummaryCardProps) {
+  if (useLoadingScope()) return <IncidentSummaryView />;
+  return <IncidentSummaryLive {...props} />;
+}
+
+function IncidentSummaryLive({ incidentId, onAssignmentChanged }: IncidentSummaryCardProps) {
+  const incident = useIncident(incidentId);
+  return <IncidentSummaryView incident={incident} onAssignmentChanged={onAssignmentChanged} />;
+}
+
+interface IncidentSummaryViewProps {
   /** Absent while the record loads: the card draws itself, every value a bar. */
   incident?: Incident;
-  /** The "Assigned" cell, which owns its own mutations and its own loading state — see `IncidentAssignee`. */
-  assigneeSlot: ReactNode;
+  onAssignmentChanged?: (groupId: string) => void;
 }
 
 /**
@@ -43,7 +67,7 @@ interface IncidentSummaryCardProps {
  * both forms but "Until": only a snoozed incident has it, an optional part, so
  * the two strips keep their four columns.
  */
-export function IncidentSummaryCard({ incident, assigneeSlot }: IncidentSummaryCardProps) {
+function IncidentSummaryView({ incident, onAssignmentChanged }: IncidentSummaryViewProps) {
   const loading = useLoadingScope() || !incident;
   const snoozedUntil = incident?.status === InsightStatus.SNOOZED ? incident.snoozedUntil : null;
 
@@ -105,7 +129,9 @@ export function IncidentSummaryCard({ incident, assigneeSlot }: IncidentSummaryC
         <SummaryCell>
           <InfoCell loading={loading} value={incident ? formatDateTime(incident.detectedAt) : ''} label="Detected" />
         </SummaryCell>
-        <SummaryCell>{assigneeSlot}</SummaryCell>
+        <SummaryCell>
+          <IncidentAssignee incident={incident} onAssignmentChanged={onAssignmentChanged} />
+        </SummaryCell>
       </SummaryRow>
 
       <SummaryRow>

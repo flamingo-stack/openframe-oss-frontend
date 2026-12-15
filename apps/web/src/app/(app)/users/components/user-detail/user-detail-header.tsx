@@ -3,6 +3,7 @@
 import { TitleBlock } from '@flamingo-stack/openframe-frontend-core';
 import { LockIcon, LockOpenIcon, PenEditIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
+  type ActionsMenuGroup,
   Button,
   FloatingTooltip,
   NotFoundError,
@@ -138,6 +139,7 @@ export function UserTitle({
   actions,
   selector,
   adornment,
+  menuActions,
 }: {
   title: string;
   subtitle?: string;
@@ -145,6 +147,8 @@ export function UserTitle({
   actions?: PageActionButton[];
   selector?: ReactNode;
   adornment?: ReactNode;
+  /** The "…" menu: actions taken rarely, a destructive one among them (a contact's Remove Contact). */
+  menuActions?: ActionsMenuGroup[];
 }) {
   const handleBack = useSafeBack(routes.users.list);
   return (
@@ -158,6 +162,7 @@ export function UserTitle({
       actions={loading ? [SUSPEND_ACTION, EDIT_USER_ACTION] : actions}
       loadingActions={loading}
       selector={selector}
+      menuActions={loading ? undefined : menuActions}
       // The job title's line is held while the record is read, so the tabs do not drop when it lands.
       subtitleRow="while-loading"
       titleSkeletonLines={USER_TITLE_SKELETON_LINES}

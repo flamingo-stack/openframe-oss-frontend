@@ -9,7 +9,8 @@ import { useEffect, useRef, useState } from 'react';
 import { EMAIL_REGEX, INVALID_EMAIL_ERROR } from '@/app/(auth)/auth/constants/registration-validation';
 import type { SsoLoginTenant, TenantDiscoveryResponse } from '@/app/(auth)/auth/hooks/use-auth';
 import { useLoginOnlyMobileShell } from '@/app/hooks/use-login-only-mobile-shell';
-import { PRIVACY_POLICY_URL, TERMS_URL } from '@/lib/legal-urls';
+import { isOssTenantMode } from '@/lib/app-mode';
+import { PRIVACY_POLICY_URL, STATUS_PAGE_URL, TERMS_URL } from '@/lib/legal-urls';
 
 /** Result of a tenant discovery for one email. */
 export interface LoginDiscoveryResult {
@@ -210,8 +211,11 @@ export function LoginSection({ onDiscover, onSso, genericProviders, isLoading }:
       errors={{
         email: trimmedEmail && !isEmailValid ? INVALID_EMAIL_ERROR : undefined,
       }}
-      termsUrl={TERMS_URL}
-      privacyPolicyUrl={PRIVACY_POLICY_URL}
+      legalLinks={{
+        termsUrl: TERMS_URL,
+        privacyPolicyUrl: PRIVACY_POLICY_URL,
+        statusPageUrl: isOssTenantMode() ? undefined : STATUS_PAGE_URL,
+      }}
     />
   );
 }
