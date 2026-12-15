@@ -31,14 +31,18 @@ export function BillingCountryCard({ value, onChange, disabled, prompt, action }
         </label>
         <p className="text-ods-text-secondary text-h6">{BILLING_COUNTRY_DESCRIPTION}</p>
       </div>
-      <BillingCountrySelect
-        id={id}
-        value={value}
-        onChange={onChange}
-        disabled={disabled}
-        prompt={prompt}
-        className="w-full content-md:w-auto content-md:min-w-[274px]"
-      />
+      {/* The select wraps its trigger in a full-width field (the slot its error message hangs from), and a
+          className reaches only the trigger: sized here, that wrapper would take the whole row from the text. */}
+      <div className="w-full content-md:w-auto content-md:min-w-[274px] content-md:shrink-0">
+        <BillingCountrySelect
+          id={id}
+          value={value}
+          onChange={onChange}
+          disabled={disabled}
+          prompt={prompt}
+          className="w-full"
+        />
+      </div>
       <div className="hidden shrink-0 md:flex">{action}</div>
     </section>
   );
