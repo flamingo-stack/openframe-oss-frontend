@@ -315,7 +315,7 @@ describe('NeedsYouCard queue', () => {
 
     const opens = [
       ['Open Disk cleanup', routes.approvals],
-      ['Open Printer', routes.tickets.dialog('t-1')],
+      ['Open Printer', routes.tickets.dialog('t-1', { tab: 'chat' })],
       ['Open incidents 1', routes.incidents.details('i-1')],
     ] as const;
     expect(opens.map(([label]) => control(label)?.getAttribute('href'))).toEqual(opens.map(([, href]) => href));
