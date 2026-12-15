@@ -4,7 +4,7 @@ import type { ActionsMenuItem } from '@flamingo-stack/openframe-frontend-core';
 import { getDeviceName } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { EraserIcon, LockIcon, UnlockIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
-import { type ReactNode, useState } from 'react';
+import { Fragment, type ReactNode, useState } from 'react';
 import { graphql } from 'react-relay';
 import type { useDeviceMdmMenuQuery as UseDeviceMdmMenuQueryType } from '@/__generated__/useDeviceMdmMenuQuery.graphql';
 import { useNonSuspendingQuery } from '@/app/hooks/use-non-suspending-query';
@@ -87,8 +87,10 @@ export function useDeviceMdmMenu(device: Device | null | undefined, { iconSize }
     };
   });
 
+  // Keyed by device: a dialog's own state (a revealed recovery key, a typed name, a send in flight) never carries over
+  // to the next device the page moves to.
   const dialogs = (
-    <>
+    <Fragment key={machineId}>
       <LockDeviceDialog
         open={openDialog?.kind === MdmDeviceAction.LOCK}
         onClose={closeOf(MdmDeviceAction.LOCK)}
@@ -107,7 +109,7 @@ export function useDeviceMdmMenu(device: Device | null | undefined, { iconSize }
         machineId={machineId}
         name={name}
       />
-    </>
+    </Fragment>
   );
 
   return { items, commandsBlockedReason: mdmCommandsBlockedReason(source.status), dialogs };

@@ -39,9 +39,10 @@ vi.mock('react-relay', async importOriginal => {
 
 type DialogProps = { open: boolean; onClose: () => void };
 
-const { gate, dialogs } = vi.hoisted(() => ({
+const { gate, dialogs, mounts } = vi.hoisted(() => ({
   gate: { current: 'on' as FeatureFlagGate },
   dialogs: {} as Record<'lock' | 'unlock' | 'wipe', DialogProps | undefined>,
+  mounts: { unlock: 0 },
 }));
 vi.mock('./use-windows-mdm-gate', () => ({ useWindowsMdmGate: () => gate.current }));
 vi.mock('../components/lock-device-dialog', () => ({
@@ -50,12 +51,18 @@ vi.mock('../components/lock-device-dialog', () => ({
     return null;
   },
 }));
-vi.mock('../components/unlock-device-dialog', () => ({
-  UnlockDeviceDialog: (props: DialogProps) => {
-    dialogs.unlock = props;
-    return null;
-  },
-}));
+vi.mock('../components/unlock-device-dialog', async () => {
+  const react = await import('react');
+  return {
+    UnlockDeviceDialog: (props: DialogProps) => {
+      dialogs.unlock = props;
+      react.useEffect(() => {
+        mounts.unlock += 1;
+      }, []);
+      return null;
+    },
+  };
+});
 vi.mock('../components/wipe-device-dialog', () => ({
   WipeDeviceDialog: (props: DialogProps) => {
     dialogs.wipe = props;
@@ -208,6 +215,19 @@ describe('useDeviceMdmMenu', () => {
     await act(async () => closeLockOnPrevious?.());
 
     expect(dialogs.lock?.open).toBe(true);
+  });
+
+  // The Unlock dialog holds a revealed recovery key in its own state: only a new dialog keeps it off the next device.
+  it('starts the dialogs afresh on the next device, even one whose answer is already in the store', async () => {
+    createEnvironment(ENROLLED, { 'machine-8': { ...ENROLLED, id: 'node-machine-8', machineId: 'machine-8' } });
+    await render(device('WINDOWS', 'machine-8'));
+    await render(device('WINDOWS'));
+    const before = mounts.unlock;
+
+    await render(device('WINDOWS', 'machine-8'));
+
+    expect(menu.items.map(item => item.label)).toEqual(['Lock Device', 'Wipe Device']);
+    expect(mounts.unlock).toBe(before + 1);
   });
 
   it('drops an open dialog when the page moves to another device', async () => {
