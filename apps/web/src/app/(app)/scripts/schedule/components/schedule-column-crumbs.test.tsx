@@ -138,6 +138,8 @@ vi.mock('./schedule-info-bar', () => ({
 vi.mock('./schedule-picker-lists', () => ({ SchedulePickerLists: () => null }));
 
 import ScheduleDetailsPage from '../../schedules/details/page';
+import ScheduleDevicesPage from '../../schedules/devices/page';
+import ScheduleRunDetailsPage from '../../schedules/run/page';
 import { ScheduleDetailsView } from './schedule-details-view';
 import { ScheduleDevicesView } from './schedule-devices-view';
 import { ScheduleRunDetailsView } from './schedule-run-details-view';
@@ -194,6 +196,15 @@ describe('Schedule Devices header breadcrumbs (CU-17tkuw6egnj)', () => {
     expect(readCrumbs(container)).toEqual({ title: 'Schedule Devices', titleLoading: false, parents: [] });
     expect(safeBack.fallbacks.at(-1)).toBe(routes.scripts.schedules.list);
   });
+
+  it('a schedule that could not be read (an id that names none throws): the same, not the app-wide error page (CU-17tkuw6f5mc)', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    relay.error = new Error('Relay fetch failed: Resource Not Found');
+    render(<ScheduleDevicesPage />);
+    expect(readCrumbs(container)).toEqual({ title: 'Schedule Devices', titleLoading: false, parents: [] });
+    expect(container.textContent).toContain("Couldn't load this schedule.");
+    expect(safeBack.fallbacks.at(-1)).toBe(routes.scripts.schedules.list);
+  });
 });
 
 describe('Schedule run details header breadcrumbs (CU-17tkuw6egnj)', () => {
@@ -205,6 +216,19 @@ describe('Schedule run details header breadcrumbs (CU-17tkuw6egnj)', () => {
       titleLoading: false,
       parents: [],
     });
+    expect(safeBack.fallbacks.at(-1)).toBe(routes.scripts.schedules.list);
+  });
+
+  it('a run that could not be read: the same, not the app-wide error page (CU-17tkuw6f5mc)', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    relay.error = new Error('Relay fetch failed: Resource Not Found');
+    render(<ScheduleRunDetailsPage />);
+    expect(readCrumbs(container)).toEqual({
+      title: 'Script Schedule Execution Details',
+      titleLoading: false,
+      parents: [],
+    });
+    expect(container.textContent).toContain("Couldn't load this schedule run.");
     expect(safeBack.fallbacks.at(-1)).toBe(routes.scripts.schedules.list);
   });
 });

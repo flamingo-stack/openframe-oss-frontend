@@ -117,6 +117,7 @@ vi.mock('./script-detail-tabs', () => ({
 }));
 
 import ScriptDetailsPage from '../../details/page';
+import RunScriptPage from '../../details/run/page';
 import ScriptExecutionDetailsPage from '../../executions/page';
 import { RunScriptView } from './run-script-view';
 import { SCRIPT_DETAILS_TITLE } from './script-details-title';
@@ -209,6 +210,16 @@ describe('Run Script header breadcrumbs (CU-17tkuw6dnq7)', () => {
     render(<RunScriptView scriptId={SCRIPT_ID} />);
     expect(readCrumbs(container)).toEqual({ title: 'Run Script', titleLoading: false, parents: [] });
     // Back's way out is the list, not the missing script's page.
+    expect(safeBack.fallbacks.at(-1)).toBe(routes.scripts.list);
+  });
+
+  it('a script that could not be read (an id that names none throws): the same, not the app-wide error page (CU-17tkuw6f5mc)', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    relay.error = new Error('Relay fetch failed: Resource Not Found');
+    nav.id = '999999';
+    render(<RunScriptPage />);
+    expect(readCrumbs(container)).toEqual({ title: 'Run Script', titleLoading: false, parents: [] });
+    expect(container.textContent).toContain("Couldn't load this script.");
     expect(safeBack.fallbacks.at(-1)).toBe(routes.scripts.list);
   });
 });

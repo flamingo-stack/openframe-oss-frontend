@@ -41,7 +41,7 @@ interface ScheduleRunDetailsViewProps {
   runId: string;
 }
 
-const PAGE_TITLE = 'Script Schedule Execution Details';
+export const SCHEDULE_RUN_TITLE = 'Script Schedule Execution Details';
 
 /** The schedule tab's placeholder (design 1:48878), named for one fire. */
 const EXECUTIONS_EMPTY_STATE = {
@@ -179,7 +179,7 @@ function RunHeaderView({ executionId, scheduleId }: { executionId?: string | nul
   return (
     <>
       <TitleBlock
-        title={PAGE_TITLE}
+        title={SCHEDULE_RUN_TITLE}
         subtitle={executionId === undefined ? '' : (executionId ?? undefined)}
         // A run always has an executionId, so the row never collapses once loaded —
         // and the fallback below holds the same line with a bar in it.

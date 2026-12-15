@@ -57,7 +57,7 @@ const runFormSchema = z.object({
 
 type RunFormData = z.infer<typeof runFormSchema>;
 
-const PAGE_TITLE = 'Run Script';
+export const RUN_SCRIPT_TITLE = 'Run Script';
 
 /** The page's frame, its failed state's too. */
 const PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
@@ -240,7 +240,7 @@ function RunScriptForm({ scriptId, script }: RunScriptFormProps) {
   return (
     <>
       <PageLayout
-        title={PAGE_TITLE}
+        title={RUN_SCRIPT_TITLE}
         backButton={{ label: 'Back', onClick: handleBack }}
         actions={actions}
         actionsVariant="primary-buttons"
@@ -360,7 +360,7 @@ function RunScriptContent({ scriptId }: RunScriptViewProps) {
   // (CU-17tkuw6egnj). Back's way out is the scripts list, not the missing script's page.
   if (!data.script) {
     return (
-      <PageLoadFailure title={PAGE_TITLE} listHref={routes.scripts.list} className={PAGE_CLASS}>
+      <PageLoadFailure title={RUN_SCRIPT_TITLE} listHref={routes.scripts.list} className={PAGE_CLASS}>
         <NotFoundError message="Script not found" />
       </PageLoadFailure>
     );
