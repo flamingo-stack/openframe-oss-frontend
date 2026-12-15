@@ -288,7 +288,7 @@ function AccountCards({
         <LinkedAccountCard
           key={account.id}
           account={account}
-          onUnlink={canUnlink(profile, account) ? requestUnlink : undefined}
+          onUnlink={canUnlink(profile.notAPerson, account.state) ? requestUnlink : undefined}
           unlinking={unlinking}
         />
       ))}

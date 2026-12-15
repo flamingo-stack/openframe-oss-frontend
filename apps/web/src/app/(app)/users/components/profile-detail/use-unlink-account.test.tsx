@@ -74,10 +74,10 @@ function confirm() {
 
 describe('canUnlink', () => {
   it('is offered on a link not unlinked yet, of a person not marked Not a person', () => {
-    expect(canUnlink({ notAPerson: false }, { state: 'ACTIVE' })).toBe(true);
-    expect(canUnlink({ notAPerson: false }, { state: 'GONE' })).toBe(true);
-    expect(canUnlink({ notAPerson: false }, { state: 'UNLINKED' })).toBe(false);
-    expect(canUnlink({ notAPerson: true }, { state: 'ACTIVE' })).toBe(false);
+    expect(canUnlink(false, 'ACTIVE')).toBe(true);
+    expect(canUnlink(false, 'GONE')).toBe(true);
+    expect(canUnlink(false, 'UNLINKED')).toBe(false);
+    expect(canUnlink(true, 'ACTIVE')).toBe(false);
   });
 });
 

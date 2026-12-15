@@ -38,9 +38,12 @@ export interface UnlinkTarget {
   signInName: string | null;
 }
 
-/** Whether Unlink is offered on a link: one not unlinked yet, of a profile not marked Not a person. */
-export function canUnlink(profile: { notAPerson: boolean }, account: { state: string }): boolean {
-  return !profile.notAPerson && account.state !== LinkedAccountState.UNLINKED;
+/**
+ * Whether Unlink is offered on a link: one not unlinked yet, of a profile not marked Not a person. Plain values, read
+ * by the caller from its own fragment.
+ */
+export function canUnlink(notAPerson: boolean, linkState: string): boolean {
+  return !notAPerson && linkState !== LinkedAccountState.UNLINKED;
 }
 
 /**

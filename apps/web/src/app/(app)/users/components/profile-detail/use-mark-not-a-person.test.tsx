@@ -69,19 +69,17 @@ function confirm() {
 }
 
 describe('canMarkNotAPerson', () => {
-  const link = (state: string) => ({ state });
-
   it('is not offered for a contact, which has no directory link', () => {
-    expect(canMarkNotAPerson({ notAPerson: false, linkedAccounts: [] })).toBe(false);
+    expect(canMarkNotAPerson(false, [])).toBe(false);
   });
 
   it('is not offered when every link was unlinked by hand, nor twice', () => {
-    expect(canMarkNotAPerson({ notAPerson: false, linkedAccounts: [link('UNLINKED')] })).toBe(false);
-    expect(canMarkNotAPerson({ notAPerson: true, linkedAccounts: [link('ACTIVE')] })).toBe(false);
+    expect(canMarkNotAPerson(false, ['UNLINKED'])).toBe(false);
+    expect(canMarkNotAPerson(true, ['ACTIVE'])).toBe(false);
   });
 
   it('is offered for a person with a directory link, a gone one included', () => {
-    expect(canMarkNotAPerson({ notAPerson: false, linkedAccounts: [link('UNLINKED'), link('GONE')] })).toBe(true);
+    expect(canMarkNotAPerson(false, ['UNLINKED', 'GONE'])).toBe(true);
   });
 });
 

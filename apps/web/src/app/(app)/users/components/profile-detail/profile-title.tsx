@@ -71,7 +71,13 @@ export function ProfileTitle({
   const profile = useFragment(profileTitleFragment, profileKey);
   const person = { id: profile.id, name: profile.displayName };
   const removeContact = useRemoveContact(person, profile.linkedAccounts.length === 0);
-  const notAPerson = useMarkNotAPerson(person, canMarkNotAPerson(profile));
+  const notAPerson = useMarkNotAPerson(
+    person,
+    canMarkNotAPerson(
+      profile.notAPerson,
+      profile.linkedAccounts.map(link => link.state),
+    ),
+  );
   const menuActions = [...removeContact.menuActions, ...notAPerson.menuActions];
   const confirmation = (
     <>

@@ -36,11 +36,8 @@ const MARK_FAILED = 'Could not mark this as not a person';
  * Whether Not a person may be offered: a profile not marked yet, with a directory link that was not unlinked by hand
  * (the backend refuses a contact and a person whose links were all unlinked, NOT_A_CONTACT).
  */
-export function canMarkNotAPerson(profile: {
-  notAPerson: boolean;
-  linkedAccounts: readonly { state: string }[];
-}): boolean {
-  return !profile.notAPerson && profile.linkedAccounts.some(link => link.state !== LinkedAccountState.UNLINKED);
+export function canMarkNotAPerson(notAPerson: boolean, linkStates: readonly string[]): boolean {
+  return !notAPerson && linkStates.some(state => state !== LinkedAccountState.UNLINKED);
 }
 
 /** The confirmation's words: what leaves, where its accounts go, how it is taken back, and where it is recorded. */
