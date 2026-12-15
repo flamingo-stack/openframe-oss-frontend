@@ -3605,6 +3605,50 @@ type Mutation {
 
   """Past runs stay in each device's mdmCommands."""
   deleteMdmCustomCommand(input: MutationDeleteInput!): MutationDeletePayload!
+
+  # Client identity, phase 1 (openframe-saas-tenant main, schema-identity/profiles.graphqls).
+  """
+  Adds a contact: a person with no account, at one customer. A typed address is never verified and never links a
+  directory account. Refusals come back in userErrors: NAME_REQUIRED, EMAIL_INVALID, EMAIL_TAKEN, PHONE_INVALID,
+  ORGANIZATION_NOT_FOUND.
+  """
+  createContact(input: CreateContactInput!): ProfilePayload!
+
+  """
+  Edits a person. An absent field is unchanged; null clears jobTitle, email or notes; a list replaces the stored list.
+  Fields outside Profile.editableFields are refused with FIELD_NOT_EDITABLE unless sent back unchanged. Other refusals:
+  PROFILE_NOT_FOUND, NAME_REQUIRED, EMAIL_INVALID, EMAIL_TAKEN, PHONE_INVALID, ORGANIZATION_NOT_FOUND,
+  CUSTOMER_REQUIRED.
+  """
+  updateProfile(input: UpdateProfileInput!): ProfilePayload!
+
+  "Deletes a contact. A profile with a directory link in any state is refused with NOT_A_CONTACT."
+  removeContact(input: ProfileIdInput!): RemoveContactPayload!
+
+  """
+  This is a person, on a left-out account. An account with no profile gets one and is linked to it; where its verified
+  address already belongs to a profile it is linked to that profile. On an account of a profile marked Not a person
+  the mark is taken back. The result holds at every later sync. Refusals: ACCOUNT_NOT_FOUND, ACCOUNT_ALREADY_LINKED,
+  ACCOUNT_DEPROVISIONED.
+  """
+  markAccountAsPerson(input: MarkAccountAsPersonInput!): MarkAccountAsPersonPayload!
+
+  """
+  Not a person, on a profile. The profile leaves profiles and its directory accounts show in leftOutAccounts with
+  reason NOT_A_PERSON; profile(id) still returns it with notAPerson true. A person with no directory link, or whose
+  links were all unlinked by hand, is refused with NOT_A_CONTACT. Other refusal: PROFILE_NOT_FOUND.
+  """
+  markProfileNotAPerson(input: ProfileIdInput!): ProfilePayload!
+
+  "Not the same person. The pair is never listed again. A pair that is unknown or already decided: DUPLICATE_NOT_FOUND."
+  dismissPossibleDuplicate(input: PossibleDuplicateIdInput!): PossibleDuplicatePayload!
+
+  """
+  Unlinks a directory account by hand. The link gets state UNLINKED, the sync never links that account again and it
+  shows in leftOutAccounts with reason UNLINKED. An unknown link or one already unlinked: LINKED_ACCOUNT_NOT_FOUND.
+  A link of a profile marked Not a person: NOT_A_CONTACT, the mark is taken back first.
+  """
+  unlinkDirectoryAccount(input: UnlinkDirectoryAccountInput!): ProfilePayload!
 }
 
 input MutationDeleteInput {
@@ -5000,6 +5044,50 @@ type Query {
   visible to that customer. Null when not found or not visible.
   """
   directoryAccount(id: ID!, organizationId: ID): DirectoryAccount
+
+  # Client identity, phase 1 (openframe-saas-tenant main, schema-identity/profiles.graphqls). Only where the
+  # backend serves it: `client-identity` (frontend) needs the backend flag on.
+
+  """
+  One row per person: the stored profiles of the tenant. Without organizationId every profile; with it the people that
+  customer's rules claim. Deprovisioned profiles (every directory account deprovisioned or gone) are left out unless
+  filter.deprovisioned is true, which lists only them. Default order NAME ascending.
+  """
+  profiles(organizationId: ID, search: String, filter: ProfileFilterInput, orderBy: ProfileOrderInput, first: Int,
+           after: String): ProfileConnection!
+
+  "Facet counts for the Users filter menus, counted in profiles; same scope, search and filter semantics as profiles."
+  profileFilters(organizationId: ID, search: String, filter: ProfileFilterInput): ProfileFilters!
+
+  "One profile. Null when not found."
+  profile(id: ID!): Profile
+
+  """
+  The directory accounts with no profile: Microsoft 365 and Google Workspace accounts the profile rule left out (no
+  license, sign-in not allowed, or a guest), and accounts that pass the rule and wait for the next link pass (PENDING).
+  One row per account, never merged into a person. Deprovisioned accounts and OpenFrame users are never listed. Scope
+  and search as directoryUsers. Order: name ascending, whatever the case.
+  """
+  leftOutAccounts(organizationId: ID, search: String, filter: LeftOutAccountFilterInput, first: Int,
+                  after: String): LeftOutAccountConnection!
+
+  """
+  Options for the Customer and Licenses filter menus of leftOutAccounts, counted in accounts. Each block is counted under
+  the search and the other block, not under its own selection.
+  """
+  leftOutAccountFilters(organizationId: ID, search: String, filter: LeftOutAccountFilterInput): LeftOutAccountFilters!
+
+  """
+  The possible duplicates of one customer: pairs of a synced profile and a profile made by hand that may be the same
+  person, oldest first. A dismissed pair is never listed. totalCount is the count the customer's Users tab shows.
+  """
+  possibleDuplicates(organizationId: ID!, first: Int, after: String): PossibleDuplicateConnection!
+
+  """
+  The access changes, newest first. With profileId the rows of that person, with organizationId the rows that carry
+  that customer, with both the rows that meet both, with neither the whole tenant.
+  """
+  accessChanges(profileId: ID, organizationId: ID, first: Int, after: String): AccessChangeConnection!
 
   # openframe-saas-tenant#4284 (W2)
   "Groups that touch the customer: named by one of its GROUP rules, or with one of its visible users as a direct member."
@@ -9997,3 +10085,269 @@ input UpdatePendingMailboxInput {
   mailboxId: ID!
   provider: MailboxProvider!
 }
+
+# Client identity, phase 1 (CONTRACT.md 0.12, sections 1 to 3): profiles, Left out, possible duplicates and Access
+# changes, as openframe-saas-tenant main serves them (52c3355a7, 2026-12-09): cut from
+# openframe/services/openframe-saas-api/src/main/resources/schema-identity/profiles.graphqls. The api service loads
+# it only where the client identity backend flag is on. Merged by hand until it is on an environment's
+# introspection.
+
+input ProfilePhoneInput { number: String!, type: PhoneType! }
+
+input CreateContactInput {
+  organizationId: ID!
+  displayName: String!
+  jobTitle: String
+  email: String
+  "At most 10."
+  phones: [ProfilePhoneInput!]
+  notes: String
+}
+
+input UpdateProfileInput {
+  id: ID!
+  displayName: String
+  jobTitle: String
+  email: String
+  "The full list. On a person with a live directory account every DIRECTORY phone has to be in it unchanged; the rest are stored as HAND."
+  phones: [ProfilePhoneInput!]
+  aliases: [String!]
+  notes: String
+  "The customers set by hand; replaces them. A customer that a directory rule gives is accepted and not stored."
+  organizationIds: [ID!]
+}
+
+input ProfileIdInput { id: ID! }
+
+input MarkAccountAsPersonInput { directoryAccountId: ID! }
+
+input PossibleDuplicateIdInput { id: ID! }
+
+input UnlinkDirectoryAccountInput { linkedAccountId: ID! }
+
+"profile is null exactly when userErrors is not empty."
+type ProfilePayload { profile: Profile, userErrors: [UserError!]! }
+
+"removedId is null exactly when userErrors is not empty."
+type RemoveContactPayload { removedId: ID, userErrors: [UserError!]! }
+
+"profile and leftOutAccountId are null exactly when userErrors is not empty. leftOutAccountId is the LeftOutAccount.id that left the list."
+type MarkAccountAsPersonPayload { profile: Profile, leftOutAccountId: ID, userErrors: [UserError!]! }
+
+"dismissedId is null exactly when userErrors is not empty."
+type PossibleDuplicatePayload { dismissedId: ID, userErrors: [UserError!]! }
+
+input ProfileFilterInput {
+  "True: only deprovisioned profiles."
+  deprovisioned: Boolean
+  "Customer block of the all-customers page: people any of these customers claims. An empty list is the same as no pick."
+  organizationIds: [ID!]
+  statuses: [OrgUserStatus!]
+  topAdmin: [TopAdminState!]
+  lastSignIn: [LastSignInBucket!]
+  skuIds: [String!]
+  noLicense: Boolean
+  secondFactor: [SecondFactorState!]
+}
+
+input ProfileOrderInput { field: ProfileSortField!, direction: SortDirection! }
+enum ProfileSortField { NAME }
+
+type ProfileConnection {
+  edges: [ProfileEdge!]!
+  pageInfo: CursorPageInfo!
+  totalCount: Int!
+}
+
+type ProfileEdge { cursor: String!, node: Profile! }
+
+"""
+Each block holds the options a listed profile matches, counted under the search and the other blocks and ordered by
+label. An option that no listed profile matches is not returned.
+"""
+type ProfileFilters {
+  "Never holds DEPROVISIONED: deprovisioned below is that option's count."
+  statuses: [DirectoryFilterOption!]!
+  topAdmin: [DirectoryFilterOption!]!
+  lastSignIn: [DirectoryFilterOption!]!
+  "One option per SKU (value = SKU id, label = product name) plus value NO_LICENSE."
+  licenses: [DirectoryFilterOption!]!
+  secondFactor: [DirectoryFilterOption!]!
+  "One option per active customer that claims a listed person (value = organization id), counted under the search and the other filters. Empty on a customer's own page."
+  customers: [DirectoryFilterOption!]!
+  "Deprovisioned profiles under the current search and filters."
+  deprovisioned: Int!
+  """
+  The total of leftOutAccounts under the same organizationId, search, organizationIds, skuIds and noLicense; the other
+  filters do not apply to it.
+  """
+  leftOut: Int!
+}
+
+"The fields have the names and meaning they have in ProfileFilterInput."
+input LeftOutAccountFilterInput {
+  "Accounts any of these customers claims. An empty list is the same as no pick."
+  organizationIds: [ID!]
+  skuIds: [String!]
+  noLicense: Boolean
+}
+
+type LeftOutAccountConnection {
+  edges: [LeftOutAccountEdge!]!
+  pageInfo: CursorPageInfo!
+  "Accounts, not persons."
+  totalCount: Int!
+}
+
+type LeftOutAccountEdge { cursor: String!, node: LeftOutAccount! }
+
+type LeftOutAccount {
+  "left-out: followed by the id of the directory account, so it never equals DirectoryAccount.id."
+  id: ID!
+  account: DirectoryAccount!
+  "When several apply, the first in the order of LeftOutReason."
+  reason: LeftOutReason!
+}
+
+"""
+NOT_A_PERSON: the account's profile is marked Not a person. UNLINKED: a technician unlinked the account. PENDING: the
+account passes the rule and gets a profile at the next link pass.
+"""
+enum LeftOutReason { NOT_A_PERSON UNLINKED GUEST SIGN_IN_BLOCKED NO_LICENSE PENDING }
+
+type LeftOutAccountFilters {
+  "One option per active customer (value = organization id). Empty on a customer's own page."
+  customers: [DirectoryFilterOption!]!
+  "One option per SKU (value = SKU id, label = product name) plus value NO_LICENSE."
+  licenses: [DirectoryFilterOption!]!
+}
+
+type PossibleDuplicateConnection {
+  edges: [PossibleDuplicateEdge!]!
+  pageInfo: CursorPageInfo!
+  "The listed pairs of the customer."
+  totalCount: Int!
+}
+
+type PossibleDuplicateEdge { cursor: String!, node: PossibleDuplicate! }
+
+type PossibleDuplicate {
+  id: ID!
+  syncedProfile: Profile!
+  "A contact, or a person whose directory accounts were all unlinked by hand."
+  handMadeProfile: Profile!
+  "One value per key that agrees: ADDRESS_MATCH, or NAME_MATCH and PHONE_MATCH together; a pair can carry all three."
+  reasons: [DuplicateReason!]!
+  createdAt: Instant!
+}
+
+enum DuplicateReason { ADDRESS_MATCH NAME_MATCH PHONE_MATCH }
+
+type AccessChangeConnection {
+  edges: [AccessChangeEdge!]!
+  pageInfo: CursorPageInfo!
+  totalCount: Int!
+}
+
+type AccessChangeEdge { cursor: String!, node: AccessChange! }
+
+type AccessChange {
+  id: ID!
+  at: Instant!
+  action: AccessChangeAction!
+  actorType: AccessChangeActorType!
+  "Null for SYNC and MIGRATION."
+  actor: User
+  "Null once the profile is removed; personName stays."
+  person: Profile
+  personName: String!
+  customers: [Organization!]!
+  details: [AccessChangeDetail!]!
+}
+
+type AccessChangeDetail { key: String!, value: String! }
+
+enum AccessChangeActorType { SYNC TECHNICIAN MIGRATION }
+
+enum AccessChangeAction {
+  PROFILE_CREATED
+  DIRECTORY_ACCOUNT_LINKED
+  DIRECTORY_ACCOUNT_UNLINKED
+  CONTACT_ADDED
+  PROFILE_UPDATED
+  CONTACT_REMOVED
+  ACCOUNT_MARKED_AS_PERSON
+  PROFILE_MARKED_NOT_A_PERSON
+  POSSIBLE_DUPLICATE_DISMISSED
+}
+
+type Profile {
+  id: ID!
+  displayName: String!
+  firstName: String
+  lastName: String
+  jobTitle: String
+  email: String
+  emailVerified: Boolean!
+  accountState: ClientAccountState!
+  "The customers the directory rules give, in rule order, then the customers set by hand; no primary."
+  customers: [Organization!]!
+  "The same customers with where each comes from. DIRECTORY: given by a rule, locked. HAND: set in OpenFrame."
+  customerLinks: [ProfileCustomer!]!
+  "The phones of the linked directory accounts, mobile before work, then the phones added by hand; the first one is the list's Phone column."
+  phones: [ProfilePhone!]!
+  aliases: [String!]!
+  notes: String
+  "What updateProfile accepts a change of. Aliases, notes and phones on everyone; the rest only while no directory account is live."
+  editableFields: [ProfileField!]!
+  directoryAccounts: [DirectoryAccount!]!
+  linkedAccounts: [LinkedAccount!]!
+  createdBy: ProfileOrigin!
+  createdAt: Instant!
+  "Set while no linked directory account is live."
+  deprovisionedSince: Instant
+  "True once a technician marked the profile Not a person: it is no longer in profiles."
+  notAPerson: Boolean!
+}
+
+type ProfilePhone {
+  number: String!
+  type: PhoneType!
+  source: FieldSource!
+}
+
+enum PhoneType { MOBILE WORK HOME OTHER }
+
+"DIRECTORY: copied from a linked directory account at every sync. HAND: added in OpenFrame."
+enum FieldSource { DIRECTORY HAND }
+
+type ProfileCustomer { customer: Organization!, source: FieldSource! }
+
+enum ProfileField { DISPLAY_NAME JOB_TITLE EMAIL PHONES ALIASES NOTES }
+
+type LinkedAccount {
+  id: ID!
+  system: LinkedSystem!
+  connection: DirectoryConnection
+  "The system's stable id of the account: the Graph user id or the Google Directory user id."
+  externalKey: String!
+  signInName: String
+  matchedBy: LinkMatch!
+  evidence: LinkEvidence!
+  linkedAt: Instant!
+  state: LinkedAccountState!
+  "The technician who linked the account by hand. Null when the sync linked it."
+  linkedBy: User
+}
+
+enum ClientAccountState { CONTACT }
+"""
+SYNC: made by the directory sync. HAND: added as a contact. MIGRATION: moved from the customer record.
+TECHNICIAN_DECISION: made by This is a person on a left-out account.
+"""
+enum ProfileOrigin { SYNC HAND MIGRATION TECHNICIAN_DECISION }
+enum LinkedSystem { MICROSOFT_365 GOOGLE_WORKSPACE }
+enum LinkMatch { AUTO HAND }
+enum LinkEvidence { VERIFIED_EMAIL SYNC_CREATED TECHNICIAN_DECISION }
+"UNLINKED: unlinked by a technician; the sync never links the account again."
+enum LinkedAccountState { ACTIVE BLOCKED_IN_SYSTEM GONE UNLINKED }

@@ -466,6 +466,20 @@ describe('ManhattanCentre', () => {
       expect(titleCell()).toBe(sectionCell);
     });
 
+    it('a `?tab=` list carries the first crumb of its pages, not its route\'s "Monitoring" (CU-17tkuw6egng)', () => {
+      nav.pathname = '/monitoring/';
+      renderPage(undefined, { title: 'Monitoring' });
+      expect(trail()).toBe('Policies');
+      nav.search = 'tab=queries';
+      renderPage(undefined, { title: 'Monitoring' });
+      expect(trail()).toBe('Queries');
+      nav.pathname = '/monitoring/policy/';
+      nav.search = 'id=1';
+      renderPage(BACK, { title: 'Windows Firewall is on' });
+      expect(trail()).toBe('Policies / Windows Firewall is on');
+      expect(crumbLink('Policies')?.getAttribute('href')).toBe(routes.monitoring.root({ tab: 'policies' }));
+    });
+
     it('a crumb goes back to its page when it is right behind, so its filters come back', () => {
       nav.pathname = '/devices/details/remote-session/';
       historyOf('/devices/?search=hp', '/devices/details/remote-session/?id=1');
@@ -525,13 +539,31 @@ describe('ManhattanCentre', () => {
       expect(pageOwnBacks()).toHaveLength(0);
     });
 
-    it("a page with a Back and no title keeps its section's name and the Back, running the page's handler", () => {
+    it('a page with a Back and no title: its section as a crumb link, no Back anywhere (CU-17tkuw6e71m)', () => {
       nav.pathname = '/devices/details/remote-desktop/';
-      const back = vi.fn();
-      renderPage({ label: 'Back', onClick: back }, { title: '' });
-      expect(header()?.textContent).toContain('Devices');
-      click('Back');
-      expect(back).toHaveBeenCalledOnce();
+      renderPage({ label: 'Back', onClick: vi.fn() }, { title: '' });
+      expect(crumbLink('Devices')?.getAttribute('href')).toBe('/devices');
+      expect(header()?.querySelector('[aria-current="page"]')).toBeNull();
+      expect(button('Back')).toBeNull();
+      expect(pageOwnBacks()).toHaveLength(0);
+    });
+
+    it('off (an OSS tenant) with a crumb row: the page hands its Back over and draws none (CU-17tkuw6e71m)', () => {
+      nav.pathname = '/devices/details/remote-desktop/';
+      render(
+        <ManhattanCentre enabled={false} crumbRow>
+          {centre => (
+            <>
+              {centre?.pageHeader}
+              <PageLayout title="Remote Desktop" backButton={BACK}>
+                <p>page</p>
+              </PageLayout>
+            </>
+          )}
+        </ManhattanCentre>,
+      );
+      expect(header()).toBeNull();
+      expect(pageOwnBacks()).toHaveLength(0);
     });
 
     it("Start Work and a chat's page draw no Back in the header: a title there keeps its own", () => {

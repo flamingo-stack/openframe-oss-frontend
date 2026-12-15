@@ -1,7 +1,8 @@
 /**
  * The remote desktop's header breadcrumbs (CU-17tkuw6dnq7): Devices / <device> / Remote Desktop over each of its three
  * pages (the session, the approval flow's own page, the phone's dead end), and a crumb that ends the session the way
- * Back does, without navigating itself.
+ * Back does, without navigating itself. "Back to Device Details" lands on that page whatever is behind in history, and a
+ * refused fullscreen says so in words (CU-17tkuw6e11n).
  */
 
 import type { ReactNode } from 'react';
@@ -17,6 +18,9 @@ const page = vi.hoisted(() => ({
   deviceLoading: false,
   endSession: vi.fn(),
   safeBack: vi.fn(),
+  backToPage: vi.fn(),
+  toast: vi.fn(),
+  ended: null as { endReason: string } | null,
   router: { push: vi.fn(), replace: vi.fn(), back: vi.fn() },
 }));
 
@@ -26,8 +30,25 @@ vi.mock('@flamingo-stack/openframe-frontend-core', async () => {
   const { useHandColumnBack } = await import('@flamingo-stack/openframe-frontend-core/components/navigation');
   return {
     ActionsMenuDropdown: () => null,
-    Button: ({ children }: { children?: ReactNode }) => <button type="button">{children}</button>,
-    NoData: () => null,
+    Button: ({
+      children,
+      onClick,
+      'aria-label': ariaLabel,
+    }: {
+      children?: ReactNode;
+      onClick?: () => void;
+      'aria-label'?: string;
+    }) => (
+      <button type="button" aria-label={ariaLabel} onClick={onClick}>
+        {children}
+      </button>
+    ),
+    NoData: ({ title, button }: { title?: string; button?: ReactNode }) => (
+      <div>
+        <p>{title}</p>
+        {button}
+      </div>
+    ),
     // Hands its Back and title to the column's header, as the real one's `TitleBlock` does (the header is hidden in
     // fullscreen, and so is the title block).
     PageLayout: ({
@@ -79,7 +100,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/ui', () => ({
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({
   useLocalStorage: <T,>(_key: string, initial: T) => [initial, () => {}],
   useMediaQuery: () => page.phone,
-  useToast: () => ({ toast: () => {} }),
+  useToast: () => ({ toast: page.toast }),
 }));
 vi.mock('next/navigation', () => ({
   useRouter: () => page.router,
@@ -124,7 +145,7 @@ vi.mock('@/app/(app)/devices/components/remote-access/remote-access-session-cont
   useRemoteAccessSession: () => ({
     requestId: null,
     session: null,
-    ended: null,
+    ended: page.ended,
     endSession: page.endSession,
     requestAgain: null,
   }),
@@ -154,7 +175,10 @@ vi.mock('@/app/(app)/devices/hooks/use-remote-session-chat', () => ({
 vi.mock('@/app/(app)/mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => {} }));
 vi.mock('@/app/components/shared', () => ({ NO_ITEMS: [] }));
 vi.mock('@/app/hooks/use-is-mobile-shell', () => ({ useIsMobileShell: () => false }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => page.safeBack }));
+vi.mock('@/app/hooks/use-safe-back', () => ({
+  backToPageOrReplace: page.backToPage,
+  useSafeBack: () => page.safeBack,
+}));
 vi.mock('@/lib/meshcentral/meshcentral-control', () => ({
   MeshControlClient: class {
     // The authcookie never comes: no tunnel is opened.
@@ -195,8 +219,11 @@ beforeEach(() => {
   page.gate = 'off';
   page.phone = false;
   page.deviceLoading = false;
+  page.ended = null;
   page.endSession.mockClear();
   page.safeBack.mockClear();
+  page.backToPage.mockClear();
+  page.toast.mockClear();
   for (const fn of Object.values(page.router)) fn.mockClear();
   container = document.createElement('div');
   document.body.append(container);
@@ -256,5 +283,40 @@ describe('RemoteDesktopPage header breadcrumbs (CU-17tkuw6dnq7)', () => {
     page.phone = true;
     render();
     expect(readCrumbs(container)).toEqual({ title: 'Remote Desktop', titleLoading: false, parents: [DEVICE_LEVEL] });
+  });
+});
+
+describe('RemoteDesktopPage leaving and fullscreen (CU-17tkuw6e11n)', () => {
+  function button(name: string): HTMLButtonElement {
+    const found = [...container.querySelectorAll('button')].find(
+      b => b.textContent === name || b.getAttribute('aria-label') === name,
+    );
+    if (!found) throw new Error(`no button "${name}"`);
+    return found;
+  }
+
+  it('"Back to Device Details" on an ended session ends it and lands on the device, not on the page behind', () => {
+    page.ended = { endReason: 'client' };
+    render();
+    expect(container.textContent).toContain('Session ended');
+    act(() => button('Back to Device Details').click());
+    expect(page.endSession).toHaveBeenCalledOnce();
+    expect(page.backToPage).toHaveBeenCalledWith(page.router, routes.devices.details('machine-1'));
+    expect(page.safeBack).not.toHaveBeenCalled();
+  });
+
+  it("a refused fullscreen says the browser blocked it, not the browser's own error text", async () => {
+    const requestFullscreen = vi.fn().mockRejectedValue(new TypeError('Permissions check failed'));
+    const original = document.documentElement.requestFullscreen;
+    document.documentElement.requestFullscreen = requestFullscreen;
+    render();
+    await act(async () => button('Enter fullscreen').click());
+    document.documentElement.requestFullscreen = original;
+    expect(requestFullscreen).toHaveBeenCalledOnce();
+    expect(page.toast).toHaveBeenCalledWith({
+      title: 'Fullscreen failed',
+      description: 'Your browser blocked fullscreen.',
+      variant: 'destructive',
+    });
   });
 });

@@ -1,9 +1,11 @@
 'use client';
 
 import { AgentMark, InteractiveSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
+import { OpenFrameDropOverlay } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import type { CSSProperties } from 'react';
+import { useDockFileDropZone } from '@/app/components/mingo-shell/dock-file-drop';
 import { RevealTogether } from '@/app/components/shared/reveal-together';
 import { routes } from '@/lib/routes';
 import { useWhatToAsk } from '../hooks/use-what-to-ask-label';
@@ -44,6 +46,9 @@ const CENTRED_ABOVE_DOCK: CSSProperties = {
  * (CU-17tkuw65znp). The column has its own "Start Work" header, so the greeting is a
  * section heading there, and "What to ask Mingo?" answers in the column (`onWhatToAsk`)
  * instead of leaving the page for the chat page.
+ *
+ * Files dropped anywhere on it join the composer's tray, as on an open chat's thread
+ * (`useDockFileDropZone`).
  */
 export function ManhattanStartWork({
   live = true,
@@ -59,14 +64,17 @@ export function ManhattanStartWork({
   const Heading = column ? 'h2' : 'h1';
   const greeting = useGreeting();
   const { label: whatToAsk, pending: whatToAskPending } = useWhatToAsk();
+  const dropZone = useDockFileDropZone();
   return (
     <div
+      {...dropZone.handlers}
       className={cn(
-        'flex flex-col justify-center px-[var(--spacing-system-l)] py-[var(--spacing-system-xl)]',
+        'relative flex flex-col justify-center px-[var(--spacing-system-l)] py-[var(--spacing-system-xl)]',
         column ? 'min-h-full' : DOCK_RESERVE_CLASS,
       )}
       style={column ? undefined : CENTRED_ABOVE_DOCK}
     >
+      <OpenFrameDropOverlay visible={dropZone.dragging} />
       <div className="mx-auto flex w-full max-w-[800px] flex-col gap-[var(--spacing-system-l)]">
         <div className="flex flex-col items-start">
           <div className="flex items-center gap-[var(--spacing-system-m)]">

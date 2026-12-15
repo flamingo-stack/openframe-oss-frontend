@@ -41,6 +41,12 @@ import {
 } from '@/app/(app)/cloud-tenant-management/components/shared/use-tenant-management-gate';
 import { DeviceActionsDropdown } from '@/app/(app)/devices/components/device-actions-dropdown';
 import { DeviceFacets } from '@/app/(app)/devices/components/device-facets';
+import {
+  type DeviceFacetScope,
+  deviceFacetScopeFilter,
+  useDeviceFacetScope,
+  withDeviceFacetScope,
+} from '@/app/(app)/devices/hooks/use-device-facet-scope';
 import { useRefetchDeviceFilters } from '@/app/(app)/devices/hooks/use-device-filters';
 import { type UseDevicesResult, useDevices } from '@/app/(app)/devices/hooks/use-devices';
 import { useDevicesUrlParams } from '@/app/(app)/devices/hooks/use-devices-url-params';
@@ -195,7 +201,10 @@ function DevicesPanelContent(body: DevicesPanelBodyProps) {
   const { panel: props, directory, urlParams, pager, query } = body;
   const directoryColumns = directory.columns;
 
-  const directoryFacets = useDirectoryFacets(query.filters, directoryColumns);
+  // Every value the list holds with nothing picked stays on offer, at zero where the picks leave it out.
+  const facetScope = deviceFacetScopeFilter(props.statusOptions, props.lockedFilters);
+  const fleetScope = useDeviceFacetScope(facetScope);
+  const directoryFacets = useDirectoryFacets(query.filters, directoryColumns, facetScope);
   const outdatedFacet = useOutdatedClientFacet(
     query.outdatedFacetFilters,
     urlParams.params.agentVersion,
@@ -234,6 +243,7 @@ function DevicesPanelContent(body: DevicesPanelBodyProps) {
         isNarrowing={query.isPending}
         directoryColumns={directoryColumns}
         fleetFacets={fleetFacets}
+        fleetScope={fleetScope}
         directoryFacets={directoryFacets}
         outdatedFacet={outdatedFacet}
       />
@@ -264,6 +274,8 @@ interface DevicesPanelLoadedProps {
   directoryColumns: boolean;
   /** `null` when the facet query failed: no options, so no funnels, no grid filter row, an empty filter modal. */
   fleetFacets: DeviceFilters | null;
+  /** The fleet facets' values over the list's whole scope (`useDeviceFacetScope`); absent until it answers. */
+  fleetScope: DeviceFacetScope | undefined;
   directoryFacets: Pick<DeviceFilters, 'directorySources' | 'userLinks'>;
   /** The Agent version group's counts (`useOutdatedClientFacet`); absent: no Agent version group. */
   outdatedFacet: Pick<DeviceFilters, 'clientOutdated'>;
@@ -277,6 +289,7 @@ function DevicesPanelLoaded({
   isNarrowing,
   directoryColumns,
   fleetFacets,
+  fleetScope,
   directoryFacets,
   outdatedFacet,
 }: DevicesPanelLoadedProps) {
@@ -301,8 +314,8 @@ function DevicesPanelLoaded({
   } = panel;
   const router = useRouter();
   const deviceFilters = useMemo(
-    () => fleetFacets && { ...fleetFacets, ...directoryFacets, ...outdatedFacet },
-    [fleetFacets, directoryFacets, outdatedFacet],
+    () => fleetFacets && { ...withDeviceFacetScope(fleetFacets, fleetScope), ...directoryFacets, ...outdatedFacet },
+    [fleetFacets, fleetScope, directoryFacets, outdatedFacet],
   );
 
   const {

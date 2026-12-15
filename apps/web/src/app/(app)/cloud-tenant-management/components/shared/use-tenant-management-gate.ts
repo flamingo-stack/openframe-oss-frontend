@@ -26,3 +26,18 @@ export function useTenantManagementV2Gate(): FeatureFlagGate {
   if (phase1 === 'loading' || phase2 === 'loading') return 'loading';
   return phase1 === 'on' && phase2 === 'on' ? 'on' : 'off';
 }
+
+/**
+ * Client identity, phase 1 (CONTRACT.md 0.12 §7): `'on'` only while Tenant Management Phase 2 is on (the profile types
+ * reference `DirectoryAccount`) and `client-identity` is. `'on'`: the Users pages read profiles; `'off'`: they are
+ * Tenant Management's, on `directoryUsers`, and no identity operation is sent. All three flags come from one answer.
+ *
+ * TODO(FE question #4, PM): what a tenant with only one of `tenant-management` and `tenant-management-v2` sees. Today
+ * such a tenant has no Users page at all (`useTenantManagementV2Gate`), with this flag or without it.
+ */
+export function useClientIdentityGate(): FeatureFlagGate {
+  const tenantManagement = useTenantManagementV2Gate();
+  const clientIdentity = useFeatureFlagGate('client-identity');
+  if (tenantManagement === 'loading' || clientIdentity === 'loading') return 'loading';
+  return tenantManagement === 'on' && clientIdentity === 'on' ? 'on' : 'off';
+}

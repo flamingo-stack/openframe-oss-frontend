@@ -23,8 +23,87 @@ import { describe, expect, it } from 'vitest';
 
 const APP = join(import.meta.dirname, '..', '..');
 
+/**
+ * Client identity, phase 1 (CONTRACT.md 0.12, hand-merged into schema.graphql): its screens run only while
+ * `useClientIdentityGate` is on, which needs `tenant-management-v2` on, and its types build on phase 2's. So the off
+ * schema has none of it either.
+ */
+const IDENTITY_TYPES = [
+  'AccessChange',
+  'AccessChangeAction',
+  'AccessChangeActorType',
+  'AccessChangeConnection',
+  'AccessChangeDetail',
+  'AccessChangeEdge',
+  'ClientAccountState',
+  'CreateContactInput',
+  'DuplicateReason',
+  'FieldSource',
+  'LeftOutAccount',
+  'LeftOutAccountConnection',
+  'LeftOutAccountEdge',
+  'LeftOutAccountFilterInput',
+  'LeftOutAccountFilters',
+  'LeftOutReason',
+  'LinkEvidence',
+  'LinkMatch',
+  'LinkedAccount',
+  'LinkedAccountState',
+  'LinkedSystem',
+  'MarkAccountAsPersonInput',
+  'MarkAccountAsPersonPayload',
+  'PhoneType',
+  'PossibleDuplicate',
+  'PossibleDuplicateConnection',
+  'PossibleDuplicateEdge',
+  'PossibleDuplicateIdInput',
+  'PossibleDuplicatePayload',
+  'Profile',
+  'ProfileConnection',
+  'ProfileCustomer',
+  'ProfileEdge',
+  'ProfileField',
+  'ProfileFilterInput',
+  'ProfileFilters',
+  'ProfileIdInput',
+  'ProfileOrderInput',
+  'ProfileOrigin',
+  'ProfilePayload',
+  'ProfilePhone',
+  'ProfilePhoneInput',
+  'ProfileSortField',
+  'RemoveContactPayload',
+  'UnlinkDirectoryAccountInput',
+  'UpdateProfileInput',
+];
+const IDENTITY_FIELDS = [
+  'Mutation.createContact',
+  'Mutation.dismissPossibleDuplicate',
+  'Mutation.markAccountAsPerson',
+  'Mutation.markProfileNotAPerson',
+  'Mutation.removeContact',
+  'Mutation.unlinkDirectoryAccount',
+  'Mutation.updateProfile',
+  'Query.accessChanges',
+  'Query.leftOutAccountFilters',
+  'Query.leftOutAccounts',
+  'Query.possibleDuplicates',
+  'Query.profile',
+  'Query.profileFilters',
+  'Query.profiles',
+];
+/** Operations only a client-identity screen sends: each sits behind `useClientIdentityGate` being 'on'. */
+const IDENTITY_OPERATIONS = [
+  'profileAccountsTabConnectionsQuery',
+  'profileDetailViewQuery',
+  'useProfileFiltersQuery',
+  'userProfilesTableLeftOutQuery',
+  'userProfilesTableQuery',
+];
+
 /** What phase 2 adds to main's schema (graphql-js breaking changes from the on schema to main's). */
 const PHASE2_TYPES = new Set([
+  ...IDENTITY_TYPES,
   'DeviceDirectory',
   'DirectoryAccount',
   'DirectoryConnectionCustomer',
@@ -105,6 +184,7 @@ const PHASE2_TYPES = new Set([
   'UpdateDirectoryUserInput',
 ]);
 const PHASE2_FIELDS = new Set([
+  ...IDENTITY_FIELDS,
   'DeviceFilterInput.directorySources',
   'DeviceFilterInput.userLinks',
   'DeviceFilters.directorySources',
@@ -162,6 +242,7 @@ const REQUIRED_WHEN_OFF = new Set([
 
 /** Operations only a phase-2 surface sends: each sits behind `useTenantManagementV2Gate` being 'on'. */
 const PHASE2_OPERATIONS = new Set<string>([
+  ...IDENTITY_OPERATIONS,
   'connectTenantContentQuery',
   'directoryTabQuery',
   'directoryUsersTabQuery',

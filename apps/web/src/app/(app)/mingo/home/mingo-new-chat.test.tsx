@@ -7,6 +7,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useDockFileDropStore } from '@/app/components/mingo-shell/dock-file-drop';
 import { useMingoSheetStore } from '@/app/components/mingo-shell/mingo-sheet-store';
 import { routes } from '@/lib/routes';
 import { MingoNewChat } from './mingo-new-chat';
@@ -58,6 +59,7 @@ beforeEach(() => {
 afterEach(() => {
   whatToAskLabel = 'What can you do?';
   whatToAskPending = false;
+  useDockFileDropStore.setState({ addFiles: undefined });
   act(() => root.unmount());
   container.remove();
 });
@@ -121,6 +123,33 @@ describe('MingoNewChat', () => {
     expect(useMingoSheetStore.getState().listOpen).toBe(true);
   });
 
+  it("takes files dropped anywhere on it into the composer's tray, as an open chat's thread does", () => {
+    const addFiles = vi.fn();
+    useDockFileDropStore.setState({ addFiles });
+    act(() => root.render(<MingoNewChat />));
+    const page = container.firstElementChild as HTMLElement;
+    // Over the greeting, not only the page's own box: the drag enters through a child.
+    const greeting = container.querySelector('h1') as HTMLElement;
+    const file = new File(['disk full'], 'disk.log', { type: 'text/plain' });
+
+    act(() => greeting.dispatchEvent(dragEvent('dragenter', [file])));
+    expect(page.querySelector('[data-testid="openframe-drop-overlay"]')).not.toBeNull();
+
+    act(() => greeting.dispatchEvent(dragEvent('drop', [file])));
+    expect(addFiles).toHaveBeenCalledWith([file]);
+    expect(page.querySelector('[data-testid="openframe-drop-overlay"]')).toBeNull();
+  });
+
+  it('is no drop zone while the dock takes no files (its chat not up, or attachments off)', () => {
+    act(() => root.render(<MingoNewChat />));
+    const greeting = container.querySelector('h1') as HTMLElement;
+    const drop = dragEvent('dragenter', [new File(['x'], 'x.log')]);
+    act(() => greeting.dispatchEvent(drop));
+    expect(container.querySelector('[data-testid="openframe-drop-overlay"]')).toBeNull();
+    // Left to the browser.
+    expect(drop.defaultPrevented).toBe(false);
+  });
+
   it('has no "Back" on a desktop, nor on a phone that did not start the chat over a page', () => {
     useMingoSheetStore.setState({ newChatPage: '/devices' });
     act(() => root.render(<MingoNewChat />));
@@ -132,3 +161,10 @@ describe('MingoNewChat', () => {
     expect(container.textContent).not.toContain('Back');
   });
 });
+
+/** A drag carrying `files`: jsdom has no DragEvent, and React reads `dataTransfer` off the native event. */
+function dragEvent(type: string, files: File[]): Event {
+  const event = new Event(type, { bubbles: true, cancelable: true });
+  Object.defineProperty(event, 'dataTransfer', { value: { types: ['Files'], files, dropEffect: 'none' } });
+  return event;
+}

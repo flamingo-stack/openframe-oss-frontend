@@ -6,8 +6,10 @@
  * - a table does not change shape under its rows on the common path, and rows are never pulled away once drawn
  * - USER and SOURCES filters in the address apply only where their columns are drawn, and can always be cleared there
  * - a tenant whose only devices are PENDING gets the pending state, never "No devices connected" (CU-17tkuw6edqb)
+ * - a pick that matches nothing keeps every funnel the list offers, its values at 0 (CU-17tkuw6erma)
  */
 
+import { TRASH_STATUSES } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { RelayEnvironmentProvider } from 'react-relay';
@@ -60,6 +62,7 @@ vi.mock('react-relay', async importOriginal => {
   const gate = (await import('@/__generated__/useDirectoryGateQuery.graphql')).default;
   const facets = (await import('@/__generated__/useDirectoryFacetsQuery.graphql')).default;
   const outdated = (await import('@/__generated__/outdatedClientCountRelayQuery.graphql')).default;
+  const scope = (await import('@/__generated__/useDeviceFacetScopeQuery.graphql')).default;
   const actual = await importOriginal<Record<string, unknown> & { default?: Record<string, unknown> }>();
   return {
     ...actual.default,
@@ -67,6 +70,7 @@ vi.mock('react-relay', async importOriginal => {
     graphql: (strings: TemplateStringsArray) => {
       if (strings[0].includes('useDirectoryGateQuery')) return gate;
       if (strings[0].includes('outdatedClientCountRelayQuery')) return outdated;
+      if (strings[0].includes('useDeviceFacetScopeQuery')) return scope;
       return strings[0].includes('useDirectoryFacetsQuery') ? facets : {};
     },
   };
@@ -121,6 +125,14 @@ function fakeList(list: 'main' | 'tm2', filters: Record<string, unknown>) {
   };
 }
 
+/** What `useDeviceFacetScope` answers: the fleet values of the list with nothing picked. */
+const SCOPE_FACETS = {
+  statuses: [{ value: 'MANAGED', count: 3 }],
+  connectivity: [{ value: 'ONLINE', count: 3 }],
+  osTypes: [{ value: 'WINDOWS', count: 3 }],
+  organizationIds: [{ value: 'o1', label: 'Org', count: 3 }],
+};
+
 const DIRECTORY_FACETS = {
   directorySources: [{ value: 'MICROSOFT_365', count: 1 }],
   userLinks: [{ value: 'SHARED', count: 1 }],
@@ -131,7 +143,9 @@ let root: Root;
 let environment: Environment;
 let fetchFn: ReturnType<typeof vi.fn>;
 let countAnswer: () => Promise<unknown>;
-let facetsAnswer: () => Promise<unknown>;
+let facetsAnswer: (variables: { filter?: Record<string, unknown> }) => Promise<unknown>;
+/** The fleet facets over the list's whole scope (`useDeviceFacetScope`). */
+let scopeAnswer: () => Promise<unknown>;
 const outdatedAnswer = async () => ({
   data: {
     deviceFilters: {
@@ -160,8 +174,11 @@ const gridTable = () => ({
 const GRID_TABLE = { drawn: true, settings: true, ownScroll: true };
 const CARD_ROWS = { drawn: false, settings: false, ownScroll: false };
 const countAsked = () => fetchFn.mock.calls.filter(call => call[0].name === 'useDirectoryGateQuery').length;
-/** What the panel asked of the directory: every request but the Agent version counts, which are not about it. */
-const directoryCalls = () => fetchFn.mock.calls.filter(call => call[0].name !== 'outdatedClientCountRelayQuery');
+/** What the panel asked of the directory: every request but the Agent version counts and the fleet scope's. */
+const directoryCalls = () =>
+  fetchFn.mock.calls.filter(
+    call => call[0].name !== 'outdatedClientCountRelayQuery' && call[0].name !== 'useDeviceFacetScopeQuery',
+  );
 const flagsOn = () =>
   useFeatureFlagsStore.getState().setFlags([
     { name: 'tenant-management', enabled: true },
@@ -213,9 +230,11 @@ describe('DevicesPanel and the directory gate', () => {
     useFeatureFlagsStore.getState().reset();
     countAnswer = hasDirectory(1);
     facetsAnswer = async () => ({ data: { deviceFilters: DIRECTORY_FACETS } });
-    fetchFn = vi.fn((request: { name: string }) => {
+    scopeAnswer = async () => ({ data: { deviceFilters: SCOPE_FACETS } });
+    fetchFn = vi.fn((request: { name: string }, variables: { filter?: Record<string, unknown> }) => {
       if (request.name === 'outdatedClientCountRelayQuery') return outdatedAnswer();
-      return request.name === 'useDirectoryGateQuery' ? countAnswer() : facetsAnswer();
+      if (request.name === 'useDeviceFacetScopeQuery') return scopeAnswer();
+      return request.name === 'useDirectoryGateQuery' ? countAnswer() : facetsAnswer(variables);
     });
     environment = new Environment({ network: Network.create(fetchFn as never), store: new Store(new RecordSource()) });
     container = document.createElement('div');
@@ -640,6 +659,120 @@ describe('DevicesPanel and the directory gate', () => {
       });
       expect(env.tick).not.toBeNull();
       expect(facetReads).toBe(0);
+    });
+  });
+
+  describe.each([
+    ['Tenant Management Phase 2', true],
+    ["main's", false],
+  ])('a pick that matches nothing, %s panel (CU-17tkuw6erma)', (_panel, v2) => {
+    const flags = () =>
+      useFeatureFlagsStore.getState().setFlags([
+        { name: 'tenant-management', enabled: true },
+        { name: 'tenant-management-v2', enabled: v2 },
+      ]);
+    /** The fleet facets counted under a pick that matches nothing. */
+    const NOTHING = {
+      statuses: [],
+      connectivity: [],
+      deviceTypes: [],
+      osTypes: [],
+      organizationIds: [],
+      tagKeys: [],
+      filteredCount: 0,
+    };
+    const DIRECTORY_FUNNELS = v2 ? ['Filter by USER', 'Filter by SOURCES'] : [];
+    /** What the scope was asked under: the list with nothing picked. */
+    const scopeFilter = () =>
+      fetchFn.mock.calls.find(call => call[0].name === 'useDeviceFacetScopeQuery')?.[1].filter as
+        Record<string, unknown> | undefined;
+    /** What an opened funnel offers (its dropdown is drawn outside the panel). */
+    const openFunnel = async (label: string) => {
+      act(() => container.querySelector<HTMLElement>(`[aria-label="Filter by ${label}"]`)?.click());
+      await settle();
+      return document.body.textContent ?? '';
+    };
+
+    beforeEach(() => {
+      env.noDevices = true;
+      env.fleetFacets = NOTHING;
+      // Counted under a pick, the directory facets are as empty as the fleet's; with none, they are the scope's.
+      facetsAnswer = async ({ filter }) => ({
+        data: {
+          deviceFilters:
+            filter?.clientOutdated || filter?.osTypes ? { directorySources: [], userLinks: [] } : DIRECTORY_FACETS,
+        },
+      });
+    });
+
+    it('keeps every funnel of the Devices list, Outdated picked where no device is outdated', async () => {
+      setAddress('?agentVersion=OUTDATED');
+      flags();
+      render();
+      await settle();
+      expect(text()).toContain('No devices found');
+      expect(funnels()).toEqual(
+        expect.arrayContaining(['Filter by Management', 'Filter by OS', 'Filter by CUSTOMER', ...DIRECTORY_FUNNELS]),
+      );
+      expect(scopeFilter()?.statuses).toEqual(expect.arrayContaining(['PENDING']));
+      expect(scopeFilter()?.clientOutdated ?? null).toBeNull();
+      const management = await openFunnel('Management');
+      expect(management).toContain('Managed');
+      expect(management).toContain('Agent version');
+    });
+
+    it('offers the scope values at 0 in each funnel, the Agent version group too', async () => {
+      setAddress('?osTypes=MACOS');
+      flags();
+      render();
+      await settle();
+      expect(funnels()).toEqual(
+        expect.arrayContaining(['Filter by Management', 'Filter by OS', 'Filter by CUSTOMER', ...DIRECTORY_FUNNELS]),
+      );
+      const management = await openFunnel('Management');
+      expect(management).toContain('Agent version');
+      expect(management).toContain('Connectivity');
+      act(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+      expect(await openFunnel('OS')).toContain('WINDOWS');
+    });
+
+    it('draws the funnels as before while the scope is out: the list waits for nothing', async () => {
+      scopeAnswer = () => new Promise(() => undefined);
+      setAddress('?agentVersion=OUTDATED');
+      flags();
+      render();
+      await settle();
+      expect(text()).toContain('No devices found');
+      expect(funnels()).not.toContain('Filter by OS');
+    });
+
+    it("keeps the Trash's funnels, over the Trash's own statuses", async () => {
+      setAddress('?osTypes=MACOS');
+      scopeAnswer = async () => ({
+        data: { deviceFilters: { ...SCOPE_FACETS, statuses: [{ value: 'DELETED', count: 2 }] } },
+      });
+      flags();
+      render({ statusOptions: TRASH_STATUSES, withoutDirectory: true, emptyMessage: 'No devices in Trash.' });
+      await settle();
+      expect(text()).toContain('No devices in Trash.');
+      expect(funnels()).toEqual(expect.arrayContaining(['Filter by Management', 'Filter by OS', 'Filter by CUSTOMER']));
+      expect(funnels()).not.toContain('Filter by USER');
+      expect(scopeFilter()?.statuses).toEqual(expect.arrayContaining(['PENDING_DELETION', 'DELETED']));
+    });
+
+    it("keeps a customer's Devices tab funnels, over that customer's devices", async () => {
+      setAddress('?devicesAgentVersion=OUTDATED');
+      flags();
+      render({
+        lockedFilters: { organizationIds: ['o1'] },
+        hideColumns: ['organization'],
+        hideFilters: ['organization'],
+        paramPrefix: 'devices',
+      });
+      await settle();
+      expect(text()).toContain('No devices found');
+      expect(funnels()).toEqual(expect.arrayContaining(['Filter by Management', 'Filter by OS', ...DIRECTORY_FUNNELS]));
+      expect(scopeFilter()).toMatchObject({ organizationIds: ['o1'] });
     });
   });
 

@@ -255,7 +255,7 @@ function resolveAction(
 ): NotificationAction | null {
   // Approval requests live in their ticket when one exists, otherwise the mingo dialog.
   if (isApprovalNotificationType(type)) {
-    if (ticketId) return { label: 'Ticket Details', route: ticketRoute(ticketId) };
+    if (ticketId) return { label: 'Ticket Details', route: ticketRoute(ticketId, 'chat') };
     if (dialogId) return mingoDialogAction(dialogId);
     return null;
   }

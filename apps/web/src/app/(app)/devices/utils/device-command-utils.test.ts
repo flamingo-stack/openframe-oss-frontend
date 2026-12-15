@@ -9,6 +9,7 @@ import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AgentInstallRequest } from '@/lib/native-shell';
 import {
+  buildDoctorCommand,
   buildInstallCommand,
   type InstallCommandOptions,
   buildRegisterCommand,
@@ -26,8 +27,10 @@ const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f
 
 const WINDOWS_DOWNLOAD =
   `Set-Location ~; Remove-Item -Path 'openframe-client.zip','openframe-client.exe' -Force -ErrorAction SilentlyContinue; ` +
-  `Invoke-WebRequest -Uri '${BASE}/v0/api/assets/download?agent=client&platform=windows' -Headers @{ '${MACHINE_ID_HEADER}' = '${MACHINE_ID}' } -OutFile 'openframe-client.zip'; ` +
-  `Expand-Archive -Path 'openframe-client.zip' -DestinationPath '.' -Force`;
+  `try { Invoke-WebRequest -Uri '${BASE}/v0/api/assets/download?agent=client&platform=windows' -Headers @{ '${MACHINE_ID_HEADER}' = '${MACHINE_ID}' } -OutFile 'openframe-client.zip' -ErrorAction Stop; ` +
+  `Expand-Archive -Path 'openframe-client.zip' -DestinationPath '.' -Force -ErrorAction Stop; ` +
+  `if (-not (Test-Path '.\\openframe-client.exe')) { throw 'openframe-client.exe is missing from the download' } } ` +
+  `catch { throw ('OpenFrame client download failed or was blocked, please retry. ' + $_.Exception.GetBaseException().Message) }`;
 
 const MAC_DOWNLOAD =
   `cd ~ && rm -f openframe-client_macos.tar.gz openframe-client 2>/dev/null; ` +
@@ -106,6 +109,47 @@ describe('buildInstallCommand', () => {
   });
 });
 
+/**
+ * A failed, blocked or corrupt download stops the Windows command with one
+ * clear line, and nothing after the unpack runs (CU-17tkuw6e5x5). The text is
+ * pinned above; these are the properties the text has to keep.
+ */
+describe('the Windows download stops on a failed download', () => {
+  const windows = {
+    install: buildInstallCommand({
+      platform: 'windows',
+      serverUrl: 'tenant.example.com',
+      initialKey: 'secret-1',
+      orgId: 'org-1',
+      downloadBaseUrl: BASE,
+      machineId: MACHINE_ID,
+    }),
+    uninstall: buildUninstallCommand({ platform: 'windows', downloadBaseUrl: BASE, machineId: MACHINE_ID }),
+    doctor: buildDoctorCommand({ platform: 'windows', downloadBaseUrl: BASE, machineId: MACHINE_ID }),
+  };
+
+  it.each(Object.entries(windows))('%s: the download and the unpack each stop on their own error', (_, command) => {
+    expect(command).toMatch(/Invoke-WebRequest [^;]* -ErrorAction Stop;/);
+    expect(command).toMatch(/Expand-Archive [^;]* -ErrorAction Stop;/);
+  });
+
+  it.each(Object.entries(windows))('%s: the agent runs only after the guarded step', (_, command) => {
+    const guardEnd = command.indexOf('+ $_.Exception.GetBaseException().Message) }');
+    expect(guardEnd).toBeGreaterThan(command.indexOf('try {'));
+    expect(command.indexOf("'.\\openframe-client.exe'", guardEnd)).toBeGreaterThan(guardEnd);
+  });
+
+  it.each(Object.entries(windows))(
+    '%s: throws a clear message, never exits the window or changes its error preference',
+    (_, command) => {
+      expect(command).toContain("throw ('OpenFrame client download failed or was blocked, please retry. '");
+      expect(command).not.toMatch(/\bexit\b/);
+      expect(command).not.toContain('$ErrorActionPreference');
+      expect(command).not.toContain('"');
+    },
+  );
+});
+
 describe('buildUninstallCommand', () => {
   it('sends the header on both platform variants', () => {
     expect(buildUninstallCommand({ platform: 'windows', downloadBaseUrl: BASE, machineId: MACHINE_ID })).toBe(
@@ -117,15 +161,39 @@ describe('buildUninstallCommand', () => {
   });
 });
 
+describe('buildDoctorCommand', () => {
+  // CU-17tkuw6f2ab: the doctor command of Add device fetches the real client from the tenant, the same
+  // download as the install command, instead of a placeholder address, and runs its health check.
+  it('windows: downloads the client like the install command, then runs doctor from it', () => {
+    expect(buildDoctorCommand({ platform: 'windows', downloadBaseUrl: BASE, machineId: MACHINE_ID })).toBe(
+      `${WINDOWS_DOWNLOAD}; & '.\\openframe-client.exe' doctor`,
+    );
+  });
+
+  it('darwin: downloads the client like the install command, then runs doctor under sudo', () => {
+    expect(buildDoctorCommand({ platform: 'darwin', downloadBaseUrl: BASE, machineId: MACHINE_ID })).toBe(
+      `${MAC_DOWNLOAD} && sudo ./openframe-client doctor`,
+    );
+  });
+
+  it('linux: shares the macos bundle', () => {
+    expect(buildDoctorCommand({ platform: 'linux', downloadBaseUrl: BASE, machineId: MACHINE_ID })).toBe(
+      `${MAC_DOWNLOAD} && sudo ./openframe-client doctor`,
+    );
+  });
+});
+
 describe('package manager install methods', () => {
-  it('offers the script, Chocolatey and Brew, and keeps the unpublished winget package disabled', () => {
+  it('offers every published method: the script, Winget, Chocolatey and Brew', () => {
     expect(isInstallMethodEnabled('script')).toBe(true);
+    expect(isInstallMethodEnabled('winget')).toBe(true);
     expect(isInstallMethodEnabled('chocolatey')).toBe(true);
     expect(isInstallMethodEnabled('brew')).toBe(true);
-    expect(isInstallMethodEnabled('winget')).toBe(false);
   });
 
   it('installs the published packages under their published names', () => {
+    // winget by the package's moniker, which the OpenFrame Console package will not match
+    expect(PACKAGE_MANAGER_METHODS.winget.installCommand()).toBe('winget install openframe-client');
     expect(PACKAGE_MANAGER_METHODS.chocolatey.installCommand()).toBe('choco install openframe-client -y');
     expect(PACKAGE_MANAGER_METHODS.brew.installCommand()).toBe(
       'brew install --cask flamingo-stack/openframe/openframe-client',
@@ -143,19 +211,34 @@ describe('package manager install methods', () => {
     );
   });
 
-  it('registers through the installed openframe-client binary', () => {
+  // The Windows install puts the agent's folder on the machine PATH only, which the PowerShell that ran step 1
+  // never re-reads: step 2 calls the agent by its install path, so it runs in that same window.
+  const WINDOWS_CLIENT = `& "$env:ProgramFiles\\OpenFrame\\bin\\openframe-client.exe"`;
+
+  it('registers through the installed agent: by its install path on Windows, from PATH with sudo on macOS', () => {
     const options = { serverUrl: 'tenant.example.com', initialKey: 'key', orgId: 'org', userId: 'user' };
-    const args = 'openframe-client auth --serverUrl tenant.example.com --initialKey key --orgId org --userId user';
-    expect(buildRegisterCommand({ platform: 'windows', ...options })).toBe(args);
-    expect(buildRegisterCommand({ platform: 'darwin', ...options })).toBe(`sudo ${args}`);
+    const args = 'auth --serverUrl tenant.example.com --initialKey key --orgId org --userId user';
+    expect(buildRegisterCommand({ platform: 'windows', ...options })).toBe(`${WINDOWS_CLIENT} ${args}`);
+    expect(buildRegisterCommand({ platform: 'darwin', ...options })).toBe(`sudo openframe-client ${args}`);
   });
 
   it('registers with the log key right after the install key when the tenant has one', () => {
     const options = { serverUrl: 'tenant.example.com', initialKey: 'key', logKey: 'log', orgId: 'org', userId: 'user' };
-    const args =
-      'openframe-client auth --serverUrl tenant.example.com --initialKey key --logKey log --orgId org --userId user';
-    expect(buildRegisterCommand({ platform: 'windows', ...options })).toBe(args);
-    expect(buildRegisterCommand({ platform: 'darwin', ...options })).toBe(`sudo ${args}`);
+    const args = 'auth --serverUrl tenant.example.com --initialKey key --logKey log --orgId org --userId user';
+    expect(buildRegisterCommand({ platform: 'windows', ...options })).toBe(`${WINDOWS_CLIENT} ${args}`);
+    expect(buildRegisterCommand({ platform: 'darwin', ...options })).toBe(`sudo openframe-client ${args}`);
+  });
+
+  it('keeps extra arguments after the registration values on both platforms', () => {
+    const options = {
+      serverUrl: 'tenant.example.com',
+      initialKey: 'key',
+      orgId: 'org',
+      additionalArgs: ['--tag "env=prod"'],
+    };
+    const args = 'auth --serverUrl tenant.example.com --initialKey key --orgId org --tag "env=prod"';
+    expect(buildRegisterCommand({ platform: 'windows', ...options })).toBe(`${WINDOWS_CLIENT} ${args}`);
+    expect(buildRegisterCommand({ platform: 'darwin', ...options })).toBe(`sudo openframe-client ${args}`);
   });
 });
 

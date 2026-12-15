@@ -1,8 +1,9 @@
 import type { ColumnCrumbs } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import type { MouseEvent } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { navModuleOf, navModulePath, navModuleSectionedLabel } from '@/lib/navigation-config';
+import { navModuleFlatLabel, navModuleOf, navModulePath, navModuleSectionedLabel } from '@/lib/navigation-config';
 import { routes } from '@/lib/routes';
-import { pageCrumbsOf, sectionOf } from './page-crumbs';
+import { pageCrumbsOf, pageTrailOf, sectionOf } from './page-crumbs';
 
 /** The value, or the test fails here: what the navigation must know. */
 function known<T>(value: T | null): T {
@@ -26,6 +27,24 @@ describe('sectionOf', () => {
     });
   });
 
+  it("names it as the OSS shell's classic sidebar does, for its crumb row (CU-17tkuw6e71m)", () => {
+    const moduleId = known(navModuleOf(routes.scripts.schedules.list));
+    expect(sectionOf(routes.scripts.schedules.list, '', 'flat')).toEqual({
+      label: navModuleFlatLabel(moduleId),
+      href: navModulePath(moduleId),
+    });
+    expect(navModuleFlatLabel(moduleId)).not.toBe(navModuleSectionedLabel(moduleId));
+  });
+
+  it("keeps a ?tab= view under its page's module in the classic sidebar, which has no entry per tab", () => {
+    const moduleId = known(navModuleOf('/monitoring'));
+    expect(sectionOf('/monitoring', 'tab=queries', 'flat')).toEqual({
+      label: navModuleFlatLabel(moduleId),
+      href: navModulePath(moduleId),
+    });
+    expect(sectionOf('/monitoring', 'tab=queries')).not.toEqual(sectionOf('/monitoring', 'tab=queries', 'flat'));
+  });
+
   it('names a page outside the navigation by its own title', () => {
     expect(sectionOf(routes.approvals)).toEqual({ label: 'Needs approval', href: routes.approvals });
     expect(sectionOf(`${routes.mingo.archive}/`)).toEqual({ label: 'Chat Archive', href: routes.mingo.archive });
@@ -33,6 +52,34 @@ describe('sectionOf', () => {
 
   it('has none for no path', () => {
     expect(sectionOf(null)).toBeNull();
+  });
+
+  // CU-17tkuw6egng: the list and its pages carry the same first crumb, named and linked as the sidebar's entry.
+  describe("a `?tab=` list: its tab's module, the same crumb as its pages'", () => {
+    const policies = { label: 'Policies', href: routes.monitoring.root({ tab: 'policies' }) };
+    const queries = { label: 'Queries', href: routes.monitoring.root({ tab: 'queries' }) };
+    const profiles = { label: 'Configuration Profiles', href: routes.monitoring.profiles };
+
+    it.each([
+      ['no tab (the default tab)', '/monitoring', '', policies],
+      ['the policies tab, with a trailing slash', '/monitoring/', 'tab=policies', policies],
+      ['the queries tab beside other params', '/monitoring/', 'search=port&tab=queries', queries],
+      ['the profiles tab', '/monitoring/', 'tab=profiles', profiles],
+    ])('%s', (_name, pathname, search, section) => {
+      expect(sectionOf(pathname, search)).toEqual(section);
+    });
+
+    it.each([
+      ['a policy', '/monitoring/policy/', 'id=1', policies],
+      ['a query, on its own tab', '/monitoring/query/', 'id=1&tab=results', queries],
+      ['a profile', '/monitoring/profiles/details/', 'id=1', profiles],
+    ])("%s: its list's crumb", (_name, pathname, search, section) => {
+      expect(sectionOf(pathname, search)).toEqual(section);
+    });
+
+    it("keeps a page's module when no tab rule claims its query", () => {
+      expect(sectionOf(`${routes.devices.list}/`, 'tab=all')).toEqual(DEVICES);
+    });
   });
 });
 
@@ -59,7 +106,104 @@ describe('pageCrumbsOf', () => {
     });
   });
 
-  it('hands nothing for a page with a Back and no title (the header keeps the Back)', () => {
-    expect(pageCrumbsOf(DEVICES, page({ title: undefined }))).toBeNull();
+  it('draws a page with a Back and no title as its levels alone, the last a link: no Back (CU-17tkuw6e71m)', () => {
+    const crumbs = pageCrumbsOf(DEVICES, page({ title: undefined }));
+    expect(crumbs?.parents.map(({ label, href }) => ({ label, href }))).toEqual([DEVICES]);
+    expect(crumbs?.parents[0]?.onClick).toBeTypeOf('function');
+    expect(crumbs).not.toHaveProperty('current');
+    expect(pageCrumbsOf(null, page({ title: undefined }))).toBeNull();
+  });
+  it('starts with the section the page names instead of its module (CU-17tkuw6e71m)', () => {
+    const crumbs = pageCrumbsOf(
+      DEVICES,
+      page({
+        title: 'Trash',
+        section: { label: 'Customers', href: routes.customers.list() },
+        parents: [{ label: 'Acme', href: '/customers/details?id=7' }],
+      }),
+    );
+    expect(crumbs?.parents.map(({ label, href }) => [label, href])).toEqual([
+      ['Customers', routes.customers.list()],
+      ['Acme', '/customers/details?id=7'],
+    ]);
+  });
+
+  it("keeps a level's own click, after the page's onLeave (CU-17tkuw6e71m)", () => {
+    const calls: string[] = [];
+    const own = vi.fn(() => calls.push('own'));
+    const crumbs = pageCrumbsOf(
+      DEVICES,
+      page({
+        parents: [{ label: 'Audit log', href: '/logs-page?tab=audit', onClick: own }],
+        onLeave: () => calls.push('leave'),
+      }),
+    );
+    const event = { preventDefault: vi.fn() } as unknown as MouseEvent<HTMLAnchorElement>;
+    crumbs?.parents[1]?.onClick?.(event);
+    expect(own).toHaveBeenCalledWith(event);
+    expect(calls).toEqual(['leave', 'own']);
+  });
+});
+
+/** The OSS shell's crumb row, in place of the page's Back (CU-17tkuw6e71m). */
+describe('pageTrailOf', () => {
+  it("draws nothing for a page without a Back (a section's main page)", () => {
+    expect(pageTrailOf(DEVICES, null)).toBeNull();
+  });
+
+  it('draws the section, the levels the page passes, each a link, then the page itself', () => {
+    const trail = pageTrailOf(DEVICES, page({ parents: [{ label: 'HP', href: routes.devices.details('1') }] }));
+    expect(trail?.parents.map(({ label, href }) => ({ label, href }))).toEqual([
+      DEVICES,
+      { label: 'HP', href: routes.devices.details('1') },
+    ]);
+    expect(trail?.parents.every(parent => typeof parent.onClick === 'function')).toBe(true);
+    expect(trail).toMatchObject({ current: 'Printer', currentLoading: false });
+  });
+
+  it("keeps the page's place while its title loads", () => {
+    expect(pageTrailOf(DEVICES, page({ title: undefined, titleLoading: true }))).toMatchObject({
+      current: '',
+      currentLoading: true,
+    });
+  });
+
+  it('starts at the section the page names instead, and keeps it for a page without a title', () => {
+    const customers = { label: 'Customers', href: routes.customers.list() };
+    expect(pageTrailOf(DEVICES, page({ title: 'Trash', section: customers }))?.parents[0]).toMatchObject(customers);
+    const untitled = pageTrailOf(DEVICES, page({ title: undefined }));
+    expect(untitled?.parents.map(({ label }) => label)).toEqual([DEVICES.label]);
+    expect(untitled).not.toHaveProperty('current');
+    expect(pageTrailOf(null, page({ title: undefined }))).toBeNull();
+  });
+  it('starts with the section the page names instead of its module (CU-17tkuw6e71m)', () => {
+    const crumbs = pageCrumbsOf(
+      DEVICES,
+      page({
+        title: 'Trash',
+        section: { label: 'Customers', href: routes.customers.list() },
+        parents: [{ label: 'Acme', href: '/customers/details?id=7' }],
+      }),
+    );
+    expect(crumbs?.parents.map(({ label, href }) => [label, href])).toEqual([
+      ['Customers', routes.customers.list()],
+      ['Acme', '/customers/details?id=7'],
+    ]);
+  });
+
+  it("keeps a level's own click, after the page's onLeave (CU-17tkuw6e71m)", () => {
+    const calls: string[] = [];
+    const own = vi.fn(() => calls.push('own'));
+    const crumbs = pageCrumbsOf(
+      DEVICES,
+      page({
+        parents: [{ label: 'Audit log', href: '/logs-page?tab=audit', onClick: own }],
+        onLeave: () => calls.push('leave'),
+      }),
+    );
+    const event = { preventDefault: vi.fn() } as unknown as MouseEvent<HTMLAnchorElement>;
+    crumbs?.parents[1]?.onClick?.(event);
+    expect(own).toHaveBeenCalledWith(event);
+    expect(calls).toEqual(['leave', 'own']);
   });
 });

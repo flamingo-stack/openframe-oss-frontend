@@ -20,7 +20,12 @@ export default function EditUserPage() {
     return null;
   }
   return (
-    <TenantPageShell title={EDIT_USER_TITLE} errorMessage="Couldn't load this user." resetKey={id}>
+    <TenantPageShell
+      title={EDIT_USER_TITLE}
+      errorMessage="Couldn't load this user."
+      resetKey={id}
+      listHref={routes.users.list}
+    >
       {/* The flag may not be read as "no" before it is known: until then the view draws in a loading scope, where it
           locks its controls and fetches nothing. Keyed by id: a hop to another user would otherwise keep this one's edits. */}
       <LoadingWhen loading={gate === 'loading'}>

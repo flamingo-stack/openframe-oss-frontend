@@ -27,6 +27,7 @@ import {
   TimerIcon,
   UsersIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { resolveNavigationActive } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import type {
   NavigationSidebarItem,
   NavigationSidebarMatch,
@@ -281,6 +282,12 @@ export function navModuleLabel(id: NavModuleId): string {
   return entry.groupedLabel ?? entry.label;
 }
 
+/** A module's name as the classic (OSS) sidebar shows it: the first crumb of an OSS page's crumb row. */
+export function navModuleFlatLabel(id: NavModuleId): string {
+  const entry: NavModule = NAV_MODULES[id];
+  return entry.label;
+}
+
 /** Where a module's entry leads: its list, the first crumb of its pages' breadcrumbs. */
 export function navModulePath(id: NavModuleId): string {
   const entry: NavModule = NAV_MODULES[id];
@@ -307,6 +314,24 @@ export function navModuleOf(pathname: string): NavModuleId | null {
     }
   }
   return found;
+}
+
+/** Every module as the core sidebar's resolver reads an entry: its active rule, `match` or else its prefixes. */
+const NAV_MODULE_MATCHES: readonly NavigationSidebarItem[] = (
+  Object.entries(NAV_MODULES) as Array<[NavModuleId, NavModule]>
+).map(([id, entry]) => ({ id, label: entry.label, icon: null, match: entry.match ?? entry.prefixes }));
+
+/**
+ * The module a page belongs to with its query too, resolved by the core sidebar's own rules (`resolveNavigationActive`):
+ * a `?tab=` view goes to the entry whose `match` claims it (`/monitoring?tab=queries` → Queries, `/monitoring` with no
+ * tab → Policies, the page's default), any other page to its most specific prefix. The page header's first crumb, so a
+ * list and its pages carry the same one (CU-17tkuw6egng).
+ */
+export function navModuleAt(pathname: string, search: string): NavModuleId | null {
+  const { activeId } = resolveNavigationActive(NAV_MODULE_MATCHES, {
+    currentPath: search ? `${pathname}?${search}` : pathname,
+  });
+  return activeId as NavModuleId | null;
 }
 
 /**
@@ -410,7 +435,7 @@ function flatItem(
   const Icon = entry.icon;
   const item: NavigationSidebarItem = {
     id,
-    label: entry.label,
+    label: navModuleFlatLabel(id),
     icon: <Icon size={24} />,
     path: entry.path,
     isActive: entry.prefixes.some(prefix => pathname.startsWith(prefix)),

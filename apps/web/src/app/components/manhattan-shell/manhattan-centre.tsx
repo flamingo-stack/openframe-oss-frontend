@@ -78,9 +78,15 @@ export function ManhattanCentre({
   compact = false,
   chatEnabled = true,
   startWorkLive = true,
+  crumbRow = false,
   children,
 }: {
   enabled: boolean;
+  /**
+   * Off (an OSS tenant): every page still hands its Back to the slot, and the host draws its crumbs in a row above
+   * the page (`OssPageCrumbs`) in place of the Back (CU-17tkuw6e71m).
+   */
+  crumbRow?: boolean;
   /** No room for two columns (`ManhattanSqueeze.compact`): one column, the sidebars as drawers. */
   compact?: boolean;
   /** The session has a chat (off behind the paywall): without one every page is alone. */
@@ -296,6 +302,7 @@ export function ManhattanCentre({
           <ManhattanPageHeader
             route={route}
             pathname={pathname}
+            search={search}
             twoColumns={fitsTwoColumns}
             mode={shown}
             openDialogId={openDialogId}
@@ -321,8 +328,9 @@ export function ManhattanCentre({
 
   // A page's Back goes into the page column's header (CU-17tkuw670yr), as its breadcrumbs (CU-17tkuw6dnq7), at
   // every width, once. Only where that header draws them (a page, not Start Work or a chat's page); elsewhere the
-  // page keeps its own. Always rendered: unwrapping it would remount the page.
-  const pageBackInHeader = enabled && (route === 'page' || route === 'full-width');
+  // page keeps its own. Off, the host's crumb row takes it (`crumbRow`). Always rendered: unwrapping it would
+  // remount the page.
+  const pageBackInHeader = enabled ? route === 'page' || route === 'full-width' : crumbRow;
   return (
     <ManhattanDockContext.Provider value={enabled}>
       <ColumnBackSlot enabled={pageBackInHeader}>{children(slots)}</ColumnBackSlot>

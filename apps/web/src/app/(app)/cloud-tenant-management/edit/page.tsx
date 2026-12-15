@@ -20,7 +20,12 @@ export default function EditTenantPage() {
     return null;
   }
   return (
-    <TenantPageShell title="Edit Tenant Integration" errorMessage="Couldn't load this tenant." resetKey={id}>
+    <TenantPageShell
+      title="Edit Tenant Integration"
+      errorMessage="Couldn't load this tenant."
+      resetKey={id}
+      listHref={routes.cloudTenantManagement.list}
+    >
       {/* The flag may not be read as "no" before it is known: until then the view draws in a loading scope, where
           it locks its controls and fetches nothing. Keyed by id: a hop from tenant A to B would otherwise keep A's
           form state. */}

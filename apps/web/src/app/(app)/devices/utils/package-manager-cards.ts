@@ -2,7 +2,7 @@ import { PackageManagerState, PackageManagerType } from '@/generated/schema-enum
 import type { Instant } from '@/lib/graphql-scalars';
 import type { DevicePackageManager } from '../hooks/device-package-managers';
 
-/** One card in the Agents tab's PACKAGE MANAGERS section. */
+/** One card in the Tools tab's PACKAGE MANAGERS section. */
 export interface PackageManagerCard {
   type: PackageManagerType;
   label: string;

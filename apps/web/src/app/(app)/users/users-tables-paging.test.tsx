@@ -69,6 +69,7 @@ vi.mock('react-relay', async importOriginal => {
     import('@/__generated__/accountRowFields_account.graphql'),
     import('@/__generated__/customerClaimFields_claim.graphql'),
     import('@/__generated__/customerOption_organization.graphql'),
+    import('@/__generated__/deviceNames_devices.graphql'),
   ]);
   const names = [
     'directoryUsersTableQuery',
@@ -80,6 +81,7 @@ vi.mock('react-relay', async importOriginal => {
     'accountRowFields_account',
     'customerClaimFields_claim',
     'customerOption_organization',
+    'deviceNames_devices',
   ];
   const artifacts = Object.fromEntries(names.map((name, index) => [name, loaded[index]]));
   const actual = await importOriginal<Record<string, unknown> & { default?: Record<string, unknown> }>();
