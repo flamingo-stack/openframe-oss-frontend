@@ -138,16 +138,52 @@ describe('useChatBehindPage', () => {
     expect(centre().quietNotFoundId).toBeNull();
   });
 
-  it('keeps the chat when it failed to load for another reason (a reload may recover it)', () => {
+  it('keeps the chat when it failed to load but its record says it is there: the runner toasts that one', () => {
     window.sessionStorage.setItem(KEY, 'a');
     useManhattanCentreStore.setState({ restoringDialogId: 'a' });
     render('page');
     act(() => session.setState({ dialogError: 'network' }));
+    // Its record has not answered yet: nothing is settled, the quiet mark holds the toast back.
+    expect(centre().restoringDialogId).toBe('a');
+    expect(centre().quietNotFoundId).toBe('a');
 
+    act(() => session.setState({ record: { id: 'a' } }));
     expect(session.getState().active).toBe('a');
     expect(window.sessionStorage.getItem(KEY)).toBe('a');
     expect(centre().restoringDialogId).toBeNull();
     expect(centre().quietNotFoundId).toBeNull();
+  });
+
+  it('lets a deleted chat go silently when its error comes a render before its "not found"', () => {
+    window.sessionStorage.setItem(KEY, 'gone');
+    useManhattanCentreStore.setState({ restoringDialogId: 'gone' });
+    render('page');
+    act(() => session.setState({ dialogError: 'not found', loading: false }));
+    expect(centre().restoringDialogId).toBe('gone');
+    act(() => session.setState({ notFound: true }));
+
+    expect(session.getState().active).toBeNull();
+    expect(window.sessionStorage.getItem(KEY)).toBeNull();
+    expect(centre().restoringDialogId).toBeNull();
+    expect(centre().quietNotFoundId).toBe('gone');
+  });
+
+  it('ends the restore a moment after a failure whose record never answers', () => {
+    vi.useFakeTimers();
+    try {
+      window.sessionStorage.setItem(KEY, 'a');
+      useManhattanCentreStore.setState({ restoringDialogId: 'a' });
+      render('page');
+      act(() => session.setState({ dialogError: 'network', loading: false }));
+      act(() => vi.advanceTimersByTime(2999));
+      expect(centre().restoringDialogId).toBe('a');
+      act(() => vi.advanceTimersByTime(1));
+      expect(centre().restoringDialogId).toBeNull();
+      expect(centre().quietNotFoundId).toBeNull();
+      expect(session.getState().active).toBe('a');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('never drops the chat the user picked while the restored one was loading', () => {

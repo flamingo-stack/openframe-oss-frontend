@@ -6,6 +6,12 @@ import { useManhattanCentreStore } from '@/app/components/manhattan-shell/manhat
 import { readChatBehindPage, writeChatBehindPage } from '@/lib/navigation-sidebar-state';
 import { type ComposerRoute, isSheetRoute } from './mingo-dock-route';
 
+/**
+ * How long a restored chat whose messages failed waits for its record to say whether it still exists: the record is a
+ * read of its own (retried), so "gone" can come after the failure.
+ */
+const RESTORE_ANSWER_GRACE_MS = 3000;
+
 /** Ends the restore: the column and the dock stop drawing a chat on its way (`restoringDialogId`). */
 function endRestore({ quiet }: { quiet: boolean }): void {
   const store = useManhattanCentreStore.getState();
@@ -66,33 +72,41 @@ export function useChatBehindPage({
   // The restored chat's own answer. Runs past the selection above (`activeDialogId` is the restored id by then).
   useEffect(() => {
     const id = pendingRef.current;
-    if (id === null) return;
+    if (id === null) return undefined;
     // Not selected yet: the selection above lands on the next render.
-    if (activeDialogId === null && !shownRef.current) return;
+    if (activeDialogId === null && !shownRef.current) return undefined;
     shownRef.current = true;
     if (activeDialogId !== id) {
       // The user picked another chat, or started a new one, first: theirs stands.
       pendingRef.current = null;
       endRestore({ quiet: true });
-      return;
+      return undefined;
     }
     const record = activeDialog?.id === id ? activeDialog : null;
     if (dialogNotFound || record?.archived) {
       pendingRef.current = null;
       endRestore({ quiet: !dialogNotFound });
       selectDialog(null);
-      return;
+      return undefined;
     }
-    // Its record says it is there; or it is loaded and the list has nothing more to say about it; or it failed to load,
-    // which a reload may recover (the runner toasts that one): the chat is the column's, as it would be after a pick.
-    const settled =
-      record !== null ||
-      (!!dialogError && !dialogNotFound) ||
-      (!isDialogsLoading && (!isMessagesLoading || dialogsError));
+    if (dialogError && record === null) {
+      // Its messages failed before its record answered (they are read apart): the record still decides between a chat
+      // since deleted (let go, without a toast) and a failure (the runner toasts it). Waited for, a moment at most.
+      const timer = window.setTimeout(() => {
+        if (pendingRef.current !== id) return;
+        pendingRef.current = null;
+        endRestore({ quiet: true });
+      }, RESTORE_ANSWER_GRACE_MS);
+      return () => window.clearTimeout(timer);
+    }
+    // Its record says it is there (a failure of its messages is then the runner's to toast, once the mark goes), or it
+    // is loaded and the list has nothing more to say about it: the chat is the column's, as it would be after a pick.
+    const settled = record !== null || (!isDialogsLoading && (!isMessagesLoading || dialogsError));
     if (settled) {
       pendingRef.current = null;
       endRestore({ quiet: true });
     }
+    return undefined;
   }, [
     activeDialogId,
     activeDialog,

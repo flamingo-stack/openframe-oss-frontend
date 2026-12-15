@@ -139,11 +139,14 @@ describe('MingoChatRunner', () => {
       act(() => root.unmount());
     });
 
-    it('still toasts a network failure of the chat a reload brought back', () => {
+    it('holds the toast for the chat a reload brought back until the restore lets it go, then toasts a failure', () => {
       useManhattanCentreStore.setState({ quietNotFoundId: DIALOG });
-      const { root } = mountFailing({ notFound: false });
+      const { root, selectDialog } = mountFailing({ notFound: false });
+      expect(toast).not.toHaveBeenCalled();
+      // The record said the chat is there: the restore lets the mark go.
+      act(() => useManhattanCentreStore.setState({ quietNotFoundId: null }));
       expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Couldn't open this conversation" }));
-      expect(useManhattanCentreStore.getState().quietNotFoundId).toBeNull();
+      expect(selectDialog).not.toHaveBeenCalled();
       act(() => root.unmount());
     });
   });
