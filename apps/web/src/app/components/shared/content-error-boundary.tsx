@@ -173,8 +173,7 @@ export class ContentErrorBoundary extends Component<ContentErrorBoundaryProps, C
    *
    * A retry only works if the subtree's Relay queries compose `useRetryKey` into
    * their `fetchKey`, and several under a boundary still don't
-   * (`edit-schedule-page`, `knowledge-base-table`, `run-script-view`,
-   * `schedule-run-details-view`…).
+   * (`edit-schedule-page`, `knowledge-base-table`…).
    * For those the `cacheIdentifier` is unchanged, `QueryResource` rethrows the
    * RETAINED rejection during the very next render, and the boundary re-trips —
    * whose commit calls `componentDidUpdate` again. Without this latch that is an

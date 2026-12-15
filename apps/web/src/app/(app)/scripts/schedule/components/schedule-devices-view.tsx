@@ -18,7 +18,7 @@ import { useRouter } from 'next/navigation';
 import { type ComponentProps, useCallback, useMemo, useState } from 'react';
 import { useLazyLoadQuery } from 'react-relay';
 import type { scriptScheduleDevicesSettingsRelayQuery as ScheduleDevicesSettingsQueryType } from '@/__generated__/scriptScheduleDevicesSettingsRelayQuery.graphql';
-import { NO_ITEMS, noop } from '@/app/components/shared';
+import { NO_ITEMS, noop, useRetryKey } from '@/app/components/shared';
 import { DEVICE_PICKER_TABLE_KEY, DevicePicker } from '@/app/components/shared/device-selector/device-picker';
 import { DEVICE_PICKER_PAGE_SIZE } from '@/app/components/shared/device-selector/picker-narrowing';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
@@ -149,10 +149,13 @@ function ScheduleDevicesContent({ scheduleId }: ScheduleDevicesViewProps) {
   // `selectionMode`, and the detail query would make that answer wait behind the
   // source of every script the schedule runs. The devices are a query of their
   // own, issued by whichever half this resolves to.
+  // The route's error boundary retries by bumping this key: without it in `fetchKey` Relay rethrows the retained
+  // failure and Try Again does nothing (CU-17tkuw6f5mc).
+  const retryKey = useRetryKey();
   const data = useLazyLoadQuery<ScheduleDevicesSettingsQueryType>(
     scriptScheduleDevicesSettingsRelayQuery,
     { id: scheduleId },
-    { fetchPolicy: 'store-and-network' },
+    { fetchPolicy: 'store-and-network', fetchKey: retryKey },
   );
   const schedule = data.scriptSchedule;
 
