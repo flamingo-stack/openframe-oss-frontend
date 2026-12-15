@@ -47,7 +47,7 @@ rand = "0.8"
 percent-encoding = "2"
 uuid = { version = "1", features = ["v4"] }
 # OS notifications and NATS connect helpers, shared with the chat app.
-openframe-common = { git = "https://github.com/flamingo-stack/openframe-oss-lib.git", rev = "2c9404b3c1cd434efcdfd6f49ac135800026f97d", features = ["notify", "connect"] }
+openframe-common = { git = "https://github.com/flamingo-stack/openframe-oss-lib.git", tag = "v0.0.77", features = ["notify", "connect"] }
 
 # The two things a toast button needs that protocol activation cannot give it —
 # an in-process call and the inline reply text — arrive through a COM activator
