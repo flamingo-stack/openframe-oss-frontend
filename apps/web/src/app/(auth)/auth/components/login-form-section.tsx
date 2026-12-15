@@ -211,9 +211,11 @@ export function LoginSection({ onDiscover, onSso, genericProviders, isLoading }:
       errors={{
         email: trimmedEmail && !isEmailValid ? INVALID_EMAIL_ERROR : undefined,
       }}
-      termsUrl={TERMS_URL}
-      privacyPolicyUrl={PRIVACY_POLICY_URL}
-      statusPageUrl={isOssTenantMode() ? undefined : STATUS_PAGE_URL}
+      legalLinks={{
+        termsUrl: TERMS_URL,
+        privacyPolicyUrl: PRIVACY_POLICY_URL,
+        statusPageUrl: isOssTenantMode() ? undefined : STATUS_PAGE_URL,
+      }}
     />
   );
 }
