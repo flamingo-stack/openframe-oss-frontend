@@ -79,6 +79,7 @@ import { useManhattanDock } from '../manhattan-shell/manhattan-dock-context';
 import { useShowColumnForNewChat } from '../manhattan-shell/use-show-column-for-new-chat';
 import { ResetOnboardingDialog, useCanResetOnboarding } from '../reset-onboarding-dialog';
 import { useChatPageNodeStore } from './chat-page-node-store';
+import { useDockFileDropStore } from './dock-file-drop';
 import { MingoDockErrorBoundary } from './mingo-dock-error-boundary';
 import { MingoDockQuickActions } from './mingo-dock-quick-actions';
 import {
@@ -439,6 +440,13 @@ function DockChat({ route, chat }: DockChatProps) {
     profileQuickActionsLoading: profileActions.loading,
   });
   const attachments = useMingoAttachments(chat.state);
+  // The pages without a thread take drops into the tray (`dock-file-drop`), only once the chat is up, as the thread does.
+  const dropFiles = handle ? attachments?.onAddFiles : undefined;
+  const setDropFiles = useDockFileDropStore(s => s.setAddFiles);
+  useEffect(() => {
+    setDropFiles(dropFiles);
+    return () => setDropFiles(undefined);
+  }, [dropFiles, setDropFiles]);
 
   function sendQuickAction(text: string) {
     if (!profileActions.send(text)) void target.sendInNewDialog(text);

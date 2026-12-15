@@ -27,6 +27,7 @@ import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 import { useManhattanCentreStore } from '../manhattan-shell/manhattan-centre-store';
 import { ManhattanDockContext } from '../manhattan-shell/manhattan-dock-context';
 import { useChatPageNodeStore } from './chat-page-node-store';
+import { useDockFileDropStore } from './dock-file-drop';
 import { MingoComposerDock } from './mingo-composer-dock';
 import { composerRouteOf, dockViewOf } from './mingo-dock-route';
 import { useMingoSheetStore } from './mingo-sheet-store';
@@ -733,6 +734,29 @@ describe('MingoComposerDock', () => {
     mingoFiles.value = { items: [], fromHook: true };
     render('/mingo/');
     expect(props().openframeAttachments).toBe(mingoFiles.value);
+  });
+
+  it("lends the pages without a thread its tray's drop once the chat is up, and takes it back", () => {
+    const onAddFiles = vi.fn();
+    mingoFiles.value = { items: [], onAddFiles };
+    panel.loaded = false;
+    render('/mingo/');
+    // The chat module has not loaded: no zone, as the thread has none yet.
+    expect(useDockFileDropStore.getState().addFiles).toBeUndefined();
+
+    panel.loaded = true;
+    render('/mingo/');
+    expect(useDockFileDropStore.getState().addFiles).toBe(onAddFiles);
+
+    // The files are off.
+    mingoFiles.value = undefined;
+    render('/mingo/');
+    expect(useDockFileDropStore.getState().addFiles).toBeUndefined();
+
+    mingoFiles.value = { items: [], onAddFiles };
+    render('/mingo/');
+    act(() => root.render(null));
+    expect(useDockFileDropStore.getState().addFiles).toBeUndefined();
   });
 
   it("lights the composer's edge on every route", () => {
