@@ -1,9 +1,23 @@
 'use client';
 
-import { LoadingSuspense, TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
-import { AnnouncedLoadingScope, Button, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
+import {
+  AnnouncedLoadingScope,
+  Button,
+  type ColumnDef,
+  DataTable,
+  type DataTableInfiniteFooterProps,
+  type Row,
+  useDataTable,
+  useLoadingScope,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useContentMdUp } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
+import { oneLineEmptyState } from '@/app/components/shared/empty-state';
+import { LiveTable } from '@/app/components/shared/live-table';
+import { liveColumnMeta, type TableSkeletonColumn } from '@/app/components/shared/table-column-layout';
+import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { useSubscriptionOpen } from '@/app/components/subscription-lock/subscription-guard';
 import { apiClient } from '@/lib/api-client';
 import { formatUtcDateTimeWithSeconds } from '@/lib/format-date';
@@ -29,17 +43,74 @@ export interface ActivityRefreshRequest {
   requestedAt: number;
 }
 
+/** A row as its cells read it; every field but `id` is absent on a loading row. */
+interface ActivityRow {
+  id: string;
+  time?: string;
+  action?: string;
+  device?: string;
+  actor?: string;
+}
+
 /** Waits for Pinot to index an audit event after the action succeeds. */
 const ACTIVITY_REFRESH_DELAYS = [0, 1200, 3000, 6500, 12000];
 const ACTIVITY_LOADING_LABEL = 'Loading incident activity';
-const CELL_SPACING = 'px-[var(--spacing-system-mf)] py-[var(--spacing-system-sf)]';
-const ACTIVITY_ROW = 'border-t border-ods-border align-top';
-const ACTIVITY_COLUMNS = [
-  { heading: 'Time', width: 'w-1/4', placeholder: 'w-[22ch]' },
-  { heading: 'Action', width: 'w-1/2', placeholder: 'w-[24ch]' },
-  { heading: 'By', width: 'w-1/4', placeholder: 'w-[13ch]' },
-] as const;
-const PLACEHOLDER_ROWS = [0, 1, 2];
+const ACTIVITY_SKELETON_ROWS = 3;
+
+const ACTIVITY_COLUMNS = {
+  time: { id: 'time', header: 'Time', width: 'w-64 shrink-0' },
+  action: { id: 'action', header: 'Action', width: 'flex-1 min-w-0' },
+  by: { id: 'by', header: 'By', width: 'w-56 shrink-0' },
+} satisfies Record<string, TableSkeletonColumn>;
+
+type Cell = { row: Row<ActivityRow> };
+
+const COLUMNS: ColumnDef<ActivityRow>[] = [
+  {
+    id: ACTIVITY_COLUMNS.time.id,
+    header: ACTIVITY_COLUMNS.time.header,
+    cell: ({ row }: Cell) => <DataTable.Cell text={row.original.time ?? ''} />,
+    enableSorting: false,
+    size: 260,
+    meta: liveColumnMeta(ACTIVITY_COLUMNS.time),
+  },
+  {
+    id: ACTIVITY_COLUMNS.action.id,
+    header: ACTIVITY_COLUMNS.action.header,
+    cell: ({ row }: Cell) => <DataTable.Cell text={row.original.action ?? ''} secondary={row.original.device} />,
+    enableSorting: false,
+    size: 440,
+    meta: liveColumnMeta(ACTIVITY_COLUMNS.action, { gridSecondLine: true }),
+  },
+  {
+    id: ACTIVITY_COLUMNS.by.id,
+    header: ACTIVITY_COLUMNS.by.header,
+    cell: ({ row }: Cell) => <DataTable.Cell text={row.original.actor ?? ''} />,
+    enableSorting: false,
+    size: 220,
+    meta: liveColumnMeta(ACTIVITY_COLUMNS.by),
+  },
+];
+
+/** Under 720px of content the three columns leave Action no width: one column carries the row, its details below. */
+const NARROW_COLUMNS: ColumnDef<ActivityRow>[] = [
+  {
+    id: ACTIVITY_COLUMNS.action.id,
+    header: ACTIVITY_COLUMNS.action.header,
+    cell: ({ row }: Cell) => (
+      <DataTable.Cell
+        text={row.original.action ?? ''}
+        secondary={[row.original.device, row.original.time, row.original.actor].filter(Boolean).join(' · ')}
+      />
+    ),
+    enableSorting: false,
+    meta: liveColumnMeta(ACTIVITY_COLUMNS.action, { gridSecondLine: true }),
+  },
+];
+
+const useActivityColumns = () => (useContentMdUp() === false ? NARROW_COLUMNS : COLUMNS);
+
+const getRowId = (row: ActivityRow) => row.id;
 
 async function readActivity(groupId: string, after: string | null, signal: AbortSignal) {
   const cursorQuery = after ? `?${new URLSearchParams({ after })}` : '';
@@ -55,50 +126,60 @@ async function readActivity(groupId: string, after: string | null, signal: Abort
   return activityPage;
 }
 
-function ActivityTable({ events }: { events?: IncidentActivityEvent[] }) {
-  const uniqueEvents = new Map<string, IncidentActivityEvent>();
-  for (const event of events ?? []) {
-    if (!uniqueEvents.has(event.eventId)) uniqueEvents.set(event.eventId, event);
+/** Pages can overlap while Pinot indexes new events: the first copy of an event wins. */
+function toActivityRows(events: IncidentActivityEvent[]): ActivityRow[] {
+  const rows = new Map<string, ActivityRow>();
+  for (const { eventId, occurredAt, actionLabel, actorName, deviceName } of events) {
+    if (rows.has(eventId)) continue;
+    rows.set(eventId, {
+      id: eventId,
+      time: `${formatUtcDateTimeWithSeconds(occurredAt)} UTC`,
+      action: actionLabel,
+      device: deviceName ?? undefined,
+      actor: actorName,
+    });
   }
+  return [...rows.values()];
+}
 
+function ActivityTableLoading() {
+  const tableGrid = useTableGrid('incident-activity');
+  const columns = useActivityColumns();
   return (
-    <div className="overflow-x-auto rounded-lg border border-ods-border">
-      <table aria-label="What Was Done" className="w-full text-left text-h5">
-        <thead className="bg-ods-card text-ods-text-secondary">
-          <tr>
-            {ACTIVITY_COLUMNS.map(({ heading, width }) => (
-              <th key={heading} scope="col" className={`${width} ${CELL_SPACING} font-medium`}>
-                {heading}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="text-ods-text-primary">
-          {events === undefined
-            ? PLACEHOLDER_ROWS.map(row => (
-                <tr key={row} className={ACTIVITY_ROW}>
-                  {ACTIVITY_COLUMNS.map(({ heading, placeholder }) => (
-                    <td key={heading} className={CELL_SPACING}>
-                      <TextLineSkeleton type="h5" className={`${placeholder} max-w-full`} />
-                    </td>
-                  ))}
-                </tr>
-              ))
-            : [...uniqueEvents.values()].map(({ eventId, occurredAt, actionLabel, actorName, deviceName }) => (
-                <tr key={eventId} className={ACTIVITY_ROW}>
-                  <td className={`whitespace-nowrap ${CELL_SPACING}`}>
-                    <time dateTime={occurredAt}>{formatUtcDateTimeWithSeconds(occurredAt)} UTC</time>
-                  </td>
-                  <td className={CELL_SPACING}>
-                    {actionLabel}
-                    {deviceName && <span className="block text-ods-text-secondary">{deviceName}</span>}
-                  </td>
-                  <td className={CELL_SPACING}>{actorName}</td>
-                </tr>
-              ))}
-        </tbody>
-      </table>
-    </div>
+    <LiveTable
+      {...tableGrid}
+      columns={columns}
+      skeletonRows={ACTIVITY_SKELETON_ROWS}
+      stickyHeader={false}
+      showRowCount={false}
+    />
+  );
+}
+
+interface ActivityTableProps {
+  rows: ActivityRow[];
+  footer: Omit<DataTableInfiniteFooterProps, 'skeletonRows'>;
+}
+
+function ActivityTable(props: ActivityTableProps) {
+  const columns = useActivityColumns();
+  // A row redraws only when its data changes, never for new columns: a layout change mounts a new table.
+  return <ActivityTableWith key={columns === NARROW_COLUMNS ? 'narrow' : 'wide'} columns={columns} {...props} />;
+}
+
+function ActivityTableWith({ rows, footer, columns }: ActivityTableProps & { columns: ColumnDef<ActivityRow>[] }) {
+  const tableGrid = useTableGrid('incident-activity');
+  const table = useDataTable<ActivityRow>({ data: rows, columns, getRowId, enableSorting: false });
+  return (
+    <LiveTable
+      {...tableGrid}
+      table={table}
+      skeletonRows={ACTIVITY_SKELETON_ROWS}
+      stickyHeader={false}
+      showRowCount={false}
+      emptyState={oneLineEmptyState('No actions have been recorded for this incident.')}
+      footer={footer}
+    />
   );
 }
 
@@ -122,6 +203,8 @@ function IncidentActivityHistory({
     meta: sessionPollMeta,
   });
   const { refetch } = history;
+  // A manual memo on purpose: TanStack compares `data` by identity.
+  const rows = useMemo(() => toActivityRows(history.data?.pages.flatMap(page => page.events) ?? []), [history.data]);
 
   useEffect(() => {
     const shouldRefreshActivity = subscriptionOpen && refreshRequest != null && refreshRequest.groupId === groupId;
@@ -144,15 +227,15 @@ function IncidentActivityHistory({
   if (history.isPending) {
     return (
       <AnnouncedLoadingScope label={ACTIVITY_LOADING_LABEL}>
-        <ActivityTable />
+        <ActivityTableLoading />
       </AnnouncedLoadingScope>
     );
   }
 
-  const events = history.data?.pages.flatMap(page => page.events) ?? [];
+  const failed = history.isError && !history.isFetchNextPageError;
   return (
     <div className="flex flex-col gap-[var(--spacing-system-m)]">
-      {history.isError && !history.isFetchNextPageError && (
+      {failed && (
         <div className="flex items-center gap-[var(--spacing-system-m)]">
           <p role="alert" className="text-ods-text-primary">
             Could not load incident activity.
@@ -168,28 +251,21 @@ function IncidentActivityHistory({
           </Button>
         </div>
       )}
-      {events.length > 0 && <ActivityTable events={events} />}
-      {events.length === 0 && !history.isError && (
-        <p className="text-ods-text-secondary">No actions have been recorded for this incident.</p>
+      {!(failed && rows.length === 0) && (
+        <ActivityTable
+          rows={rows}
+          footer={{
+            // A next page started during a refresh refetch would cancel it, and the event the refresh waits for with it.
+            hasNextPage: history.hasNextPage && !history.isRefetching,
+            isFetchingNextPage: history.isFetchingNextPage,
+            onLoadMore: () => void history.fetchNextPage(),
+          }}
+        />
       )}
-      {history.hasNextPage && (
-        <div className="flex items-center gap-[var(--spacing-system-m)]">
-          {history.isFetchNextPageError && (
-            <p role="alert" className="text-ods-text-primary">
-              Could not load more incident activity.
-            </p>
-          )}
-          <Button
-            type="button"
-            variant="outline"
-            size="small"
-            disabled={history.isFetching}
-            loading={history.isFetchingNextPage}
-            onClick={() => void history.fetchNextPage()}
-          >
-            {history.isFetchNextPageError ? 'Retry loading more' : 'Load more'}
-          </Button>
-        </div>
+      {history.isFetchNextPageError && (
+        <p role="alert" className="text-ods-text-primary">
+          Could not load more incident activity.
+        </p>
       )}
     </div>
   );
@@ -201,7 +277,7 @@ interface IncidentActivityProps {
 }
 
 function IncidentActivityReader(props: IncidentActivityProps) {
-  if (useLoadingScope()) return <ActivityTable />;
+  if (useLoadingScope()) return <ActivityTableLoading />;
   return <IncidentActivityLive {...props} />;
 }
 

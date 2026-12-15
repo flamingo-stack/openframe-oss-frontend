@@ -1,4 +1,5 @@
 import type { PageActionButton } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import type React from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import type ReactRelay from 'react-relay';
@@ -40,6 +41,36 @@ vi.mock('react-relay', async importOriginal => {
   };
 });
 
+const navigation = vi.hoisted(() => {
+  const listeners = new Set<() => void>();
+  const state = { search: '' };
+  return {
+    state,
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    /** The URL's query string changes (a link, the back button). */
+    go: (search: string) => {
+      state.search = search;
+      for (const listener of listeners) listener();
+    },
+    replace: vi.fn((url: string) => {
+      state.search = url.split('?')[1] ?? '';
+      for (const listener of listeners) listener();
+    }),
+  };
+});
+
+vi.mock('next/navigation', async () => {
+  const { useSyncExternalStore } = await vi.importActual<typeof React>('react');
+  return {
+    usePathname: () => '/incidents/details',
+    useRouter: () => ({ replace: navigation.replace }),
+    useSearchParams: () =>
+      new URLSearchParams(useSyncExternalStore(navigation.subscribe, () => navigation.state.search)),
+  };
+});
 vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => undefined }));
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => true }));
 const mingo = vi.hoisted(() => ({
@@ -107,12 +138,15 @@ type SummaryState = {
   summary: typeof SUMMARY | null;
 };
 
+/** The incident is outside any group: it has no What Was Done. */
+let groupless: boolean;
+
 function incidentResponse(id: string) {
   return {
     data: {
       insight: {
         id,
-        insightGroupId: GROUP_ID,
+        insightGroupId: groupless ? null : GROUP_ID,
         insightId: FINDING_ID,
         title: 'Slow startup',
         type: 'IT',
@@ -188,6 +222,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.clearAllMocks();
   requestCount = 0;
+  groupless = false;
   holdRefresh = false;
   cancelledRefresh = false;
   sendHeldRefresh = undefined;
@@ -251,6 +286,7 @@ afterEach(() => {
   container.remove();
   resetSessionHealth();
   useFeatureFlagsStore.getState().reset();
+  navigation.state.search = '';
   vi.useRealTimers();
 });
 
@@ -280,6 +316,7 @@ describe('Mingo summary in Incident Details', () => {
 
   it('shows no tabs and no What Was Done while the insurance flag is off', async () => {
     useFeatureFlagsStore.getState().setFlags([{ name: INCIDENT_INSURANCE_PDF_FLAG, enabled: false }]);
+    navigation.state.search = 'tab=what-was-done';
     await openIncident({ status: 'READY', summary: SUMMARY });
 
     expect(container.querySelector('[role="tablist"]')).toBeNull();
@@ -330,18 +367,54 @@ describe('Mingo summary in Incident Details', () => {
     ]);
   });
 
-  it('opens the next incident on Overview after What Was Done was selected', async () => {
+  it('opens the tab the URL names and writes the chosen tab back, keeping the other params', async () => {
     useFeatureFlagsStore.getState().setFlags([{ name: INCIDENT_INSURANCE_PDF_FLAG, enabled: true }]);
+    navigation.state.search = `id=${INCIDENT_ID}&mingoDialog=d-1&tab=what-was-done`;
     await openIncident({ status: 'READY', summary: SUMMARY });
-    const activityTab = container.querySelectorAll<HTMLButtonElement>('[role="tab"]')[1];
-    await act(async () => activityTab.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })));
+
+    const [overviewTab, activityTab] = [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    expect(activityTab.getAttribute('aria-selected')).toBe('true');
     expect(container.textContent).toContain('Recorded response');
 
-    await openIncident({ status: 'READY', summary: SUMMARY }, OTHER_INCIDENT_ID);
+    await act(async () => overviewTab.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })));
 
-    const [overviewTab] = [...container.querySelectorAll('[role="tab"]')];
+    expect(navigation.replace).toHaveBeenLastCalledWith(
+      `/incidents/details?id=${encodeURIComponent(INCIDENT_ID)}&mingoDialog=d-1&tab=overview`,
+      { scroll: false },
+    );
     expect(overviewTab.getAttribute('aria-selected')).toBe('true');
     expect(container.textContent).not.toContain('Recorded response');
+  });
+
+  it('opens on Overview for an unknown tab and for a link that names none', async () => {
+    useFeatureFlagsStore.getState().setFlags([{ name: INCIDENT_INSURANCE_PDF_FLAG, enabled: true }]);
+    navigation.state.search = 'tab=timeline';
+    await openIncident({ status: 'READY', summary: SUMMARY });
+    expect(container.querySelector('[role="tab"]')?.getAttribute('aria-selected')).toBe('true');
+
+    act(() => navigation.go('tab=what-was-done'));
+    expect(container.textContent).toContain('Recorded response');
+
+    act(() => navigation.go(`id=${OTHER_INCIDENT_ID}`));
+    await openIncident({ status: 'READY', summary: SUMMARY }, OTHER_INCIDENT_ID);
+    expect(container.querySelector('[role="tab"]')?.getAttribute('aria-selected')).toBe('true');
+    expect(container.textContent).not.toContain('Recorded response');
+  });
+
+  it('falls back to Overview when the URL names What Was Done for an incident outside a group', async () => {
+    useFeatureFlagsStore.getState().setFlags([{ name: INCIDENT_INSURANCE_PDF_FLAG, enabled: true }]);
+    groupless = true;
+    navigation.state.search = `id=${INCIDENT_ID}&tab=what-was-done`;
+    await openIncident({ status: 'READY', summary: SUMMARY });
+
+    expect(navigation.replace).toHaveBeenLastCalledWith(
+      `/incidents/details?id=${encodeURIComponent(INCIDENT_ID)}&tab=overview`,
+      { scroll: false },
+    );
+    expect(container.querySelector('[role="tablist"]')).toBeNull();
+    expect(container.querySelector('[role="tabpanel"][data-state="active"]')?.textContent).toContain(
+      SUMMARY.riskIfNotDone,
+    );
   });
 
   it('removes overdue guidance from an already open summary after acknowledgement succeeds', async () => {

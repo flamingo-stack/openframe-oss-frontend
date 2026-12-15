@@ -9,31 +9,47 @@ import {
   TabsTrigger,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { type ReactNode, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { type ReactNode, useEffect } from 'react';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { INCIDENT_INSURANCE_PDF_FLAG } from '@/lib/feature-flags';
+import { type IncidentDetailTab, TAB_IDS } from '@/lib/routes';
 import { useIncident } from '../hooks/use-incident';
 import { type ActivityRefreshRequest, IncidentActivity } from './incident-activity';
 
-const OVERVIEW_TAB = 'overview';
-const ACTIVITY_TAB = 'what-was-done';
+const [OVERVIEW_TAB, ACTIVITY_TAB] = TAB_IDS.incidentDetails;
 
-function IncidentDetailsRail({ incidentId }: { incidentId: string }) {
+function isIncidentDetailTab(value: string | null): value is IncidentDetailTab {
+  return TAB_IDS.incidentDetails.some(tab => tab === value);
+}
+
+interface IncidentDetailsRailProps {
+  incidentId: string;
+  tab: IncidentDetailTab;
+  onTabChange: (tab: IncidentDetailTab) => void;
+}
+
+function IncidentDetailsRail(props: IncidentDetailsRailProps) {
   return (
     <LoadingSuspense className="contents" status={false}>
-      <IncidentDetailsRailReader incidentId={incidentId} />
+      <IncidentDetailsRailReader {...props} />
     </LoadingSuspense>
   );
 }
 
-function IncidentDetailsRailReader({ incidentId }: { incidentId: string }) {
+function IncidentDetailsRailReader(props: IncidentDetailsRailProps) {
   if (useLoadingScope()) return <IncidentDetailsTabList />;
-  return <IncidentDetailsRailLive incidentId={incidentId} />;
+  return <IncidentDetailsRailLive {...props} />;
 }
 
-function IncidentDetailsRailLive({ incidentId }: { incidentId: string }) {
+function IncidentDetailsRailLive({ incidentId, tab, onTabChange }: IncidentDetailsRailProps) {
   const { insightGroupId } = useIncident(incidentId);
-  if (!insightGroupId) return null;
+  // An incident outside a group has no What Was Done: a URL naming it (edited, or another incident's) falls back.
+  const groupless = !insightGroupId;
+  useEffect(() => {
+    if (groupless && tab !== OVERVIEW_TAB) onTabChange(OVERVIEW_TAB);
+  }, [groupless, onTabChange, tab]);
+  if (groupless) return null;
   return <IncidentDetailsTabList />;
 }
 
@@ -59,18 +75,29 @@ interface IncidentDetailsTabsProps {
 export function IncidentDetailsTabs({ incidentId, refreshRequest, children }: IncidentDetailsTabsProps) {
   // What Was Done reads saas-api's /activity, which ships with the insurance report under the same flag.
   const activityGate = useFeatureFlagGate(INCIDENT_INSURANCE_PDF_FLAG);
-  const [selected, setSelected] = useState({ incidentId, tab: OVERVIEW_TAB });
-  const tab = activityGate === 'on' && selected.incidentId === incidentId ? selected.tab : OVERVIEW_TAB;
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const requested = searchParams.get('tab');
+  const tab = activityGate === 'on' && isIncidentDetailTab(requested) ? requested : OVERVIEW_TAB;
+
+  // Rebased on the live query string: an overlay param (`mingoDialog`) may ride this page.
+  const selectTab = (value: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('tab', value);
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  };
+
   return (
     <Tabs
       key={incidentId}
       value={tab}
-      onValueChange={value => setSelected({ incidentId, tab: value })}
+      onValueChange={selectTab}
       className="flex flex-col gap-[var(--spacing-system-l)]"
     >
       {activityGate !== 'off' && (
         <LoadingWhen loading={activityGate === 'loading'}>
-          <IncidentDetailsRail incidentId={incidentId} />
+          <IncidentDetailsRail incidentId={incidentId} tab={tab} onTabChange={selectTab} />
         </LoadingWhen>
       )}
       <TabsContent
