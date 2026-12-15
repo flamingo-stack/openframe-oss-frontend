@@ -6,7 +6,6 @@
 interface ApiRequestOptions extends Omit<RequestInit, 'headers'> {
   headers?: Record<string, string>;
   skipAuth?: boolean;
-  responseType?: 'blob';
   /**
    * Issue the request without waiting for either bootstrap latch — the session
    * one (`session-ready.ts`) or the subscription one (`subscription-gate.ts`).
@@ -176,9 +175,22 @@ class ApiClient {
     options: ApiRequestOptions = {},
     isRetry: boolean = false,
   ): Promise<ApiResponse<T>> {
+    return this.send<T>(path, options, isRetry, false);
+  }
+
+  /** A request answered with bytes (a PDF): `data` is the body as a Blob, with the response's headers. */
+  requestBlob(path: string, options: ApiRequestOptions): Promise<ApiResponse<Blob>> {
+    return this.send<Blob>(path, options, false, true);
+  }
+
+  private async send<T>(
+    path: string,
+    options: ApiRequestOptions,
+    isRetry: boolean,
+    readBlob: boolean,
+  ): Promise<ApiResponse<T>> {
     const {
       skipAuth = false,
-      responseType,
       skipSessionGate = false,
       timeoutMs = REQUEST_TIMEOUT_MS,
       headers = {},
@@ -287,7 +299,7 @@ class ApiClient {
         const outcome = await refreshTokens(sentAtEpoch);
 
         if (outcome === 'refreshed') {
-          return this.request<T>(path, options, true);
+          return this.send<T>(path, options, true, readBlob);
         }
 
         // A refresh that failed for a reason unrelated to the credential (5xx,
@@ -317,7 +329,7 @@ class ApiClient {
         markSessionPaused('rejected');
       }
 
-      const shouldReadBlob = response.ok && responseType === 'blob';
+      const shouldReadBlob = response.ok && readBlob;
       if (shouldReadBlob) {
         return {
           data: (await response.blob()) as T,
@@ -332,8 +344,7 @@ class ApiClient {
       const contentType = response.headers.get('content-type');
 
       const shouldParseJson =
-        contentType?.includes('application/json') === true ||
-        (responseType === 'blob' && contentType?.includes('+json') === true);
+        contentType?.includes('application/json') === true || (readBlob && contentType?.includes('+json') === true);
       if (shouldParseJson) {
         try {
           data = await response.json();
@@ -380,10 +391,6 @@ class ApiClient {
     } finally {
       if (timeoutTimer) clearTimeout(timeoutTimer);
     }
-  }
-
-  requestBlob(path: string, options: ApiRequestOptions): Promise<ApiResponse<Blob>> {
-    return this.request<Blob>(path, { ...options, responseType: 'blob' });
   }
 
   /**

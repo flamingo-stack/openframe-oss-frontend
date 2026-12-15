@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { INCIDENT_INSURANCE_PDF_FLAG } from '@/lib/feature-flags';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
-import { useInsuranceReportMenu } from './incident-insurance-report-dialog';
+import { useInsuranceReportMenu } from '../hooks/use-insurance-report-menu';
 
 const requestBlob = vi.hoisted(() => vi.fn());
 const toast = vi.hoisted(() => vi.fn());
@@ -19,7 +19,16 @@ const RELOAD_LABEL = 'Reload preview';
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({ useToast: () => ({ toast }) }));
 vi.mock('@/lib/api-client', () => ({ apiClient: { requestBlob } }));
 vi.mock('@/lib/platform', () => ({ isMobileShell: () => false }));
-vi.mock('./incident-report-preview', () => ({ IncidentReportPreview: () => null }));
+// Records what each preview instance was first drawn with: a PDF must never land in one that was showing another.
+vi.mock('./incident-report-preview', async () => {
+  const { useState } = await vi.importActual<{ useState: <S>(initial: () => S) => [S, unknown] }>('react');
+  return {
+    IncidentReportPreview: ({ blob }: { blob?: Blob }) => {
+      const [mountedWith] = useState(() => (blob ? 'pdf' : 'loading'));
+      return <div data-preview={blob ? 'pdf' : 'loading'} data-mounted-with={mountedWith} />;
+    },
+  };
+});
 vi.mock('@/app/components/shared/simple-modal', () => ({
   SimpleModal: ({ children, footer }: { children: ReactNode; footer: ReactNode }) => (
     <>
@@ -58,6 +67,11 @@ let container: HTMLDivElement;
 let queryClient: QueryClient;
 const onDownloaded = vi.fn();
 const createObjectURL = vi.fn();
+
+const previews = () =>
+  [...container.querySelectorAll('[data-preview]')].map(
+    item => `${item.getAttribute('data-preview')} (mounted ${item.getAttribute('data-mounted-with')})`,
+  );
 
 function reportButton(label: string) {
   return [...container.querySelectorAll('button')].find(button => button.textContent?.trim() === label);
@@ -156,11 +170,23 @@ describe('incident insurance report flag', () => {
 });
 
 describe('incident insurance report snapshot', () => {
+  it('lets the preview draw its own loading form while the snapshot is read', async () => {
+    const snapshot = Promise.withResolvers<ReturnType<typeof reportResponse>>();
+    requestBlob.mockReturnValueOnce(snapshot.promise);
+    setReportFlag(true);
+    await clickReportButton(MENU_LABEL);
+
+    expect(previews()).toEqual(['loading (mounted loading)']);
+    await act(async () => snapshot.resolve(reportResponse()));
+    await vi.waitFor(() => expect(previews()).toEqual(['pdf (mounted pdf)']));
+  });
+
   it('lets the technician reload the preview when the snapshot has expired', async () => {
+    const replacement = Promise.withResolvers<ReturnType<typeof reportResponse>>();
     requestBlob
       .mockResolvedValueOnce(reportResponse())
       .mockResolvedValueOnce({ ok: false, status: 404 })
-      .mockResolvedValueOnce(reportResponse(REPLACEMENT_SNAPSHOT_ID));
+      .mockReturnValueOnce(replacement.promise);
 
     await openReportPreview();
     await clickReportButton(DOWNLOAD_LABEL);
@@ -170,7 +196,11 @@ describe('incident insurance report snapshot', () => {
 
     await clickReportButton(RELOAD_LABEL);
     expect(requestBlob).toHaveBeenLastCalledWith(REPORT_PATH, expect.objectContaining({ method: 'GET' }));
+    // The expired snapshot stays cached while the new one is read: a fresh preview waits instead of the old PDF.
+    await vi.waitFor(() => expect(previews()).toEqual(['loading (mounted loading)']));
+    await act(async () => replacement.resolve(reportResponse(REPLACEMENT_SNAPSHOT_ID)));
     await vi.waitFor(() => expect(reportButton(DOWNLOAD_LABEL)?.disabled).toBe(false));
+    expect(previews()).toEqual(['pdf (mounted pdf)']);
   });
 
   it('reports a snapshot mismatch without saving the PDF', async () => {

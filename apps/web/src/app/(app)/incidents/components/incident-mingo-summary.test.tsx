@@ -1,4 +1,4 @@
-import type { PageActionButton } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { type PageActionButton, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type React from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -116,7 +116,9 @@ vi.mock('./incident-assignee', () => ({ IncidentAssignee: () => <span>Unassigned
 vi.mock('./incident-check-row', () => ({ IncidentCheckRow: () => null }));
 vi.mock('./incident-notes', () => ({ IncidentNotes: () => null }));
 vi.mock('./incident-query-results', () => ({ IncidentQueryResults: () => null }));
-vi.mock('./incident-activity', () => ({ IncidentActivity: () => <span>Recorded response</span> }));
+vi.mock('./incident-activity', () => ({
+  IncidentActivity: () => <span>{useLoadingScope() ? 'Activity loading' : 'Recorded response'}</span>,
+}));
 vi.mock('./snooze-incident-modal', () => ({ SnoozeIncidentModal: () => null }));
 
 const INCIDENT_ID = 'SW5zaWdodDppLTE=';
@@ -365,6 +367,17 @@ describe('Mingo summary in Incident Details', () => {
       'Overview',
       'What Was Done',
     ]);
+  });
+
+  it('keeps a link to What Was Done on its tab, in its loading form, until the insurance flag is known', async () => {
+    navigation.state.search = `id=${INCIDENT_ID}&tab=what-was-done`;
+    await openIncident({ status: 'READY', summary: SUMMARY });
+
+    const activePanel = () => container.querySelector('[role="tabpanel"][data-state="active"]')?.textContent;
+    expect(activePanel()).toBe('Activity loading');
+
+    act(() => useFeatureFlagsStore.getState().setFlags([{ name: INCIDENT_INSURANCE_PDF_FLAG, enabled: true }]));
+    expect(activePanel()).toBe('Recorded response');
   });
 
   it('opens the tab the URL names and writes the chosen tab back, keeping the other params', async () => {

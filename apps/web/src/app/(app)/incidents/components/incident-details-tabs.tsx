@@ -79,7 +79,8 @@ export function IncidentDetailsTabs({ incidentId, refreshRequest, children }: In
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const requested = searchParams.get('tab');
-  const tab = activityGate === 'on' && isIncidentDetailTab(requested) ? requested : OVERVIEW_TAB;
+  // A link to What Was Done keeps its tab while the flag is unanswered: that tab draws its loading form meanwhile.
+  const tab = activityGate !== 'off' && isIncidentDetailTab(requested) ? requested : OVERVIEW_TAB;
 
   // Rebased on the live query string: an overlay param (`mingoDialog`) may ride this page.
   const selectTab = (value: string) => {
@@ -107,10 +108,12 @@ export function IncidentDetailsTabs({ incidentId, refreshRequest, children }: In
       >
         {children}
       </TabsContent>
-      {activityGate === 'on' && (
-        <TabsContent value={ACTIVITY_TAB} className="mt-0">
-          <IncidentActivity incidentId={incidentId} refreshRequest={refreshRequest} />
-        </TabsContent>
+      {activityGate !== 'off' && (
+        <LoadingWhen loading={activityGate === 'loading'}>
+          <TabsContent value={ACTIVITY_TAB} className="mt-0">
+            <IncidentActivity incidentId={incidentId} refreshRequest={refreshRequest} />
+          </TabsContent>
+        </LoadingWhen>
       )}
     </Tabs>
   );

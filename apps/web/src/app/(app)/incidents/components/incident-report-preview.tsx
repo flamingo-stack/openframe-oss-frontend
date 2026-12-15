@@ -7,7 +7,8 @@ import { useEffect, useRef, useState } from 'react';
 
 const PAGE_SCALE = 1.5;
 
-export function IncidentReportPreview({ blob }: { blob: Blob }) {
+/** The PDF's pages; with no `blob` yet, the same frame holding its loading form. */
+export function IncidentReportPreview({ blob }: { blob?: Blob }) {
   const [pdf, setPdf] = useState<PDFDocumentProxy>();
   const [pageNumber, setPageNumber] = useState(1);
   const [renderedPage, setRenderedPage] = useState(0);
@@ -15,10 +16,11 @@ export function IncidentReportPreview({ blob }: { blob: Blob }) {
   const canvas = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
+    if (!blob) return undefined;
     let closed = false;
     let loading: PDFDocumentLoadingTask | undefined;
-    async function open() {
-      const [pdfjs, data] = await Promise.all([import('pdfjs-dist/legacy/build/pdf.mjs'), blob.arrayBuffer()]);
+    async function open(file: Blob) {
+      const [pdfjs, data] = await Promise.all([import('pdfjs-dist/legacy/build/pdf.mjs'), file.arrayBuffer()]);
       if (closed) return;
       // The legacy build polyfills Map.prototype.getOrInsertComputed, which the modern one calls and the
       // desktop shell's system WebKit lacks on older macOS. Promise.withResolvers is still required (Safari 17.4+).
@@ -31,7 +33,7 @@ export function IncidentReportPreview({ blob }: { blob: Blob }) {
       if (!closed) setPdf(opened);
     }
 
-    void open().catch(() => {
+    void open(blob).catch(() => {
       if (!closed) setFailed(true);
     });
     return () => {
@@ -79,7 +81,11 @@ export function IncidentReportPreview({ blob }: { blob: Blob }) {
   return (
     <section aria-label="Insurance report PDF preview" aria-busy={loading}>
       <div className="flex h-[55vh] justify-center overflow-auto rounded-md border border-ods-border bg-ods-card">
-        {!pdf && <UnifiedSkeleton className="h-full w-full" />}
+        {!pdf && (
+          <div role="status" aria-label="Loading report preview" className="h-full w-full">
+            <UnifiedSkeleton className="h-full w-full" />
+          </div>
+        )}
         {pdf && (
           <canvas
             ref={canvas}

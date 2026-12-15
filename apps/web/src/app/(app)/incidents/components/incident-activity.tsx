@@ -27,6 +27,7 @@ import { apiClient } from '@/lib/api-client';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { sessionPollsAllowed } from '@/lib/session-poll';
 import { useIncident } from '../hooks/use-incident';
+import { incidentQueryKeys } from '../utils/query-keys';
 
 interface IncidentActivityEvent {
   eventId: string;
@@ -103,8 +104,6 @@ const COLUMNS: ColumnDef<ActivityRow>[] = [
 
 const getRowId = (row: ActivityRow) => row.id;
 
-const activityQueryKey = (groupId: string) => ['incident-activity', groupId];
-
 async function readActivity(groupId: string, after: string | null, signal: AbortSignal) {
   const cursorQuery = after ? `?${new URLSearchParams({ after })}` : '';
   const response = await apiClient.get<IncidentActivityPage>(
@@ -169,7 +168,7 @@ function IncidentActivityHistory({
     ...PAGED_LISTS.incidentActivity,
   });
   const history = useQueryPage({
-    queryKey: activityQueryKey(groupId),
+    queryKey: incidentQueryKeys.activity(groupId),
     pager,
     fetchPage: (page, signal) => readActivity(groupId, page.after, signal),
     pageInfo: page => ({ hasNextPage: page.nextCursor != null, endCursor: page.nextCursor }),
@@ -192,7 +191,7 @@ function IncidentActivityHistory({
       window.setTimeout(
         () => {
           if (sessionPollsAllowed()) {
-            void queryClient.refetchQueries({ queryKey: activityQueryKey(groupId), type: 'active' });
+            void queryClient.refetchQueries({ queryKey: incidentQueryKeys.activity(groupId), type: 'active' });
           }
         },
         Math.max(0, delay - elapsed),
