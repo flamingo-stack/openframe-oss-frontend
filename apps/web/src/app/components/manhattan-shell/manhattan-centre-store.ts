@@ -29,6 +29,19 @@ interface ManhattanCentreStore {
    */
   restoredDialogId: string | null;
   setRestoredDialogId: (id: string | null) => void;
+  /**
+   * The chat a reload is bringing back behind the pages, from the centre's first layout pass until its own answer
+   * settles it (`useChatBehindPage`): the column and the dock draw it as a chat on its way, not Start Work with Mingo's
+   * quick actions (CU-17tkuw6dfxm). Unlike `restoredDialogId` it outlives the selection.
+   */
+  restoringDialogId: string | null;
+  setRestoringDialogId: (id: string | null) => void;
+  /**
+   * The chat whose "not found" is the restore's to settle, silently: the session's runner does not toast it
+   * (`useDialogErrorToast`) and clears it once that chat's load has answered with an error.
+   */
+  quietNotFoundId: string | null;
+  setQuietNotFoundId: (id: string | null) => void;
   /** Below the two rails + 800px (`ManhattanSqueeze.compact`): one column, the sidebars as drawers. */
   compact: boolean;
   setCompact: (compact: boolean) => void;
@@ -64,6 +77,10 @@ export const useManhattanCentreStore = create<ManhattanCentreStore>()((set, get)
   },
   restoredDialogId: null,
   setRestoredDialogId: restoredDialogId => set({ restoredDialogId }),
+  restoringDialogId: null,
+  setRestoringDialogId: restoringDialogId => set({ restoringDialogId }),
+  quietNotFoundId: null,
+  setQuietNotFoundId: quietNotFoundId => set({ quietNotFoundId }),
   compact: false,
   setCompact: compact => set({ compact }),
   chatsDismiss: 0,

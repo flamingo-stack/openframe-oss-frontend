@@ -1405,6 +1405,69 @@ describe('MingoComposerDock', () => {
       expect(chips.onSend).toBeNull();
     });
 
+    // CU-17tkuw6dfxm: a reload bringing the tab's chat back beside the page: the column draws the chat on its way, and
+    // the chat draws no quick actions over its composer then, so its loading form draws none either.
+    describe('while a reload brings the chat back beside the page', () => {
+      // The tab's chat, as the reload finds it (`useChatBehindPage` selects it and settles the restore).
+      beforeEach(() => window.sessionStorage.setItem('of.mingo-chat-behind-page', 'd-1'));
+      afterEach(() => {
+        window.sessionStorage.clear();
+        useManhattanCentreStore.setState({ restoringDialogId: null, chatView: 'split' });
+      });
+      // The v2 centre is what reads the restore (two columns): the dock in its context.
+      function renderV2(pathname: string) {
+        nav.pathname = pathname;
+        nav.search = '';
+        act(() =>
+          root.render(
+            <ManhattanDockContext.Provider value>
+              <MingoComposerDock />
+            </ManhattanDockContext.Provider>,
+          ),
+        );
+      }
+
+      it('draws none while the chat module loads', () => {
+        chips.onSend = null;
+        panel.loaded = false;
+        useManhattanCentreStore.setState({
+          restoringDialogId: 'd-1',
+          compact: false,
+          shownMode: null,
+          chatView: 'split',
+        });
+        renderV2('/devices/');
+        expect(container.textContent).toContain('locked composer');
+        expect(chips.onSend).toBeNull();
+      });
+
+      it('draws none before the session is up', () => {
+        chips.onSend = null;
+        setSurface({ enabled: false });
+        useManhattanCentreStore.setState({
+          restoringDialogId: 'd-1',
+          compact: false,
+          shownMode: null,
+          chatView: 'split',
+        });
+        renderV2('/devices/');
+        expect(chips.onSend).toBeNull();
+      });
+
+      it('draws them under the page when the chat column was closed: the chat waits behind it', () => {
+        chips.onSend = null;
+        panel.loaded = false;
+        useManhattanCentreStore.setState({
+          restoringDialogId: 'd-1',
+          compact: false,
+          shownMode: null,
+          chatView: 'hidden',
+        });
+        renderV2('/devices/');
+        expect(chips.onSend).not.toBeNull();
+      });
+    });
+
     // CU-17tkuw6d6en: with the model picker on, the live model row is its 24px trigger, taller than the bar.
     describe("the model row's height", () => {
       const modelRow = () => container.querySelector('[data-testid="mingo-dock-loading-model-row"]');

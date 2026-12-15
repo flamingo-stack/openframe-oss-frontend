@@ -13,9 +13,10 @@
  * saved. `window.open(blobUrl)` returns null for the same reason. Saving a file
  * fetched from a URL therefore goes through `downloadFileToDevice`, which takes
  * the native route when there is one and falls back to that idiom otherwise.
- * Call sites that save a locally-generated blob (CSV export, the installer
- * script, the MeshCentral file manager) are still on the broken idiom and would
- * need a native method that accepts bytes — see openframe-mobile's CLAUDE.md.
+ * Saving a blob already in memory has no native route yet: `saveBlobToDevice`
+ * and the call sites still inlining the idiom (CSV export, the installer
+ * script, the MeshCentral file manager) stay a no-op on mobile until the shells
+ * get a method that accepts bytes — see openframe-mobile's CLAUDE.md.
  *
  * UPLOADING. Attachment upload URLs are presigned GCS URLs, and the shell's page
  * origin is `capacitor://localhost` (iOS) / `https://localhost` (Android), which
@@ -75,15 +76,24 @@ export async function downloadFileToDevice(url: string, fileName: string): Promi
 
   const response = await fetch(url);
   if (!response.ok) throw new Error('Failed to fetch file');
-  const objectUrl = URL.createObjectURL(await response.blob());
+  saveBlobToDevice(await response.blob(), fileName);
+  return 'browser';
+}
+
+/**
+ * Save a blob through the browser download. A silent no-op in the mobile shells
+ * (see the header), so callers there hide the action. The object URL outlives the
+ * click by a second: revoking it at once can cancel the download before it starts.
+ */
+export function saveBlobToDevice(blob: Blob, fileName: string): void {
+  const objectUrl = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = objectUrl;
   link.download = fileName;
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(objectUrl);
-  return 'browser';
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
 }
 
 /**
