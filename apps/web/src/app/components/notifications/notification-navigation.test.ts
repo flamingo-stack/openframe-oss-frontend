@@ -40,7 +40,7 @@ describe('resolvePushNotificationAction', () => {
 
   it('routes a ticket-linked approval request to its ticket', () => {
     const data = { type: 'TICKET_APPROVAL_REQUEST', ticketId: 't-1', dialogId: 'd-1', approvalRequestId: 'a-1' };
-    expect(pushRoute(data)).toBe('/tickets/dialog?id=t-1');
+    expect(pushRoute(data)).toBe('/tickets/dialog?id=t-1&tab=chat');
   });
 
   it('URL-encodes ids rather than pasting them into the path', () => {
@@ -174,7 +174,7 @@ describe('mingo dialog deep links', () => {
   it('routes a dialog-only approval request to the dialog, and a ticket-linked one to its ticket', () => {
     expect(pushRoute({ type: 'MINGO_APPROVAL_REQUEST', dialogId: 'd-1' })).toBe('/mingo/chat?id=d-1');
     expect(pushRoute({ type: 'TICKET_APPROVAL_REQUEST', dialogId: 'd-1', ticketId: 't-1' })).toBe(
-      '/tickets/dialog?id=t-1',
+      '/tickets/dialog?id=t-1&tab=chat',
     );
   });
 
@@ -206,7 +206,7 @@ describe('the type + attributes contract', () => {
   it('routes both halves of the approval split by ticket linkage', () => {
     expect(
       resolveNotificationAction(notification({ notificationType: 'TICKET_APPROVAL_REQUEST', ticketId: 't-3' }))?.route,
-    ).toBe('/tickets/dialog?id=t-3');
+    ).toBe('/tickets/dialog?id=t-3&tab=chat');
     expect(
       resolveNotificationAction(notification({ notificationType: 'MINGO_APPROVAL_REQUEST', dialogId: 'd-1' }))
         ?.mingoDialogId,

@@ -1,19 +1,14 @@
 import type { OSPlatformId } from '@flamingo-stack/openframe-frontend-core/utils';
-import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import type { TagEntry } from '@/app/components/shared/tags';
 import type { AgentInstallRequest } from '@/lib/native-shell';
 import { isAppShell } from '@/lib/platform';
 import { runtimeEnv } from '@/lib/runtime-config';
 import { selectUser, useAuthStore } from '@/stores';
 import type { RemoteAccessMode } from '../types/remote-access';
-import {
-  assetsDownloadBase,
-  buildInstallCommand,
-  buildRegisterCommand,
-  buildRemoteAccessModeArgs,
-  newDownloadMachineId,
-} from '../utils/device-command-utils';
+import { buildInstallCommand, buildRegisterCommand, buildRemoteAccessModeArgs } from '../utils/device-command-utils';
 import { useAgentLogKey } from './use-agent-log-key';
+import { useClientDownload } from './use-client-download';
 import { useRegistrationSecret } from './use-registration-secret';
 
 /**
@@ -112,25 +107,6 @@ function getServerSnapshot(): string {
   return 'localhost';
 }
 
-/** Same deal for the download base — its local-dev fallback reads `window`. */
-function getServerDownloadBaseSnapshot(): string {
-  return '';
-}
-
-/**
- * Whether this render is on the hydrated client. The machine id below is
- * random, so the prerender and the client cannot agree on it; the header
- * value is held back until hydration the same way the two snapshots above
- * hold back their `window`-dependent answers.
- */
-function getClientHydratedSnapshot(): boolean {
-  return true;
-}
-
-function getServerHydratedSnapshot(): boolean {
-  return false;
-}
-
 export function useInstallCommand({
   organizationId,
   platform,
@@ -156,16 +132,9 @@ export function useInstallCommand({
   // with. The server's answer carries through hydration and is corrected right
   // after, which is also what makes the shell branch above safe to take.
   const serverUrl = useSyncExternalStore(subscribe, currentServerUrl, getServerSnapshot);
-  const downloadBaseUrl = useSyncExternalStore(subscribe, assetsDownloadBase, getServerDownloadBaseSnapshot);
-  const hydrated = useSyncExternalStore(subscribe, getClientHydratedSnapshot, getServerHydratedSnapshot);
-
-  // Value of the download's `x-machine-id` header: random,
-  // fresh per visit, and rotated by the page after every copy so two devices
-  // enrolled from one open tab do not download under the same id. State
-  // rather than a value computed in render: a random id must survive
-  // re-renders unchanged until the page asks for a new one.
-  const [machineId, setMachineId] = useState(newDownloadMachineId);
-  const rotateMachineId = useCallback(() => setMachineId(newDownloadMachineId()), []);
+  // The download base and the `x-machine-id` value ('' until hydration); the page
+  // rotates the id after every copy (see useClientDownload).
+  const { downloadBaseUrl, machineId, rotateMachineId } = useClientDownload();
 
   const additionalArgs = useMemo(
     () => [...buildTagArgs(tags, platform), ...buildRemoteAccessModeArgs(remoteAccessMode)],
@@ -181,22 +150,11 @@ export function useInstallCommand({
         logKey,
         orgId: organizationId,
         downloadBaseUrl,
-        machineId: hydrated ? machineId : '',
+        machineId,
         userId,
         additionalArgs,
       }),
-    [
-      initialKey,
-      logKey,
-      additionalArgs,
-      platform,
-      organizationId,
-      serverUrl,
-      downloadBaseUrl,
-      hydrated,
-      machineId,
-      userId,
-    ],
+    [initialKey, logKey, additionalArgs, platform, organizationId, serverUrl, downloadBaseUrl, machineId, userId],
   );
 
   // Step 2 of the package-manager install flow (step 1 installs the binary, so

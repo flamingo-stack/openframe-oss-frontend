@@ -1,5 +1,7 @@
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 
+export const INCIDENT_INSURANCE_PDF_FLAG = 'incident-insurance-pdf';
+
 /**
  * Server-known flag names. Must be passed to `feFeatureFlags(names: ...)`;
  * the backend only returns flags that are explicitly requested.
@@ -52,6 +54,10 @@ export const FEATURE_FLAG_NAMES = [
   'remote-session-watch',
   // The Incidents module (`/incidents`) over saas-api's `insights` API.
   'insights',
+  // Incident Details: the Cyber Insurance report (⋯ menu) and the What Was Done
+  // tab. Both read saas-api endpoints that ship with saas-tenant #5037 (audit
+  // action from oss-lib #3472); the backend reads the same key.
+  INCIDENT_INSURANCE_PDF_FLAG,
   'insight-check-settings',
   'windows-mdm-profiles',
   // Cloud Tenant Management (`/cloud-tenant-management/*`, the sidebar's
@@ -179,6 +185,14 @@ export const FEATURE_FLAG_NAMES = [
   // Settings card and every `/settings/email-to-ticket` route 404s. Turn it on only where that backend flag is on: the
   // frontend would otherwise ask for a schema that is not there.
   'email-to-ticket',
+  // Client identity, phase 1 (CU-17tkuw6e7up, CONTRACT.md 0.12 §7): the Users page, a customer's Users tab and the
+  // user page read profiles (`profiles`, `profileFilters`, `profile`, `leftOutAccounts`) in place of `directoryUsers`.
+  // The dashboard flag only: the backend serves those operations under its own flag (`client-identity` until
+  // openframe-saas-tenant #5023, `openframe.features.client-identity.enabled` after it), so turn this on only where the
+  // backend's is on. Needs Tenant Management Phase 2 too (`useClientIdentityGate`). Off = the Users pages of Tenant
+  // Management, and no identity operation is sent. On for the feature environment of saas-tenant #5017; absent
+  // elsewhere, which reads as off.
+  'client-identity',
 ] as const;
 
 export type FeatureFlagName = (typeof FEATURE_FLAG_NAMES)[number];

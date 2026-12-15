@@ -18,6 +18,11 @@ export function formatDurationMs(ms: number): string {
   return hours > 0 ? `${hours}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
+/** A screen's size in pixels, `{ width: 1280, height: 720 }` -> "1280 × 720"; nothing for an unknown size. */
+export function formatResolution(size: { width: number; height: number } | null | undefined): string | undefined {
+  return size ? `${size.width} × ${size.height}` : undefined;
+}
+
 /** 2_454_931 -> "2.3 MB". */
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;

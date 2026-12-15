@@ -17,6 +17,7 @@ export { type InfiniteScroll, NO_ITEMS, NO_NEXT_PAGE, noop } from './no-next-pag
 export { type NoteItem, NotesSection } from './notes-section';
 export { type OnboardingGuideSource, onboardingGuideButton } from './onboarding-guide-button';
 export { OrgAvatar } from './org-avatar';
+export { PageLoadFailure, type PageLoadFailureProps } from './page-load-failure';
 export { PolicyValueCard, type PolicyValueCardProps } from './policy-value-card';
 export { QueryIsland } from './query-island';
 export { formatQueryInterval, QueriesTable, type QueriesTableProps } from './queries-table/queries-table';

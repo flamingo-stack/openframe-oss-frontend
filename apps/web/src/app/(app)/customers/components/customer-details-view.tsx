@@ -21,6 +21,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
 import { useTenantManagementV2Gate } from '@/app/(app)/cloud-tenant-management/components/shared/use-tenant-management-gate';
 import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remote-access-approval-gate';
+import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
@@ -53,6 +54,12 @@ const DETAIL_TO_EDIT_TAB: Partial<Record<CustomerDetailTab, CustomerEditTab>> = 
   [CUSTOMER_GUARDRAILS_TAB_ID]: 'guardrails',
   [CUSTOMER_DEVICE_GUARDRAILS_TAB_ID]: 'device-guardrails',
 };
+
+/**
+ * The failed state's frame: the padding the page's content has at every width (the page splits it between its frame
+ * from `content-md` and its content below, around its card header; the failed state has no card).
+ */
+const FAILED_PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
 
 export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
   const router = useRouter();
@@ -122,7 +129,8 @@ export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
 
   const isArchived = organization?.status === 'ARCHIVED';
 
-  const handleBack = useSafeBack(isArchived ? routes.customers.list({ tab: 'archived' }) : routes.customers.list());
+  const customersList = isArchived ? routes.customers.list({ tab: 'archived' }) : routes.customers.list();
+  const handleBack = useSafeBack(customersList);
 
   const handleArchiveClick = useCallback(async () => {
     if (!organization) return;
@@ -218,12 +226,21 @@ export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
   // the id has it from the URL, so its read starts at once.
   const loading = useLoadingScope() || isLoading;
 
+  // A customer that could not be read: the error under the page's title, so the header keeps its section and crumb.
   if (!loading && error) {
-    return <LoadError message={`Error loading customer: ${error}`} />;
+    return (
+      <PageLoadFailure title="Customer" listHref={customersList} className={FAILED_PAGE_CLASS}>
+        <LoadError message={`Error loading customer: ${error}`} />
+      </PageLoadFailure>
+    );
   }
 
   if (!loading && !organization) {
-    return <NotFoundError message="Customer not found" />;
+    return (
+      <PageLoadFailure title="Customer" listHref={customersList} className={FAILED_PAGE_CLASS}>
+        <NotFoundError message="Customer not found" />
+      </PageLoadFailure>
+    );
   }
 
   const subtitleParts = [organization?.website, organization?.industry].filter(Boolean);

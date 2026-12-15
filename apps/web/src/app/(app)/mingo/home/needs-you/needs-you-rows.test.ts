@@ -272,7 +272,7 @@ describe('row builders', () => {
       detail: 'Restart the print spooler.',
       reason: 'Needs approval',
       tone: 'warning',
-      href: routes.tickets.dialog('t-1'),
+      href: routes.tickets.dialog('t-1', { tab: 'chat' }),
       at: 0,
       subjects: ['approval:a-1', 'ticket:t-1'],
     });
@@ -292,9 +292,9 @@ describe('row builders', () => {
     const result = approvalRow(
       approval({ notificationType: 'TICKET_APPROVAL_REQUEST', ticketId: 't-1', dialogId: 'd-1' }),
     );
-    expect(result?.href).toBe(routes.tickets.dialog('t-1'));
+    expect(result?.href).toBe(routes.tickets.dialog('t-1', { tab: 'chat' }));
     expect(result?.promptHref).toBeUndefined();
-    expect(result && needsYouMingoPrompt(result)).toContain(`Page: ${routes.tickets.dialog('t-1')}`);
+    expect(result && needsYouMingoPrompt(result)).toContain(`Page: ${routes.tickets.dialog('t-1', { tab: 'chat' })}`);
   });
 
   it('an approval with neither a ticket nor a chat still opens the Needs approval page', () => {

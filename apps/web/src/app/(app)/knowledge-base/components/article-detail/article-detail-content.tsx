@@ -10,6 +10,7 @@ import { useTrackOpenView } from '@/app/(app)/mingo/context/use-track-open-view'
 import { useRetryKey } from '@/app/components/shared';
 import { KnowledgeBaseItemType } from '@/generated/schema-enums';
 import { decodeGlobalId } from '@/lib/relay-id';
+import { KnowledgeBaseFolderCrumbs } from '../shared/folder-chain-crumbs';
 import { ArticleDetail } from './article-detail';
 
 /** `knowledgeBaseItem(id:)` is nullable: an unknown id resolves to null rather than throwing. */
@@ -19,6 +20,8 @@ const articleDetailContentQuery = graphql`
       type
       # What the page reports to Mingo as the open view.
       name
+      # Its folder, for the header's breadcrumbs (CU-17tkuw6e71m).
+      parentId
       ...articleDetail_article
     }
   }
@@ -65,5 +68,10 @@ function ArticleDetailContentQuery({ articleId }: { articleId: string }) {
     notFound();
   }
 
-  return <ArticleDetail article={article} />;
+  return (
+    <>
+      <KnowledgeBaseFolderCrumbs folderId={article.parentId ?? null} includeFolder />
+      <ArticleDetail article={article} />
+    </>
+  );
 }

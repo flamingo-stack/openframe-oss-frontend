@@ -1,8 +1,16 @@
 import type {
   AppColumnHeaderCrumbs,
   ColumnCrumbs,
+  ColumnParent,
 } from '@flamingo-stack/openframe-frontend-core/components/navigation';
-import { navModuleOf, navModulePath, navModuleSectionedLabel } from '@/lib/navigation-config';
+import type { MouseEvent } from 'react';
+import {
+  navModuleAt,
+  navModuleFlatLabel,
+  navModuleOf,
+  navModulePath,
+  navModuleSectionedLabel,
+} from '@/lib/navigation-config';
 import { routes } from '@/lib/routes';
 import { crumbClick } from './crumb-click';
 
@@ -23,28 +31,66 @@ const PAGES_OUTSIDE_NAV: ReadonlyArray<{ prefix: string; title: string }> = [
   { prefix: routes.notifications(), title: 'Notifications' },
 ];
 
-/** The first crumb of a page: its module (or its page outside the navigation), and where that leads. */
-export function sectionOf(pathname: string | null): PageSection | null {
+/** A crumb's plain click: the level's own (after `onLeave`), else back in history or its link (`crumbClick`). */
+function clickOf(level: ColumnParent | PageSection, onLeave: (() => void) | undefined) {
+  const own = 'onClick' in level ? level.onClick : undefined;
+  if (!own) return crumbClick(level.href, onLeave);
+  return (event: MouseEvent<HTMLAnchorElement>) => {
+    onLeave?.();
+    own(event);
+  };
+}
+
+/**
+ * The first crumb of a page: its module (or its page outside the navigation), and where that leads. Named as the
+ * shell's navigation names it. Manhattan v2's sectioned one reads the query too, as its sidebar does: a `?tab=` view
+ * is its tab's module, so the Policies list is "Policies", as its pages are, not "Monitoring" (CU-17tkuw6egng). The
+ * OSS shell's classic sidebar (`flat`) has no entry per tab, so there the path alone picks the module.
+ */
+export function sectionOf(
+  pathname: string | null,
+  search = '',
+  navigation: 'sectioned' | 'flat' = 'sectioned',
+): PageSection | null {
   if (!pathname) return null;
-  const moduleId = navModuleOf(pathname);
-  if (moduleId) return { label: navModuleSectionedLabel(moduleId), href: navModulePath(moduleId) };
+  if (navigation === 'flat') {
+    const flatId = navModuleOf(pathname);
+    if (flatId) return { label: navModuleFlatLabel(flatId), href: navModulePath(flatId) };
+  } else {
+    const moduleId = navModuleAt(pathname, search);
+    if (moduleId) return { label: navModuleSectionedLabel(moduleId), href: navModulePath(moduleId) };
+  }
   const page = PAGES_OUTSIDE_NAV.find(entry => pathname.startsWith(entry.prefix));
   return page ? { label: page.title, href: page.prefix } : null;
 }
 
+/** The levels above a page, its first crumb first, each with its click (`clickOf`). */
+function levelsOf(section: PageSection | null, page: ColumnCrumbs) {
+  const first = page.section ?? section;
+  const levels: ReadonlyArray<ColumnParent | PageSection> = first ? [first, ...page.parents] : page.parents;
+  return levels.map(level => ({ ...level, onClick: clickOf(level, page.onLeave) }));
+}
+
 /**
  * The page header's breadcrumbs (CU-17tkuw6dnq7): a section's main page (no Back) its section's name alone; a page
- * with a Back, the section, the levels the page passes (`useColumnParents`), then its own title. Each crumb goes back
- * in history to its page when that page is the one right behind (`crumbClick`), else opens it. `null` for a page
- * with a Back and no title: the header keeps the section's name and the Back.
+ * with a Back, the section (or the one the page names instead, CU-17tkuw6e71m), the levels the page passes
+ * (`useColumnParents`), then its own title. Each crumb goes back in history to its page when that page is the one
+ * right behind (`crumbClick`), else opens it; a level with its own click keeps it, after the page's `onLeave`.
+ * A page with a Back and no title has no Back in its place either (CU-17tkuw6e71m): its levels alone, the last one
+ * still a link; `null` only when it has none.
  */
 export function pageCrumbsOf(section: PageSection | null, page: ColumnCrumbs | null): AppColumnHeaderCrumbs | null {
   if (!page) return { parents: [], current: section?.label ?? '' };
-  if (!page.title && !page.titleLoading) return null;
-  const levels = section ? [section, ...page.parents] : page.parents;
-  return {
-    parents: levels.map(level => ({ ...level, onClick: crumbClick(level.href, page.onLeave) })),
-    current: page.title ?? '',
-    currentLoading: page.titleLoading,
-  };
+  const parents = levelsOf(section, page);
+  if (!page.title && !page.titleLoading) return parents.length > 0 ? { parents } : null;
+  return { parents, current: page.title ?? '', currentLoading: page.titleLoading };
+}
+
+/**
+ * The OSS shell's crumb row, above the page's own title, in place of its Back (CU-17tkuw6e71m): the section, the
+ * levels, then the page itself, as Manhattan v2's header draws them on a phone (`pageCrumbsOf`); a page without a
+ * title, its levels alone. `null` for a page without a Back (a section's main page), which has nothing above it.
+ */
+export function pageTrailOf(section: PageSection | null, page: ColumnCrumbs | null): AppColumnHeaderCrumbs | null {
+  return page ? pageCrumbsOf(section, page) : null;
 }

@@ -40,7 +40,8 @@ export function MingoDockQuickActions({ onSend }: MingoDockQuickActionsProps) {
     // outside v2, always `spacing-system-m`. The
     // row's distance to it as the design's dock draws it (`spacing-system-xs`). The row names
     // itself ("Quick actions").
-    <div className={cn('mb-[var(--spacing-system-xs)]', ROW_INSET_CLASS[inset])}>
+    // `data-mingo-dock-quick-actions`: the reload seed's stylesheet finds the row (`globals.css`, CU-17tkuw6dfxm).
+    <div data-mingo-dock-quick-actions="" className={cn('mb-[var(--spacing-system-xs)]', ROW_INSET_CLASS[inset])}>
       <MingoQuickActionWall
         quickActions={chips}
         // The row's "All" glyph in the grey of its chips' icons.

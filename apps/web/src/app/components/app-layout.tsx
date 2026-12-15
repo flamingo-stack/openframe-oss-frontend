@@ -67,6 +67,7 @@ import {
   type NoticeBarsState,
   TrialEndingBar,
 } from './billing-bars';
+import { PaymentFailedBar } from './billing-notices/payment-failed-bar';
 import { useDismissBillingNotice } from './billing-notices/use-dismiss-billing-notice';
 import { BiometricEnrollPrompt } from './biometric-enroll-prompt';
 import {
@@ -105,6 +106,7 @@ import { type UnreadCountsByCategory, UnreadCountsHydrator } from './notificatio
 import { OnboardingCoachMark } from './onboarding-coach-mark';
 import { OnboardingProgressHydrator } from './onboarding-progress-hydrator';
 import { OnboardingV2Redirect } from './onboarding-v2-redirect';
+import { OssPageCrumbs } from './oss-page-crumbs';
 import { OUTDATED_CLIENT_DEVICES_HREF, OutdatedClientBar, useOutdatedClientCount } from './outdated-client-bar';
 import { PageSlot } from './page-slot';
 import { PresenceHeartbeat } from './presence-heartbeat';
@@ -275,9 +277,10 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
    */
   const [billingBars, setBillingBars] = useState<BillingBarsState>(NO_BARS);
   /**
-   * The bars the backend's billing notices raise (trial ending, auto top-up
-   * switched off). Both dismissible, for the workspace: dismissing removes the
-   * notice from the store, the hydrator reports it gone.
+   * The bars the backend's billing notices raise (a declined payment, trial
+   * ending, auto top-up switched off). The last two are dismissible, for the
+   * workspace: dismissing removes the notice from the store, the hydrator
+   * reports it gone. The declined payment goes only when its invoice is paid.
    */
   const [noticeBars, setNoticeBars] = useState<NoticeBarsState>(NO_NOTICE_BARS);
   const dismissBillingNotice = useDismissBillingNotice();
@@ -432,8 +435,9 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
   const setMobileMenuOpen = useMobileMenuStore(state => state.setOpen);
   const setHistorySearchOpen = useHistorySearchStore(state => state.setOpen);
   // ⌘K / Ctrl+K anywhere: the sidebar (or the phone drawer) opens on the chat-history
-  // search. Not on a page that forwards the keyboard to a remote machine, and not
-  // behind the paywall, where the history is not shown.
+  // search. Not on a page that forwards the keyboard to a remote machine, not behind the
+  // paywall, where the history is not shown, and not while a Mingo launcher in the page
+  // shows ⌘K (the Help Center ask card): the key is the launcher's there.
   useHistorySearchShortcut(mingoShell && chatEnabled && !bareChrome && !forwardsKeyboard(pathname), () => {
     // Desktop: expands a collapsed sidebar (through `onCollapsedChange`); tablet: opens
     // the overlay without touching the desktop preference.
@@ -677,6 +681,17 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
     // workspace cannot act on it: the AI and trial bars send you to Billing &
     // Usage. Answered first, so no later branch has to remember the lock.
     topBar = undefined;
+  } else if (showBillingBars && noticeBars.paymentFailed) {
+    // First of all: a declined invoice stops OpenFrame (a plan) or the agents
+    // (a token purchase) unless it is paid, and only Stripe's email says so
+    // otherwise. If the same declined charge also switched automatic top-up
+    // off, this bar is the one that names the invoice and the way to pay it.
+    topBar = (
+      <PaymentFailedBar
+        notice={noticeBars.paymentFailed}
+        onOpenBilling={() => router.push(routes.settings.billingUsage())}
+      />
+    );
   } else if (showBillingBars && noticeBars.autoTopUpDisabled) {
     // Ahead of the balance bar: a top-up is tried when the balance runs low, so
     // when it fails the balance is low too, and below that bar this one would
@@ -946,6 +961,8 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
               compact={squeeze.compact}
               chatEnabled={chatEnabled}
               startWorkLive={!dashboardHeld}
+              // An OSS tenant: the page's Back becomes a crumb row above it (`OssPageCrumbs`, CU-17tkuw6e71m).
+              crumbRow={!manhattan && !bareChrome}
             >
               {centre =>
                 bareChrome ? (
@@ -1054,6 +1071,8 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
               unmounts, so moving between them is a swap inside `<main>` and not
               a re-mount of the sidebar + header — which also means the lock
               arriving late costs a content swap, not a second chrome mount. */}
+                    {/* An OSS tenant's crumb row, above the page, in place of its Back (CU-17tkuw6e71m). */}
+                    {!mingoShell && <OssPageCrumbs />}
                     {pageContent}
                   </CoreAppLayout>
                 )

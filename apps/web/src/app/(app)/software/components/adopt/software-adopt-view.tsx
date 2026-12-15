@@ -16,6 +16,7 @@ import type { adoptPackageRow_software$key } from '@/__generated__/adoptPackageR
 import type { softwareAdoptViewQuery as SoftwareAdoptViewQueryType } from '@/__generated__/softwareAdoptViewQuery.graphql';
 import type { Device } from '@/app/(app)/devices/types/device.types';
 import { EmptyState, noop, useRetryKey } from '@/app/components/shared';
+import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import { softwareTitleParent } from '../software-column-parents';
@@ -38,8 +39,11 @@ const softwareAdoptViewQuery = graphql`
   }
 `;
 
-/** What the heading reads before the title answers. */
+/** What the heading reads before the title answers, and for a title that is not there. */
 const LOADING_NAME = 'Software';
+
+/** The page's frame, its failed state's too. */
+const PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
 
 /**
  * Adopt <software> (designs 1227:569, 1634:9683, 1227:45274): reinstall a title that was installed by hand with a
@@ -70,7 +74,16 @@ function SoftwareAdoptQuery({ softwareId }: { softwareId: string }) {
     { id: softwareId },
     { fetchPolicy: 'store-and-network', fetchKey: retryKey },
   );
-  if (!software) return <NotFoundError message="Software not found" />;
+  // A title that is not there: the error under the page's title, "Adopt Software", so the header keeps its section and
+  // crumb (CU-17tkuw6egnj). The form is not drawn, so no level for the title it could not read; Back falls back to the
+  // list, since the title's page is missing too.
+  if (!software) {
+    return (
+      <PageLoadFailure title={`Adopt ${LOADING_NAME}`} listHref={routes.software.list} className={PAGE_CLASS}>
+        <NotFoundError message="Software not found" />
+      </PageLoadFailure>
+    );
+  }
   return (
     <SoftwareAdoptForm
       software={{ id: software.id, name: software.name, hasPackage: !!software.adoptionPackage, row: software }}
@@ -114,7 +127,7 @@ function SoftwareAdoptForm({ software, loading = false }: { software: AdoptTitle
       backButton={{ label: 'Back', onClick: handleBack }}
       actions={actions}
       actionsVariant="primary-buttons"
-      className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
+      className={PAGE_CLASS}
     >
       {nothingToAdopt ? (
         <EmptyState

@@ -211,6 +211,11 @@ jobs:
           name: web-export
           path: apps/desktop/www
 
+      # oss-lib docs paths exceed Windows MAX_PATH; cargo's libgit2 checkout needs this to write them
+      - name: Allow long git paths
+        if: runner.os == 'Windows'
+        run: git config --global core.longpaths true
+
       - name: Prepare Rust tools
         uses: ./.github/steps/rust-setup
         with:

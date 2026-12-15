@@ -1,10 +1,18 @@
 'use client';
 
-import { graphql, readInlineData, useLazyLoadQuery } from 'react-relay';
+import { fetchQuery, graphql, readInlineData, useLazyLoadQuery, useRelayEnvironment } from 'react-relay';
+import type { Environment } from 'relay-runtime';
 import type { useBillingNotices_notice$key } from '@/__generated__/useBillingNotices_notice.graphql';
 import type { useBillingNoticesQuery as UseBillingNoticesQueryType } from '@/__generated__/useBillingNoticesQuery.graphql';
-import { AutoTopUpDisabledReason, BillingNoticeSeverity, BillingNoticeType } from '@/generated/schema-enums';
+import { useOnTabReturn } from '@/app/hooks/use-on-tab-return';
+import {
+  AutoTopUpDisabledReason,
+  BillingNoticePaymentFor,
+  BillingNoticeSeverity,
+  BillingNoticeType,
+} from '@/generated/schema-enums';
 import type { Instant } from '@/lib/graphql-scalars';
+import { sessionPollsAllowed } from '@/lib/session-poll';
 
 /**
  * The billing notices that hold now, less the dismissed ones — the in-product
@@ -35,6 +43,9 @@ const billingNoticeFragment = graphql`
     deletionDate
     trialEndDate
     reason
+    failedAt
+    paymentUrl
+    paymentFor
   }
 `;
 
@@ -44,7 +55,7 @@ export interface BillingNotice {
   /** The event the notice is about; passed back to dismiss it. */
   eventKey: string;
   severity: BillingNoticeSeverity;
-  /** PAYMENT_OVERDUE, in dollars. */
+  /** PAYMENT_OVERDUE: the total overdue; PAYMENT_FAILED: what remains due on the invoice. In dollars. */
   amountDue: number | null;
   /** PAYMENT_OVERDUE. */
   suspensionDate: Instant | null;
@@ -54,6 +65,12 @@ export interface BillingNotice {
   trialEndDate: Instant | null;
   /** AUTO_TOP_UP_DISABLED; `null` for a reason this build does not know. */
   reason: AutoTopUpDisabledReason | null;
+  /** PAYMENT_FAILED: when the card was last declined. */
+  failedAt: Instant | null;
+  /** PAYMENT_FAILED: the Stripe page where the invoice is paid. */
+  paymentUrl: string | null;
+  /** PAYMENT_FAILED: the plan or AI tokens; `null` for a value this build does not know. */
+  paymentFor: BillingNoticePaymentFor | null;
 }
 
 function isKnown<T extends string>(values: Record<string, T>, value: string | null | undefined): value is T {
@@ -73,23 +90,53 @@ function toBillingNotice(ref: useBillingNotices_notice$key): BillingNotice | nul
     deletionDate: notice.deletionDate ?? null,
     trialEndDate: notice.trialEndDate ?? null,
     reason: isKnown(AutoTopUpDisabledReason, notice.reason) ? notice.reason : null,
+    failedAt: notice.failedAt ?? null,
+    paymentUrl: notice.paymentUrl ?? null,
+    paymentFor: isKnown(BillingNoticePaymentFor, notice.paymentFor) ? notice.paymentFor : null,
   };
 }
 
+/** Readable in every subscription state: the overdue and suspended lock screens are where two of the notices go. */
+const NOTICES_CACHE_CONFIG = { metadata: { skipSubscriptionGate: true } };
+
 /**
- * Suspends. Readable in every subscription state, so it skips the subscription
- * gate: the overdue and suspended lock screens are where two of the notices go.
+ * Asks the network for the notices again; the answer lands in the store, so every reader follows. Relay sends one
+ * request for readers asking at once. Nothing while the session is paused; a failed read leaves the notices as they are.
+ */
+function rereadBillingNotices(environment: Environment): void {
+  if (!sessionPollsAllowed()) return;
+  fetchQuery<UseBillingNoticesQueryType>(
+    environment,
+    useBillingNoticesQuery,
+    {},
+    {
+      fetchPolicy: 'network-only',
+      networkCacheConfig: NOTICES_CACHE_CONFIG,
+    },
+  ).subscribe({ error: () => undefined });
+}
+
+/**
+ * Suspends. Skips the subscription gate (see `NOTICES_CACHE_CONFIG`). Read again when the user comes back to the tab:
+ * an invoice paid on Stripe's page (opened from the declined-payment bar) clears its bar, and a charge declined
+ * while the app sat in the background raises one, without a reload. Not with a `fetchKey`: a failed refetch would
+ * throw into the readers' boundary and take every billing bar down until the next load.
  */
 export function useBillingNotices(): BillingNotice[] {
+  const environment = useRelayEnvironment();
   const data = useLazyLoadQuery<UseBillingNoticesQueryType>(
     useBillingNoticesQuery,
     {},
-    { fetchPolicy: 'store-and-network', networkCacheConfig: { metadata: { skipSubscriptionGate: true } } },
+    { fetchPolicy: 'store-and-network', networkCacheConfig: NOTICES_CACHE_CONFIG },
   );
+  useOnTabReturn(() => rereadBillingNotices(environment));
   return data.billingNotices.map(toBillingNotice).filter(notice => notice != null);
 }
 
-/** The notice of this type, if it holds. The backend sends at most one per type. */
+/**
+ * The notice of this type, if it holds. The backend sends at most one per type, except PAYMENT_FAILED: one per
+ * declined invoice, the newest failure first, so this is the newest one.
+ */
 export function findNotice(notices: readonly BillingNotice[], type: BillingNoticeType): BillingNotice | null {
   return notices.find(notice => notice.type === type) ?? null;
 }

@@ -61,4 +61,22 @@ describe('toInstallLogRows', () => {
     );
     expect(rows.map(row => row.level)).toEqual(['INFO', 'ERROR', 'ERROR', 'INFO', 'INFO']);
   });
+
+  // The desktop shell's Windows script prints this when the download step stops
+  // the command (`windows_script_body` in installer.rs, CU-17tkuw6e5x5).
+  it('marks a failed Windows download as an error', () => {
+    const rows = toInstallLogRows(
+      lines(
+        'Error: OpenFrame client download failed or was blocked, please retry. ' +
+          'End of Central Directory record could not be found.',
+      ),
+    );
+    expect(rows.map(row => [row.level, row.message])).toEqual([
+      [
+        'ERROR',
+        'Error: OpenFrame client download failed or was blocked, please retry. ' +
+          'End of Central Directory record could not be found.',
+      ],
+    ]);
+  });
 });

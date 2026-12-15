@@ -30,7 +30,7 @@ import { formatAuditUtcTime } from '../../audit/lib/audit-time';
 import { AuditActorBlock } from './audit-actor-block';
 import { AuditChainSection } from './audit-chain';
 import { readAuditChainDetails } from './audit-chain-fields';
-import { AuditEventBreadcrumb } from './audit-event-breadcrumb';
+import { useAuditEventBack } from './audit-event-back';
 import { AuditChangesBlock } from './audit-event-changes';
 import { AuditEventReadError, auditEventReadMissing } from './audit-event-read';
 import { readAuditEventHeader, readAuditEventRecord } from './audit-event-record';
@@ -66,21 +66,13 @@ const AUDIT_EVENT_NOT_FOUND = 'This event was not found.';
 const AUDIT_EVENT_NOT_FOUND_OR_ARCHIVED =
   'This event was not found. It may be older than 92 days: older events are in the archive.';
 
-/**
- * The breadcrumb sits over the title block, whose own top padding is the page's: it takes back part of it. The title
- * block comes later and would paint over that overlap and take the crumb's clicks, so the crumb is raised above it.
- */
-const BREADCRUMB_CLASS = 'relative z-10 pt-[var(--spacing-system-l)] -mb-[var(--spacing-system-s)]';
-
-/** The breadcrumb and a titled page around a state of the page (no event, failed). */
+/** A titled page around a state of the page (no event, failed), with its way back ("Logs / Audit log / Audit event"). */
 function AuditEventStatePage({ children }: { children: ReactNode }) {
+  const backButton = useAuditEventBack();
   return (
-    <>
-      <div className={BREADCRUMB_CLASS}>
-        <AuditEventBreadcrumb current={null} />
-      </div>
-      <PageLayout title={AUDIT_EVENT_PAGE_TITLE}>{children}</PageLayout>
-    </>
+    <PageLayout title={AUDIT_EVENT_PAGE_TITLE} backButton={backButton}>
+      {children}
+    </PageLayout>
   );
 }
 
@@ -165,8 +157,12 @@ function AuditEventContent({ eventId }: { eventId: string }) {
 /** The event, as the read answers it: what the page's parts read their fields from. */
 type AuditEventRef = NonNullable<Extract<AuditEventViewQueryType['response']['auditEvent'], { ok: true }>['value']>;
 
-/** The event page (brief 5.3); `event` null while it is read, every part drawing its own loading form. */
+/**
+ * The event page (brief 5.3); `event` null while it is read, every part drawing its own loading form. Its way back is
+ * Back and the header's "Logs / Audit log / <action>" (`useAuditEventBack`).
+ */
 function AuditEventPage({ event }: { event: AuditEventRef | null }) {
+  const backButton = useAuditEventBack();
   const header = event ? readAuditEventHeader(event) : null;
   const record = event ? readAuditEventRecord(event) : null;
   const actor = header ? auditActorText(header) : null;
@@ -179,36 +175,32 @@ function AuditEventPage({ event }: { event: AuditEventRef | null }) {
   });
 
   return (
-    <>
-      <div className={BREADCRUMB_CLASS}>
-        <AuditEventBreadcrumb current={header ? header.actionLabel : undefined} />
-      </div>
-      <PageLayout
-        title={header?.actionLabel ?? ''}
-        subtitle={subtitle}
-        subtitleRow="while-loading"
-        titleAdornment={<Tag label={outcome?.label ?? ''} variant={outcome?.variant} />}
-        actions={[
-          {
-            label: 'Copy Event Details',
-            variant: 'outline',
-            disabled: !header,
-            onClick: () => {
-              if (header) void copy(auditEventCopyText(header));
-            },
-            icon: copied ? <CheckIcon className="h-6 w-6 text-ods-success" /> : <Copy02Icon className="h-6 w-6" />,
+    <PageLayout
+      title={header?.actionLabel ?? ''}
+      backButton={backButton}
+      subtitle={subtitle}
+      subtitleRow="while-loading"
+      titleAdornment={<Tag label={outcome?.label ?? ''} variant={outcome?.variant} />}
+      actions={[
+        {
+          label: 'Copy Event Details',
+          variant: 'outline',
+          disabled: !header,
+          onClick: () => {
+            if (header) void copy(auditEventCopyText(header));
           },
-        ]}
-      >
-        <AuditOutcomeAlertBlock eventRef={event} />
-        {header && isChatMessage && <AuditMessageBlock link={auditChatLink(header)} />}
-        {event && <AuditChainSection open={readAuditChainDetails(event)} />}
-        <AuditActorBlock eventRef={event} actor={actor} />
-        <AuditTargetBlock eventRef={event} />
-        <AuditChangesBlock eventRef={event} />
-        <JsonPanel title="Details" value={record ? (record.details ?? {}) : null} />
-        <JsonPanel title="Full Record" value={record} />
-      </PageLayout>
-    </>
+          icon: copied ? <CheckIcon className="h-6 w-6 text-ods-success" /> : <Copy02Icon className="h-6 w-6" />,
+        },
+      ]}
+    >
+      <AuditOutcomeAlertBlock eventRef={event} />
+      {header && isChatMessage && <AuditMessageBlock link={auditChatLink(header)} />}
+      {event && <AuditChainSection open={readAuditChainDetails(event)} />}
+      <AuditActorBlock eventRef={event} actor={actor} />
+      <AuditTargetBlock eventRef={event} />
+      <AuditChangesBlock eventRef={event} />
+      <JsonPanel title="Details" value={record ? (record.details ?? {}) : null} />
+      <JsonPanel title="Full Record" value={record} />
+    </PageLayout>
   );
 }

@@ -12,8 +12,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type LoginDiscoveryResult, LoginSection, toLoginDiscoveryResult } from './login-form-section';
 
 const shell = vi.hoisted(() => ({ loginOnly: false }));
+const mode = vi.hoisted(() => ({ oss: false }));
 
 vi.mock('@/app/hooks/use-login-only-mobile-shell', () => ({ useLoginOnlyMobileShell: () => shell.loginOnly }));
+vi.mock('@/lib/app-mode', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  isOssTenantMode: () => mode.oss,
+}));
 
 const GENERIC: AuthSsoProvider[] = ['google', 'microsoft', 'apple'];
 const GENERIC_BUTTONS = ['Continue with Google', 'Continue with Microsoft', 'Continue with Apple'];
@@ -82,6 +87,7 @@ beforeEach(() => {
   container = document.createElement('div');
   root = createRoot(container);
   shell.loginOnly = false;
+  mode.oss = false;
 });
 
 afterEach(() => {
@@ -331,5 +337,25 @@ describe('LoginSection', () => {
 
     expect(container.querySelector('[role="status"]')?.textContent).toContain('Ask them for an invitation.');
     expect(container.textContent).not.toContain('No account found for this email.');
+  });
+});
+
+/** The status page covers hosted OpenFrame only (CU-17tkuw6fcb8): a self-hosted install does not link it. */
+describe('LoginSection status page link', () => {
+  const statusLink = () =>
+    Array.from(container.querySelectorAll('a')).find(link => link.textContent === 'System Status') ?? null;
+
+  it('links the status page in a new tab on hosted OpenFrame', () => {
+    renderSection(vi.fn());
+    const link = statusLink();
+    expect(link?.getAttribute('href')).toBe('https://status.openframe.ai/');
+    expect(link?.getAttribute('target')).toBe('_blank');
+  });
+
+  it('leaves it out on a self-hosted install', () => {
+    mode.oss = true;
+    renderSection(vi.fn());
+    expect(statusLink()).toBeNull();
+    expect(container.textContent).toContain('Privacy Policy');
   });
 });

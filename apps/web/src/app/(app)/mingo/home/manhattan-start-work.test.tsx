@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import DashboardPage from '@/app/(app)/dashboard/page';
 import MingoHomePage from '@/app/(app)/mingo/page';
 import { ManhattanDockContext } from '@/app/components/manhattan-shell/manhattan-dock-context';
+import { useDockFileDropStore } from '@/app/components/mingo-shell/dock-file-drop';
 import { routes } from '@/lib/routes';
 import { ManhattanStartWork } from './manhattan-start-work';
 
@@ -59,6 +60,7 @@ beforeEach(() => {
 afterEach(() => {
   whatToAskLabel = 'What can you do?';
   whatToAskPending = false;
+  useDockFileDropStore.setState({ addFiles: undefined });
   act(() => root.unmount());
   container.remove();
 });
@@ -115,6 +117,39 @@ describe('ManhattanStartWork', () => {
     expect(page.style.minHeight).toBe('');
   });
 
+  it.each([
+    ['on the page', 'h1', <ManhattanStartWork key="page" />],
+    ['in the chat column', 'h2', <ManhattanStartWork key="column" variant="column" onWhatToAsk={() => {}} />],
+  ])(
+    "%s, takes files dropped anywhere on it into the composer's tray, as an open chat's thread does",
+    (_, heading, startWork) => {
+      const addFiles = vi.fn();
+      useDockFileDropStore.setState({ addFiles });
+      act(() => root.render(startWork));
+      const page = container.firstElementChild as HTMLElement;
+      // Over the greeting, not only the page's own box: the drag enters through a child.
+      const greeting = container.querySelector(heading) as HTMLElement;
+      const file = new File(['disk full'], 'disk.log', { type: 'text/plain' });
+
+      act(() => greeting.dispatchEvent(dragEvent('dragenter', [file])));
+      expect(page.querySelector('[data-testid="openframe-drop-overlay"]')).not.toBeNull();
+
+      act(() => greeting.dispatchEvent(dragEvent('drop', [file])));
+      expect(addFiles).toHaveBeenCalledWith([file]);
+      expect(page.querySelector('[data-testid="openframe-drop-overlay"]')).toBeNull();
+    },
+  );
+
+  it('is no drop zone while the dock takes no files (its chat not up, or attachments off)', () => {
+    act(() => root.render(<ManhattanStartWork />));
+    const greeting = container.querySelector('h1') as HTMLElement;
+    const drop = dragEvent('dragenter', [new File(['x'], 'x.log')]);
+    act(() => greeting.dispatchEvent(drop));
+    expect(container.querySelector('[data-testid="openframe-drop-overlay"]')).toBeNull();
+    // Left to the browser.
+    expect(drop.defaultPrevented).toBe(false);
+  });
+
   it('reads nothing while held: "Needs you" loading', () => {
     act(() => root.render(<ManhattanStartWork live={false} />));
     expect(container.textContent).not.toContain('intro banner');
@@ -145,3 +180,10 @@ describe('the v2 routes', () => {
     expect(container.textContent).toBe('mingo dashboard');
   });
 });
+
+/** A drag carrying `files`: jsdom has no DragEvent, and React reads `dataTransfer` off the native event. */
+function dragEvent(type: string, files: File[]): Event {
+  const event = new Event(type, { bubbles: true, cancelable: true });
+  Object.defineProperty(event, 'dataTransfer', { value: { types: ['Files'], files, dropEffect: 'none' } });
+  return event;
+}

@@ -54,6 +54,10 @@ vi.mock('@/app/(app)/devices/hooks/use-device-filters', () => ({
 }));
 vi.mock('@/app/(app)/devices/components/device-actions-dropdown', () => ({ DeviceActionsDropdown: () => null }));
 vi.mock('@/app/(app)/devices/hooks/use-remote-access-policy', () => ({ useRowRemoteAccessPolicies: () => undefined }));
+// A customer's Trash names the customer in the header's breadcrumbs (a TanStack read): not what this file pages.
+vi.mock('@/app/(app)/customers/hooks/use-customer-details', () => ({
+  useCustomerDetails: () => ({ organization: null, isLoading: false, error: null }),
+}));
 
 // Vitest runs no Relay Babel transform, so the tags resolve to their compiled artifacts, as the transform makes them.
 vi.mock('react-relay', async importOriginal => {
@@ -68,6 +72,7 @@ vi.mock('react-relay', async importOriginal => {
     import('@/__generated__/useDirectoryGateQuery.graphql'),
     import('@/__generated__/useDirectoryFacetsQuery.graphql'),
     import('@/__generated__/outdatedClientCountRelayQuery.graphql'),
+    import('@/__generated__/useDeviceFacetScopeQuery.graphql'),
   ]);
   const names = [
     'useDevicesQuery',
@@ -79,6 +84,7 @@ vi.mock('react-relay', async importOriginal => {
     'useDirectoryGateQuery',
     'useDirectoryFacetsQuery',
     'outdatedClientCountRelayQuery',
+    'useDeviceFacetScopeQuery',
   ];
   const artifacts = Object.fromEntries(names.map((name, index) => [name, loaded[index]]));
   const actual = await importOriginal<Record<string, unknown> & { default?: Record<string, unknown> }>();
@@ -178,6 +184,9 @@ function answer(name: string, variables: Record<string, unknown>) {
   }
   if (name === 'useDirectoryGateQuery') return { data: { directoryConnections: { totalCount: 0 } } };
   if (name === 'outdatedClientCountRelayQuery') return { data: { deviceFilters: { clientOutdated: [] } } };
+  if (name === 'useDeviceFacetScopeQuery') {
+    return { data: { deviceFilters: { statuses: [], connectivity: [], osTypes: [], organizationIds: [] } } };
+  }
   return { data: {} };
 }
 

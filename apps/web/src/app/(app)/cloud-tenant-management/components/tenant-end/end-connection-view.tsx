@@ -16,6 +16,7 @@ import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { endConnectionViewQuery as EndConnectionViewQueryType } from '@/__generated__/endConnectionViewQuery.graphql';
 import { useRetryKey } from '@/app/components/shared';
 import { LoadingParagraph } from '@/app/components/shared/loading-paragraph';
+import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { useCopyToClipboard } from '@/app/hooks/use-copy-to-clipboard';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
@@ -25,6 +26,7 @@ import {
   customerTenantStepsText,
   deleteSections,
   disconnectSections,
+  END_CONNECTION_TITLE,
   endConnectionIntro,
   type EndConnectionMode,
   type EndConnectionRecord,
@@ -181,8 +183,11 @@ function EndConnectionQuery(props: EndConnectionPageProps) {
     { fetchPolicy: 'network-only', fetchKey: retryKey },
   );
   if (!connection) {
+    // Under the page's title and Back, so the header keeps the section as a link to its list (CU-17tkuw6f5md).
     return (
-      <NotFoundError message="Tenant not found" onHome={() => router.replace(routes.cloudTenantManagement.list)} />
+      <PageLoadFailure title={END_CONNECTION_TITLE[props.mode]} listHref={routes.cloudTenantManagement.list}>
+        <NotFoundError message="Tenant not found" onHome={() => router.replace(routes.cloudTenantManagement.list)} />
+      </PageLoadFailure>
     );
   }
   return <EndConnectionPage {...props} connection={connection} />;

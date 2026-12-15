@@ -79,6 +79,22 @@ export function leavePageOrReplace(router: AppRouter, fallback: string): void {
 }
 
 /**
+ * A button that names where it goes ("Back to Device Details"): back to `target` when the nearest other page behind
+ * (`stepsBackToPreviousPage`) is that page, so the page being left drops out of the back stack; otherwise
+ * `router.replace(target)`. Never to whatever else is behind: an ended session or a ticket the user came from is not
+ * the page the button names.
+ */
+export function backToPageOrReplace(router: AppRouter, target: string): void {
+  const steps = navCanGoBack() ? stepsBackToPreviousPage() : null;
+  const history = steps === null ? null : historyEntries();
+  const previous = steps === null || !history ? null : pageAt(history.entries[history.index - steps]?.url);
+  const wanted = entryUrl(target, window.location.href);
+  if (steps === null || previous === null || !wanted || previous !== pageOf(wanted)) router.replace(target);
+  else if (steps === 1) router.back();
+  else window.history.go(-steps);
+}
+
+/**
  * After a save/edit submit, navigate back when safe so the form entry is
  * popped from history (the form is then "forward", not in the back stack).
  * This lets browser back from the resulting page return to wherever the

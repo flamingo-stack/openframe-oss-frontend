@@ -8,7 +8,7 @@ import {
 } from './billing-country-select';
 
 /** The country field in a modal's footer, where the card's heading would not fit: its name is read, not shown. */
-export function BillingCountryFooterField({ value, onChange, disabled }: BillingCountryFieldProps) {
+export function BillingCountryFooterField({ value, onChange, disabled, prompt }: BillingCountryFieldProps) {
   const id = 'billing-country-footer';
   return (
     <div className="flex shrink-0 flex-col">
@@ -20,6 +20,7 @@ export function BillingCountryFooterField({ value, onChange, disabled }: Billing
         value={value}
         onChange={onChange}
         disabled={disabled}
+        prompt={prompt}
         className="w-full sm:w-auto sm:min-w-[274px]"
       />
     </div>
