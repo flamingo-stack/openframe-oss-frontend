@@ -187,12 +187,12 @@ describe("a profile's page", () => {
 });
 
 describe("a profile's devices", () => {
-  it("sends the URL's status filter to the server", async () => {
+  it('sends the profile ID and the selected status filter to the server', async () => {
     window.history.replaceState(null, '', '/monitoring/profiles/details?id=profile-1&status=FAILED');
     await render(<ProfileDeviceTable profileId="profile-1" />);
 
     expect(reads('profileDeviceTableQuery')[0]?.variables).toEqual({
-      profileId: 'profile-1',
+      id: 'profile-1',
       statuses: ['FAILED'],
       first: 20,
       after: null,
