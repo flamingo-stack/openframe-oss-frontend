@@ -14,6 +14,8 @@ import { useMingoSheetStore } from '@/app/components/mingo-shell/mingo-sheet-sto
 import {
   MANHATTAN_CHAT_CLOSED_SEED_ATTRIBUTE,
   MANHATTAN_CHAT_CLOSED_STORAGE_KEY,
+  MINGO_CHAT_BEHIND_PAGE_STORAGE_KEY,
+  MINGO_CHAT_RESTORING_SEED_ATTRIBUTE,
 } from '@/lib/navigation-sidebar-state';
 import { routes } from '@/lib/routes';
 import { ManhattanCentre } from './manhattan-centre';
@@ -88,6 +90,7 @@ beforeEach(() => {
     whatToAskInColumn: false,
     compact: false,
     restoredDialogId: null,
+    restoringDialogId: null,
   });
   useChatPageNodeStore.setState({ node: null, chatMounted: false, threadReady: false });
   viewport.mdUp = true;
@@ -99,6 +102,7 @@ afterEach(() => {
   window.sessionStorage.clear();
   window.localStorage.clear();
   document.documentElement.removeAttribute(MANHATTAN_CHAT_CLOSED_SEED_ATTRIBUTE);
+  document.documentElement.removeAttribute(MINGO_CHAT_RESTORING_SEED_ATTRIBUTE);
   vi.unstubAllGlobals();
 });
 
@@ -909,6 +913,89 @@ describe('ManhattanCentre', () => {
     render(centre());
     expect(button('Full screen page')).toBeNull();
     expect(hidden).toBe(false);
+  });
+
+  describe('the chat a reload brings back beside the page (CU-17tkuw6dfxm)', () => {
+    function windowWide(wide: boolean) {
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: wide,
+        media: query,
+        addEventListener() {},
+        removeEventListener() {},
+      }));
+    }
+    function renderColumn() {
+      render(
+        <ManhattanCentre enabled>
+          {slots => (
+            <>
+              <p data-testid="mode">{slots ? slots.mode : 'off'}</p>
+              {slots?.chatColumn}
+            </>
+          )}
+        </ManhattanCentre>,
+      );
+    }
+    const startWork = () => container.querySelector('[data-testid="manhattan-start-work-column"]');
+    const thread = () => container.querySelector('[data-testid="manhattan-chat-thread"]');
+    const restoring = () => useManhattanCentreStore.getState().restoringDialogId;
+    // The test's viewport is known from the first render, so Start Work may be mounted there (hidden); in a browser
+    // the viewport is known only in the pass that also reads the restore.
+    const startWorkShown = () => !!startWork() && !startWork()?.classList.contains('hidden');
+
+    beforeEach(() => {
+      window.sessionStorage.setItem(MINGO_CHAT_BEHIND_PAGE_STORAGE_KEY, 'd-1');
+      document.documentElement.setAttribute(MINGO_CHAT_RESTORING_SEED_ATTRIBUTE, '');
+    });
+
+    it('draws the chat on its way from the first pass, not Start Work, and takes the seed off', () => {
+      windowWide(true);
+      renderColumn();
+      expect(restoring()).toBe('d-1');
+      expect(currentMode()).toBe('split');
+      expect(startWorkShown()).toBe(false);
+      expect(thread()?.classList.contains('hidden')).toBe(false);
+      expect(document.documentElement.hasAttribute(MINGO_CHAT_RESTORING_SEED_ATTRIBUTE)).toBe(false);
+      // The restore settles on the chat's own answer (`useChatBehindPage`): the chat is open by then.
+      chatState.activeDialogId = 'd-1';
+      act(() => useManhattanCentreStore.getState().setRestoringDialogId(null));
+      renderColumn();
+      expect(currentMode()).toBe('split');
+      expect(startWorkShown()).toBe(false);
+    });
+
+    it('a chat let go after the reload (deleted, archived) leaves Start Work', () => {
+      windowWide(true);
+      renderColumn();
+      act(() => useManhattanCentreStore.getState().setRestoringDialogId(null));
+      renderColumn();
+      expect(startWork()?.classList.contains('hidden')).toBe(false);
+    });
+
+    it.each([
+      ["Mingo's home", '/mingo'],
+      ['the chat page', '/mingo/chat'],
+    ])('brings nothing back on %s', (_name, pathname) => {
+      windowWide(true);
+      nav.pathname = pathname;
+      renderColumn();
+      expect(restoring()).toBeNull();
+      expect(document.documentElement.hasAttribute(MINGO_CHAT_RESTORING_SEED_ATTRIBUTE)).toBe(false);
+    });
+
+    it('one column keeps its own rules: no restore drawn', () => {
+      windowWide(false);
+      renderColumn();
+      expect(restoring()).toBeNull();
+    });
+
+    it('a chat column closed before the reload stays closed', () => {
+      windowWide(true);
+      window.localStorage.setItem(MANHATTAN_CHAT_CLOSED_STORAGE_KEY, 'true');
+      renderColumn();
+      expect(useManhattanCentreStore.getState().chatView).toBe('hidden');
+      expect(currentMode()).toBe('page');
+    });
   });
 
   describe('the chat column', () => {

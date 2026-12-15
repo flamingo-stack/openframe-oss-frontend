@@ -9,6 +9,7 @@ import { NatsAppProvider } from '@/lib/nats/nats-app-provider';
 import {
   MANHATTAN_WORK_AREA_STORAGE_KEY,
   manhattanChatClosedSeedScript,
+  mingoChatRestoringSeedScript,
   sidebarWidthFoucScript,
 } from '@/lib/navigation-sidebar-state';
 import { Toaster } from '@/lib/openframe-core-ui';
@@ -143,7 +144,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             __html:
               sidebarWidthFoucScript(isSaasTenantMode()) +
               (isSaasTenantMode()
-                ? workAreaShareSeedScript(MANHATTAN_WORK_AREA_STORAGE_KEY) + manhattanChatClosedSeedScript()
+                ? workAreaShareSeedScript(MANHATTAN_WORK_AREA_STORAGE_KEY) +
+                  manhattanChatClosedSeedScript() +
+                  mingoChatRestoringSeedScript()
                 : '') +
               superUserSeedScript() +
               announcementSeedScript(runtimeEnv.libPlatform()) +

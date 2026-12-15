@@ -340,6 +340,16 @@ html[data-shell='mobile'] .fixed.bottom-0.left-0.right-0.z-50 {
     border-left-width: 0;
   }
 }
+/* The chat a reload brings back beside the page (CU-17tkuw6dfxm). The server's markup has no chat yet and its dock
+   draws Mingo's quick actions over the composer; the `<head>` seed marks `<html>` (`mingoChatRestoringSeedScript`) and
+   the row stays off the first paint, as it is once the chat is back. The centre removes the mark in its first layout
+   pass, when its store holds the restore. A closed chat column wins: the composer is under the page then, with them.
+   Two columns only, as the centre's restore. */
+@media (min-width: 912px) {
+  html[data-mingo-chat-restoring]:not([data-manhattan-chat-closed]) [data-mingo-dock-quick-actions] {
+    display: none;
+  }
+}
 /* The v2 `EmbeddableChat` marks its panel Mingo's surface (`data-surface="mingo"`, lib
    embeddable-chat): with the thread portalled out, the panel is the composer, whose context
    strip would keep Mingo's tint. Its ground is the centre's too; the edge light keeps its cyan. */
