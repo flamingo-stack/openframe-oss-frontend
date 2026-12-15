@@ -7,9 +7,10 @@ import type { ReactNode } from 'react';
 import { graphql, useFragment } from 'react-relay';
 import type { profileTitle_profile$data, profileTitle_profile$key } from '@/__generated__/profileTitle_profile.graphql';
 import { routes } from '@/lib/routes';
-import { deprovisionedSinceLabel, deprovisionedTag } from '../../utils/profile-presentation';
+import { deprovisionedSinceLabel, deprovisionedTag, NOT_A_PERSON_TAG } from '../../utils/profile-presentation';
 import { type ActionAccount, readOnlyAdornment, UserTitle } from '../user-detail/user-detail-header';
 import { ProfileTitleWithActions } from './profile-title-with-actions';
+import { canMarkNotAPerson, useMarkNotAPerson } from './use-mark-not-a-person';
 import { useRemoveContact } from './use-remove-contact';
 
 const profileTitleFragment = graphql`
@@ -21,6 +22,7 @@ const profileTitleFragment = graphql`
     notAPerson
     linkedAccounts {
       id
+      state
     }
   }
 `;
@@ -36,14 +38,27 @@ function deprovisionedMark(profile: profileTitle_profile$data): ReactNode {
   );
 }
 
+/**
+ * The Not a person mark (CONTRACT.md 0.12 §1): the profile is off the Users list and its accounts are under Left out.
+ * TODO(FE question #8, design): no frame draws the mark; a grey tag with its meaning in the tooltip.
+ */
+function notAPersonMark(profile: profileTitle_profile$data): ReactNode {
+  if (!profile.notAPerson) return null;
+  return (
+    <FloatingTooltip content={NOT_A_PERSON_TAG.tooltip} as="span">
+      <Tag label={NOT_A_PERSON_TAG.label} variant={NOT_A_PERSON_TAG.variant} />
+    </FloatingTooltip>
+  );
+}
+
 export const EDIT_PROFILE_LABEL = 'Edit Profile';
 export const LINK_ACCOUNTS_LABEL = 'Link Accounts';
 
 /**
  * The person's title: the name over the job title, the Deprovisioned mark, Edit Profile (what OpenFrame keeps of the
  * person, CONTRACT.md 0.12 §1), Link Accounts (the join wizard, on the user's page only, F13; not for a profile marked
- * Not a person, which is never joined), and Suspend and Edit User for the directory account the page is on (§7). A contact (no
- * directory link in any state) has Remove Contact in the "…" menu.
+ * Not a person, which is never joined), and Suspend and Edit User for the directory account the page is on (§7). A
+ * contact (no directory link in any state) has Remove Contact in the "…" menu, a person with a live link Not a person.
  */
 export function ProfileTitle({
   profile: profileKey,
@@ -54,10 +69,17 @@ export function ProfileTitle({
 }) {
   const router = useRouter();
   const profile = useFragment(profileTitleFragment, profileKey);
-  const { menuActions, confirmation } = useRemoveContact(
-    { id: profile.id, name: profile.displayName },
-    profile.linkedAccounts.length === 0,
+  const person = { id: profile.id, name: profile.displayName };
+  const removeContact = useRemoveContact(person, profile.linkedAccounts.length === 0);
+  const notAPerson = useMarkNotAPerson(person, canMarkNotAPerson(profile));
+  const menuActions = [...removeContact.menuActions, ...notAPerson.menuActions];
+  const confirmation = (
+    <>
+      {removeContact.confirmation}
+      {notAPerson.confirmation}
+    </>
   );
+  const marks = [deprovisionedMark(profile), notAPersonMark(profile)];
   const subtitle = profile.jobTitle ?? undefined;
   const editProfile: PageActionButton = {
     label: EDIT_PROFILE_LABEL,
@@ -78,7 +100,7 @@ export function ProfileTitle({
       <ProfileTitleWithActions
         title={profile.displayName}
         subtitle={subtitle}
-        adornment={<TitleMarks marks={[deprovisionedMark(profile), readOnlyAdornment(account)]} />}
+        adornment={<TitleMarks marks={[...marks, readOnlyAdornment(account)]} />}
         account={account}
         profileActions={profileActions}
         menuActions={menuActions}
@@ -91,7 +113,7 @@ export function ProfileTitle({
       <UserTitle
         title={profile.displayName}
         subtitle={subtitle}
-        adornment={<TitleMarks marks={[deprovisionedMark(profile)]} />}
+        adornment={<TitleMarks marks={marks} />}
         actions={profileActions}
         menuActions={menuActions}
       />

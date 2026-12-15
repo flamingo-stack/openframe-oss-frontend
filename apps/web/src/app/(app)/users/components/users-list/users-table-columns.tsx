@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  Button,
   type ColumnDef,
   type DataTableFilterOption,
   type FilterGroup,
@@ -10,6 +11,7 @@ import {
 import { liveColumnMeta } from '@/app/components/shared';
 import { openRowColumn } from '@/app/components/shared/open-row-column';
 import { multiSelectFilterFn } from '@/lib/table-filters';
+import { THIS_IS_A_PERSON_LABEL } from './use-mark-account-as-person';
 import type { UserFilterOptions } from './use-user-filters';
 import {
   CustomerCell,
@@ -23,7 +25,51 @@ import {
   UserGridCell,
   type UserRow,
 } from './user-row-cells';
-import { CUSTOMER_PHONE_COLUMN, CUSTOMER_USER_COLUMNS, PHONE_COLUMN, USER_COLUMNS } from './users-columns';
+import {
+  CUSTOMER_PHONE_COLUMN,
+  CUSTOMER_USER_COLUMNS,
+  LEFT_OUT_ACTION_COLUMN,
+  PHONE_COLUMN,
+  USER_COLUMNS,
+} from './users-columns';
+
+/** This is a person on the Left out list: the row whose decision is on its way, and the decision itself. */
+export interface LeftOutAction {
+  /** The directory account being made a person, or null. */
+  markingId: string | null;
+  onMark: (row: UserRow) => void;
+}
+
+/** The row's button; the row itself still opens the account (`data-no-row-click` keeps a click on the button here). */
+function ThisIsAPersonCell({ row, action }: { row: UserRow; action: LeftOutAction }) {
+  const marking = !!row.directoryAccountId && action.markingId === row.directoryAccountId;
+  return (
+    <div data-no-row-click className="pointer-events-auto flex items-center justify-end">
+      <Button
+        variant="outline"
+        size="small"
+        loading={marking}
+        disabled={!row.directoryAccountId || action.markingId !== null}
+        aria-label={row.name ? `${THIS_IS_A_PERSON_LABEL}: ${row.name}` : THIS_IS_A_PERSON_LABEL}
+        onClick={() => action.onMark(row)}
+      >
+        {THIS_IS_A_PERSON_LABEL}
+      </Button>
+    </div>
+  );
+}
+
+function leftOutActionColumn(action: LeftOutAction): ColumnDef<UserRow> {
+  const cell = ({ row }: { row: Row<UserRow> }) => <ThisIsAPersonCell row={row.original} action={action} />;
+  return {
+    id: LEFT_OUT_ACTION_COLUMN.id,
+    cell,
+    enableSorting: false,
+    enableHiding: false,
+    size: 180,
+    meta: liveColumnMeta(LEFT_OUT_ACTION_COLUMN, { gridCell: cell }),
+  };
+}
 
 /** Phone, on the profiles list only (`client-identity`, CONTRACT.md 0.12 §2). */
 function phoneColumn(customerScoped: boolean): ColumnDef<UserRow> {
@@ -43,7 +89,7 @@ function phoneColumn(customerScoped: boolean): ColumnDef<UserRow> {
 /**
  * The columns. The global page (Figma 733:99047) names the customer and narrows by it; a customer's Users tab
  * (733:98943) is already one customer, so it shows the licences instead and narrows by them. The profiles list
- * (`withPhone`) adds Phone after Status.
+ * (`withPhone`) adds Phone after Status, and its Left out list (`leftOut`) This is a person before the open column.
  *
  * Each data column also states what the grid layout reads: a `size` (its designed width) and a one-line `gridCell`
  * where the card cell has a second line. A column without a `gridCell` is one line already.
@@ -52,6 +98,7 @@ export function buildColumns(
   options: UserFilterOptions,
   customerScoped: boolean,
   withPhone = false,
+  leftOut: LeftOutAction | null = null,
 ): ColumnDef<UserRow>[] {
   const layout = customerScoped ? CUSTOMER_USER_COLUMNS : USER_COLUMNS;
   return [
@@ -117,6 +164,7 @@ export function buildColumns(
           },
         ]
       : []),
+    ...(leftOut ? [leftOutActionColumn(leftOut)] : []),
     // A person no account explains has nothing to open: no button, in either layout.
     openRowColumn<UserRow>(layout.open, row =>
       row.href ? { label: `Open ${row.name ?? 'user'} in new tab`, href: row.href } : null,

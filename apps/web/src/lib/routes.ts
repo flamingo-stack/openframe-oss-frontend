@@ -74,8 +74,11 @@ export const TAB_IDS = {
   softwareDetails: ['devices', 'vulnerabilities'],
   scheduleDetails: ['scripts', 'devices', 'runs', 'executions'],
   monitoring: ['policies', 'queries', 'profiles'],
-  /** The Logs page (`/logs-page`): the log lines, and the audit log (gated by `audit-log`). */
-  logs: ['logs', 'audit'],
+  /**
+   * The Logs page (`/logs-page`): the log lines, the audit log (gated by `audit-log`) and the access changes of client
+   * identity (gated by `client-identity`).
+   */
+  logs: ['logs', 'audit', 'access-changes'],
   /** Query detail page (`/monitoring/query?id=`) — the panel under its tab bar. */
   queryDetails: ['results', 'devices'],
   settings: ['ai-settings', 'architecture', 'company-and-users', 'api-keys', 'sso-configuration', 'profile'],

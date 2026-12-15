@@ -15,11 +15,12 @@ import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import type { PagedListPosition } from '@/app/hooks/use-paged-table';
 import { multiColumnFilter } from '../../../software/components/shared/column-filters';
 import { ADD_CONTACT_TITLE } from './add-contact-form';
+import { useMarkAccountAsPerson } from './use-mark-account-as-person';
 import type { UserFilterOptions } from './use-user-filters';
 import type { UserRow } from './user-row-cells';
 import { USERS_PAGE_SIZE } from './users-columns';
 import type { UserSelections } from './users-filter';
-import { buildColumns, filterGroups } from './users-table-columns';
+import { buildColumns, filterGroups, type LeftOutAction } from './users-table-columns';
 
 /** What the Users view hands a users table, whichever list it reads (Tenant Management's or the profiles list). */
 export interface UsersTableFrameProps {
@@ -50,6 +51,8 @@ export interface UsersRowsList {
   profiles: boolean;
   /** A funnel narrows the list (its filter is sent): a miss keeps the table instead of the page's empty state. */
   filtered: boolean;
+  /** The profiles list's Left out accounts: This is a person on each row, and a saved layout of their own. */
+  leftOut?: boolean;
 }
 
 /** One page as its reader read it. */
@@ -83,14 +86,15 @@ const rowHref = (row: UserRow) => row.href ?? null;
  * The viewer's saved column layout, one per column set: the global list and a customer's tab draw different columns,
  * and the profiles list adds Phone to each.
  */
-function settingsKey(customerScoped: boolean, profiles: boolean): string {
+function settingsKey(customerScoped: boolean, profiles: boolean, leftOut: boolean): string {
+  if (profiles && leftOut) return customerScoped ? 'customer-left-out' : 'left-out';
   if (profiles) return customerScoped ? 'customer-profiles' : 'profiles';
   return customerScoped ? 'customer-users' : 'directory-users';
 }
 
 /** The table itself, from the rows it is handed: no query, so it also draws in a loading scope. */
 export function UsersRows({
-  list: { organizationId, profiles, filtered },
+  list: { organizationId, profiles, filtered, leftOut = false },
   page: { rows, totalCount, filterOptions, pager, refresh },
   debouncedSearch,
   selections,
@@ -102,13 +106,24 @@ export function UsersRows({
   onAddContact,
 }: UsersRowsProps) {
   const loading = useLoadingScope();
-  const tableGrid = useTableGrid(settingsKey(!!organizationId, profiles));
+  const tableGrid = useTableGrid(settingsKey(!!organizationId, profiles, leftOut));
+  const { markAsPerson, markingId } = useMarkAccountAsPerson();
+  const leftOutAction: LeftOutAction | null = leftOut
+    ? {
+        markingId,
+        onMark: row => {
+          if (row.directoryAccountId) {
+            markAsPerson({ directoryAccountId: row.directoryAccountId, name: row.name ?? row.email ?? 'The account' });
+          }
+        },
+      }
+    : null;
   const { columnFilters, onColumnFiltersChange } = multiColumnFilter(selections, onSelectionsChange);
   const placeholderRows = useMemo(() => (loading ? loadingPlaceholderRows<UserRow>(USERS_PAGE_SIZE) : null), [loading]);
 
   const table = useDataTable<UserRow>({
     data: placeholderRows ?? (rows as UserRow[]),
-    columns: buildColumns(filterOptions, !!organizationId, profiles),
+    columns: buildColumns(filterOptions, !!organizationId, profiles, leftOutAction),
     getRowId,
     enableSorting: false,
     state: { columnFilters },
