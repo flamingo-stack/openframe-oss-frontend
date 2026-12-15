@@ -17,8 +17,9 @@ import { useEffect, useMemo } from 'react';
 import { oneLineEmptyState } from '@/app/components/shared/empty-state';
 import { LiveTable } from '@/app/components/shared/live-table';
 import { liveColumnMeta, type TableSkeletonColumn } from '@/app/components/shared/table-column-layout';
-import { useTableGrid } from '@/app/components/shared/table-layout-scope';
+import { TableLayoutScope, type TableGridProps, useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { useSubscriptionOpen } from '@/app/components/subscription-lock/subscription-guard';
+import type { TableLayout } from '@/app/hooks/use-table-layout';
 import { apiClient } from '@/lib/api-client';
 import { formatUtcDateTimeWithSeconds } from '@/lib/format-date';
 import { sessionPollMeta, sessionPollsAllowed, sessionRetry } from '@/lib/session-poll';
@@ -92,7 +93,10 @@ const COLUMNS: ColumnDef<ActivityRow>[] = [
   },
 ];
 
-/** Under 720px of content the three columns leave Action no width: one column carries the row, its details below. */
+/**
+ * Card rows under 720px of content: the three columns would leave Action no width, so one column carries the row, its
+ * details below. The grid scrolls sideways instead and keeps its columns.
+ */
 const NARROW_COLUMNS: ColumnDef<ActivityRow>[] = [
   {
     id: ACTIVITY_COLUMNS.action.id,
@@ -108,7 +112,12 @@ const NARROW_COLUMNS: ColumnDef<ActivityRow>[] = [
   },
 ];
 
-const useActivityColumns = () => (useContentMdUp() === false ? NARROW_COLUMNS : COLUMNS);
+const ACTIVITY_TABLE_KEY = 'incident-activity';
+
+function useActivityColumns(layout: TableLayout) {
+  const contentMdUp = useContentMdUp();
+  return layout === 'cards' && contentMdUp === false ? NARROW_COLUMNS : COLUMNS;
+}
 
 const getRowId = (row: ActivityRow) => row.id;
 
@@ -143,8 +152,8 @@ function toActivityRows(events: IncidentActivityEvent[]): ActivityRow[] {
 }
 
 function ActivityTableLoading() {
-  const tableGrid = useTableGrid('incident-activity');
-  const columns = useActivityColumns();
+  const tableGrid = useTableGrid(ACTIVITY_TABLE_KEY);
+  const columns = useActivityColumns(tableGrid.layout);
   return (
     <LiveTable
       {...tableGrid}
@@ -162,13 +171,25 @@ interface ActivityTableProps {
 }
 
 function ActivityTable(props: ActivityTableProps) {
-  const columns = useActivityColumns();
+  const tableGrid = useTableGrid(ACTIVITY_TABLE_KEY);
+  const columns = useActivityColumns(tableGrid.layout);
   // A row redraws only when its data changes, never for new columns: a layout change mounts a new table.
-  return <ActivityTableWith key={columns === NARROW_COLUMNS ? 'narrow' : 'wide'} columns={columns} {...props} />;
+  return (
+    <ActivityTableWith
+      key={columns === NARROW_COLUMNS ? 'narrow' : 'wide'}
+      tableGrid={tableGrid}
+      columns={columns}
+      {...props}
+    />
+  );
 }
 
-function ActivityTableWith({ rows, footer, columns }: ActivityTableProps & { columns: ColumnDef<ActivityRow>[] }) {
-  const tableGrid = useTableGrid('incident-activity');
+function ActivityTableWith({
+  rows,
+  footer,
+  tableGrid,
+  columns,
+}: ActivityTableProps & { tableGrid: TableGridProps; columns: ColumnDef<ActivityRow>[] }) {
   const table = useDataTable<ActivityRow>({ data: rows, columns, getRowId, enableSorting: false });
   return (
     <LiveTable
@@ -289,8 +310,11 @@ function IncidentActivityLive({ incidentId, refreshRequest }: IncidentActivityPr
 
 export function IncidentActivity(props: IncidentActivityProps) {
   return (
-    <LoadingSuspense label={ACTIVITY_LOADING_LABEL}>
-      <IncidentActivityReader {...props} />
-    </LoadingSuspense>
+    // Its layout follows the app's table flag, as the devices list does. A tab of a details page: the page scrolls.
+    <TableLayoutScope>
+      <LoadingSuspense label={ACTIVITY_LOADING_LABEL}>
+        <IncidentActivityReader {...props} />
+      </LoadingSuspense>
+    </TableLayoutScope>
   );
 }

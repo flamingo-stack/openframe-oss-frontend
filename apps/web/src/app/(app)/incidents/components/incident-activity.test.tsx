@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubTableBrowserApis } from '@/app/components/shared/table-grid-flag.fixtures';
+import { gridColumnLines, gridColumns, setTableGridFlag } from '@/app/components/shared/table-layout-scope.fixtures';
 import { formatUtcDateTimeWithSeconds } from '@/lib/format-date';
 import { markSessionHealthy, markSessionPaused, resetSessionHealth } from '@/lib/session-health';
 import { resumeSessionPolls } from '@/lib/session-poll';
@@ -124,6 +126,7 @@ beforeEach(() => {
   sentinel.inView = true;
   sentinel.watchers.clear();
   contentArea.mdUp = true;
+  setTableGridFlag('off');
   get.mockReset();
   resetSessionHealth();
   queryClient = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } });
@@ -140,6 +143,7 @@ afterEach(() => {
   queryClient.clear();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  setTableGridFlag('loading');
 });
 
 describe('What Was Done incident activity', () => {
@@ -217,6 +221,25 @@ describe('What Was Done incident activity', () => {
 
     expect(get).toHaveBeenLastCalledWith(`${PATH}?after=c1`, { signal: expect.any(AbortSignal) });
     expect(actionLabels()).toEqual([SECOND_DOWNLOAD.actionLabel, FIRST_DOWNLOAD.actionLabel, RESPONSE.actionLabel]);
+  });
+
+  it("draws the grid table when the app's table flag is on, keeping its columns in a narrow content area", async () => {
+    stubTableBrowserApis();
+    setTableGridFlag('on');
+    contentArea.mdUp = false;
+    get.mockResolvedValueOnce(page([RESPONSE, FIRST_DOWNLOAD]));
+    await display();
+    await waitForActivity(RESPONSE.actionLabel);
+
+    expect(gridColumns(container)).toEqual(['time', 'action', 'by']);
+    expect(gridColumnLines(container, 'action')).toEqual([
+      [RESPONSE.actionLabel, RESPONSE.deviceName],
+      [FIRST_DOWNLOAD.actionLabel, null],
+    ]);
+    expect(gridColumnLines(container, 'by')).toEqual([
+      [RESPONSE.actorName, null],
+      [FIRST_DOWNLOAD.actorName, null],
+    ]);
   });
 
   it('lays a content area that narrows out as one column with the details under the action', async () => {
