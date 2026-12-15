@@ -9,6 +9,12 @@ import { pluralize } from '@/lib/pluralize';
 
 export type EndConnectionMode = 'disconnect' | 'delete';
 
+/** Each page's title while it has no tenant to name it by: its error state, and the not-found card (CU-17tkuw6f5md). */
+export const END_CONNECTION_TITLE: Record<EndConnectionMode, string> = {
+  disconnect: 'Disconnect Tenant',
+  delete: 'Delete Connection',
+};
+
 /** The connection the page is about, as its query reads it. */
 export type EndConnectionRecord = NonNullable<endConnectionViewQuery$data['directoryConnection']>;
 
