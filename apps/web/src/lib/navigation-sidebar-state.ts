@@ -341,3 +341,47 @@ export function writeManhattanChatClosed(closed: boolean): void {
     // Refused: the store keeps the view in memory.
   }
 }
+
+// --------------------------------------------------------------------------
+// The chat behind the pages, coming back after a reload
+// --------------------------------------------------------------------------
+
+/** `sessionStorage` key of the chat open behind the pages (`useChatBehindPage`): per tab, a reload keeps it. */
+export const MINGO_CHAT_BEHIND_PAGE_STORAGE_KEY = 'of.mingo-chat-behind-page';
+
+/**
+ * Set on `<html>` before paint while the tab has a chat to bring back beside a page: the stylesheet keeps the dock's
+ * quick actions off the server's frame (`globals.css`), and the centre removes it once its store holds the restore
+ * (`restoringDialogId`, CU-17tkuw6dfxm).
+ */
+export const MINGO_CHAT_RESTORING_SEED_ATTRIBUTE = 'data-mingo-chat-restoring';
+
+/**
+ * For the root layout's `<head>`: marks `<html>` with {@link MINGO_CHAT_RESTORING_SEED_ATTRIBUTE} when the tab has a
+ * chat behind its pages and the page shows one beside it (not Mingo's home, the onboarding hand-off nor the chat page:
+ * `isSheetRoute`). The width is the stylesheet's.
+ */
+export function mingoChatRestoringSeedScript(): string {
+  return `(function(){try{var p=location.pathname.replace(/\\/+$/,'')||'/';if(p==='/mingo'||p==='/mingo/chat'||p==='/onboarding')return;if(sessionStorage.getItem('${MINGO_CHAT_BEHIND_PAGE_STORAGE_KEY}')){document.documentElement.setAttribute('${MINGO_CHAT_RESTORING_SEED_ATTRIBUTE}','');}}catch(e){}})();`;
+}
+
+/** The chat behind this tab's pages, or `null`. Client only; `null` on the server and when storage refuses. */
+export function readChatBehindPage(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.sessionStorage.getItem(MINGO_CHAT_BEHIND_PAGE_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Stores the chat behind this tab's pages, or forgets it. Storage refused: a reload starts without it. */
+export function writeChatBehindPage(id: string | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (id === null) window.sessionStorage.removeItem(MINGO_CHAT_BEHIND_PAGE_STORAGE_KEY);
+    else window.sessionStorage.setItem(MINGO_CHAT_BEHIND_PAGE_STORAGE_KEY, id);
+  } catch {
+    // Blocked storage: a reload simply starts without the chat, as before.
+  }
+}

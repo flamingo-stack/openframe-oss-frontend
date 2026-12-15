@@ -2,6 +2,7 @@
 
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { Component, type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
+import { useManhattanCentreStore } from '@/app/components/manhattan-shell/manhattan-centre-store';
 import { registerActiveDialogView } from '@/lib/active-dialog-views';
 import { type MingoUnifiedChat, useMingoUnifiedChatState } from '../hooks/use-mingo-unified-chat-state';
 import type { MingoChatStore } from './mingo-chat-store';
@@ -34,6 +35,16 @@ function useDialogErrorToast({
     toastedDialogErrorRef.current = key;
 
     const missing = dialogNotFound;
+    // The chat a reload brought back behind the pages (`useChatBehindPage`): its "not found" is a chat since deleted,
+    // let go without a word (CU-17tkuw6dfxm). Any other answer for it, and every other chat, toasts as before.
+    const { quietNotFoundId, setQuietNotFoundId } = useManhattanCentreStore.getState();
+    if (quietNotFoundId === activeDialogId) {
+      setQuietNotFoundId(null);
+      if (missing) {
+        selectDialog(null);
+        return;
+      }
+    }
     toast({
       title: missing ? 'Conversation not available' : "Couldn't open this conversation",
       description: missing

@@ -8,6 +8,7 @@ import type { ChatMessage } from '@flamingo-stack/openframe-frontend-core/chat-p
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useManhattanCentreStore } from '@/app/components/manhattan-shell/manhattan-centre-store';
 import { mingoThreadStore } from '../stores/mingo-thread-store';
 import { fakeChatProbe, makeFakeChat, resetFakeChatProbe } from './__tests__/fake-mingo-chat';
 import { MingoChatRunner } from './mingo-chat-runner';
@@ -21,7 +22,8 @@ vi.mock('../hooks/use-mingo-unified-chat-state', async () => ({
 vi.mock('@/lib/active-dialog-views', async () => ({
   registerActiveDialogView: (await import('./__tests__/fake-mingo-chat')).fakeRegisterActiveDialogView,
 }));
-vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({ useToast: () => ({ toast: vi.fn() }) }));
+const toast = vi.hoisted(() => vi.fn());
+vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({ useToast: () => ({ toast }) }));
 
 const textOfThread = () =>
   mingoThreadStore
@@ -104,5 +106,45 @@ describe('MingoChatRunner', () => {
     act(() => root.render(<MingoChatRunner store={store} onScreen />));
     expect(fakeChatProbe.onScreen).toEqual([DIALOG]);
     act(() => root.unmount());
+  });
+
+  describe("a dialog that won't load", () => {
+    beforeEach(() => {
+      toast.mockReset();
+      useManhattanCentreStore.setState({ quietNotFoundId: null });
+    });
+
+    function mountFailing({ notFound }: { notFound: boolean }) {
+      const selectDialog = vi.fn();
+      resetFakeChatProbe(
+        makeFakeChat({ activeDialogId: DIALOG, dialogError: 'failed', dialogNotFound: notFound, selectDialog }),
+      );
+      const root = mountRunner(createMingoChatStore());
+      return { root, selectDialog };
+    }
+
+    it('toasts a dialog that is not found and drops the selection', () => {
+      const { root, selectDialog } = mountFailing({ notFound: true });
+      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Conversation not available' }));
+      expect(selectDialog).toHaveBeenCalledWith(null);
+      act(() => root.unmount());
+    });
+
+    it('lets the chat a reload brought back go without a toast when it is not found (CU-17tkuw6dfxm)', () => {
+      useManhattanCentreStore.setState({ quietNotFoundId: DIALOG });
+      const { root, selectDialog } = mountFailing({ notFound: true });
+      expect(toast).not.toHaveBeenCalled();
+      expect(selectDialog).toHaveBeenCalledWith(null);
+      expect(useManhattanCentreStore.getState().quietNotFoundId).toBeNull();
+      act(() => root.unmount());
+    });
+
+    it('still toasts a network failure of the chat a reload brought back', () => {
+      useManhattanCentreStore.setState({ quietNotFoundId: DIALOG });
+      const { root } = mountFailing({ notFound: false });
+      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Couldn't open this conversation" }));
+      expect(useManhattanCentreStore.getState().quietNotFoundId).toBeNull();
+      act(() => root.unmount());
+    });
   });
 });
