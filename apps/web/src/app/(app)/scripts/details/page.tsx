@@ -16,6 +16,8 @@ export default function ScriptDetailsPage() {
   const id = useSearchParams().get('id') ?? '';
   return (
     <ContentErrorBoundary
+      // Another record's address (Back, Forward) clears a failed read on its own, with no Try Again (CU-17tkuw6fp20).
+      resetKey={id}
       // A script that could not be read: the error under the page's title, so the header keeps its section and crumb
       // (CU-17tkuw6egnj). Whether it is archived is not known, so Back's way out is the scripts list.
       fallback={(retry, { isOffline }) => (
