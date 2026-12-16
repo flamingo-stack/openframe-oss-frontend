@@ -4,7 +4,7 @@ import {
   MINGO_APPLIED_RULES_SELECTION,
 } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import type { Instant } from '@/lib/graphql-scalars';
-import { rawIdOfType } from '@/lib/relay-id';
+import { ensureGlobalIdForType, rawIdOfType } from '@/lib/relay-id';
 import { routes } from '@/lib/routes';
 import {
   ACTOR_FIELDS,
@@ -29,9 +29,13 @@ import {
 export const FORGET_MEMORY_TOOL = 'forgetConversationMemory';
 /** The tool Mingo calls to keep a rule or a note; its approval input is `{ text, kind, scope }`. */
 export const REMEMBER_MEMORY_TOOL = 'rememberConversationMemoryRule';
+/** The tool Mingo calls to find past topics in memory (`searchConversationMemoryTopics` before it was renamed). */
+export const SEARCH_MEMORY_TOOLS = ['searchChatMemory', 'searchConversationMemoryTopics'] as const;
+/** The tool Mingo calls to read the facts of a topic it found. */
+export const READ_MEMORY_FACTS_TOOL = 'readConversationMemoryFacts';
 
-interface ChatMemoryRule {
-  entry: { id: string; text: string; scope: MemoryScope };
+export interface ChatMemoryRule {
+  entry: { id: string; text: string; scope: MemoryScope; author: MemoryActor; updatedAt: Instant };
   tokenEstimate: number;
 }
 
@@ -40,6 +44,7 @@ export interface SessionMemoryEntry {
   currentRevision: { id: string };
   kind: MemoryKind;
   text: string;
+  createdAt: Instant;
 }
 
 export interface ChatMemoryContext {
@@ -52,12 +57,12 @@ export interface ChatMemoryContext {
   maxTokens: number;
 }
 
-const CHAT_RULE_FIELDS = `entry { id text scope { ${SCOPE_FIELDS} } } tokenEstimate`;
+const CHAT_RULE_FIELDS = `entry { id text scope { ${SCOPE_FIELDS} } author { ${ACTOR_FIELDS} } updatedAt } tokenEstimate`;
 const CHAT_MEMORY_FIELDS = `
   version
   activeRules { ${CHAT_RULE_FIELDS} }
   excludedRules { ${CHAT_RULE_FIELDS} }
-  sessionEntries { id currentRevision { id } kind text }
+  sessionEntries { id currentRevision { id } kind text createdAt }
   organizations { id name }
   totalEstimatedTokens
   maxTokens
@@ -122,10 +127,17 @@ function checkWrite(payload: ChatMemoryWrite) {
   if (first) throw new MemoryWriteError(first.message, first.code);
 }
 
-export async function setChatRuleExcluded(input: { dialogId: string; entryId: string; excluded: boolean }) {
+export async function setChatRuleExcluded({
+  dialogId,
+  ...input
+}: {
+  dialogId: string;
+  entryId: string;
+  excluded: boolean;
+}) {
   const data = await memoryGraphql<{
     setMingoChatRuleExcluded: ChatMemoryWrite & { context: ChatMemoryContext | null };
-  }>(SET_CHAT_RULE_EXCLUDED, { input });
+  }>(SET_CHAT_RULE_EXCLUDED, { input: { ...input, dialogId: ensureGlobalIdForType('Dialog', dialogId) } });
   const result = data.setMingoChatRuleExcluded;
   checkWrite(result);
   return result.context;
@@ -133,6 +145,7 @@ export async function setChatRuleExcluded(input: { dialogId: string; entryId: st
 
 export async function keepSessionMemoryEntry({
   scope,
+  dialogId,
   ...entry
 }: {
   dialogId: string;
@@ -144,7 +157,9 @@ export async function keepSessionMemoryEntry({
 }): Promise<void> {
   const data = await memoryGraphql<{
     keepMingoSessionMemoryEntry: ChatMemoryWrite & { entry: { id: string } | null };
-  }>(KEEP_SESSION_ENTRY, { input: { ...entry, scope: memoryScopeInput(scope) } });
+  }>(KEEP_SESSION_ENTRY, {
+    input: { ...entry, dialogId: ensureGlobalIdForType('Dialog', dialogId), scope: memoryScopeInput(scope) },
+  });
   checkWrite(data.keepMingoSessionMemoryEntry);
   if (!data.keepMingoSessionMemoryEntry.entry) throw new Error('Memory entry was not kept.');
 }
@@ -208,7 +223,42 @@ export async function fetchForgetApprovalPreview(
   return data.forgetApprovalPreview?.toolCalls ?? [];
 }
 
+/** What keeping a proposed rule changes: the wording it replaces, and the rule budget once it is kept. */
+export interface RememberApprovalPreview {
+  previousText: string | null;
+  ruleCount: number;
+  estimatedTokens: number;
+  maxTokens: number;
+}
+
+const REMEMBER_PREVIEW_QUERY = `
+  query MingoRememberApprovalPreview($approvalRequestId: ID!, $toolExecutionRequestId: String!) {
+    rememberApprovalPreview(approvalRequestId: $approvalRequestId, toolExecutionRequestId: $toolExecutionRequestId) {
+      previousText
+      ruleCount
+      estimatedTokens
+      maxTokens
+    }
+  }
+`;
+
+/** Null once the approval is answered, or for a viewer who may not see the rule it replaces. */
+export async function fetchRememberApprovalPreview(
+  approvalRequestId: string,
+  toolExecutionRequestId: string,
+  signal?: AbortSignal,
+): Promise<RememberApprovalPreview | null> {
+  const data = await memoryGraphql<{ rememberApprovalPreview: RememberApprovalPreview | null }>(
+    REMEMBER_PREVIEW_QUERY,
+    { approvalRequestId, toolExecutionRequestId },
+    signal,
+  );
+  return data.rememberApprovalPreview ?? null;
+}
+
 export const memoryChatQueryKeys = {
+  rememberPreview: (approvalRequestId: string, toolExecutionRequestId: string) =>
+    ['mingo-memory', 'remember-preview', approvalRequestId, toolExecutionRequestId] as const,
   context: (dialogId: string) => [...memoryQueryKeys.all, 'chat-context', dialogId] as const,
   forgetPreview: (approvalRequestId: string) => ['mingo-memory', 'forget-preview', approvalRequestId] as const,
 };

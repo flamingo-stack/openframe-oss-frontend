@@ -7,6 +7,7 @@ import { routes } from '@/lib/routes';
 import { FORGET_MEMORY_TOOL, fetchAppliedRules, REMEMBER_MEMORY_TOOL } from '../api/memory-chat-api';
 import { isMemoryScopeKind, scopeSubject } from '../utils/memory-presentation';
 import { ForgetApprovalEditor } from './forget-approval-editor';
+import { MEMORY_TOOL_CALL } from './memory-tool-calls';
 import { RememberApprovalEditor } from './remember-approval-editor';
 
 const NO_EXTENSIONS: ChatHostExtensions = {};
@@ -30,8 +31,9 @@ function ruleScopeLabel(rule: ChatAppliedRule): string {
 }
 
 /**
- * What Mingo Memory adds to the chat while its flag is on: the forget and remember approvals' editors, and the rules an
- * answer followed (loaded for a live answer, opened on the Memory page). Off, the chat is what it was.
+ * What Mingo Memory adds to the chat while its flag is on: the forget and remember approvals' editors, its tool calls in
+ * words (what a remember keeps, what a search found), and the rules an answer followed (loaded for a live answer, opened
+ * on the Memory page). Off, the chat is what it was.
  *
  * While the flag is unanswered the editors are already drawn: an approval Approved in that window would otherwise go out
  * without the choice they exist for. With the backend's flag off they change nothing (an empty preview and an untouched
@@ -40,13 +42,14 @@ function ruleScopeLabel(rule: ChatAppliedRule): string {
 export function useMemoryChatExtensions(navigate: (href: string) => void): ChatHostExtensions {
   const gate = useFeatureFlagGate('ai-mingo-conversation-memory-management');
   if (gate === 'off') return NO_EXTENSIONS;
-  if (gate === 'loading') return { approvalInput: APPROVAL_INPUT };
+  if (gate === 'loading') return { approvalInput: APPROVAL_INPUT, toolCall: MEMORY_TOOL_CALL };
   return {
     approvalInput: APPROVAL_INPUT,
+    toolCall: MEMORY_TOOL_CALL,
     appliedRules: {
       load: fetchAppliedRules,
       scopeLabel: ruleScopeLabel,
-      onOpen: () => navigate(routes.mingo.memory({ tab: 'rules' })),
+      onOpen: rule => navigate(routes.mingo.memory({ tab: 'rules', entry: rule.id })),
     },
   };
 }

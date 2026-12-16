@@ -273,10 +273,11 @@ export const routes = {
     archive: '/mingo/archive',
     /**
      * What Mingo keeps across chats: the rules people saved, the notes Mingo wrote, the forgotten facts. `tab` opens
-     * one of them (Rules when absent); a customer's own list is its page's Memory tab
-     * (`routes.customers.details(id, { tab: 'memory' })`).
+     * one of them (Rules when absent); `entry` opens one fact's history over the list (a rule an answer followed). A
+     * customer's own list is its page's Memory tab (`routes.customers.details(id, { tab: 'memory' })`).
      */
-    memory: (o?: { tab?: MingoMemoryTab }) => withQuery('/mingo/memory', { tab: o?.tab }),
+    memory: (o?: { tab?: MingoMemoryTab; entry?: string }) =>
+      withQuery('/mingo/memory', { tab: o?.tab, entry: o?.entry }),
   },
 
   /** What needs a person's approval. SaaS only; an OSS tenant redirects it to `/notifications`. */

@@ -2,7 +2,6 @@
 'use no memo';
 
 import {
-  Autocomplete,
   Button,
   ModalV2,
   ModalV2Content,
@@ -15,26 +14,28 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useDebounce, useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { useOrganizationOptions } from '@/app/(app)/tickets/hooks/use-ticket-options';
+import { toGlobalId } from '@/lib/relay-id';
 import { memoryQueryKeys } from '../api/memory-api';
 import { keepSessionMemoryEntry, type SessionMemoryEntry } from '../api/memory-chat-api';
+import { MemoryCustomersPicker } from '../components/memory-customers-picker';
 import { PICKABLE_SCOPES, scopeLabel } from '../utils/memory-presentation';
+import { memoryRequestId } from '../utils/memory-request-id';
 
 const keepSchema = z
   .object({
     kind: z.enum(['NOTE', 'RULE']),
     scope: z.enum(PICKABLE_SCOPES),
-    customerId: z.string().nullable(),
+    organizationIds: z.array(z.string()),
   })
-  .refine(value => value.scope !== 'CUSTOMER' || Boolean(value.customerId), {
-    path: ['customerId'],
-    message: 'Pick a customer.',
+  .refine(value => value.scope !== 'CUSTOMER' || value.organizationIds.length > 0, {
+    path: ['organizationIds'],
+    message: 'Pick at least one customer.',
   });
 
 export function KeepSessionMemoryDialog({
@@ -47,26 +48,25 @@ export function KeepSessionMemoryDialog({
   onClose: () => void;
 }) {
   const formId = useId();
-  const [search, setSearch] = useState('');
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const form = useForm<z.infer<typeof keepSchema>>({
     resolver: zodResolver(keepSchema),
-    defaultValues: { kind: entry.kind, scope: 'PERSONAL', customerId: null },
+    defaultValues: { kind: entry.kind, scope: 'PERSONAL', organizationIds: [] },
   });
   const customerScope = form.watch('scope') === 'CUSTOMER';
-  const debouncedSearch = useDebounce(search, 300);
-  const { options, isLoading } = useOrganizationOptions(debouncedSearch, customerScope);
   const keep = useMutation({
-    mutationFn: ({ kind, scope, customerId }: z.infer<typeof keepSchema>) =>
-      keepSessionMemoryEntry({
+    mutationFn: async ({ kind, scope, organizationIds }: z.infer<typeof keepSchema>) => {
+      const customers = scope === 'CUSTOMER' ? [...organizationIds].sort() : [];
+      return keepSessionMemoryEntry({
         dialogId,
         entryId: entry.id,
         expectedRevisionId: entry.currentRevision.id,
-        requestId: [entry.currentRevision.id, kind, scope, scope === 'CUSTOMER' ? customerId : null].join(':'),
+        requestId: await memoryRequestId([entry.currentRevision.id, kind, scope, ...customers]),
         kind,
-        scope: { kind: scope, organizationIds: customerId ? [customerId] : [] },
-      }),
+        scope: { kind: scope, organizationIds: customers.map(id => toGlobalId('Organization', id)) },
+      });
+    },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: memoryQueryKeys.all });
       toast({ title: 'Saved to Memory', variant: 'success' });
@@ -128,18 +128,12 @@ export function KeepSessionMemoryDialog({
           />
           {customerScope && (
             <Controller
-              name="customerId"
+              name="organizationIds"
               control={form.control}
               render={({ field, fieldState }) => (
-                <Autocomplete
-                  label="Customer"
-                  labelVariant="large"
-                  options={options}
+                <MemoryCustomersPicker
                   value={field.value}
                   onChange={field.onChange}
-                  onInputChange={setSearch}
-                  disableClientFilter
-                  loading={isLoading}
                   disabled={keep.isPending}
                   invalid={fieldState.invalid}
                   error={fieldState.error?.message}
@@ -150,11 +144,11 @@ export function KeepSessionMemoryDialog({
         </form>
       </ModalV2Content>
       <ModalV2Footer>
-        <Button type="button" variant="outline" onClick={onClose}>
+        <Button type="button" variant="outline" onClick={onClose} disabled={keep.isPending} className="flex-1">
           Cancel
         </Button>
-        <Button type="submit" form={formId} disabled={keep.isPending}>
-          {keep.isPending ? 'Saving…' : 'Keep'}
+        <Button type="submit" form={formId} loading={keep.isPending} className="flex-1">
+          Keep
         </Button>
       </ModalV2Footer>
     </ModalV2>

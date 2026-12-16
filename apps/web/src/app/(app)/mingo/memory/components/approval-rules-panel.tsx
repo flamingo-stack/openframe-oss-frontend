@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, PageError } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { Button, PageError, StackedRowsPanel } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -9,6 +9,9 @@ import {
   disableApprovalRule,
   fetchApprovalRules,
 } from '../api/approval-rules-api';
+
+/** Rows the list draws while it is read: a workspace usually approves a few tools. */
+const APPROVAL_RULES_SKELETON_ROWS = 2;
 
 function toolLabel(name: string) {
   const words = name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/_/g, ' ');
@@ -41,42 +44,48 @@ export function ApprovalRulesPanel() {
       <h2 id="memory-approval-rules" className="text-h3">
         Approval rules
       </h2>
-      {rules.isPending && (
-        <p role="status" className="text-ods-text-secondary text-h6">
-          Loading approval rules…
-        </p>
-      )}
-      {rules.isError && <PageError message="Couldn't load approval rules." onRetry={() => void rules.refetch()} />}
-      {rules.isSuccess && active.length === 0 && (
+      {rules.isError ? (
+        <PageError message="Couldn't load approval rules." onRetry={() => void rules.refetch()} />
+      ) : rules.isSuccess && active.length === 0 ? (
         <p className="text-ods-text-secondary text-h6">No active approval rules.</p>
-      )}
-      {active.length > 0 && (
-        <ul className="flex flex-col gap-[var(--spacing-system-xs)]">
-          {active.map(rule => {
+      ) : (
+        <StackedRowsPanel
+          listItems
+          loading={rules.isPending}
+          loadingRows={APPROVAL_RULES_SKELETON_ROWS}
+          rows={active.map(rule => {
             const tool = toolLabel(rule.toolName);
             const customer = rule.organization.name;
-            return (
-              <li key={rule.id} className="flex items-start justify-between gap-[var(--spacing-system-xs)]">
-                <div className="min-w-0 break-words">
-                  <p className="text-h4">{tool}</p>
-                  <p className="text-ods-text-secondary text-h6">
-                    {customer} · {rule.scope === 'SESSION' ? 'This chat only' : 'Always approve'}
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="compact"
-                  disabled={disable.isPending}
-                  aria-label={`Disable approval for ${tool} at ${customer}`}
-                  onClick={() => disable.mutate(rule.id)}
-                >
-                  Disable
-                </Button>
-              </li>
-            );
+            return {
+              id: rule.id,
+              columns: [
+                {
+                  key: 'rule',
+                  wrap: true,
+                  value: tool,
+                  label: `${customer} · ${rule.scope === 'SESSION' ? 'This chat only' : 'Always approve'}`,
+                },
+                {
+                  key: 'disable',
+                  width: 'shrink-0',
+                  align: 'right',
+                  content: (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="compact"
+                      disabled={disable.isPending}
+                      aria-label={`Disable approval for ${tool} at ${customer}`}
+                      onClick={() => disable.mutate(rule.id)}
+                    >
+                      Disable
+                    </Button>
+                  ),
+                },
+              ],
+            };
           })}
-        </ul>
+        />
       )}
     </section>
   );

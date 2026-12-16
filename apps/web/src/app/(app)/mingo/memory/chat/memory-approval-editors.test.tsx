@@ -14,12 +14,23 @@ const spies = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/api-client', () => ({ apiClient: { post: spies.post } }));
+vi.mock('@/app/(app)/monitoring/profiles/use-profile-customers', () => ({
+  useProfileCustomers: () => ({ options: [{ value: 'org-1', label: 'First customer' }], isLoading: false }),
+}));
 vi.mock('@/app/(app)/tickets/hooks/use-ticket-options', () => ({
   useOrganizationOptions: () => ({ options: [{ value: 'org-2', label: 'Second customer' }], isLoading: false }),
 }));
 
 let container: HTMLDivElement;
 let root: Root;
+
+// The multi-customer picker measures its chips; jsdom has no ResizeObserver.
+class NoopResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+globalThis.ResizeObserver ??= NoopResizeObserver;
 
 beforeEach(() => {
   spies.post.mockResolvedValue({ ok: true, data: { data: { nodes: [], organizations: { edges: [] } } } });
@@ -157,7 +168,7 @@ describe('RememberApprovalEditor', () => {
         remember: {
           text: 'Patch on Sundays, 02:00-05:00',
           kind: 'RULE',
-          scope: { kind: 'CUSTOMER', organizationIds: ['org-1'] },
+          scope: { kind: 'CUSTOMER', organizationIds: [toGlobalId('Organization', 'org-1')] },
         },
       },
     });
@@ -219,15 +230,17 @@ describe('RememberApprovalEditor', () => {
     );
     expect(lastState(onChange)).toEqual({ ready: false });
     expect(container.textContent).toContain('Customer');
-    expect(container.querySelector('input[placeholder="Pick a customer"]')).not.toBeNull();
+    expect(container.querySelector('input[placeholder="Pick one customer or several"]')).not.toBeNull();
   });
 
-  it('sends an Organization GraphQL ID when the approver picks another customer', async () => {
+  it('sends Organization GraphQL IDs when the approver adds another customer', async () => {
     const onChange = vi.fn();
     await render(
       <RememberApprovalEditor approvalRequestId="req-5" call={rememberCall} disabled={false} onChange={onChange} />,
     );
-    const picker = container.querySelector<HTMLInputElement>('input[placeholder="Pick a customer"]');
+    expect(container.textContent).toContain('First customer');
+    // With a customer picked the field shows its chip, not the placeholder.
+    const picker = container.querySelector<HTMLInputElement>('input[type="text"]');
     await act(async () => picker?.focus());
     const option = Array.from(document.querySelectorAll<HTMLElement>('[role="option"]')).find(element =>
       element.textContent?.includes('Second customer'),
@@ -240,9 +253,41 @@ describe('RememberApprovalEditor', () => {
         remember: {
           text: 'Patch on Sundays',
           kind: 'RULE',
-          scope: { kind: 'CUSTOMER', organizationIds: [toGlobalId('Organization', 'org-2')] },
+          scope: {
+            kind: 'CUSTOMER',
+            organizationIds: [toGlobalId('Organization', 'org-1'), toGlobalId('Organization', 'org-2')],
+          },
         },
       },
     });
+  });
+});
+
+describe('RememberApprovalEditor preview', () => {
+  it('shows the wording a kept rule replaces and the rule budget once kept', async () => {
+    spies.post.mockImplementation(async (_url, body) =>
+      body?.query?.includes('rememberApprovalPreview')
+        ? {
+            ok: true,
+            data: {
+              data: {
+                rememberApprovalPreview: {
+                  previousText: 'Patch on Saturdays',
+                  ruleCount: 4,
+                  estimatedTokens: 2100,
+                  maxTokens: 2000,
+                },
+              },
+            },
+          }
+        : { ok: true, data: { data: { organizations: { edges: [] } } } },
+    );
+    await render(
+      <RememberApprovalEditor approvalRequestId="req-6" call={rememberCall} disabled={false} onChange={vi.fn()} />,
+    );
+    await flush();
+    expect(container.textContent).toContain('Patch on Saturdays');
+    expect(container.textContent).toContain('Once kept: 4 rules');
+    expect(container.textContent).toContain('over the budget');
   });
 });

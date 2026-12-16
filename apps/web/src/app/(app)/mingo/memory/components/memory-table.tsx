@@ -24,6 +24,7 @@ import { memorySourceDialogId } from '../utils/memory-presentation';
 import { ForgetMemoryModal } from './forget-memory-modal';
 import {
   FactCell,
+  FactGridCell,
   KindCell,
   LastUsedCell,
   LayerCell,
@@ -57,7 +58,9 @@ function buildColumns(
       header: COLUMNS.fact.header,
       cell: ({ row }: CellProps) => <FactCell entry={row.original} forgotten={forgotten} />,
       size: 420,
-      meta: liveColumnMeta(COLUMNS.fact),
+      meta: liveColumnMeta(COLUMNS.fact, {
+        gridCell: ({ row }: CellProps) => <FactGridCell entry={row.original} forgotten={forgotten} />,
+      }),
     },
     // The tab already says the kind on Rules and Notes.
     ...(forgotten

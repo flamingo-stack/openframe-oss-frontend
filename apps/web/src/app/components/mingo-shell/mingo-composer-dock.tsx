@@ -609,25 +609,24 @@ function DockChat({ route, chat }: DockChatProps) {
   ) : (
     tour.aboveComposer
   );
-  // "Manage Memory": Mingo › Memory, the rules and notes chats load (brief 5.5). Before the onboarding items, which
-  // are the tour's, not the chat's.
+  // "Manage Memory": Mingo › Memory, the rules and notes chats load (brief 5.5). An open chat's item, before "Archive
+  // Chat"; a new chat has none of its own, so there it stands before the onboarding items, which are the tour's.
   const memory = useFeatureFlagGate('ai-mingo-conversation-memory-management') === 'on';
   const showMemoryStrip = memory && openDialogId && (route === 'chat' || sheetOpen);
-  const extraItems = [
-    ...(memory
-      ? [
-          {
-            id: 'manage-memory',
-            label: 'Manage Memory',
-            icon: <BrainIcon className="h-5 w-5 text-ods-text-secondary" />,
-            onClick: () => {
-              void resolveManageMemoryHref(openDialogId).then(navigate);
-            },
+  const manageMemoryItems = memory
+    ? [
+        {
+          id: 'manage-memory',
+          label: 'Manage Memory',
+          icon: <BrainIcon className="h-5 w-5 text-ods-text-secondary" />,
+          onClick: () => {
+            void resolveManageMemoryHref(openDialogId).then(navigate);
           },
-        ]
-      : []),
-    ...(onboardingV2 === 'on' ? onboardingItems : []),
-  ];
+        },
+      ]
+    : [];
+  const chatMenuItems = openDialogId && manageMemoryItems.length > 0 ? manageMemoryItems : undefined;
+  const extraItems = [...(openDialogId ? [] : manageMemoryItems), ...(onboardingV2 === 'on' ? onboardingItems : [])];
   const chatMenuExtraItems = extraItems.length > 0 ? extraItems : undefined;
 
   return (
@@ -664,6 +663,7 @@ function DockChat({ route, chat }: DockChatProps) {
             // A quick action sends it in a new chat, and the keyboard stays in the composer.
             composerQuickActions={composerQuickActions}
             onQuickActionSend={sendQuickAction}
+            chatMenuItems={chatMenuItems}
             chatMenuExtraItems={chatMenuExtraItems}
             contextMemory={view.showContextMemory ? chatProps.contextMemory : undefined}
             // An element or `null` — never `undefined`, which switches the chat back to its

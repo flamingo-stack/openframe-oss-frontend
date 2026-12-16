@@ -1,8 +1,7 @@
 'use client';
 
 import { TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
-import { InfoCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { ProgressBar, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useQuery } from '@tanstack/react-query';
 import { formatCount } from '@/lib/format-number';
 import { memoryQueryKeys } from '../api/memory-api';
@@ -28,23 +27,33 @@ export function LoadedRulesBanner({
     enabled,
   });
 
+  const ready = !(scopeLoading || isLoading || !enabled);
   return (
-    <div className="flex items-center gap-[var(--spacing-system-s)] rounded-md border border-ods-border bg-ods-card p-[var(--spacing-system-s)]">
-      <InfoCircleIcon className="size-6 shrink-0 text-ods-text-secondary" />
-      <div className="flex min-w-0 flex-1 flex-col">
-        {scopeLoading || isLoading || !enabled ? (
-          <TextLineSkeleton type="h4" as="span" className="w-72 max-w-full" />
-        ) : (
-          <p className="text-ods-text-primary text-h4">
+    <div className="flex flex-col gap-[var(--spacing-system-xxs)]">
+      <div className="flex items-baseline justify-between gap-[var(--spacing-system-s)]">
+        {ready ? (
+          <p className="text-ods-text-primary text-h6">
             {data
-              ? `Loaded into every chat${organization ? ' about this customer' : ''}: ${formatCount(data.ruleCount)} ${data.ruleCount === 1 ? 'rule' : 'rules'}, about ${formatCount(data.estimatedTokens)} of ${formatCount(data.maxTokens)} tokens`
+              ? `${formatCount(data.ruleCount)} ${data.ruleCount === 1 ? 'rule' : 'rules'} loaded into every chat${organization ? ' about this customer' : ''}`
               : 'Rules are loaded into every chat they apply to'}
           </p>
+        ) : (
+          <TextLineSkeleton type="h6" as="span" className="w-56 max-w-full" />
         )}
-        <p className="text-ods-text-secondary text-h6">
-          Personal rules load for their owner only. Notes are not loaded: Mingo searches them when a chat needs them.
-        </p>
+        {ready && data ? (
+          <p className="shrink-0 text-ods-text-secondary text-h6">
+            ~{formatCount(data.estimatedTokens)} of {formatCount(data.maxTokens)} tokens
+          </p>
+        ) : null}
       </div>
+      <ProgressBar
+        progress={ready && data ? Math.min(100, (data.estimatedTokens / Math.max(1, data.maxTokens)) * 100) : 0}
+        height={6}
+        mobileHeight={6}
+      />
+      <p className="text-ods-text-secondary text-h6">
+        Personal rules load for their owner only. Notes are not loaded: Mingo searches them when a chat needs them.
+      </p>
     </div>
   );
 }

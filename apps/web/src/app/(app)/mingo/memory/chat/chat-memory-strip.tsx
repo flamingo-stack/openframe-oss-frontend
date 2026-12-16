@@ -1,20 +1,101 @@
 'use client';
 
+import { TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
+import { ExpandChevron } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { BrainIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { replaceEqualDeep, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useState } from 'react';
+import { formatDate } from '@/lib/format-date';
 import { formatCount } from '@/lib/format-number';
+import type { MemoryScopeKind } from '../api/memory-api';
 import {
   type ChatMemoryContext,
+  type ChatMemoryRule,
   fetchChatMemoryContext,
   memoryChatQueryKeys,
   type SessionMemoryEntry,
   setChatRuleExcluded,
 } from '../api/memory-chat-api';
-import { scopeSubject } from '../utils/memory-presentation';
+import { actorName, scopeLabel, scopeSubject } from '../utils/memory-presentation';
 import { KeepSessionMemoryDialog } from './keep-session-memory-dialog';
+
+/** The layers a chat's rules come from, widest first: the order a reader checks where a rule reaches. */
+const LAYER_ORDER: readonly MemoryScopeKind[] = ['TENANT', 'CUSTOMER', 'PERSONAL', 'SESSION'];
+
+/** The chat's rules by layer, in {@link LAYER_ORDER}; a layer with no rule is left out. */
+function byLayer(rules: readonly ChatMemoryRule[]): { kind: MemoryScopeKind; rules: ChatMemoryRule[] }[] {
+  return LAYER_ORDER.flatMap(kind => {
+    const layer = rules.filter(rule => rule.entry.scope.kind === kind);
+    return layer.length > 0 ? [{ kind, rules: layer }] : [];
+  });
+}
+
+/** "Northwind +1 · Anna Smith · Dec 3, 2026 · ~40 tokens": where a rule reaches, who wrote it last and its cost. */
+function ruleCaption(rule: ChatMemoryRule, excluded: boolean): string {
+  const { entry } = rule;
+  return [
+    excluded ? 'Off in this chat' : null,
+    entry.scope.kind === 'CUSTOMER' ? scopeSubject(entry.scope) : null,
+    actorName(entry.author),
+    formatDate(entry.updatedAt),
+    `~${formatCount(rule.tokenEstimate)} tokens`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+function RuleRow({
+  rule,
+  excluded,
+  disabled,
+  onToggle,
+  onKeep,
+}: {
+  rule: ChatMemoryRule;
+  excluded: boolean;
+  disabled: boolean;
+  onToggle: () => void;
+  /** The rule is this chat's own (a session entry): it can be kept beyond the chat. */
+  onKeep?: () => void;
+}) {
+  return (
+    <li className="flex items-start justify-between gap-[var(--spacing-system-xs)]">
+      <div className="min-w-0 break-words text-h6">
+        <p className={excluded ? 'text-ods-text-secondary' : undefined}>{rule.entry.text}</p>
+        <p className="text-ods-text-secondary">{ruleCaption(rule, excluded)}</p>
+      </div>
+      <div className="flex shrink-0 gap-[var(--spacing-system-xxs)]">
+        {onKeep && (
+          <Button type="button" variant="outline" size="compact" onClick={onKeep}>
+            Keep
+          </Button>
+        )}
+        <Button type="button" variant="outline" size="compact" disabled={disabled} onClick={onToggle}>
+          {excluded ? 'Turn On' : 'Turn Off'}
+        </Button>
+      </div>
+    </li>
+  );
+}
+
+/** A session entry that is not one of the chat's rules (a note kept for this chat only). */
+function SessionEntryRow({ entry, onKeep }: { entry: SessionMemoryEntry; onKeep: () => void }) {
+  return (
+    <li className="flex items-start justify-between gap-[var(--spacing-system-xs)]">
+      <div className="min-w-0 break-words text-h6">
+        <p>{entry.text}</p>
+        <p className="text-ods-text-secondary">
+          This chat only · {entry.kind === 'NOTE' ? 'Note' : 'Rule'} · {formatDate(entry.createdAt)}
+        </p>
+      </div>
+      <Button type="button" variant="outline" size="compact" onClick={onKeep}>
+        Keep
+      </Button>
+    </li>
+  );
+}
 
 function latestContext(previous: unknown, next: unknown): unknown {
   const current = previous as ChatMemoryContext | undefined;
@@ -52,10 +133,27 @@ export function ChatMemoryStrip({ dialogId }: { dialogId: string }) {
       toast({ title: "Couldn't update chat memory", description: error.message, variant: 'destructive' }),
   });
 
-  if (!context) return null;
+  if (!context) {
+    // The header holds its line (the compact button's height) while the context is read: the thread above the composer
+    // does not jump when it lands. A chat with no memory then closes the line once.
+    return contextQuery.isPending ? (
+      <div aria-hidden className="flex h-6 items-center">
+        <TextLineSkeleton type="h6" className="w-56 max-w-full" />
+      </div>
+    ) : null;
+  }
   const { activeRules, excludedRules, sessionEntries, totalEstimatedTokens, maxTokens } = context;
   const hasMemory = activeRules.length + excludedRules.length + sessionEntries.length > 0;
   if (!hasMemory) return null;
+  const rules = [...activeRules, ...excludedRules];
+  // A rule kept for this chat only is also a session entry (one id): one row, with Keep beside Exclude.
+  const sessionById = new Map(sessionEntries.map(entry => [entry.id, entry]));
+  const ruleIds = new Set(rules.map(rule => rule.entry.id));
+  const otherSessionEntries = sessionEntries.filter(entry => !ruleIds.has(entry.id));
+  const layers = byLayer(rules);
+  if (otherSessionEntries.length > 0 && !layers.some(layer => layer.kind === 'SESSION')) {
+    layers.push({ kind: 'SESSION', rules: [] });
+  }
 
   return (
     <section aria-label="Memory in this chat" className="flex flex-col gap-[var(--spacing-system-xs)]">
@@ -70,8 +168,9 @@ export function ChatMemoryStrip({ dialogId }: { dialogId: string }) {
         className="w-fit"
       >
         <BrainIcon className="h-4 w-4 shrink-0" />
-        Memory in this chat · {activeRules.length} active · {excludedRules.length} excluded · {sessionEntries.length}{' '}
-        session
+        Memory in this chat · {activeRules.length} {activeRules.length === 1 ? 'rule' : 'rules'} in use
+        {excludedRules.length > 0 ? ` · ${excludedRules.length} turned off` : ''}
+        <ExpandChevron expanded={expanded} />
       </Button>
       <div id={id} hidden={!expanded}>
         {expanded && (
@@ -79,65 +178,34 @@ export function ChatMemoryStrip({ dialogId }: { dialogId: string }) {
             <p className="text-ods-text-secondary text-h6">
               About {formatCount(totalEstimatedTokens)} of {formatCount(maxTokens)} rule tokens
             </p>
-            {activeRules.length > 0 && (
-              <ul aria-label="Active rules" className="flex flex-col gap-[var(--spacing-system-xs)]">
-                {activeRules.map(rule => (
-                  <li key={rule.entry.id} className="flex items-start justify-between gap-[var(--spacing-system-xs)]">
-                    <div className="min-w-0 break-words text-h6">
-                      <p>{rule.entry.text}</p>
-                      <p className="text-ods-text-secondary">{scopeSubject(rule.entry.scope)}</p>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="compact"
-                      disabled={exclusion.isPending}
-                      onClick={() => exclusion.mutate({ entryId: rule.entry.id, excluded: true })}
-                    >
-                      Exclude
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {excludedRules.length > 0 && (
-              <ul aria-label="Excluded rules" className="flex flex-col gap-[var(--spacing-system-xs)]">
-                {excludedRules.map(rule => (
-                  <li key={rule.entry.id} className="flex items-start justify-between gap-[var(--spacing-system-xs)]">
-                    <div className="min-w-0 break-words text-h6">
-                      <p>{rule.entry.text}</p>
-                      <p className="text-ods-text-secondary">Excluded · {scopeSubject(rule.entry.scope)}</p>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="compact"
-                      disabled={exclusion.isPending}
-                      onClick={() => exclusion.mutate({ entryId: rule.entry.id, excluded: false })}
-                    >
-                      Include
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {sessionEntries.length > 0 && (
-              <ul aria-label="This chat only" className="flex flex-col gap-[var(--spacing-system-xs)]">
-                {sessionEntries.map(entry => (
-                  <li key={entry.id} className="flex items-start justify-between gap-[var(--spacing-system-xs)]">
-                    <div className="min-w-0 break-words text-h6">
-                      <p>{entry.text}</p>
-                      <p className="text-ods-text-secondary">
-                        This chat only · {entry.kind === 'NOTE' ? 'Note' : 'Rule'}
-                      </p>
-                    </div>
-                    <Button type="button" variant="outline" size="compact" onClick={() => setKeeping(entry)}>
-                      Keep
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            )}
+            {layers.map(layer => (
+              <div key={layer.kind} className="flex flex-col gap-[var(--spacing-system-xxs)]">
+                <p className="text-ods-text-secondary text-h5">{scopeLabel(layer.kind)}</p>
+                <ul
+                  aria-label={`${scopeLabel(layer.kind)} rules`}
+                  className="flex flex-col gap-[var(--spacing-system-xs)]"
+                >
+                  {layer.rules.map(rule => {
+                    const excluded = excludedRules.includes(rule);
+                    const session = sessionById.get(rule.entry.id);
+                    return (
+                      <RuleRow
+                        key={rule.entry.id}
+                        rule={rule}
+                        excluded={excluded}
+                        disabled={exclusion.isPending}
+                        onToggle={() => exclusion.mutate({ entryId: rule.entry.id, excluded: !excluded })}
+                        onKeep={session ? () => setKeeping(session) : undefined}
+                      />
+                    );
+                  })}
+                  {layer.kind === 'SESSION' &&
+                    otherSessionEntries.map(entry => (
+                      <SessionEntryRow key={entry.id} entry={entry} onKeep={() => setKeeping(entry)} />
+                    ))}
+                </ul>
+              </div>
+            ))}
           </div>
         )}
       </div>

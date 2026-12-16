@@ -110,7 +110,10 @@ export function revisionLine(revision: MemoryRevision): { what: string; who: str
   const what =
     revision.change === 'CREATED'
       ? `Written as a ${revision.kind === 'RULE' ? 'rule' : 'note'}`
-      : revision.change === 'FORGOTTEN' && revision.validTo
+      : // The row already says when it was forgotten: "true until" only when that is another day.
+        revision.change === 'FORGOTTEN' &&
+          revision.validTo &&
+          formatDate(revision.validTo) !== formatDate(revision.recordedAt)
         ? `Forgotten, true until ${formatDate(revision.validTo)}`
         : CHANGE_LABEL[revision.change];
   return { what, who: actorName(revision.actor) };

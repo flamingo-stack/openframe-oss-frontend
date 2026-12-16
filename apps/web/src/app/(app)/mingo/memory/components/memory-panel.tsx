@@ -9,7 +9,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  TabSelector,
+  TabNavigation,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import {
   CURSOR_PAGER_KEYS,
@@ -17,6 +17,7 @@ import {
   useCursorPager,
   useDebounce,
 } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { type ReactNode, useState } from 'react';
 import { useOrganizationOptions } from '@/app/(app)/tickets/hooks/use-ticket-options';
 import { SearchToolbar } from '@/app/components/shared/search-toolbar';
@@ -30,6 +31,7 @@ import { MEMORY_PAGE_SIZE, useMemoryEntries } from '../hooks/use-memory-entries'
 import { PICKABLE_SCOPES, scopeLabel } from '../utils/memory-presentation';
 import { LoadedRulesBanner } from './loaded-rules-banner';
 import { MemoryFactModal } from './memory-fact-modal';
+import { MemoryHistoryDialog } from './memory-history';
 import { MemoryTable } from './memory-table';
 
 const TAB_ITEMS: { id: MingoMemoryTab; label: string }[] = [
@@ -61,6 +63,8 @@ const SCHEMA = {
   layer: { type: 'string', default: ALL_LAYERS },
   candidates: { type: 'string', default: '' },
   customer: { type: 'string', default: '' },
+  /** One fact's history over the list (`routes.mingo.memory({ entry })`). */
+  entry: { type: 'string', default: '' },
 } as const;
 
 function knownTab(value: string): MingoMemoryTab {
@@ -82,6 +86,56 @@ function CandidateFilter({ selected, onChange }: { selected: boolean; onChange: 
         <SelectItem value="only">Candidate rules</SelectItem>
       </SelectContent>
     </Select>
+  );
+}
+
+/** The layer and the customer filters: beside the search where there is room (`narrow` off), under it where not. */
+function MemoryFilters({
+  narrow,
+  layer,
+  customer,
+  onLayer,
+  onCustomer,
+  enabled,
+}: {
+  narrow: boolean;
+  layer: MemoryScopeKind | null;
+  customer: string | null;
+  onLayer: (layer: MemoryScopeKind | null) => void;
+  onCustomer: (customer: string | null) => void;
+  enabled: boolean;
+}) {
+  const [search, setSearch] = useState('');
+  const debouncedSearch = useDebounce(search, 300);
+  const { options, isLoading } = useOrganizationOptions(debouncedSearch, enabled);
+  return (
+    <>
+      <Select value={layer ?? ALL_LAYERS} onValueChange={value => onLayer(knownLayer(value))}>
+        <SelectTrigger className={cn('bg-ods-card', narrow ? 'min-w-0 flex-1' : 'w-44 shrink-0')} aria-label="Layer">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={ALL_LAYERS}>All layers</SelectItem>
+          {PICKABLE_SCOPES.map(scope => (
+            <SelectItem key={scope} value={scope}>
+              {scopeLabel(scope)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <div className={narrow ? 'min-w-0 flex-1' : 'w-60 shrink-0'}>
+        <Autocomplete
+          options={options}
+          value={customer}
+          onChange={onCustomer}
+          onInputChange={setSearch}
+          disableClientFilter
+          loading={isLoading}
+          placeholder="Every customer"
+          className="w-full"
+        />
+      </div>
+    </>
   );
 }
 
@@ -119,7 +173,8 @@ export function MemoryPanel({ organization, prefix, storageKey, loading = false,
     prefix,
     pageSize: MEMORY_PAGE_SIZE,
     ...PAGED_LISTS.mingoMemory,
-    resetOn: JSON.stringify(params),
+    // The list's own params: a fact's history opened over it keeps the page.
+    resetOn: JSON.stringify({ ...params, entry: undefined }),
   });
   const { search, setSearch } = useSearchParam(params.search, value => setParam('search', value), 300);
   const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
@@ -143,29 +198,35 @@ export function MemoryPanel({ organization, prefix, storageKey, loading = false,
     enabled: !loading,
   });
 
-  const [customerSearch, setCustomerSearch] = useState('');
-  const debouncedCustomerSearch = useDebounce(customerSearch, 300);
-  const { options: customerOptions, isLoading: customersLoading } = useOrganizationOptions(
-    debouncedCustomerSearch,
-    !scoped && !loading,
-  );
-
   const entries = list.data?.entries ?? [];
   const isFiltered =
     !!params.search ||
     (tab === 'notes' && params.candidates === 'only') ||
     (!scoped && (layer !== null || !!params.customer));
 
+  const filters = (narrow: boolean) => (
+    <MemoryFilters
+      narrow={narrow}
+      layer={layer}
+      customer={params.customer || null}
+      onLayer={value => setParam('layer', value ?? ALL_LAYERS)}
+      // A customer narrows the list to the facts that name it: the layer follows.
+      onCustomer={value => setParams({ customer: value ?? '', ...(value ? { layer: 'CUSTOMER' } : {}) })}
+      enabled={!loading}
+    />
+  );
+
   const content = (
     <LoadingWhen loading={loading}>
       <div className="flex flex-col gap-[var(--spacing-system-l)]">
         <LoadedRulesBanner organization={organization} enabled={!loading} />
 
-        <TabSelector
-          value={tab}
-          onValueChange={value => setParam('tab', knownTab(value))}
-          items={TAB_ITEMS}
-          label="What Mingo keeps"
+        <TabNavigation
+          urlSync={false}
+          tabs={TAB_ITEMS}
+          activeTab={tab}
+          onTabChange={value => setParam('tab', knownTab(value))}
+          staticLabels
         />
 
         <TableLayoutScope fill={!scoped}>
@@ -184,41 +245,17 @@ export function MemoryPanel({ organization, prefix, storageKey, loading = false,
                     />
                   )}
                   {!scoped && (
-                    <>
-                      <Select
-                        value={layer ?? ALL_LAYERS}
-                        onValueChange={value => setParam('layer', knownLayer(value) ?? ALL_LAYERS)}
-                      >
-                        <SelectTrigger className="w-44 shrink-0 bg-ods-card" aria-label="Layer">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value={ALL_LAYERS}>All layers</SelectItem>
-                          {PICKABLE_SCOPES.map(scope => (
-                            <SelectItem key={scope} value={scope}>
-                              {scopeLabel(scope)}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <Autocomplete
-                        options={customerOptions}
-                        value={params.customer || null}
-                        onChange={value =>
-                          // A customer narrows the list to the facts that name it: the layer follows.
-                          setParams({ customer: value ?? '', ...(value ? { layer: 'CUSTOMER' } : {}) })
-                        }
-                        onInputChange={setCustomerSearch}
-                        disableClientFilter
-                        loading={customersLoading}
-                        placeholder="Every customer"
-                        className="hidden w-60 shrink-0 content-md:block"
-                      />
-                    </>
+                    <div className="hidden gap-[var(--spacing-system-m)] content-md:flex">{filters(false)}</div>
                   )}
                 </>
               }
             />
+            {/* Narrow content: the filters under the search, each half the width. */}
+            {!scoped && (
+              <div className="flex gap-[var(--spacing-system-xsf)] pb-[var(--spacing-system-m)] content-md:hidden">
+                {filters(true)}
+              </div>
+            )}
             {list.error && entries.length === 0 ? (
               <PageError message={list.error.message} onRetry={() => void list.refetch()} />
             ) : (
@@ -259,6 +296,10 @@ export function MemoryPanel({ organization, prefix, storageKey, loading = false,
             : null,
         content,
       })}
+
+      {params.entry ? (
+        <MemoryHistoryDialog entryId={params.entry} isOpen onClose={() => setParam('entry', '')} />
+      ) : null}
 
       {adding ? (
         <MemoryFactModal

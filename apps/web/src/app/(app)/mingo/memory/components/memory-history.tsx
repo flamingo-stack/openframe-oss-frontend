@@ -1,22 +1,34 @@
 'use client';
 
-import { LogsList } from '@flamingo-stack/openframe-frontend-core';
 import {
   Button,
   ModalV2,
   ModalV2Content,
   ModalV2Header,
   ModalV2Title,
+  StackedRowsPanel,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useInfiniteQuery } from '@tanstack/react-query';
+import { formatDateTime } from '@/lib/format-date';
 import { fetchMemoryHistory, memoryQueryKeys } from '../api/memory-api';
 import { revisionLine } from '../utils/memory-presentation';
 
 /** The history's loading rows: a fact is usually created, then changed once or twice. */
 const HISTORY_SKELETON_ROWS = 3;
 
-/** Every revision of a fact, newest first: what it said, who changed it, and when. */
-export function MemoryHistory({ entryId, enabled }: { entryId: string; enabled: boolean }) {
+/**
+ * Every revision of a fact, newest first: what it said, then what changed, who changed it and when. `heading` names the
+ * section where it sits under other fields (the edit dialog); the history dialog's own title names it there.
+ */
+export function MemoryHistory({
+  entryId,
+  enabled,
+  heading = true,
+}: {
+  entryId: string;
+  enabled: boolean;
+  heading?: boolean;
+}) {
   const history = useInfiniteQuery({
     queryKey: memoryQueryKeys.history(entryId),
     initialPageParam: null as string | null,
@@ -24,26 +36,36 @@ export function MemoryHistory({ entryId, enabled }: { entryId: string; enabled: 
     getNextPageParam: page => (page?.pageInfo.hasNextPage ? (page.pageInfo.endCursor ?? undefined) : undefined),
     enabled,
   });
+  const revisions = history.data?.pages.flatMap(page => page?.revisions ?? []) ?? [];
+  const loading = history.isLoading;
   return (
     <div className="flex flex-col gap-[var(--spacing-system-xs)]">
-      <p className="text-ods-text-primary text-h3">History</p>
-      <LogsList
-        loading={history.isLoading}
-        skeletonRows={HISTORY_SKELETON_ROWS}
-        emptyMessage={history.isError ? "Couldn't load the history." : 'No changes yet.'}
-        logs={(history.data?.pages.flatMap(page => page?.revisions ?? []) ?? []).map(revision => {
-          const line = revisionLine(revision);
-          return {
-            id: revision.id,
-            ingestDay: revision.recordedAt,
-            eventType: revision.change,
-            severity: 'INFO' as const,
-            title: `${line.what} · ${line.who}`,
-            message: revision.text,
-            timestamp: revision.recordedAt,
-          };
-        })}
-      />
+      {heading && <p className="text-ods-text-primary text-h3">History</p>}
+      {!loading && revisions.length === 0 ? (
+        <p className="text-ods-text-secondary text-h6">
+          {history.isError ? "Couldn't load the history." : 'No changes yet.'}
+        </p>
+      ) : (
+        <StackedRowsPanel
+          listItems
+          loading={loading}
+          loadingRows={HISTORY_SKELETON_ROWS}
+          rows={revisions.map((revision, index) => {
+            const line = revisionLine(revision);
+            return {
+              id: revision.id,
+              columns: [
+                {
+                  key: 'revision',
+                  wrap: true,
+                  value: revision.text,
+                  label: `${index === 0 ? 'Now · ' : ''}${line.what} · ${line.who} · ${formatDateTime(revision.recordedAt)}`,
+                },
+              ],
+            };
+          })}
+        />
+      )}
       {history.hasNextPage && (
         <Button
           type="button"
@@ -74,7 +96,7 @@ export function MemoryHistoryDialog({
         <ModalV2Title>Fact history</ModalV2Title>
       </ModalV2Header>
       <ModalV2Content>
-        <MemoryHistory entryId={entryId} enabled={isOpen} />
+        <MemoryHistory entryId={entryId} enabled={isOpen} heading={false} />
       </ModalV2Content>
     </ModalV2>
   );

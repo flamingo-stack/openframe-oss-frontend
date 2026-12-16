@@ -29,10 +29,8 @@ import {
   scopeLabel,
   sharedAudience,
 } from '../utils/memory-presentation';
+import { MAX_MEMORY_CUSTOMERS } from './memory-customers-picker';
 import { MemoryHistory } from './memory-history';
-
-/** The most customers one rule may name; the picker's list shows the first 50 matches of a search. */
-const MAX_CUSTOMERS = 50;
 
 const factSchema = z
   .object({
@@ -235,7 +233,7 @@ export function MemoryFactModal(props: MemoryFactModalProps) {
                     onInputChange={setCustomerSearch}
                     disableClientFilter
                     loading={customersLoading}
-                    maxItems={MAX_CUSTOMERS}
+                    maxItems={MAX_MEMORY_CUSTOMERS}
                     placeholder="Pick one customer or several"
                     disabled={pending}
                     invalid={!!fieldState.error}
