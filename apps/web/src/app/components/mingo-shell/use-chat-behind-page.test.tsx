@@ -3,9 +3,10 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { create } from 'zustand';
+import { noteMingoDialogMissing, useMingoDialogRowsStore } from '@/app/(app)/mingo/stores/mingo-dialog-rows-store';
 import { useManhattanCentreStore } from '@/app/components/manhattan-shell/manhattan-centre-store';
 import type { ComposerRoute } from './mingo-dock-route';
-import { useChatBehindPage } from './use-chat-behind-page';
+import { RESTORE_LOCK_MAX_MS, useChatBehindPage } from './use-chat-behind-page';
 
 const KEY = 'of.mingo-chat-behind-page';
 
@@ -64,7 +65,13 @@ describe('useChatBehindPage', () => {
     vi.clearAllMocks();
     window.sessionStorage.clear();
     session.setState(INITIAL);
-    useManhattanCentreStore.setState({ restoredDialogId: null, restoringDialogId: null, quietNotFoundId: null });
+    useManhattanCentreStore.setState({
+      restoredDialogId: null,
+      restoringDialogId: null,
+      restorePendingId: null,
+      quietNotFoundId: null,
+    });
+    useMingoDialogRowsStore.setState({ missing: new Set() });
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
@@ -87,6 +94,20 @@ describe('useChatBehindPage', () => {
     // Still on its way until its own answer: the column and the dock draw it, not Start Work.
     expect(centre().restoringDialogId).toBe('a');
     expect(centre().quietNotFoundId).toBe('a');
+    // Not known to exist yet: the composer takes no message (CU-17tkuw6ft7b).
+    expect(centre().restorePendingId).toBe('a');
+  });
+
+  it('holds the composer in one column too, where the column draws nothing on its way (CU-17tkuw6ft7b)', () => {
+    window.sessionStorage.setItem(KEY, 'a');
+    render('page');
+
+    expect(selectDialog).toHaveBeenCalledWith('a');
+    expect(centre().restoringDialogId).toBeNull();
+    expect(centre().restorePendingId).toBe('a');
+    act(() => session.setState({ record: { id: 'a' } }));
+    expect(centre().restorePendingId).toBeNull();
+    expect(session.getState().active).toBe('a');
   });
 
   it('ends the restore once the chat record answers that it is there', () => {
@@ -96,6 +117,7 @@ describe('useChatBehindPage', () => {
     act(() => session.setState({ record: { id: 'a' } }));
 
     expect(centre().restoringDialogId).toBeNull();
+    expect(centre().restorePendingId).toBeNull();
     expect(centre().quietNotFoundId).toBeNull();
     expect(session.getState().active).toBe('a');
     expect(window.sessionStorage.getItem(KEY)).toBe('a');
@@ -129,18 +151,22 @@ describe('useChatBehindPage', () => {
     expect(centre().quietNotFoundId).toBeNull();
   });
 
-  it('keeps the chat a moment after the list and its messages when its record never answers', () => {
+  it('waits for the record past the list and its messages, and keeps the chat when it never answers', () => {
     vi.useFakeTimers();
     try {
       window.sessionStorage.setItem(KEY, 'a');
       useManhattanCentreStore.setState({ restoringDialogId: 'a' });
       render('page');
+      act(() => vi.advanceTimersByTime(1000));
       act(() => session.setState({ loading: false, ids: ['b'] }));
-      act(() => vi.advanceTimersByTime(2999));
+      // Counted from the selection, not from the list's answer.
+      act(() => vi.advanceTimersByTime(RESTORE_LOCK_MAX_MS - 1001));
       expect(centre().restoringDialogId).toBe('a');
+      expect(centre().restorePendingId).toBe('a');
       act(() => vi.advanceTimersByTime(1));
 
       expect(centre().restoringDialogId).toBeNull();
+      expect(centre().restorePendingId).toBeNull();
       expect(centre().quietNotFoundId).toBeNull();
       expect(session.getState().active).toBe('a');
       expect(window.sessionStorage.getItem(KEY)).toBe('a');
@@ -159,8 +185,24 @@ describe('useChatBehindPage', () => {
     expect(session.getState().active).toBeNull();
     expect(window.sessionStorage.getItem(KEY)).toBeNull();
     expect(centre().restoringDialogId).toBeNull();
+    expect(centre().restorePendingId).toBeNull();
     // The runner passes over the toast for it and clears the mark (`mingo-chat-runner`).
     expect(centre().quietNotFoundId).toBe('gone');
+  });
+
+  it("lets a deleted chat go on its record alone, before its messages' read gives up (CU-17tkuw6ft7b)", () => {
+    window.sessionStorage.setItem(KEY, 'gone');
+    useManhattanCentreStore.setState({ restoringDialogId: 'gone' });
+    render('page');
+    act(() => noteMingoDialogMissing('gone'));
+
+    expect(selectDialog).toHaveBeenLastCalledWith(null);
+    expect(session.getState().active).toBeNull();
+    expect(window.sessionStorage.getItem(KEY)).toBeNull();
+    expect(centre().restoringDialogId).toBeNull();
+    expect(centre().restorePendingId).toBeNull();
+    // No error came for it, and none will for a chat no longer open: the quiet mark goes with the restore.
+    expect(centre().quietNotFoundId).toBeNull();
   });
 
   it('lets an archived chat go and forgets it', () => {
@@ -205,17 +247,18 @@ describe('useChatBehindPage', () => {
     expect(centre().quietNotFoundId).toBe('gone');
   });
 
-  it('ends the restore a moment after a failure whose record never answers', () => {
+  it('ends the restore at its limit after a failure whose record never answers', () => {
     vi.useFakeTimers();
     try {
       window.sessionStorage.setItem(KEY, 'a');
       useManhattanCentreStore.setState({ restoringDialogId: 'a' });
       render('page');
       act(() => session.setState({ dialogError: 'network', loading: false }));
-      act(() => vi.advanceTimersByTime(2999));
-      expect(centre().restoringDialogId).toBe('a');
+      act(() => vi.advanceTimersByTime(RESTORE_LOCK_MAX_MS - 1));
+      expect(centre().restorePendingId).toBe('a');
       act(() => vi.advanceTimersByTime(1));
       expect(centre().restoringDialogId).toBeNull();
+      expect(centre().restorePendingId).toBeNull();
       expect(centre().quietNotFoundId).toBeNull();
       expect(session.getState().active).toBe('a');
     } finally {
@@ -233,6 +276,7 @@ describe('useChatBehindPage', () => {
     expect(session.getState().active).toBe('b');
     expect(window.sessionStorage.getItem(KEY)).toBe('b');
     expect(centre().restoringDialogId).toBeNull();
+    expect(centre().restorePendingId).toBeNull();
   });
 
   it('ends the restore when the user starts a new chat first', () => {
@@ -242,6 +286,7 @@ describe('useChatBehindPage', () => {
     act(() => session.setState({ active: null }));
 
     expect(centre().restoringDialogId).toBeNull();
+    expect(centre().restorePendingId).toBeNull();
     expect(window.sessionStorage.getItem(KEY)).toBeNull();
   });
 
@@ -255,6 +300,7 @@ describe('useChatBehindPage', () => {
       render(route);
       expect(selectDialog).not.toHaveBeenCalled();
       expect(centre().restoringDialogId).toBeNull();
+      expect(centre().restorePendingId).toBeNull();
     }
   });
 

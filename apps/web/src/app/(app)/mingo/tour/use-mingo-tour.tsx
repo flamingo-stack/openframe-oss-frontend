@@ -45,6 +45,11 @@ export interface MingoTourInput {
   onScreen?: boolean;
   /** The block's ×: the host closes the conversation where it is on screen, as the chat's own × does. */
   onClose?: () => void;
+  /**
+   * The open conversation is not known to exist yet (a reload bringing it back, `restorePendingId`): its step chips
+   * wait, as the composer does, since a prompt sent into a conversation that turns out to be gone goes with it.
+   */
+  held?: boolean;
 }
 
 export interface MingoTour {
@@ -85,6 +90,7 @@ export function useMingoTour({
   onStepOpened,
   onScreen = false,
   onClose,
+  held = false,
 }: MingoTourInput): MingoTour {
   const router = useRouter();
   const { toast } = useToast();
@@ -160,7 +166,9 @@ export function useMingoTour({
       // While Mingo is answering, the chat refuses a send; the step is not
       // done then, and the block stays where it is. The block disables its
       // chips meanwhile (`busy`), so this only catches a click that lands
-      // before that render.
+      // before that render. So does a restored conversation not known to exist yet (`held`): nothing is said, the
+      // composer under it is locked the same way.
+      if (held) return false;
       if (isLoading) {
         toast({
           title: 'Mingo is busy',
@@ -185,7 +193,7 @@ export function useMingoTour({
       });
       return true;
     },
-    [isLoading, toast, sendMessage, router, serverSteps, completeUserStepInBackground, onStepOpened],
+    [held, isLoading, toast, sendMessage, router, serverSteps, completeUserStepInBackground, onStepOpened],
   );
 
   const handleFinish = useCallback(() => completeUserInBackground(), [completeUserInBackground]);
@@ -264,7 +272,7 @@ export function useMingoTour({
           onSkip={() => setSkipConfirmOpen(true)}
           onClose={handleClose}
           onOpenFae={canOpenFaeApp() ? openFaeApp : undefined}
-          busy={isLoading}
+          busy={isLoading || held}
         />
         <ConfirmDialog
           open={skipConfirmOpen}

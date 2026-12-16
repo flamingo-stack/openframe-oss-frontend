@@ -296,6 +296,9 @@ function DockChat({ route, chat }: DockChatProps) {
   // As the centre decides it (`ManhattanCentre`): the open chat, the one a reload brings back, its
   // first send on the way, or the "What to ask Mingo?" answer; none, and the column is Start Work.
   const restoring = useManhattanCentreStore(s => s.restoringDialogId !== null);
+  // The chat a reload brought back, until its record says it still exists: a message sent into it then went with it
+  // when it turned out to be gone (CU-17tkuw6ft7b), so the composer waits, locked as in its loading form.
+  const restorePending = useManhattanCentreStore(s => s.restorePendingId !== null);
   const hasConversation =
     (chat.state.activeDialogId ?? null) !== null || restoring || whatToAskInColumn || chat.state.messages.length > 0;
   const chatPageThread = useChatPageNodeStore(s => s.threadReady);
@@ -380,6 +383,8 @@ function DockChat({ route, chat }: DockChatProps) {
     createNamedDialog: title => startNewDialog({ title }),
     dialogNotFound: chat.dialogNotFound,
     dialogCreatedAt: chat.dialogCreatedAt,
+    // Its step chips send into the open chat: held with the composer while a restored one is unconfirmed.
+    held: restorePending,
     // A chip's answer opens over the section it opened: at once when that is this
     // page, else on the page the navigation lands on.
     onStepOpened: href => {
@@ -603,6 +608,14 @@ function DockChat({ route, chat }: DockChatProps) {
     tour.aboveComposer
   );
   const chatMenuExtraItems = onboardingV2 === 'on' && onboardingItems.length > 0 ? onboardingItems : undefined;
+  // Over the page the thread is the chat's: its prompt; behind it, "continue or ask anew".
+  const composerPlaceholder = startWorkColumn
+    ? dockViewOf('home').placeholder
+    : sheetOpen
+      ? dockViewOf('chat').placeholder
+      : continuing
+        ? 'Reply, or ask something else about this page…'
+        : view.placeholder;
 
   return (
     <>
@@ -660,16 +673,9 @@ function DockChat({ route, chat }: DockChatProps) {
           composerModelMenu={chat.modelSelection?.menu ?? undefined}
           // The ai-agent refuses a message over it: the composer counts down to it and does not send past it.
           composerMaxLength={CHAT_MESSAGE_MAX_LENGTH}
-          // Over the page the thread is the chat's: its prompt; behind it, "continue or ask anew".
-          composerPlaceholder={
-            startWorkColumn
-              ? dockViewOf('home').placeholder
-              : sheetOpen
-                ? dockViewOf('chat').placeholder
-                : continuing
-                  ? 'Reply, or ask something else about this page…'
-                  : view.placeholder
-          }
+          composerPlaceholder={composerPlaceholder}
+          // Locked with its own prompt, as in its loading form, while a restored chat is unconfirmed.
+          composerLock={restorePending ? { placeholder: composerPlaceholder } : null}
           // One bottom inset: in the phone shell the layout root already pads it (and the
           // keyboard's, `.app-shell-root` in globals.css), so the composer must not add it
           // again. On the web (iOS Safari, `viewport-fit=cover`) the composer's is the one.
