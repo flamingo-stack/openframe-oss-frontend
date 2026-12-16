@@ -77,9 +77,20 @@ export function KeepSessionMemoryDialog({
       toast({ title: "Couldn't keep this entry", description: error.message, variant: 'destructive' });
     },
   });
-  const submit = form.handleSubmit(values => {
-    if (!keep.isPending) keep.mutate(values);
-  });
+  const submit = form.handleSubmit(
+    values => {
+      if (!keep.isPending) keep.mutate(values);
+    },
+    errors => {
+      if (errors.organizationIds?.message) {
+        toast({
+          title: "Couldn't keep this entry",
+          description: errors.organizationIds.message,
+          variant: 'destructive',
+        });
+      }
+    },
+  );
 
   return (
     <ModalV2 isOpen onClose={onClose} size="medium">

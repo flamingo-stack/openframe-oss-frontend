@@ -31,7 +31,6 @@ import {
   type ChatHistoryBackend,
   type ChatTransport,
   createMingoGraphqlDialogs,
-  createMingoGraphqlHistory,
   type DialogItem,
   jetStreamLiveTail,
   type MingoDialogStatus,
@@ -88,6 +87,7 @@ import { useMingoUsageStore } from '../stores/mingo-usage-store';
 import { isRefusedQuery } from '../utils/refused-query';
 import { retryingRead } from '../utils/retrying-read';
 import { mingoSendFailureText } from '../utils/send-failure-text';
+import { createMingoHistoryReader } from './mingo-history-reader';
 import { buildUsagePanel } from './mingo-usage-panel-data';
 import { useMingoDialogAutoRead } from './use-mingo-dialog-read';
 import { useMingoDialogRowStatus } from './use-mingo-dialog-row-status';
@@ -188,16 +188,7 @@ export const mingoDialogs = createMingoGraphqlDialogs(postMingoGraphql, {
   attachments: () => featureFlags.mingoChatAttachments.enabled(),
 });
 
-const readMingoHistory = createMingoGraphqlHistory(postMingoGraphql, {
-  chatType: ADMIN_CHAT_TYPE,
-  // The messages' files, asked for page by page while `mingo-chat-attachments` is on: a backend without the field
-  // refuses the whole query, so off asks for nothing new.
-  attachments: () => featureFlags.mingoChatAttachments.enabled(),
-  // The saved rules each answer followed, asked for while Mingo Memory is on: a backend without the field refuses the
-  // whole query.
-  appliedRules: () => featureFlags.mingoMemory.enabled(),
-  approvalRuleScopes: () => featureFlags.mingoMemory.enabled(),
-});
+const readMingoHistory = createMingoHistoryReader(postMingoGraphql, ADMIN_CHAT_TYPE);
 
 /**
  * The open dialog's history, a page at a time; a failed read tries again (`retryingRead`). A page waits for the flags (a

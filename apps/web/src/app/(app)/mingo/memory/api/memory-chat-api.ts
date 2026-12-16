@@ -260,5 +260,5 @@ export const memoryChatQueryKeys = {
   rememberPreview: (approvalRequestId: string, toolExecutionRequestId: string) =>
     ['mingo-memory', 'remember-preview', approvalRequestId, toolExecutionRequestId] as const,
   context: (dialogId: string) => [...memoryQueryKeys.all, 'chat-context', dialogId] as const,
-  forgetPreview: (approvalRequestId: string) => ['mingo-memory', 'forget-preview', approvalRequestId] as const,
+  forgetPreview: (approvalRequestId: string) => [...memoryQueryKeys.all, 'forget-preview', approvalRequestId] as const,
 };

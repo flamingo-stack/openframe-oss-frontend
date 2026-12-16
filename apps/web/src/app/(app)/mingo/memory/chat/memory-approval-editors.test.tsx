@@ -128,8 +128,11 @@ describe('ForgetApprovalEditor', () => {
     expect(container.textContent).toContain('Retry');
   });
 
-  it('retains the single-fact legacy approval when the preview is unavailable', async () => {
-    spies.post.mockResolvedValue({ ok: true, data: { data: { forgetApprovalPreview: null } } });
+  it.each([
+    { ok: true, data: { data: { forgetApprovalPreview: null } } },
+    { ok: false, error: 'Preview unavailable' },
+  ])('retains the single-fact legacy approval when the preview is unavailable (%j)', async response => {
+    spies.post.mockResolvedValue(response);
     const onChange = vi.fn();
     const call = { ...forgetCall, toolCallArguments: { factId: 'f1', revisionId: 'f1-r1' } };
     await render(<ForgetApprovalEditor approvalRequestId="req-1" call={call} disabled={false} onChange={onChange} />);
@@ -174,6 +177,23 @@ describe('RememberApprovalEditor', () => {
     });
 
     await act(async () => setTextarea('   '));
+    expect(lastState(onChange)).toEqual({ ready: false });
+  });
+
+  it('validates the trimmed wording against the editor limit', async () => {
+    const onChange = vi.fn();
+    await render(
+      <RememberApprovalEditor approvalRequestId="req-2" call={rememberCall} disabled={false} onChange={onChange} />,
+    );
+
+    await act(async () => setTextarea('  Patch on Sundays  '));
+    expect(lastState(onChange)).toEqual({ ready: true });
+
+    const text = 'x'.repeat(4000);
+    await act(async () => setTextarea(`  ${text}  `));
+    expect(lastState(onChange)).toMatchObject({ ready: true, input: { remember: { text } } });
+
+    await act(async () => setTextarea(`${text}x`));
     expect(lastState(onChange)).toEqual({ ready: false });
   });
 

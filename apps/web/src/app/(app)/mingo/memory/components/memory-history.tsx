@@ -1,13 +1,6 @@
 'use client';
 
-import {
-  Button,
-  ModalV2,
-  ModalV2Content,
-  ModalV2Header,
-  ModalV2Title,
-  StackedRowsPanel,
-} from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { Button, StackedRowsPanel } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { formatDateTime } from '@/lib/format-date';
 import { fetchMemoryHistory, memoryQueryKeys } from '../api/memory-api';
@@ -36,6 +29,8 @@ export function MemoryHistory({
     getNextPageParam: page => (page?.pageInfo.hasNextPage ? (page.pageInfo.endCursor ?? undefined) : undefined),
     enabled,
   });
+  if (!enabled) return null;
+
   const revisions = history.data?.pages.flatMap(page => page?.revisions ?? []) ?? [];
   const loading = history.isLoading;
   return (
@@ -78,26 +73,5 @@ export function MemoryHistory({
         </Button>
       )}
     </div>
-  );
-}
-
-export function MemoryHistoryDialog({
-  entryId,
-  isOpen,
-  onClose,
-}: {
-  entryId: string;
-  isOpen: boolean;
-  onClose: () => void;
-}) {
-  return (
-    <ModalV2 isOpen={isOpen} onClose={onClose} size="medium">
-      <ModalV2Header>
-        <ModalV2Title>Fact history</ModalV2Title>
-      </ModalV2Header>
-      <ModalV2Content>
-        <MemoryHistory entryId={entryId} enabled={isOpen} heading={false} />
-      </ModalV2Content>
-    </ModalV2>
   );
 }

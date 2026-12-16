@@ -31,7 +31,7 @@ import { MEMORY_PAGE_SIZE, useMemoryEntries } from '../hooks/use-memory-entries'
 import { PICKABLE_SCOPES, scopeLabel } from '../utils/memory-presentation';
 import { LoadedRulesBanner } from './loaded-rules-banner';
 import { MemoryFactModal } from './memory-fact-modal';
-import { MemoryHistoryDialog } from './memory-history';
+import { MemoryHistoryDialog } from './memory-history-dialog';
 import { MemoryTable } from './memory-table';
 
 const TAB_ITEMS: { id: MingoMemoryTab; label: string }[] = [

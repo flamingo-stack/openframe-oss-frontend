@@ -89,9 +89,9 @@ export function RememberApprovalEditor({ approvalRequestId, call, disabled, onCh
   const isCustomer = scope === 'CUSTOMER';
 
   const trimmed = text.trim();
-  const tooLong = text.length > MAX_TEXT_LENGTH;
+  const tooLong = trimmed.length > MAX_TEXT_LENGTH;
   const changedCustomers = isCustomer && !sameIds(customerIds, proposal.customerIds);
-  const changed = text !== proposal.text || kind !== proposal.kind || scope !== proposal.scope || changedCustomers;
+  const changed = trimmed !== proposal.text || kind !== proposal.kind || scope !== proposal.scope || changedCustomers;
   const customerMissing = isCustomer && customerIds.length === 0;
   const organizationKey = isCustomer ? [...customerIds].sort().join('\n') : '';
   useEffect(() => {

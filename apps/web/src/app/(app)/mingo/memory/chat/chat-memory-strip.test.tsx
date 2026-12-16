@@ -81,6 +81,16 @@ it('keeps the newer exclusion when a refetch returns an older context and opens 
     expect(setChatRuleExcluded).toHaveBeenCalledWith({ dialogId: 'dialog-1', entryId: rule.entry.id, excluded: true });
     expect(workspace()).toContain('Off in this chat');
     expect(workspace()).toContain('Turn On');
+    const included = { ...initial, version: 3 };
+    vi.mocked(setChatRuleExcluded).mockResolvedValueOnce(included);
+    await click('Turn On');
+    expect(setChatRuleExcluded).toHaveBeenLastCalledWith({
+      dialogId: 'dialog-1',
+      entryId: rule.entry.id,
+      excluded: false,
+    });
+    expect(workspace()).toContain('Turn Off');
+    expect(workspace()).not.toContain('Off in this chat');
     await click('Keep');
     expect(container.querySelector('[role="dialog"]')?.textContent).toBe('Keep note-1');
   } finally {

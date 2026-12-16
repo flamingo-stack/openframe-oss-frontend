@@ -33,7 +33,7 @@ import {
   SourceCell,
 } from './memory-cells';
 import { MemoryFactModal } from './memory-fact-modal';
-import { MemoryHistoryDialog } from './memory-history';
+import { MemoryHistoryDialog } from './memory-history-dialog';
 
 const COLUMNS = {
   fact: { id: 'fact', header: 'Fact', width: 'flex-1 min-w-0' },

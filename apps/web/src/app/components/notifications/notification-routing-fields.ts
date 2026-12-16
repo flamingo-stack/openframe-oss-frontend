@@ -13,6 +13,8 @@ export const NOTIFICATION_ACTION_FIELDS = [
   'link',
   'connectionId',
   'mailboxId',
+  'destination',
+  'organizationId',
 ] as const;
 
 export type NotificationFacts = Record<(typeof NOTIFICATION_ACTION_FIELDS)[number], string | null> & {
@@ -22,8 +24,6 @@ export type NotificationFacts = Record<(typeof NOTIFICATION_ACTION_FIELDS)[numbe
    * tenant list, as a push that dropped it does.
    */
   connections: string | null;
-  destination: string | null;
-  organizationId: string | null;
 };
 
 export const readFacts = (read: (key: keyof NotificationFacts) => string | null): NotificationFacts => ({

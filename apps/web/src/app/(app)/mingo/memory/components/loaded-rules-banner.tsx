@@ -4,6 +4,7 @@ import { TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/compon
 import { ProgressBar, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useQuery } from '@tanstack/react-query';
 import { formatCount } from '@/lib/format-number';
+import { pluralize } from '@/lib/pluralize';
 import { memoryQueryKeys } from '../api/memory-api';
 import { fetchLoadedRulesSummary } from '../api/memory-loaded-rules-api';
 
@@ -34,7 +35,7 @@ export function LoadedRulesBanner({
         {ready ? (
           <p className="text-ods-text-primary text-h6">
             {data
-              ? `${formatCount(data.ruleCount)} ${data.ruleCount === 1 ? 'rule' : 'rules'} loaded into every chat${organization ? ' about this customer' : ''}`
+              ? `${pluralize(data.ruleCount, 'rule')} loaded into every chat${organization ? ' about this customer' : ''}`
               : 'Rules are loaded into every chat they apply to'}
           </p>
         ) : (

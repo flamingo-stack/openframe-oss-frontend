@@ -36,8 +36,8 @@ function ruleScopeLabel(rule: ChatAppliedRule): string {
  * on the Memory page). Off, the chat is what it was.
  *
  * While the flag is unanswered the editors are already drawn: an approval Approved in that window would otherwise go out
- * without the choice they exist for. With the backend's flag off they change nothing (an empty preview and an untouched
- * rule send no input), and the "off" answer takes them away.
+ * without the choice they exist for. The editors hold multi-entry Forget until its preview is ready. Resolving the flag
+ * to off removes the editors.
  */
 export function useMemoryChatExtensions(navigate: (href: string) => void): ChatHostExtensions {
   const gate = useFeatureFlagGate('ai-mingo-conversation-memory-management');

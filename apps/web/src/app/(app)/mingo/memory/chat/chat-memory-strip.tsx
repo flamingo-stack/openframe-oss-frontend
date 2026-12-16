@@ -156,7 +156,7 @@ export function ChatMemoryStrip({ dialogId }: { dialogId: string }) {
   }
 
   return (
-    <section aria-label="Memory in this chat" className="flex flex-col gap-[var(--spacing-system-xs)]">
+    <section aria-label="Memory in this chat" className="grid gap-[var(--spacing-system-xs)]">
       <Button
         type="button"
         variant="link"
@@ -174,17 +174,14 @@ export function ChatMemoryStrip({ dialogId }: { dialogId: string }) {
       </Button>
       <div id={id} hidden={!expanded}>
         {expanded && (
-          <div className="flex max-h-52 flex-col gap-[var(--spacing-system-xs)] overflow-y-auto">
+          <div className="grid max-h-52 gap-[var(--spacing-system-xs)] overflow-y-auto">
             <p className="text-ods-text-secondary text-h6">
               About {formatCount(totalEstimatedTokens)} of {formatCount(maxTokens)} rule tokens
             </p>
             {layers.map(layer => (
-              <div key={layer.kind} className="flex flex-col gap-[var(--spacing-system-xxs)]">
+              <div key={layer.kind} className="grid gap-[var(--spacing-system-xxs)]">
                 <p className="text-ods-text-secondary text-h5">{scopeLabel(layer.kind)}</p>
-                <ul
-                  aria-label={`${scopeLabel(layer.kind)} rules`}
-                  className="flex flex-col gap-[var(--spacing-system-xs)]"
-                >
+                <ul aria-label={`${scopeLabel(layer.kind)} rules`} className="grid gap-[var(--spacing-system-xs)]">
                   {layer.rules.map(rule => {
                     const excluded = excludedRules.includes(rule);
                     const session = sessionById.get(rule.entry.id);

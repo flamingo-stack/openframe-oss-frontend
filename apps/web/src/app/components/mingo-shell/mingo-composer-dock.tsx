@@ -46,7 +46,6 @@ import {
   ModelDisplay,
 } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import {
-  BrainIcon,
   Chevron02UpIcon,
   Collapse02Icon,
   Expand02Icon,
@@ -61,7 +60,6 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useMingoContextMemory } from '@/app/(app)/mingo/context/use-context-memory';
 import type { MingoUnifiedChat } from '@/app/(app)/mingo/hooks/use-mingo-unified-chat-state';
-import { resolveManageMemoryHref } from '@/app/(app)/mingo/memory/api/memory-chat-api';
 import { ChatMemoryStrip } from '@/app/(app)/mingo/memory/chat/chat-memory-strip';
 import { useMemoryChatExtensions } from '@/app/(app)/mingo/memory/chat/use-memory-chat-extensions';
 import { MINGO_MODEL_FLAG } from '@/app/(app)/mingo/models/mingo-model-flag';
@@ -100,6 +98,7 @@ import { useChatBehindPage } from './use-chat-behind-page';
 import { useComposerLauncherDrain, usePublishComposerDock } from './use-composer-launcher-drain';
 import { followsToChatPage, useComposerTarget } from './use-composer-target';
 import { useDockComposerInset } from './use-dock-composer-inset';
+import { useDockMemoryMenu } from './use-dock-memory-menu';
 import { useMingoAttachments } from './use-mingo-attachments';
 import { useOpenframeChatProps } from './use-openframe-chat-props';
 import { usePageChip } from './use-page-chip';
@@ -620,25 +619,12 @@ function DockChat({ route, chat }: DockChatProps) {
   ) : (
     tour.aboveComposer
   );
-  // "Manage Memory": Mingo › Memory, the rules and notes chats load (brief 5.5). An open chat's item, before "Archive
-  // Chat"; a new chat has none of its own, so there it stands before the onboarding items, which are the tour's.
-  const memory = useFeatureFlagGate('ai-mingo-conversation-memory-management') === 'on';
-  const showMemoryStrip = memory && openDialogId && (route === 'chat' || sheetOpen);
-  const manageMemoryItems = memory
-    ? [
-        {
-          id: 'manage-memory',
-          label: 'Manage Memory',
-          icon: <BrainIcon className="h-5 w-5 text-ods-text-secondary" />,
-          onClick: () => {
-            void resolveManageMemoryHref(openDialogId).then(navigate);
-          },
-        },
-      ]
-    : [];
-  const chatMenuItems = openDialogId && manageMemoryItems.length > 0 ? manageMemoryItems : undefined;
-  const extraItems = [...(openDialogId ? [] : manageMemoryItems), ...(onboardingV2 === 'on' ? onboardingItems : [])];
-  const chatMenuExtraItems = extraItems.length > 0 ? extraItems : undefined;
+  const { memoryEnabled, chatMenuItems, chatMenuExtraItems } = useDockMemoryMenu(
+    openDialogId,
+    navigate,
+    onboardingV2 === 'on' ? onboardingItems : [],
+  );
+  const showMemoryStrip = memoryEnabled && openDialogId && (route === 'chat' || sheetOpen);
   // Over the page the thread is the chat's: its prompt; behind it, "continue or ask anew".
   const composerPlaceholder = startWorkColumn
     ? dockViewOf('home').placeholder

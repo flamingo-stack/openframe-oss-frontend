@@ -1,4 +1,5 @@
 import { formatDate } from '@/lib/format-date';
+import { pluralize } from '@/lib/pluralize';
 import type {
   MemoryActor,
   MemoryChange,
@@ -19,10 +20,8 @@ const SCOPE_LABEL: Record<MemoryScopeKind, string> = {
   SESSION: 'This chat',
 };
 
-const SCOPE_KINDS: readonly string[] = ['PERSONAL', 'CUSTOMER', 'TENANT', 'SESSION'] satisfies MemoryScopeKind[];
-
 export function isMemoryScopeKind(value: unknown): value is MemoryScopeKind {
-  return typeof value === 'string' && SCOPE_KINDS.includes(value);
+  return typeof value === 'string' && Object.hasOwn(SCOPE_LABEL, value);
 }
 
 /** Who recalls a fact of each layer, in the words the Edit dialog and the chat's remember approval use. */
@@ -55,7 +54,7 @@ const SCOPE_REACH: Record<Exclude<MemoryScopeKind, 'CUSTOMER'>, string> = {
 export function scopeReach(scope: MemoryScope): string {
   if (scope.kind !== 'CUSTOMER') return SCOPE_REACH[scope.kind];
   return scope.organizations.length > 1
-    ? `Chats about these ${scope.organizations.length} customers`
+    ? `Chats about these ${pluralize(scope.organizations.length, 'customer')}`
     : 'Chats about this customer';
 }
 
@@ -127,7 +126,7 @@ export function isShared(scope: MemoryScope): boolean {
 /** "Northwind Logistics", "these 2 customers", "the whole workspace": whose Mingo a shared write changes. */
 export function sharedAudience(scope: MemoryScope): string {
   if (scope.kind === 'TENANT') return 'the whole workspace';
-  if (scope.organizations.length > 1) return `these ${scope.organizations.length} customers`;
+  if (scope.organizations.length > 1) return `these ${pluralize(scope.organizations.length, 'customer')}`;
   return scope.organizations[0]?.name ?? 'this customer';
 }
 

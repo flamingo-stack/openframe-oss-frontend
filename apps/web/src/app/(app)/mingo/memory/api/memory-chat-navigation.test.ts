@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { toGlobalId } from '@/lib/relay-id';
 import { routes } from '@/lib/routes';
 import { resolveManageMemoryHref } from './memory-chat-api';
 
@@ -27,5 +28,18 @@ describe('Manage Memory navigation', () => {
     await expect(resolveManageMemoryHref('dialog-1')).resolves.toBe(
       routes.customers.details(organizationId, { tab: 'memory' }),
     );
+  });
+
+  it('falls back to the general page if the chat context cannot be loaded', async () => {
+    mocks.graphql.mockRejectedValueOnce(new Error('Chat context unavailable'));
+    await expect(resolveManageMemoryHref('dialog-1')).resolves.toBe(routes.mingo.memory());
+  });
+
+  it('treats a raw ID and its encoded ID as one customer', async () => {
+    const id = 'org-a';
+    mocks.graphql.mockResolvedValueOnce({
+      dialog: { mingoMemoryContext: { organizations: [{ id }, { id: toGlobalId('Organization', id) }] } },
+    });
+    await expect(resolveManageMemoryHref('dialog-1')).resolves.toBe(routes.customers.details(id, { tab: 'memory' }));
   });
 });
