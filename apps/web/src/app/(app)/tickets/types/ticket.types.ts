@@ -141,7 +141,7 @@ export interface CreateTicketInput {
   insightId?: string;
   /** Raw insight group id when the incident is a group; links the ticket to the whole incident. */
   insightGroupId?: string;
-  /** The ticket's related devices (global or raw `Machine` ids), at most 50. */
+  /** The ticket's related devices (global or raw `Machine` ids), at most `MAX_TICKET_DEVICES`. */
   assignedDeviceIds?: string[];
   tagIds?: string[];
   linkedArticleIds?: string[];

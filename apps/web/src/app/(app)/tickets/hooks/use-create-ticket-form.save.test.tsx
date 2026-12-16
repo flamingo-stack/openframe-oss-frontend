@@ -49,7 +49,6 @@ vi.mock('@/components/assignments', async () => {
 });
 // Its Relay `graphql` tag needs the Babel transform; a ticket filed from no incident group asks for no devices.
 vi.mock('./use-incident-group-devices', () => ({
-  MAX_TICKET_DEVICES: 50,
   useIncidentGroupDevices: () => ({ devices: null, isLoading: false, failed: false }),
 }));
 vi.mock('@/lib/api-client', () => ({ apiClient: { post, get: vi.fn(async () => ({ ok: true, data: {} })) } }));

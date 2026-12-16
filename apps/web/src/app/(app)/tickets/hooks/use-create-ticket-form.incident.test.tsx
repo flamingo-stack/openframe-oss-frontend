@@ -49,7 +49,6 @@ vi.mock('@/components/assignments', async () => {
 });
 // The read itself is pinned in use-incident-group-devices.test.tsx; here it answers what each test sets.
 vi.mock('./use-incident-group-devices', () => ({
-  MAX_TICKET_DEVICES: 50,
   useIncidentGroupDevices: (groupId: string | undefined) => {
     group.asked.push(groupId);
     return group.answer;
@@ -243,6 +242,36 @@ describe('useCreateTicketForm: a ticket filed from an incident group', () => {
     expect(input).not.toHaveProperty('assignedDeviceIds');
     // The devices it still lists are assigned after the create, as on any ticket.
     expect(assignedAfter().map(next => next.DEVICE)).toEqual([[device(1)]]);
+  });
+
+  it.each([
+    ['load', { devices: [device(1)], isLoading: false, failed: false }],
+    ['fail to load', { devices: null, isLoading: false, failed: true }],
+  ])('leaves the devices alone when the incident row is removed before they %s', async (_case, answer) => {
+    group.answer = { devices: null, isLoading: true, failed: false };
+    await render(FROM_GROUP);
+    act(() => {
+      const { INSIGHT: _dropped, ...rest } = current().form.getValues('assignments') ?? {};
+      current().form.setValue('assignments', rest);
+    });
+
+    group.answer = answer;
+    await render(FROM_GROUP);
+
+    expect(deviceRow()).toBeUndefined();
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it('keeps the group it was opened for when the page passes another', async () => {
+    group.answer = { devices: [device(1)], isLoading: false, failed: false };
+    await render(FROM_GROUP);
+    await render({ ...FROM_GROUP, insightGroupId: 'group-2' });
+
+    expect(new Set(group.asked)).toEqual(new Set(['group-1']));
+
+    await save();
+
+    expect(createInputs()[0]).toMatchObject({ insightGroupId: 'group-1' });
   });
 
   it('says once that the devices could not be loaded, and saves the ticket linked to the group without them', async () => {

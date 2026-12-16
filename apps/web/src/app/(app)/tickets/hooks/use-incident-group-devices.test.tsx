@@ -8,7 +8,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import { RelayEnvironmentProvider } from 'react-relay';
 import { Environment, Network, Observable, RecordSource, Store, type Variables } from 'relay-runtime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MAX_TICKET_DEVICES, useIncidentGroupDevices } from './use-incident-group-devices';
+import { MAX_TICKET_DEVICES } from '../constants';
+import { useIncidentGroupDevices } from './use-incident-group-devices';
 
 // Vitest runs no Relay Babel transform, so the tag resolves to its compiled artifact, as the transform makes it.
 vi.mock('react-relay', async importOriginal => {

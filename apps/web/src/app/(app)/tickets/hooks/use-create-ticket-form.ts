@@ -5,7 +5,7 @@ import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { type FieldErrors, useForm, type UseFormReturn } from 'react-hook-form';
 import { isOptimisticTagId } from '@/app/components/shared/tags';
 import { safeBackOrReplace } from '@/app/hooks/use-safe-back';
@@ -15,7 +15,7 @@ import { apiClient } from '@/lib/api-client';
 import { collectFormErrorMessages } from '@/lib/collect-form-error-messages';
 import { queryState } from '@/lib/query-state';
 import { routes, type TicketPrefill } from '@/lib/routes';
-import { API_ENDPOINTS, CREATION_SOURCE } from '../constants';
+import { API_ENDPOINTS, CREATION_SOURCE, MAX_TICKET_DEVICES } from '../constants';
 import { GET_TICKET_QUERY } from '../queries/ticket-queries';
 import { useTicketStatusesQuery } from '../statuses/hooks/use-ticket-statuses-query';
 import { type CreateTicketFormData, createTicketSchema, editTicketSchema } from '../types/create-ticket.types';
@@ -26,7 +26,7 @@ import { isResolvedStatusId } from '../utils/is-resolved-status';
 import { ticketsQueryKeys } from '../utils/query-keys';
 import { resolveCurrentStatus } from '../utils/resolve-current-status';
 import { useCreateTicket } from './use-create-ticket';
-import { MAX_TICKET_DEVICES, useIncidentGroupDevices } from './use-incident-group-devices';
+import { useIncidentGroupDevices } from './use-incident-group-devices';
 import { useTempAttachments } from './use-temp-attachments';
 import { useTransitionTicket } from './use-transition-ticket';
 import { useUpdateTicket } from './use-update-ticket';
@@ -51,9 +51,9 @@ type FormAssignments = NonNullable<CreateTicketFormData['assignments']>;
 
 /**
  * A new ticket filed from an incident group: the group's devices lead the
- * Assigned Devices row once they load, ahead of any picked meanwhile. A failed
- * read says so once and leaves the row to the user. The ref makes it run once.
- * Answers whether Save still waits for the devices.
+ * Assigned Devices row once they load, ahead of any picked meanwhile, unless
+ * the incident row was removed first. A failed read says so once and leaves the
+ * row to the user. Answers whether Save still waits for the devices.
  */
 function useIncidentDevicesSeed(form: UseFormReturn<CreateTicketFormData>, groupId: string | undefined): boolean {
   const { toast } = useToast();
@@ -62,6 +62,8 @@ function useIncidentDevicesSeed(form: UseFormReturn<CreateTicketFormData>, group
   useEffect(() => {
     if (seeded.current || (!devices && !failed)) return;
     seeded.current = true;
+    const current = form.getValues('assignments') ?? {};
+    if (!current.INSIGHT?.length) return;
     if (!devices) {
       toast({
         title: 'Error',
@@ -72,7 +74,6 @@ function useIncidentDevicesSeed(form: UseFormReturn<CreateTicketFormData>, group
       return;
     }
     if (devices.length === 0) return;
-    const current = form.getValues('assignments') ?? {};
     const groupIds = new Set(devices.map(ref => ref.id));
     const picked = (current.DEVICE ?? []).filter(ref => !groupIds.has(ref.id));
     form.setValue('assignments', { ...current, DEVICE: [...devices, ...picked] });
@@ -199,7 +200,9 @@ export function useCreateTicketForm({ ticketId, prefill }: UseCreateTicketFormOp
     }
   }, [prefillReady, ticket, form, tempAttachments, assignedItems.value, currentStatus?.id]);
 
-  const incidentGroupId = isEditMode ? undefined : prefill?.insightGroupId;
+  // Fixed on mount, as the form's defaults are: the ticket keeps the incident it was opened for.
+  const [prefillGroupId] = useState(prefill?.insightGroupId);
+  const incidentGroupId = isEditMode ? undefined : prefillGroupId;
   const isLoadingIncidentDevices = useIncidentDevicesSeed(form, incidentGroupId);
 
   const onInvalid = (errors: FieldErrors<CreateTicketFormData>) => toast(cannotSaveToast(errors));

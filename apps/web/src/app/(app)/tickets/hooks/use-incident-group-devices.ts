@@ -8,9 +8,7 @@ import type {
 } from '@/__generated__/useIncidentGroupDevicesQuery.graphql';
 import { useNonSuspendingQuery } from '@/app/hooks/use-non-suspending-query';
 import type { AssignmentRef } from '@/components/assignments';
-
-/** `CreateTicketInput.assignedDeviceIds` takes at most this many; a bigger incident sends its first ones. */
-export const MAX_TICKET_DEVICES = 50;
+import { MAX_TICKET_DEVICES } from '../constants';
 
 /**
  * The most the API pages at once. A group holds one finding per device, but a
