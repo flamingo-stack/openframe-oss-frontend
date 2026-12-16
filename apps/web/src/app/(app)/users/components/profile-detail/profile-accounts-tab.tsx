@@ -3,7 +3,8 @@
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { providerMark } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { Link01Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { Tag, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { Button, Tag, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useRouter } from 'next/navigation';
 import { graphql, useFragment, useLazyLoadQuery } from 'react-relay';
 import type {
   profileAccountsTab_profile$data,
@@ -17,6 +18,7 @@ import { EmptyState, useRetryKey } from '@/app/components/shared';
 import { InfoCell } from '@/app/components/shared/info-cell';
 import { formatDate } from '@/lib/format-date';
 import { parseInstant } from '@/lib/graphql-scalars';
+import { routes } from '@/lib/routes';
 import { isLiveLink, linkMatchLabel, linkStateTag } from '../../utils/profile-presentation';
 import { DETAIL_CARD_CLASSES, DetailCell, RowDivider } from '../user-detail/detail-card';
 import { UserTabHeading } from '../user-detail/user-tab-heading';
@@ -27,11 +29,13 @@ import { UserTabHeading } from '../user-detail/user-tab-heading';
  * directory of the person's customers with no live link on this profile; and the empty state of a customer with no
  * directory connected.
  *
- * Link on a "Not linked" card opens the join wizard, and Unlink on a linked one is a decision on Left out: each has its
- * own frontend ticket (17tkuw6e7w1, 17tkuw6e7w0). No frame draws this tab (FE questions #2, #8, #10).
+ * Link on a "Not linked" card opens the join wizard (Link accounts), and Unlink on a linked one is a decision on Left
+ * out (17tkuw6e7w0). No frame draws this tab (FE questions #2, #8, #10).
  */
 const profileAccountsTabFragment = graphql`
   fragment profileAccountsTab_profile on Profile {
+    id
+    notAPerson
     customers {
       organizationId
     }
@@ -147,19 +151,34 @@ function LinkedAccountCard({ account }: { account: LinkedAccount }) {
 }
 
 /**
- * A directory of the person's customers where no account is linked to this person.
- *
- * TODO(17tkuw6e7w1): Link on this card opens the join wizard (FL5, D15), in the Link accounts ticket.
+ * A directory of the person's customers where no account is linked to this person. Link opens the join wizard
+ * (FL5, D15): phase 1 has no mutation that links an account, so the account comes with the profile it is on.
  */
-function NotLinkedCard({ provider, name }: { provider: string; name: string }) {
+function NotLinkedCard({
+  provider,
+  name,
+  onLink,
+}: {
+  provider: string;
+  name: string;
+  /** Null for a profile marked Not a person, which is never joined. */
+  onLink: (() => void) | null;
+}) {
   return (
     <AccountCard
       title={<DirectoryTitle provider={provider} name={name} />}
       tag={<Tag label="Not linked" variant="grey" />}
     >
-      <DetailCell className="col-span-2 content-lg:col-span-4">
+      <DetailCell className="col-span-2 content-lg:col-span-3">
         <InfoCell label="Account" value="No account in this directory is linked to this person." />
       </DetailCell>
+      {onLink && (
+        <DetailCell className="col-span-2 justify-end content-lg:col-span-1">
+          <Button variant="outline" onClick={onLink} aria-label={`Link an account of ${name}`}>
+            Link
+          </Button>
+        </DetailCell>
+      )}
     </AccountCard>
   );
 }
@@ -219,6 +238,8 @@ function AccountCards({
       .map(account => account.connection?.id),
   );
   const notLinked = (connections ?? []).filter(connection => !linkedConnections.has(connection.id));
+  const router = useRouter();
+  const onLink = profile.notAPerson ? null : () => router.push(routes.users.link(profile.id));
 
   // F138: the person's customers have no directory connected, and nothing is linked.
   if (connections && connections.length === 0 && profile.linkedAccounts.length === 0) {
@@ -232,7 +253,7 @@ function AccountCards({
         <LinkedAccountCard key={account.id} account={account} />
       ))}
       {notLinked.map(connection => (
-        <NotLinkedCard key={connection.id} provider={connection.provider} name={connection.name} />
+        <NotLinkedCard key={connection.id} provider={connection.provider} name={connection.name} onLink={onLink} />
       ))}
     </div>
   );

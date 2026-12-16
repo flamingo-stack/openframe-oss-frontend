@@ -2,9 +2,12 @@
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { profileDetailViewQuery as ProfileDetailViewQueryType } from '@/__generated__/profileDetailViewQuery.graphql';
 import { useRetryKey } from '@/app/components/shared';
+import { routes } from '@/lib/routes';
 import { USER_DETAIL_TITLE, UserTitle } from '../user-detail/user-detail-header';
 import { UserDetailView } from '../user-detail/user-detail-view';
 import { ProfilePage } from './profile-page';
@@ -17,6 +20,7 @@ import { ProfilePage } from './profile-page';
 const profileDetailViewQuery = graphql`
   query profileDetailViewQuery($id: ID!) {
     profile(id: $id) {
+      id
       ...profilePage_profile
     }
   }
@@ -42,6 +46,13 @@ function ProfileQuery({ id }: { id: string }) {
     { id },
     { fetchPolicy: 'store-and-network', fetchKey: retryKey },
   );
+  // A folded id (a profile a join folded into another) reads as the kept profile under its own id (CONTRACT.md 0.12
+  // §1): the address follows it, so the page and every action on it name the profile that stayed.
+  const keptId = profile && profile.id !== id ? profile.id : null;
+  const router = useRouter();
+  useEffect(() => {
+    if (keptId) router.replace(routes.users.details(keptId));
+  }, [keptId, router]);
   // Not a profile: a directory account's id, or nobody (Tenant Management's page then says "User not found").
   // TODO(BE, not asked yet): a way from a directory account to its person (`DirectoryAccount.profile`), so these links
   // open the person.
