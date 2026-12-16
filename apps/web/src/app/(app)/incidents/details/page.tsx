@@ -6,27 +6,39 @@ import { ContentErrorBoundary } from '@/app/components/shared';
 import { useRequiredIdParam } from '@/app/hooks/use-required-id-param';
 import { routes } from '@/lib/routes';
 import { IncidentDetailsView } from '../components/incident-details-view';
-import { useIncidentsGate } from '../hooks/use-incidents-gate';
+import { FindingToIncidentRedirect } from '../groups/finding-to-incident-redirect';
+import { IncidentGroupDetailsView } from '../groups/incident-group-details-view';
+import { isInsightGroupId } from '../groups/insight-group-route';
+import { useIncidentGroupsGate, useIncidentsGate } from '../hooks/use-incidents-gate';
 
 export default function IncidentDetailsPage() {
   const gate = useIncidentsGate();
+  const groupsGate = useIncidentGroupsGate();
   // A missing `?id=` goes back to the list instead of asking the API for "".
   const id = useRequiredIdParam(routes.incidents.list);
+  // The id names a grouped incident (`InsightGroup.id`) or a finding (`Insight.id`).
+  const grouped = id !== null && isInsightGroupId(id);
 
-  // Same gate as the list: only a definitive "off" 404s (`notFound()` throws —
-  // see `use-feature-flag.ts`).
-  if (gate === 'off') {
+  // Same gate as the list: only a definitive "off" 404s (`notFound()` throws — see `use-feature-flag.ts`). A grouped
+  // incident needs `incident-groups` on top of it.
+  if (gate === 'off' || (grouped && groupsGate === 'off')) {
     notFound();
   }
   if (id === null) {
     return null;
   }
 
-  // While the flag is unanswered the page draws itself in a loading scope: each part its own skeleton.
+  // While a flag is unanswered the page draws itself in a loading scope: each part its own skeleton.
   return (
     <ContentErrorBoundary title="Incident" message="Couldn't load this incident." listHref={routes.incidents.list}>
-      <LoadingWhen loading={gate === 'loading'}>
-        <IncidentDetailsView incidentId={id} />
+      <LoadingWhen loading={groupsGate === 'loading'}>
+        {grouped ? (
+          <IncidentGroupDetailsView groupId={id} />
+        ) : groupsGate === 'on' ? (
+          <FindingToIncidentRedirect incidentId={id} />
+        ) : (
+          <IncidentDetailsView incidentId={id} />
+        )}
       </LoadingWhen>
     </ContentErrorBoundary>
   );

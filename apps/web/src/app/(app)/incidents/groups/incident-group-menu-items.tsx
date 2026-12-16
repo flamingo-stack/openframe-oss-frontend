@@ -1,0 +1,51 @@
+import { BellSnoozeIcon, CheckCircleIcon, EyeIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import type { ActionsMenuItem } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { InsightStatus } from '@/generated/schema-enums';
+import { groupTransitionsFrom } from './incident-group-transitions';
+import type { IncidentGroupTarget, useIncidentGroupActions } from './use-incident-group-actions';
+
+const MENU_ICON_CLASS = 'size-6 text-ods-text-secondary';
+
+type GroupActions = Pick<ReturnType<typeof useIncidentGroupActions>, 'acknowledge' | 'requestSnooze' | 'isMutating'>;
+
+/**
+ * The status moves the incident's status takes, as menu items: Acknowledge, Snooze (the caller's modal), and Resolve
+ * when `onResolve` is given (the caller's dialog; the details page has it as a header button instead).
+ */
+export function groupStatusMenuItems(
+  group: IncidentGroupTarget & { status: string },
+  actions: GroupActions,
+  onResolve?: () => void,
+): ActionsMenuItem[] {
+  const transitions = groupTransitionsFrom(group.status);
+  const target = { id: group.id, title: group.title };
+  const items: ActionsMenuItem[] = [];
+  if (transitions.includes(InsightStatus.ACKNOWLEDGED)) {
+    items.push({
+      id: 'acknowledge',
+      label: 'Acknowledge',
+      icon: <EyeIcon className={MENU_ICON_CLASS} />,
+      disabled: actions.isMutating,
+      onClick: () => actions.acknowledge(target),
+    });
+  }
+  if (transitions.includes(InsightStatus.SNOOZED)) {
+    items.push({
+      id: 'snooze',
+      label: 'Snooze',
+      icon: <BellSnoozeIcon className={MENU_ICON_CLASS} />,
+      disabled: actions.isMutating,
+      onClick: () => actions.requestSnooze(target),
+    });
+  }
+  if (onResolve && transitions.includes(InsightStatus.RESOLVED)) {
+    items.push({
+      id: 'resolve',
+      label: 'Resolve',
+      icon: <CheckCircleIcon className={MENU_ICON_CLASS} />,
+      disabled: actions.isMutating,
+      onClick: onResolve,
+    });
+  }
+  return items;
+}
