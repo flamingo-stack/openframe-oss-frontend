@@ -236,13 +236,8 @@ export function JoinCandidatesStep({
         <p className="text-ods-text-secondary text-h6">
           Search by name or email among the people at the same customers.
         </p>
-        <SearchInput
-          value={input}
-          onChange={setInput}
-          placeholder="Search by name or email"
-          showDropdown={false}
-          aria-label="Search for someone else"
-        />
+        {/* The field is named by its placeholder: SearchInput forwards no aria-label. */}
+        <SearchInput value={input} onChange={setInput} placeholder="Search by name or email" showDropdown={false} />
         {search ? (
           <CandidateListIsland
             profileId={profileId}

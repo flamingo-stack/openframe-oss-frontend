@@ -10,6 +10,8 @@ import {
   ProfileOrigin,
 } from '@/generated/schema-enums';
 import { presentationFor } from '@/lib/exhaustive-map';
+import { formatCount } from '@/lib/format-number';
+import { pluralNoun } from '@/lib/pluralize';
 import { isLiveLink } from '../../utils/profile-presentation';
 
 /**
@@ -217,7 +219,7 @@ export interface JoinMoveCounts {
   readonly aliases: number;
 }
 
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+const plural = (count: number, one: string, many: string) => `${formatCount(count)} ${pluralNoun(count, one, many)}`;
 
 /**
  * What moves onto the profile that stays, one line per kind, counts of 0 shown as 0 (CONTRACT.md 0.12 §2).

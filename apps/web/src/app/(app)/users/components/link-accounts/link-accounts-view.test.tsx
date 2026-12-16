@@ -288,6 +288,22 @@ describe('the review (F46, F47)', () => {
     expect(text()).toContain('What moves onto Ana Brooks');
   });
 
+  it('picks the profile that stays by a click anywhere on its card, and a name by its text', async () => {
+    suggestedKeepId = 'p-anastasia';
+    await open('p-ana', 'p-anastasia');
+
+    const card = byLabel('Ana Brooks stays')?.closest('label');
+    const cardName = [...(card?.querySelectorAll('span') ?? [])].find(span => span.textContent === 'Ana Brooks');
+    await press(cardName);
+    expect(byLabel('Ana Brooks stays')?.getAttribute('aria-checked')).toBe('true');
+
+    const nameText = [...container.querySelectorAll('label span')].find(
+      span => span.textContent === 'Anastasia Brooks',
+    );
+    await press(nameText as HTMLElement | undefined);
+    expect(byLabel('Name: Anastasia Brooks')?.getAttribute('aria-checked')).toBe('true');
+  });
+
   it('offers the name and the title when neither has a live directory account, and joins on the pick', async () => {
     await open('p-ana', 'p-anastasia');
 
