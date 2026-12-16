@@ -1,5 +1,10 @@
-import { BellSnoozeIcon, CheckCircleIcon, EyeIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import type { ActionsMenuItem } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import {
+  BellSnoozeIcon,
+  CheckCircleIcon,
+  EyeIcon,
+  Settings01Icon,
+} from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import type { ActionsMenuItem, PageActionButton } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { InsightStatus } from '@/generated/schema-enums';
 import { groupTransitionsFrom } from './incident-group-transitions';
 import type { IncidentGroupTarget, useIncidentGroupActions } from './use-incident-group-actions';
@@ -48,4 +53,14 @@ export function groupStatusMenuItems(
     });
   }
   return items;
+}
+
+/** The grouped list's Settings header button: the tenant's Incident Settings. */
+export function incidentSettingsAction(onClick: () => void): PageActionButton {
+  return {
+    label: 'Settings',
+    onClick,
+    icon: <Settings01Icon className="h-5 w-5 text-ods-text-secondary" />,
+    variant: 'outline',
+  };
 }

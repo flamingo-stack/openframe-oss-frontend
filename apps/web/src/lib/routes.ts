@@ -46,6 +46,7 @@ export const TAB_IDS = {
     'customer-ai-guardrails',
     'customer-device-guardrails',
     'assigned-articles',
+    'incident-settings',
   ],
   customerEdit: ['details', 'ai-configuration', 'guardrails', 'device-guardrails'],
   deviceDetails: [
@@ -550,6 +551,8 @@ export const routes = {
       withQuery(INCIDENTS_LIST_PATH, { tab: o.tab, severity: o.severity, status: o.status }),
     details: (id: string | number, o?: { tab?: IncidentDetailTab }) =>
       withQuery('/incidents/details', { id, tab: o?.tab }),
+    /** The tenant's Incident Settings: the defaults every customer without its own section gets. */
+    settings: '/incidents/settings',
   },
 
   knowledgeBase: {

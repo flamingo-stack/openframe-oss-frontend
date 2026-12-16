@@ -17,6 +17,7 @@ import {
   useCursorPager,
   type UseCursorPagerReturn,
 } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type {
@@ -38,7 +39,7 @@ import { PAGED_LISTS } from '@/lib/paged-lists';
 import { type IncidentsTab, routes } from '@/lib/routes';
 import { SnoozeIncidentModal } from '../components/snooze-incident-modal';
 import { INCIDENT_STATUS_LABELS } from '../utils/incident-labels';
-import { groupStatusMenuItems } from './incident-group-menu-items';
+import { groupStatusMenuItems, incidentSettingsAction } from './incident-group-menu-items';
 import {
   GROUP_COLUMNS,
   GROUP_GRID_ACTIONS_TRIGGER,
@@ -97,9 +98,11 @@ const incidentGroupsTableQuery = graphql`
  */
 export function IncidentGroupsTable({ tab }: { tab: IncidentsTab }) {
   const view = INCIDENT_GROUP_TAB_VIEWS[tab];
+  const router = useRouter();
   return (
     <PageLayout
       title={view.title}
+      actions={[incidentSettingsAction(() => router.push(routes.incidents.settings))]}
       actionsVariant="icon-buttons"
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
     >

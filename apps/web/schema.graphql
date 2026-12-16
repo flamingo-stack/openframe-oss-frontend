@@ -1964,6 +1964,70 @@ enum IncidentMingoSummaryStatus {
   FAILED
 }
 
+type IncidentAcknowledgementLasts {
+  """How long an acknowledgement of this severity lasts, in minutes. Null: it never expires."""
+  minutes: Int
+  severity: InsightSeverity!
+}
+
+type IncidentResponseTimes {
+  """One entry per severity, most severe first."""
+  acknowledgementLasts: [IncidentAcknowledgementLasts!]!
+  source: IncidentSettingsSource!
+}
+
+type IncidentSettings {
+  """Raw `Organization.organizationId`; null for the tenant defaults."""
+  organizationId: ID
+  responseTimes: IncidentResponseTimes!
+  tickets: IncidentTicketSettings!
+}
+
+type IncidentTicketSettings {
+  """
+  The least severe incident that opens a ticket by itself. Null: tickets are never opened automatically.
+  """
+  autoTicketMinSeverity: InsightSeverity
+  source: IncidentSettingsSource!
+}
+
+type OrganizationIncidentSettingsOverview {
+  organizationId: ID!
+  responseTimes: IncidentSettingsSource!
+  tickets: IncidentSettingsSource!
+}
+
+enum IncidentSettingsSection {
+  RESPONSE_TIMES
+  TICKETS
+}
+
+"""
+OWN: the scope stores the section itself. DEFAULT: it is inherited, from the tenant defaults or the built-in defaults.
+"""
+enum IncidentSettingsSource {
+  DEFAULT
+  OWN
+}
+
+input IncidentAcknowledgementLastsInput {
+  minutes: Int
+  severity: InsightSeverity!
+}
+
+input IncidentResponseTimesInput {
+  """
+  Every severity exactly once. `minutes` within the configured range (shipped: 30, half an hour, to 10080,
+  seven days), or null for an acknowledgement that never expires.
+  """
+  acknowledgementLasts: [IncidentAcknowledgementLastsInput!]!
+}
+
+input IncidentTicketSettingsInput {
+  """Null: never open tickets automatically."""
+  autoTicketMinSeverity: InsightSeverity
+}
+
 type IncidentMingoSummary {
   whatIsWrong: String!
   whatToDo: String!
@@ -2857,6 +2921,20 @@ enum MdmPlatform {
 }
 
 type Mutation {
+  """
+  Drops the customer's own section, so it inherits the tenant defaults again. Admins and owners only.
+  """
+  resetOrganizationIncidentSettingsSection(organizationId: ID!, section: IncidentSettingsSection!): IncidentSettings!
+  """
+  Replaces the whole response-times section. Without `organizationId` it changes the tenant defaults; with it,
+  the customer's own section, which the first update creates. Admins and owners only.
+  """
+  updateIncidentResponseTimes(input: IncidentResponseTimesInput!, organizationId: ID): IncidentSettings!
+  """
+  Replaces the whole tickets section. Without `organizationId` it changes the tenant defaults; with it,
+  the customer's own section, which the first update creates. Admins and owners only.
+  """
+  updateIncidentTicketSettings(input: IncidentTicketSettingsInput!, organizationId: ID): IncidentSettings!
   """
   Replaces what one scope stores for one check: an omitted `enabled` or a parameter left out of
   `parameters` inherits from the less specific scope again. The precedence is
@@ -4393,6 +4471,18 @@ enum PushPlatform {
 }
 
 type Query {
+  """The calling tenant's incident defaults: what every customer without its own section gets."""
+  incidentSettings: IncidentSettings!
+  """
+  The settings one customer runs with: each section is its own (source OWN) or inherited from the tenant
+  defaults (source DEFAULT). `organizationId` is the raw `Organization.organizationId`. Errors when the
+  organization does not exist.
+  """
+  organizationIncidentSettings(organizationId: ID!): IncidentSettings!
+  """
+  The customers that own at least one section, with the source of each section. Customers not listed inherit everything.
+  """
+  organizationIncidentSettingsOverview: [OrganizationIncidentSettingsOverview!]!
   """ Relay Node interface queries"""
   node(id: ID!): Node
   nodes(ids: [ID!]!): [Node]!
