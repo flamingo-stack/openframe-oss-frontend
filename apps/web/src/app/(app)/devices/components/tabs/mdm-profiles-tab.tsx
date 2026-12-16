@@ -64,6 +64,7 @@ const enrollmentLabels: Readonly<Partial<Record<string, string>>> = {
   NOT_SUPPORTED: 'Not supported',
   OTHER_MDM: 'Managed by another MDM',
   WIPED: 'Wiped',
+  ENROLLMENT_FAILED: 'Enrollment failed',
 } satisfies Record<MdmEnrollmentState, string>;
 
 /**

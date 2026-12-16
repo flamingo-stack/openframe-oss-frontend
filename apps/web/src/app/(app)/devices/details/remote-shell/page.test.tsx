@@ -21,8 +21,22 @@ const shell = vi.hoisted(() => {
     authCookie: gate<{ authCookie: string }>(),
     openSession: gate<void>(),
     toasts: [] as Array<{ title?: string; description?: string; variant?: string }>,
-    tunnels: [] as Array<{ params: { authCookie: string; options?: unknown }; started: boolean }>,
+    tunnels: [] as Array<{
+      params: {
+        authCookie: string;
+        options?: unknown;
+        onStateChange: (state: number, tunnelKey: string) => void;
+        onData: (data: string) => void;
+      };
+      started: boolean;
+      state: number;
+      sent: string[];
+      /** The relay's state as the real tunnel reports it, through `onStateChange`. */
+      move: (state: number) => void;
+    }>,
     deviceLoading: false,
+    /** The page's query string: `shellType=powershell` opens the PowerShell mode. */
+    search: 'id=machine-1',
     /**
      * The lib's column-slot hook the `PageLayout` mock calls, from the module registry of the page's render: a mock
      * factory runs once, and `renderPage` resets the registry, so a copy taken there would be another slot's.
@@ -76,13 +90,27 @@ vi.mock('@/lib/meshcentral/meshcentral-control', () => ({
 vi.mock('@/lib/meshcentral/meshcentral-tunnel', () => ({
   MeshTunnel: class {
     started = false;
-    constructor(readonly params: { authCookie: string; options?: unknown }) {
+    state = 0;
+    /** What the page typed into the shell, decoded. */
+    sent: string[] = [];
+    constructor(readonly params: (typeof shell.tunnels)[number]['params']) {
       shell.tunnels.push(this);
     }
     start() {
       this.started = true;
     }
     stop() {}
+    sendBinary(data: Uint8Array) {
+      this.sent.push(new TextDecoder().decode(data));
+    }
+    sendCtrl() {}
+    isConnected() {
+      return this.state === 3;
+    }
+    move(state: number) {
+      this.state = state;
+      this.params.onStateChange(state, 'key-1');
+    }
   },
 }));
 
@@ -107,7 +135,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({
   useToast: () => ({ toast: (t: (typeof shell.toasts)[number]) => shell.toasts.push(t) }),
 }));
 vi.mock('next/navigation', () => ({
-  useSearchParams: () => new URLSearchParams('id=machine-1'),
+  useSearchParams: () => new URLSearchParams(shell.search),
 }));
 
 const DEVICE = { toolConnections: [{ toolType: 'MESHCENTRAL', agentToolId: 'node//agent-1', status: 'CONNECTED' }] };
@@ -166,6 +194,7 @@ beforeEach(() => {
   shell.toasts.length = 0;
   shell.tunnels.length = 0;
   shell.deviceLoading = false;
+  shell.search = 'id=machine-1';
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -241,6 +270,54 @@ describe('RemoteShellPage', () => {
       { title: 'Remote Shell failed', description: 'Timed out waiting for authcookie', variant: 'destructive' },
     ]);
     expect(logged).toHaveBeenCalledWith('[RemoteShell] connection failed:', expect.any(Error));
+  });
+});
+
+describe('RemoteShellPage PowerShell mode after a reconnect (CU-17tkuw6f5up)', () => {
+  /** The tunnel through its own callbacks: a relay that connects (or reconnects) and the new shell's banner. */
+  async function connect(tunnel: (typeof shell.tunnels)[number]) {
+    act(() => tunnel.move(1));
+    act(() => tunnel.move(3));
+    await settle();
+    act(() => tunnel.params.onData('Microsoft Windows [Version 10.0.19045]\r\nC:\\Windows\\system32>'));
+    // The page types the start command 100 ms after the shell's first output.
+    await act(() => new Promise<void>(resolve => setTimeout(resolve, 150)));
+  }
+
+  async function openShell(search: string) {
+    shell.search = search;
+    await renderPage();
+    shell.authCookie.resolve({ authCookie: 'cookie-1' });
+    shell.xterm.resolve();
+    await settle();
+    expect(shell.tunnels).toHaveLength(1);
+    return shell.tunnels[0];
+  }
+
+  const powershellStarts = (tunnel: (typeof shell.tunnels)[number]) =>
+    tunnel.sent.filter(text => text.startsWith('powershell -NoLogo')).length;
+
+  it('starts PowerShell again on every new connection, after the new shell answers', async () => {
+    const tunnel = await openShell('id=machine-1&shellType=powershell');
+
+    await connect(tunnel);
+    expect(powershellStarts(tunnel)).toBe(1);
+
+    // The agent restarts (a client reinstall stops it): the relay reconnects into a new CMD.
+    act(() => tunnel.move(1));
+    await act(() => new Promise<void>(resolve => setTimeout(resolve, 150)));
+    expect(powershellStarts(tunnel)).toBe(1);
+
+    await connect(tunnel);
+    expect(powershellStarts(tunnel)).toBe(2);
+  });
+
+  it('types nothing in CMD mode, across reconnects too', async () => {
+    const tunnel = await openShell('id=machine-1');
+
+    await connect(tunnel);
+    await connect(tunnel);
+    expect(tunnel.sent).toEqual([]);
   });
 });
 

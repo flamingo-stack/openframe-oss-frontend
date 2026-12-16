@@ -38,6 +38,9 @@ vi.mock('../hooks/use-directory-gate', () => ({ useDirectoryGate: () => 'off' })
 vi.mock('../hooks/use-device-actions-menu', () => ({
   useDeviceActionsMenu: () => ({ items: {}, dialogs: null, actionAvailability: null }),
 }));
+vi.mock('../mdm/hooks/use-device-mdm-menu', () => ({
+  useDeviceMdmMenu: () => ({ items: [], commandsBlockedReason: null, dialogs: null }),
+}));
 // The tabs, the banners and the modal are not drawn in the failed state; their modules read the network.
 vi.mock('./tabs/device-tabs', async () => {
   const { createContext } = await import('react');

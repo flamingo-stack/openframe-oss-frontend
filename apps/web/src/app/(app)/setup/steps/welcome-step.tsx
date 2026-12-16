@@ -7,7 +7,6 @@ import { useDownloads } from '@flamingo-stack/openframe-frontend-core/hooks';
 import type { AppDownload } from '@flamingo-stack/openframe-frontend-core/types';
 import { EP } from '@/app/(app)/help-center/endpoints';
 import { useIsDesktopShell } from '@/app/hooks/use-is-desktop-shell';
-import { useSameWindowLinks } from '@/app/hooks/use-same-window-links';
 import { isDesktopShell } from '@/lib/platform';
 import { routes } from '@/lib/routes';
 import { SetupHeading } from '../components/setup-heading';
@@ -33,7 +32,6 @@ export function WelcomeStep({ onContinue }: { onContinue: () => void }) {
   // The installers come from the server's download list, the one the Download
   // Apps page shows; an installer the list lacks sends the user to that page.
   const { data, isLoading } = useDownloads({ endpoint: EP.downloads, enabled: !isDesktopShell() });
-  const sameWindow = useSameWindowLinks();
 
   const desktop = data?.desktop ?? [];
   const downloads = [
@@ -44,7 +42,10 @@ export function WelcomeStep({ onContinue }: { onContinue: () => void }) {
     id,
     label,
     href: url ?? routes.settings.downloadApps,
-    openInNewTab: url !== null && !sameWindow,
+    // Same window at every width: the installer link answers with a file, so
+    // the browser downloads it and Setup stays put. A new tab is left showing
+    // wherever the link redirects to, the release host's address included.
+    openInNewTab: false,
   }));
 
   return (

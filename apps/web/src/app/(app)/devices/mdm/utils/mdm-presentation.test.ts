@@ -22,9 +22,12 @@ describe('mdmCardStatus', () => {
     expect(mdmCardStatus('WIPED')).toBe('Wiped');
   });
 
-  it.each(['PENDING', 'NOT_SUPPORTED', 'OTHER_MDM', 'LEAVING', 'REMOVED'])('has no card for %s', status => {
-    expect(mdmCardStatus(status)).toBeNull();
-  });
+  it.each(['PENDING', 'ENROLLMENT_FAILED', 'NOT_SUPPORTED', 'OTHER_MDM', 'LEAVING', 'REMOVED'])(
+    'has no card for %s',
+    status => {
+      expect(mdmCardStatus(status)).toBeNull();
+    },
+  );
 
   it('shows a status this build does not know as it comes', () => {
     expect(mdmCardStatus('SUSPENDED')).toBe('SUSPENDED');

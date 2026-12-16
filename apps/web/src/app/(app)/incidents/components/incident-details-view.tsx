@@ -25,6 +25,7 @@ import { useInsuranceReportMenu } from '../hooks/use-insurance-report-menu';
 import { mingoIncidentId } from '../utils/fix-with-mingo-draft';
 import { INCIDENT_TRANSITION_ACTIONS } from '../utils/incident-labels';
 import { type Incident, type IncidentTransitionTable, transitionsFrom } from '../utils/incident-transform';
+import { ticketPrefillFor } from '../utils/ticket-prefill';
 import type { ActivityRefreshRequest } from './incident-activity';
 import { IncidentAssignedTickets } from './incident-assigned-tickets';
 import { IncidentDetailsTabs } from './incident-details-tabs';
@@ -44,14 +45,6 @@ interface IncidentHeaderProps extends IncidentDetailsViewProps {
   onStatusTransitioned: (groupId: string | null) => void;
   onReportDownloaded: (groupId: string) => void;
 }
-
-/**
- * The description travels to the new-ticket form in the URL. Detecting-query
- * descriptions are a paragraph, but nothing caps them, and a query string past
- * a few KB is refused by the gateway rather than degraded — so the prefill
- * carries the head of it and the form keeps the rest editable.
- */
-const TICKET_PREFILL_DESCRIPTION_MAX = 1000;
 
 /**
  * The header island, with its own boundary. The title is static, but the action set is the record's
@@ -174,26 +167,13 @@ function IncidentHeaderLoaded({
   // one (design: "Resolve ▾"). A resolved incident offers Archive, an archived one Reopen.
   const targets = transitionsFrom(transitions, incident.status);
   const primary = targets.includes(InsightStatus.RESOLVED) ? InsightStatus.RESOLVED : targets[0];
-  // A deleted assignee is not offered by the ticket picker — the ticket starts unassigned.
-  const ticketAssignee = incident.assignee && !incident.assignee.deleted ? incident.assignee : undefined;
 
   const actions: PageActionButton[] = [
     {
       label: 'Create Ticket',
       variant: 'outline',
       icon: CREATE_TICKET_ICON,
-      href: routes.tickets.new({
-        title: incident.title,
-        description: incident.description?.slice(0, TICKET_PREFILL_DESCRIPTION_MAX),
-        organizationId: incident.organizationId,
-        organizationName: incident.organizationName || undefined,
-        deviceId: incident.machineId,
-        deviceName: incident.deviceName,
-        assigneeId: ticketAssignee?.id,
-        assigneeName: ticketAssignee?.name,
-        insightId: incident.insightId,
-        insightTitle: incident.title,
-      }),
+      href: routes.tickets.new(ticketPrefillFor(incident)),
     },
     ...(primary
       ? [

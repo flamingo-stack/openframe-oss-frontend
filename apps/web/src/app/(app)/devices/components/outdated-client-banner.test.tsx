@@ -125,6 +125,16 @@ describe('OutdatedClientBanner', () => {
     expect(shownCommand()).toContain('sudo ./openframe-client install');
   });
 
+  // CU-17tkuw6f5up: the Windows command is PowerShell only, and pasted into CMD it fails.
+  it('names PowerShell for the Windows command, and only for Windows', () => {
+    render(device({}));
+    expect(container.textContent).toContain('Run it in PowerShell as Local Administrator.');
+    act(() => root?.unmount());
+    root = undefined;
+    render(device({ osType: 'MAC_OS' }));
+    expect(container.textContent).not.toContain('PowerShell');
+  });
+
   it('renders nothing for a client the server does not flag, a device without a customer or an archive record', () => {
     for (const value of [
       ...['ARCHIVED', 'DELETED', 'PENDING_DELETION', 'DECOMMISSIONED'].map(status => device({ status })),

@@ -17,17 +17,22 @@ import { createOperationDescriptor, getRequest, type OperationType } from 'relay
  * The query declares `$list: Boolean!` and guards its root fields with
  * `@include(if: $list)`: before the first answer it is read with `list: false`,
  * which reads nothing and needs no request. Pass the variables with `list: true`.
+ *
+ * `network-only` is for a read whose answer is written somewhere, a form seeded
+ * from it: every mount asks the server, and a stored answer is not shown first.
  */
 export function useNonSuspendingQuery<TQuery extends OperationType>(
   query: GraphQLTaggedNode,
   variables: TQuery['variables'],
   enabled = true,
+  fetchPolicy: 'store-or-network' | 'network-only' = 'store-or-network',
 ) {
   const environment = useRelayEnvironment();
   // A string, not an object: the effect and the answer compare it by value.
   const requestKey = enabled ? JSON.stringify(variables) : null;
   // Already in the store: shown from the first frame, not one frame after the effect finds the same answer.
   const [answeredKey, setAnsweredKey] = useState<string | null>(() =>
+    fetchPolicy === 'store-or-network' &&
     requestKey !== null &&
     environment.check(createOperationDescriptor(getRequest(query), JSON.parse(requestKey))).status === 'available'
       ? requestKey
@@ -45,10 +50,7 @@ export function useNonSuspendingQuery<TQuery extends OperationType>(
     // Not unsubscribed on cleanup: an identical request in flight is shared, so
     // a remount (or another card asking the same) joins it instead of sending
     // its own. A stale answer is only ignored.
-    fetchQuery<TQuery>(environment, query, operation.request.variables, {
-      // Answered already: read from the store.
-      fetchPolicy: 'store-or-network',
-    }).subscribe({
+    fetchQuery<TQuery>(environment, query, operation.request.variables, { fetchPolicy }).subscribe({
       complete: () => current && setAnsweredKey(requestKey),
       error: () => current && setFailedKey(requestKey),
     });
@@ -56,7 +58,7 @@ export function useNonSuspendingQuery<TQuery extends OperationType>(
       current = false;
       retained.dispose();
     };
-  }, [environment, query, requestKey]);
+  }, [environment, query, requestKey, fetchPolicy]);
 
   const data = useLazyLoadQuery<TQuery>(
     query,

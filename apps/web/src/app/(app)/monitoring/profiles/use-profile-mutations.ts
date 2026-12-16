@@ -5,10 +5,17 @@ import type { MutationParameters } from 'relay-runtime';
 import type { useProfileMutationsCreateMutation } from '@/__generated__/useProfileMutationsCreateMutation.graphql';
 import type { useProfileMutationsDeleteMutation } from '@/__generated__/useProfileMutationsDeleteMutation.graphql';
 import type { useProfileMutationsRetryMutation } from '@/__generated__/useProfileMutationsRetryMutation.graphql';
+import type { useProfileMutationsUpdateDefaultsMutation } from '@/__generated__/useProfileMutationsUpdateDefaultsMutation.graphql';
 import type { useProfileMutationsUpdateMutation } from '@/__generated__/useProfileMutationsUpdateMutation.graphql';
 import { MdmPlatform, MdmScope } from '@/generated/schema-enums';
 import { markListChanged } from '@/lib/list-refresh';
-import { type ProfileAssignment, type ProfileForm, profileRuleInput, stripXmlDeclaration } from './profile-contract';
+import {
+  type ProfileAssignment,
+  type ProfileForm,
+  type ProfileIncidentRule,
+  profileRuleInput,
+  stripXmlDeclaration,
+} from './profile-contract';
 
 const createProfileMutation = graphql`
   mutation useProfileMutationsCreateMutation($input: CreateMdmProfileInput!) {
@@ -47,17 +54,44 @@ const retryProfileMutation = graphql`
   }
 `;
 
+const updateProfileDefaultsMutation = graphql`
+  mutation useProfileMutationsUpdateDefaultsMutation($input: MdmProfileIncidentRuleInput!, $applyToExisting: Boolean!) {
+    updateMdmProfileIncidentDefaults(input: $input, applyToExisting: $applyToExisting) {
+      ...profileRecord_rule
+    }
+  }
+`;
+
 type Commit<T extends MutationParameters> = ReturnType<typeof useMutation<T>>[0];
 
 /** A commit as a promise of its answer: an error in the payload rejects with its message. */
-function commitAsync<T extends MutationParameters>(commit: Commit<T>, variables: T['variables']) {
+function commitAsync<T extends MutationParameters>(
+  commit: Commit<T>,
+  variables: T['variables'],
+  updater?: Parameters<Commit<T>>[0]['updater'],
+) {
   return new Promise<T['response']>((resolve, reject) => {
     commit({
       variables,
+      updater,
       onCompleted: (response, errors) => (errors?.length ? reject(new Error(errors[0].message)) : resolve(response)),
       onError: reject,
     });
   });
+}
+
+export function useUpdateProfileDefaults() {
+  const [commit, isPending] = useMutation<useProfileMutationsUpdateDefaultsMutation>(updateProfileDefaultsMutation);
+  return {
+    isPending,
+    commit: async (rule: ProfileIncidentRule, applyToExisting: boolean) => {
+      await commitAsync(commit, { input: profileRuleInput(rule), applyToExisting }, store => {
+        const defaults = store.getRootField('updateMdmProfileIncidentDefaults');
+        if (defaults) store.getRoot().setLinkedRecord(defaults, 'mdmProfileIncidentDefaults');
+      });
+      if (applyToExisting) markListChanged('mdmProfiles');
+    },
+  };
 }
 
 export function useCreateProfile() {
