@@ -3,6 +3,7 @@
 import { TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
 import type { ApprovalInputEditorProps } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { RadioGroupBlock, Textarea } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { formatCount } from '@/lib/format-number';
@@ -26,43 +27,55 @@ function sameIds(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && [...a].sort().join('\n') === [...b].sort().join('\n');
 }
 
-/**
- * What keeping the proposed rule changes: the wording it replaces, and the rules a chat loads once it is kept. Read for
- * Mingo's proposal; a note costs the rule budget nothing, so the budget line is for a rule only.
- */
-function RememberPreview({
-  approvalRequestId,
-  toolExecutionRequestId,
-  kind,
-}: {
-  approvalRequestId: string;
-  toolExecutionRequestId: string;
-  kind: MemoryKind;
-}) {
-  const preview = useQuery({
+function useRememberPreview(approvalRequestId: string, toolExecutionRequestId: string) {
+  return useQuery({
     queryKey: memoryChatQueryKeys.rememberPreview(approvalRequestId, toolExecutionRequestId),
     queryFn: ({ signal }) => fetchRememberApprovalPreview(approvalRequestId, toolExecutionRequestId, signal),
     staleTime: Infinity,
   });
+}
+
+/**
+ * The rules a chat loads once the proposed rule is kept. A note costs the rule budget nothing, so it is for a rule
+ * only; the line holds its place while the preview is read, so the choices under it do not move when it lands.
+ */
+function RememberBudget({
+  approvalRequestId,
+  toolExecutionRequestId,
+}: {
+  approvalRequestId: string;
+  toolExecutionRequestId: string;
+}) {
+  const preview = useRememberPreview(approvalRequestId, toolExecutionRequestId);
   const data = preview.data;
-  // The budget line holds its place while the preview is read, so the choices under it do not move when it lands.
-  if (!data) return preview.isPending && kind === 'RULE' ? <TextLineSkeleton type="h6" className="w-3/4" /> : null;
+  if (!data) return preview.isPending ? <TextLineSkeleton type="h6" className="w-3/4" /> : null;
   const overBudget = data.estimatedTokens > data.maxTokens;
   return (
+    <p className={cn('text-h6', overBudget ? 'text-ods-warning' : 'text-ods-text-secondary')}>
+      Once kept: {formatCount(data.ruleCount)} {data.ruleCount === 1 ? 'rule' : 'rules'} · about{' '}
+      {formatCount(data.estimatedTokens)} of {formatCount(data.maxTokens)} rule tokens
+      {overBudget ? ' · over the budget, so a chat may not load every rule' : ''}
+    </p>
+  );
+}
+
+/**
+ * The wording the proposed rule replaces. Nothing in Mingo's proposal says whether it replaces one, so there is no
+ * place to hold for it: it comes last, where its arrival moves none of the fields above it.
+ */
+function ReplacedWording({
+  approvalRequestId,
+  toolExecutionRequestId,
+}: {
+  approvalRequestId: string;
+  toolExecutionRequestId: string;
+}) {
+  const previousText = useRememberPreview(approvalRequestId, toolExecutionRequestId).data?.previousText;
+  if (!previousText) return null;
+  return (
     <div className="flex flex-col gap-[var(--spacing-system-xxs)] text-h6">
-      {data.previousText && (
-        <>
-          <p className="text-ods-text-secondary">Replaces the rule&apos;s current wording</p>
-          <p className="whitespace-pre-wrap break-words text-ods-text-primary">{data.previousText}</p>
-        </>
-      )}
-      {kind === 'RULE' && (
-        <p className={overBudget ? 'text-ods-warning' : 'text-ods-text-secondary'}>
-          Once kept: {formatCount(data.ruleCount)} {data.ruleCount === 1 ? 'rule' : 'rules'} · about{' '}
-          {formatCount(data.estimatedTokens)} of {formatCount(data.maxTokens)} rule tokens
-          {overBudget ? ' · over the budget, so a chat may not load every rule' : ''}
-        </p>
-      )}
+      <p className="text-ods-text-secondary">Replaces the rule&apos;s current wording</p>
+      <p className="whitespace-pre-wrap break-words text-ods-text-primary">{previousText}</p>
     </div>
   );
 }
@@ -119,11 +132,9 @@ export function RememberApprovalEditor({ approvalRequestId, call, disabled, onCh
           !trimmed ? 'Write what Mingo should keep' : tooLong ? `At most ${MAX_TEXT_LENGTH} characters` : undefined
         }
       />
-      <RememberPreview
-        approvalRequestId={approvalRequestId}
-        toolExecutionRequestId={call.toolExecutionRequestId}
-        kind={kind}
-      />
+      {kind === 'RULE' && (
+        <RememberBudget approvalRequestId={approvalRequestId} toolExecutionRequestId={call.toolExecutionRequestId} />
+      )}
       <RadioGroupBlock
         name={`remember-kind-${call.toolExecutionRequestId}`}
         value={kind}
@@ -158,6 +169,7 @@ export function RememberApprovalEditor({ approvalRequestId, call, disabled, onCh
           error={customerMissing ? 'Pick at least one customer' : undefined}
         />
       )}
+      <ReplacedWording approvalRequestId={approvalRequestId} toolExecutionRequestId={call.toolExecutionRequestId} />
     </div>
   );
 }

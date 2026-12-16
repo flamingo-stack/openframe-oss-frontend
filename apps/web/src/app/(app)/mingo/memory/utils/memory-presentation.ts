@@ -130,3 +130,24 @@ export function sharedAudience(scope: MemoryScope): string {
   if (scope.organizations.length > 1) return `these ${scope.organizations.length} customers`;
   return scope.organizations[0]?.name ?? 'this customer';
 }
+
+/**
+ * "Create knowledge base article" for `createKnowledgeBaseArticle`, "Run script" for `mcp__rmm__run_script`: a tool
+ * as words, for a list that has only its name (an approval rule carries no title). The namespace a tool is served
+ * under is dropped, and an acronym keeps its capitals.
+ */
+export function toolNameInWords(name: string): string {
+  const bare =
+    name
+      .split(/__|[.:/]/)
+      .filter(Boolean)
+      .at(-1) ?? name;
+  const words = bare
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+    .split(/[\s_-]+/)
+    .filter(Boolean)
+    .map(word => (/^[A-Z0-9]{2,}$/.test(word) ? word : word.toLowerCase()));
+  const sentence = words.join(' ');
+  return sentence ? sentence.charAt(0).toUpperCase() + sentence.slice(1) : name;
+}

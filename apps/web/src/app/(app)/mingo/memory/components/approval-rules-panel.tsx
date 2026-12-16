@@ -9,14 +9,10 @@ import {
   disableApprovalRule,
   fetchApprovalRules,
 } from '../api/approval-rules-api';
+import { toolNameInWords } from '../utils/memory-presentation';
 
 /** Rows the list draws while it is read: a workspace usually approves a few tools. */
 const APPROVAL_RULES_SKELETON_ROWS = 2;
-
-function toolLabel(name: string) {
-  const words = name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/_/g, ' ');
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
 
 export function ApprovalRulesPanel() {
   const queryClient = useQueryClient();
@@ -54,7 +50,7 @@ export function ApprovalRulesPanel() {
           loading={rules.isPending}
           loadingRows={APPROVAL_RULES_SKELETON_ROWS}
           rows={active.map(rule => {
-            const tool = toolLabel(rule.toolName);
+            const tool = toolNameInWords(rule.toolName);
             const customer = rule.organization.name;
             return {
               id: rule.id,

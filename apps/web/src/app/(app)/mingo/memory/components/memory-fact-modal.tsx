@@ -243,8 +243,8 @@ export function MemoryFactModal(props: MemoryFactModalProps) {
               />
             ) : null}
             <p className="text-ods-text-secondary text-h6">
-              What is said in one chat stays in that chat: Mingo uses it only there, and the chat keeps it as its
-              record.
+              {/* Why "This chat" is not offered here: a fact for one chat is said in that chat. */}
+              To keep something for one chat only, tell Mingo in that chat.
             </p>
           </div>
 

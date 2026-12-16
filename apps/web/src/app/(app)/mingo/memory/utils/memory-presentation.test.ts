@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { asInstant } from '@/lib/graphql-scalars';
 import type { MemorySource } from '../api/memory-api';
-import { memorySourceDialogId } from './memory-presentation';
+import { memorySourceDialogId, toolNameInWords } from './memory-presentation';
 
 const SOURCE: MemorySource = {
   dialog: { id: 'RGlhbG9nOjE', title: 'Chat' },
@@ -18,5 +18,18 @@ describe('the source chat a viewer may open', () => {
   it('omits the link when the server omits the dialog', () => {
     expect(memorySourceDialogId({ source: null })).toBeNull();
     expect(memorySourceDialogId({ source: { ...SOURCE, dialog: null } })).toBeNull();
+  });
+});
+
+describe('a tool name in words', () => {
+  it.each([
+    ['createKnowledgeBaseArticle', 'Create knowledge base article'],
+    ['run_script', 'Run script'],
+    ['mcp__rmm__run_script', 'Run script'],
+    ['fleet.runOsqueryQuery', 'Run osquery query'],
+    ['getMDMProfile', 'Get MDM profile'],
+    ['runCommand', 'Run command'],
+  ])('%s → %s', (name, words) => {
+    expect(toolNameInWords(name)).toBe(words);
   });
 });
