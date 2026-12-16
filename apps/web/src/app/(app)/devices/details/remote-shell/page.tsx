@@ -92,7 +92,12 @@ function RemoteShellSession() {
   const controlRef = useRef<MeshControlClient | null>(null);
   const [state, setState] = useState<TunnelState>(0);
   const [connecting, setConnecting] = useState(false);
+  /** The shell of the current connection has printed something: PowerShell mode types its start command only then. */
   const [hasReceivedData, setHasReceivedData] = useState(false);
+  /**
+   * PowerShell mode is CMD plus a typed `powershell` command, once per connection: a reconnect (the agent restarted,
+   * as a client reinstall does) opens a new CMD, so both flags reset when the tunnel starts connecting again.
+   */
   const powershellCommandSentRef = useRef(false);
   const [isPageReady, setIsPageReady] = useState(false);
 
@@ -175,7 +180,8 @@ function RemoteShellSession() {
       tunnelRef.current
     ) {
       setTimeout(() => {
-        if (tunnelRef.current && !powershellCommandSentRef.current) {
+        // Still the connection whose output armed this: a drop inside the 100 ms would type it into nothing.
+        if (tunnelRef.current?.isConnected() && !powershellCommandSentRef.current) {
           tunnelRef.current.sendBinary(new TextEncoder().encode(WINDOWS_POWERSHELL_CMD + '\r'));
           powershellCommandSentRef.current = true;
         }
@@ -237,6 +243,11 @@ function RemoteShellSession() {
           },
           onStateChange: (s, tunnelKey) => {
             if (s === 0) controlRef.current?.forgetTunnel(tunnelKey);
+            if (s === 1) {
+              // A new connection is a new CMD: PowerShell mode types its start command again after its first output.
+              powershellCommandSentRef.current = false;
+              setHasReceivedData(false);
+            }
             setState(s);
           },
         });
