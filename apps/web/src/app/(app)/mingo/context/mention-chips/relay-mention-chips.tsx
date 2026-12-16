@@ -23,21 +23,20 @@ import type { ReactNode } from 'react';
  * re-encode the raw id to `base64("<Typename>:<rawId>")` (via `@/lib/relay-id`)
  * before fetching. Drop this once the backend speaks global ids end-to-end.
  *
- * Three fetch paths, because the backend `node(id:)` resolver only knows the
+ * Several fetch paths, because the backend `node(id:)` resolver only knows the
  * types in its `NodeType` enum:
  *   - device, organization, user → `node(id:)` (Machine / Organization / User
  *     ARE in the enum). Detail-page href uses the RAW id (the route segment those
  *     pages expect).
+ *   - script, script schedule → `node(id:)` too (Script / ScriptSchedule are in the
+ *     enum). Unlike `script(id:)` and `scriptSchedule(id:)`, which ERROR on a
+ *     missing or deleted record (non-null in the schema), `node(id:)` answers null:
+ *     a mention of a deleted script draws a plain chip opening the scripts list
+ *     (`goneHrefFor`), with no error. The details routes key on the GLOBAL id.
  *   - kb article + folder   → `knowledgeBaseItem(id:)` (KnowledgeBaseItem is NOT
  *     in `NodeType` → `node(id:)` throws "Unknown Node type"). This query takes a
  *     GLOBAL id (server decodes it), and the KB detail + folder routes ALSO key on
  *     the global id — so both the fetch AND the href use `globalId`, not the raw id.
- *   - script                → `script(id:)` (dedicated query, takes a GLOBAL id;
- *     the `/scripts/details/<globalId>` route ALSO keys on the global id) —
- *     so, like kb, both the fetch AND the href use `globalId`.
- *   - script schedule       → `scriptSchedule(id:)` (same deal as script: a
- *     dedicated query on a GLOBAL id, and the `/scripts/schedules/details`
- *     route keys on the global id too).
  *   - software              → `software(id:)` on the inventory's OWN id — not a
  *     global id, so nothing is re-encoded; the `/software/details` route takes
  *     the same id.
@@ -53,8 +52,6 @@ import type { relayMentionChipsInsightGroupQuery } from '@/__generated__/relayMe
 import type { relayMentionChipsInsightQuery } from '@/__generated__/relayMentionChipsInsightQuery.graphql';
 import type { relayMentionChipsKbQuery } from '@/__generated__/relayMentionChipsKbQuery.graphql';
 import type { relayMentionChipsNodeQuery } from '@/__generated__/relayMentionChipsNodeQuery.graphql';
-import type { relayMentionChipsScheduleQuery } from '@/__generated__/relayMentionChipsScheduleQuery.graphql';
-import type { relayMentionChipsScriptQuery } from '@/__generated__/relayMentionChipsScriptQuery.graphql';
 import type { relayMentionChipsSoftwareQuery } from '@/__generated__/relayMentionChipsSoftwareQuery.graphql';
 import { toUserSummary } from '@/graphql/users/user-summary-fields';
 import { ensureGlobalIdForType, rawIdOfType } from '@/lib/relay-id';
@@ -93,6 +90,12 @@ const NODE_QUERY = graphql`
       ... on User {
         ...userSummaryFields_user
       }
+      ... on Script {
+        name
+      }
+      ... on ScriptSchedule {
+        name
+      }
     }
   }
 `;
@@ -101,26 +104,6 @@ const NODE_QUERY = graphql`
 const KB_QUERY = graphql`
   query relayMentionChipsKbQuery($id: ID!) {
     knowledgeBaseItem(id: $id) {
-      name
-    }
-  }
-`;
-
-/** script — dedicated `script(id:)` query (takes a GLOBAL id, server decodes). */
-const SCRIPT_QUERY = graphql`
-  query relayMentionChipsScriptQuery($id: ID!) {
-    script(id: $id) {
-      name
-    }
-  }
-`;
-
-/** script schedule — dedicated `scriptSchedule(id:)` query (GLOBAL id, server
- *  decodes). Throws (not null) on a missing/foreign-tenant id → the error
- *  boundary below turns it into a plain id chip. */
-const SCHEDULE_QUERY = graphql`
-  query relayMentionChipsScheduleQuery($id: ID!) {
-    scriptSchedule(id: $id) {
       name
     }
   }
@@ -199,6 +182,19 @@ function hrefFor(kind: OpenFrameRecordKind, rawId: string, globalId: string): st
   }
 }
 
+/** Where a chip leads when `node(id:)` answers null: the record is gone (deleted, or never this tenant's), so its
+ *  kind's list, not a details page that cannot load. Null for a kind that keeps its details href. */
+function goneHrefFor(kind: OpenFrameRecordKind): string | null {
+  switch (kind) {
+    case OPENFRAME_RECORD_KIND.SCRIPT:
+      return routes.scripts.list;
+    case OPENFRAME_RECORD_KIND.SCHEDULED_SCRIPT:
+      return routes.scripts.schedules.list;
+    default:
+      return null;
+  }
+}
+
 /** The chip of one record of `kind`: the lib's `RecordChip`, opening the record on this app's own page for it. */
 function KindChip({
   kind,
@@ -225,6 +221,8 @@ function NodeInner({ kind, id, globalId, fallbackLabel, fetchKey }: InnerProps) 
   );
   const node = data.node;
   let label = fallbackLabel || id;
+  const goneHref = node ? null : goneHrefFor(kind);
+  if (goneHref) return <RecordChip type={OPENFRAME_RECORD_TYPE[kind]} id={id} label={label} href={goneHref} />;
   if (node) {
     switch (node.__typename) {
       case 'Machine':
@@ -237,6 +235,10 @@ function NodeInner({ kind, id, globalId, fallbackLabel, fetchKey }: InnerProps) 
         break;
       case 'User':
         label = toUserSummary(node).name || label;
+        break;
+      case 'Script':
+      case 'ScriptSchedule':
+        label = node.name || label;
         break;
     }
   }
@@ -252,24 +254,6 @@ function KbInner({ kind, id, globalId, fallbackLabel, fetchKey }: InnerProps) {
   return (
     <KindChip kind={kind} id={id} globalId={globalId} label={data.knowledgeBaseItem?.name || fallbackLabel || id} />
   );
-}
-
-function ScriptInner({ kind, id, globalId, fallbackLabel, fetchKey }: InnerProps) {
-  const data = useLazyLoadQuery<relayMentionChipsScriptQuery>(
-    SCRIPT_QUERY,
-    { id: globalId },
-    { fetchPolicy: 'store-or-network', fetchKey },
-  );
-  return <KindChip kind={kind} id={id} globalId={globalId} label={data.script?.name || fallbackLabel || id} />;
-}
-
-function ScheduleInner({ kind, id, globalId, fallbackLabel, fetchKey }: InnerProps) {
-  const data = useLazyLoadQuery<relayMentionChipsScheduleQuery>(
-    SCHEDULE_QUERY,
-    { id: globalId },
-    { fetchPolicy: 'store-or-network', fetchKey },
-  );
-  return <KindChip kind={kind} id={id} globalId={globalId} label={data.scriptSchedule?.name || fallbackLabel || id} />;
 }
 
 /**
@@ -349,10 +333,6 @@ function innerFor(kind: OpenFrameRecordKind): (p: InnerProps) => ReactNode {
     case OPENFRAME_RECORD_KIND.KB_ARTICLE:
     case OPENFRAME_RECORD_KIND.KB_FOLDER:
       return KbInner;
-    case OPENFRAME_RECORD_KIND.SCRIPT:
-      return ScriptInner;
-    case OPENFRAME_RECORD_KIND.SCHEDULED_SCRIPT:
-      return ScheduleInner;
     case OPENFRAME_RECORD_KIND.INSIGHT:
       return IncidentInner;
     case OPENFRAME_RECORD_KIND.SOFTWARE:

@@ -312,7 +312,7 @@ describe('an incident chip whose first read failed', () => {
 describe('the chip source', () => {
   it('passes the fetchKey to every read, or a failed one is never asked again', () => {
     const source = readFileSync(resolve(import.meta.dirname, 'relay-mention-chips.tsx'), 'utf8');
-    expect(source.match(/useLazyLoadQuery</g)).toHaveLength(8);
-    expect(source.match(/\{ fetchPolicy: 'store-or-network', fetchKey \}/g)).toHaveLength(8);
+    expect(source.match(/useLazyLoadQuery</g)).toHaveLength(6);
+    expect(source.match(/\{ fetchPolicy: 'store-or-network', fetchKey \}/g)).toHaveLength(6);
   });
 });
