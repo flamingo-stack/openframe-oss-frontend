@@ -25,7 +25,7 @@ import { IncidentDetailsView } from './incident-details-view';
 vi.mock('react-relay', async importOriginal => {
   const actual = await importOriginal<typeof ReactRelay & { default?: typeof ReactRelay }>();
   const artifacts = import.meta.glob<{ default: unknown }>([
-    '/src/__generated__/{incidentDetailRelayQuery,incidentMingoSummaryQuery,insightFields_insight,insightRowFields_insight,insightTransitions_query}.graphql.ts',
+    '/src/__generated__/{incidentAttackTechniqueRowQuery,incidentDetailRelayQuery,incidentMingoSummaryQuery,insightFields_insight,insightRowFields_insight,insightTransitions_query}.graphql.ts',
     '/src/__generated__/{acknowledge,archive,reopen,resolve,snooze}InsightMutation.graphql.ts',
   ]);
   const loaded = new Map(
@@ -125,6 +125,11 @@ const INCIDENT_ID = 'SW5zaWdodDppLTE=';
 const OTHER_INCIDENT_ID = 'SW5zaWdodDppLTI=';
 const GROUP_ID = 'incident-group-1';
 const FINDING_ID = 'i-1';
+const WINDOWS_SERVICE_TECHNIQUE = {
+  id: 'T1543.003',
+  name: 'Windows Service',
+  url: 'https://attack.mitre.org/techniques/T1543/003',
+};
 const SUMMARY = {
   whatIsWrong: 'Three kiosks exceeded the startup threshold.',
   whatToDo: 'Review the applications added to startup.',
@@ -181,6 +186,9 @@ let sendHeldRefresh: (() => void) | undefined;
 let rejectAcknowledge: boolean;
 let rejectSummaryRefresh: boolean;
 let rejectInitialSummary: boolean;
+let attackTechnique: typeof WINDOWS_SERVICE_TECHNIQUE | null;
+let attackTechniqueIncidentId: unknown;
+let rejectAttackTechnique: boolean;
 let acknowledgementInput: unknown;
 let stateAfterAcknowledge: SummaryState;
 let environment: Environment;
@@ -231,6 +239,9 @@ beforeEach(() => {
   rejectAcknowledge = false;
   rejectSummaryRefresh = false;
   rejectInitialSummary = false;
+  attackTechnique = null;
+  attackTechniqueIncidentId = undefined;
+  rejectAttackTechnique = false;
   acknowledgementInput = undefined;
   stateAfterAcknowledge = { status: 'READY', summary: SUMMARY };
   environment = new Environment({
@@ -238,6 +249,16 @@ beforeEach(() => {
       Observable.create(sink => {
         if (operation.name === 'incidentDetailRelayQuery') {
           sink.next(incidentResponse(variables.id as string));
+          sink.complete();
+          return;
+        }
+        if (operation.name === 'incidentAttackTechniqueRowQuery') {
+          attackTechniqueIncidentId = variables.id;
+          if (rejectAttackTechnique) {
+            sink.next({ errors: [{ message: 'Cannot query field "attackTechnique" on type "Insight".' }] });
+          } else {
+            sink.next({ data: { insight: { id: INCIDENT_ID, attackTechnique } } });
+          }
           sink.complete();
           return;
         }
@@ -290,6 +311,38 @@ afterEach(() => {
   useFeatureFlagsStore.getState().reset();
   navigation.state.search = '';
   vi.useRealTimers();
+});
+
+describe('ATT&CK technique in Incident Details', () => {
+  it('links the saved technique to MITRE in the incident overview', async () => {
+    attackTechnique = WINDOWS_SERVICE_TECHNIQUE;
+
+    await openIncident(null);
+
+    expect(attackTechniqueIncidentId).toBe(INCIDENT_ID);
+    const link = container.querySelector<HTMLAnchorElement>(`a[href="${WINDOWS_SERVICE_TECHNIQUE.url}"]`);
+    expect(link?.textContent ?? '').toContain('T1543.003 · Windows Service');
+    expect(link?.textContent ?? '').toContain('MITRE ATT&CK');
+    expect(link?.target).toBe('_blank');
+  });
+
+  it('omits the technique row when the finding has no mapping', async () => {
+    await openIncident(null);
+
+    expect(attackTechniqueIncidentId).toBe(INCIDENT_ID);
+    expect(container.textContent).not.toContain('MITRE ATT&CK');
+  });
+
+  it('keeps the existing overview visible if the server does not support the technique field', async () => {
+    rejectAttackTechnique = true;
+
+    await openIncident(null);
+
+    expect(attackTechniqueIncidentId).toBe(INCIDENT_ID);
+    expect(container.textContent).toContain('Programs loaded at startup.');
+    expect(container.textContent).not.toContain('MITRE ATT&CK');
+    expect(container.textContent).not.toContain("Couldn't load this content.");
+  });
 });
 
 describe('Mingo summary in Incident Details', () => {
