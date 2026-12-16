@@ -46,6 +46,7 @@ const deleteProfileMutation = graphql`
   }
 `;
 
+// `id`, not `profileId`: the gateway's WAF answers 502 to variables holding a `profileId` key.
 const retryProfileMutation = graphql`
   mutation useProfileMutationsRetryMutation($id: ID!, $machineId: String!) {
     retryMdmProfile(profileId: $id, machineId: $machineId) {

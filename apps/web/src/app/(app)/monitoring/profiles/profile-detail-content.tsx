@@ -9,7 +9,7 @@ import { useTrackOpenView } from '@/app/(app)/mingo/context/use-track-open-view'
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
-import { pluralNoun } from '@/lib/pluralize';
+import { pluralize } from '@/lib/pluralize';
 import { routes } from '@/lib/routes';
 import { ProfileDeviceResults } from './profile-device-results';
 import { ProfileMetadata } from './profile-metadata';
@@ -19,7 +19,7 @@ import { useDeleteProfile } from './use-profile-mutations';
 
 function deleteDescription(devices: number): string {
   const removal = devices
-    ? `OpenFrame asks ${devices} ${pluralNoun(devices, 'device')} to delete the setting at their next check-in.`
+    ? `OpenFrame asks ${pluralize(devices, 'device')} to delete the setting at their next check-in.`
     : 'No devices are currently listed for this profile. Previously assigned devices may still be waiting to remove the setting.';
   return `${removal} Windows removes the setting where it can. Some settings keep their last value after enforcement ends.`;
 }
