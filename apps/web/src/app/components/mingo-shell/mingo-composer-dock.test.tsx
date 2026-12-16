@@ -1524,6 +1524,15 @@ describe('MingoComposerDock', () => {
         expect(tour.input?.held).toBe(false);
       });
 
+      it("frees Mingo's home entered before the restore settles: a new chat there (CU-17tkuw6ft7c)", () => {
+        render('/devices/');
+        expect(useManhattanCentreStore.getState().restorePendingId).toBe('d-1');
+        render('/mingo/');
+        expect(useManhattanCentreStore.getState().restorePendingId).toBe('d-1');
+        expect(props().composerLock).toBeNull();
+        expect(tour.input?.held).toBe(false);
+      });
+
       it("never locks Mingo's home or the chat page, which bring nothing back", () => {
         for (const href of ['/mingo/', '/mingo/chat/?id=d-2']) {
           render(href);

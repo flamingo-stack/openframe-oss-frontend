@@ -302,8 +302,9 @@ function DockChat({ route, chat }: DockChatProps) {
   // first send on the way, or the "What to ask Mingo?" answer; none, and the column is Start Work.
   const restoring = useManhattanCentreStore(s => s.restoringDialogId !== null);
   // The chat a reload brought back, until its record says it still exists: a message sent into it then went with it
-  // when it turned out to be gone (CU-17tkuw6ft7b), so the composer waits, locked as in its loading form.
-  const restorePending = useManhattanCentreStore(s => s.restorePendingId !== null);
+  // when it turned out to be gone (CU-17tkuw6ft7b), so the composer waits, locked as in its loading form. A page only,
+  // as the restore itself: Mingo's home, entered before it settles, is a new chat (CU-17tkuw6ft7c).
+  const restorePending = useManhattanCentreStore(s => s.restorePendingId !== null) && isSheetRoute(route);
   const hasConversation =
     (chat.state.activeDialogId ?? null) !== null || restoring || whatToAskInColumn || chat.state.messages.length > 0;
   const chatPageThread = useChatPageNodeStore(s => s.threadReady);
