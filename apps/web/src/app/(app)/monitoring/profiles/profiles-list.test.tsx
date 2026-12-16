@@ -131,7 +131,7 @@ async function render(element: ReactElement) {
         };
       }
       if (request.name === 'useProfileMutationsUpdateDefaultsMutation') {
-        if (saveRefused) return { data: null, errors: [{ message: 'Incident defaults were refused.' }] } as never;
+        if (saveRefused) return { errors: [{ message: 'Incident defaults were refused.' }] };
         defaults = { ...defaults, ...(variables.input as Partial<typeof defaults>) };
         return { data: { updateMdmProfileIncidentDefaults: defaults } };
       }
@@ -268,7 +268,11 @@ describe('the Configuration Profiles list', () => {
 
     expect(saves()).toHaveLength(1);
     expect(toast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Could not save incident defaults', variant: 'destructive' }),
+      expect.objectContaining({
+        title: 'Could not save incident defaults',
+        description: 'Incident defaults were refused.',
+        variant: 'destructive',
+      }),
     );
     expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({ title: 'Incident defaults saved' }));
     expect(dialog()).not.toBeNull();
@@ -281,7 +285,7 @@ describe('the Configuration Profiles list', () => {
     expect(dialog()?.querySelector('[role="switch"]')?.getAttribute('aria-checked')).toBe('false');
   });
 
-  it('applies the existing defaults only after selecting the checkbox and saving', async () => {
+  it('applies the defaults to existing profiles only after selecting the checkbox and saving', async () => {
     openAt('');
     await render(<WindowsProfiles />);
     const listReadsBeforeApply = reads().length;

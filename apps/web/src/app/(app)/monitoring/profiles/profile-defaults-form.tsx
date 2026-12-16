@@ -7,7 +7,7 @@ import { useId } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { MdmProfileSeverity } from '@/generated/schema-enums';
-import { pluralNoun } from '@/lib/pluralize';
+import { pluralize } from '@/lib/pluralize';
 import { type ProfileIncidentRule, profileRuleSchema } from './profile-contract';
 import { ProfileIncidentFields } from './profile-incident-fields';
 
@@ -49,7 +49,7 @@ export function ProfileDefaultsForm({
   const applyTitle =
     existingCount === undefined
       ? 'Apply to existing custom profiles'
-      : `Apply to ${existingCount} existing custom ${pluralNoun(existingCount, 'profile')}`;
+      : `Apply to ${pluralize(existingCount, 'existing custom profile')}`;
 
   return (
     <form

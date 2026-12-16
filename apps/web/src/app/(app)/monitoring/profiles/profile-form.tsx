@@ -2,14 +2,7 @@
 'use no memo';
 
 import { AlertTriangleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import {
-  Alert,
-  Button,
-  Field,
-  Input,
-  Textarea,
-  useLoadingScope,
-} from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { Alert, Button, Input, Textarea, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useEffect, useRef } from 'react';
 import { Controller, type UseFormReturn, useWatch } from 'react-hook-form';
 import { MAX_PROFILE_BYTES, PROFILE_TOO_LARGE, type ProfileForm } from './profile-contract';
@@ -75,9 +68,7 @@ export function ProfileFormFields({
 
   return (
     <>
-      <Field label="Name" error={errors.name?.message}>
-        {field => <Input {...field} readOnly={locked} invalid={Boolean(errors.name)} {...register('name')} />}
-      </Field>
+      <Input label="Name" labelVariant="large" readOnly={locked} error={errors.name?.message} {...register('name')} />
       <Controller
         name="organizationIds"
         control={control}
@@ -115,18 +106,15 @@ export function ProfileFormFields({
             }}
           />
         </div>
-        <Field label="File content" error={errors.payload?.message}>
-          {field => (
-            <Textarea
-              {...field}
-              rows={4}
-              className="font-mono"
-              readOnly={locked}
-              invalid={Boolean(errors.payload)}
-              {...register('payload')}
-            />
-          )}
-        </Field>
+        <Textarea
+          label="File content"
+          rows={4}
+          labelVariant="large"
+          className="font-mono"
+          readOnly={locked}
+          error={errors.payload?.message}
+          {...register('payload')}
+        />
         {invalidXml && (
           <Alert variant="error" className="flex items-start gap-[var(--spacing-system-m)] p-[var(--spacing-system-m)]">
             <span className="shrink-0 pt-[var(--spacing-system-xxs)]">
