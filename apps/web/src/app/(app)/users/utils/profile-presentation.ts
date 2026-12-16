@@ -110,6 +110,7 @@ const LINK_EVIDENCE = {
   [LinkEvidence.VERIFIED_EMAIL]: 'by verified email address',
   [LinkEvidence.SYNC_CREATED]: 'when the sync created the profile',
   [LinkEvidence.TECHNICIAN_DECISION]: 'by a technician’s decision',
+  [LinkEvidence.JOIN]: 'when two profiles were joined',
 } satisfies Record<LinkEvidence, string>;
 
 /** How an account was matched to the person: "Automatically, by verified email address". */
