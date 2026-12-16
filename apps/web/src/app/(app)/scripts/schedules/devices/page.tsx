@@ -15,6 +15,8 @@ export default function ScheduleDevicesPage() {
   // The view owns its Suspense boundary: while the schedule loads it draws itself without it.
   return (
     <ContentErrorBoundary
+      // Another record's address (Back, Forward) clears a failed read on its own, with no Try Again (CU-17tkuw6fp20).
+      resetKey={id}
       // A schedule that could not be read (an id that names no schedule throws, it is not a null): the error under the
       // page's title, so the header keeps its section and crumb (CU-17tkuw6f5mc). Back's way out is the schedules list.
       fallback={(retry, { isOffline }) => (

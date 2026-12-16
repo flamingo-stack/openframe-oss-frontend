@@ -53,7 +53,7 @@ import { readInlineData } from 'relay-runtime';
 import type { executionFacets_filters$key as ExecutionFacetsKey } from '@/__generated__/executionFacets_filters.graphql';
 import type { executionFields_execution$key as ExecutionFieldsKey } from '@/__generated__/executionFields_execution.graphql';
 import type { ScriptExecutionFilterInput, SortInput } from '@/__generated__/scriptExecutionsRelayQuery.graphql';
-import { ValueText } from '@/app/components/shared';
+import { ContentErrorBoundary, ValueText } from '@/app/components/shared';
 import { dateColumnHeader, type TableDateFilter } from '@/app/components/shared/date-column-header';
 import { LiveTable } from '@/app/components/shared/live-table';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
@@ -828,21 +828,31 @@ function ExecutionsTabRows({
   // live so the checkboxes respond instantly.
   const { deferredFilters: deferredVars, deferredSearch, isPending } = useDeferredQuery(queryVars, search);
   return (
-    <ExecutionsTabBody
-      state={{
-        ...controls,
-        backendFilters: deferredVars.filter,
-        sort: deferredVars.sort,
-        // A caller whose `search` is spoken for gets the typed term as
-        // client-side narrowing instead. Everywhere else it is the query's own
-        // term and nothing is narrowed twice.
-        querySearch: clientSearch ? '' : deferredSearch,
-        narrowSearch: clientSearch ? deferredSearch : '',
-        isPending,
-      }}
+    // A failed read of the rows is the list's error, not the page's: the toolbar above and whatever the page draws
+    // over the shell (a run's summary) stay (CU-17tkuw6fp1x). The filters live in the URL, so Try Again reads the same
+    // list again; another filter, sort or search is a new ask and clears the error on its own. A paged tab draws its
+    // rows under the stale-cursor boundary and its page's boundary instead.
+    <ContentErrorBoundary
+      label="Executions"
+      message="Couldn't load executions."
+      resetKey={JSON.stringify([deferredVars, deferredSearch])}
     >
-      {children}
-    </ExecutionsTabBody>
+      <ExecutionsTabBody
+        state={{
+          ...controls,
+          backendFilters: deferredVars.filter,
+          sort: deferredVars.sort,
+          // A caller whose `search` is spoken for gets the typed term as
+          // client-side narrowing instead. Everywhere else it is the query's own
+          // term and nothing is narrowed twice.
+          querySearch: clientSearch ? '' : deferredSearch,
+          narrowSearch: clientSearch ? deferredSearch : '',
+          isPending,
+        }}
+      >
+        {children}
+      </ExecutionsTabBody>
+    </ContentErrorBoundary>
   );
 }
 

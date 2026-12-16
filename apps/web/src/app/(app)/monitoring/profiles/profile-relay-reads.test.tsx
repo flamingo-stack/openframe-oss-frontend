@@ -132,7 +132,7 @@ function answer(name: string, variables: Record<string, unknown>): unknown {
   }
 }
 
-let requests: { name: string; variables: Record<string, unknown> }[] = [];
+let requests: { name: string; variables: Record<string, unknown>; text: string | null }[] = [];
 let container: HTMLDivElement;
 let root: Root;
 
@@ -145,7 +145,7 @@ const settle = async (ms = 10) => {
 async function render(element: ReactElement) {
   const environment = new Environment({
     network: Network.create(async (request, variables) => {
-      requests.push({ name: request.name, variables });
+      requests.push({ name: request.name, variables, text: request.text });
       return { data: answer(request.name, variables) as never };
     }),
     store: new Store(new RecordSource()),
@@ -209,10 +209,10 @@ describe("a profile's devices", () => {
     act(() => button('Retry Profile')?.click());
     await settle();
 
-    expect(reads('useProfileMutationsRetryMutation')[0]?.variables).toEqual({
-      profileId: 'profile-1',
-      machineId: 'PC-1',
-    });
+    const retryRequests = reads('useProfileMutationsRetryMutation');
+    expect(retryRequests).toHaveLength(1);
+    expect(retryRequests[0]?.variables).toEqual({ id: 'profile-1', machineId: 'PC-1' });
+    expect(retryRequests[0]?.text).toContain('retryMdmProfile(profileId: $id, machineId: $machineId)');
     expect(reads('profileDeviceTableQuery').length).toBe(before + 1);
   });
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import { PenEditIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { Link01Icon, PenEditIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { FloatingTooltip, type PageActionButton, Tag } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -18,6 +18,7 @@ const profileTitleFragment = graphql`
     displayName
     jobTitle
     deprovisionedSince
+    notAPerson
     linkedAccounts {
       id
     }
@@ -36,10 +37,12 @@ function deprovisionedMark(profile: profileTitle_profile$data): ReactNode {
 }
 
 export const EDIT_PROFILE_LABEL = 'Edit Profile';
+export const LINK_ACCOUNTS_LABEL = 'Link Accounts';
 
 /**
  * The person's title: the name over the job title, the Deprovisioned mark, Edit Profile (what OpenFrame keeps of the
- * person, CONTRACT.md 0.12 §1), and Suspend and Edit User for the directory account the page is on (§7). A contact (no
+ * person, CONTRACT.md 0.12 §1), Link Accounts (the join wizard, on the user's page only, F13; not for a profile marked
+ * Not a person, which is never joined), and Suspend and Edit User for the directory account the page is on (§7). A contact (no
  * directory link in any state) has Remove Contact in the "…" menu.
  */
 export function ProfileTitle({
@@ -63,6 +66,13 @@ export function ProfileTitle({
     // A client-side push, not `href`: the save returns with `router.back()` onto the store it has just updated.
     onClick: () => router.push(routes.users.edit(profile.id)),
   };
+  const linkAccounts: PageActionButton = {
+    label: LINK_ACCOUNTS_LABEL,
+    variant: 'outline',
+    icon: <Link01Icon className="h-5 w-5" />,
+    onClick: () => router.push(routes.users.link(profile.id)),
+  };
+  const profileActions = profile.notAPerson ? [editProfile] : [editProfile, linkAccounts];
   if (account) {
     return (
       <ProfileTitleWithActions
@@ -70,7 +80,7 @@ export function ProfileTitle({
         subtitle={subtitle}
         adornment={<TitleMarks marks={[deprovisionedMark(profile), readOnlyAdornment(account)]} />}
         account={account}
-        profileActions={[editProfile]}
+        profileActions={profileActions}
         menuActions={menuActions}
         confirmation={confirmation}
       />
@@ -82,7 +92,7 @@ export function ProfileTitle({
         title={profile.displayName}
         subtitle={subtitle}
         adornment={<TitleMarks marks={[deprovisionedMark(profile)]} />}
-        actions={[editProfile]}
+        actions={profileActions}
         menuActions={menuActions}
       />
       {confirmation}
