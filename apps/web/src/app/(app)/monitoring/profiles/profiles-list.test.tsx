@@ -18,6 +18,12 @@ import { answerTableFlag, stubLayoutApis } from '@/app/hooks/use-table-layout.fi
 import { markListChanged } from '@/lib/list-refresh';
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }));
+const toast = vi.hoisted(() => vi.fn());
+
+vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useToast: () => ({ toast }),
+}));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => router,
@@ -104,6 +110,7 @@ let requests: { name: string; variables: Record<string, unknown> }[] = [];
 let existingCount: number;
 let defaults: typeof initialDefaults;
 let defaultsResponse: Promise<void>;
+let saveRefused: boolean;
 let container: HTMLDivElement;
 let root: Root;
 
@@ -124,6 +131,7 @@ async function render(element: ReactElement) {
         };
       }
       if (request.name === 'useProfileMutationsUpdateDefaultsMutation') {
+        if (saveRefused) return { data: null, errors: [{ message: 'Incident defaults were refused.' }] } as never;
         defaults = { ...defaults, ...(variables.input as Partial<typeof defaults>) };
         return { data: { updateMdmProfileIncidentDefaults: defaults } };
       }
@@ -168,6 +176,7 @@ beforeEach(() => {
   existingCount = 73;
   defaults = initialDefaults;
   defaultsResponse = Promise.resolve();
+  saveRefused = false;
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -246,6 +255,30 @@ describe('the Configuration Profiles list', () => {
     expect(dialog()).toBeNull();
     await click('Incident Defaults');
     expect(dialog()?.querySelector('[role="switch"]')?.getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('keeps the dialog open with the edits when the defaults save fails, and Cancel still closes it', async () => {
+    openAt('');
+    saveRefused = true;
+    await render(<WindowsProfiles />);
+    await click('Incident Defaults');
+
+    act(() => dialog()?.querySelector<HTMLButtonElement>('[role="switch"]')?.click());
+    await click('Save Defaults');
+
+    expect(saves()).toHaveLength(1);
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Could not save incident defaults', variant: 'destructive' }),
+    );
+    expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({ title: 'Incident defaults saved' }));
+    expect(dialog()).not.toBeNull();
+    expect(dialog()?.querySelector('[role="switch"]')?.getAttribute('aria-checked')).toBe('true');
+    expect(button('Save Defaults')?.disabled).toBe(false);
+
+    await click('Cancel');
+    expect(dialog()).toBeNull();
+    await click('Incident Defaults');
+    expect(dialog()?.querySelector('[role="switch"]')?.getAttribute('aria-checked')).toBe('false');
   });
 
   it('applies the existing defaults only after selecting the checkbox and saving', async () => {
