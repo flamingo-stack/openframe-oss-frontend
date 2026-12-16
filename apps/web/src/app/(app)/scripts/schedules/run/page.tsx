@@ -16,6 +16,8 @@ export default function ScheduleRunDetailsPage() {
   const id = useSearchParams().get('id') ?? '';
   return (
     <ContentErrorBoundary
+      // Another record's address (Back, Forward) clears a failed read on its own, with no Try Again (CU-17tkuw6fp20).
+      resetKey={id}
       // A run that could not be read: the error under the page's title, so the header keeps its section and crumb
       // (CU-17tkuw6f5mc). Its schedule is not known, so Back's way out is the schedules list.
       fallback={(retry, { isOffline }) => (

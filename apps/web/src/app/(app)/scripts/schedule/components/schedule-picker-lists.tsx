@@ -20,7 +20,7 @@ import type { scheduleDevicePickerRelayAssignedQuery as AssignedQueryType } from
 import type { scheduleDevicePickerRelayPaginationQuery as AvailablePaginationQueryType } from '@/__generated__/scheduleDevicePickerRelayPaginationQuery.graphql';
 import type { scheduleDevicePickerRelayQuery as AvailableQueryType } from '@/__generated__/scheduleDevicePickerRelayQuery.graphql';
 import type { Device } from '@/app/(app)/devices/types/device.types';
-import { ContentErrorBoundary } from '@/app/components/shared/content-error-boundary';
+import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { DEVICE_PICKER_TABLE_KEY } from '@/app/components/shared/device-selector/device-picker';
 import { DEVICE_PICKER_PAGE_SIZE } from '@/app/components/shared/device-selector/picker-narrowing';
 import { ServerDevicePickerLists } from '@/app/components/shared/device-selector/server-device-picker-lists';
@@ -89,15 +89,18 @@ export function SchedulePickerLists({
     after: null,
   };
 
-  // No `fetchKey`. A single +/− is written straight into the store by the
-  // mutation's updaters, so these re-render from it once and are then already
-  // right; only the bulk actions, which replace the assignment wholesale, go
-  // back to the network.
+  // The only `fetchKey` is the picker boundary's retry key, which moves on Try Again alone (CU-17tkuw6fp1x): without it
+  // Relay rethrows the retained failure. A single +/− is written straight into the store by the mutation's updaters,
+  // so these re-render from it once and are then already right; only the bulk actions, which replace the assignment
+  // wholesale, go back to the network.
+  const retryKey = useRetryKey();
   const availableData = useLazyLoadQuery<AvailableQueryType>(scheduleDevicePickerRelayQuery, variables, {
     fetchPolicy: 'store-and-network',
+    fetchKey: retryKey,
   });
   const assignedData = useLazyLoadQuery<AssignedQueryType>(scheduleDevicePickerRelayAssignedQuery, variables, {
     fetchPolicy: 'store-and-network',
+    fetchKey: retryKey,
   });
 
   const available = usePaginationFragment<AvailablePaginationQueryType, AvailableFragmentKey>(

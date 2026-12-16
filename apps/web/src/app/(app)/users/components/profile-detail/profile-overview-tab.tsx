@@ -19,6 +19,7 @@ import { routes } from '@/lib/routes';
 import { isAddedByHand, phoneTypeLabel } from '../../utils/profile-presentation';
 import { DETAIL_CARD_CLASSES, DetailCell, RowDivider } from '../user-detail/detail-card';
 import { UserTabHeading } from '../user-detail/user-tab-heading';
+import { ProfileJoinNote } from './profile-join-note';
 
 /**
  * The Overview of a person (CONTRACT.md 0.12 §2, "User page"): what the profile holds, whatever directories the person
@@ -29,8 +30,10 @@ import { UserTabHeading } from '../user-detail/user-tab-heading';
  */
 const profileOverviewTabFragment = graphql`
   fragment profileOverviewTab_profile on Profile {
+    id
     email
     aliases
+    otherNames
     jobTitle
     notes
     accountState
@@ -129,6 +132,11 @@ export function ProfileOverviewTab({ profile: profileKey }: { profile: profileOv
       key: 'aliases',
       node: <InfoCell label="Also known as" value={profile.aliases.join(', ')} />,
     },
+    // F123: the names this person was known by before a join; search finds the person by them.
+    profile.otherNames.length > 0 && {
+      key: 'otherNames',
+      node: <InfoCell label="Other known names" value={profile.otherNames.join(', ')} />,
+    },
     profile.phones.length > 0 && {
       key: 'phones',
       node: <InfoCell label="Phones" value={<PhonesValue phones={profile.phones} />} />,
@@ -162,6 +170,7 @@ export function ProfileOverviewTab({ profile: profileKey }: { profile: profileOv
       <div className={DETAIL_CARD_CLASSES}>
         <Cells cells={cells} />
       </div>
+      <ProfileJoinNote profileId={profile.id} />
     </div>
   );
 }

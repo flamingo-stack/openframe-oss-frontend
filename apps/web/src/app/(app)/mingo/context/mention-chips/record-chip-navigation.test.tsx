@@ -3,7 +3,8 @@
  * click through the chat runtime's navigation, a modifier click left to the browser, and a new-tab link to the page
  * alone where this window opens tabs (`navigation.opensTabs`). The vulnerability chip is the one with no fetch.
  * An incident chip asks for a group mention (Fix with Mingo's) through the group's findings, never as a finding: that
- * query errors on any id that is not a finding's.
+ * query errors on any id that is not a finding's. A script or schedule chip reads through `node(id:)`, which answers null
+ * for one that is gone: the chip then leads to its list, with no error.
  */
 
 import { type ChatRuntime, ChatRuntimeContext } from '@flamingo-stack/openframe-frontend-core/contexts';
@@ -24,9 +25,16 @@ const relay = vi.hoisted(() => ({
   reads: [] as { operation: string | undefined; variables: Variables; fetchPolicy: string | undefined }[],
 }));
 
+/** `node(id:)`: a script or schedule that exists, null for any other (deleted, or never this tenant's). */
+const LIVE_NODES: Record<string, { __typename: string; name: string }> = {
+  [toGlobalId('Script', 'script-1')]: { __typename: 'Script', name: 'Clear temp files' },
+  [toGlobalId('ScriptSchedule', 'schedule-1')]: { __typename: 'ScriptSchedule', name: 'Nightly cleanup' },
+};
+
 /** The backend: the findings list answers any group id (empty when it is none), `insight(id:)` and `insightGroup(id:)`
  *  error on an id that is not theirs. */
 function answer(query: string, { id, groupId }: Variables) {
+  if (query.includes('query relayMentionChipsNodeQuery')) return { node: (id && LIVE_NODES[id]) || null };
   if (query.includes('query relayMentionChipsInsightGroupFindingsQuery')) {
     return { insights: { edges: groupId === 'group-1' ? [{ node: { id: toGlobalId('Insight', 'finding-2') } }] : [] } };
   }
@@ -189,5 +197,49 @@ describe('an incident chip', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     await renderChip(true, { type: 'insight', id: 'gone-1' });
     expect(nameLink()?.getAttribute('aria-label')).toBe('gone-1');
+  });
+});
+
+describe('a script or schedule chip', () => {
+  const nodeRead = (id: string) => ({
+    operation: 'relayMentionChipsNodeQuery',
+    variables: { id },
+    fetchPolicy: 'store-or-network',
+  });
+
+  it.each([
+    ['script', 'script-1', 'Script', 'Clear temp files', routes.scripts.details],
+    ['scheduledScript', 'schedule-1', 'ScriptSchedule', 'Nightly cleanup', routes.scripts.schedules.details],
+  ] as const)(
+    'opens the details of a %s that exists, by its current name',
+    async (type, id, typename, name, details) => {
+      const error = vi.spyOn(console, 'error');
+      await renderChip(true, { type, id, label: 'old name' });
+      expect(nameLink()?.getAttribute('aria-label')).toBe(name);
+      expect(nameLink()?.getAttribute('href')).toBe(details(toGlobalId(typename, id)));
+      expect(relay.reads).toEqual([nodeRead(toGlobalId(typename, id))]);
+      expect(error).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['script', 'Script', routes.scripts.list],
+    ['scheduledScript', 'ScriptSchedule', routes.scripts.schedules.list],
+  ] as const)(
+    'draws a %s that is gone as its mention, leading to its list, with no error',
+    async (type, typename, list) => {
+      const error = vi.spyOn(console, 'error');
+      await renderChip(true, { type, id: 'deleted-1', label: 'qa-script-s1' });
+      expect(nameLink()?.getAttribute('aria-label')).toBe('qa-script-s1');
+      expect(nameLink()?.getAttribute('href')).toBe(list);
+      expect(relay.reads).toEqual([nodeRead(toGlobalId(typename, 'deleted-1'))]);
+      expect(error).not.toHaveBeenCalled();
+    },
+  );
+
+  it('names a script that is gone by its id when the mention carries no label', async () => {
+    await renderChip(true, { type: 'script', id: 'deleted-2' });
+    expect(nameLink()?.getAttribute('aria-label')).toBe('deleted-2');
+    expect(nameLink()?.getAttribute('href')).toBe(routes.scripts.list);
   });
 });

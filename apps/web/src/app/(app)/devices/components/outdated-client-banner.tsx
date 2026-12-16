@@ -82,6 +82,8 @@ function OutdatedClientReinstall({ organizationId, platform }: OutdatedClientRei
           <p className="text-h6">
             This device runs an old version of the agent. Run the latest install command on this device to update it.
           </p>
+          {/* The Windows command is PowerShell only: pasted into CMD (a Remote Shell left in CMD) it fails. */}
+          {platform === 'windows' && <p className="text-h6">Run it in PowerShell as Local Administrator.</p>}
         </div>
       </Alert>
       {secretStatus === 'failed' ? (
