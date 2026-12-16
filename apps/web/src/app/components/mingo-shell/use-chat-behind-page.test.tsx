@@ -106,10 +106,47 @@ describe('useChatBehindPage', () => {
     useManhattanCentreStore.setState({ restoringDialogId: 'old' });
     render('page');
     act(() => session.setState({ loading: false, ids: ['a', 'b'] }));
+    // The list does not settle it: only the chat's own record says whether it is archived.
+    expect(centre().restoringDialogId).toBe('old');
+    act(() => session.setState({ record: { id: 'old' } }));
 
     expect(centre().restoringDialogId).toBeNull();
     expect(session.getState().active).toBe('old');
     expect(window.sessionStorage.getItem(KEY)).toBe('old');
+  });
+
+  it('lets an archived chat go when its record answers after the list and its messages (CU-17tkuw6ft74)', () => {
+    window.sessionStorage.setItem(KEY, 'a');
+    useManhattanCentreStore.setState({ restoringDialogId: 'a' });
+    render('page');
+    act(() => session.setState({ loading: false, ids: ['b'], messagesLoading: false }));
+    expect(centre().restoringDialogId).toBe('a');
+    act(() => session.setState({ record: { id: 'a', archived: true } }));
+
+    expect(session.getState().active).toBeNull();
+    expect(window.sessionStorage.getItem(KEY)).toBeNull();
+    expect(centre().restoringDialogId).toBeNull();
+    expect(centre().quietNotFoundId).toBeNull();
+  });
+
+  it('keeps the chat a moment after the list and its messages when its record never answers', () => {
+    vi.useFakeTimers();
+    try {
+      window.sessionStorage.setItem(KEY, 'a');
+      useManhattanCentreStore.setState({ restoringDialogId: 'a' });
+      render('page');
+      act(() => session.setState({ loading: false, ids: ['b'] }));
+      act(() => vi.advanceTimersByTime(2999));
+      expect(centre().restoringDialogId).toBe('a');
+      act(() => vi.advanceTimersByTime(1));
+
+      expect(centre().restoringDialogId).toBeNull();
+      expect(centre().quietNotFoundId).toBeNull();
+      expect(session.getState().active).toBe('a');
+      expect(window.sessionStorage.getItem(KEY)).toBe('a');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('lets a deleted chat go and forgets it, leaving the quiet mark to the runner', () => {
