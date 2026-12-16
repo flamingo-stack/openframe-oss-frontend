@@ -15,6 +15,7 @@ import { type AiBalanceTone, aiBalanceTone, freeTokensOf } from '@/lib/ai-balanc
 import { withBonusTokenGrants } from '@/lib/bonus-token-grant-fields';
 import { formatDate } from '@/lib/format-date';
 import type { Instant } from '@/lib/graphql-scalars';
+import type { PaymentFailedNotice } from './billing-notices/payment-failed-bar';
 import { findNotice, useBillingNotices } from './billing-notices/use-billing-notices';
 
 /**
@@ -237,13 +238,15 @@ export function BillingBarsHydrator({ onResolved }: { onResolved: (state: Billin
 
 /** The bars the backend's billing notices raise, with the event each one dismisses. */
 export interface NoticeBarsState {
+  /** PAYMENT_FAILED, the newest declined invoice. Not dismissible, so no event to name. */
+  paymentFailed: PaymentFailedNotice | null;
   /** TRIAL_ENDING. */
   trial: { trialEndDate: Instant; eventKey: string } | null;
   /** AUTO_TOP_UP_DISABLED. */
   autoTopUpDisabled: { reason: AutoTopUpDisabledReason | null; eventKey: string } | null;
 }
 
-const NO_NOTICE_BARS: NoticeBarsState = { trial: null, autoTopUpDisabled: null };
+const NO_NOTICE_BARS: NoticeBarsState = { paymentFailed: null, trial: null, autoTopUpDisabled: null };
 
 /**
  * Reads the billing notices and reports the bars they raise. Its own query and
@@ -255,18 +258,39 @@ export function BillingNoticesHydrator({ onResolved }: { onResolved: (state: Not
   const notices = useBillingNotices();
   const trialNotice = findNotice(notices, BillingNoticeType.TRIAL_ENDING);
   const autoTopUpNotice = findNotice(notices, BillingNoticeType.AUTO_TOP_UP_DISABLED);
+  const paymentFailedNotice = findNotice(notices, BillingNoticeType.PAYMENT_FAILED);
 
   // Primitives in the deps, as above.
   const trialEndDate = trialNotice?.trialEndDate ?? null;
   const trialEventKey = trialNotice?.eventKey ?? null;
   const autoTopUpEventKey = autoTopUpNotice?.eventKey ?? null;
   const autoTopUpReason = autoTopUpNotice?.reason ?? null;
+  const paymentFailedKey = paymentFailedNotice?.eventKey ?? null;
+  const paymentAmountDue = paymentFailedNotice?.amountDue ?? null;
+  const paymentFailedAt = paymentFailedNotice?.failedAt ?? null;
+  const paymentUrl = paymentFailedNotice?.paymentUrl ?? null;
+  const paymentFor = paymentFailedNotice?.paymentFor ?? null;
   useEffect(() => {
     onResolved({
+      paymentFailed:
+        paymentFailedKey != null
+          ? { amountDue: paymentAmountDue, failedAt: paymentFailedAt, paymentUrl, paymentFor }
+          : null,
       trial: trialEndDate != null && trialEventKey != null ? { trialEndDate, eventKey: trialEventKey } : null,
       autoTopUpDisabled: autoTopUpEventKey != null ? { reason: autoTopUpReason, eventKey: autoTopUpEventKey } : null,
     });
-  }, [trialEndDate, trialEventKey, autoTopUpEventKey, autoTopUpReason, onResolved]);
+  }, [
+    trialEndDate,
+    trialEventKey,
+    autoTopUpEventKey,
+    autoTopUpReason,
+    paymentFailedKey,
+    paymentAmountDue,
+    paymentFailedAt,
+    paymentUrl,
+    paymentFor,
+    onResolved,
+  ]);
 
   return null;
 }
