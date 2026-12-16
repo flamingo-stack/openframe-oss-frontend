@@ -59,6 +59,8 @@ export function isReadable(state: string | null | undefined): boolean {
 const ACCESS_STATE_HINT = {
   [DirectoryAccessState.DISCONNECTED]:
     "OpenFrame can't read this directory yet. Ask the customer's admin to open the consent link, then check again.",
+  [DirectoryAccessState.PENDING]:
+    'The admin approved access and Microsoft is still applying it. This usually takes a few minutes.',
   [DirectoryAccessState.NOT_AUTHORISED]:
     "The directory refused access. Ask the customer's admin to grant consent with the link, then check again.",
   [DirectoryAccessState.CONSENT_REVOKED]:
@@ -179,7 +181,7 @@ export function consentAlert(
     return { variant: 'warning', message: partialMessage(attempt) };
   }
   if (attempt.outcome === DirectoryConsentOutcome.CONNECTED) {
-    return attempt.hasIssues
+    return readable && attempt.hasIssues
       ? { variant: 'warning', message: 'Connected. Some permissions are not active yet.' }
       : notConnectedYet;
   }

@@ -883,6 +883,7 @@ enum DeviceWipeState {
 
 enum DirectoryAccessState {
   DISCONNECTED
+  PENDING
   NOT_AUTHORISED
   CONSENT_REVOKED
   READ_ONLY

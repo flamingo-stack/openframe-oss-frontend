@@ -7,6 +7,7 @@ import type {
   useCheckConnectionMutation as CheckMutationType,
   useCheckConnectionMutation$data,
 } from '@/__generated__/useCheckConnectionMutation.graphql';
+import { DirectoryAccessState } from '@/generated/schema-enums';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { accessStateHint, isReadable } from '../../utils/tenant-presentation';
 
@@ -82,10 +83,11 @@ export function useCheckConnection(connectionId: string | null, mutation: GraphQ
         }
         if (!current()) return;
         setVerdict({ kind: 'answered', access: connection.access });
-        if (!isReadable(connection.access.state)) {
+        const { state } = connection.access;
+        if (!isReadable(state) && state !== DirectoryAccessState.PENDING) {
           toast({
             title: 'Connection check failed',
-            description: accessStateHint(connection.access.state),
+            description: accessStateHint(state),
             variant: 'destructive',
           });
         }

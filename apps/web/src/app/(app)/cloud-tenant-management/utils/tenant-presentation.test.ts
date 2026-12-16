@@ -67,6 +67,10 @@ describe('accessStateTag', () => {
     expect(accessStateTag(DirectoryAccessState.WRITE_ENABLED).variant).toBe('success');
   });
 
+  it('renders PENDING as a grey tag', () => {
+    expect(accessStateTag(DirectoryAccessState.PENDING)).toEqual({ label: 'Pending', variant: 'grey' });
+  });
+
   it('renders NOT_AUTHORISED as an error tag (no Figma frame)', () => {
     expect(accessStateTag(DirectoryAccessState.NOT_AUTHORISED)).toEqual({ label: 'Not authorised', variant: 'error' });
   });
@@ -305,6 +309,14 @@ describe('consentAlert', () => {
     expect(
       consentAlert(attempt(DirectoryConsentOutcome.CONNECTED), { readable: false, domain: 'acme.com' })?.message,
     ).toBe(NOT_CONNECTED);
+  });
+
+  it('does not claim CONNECTED with pending permissions on an unreadable tenant', () => {
+    const alert = consentAlert(attempt(DirectoryConsentOutcome.CONNECTED, { hasIssues: true }), {
+      readable: false,
+      domain: 'acme.com',
+    });
+    expect(alert?.message).toBe(NOT_CONNECTED);
   });
 
   it('warns about a CONNECTED whose permissions are still settling', () => {
