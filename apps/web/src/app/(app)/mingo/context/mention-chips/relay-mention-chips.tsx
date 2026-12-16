@@ -60,8 +60,8 @@ import { toUserSummary } from '@/graphql/users/user-summary-fields';
 import { ensureGlobalIdForType, rawIdOfType } from '@/lib/relay-id';
 import { routes } from '@/lib/routes';
 import { CONTEXT_RELAY_TYPENAME } from '../context-types';
-import { RetryingRecordChip } from './record-chip-boundary';
 import { recordChipKey } from './record-chip-failures';
+import { RetryingRecordChip } from './retrying-record-chip';
 
 interface GraphqlMentionChipProps {
   /** GraphQL-resolvable kind — DEVICE | ORGANIZATION | USER | KB_ARTICLE | KB_FOLDER |
