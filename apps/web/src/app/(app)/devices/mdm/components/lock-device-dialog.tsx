@@ -7,7 +7,8 @@ import type { lockDeviceDialogMutation as LockDeviceDialogMutationType } from '@
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import type { Device } from '../../types/device.types';
 import { isDeviceOnline } from '../../utils/device-action-utils';
-import { MdmDialog, MdmDialogText } from './mdm-dialog';
+import { MdmDialog } from './mdm-dialog';
+import { MdmDialogText } from './mdm-dialog-text';
 
 const lockDeviceDialogMutation = graphql`
   mutation lockDeviceDialogMutation($input: LockWindowsDeviceInput!) {

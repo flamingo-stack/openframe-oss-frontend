@@ -39,7 +39,6 @@ vi.mock('./mdm-dialog', () => ({
         </button>
       </div>
     ) : null,
-  MdmDialogText: ({ children }: { children: ReactNode }) => <p>{children}</p>,
 }));
 
 import { LockDeviceDialog } from './lock-device-dialog';

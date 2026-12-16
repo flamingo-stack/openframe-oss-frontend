@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { MdmDialog, MdmDialogText } from './mdm-dialog';
+import { MdmDialog } from './mdm-dialog';
+import { MdmDialogText } from './mdm-dialog-text';
 import { type RecoveryKey, RecoveryKeyDialog, useRevealRecoveryKey } from './recovery-key-dialog';
 
 /**

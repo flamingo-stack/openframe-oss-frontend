@@ -45,7 +45,6 @@ vi.mock('./mdm-dialog', () => ({
         </button>
       </div>
     ) : null,
-  MdmDialogText: ({ children }: { children: ReactNode }) => <p>{children}</p>,
 }));
 
 import { confirmsWipe, WipeDeviceDialog } from './wipe-device-dialog';

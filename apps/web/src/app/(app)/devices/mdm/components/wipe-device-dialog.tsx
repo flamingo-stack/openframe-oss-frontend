@@ -7,7 +7,8 @@ import { graphql, useMutation } from 'react-relay';
 import type { wipeDeviceDialogMutation as WipeDeviceDialogMutationType } from '@/__generated__/wipeDeviceDialogMutation.graphql';
 import { AttentionAlert } from '@/app/components/shared/attention-alert';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
-import { MdmDialog, MdmDialogText } from './mdm-dialog';
+import { MdmDialog } from './mdm-dialog';
+import { MdmDialogText } from './mdm-dialog-text';
 
 const wipeDeviceDialogMutation = graphql`
   mutation wipeDeviceDialogMutation($input: WipeWindowsDeviceInput!) {

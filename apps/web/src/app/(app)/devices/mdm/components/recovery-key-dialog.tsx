@@ -13,7 +13,8 @@ import { InfoCell } from '@/app/components/shared/info-cell';
 import { useCopyToClipboard } from '@/app/hooks/use-copy-to-clipboard';
 import { formatDateTime } from '@/lib/format-date';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
-import { MdmDialog, MdmDialogText } from './mdm-dialog';
+import { MdmDialog } from './mdm-dialog';
+import { MdmDialogText } from './mdm-dialog-text';
 
 /** Recorded in the audit log with the technician's name, each time. */
 const recoveryKeyDialogRevealMutation = graphql`
