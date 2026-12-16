@@ -21,11 +21,8 @@ export type SoftwareListFilterOptions = Record<(typeof SOFTWARE_LIST_FILTER_KEYS
 /** Before the facets answer: no options yet. */
 export const NO_SOFTWARE_LIST_FILTER_OPTIONS: SoftwareListFilterOptions = { os: [], engine: [], autoUpdate: [] };
 
-/**
- * The desktop systems, not every OsType: `osTypes` rejects the phone platforms MDM added to the enum.
- * `softwareFilters` has no OS facet, so these are not counted.
- */
-const OS_FILTER_OPTIONS: DataTableFilterOption[] = [OsType.WINDOWS, OsType.MAC_OS].map(os => ({
+/** Every system: `softwareFilters` has no OS facet, so these are not counted. */
+const OS_FILTER_OPTIONS: DataTableFilterOption[] = Object.values(OsType).map(os => ({
   id: os,
   value: os,
   label: getOSLabel(os),

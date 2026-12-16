@@ -1,7 +1,7 @@
 /**
  * The destructive items of the device actions menu: a device pending deletion offers Force Delete and no Delete, any
  * other device the reverse, and on the device's page a completed Force Delete goes to the Trash, where the record
- * now is, while Delete goes to the Devices list.
+ * now is, while Delete goes to the Devices list. A device MDM locked or wiped greys every command with the reason.
  */
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -46,14 +46,14 @@ vi.mock('./use-device-confirmation-dialogs', () => ({
   },
 }));
 
-const device = (status: string) =>
+const device = (status: string, connectivity = 'OFFLINE') =>
   ({
     id: 'node-4',
     machineId: 'machine-4',
     hostname: 'RV-WS-004',
     displayName: 'RV-WS-004',
     status,
-    connectivity: 'OFFLINE',
+    connectivity,
     toolConnections: [],
   }) as unknown as Device;
 
@@ -61,10 +61,19 @@ let container: HTMLDivElement;
 let root: Root;
 let menu: ReturnType<typeof useDeviceActionsMenu>;
 
-function Harness({ target, onPage }: { target: Device; onPage: boolean }) {
+function Harness({
+  target,
+  onPage,
+  commandsBlockedReason,
+}: {
+  target: Device;
+  onPage: boolean;
+  commandsBlockedReason?: string | null;
+}) {
   const result = useDeviceActionsMenu(target, {
     navigateOnDestructive: onPage,
     onActionComplete: spies.onActionComplete,
+    commandsBlockedReason,
   });
   useEffect(() => {
     menu = result;
@@ -132,5 +141,58 @@ describe('useDeviceActionsMenu after a destructive action', () => {
 
     expect(spies.onActionComplete).toHaveBeenCalledTimes(1);
     expect(spies.push).not.toHaveBeenCalled();
+  });
+});
+
+describe('useDeviceActionsMenu on a device MDM keeps commands from', () => {
+  const LOCKED = "Commands can't reach a locked device.";
+
+  it('runs Run Script on a managed online device that nothing blocks', () => {
+    act(() => root.render(<Harness target={device('MANAGED', 'ONLINE')} onPage />));
+
+    expect(menu.actionAvailability?.runScriptEnabled).toBe(true);
+    expect(menu.items.runScript).toMatchObject({ disabled: false });
+    expect(menu.items.runScript.description).toBeUndefined();
+  });
+
+  it('greys every command with the reason, Reboot and the Windows shells included, and leaves Edit and Delete', () => {
+    // Its MeshCentral agent is up, so every command is offered until the block greys it.
+    const windowsPc = {
+      ...device('MANAGED', 'ONLINE'),
+      osType: 'WINDOWS',
+      toolConnections: [
+        { id: 'tc-4', machineId: 'machine-4', toolType: 'MESHCENTRAL', agentToolId: 'node//4', status: 'online' },
+      ],
+    } as Device;
+    const commands = () => [
+      menu.items.runScript,
+      menu.items.manageFiles,
+      menu.items.remoteShell,
+      menu.items.remoteControl,
+      menu.items.reboot,
+    ];
+    act(() => root.render(<Harness target={windowsPc} onPage />));
+    expect(menu.actionAvailability).toMatchObject({
+      runScriptEnabled: true,
+      manageFilesEnabled: true,
+      remoteShellEnabled: true,
+      remoteControlEnabled: true,
+      rebootEnabled: true,
+    });
+    for (const item of commands()) expect(item).toMatchObject({ disabled: false });
+
+    act(() => root.render(<Harness target={windowsPc} onPage commandsBlockedReason={LOCKED} />));
+
+    expect(menu.actionAvailability).toMatchObject({
+      runScriptEnabled: false,
+      manageFilesEnabled: false,
+      remoteShellEnabled: false,
+      remoteControlEnabled: false,
+      rebootEnabled: false,
+    });
+    for (const item of commands()) expect(item).toMatchObject({ disabled: true, description: LOCKED });
+    expect(menu.items.remoteShell.submenu?.every(shell => shell.description === LOCKED)).toBe(true);
+    expect(menu.items.editDisplayName?.disabled).toBeFalsy();
+    expect(menu.items.delete?.disabled).toBeFalsy();
   });
 });
