@@ -204,3 +204,65 @@ describe('the executions list and the table flag', () => {
     for (const column of actions) expect(column.size).toBe(GRID_ACTION_COLUMN_SIZE);
   });
 });
+
+describe('a list whose rows could not be read (CU-17tkuw6fp1x)', () => {
+  beforeAll(() => vi.stubGlobal('ResizeObserver', IdleResizeObserver));
+  afterAll(() => vi.unstubAllGlobals());
+
+  beforeEach(() => {
+    useFeatureFlagsStore.getState().reset();
+    serve(false);
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+    vi.restoreAllMocks();
+  });
+
+  /** The rows' read: throws while `failing`, as a Relay read whose request failed does. */
+  const rows = { failing: true, drawn: 0 };
+
+  function Rows() {
+    if (rows.failing) throw new Error('Relay fetch failed: 500');
+    rows.drawn += 1;
+    return <p>rows</p>;
+  }
+
+  function drawPage() {
+    act(() =>
+      root.render(
+        <section>
+          <h1>Run summary</h1>
+          <ExecutionsTabShell clientSearch>{() => <Rows />}</ExecutionsTabShell>
+        </section>,
+      ),
+    );
+  }
+
+  it('shows the error in place of the rows, under the search box and what the page draws above the list', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    rows.failing = true;
+    drawPage();
+    expect(container.textContent).toContain("Couldn't load executions.");
+    expect(container.querySelector('h1')?.textContent).toBe('Run summary');
+    expect(container.querySelector('input[placeholder="Search for Executions"]')).not.toBeNull();
+  });
+
+  it('reads the rows again on Try Again', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    rows.failing = true;
+    rows.drawn = 0;
+    drawPage();
+    rows.failing = false;
+    const button = [...container.querySelectorAll('button')].find(b => b.textContent?.includes('Try Again'));
+    expect(button).toBeDefined();
+    act(() => button?.click());
+    expect(rows.drawn).toBeGreaterThan(0);
+    expect(container.textContent).toContain('rows');
+    expect(container.textContent).not.toContain("Couldn't load executions.");
+  });
+});

@@ -18,7 +18,7 @@ import { useRouter } from 'next/navigation';
 import { type ComponentProps, useCallback, useMemo, useState } from 'react';
 import { useLazyLoadQuery } from 'react-relay';
 import type { scriptScheduleDevicesSettingsRelayQuery as ScheduleDevicesSettingsQueryType } from '@/__generated__/scriptScheduleDevicesSettingsRelayQuery.graphql';
-import { NO_ITEMS, noop, useRetryKey } from '@/app/components/shared';
+import { ContentErrorBoundary, NO_ITEMS, noop, useRetryKey } from '@/app/components/shared';
 import { DEVICE_PICKER_TABLE_KEY, DevicePicker } from '@/app/components/shared/device-selector/device-picker';
 import { DEVICE_PICKER_PAGE_SIZE } from '@/app/components/shared/device-selector/picker-narrowing';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
@@ -376,6 +376,22 @@ type SchedulePickerProps = { selectionMode: DeviceSelectionMode } & ComponentPro
  * component type, so React replaces the subtree on its own; there is no wrapper to key.
  */
 function SchedulePicker(props: SchedulePickerProps) {
+  return (
+    // A failed read of the devices is this half's error, not the page's: the header, the info bar and the mode radio
+    // stay, and the search and narrowing live above it, so Try Again brings the lists back with them (CU-17tkuw6fp1x).
+    // Another mode, search or narrowing is a new ask and clears the error on its own.
+    <ContentErrorBoundary
+      label="ScheduleDevicePicker"
+      message="Couldn't load devices."
+      resetKey={JSON.stringify([props.selectionMode, props.deferredSearch, props.deferredFilter])}
+    >
+      <SchedulePickerBody {...props} />
+    </ContentErrorBoundary>
+  );
+}
+
+/** The half under its error boundary, with its own loading boundary as its root. */
+function SchedulePickerBody(props: SchedulePickerProps) {
   return (
     <LoadingSuspense label="Loading devices">
       <SchedulePickerReader {...props} />
