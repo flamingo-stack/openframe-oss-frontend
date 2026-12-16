@@ -68,7 +68,7 @@ import {
   SHORTCUT_DESCRIPTIONS,
   shortcutAction,
 } from './remote-shortcuts';
-import { SessionToolbar } from './session-toolbar';
+import { SessionToolbar, type SessionToolbarPlacement } from './session-toolbar';
 import { ShortcutsSettingsModal } from './shortcuts-settings-modal';
 import { REMOTE_TOOLBAR_AUTO_HIDE_STORAGE_KEY, useAutoHideToolbar } from './use-auto-hide-toolbar';
 import { leaveDocumentFullscreen, useDocumentFullscreen } from './use-document-fullscreen';
@@ -301,9 +301,9 @@ function RemoteDesktopSession() {
   // Pinned while a modal opened from the toolbar is up and while the chat
   // toggle carries an unread dot - a hidden dot is a missed message.
   const toolbar = useAutoHideToolbar(autoHideToolbar, settingsOpen || shortcutsOpen || chatUnread);
-  // Fullscreen is always the overlay bar (Figma 1755-95622); windowed, the
-  // overlay replaces the pinned header card once auto-hide is on.
-  const overlayToolbar = isFullscreen || autoHideToolbar;
+  // The overlay bar (Figma 1755-95622) only with auto-hide on, windowed or fullscreen. A bar that never hides must
+  // not cover the top of the remote screen: windowed it is the header card, fullscreen a pinned row above the stream.
+  const overlayToolbar = autoHideToolbar;
   const toggleChat = () => {
     // Opening reads what came in; closing reads what came in while it was open.
     chat.markRead();
@@ -797,6 +797,25 @@ function RemoteDesktopSession() {
     </div>
   );
 
+  const sessionToolbar = (placement: SessionToolbarPlacement) => (
+    <SessionToolbar
+      placement={placement}
+      deviceName={deviceName || `Device ${deviceId}`}
+      displayMenuGroups={displayMenuGroups}
+      currentDisplayLabel={currentDisplayLabel}
+      actionsMenuGroups={actionsMenuGroups}
+      onOpenSettings={() => setSettingsOpen(true)}
+      fullscreen={isFullscreen}
+      onToggleFullscreen={isFullscreen ? exitFullscreen : enterFullscreen}
+      chatOpen={chatDialogId && !sessionEnded ? showChat : undefined}
+      chatUnread={chatUnread}
+      onToggleChat={chatDialogId && !sessionEnded ? toggleChat : undefined}
+      viewers={viewers}
+      visible={toolbar.visible}
+      hold={toolbar.hold}
+    />
+  );
+
   const chatPanel = (variant: 'side' | 'overlay') =>
     showChat && chatDialogId ? (
       <RemoteDesktopChatPanel
@@ -817,23 +836,7 @@ function RemoteDesktopSession() {
       onPointerMove={toolbar.onPointerMove}
       onPointerLeave={toolbar.onPointerLeave}
     >
-      {overlayToolbar && (
-        <SessionToolbar
-          deviceName={deviceName || `Device ${deviceId}`}
-          displayMenuGroups={displayMenuGroups}
-          currentDisplayLabel={currentDisplayLabel}
-          actionsMenuGroups={actionsMenuGroups}
-          onOpenSettings={() => setSettingsOpen(true)}
-          fullscreen={isFullscreen}
-          onToggleFullscreen={isFullscreen ? exitFullscreen : enterFullscreen}
-          chatOpen={chatDialogId && !sessionEnded ? showChat : undefined}
-          chatUnread={chatUnread}
-          onToggleChat={chatDialogId && !sessionEnded ? toggleChat : undefined}
-          viewers={viewers}
-          visible={toolbar.visible}
-          hold={toolbar.hold}
-        />
-      )}
+      {overlayToolbar && sessionToolbar('overlay')}
       <canvas
         ref={canvasRef}
         tabIndex={0}
@@ -922,7 +925,6 @@ function RemoteDesktopSession() {
           />
         </div>
       )}
-      {isFullscreen && chatPanel('overlay')}
     </div>
   );
 
@@ -944,7 +946,7 @@ function RemoteDesktopSession() {
           className={isFullscreen ? 'fixed inset-0 z-50 flex flex-col bg-black' : 'contents'}
           {...(isFullscreen ? { [WORK_AREA_RAISE_ATTRIBUTE]: '' } : {})}
         >
-          {!overlayToolbar && controlsBar}
+          {!overlayToolbar && (isFullscreen ? sessionToolbar('pinned') : controlsBar)}
           {/* Figma 2328-20570: the session started while recording storage was full. Windowed only, as drawn. */}
           {!isFullscreen && remoteSession?.recordingSuppressed === 'storage_full' && (
             <RecordingWarningAlert className="flex-shrink-0">
@@ -959,6 +961,10 @@ function RemoteDesktopSession() {
             {canvasContainer}
             {!isFullscreen && chatPanel('side')}
           </div>
+          {/* Positioned against this fullscreen container, not the stream: its top inset clears the floating bar,
+              so under a pinned bar it would leave a bar's height of empty stream above the chat. Floating, the
+              stream fills this container, so the two are the same box. */}
+          {isFullscreen && chatPanel('overlay')}
         </div>
 
         <RemoteSettingsModal
