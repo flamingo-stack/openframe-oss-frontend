@@ -20,7 +20,7 @@ export function ProfileDeviceRowActions({ row }: { row: ProfileResultRow }) {
 
   async function retryProfile(id: string) {
     try {
-      await retry.commit({ profileId: id, machineId });
+      await retry.commit(id, machineId);
       toast({ title: 'Profile retry requested', variant: 'success' });
     } catch (error) {
       toast({ title: 'Could not retry the profile', description: getRelayErrorMessage(error), variant: 'destructive' });

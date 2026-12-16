@@ -47,8 +47,8 @@ const deleteProfileMutation = graphql`
 `;
 
 const retryProfileMutation = graphql`
-  mutation useProfileMutationsRetryMutation($profileId: ID!, $machineId: String!) {
-    retryMdmProfile(profileId: $profileId, machineId: $machineId) {
+  mutation useProfileMutationsRetryMutation($id: ID!, $machineId: String!) {
+    retryMdmProfile(profileId: $id, machineId: $machineId) {
       status
     }
   }
@@ -149,8 +149,8 @@ export function useRetryProfile() {
   const [commit, isPending] = useMutation<useProfileMutationsRetryMutation>(retryProfileMutation);
   return {
     isPending,
-    commit: async (variables: useProfileMutationsRetryMutation['variables']) => {
-      await commitAsync(commit, variables);
+    commit: async (id: string, machineId: string) => {
+      await commitAsync(commit, { id, machineId });
       markListChanged('mdmProfiles');
     },
   };
