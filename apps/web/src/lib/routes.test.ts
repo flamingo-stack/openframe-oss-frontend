@@ -163,6 +163,8 @@ describe('users', () => {
     expect(routes.users.details('acc-1')).toBe('/users/details?id=acc-1');
     expect(routes.users.details('acc-1', { tab: 'details' })).toBe('/users/details?id=acc-1&tab=details');
     expect(routes.users.edit('acc-1')).toBe('/users/edit?id=acc-1');
+    expect(routes.users.link('p-1')).toBe('/users/link?id=p-1');
+    expect(routes.users.link('p-1', { with: 'p-2' })).toBe('/users/link?id=p-1&with=p-2');
   });
 });
 

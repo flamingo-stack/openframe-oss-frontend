@@ -3543,6 +3543,14 @@ type Mutation {
   A link of a profile marked Not a person: NOT_A_CONTACT, the mark is taken back first.
   """
   unlinkDirectoryAccount(input: UnlinkDirectoryAccountInput!): ProfilePayload!
+
+  """
+  Joins two profiles of one person in one transaction: the folded profile's links, phones, address, aliases, notes and
+  customers set by hand move to the kept one, and the folded id then reads as the kept profile. Refusals:
+  JOIN_SAME_PROFILE, PROFILE_NOT_FOUND, PROFILE_FOLDED, JOIN_NOT_A_PERSON, JOIN_NO_COMMON_CUSTOMER,
+  JOIN_SAME_DIRECTORY, JOIN_BOTH_HAVE_SIGN_IN, JOIN_KEEP_MUST_HAVE_SIGN_IN, JOIN_CHANGED_MEANWHILE.
+  """
+  joinProfiles(input: JoinProfilesInput!): JoinProfilesPayload!
 }
 
 input MutationDeleteInput {
@@ -4967,6 +4975,17 @@ type Query {
   that customer, with both the rows that meet both, with neither the whole tenant.
   """
   accessChanges(profileId: ID, organizationId: ID, first: Int, after: String): AccessChangeConnection!
+
+  """
+  Who else may be this person. Without search: people the Users list shows at a customer of the person who share a
+  match hint with it, Likely first, then more reasons, then by name, at most 20. With search (two characters or more):
+  the same people by name, other names, address or alias, at most 6, each with its hints if it has any. A folded id
+  is read as the kept profile.
+  """
+  joinCandidates(profileId: ID!, search: String): [JoinCandidate!]!
+
+  "What a join of the two would do. Writes nothing. A folded id is read as the kept profile."
+  joinPreview(keepId: ID!, foldId: ID!): JoinPreview!
 
   # openframe-saas-tenant#4284 (W2)
   "Groups that touch the customer: named by one of its GROUP rules, or with one of its visible users as a direct member."
@@ -9969,6 +9988,38 @@ input UpdatePendingMailboxInput {
 # openframe/services/openframe-saas-api/src/main/resources/schema-identity/profiles.graphqls. The api service loads
 # it only where the client identity backend flag is on. Merged by hand until it is on an environment's
 # introspection.
+# The join (CONTRACT.md 0.12, t4) added from the same file at saas-tenant main 2390db3d9 (2026-12-16): joinCandidates,
+# joinPreview, joinProfiles and their types, Profile.otherNames, LinkEvidence.JOIN, AccessChangeAction.PROFILES_JOINED.
+
+input JoinProfilesInput { keepId: ID!, foldId: ID!, displayNameFrom: JoinSide!, jobTitleFrom: JoinSide! }
+
+"profile and foldedId are null exactly when userErrors is not empty."
+type JoinProfilesPayload { profile: Profile, foldedId: ID, userErrors: [UserError!]! }
+
+type JoinCandidate {
+  profile: Profile!
+  "Null for a profile found by search with no hint."
+  likelihood: MatchLikelihood
+  reasons: [MatchHint!]!
+}
+
+type JoinPreview {
+  keep: Profile!
+  fold: Profile!
+  keepRule: JoinKeepRule!
+  suggestedKeepId: ID
+  "Set: the join is refused for this reason."
+  blockedBy: JoinBlock
+  moves: JoinMoves!
+}
+
+type JoinMoves { directoryAccounts: Int!, devices: Int!, phones: Int!, aliases: Int!, tickets: Int! }
+
+enum MatchLikelihood { LIKELY POSSIBLE }
+enum MatchHint { SURNAME FIRST_NAME_SHORT_FORM ADDRESS_LOCAL_PART PHONE DEVICE ALIAS }
+enum JoinSide { KEPT_PROFILE OTHER_PROFILE }
+enum JoinKeepRule { TECHNICIAN_PICKS SIGN_IN_STAYS }
+enum JoinBlock { NO_COMMON_CUSTOMER SAME_DIRECTORY NOT_A_PERSON BOTH_HAVE_SIGN_IN }
 
 input ProfilePhoneInput { number: String!, type: PhoneType! }
 
@@ -10157,6 +10208,7 @@ enum AccessChangeAction {
   ACCOUNT_MARKED_AS_PERSON
   PROFILE_MARKED_NOT_A_PERSON
   POSSIBLE_DUPLICATE_DISMISSED
+  PROFILES_JOINED
 }
 
 type Profile {
@@ -10175,6 +10227,8 @@ type Profile {
   "The phones of the linked directory accounts, mobile before work, then the phones added by hand; the first one is the list's Phone column."
   phones: [ProfilePhone!]!
   aliases: [String!]!
+  "Names this person was known by before a join, other than the shown name."
+  otherNames: [String!]!
   notes: String
   "What updateProfile accepts a change of. Aliases, notes and phones on everyone; the rest only while no directory account is live."
   editableFields: [ProfileField!]!
@@ -10226,7 +10280,7 @@ TECHNICIAN_DECISION: made by This is a person on a left-out account.
 enum ProfileOrigin { SYNC HAND MIGRATION TECHNICIAN_DECISION }
 enum LinkedSystem { MICROSOFT_365 GOOGLE_WORKSPACE }
 enum LinkMatch { AUTO HAND }
-enum LinkEvidence { VERIFIED_EMAIL SYNC_CREATED TECHNICIAN_DECISION }
+enum LinkEvidence { VERIFIED_EMAIL SYNC_CREATED TECHNICIAN_DECISION JOIN }
 "UNLINKED: unlinked by a technician; the sync never links the account again."
 enum LinkedAccountState { ACTIVE BLOCKED_IN_SYSTEM GONE UNLINKED }
 
