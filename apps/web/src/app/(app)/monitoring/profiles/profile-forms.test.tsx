@@ -266,5 +266,22 @@ describe('Windows MDM profile forms', () => {
     const dialog = container.querySelector('[role="dialog"]');
     expect(dialog?.querySelector('h2')?.textContent).toBe('Delete “Clipboard”?');
     expect(dialog?.textContent).toContain('OpenFrame asks 3 devices to delete the setting at their next check-in.');
+    expect(dialog?.textContent).toContain(
+      'Windows removes the setting where it can. Some settings keep their last value after enforcement ends.',
+    );
+  });
+
+  it('warns about settings on previously assigned devices when no devices are listed', async () => {
+    const unassignedProfile = { ...testProfile, organizationIds: ['empty-customer'], verified: 0, pending: 0 };
+    await act(async () => root.render(<ProfileDetailContent id={testProfile.id} profile={unassignedProfile} />));
+
+    await act(async () => button('Delete Profile').click());
+
+    const dialog = container.querySelector('[role="dialog"]');
+    expect(dialog?.textContent).toContain('No devices are currently listed for this profile.');
+    expect(dialog?.textContent).toContain('Previously assigned devices may still be waiting to remove the setting.');
+    expect(dialog?.textContent).toContain(
+      'Windows removes the setting where it can. Some settings keep their last value after enforcement ends.',
+    );
   });
 });
