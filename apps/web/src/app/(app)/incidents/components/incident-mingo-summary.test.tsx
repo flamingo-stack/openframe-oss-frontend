@@ -186,9 +186,8 @@ let sendHeldRefresh: (() => void) | undefined;
 let rejectAcknowledge: boolean;
 let rejectSummaryRefresh: boolean;
 let rejectInitialSummary: boolean;
-let attackTechnique: typeof WINDOWS_SERVICE_TECHNIQUE | null;
+let attackTechniqueResponses: Map<string, typeof WINDOWS_SERVICE_TECHNIQUE | 'GraphQL' | 'transport'>;
 let attackTechniqueIncidentId: unknown;
-let rejectAttackTechnique: boolean;
 let acknowledgementInput: unknown;
 let stateAfterAcknowledge: SummaryState;
 let environment: Environment;
@@ -239,9 +238,8 @@ beforeEach(() => {
   rejectAcknowledge = false;
   rejectSummaryRefresh = false;
   rejectInitialSummary = false;
-  attackTechnique = null;
+  attackTechniqueResponses = new Map();
   attackTechniqueIncidentId = undefined;
-  rejectAttackTechnique = false;
   acknowledgementInput = undefined;
   stateAfterAcknowledge = { status: 'READY', summary: SUMMARY };
   environment = new Environment({
@@ -253,11 +251,17 @@ beforeEach(() => {
           return;
         }
         if (operation.name === 'incidentAttackTechniqueRowQuery') {
-          attackTechniqueIncidentId = variables.id;
-          if (rejectAttackTechnique) {
+          const id = variables.id as string;
+          attackTechniqueIncidentId = id;
+          const response = attackTechniqueResponses.get(id);
+          if (response === 'transport') {
+            sink.error(new Error('Connection interrupted'));
+            return;
+          }
+          if (response === 'GraphQL') {
             sink.next({ errors: [{ message: 'Cannot query field "attackTechnique" on type "Insight".' }] });
           } else {
-            sink.next({ data: { insight: { id: INCIDENT_ID, attackTechnique } } });
+            sink.next({ data: { insight: { id, attackTechnique: response ?? null } } });
           }
           sink.complete();
           return;
@@ -284,7 +288,7 @@ beforeEach(() => {
         }
         const responseState = state;
         const sendSummary = () => {
-          sink.next({ data: { insight: { id: INCIDENT_ID, mingoSummary: responseState } } });
+          sink.next({ data: { insight: { id: variables.id, mingoSummary: responseState } } });
           sink.complete();
         };
         if (holdRefresh) {
@@ -315,7 +319,7 @@ afterEach(() => {
 
 describe('ATT&CK technique in Incident Details', () => {
   it('links the saved technique to MITRE in the incident overview', async () => {
-    attackTechnique = WINDOWS_SERVICE_TECHNIQUE;
+    attackTechniqueResponses.set(INCIDENT_ID, WINDOWS_SERVICE_TECHNIQUE);
 
     await openIncident(null);
 
@@ -326,23 +330,36 @@ describe('ATT&CK technique in Incident Details', () => {
     expect(link?.target).toBe('_blank');
   });
 
-  it('omits the technique row when the finding has no mapping', async () => {
+  it('removes the previous technique when opening a different incident with no mapping', async () => {
+    attackTechniqueResponses.set(INCIDENT_ID, WINDOWS_SERVICE_TECHNIQUE);
     await openIncident(null);
+    expect(container.textContent).toContain('T1543.003 · Windows Service');
 
-    expect(attackTechniqueIncidentId).toBe(INCIDENT_ID);
-    expect(container.textContent).not.toContain('MITRE ATT&CK');
-  });
+    await openIncident(null, OTHER_INCIDENT_ID);
 
-  it('keeps the existing overview visible if the server does not support the technique field', async () => {
-    rejectAttackTechnique = true;
-
-    await openIncident(null);
-
-    expect(attackTechniqueIncidentId).toBe(INCIDENT_ID);
+    expect(attackTechniqueIncidentId).toBe(OTHER_INCIDENT_ID);
     expect(container.textContent).toContain('Programs loaded at startup.');
     expect(container.textContent).not.toContain('MITRE ATT&CK');
-    expect(container.textContent).not.toContain("Couldn't load this content.");
   });
+
+  it.each(['GraphQL', 'transport'] as const)(
+    'keeps the overview visible after a %s error and shows the technique on the next incident',
+    async error => {
+      attackTechniqueResponses.set(INCIDENT_ID, error);
+      attackTechniqueResponses.set(OTHER_INCIDENT_ID, WINDOWS_SERVICE_TECHNIQUE);
+      await openIncident(null);
+
+      expect(attackTechniqueIncidentId).toBe(INCIDENT_ID);
+      expect(container.textContent).toContain('Programs loaded at startup.');
+      expect(container.textContent).not.toContain('MITRE ATT&CK');
+      expect(container.textContent).not.toContain("Couldn't load this content.");
+
+      await openIncident(null, OTHER_INCIDENT_ID);
+
+      expect(attackTechniqueIncidentId).toBe(OTHER_INCIDENT_ID);
+      expect(container.textContent).toContain('T1543.003 · Windows Service');
+    },
+  );
 });
 
 describe('Mingo summary in Incident Details', () => {
