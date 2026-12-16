@@ -2,20 +2,23 @@
 
 import type { UnifiedChatState } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { useEffect, useRef } from 'react';
+import { useMingoDialogRowsStore } from '@/app/(app)/mingo/stores/mingo-dialog-rows-store';
 import { useManhattanCentreStore } from '@/app/components/manhattan-shell/manhattan-centre-store';
 import { readChatBehindPage, writeChatBehindPage } from '@/lib/navigation-sidebar-state';
 import { type ComposerRoute, isSheetRoute } from './mingo-dock-route';
 
 /**
- * How long a restored chat waits for its record to say whether it still exists and is not archived, once its messages
- * are in or failed: the record is a read of its own (retried), so "gone" or "archived" can come after them.
+ * The longest a restored chat holds the composer while its record has not answered whether it still exists: past it,
+ * the chat stays (a record that never answers is a failed read, not a deleted chat) and the composer takes messages
+ * again (CU-17tkuw6ft7b).
  */
-const RESTORE_ANSWER_GRACE_MS = 3000;
+export const RESTORE_LOCK_MAX_MS = 10_000;
 
-/** Ends the restore: the column and the dock stop drawing a chat on its way (`restoringDialogId`). */
+/** Ends the restore: the column and the dock stop drawing a chat on its way, and the composer takes messages. */
 function endRestore({ quiet }: { quiet: boolean }): void {
   const store = useManhattanCentreStore.getState();
   if (store.restoringDialogId !== null) store.setRestoringDialogId(null);
+  if (store.restorePendingId !== null) store.setRestorePendingId(null);
   // A "not found" leaves the quiet mark to the runner, which clears it once it has passed over the toast.
   if (quiet && store.quietNotFoundId !== null) store.setQuietNotFoundId(null);
 }
@@ -32,6 +35,9 @@ function endRestore({ quiet }: { quiet: boolean }): void {
  * messages (CU-17tkuw6ft74): one that does not exist any more or is archived is let go
  * and forgotten, without the "not available" toast (`quietNotFoundId`); one the user
  * leaves for another first is the user's.
+ * Until the record has answered, the composer takes no message (`restorePendingId`, at most `RESTORE_LOCK_MAX_MS`):
+ * one sent into a chat that turns out to be gone went with it, without a word (CU-17tkuw6ft7b). The record's own
+ * "missing" mark settles it, without waiting for its messages' read to give up (it retries for seconds).
  * Restored once per mount; the sheet itself stays closed.
  */
 export function useChatBehindPage({
@@ -44,13 +50,16 @@ export function useChatBehindPage({
   /** The open chat's record answered that it does not exist for this viewer (`MingoUnifiedChat`). */
   dialogNotFound: boolean;
 }): void {
-  const { activeDialogId, activeDialog, isDialogsLoading, isMessagesLoading, dialogError, dialogsError, selectDialog } =
-    state;
+  const { activeDialogId, activeDialog, selectDialog } = state;
+  // The open chat's record answered that it does not exist (`dialogNotFound` waits for its messages' read to fail too).
+  const recordMissing = useMingoDialogRowsStore(s => activeDialogId !== null && s.missing.has(activeDialogId));
   const passedRef = useRef(false);
   // The chat brought back whose own answer is still awaited.
   const pendingRef = useRef<string | null>(null);
   // The restored chat has been the open one (its selection landed).
   const shownRef = useRef(false);
+  // When the restored chat was selected: its record has `RESTORE_LOCK_MAX_MS` from then to answer.
+  const startedAtRef = useRef(0);
 
   useEffect(() => {
     if (passedRef.current) return;
@@ -62,6 +71,9 @@ export function useChatBehindPage({
       store.setQuietNotFoundId(id);
       // Brought back, not opened: the Manhattan v2 centre keeps a closed chat column closed (CU-17tkuw66xzn).
       store.setRestoredDialogId(id);
+      // Not known to exist yet: the composer waits for its record (CU-17tkuw6ft7b), in every layout.
+      store.setRestorePendingId(id);
+      startedAtRef.current = Date.now();
       selectDialog(id);
       return;
     }
@@ -84,7 +96,7 @@ export function useChatBehindPage({
       return undefined;
     }
     const record = activeDialog?.id === id ? activeDialog : null;
-    if (dialogNotFound || record?.archived) {
+    if (dialogNotFound || recordMissing || record?.archived) {
       pendingRef.current = null;
       endRestore({ quiet: !dialogNotFound });
       selectDialog(null);
@@ -97,29 +109,19 @@ export function useChatBehindPage({
       endRestore({ quiet: true });
       return undefined;
     }
-    const loaded = !isDialogsLoading && (!isMessagesLoading || dialogsError);
-    if (dialogError || loaded) {
-      // Its messages failed, or they and the list are in, before its record answered (they are read apart): only the
-      // record says whether the chat was deleted (let go, without a toast) or archived (let go, CU-17tkuw6ft74); the
-      // list holds its first page only. Waited for, a moment at most; then the chat stays.
-      const timer = window.setTimeout(() => {
+    // Its record has not answered: its messages and the list do not say whether it was deleted or archived (the list
+    // holds its first page only), so the restore waits for it, `RESTORE_LOCK_MAX_MS` at most. Past that the chat stays,
+    // and a "not found" later is toasted as for any chat (the quiet mark goes).
+    const timer = window.setTimeout(
+      () => {
         if (pendingRef.current !== id) return;
         pendingRef.current = null;
         endRestore({ quiet: true });
-      }, RESTORE_ANSWER_GRACE_MS);
-      return () => window.clearTimeout(timer);
-    }
-    return undefined;
-  }, [
-    activeDialogId,
-    activeDialog,
-    dialogNotFound,
-    dialogError,
-    dialogsError,
-    isDialogsLoading,
-    isMessagesLoading,
-    selectDialog,
-  ]);
+      },
+      Math.max(0, startedAtRef.current + RESTORE_LOCK_MAX_MS - Date.now()),
+    );
+    return () => window.clearTimeout(timer);
+  }, [activeDialogId, activeDialog, dialogNotFound, recordMissing, selectDialog]);
 
   // Written only past the restore pass, so the empty selection of a fresh load does not erase the chat before it has
   // been selected again; a restored chat let go above is forgotten here (its selection goes to `null`).

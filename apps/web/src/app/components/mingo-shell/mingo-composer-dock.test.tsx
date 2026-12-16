@@ -81,7 +81,7 @@ const {
   composer: { place: null as 'page' | 'column' | null },
   /** What the dock handed the tour: where its conversation is on screen, and the block's ×. */
   tour: {
-    input: null as { onScreen?: boolean; onClose?: () => void } | null,
+    input: null as { onScreen?: boolean; onClose?: () => void; held?: boolean } | null,
     /** What the tour returns as its block (`aboveComposer`): null unless a test sets it. */
     block: null as ReactNode,
   },
@@ -1499,6 +1499,46 @@ describe('MingoComposerDock', () => {
         });
         renderV2('/mingo/');
         expect(chips.onSend).not.toBeNull();
+      });
+    });
+
+    // CU-17tkuw6ft7b: a message sent into the chat a reload brings back went with it when the chat turned out to be
+    // gone. Until its record says it is there, the composer takes none, in every layout.
+    describe('while the chat a reload brings back is unconfirmed', () => {
+      beforeEach(() => window.sessionStorage.setItem('of.mingo-chat-behind-page', 'd-1'));
+      afterEach(() => {
+        window.sessionStorage.clear();
+        useManhattanCentreStore.setState({ restoringDialogId: null, restorePendingId: null, quietNotFoundId: null });
+      });
+
+      it('locks the composer with its own prompt, and the tour chips with it, until the restore settles', () => {
+        render('/devices/');
+        expect(selectDialog).toHaveBeenCalledWith('d-1');
+        const placeholder = props().composerPlaceholder;
+        expect(placeholder).toBeTruthy();
+        expect(props().composerLock).toEqual({ placeholder });
+        expect(tour.input?.held).toBe(true);
+
+        act(() => useManhattanCentreStore.setState({ restorePendingId: null }));
+        expect(props().composerLock).toBeNull();
+        expect(tour.input?.held).toBe(false);
+      });
+
+      it("frees Mingo's home entered before the restore settles: a new chat there (CU-17tkuw6ft7c)", () => {
+        render('/devices/');
+        expect(useManhattanCentreStore.getState().restorePendingId).toBe('d-1');
+        render('/mingo/');
+        expect(useManhattanCentreStore.getState().restorePendingId).toBe('d-1');
+        expect(props().composerLock).toBeNull();
+        expect(tour.input?.held).toBe(false);
+      });
+
+      it("never locks Mingo's home or the chat page, which bring nothing back", () => {
+        for (const href of ['/mingo/', '/mingo/chat/?id=d-2']) {
+          render(href);
+          expect(props().composerLock).toBeNull();
+          expect(tour.input?.held).toBe(false);
+        }
       });
     });
 
