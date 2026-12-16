@@ -254,6 +254,32 @@ describe('several chips of one record whose read failed', () => {
   });
 });
 
+describe('a chip given another record', () => {
+  it('reads the new record, whatever the first one is waiting for', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    backend.failing.add('relayMentionChipsNodeQuery');
+    await mountChip(OPENFRAME_RECORD_KIND.DEVICE, 'machine-gone', 'GONE');
+    // Mounted again inside the wait: it reads nothing.
+    await mountChip(OPENFRAME_RECORD_KIND.DEVICE, 'machine-gone', 'GONE');
+    expect(backend.requests).toHaveLength(1);
+
+    // That waiting chip, re-rendered (not remounted) with another record.
+    backend.failing.clear();
+    act(() =>
+      root.render(
+        <ChatRuntimeContext.Provider value={runtime}>
+          <RelayEnvironmentProvider environment={environment}>
+            <GraphqlMentionChip kind={OPENFRAME_RECORD_KIND.DEVICE} id={MACHINE_ID} fallbackLabel="DESKTOP-FALLBACK" />
+          </RelayEnvironmentProvider>
+        </ChatRuntimeContext.Provider>,
+      ),
+    );
+    await settle();
+    expect(backend.requests).toHaveLength(2);
+    expect(container.textContent).toContain('Reception PC');
+  });
+});
+
 describe('a device chip that read its record', () => {
   it('asks nothing on a remount', async () => {
     await mountChip(OPENFRAME_RECORD_KIND.DEVICE, MACHINE_ID, 'DESKTOP-FALLBACK');

@@ -9,7 +9,7 @@ import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/compone
 import { RecordChip } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { getDeviceName } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { type ReactNode, useState } from 'react';
+import type { ReactNode } from 'react';
 /**
  * Self-fetching record-link chips for the GraphQL-resolvable entity types
  * (device, organization, kb article). Each suspends on first fetch (→ skeleton), reads from the Relay store
@@ -60,8 +60,8 @@ import { toUserSummary } from '@/graphql/users/user-summary-fields';
 import { ensureGlobalIdForType, rawIdOfType } from '@/lib/relay-id';
 import { routes } from '@/lib/routes';
 import { CONTEXT_RELAY_TYPENAME } from '../context-types';
-import { RecordChipBoundary } from './record-chip-boundary';
-import { recordChipKey, recordChipRetry } from './record-chip-failures';
+import { RetryingRecordChip } from './record-chip-boundary';
+import { recordChipKey } from './record-chip-failures';
 
 interface GraphqlMentionChipProps {
   /** GraphQL-resolvable kind — DEVICE | ORGANIZATION | USER | KB_ARTICLE | KB_FOLDER |
@@ -378,21 +378,20 @@ export function GraphqlMentionChip({ kind, id, fallbackLabel }: GraphqlMentionCh
     ) : (
       <KindChip kind={kind} id={id} globalId={globalId} label={fallbackLabel || id} />
     );
-  // Read once, when the chip mounts: a read that failed is tried again on a later mount, after its wait (a new
-  // `fetchKey`, since Relay keeps the failed one and throws it again); while it waits the chip reads nothing.
+  // Keyed by the record: a chip given another record starts afresh, with that record's own retry state.
   const key = recordChipKey(kind, id);
-  const [retry] = useState(() => recordChipRetry(key));
-  if (retry.waiting) return fallback;
   return (
-    <RecordChipBoundary key={id} recordKey={key} fetchKey={retry.fetchKey} fallback={fallback}>
-      <GraphqlMentionLoader
-        kind={kind}
-        id={id}
-        globalId={globalId}
-        fallbackLabel={fallbackLabel}
-        fetchKey={retry.fetchKey}
-      />
-    </RecordChipBoundary>
+    <RetryingRecordChip key={key} recordKey={key} fallback={fallback}>
+      {fetchKey => (
+        <GraphqlMentionLoader
+          kind={kind}
+          id={id}
+          globalId={globalId}
+          fallbackLabel={fallbackLabel}
+          fetchKey={fetchKey}
+        />
+      )}
+    </RetryingRecordChip>
   );
 }
 
