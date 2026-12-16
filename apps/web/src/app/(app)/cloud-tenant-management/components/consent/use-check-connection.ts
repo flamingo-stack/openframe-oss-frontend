@@ -7,9 +7,8 @@ import type {
   useCheckConnectionMutation as CheckMutationType,
   useCheckConnectionMutation$data,
 } from '@/__generated__/useCheckConnectionMutation.graphql';
-import { DirectoryAccessState } from '@/generated/schema-enums';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
-import { accessStateHint, isReadable } from '../../utils/tenant-presentation';
+import { accessStateHint, isFailedCheck } from '../../utils/tenant-presentation';
 
 // Selects by id, so every row tag and card reading `access` updates in place — and nothing more. The
 // rows consent writes (`domains`, the grant) are a live provider read that `TenantIntegrationSection`
@@ -84,7 +83,7 @@ export function useCheckConnection(connectionId: string | null, mutation: GraphQ
         if (!current()) return;
         setVerdict({ kind: 'answered', access: connection.access });
         const { state } = connection.access;
-        if (!isReadable(state) && state !== DirectoryAccessState.PENDING) {
+        if (isFailedCheck(state)) {
           toast({
             title: 'Connection check failed',
             description: accessStateHint(state),
