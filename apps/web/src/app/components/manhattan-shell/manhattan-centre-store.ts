@@ -37,6 +37,13 @@ interface ManhattanCentreStore {
   restoringDialogId: string | null;
   setRestoringDialogId: (id: string | null) => void;
   /**
+   * The chat a reload selected again whose own record has not said yet whether it still exists (`useChatBehindPage`),
+   * in every layout: until it does, the composer takes no message, as one sent into a chat that turns out to be gone
+   * went with it (CU-17tkuw6ft7b). Unlike `restoringDialogId` it draws nothing.
+   */
+  restorePendingId: string | null;
+  setRestorePendingId: (id: string | null) => void;
+  /**
    * The chat whose "not found" is the restore's to settle, silently: the session's runner does not toast it
    * (`useDialogErrorToast`) and clears it once that chat's load has answered with an error.
    */
@@ -79,6 +86,8 @@ export const useManhattanCentreStore = create<ManhattanCentreStore>()((set, get)
   setRestoredDialogId: restoredDialogId => set({ restoredDialogId }),
   restoringDialogId: null,
   setRestoringDialogId: restoringDialogId => set({ restoringDialogId }),
+  restorePendingId: null,
+  setRestorePendingId: restorePendingId => set({ restorePendingId }),
   quietNotFoundId: null,
   setQuietNotFoundId: quietNotFoundId => set({ quietNotFoundId }),
   compact: false,

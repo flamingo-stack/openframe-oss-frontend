@@ -82,6 +82,9 @@ export const API_ENDPOINTS = {
   GRAPHQL: '/chat/graphql',
 } as const;
 
+/** `CreateTicketInput.assignedDeviceIds` takes at most this many; a bigger incident sends its first ones. */
+export const MAX_TICKET_DEVICES = 50;
+
 /**
  * How long a chat request about files may take: the ai-agent reads files whole (up to 20 MB each) before it answers
  * `complete` (the one file) and a send with files (every file the chat's model sees), which the client's default 30 s

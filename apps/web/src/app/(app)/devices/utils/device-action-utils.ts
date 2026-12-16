@@ -3,6 +3,7 @@
  * Unified logic for determining device action availability
  */
 
+import { normalizeOSType } from '@flamingo-stack/openframe-frontend-core';
 import {
   DEVICE_STATUS,
   isDeviceConnected,
@@ -11,6 +12,11 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/features';
 import type { Device, ToolConnection } from '../types/device.types';
 import { getToolConnectionState } from './tool-connection-status';
+
+/** Whether a device runs Windows, by the first OS field it carries. */
+export function isWindowsDevice(device: Pick<Device, 'platform' | 'osType' | 'operating_system'>): boolean {
+  return normalizeOSType(device.platform || device.osType || device.operating_system) === 'WINDOWS';
+}
 
 /**
  * Whether a device is online right now: its `connectivity`, never its lifecycle status (null reads as offline).

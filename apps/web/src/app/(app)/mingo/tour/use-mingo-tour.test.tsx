@@ -59,13 +59,16 @@ vi.mock('./getting-started-block', () => ({
     onClose,
     onAction,
     steps,
+    busy,
   }: {
     onSkip: () => void;
     onClose: () => void;
     onAction: (step: TourStep, action: TourAction, device: TourDevice | null) => boolean;
     steps: readonly TourStep[];
+    busy?: boolean;
   }) => (
     <>
+      {busy ? <i>chips disabled</i> : null}
       <button type="button" onClick={onSkip}>
         Skip Onboarding
       </button>
@@ -116,7 +119,8 @@ function renderTour(
     onScreen,
     onClose,
     dialogCreatedAt,
-  }: { onScreen?: boolean; onClose?: () => void; dialogCreatedAt?: string | null } = {},
+    held,
+  }: { onScreen?: boolean; onClose?: () => void; dialogCreatedAt?: string | null; held?: boolean } = {},
 ) {
   const state = {
     activeDialogId,
@@ -135,6 +139,7 @@ function renderTour(
       dialogCreatedAt,
       onScreen,
       onClose,
+      held,
     });
     return <>{tour.aboveComposer}</>;
   }
@@ -339,6 +344,21 @@ describe('useMingoTour - a chip about the first device', () => {
     const sent = vi.mocked(state.sendMessage).mock.calls[0][0];
     expect(sent).toContain('[mac](record://device/m-1)');
     expect(sent).not.toContain('my device');
+  });
+
+  it('sends nothing, and disables its chips, while the chat a reload brings back is unconfirmed (CU-17tkuw6ft7b)', async () => {
+    useOnboardingStore.getState().setUser(progress());
+    const state = renderTour(
+      vi.fn(async () => {}),
+      TOUR_DIALOG,
+      { held: true },
+    );
+    vi.mocked(state.sendMessage).mockResolvedValue(true);
+    expect(container.textContent).toContain('chips disabled');
+
+    click('Check my device');
+    await act(async () => {});
+    expect(state.sendMessage).not.toHaveBeenCalled();
   });
 
   it('sends nothing without the device', async () => {
