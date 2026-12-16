@@ -26,6 +26,7 @@ import { knownValues } from '@/lib/exhaustive-map';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { routes } from '@/lib/routes';
+import { ProfileDefaultsDialog } from './profile-defaults-dialog';
 import { toProfileListItem } from './profile-row';
 import { PROFILES_PAGE_SIZE, type ProfilesFilter, ProfilesRows } from './profiles-rows';
 
@@ -132,14 +133,19 @@ export function ProfilesTable() {
       actions={[{ label: 'Add Profile', variant: 'accent', onClick: () => router.push(routes.monitoring.profileNew) }]}
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
     >
-      <Input
-        userValue
-        aria-label="Search configuration profiles"
-        placeholder="Search for Configuration Profiles"
-        value={search}
-        onChange={event => setSearch(event.target.value)}
-        startAdornment={<SearchIcon />}
-      />
+      <div className="flex flex-col gap-[var(--spacing-system-s)] content-md:flex-row content-md:items-center">
+        <div className="min-w-0 flex-1">
+          <Input
+            userValue
+            aria-label="Search configuration profiles"
+            placeholder="Search for Configuration Profiles"
+            value={search}
+            onChange={event => setSearch(event.target.value)}
+            startAdornment={<SearchIcon />}
+          />
+        </div>
+        <ProfileDefaultsDialog />
+      </div>
       <ContentErrorBoundary
         message="Couldn't load configuration profiles."
         resetKey={JSON.stringify([deferredSearch, deferredFilters])}
@@ -152,7 +158,10 @@ export function ProfilesTable() {
             pageVariables={deferredPage}
             isPending={isPending}
             onFilterChange={next =>
-              setParams({ [CUSTOMERS_PARAM]: [...next.organizationIds], [STATUSES_PARAM]: [...next.statuses] })
+              setParams(
+                { [CUSTOMERS_PARAM]: [...next.organizationIds], [STATUSES_PARAM]: [...next.statuses] },
+                { history: 'push' },
+              )
             }
           />
         </StaleCursorBoundary>
