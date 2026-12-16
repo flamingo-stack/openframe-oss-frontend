@@ -2,7 +2,8 @@
  * The remote desktop's header breadcrumbs (CU-17tkuw6dnq7): Devices / <device> / Remote Desktop over each of its three
  * pages (the session, the approval flow's own page, the phone's dead end), and a crumb that ends the session the way
  * Back does, without navigating itself. "Back to Device Details" lands on that page whatever is behind in history, and a
- * refused fullscreen says so in words (CU-17tkuw6e11n).
+ * refused fullscreen says so in words (CU-17tkuw6e11n). In fullscreen a toolbar that never hides is a row above the
+ * stream; only "Auto-hide toolbar" floats it over the remote screen (CU-17tkuw6ft8u).
  */
 
 import type { ReactNode } from 'react';
@@ -16,6 +17,8 @@ const page = vi.hoisted(() => ({
   gate: 'off' as 'off' | 'on' | 'loading',
   phone: false,
   deviceLoading: false,
+  fullscreen: false,
+  autoHideToolbar: false,
   endSession: vi.fn(),
   safeBack: vi.fn(),
   backToPage: vi.fn(),
@@ -98,7 +101,10 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/ui', () => ({
   useLoadingScope: () => false,
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({
-  useLocalStorage: <T,>(_key: string, initial: T) => [initial, () => {}],
+  useLocalStorage: <T,>(key: string, initial: T) => [
+    key === 'remote-toolbar-auto-hide' ? page.autoHideToolbar : initial,
+    () => {},
+  ],
   useMediaQuery: () => page.phone,
   useToast: () => ({ toast: page.toast }),
 }));
@@ -202,13 +208,18 @@ vi.mock('@/lib/meshcentral/meshcentral-tunnel', () => ({ MeshTunnel: class {} })
 vi.mock('@/lib/meshcentral/remote-settings', () => ({ DEFAULT_SETTINGS: {}, RemoteDesktopSettings: class {} }));
 vi.mock('./actions-menu-config', () => ({ createActionsMenuGroups: () => [] }));
 vi.mock('./remote-settings-modal', () => ({ RemoteSettingsModal: () => null }));
-vi.mock('./session-toolbar', () => ({ SessionToolbar: () => null }));
+vi.mock('./session-toolbar', () => ({
+  SessionToolbar: ({ placement = 'overlay' }: { placement?: string }) => <div data-session-toolbar={placement} />,
+}));
 vi.mock('./shortcuts-settings-modal', () => ({ ShortcutsSettingsModal: () => null }));
 vi.mock('./use-auto-hide-toolbar', () => ({
   REMOTE_TOOLBAR_AUTO_HIDE_STORAGE_KEY: 'remote-toolbar-auto-hide',
   useAutoHideToolbar: () => ({ visible: true, hold: false, onPointerMove: () => {}, onPointerLeave: () => {} }),
 }));
-vi.mock('./use-document-fullscreen', () => ({ leaveDocumentFullscreen: () => {}, useDocumentFullscreen: () => false }));
+vi.mock('./use-document-fullscreen', () => ({
+  leaveDocumentFullscreen: () => {},
+  useDocumentFullscreen: () => page.fullscreen,
+}));
 
 import RemoteDesktopPage from './page';
 
@@ -219,6 +230,8 @@ beforeEach(() => {
   page.gate = 'off';
   page.phone = false;
   page.deviceLoading = false;
+  page.fullscreen = false;
+  page.autoHideToolbar = false;
   page.ended = null;
   page.endSession.mockClear();
   page.safeBack.mockClear();
@@ -318,5 +331,53 @@ describe('RemoteDesktopPage leaving and fullscreen (CU-17tkuw6e11n)', () => {
       description: 'Your browser blocked fullscreen.',
       variant: 'destructive',
     });
+  });
+});
+
+describe('RemoteDesktopPage session toolbar placement (CU-17tkuw6ft8u)', () => {
+  function toolbars(): HTMLElement[] {
+    return [...container.querySelectorAll<HTMLElement>('[data-session-toolbar]')];
+  }
+
+  function stream(): HTMLElement {
+    const canvas = container.querySelector('canvas');
+    if (!canvas?.parentElement) throw new Error('no stream');
+    return canvas.parentElement;
+  }
+
+  it('fullscreen, auto-hide off: one bar pinned above the stream, none over it', () => {
+    page.fullscreen = true;
+    render();
+    const [bar, ...rest] = toolbars();
+    expect(rest).toEqual([]);
+    expect(bar?.dataset.sessionToolbar).toBe('pinned');
+    expect(stream().contains(bar ?? null)).toBe(false);
+    expect(bar?.compareDocumentPosition(stream())).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('fullscreen, auto-hide on: one bar floating over the stream', () => {
+    page.fullscreen = true;
+    page.autoHideToolbar = true;
+    render();
+    const [bar, ...rest] = toolbars();
+    expect(rest).toEqual([]);
+    expect(bar?.dataset.sessionToolbar).toBe('overlay');
+    expect(stream().contains(bar ?? null)).toBe(true);
+  });
+
+  it('windowed, auto-hide off: the header card, no session toolbar', () => {
+    render();
+    expect(toolbars()).toEqual([]);
+    expect(container.querySelector('[aria-label="Enter fullscreen"]')).not.toBeNull();
+  });
+
+  it('windowed, auto-hide on: one bar floating over the stream in place of the header card', () => {
+    page.autoHideToolbar = true;
+    render();
+    const [bar, ...rest] = toolbars();
+    expect(rest).toEqual([]);
+    expect(bar?.dataset.sessionToolbar).toBe('overlay');
+    expect(stream().contains(bar ?? null)).toBe(true);
+    expect(container.querySelector('[aria-label="Enter fullscreen"]')).toBeNull();
   });
 });
