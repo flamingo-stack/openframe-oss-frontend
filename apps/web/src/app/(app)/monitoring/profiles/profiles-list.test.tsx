@@ -29,11 +29,21 @@ vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSub
 
 // Vitest runs no Relay Babel transform, so the tags resolve to their compiled artifacts, as the transform makes them.
 vi.mock('react-relay', async importOriginal => {
-  const names = ['profilesTableQuery', 'profileRow_profile', 'useProfileCustomersQuery'];
+  const names = [
+    'profilesTableQuery',
+    'profileRow_profile',
+    'useProfileCustomersQuery',
+    'profileDefaultsDialogQuery',
+    'profileRecord_rule',
+    'useProfileMutationsUpdateDefaultsMutation',
+  ];
   const loaded = await Promise.all([
     import('@/__generated__/profilesTableQuery.graphql'),
     import('@/__generated__/profileRow_profile.graphql'),
     import('@/__generated__/useProfileCustomersQuery.graphql'),
+    import('@/__generated__/profileDefaultsDialogQuery.graphql'),
+    import('@/__generated__/profileRecord_rule.graphql'),
+    import('@/__generated__/useProfileMutationsUpdateDefaultsMutation.graphql'),
   ]);
   const artifacts = Object.fromEntries(names.map((name, index) => [name, loaded[index].default]));
   const actual = await importOriginal<Record<string, unknown> & { default?: Record<string, unknown> }>();
@@ -64,6 +74,15 @@ const profile = (index: number) => ({
   incidentRule: { createIncident: true, severity: 'MEDIUM' },
 });
 
+const initialDefaults = {
+  __typename: 'MdmProfileIncidentRule',
+  createIncident: false,
+  severity: 'MEDIUM',
+  createTicket: false,
+  ticketStatusId: null,
+  ticketAssigneeId: null,
+};
+
 /** What the fake server answers, by operation: a full page of 42 profiles, with more after it. */
 const ANSWERS: Record<string, unknown> = {
   profilesTableQuery: {
@@ -82,6 +101,9 @@ const ANSWERS: Record<string, unknown> = {
 };
 
 let requests: { name: string; variables: Record<string, unknown> }[] = [];
+let existingCount: number;
+let defaults: typeof initialDefaults;
+let defaultsResponse: Promise<void>;
 let container: HTMLDivElement;
 let root: Root;
 
@@ -95,6 +117,16 @@ async function render(element: ReactElement) {
   const environment = new Environment({
     network: Network.create(async (request, variables) => {
       requests.push({ name: request.name, variables });
+      if (request.name === 'profileDefaultsDialogQuery') {
+        await defaultsResponse;
+        return {
+          data: { mdmProfileIncidentDefaults: defaults, mdmProfilesConnection: { filteredCount: existingCount } },
+        };
+      }
+      if (request.name === 'useProfileMutationsUpdateDefaultsMutation') {
+        defaults = { ...defaults, ...(variables.input as Partial<typeof defaults>) };
+        return { data: { updateMdmProfileIncidentDefaults: defaults } };
+      }
       return { data: ANSWERS[request.name] as never };
     }),
     store: new Store(new RecordSource()),
@@ -105,6 +137,8 @@ async function render(element: ReactElement) {
 
 const openAt = (search: string) => window.history.replaceState(null, '', `/monitoring?tab=profiles${search}`);
 const reads = () => requests.filter(request => request.name === 'profilesTableQuery');
+const saves = () => requests.filter(request => request.name === 'useProfileMutationsUpdateDefaultsMutation');
+const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]');
 const urlParams = () => new URLSearchParams(window.location.search);
 const button = (label: string) =>
   [...document.querySelectorAll('button')].find(
@@ -117,10 +151,23 @@ const click = async (label: string) => {
   await settle();
 };
 
+async function moveInHistory(direction: 'back' | 'forward') {
+  await act(async () => {
+    const navigated = new Promise(resolve => window.addEventListener('popstate', resolve, { once: true }));
+    window.history[direction]();
+    await navigated;
+  });
+  await settle();
+}
+
 beforeEach(() => {
+  vi.clearAllMocks();
   stubLayoutApis();
   answerTableFlag('off');
   requests = [];
+  existingCount = 73;
+  defaults = initialDefaults;
+  defaultsResponse = Promise.resolve();
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -133,6 +180,122 @@ afterEach(() => {
 });
 
 describe('the Configuration Profiles list', () => {
+  it('returns focus to Incident Defaults after pointer activation without focusing its trigger first', async () => {
+    openAt('');
+    await render(<WindowsProfiles />);
+    const search = document.querySelector<HTMLInputElement>('[aria-label="Search configuration profiles"]');
+    const trigger = button('Incident Defaults');
+    search?.focus();
+    expect(document.activeElement).toBe(search);
+
+    await click('Incident Defaults');
+    await click('Cancel');
+
+    expect(dialog()).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it('draws the defaults controls disabled while loading and allows cancellation', async () => {
+    openAt('');
+    defaultsResponse = new Promise(() => {});
+    await render(<WindowsProfiles />);
+    await click('Incident Defaults');
+
+    expect(dialog()?.textContent).toContain('Create an incident');
+    expect(dialog()?.textContent).toContain('Create a ticket');
+    expect(dialog()?.textContent).toContain('Apply to existing custom profiles');
+    expect(dialog()?.querySelector('fieldset')?.hasAttribute('disabled')).toBe(true);
+    expect(button('Save Defaults')?.disabled).toBe(true);
+    expect(dialog()?.textContent).not.toContain('73 existing custom profiles');
+    await click('Cancel');
+    expect(dialog()).toBeNull();
+    expect(saves()).toHaveLength(0);
+  });
+
+  it('reads the unfiltered custom profile count in Incident Defaults', async () => {
+    openAt('&profilesStatuses=FAILED');
+    await render(<WindowsProfiles />);
+
+    await click('Incident Defaults');
+
+    expect(dialog()?.textContent).toContain('Apply to 73 existing custom profiles');
+    expect(dialog()?.querySelector('[role="checkbox"]')?.getAttribute('aria-checked')).toBe('false');
+    expect(button('Save Defaults')?.disabled).toBe(true);
+  });
+
+  it('saves workspace defaults without applying them to existing profiles by default', async () => {
+    openAt('');
+    await render(<WindowsProfiles />);
+    await click('Incident Defaults');
+
+    act(() => dialog()?.querySelector<HTMLButtonElement>('[role="switch"]')?.click());
+    await click('Save Defaults');
+
+    expect(saves().map(request => request.variables)).toEqual([
+      {
+        input: {
+          createIncident: true,
+          severity: 'MEDIUM',
+          createTicket: false,
+          ticketStatusId: null,
+          ticketAssigneeId: null,
+        },
+        applyToExisting: false,
+      },
+    ]);
+    expect(dialog()).toBeNull();
+    await click('Incident Defaults');
+    expect(dialog()?.querySelector('[role="switch"]')?.getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('applies the existing defaults only after selecting the checkbox and saving', async () => {
+    openAt('');
+    await render(<WindowsProfiles />);
+    const listReadsBeforeApply = reads().length;
+    await click('Incident Defaults');
+    act(() => dialog()?.querySelector<HTMLButtonElement>('[role="checkbox"]')?.click());
+
+    expect(saves()).toHaveLength(0);
+    await click('Save Defaults');
+
+    expect(saves()).toHaveLength(1);
+    expect(saves()[0]?.variables.applyToExisting).toBe(true);
+    expect(dialog()).toBeNull();
+    expect(reads().length).toBeGreaterThan(listReadsBeforeApply);
+  });
+
+  it('disables applying defaults when the workspace has no custom profiles', async () => {
+    openAt('');
+    existingCount = 0;
+    await render(<WindowsProfiles />);
+    await click('Incident Defaults');
+
+    expect(dialog()?.textContent).toContain('Apply to 0 existing custom profiles');
+    expect(dialog()?.querySelector<HTMLButtonElement>('[role="checkbox"]')?.disabled).toBe(true);
+  });
+
+  it('restores first-page status filters on Back and Forward', async () => {
+    openAt('');
+    await render(<WindowsProfiles />);
+    const entries = history.length;
+
+    await click('Filter by Status');
+    await click('Failed');
+    await click('Apply');
+    await click('Filter by Status');
+    await click('Verified');
+    await click('Apply');
+
+    expect(history.length).toBe(entries + 2);
+    expect(urlParams().getAll('profilesStatuses')).toEqual(['FAILED', 'VERIFIED']);
+    await moveInHistory('back');
+    expect(urlParams().getAll('profilesStatuses')).toEqual(['FAILED']);
+    expect(reads().at(-1)?.variables.filter).toEqual({ organizationIds: [], statuses: ['FAILED'] });
+    await moveInHistory('forward');
+    expect(urlParams().getAll('profilesStatuses')).toEqual(['FAILED', 'VERIFIED']);
+    expect(reads().at(-1)?.variables.filter).toEqual({ organizationIds: [], statuses: ['FAILED', 'VERIFIED'] });
+  });
+
   it("reads the first page and draws each profile's customer, devices and incident severity", async () => {
     openAt('');
     await render(<WindowsProfiles />);

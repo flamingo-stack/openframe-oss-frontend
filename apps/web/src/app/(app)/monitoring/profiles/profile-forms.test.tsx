@@ -157,6 +157,31 @@ describe('Windows MDM profile forms', () => {
     container.querySelector('form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
   }
 
+  it('associates the visible labels with the name and file fields', () => {
+    act(() => root.render(<CreateProfileForm defaults={incidentRule} />));
+
+    const name = container.querySelector<HTMLInputElement>('input[name="name"]');
+    const payload = container.querySelector<HTMLTextAreaElement>('textarea[name="payload"]');
+    expect(Array.from(name?.labels ?? [], label => label.textContent)).toContain('Name');
+    expect(Array.from(payload?.labels ?? [], label => label.textContent)).toContain('File content');
+  });
+
+  it('associates validation errors with the name and file fields', async () => {
+    act(() => root.render(<CreateProfileForm defaults={incidentRule} />));
+    await act(async () => button('Save Profile').click());
+
+    const name = container.querySelector<HTMLInputElement>('input[name="name"]');
+    const payload = container.querySelector<HTMLTextAreaElement>('textarea[name="payload"]');
+    expect(name?.getAttribute('aria-invalid')).toBe('true');
+    expect(payload?.getAttribute('aria-invalid')).toBe('true');
+    const nameError = document.getElementById(name?.getAttribute('aria-describedby') ?? '');
+    const payloadError = document.getElementById(payload?.getAttribute('aria-describedby') ?? '');
+    expect(nameError?.getAttribute('role')).toBe('alert');
+    expect(nameError?.textContent).toBe('Enter a profile name.');
+    expect(payloadError?.getAttribute('role')).toBe('alert');
+    expect(payloadError?.textContent).toBe('Upload or paste Windows SyncML XML.');
+  });
+
   it('only offers initial ticket statuses the server accepts', () => {
     act(() => root.render(<ProfileIncidentFields rule={incidentRule} onChange={vi.fn()} />));
     const status = Array.from(container.querySelectorAll('fieldset')).find(field =>
