@@ -1466,6 +1466,40 @@ describe('MingoComposerDock', () => {
         renderV2('/devices/');
         expect(chips.onSend).not.toBeNull();
       });
+
+      // CU-17tkuw6ft7c: Mingo's home is never split, so a restore still pending when the user goes there leaves its row.
+      it('draws them on Mingo home while the dock is held', () => {
+        chips.onSend = null;
+        useManhattanCentreStore.setState({
+          restoringDialogId: 'd-1',
+          compact: false,
+          shownMode: null,
+          chatView: 'split',
+        });
+        nav.pathname = '/mingo/';
+        nav.search = '';
+        act(() =>
+          root.render(
+            <ManhattanDockContext.Provider value>
+              <MingoComposerDock held />
+            </ManhattanDockContext.Provider>,
+          ),
+        );
+        expect(chips.onSend).not.toBeNull();
+      });
+
+      it('draws them on Mingo home before the session is up', () => {
+        chips.onSend = null;
+        setSurface({ enabled: false });
+        useManhattanCentreStore.setState({
+          restoringDialogId: 'd-1',
+          compact: false,
+          shownMode: null,
+          chatView: 'split',
+        });
+        renderV2('/mingo/');
+        expect(chips.onSend).not.toBeNull();
+      });
     });
 
     // CU-17tkuw6ft7b: a message sent into the chat a reload brings back went with it when the chat turned out to be
