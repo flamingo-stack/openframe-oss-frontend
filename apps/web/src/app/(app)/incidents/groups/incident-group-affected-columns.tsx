@@ -57,12 +57,12 @@ function DeviceCell({ member }: { member: IncidentGroupMember }) {
   );
 }
 
-function MemberStatusTag({ member }: { member: IncidentGroupMember }) {
+export function MemberStatusTag({ member }: { member: IncidentGroupMember }) {
   if (!member.state) return <Tag label={member.status ?? ''} variant="grey" loading={!member.status} />;
   return <Tag label={MEMBER_STATE_LABELS[member.state]} variant={MEMBER_STATE_VARIANT[member.state]} />;
 }
 
-function clearedLine(member: IncidentGroupMember): string | undefined {
+export function clearedLine(member: IncidentGroupMember): string | undefined {
   return member.state === 'CLEARED' && member.clearedAt ? `Clean since ${formatDateTime(member.clearedAt)}` : undefined;
 }
 
