@@ -5,7 +5,7 @@ import {
   type AppLayoutWorkAreaMode,
   ColumnBackSlot,
 } from '@flamingo-stack/openframe-frontend-core/components/navigation';
-import { previewFadeMask } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { edgeFadeMask } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useMdUp } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { usePathname, useSearchParams } from 'next/navigation';
@@ -406,7 +406,7 @@ function ManhattanChatColumn({
           <div
             data-testid="manhattan-start-work-scroller"
             className="min-h-0 flex-1 overflow-y-auto"
-            style={dockHeight > 0 ? previewFadeMask(`calc(100% - ${dockHeight}px)`) : undefined}
+            style={dockHeight > 0 ? edgeFadeMask({ bottom: dockHeight }) : undefined}
           >
             <div style={{ paddingBottom: dockHeight }}>
               <ManhattanStartWork variant="column" live={startWorkLive} onWhatToAsk={onWhatToAsk} />
