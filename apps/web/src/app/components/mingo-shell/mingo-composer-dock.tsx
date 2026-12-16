@@ -215,8 +215,9 @@ export function MingoComposerDock({ held = false }: { held?: boolean }) {
   // composer under it stays where it is.
   const offOnPhone = isSheetRoute(route) && !sheetUp;
   // A reload bringing the tab's chat back beside the page (`restoringDialogId`): the column draws the chat on its way,
-  // so the composer's loading form draws no quick actions over it, as the chat then does not (CU-17tkuw6dfxm).
-  const restoringBeside = useRestoringBeside();
+  // so the composer's loading form draws no quick actions over it, as the chat then does not (CU-17tkuw6dfxm). Only
+  // beside a page: Mingo's home, entered before the restore settles, has no column and keeps its row (CU-17tkuw6ft7c).
+  const restoringBeside = useRestoringBeside(route);
 
   return (
     // The dock's ground (Figma `chat/dock`, node 4368:14042): the page's background across the
@@ -244,9 +245,13 @@ export function MingoComposerDock({ held = false }: { held?: boolean }) {
   );
 }
 
-/** A chat on its way back beside the page after a reload, the column open for it (`ManhattanCentre`). */
-function useRestoringBeside(): boolean {
-  return useManhattanCentreStore(s => s.restoringDialogId !== null && s.chatView !== 'hidden');
+/**
+ * A chat on its way back beside the page after a reload, the column open for it (`ManhattanCentre`). A page only, as
+ * the centre sets the restore (`isSheetRoute`): the mark outlives a move to Mingo's home, which has no column.
+ */
+function useRestoringBeside(route: ComposerRoute): boolean {
+  const restoring = useManhattanCentreStore(s => s.restoringDialogId !== null && s.chatView !== 'hidden');
+  return restoring && isSheetRoute(route);
 }
 
 function DockSurface({ route, quickActions }: { route: ComposerRoute; quickActions: boolean }) {
