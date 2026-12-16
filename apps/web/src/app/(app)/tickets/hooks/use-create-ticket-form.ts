@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { type FieldErrors, useForm, type UseFormReturn } from 'react-hook-form';
+import { type FieldErrors, useForm, type UseFormReturn, useWatch } from 'react-hook-form';
 import { isOptimisticTagId } from '@/app/components/shared/tags';
 import { safeBackOrReplace } from '@/app/hooks/use-safe-back';
 import { assignedTargetIds, useApplyAssignmentsDiff, useAssignedItems } from '@/components/assignments';
@@ -53,11 +53,13 @@ type FormAssignments = NonNullable<CreateTicketFormData['assignments']>;
  * A new ticket filed from an incident group: the group's devices lead the
  * Assigned Devices row once they load, ahead of any picked meanwhile, unless
  * the incident row was removed first. A failed read says so once and leaves the
- * row to the user. Answers whether Save still waits for the devices.
+ * row to the user. Answers whether Save still waits for the devices, which it
+ * no longer does once the incident row is gone.
  */
 function useIncidentDevicesSeed(form: UseFormReturn<CreateTicketFormData>, groupId: string | undefined): boolean {
   const { toast } = useToast();
   const { devices, failed, isLoading } = useIncidentGroupDevices(groupId);
+  const incidentRow = useWatch({ control: form.control, name: 'assignments.INSIGHT' });
   const seeded = useRef(false);
   useEffect(() => {
     if (seeded.current || (!devices && !failed)) return;
@@ -78,7 +80,7 @@ function useIncidentDevicesSeed(form: UseFormReturn<CreateTicketFormData>, group
     const picked = (current.DEVICE ?? []).filter(ref => !groupIds.has(ref.id));
     form.setValue('assignments', { ...current, DEVICE: [...devices, ...picked] });
   }, [devices, failed, form, toast]);
-  return isLoading;
+  return isLoading && !!incidentRow?.length;
 }
 
 /**

@@ -262,6 +262,20 @@ describe('useCreateTicketForm: a ticket filed from an incident group', () => {
     expect(toast).not.toHaveBeenCalled();
   });
 
+  it('stops holding Save for the devices once the incident row is removed', async () => {
+    group.answer = { devices: null, isLoading: true, failed: false };
+    await render(FROM_GROUP);
+    expect(current().isLoadingIncidentDevices).toBe(true);
+
+    act(() => {
+      const { INSIGHT: _dropped, ...rest } = current().form.getValues('assignments') ?? {};
+      current().form.setValue('assignments', rest);
+    });
+    await settle();
+
+    expect(current().isLoadingIncidentDevices).toBe(false);
+  });
+
   it('keeps the group it was opened for when the page passes another', async () => {
     group.answer = { devices: [device(1)], isLoading: false, failed: false };
     await render(FROM_GROUP);
