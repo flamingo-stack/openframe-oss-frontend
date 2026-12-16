@@ -1,3 +1,7 @@
+import type { useDismissDuplicateMutation$data } from '@/__generated__/useDismissDuplicateMutation.graphql';
+import type { useMarkAccountAsPersonMutation$data } from '@/__generated__/useMarkAccountAsPersonMutation.graphql';
+import type { useMarkNotAPersonMutation$data } from '@/__generated__/useMarkNotAPersonMutation.graphql';
+import type { useUnlinkAccountMutation$data } from '@/__generated__/useUnlinkAccountMutation.graphql';
 import { presentationFor } from '@/lib/exhaustive-map';
 
 /**
@@ -5,10 +9,14 @@ import { presentationFor } from '@/lib/exhaustive-map';
  * Not a person and Unlink. The messages are the contract's working copy, to be replaced by design's (FE question #8).
  */
 
-interface DecisionUserError {
-  readonly code: string;
-  readonly message?: string | null;
-}
+/** One refusal of a decision: the schema's `UserError`, as each decision mutation's `userErrors` selects it. */
+type DecisionUserError = Pick<
+  | useDismissDuplicateMutation$data['dismissPossibleDuplicate']['userErrors'][number]
+  | useMarkAccountAsPersonMutation$data['markAccountAsPerson']['userErrors'][number]
+  | useMarkNotAPersonMutation$data['markProfileNotAPerson']['userErrors'][number]
+  | useUnlinkAccountMutation$data['unlinkDirectoryAccount']['userErrors'][number],
+  'code' | 'message'
+>;
 
 const DECISION_ERROR_MESSAGES = {
   DUPLICATE_NOT_FOUND: 'Someone already decided this.',

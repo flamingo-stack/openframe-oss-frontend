@@ -8,6 +8,7 @@ import { LinkedAccountState, ProfileOrigin } from '@/generated/schema-enums';
 import { presentationFor } from '@/lib/exhaustive-map';
 import { formatDate } from '@/lib/format-date';
 import { parseInstant } from '@/lib/graphql-scalars';
+import { pluralize } from '@/lib/pluralize';
 import { routes } from '@/lib/routes';
 import { duplicateReasonLabels, linkedSystemName } from '../../utils/profile-presentation';
 
@@ -115,5 +116,5 @@ export function toDuplicatePair(ref: possibleDuplicatePair_pair$key): DuplicateP
 
 /** The block's line under its title: "2 pairs of a profile from the directory and one made by hand". */
 export function duplicatesCountLabel(count: number): string {
-  return `${count} ${count === 1 ? 'pair' : 'pairs'} of a profile from the directory and one made by hand`;
+  return `${pluralize(count, 'pair')} of a profile from the directory and one made by hand`;
 }

@@ -1,5 +1,5 @@
-import { CURSOR_PAGER_KEYS, prefixedParamName } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { defineParamSchema } from '@flamingo-stack/openframe-frontend-core/utils';
+import { prefixedTabUrlKeys } from '../../utils/tab-url-keys';
 
 /**
  * The Access changes tab's keys in the Logs page's URL: under `access`, as the Audit log's are under `audit`, since the
@@ -18,7 +18,4 @@ export const ACCESS_CHANGES_PARAM_SCHEMA = defineParamSchema({
 });
 
 /** Every Access changes key as it sits in the URL, the pager's included: what a tab switch drops. */
-export const ACCESS_CHANGES_URL_KEYS: readonly string[] = [
-  ...Object.keys(ACCESS_CHANGES_PARAM_SCHEMA),
-  ...CURSOR_PAGER_KEYS,
-].map(key => prefixedParamName(ACCESS_CHANGES_PARAM_PREFIX, key));
+export const ACCESS_CHANGES_URL_KEYS = prefixedTabUrlKeys(ACCESS_CHANGES_PARAM_PREFIX, ACCESS_CHANGES_PARAM_SCHEMA);

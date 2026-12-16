@@ -11,6 +11,7 @@ vi.mock('react-relay', () => ({
   readInlineData: (_fragment: unknown, ref: unknown) => ref,
 }));
 
+import { formatCount } from '@/lib/format-number';
 import { asInstant } from '@/lib/graphql-scalars';
 import { duplicatesCountLabel, profileOriginLabel, toDuplicatePair } from './possible-duplicate-pair';
 
@@ -80,5 +81,8 @@ describe('duplicatesCountLabel', () => {
   it('counts the pairs', () => {
     expect(duplicatesCountLabel(1)).toBe('1 pair of a profile from the directory and one made by hand');
     expect(duplicatesCountLabel(2)).toBe('2 pairs of a profile from the directory and one made by hand');
+    expect(duplicatesCountLabel(1200)).toBe(
+      `${formatCount(1200)} pairs of a profile from the directory and one made by hand`,
+    );
   });
 });
