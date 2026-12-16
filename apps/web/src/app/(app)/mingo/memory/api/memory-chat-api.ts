@@ -1,8 +1,4 @@
-import {
-  appliedRulesOf,
-  type ChatAppliedRule,
-  MINGO_APPLIED_RULES_SELECTION,
-} from '@flamingo-stack/openframe-frontend-core/chat-protocol';
+import { MINGO_APPLIED_RULES_SELECTION } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import type { Instant } from '@/lib/graphql-scalars';
 import { ensureGlobalIdForType, rawIdOfType } from '@/lib/relay-id';
 import { routes } from '@/lib/routes';
@@ -181,16 +177,29 @@ export interface ForgetCallPreview {
 
 const APPLIED_RULES_QUERY = `
   query MingoAppliedRules($id: ID!) {
-    node(id: $id) { ... on Message { ${MINGO_APPLIED_RULES_SELECTION} } }
+    node(id: $id) {
+      ... on Message { id lastChunkStreamSeq ${MINGO_APPLIED_RULES_SELECTION} }
+    }
   }
 `;
 
-/** The saved rules a stored answer followed (its live stream names the message only). */
-export async function fetchAppliedRules(messageId: string): Promise<ChatAppliedRule[]> {
-  const data = await memoryGraphql<{ node: { appliedMingoRules?: unknown } | null }>(APPLIED_RULES_QUERY, {
-    id: messageId,
-  });
-  return appliedRulesOf(data.node?.appliedMingoRules);
+interface AppliedRulesMessage {
+  id: string;
+  lastChunkStreamSeq: number | null;
+  appliedMingoRules: unknown[];
+}
+
+/** Reads the viewer's rule snapshots and the content sequence of the answer they belong to. */
+export async function fetchMessageAppliedRules(
+  messageId: string,
+  signal: AbortSignal,
+): Promise<AppliedRulesMessage | null> {
+  const { node } = await memoryGraphql<{ node: AppliedRulesMessage | null }>(
+    APPLIED_RULES_QUERY,
+    { id: messageId },
+    signal,
+  );
+  return node?.id === messageId && Array.isArray(node.appliedMingoRules) ? node : null;
 }
 
 const FORGET_PREVIEW_QUERY = `

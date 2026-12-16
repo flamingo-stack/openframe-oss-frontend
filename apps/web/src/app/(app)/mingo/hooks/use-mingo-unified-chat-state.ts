@@ -69,6 +69,7 @@ import type { GraphQlResponse } from '../../tickets/utils/graphql';
 import { CONTEXT_ITEMS_MAX, isContextKindAvailable, RECENT_VIEWS_MAX } from '../context/context-types';
 import { messagePageContext } from '../context/page-context';
 import { noteMingoMemoryChanged } from '../memory/api/memory-live';
+import { withMingoAppliedRules } from '../memory/chat/use-mingo-applied-rules-live-tail';
 import { adoptDraftModel, clearDraftModelIfCurrent, useMingoModelDraftStore } from '../models/mingo-model-draft-store';
 import { MINGO_MODEL_FLAG } from '../models/mingo-model-flag';
 import { type MingoModelSelection, useMingoModelSelection } from '../models/use-mingo-model-selection';
@@ -306,11 +307,13 @@ function useMingoTransport(): ChatTransport {
   return useMemo<ChatTransport>(
     () => ({
       replays: true,
-      useLiveTail: jetStreamLiveTail({
-        getNatsWsUrl: getWsUrl,
-        topic: NATS_TOPICS.ADMIN_MESSAGE,
-        onBeforeReconnect,
-      }),
+      useLiveTail: withMingoAppliedRules(
+        jetStreamLiveTail({
+          getNatsWsUrl: getWsUrl,
+          topic: NATS_TOPICS.ADMIN_MESSAGE,
+          onBeforeReconnect,
+        }),
+      ),
       publish: async (text, options) => {
         if (!options.dialogId) return false;
         await publishMingoMessage(options.dialogId, text, snapshotSendContext(options, options.dialogId), {

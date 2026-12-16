@@ -4,7 +4,7 @@ import type { ChatAppliedRule } from '@flamingo-stack/openframe-frontend-core/ch
 import type { ChatHostExtensions } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { routes } from '@/lib/routes';
-import { FORGET_MEMORY_TOOL, fetchAppliedRules, REMEMBER_MEMORY_TOOL } from '../api/memory-chat-api';
+import { FORGET_MEMORY_TOOL, REMEMBER_MEMORY_TOOL } from '../api/memory-chat-api';
 import { isMemoryScopeKind, scopeSubject } from '../utils/memory-presentation';
 import { ForgetApprovalEditor } from './forget-approval-editor';
 import { MEMORY_TOOL_CALL } from './memory-tool-calls';
@@ -47,7 +47,6 @@ export function useMemoryChatExtensions(navigate: (href: string) => void): ChatH
     approvalInput: APPROVAL_INPUT,
     toolCall: MEMORY_TOOL_CALL,
     appliedRules: {
-      load: fetchAppliedRules,
       scopeLabel: ruleScopeLabel,
       onOpen: rule => navigate(routes.mingo.memory({ tab: 'rules', entry: rule.id })),
     },
