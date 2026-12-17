@@ -1,14 +1,22 @@
-import { QueryClient, QueryClientProvider, type UseQueryResult } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it, vi } from 'vitest';
-import type { Dialog } from '@/app/(app)/tickets/types/dialog.types';
-import { ASSIGNED_ITEMS_QUERY_KEY, type AssignedItemsPayload, type AssignedItemsResult } from './use-assigned-items';
+import { ASSIGNED_ITEMS_QUERY_KEY, type AssignedItemsResult } from './use-assigned-items';
 import { useInsightGroupTickets, withGroupTickets } from './use-insight-group-tickets';
+import {
+  FINDING_TICKET,
+  groupAnswered,
+  groupFailed,
+  groupLoading,
+  groupRead,
+  ref,
+  RULE_TICKET,
+} from './use-insight-group-tickets.fixtures';
 
 const postGraphQl = vi.hoisted(() => vi.fn());
 
-vi.mock('react-relay', () => ({ graphql: () => null, useFragment: (_: unknown, ref: unknown) => ref }));
+vi.mock('react-relay', () => ({ graphql: () => null, useFragment: (_: unknown, data: unknown) => data }));
 vi.mock('./graphql', () => ({ postGraphQl }));
 
 /** The server hands every target a global id; `toDialog` keys the ticket on the raw one. */
@@ -19,17 +27,6 @@ const ticketTarget = (rawId: string, title: string) => ({
   createdAt: '2026-12-01T10:00:00Z',
 });
 
-const ticket = (rawId: string, title: string): Dialog => ({
-  id: rawId,
-  title,
-  owner: { type: 'CLIENT' },
-  createdAt: '2026-12-01T10:00:00Z',
-  resolvedAt: null,
-});
-const ref = (rawId: string, label: string) => ({ id: btoa(`Ticket:${rawId}`), label });
-
-const FINDING_TICKET = ticket('t-1', 'Filed from the finding');
-const RULE_TICKET = ticket('t-2', 'Filed by the rule');
 const DEVICE_REF = { id: btoa('Machine:m-1'), label: 'kiosk-01' };
 
 describe('useInsightGroupTickets', () => {
@@ -86,27 +83,9 @@ const finding = (over: Partial<AssignedItemsResult> = {}): AssignedItemsResult =
   ...over,
 });
 
-type GroupRead = UseQueryResult<AssignedItemsPayload, Error>;
-
-/** The react-query result fields `withGroupTickets` reads, in the shape each state has. */
-const groupRead = (over: Record<string, unknown>) =>
-  ({
-    isPending: false,
-    isLoading: false,
-    isPaused: false,
-    isError: false,
-    fetchStatus: 'idle',
-    data: undefined,
-    error: null,
-    refetch: vi.fn(),
-    ...over,
-  }) as unknown as GroupRead;
-
 const DISABLED = () => groupRead({ isPending: true });
-const LOADING = () => groupRead({ isPending: true, isLoading: true, fetchStatus: 'fetching' });
-const PAUSED = () => groupRead({ isPending: true, isPaused: true, fetchStatus: 'paused' });
-const FAILED = () => groupRead({ isError: true, error: new Error('Gateway timeout') });
-const answered = (...tickets: Dialog[]) => groupRead({ data: { refs: tickets.map(t => ref(t.id, t.title)), tickets } });
+const PAUSED = () => groupRead({ isPending: true, isPaused: true, fetchStatus: 'paused', refetch: vi.fn() });
+const FAILED = () => ({ ...groupFailed(), refetch: vi.fn() });
 
 function deepFreeze<T>(value: T): T {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -123,13 +102,13 @@ describe('withGroupTickets', () => {
   });
 
   it('adds a ticket linked to the group alone', () => {
-    const merged = withGroupTickets(finding({ value: {}, tickets: undefined }), answered(RULE_TICKET));
+    const merged = withGroupTickets(finding({ value: {}, tickets: undefined }), groupAnswered(RULE_TICKET));
     expect(merged.tickets).toEqual([RULE_TICKET]);
     expect(merged.value.TICKET).toEqual([ref(RULE_TICKET.id, RULE_TICKET.title)]);
   });
 
   it('shows a ticket linked to both once, the finding’s first, and keeps the other kinds', () => {
-    const merged = withGroupTickets(finding(), answered(FINDING_TICKET, RULE_TICKET));
+    const merged = withGroupTickets(finding(), groupAnswered(FINDING_TICKET, RULE_TICKET));
     expect(merged.tickets?.map(t => t.id)).toEqual([FINDING_TICKET.id, RULE_TICKET.id]);
     expect(merged.value.TICKET?.map(r => r.id)).toEqual([ref(FINDING_TICKET.id, '').id, ref(RULE_TICKET.id, '').id]);
     expect(merged.value.DEVICE).toEqual([DEVICE_REF]);
@@ -138,13 +117,13 @@ describe('withGroupTickets', () => {
   });
 
   it('keeps no empty ticket list when neither read has tickets', () => {
-    const merged = withGroupTickets(finding({ value: {}, tickets: undefined }), answered());
+    const merged = withGroupTickets(finding({ value: {}, tickets: undefined }), groupAnswered());
     expect(merged.tickets).toBeUndefined();
     expect(merged.value.TICKET).toBeUndefined();
   });
 
   it('counts the group read on its way as the tickets still loading', () => {
-    const merged = withGroupTickets(finding({ loadingTypes: { DEVICE: true }, isLoading: true }), LOADING());
+    const merged = withGroupTickets(finding({ loadingTypes: { DEVICE: true }, isLoading: true }), groupLoading());
     expect(merged.isLoading).toBe(true);
     expect(merged.loadingTypes).toEqual({ DEVICE: true, TICKET: true });
     expect(merged.isReady).toBe(false);
@@ -184,7 +163,7 @@ describe('withGroupTickets', () => {
 
   it('keeps the finding’s own failure and retry when the group answered', () => {
     const assigned = finding({ failedTypes: { DEVICE: true }, loadFailed: true, isReady: false });
-    const group = answered(RULE_TICKET);
+    const group = { ...groupAnswered(RULE_TICKET), refetch: vi.fn() };
     const merged = withGroupTickets(assigned, group);
     expect(merged.failedTypes).toEqual({ DEVICE: true });
     expect(merged.loadFailed).toBe(true);
@@ -199,9 +178,9 @@ describe('withGroupTickets', () => {
     const assigned = deepFreeze(finding({ retry: () => undefined }));
     const before = JSON.stringify(assigned);
 
-    withGroupTickets(assigned, LOADING());
+    withGroupTickets(assigned, groupLoading());
     withGroupTickets(assigned, FAILED());
-    const merged = withGroupTickets(assigned, answered(FINDING_TICKET, RULE_TICKET));
+    const merged = withGroupTickets(assigned, groupAnswered(FINDING_TICKET, RULE_TICKET));
 
     expect(JSON.stringify(assigned)).toBe(before);
     expect(merged.isLoading).toBe(false);

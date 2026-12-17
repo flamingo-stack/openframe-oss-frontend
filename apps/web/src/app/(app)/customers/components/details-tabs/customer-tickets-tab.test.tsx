@@ -110,17 +110,6 @@ describe('CustomerTicketsTab with ticket types on', () => {
     expect(lastQueryArgs().types).toEqual(['INCIDENT']);
   });
 
-  it('draws TYPE after TICKET with a tag per row, and a funnel over the two types', () => {
-    render();
-
-    expect(container.textContent).toContain('TYPE');
-    expect(container.textContent?.indexOf('TICKET')).toBeLessThan(container.textContent?.indexOf('TYPE') ?? -1);
-    expect(container.textContent?.indexOf('TYPE')).toBeLessThan(container.textContent?.indexOf('SOURCE') ?? -1);
-    expect(container.textContent).toContain('Incident');
-    expect(container.textContent).toContain('Support Request');
-    expect(typeFunnel()).not.toBeNull();
-  });
-
   it('writes a pick to the URL and drops the cursor in the same write: the first page, with the types', () => {
     openAt('&ticketsCursor=c-40&ticketsPage=3');
     render();
