@@ -186,6 +186,12 @@ export const FEATURE_FLAG_NAMES = [
   // Settings card and every `/settings/email-to-ticket` route 404s. Turn it on only where that backend flag is on: the
   // frontend would otherwise ask for a schema that is not there.
   'email-to-ticket',
+  // Ticket types (CU-17tkuw6fcge): the Type column and its funnel on a customer's Tickets tab, over `Ticket.type` and
+  // `TicketFilterInput.types`. Needs a saas-ai-agent with both (openframe-saas-tenant #5081, 1.7.162 or later): an
+  // older one refuses the whole tickets query. On only where incident grouping is on (dev, and qa through the release
+  // copy), since elsewhere every ticket is a Support Request; absent elsewhere, which reads as off. Off = the tab as
+  // before, and neither field is sent.
+  'ticket-types',
   // Client identity, phase 1 (CU-17tkuw6e7up, CONTRACT.md 0.12 §7): the Users page, a customer's Users tab and the
   // user page read profiles (`profiles`, `profileFilters`, `profile`, `leftOutAccounts`) in place of `directoryUsers`.
   // The dashboard flag only: the backend serves those operations under its own flag (`client-identity` until
