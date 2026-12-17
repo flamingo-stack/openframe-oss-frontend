@@ -7,6 +7,7 @@ import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { osVersionsSectionQuery as OsVersionsSectionQueryType } from '@/__generated__/osVersionsSectionQuery.graphql';
 import { oneLineEmptyState } from '@/app/components/shared';
 import { LiveTable } from '@/app/components/shared/live-table';
+import { useRevealHeld, useRevealPart, useRevealWait } from '@/app/components/shared/reveal-together';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { OsVersionDevicesModal } from './os-version-devices-modal';
 import { newestSupportedVersion, type OsVersionRow, toOsVersionRow } from './os-version-row';
@@ -37,11 +38,15 @@ interface OsVersionsSectionProps {
 
 const getRowId = (row: OsVersionRow) => row.osVersion;
 
+/** The versions' part of the page's `RevealTogether`. */
+const OS_VERSIONS_REVEAL = 'os-versions';
+
 /**
  * OS versions (design 6489:155548): the Windows versions on the fleet's devices and when Microsoft stops updating each
  * one. A row opens its devices. OpenFrame does not upgrade a version: the note under the table says so.
  */
 export function OsVersionsSection(props: OsVersionsSectionProps) {
+  useRevealWait(OS_VERSIONS_REVEAL, true);
   return (
     <section className="flex flex-col gap-[var(--spacing-system-m)]">
       <div className="flex flex-col gap-[var(--spacing-system-xxs)]">
@@ -68,19 +73,22 @@ function OsVersionsBoundary({ loading = false, ...props }: OsVersionsSectionProp
 }
 
 function OsVersionsReader(props: OsVersionsSectionProps) {
-  const tableGrid = useTableGrid(OS_VERSIONS_SETTINGS_KEY);
-  if (useLoadingScope()) {
-    return (
-      <LiveTable
-        {...tableGrid}
-        columns={buildOsVersionsColumns(() => {})}
-        pageSize={3}
-        itemName="result"
-        stickyHeader={false}
-      />
-    );
-  }
+  if (useLoadingScope()) return <LoadingOsVersionsTable />;
   return <OsVersionsTable {...props} />;
+}
+
+/** The table's loading form: in the boundary's scope, and while the page holds its sections (`RevealTogether`). */
+function LoadingOsVersionsTable() {
+  const tableGrid = useTableGrid(OS_VERSIONS_SETTINGS_KEY);
+  return (
+    <LiveTable
+      {...tableGrid}
+      columns={buildOsVersionsColumns(() => {})}
+      pageSize={3}
+      itemName="result"
+      stickyHeader={false}
+    />
+  );
 }
 
 function OsVersionsTable({ organizationIds, revision }: OsVersionsSectionProps) {
@@ -99,6 +107,8 @@ function OsVersionsTable({ organizationIds, revision }: OsVersionsSectionProps) 
     getRowId,
     enableSorting: false,
   });
+  useRevealPart(OS_VERSIONS_REVEAL, true);
+  if (useRevealHeld()) return <LoadingOsVersionsTable />;
 
   return (
     <>

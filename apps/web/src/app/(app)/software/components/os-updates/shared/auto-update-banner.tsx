@@ -5,6 +5,7 @@ import { getDeviceName } from '@flamingo-stack/openframe-frontend-core/component
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { autoUpdateBannerQuery as AutoUpdateBannerQueryType } from '@/__generated__/autoUpdateBannerQuery.graphql';
+import { useRevealHeld, useRevealPart, useRevealWait } from '@/app/components/shared/reveal-together';
 import { AutoUpdateBannerModals } from './auto-update-banner/auto-update-banner-modals';
 import { type AutoUpdateBannerSurface, autoUpdateNoticeContent } from './auto-update-banner/auto-update-notice-content';
 import { useAutoUpdateBannerModals } from './auto-update-banner/use-auto-update-banner-modals';
@@ -36,6 +37,9 @@ const autoUpdateBannerQuery = graphql`
   }
 `;
 
+/** The banner's part of a `RevealTogether` page. */
+const AUTO_UPDATE_REVEAL = 'auto-update';
+
 interface AutoUpdateBannerProps {
   surface: AutoUpdateBannerSurface;
   organizationIds: readonly string[];
@@ -49,9 +53,11 @@ interface AutoUpdateBannerProps {
 /**
  * How many of the tenant's Windows devices get updates on their own, and the way to the rest: View Devices (the ones
  * without a policy) and Turn On for All. Drawn only while there is something to say: nothing at all for a tenant
- * with no Windows device. Nothing in its place while it loads — the page below does not move for a notice that may not be there.
+ * with no Windows device. Nothing in its place while it loads; on a `RevealTogether` page it appears with the sections
+ * below in one step, so they do not move for it.
  */
 export function AutoUpdateBanner({ loading = false, ...props }: AutoUpdateBannerProps) {
+  useRevealWait(AUTO_UPDATE_REVEAL, true);
   return (
     <LoadingSuspense label="Loading auto-update" gated={loading}>
       <AutoUpdateBannerReader {...props} />
@@ -79,7 +85,9 @@ function AutoUpdateBannerQuery({
   const modals = useAutoUpdateBannerModals(onChanged);
   const named = data.osUpdatePolicyAssignableDevices.edges.map(edge => getDeviceName(edge.node) || edge.node.id);
   const content = autoUpdateNoticeContent(surface, data.osUpdatePolicyDeviceCounts, named);
-  const shown = content && !(content.dismissible && modals.dismissed) ? content : null;
+  useRevealPart(AUTO_UPDATE_REVEAL, true);
+  const held = useRevealHeld();
+  const shown = content && !held && !(content.dismissible && modals.dismissed) ? content : null;
 
   const actions: OsNoticeAction[] = [];
   if (shown?.view) actions.push({ label: 'View Devices', onClick: modals.openDevices });

@@ -5,6 +5,7 @@ import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/compone
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { osUpdatesListQuery as OsUpdatesListQueryType } from '@/__generated__/osUpdatesListQuery.graphql';
 import { useRetryKey } from '@/app/components/shared';
+import { useRevealHeld, useRevealPart, useRevealWait } from '@/app/components/shared/reveal-together';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
@@ -47,6 +48,9 @@ const osUpdatesListQuery = graphql`
   }
 `;
 
+/** The list's part of the page's `RevealTogether`: its rows show with the banner and the versions in one step. */
+const OS_UPDATES_REVEAL = 'os-updates';
+
 interface OsUpdatesListProps {
   /** The list frame's state: search, funnels, sort, pager. */
   list: SoftwareListFrameRenderProps;
@@ -56,6 +60,7 @@ interface OsUpdatesListProps {
 
 /** The OS updates list with its own boundaries: a stale cursor in the URL drops back to the first page. */
 export function OsUpdatesList(props: OsUpdatesListProps) {
+  useRevealWait(OS_UPDATES_REVEAL, true);
   return (
     <StaleCursorBoundary cursor={readCursor(props.list.pageVariables)} onStaleCursor={props.list.pager.dropCursor}>
       <OsUpdatesListLoading {...props} />
@@ -105,12 +110,14 @@ function OsUpdatesListQuery({ list, organizationIds }: OsUpdatesListProps) {
     refetch,
     isPending: list.isPending,
   });
+  useRevealPart(OS_UPDATES_REVEAL, true);
+  const held = useRevealHeld();
 
   return (
     <OsUpdatesTable
-      rows={rows}
-      totalCount={data.total.filteredCount}
-      filterOptions={toOsUpdatesFilterOptions(data.options)}
+      rows={held ? null : rows}
+      totalCount={held ? 0 : data.total.filteredCount}
+      filterOptions={held ? NO_OS_UPDATES_FILTER_OPTIONS : toOsUpdatesFilterOptions(data.options)}
       list={list}
       paged={paged}
     />

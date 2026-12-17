@@ -8,6 +8,7 @@ import {
 import { Button, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useReducer, useState } from 'react';
 import { OrganizationFilter } from '@/app/(app)/tickets/components/organization-filter';
+import { RevealTogether } from '@/app/components/shared/reveal-together';
 import { routes } from '@/lib/routes';
 import { SoftwareListFrame } from '../../shared/software-list-frame';
 import { SOFTWARE_SECTIONS } from '../../shared/software-sections';
@@ -45,53 +46,55 @@ export function OsUpdatesView({ loading = false }: { loading?: boolean }) {
       selector={<OrganizationFilter value={customers} onChange={setCustomers} className="min-w-[240px]" />}
       contentClassName="flex flex-col gap-[var(--spacing-system-l)]"
     >
-      <AutoUpdateBanner
-        surface="updates"
-        organizationIds={customers}
-        revision={revision}
-        onChanged={bump}
-        loading={loading}
-      />
-      <SoftwareListFrame
-        paging={{ pageSize: OS_UPDATES_PAGE_SIZE, list: 'osUpdates' }}
-        placeholder="Search for Updates"
-        sortableIds={OS_UPDATES_SORTABLE_IDS}
-        filterKeys={OS_UPDATES_FILTER_KEYS}
-        loading={loading}
-        toolbar={{
-          actions: (
-            <>
-              <Button
-                variant="outline"
-                disabled={loading}
-                onClick={() => setInstallMode('retry')}
-                leftIcon={<Refresh02HrIcon className="text-ods-text-secondary" />}
-              >
-                Retry All
-              </Button>
-              <Button
-                variant="outline"
-                disabled={loading}
-                onClick={() => setInstallMode('install')}
-                leftIcon={<Rocket01Icon className="text-ods-text-secondary" />}
-              >
-                Update All
-              </Button>
-            </>
-          ),
-        }}
-      >
-        {list => <OsUpdatesList list={list} organizationIds={customers} />}
-      </SoftwareListFrame>
-      <OsVersionsSection organizationIds={customers} revision={revision} loading={loading} />
-      <InstallUpdatesModal
-        mode={installMode ?? 'install'}
-        isOpen={installMode !== null}
-        onClose={() => setInstallMode(null)}
-        scope={{ organizationIds: customers }}
-        customersLabel={customersLabel(customers)}
-        onSent={bump}
-      />
+      <RevealTogether>
+        <AutoUpdateBanner
+          surface="updates"
+          organizationIds={customers}
+          revision={revision}
+          onChanged={bump}
+          loading={loading}
+        />
+        <SoftwareListFrame
+          paging={{ pageSize: OS_UPDATES_PAGE_SIZE, list: 'osUpdates' }}
+          placeholder="Search for Updates"
+          sortableIds={OS_UPDATES_SORTABLE_IDS}
+          filterKeys={OS_UPDATES_FILTER_KEYS}
+          loading={loading}
+          toolbar={{
+            actions: (
+              <>
+                <Button
+                  variant="outline"
+                  disabled={loading}
+                  onClick={() => setInstallMode('retry')}
+                  leftIcon={<Refresh02HrIcon className="text-ods-text-secondary" />}
+                >
+                  Retry All
+                </Button>
+                <Button
+                  variant="outline"
+                  disabled={loading}
+                  onClick={() => setInstallMode('install')}
+                  leftIcon={<Rocket01Icon className="text-ods-text-secondary" />}
+                >
+                  Update All
+                </Button>
+              </>
+            ),
+          }}
+        >
+          {list => <OsUpdatesList list={list} organizationIds={customers} />}
+        </SoftwareListFrame>
+        <OsVersionsSection organizationIds={customers} revision={revision} loading={loading} />
+        <InstallUpdatesModal
+          mode={installMode ?? 'install'}
+          isOpen={installMode !== null}
+          onClose={() => setInstallMode(null)}
+          scope={{ organizationIds: customers }}
+          customersLabel={customersLabel(customers)}
+          onSent={bump}
+        />
+      </RevealTogether>
     </PageLayout>
   );
 }
