@@ -1,6 +1,23 @@
 {
   "cases": [
     {
+      "name": "a shared memory notification opens the customer memory tab",
+      "envelope": {
+        "type": "MINGO_SHARED_MEMORY_RULE_CHANGED",
+        "attributes": {
+          "destination": "CUSTOMER_MEMORY",
+          "organizationId": "org-1"
+        }
+      },
+      "click": {
+        "type": "MINGO_SHARED_MEMORY_RULE_CHANGED",
+        "attributes": {
+          "destination": "CUSTOMER_MEMORY",
+          "organizationId": "org-1"
+        }
+      }
+    },
+    {
       "name": "a ticket opens its dialog",
       "envelope": {
         "id": "6729a1f0c3b4d5e6f7a8b901",
