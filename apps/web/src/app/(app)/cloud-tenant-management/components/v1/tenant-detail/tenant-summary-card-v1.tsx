@@ -1,11 +1,7 @@
 'use client';
 // Main's apps/web/src/app/(app)/cloud-tenant-management/components/tenant-detail/tenant-summary-card.tsx, rendered while tenant-management-v2 is off. Deleted with the flag.
 
-import {
-  accessStateTag,
-  formatLastRead,
-  lastReadAt,
-} from '@flamingo-stack/openframe-frontend-core/components/features';
+import { formatLastRead, lastReadAt } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { SquareAvatar, LoadingWhen, Tag, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { graphql, useFragment } from 'react-relay';
@@ -14,6 +10,7 @@ import type { tenantSummaryCardV1_identity$key } from '@/__generated__/tenantSum
 import { InfoCell } from '@/app/components/shared/info-cell';
 import { getFullImageUrl } from '@/lib/image-url';
 import { formatConnectedAt, providerPresentation } from '../../../utils/tenant-presentation';
+import { TenantAccessTag } from '../../tenant-detail/tenant-access-tag';
 
 // The two-row identity card of the details page (Figma 2097-140910 / 2097-119207) and its one-row cut
 // on Edit / Reconnect (2097-123264). Own row classes: the employee card's `content-md:contents` folds into one row.
@@ -154,7 +151,7 @@ export function TenantSummaryCardV1({ connection }: { connection: tenantSummaryC
           <InfoCell
             label={LABELS.status}
             // No label while the tenant loads: the tag draws its own skeleton in the cell's scope.
-            value={<Tag {...(data ? accessStateTag(data.access.state) : { label: null })} />}
+            value={data ? <TenantAccessTag state={data.access.state} /> : <Tag label={null} />}
           />
           <ConnectedCell connectedAt={connectedAt} />
           <InfoCell

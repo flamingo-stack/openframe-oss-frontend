@@ -59,11 +59,21 @@ export function isReadable(state: string | null | undefined): boolean {
 const ACCESS_STATE_HINT = {
   [DirectoryAccessState.DISCONNECTED]:
     "OpenFrame can't read this directory yet. Ask the customer's admin to open the consent link, then check again.",
+  [DirectoryAccessState.PENDING]:
+    'The admin approved access and Microsoft is still applying it. This usually takes a few minutes.',
   [DirectoryAccessState.NOT_AUTHORISED]:
     "The directory refused access. Ask the customer's admin to grant consent with the link, then check again.",
   [DirectoryAccessState.CONSENT_REVOKED]:
     "The customer's admin removed OpenFrame's access. Generate a new link and ask them to consent again.",
 } satisfies Record<Exclude<DirectoryAccessState, ReadableAccessState>, string>;
+
+/**
+ * Whether a "Check Connection" that answered with this state failed: the directory could not be read and someone has
+ * to act. A pending grant is not a failure: Microsoft finishes applying it by itself.
+ */
+export function isFailedCheck(state: string | null | undefined): boolean {
+  return !isReadable(state) && state !== DirectoryAccessState.PENDING;
+}
 
 /**
  * A person paused the sync of a directory OpenFrame can still read. A disconnected tenant is disabled as well, and what
@@ -112,6 +122,11 @@ export interface ConsentAttempt {
 }
 
 const NOT_CONNECTED_YET = "Tenant is still not connected. Data aren't available yet.";
+
+// The admin consented and the provider has not applied the grant yet: CONNECTED with nothing readable. Saying "not
+// connected" here contradicts the consent the page just recorded (CU-86akr2je2: a connected outcome clears that text).
+const PENDING_GRANT =
+  'Connected. Microsoft is still applying access, which usually takes a few minutes. Data appear here once it finishes.';
 
 type FailedConsentOutcome = Exclude<
   DirectoryConsentOutcome,
@@ -166,20 +181,23 @@ function partialMessage({
 /**
  * The alert under the details card: how the last consent attempt ended, from `lastConsentInfo`.
  * A clean CONNECTED says nothing, and neither does a readable tenant with no attempt on record; an
- * unreadable one keeps the generic sentence (no attempt recorded, or a grant revoked since).
+ * unreadable one keeps the generic sentence (no attempt recorded, or a grant revoked since), or says the grant is
+ * still being applied when the access state is PENDING.
  */
 export function consentAlert(
   attempt: ConsentAttempt | null | undefined,
-  { readable, domain }: { readable: boolean; domain: string | null | undefined },
+  { readable, pending = false, domain }: { readable: boolean; pending?: boolean; domain: string | null | undefined },
 ): ConsentAlert | null {
-  const notConnectedYet: ConsentAlert | null = readable ? null : { variant: 'warning', message: NOT_CONNECTED_YET };
+  const notConnectedYet: ConsentAlert | null = readable
+    ? null
+    : { variant: 'warning', message: pending ? PENDING_GRANT : NOT_CONNECTED_YET };
   if (!attempt) return notConnectedYet;
 
   if (attempt.outcome === DirectoryConsentOutcome.PARTIAL) {
     return { variant: 'warning', message: partialMessage(attempt) };
   }
   if (attempt.outcome === DirectoryConsentOutcome.CONNECTED) {
-    return attempt.hasIssues
+    return readable && attempt.hasIssues
       ? { variant: 'warning', message: 'Connected. Some permissions are not active yet.' }
       : notConnectedYet;
   }

@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  AlertTriangleIcon,
   BookBookmarkIcon,
   BrainIcon,
   ChatsIcon,
@@ -16,6 +17,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import type { TabItem } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { ComponentType } from 'react';
+import { CustomerIncidentSettingsTab } from '@/app/(app)/incidents/incident-settings/customer-incident-settings-tab';
 import { AssignedArticlesTab } from '@/app/(app)/knowledge-base/components/assigned-articles/assigned-articles-tab';
 import { customerArticlesTarget } from '@/app/(app)/knowledge-base/components/assigned-articles/assigned-articles-target';
 import type { CustomerDetailTab } from '@/lib/routes';
@@ -93,6 +95,10 @@ function ArticlesTab({ organizationId }: CustomerTabProps) {
   return <AssignedArticlesTab target={customerArticlesTarget(organizationId)} />;
 }
 
+function IncidentSettingsTab({ organizationId, organization }: CustomerTabProps) {
+  return <CustomerIncidentSettingsTab organizationId={organizationId} customerName={organization?.name || undefined} />;
+}
+
 // `satisfies` links these ids to the route registry's tab union — renaming a
 // tab in TAB_IDS.customerDetails without updating them fails tsc.
 export const CUSTOM_AI_ASSISTANT_TAB_ID = 'custom-ai-assistant' satisfies CustomerDetailTab;
@@ -143,6 +149,14 @@ const MEMORY_TAB: TabItem = {
   component: MemoryTab,
 };
 
+// With grouped incidents (`incident-groups`): per section, the tenant's Incident Settings or the customer's own.
+const INCIDENT_SETTINGS_TAB: TabItem = {
+  id: 'incident-settings' satisfies CustomerDetailTab,
+  label: 'Incident Settings',
+  icon: AlertTriangleIcon,
+  component: IncidentSettingsTab,
+};
+
 const ASSIGNED_ARTICLES_TAB: TabItem = {
   id: 'assigned-articles' satisfies CustomerDetailTab,
   label: 'Assigned Articles',
@@ -160,6 +174,7 @@ const ALL_CUSTOMER_TABS: TabItem[] = [
   CUSTOMER_GUARDRAILS_TAB,
   CUSTOMER_DEVICE_GUARDRAILS_TAB,
   MEMORY_TAB,
+  INCIDENT_SETTINGS_TAB,
   ASSIGNED_ARTICLES_TAB,
 ];
 
@@ -174,11 +189,13 @@ interface CustomerTabsVisibility {
   showDeviceGuardrails: boolean;
   /** Mingo Memory (saas-tenant, `ai-mingo-conversation-memory-management` on). */
   showMemory: boolean;
+  /** The customer's Incident Settings (`incident-groups` gate). */
+  showIncidentSettings: boolean;
 }
 
 /**
- * Tabs shown for a customer — Devices, Users and Groups when gated in, base tabs, the gated AI tabs, Memory, then
- * Assigned Articles.
+ * Tabs shown for a customer — Devices, Users and Groups when gated in, base tabs, the gated AI tabs, Memory, Incident
+ * Settings when gated in, then Assigned Articles.
  */
 export const getCustomerTabs = ({
   showDirectory,
@@ -186,6 +203,7 @@ export const getCustomerTabs = ({
   showGuardrails,
   showDeviceGuardrails,
   showMemory,
+  showIncidentSettings,
 }: CustomerTabsVisibility): TabItem[] => [
   DEVICES_TAB,
   ...(showDirectory ? [USERS_TAB, GROUPS_TAB] : []),
@@ -194,6 +212,7 @@ export const getCustomerTabs = ({
   ...(showGuardrails ? [CUSTOMER_GUARDRAILS_TAB] : []),
   ...(showDeviceGuardrails ? [CUSTOMER_DEVICE_GUARDRAILS_TAB] : []),
   ...(showMemory ? [MEMORY_TAB] : []),
+  ...(showIncidentSettings ? [INCIDENT_SETTINGS_TAB] : []),
   ASSIGNED_ARTICLES_TAB,
 ];
 

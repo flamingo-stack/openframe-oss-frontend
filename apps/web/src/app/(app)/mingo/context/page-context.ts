@@ -104,6 +104,7 @@ const NAMED_PAGES: Record<string, MessagePageRef> = {
   // No page kind of its own in the ai-agent's enum yet.
   [routes.notifications()]: { kind: 'OTHER', title: 'Notifications' },
   [routes.devices.remoteSessions]: { kind: 'OTHER', title: 'Remote Sessions' },
+  [routes.incidents.settings]: { kind: 'OTHER', title: 'Incident Settings' },
 };
 
 /** URL params that order or lay out a list rather than narrow it. */

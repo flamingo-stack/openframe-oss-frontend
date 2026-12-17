@@ -50,9 +50,14 @@ const MATCH_HINTS = {
   [MatchHint.DEVICE]: 'Same device',
 } satisfies Record<MatchHint, string>;
 
+/** Each reason two profiles may be one person, in words ("Same surname"); a hint this build does not know as its code. */
+export function matchReasonLabels(reasons: readonly string[]): string[] {
+  return reasons.map(reason => presentationFor(MATCH_HINTS, reason) ?? reason);
+}
+
 /** Why a candidate may be this person: "Same surname · Same phone number". Empty for a search result with no reason. */
 export function matchReasonsText(reasons: readonly string[]): string {
-  return reasons.map(reason => presentationFor(MATCH_HINTS, reason) ?? reason).join(' · ');
+  return matchReasonLabels(reasons).join(' · ');
 }
 
 const ORIGINS = {

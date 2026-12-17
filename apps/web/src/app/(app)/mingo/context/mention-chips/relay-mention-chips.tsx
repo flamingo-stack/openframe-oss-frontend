@@ -58,6 +58,7 @@ import { ensureGlobalIdForType, rawIdOfType } from '@/lib/relay-id';
 import { routes } from '@/lib/routes';
 import { CONTEXT_RELAY_TYPENAME } from '../context-types';
 import { recordChipKey } from './record-chip-failures';
+import { RecordChipRead } from './record-chip-read';
 import { RetryingRecordChip } from './retrying-record-chip';
 
 interface GraphqlMentionChipProps {
@@ -393,5 +394,10 @@ function GraphqlMentionReader(props: InnerProps) {
   // In a loading scope it draws the chip with no label and runs no read.
   if (useLoadingScope()) return <RecordChip type={OPENFRAME_RECORD_TYPE[props.kind]} id={props.id} label="" loading />;
   const Inner = innerFor(props.kind);
-  return <Inner {...props} />;
+  return (
+    <>
+      <Inner {...props} />
+      <RecordChipRead recordKey={recordChipKey(props.kind, props.id)} fetchKey={props.fetchKey} />
+    </>
+  );
 }
