@@ -21,6 +21,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
 import { useTenantManagementV2Gate } from '@/app/(app)/cloud-tenant-management/components/shared/use-tenant-management-gate';
 import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remote-access-approval-gate';
+import { useIncidentGroupsGate } from '@/app/(app)/incidents/hooks/use-incidents-gate';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
@@ -95,6 +96,8 @@ export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
   // the flag off, so drawing them while it reads would flash two tabs main never has.
   const directoryGate = useTenantManagementV2Gate();
   const showDirectory = isSaasTenant && directoryGate === 'on';
+  // Incident Settings come with grouped incidents: only on a definitive "on", as the directory tabs.
+  const showIncidentSettings = useIncidentGroupsGate() === 'on';
   const tabs = useMemo(
     () =>
       getCustomerTabs({
@@ -102,8 +105,9 @@ export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
         showCustomAiAssistant: isSaasTenant,
         showGuardrails: isSaasTenant,
         showDeviceGuardrails,
+        showIncidentSettings,
       }),
-    [showDirectory, isSaasTenant, showDeviceGuardrails],
+    [showDirectory, isSaasTenant, showDeviceGuardrails, showIncidentSettings],
   );
   const activeTab = (tabs.some(tab => tab.id === requestedTab) ? requestedTab : 'devices') as CustomerDetailTab;
 

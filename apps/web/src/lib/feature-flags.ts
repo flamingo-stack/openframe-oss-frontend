@@ -1,6 +1,7 @@
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 
 export const INCIDENT_INSURANCE_PDF_FLAG = 'incident-insurance-pdf';
+export const INCIDENT_GROUPS_FLAG = 'incident-groups';
 
 /**
  * Server-known flag names. Must be passed to `feFeatureFlags(names: ...)`;
@@ -58,6 +59,12 @@ export const FEATURE_FLAG_NAMES = [
   // tab. Both read saas-api endpoints that ship with saas-tenant #5037 (audit
   // action from oss-lib #3472); the backend reads the same key.
   INCIDENT_INSURANCE_PDF_FLAG,
+  // Grouped incidents (Mingo Live Analyzer): an incident is one problem at one customer (`InsightGroup`), its
+  // devices the findings folded into it. The list, the details page, the device page and Incident Settings read
+  // the group API (`insightGroups`, `insightGroup`, the group mutations, `incidentSettings`). Turn it on only where
+  // the backend groups findings (`openframe.insight.grouping.enabled`): elsewhere no group exists. Off = the
+  // per-finding screens as before, and no group operation is sent. A link to a finding opens its group while on.
+  INCIDENT_GROUPS_FLAG,
   'insight-check-settings',
   'windows-mdm-profiles',
   // Cloud Tenant Management (`/cloud-tenant-management/*`, the sidebar's

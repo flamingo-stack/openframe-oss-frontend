@@ -103,6 +103,7 @@ const NAMED_PAGES: Record<string, MessagePageRef> = {
   [routes.approvals]: { kind: 'NEEDS_APPROVAL', title: 'Needs approval' },
   [routes.notifications()]: { kind: 'OTHER', title: 'Notifications' },
   [routes.devices.remoteSessions]: { kind: 'OTHER', title: 'Remote Sessions' },
+  [routes.incidents.settings]: { kind: 'OTHER', title: 'Incident Settings' },
 };
 
 /** URL params that order or lay out a list rather than narrow it. */
