@@ -1,15 +1,25 @@
 /**
  * The profiles on a device's MDM tab: a failed profile's row menu sends it to the device again (Figma 6311:310751).
- * The tab is on the device already, so the menu has no Open Device, and a row with nothing to offer has no menu.
+ * The tab is on the device already, so the menu has no Open Device, and a row with nothing to offer has no menu. The
+ * built-in Disk encryption row opens the Disk encryption page, which is there only with Windows MDM on.
  */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { answerTableFlag, stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
+import type { FeatureFlagGate } from '@/lib/feature-flags';
 import type { Instant } from '@/lib/graphql-scalars';
+import { routes } from '@/lib/routes';
 import type { ProfileResultRow } from './profile-result-row';
 
-const { commit, toast } = vi.hoisted(() => ({ commit: vi.fn(async () => {}), toast: vi.fn() }));
+const { commit, toast, gate, opened } = vi.hoisted(() => ({
+  commit: vi.fn(async () => {}),
+  toast: vi.fn(),
+  gate: { current: 'on' as FeatureFlagGate },
+  opened: [] as string[],
+}));
+vi.mock('@/lib/open-in-new-tab', () => ({ openInNewTab: (href: string) => () => opened.push(href) }));
+vi.mock('@/app/(app)/devices/mdm/hooks/use-windows-mdm-gate', () => ({ useWindowsMdmGate: () => gate.current }));
 vi.mock('./use-profile-mutations', () => ({ useRetryProfile: () => ({ isPending: false, commit }) }));
 vi.mock('./use-profile-incidents', () => ({ useProfileIncidents: () => new Map() }));
 vi.mock('next/navigation', () => ({
@@ -62,6 +72,8 @@ beforeEach(() => {
   stubLayoutApis();
   answerTableFlag('off');
   commit.mockClear();
+  gate.current = 'on';
+  opened.length = 0;
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -85,4 +97,30 @@ it('offers Retry Profile on a failed profile only, and sends it to this device',
   await act(async () => buttons('Retry Profile')[0]?.click());
   expect(commit).toHaveBeenCalledWith('p-2', 'm-1');
   expect(toast).toHaveBeenCalledWith({ title: 'Profile retry requested', variant: 'success' });
+});
+
+/** Each row's ↗, clicked: its name and the address it opened. */
+function openLinks() {
+  return [...container.querySelectorAll<HTMLButtonElement>('button[aria-label^="Open "]')].map(button => {
+    act(() => button.click());
+    return [button.getAttribute('aria-label'), opened.at(-1)];
+  });
+}
+
+it('opens the built-in Disk encryption profile on its page, and every other profile on its own', () => {
+  act(() => root.render(<MachineProfileResults rows={rows} loading={false} refresh={null} />));
+  expect(openLinks()).toEqual([
+    ['Open Disk encryption in a new tab', routes.monitoring.diskEncryption],
+    ['Open Turn off Windows Spotlight in a new tab', routes.monitoring.profile('p-2')],
+    ['Open Block writing to USB drives in a new tab', routes.monitoring.profile('p-3')],
+  ]);
+});
+
+it('leaves the built-in row without a link while the Disk encryption page is off', () => {
+  gate.current = 'off';
+  act(() => root.render(<MachineProfileResults rows={rows} loading={false} refresh={null} />));
+  expect(openLinks().map(([label]) => label)).toEqual([
+    'Open Turn off Windows Spotlight in a new tab',
+    'Open Block writing to USB drives in a new tab',
+  ]);
 });
