@@ -1,9 +1,9 @@
 'use client';
 
 import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useCopyToClipboard } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { LoadingParagraph } from '@/app/components/shared/loading-paragraph';
-import { useCopyToClipboard } from '@/app/hooks/use-copy-to-clipboard';
 import {
   type DesktopAuthReturn,
   landingLocation,

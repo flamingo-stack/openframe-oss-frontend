@@ -1,8 +1,8 @@
 'use client';
 
 import { PathsDisplay, WarningBlock } from '@flamingo-stack/openframe-frontend-core/components/features';
+import { useCopyToClipboard } from '@flamingo-stack/openframe-frontend-core/hooks';
 import type { OSPlatformId } from '@flamingo-stack/openframe-frontend-core/utils';
-import { useCopyToClipboard } from '@/app/hooks/use-copy-to-clipboard';
 import { useClientDownload } from '../hooks/use-client-download';
 import { buildDoctorCommand } from '../utils/device-command-utils';
 
