@@ -57,6 +57,10 @@ vi.mock('./table-assignee-cell', () => ({
     <span data-unassigned={interactive ? 'pick' : 'label'}>Unassigned</span>
   ),
 }));
+// The rows' requesters (client identity) are their own read; the gate is off here, so nothing is asked for.
+vi.mock('../requester/use-ticket-requester', () => ({
+  useTicketRowRequesters: () => ({ requesters: new Map(), isLoading: false }),
+}));
 vi.mock('@/app/hooks/use-user-status-map', () => ({
   useUserStatusMap: () => ({ isUserDeleted: (id?: string | null) => id === 'user-gone' }),
 }));

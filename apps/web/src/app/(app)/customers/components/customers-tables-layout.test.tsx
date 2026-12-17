@@ -60,6 +60,10 @@ vi.mock('../../tickets/hooks/use-tickets-query', () => ({
   TICKETS_PAGE_SIZE: 20,
   useTicketsQuery: () => env.useTicketsQuery(),
 }));
+// The rows' requesters (client identity) are their own read; the gate is off here, so nothing is asked for.
+vi.mock('../../tickets/requester/use-ticket-requester', () => ({
+  useTicketRowRequesters: () => ({ requesters: new Map(), isLoading: false }),
+}));
 vi.mock('@/app/hooks/use-user-status-map', () => ({
   useUserStatusMap: () => ({ isUserDeleted: env.isUserDeleted }),
 }));

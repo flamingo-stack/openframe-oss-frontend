@@ -37,6 +37,7 @@ import { getFullImageUrl } from '@/lib/image-url';
 import { openInNewTab } from '@/lib/open-in-new-tab';
 import { routes } from '@/lib/routes';
 import { multiSelectFilterFn } from '@/lib/table-filters';
+import { useRequesterColumn, withRequesterColumn } from '../requester/use-requester-column';
 import type { Dialog } from '../types/dialog.types';
 import { getTicketDeviceName } from '../utils/ticket-device-name';
 import { formatTicketRowMeta } from '../utils/ticket-row-meta';
@@ -496,19 +497,33 @@ export function TicketTableBody(props: TicketTableBodyProps) {
   const rows = props.skeletonRows === undefined ? { pageSize: props.pageSize } : { skeletonRows: props.skeletonRows };
   const { isUserDeleted } = useUserStatusMap(tickets.map(ticket => ticket.assignedTo));
   const sortable = !!onSortChange;
+  // Client identity: the Requester column (null while the gate is off).
+  const requesterColumn = useRequesterColumn(tickets);
 
   const columns = useMemo<ColumnDef<Dialog>[]>(() => {
-    const base = getTicketTableColumns({
-      isArchived,
-      statusOptions,
-      assigneeOptions,
-      isUserDeleted,
-      sortable,
-      getUnreadCount,
-    });
+    const base = withRequesterColumn(
+      getTicketTableColumns({
+        isArchived,
+        statusOptions,
+        assigneeOptions,
+        isUserDeleted,
+        sortable,
+        getUnreadCount,
+      }),
+      requesterColumn,
+    );
     const openColumn = getTicketOpenColumn(getUnreadCount);
     return actionsColumn ? [...base, actionsColumn, openColumn] : [...base, openColumn];
-  }, [isArchived, actionsColumn, statusOptions, assigneeOptions, getUnreadCount, isUserDeleted, sortable]);
+  }, [
+    isArchived,
+    actionsColumn,
+    statusOptions,
+    assigneeOptions,
+    getUnreadCount,
+    isUserDeleted,
+    sortable,
+    requesterColumn,
+  ]);
 
   // While the first page is read the table holds one page of placeholder rows, drawn with the real cells.
   const loadingCount = props.skeletonRows ?? props.pageSize;

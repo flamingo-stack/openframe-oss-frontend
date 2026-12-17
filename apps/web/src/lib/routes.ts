@@ -88,7 +88,7 @@ export const TAB_IDS = {
   incidentDetails: ['overview', 'what-was-done'],
   /** A directory user's page (`/users/details`). */
   // `overview` and `accounts` only with `client-identity` on (a profile's page); the rest are a directory account's.
-  userDetails: ['details', 'devices', 'user-groups', 'licences', 'overview', 'accounts'],
+  userDetails: ['details', 'devices', 'user-groups', 'licences', 'overview', 'accounts', 'tickets'],
   /** An email-to-ticket mailbox's page (`/settings/email-to-ticket/details`): its held emails, its Block list. */
   mailboxDetails: ['held', 'block-list'],
 } as const;
@@ -136,6 +136,8 @@ export type MailboxDetailTab = (typeof TAB_IDS.mailboxDetails)[number];
  * `insightGroupId` is the stored id of that incident's group
  * (`CreateTicketInput.insightGroupId`): the form links the ticket to the group
  * and reads the group's devices itself, as a list of them does not fit a URL.
+ * `requesterId` is a profile id (`Profile.id`, client identity): the person the
+ * ticket is for (New ticket for this person); `requesterName` labels it.
  */
 export const TICKET_PREFILL_KEYS = [
   'title',
@@ -149,6 +151,8 @@ export const TICKET_PREFILL_KEYS = [
   'insightId',
   'insightTitle',
   'insightGroupId',
+  'requesterId',
+  'requesterName',
 ] as const;
 
 export type TicketPrefill = Partial<Record<(typeof TICKET_PREFILL_KEYS)[number], string>>;

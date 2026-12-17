@@ -49,8 +49,20 @@ describe('ticketService.fetchDialogs filter', () => {
     expect(sentFilter()).toEqual({ statusIds: ['st-1'], organizationIds: ['org-1'] });
   });
 
+  it("sends requesterIds as the person axis of TicketFilterInput (a user page's Tickets tab)", async () => {
+    await ticketService.fetchDialogs({ statusIds: ['st-1'], requesterIds: ['person-1'], limit: 20 });
+
+    expect(sentFilter()).toEqual({ statusIds: ['st-1'], requesterIds: ['person-1'] });
+  });
+
   it('leaves an empty axis out instead of sending an empty list', async () => {
-    await ticketService.fetchDialogs({ statusIds: ['st-1'], deviceIds: [], organizationIds: [], limit: 20 });
+    await ticketService.fetchDialogs({
+      statusIds: ['st-1'],
+      deviceIds: [],
+      organizationIds: [],
+      requesterIds: [],
+      limit: 20,
+    });
 
     expect(sentFilter()).toEqual({ statusIds: ['st-1'] });
   });

@@ -19,6 +19,7 @@ import { AssignmentsField } from '@/components/assignments';
 import { getFullImageUrl } from '@/lib/image-url';
 import { nativeFilePicker, type UploadSource } from '@/lib/native-files';
 import type { TicketPrefill } from '@/lib/routes';
+import { useClientIdentityGate } from '../../../cloud-tenant-management/components/shared/use-tenant-management-gate';
 import { CREATION_SOURCE } from '../../constants';
 import { useAssigneeOptions } from '../../hooks/use-assignee-options';
 import type { useTempAttachments } from '../../hooks/use-temp-attachments';
@@ -28,6 +29,13 @@ import {
   useDeviceOptions,
   useOrganizationOptions,
 } from '../../hooks/use-ticket-options';
+import {
+  customerOfPickedPerson,
+  requesterAfterCustomerChange,
+  requesterOfPrefill,
+} from '../../requester/requester-form';
+import { RequesterPicker } from '../../requester/requester-picker';
+import type { PersonOption } from '../../requester/use-person-options';
 import { useTicketStatusesQuery } from '../../statuses/hooks/use-ticket-statuses-query';
 import type { CreateTicketFormData } from '../../types/create-ticket.types';
 import type { Ticket } from '../../types/ticket.types';
@@ -78,7 +86,10 @@ export function TicketFormFields({
   ticket,
   prefill,
 }: TicketFormFieldsProps) {
-  const { control, setValue } = form;
+  const { control, setValue, clearErrors } = form;
+  // Client identity (17tkuw6e7w3): New ticket asks who raised it. Editing changes it on the ticket page instead.
+  const requesterOn = useClientIdentityGate() === 'on' && !isEditMode;
+  const [pickedRequester, setPickedRequester] = useState<PersonOption | null>(() => requesterOfPrefill(prefill));
 
   const [orgSearch, setOrgSearch] = useState('');
   const [deviceSearch, setDeviceSearch] = useState('');
@@ -255,6 +266,12 @@ export function TicketFormFields({
                   setValue('deviceId', null);
                   setPickedDevice(null);
                   setDeviceSearch('');
+                  // The requester stays only while they are at the new customer.
+                  const keptRequester = requesterAfterCustomerChange(pickedRequester, val);
+                  if (keptRequester !== pickedRequester) {
+                    setPickedRequester(keptRequester);
+                    setValue('requesterId', keptRequester?.value ?? null);
+                  }
                 }}
                 onInputChange={setOrgSearch}
                 placeholder="Select Customer"
@@ -353,6 +370,40 @@ export function TicketFormFields({
           }}
         />
       </div>
+
+      {requesterOn && (
+        <div className="grid grid-cols-1 gap-6 content-lg:grid-cols-2">
+          <Controller
+            name="requesterId"
+            control={control}
+            render={({ fieldState }) => (
+              <div className="flex flex-col gap-[var(--spacing-system-xsf)]">
+                <RequesterPicker
+                  organizationId={selectedOrgId ?? null}
+                  value={pickedRequester}
+                  onChange={person => {
+                    setPickedRequester(person);
+                    setValue('requesterId', person?.value ?? null);
+                    clearErrors('requesterId');
+                    // A ticket with no customer yet takes the person's, when they are at exactly one.
+                    const customer = customerOfPickedPerson(person, selectedOrgId);
+                    if (customer) {
+                      setPickedOrg({ value: customer.organizationId, label: customer.name });
+                      setValue('organizationId', customer.organizationId);
+                      setValue('deviceId', null);
+                      setPickedDevice(null);
+                    }
+                  }}
+                  error={fieldState.error?.message}
+                />
+                <p className="text-ods-text-secondary text-h6">
+                  Anyone in the Users list of the ticket&apos;s customer.
+                </p>
+              </div>
+            )}
+          />
+        </div>
+      )}
 
       {/* Tags */}
       <Controller

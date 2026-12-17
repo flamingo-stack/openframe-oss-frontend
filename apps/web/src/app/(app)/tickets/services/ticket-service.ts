@@ -259,6 +259,9 @@ function ticketListFilter(params: Omit<FetchTicketsParams, 'cursor' | 'limit'>):
   if (params.deviceIds?.length) {
     filter.deviceIds = params.deviceIds;
   }
+  if (params.requesterIds?.length) {
+    filter.requesterIds = params.requesterIds;
+  }
   if (params.assigneeIds?.length) {
     filter.assigneeIds = params.assigneeIds;
   }

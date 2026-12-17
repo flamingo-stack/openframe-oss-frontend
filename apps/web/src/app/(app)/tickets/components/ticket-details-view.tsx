@@ -58,6 +58,7 @@ import { formatDateTime } from '@/lib/format-date';
 import { getFullImageUrl } from '@/lib/image-url';
 import { routes } from '@/lib/routes';
 import { useAuthStore } from '@/stores';
+import { useClientIdentityGate } from '../../cloud-tenant-management/components/shared/use-tenant-management-gate';
 import { useDeviceActionsMenu } from '../../devices/hooks/use-device-actions-menu';
 import { useDeviceDetails } from '../../devices/hooks/use-device-details';
 import { WATCH_LIVE_ITEM_ID } from '../../devices/utils/device-menu-items';
@@ -73,6 +74,7 @@ import { useTicketClientChat } from '../hooks/use-ticket-client-chat';
 import { useTicketDetail } from '../hooks/use-ticket-detail';
 import { useAddTicketNote, useDeleteTicketNote, useUpdateTicketNote } from '../hooks/use-ticket-notes';
 import { useTransitionTicket } from '../hooks/use-transition-ticket';
+import { TicketRequesterSection } from '../requester/ticket-requester-section';
 import { useTicketStatusesQuery } from '../statuses/hooks/use-ticket-statuses-query';
 import type { ClientDialogOwner, DialogOwner } from '../types/dialog.types';
 import { hasActiveAiDialog } from '../utils/ai-dialog';
@@ -297,6 +299,8 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
 
   const clientDisplayName = ticketDeviceName || undefined;
   const { requesterName } = emailSide;
+  // Client identity (17tkuw6e7w3): the ticket's Requester section. Off, the page is as it was.
+  const requesterSectionOn = useClientIdentityGate() === 'on';
 
   const { config: orgAiConfig } = useOrganizationClientAiConfig(dialog?.organizationId ?? '', {
     enabled: !!dialog?.organizationId,
@@ -847,6 +851,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
   const sidebarContent = (
     <>
       <InfoSection title="Ticket Details" rows={infoRows} />
+      <TicketRequesterSection ticketId={dialog?.id ?? ticketId} enabled={requesterSectionOn} />
       <TicketAttachmentsSection ticketId={dialog?.id ?? ticketId} attachments={dialog?.attachments ?? []} />
       <TicketTagsSection ticketId={dialog?.id ?? ticketId} tags={dialog?.tags ?? []} />
       <NotesSection

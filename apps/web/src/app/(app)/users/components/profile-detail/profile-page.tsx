@@ -5,6 +5,7 @@ import {
   FileContentIcon,
   Link01Icon,
   MonitorIcon,
+  TagIcon,
   UserIcon,
   UsersGroupIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
@@ -23,6 +24,7 @@ import { UserLicencesTab } from '../user-detail/user-licences-tab';
 import { AccountPicker } from './profile-account-picker';
 import { ProfileAccountsTab } from './profile-accounts-tab';
 import { ProfileOverviewTab } from './profile-overview-tab';
+import { ProfileTicketsTab } from './profile-tickets-tab';
 import { ProfileTitle } from './profile-title';
 
 const profilePageFragment = graphql`
@@ -36,6 +38,7 @@ const profilePageFragment = graphql`
     ...profileTitle_profile
     ...profileOverviewTab_profile
     ...profileAccountsTab_profile
+    ...profileTicketsTab_profile
   }
 `;
 
@@ -53,6 +56,9 @@ const PROFILE_TABS: TabItem[] = [
   { id: 'accounts' satisfies UserDetailTab, label: 'Accounts', icon: Link01Icon },
 ];
 
+/** The tickets this person raised (17tkuw6e7w3, prototype tab 2): last, after the account's tabs. */
+const TICKETS_TAB: TabItem = { id: 'tickets' satisfies UserDetailTab, label: 'Tickets', icon: TagIcon };
+
 const ACCOUNT_TABS: TabItem[] = [
   { id: 'details' satisfies UserDetailTab, label: 'Details', icon: FileContentIcon, component: DetailsTabBody },
   { id: 'devices' satisfies UserDetailTab, label: 'Devices', icon: MonitorIcon, component: UserDevicesTab },
@@ -63,6 +69,7 @@ const ACCOUNT_TABS: TabItem[] = [
 const TAB_ERRORS: Partial<Record<UserDetailTab, string>> = {
   overview: "Couldn't load this user's overview.",
   accounts: "Couldn't load this user's accounts.",
+  tickets: "Couldn't load this user's tickets.",
   details: "Couldn't load this account's details.",
   devices: "Couldn't load this account's devices.",
   'user-groups': "Couldn't load this account's groups.",
@@ -75,10 +82,11 @@ export function ProfilePage({ profile: profileKey }: { profile: profilePage_prof
   const { params, setParam } = useApiParams({ account: { type: 'string', default: '' } });
   const accounts = profile.directoryAccounts;
   const selected = accounts.find(account => account.id === params.account) ?? accounts[0] ?? null;
-  const tabs = selected ? [...PROFILE_TABS, ...ACCOUNT_TABS] : PROFILE_TABS;
+  const tabs = [...PROFILE_TABS, ...(selected ? ACCOUNT_TABS : []), TICKETS_TAB];
 
   const body = (tabId: string): ReactNode => {
     if (tabId === 'accounts') return <ProfileAccountsTab profile={profile} />;
+    if (tabId === 'tickets') return <ProfileTicketsTab profile={profile} />;
     const accountTab = selected && ACCOUNT_TABS.find(tab => tab.id === tabId);
     if (!accountTab || !selected) return <ProfileOverviewTab profile={profile} />;
     const TabBody = accountTab.component as ComponentType<{ id: string }>;

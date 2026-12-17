@@ -30,6 +30,9 @@ const TICKET_COLUMNS = {
   source: { id: 'source', header: 'SOURCE', width: '', hideAt: 'md' },
   assignee: { id: 'assignee', header: 'ASSIGNEE', width: '', hideAt: 'lg' },
   status: { id: 'status', header: 'STATUS', width: '' },
+  // Client identity (17tkuw6e7w3): the requester and how we know. Only a table whose gate is on adds the column
+  // (`useRequesterColumn`); the layouts below leave it out.
+  requester: { id: 'requester', header: 'REQUESTER', width: '', hideAt: 'lg' },
   open: { id: 'open', width: 'w-12 shrink-0 flex-none', hideAt: 'md', align: 'right' },
 } satisfies Record<string, TableSkeletonColumn>;
 

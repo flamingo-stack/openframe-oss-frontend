@@ -23,6 +23,7 @@ import {
 import { DEVICE_TICKET_COLUMNS } from '../../../tickets/components/ticket-table-layout';
 import { TICKETS_PAGE_SIZE, useTicketsQuery } from '../../../tickets/hooks/use-tickets-query';
 import { useTicketsTabParams } from '../../../tickets/hooks/use-tickets-tab-params';
+import { useRequesterColumn, withRequesterColumn } from '../../../tickets/requester/use-requester-column';
 import type { Dialog } from '../../../tickets/types/dialog.types';
 import type { Device } from '../../types/device.types';
 import { TabEmptyState } from './tab-empty-state';
@@ -80,6 +81,8 @@ export function TicketsTab({ device, tableLayout = 'cards' }: TicketsTabProps) {
   // layout.
   const { isUserDeleted } = useUserStatusMap(tickets.map(ticket => ticket.assignedTo));
 
+  // Client identity: the Requester column (null while the gate is off).
+  const requesterColumn = useRequesterColumn(tickets);
   const columns = useMemo<ColumnDef<Dialog>[]>(() => {
     const widthById = new Map(DEVICE_TICKET_COLUMNS.map(column => [column.id, column.width]));
     const base = getTicketTableColumns({ isArchived: false, isUserDeleted })
@@ -101,8 +104,8 @@ export function TicketsTab({ device, tableLayout = 'cards' }: TicketsTabProps) {
         }
         return width ? { ...column, meta: { ...column.meta, width } } : column;
       });
-    return [...base, getTicketOpenColumn()];
-  }, [isUserDeleted]);
+    return [...withRequesterColumn(base, requesterColumn), getTicketOpenColumn()];
+  }, [isUserDeleted, requesterColumn]);
 
   const loading = scoped || isLoading;
   // While the device or the first page is read the table holds one page of placeholder rows, drawn with the real

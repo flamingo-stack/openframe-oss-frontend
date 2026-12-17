@@ -17,6 +17,7 @@ import { queryState } from '@/lib/query-state';
 import { routes, type TicketPrefill } from '@/lib/routes';
 import { API_ENDPOINTS, CREATION_SOURCE, MAX_TICKET_DEVICES } from '../constants';
 import { GET_TICKET_QUERY } from '../queries/ticket-queries';
+import { RequesterRefusedError } from '../requester/use-ticket-requester';
 import { useTicketStatusesQuery } from '../statuses/hooks/use-ticket-statuses-query';
 import { type CreateTicketFormData, createTicketSchema, editTicketSchema } from '../types/create-ticket.types';
 import type { Ticket } from '../types/ticket.types';
@@ -99,6 +100,29 @@ function splitIncidentGroup(assignments: FormAssignments, groupId: string | unde
   };
 }
 
+/** A new ticket's starting values: empty, or what the page it was opened from prefilled. */
+function formDefaults(prefill: TicketPrefill | undefined): CreateTicketFormData {
+  return {
+    title: prefill?.title ?? '',
+    statusId: undefined,
+    organizationId: prefill?.organizationId,
+    deviceId: prefill?.deviceId,
+    userId: undefined,
+    assignedTo: prefill?.assigneeId,
+    requesterId: prefill?.requesterId,
+    type: 'text',
+    tagIds: [],
+    description: prefill?.description ?? '',
+    assignKnowledgeBase: false,
+    // Filed from an incident: the link is an assignment row on the form (read-only)
+    // and goes out as `CreateTicketInput.insightId` — the server owns the
+    // incident → ticket assignment, so it is not written through `assignItem`.
+    assignments: prefill?.insightId
+      ? { INSIGHT: [{ id: prefill.insightId, label: prefill.insightTitle || prefill.insightId }] }
+      : {},
+  };
+}
+
 export function useCreateTicketForm({ ticketId, prefill }: UseCreateTicketFormOptions = {}) {
   const isEditMode = !!ticketId;
   const router = useRouter();
@@ -136,24 +160,7 @@ export function useCreateTicketForm({ ticketId, prefill }: UseCreateTicketFormOp
 
   const form = useForm<CreateTicketFormData>({
     resolver: zodResolver(isEditMode ? editTicketSchema : createTicketSchema),
-    defaultValues: {
-      title: prefill?.title ?? '',
-      statusId: undefined,
-      organizationId: prefill?.organizationId,
-      deviceId: prefill?.deviceId,
-      userId: undefined,
-      assignedTo: prefill?.assigneeId,
-      type: 'text',
-      tagIds: [],
-      description: prefill?.description ?? '',
-      assignKnowledgeBase: false,
-      // Filed from an incident: the link is an assignment row on the form (read-only)
-      // and goes out as `CreateTicketInput.insightId` — the server owns the
-      // incident → ticket assignment, so it is not written through `assignItem`.
-      assignments: prefill?.insightId
-        ? { INSIGHT: [{ id: prefill.insightId, label: prefill.insightTitle || prefill.insightId }] }
-        : {},
-    },
+    defaultValues: formDefaults(prefill),
   });
 
   const assignedItems = useAssignedItems({
@@ -269,6 +276,7 @@ export function useCreateTicketForm({ ticketId, prefill }: UseCreateTicketFormOp
           assigneeId: data.assignedTo || undefined,
           insightId: nextAssignments.INSIGHT?.[0]?.id,
           ...incidentGroupInput,
+          requesterId: data.requesterId || undefined,
           tagIds: tagIds.length ? tagIds : undefined,
           tempAttachmentIds: tempAttachmentIds.length ? tempAttachmentIds : undefined,
         });
@@ -284,8 +292,9 @@ export function useCreateTicketForm({ ticketId, prefill }: UseCreateTicketFormOp
 
         router.replace(created ? routes.tickets.dialog(created.ticketId) : routes.tickets.list);
       }
-    } catch {
-      // Reported by the mutation that threw; see above.
+    } catch (error) {
+      // Reported by the mutation that threw; see above. A requester refusal (A8) is also said at its field.
+      if (error instanceof RequesterRefusedError) form.setError('requesterId', { message: error.message });
     }
   }, onInvalid);
 

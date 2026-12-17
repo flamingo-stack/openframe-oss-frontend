@@ -102,6 +102,7 @@ const USER_TAB_ERRORS: Record<UserDetailTab, string> = {
   licences: "Couldn't load this user's licences.",
   overview: "Couldn't load this user's overview.",
   accounts: "Couldn't load this user's accounts.",
+  tickets: "Couldn't load this user's tickets.",
 };
 
 const userTabError = (tabId: string) => USER_TAB_ERRORS[tabId as UserDetailTab] ?? USER_TAB_ERRORS.details;

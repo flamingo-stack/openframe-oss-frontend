@@ -25,6 +25,7 @@ import {
 } from '../../../tickets/components/ticket-table-columns';
 import { TICKETS_PAGE_SIZE, useTicketsQuery } from '../../../tickets/hooks/use-tickets-query';
 import { useTicketsTabParams } from '../../../tickets/hooks/use-tickets-tab-params';
+import { useRequesterColumn, withRequesterColumn } from '../../../tickets/requester/use-requester-column';
 import type { Dialog } from '../../../tickets/types/dialog.types';
 import { CustomerTabHeader } from './customer-tab-header';
 
@@ -67,9 +68,14 @@ export function CustomerTicketsTab({ organizationId }: CustomerTicketsTabProps) 
   const { isUserDeleted } = useUserStatusMap(tickets.map(ticket => ticket.assignedTo));
   // The shared ticket columns and the trailing open-in-new-tab action: both state their own grid form (widths, one-line
   // cells, the action column), so the tab takes them as they are.
+  // Client identity: the Requester column (null while the gate is off).
+  const requesterColumn = useRequesterColumn(tickets);
   const columns = useMemo<ColumnDef<Dialog>[]>(
-    () => [...getTicketTableColumns({ isArchived: false, isUserDeleted }), getTicketOpenColumn()],
-    [isUserDeleted],
+    () => [
+      ...withRequesterColumn(getTicketTableColumns({ isArchived: false, isUserDeleted }), requesterColumn),
+      getTicketOpenColumn(),
+    ],
+    [isUserDeleted, requesterColumn],
   );
 
   const loading = scoped || isLoading;

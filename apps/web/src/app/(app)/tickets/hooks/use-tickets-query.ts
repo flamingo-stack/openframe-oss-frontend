@@ -42,6 +42,7 @@ export function useTicketsQuery({
   statusFilters,
   organizationIds,
   deviceIds,
+  requesterIds,
   assigneeIds,
   tagIds,
   unreadOnly,
@@ -79,6 +80,7 @@ export function useTicketsQuery({
     statusIds,
     organizationIds,
     deviceIds,
+    requesterIds,
     assigneeIds,
     tagIds,
     unreadOnly,
@@ -90,7 +92,7 @@ export function useTicketsQuery({
     queryKey,
     // The list's place (open or archived, one device's, one customer's): a filter, search or page move inside it keeps
     // the rows on screen, dimmed, until the answer lands.
-    scope: { archived: !!archived, deviceIds, organizationIds },
+    scope: { archived: !!archived, deviceIds, organizationIds, requesterIds },
     pager,
     prefix,
     enabled: enabled && !waitingForStatusIds,
@@ -101,6 +103,7 @@ export function useTicketsQuery({
           search: search || undefined,
           organizationIds: organizationIds?.length ? organizationIds : undefined,
           deviceIds: deviceIds?.length ? deviceIds : undefined,
+          requesterIds: requesterIds?.length ? requesterIds : undefined,
           assigneeIds: assigneeIds?.length ? assigneeIds : undefined,
           tagIds: tagIds?.length ? tagIds : undefined,
           unreadOnly: unreadOnly || undefined,

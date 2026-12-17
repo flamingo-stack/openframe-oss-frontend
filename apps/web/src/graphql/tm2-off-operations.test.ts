@@ -116,6 +116,7 @@ const IDENTITY_OPERATIONS = [
   'profileJoinNoteQuery',
   'useAddContactFormMutation',
   'useJoinProfilesMutation',
+  'usePersonOptionsQuery',
   'useProfileEditFormMutation',
   'useProfileFiltersQuery',
   'useRemoveContactMutation',
