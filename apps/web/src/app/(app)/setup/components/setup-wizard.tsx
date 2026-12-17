@@ -1,6 +1,6 @@
 'use client';
 
-import { InteractiveSkeleton, LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
+import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
@@ -8,7 +8,6 @@ import { ensureGettingStartedView } from '@/app/(app)/mingo/tour/getting-started
 import { useTenantOnboardingAutoDetect } from '@/app/(app)/onboarding/hooks/use-tenant-onboarding-auto-detect';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
 import { noop } from '@/app/components/shared/no-next-page';
-import { useIsDesktopShell } from '@/app/hooks/use-is-desktop-shell';
 import { TenantOnboardingStep } from '@/generated/schema-enums';
 import { useOnboardingMutations } from '@/graphql/onboarding/use-onboarding-mutations';
 import { isSaasTenantMode } from '@/lib/app-mode';
@@ -24,7 +23,6 @@ import { OrganizationStep } from '../steps/organization-step';
 import { ReadyStep } from '../steps/ready-step';
 import { WelcomeStep } from '../steps/welcome-step';
 import { SetupFrame } from './setup-frame';
-import { SetupHeadingSkeleton } from './setup-heading';
 
 /**
  * How long "Start with Mingo" waits for the backend to mark the setup complete
@@ -45,7 +43,7 @@ function SetupLoadingFrame() {
   if (!tenant) {
     return (
       <SetupFrame step="welcome">
-        <SetupScreenSkeleton />
+        <WelcomeStep onContinue={noop} loading />
       </SetupFrame>
     );
   }
@@ -57,28 +55,6 @@ function SetupLoadingFrame() {
     <SetupFrame step="welcome">
       <WelcomeStep onContinue={noop} />
     </SetupFrame>
-  );
-}
-
-/**
- * The screen before the progress answers, when the wizard does not know yet which screen it opens on: the heading's
- * boxes and the welcome screen's buttons (the screen a session sent here opens on), in their places, so the screen
- * that follows does not move the frame.
- */
-function SetupScreenSkeleton() {
-  const desktopShell = useIsDesktopShell();
-  return (
-    <>
-      <SetupHeadingSkeleton />
-      {desktopShell ? (
-        <InteractiveSkeleton.Button className="w-full sm:w-auto sm:min-w-[204px]" />
-      ) : (
-        <div className="flex w-full max-w-[600px] flex-col gap-[var(--spacing-system-lf)] md:flex-row">
-          <InteractiveSkeleton.Button className="w-full md:flex-1" />
-          <InteractiveSkeleton.Button className="w-full md:flex-1" />
-        </div>
-      )}
-    </>
   );
 }
 
