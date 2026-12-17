@@ -93,6 +93,34 @@ it('names what a memory read found: the topic, its notes and rules, and each fac
   expect(text).toContain('Northwind');
 });
 
+it('renders facts nested inside the read tool response, including pagination', () => {
+  const call = {
+    toolName: 'readConversationMemoryFacts',
+    success: true,
+    result: JSON.stringify({
+      matches: [
+        {
+          title: 'Cedar Finch',
+          facts: [{ factId: 'f-1', kind: 'NOTE', text: 'Cutover is Wednesday at 18:25 UTC.' }],
+          hasMoreFacts: true,
+          recallSummary: { noteCount: 1, ruleCount: 0 },
+        },
+      ],
+      hasMore: false,
+    }),
+  };
+  expect(summary?.(call)).toBe('Found in memory · Cedar Finch · 1 note, 0 rules');
+  const body = renderDetails(details?.(call));
+  expect(body).toContain('Cutover is Wednesday at 18:25 UTC.');
+  expect(body).toContain('Mingo can read more on request');
+  expect(body).not.toContain('Nothing on this topic');
+});
+
+it('reports an empty result from a read with no matching topics', () => {
+  const call = { toolName: 'readConversationMemoryFacts', success: true, result: '{"matches":[]}' };
+  expect(renderDetails(details?.(call))).toContain('Nothing on this topic');
+});
+
 it('says what a memory search looked for and how many topics it found', () => {
   expect(
     summary?.({

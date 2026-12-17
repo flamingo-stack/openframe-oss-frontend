@@ -50,6 +50,11 @@ function resultObject(result: string | undefined): Record<string, unknown> | nul
   }
 }
 
+function readMemoryTopic(result: string | undefined): Record<string, unknown> | null {
+  const response = resultObject(result);
+  return Array.isArray(response?.matches) ? (response.matches.find(isRecord) ?? null) : response;
+}
+
 function plural(n: number, one: string, many = `${one}s`): string {
   return `${formatCount(n)} ${n === 1 ? one : many}`;
 }
@@ -222,7 +227,7 @@ function FoundFactRow({ fact }: { fact: FoundFact }) {
 /** The facts Mingo read from memory: the "Found in memory" card. */
 function FoundInMemoryDetails({ call }: { call: ChatToolCallView }) {
   if (call.success === false) return call.result ? <DetailRow label="Not read">{call.result}</DetailRow> : null;
-  const result = resultObject(call.result);
+  const result = readMemoryTopic(call.result);
   const facts = foundFactsOf(result);
   if (facts.length === 0) return <DetailRow label="Found in memory">Nothing on this topic</DetailRow>;
   return (
@@ -272,7 +277,7 @@ function summaryOf(call: ChatToolCallView): string | undefined {
       return proposed > 0 ? `Forget ${plural(proposed, 'saved fact')}` : undefined;
     }
     case READ_MEMORY_FACTS_TOOL: {
-      const result = resultObject(call.result);
+      const result = readMemoryTopic(call.result);
       const title = text(result?.title);
       const counts = recallCounts(result);
       if (!title && !counts) return undefined;
