@@ -2,6 +2,7 @@
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import {
+  LoadingWhen,
   Tabs,
   TabsContent,
   TabsList,
@@ -11,6 +12,7 @@ import {
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { AuditLogList } from '@/app/(app)/logs-page/audit/components/audit-log-list';
 import { incidentAuditPlace } from '@/app/(app)/logs-page/audit/lib/audit-place';
+import { noop } from '@/app/components/shared/no-next-page';
 import { useAuditLogGate } from '@/app/hooks/use-audit-log-gate';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { INCIDENT_INSURANCE_PDF_FLAG } from '@/lib/feature-flags';
@@ -118,13 +120,14 @@ function IncidentGroupTabsView({ group, activityRefresh, onResolveDevice }: Inci
         )}
       </TabsList>
       <TabsContent value={AFFECTED} className="mt-0">
-        {group && onResolveDevice && (
+        {/* Without the incident the table draws its loading form: nothing is read with the empty id. */}
+        <LoadingWhen loading={!group}>
           <IncidentGroupAffected
-            insightGroupId={group.insightGroupId}
-            open={group.open}
-            onResolveDevice={onResolveDevice}
+            insightGroupId={group?.insightGroupId ?? ''}
+            open={group?.open ?? false}
+            onResolveDevice={onResolveDevice ?? noop}
           />
-        )}
+        </LoadingWhen>
       </TabsContent>
       {group && timelineGate === 'on' && (
         <TabsContent value={TIMELINE} className="mt-0">
