@@ -11,7 +11,8 @@ export const OS_UPDATES_COLUMNS = {
   severity: { id: 'severities', header: 'Severity', width: 'w-[136px]' },
   // AGE: since Microsoft released it. Sorts by the release date (`publishedAt`).
   age: { id: 'publishedAt', header: 'Age', width: 'w-[96px]', hideAt: 'md', sortable: true },
-  installed: { id: 'installed', header: 'Installed', width: 'w-[160px]' },
+  // Shed below a tablet's width with KB, Type and Age: a narrow column keeps the update's name and its severity.
+  installed: { id: 'installed', header: 'Installed', width: 'w-[160px]', hideAt: 'md' },
   open: { id: 'open', width: 'w-12 shrink-0 flex-none', align: 'right' },
 } satisfies Record<string, TableSkeletonColumn>;
 

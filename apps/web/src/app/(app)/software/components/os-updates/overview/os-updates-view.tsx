@@ -5,9 +5,10 @@ import {
   Rocket01Icon,
   Settings02Icon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { Button, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useReducer, useState } from 'react';
 import { OrganizationFilter } from '@/app/(app)/tickets/components/organization-filter';
+import { ResponsiveActionButton } from '@/app/components/shared/responsive-action-button';
 import { RevealTogether } from '@/app/components/shared/reveal-together';
 import { routes } from '@/lib/routes';
 import { SoftwareListFrame } from '../../shared/software-list-frame';
@@ -64,24 +65,21 @@ export function OsUpdatesView({ loading = false }: { loading?: boolean }) {
           filterKeys={OS_UPDATES_FILTER_KEYS}
           loading={loading}
           toolbar={{
+            filterModal: true,
             actions: (
               <>
-                <Button
-                  variant="outline"
+                <ResponsiveActionButton
+                  label="Retry All"
                   disabled={loading}
                   onClick={() => setInstallMode('retry')}
-                  leftIcon={<Refresh02HrIcon className="text-ods-text-secondary" />}
-                >
-                  Retry All
-                </Button>
-                <Button
-                  variant="outline"
+                  icon={<Refresh02HrIcon className="text-ods-text-secondary" />}
+                />
+                <ResponsiveActionButton
+                  label="Update All"
                   disabled={loading}
                   onClick={() => setInstallMode('install')}
-                  leftIcon={<Rocket01Icon className="text-ods-text-secondary" />}
-                >
-                  Update All
-                </Button>
+                  icon={<Rocket01Icon className="text-ods-text-secondary" />}
+                />
               </>
             ),
           }}

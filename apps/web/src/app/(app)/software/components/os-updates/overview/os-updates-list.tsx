@@ -10,6 +10,7 @@ import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-c
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import type { SoftwareListFrameRenderProps } from '../../shared/software-list-frame';
+import { OsUpdatesFilterModal } from './os-updates-filter-modal';
 import { NO_OS_UPDATES_FILTER_OPTIONS, toOsUpdatesFilterOptions } from './os-updates-filter-options';
 import { osUpdatesListVariables } from './os-updates-list-variables';
 import { OsUpdatesTable } from './os-updates-table';
@@ -113,13 +114,18 @@ function OsUpdatesListQuery({ list, organizationIds }: OsUpdatesListProps) {
   useRevealPart(OS_UPDATES_REVEAL, true);
   const held = useRevealHeld();
 
+  const filterOptions = held ? NO_OS_UPDATES_FILTER_OPTIONS : toOsUpdatesFilterOptions(data.options);
+
   return (
-    <OsUpdatesTable
-      rows={held ? null : rows}
-      totalCount={held ? 0 : data.total.filteredCount}
-      filterOptions={held ? NO_OS_UPDATES_FILTER_OPTIONS : toOsUpdatesFilterOptions(data.options)}
-      list={list}
-      paged={paged}
-    />
+    <>
+      <OsUpdatesTable
+        rows={held ? null : rows}
+        totalCount={held ? 0 : data.total.filteredCount}
+        filterOptions={filterOptions}
+        list={list}
+        paged={paged}
+      />
+      <OsUpdatesFilterModal options={filterOptions} list={list} />
+    </>
   );
 }
