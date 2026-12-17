@@ -6,6 +6,8 @@ import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/compone
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { editOsPolicyViewQuery as EditOsPolicyViewQueryType } from '@/__generated__/editOsPolicyViewQuery.graphql';
 import { useRetryKey } from '@/app/components/shared';
+import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
+import { routes } from '@/lib/routes';
 import { OsPolicyForm } from './os-policy-form';
 import { NEW_POLICY_VALUES } from './os-policy-schema';
 import { readStoredPolicy, toFormValues } from './os-policy-stored-fields';
@@ -39,7 +41,14 @@ function EditOsPolicyQuery({ policyId }: { policyId: string }) {
     { id: policyId },
     { fetchPolicy: 'store-and-network', fetchKey: retryKey },
   );
-  if (!data.osUpdatePolicy) return <NotFoundError message="Policy not found" />;
+  // Under the page's title and Back, so the header keeps its way back to Settings.
+  if (!data.osUpdatePolicy) {
+    return (
+      <PageLoadFailure title="Policy" listHref={routes.software.osSettings}>
+        <NotFoundError message="Policy not found" />
+      </PageLoadFailure>
+    );
+  }
   const policy = readStoredPolicy(data.osUpdatePolicy);
   return (
     <OsPolicyForm

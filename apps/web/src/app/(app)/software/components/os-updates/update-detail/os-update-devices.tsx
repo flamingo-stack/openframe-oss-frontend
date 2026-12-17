@@ -1,5 +1,6 @@
 'use client';
 
+import { ContentErrorBoundary } from '@/app/components/shared';
 import { SoftwareListFrame } from '../../shared/software-list-frame';
 import {
   OS_UPDATE_DEVICES_FILTER_KEYS,
@@ -13,15 +14,18 @@ export function OsUpdateDevicesSection({ osUpdateId, loading }: { osUpdateId: st
   return (
     <section className="flex flex-col gap-[var(--spacing-system-m)]">
       <h2 className="text-ods-text-primary text-h2">Devices</h2>
-      <SoftwareListFrame
-        paging={{ pageSize: OS_UPDATE_DEVICES_PAGE_SIZE, list: 'osUpdateDevices' }}
-        placeholder={null}
-        sortableIds={OS_UPDATE_DEVICES_SORTABLE_IDS}
-        filterKeys={OS_UPDATE_DEVICES_FILTER_KEYS}
-        loading={loading}
-      >
-        {list => <OsUpdateDevicesTable osUpdateId={osUpdateId} list={list} />}
-      </SoftwareListFrame>
+      {/* Its own boundary: a devices read that fails (an id that names no update) leaves the update above in place. */}
+      <ContentErrorBoundary message="Couldn't load this update's devices.">
+        <SoftwareListFrame
+          paging={{ pageSize: OS_UPDATE_DEVICES_PAGE_SIZE, list: 'osUpdateDevices' }}
+          placeholder={null}
+          sortableIds={OS_UPDATE_DEVICES_SORTABLE_IDS}
+          filterKeys={OS_UPDATE_DEVICES_FILTER_KEYS}
+          loading={loading}
+        >
+          {list => <OsUpdateDevicesTable osUpdateId={osUpdateId} list={list} />}
+        </SoftwareListFrame>
+      </ContentErrorBoundary>
     </section>
   );
 }
