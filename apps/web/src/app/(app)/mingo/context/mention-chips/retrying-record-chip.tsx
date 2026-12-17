@@ -1,8 +1,8 @@
 'use client';
 
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { RecordChipBoundary } from './record-chip-boundary';
-import { recordChipRead, recordChipRetry } from './record-chip-failures';
+import { recordChipRetry } from './record-chip-failures';
 
 interface RetryingRecordChipProps {
   /** The record's key (`recordChipKey`). Key the element by it too, so another record starts afresh. */
@@ -26,16 +26,4 @@ export function RetryingRecordChip({ recordKey, fallback, children }: RetryingRe
       {children(retry.fetchKey)}
     </RecordChipBoundary>
   );
-}
-
-/**
- * Put beside the chip's reader, inside its suspense boundary: it commits only once every read of the chip has
- * rendered (a chain of reads included, and a read answered from the store), never after a failure or while loading.
- * Then the record's row of failures ends, so a later failure waits the first wait again.
- */
-export function RecordChipRead({ recordKey, fetchKey }: { recordKey: string; fetchKey: number | undefined }) {
-  useEffect(() => {
-    recordChipRead(recordKey, fetchKey);
-  }, [recordKey, fetchKey]);
-  return null;
 }

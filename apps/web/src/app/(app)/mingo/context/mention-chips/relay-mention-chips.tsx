@@ -58,7 +58,8 @@ import { ensureGlobalIdForType, rawIdOfType } from '@/lib/relay-id';
 import { routes } from '@/lib/routes';
 import { CONTEXT_RELAY_TYPENAME } from '../context-types';
 import { recordChipKey } from './record-chip-failures';
-import { RecordChipRead, RetryingRecordChip } from './retrying-record-chip';
+import { RecordChipRead } from './record-chip-read';
+import { RetryingRecordChip } from './retrying-record-chip';
 
 interface GraphqlMentionChipProps {
   /** GraphQL-resolvable kind — DEVICE | ORGANIZATION | USER | KB_ARTICLE | KB_FOLDER |
