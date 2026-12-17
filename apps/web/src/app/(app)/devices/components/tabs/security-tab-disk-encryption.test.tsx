@@ -1,0 +1,250 @@
+/**
+ * The Security tab's encryption section on a Windows PC while Windows MDM is on: the MDM Disk Encryption card replaces
+ * the device's own encryption row (never both), and its Show reveals the recovery key in its dialog. Off Windows, with
+ * the flag off, or for a PC MDM does not manage, the row stays and nothing is asked.
+ */
+import { act, type ReactNode } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { RelayEnvironmentProvider } from 'react-relay';
+import { Environment, Network, Observable, RecordSource, type RequestParameters, Store } from 'relay-runtime';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { FeatureFlagGate } from '@/lib/feature-flags';
+import type { Device } from '../../types/device.types';
+
+// Vitest runs no Relay Babel transform: the tags resolve to their compiled artifacts.
+vi.mock('react-relay', async importOriginal => {
+  const artifacts: Record<string, unknown> = {
+    useDiskEncryptionCardQuery: (await import('@/__generated__/useDiskEncryptionCardQuery.graphql')).default,
+    recoveryKeyDialogRevealMutation: (await import('@/__generated__/recoveryKeyDialogRevealMutation.graphql')).default,
+  };
+  const actual = await importOriginal<Record<string, unknown> & { default?: Record<string, unknown> }>();
+  return {
+    ...actual.default,
+    ...actual,
+    graphql: (strings: TemplateStringsArray) => {
+      const name = /(?:fragment|query|mutation)\s+(\w+)/.exec(strings.join(''))?.[1] ?? '';
+      return artifacts[name] ?? {};
+    },
+  };
+});
+
+const { gate, toast } = vi.hoisted(() => ({ gate: { current: 'on' as FeatureFlagGate }, toast: vi.fn() }));
+vi.mock('../../mdm/hooks/use-windows-mdm-gate', () => ({ useWindowsMdmGate: () => gate.current }));
+vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useToast: () => ({ toast }),
+}));
+vi.mock('../../mdm/components/mdm-dialog', () => ({
+  MdmDialog: ({ open, title, children }: { open: boolean; title: string; children: ReactNode }) =>
+    open ? (
+      <div role="dialog" aria-label={title}>
+        {children}
+      </div>
+    ) : null,
+}));
+
+import { SecurityTab } from './security-tab';
+
+// The lib measures text for truncation tooltips; jsdom has no ResizeObserver.
+class ResizeObserverStub {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+}
+
+window.matchMedia ??= ((query: string) =>
+  ({
+    matches: false,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }) as unknown as MediaQueryList) as typeof window.matchMedia;
+
+const KEY = '123456-234567-345678-456789-567890-678901-789012-890123';
+
+const encryption = (overrides: Record<string, unknown> = {}) => ({
+  state: 'ENCRYPTED',
+  bitLockerOn: true,
+  error: null,
+  drive: null,
+  protectors: [],
+  keyProtectorId: '3F2A9C1D-7B44-4E1A-9D0C-2B8E61F05A77',
+  recoveryKeyStored: true,
+  recoveryKeyStoredAt: '2026-11-20T17:02:00Z',
+  recoveryKeyLastViewedAt: null,
+  recoveryKeyLastViewedBy: null,
+  ...overrides,
+});
+
+function machine(diskEncryption: Record<string, unknown>, machineId = 'machine-7') {
+  return {
+    id: `node-${machineId}`,
+    machineId,
+    mdm: {
+      status: 'ENROLLED',
+      actions: [{ action: 'VIEW_RECOVERY_KEY', available: diskEncryption.recoveryKeyStored === true }],
+      wipe: null,
+      diskEncryption,
+    },
+  };
+}
+
+const device = (osType: string, machineId = 'machine-7') =>
+  ({
+    id: `node-${machineId}`,
+    machineId,
+    hostname: 'NW-LT-007',
+    osType,
+    organization: 'Summit Law',
+    disk_encryption_enabled: false,
+  }) as unknown as Device;
+
+let container: HTMLDivElement;
+let root: Root;
+let environment: Environment;
+let requests: RequestParameters[];
+/** The answers in flight: a test lands one with `land`. */
+let pending: Array<{ name: string; land: (data: unknown) => void }>;
+
+function createEnvironment(answer: ReturnType<typeof machine> | null, { hold = false } = {}) {
+  requests = [];
+  pending = [];
+  environment = new Environment({
+    network: Network.create(request => {
+      requests.push(request);
+      if (request.name === 'recoveryKeyDialogRevealMutation') {
+        return Observable.create(sink => {
+          pending.push({
+            name: request.name,
+            land: data => {
+              sink.next({ data } as never);
+              sink.complete();
+            },
+          });
+        });
+      }
+      if (hold) return Observable.create(() => undefined);
+      return Observable.from({ data: { device: answer } });
+    }),
+    store: new Store(new RecordSource()),
+  });
+}
+
+async function render(target: Device) {
+  await act(async () => {
+    root.render(
+      <RelayEnvironmentProvider environment={environment}>
+        <SecurityTab device={target} />
+      </RelayEnvironmentProvider>,
+    );
+  });
+}
+
+const text = () => container.textContent ?? '';
+const showButton = () =>
+  [...container.querySelectorAll('button')].find(button => button.textContent === 'Show') as HTMLButtonElement;
+
+beforeEach(() => {
+  gate.current = 'on';
+  toast.mockReset();
+  globalThis.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserver;
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+describe('SecurityTab disk encryption on a Windows PC in MDM', () => {
+  it('replaces the device’s own encryption row with the MDM card', async () => {
+    createEnvironment(machine(encryption()));
+    await render(device('WINDOWS'));
+
+    expect(requests.map(request => request.name)).toEqual(['useDiskEncryptionCardQuery']);
+    expect(text()).toContain('Disk Encryption');
+    expect(text()).toContain('3F2A9C1D-7B44-4E1A-9D0C-2B8E61F05A77');
+    expect(text()).toContain('Required by');
+    expect(text()).not.toContain('Not Encrypted');
+    expect(container.querySelectorAll('h3')[0]?.textContent).toBe('Encryption');
+  });
+
+  it('draws the card in its loading form until the answer lands', async () => {
+    createEnvironment(null, { hold: true });
+    await render(device('WINDOWS'));
+
+    expect(text()).toContain('Required by');
+    expect(text()).not.toContain('Not Encrypted');
+    expect(text()).not.toContain('Encrypted');
+  });
+
+  it('reveals the key in its dialog from Show', async () => {
+    createEnvironment(machine(encryption()));
+    await render(device('WINDOWS'));
+
+    await act(async () => showButton().click());
+    expect(requests.at(-1)?.name).toBe('recoveryKeyDialogRevealMutation');
+    expect(showButton().disabled).toBe(true);
+
+    await act(async () =>
+      pending[0]?.land({
+        revealRecoveryKey: {
+          key: KEY,
+          keyProtectorId: '3F2A9C1D-7B44-4E1A-9D0C-2B8E61F05A77',
+          drive: 'C:',
+          storedAt: '2026-11-20T17:02:00Z',
+        },
+      }),
+    );
+
+    expect(container.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe('BitLocker recovery key');
+    expect(text()).toContain(KEY);
+  });
+
+  it('never shows a key on the device the page moved to before it landed', async () => {
+    createEnvironment(machine(encryption()));
+    await render(device('WINDOWS'));
+    await act(async () => showButton().click());
+
+    await render(device('WINDOWS', 'machine-8'));
+    await act(async () =>
+      pending[0]?.land({
+        revealRecoveryKey: { key: KEY, keyProtectorId: null, drive: 'C:', storedAt: '2026-11-20T17:02:00Z' },
+      }),
+    );
+
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+    expect(text()).not.toContain(KEY);
+  });
+
+  it('puts the failure above the card', async () => {
+    createEnvironment(machine(encryption({ state: 'FAILED', error: 'No TPM found', recoveryKeyStored: false })));
+    await render(device('WINDOWS'));
+
+    expect(text()).toContain("BitLocker couldn't start");
+    expect(text()).toContain('No TPM found');
+    expect(showButton()).toBeUndefined();
+  });
+
+  it('keeps the device’s own row for a PC MDM does not manage', async () => {
+    createEnvironment(machine(encryption({ state: 'NOT_MANAGED', recoveryKeyStored: false })));
+    await render(device('WINDOWS'));
+
+    expect(text()).toContain('Not Encrypted');
+    expect(text()).not.toContain('Required by');
+  });
+
+  it('asks nothing off Windows or with the flag off', async () => {
+    createEnvironment(machine(encryption()));
+    await render(device('MACOS'));
+    expect(requests).toEqual([]);
+    expect(text()).toContain('Not Encrypted');
+
+    gate.current = 'off';
+    await render(device('WINDOWS'));
+    expect(requests).toEqual([]);
+    expect(text()).toContain('Not Encrypted');
+  });
+});

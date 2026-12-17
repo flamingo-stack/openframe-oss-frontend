@@ -9,12 +9,14 @@ import {
 import {
   LeaderRow,
   type LeaderRowValueTone,
+  LoadingWhen,
   TruncateText,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import type { ReactNode } from 'react';
 import { formatDateTime } from '@/lib/format-date';
+import { type MdmDiskEncryptionCard, useDiskEncryptionCard } from '../../mdm/hooks/use-disk-encryption-card';
 import type { Device } from '../../types/device.types';
 import { getUnsupportedTool } from '../../utils/tool-connection-status';
 import { TabDeployingEmptyState, TabEmptyState } from './tab-empty-state';
@@ -32,19 +34,26 @@ type SecurityStatus = 'success' | 'error' | 'warning' | 'neutral';
 
 interface SecurityRow {
   label: string;
-  value: string;
+  /** Text, or the action the value is (the recovery key's Show). */
+  value: ReactNode;
   /** Defaults to `neutral` (white value, no trailing icon). */
   status?: SecurityStatus;
 }
 
 interface SecurityCard {
   title?: string;
+  /** A line under the title. */
+  description?: string;
   rows: SecurityRow[];
 }
 
 interface SecuritySection {
   id: string;
   title: string;
+  /** A notice above the cards. */
+  alert?: ReactNode;
+  /** Drawn in the loading form: its values are still read. */
+  loading?: boolean;
   cards: SecurityCard[];
 }
 
@@ -115,12 +124,13 @@ function StatusRow({ label, value, status = 'neutral' }: SecurityRow) {
 }
 
 /** Host-local replica of the design's posture card (core `InfoCard` can't color values or add status icons). */
-function SecurityStatusCard({ title, rows }: SecurityCard) {
+function SecurityStatusCard({ title, description, rows }: SecurityCard) {
   // While the device is read a card whose title is the agent's name draws it as a bar.
   const loading = useLoadingScope();
   return (
     <div data-loading-item className={STATUS_CARD_CLASS}>
       {title ? <TruncateText>{title}</TruncateText> : loading && <TextLineSkeleton type="h4" className="w-32" />}
+      {description && <p className="text-ods-text-secondary text-h4">{description}</p>}
       <div className={STATUS_CARD_ROWS_CLASS}>
         {rows.map(row => (
           <StatusRow key={row.label} {...row} />
@@ -130,17 +140,20 @@ function SecurityStatusCard({ title, rows }: SecurityCard) {
   );
 }
 
-function SecuritySectionBlock({ title, cards }: Omit<SecuritySection, 'id'>) {
+function SecuritySectionBlock({ title, alert, loading = false, cards }: Omit<SecuritySection, 'id'>) {
   return (
     <section className={SECTION_CLASS}>
       <h3 className={SECTION_HEADING_CLASS}>{title}</h3>
-      <div
-        className={cn('grid grid-cols-1 gap-[var(--spacing-system-l)]', cards.length > 1 && 'content-lg:grid-cols-3')}
-      >
-        {cards.map((card, index) => (
-          <SecurityStatusCard key={card.title ?? index} {...card} />
-        ))}
-      </div>
+      {alert}
+      <LoadingWhen loading={loading}>
+        <div
+          className={cn('grid grid-cols-1 gap-[var(--spacing-system-l)]', cards.length > 1 && 'content-lg:grid-cols-3')}
+        >
+          {cards.map((card, index) => (
+            <SecurityStatusCard key={card.title ?? index} {...card} />
+          ))}
+        </div>
+      </LoadingWhen>
     </section>
   );
 }
@@ -249,6 +262,19 @@ function buildSections(device: Device): SecuritySection[] {
   return sections;
 }
 
+/** The encryption section from Windows MDM's card, first, in place of the device's own encryption row. */
+function withMdmEncryption(sections: SecuritySection[], card: MdmDiskEncryptionCard | null): SecuritySection[] {
+  if (!card) return sections;
+  const { loading, alert, description, rows } = card;
+  const encryption = {
+    ...SECTION.encryption,
+    loading,
+    alert,
+    cards: [{ title: CARD_TITLE.diskEncryption, description, rows: [...rows] }],
+  };
+  return [encryption, ...sections.filter(({ id }) => id !== SECTION.encryption.id)];
+}
+
 /** A loading card's rows: the labels real, every value a bar. */
 function loadingRows(labels: readonly string[]): SecurityRow[] {
   return labels.map(label => ({ label, value: '' }));
@@ -271,6 +297,7 @@ const LOADING_SECTIONS: SecuritySection[] = [
 
 export function SecurityTab({ device }: SecurityTabProps) {
   const loading = useLoadingScope();
+  const mdmEncryption = useDiskEncryptionCard(device);
 
   if (!loading && !device) {
     return (
@@ -282,7 +309,7 @@ export function SecurityTab({ device }: SecurityTabProps) {
     );
   }
 
-  const sections = device ? buildSections(device) : LOADING_SECTIONS;
+  const sections = device ? withMdmEncryption(buildSections(device), mdmEncryption.card) : LOADING_SECTIONS;
 
   if (!loading && sections.length === 0) {
     if (device?.sources?.fleet === 'skipped-unsupported') {
@@ -302,9 +329,10 @@ export function SecurityTab({ device }: SecurityTabProps) {
 
   return (
     <div className="flex flex-col gap-[var(--spacing-system-l)]">
-      {sections.map(section => (
-        <SecuritySectionBlock key={section.id} title={section.title} cards={section.cards} />
+      {sections.map(({ id, ...section }) => (
+        <SecuritySectionBlock key={id} {...section} />
       ))}
+      {mdmEncryption.dialogs}
     </div>
   );
 }
