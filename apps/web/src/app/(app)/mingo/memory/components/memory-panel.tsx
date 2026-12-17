@@ -75,10 +75,19 @@ function knownLayer(value: string): MemoryScopeKind | null {
   return PICKABLE_SCOPES.find(scope => scope === value) ?? null;
 }
 
-function CandidateFilter({ selected, onChange }: { selected: boolean; onChange: (value: string) => void }) {
+/** All notes or the rule candidates: beside the search where there is room (`narrow` off), a row of its own where not. */
+function CandidateFilter({
+  narrow,
+  selected,
+  onChange,
+}: {
+  narrow: boolean;
+  selected: boolean;
+  onChange: (value: string) => void;
+}) {
   return (
     <Select value={selected ? 'only' : 'all'} onValueChange={value => onChange(value === 'only' ? 'only' : '')}>
-      <SelectTrigger className="w-40 shrink-0 bg-ods-card" aria-label="Rule candidates">
+      <SelectTrigger className={cn('bg-ods-card', narrow ? 'w-full' : 'w-40 shrink-0')} aria-label="Rule candidates">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -216,6 +225,14 @@ export function MemoryPanel({ organization, prefix, storageKey, loading = false,
     />
   );
 
+  const candidates = (narrow: boolean) => (
+    <CandidateFilter
+      narrow={narrow}
+      selected={params.candidates === 'only'}
+      onChange={value => setParam('candidates', value)}
+    />
+  );
+
   const content = (
     <LoadingWhen loading={loading}>
       <div className="flex flex-col gap-[var(--spacing-system-l)]">
@@ -238,19 +255,25 @@ export function MemoryPanel({ organization, prefix, storageKey, loading = false,
               onChange={setSearch}
               actions={
                 <>
-                  {tab === 'notes' && (
-                    <CandidateFilter
-                      selected={params.candidates === 'only'}
-                      onChange={value => setParam('candidates', value)}
-                    />
-                  )}
+                  {tab === 'notes' && <div className="hidden content-md:flex">{candidates(false)}</div>}
                   {!scoped && (
                     <div className="hidden gap-[var(--spacing-system-m)] content-md:flex">{filters(false)}</div>
                   )}
                 </>
               }
             />
-            {/* Narrow content: the filters under the search, each half the width. */}
+            {/* Narrow content: the filters under the search (the search keeps its width): the candidates on a row of
+                their own, then the layer and the customer, each half the width. */}
+            {tab === 'notes' && (
+              <div
+                className={cn(
+                  'flex content-md:hidden',
+                  scoped ? 'pb-[var(--spacing-system-m)]' : 'pb-[var(--spacing-system-xsf)]',
+                )}
+              >
+                {candidates(true)}
+              </div>
+            )}
             {!scoped && (
               <div className="flex gap-[var(--spacing-system-xsf)] pb-[var(--spacing-system-m)] content-md:hidden">
                 {filters(true)}

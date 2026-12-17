@@ -33,12 +33,18 @@ export function MemoryHistory({
 
   const revisions = history.data?.pages.flatMap(page => page?.revisions ?? []) ?? [];
   const loading = history.isLoading;
+  // `null`: the entry is gone or not the viewer's to read (a link to a fact deleted since, or kept by someone else).
+  const gone = history.data?.pages[0] === null;
   return (
     <div className="flex flex-col gap-[var(--spacing-system-xs)]">
       {heading && <p className="text-ods-text-primary text-h3">History</p>}
       {!loading && revisions.length === 0 ? (
         <p className="text-ods-text-secondary text-h6">
-          {history.isError ? "Couldn't load the history." : 'No changes yet.'}
+          {history.isError
+            ? "Couldn't load the history."
+            : gone
+              ? 'This fact was deleted, or it is not shared with you.'
+              : 'No changes yet.'}
         </p>
       ) : (
         <StackedRowsPanel
