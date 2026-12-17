@@ -18,7 +18,7 @@ import {
   TruncateText,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { useCopyToClipboard } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { type ReactNode, useCallback, useMemo } from 'react';
 import { dateColumnHeader, type TableDateFilter } from '@/app/components/shared/date-column-header';
 import type { TableLayout } from '@/app/hooks/use-table-layout';
@@ -174,7 +174,7 @@ export function useScheduleRunColumns(
   dateFilter: TableDateFilter,
   layout: TableLayout,
 ): ColumnDef<UiRun>[] {
-  const { toast } = useToast();
+  const { copy } = useCopyToClipboard();
 
   const renderRowActions = useCallback(
     (run: UiRun) => {
@@ -186,10 +186,7 @@ export function useScheduleRunColumns(
               label: 'Copy Execution ID',
               icon: <Copy01Icon className="h-6 w-6 text-ods-text-secondary" />,
               onClick: () => {
-                navigator.clipboard
-                  ?.writeText(run.executionId)
-                  .then(() => toast({ title: 'Copied', description: 'Execution ID copied', variant: 'success' }))
-                  .catch(() => toast({ title: 'Error', description: 'Failed to copy', variant: 'destructive' }));
+                void copy(run.executionId, { successDescription: 'Execution ID copied' });
               },
             },
           ],
@@ -197,7 +194,7 @@ export function useScheduleRunColumns(
       ];
       return <ActionsMenuDropdown groups={groups} />;
     },
-    [toast],
+    [copy],
   );
 
   return useMemo(

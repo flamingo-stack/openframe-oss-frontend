@@ -31,6 +31,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { LIVE_PULSE_CLASS, LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useLocalStorage, useMediaQuery, useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { writeClipboard } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { RemoteAccessGate } from '@/app/(app)/devices/components/remote-access/remote-access-gate';
@@ -556,17 +557,18 @@ function RemoteDesktopSession() {
         })();
       } else {
         sendKeys();
-        (async () => {
-          try {
-            await new Promise(r => setTimeout(r, 250));
-            if (controlRef.current && meshcentralAgentId) {
-              const text = await controlRef.current.getClipboard(meshcentralAgentId);
-              if (text) await navigator.clipboard.writeText(text);
-            }
-          } catch {
-            // Clipboard write failed (permissions/insecure context) — ignore
-          }
+        // Handed to the clipboard now, inside the key press, while the remote clipboard is fetched: a browser refuses a
+        // copy that starts after a wait.
+        const remoteText = (async () => {
+          await new Promise(r => setTimeout(r, 250));
+          const text =
+            controlRef.current && meshcentralAgentId ? await controlRef.current.getClipboard(meshcentralAgentId) : '';
+          if (!text) throw new Error('The remote clipboard is empty');
+          return text;
         })();
+        writeClipboard(remoteText).catch(() => {
+          // Nothing to copy, or the browser refused (permissions/insecure context): the local clipboard stays as it was.
+        });
       }
     });
 

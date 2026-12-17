@@ -10,12 +10,12 @@ import {
   Tag,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useCopyToClipboard } from '@flamingo-stack/openframe-frontend-core/hooks';
 import type { ReactNode } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { auditEventViewQuery as AuditEventViewQueryType } from '@/__generated__/auditEventViewQuery.graphql';
 import { JsonPanel } from '@/app/(app)/log-details/components/json-panel';
 import { useRetryKey } from '@/app/components/shared/content-error-boundary';
-import { useCopyToClipboard } from '@/app/hooks/use-copy-to-clipboard';
 import { getRelayErrorCodes } from '@/lib/handle-api-error';
 import { loadErrorProps } from '@/lib/query-state';
 import {

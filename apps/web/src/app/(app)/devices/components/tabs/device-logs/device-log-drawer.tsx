@@ -3,9 +3,9 @@
 import { LogDrawer, type LogDrawerInfoField } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { CheckIcon, Copy02Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useCopyToClipboard } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { NO_ITEMS } from '@/app/components/shared';
 import { logDrawerDeviceCard } from '@/app/components/shared/log-drawer-device-card';
-import { useCopyToClipboard } from '@/app/hooks/use-copy-to-clipboard';
 import { formatDateTime } from '@/lib/format-date';
 import { formatCount } from '@/lib/format-number';
 import { deviceLogLevelVariant } from '../../../utils/device-log-level';
