@@ -39,7 +39,7 @@ export function OsPolicyForm({
 }: OsPolicyFormProps) {
   const saving = useSaveOsPolicy(policyId);
   const deleting = useDeleteOsPolicy(policyId, initialValues.name);
-  const { form, machineIds, setMachineIds, submit } = useOsPolicyForm(initialValues, initialMachineIds, saving.save);
+  const { form, selection, submit } = useOsPolicyForm(initialValues, initialMachineIds, saving.save);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const name = useWatch({ control: form.control, name: 'name' });
   const busy = loading || saving.saving || saving.leaving || deleting.deleting || deleting.leaving;
@@ -61,12 +61,7 @@ export function OsPolicyForm({
       <OsPolicyScopeFields {...fields} conflict={saving.conflict} />
       <section className="flex flex-col gap-[var(--spacing-system-m)]">
         <h2 className="text-ods-text-primary text-h2">Device Selection</h2>
-        <OsPolicyDevicePicker
-          policyId={policyId}
-          selected={machineIds}
-          onSelectionChange={setMachineIds}
-          disabled={busy}
-        />
+        <OsPolicyDevicePicker policyId={policyId} selection={selection} disabled={busy} />
       </section>
       <DeleteOsPolicyModal
         isOpen={deleteOpen}

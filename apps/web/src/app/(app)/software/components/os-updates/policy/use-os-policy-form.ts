@@ -3,14 +3,14 @@
 
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { collectFormErrorMessages } from '@/lib/collect-form-error-messages';
 import { type OsPolicyFormValues, osPolicySchema } from './os-policy-schema';
+import { usePolicyDeviceSelection } from './use-policy-device-selection';
 
 /**
  * The policy form's state: its fields (react-hook-form + the schema) and its devices, kept apart because the picker
- * owns a Set of machine ids. `submit` validates both and hands the values to `onValid`.
+ * holds them (`usePolicyDeviceSelection`). `submit` validates both and hands the values to `onValid`.
  */
 export function useOsPolicyForm(
   initialValues: OsPolicyFormValues,
@@ -19,7 +19,8 @@ export function useOsPolicyForm(
 ) {
   const { toast } = useToast();
   const form = useForm<OsPolicyFormValues>({ resolver: zodResolver(osPolicySchema), defaultValues: initialValues });
-  const [machineIds, setMachineIds] = useState<Set<string>>(() => new Set(initialMachineIds));
+  const selection = usePolicyDeviceSelection(initialMachineIds);
+  const { machineIds } = selection;
 
   const submit = form.handleSubmit(
     values => {
@@ -42,5 +43,5 @@ export function useOsPolicyForm(
     },
   );
 
-  return { form, machineIds, setMachineIds, submit };
+  return { form, selection, submit };
 }
