@@ -74,6 +74,19 @@ describe('ApprovalRulesPanel', () => {
     expect(disableButton()?.getAttribute('aria-label')).toBe(`Disable approval for ${shown} at Northwind`);
   });
 
+  it('keeps the active list available on a backend without the filter argument', async () => {
+    api.graphql
+      .mockRejectedValueOnce(
+        new Error("Validation error (UnknownArgument@[toolApprovalRules]) : Unknown field argument 'filter'"),
+      )
+      .mockResolvedValueOnce({ toolApprovalRules: [rule, { ...rule, id: 'disabled', enabled: false }] });
+    await renderPanel();
+
+    expect(api.graphql.mock.calls[0]?.[0]).toContain('toolApprovalRules(filter: { enabled: true })');
+    expect(api.graphql.mock.calls[1]?.[0]).toContain('toolApprovalRules {');
+    expect(container.querySelectorAll('button[aria-label^="Disable approval for"]')).toHaveLength(1);
+  });
+
   it('removes a rule after the server disables it', async () => {
     api.graphql
       .mockResolvedValueOnce({ toolApprovalRules: [rule] })
@@ -87,6 +100,8 @@ describe('ApprovalRulesPanel', () => {
     await flushUpdates();
 
     expect(container.textContent).toContain('No active approval rules.');
+    expect(api.graphql.mock.calls[0]?.[0]).toContain('toolApprovalRules(filter: { enabled: true })');
+    expect(api.graphql.mock.calls[2]?.[0]).toContain('toolApprovalRules(filter: { enabled: true })');
     expect(api.graphql.mock.calls[1]?.[1]).toEqual({ input: { ruleId: rule.id } });
   });
 

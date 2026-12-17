@@ -13,9 +13,16 @@ export interface ApprovalRule {
 const APPROVAL_RULE_FIELDS = 'id toolName toolTitle organization { id name } scope enabled';
 const APPROVAL_RULES_QUERY = `
   query MingoApprovalRules {
+    toolApprovalRules(filter: { enabled: true }) { ${APPROVAL_RULE_FIELDS} }
+  }
+`;
+const LEGACY_APPROVAL_RULES_QUERY = `
+  query MingoApprovalRulesLegacy {
     toolApprovalRules { ${APPROVAL_RULE_FIELDS} }
   }
 `;
+const UNKNOWN_APPROVAL_RULES_FILTER =
+  /UnknownArgument@\[toolApprovalRules\].*'filter'|Unknown argument "filter" on field "Query\.toolApprovalRules"/;
 const DISABLE_APPROVAL_RULE = `
   mutation DisableMingoApprovalRule($input: DisableToolApprovalRuleInput!) {
     disableToolApprovalRule(input: $input) {
@@ -28,8 +35,15 @@ const DISABLE_APPROVAL_RULE = `
 export const approvalRulesQueryKey = [...memoryQueryKeys.all, 'approval-rules'] as const;
 
 export async function fetchApprovalRules(signal?: AbortSignal): Promise<ApprovalRule[]> {
-  const data = await memoryGraphql<{ toolApprovalRules: ApprovalRule[] }>(APPROVAL_RULES_QUERY, {}, signal);
-  return data.toolApprovalRules;
+  try {
+    const data = await memoryGraphql<{ toolApprovalRules: ApprovalRule[] }>(APPROVAL_RULES_QUERY, {}, signal);
+    return data.toolApprovalRules;
+  } catch (error) {
+    if (!(error instanceof Error) || !UNKNOWN_APPROVAL_RULES_FILTER.test(error.message)) throw error;
+  }
+
+  const data = await memoryGraphql<{ toolApprovalRules: ApprovalRule[] }>(LEGACY_APPROVAL_RULES_QUERY, {}, signal);
+  return data.toolApprovalRules.filter(rule => rule.enabled);
 }
 
 export async function disableApprovalRule(id: string): Promise<void> {

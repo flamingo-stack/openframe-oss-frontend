@@ -21,7 +21,7 @@ export function ApprovalRulesPanel() {
     queryKey: approvalRulesQueryKey,
     queryFn: ({ signal }) => fetchApprovalRules(signal),
   });
-  const active = rules.isError ? [] : (rules.data?.filter(rule => rule.enabled) ?? []);
+  const active = rules.isError ? [] : (rules.data ?? []);
   const disable = useMutation({
     mutationFn: disableApprovalRule,
     onSuccess: (_, id) => {
