@@ -11,6 +11,10 @@ export type TicketActivityState = 'AI_WORKING' | 'AWAITING_EXTERNAL' | 'IDLE';
 // the list, AND against the other filter params.
 export type TicketActivityFilter = 'ACTIVE' | 'STALE' | 'AWAITING_EXTERNAL';
 
+/** The /chat/graphql `TicketType`, kept here because that schema is not in this repo (`schema-enums` lacks it). */
+export const TICKET_TYPE = { INCIDENT: 'INCIDENT', SUPPORT_REQUEST: 'SUPPORT_REQUEST' } as const;
+export type TicketType = (typeof TICKET_TYPE)[keyof typeof TICKET_TYPE];
+
 export type DialogOwnerEnum = 'CLIENT' | 'ADMIN' | 'EMAIL' | 'SYSTEM';
 
 export interface DialogOwner {
@@ -87,6 +91,8 @@ export interface Dialog {
   // `statusUpdatedAt`, which only tracks status/board moves.
   lastActivityAt?: string | null;
   activityState?: TicketActivityState;
+  /** `Ticket.type`: present only on a list read with `GET_TICKETS_PAGE_WITH_TYPE_QUERY`. */
+  type?: TicketType;
   escalatedByUser?: boolean | null;
   // Latest pending tool-approval request for this ticket's dialog (from Ticket.pendingApproval).
   pendingApproval?: BoardTicketPendingApproval;

@@ -204,7 +204,7 @@ function toDialog(target: AssignedTargetNode): Dialog {
   };
 }
 
-interface AssignedItemsPayload {
+export interface AssignedItemsPayload {
   refs: AssignmentRef[];
   customers?: Customer[];
   devices?: Device[];
@@ -212,7 +212,7 @@ interface AssignedItemsPayload {
   tickets?: Dialog[];
 }
 
-async function fetchAssignedItems(
+export async function fetchAssignedItems(
   itemId: string,
   targetType: ServerAssignmentTargetType,
 ): Promise<AssignedItemsPayload> {

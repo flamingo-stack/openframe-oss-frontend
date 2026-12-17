@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import type { TicketListSort } from '../services/ticket-service.types';
+import type { TicketType } from '../types/dialog.types';
 
 /**
  * Query keys for tickets/dialogs React Query hooks
@@ -17,6 +18,10 @@ export interface DialogsQueryParams {
   tagIds?: string[];
   /** Only tickets with unread client-chat messages (the row badge). */
   unreadOnly?: boolean;
+  /** Ticket types (`TicketFilterInput.types`); empty sends no filter. */
+  types?: TicketType[];
+  /** The rows carry `type`: a page cached without it must not answer a list that reads it. */
+  withType?: boolean;
   /** User-chosen list sort; part of the key, as the cursor carries the sort it was issued for. */
   sort?: TicketListSort | null;
   /** Page size override (default 20). Part of the query key — lists fetched
@@ -45,6 +50,8 @@ export const dialogsQueryKeys = {
         assigneeIds: params.assigneeIds || [],
         tagIds: params.tagIds || [],
         unreadOnly: params.unreadOnly ?? false,
+        types: params.types || [],
+        withType: params.withType ?? false,
         sort: params.sort ? `${params.sort.field}:${params.sort.direction}` : '',
         pageSize: params.pageSize ?? 20,
       },

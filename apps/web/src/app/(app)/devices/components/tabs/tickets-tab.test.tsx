@@ -121,6 +121,14 @@ describe('TicketsTab', () => {
     });
   });
 
+  it('has no type funnel: it sends no types and reads no type, even with a `ticketsType` in the URL', () => {
+    window.history.replaceState(null, '', '/devices/details?id=mongo-1&ticketsType=INCIDENT');
+    render(DEVICE);
+
+    expect(lastQueryArgs()).not.toHaveProperty('types');
+    expect(lastQueryArgs()).not.toHaveProperty('withType');
+  });
+
   it('holds the request while the device is unknown rather than listing the tenant', () => {
     render(null);
 

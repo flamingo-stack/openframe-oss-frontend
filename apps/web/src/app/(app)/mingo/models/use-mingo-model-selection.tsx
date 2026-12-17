@@ -51,9 +51,16 @@ export interface MingoModelSelection {
   current: DialogModel | null;
   /** The answering model's context, once the server said. */
   contextSize: number | null;
-  /** The composer's model menu; null while the flag is not on. */
+  /** The composer's model menu; null while the flag is off. While the flag is read, a locked, empty one: the row
+   *  then has the trigger's height from the chat's first frame. */
   menu: ModelMenu | null;
+  /** The chat's model is not known yet (the flag, or an open chat's saved model, is still read): the row draws its
+   *  skeleton instead of a name that could be the wrong one. */
+  loading?: boolean;
 }
+
+/** The menu's place while the flag is read: shut, with nothing in it, so the row is the trigger's height. */
+const LOADING_MENU: ModelMenu = { disabled: true, groups: [] };
 
 type ModelIdentity = Pick<AiModel, 'provider' | 'modelName'>;
 
@@ -132,7 +139,13 @@ export function useMingoModelSelection(chat: MingoModelChatState): MingoModelSel
       }),
   });
 
-  if (!enabled) return { gate, current: null, contextSize: null, menu: null };
+  if (!enabled) {
+    // The flag is read after a reload, often after the chat has mounted: the row keeps the picker's height and draws
+    // no name until the flag answers (on is the norm; off then drops to the name's line, as the dock's loading form).
+    return gate === 'loading'
+      ? { gate, current: null, contextSize: null, menu: LOADING_MENU, loading: true }
+      : { gate, current: null, contextSize: null, menu: null };
+  }
 
   const saved = activeDialogId ? query.data : undefined;
   const selected = activeDialogId ? (saved?.model ?? null) : draft;
@@ -165,6 +178,8 @@ export function useMingoModelSelection(chat: MingoModelChatState): MingoModelSel
     gate,
     current: current && { ...current, displayName: labelOf(current, modelsByProvider) },
     contextSize: saved?.modelTokenBudget ?? null,
+    // An open chat's own model is on its way: no fallback name in the meantime (an error ends the wait).
+    loading: activeDialogId !== null && query.isPending,
     menu: {
       disabled: locked,
       mobileDrillDown: true,

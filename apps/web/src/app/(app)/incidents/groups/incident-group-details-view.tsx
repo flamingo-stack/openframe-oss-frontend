@@ -34,7 +34,10 @@ function DetailsFrame({ header, body }: { header: ReactNode; body: ReactNode }) 
   );
 }
 
-/** The tickets linked to the incident or to the finding that opened it, read beside it once that finding is known. */
+/**
+ * The tickets linked to the incident or to the finding that opened it, read beside it once that finding is known. An
+ * incident whose findings are all gone still shows its own.
+ */
 function IncidentGroupAssignedTickets({ groupId }: IncidentGroupDetailsViewProps) {
   return (
     <LoadingSuspense className="contents" status={false}>
@@ -52,8 +55,7 @@ function IncidentGroupAssignedTicketsReader({ groupId }: IncidentGroupDetailsVie
 function IncidentGroupAssignedTicketsQuery({ groupId }: IncidentGroupDetailsViewProps) {
   const group = useIncidentGroup(groupId);
   const lead = useIncidentLead(group.insightGroupId);
-  if (!lead) return null;
-  return <IncidentAssignedTickets incidentId={lead.member.id} />;
+  return <IncidentAssignedTickets incidentId={lead?.member.id ?? null} insightGroupId={group.insightGroupId} />;
 }
 
 /**

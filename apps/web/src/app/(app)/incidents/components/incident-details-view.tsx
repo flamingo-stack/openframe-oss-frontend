@@ -261,6 +261,28 @@ function IncidentEvidenceLive({ incidentId }: IncidentDetailsViewProps) {
   return <IncidentQueryResults incident={incident} />;
 }
 
+/**
+ * The assigned tickets, with their own boundary: the incident's group, whose tickets they include, is on the record.
+ * An optional section, so nothing while the record is read.
+ */
+function IncidentAssignedTicketsSection(props: IncidentDetailsViewProps) {
+  return (
+    <LoadingSuspense className="contents" status={false}>
+      <IncidentAssignedTicketsReader {...props} />
+    </LoadingSuspense>
+  );
+}
+
+function IncidentAssignedTicketsReader(props: IncidentDetailsViewProps) {
+  if (useLoadingScope()) return null;
+  return <IncidentAssignedTicketsQuery {...props} />;
+}
+
+function IncidentAssignedTicketsQuery({ incidentId }: IncidentDetailsViewProps) {
+  const incident = useIncident(incidentId);
+  return <IncidentAssignedTickets incidentId={incidentId} insightGroupId={incident.insightGroupId} />;
+}
+
 /** `PageLayout`'s two boxes, composed by hand so each island can wait on its own. */
 function IncidentDetailsFrame({ header, body }: { header: ReactNode; body: ReactNode }) {
   return (
@@ -316,7 +338,7 @@ export const IncidentDetailsView = memo(function IncidentDetailsViewImpl({ incid
           />
           <IncidentSummaryCard incidentId={incidentId} onAssignmentChanged={refreshActivity} />
           <IncidentNotes incidentId={incidentId} />
-          <IncidentAssignedTickets incidentId={incidentId} />
+          <IncidentAssignedTicketsSection incidentId={incidentId} />
           <IncidentProfileDetails incidentId={incidentId} />
           <IncidentEvidence incidentId={incidentId} />
         </IncidentDetailsTabs>

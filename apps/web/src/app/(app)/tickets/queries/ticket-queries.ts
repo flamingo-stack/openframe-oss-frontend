@@ -300,9 +300,11 @@ export const GET_TICKETS_QUERY = `
  * `after` read forward, `last` / `before` the page before a cursor (CU-17tkuw68auf; when both are sent, `last` /
  * `before` wins, so the unused pair goes as null). A cursor is valid only under the sort it was issued for: one from
  * another sort, or one the server cannot read, is refused with `INVALID_CURSOR`. `filteredCount` counts the filter and
- * the search across every page.
+ * the search across every page. `extraRowFields` are row fields beyond `TicketListRow`: the documents below differ in
+ * them alone, so they cannot drift.
  */
-export const GET_TICKETS_PAGE_QUERY = `
+function ticketsPageQuery(extraRowFields: string): string {
+  return `
   query GetTicketsPage(
     $filter: TicketFilterInput
     $first: Int
@@ -316,7 +318,7 @@ export const GET_TICKETS_PAGE_QUERY = `
       edges {
         cursor
         node {
-          ...TicketListRow
+          ...TicketListRow${extraRowFields && `\n          ${extraRowFields}`}
         }
       }
       pageInfo {
@@ -330,6 +332,15 @@ export const GET_TICKETS_PAGE_QUERY = `
   }
   ${TICKET_LIST_ROW_FRAGMENT}
 `;
+}
+
+export const GET_TICKETS_PAGE_QUERY = ticketsPageQuery('');
+
+/**
+ * {@link GET_TICKETS_PAGE_QUERY} with each row's `type`: only while `ticket-types` is on. A saas-ai-agent without ticket
+ * types refuses the whole document, so the field is never in the default one.
+ */
+export const GET_TICKETS_PAGE_WITH_TYPE_QUERY = ticketsPageQuery('type');
 
 // ===== Lifecycle board (custom statuses) =====
 
