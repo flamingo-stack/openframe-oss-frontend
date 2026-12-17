@@ -1,6 +1,6 @@
 'use client';
 
-import { LoadingSuspense, TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
+import { LoadingSuspense, TextLinesByBreakpointSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
 import { Button, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { autoUpdateCoverageQuery as AutoUpdateCoverageQueryType } from '@/__generated__/autoUpdateCoverageQuery.graphql';
@@ -56,8 +56,15 @@ function AutoUpdateCoverageReader(props: Omit<AutoUpdateCoverageProps, 'loading'
   return <AutoUpdateCoverageLine {...props} />;
 }
 
+/**
+ * The line's loading lines, by the width of the page: the sentence ("Auto-update is on for 1 of 7 devices. 3 aren't in
+ * any policy, and OpenFrame can't manage 3.") takes two lines in the split view's column and on a phone, one from
+ * `content-md` up. One bar everywhere dropped the page 24px in the column when the line arrived.
+ */
+const COVERAGE_SKELETON_LINES = { phone: 2, md: 1, lg: 1 } as const;
+
 function CoverageLineSkeleton() {
-  return <TextLineSkeleton type="h6" className="w-[32rem] max-w-full" />;
+  return <TextLinesByBreakpointSkeleton type="h6" lines={COVERAGE_SKELETON_LINES} className="max-w-[32rem]" />;
 }
 
 function AutoUpdateCoverageLine({
@@ -86,7 +93,8 @@ function AutoUpdateCoverageLine({
           variant="link"
           size="compact"
           noPaddingX
-          className="text-ods-accent"
+          // In the sentence's own line: the button's 24px box made the line 4px taller than its text.
+          className="h-auto align-baseline text-ods-accent"
           {...(copy.link.target === 'settings' ? { href: routes.software.osSettings } : { onClick: onOpenDevices })}
         >
           {copy.link.label}
