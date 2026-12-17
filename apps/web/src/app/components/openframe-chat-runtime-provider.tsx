@@ -73,6 +73,7 @@ import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-s
 import { useAuthSession } from '@/app/(auth)/auth/hooks/use-auth-session';
 import { useManhattanCentreStore } from '@/app/components/manhattan-shell/manhattan-centre-store';
 import { useSameWindowLinks } from '@/app/hooks/use-same-window-links';
+import { ASSISTANT_AGENT_SLUG } from '@/lib/assistant-agent';
 import { routes } from '@/lib/routes';
 
 /** Stable source identifier used for localStorage namespacing inside the
@@ -81,9 +82,6 @@ import { routes } from '@/lib/routes';
  *  Mingo-only today, so the source value is more of a namespace label
  *  than a content discriminator. */
 const CHAT_SOURCE = 'openframe' as const;
-
-/** The agent this app's chat talks to: its public slug on the hub (chat-admin source `agent-mingo`). */
-const ASSISTANT_AGENT_SLUG = 'mingo';
 
 /**
  * How an "ask" surface opens this app's chat: the launcher store every other

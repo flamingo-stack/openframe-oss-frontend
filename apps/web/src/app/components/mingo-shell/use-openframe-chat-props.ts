@@ -20,6 +20,7 @@ import {
 } from '@/app/(app)/monitoring/profiles/profile-quick-actions';
 import type { AiQuickAction } from '@/app/(app)/settings/ai-settings/types/ai-settings';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
+import { ASSISTANT_AGENT_SLUG } from '@/lib/assistant-agent';
 import { getFullImageUrl } from '@/lib/image-url';
 
 /**
@@ -35,7 +36,12 @@ const chipOf = (action: AiQuickAction) => ({
   description: action.description,
   prompt: action.instructions,
   variant: 'outline' as const,
-  icon: renderQuickActionIcon({ name: action.iconName ?? undefined, accent: OPENFRAME_QUICK_ACTION_ACCENT }),
+  icon: renderQuickActionIcon({
+    name: action.iconName ?? undefined,
+    url: action.iconUrl ?? undefined,
+    props: action.iconProps ?? undefined,
+    accent: OPENFRAME_QUICK_ACTION_ACCENT,
+  }),
 });
 
 /**
@@ -119,7 +125,7 @@ export function useOpenframeChatProps({
     userDisplayName,
     userAvatarUrl,
     // Whose name, icon, greeting and quick actions the chat wears. Its engine is the session's (`ChatEngineProvider`).
-    activeAgentSlug: 'mingo',
+    activeAgentSlug: ASSISTANT_AGENT_SLUG,
     mingoWelcome: {
       quickActions: ownQuickActions,
       quickActionsLoading: ownActionsLoading || profileQuickActionsLoading,

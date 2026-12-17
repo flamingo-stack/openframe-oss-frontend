@@ -111,10 +111,17 @@ class FleetApiClient {
 
   // Fleet specific methods - Policies
 
-  async getPolicies(params?: { team_id?: number; query?: string }): Promise<ApiResponse<{ policies: Policy[] }>> {
+  async getPolicies(params?: {
+    team_id?: number;
+    query?: string;
+    page?: number;
+    per_page?: number;
+  }): Promise<ApiResponse<{ policies: Policy[] }>> {
     const queryParams = new URLSearchParams();
     if (params?.team_id) queryParams.append('team_id', params.team_id.toString());
     if (params?.query) queryParams.append('query', params.query);
+    if (params?.page !== undefined) queryParams.append('page', params.page.toString());
+    if (params?.per_page !== undefined) queryParams.append('per_page', params.per_page.toString());
 
     const queryString = queryParams.toString();
     const path = queryString ? `/api/latest/fleet/policies?${queryString}` : '/api/latest/fleet/policies';

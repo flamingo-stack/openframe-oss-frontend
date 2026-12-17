@@ -12,12 +12,12 @@ import { OPENFRAME_RECORD_KIND } from '@flamingo-stack/openframe-frontend-core/c
  */
 import type { ChatContextItem } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { ContextItemsList } from '@flamingo-stack/openframe-frontend-core/components/chat';
-import { useSuspenseInfiniteQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { formatTicketRef } from '@/app/(app)/tickets/utils/ticket-ref';
 import { apiClient } from '@/lib/api-client';
 import { fleetApiClient } from '@/lib/fleet-api-client';
-import { type ContextItemsProps, MINGO_CONTEXT_PAGE_SIZE, useClientPaging } from './items-shared';
+import { type ContextItemsProps, MINGO_CONTEXT_PAGE_SIZE } from './items-shared';
 
 // ───────────────────────────── Ticket ───────────────────────────────────────
 
@@ -103,15 +103,20 @@ export function TicketItems({
 
 // ───────────────────────────── Policy ───────────────────────────────────────
 
-async function fetchPolicies(query: string): Promise<ChatContextItem[]> {
-  const res = await fleetApiClient.getPolicies(query ? { query } : undefined);
+async function fetchPoliciesPage(
+  query: string,
+  page: number,
+  pageSize: number,
+): Promise<{ items: ChatContextItem[]; hasMore: boolean }> {
+  const res = await fleetApiClient.getPolicies({ ...(query ? { query } : {}), page, per_page: pageSize });
   if (!res.ok) throw new Error(res.error || 'Failed to load policies');
-  return (res.data?.policies ?? []).map(pol => ({
+  const items = (res.data?.policies ?? []).map(pol => ({
     type: OPENFRAME_RECORD_KIND.POLICY,
     id: String(pol.id),
     label: pol.name || String(pol.id),
     description: pol.description || undefined,
   }));
+  return { items, hasMore: items.length === pageSize };
 }
 
 export function PolicyItems({
@@ -121,20 +126,23 @@ export function PolicyItems({
   atLimit,
   pageSize = MINGO_CONTEXT_PAGE_SIZE,
 }: ContextItemsProps) {
-  const { data } = useSuspenseQuery({
-    queryKey: ['mingo-context', 'policies', query],
-    queryFn: () => fetchPolicies(query),
+  const q = useSuspenseInfiniteQuery({
+    queryKey: ['mingo-context', 'policies', query, pageSize],
+    queryFn: ({ pageParam }) => fetchPoliciesPage(query, pageParam, pageSize),
+    initialPageParam: 0,
+    getNextPageParam: (last, all) => (last.hasMore ? all.length : undefined),
     staleTime: 30 * 1000,
   });
-  const { items, hasMore, loadMore } = useClientPaging(data, pageSize);
+  const items = useMemo(() => q.data.pages.flatMap(p => p.items), [q.data]);
   return (
     <ContextItemsList
       items={items}
       selectedKeys={selectedKeys}
       onToggle={onToggle}
       atLimit={atLimit}
-      hasMore={hasMore}
-      onLoadMore={loadMore}
+      hasMore={q.hasNextPage}
+      onLoadMore={() => q.fetchNextPage()}
+      loadingMore={q.isFetchingNextPage}
       emptyLabel="No policies"
     />
   );
