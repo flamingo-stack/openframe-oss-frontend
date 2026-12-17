@@ -23,10 +23,10 @@ import { routes } from '@/lib/routes';
 import {
   getTicketOpenColumn,
   getTicketTableColumns,
-  getTicketTypeColumn,
   ticketRowHref,
 } from '../../../tickets/components/ticket-table-columns';
 import { TICKET_COLUMNS } from '../../../tickets/components/ticket-table-layout';
+import { getTicketTypeColumn } from '../../../tickets/components/ticket-type-column';
 import { TICKETS_PAGE_SIZE, useTicketsQuery } from '../../../tickets/hooks/use-tickets-query';
 import { useTicketsTabParams } from '../../../tickets/hooks/use-tickets-tab-params';
 import type { Dialog } from '../../../tickets/types/dialog.types';

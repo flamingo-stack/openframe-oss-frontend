@@ -30,12 +30,8 @@ import {
 } from '@/app/components/shared/table-grid-flag.fixtures';
 import { FIRST_PAGE_FOOTER, firstPagePager } from '@/app/hooks/cursor-pager.fixtures';
 import type { Dialog } from '../types/dialog.types';
-import {
-  getTicketOpenColumn,
-  getTicketTableColumns,
-  getTicketTypeColumn,
-  TicketTableBody,
-} from './ticket-table-columns';
+import { getTicketOpenColumn, getTicketTableColumns, TicketTableBody } from './ticket-table-columns';
+import { getTicketTypeColumn } from './ticket-type-column';
 import { ArchivedTickets, CurrentTickets } from './tickets-table';
 
 const hooks = vi.hoisted(() => ({ useTicketsQuery: vi.fn() }));
