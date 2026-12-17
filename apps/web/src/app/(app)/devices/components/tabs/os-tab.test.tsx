@@ -4,9 +4,12 @@
  */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Device } from '../../types/device.types';
 import { OsTab } from './os-tab';
+
+// The OS update sections are Relay containers of their own (and behind a flag); this file tests the OS cards.
+vi.mock('./os-tab-updates', () => ({ OsTabUpdates: () => null }));
 
 // The lib measures text for truncation tooltips; jsdom has no ResizeObserver.
 class ResizeObserverStub {

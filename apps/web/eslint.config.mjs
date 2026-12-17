@@ -215,6 +215,8 @@ export default defineConfig([
     //    (`@inline`) for `toTenantSessionRow` in `tenant-session-columns.tsx`.
     //  - `adopt-device-picker` (Adopt <software>) spreads the ladder's selector step
     //    for `machineSelectorToDevice` and hands the rows to the core lib's picker.
+    //  - `os-policy-device-picker` (an OS update policy's Device Selection) is the same
+    //    shape: the selector step for `machineSelectorToDevice`, rows to the core picker.
     //  - `needs-you-insights-source` (Mingo's home) spreads the Incidents table's row
     //    step for `toIncidentRow`, renders nothing, and reports the mapped rows.
     //  - `incidents-table` spreads that row step for `toIncidentRow` and the status
@@ -238,6 +240,7 @@ export default defineConfig([
       'src/app/(app)/scripts/schedule/components/schedule-devices-tab.tsx',
       'src/app/(app)/devices/components/remote-sessions/tenant-sessions-table.tsx',
       'src/app/(app)/software/components/adopt/adopt-device-picker.tsx',
+      'src/app/(app)/software/components/os-updates/policy/os-policy-device-picker.tsx',
       'src/app/(app)/mingo/home/needs-you/needs-you-insights-source.tsx',
       'src/app/(app)/incidents/components/incidents-table.tsx',
       'src/app/(app)/devices/hooks/use-devices.ts',

@@ -106,6 +106,12 @@ export const FEATURE_FLAG_NAMES = [
   // no query asks for an adoption field, which a backend before oss-lib #3102
   // rejects. On for dev / qa, absent elsewhere, which reads as off.
   'software-adopt',
+  // OS patching (Software → OS & Updates): the Windows updates and versions of the fleet, the auto-update policies
+  // and their settings, and the Windows Update sections of a device's OS tab, over the os-update API of oss-lib
+  // (`osUpdates`, `osUpdatePolicies`, `deviceOsState`, …). Off = no OS & Updates tab, every `/software/os` route
+  // 404s, the device's OS tab as before, and no os-update operation is sent. On for dev / qa, absent elsewhere,
+  // which reads as off.
+  'os-patching',
   // "Compact chat memory" under the Mingo composer: summarizes a dialog's AI
   // context on demand. Off = the action is absent; auto-compaction is
   // unaffected either way.

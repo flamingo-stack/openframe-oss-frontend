@@ -1,0 +1,168 @@
+'use client';
+
+import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
+import { getDeviceName } from '@flamingo-stack/openframe-frontend-core/components/features';
+import {
+  Button,
+  type ColumnDef,
+  ModalV2,
+  ModalV2Content,
+  ModalV2Footer,
+  ModalV2Header,
+  ModalV2Title,
+  type Row,
+  useLoadingScope,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { graphql, useLazyLoadQuery } from 'react-relay';
+import type {
+  noAutoUpdateDevicesModalQuery as NoAutoUpdateDevicesModalQueryType,
+  noAutoUpdateDevicesModalQuery$data,
+} from '@/__generated__/noAutoUpdateDevicesModalQuery.graphql';
+import { EMPTY_VALUE } from '@/lib/empty-value';
+import { pluralize } from '@/lib/pluralize';
+import { routes } from '@/lib/routes';
+import { ModalTable } from './modal-table';
+
+/** The most devices the list reads; the heading says how many there are in all. */
+const DEVICES_LIMIT = 100;
+
+/**
+ * The devices no policy names that a policy can take (`osUpdatePolicyAssignableDevices`), and how many more OpenFrame
+ * cannot manage. The backend does not list those yet (oss-lib #3583), so the second table of design U1v is a count.
+ */
+const noAutoUpdateDevicesModalQuery = graphql`
+  query noAutoUpdateDevicesModalQuery($filter: DeviceFilterInput, $organizationIds: [String!], $first: Int) {
+    osUpdatePolicyAssignableDevices(filter: $filter, first: $first) {
+      filteredCount
+      edges {
+        node {
+          id
+          machineId
+          hostname
+          displayName
+          nickname
+          type
+          organization {
+            name
+          }
+        }
+      }
+    }
+    osUpdatePolicyDeviceCounts(organizationIds: $organizationIds) {
+      notManageableDeviceCount
+    }
+  }
+`;
+
+type DeviceRow = noAutoUpdateDevicesModalQuery$data['osUpdatePolicyAssignableDevices']['edges'][number]['node'];
+
+function typeLabel(type: string | null | undefined): string {
+  if (!type) return EMPTY_VALUE;
+  return type.charAt(0) + type.slice(1).toLowerCase().replaceAll('_', ' ');
+}
+
+const COLUMNS: ColumnDef<DeviceRow>[] = [
+  {
+    id: 'device',
+    header: 'Device',
+    cell: ({ row }: { row: Row<DeviceRow> }) => getDeviceName(row.original) || row.original.machineId,
+    meta: { width: 'flex-1 min-w-0' },
+  },
+  {
+    id: 'customer',
+    header: 'Customer',
+    cell: ({ row }: { row: Row<DeviceRow> }) => row.original.organization?.name ?? EMPTY_VALUE,
+    meta: { width: 'flex-1 min-w-0' },
+  },
+  {
+    id: 'type',
+    header: 'Type',
+    cell: ({ row }: { row: Row<DeviceRow> }) => typeLabel(row.original.type),
+    meta: { width: 'w-[140px]' },
+  },
+];
+
+const getRowId = (row: DeviceRow) => row.id;
+const rowHref = (row: DeviceRow) => routes.devices.details(row.machineId);
+
+interface NoAutoUpdateDevicesModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  organizationIds: readonly string[];
+  /** Opens Turn On for All in its place. */
+  onTurnOn: () => void;
+}
+
+export function NoAutoUpdateDevicesModal({
+  isOpen,
+  onClose,
+  organizationIds,
+  onTurnOn,
+}: NoAutoUpdateDevicesModalProps) {
+  return (
+    <ModalV2 isOpen={isOpen} onClose={onClose} size="wide">
+      <ModalV2Header>
+        <ModalV2Title>Devices with no auto-update</ModalV2Title>
+      </ModalV2Header>
+      {isOpen && <NoAutoUpdateDevicesContent organizationIds={organizationIds} />}
+      <ModalV2Footer>
+        <Button variant="outline" onClick={onClose}>
+          Close
+        </Button>
+        <Button variant="accent" onClick={onTurnOn}>
+          Turn On for All
+        </Button>
+      </ModalV2Footer>
+    </ModalV2>
+  );
+}
+
+/** The list's read, the whole output of its own component: in its scope the body draws its loading form. */
+function NoAutoUpdateDevicesContent({ organizationIds }: { organizationIds: readonly string[] }) {
+  return (
+    <LoadingSuspense label="Loading the devices with no auto-update">
+      <NoAutoUpdateDevicesBody organizationIds={organizationIds} />
+    </LoadingSuspense>
+  );
+}
+
+function NoAutoUpdateDevicesBody({ organizationIds }: { organizationIds: readonly string[] }) {
+  if (useLoadingScope()) return <ModalV2Content>{null}</ModalV2Content>;
+  return <NoAutoUpdateDevicesList organizationIds={organizationIds} />;
+}
+
+function NoAutoUpdateDevicesList({ organizationIds }: { organizationIds: readonly string[] }) {
+  const ids = organizationIds.length > 0 ? [...organizationIds] : null;
+  const data = useLazyLoadQuery<NoAutoUpdateDevicesModalQueryType>(
+    noAutoUpdateDevicesModalQuery,
+    { filter: ids ? { organizationIds: ids } : null, organizationIds: ids, first: DEVICES_LIMIT },
+    { fetchPolicy: 'network-only' },
+  );
+  const rows = data.osUpdatePolicyAssignableDevices.edges.map(edge => edge.node);
+  const total = data.osUpdatePolicyAssignableDevices.filteredCount;
+  const notManageable = data.osUpdatePolicyDeviceCounts.notManageableDeviceCount;
+
+  return (
+    <ModalV2Content className="flex flex-col gap-[var(--spacing-system-m)]">
+      {total > 0 ? (
+        <>
+          <h3 className="text-ods-text-primary text-h4">
+            {pluralize(total, 'device')} without a policy: {total === 1 ? 'it updates' : 'they update'} only when you
+            run &quot;Update All&quot;
+          </h3>
+          <ModalTable rows={rows} columns={COLUMNS} getRowId={getRowId} rowHref={rowHref} />
+        </>
+      ) : (
+        <p className="text-ods-text-secondary text-h6">
+          Every device OpenFrame can manage is in an auto-update policy.
+        </p>
+      )}
+      {notManageable > 0 && (
+        <p className="text-ods-text-secondary text-h6">
+          {pluralize(notManageable, 'device')} OpenFrame can&apos;t manage: a Group Policy, WSUS or an MDM manages
+          {notManageable === 1 ? ' its' : ' their'} Windows updates. Open a device&apos;s OS tab to see why.
+        </p>
+      )}
+    </ModalV2Content>
+  );
+}

@@ -1,0 +1,97 @@
+'use client';
+
+import {
+  Refresh02HrIcon,
+  Rocket01Icon,
+  Settings02Icon,
+} from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { Button, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useReducer, useState } from 'react';
+import { OrganizationFilter } from '@/app/(app)/tickets/components/organization-filter';
+import { routes } from '@/lib/routes';
+import { SoftwareListFrame } from '../../shared/software-list-frame';
+import { SOFTWARE_SECTIONS } from '../../shared/software-sections';
+import { AutoUpdateBanner } from '../shared/auto-update-banner';
+import { type InstallMode, InstallUpdatesModal } from '../shared/install-updates-modal';
+import { customersLabel, useOsCustomers } from '../shared/use-os-customers';
+import { OS_UPDATES_FILTER_KEYS, OS_UPDATES_PAGE_SIZE, OS_UPDATES_SORTABLE_IDS } from './os-updates-columns';
+import { OsUpdatesList } from './os-updates-list';
+import { OsVersionsSection } from './os-versions-section';
+
+/**
+ * `/software/os` — OS & Updates (design 6489:155548): how many devices get Windows updates on their own, the updates
+ * the fleet has (Retry All, Update All), and the Windows versions with their end of support. Everything on it follows
+ * the customer filter in the header.
+ */
+export function OsUpdatesView({ loading = false }: { loading?: boolean }) {
+  const { customers, setCustomers } = useOsCustomers();
+  // Bumped after Turn On for All or a send, so the counts and versions are read again.
+  const [revision, bump] = useReducer((value: number) => value + 1, 0);
+  const [installMode, setInstallMode] = useState<InstallMode | null>(null);
+
+  return (
+    <PageLayout
+      title={SOFTWARE_SECTIONS.os.label}
+      subtitle="Windows updates and Windows versions on your devices."
+      actions={[
+        {
+          label: 'Settings',
+          variant: 'outline',
+          href: routes.software.osSettings,
+          icon: <Settings02Icon size={24} className="text-ods-text-secondary" />,
+        },
+      ]}
+      actionsVariant="primary-buttons"
+      selector={<OrganizationFilter value={customers} onChange={setCustomers} className="min-w-[240px]" />}
+      contentClassName="flex flex-col gap-[var(--spacing-system-l)]"
+    >
+      <AutoUpdateBanner
+        surface="updates"
+        organizationIds={customers}
+        revision={revision}
+        onChanged={bump}
+        loading={loading}
+      />
+      <SoftwareListFrame
+        paging={{ pageSize: OS_UPDATES_PAGE_SIZE, list: 'osUpdates' }}
+        placeholder="Search for Updates"
+        sortableIds={OS_UPDATES_SORTABLE_IDS}
+        filterKeys={OS_UPDATES_FILTER_KEYS}
+        loading={loading}
+        toolbar={{
+          actions: (
+            <>
+              <Button
+                variant="outline"
+                disabled={loading}
+                onClick={() => setInstallMode('retry')}
+                leftIcon={<Refresh02HrIcon className="text-ods-text-secondary" />}
+              >
+                Retry All
+              </Button>
+              <Button
+                variant="outline"
+                disabled={loading}
+                onClick={() => setInstallMode('install')}
+                leftIcon={<Rocket01Icon className="text-ods-text-secondary" />}
+              >
+                Update All
+              </Button>
+            </>
+          ),
+        }}
+      >
+        {list => <OsUpdatesList list={list} organizationIds={customers} />}
+      </SoftwareListFrame>
+      <OsVersionsSection organizationIds={customers} revision={revision} loading={loading} />
+      <InstallUpdatesModal
+        mode={installMode ?? 'install'}
+        isOpen={installMode !== null}
+        onClose={() => setInstallMode(null)}
+        scope={{ organizationIds: customers }}
+        customersLabel={customersLabel(customers)}
+        onSent={bump}
+      />
+    </PageLayout>
+  );
+}

@@ -104,6 +104,12 @@ const NAMED_PAGES: Record<string, MessagePageRef> = {
   [routes.notifications()]: { kind: 'OTHER', title: 'Notifications' },
   [routes.devices.remoteSessions]: { kind: 'OTHER', title: 'Remote Sessions' },
   [routes.incidents.settings]: { kind: 'OTHER', title: 'Incident Settings' },
+  // Software · OS & Updates: the ai-agent has no list module or entity kind for OS updates yet.
+  [routes.software.os]: { kind: 'OTHER', title: 'OS & Updates', section: 'os-updates' },
+  '/software/os/update': { kind: 'OTHER', title: 'OS Update', section: 'os-updates' },
+  [routes.software.osSettings]: { kind: 'OTHER', title: 'OS Update Settings', section: 'os-updates' },
+  '/software/os/policy': { kind: 'OTHER', title: 'OS Update Policy', section: 'os-updates' },
+  [routes.software.osPolicyNew]: { kind: 'OTHER', title: 'New OS Update Policy', section: 'os-updates' },
 };
 
 /** URL params that order or lay out a list rather than narrow it. */

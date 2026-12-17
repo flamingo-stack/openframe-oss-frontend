@@ -485,6 +485,18 @@ export const routes = {
     vulnerability: (cveId: string) => withQuery('/software/vulnerability', { id: cveId }),
     details: (id: string | number, o?: { tab?: SoftwareDetailTab }) =>
       withQuery('/software/details', { id, tab: o?.tab }),
+    /**
+     * OS & Updates (flag `os-patching`): the Windows updates and versions of the fleet. `customers` narrows the page
+     * to those organizations (`organizationId`s), as the page's own filter writes it.
+     */
+    os: '/software/os',
+    /** One OS update, by `OsUpdate.id`. */
+    osUpdate: (id: string | number) => withQuery('/software/os/update', { id }),
+    /** How OpenFrame installs OS updates: the auto-update policies and the settings beside them. */
+    osSettings: '/software/os/settings',
+    osPolicyNew: '/software/os/policy/new',
+    /** One auto-update policy's form, by `OsUpdatePolicy.id`. */
+    osPolicy: (id: string | number) => withQuery('/software/os/policy', { id }),
   },
 
   monitoring: {
