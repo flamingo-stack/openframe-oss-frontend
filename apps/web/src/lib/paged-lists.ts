@@ -116,6 +116,7 @@ export const PAGED_LISTS = {
   // SaaS only (saas-tenant's schema).
   remoteSessions: SERVER_PREV,
   insights: SERVER_PREV,
+  insightGroups: SERVER_PREV,
   // Forward only in the schema.
   // The audit log (`auditEvents`): `first` / `after`, newest first; `hasPreviousPage` not checked yet.
   auditEvents: FORWARD_ONLY,

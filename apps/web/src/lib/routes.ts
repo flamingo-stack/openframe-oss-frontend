@@ -46,6 +46,7 @@ export const TAB_IDS = {
     'customer-ai-guardrails',
     'customer-device-guardrails',
     'assigned-articles',
+    'incident-settings',
   ],
   customerEdit: ['details', 'ai-configuration', 'guardrails', 'device-guardrails'],
   deviceDetails: [
@@ -87,8 +88,11 @@ export const TAB_IDS = {
   aiSettings: ['mingo', 'customer', 'guardrails', 'device-guardrails'],
   notifications: ['history'],
   incidents: ['current', 'snoozed', 'archived'],
-  /** An incident's page (`/incidents/details`): what it is, and What Was Done (gated by `incident-insurance-pdf`). */
-  incidentDetails: ['overview', 'what-was-done'],
+  /**
+   * An incident's page (`/incidents/details`): what it is, and What Was Done (gated by `incident-insurance-pdf`).
+   * A grouped incident (`incident-groups`) has Affected, Timeline and What Was Done.
+   */
+  incidentDetails: ['overview', 'what-was-done', 'affected', 'timeline'],
   /** A directory user's page (`/users/details`). */
   // `overview` and `accounts` only with `client-identity` on (a profile's page); the rest are a directory account's.
   userDetails: ['details', 'devices', 'user-groups', 'licences', 'overview', 'accounts'],
@@ -536,7 +540,8 @@ export const routes = {
   },
 
   // UI says "incident"; the API says "insight". `id` is `Insight.id`, the opaque
-  // handle the `insight(id:)` query takes.
+  // handle the `insight(id:)` query takes, or with `incident-groups` on `InsightGroup.id`, which
+  // `insightGroup(id:)` takes: the details page tells them apart by the handle's type.
   incidents: {
     list: INCIDENTS_LIST_PATH,
     /**
@@ -549,6 +554,8 @@ export const routes = {
       withQuery(INCIDENTS_LIST_PATH, { tab: o.tab, severity: o.severity, status: o.status }),
     details: (id: string | number, o?: { tab?: IncidentDetailTab }) =>
       withQuery('/incidents/details', { id, tab: o?.tab }),
+    /** The tenant's Incident Settings: the defaults every customer without its own section gets. */
+    settings: '/incidents/settings',
   },
 
   knowledgeBase: {

@@ -68,6 +68,23 @@ export function sessionAuditPlace(sessionId: string, { keepWhenEmpty }: { keepWh
   };
 }
 
+/** The target type of a grouped incident's events (a device joined, acknowledged, snoozed, resolved, a report). */
+const INSIGHT_GROUP_TARGET_TYPE = 'INSIGHT_GROUP';
+
+/**
+ * A grouped incident's Timeline: its events by the incident as their target (`targetIds` holds the raw group id), the
+ * system's (a device joined, the incident resolved itself) and people's alike. Actor, Action and Outcome: the target is
+ * always this incident.
+ */
+export function incidentAuditPlace(insightGroupId: string): AuditListPlace {
+  return {
+    filter: { targetTypes: [INSIGHT_GROUP_TARGET_TYPE], targetIds: [insightGroupId] },
+    columns: ['actor', 'action', 'outcome'],
+    toolbar: false,
+    hideWhenEmpty: false,
+  };
+}
+
 export const SESSION_PAST_RETENTION_NOTE = `This session is older than the ${AUDIT_RETENTION_DAYS}-day retention: its events from then are in the archive.`;
 
 /** The session started before the oldest day the audit log keeps: its own events are gone from the list. */
