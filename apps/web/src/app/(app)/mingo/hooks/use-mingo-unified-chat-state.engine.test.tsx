@@ -52,7 +52,10 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', async importO
 vi.mock('@flamingo-stack/openframe-frontend-core/contexts', () => ({
   useChatRuntime: () => ({ endpoints: { commandsUrl: '/content/api/docs/commands' } }),
 }));
-vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({ useToast: () => ({ toast, dismiss: vi.fn() }) }));
+vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async () => {
+  const { fakeCopyToClipboard } = await import('@/lib/__tests__/fake-copy-to-clipboard');
+  return { useToast: () => ({ toast, dismiss: vi.fn() }), useCopyToClipboard: fakeCopyToClipboard(toast) };
+});
 vi.mock('@/app/hooks/use-feature-flag', () => ({ useFeatureFlag: (name: string) => flags.get(name) ?? false }));
 vi.mock('@/app/hooks/use-ai-model', () => ({ useAiModelStatus: () => ({ aiModel: null }) }));
 vi.mock('@/lib/nats/nats-app-config', () => ({

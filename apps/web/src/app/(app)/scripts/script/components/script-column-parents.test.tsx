@@ -67,7 +67,11 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/features', async imp
   ExecutionStatusCell: () => null,
   ScriptExecutionResult: () => null,
 }));
-vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({ useToast: () => ({ toast: () => {} }) }));
+vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async () => {
+  const { fakeCopyToClipboard } = await import('@/lib/__tests__/fake-copy-to-clipboard');
+  const toast = () => {};
+  return { useToast: () => ({ toast }), useCopyToClipboard: fakeCopyToClipboard(toast) };
+});
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: () => {}, replace: () => {} }),
   useSearchParams: () => new URLSearchParams({ id: nav.id }),

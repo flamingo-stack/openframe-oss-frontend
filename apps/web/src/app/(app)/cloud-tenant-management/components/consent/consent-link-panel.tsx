@@ -7,9 +7,9 @@ import {
   ExternalLinkIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button, Input, Tag, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useCopyToClipboard } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useCallback } from 'react';
 import { LoadingParagraph } from '@/app/components/shared/loading-paragraph';
-import { useCopyToClipboard } from '@/app/hooks/use-copy-to-clipboard';
 import { useSameWindowLinks } from '@/app/hooks/use-same-window-links';
 import { accessStateHint, checkResultTag, isReadable, providerPresentation } from '../../utils/tenant-presentation';
 import type { CheckVerdict } from './use-check-connection';
