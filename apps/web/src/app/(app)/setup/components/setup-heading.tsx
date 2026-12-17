@@ -19,14 +19,18 @@ export function SetupHeading({ title, subtitle }: { title: ReactNode; subtitle?:
 }
 
 /**
- * The heading before the wizard knows which screen it opens on: the logo as it is, a title bar and a two-line lead
- * (every opening screen's lead is two lines on a desktop), in the heading's own boxes.
+ * The heading before the wizard knows which screen it opens on: the logo as it is, the title and the lead in the
+ * heading's own boxes, at the lines the opening screens take: one and two from 640px, two and three on a phone. The
+ * split is the copy's own wrap at `sm`, not the content-area steps (`TextLinesByBreakpointSkeleton`, 800px here): at
+ * 720px the title is still one line.
  */
 export function SetupHeadingSkeleton() {
   return (
     <SetupHeadingBox>
-      <TextLineSkeleton type="h1" className="w-full max-w-[640px]" />
-      <TextLineSkeleton type="h4" lines={2} className="w-full max-w-[480px]" />
+      <TextLineSkeleton type="h1" lines={2} className="w-full max-w-[640px] sm:hidden" />
+      <TextLineSkeleton type="h1" className="hidden w-full max-w-[640px] sm:flex" />
+      <TextLineSkeleton type="h4" lines={3} className="w-full max-w-[480px] sm:hidden" />
+      <TextLineSkeleton type="h4" lines={2} className="hidden w-full max-w-[480px] sm:flex" />
     </SetupHeadingBox>
   );
 }
