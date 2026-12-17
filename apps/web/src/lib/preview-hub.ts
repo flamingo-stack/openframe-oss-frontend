@@ -8,8 +8,11 @@
  * Its GraphQL router is shared too and composes its schema from main, so it refuses a message that names a playbook.
  * That message goes to the assistant's own endpoint on the same gateway, the one the router calls.
  */
-/** The number after the pull request's changes with every rebuild of the environment. */
-const TEST_ENVIRONMENT = /^tenant-5042-\d+\.dev\.openframe\.build$/;
+/**
+ * Any pull request environment: the preview runs this build from the bot's draft (its own pull request number), and only
+ * a preview that pins this build runs this code. The number after the pull request changes with every rebuild.
+ */
+const TEST_ENVIRONMENT = /^tenant-\d+-\d+\.dev\.openframe\.build$/;
 const PREVIEW_HUB = 'https://openframe-git-feat-chat-playbooks-flamingocx.vercel.app';
 const PUBLIC_LISTS =
   /^\/content(\/api\/(?:docs\/(?:commands(?:\/records)?|empty-state)|ai-agents(?:\/[a-z0-9-]+)?))\/?$/;
