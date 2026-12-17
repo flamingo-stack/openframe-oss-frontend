@@ -76,6 +76,19 @@ describe('resolvePushNotificationAction', () => {
   });
 });
 
+describe('Memory notifications', () => {
+  const type = 'MINGO_SHARED_MEMORY_RULE_CHANGED';
+  it('routes customer changes to the Customer Memory tab', () => {
+    expect(natsRoute({ type, attributes: { destination: 'CUSTOMER_MEMORY', organizationId: 'org-1' } })).toBe(
+      '/customers/details?id=org-1&tab=memory',
+    );
+  });
+
+  it('routes workspace Memory changes from a push', () => {
+    expect(pushRoute({ type, destination: 'MEMORY_SETTINGS' })).toBe('/mingo/memory');
+  });
+});
+
 describe('resolveNatsNotificationAction', () => {
   it('reads the ids out of the envelope attributes', () => {
     expect(natsRoute({ type: 'TICKET_ASSIGNED', attributes: { ticketId: 't-1' } })).toBe('/tickets/dialog?id=t-1');

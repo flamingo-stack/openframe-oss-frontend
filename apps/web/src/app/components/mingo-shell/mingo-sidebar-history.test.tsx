@@ -30,7 +30,11 @@ const { push, seen, onboarding } = vi.hoisted(() => ({
     search: null as Record<string, unknown> | null,
     reset: null as { open: boolean; onOpenChange: (open: boolean) => void; onReset?: () => void } | null,
   },
-  onboarding: { canReset: true, v2: 'on' as 'loading' | 'on' | 'off' },
+  onboarding: {
+    canReset: true,
+    v2: 'on' as 'loading' | 'on' | 'off',
+    memory: 'off' as 'loading' | 'on' | 'off',
+  },
 }));
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
@@ -55,7 +59,10 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', () => ({
 // "What to ask?"'s label, as the hub's command catalog names it.
 vi.mock('@/app/(app)/mingo/hooks/use-what-to-ask-label', () => ({ useWhatToAskLabel: () => 'What can you do?' }));
 vi.mock('@/app/(app)/mingo/providers/mingo-chat-provider', () => ({ useMingoChat: () => seen.mingo }));
-vi.mock('@/app/hooks/use-feature-flag', () => ({ useFeatureFlagGate: () => onboarding.v2 }));
+vi.mock('@/app/hooks/use-feature-flag', () => ({
+  useFeatureFlagGate: (name: string) =>
+    name === 'ai-mingo-conversation-memory-management' ? onboarding.memory : onboarding.v2,
+}));
 vi.mock('../reset-onboarding-dialog', () => ({
   useCanResetOnboarding: () => onboarding.canReset,
   ResetOnboardingDialog: (props: NonNullable<typeof seen.reset>) => {
@@ -129,6 +136,7 @@ beforeEach(() => {
   seen.reset = null;
   onboarding.canReset = true;
   onboarding.v2 = 'on';
+  onboarding.memory = 'off';
   useHistorySearchStore.setState({ open: false });
   useMingoLauncherStore.setState({ dockMounted: false, dockRequest: null });
   container = document.createElement('div');
@@ -193,6 +201,20 @@ describe('MingoSidebarHistory', () => {
     onboarding.v2 = 'loading';
     render(session());
     expect(rail().moreMenuItems).toBeUndefined();
+  });
+
+  it('offers Memory in the history ⋯ only with its flag on, and opens Mingo › Memory', () => {
+    onboarding.canReset = false;
+    onboarding.memory = 'loading';
+    render(session());
+    expect(rail().moreMenuItems).toBeUndefined();
+
+    onboarding.memory = 'on';
+    render(session());
+    const items = rail().moreMenuItems ?? [];
+    expect(items.map(item => item.label)).toEqual(['Memory']);
+    act(() => items[0].onClick?.());
+    expect(push).toHaveBeenLastCalledWith(routes.mingo.memory());
   });
 
   it("tells someone else's chats by the rows' owner ids against the viewer's", () => {
