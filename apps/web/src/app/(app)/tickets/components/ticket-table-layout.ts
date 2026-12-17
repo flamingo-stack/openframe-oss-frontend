@@ -27,6 +27,8 @@ const TICKET_COLUMNS = {
   // Header reads TICKET (Figma tickets 8002-256659): the cell carries the title
   // and, under it, the ticket number with the relative creation time.
   title: { id: 'title', header: 'TICKET', width: 'w-[60%] content-md:flex-1 min-w-0' },
+  // The customer tab's alone, while `ticket-types` is on (`getTicketTypeColumn`): `ticketTableColumns` never lists it.
+  type: { id: 'type', header: 'TYPE', width: 'w-[180px] shrink-0', hideAt: 'md' },
   source: { id: 'source', header: 'SOURCE', width: '', hideAt: 'md' },
   assignee: { id: 'assignee', header: 'ASSIGNEE', width: '', hideAt: 'lg' },
   status: { id: 'status', header: 'STATUS', width: '' },

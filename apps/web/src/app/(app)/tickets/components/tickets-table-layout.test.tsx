@@ -11,8 +11,8 @@
  * cells' second lines), and the page's scroll area on the list and the archive.
  */
 
-import type { ColumnDef } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { act } from 'react';
+import { type ColumnDef, LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { act, type ReactElement } from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount, unmountAll } from '@/app/components/shared/live-table.fixtures';
 import {
@@ -30,7 +30,12 @@ import {
 } from '@/app/components/shared/table-grid-flag.fixtures';
 import { FIRST_PAGE_FOOTER, firstPagePager } from '@/app/hooks/cursor-pager.fixtures';
 import type { Dialog } from '../types/dialog.types';
-import { getTicketOpenColumn, getTicketTableColumns, TicketTableBody } from './ticket-table-columns';
+import {
+  getTicketOpenColumn,
+  getTicketTableColumns,
+  getTicketTypeColumn,
+  TicketTableBody,
+} from './ticket-table-columns';
 import { ArchivedTickets, CurrentTickets } from './tickets-table';
 
 const hooks = vi.hoisted(() => ({ useTicketsQuery: vi.fn() }));
@@ -320,5 +325,68 @@ describe('the shared ticket columns', () => {
     expect(open.meta?.gridKind).toBe('action');
     expect(open.meta?.hideAt).toBe('md');
     expect(open.enableHiding).toBe(false);
+  });
+});
+
+describe('the TYPE column (a customer’s Tickets tab, `ticket-types` on)', () => {
+  const column = getTicketTypeColumn() as ColumnDef<Dialog> & { accessorKey?: string };
+  type CellRender = (context: { row: { original: Dialog } }) => ReactElement;
+  const card = (ticket: Dialog) => (column.cell as CellRender)({ row: { original: ticket } });
+  const grid = (ticket: Dialog) => (column.meta?.gridCell as CellRender)({ row: { original: ticket } });
+  const typed = (type: Dialog['type']): Dialog => ({ ...VPN, type });
+
+  it('is not one of the shared columns: the main list and the device tab never draw it', () => {
+    expect(
+      getTicketTableColumns().map(shared => shared.id ?? (shared as { accessorKey?: string }).accessorKey),
+    ).not.toContain('type');
+  });
+
+  it('reads TYPE, read only, hidden below md in card rows, with a funnel over the two types', () => {
+    expect(column.accessorKey).toBe('type');
+    expect(column.header).toBe('TYPE');
+    expect(column.enableSorting).toBe(false);
+    expect(column.size).toBe(180);
+    expect(column.meta?.label).toBe('Type');
+    expect({ width: column.meta?.width, hideAt: column.meta?.hideAt }).toEqual({
+      width: 'w-[180px] shrink-0',
+      hideAt: 'md',
+    });
+    expect(column.meta?.filter?.options).toEqual([
+      { id: 'INCIDENT', value: 'INCIDENT', label: 'Incident' },
+      { id: 'SUPPORT_REQUEST', value: 'SUPPORT_REQUEST', label: 'Support Request' },
+    ]);
+  });
+
+  it('draws Incident as an outlined tag and Support Request as a grey one, in card rows and the grid', () => {
+    const incident = mount(card(typed('INCIDENT'))).container.firstElementChild;
+    expect(incident?.textContent).toBe('Incident');
+    expect(incident?.className).toContain('border-ods-border');
+    const request = mount(card(typed('SUPPORT_REQUEST'))).container.firstElementChild;
+    expect(request?.textContent).toBe('Support Request');
+    expect(request?.className).toContain('bg-ods-bg-surface');
+
+    const gridTag = (type: Dialog['type']) =>
+      mount(grid(typed(type))).container.querySelector('[data-part="line"] > [data-part="tag"]')?.textContent;
+    expect(gridTag('INCIDENT')).toBe('Incident');
+    expect(gridTag('SUPPORT_REQUEST')).toBe('Support Request');
+  });
+
+  it('draws the empty mark, not an empty tag, for a ticket without a known type', () => {
+    for (const ticket of [typed(undefined), { ...VPN, type: 'SOMETHING_NEW' } as unknown as Dialog]) {
+      expect(mount(card(ticket)).container.textContent).toBe('—');
+      const cell = mount(grid(ticket)).container;
+      expect(cell.querySelector('[data-part="tag"]')).toBeNull();
+      expect(cell.textContent).toBe('—');
+    }
+  });
+
+  it('draws the tag’s own bar while the row is read', () => {
+    const placeholder = { id: 'loading-0' } as Dialog;
+    for (const render of [card, grid]) {
+      const { container } = mount(<LoadingWhen loading>{render(placeholder)}</LoadingWhen>);
+      expect(container.textContent).toBe('');
+      // The tag's skeleton: its frame (`w-16`, the label's stand-in) in the skeleton's surface.
+      expect(container.querySelector('span.w-16[class*="skeleton"]')).not.toBeNull();
+    }
   });
 });
