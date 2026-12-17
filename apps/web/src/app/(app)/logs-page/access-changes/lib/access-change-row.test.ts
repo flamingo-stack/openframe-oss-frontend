@@ -69,10 +69,11 @@ describe('accessChangeActionLabel', () => {
     expect(accessChangeActionLabel('ACCOUNT_MARKED_AS_PERSON')).toBe('Account marked as a person');
     expect(accessChangeActionLabel('PROFILE_MARKED_NOT_A_PERSON')).toBe('Profile marked not a person');
     expect(accessChangeActionLabel('POSSIBLE_DUPLICATE_DISMISSED')).toBe('Possible duplicate dismissed');
+    expect(accessChangeActionLabel('PROFILES_JOINED')).toBe('Profiles joined');
   });
 
   it('shows an action this build does not know as its code', () => {
-    expect(accessChangeActionLabel('PROFILES_JOINED')).toBe('PROFILES_JOINED');
+    expect(accessChangeActionLabel('PROFILES_SPLIT')).toBe('PROFILES_SPLIT');
   });
 });
 
@@ -127,13 +128,24 @@ describe('accessChangeDetails', () => {
     ).toBe('Not the same person as Misha Nosan (same name, same phone)');
   });
 
+  it('names the profile a join folded into the person, and the keys they agreed on', () => {
+    expect(
+      accessChangeDetails(
+        'PROFILES_JOINED',
+        'TECHNICIAN',
+        kv({ foldedProfileId: 'p-2', foldedName: 'M. Nosan', reasons: 'ADDRESS_MATCH' }),
+      ),
+    ).toBe('Joined with M. Nosan (same email address)');
+    expect(accessChangeDetails('PROFILES_JOINED', 'TECHNICIAN', kv({}))).toBe('Joined with another profile');
+  });
+
   it('says a contact was moved from the customer record, and nothing for one added by hand', () => {
     expect(accessChangeDetails('CONTACT_ADDED', 'MIGRATION', [])).toBe('Moved from the customer record');
     expect(accessChangeDetails('CONTACT_ADDED', 'TECHNICIAN', [])).toBeNull();
   });
 
   it('lists every key of an action this build does not know', () => {
-    expect(accessChangeDetails('PROFILES_JOINED', 'TECHNICIAN', kv({ connectionId: 'c-1', externalKey: 'k' }))).toBe(
+    expect(accessChangeDetails('PROFILES_SPLIT', 'TECHNICIAN', kv({ connectionId: 'c-1', externalKey: 'k' }))).toBe(
       'connectionId: c-1 · externalKey: k',
     );
   });

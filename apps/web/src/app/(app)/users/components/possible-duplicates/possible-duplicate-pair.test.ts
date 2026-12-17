@@ -54,6 +54,16 @@ describe('toDuplicatePair', () => {
     expect(pair.handMade).toMatchObject({ line: 'misha.vendor@example.com', origin: 'Added by hand · Contact' });
   });
 
+  it('opens Join in the Link accounts wizard, from the synced profile with the one made by hand', () => {
+    const pair = toDuplicatePair({
+      id: 'dup-1',
+      reasons: ['NAME_MATCH'],
+      syncedProfile: synced,
+      handMadeProfile: contact,
+    } as unknown as possibleDuplicatePair_pair$key);
+    expect(pair.joinHref).toBe('/users/link?id=p-1&with=p-2');
+  });
+
   it('names the address match', () => {
     const pair = toDuplicatePair({
       id: 'dup-2',

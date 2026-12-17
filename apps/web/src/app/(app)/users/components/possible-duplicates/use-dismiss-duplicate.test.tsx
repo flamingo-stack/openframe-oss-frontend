@@ -108,6 +108,7 @@ const PAIR: DuplicatePair = {
   reasons: 'Same name · Same phone',
   synced: { id: 'p-1', name: 'Misha Nosan', line: null, origin: 'Synced', href: '/users/details?id=p-1' },
   handMade: { id: 'p-2', name: 'M. Nosan', line: null, origin: 'Added by hand', href: '/users/details?id=p-2' },
+  joinHref: '/users/link?id=p-1&with=p-2',
 };
 
 let container: HTMLDivElement;

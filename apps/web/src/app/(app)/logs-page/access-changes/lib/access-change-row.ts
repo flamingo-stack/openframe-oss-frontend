@@ -66,6 +66,7 @@ const ACTION_LABELS = {
   [AccessChangeAction.ACCOUNT_MARKED_AS_PERSON]: 'Account marked as a person',
   [AccessChangeAction.PROFILE_MARKED_NOT_A_PERSON]: 'Profile marked not a person',
   [AccessChangeAction.POSSIBLE_DUPLICATE_DISMISSED]: 'Possible duplicate dismissed',
+  [AccessChangeAction.PROFILES_JOINED]: 'Profiles joined',
 } satisfies Record<AccessChangeAction, string>;
 
 /** An action this build does not know (a later phase's) reads as its code. */
@@ -143,6 +144,14 @@ function dismissedDetails(details: Details): string | null {
   return reasons.length > 0 ? `${line} (${reasons.join(', ')})` : line;
 }
 
+/** A join (Link accounts): the profile that folded into this person, and the keys the two agreed on. */
+function joinedDetails(details: Details): string | null {
+  const folded = details.get('foldedName');
+  const reasons = duplicateReasonLabels(listOf(details.get('reasons')));
+  const line = folded ? `Joined with ${folded}` : 'Joined with another profile';
+  return reasons.length > 0 ? `${line} (${reasons.join(', ')})` : line;
+}
+
 /** Every pair the row carries, for an action this build does not know. */
 function rawDetails(details: Details): string | null {
   return [...details].map(([key, value]) => `${key}: ${value}`).join(' · ') || null;
@@ -172,6 +181,8 @@ export function accessChangeDetails(
       return updatedDetails(byKey);
     case AccessChangeAction.POSSIBLE_DUPLICATE_DISMISSED:
       return dismissedDetails(byKey);
+    case AccessChangeAction.PROFILES_JOINED:
+      return joinedDetails(byKey);
     case AccessChangeAction.CONTACT_REMOVED:
     case AccessChangeAction.PROFILE_MARKED_NOT_A_PERSON:
       return null;

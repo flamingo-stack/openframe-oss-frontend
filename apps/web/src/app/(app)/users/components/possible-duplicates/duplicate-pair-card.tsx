@@ -12,6 +12,10 @@ import { NOT_THE_SAME_PERSON_HINT, NOT_THE_SAME_PERSON_LABEL } from './use-dismi
 
 export const LIKELY_SAME_PERSON_TITLE = 'Likely the same person';
 
+export const JOIN_LABEL = 'Join';
+
+const JOIN_HINT = 'The same person: review both profiles and join them into one.';
+
 interface DuplicatePairCardProps {
   pair: DuplicatePair;
   dismissing: boolean;
@@ -19,10 +23,8 @@ interface DuplicatePairCardProps {
 }
 
 /**
- * One pair: the keys that agree, the profile from the directory over the one made by hand, and Not the Same Person.
- *
- * TODO(17tkuw6e7w1): Join opens the join preview (`joinPreview`, `joinProfiles`), in the Link accounts ticket. Until
- * then a pair has only Not the Same Person.
+ * One pair: the keys that agree, the profile from the directory over the one made by hand, Not the Same Person, and
+ * Join, which opens the Link accounts wizard at the review of this pair (`joinPreview`, then `joinProfiles`).
  */
 export function DuplicatePairCard({ pair, dismissing, onDismiss }: DuplicatePairCardProps) {
   return (
@@ -34,6 +36,11 @@ export function DuplicatePairCard({ pair, dismissing, onDismiss }: DuplicatePair
           <FloatingTooltip content={NOT_THE_SAME_PERSON_HINT} side="top" triggerClassName="flex">
             <Button variant="outline" loading={dismissing} disabled={dismissing} onClick={onDismiss}>
               {NOT_THE_SAME_PERSON_LABEL}
+            </Button>
+          </FloatingTooltip>
+          <FloatingTooltip content={JOIN_HINT} side="top" triggerClassName="flex">
+            <Button variant="accent" href={pair.joinHref} disabled={dismissing}>
+              {JOIN_LABEL}
             </Button>
           </FloatingTooltip>
         </div>

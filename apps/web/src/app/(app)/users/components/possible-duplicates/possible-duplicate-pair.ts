@@ -62,6 +62,11 @@ export interface DuplicatePair {
   reasons: string;
   synced: DuplicateProfile;
   handMade: DuplicateProfile;
+  /**
+   * Join: the Link accounts wizard at the review of this pair, opened from the profile the directory made with the one
+   * made by hand (`?with=`). The review asks the API which of the two stays (`suggestedKeepId`).
+   */
+  joinHref: string;
 }
 
 // How a profile with no live directory link came to be.
@@ -106,11 +111,14 @@ function toDuplicateProfile(ref: possibleDuplicatePair_profile$key): DuplicatePr
 
 export function toDuplicatePair(ref: possibleDuplicatePair_pair$key): DuplicatePair {
   const pair = readInlineData(pairFragment, ref);
+  const synced = toDuplicateProfile(pair.syncedProfile);
+  const handMade = toDuplicateProfile(pair.handMadeProfile);
   return {
     id: pair.id,
     reasons: duplicateReasonLabels(pair.reasons).map(capitalize).join(' · '),
-    synced: toDuplicateProfile(pair.syncedProfile),
-    handMade: toDuplicateProfile(pair.handMadeProfile),
+    synced,
+    handMade,
+    joinHref: routes.users.link(synced.id, { with: handMade.id }),
   };
 }
 

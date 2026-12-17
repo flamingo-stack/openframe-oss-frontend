@@ -1,7 +1,8 @@
 /**
  * Possible duplicates on a customer's Users tab, over the real block and a fake network:
  * - the count of pairs shows when there is one, nothing at all when there is none
- * - Review Them opens the pairs: both profiles, the keys that agree, and Not the Same Person (no Join yet)
+ * - Review Them opens the pairs: both profiles, the keys that agree, Not the Same Person, and Join, a link to the
+ *   Link accounts wizard at the review of the pair
  * - Not the Same Person takes the pair off for good, and the count down with it
  * - a pair someone else decided first leaves too, read as already decided
  */
@@ -185,13 +186,17 @@ describe('PossibleDuplicates', () => {
     expect(container.textContent).toBe('');
   });
 
-  it('opens the pairs: both profiles, the keys that agree, and Not the Same Person without Join', async () => {
+  it('opens the pairs: both profiles, the keys that agree, Not the Same Person and Join', async () => {
     await render();
     await click(button('Review Them'));
 
     expect(button('Hide')?.getAttribute('aria-expanded')).toBe('true');
     expect(notTheSame()).toHaveLength(2);
-    expect(button('Join')).toBeUndefined();
+    const joins = [...container.querySelectorAll('a')].filter(element => element.textContent?.trim() === 'Join');
+    expect(joins.map(element => element.getAttribute('href'))).toEqual([
+      '/users/link?id=dup-1-s&with=dup-1-h',
+      '/users/link?id=dup-2-s&with=dup-2-h',
+    ]);
     const text = container.textContent ?? '';
     expect(text).toContain('Likely the same person');
     expect(text).toContain('Same name · Same phone');
