@@ -3,6 +3,7 @@ import type {
   accessChangeRow_change$data,
   accessChangeRow_change$key,
 } from '@/__generated__/accessChangeRow_change.graphql';
+import { matchReasonLabels } from '@/app/(app)/users/components/link-accounts/join-presentation';
 import { duplicateReasonLabels, linkedSystemName } from '@/app/(app)/users/utils/profile-presentation';
 import { AccessChangeAction, AccessChangeActorType } from '@/generated/schema-enums';
 import { presentationFor } from '@/lib/exhaustive-map';
@@ -144,10 +145,10 @@ function dismissedDetails(details: Details): string | null {
   return reasons.length > 0 ? `${line} (${reasons.join(', ')})` : line;
 }
 
-/** A join (Link accounts): the profile that folded into this person, and the keys the two agreed on. */
+/** A join (Link accounts): the profile that folded into this person, and the hints the wizard matched them on. */
 function joinedDetails(details: Details): string | null {
   const folded = details.get('foldedName');
-  const reasons = duplicateReasonLabels(listOf(details.get('reasons')));
+  const reasons = matchReasonLabels(listOf(details.get('reasons'))).map(label => label.toLowerCase());
   const line = folded ? `Joined with ${folded}` : 'Joined with another profile';
   return reasons.length > 0 ? `${line} (${reasons.join(', ')})` : line;
 }

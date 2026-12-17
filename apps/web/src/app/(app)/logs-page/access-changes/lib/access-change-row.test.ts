@@ -128,14 +128,14 @@ describe('accessChangeDetails', () => {
     ).toBe('Not the same person as Misha Nosan (same name, same phone)');
   });
 
-  it('names the profile a join folded into the person, and the keys they agreed on', () => {
+  it('names the profile a join folded into the person, and the hints the wizard matched them on', () => {
     expect(
       accessChangeDetails(
         'PROFILES_JOINED',
         'TECHNICIAN',
-        kv({ foldedProfileId: 'p-2', foldedName: 'M. Nosan', reasons: 'ADDRESS_MATCH' }),
+        kv({ foldedProfileId: 'p-2', foldedName: 'M. Nosan', reasons: 'SURNAME,PHONE' }),
       ),
-    ).toBe('Joined with M. Nosan (same email address)');
+    ).toBe('Joined with M. Nosan (same surname, same phone number)');
     expect(accessChangeDetails('PROFILES_JOINED', 'TECHNICIAN', kv({}))).toBe('Joined with another profile');
   });
 
