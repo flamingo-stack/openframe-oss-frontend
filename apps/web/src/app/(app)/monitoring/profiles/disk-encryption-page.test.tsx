@@ -1,7 +1,8 @@
 /**
  * The built-in Disk encryption profile's page (`/monitoring/profiles/disk-encryption`), over a fake network: what it
  * does, which customers must encrypt (Edit Customers) and their PCs, failed first, filtered by customer and BitLocker
- * state from the URL. Only with Windows MDM on (`windows-mdm`): off, the route is not found.
+ * state from the URL, and whether this environment runs Windows MDM. Only with Windows MDM on (`windows-mdm`): off, the
+ * route is not found.
  */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -39,6 +40,7 @@ vi.mock('@/app/(app)/tickets/hooks/use-ticket-options', () => ({
 vi.mock('react-relay', async importOriginal => {
   const names = [
     'diskEncryptionPageQuery',
+    'diskEncryptionPagePlatformsQuery',
     'diskEncryptionSummary_counts',
     'diskEncryptionDeviceTableQuery',
     'diskEncryptionCustomersDialogMutation',
@@ -47,6 +49,7 @@ vi.mock('react-relay', async importOriginal => {
   ];
   const loaded = await Promise.all([
     import('@/__generated__/diskEncryptionPageQuery.graphql'),
+    import('@/__generated__/diskEncryptionPagePlatformsQuery.graphql'),
     import('@/__generated__/diskEncryptionSummary_counts.graphql'),
     import('@/__generated__/diskEncryptionDeviceTableQuery.graphql'),
     import('@/__generated__/diskEncryptionCustomersDialogMutation.graphql'),
@@ -105,6 +108,8 @@ const DEVICES = {
 };
 
 let summary: Record<string, unknown>;
+/** What `mdmPlatforms` answers: the Windows entry, or a GraphQL error (Fleet's config could not be read). */
+let platforms: { connected: boolean; enrolledDevices: number } | 'fleet-error';
 let requests: { name: string; variables: Record<string, unknown> }[];
 let container: HTMLDivElement;
 let root: Root;
@@ -120,6 +125,14 @@ async function render() {
     network: Network.create(async (request, variables) => {
       requests.push({ name: request.name, variables });
       if (request.name === 'diskEncryptionPageQuery') return { data: { windowsDiskEncryption: summary } };
+      if (request.name === 'diskEncryptionPagePlatformsQuery') {
+        if (platforms === 'fleet-error')
+          return {
+            data: null as never,
+            errors: [{ message: 'Fleet answered its config without "mdm.windows_enabled_and_configured"' }],
+          };
+        return { data: { mdmPlatforms: [{ platform: 'WINDOWS', ...platforms }] } };
+      }
       if (request.name === 'diskEncryptionDeviceTableQuery') return { data: { windowsDiskEncryptionDevices: DEVICES } };
       if (request.name === 'diskEncryptionCustomersDialogMutation') {
         summary = { ...summary, organizationIds: (variables.input as { organizationIds: string[] }).organizationIds };
@@ -174,6 +187,7 @@ beforeEach(() => {
   answerTableFlag('off');
   gate.current = 'on';
   requests = [];
+  platforms = { connected: true, enrolledDevices: 24 };
   summary = {
     organizationIds: ['org-n', 'org-h'],
     encrypted: 3,
@@ -255,6 +269,38 @@ describe('the Disk encryption page', () => {
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'success' }));
     expect(dialog()).toBeNull();
     expect(named('diskEncryptionDeviceTableQuery').length).toBeGreaterThan(1);
+  });
+
+  it('says whether Windows MDM is connected here and how many PCs it manages', async () => {
+    openAt();
+    await render();
+    expect(text()).toContain('Windows MDM');
+    expect(text()).toContain('Connected · 24 PCs enrolled');
+
+    act(() => root.unmount());
+    root = createRoot(container);
+    platforms = { connected: true, enrolledDevices: 1 };
+    await render();
+    expect(text()).toContain('Connected · 1 PC enrolled');
+
+    act(() => root.unmount());
+    root = createRoot(container);
+    platforms = { connected: false, enrolledDevices: 0 };
+    await render();
+    expect(text()).toContain('Not connected');
+  });
+
+  it('keeps the page when Fleet cannot say whether Windows MDM is connected', async () => {
+    platforms = 'fleet-error';
+    openAt();
+    await render();
+
+    expect(named('diskEncryptionPagePlatformsQuery')).toHaveLength(1);
+    expect(text()).not.toContain("Couldn't load disk encryption.");
+    expect(text()).toContain('Built in');
+    expect(text()).toContain('NW-LT-012');
+    expect(text()).toContain('Windows MDM');
+    expect(text()).not.toContain('Connected');
   });
 
   it('is not found with Windows MDM off', async () => {

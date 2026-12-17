@@ -5,12 +5,16 @@ import { MonitorIcon, ShieldIcon } from '@flamingo-stack/openframe-frontend-core
 import { LoadingWhen, PageLayout, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useState } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
+import type { diskEncryptionPagePlatformsQuery as DiskEncryptionPagePlatformsQueryType } from '@/__generated__/diskEncryptionPagePlatformsQuery.graphql';
 import type { diskEncryptionPageQuery as DiskEncryptionPageQueryType } from '@/__generated__/diskEncryptionPageQuery.graphql';
 import { EmptyState, useRetryKey } from '@/app/components/shared';
 import { AttentionAlert } from '@/app/components/shared/attention-alert';
 import { InfoCell } from '@/app/components/shared/info-cell';
+import { useNonSuspendingQuery } from '@/app/hooks/use-non-suspending-query';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
+import { MdmPlatform } from '@/generated/schema-enums';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
+import { pluralize } from '@/lib/pluralize';
 import { routes } from '@/lib/routes';
 import { DetailPanel } from './detail-panel';
 import { DetailRow } from './detail-row';
@@ -28,7 +32,38 @@ const diskEncryptionPageQuery = graphql`
   }
 `;
 
+// Its own read, never part of the page's: `connected` asks Fleet, and an error there would fail the whole page.
+const diskEncryptionPagePlatformsQuery = graphql`
+  query diskEncryptionPagePlatformsQuery($list: Boolean!) {
+    mdmPlatforms @include(if: $list) {
+      platform
+      connected
+      enrolledDevices
+    }
+  }
+`;
+
 const BACK = { label: 'Configuration Profiles', href: routes.monitoring.profiles };
+
+/** Whether this environment runs Windows MDM, and how many of the workspace's PCs it manages. */
+interface WindowsMdmStatus {
+  /** Null while it is read, and after a failed read: the cell draws the empty mark. */
+  text: string | null;
+  loading: boolean;
+}
+
+function useWindowsMdmStatus(): WindowsMdmStatus {
+  const { data, isLoading } = useNonSuspendingQuery<DiskEncryptionPagePlatformsQueryType>(
+    diskEncryptionPagePlatformsQuery,
+    { list: true },
+  );
+  const windows = data.mdmPlatforms?.find(({ platform }) => platform === MdmPlatform.WINDOWS);
+  if (!windows) return { text: null, loading: isLoading };
+  return {
+    text: windows.connected ? `Connected · ${pluralize(windows.enrolledDevices, 'PC')} enrolled` : 'Not connected',
+    loading: false,
+  };
+}
 
 /** The built-in Disk encryption profile's page: what it does, which customers must encrypt, and their PCs. */
 export function DiskEncryptionPage() {
@@ -53,7 +88,7 @@ function DiskEncryptionIsland() {
 }
 
 function DiskEncryptionReader() {
-  if (useLoadingScope()) return <DiskEncryptionContent summary={null} />;
+  if (useLoadingScope()) return <DiskEncryptionContent summary={null} windowsMdm={null} />;
   return <DiskEncryptionLive />;
 }
 
@@ -66,7 +101,8 @@ function DiskEncryptionLive() {
     {},
     { fetchPolicy: 'store-and-network', fetchKey: `${retryKey}:${changed}` },
   );
-  return <DiskEncryptionContent summary={toDiskEncryptionCounts(windowsDiskEncryption)} />;
+  const windowsMdm = useWindowsMdmStatus();
+  return <DiskEncryptionContent summary={toDiskEncryptionCounts(windowsDiskEncryption)} windowsMdm={windowsMdm} />;
 }
 
 /** Its PCs: the table, or why there is none. Null counts are not read yet: the table says what it finds. */
@@ -92,7 +128,13 @@ function DiskEncryptionDevices({ summary }: { summary: DiskEncryptionCounts }) {
 }
 
 /** The page; while it is read (`summary` null) its devices are drawn in the loading scope. */
-function DiskEncryptionContent({ summary }: { summary: DiskEncryptionCounts | null }) {
+function DiskEncryptionContent({
+  summary,
+  windowsMdm,
+}: {
+  summary: DiskEncryptionCounts | null;
+  windowsMdm: WindowsMdmStatus | null;
+}) {
   const back = useSafeBack(BACK.href);
   const [editing, setEditing] = useState(false);
   return (
@@ -108,8 +150,9 @@ function DiskEncryptionContent({ summary }: { summary: DiskEncryptionCounts | nu
           <InfoCell value="Built in" label="Added" />
           <InfoCell value={DISK_ENCRYPTION_COPY.whatItDoes} label="What it does" />
         </DetailRow>
-        <DetailRow columns={1}>
+        <DetailRow columns={2}>
           <InfoCell value={DISK_ENCRYPTION_COPY.whenADeviceFails} label="When a device fails" />
+          <InfoCell value={windowsMdm?.text} label="Windows MDM" loading={!windowsMdm || windowsMdm.loading} />
         </DetailRow>
       </DetailPanel>
       <AttentionAlert variant="info" title={DISK_ENCRYPTION_COPY.keepsKeys} />
