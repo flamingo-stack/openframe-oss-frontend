@@ -12,7 +12,7 @@ import { type ManhattanComposerPlace, ManhattanComposerPortal, ManhattanComposer
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-function Shell({ place }: { place: ManhattanComposerPlace }) {
+function Shell({ place }: { place: ManhattanComposerPlace | null }) {
   return (
     <>
       <div data-testid="page-dock">
@@ -34,7 +34,7 @@ function Shell({ place }: { place: ManhattanComposerPlace }) {
 let container: HTMLDivElement;
 let root: Root;
 
-function render(place: ManhattanComposerPlace) {
+function render(place: ManhattanComposerPlace | null) {
   act(() => root.render(<Shell place={place} />));
 }
 
@@ -86,7 +86,7 @@ describe('ManhattanComposerSlot', () => {
     expect(document.activeElement).toBe(byTestId('outside'));
   });
 
-  it('does not focus the composer on a later move once the moment has passed', async () => {
+  it('does not focus the composer when focus left it before the next move', async () => {
     render('page');
     render('page');
     textarea().focus();
@@ -97,6 +97,21 @@ describe('ManhattanComposerSlot', () => {
 
     render('page');
 
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('forgets the focus once the commit of the move is over, when no slot took the composer in it', async () => {
+    render('page');
+    render('page');
+    textarea().focus();
+    // No slot active: the composer leaves the page and hangs nowhere; focus falls to the body.
+    render(null);
+    expect(document.activeElement).toBe(document.body);
+    await Promise.resolve();
+
+    render('column');
+
+    expect(byTestId('column-dock').contains(textarea())).toBe(true);
     expect(document.activeElement).toBe(document.body);
   });
 });
