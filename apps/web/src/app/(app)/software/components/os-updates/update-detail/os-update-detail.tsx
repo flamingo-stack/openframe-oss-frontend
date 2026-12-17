@@ -28,11 +28,13 @@ const osUpdateDetailFragment = graphql`
 const DEFAULT_TITLE = 'OS Update';
 
 /**
- * The lines an update's name takes while it loads. Windows names its updates in a sentence ("2026-12 .NET Framework
- * Security Update (KB5137299)", 49 to 63 characters on the stand), which wraps onto three lines of a phone's title;
- * one truncated line from `md` up.
+ * The lines an update's name takes while it loads, by the width of the page. Windows names an update in a sentence
+ * ("2026-12 Security Update (KB5143579) (26300.10251)", 49 to 63 characters on the stand, a cumulative update ~95),
+ * so the title wraps (`titleWrap`) instead of cutting off the KB, and its loading lines follow the content's width,
+ * not the window's. Measured on the stand: four lines in the split view's column beside Update All (the default at
+ * 1000 and 1440), two or three on a phone, two at `content-md`.
  */
-const TITLE_SKELETON_LINES = { phone: 3, md: 1, lg: 1 } as const;
+const TITLE_SKELETON_LINES = { phone: 4, md: 2, lg: 1 } as const;
 
 interface OsUpdateDetailProps {
   /** Null while the update is read, and for one that does not exist. */
@@ -56,6 +58,7 @@ export function OsUpdateDetail({ update: ref, missing = false }: OsUpdateDetailP
       <TitleBlock
         title={name}
         loading={inScope && !missing}
+        titleWrap
         titleSkeletonLines={TITLE_SKELETON_LINES}
         backButton={{ label: SOFTWARE_SECTIONS.os.label, onClick: handleBack }}
         actions={
