@@ -1,7 +1,7 @@
 'use client';
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import { useDataTable, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { LoadingWhen, useDataTable, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useState } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { osVersionsSectionQuery as OsVersionsSectionQueryType } from '@/__generated__/osVersionsSectionQuery.graphql';
@@ -109,7 +109,14 @@ function OsVersionsTable({ organizationIds, revision }: OsVersionsSectionProps) 
     manualPagination: true,
   });
   useRevealPart(OS_VERSIONS_REVEAL, true);
-  if (useRevealHeld()) return <LoadingOsVersionsTable />;
+  // Held = the loading form, in a loading scope: its placeholder rows are drawn by cells that read their loading form.
+  if (useRevealHeld()) {
+    return (
+      <LoadingWhen loading>
+        <LoadingOsVersionsTable />
+      </LoadingWhen>
+    );
+  }
 
   return (
     <>

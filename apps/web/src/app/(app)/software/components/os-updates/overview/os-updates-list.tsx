@@ -1,7 +1,7 @@
 'use client';
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { osUpdatesListQuery as OsUpdatesListQueryType } from '@/__generated__/osUpdatesListQuery.graphql';
 import { useRetryKey } from '@/app/components/shared';
@@ -116,15 +116,18 @@ function OsUpdatesListQuery({ list, organizationIds }: OsUpdatesListProps) {
 
   const filterOptions = held ? NO_OS_UPDATES_FILTER_OPTIONS : toOsUpdatesFilterOptions(data.options);
 
+  // Held = the loading form, in a loading scope: its placeholder rows carry no fragment, so a cell reads none.
   return (
     <>
-      <OsUpdatesTable
-        rows={held ? null : rows}
-        totalCount={held ? 0 : data.total.filteredCount}
-        filterOptions={filterOptions}
-        list={list}
-        paged={paged}
-      />
+      <LoadingWhen loading={held}>
+        <OsUpdatesTable
+          rows={rows}
+          totalCount={data.total.filteredCount}
+          filterOptions={filterOptions}
+          list={list}
+          paged={paged}
+        />
+      </LoadingWhen>
       <OsUpdatesFilterModal options={filterOptions} list={list} />
     </>
   );
