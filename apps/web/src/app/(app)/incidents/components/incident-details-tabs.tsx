@@ -19,8 +19,11 @@ import { type ActivityRefreshRequest, IncidentActivity } from './incident-activi
 
 const [OVERVIEW_TAB, ACTIVITY_TAB] = TAB_IDS.incidentDetails;
 
+/** A finding's page has two of the route's tabs; Affected and Timeline are a grouped incident's. */
+const FINDING_TABS: readonly IncidentDetailTab[] = [OVERVIEW_TAB, ACTIVITY_TAB];
+
 function isIncidentDetailTab(value: string | null): value is IncidentDetailTab {
-  return TAB_IDS.incidentDetails.some(tab => tab === value);
+  return FINDING_TABS.some(tab => tab === value);
 }
 
 interface IncidentDetailsRailProps {
