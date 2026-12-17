@@ -31,7 +31,7 @@ const CENTRED_ABOVE_DOCK: CSSProperties = {
 /**
  * Start Work (`/mingo` in the Manhattan v2 shell, plan D16, Figma "Start Work"): the
  * greeting, "What to ask Mingo?" and "Needs you" (what waits for a person: approvals,
- * critical incidents, escalated tickets…), in one column in the middle of the page. No
+ * new incidents, escalated tickets…), in one column in the middle of the page. No
  * onboarding banner: "Book a call" lives in the onboarding guide (`/setup`) and the Help
  * Center only. Mingo's quick actions and the composer are the docked composer's, under the
  * page, as on the Mingo-first home. The dashboard's overview sections are not here (plan
