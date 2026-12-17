@@ -15,6 +15,7 @@ import { formatInterval } from '../utils/format-interval';
 import { INCIDENT_TYPE_LABELS, labelOf } from '../utils/incident-labels';
 import type { Incident } from '../utils/incident-transform';
 import { IncidentAssignee } from './incident-assignee';
+import { IncidentAttackTechniqueRow } from './incident-attack-technique-row';
 import { IncidentCheckRow } from './incident-check-row';
 import { IncidentProfileRow } from './incident-profile-row';
 import { SummaryCell } from './incident-summary-cell';
@@ -162,6 +163,7 @@ function IncidentSummaryView({ incident, onAssignmentChanged }: IncidentSummaryV
         )}
       </SummaryRow>
 
+      {incident && <IncidentAttackTechniqueRow incidentId={incident.id} />}
       {/* What the finding was measured against and the check that made it: an optional strip, absent from an
           incident no built-in check opened and from one recorded before thresholds were kept. */}
       {incident && <IncidentCheckRow incidentId={incident.id} />}

@@ -25,7 +25,7 @@ import { IncidentDetailsView } from './incident-details-view';
 vi.mock('react-relay', async importOriginal => {
   const actual = await importOriginal<typeof ReactRelay & { default?: typeof ReactRelay }>();
   const artifacts = import.meta.glob<{ default: unknown }>([
-    '/src/__generated__/{incidentDetailRelayQuery,incidentMingoSummaryQuery,insightFields_insight,insightRowFields_insight,insightTransitions_query}.graphql.ts',
+    '/src/__generated__/{incidentAttackTechniqueRowQuery,incidentDetailRelayQuery,incidentMingoSummaryQuery,insightFields_insight,insightRowFields_insight,insightTransitions_query}.graphql.ts',
     '/src/__generated__/{acknowledge,archive,reopen,resolve,snooze}InsightMutation.graphql.ts',
   ]);
   const loaded = new Map(
@@ -111,7 +111,10 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components', async importOrigin
   ...(await importOriginal<object>()),
   AgentMark: () => <span />,
 }));
-vi.mock('./incident-assigned-tickets', () => ({ IncidentAssignedTickets: () => null }));
+const assignedTickets = vi.hoisted(() =>
+  vi.fn((_: { incidentId: string | null; insightGroupId: string | null }) => null),
+);
+vi.mock('./incident-assigned-tickets', () => ({ IncidentAssignedTickets: assignedTickets }));
 vi.mock('./incident-assignee', () => ({ IncidentAssignee: () => <span>Unassigned</span> }));
 vi.mock('./incident-check-row', () => ({ IncidentCheckRow: () => null }));
 vi.mock('./incident-notes', () => ({ IncidentNotes: () => null }));
@@ -125,6 +128,11 @@ const INCIDENT_ID = 'SW5zaWdodDppLTE=';
 const OTHER_INCIDENT_ID = 'SW5zaWdodDppLTI=';
 const GROUP_ID = 'incident-group-1';
 const FINDING_ID = 'i-1';
+const WINDOWS_SERVICE_TECHNIQUE = {
+  id: 'T1543.003',
+  name: 'Windows Service',
+  url: 'https://attack.mitre.org/techniques/T1543/003',
+};
 const SUMMARY = {
   whatIsWrong: 'Three kiosks exceeded the startup threshold.',
   whatToDo: 'Review the applications added to startup.',
@@ -181,6 +189,8 @@ let sendHeldRefresh: (() => void) | undefined;
 let rejectAcknowledge: boolean;
 let rejectSummaryRefresh: boolean;
 let rejectInitialSummary: boolean;
+let attackTechniqueResponses: Map<string, typeof WINDOWS_SERVICE_TECHNIQUE | 'GraphQL' | 'transport'>;
+let attackTechniqueIncidentId: unknown;
 let acknowledgementInput: unknown;
 let stateAfterAcknowledge: SummaryState;
 let environment: Environment;
@@ -231,6 +241,8 @@ beforeEach(() => {
   rejectAcknowledge = false;
   rejectSummaryRefresh = false;
   rejectInitialSummary = false;
+  attackTechniqueResponses = new Map();
+  attackTechniqueIncidentId = undefined;
   acknowledgementInput = undefined;
   stateAfterAcknowledge = { status: 'READY', summary: SUMMARY };
   environment = new Environment({
@@ -238,6 +250,22 @@ beforeEach(() => {
       Observable.create(sink => {
         if (operation.name === 'incidentDetailRelayQuery') {
           sink.next(incidentResponse(variables.id as string));
+          sink.complete();
+          return;
+        }
+        if (operation.name === 'incidentAttackTechniqueRowQuery') {
+          const id = variables.id as string;
+          attackTechniqueIncidentId = id;
+          const response = attackTechniqueResponses.get(id);
+          if (response === 'transport') {
+            sink.error(new Error('Connection interrupted'));
+            return;
+          }
+          if (response === 'GraphQL') {
+            sink.next({ errors: [{ message: 'Cannot query field "attackTechnique" on type "Insight".' }] });
+          } else {
+            sink.next({ data: { insight: { id, attackTechnique: response ?? null } } });
+          }
           sink.complete();
           return;
         }
@@ -263,7 +291,7 @@ beforeEach(() => {
         }
         const responseState = state;
         const sendSummary = () => {
-          sink.next({ data: { insight: { id: INCIDENT_ID, mingoSummary: responseState } } });
+          sink.next({ data: { insight: { id: variables.id, mingoSummary: responseState } } });
           sink.complete();
         };
         if (holdRefresh) {
@@ -292,6 +320,51 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe('ATT&CK technique in Incident Details', () => {
+  it('links the saved technique to MITRE in the incident overview', async () => {
+    attackTechniqueResponses.set(INCIDENT_ID, WINDOWS_SERVICE_TECHNIQUE);
+
+    await openIncident(null);
+
+    expect(attackTechniqueIncidentId).toBe(INCIDENT_ID);
+    const link = container.querySelector<HTMLAnchorElement>(`a[href="${WINDOWS_SERVICE_TECHNIQUE.url}"]`);
+    expect(link?.textContent ?? '').toContain('T1543.003 · Windows Service');
+    expect(link?.textContent ?? '').toContain('MITRE ATT&CK');
+    expect(link?.target).toBe('_blank');
+  });
+
+  it('removes the previous technique when opening a different incident with no mapping', async () => {
+    attackTechniqueResponses.set(INCIDENT_ID, WINDOWS_SERVICE_TECHNIQUE);
+    await openIncident(null);
+    expect(container.textContent).toContain('T1543.003 · Windows Service');
+
+    await openIncident(null, OTHER_INCIDENT_ID);
+
+    expect(attackTechniqueIncidentId).toBe(OTHER_INCIDENT_ID);
+    expect(container.textContent).toContain('Programs loaded at startup.');
+    expect(container.textContent).not.toContain('MITRE ATT&CK');
+  });
+
+  it.each(['GraphQL', 'transport'] as const)(
+    'keeps the overview visible after a %s error and shows the technique on the next incident',
+    async error => {
+      attackTechniqueResponses.set(INCIDENT_ID, error);
+      attackTechniqueResponses.set(OTHER_INCIDENT_ID, WINDOWS_SERVICE_TECHNIQUE);
+      await openIncident(null);
+
+      expect(attackTechniqueIncidentId).toBe(INCIDENT_ID);
+      expect(container.textContent).toContain('Programs loaded at startup.');
+      expect(container.textContent).not.toContain('MITRE ATT&CK');
+      expect(container.textContent).not.toContain("Couldn't load this content.");
+
+      await openIncident(null, OTHER_INCIDENT_ID);
+
+      expect(attackTechniqueIncidentId).toBe(OTHER_INCIDENT_ID);
+      expect(container.textContent).toContain('T1543.003 · Windows Service');
+    },
+  );
+});
+
 describe('Mingo summary in Incident Details', () => {
   it('displays the four saved parts and generation time above the existing incident metadata', async () => {
     await openIncident({ status: 'READY', summary: SUMMARY });
@@ -314,6 +387,17 @@ describe('Mingo summary in Incident Details', () => {
     expect(mingo.trackOpenView).toHaveBeenCalledWith(expect.objectContaining({ id: FINDING_ID }));
     await act(async () => action?.click());
     expect(mingo.start).toHaveBeenCalledWith(expect.objectContaining({ insightGroupId: GROUP_ID }));
+  });
+
+  it('hands the Assigned Ticket section the incident’s group, whose tickets it shows too', async () => {
+    await openIncident({ status: 'READY', summary: SUMMARY });
+    expect(assignedTickets.mock.lastCall?.[0]).toEqual({ incidentId: INCIDENT_ID, insightGroupId: GROUP_ID });
+  });
+
+  it('hands the Assigned Ticket section no group for an incident outside one', async () => {
+    groupless = true;
+    await openIncident({ status: 'READY', summary: SUMMARY });
+    expect(assignedTickets.mock.lastCall?.[0]).toEqual({ incidentId: INCIDENT_ID, insightGroupId: null });
   });
 
   it('shows no tabs and no What Was Done while the insurance flag is off', async () => {

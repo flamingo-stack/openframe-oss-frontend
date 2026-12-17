@@ -267,12 +267,14 @@ function setSurface({
   error = null as Error | null,
   identityEnabled = true,
   modelMenu = null as ModelMenu | null,
+  modelSelection = null as Record<string, unknown> | null,
 } = {}) {
   surface.value = {
     chat: error
       ? null
       : {
           ...(modelMenu ? { modelSelection: { gate: 'on', current: null, contextSize: null, menu: modelMenu } } : {}),
+          ...(modelSelection ? { modelSelection } : {}),
           state: {
             activeDialogId,
             dialogs: [],
@@ -1185,6 +1187,22 @@ describe('MingoComposerDock', () => {
     expect(props().composerMenuItems).toBeUndefined();
     expect(props().onModelClick).toBeUndefined();
     expect(props().modelTooltip).toBeUndefined();
+    expect(props().modelLoading).toBe(false);
+  });
+
+  // CU-17tkuw6fzqm: after a reload the flag is read after the chat mounts; the row keeps the picker's
+  // height and draws no fallback name until it answers.
+  it("draws the model row's loading form while the chat's model is read", () => {
+    const placeholder: ModelMenu = { disabled: true, groups: [] };
+    setSurface({
+      activeDialogId: 'a',
+      modelSelection: { gate: 'loading', current: null, contextSize: null, menu: placeholder, loading: true },
+    });
+    render('/tickets/');
+
+    expect(props().modelLoading).toBe(true);
+    expect(props().composerModelMenu).toBe(placeholder);
+    expect(props().onModelClick).toBeUndefined();
   });
 
   // MISSING 3.6-3.8: the thread on the chat page is the session's, with everything the

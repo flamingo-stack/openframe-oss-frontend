@@ -24,6 +24,7 @@ import {
   GET_TICKET_STATUS_TRANSITION_RULES_QUERY,
   GET_TICKETS_QUERY,
   GET_TICKETS_PAGE_QUERY,
+  GET_TICKETS_PAGE_WITH_TYPE_QUERY,
   GET_BOARD_COLUMN_TICKETS_QUERY,
   GET_ESCALATED_TICKETS_QUERY,
   GET_OR_CREATE_INCIDENT_DIALOG_MUTATION,
@@ -34,7 +35,7 @@ import {
   TICKETS_DEFAULT_SORT,
   TRANSITION_TICKET_MUTATION,
 } from '../queries/ticket-queries';
-import type { Dialog, DialogOwnerEnum, TicketActivityState } from '../types/dialog.types';
+import type { Dialog, DialogOwnerEnum, TicketActivityState, TicketType } from '../types/dialog.types';
 import type { GraphQlResponse } from '../utils/graphql';
 import { extractGraphQlData } from '../utils/graphql';
 import type {
@@ -79,6 +80,7 @@ interface TicketNode {
   unreadMessageCount?: number;
   lastActivityAt?: string;
   activityState?: TicketActivityState;
+  type?: TicketType | null;
   escalatedByUser?: boolean | null;
   resolvedBy?: string | null;
   pendingApproval?: {
@@ -230,6 +232,7 @@ function normalizeTicketToDialog(ticket: TicketNode): Dialog {
     unreadMessageCount: ticket.unreadMessageCount,
     lastActivityAt: ticket.lastActivityAt ?? null,
     activityState: ticket.activityState,
+    type: ticket.type ?? undefined,
     escalatedByUser: ticket.escalatedByUser,
     pendingApproval: ticket.pendingApproval ?? undefined,
     attachments: ticket.attachments,
@@ -269,6 +272,9 @@ function ticketListFilter(params: Omit<FetchTicketsParams, 'cursor' | 'limit'>):
   if (params.unreadOnly) {
     filter.hasUnreadNotifications = true;
   }
+  if (params.types?.length) {
+    filter.types = params.types;
+  }
   return filter;
 }
 
@@ -302,11 +308,14 @@ export class TicketService implements TicketServiceInterface {
     return ticketsPageOf(extractGraphQlData(response).tickets);
   }
 
-  async fetchTicketsPage({ page, ...params }: FetchTicketsPageParams, signal?: AbortSignal): Promise<TicketsPage> {
+  async fetchTicketsPage(
+    { page, withType, ...params }: FetchTicketsPageParams,
+    signal?: AbortSignal,
+  ): Promise<TicketsPage> {
     const response = await apiClient.post<GraphQlResponse<TicketsResponse>>(
       API_ENDPOINTS.GRAPHQL,
       {
-        query: GET_TICKETS_PAGE_QUERY,
+        query: withType ? GET_TICKETS_PAGE_WITH_TYPE_QUERY : GET_TICKETS_PAGE_QUERY,
         variables: {
           filter: ticketListFilter(params),
           // The pager's pair for this page; the other pair is null (the server reads backward when either of

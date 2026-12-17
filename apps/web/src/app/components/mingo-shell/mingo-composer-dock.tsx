@@ -703,6 +703,7 @@ function DockChat({ route, chat }: DockChatProps) {
             }
             modelTooltip={modelGate === 'off' ? 'Change in Settings → AI Settings' : undefined}
             composerModelMenu={chat.modelSelection?.menu ?? undefined}
+            modelLoading={chat.modelSelection?.loading ?? false}
             // The ai-agent refuses a message over it: the composer counts down to it and does not send past it.
             composerMaxLength={CHAT_MESSAGE_MAX_LENGTH}
             composerPlaceholder={composerPlaceholder}
