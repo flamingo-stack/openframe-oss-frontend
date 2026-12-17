@@ -111,7 +111,10 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components', async importOrigin
   ...(await importOriginal<object>()),
   AgentMark: () => <span />,
 }));
-vi.mock('./incident-assigned-tickets', () => ({ IncidentAssignedTickets: () => null }));
+const assignedTickets = vi.hoisted(() =>
+  vi.fn((_: { incidentId: string | null; insightGroupId: string | null }) => null),
+);
+vi.mock('./incident-assigned-tickets', () => ({ IncidentAssignedTickets: assignedTickets }));
 vi.mock('./incident-assignee', () => ({ IncidentAssignee: () => <span>Unassigned</span> }));
 vi.mock('./incident-check-row', () => ({ IncidentCheckRow: () => null }));
 vi.mock('./incident-notes', () => ({ IncidentNotes: () => null }));
@@ -314,6 +317,17 @@ describe('Mingo summary in Incident Details', () => {
     expect(mingo.trackOpenView).toHaveBeenCalledWith(expect.objectContaining({ id: FINDING_ID }));
     await act(async () => action?.click());
     expect(mingo.start).toHaveBeenCalledWith(expect.objectContaining({ insightGroupId: GROUP_ID }));
+  });
+
+  it('hands the Assigned Ticket section the incident’s group, whose tickets it shows too', async () => {
+    await openIncident({ status: 'READY', summary: SUMMARY });
+    expect(assignedTickets.mock.lastCall?.[0]).toEqual({ incidentId: INCIDENT_ID, insightGroupId: GROUP_ID });
+  });
+
+  it('hands the Assigned Ticket section no group for an incident outside one', async () => {
+    groupless = true;
+    await openIncident({ status: 'READY', summary: SUMMARY });
+    expect(assignedTickets.mock.lastCall?.[0]).toEqual({ incidentId: INCIDENT_ID, insightGroupId: null });
   });
 
   it('shows no tabs and no What Was Done while the insurance flag is off', async () => {
