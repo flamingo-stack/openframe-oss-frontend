@@ -112,6 +112,11 @@ mod tests {
                 "openframe-console://AI/playbook/?name=%2Fopensec+a-b",
                 "/opensec a-b",
             ),
+            // A command, then words: kept as they came, for the person to read before sending.
+            (
+                "openframe-console://ai/playbook?name=%2Fdisk-cleanup%20free%20up%20space%20on%20drive%20C",
+                "/disk-cleanup free up space on drive C",
+            ),
         ] {
             let url = parse(url);
             assert!(is_link_to(&url, HOST), "{url}");
