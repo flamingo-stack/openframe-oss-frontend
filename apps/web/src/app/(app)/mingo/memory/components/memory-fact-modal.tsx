@@ -224,6 +224,7 @@ export function MemoryFactModal(props: MemoryFactModalProps) {
                 render={({ field, fieldState }) => (
                   <Autocomplete
                     multiple
+                    closeOnSelect
                     label="Customers"
                     labelVariant="large"
                     options={customerOptions}

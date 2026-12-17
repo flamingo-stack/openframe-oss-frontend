@@ -1,3 +1,4 @@
+import { TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
 import type { ReactNode } from 'react';
 import { OpenframeLockup } from '@/app/components/shared/openframe-lockup';
 
@@ -10,12 +11,35 @@ import { OpenframeLockup } from '@/app/components/shared/openframe-lockup';
  */
 export function SetupHeading({ title, subtitle }: { title: ReactNode; subtitle?: ReactNode }) {
   return (
+    <SetupHeadingBox>
+      <h1 className="text-ods-text-primary text-h1">{title}</h1>
+      {subtitle && <p className="max-w-[730px] text-ods-text-primary text-h4">{subtitle}</p>}
+    </SetupHeadingBox>
+  );
+}
+
+/**
+ * The heading before the wizard knows which screen it opens on: the logo as it is, the title and the lead in the
+ * heading's own boxes, at the lines the opening screens take: one and two from 640px, two and three on a phone. The
+ * split is the copy's own wrap at `sm`, not the content-area steps (`TextLinesByBreakpointSkeleton`, 800px here): at
+ * 720px the title is still one line.
+ */
+export function SetupHeadingSkeleton() {
+  return (
+    <SetupHeadingBox>
+      <TextLineSkeleton type="h1" lines={2} className="w-full max-w-[640px] sm:hidden" />
+      <TextLineSkeleton type="h1" className="hidden w-full max-w-[640px] sm:flex" />
+      <TextLineSkeleton type="h4" lines={3} className="w-full max-w-[480px] sm:hidden" />
+      <TextLineSkeleton type="h4" lines={2} className="hidden w-full max-w-[480px] sm:flex" />
+    </SetupHeadingBox>
+  );
+}
+
+function SetupHeadingBox({ children }: { children: ReactNode }) {
+  return (
     <div className="flex w-full max-w-[990px] flex-col items-center gap-[var(--spacing-system-lf)] text-center sm:gap-[var(--spacing-system-xl)]">
       <OpenframeLockup />
-      <div className="flex flex-col items-center gap-[var(--spacing-system-lf)]">
-        <h1 className="text-ods-text-primary text-h1">{title}</h1>
-        {subtitle && <p className="max-w-[730px] text-ods-text-primary text-h4">{subtitle}</p>}
-      </div>
+      <div className="flex w-full flex-col items-center gap-[var(--spacing-system-lf)]">{children}</div>
     </div>
   );
 }
