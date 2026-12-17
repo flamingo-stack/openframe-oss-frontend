@@ -1758,6 +1758,24 @@ type Insight {
   """
   check: String
 
+  """
+  Clean runs of the detecting check in a row since it last fired. When it reaches the configured number the
+  system resolves the insight. 0 while the check still fires and once the insight is closed.
+  """
+  cleanRuns: Int!
+
+  """
+  True while the insight is open and its check has come back clean at least once: the problem looks fixed and
+  waits for the remaining clean runs before the system resolves it. Not a status: `status` stays as it is.
+  """
+  cleared: Boolean!
+
+  """When the first of the current clean runs was counted. Null while the check still fires."""
+  clearedAt: Instant
+
+  """When the insight joined its current group; `detectedAt` for insights recorded before it was kept."""
+  joinedAt: Instant!
+
   """When the detector decided, not when the underlying event happened."""
   detectedAt: Instant!
 
@@ -1768,9 +1786,172 @@ type Insight {
   unreadNotificationCount: Int!
 }
 
+"""
+One problem at one customer: every finding of one catalog check at one organization folded into one
+group while it stays open. A Mac and a Windows check of the same kind are separate groups. The per-device
+findings are `Insight`s: list them with `insights(filter: { insightGroupIds: [...] })`.
+"""
 type InsightGroup {
+  """Opaque Relay global id. Treat it as a handle, not something to parse or build."""
   id: ID!
+
+  """The raw stored id — NOT `id`, which is an opaque node handle."""
+  insightGroupId: String!
+
+  """The saved Mingo summary and generation state, when available."""
+  mingoSummary: IncidentMingoSummaryState
+
+  """
+  Same value as `Organization.organizationId` — NOT `Organization.id`. Kept flat so a list can
+  filter by organization without resolving the whole object.
+  """
+  organizationId: String!
+
+  """The full organization. Resolved through the shared organizationDataLoader — batched, no N+1."""
+  organization: Organization
+
+  """
+  The catalog check this group folds, e.g. security-mac-disk-not-encrypted. Null only on groups folded by kind, before groups were keyed by check.
+  """
+  check: String
+
+  """The kind of that check."""
+  kind: InsightKind!
+
+  """The category `kind` belongs to. Derived from the kind, never stored separately."""
+  type: InsightType!
+
+  """One line, already rendered for display."""
   title: String!
+
+  """The most severe severity across the group's current members."""
+  severity: InsightSeverity!
+  status: InsightStatus!
+
+  """
+  The technician who owns the whole problem, as a raw `User.id`. Null while nobody has picked it up.
+  """
+  assigneeId: String
+
+  """The full user. Resolved through the shared userDataLoader — batched, no N+1."""
+  assignee: User
+
+  """Set while status is SNOOZED; null otherwise."""
+  snoozedUntil: Instant
+
+  """When the group was acknowledged. Set while status is ACKNOWLEDGED; null otherwise."""
+  acknowledgedAt: Instant
+
+  """Display name of who acknowledged the group. Set while status is ACKNOWLEDGED; null otherwise."""
+  acknowledgedByName: String
+
+  """
+  When the acknowledgement runs out and the group returns to NEW. Null when not acknowledged or when an acknowledgement of this severity never runs out.
+  """
+  acknowledgedUntil: Instant
+
+  """When the first finding of this group arrived."""
+  detectedAt: Instant!
+
+  """When the most recent finding folded in."""
+  lastDetectedAt: Instant
+
+  """
+  True when the system resolved the group because the check came back clean on every device; false otherwise.
+  """
+  resolvedBySystem: Boolean!
+
+  """When the system resolved the group. Null when a technician resolved it or it is not resolved."""
+  autoResolvedAt: Instant
+
+  """
+  How many devices (findings) are in the group, counted live from the findings (index keys only); the
+  groups of a page are counted in parallel.
+  """
+  deviceCount: Int!
+}
+
+type InsightGroupConnection {
+  edges: [InsightGroupEdge!]!
+  pageInfo: PageInfo!
+}
+
+type InsightGroupEdge {
+  node: InsightGroup!
+  cursor: String!
+}
+
+"""
+Every field is multi-select; leaving one out means it does not narrow anything (statuses: open groups only).
+"""
+input InsightGroupFilter {
+  organizationIds: [String!]
+  types: [InsightType!]
+
+  """Explicit kinds, e.g. DISK_SPACE_LOW. Combined with types, only the kinds of those types remain."""
+  kinds: [InsightKind!]
+
+  """Catalog check keys, e.g. security-mac-disk-not-encrypted."""
+  checks: [String!]
+  severities: [InsightSeverity!]
+
+  """Leave out for the open groups only (NEW, ACKNOWLEDGED, SNOOZED)."""
+  statuses: [InsightStatus!]
+
+  """Raw `User.id` values."""
+  assigneeIds: [String!]
+
+  """Inclusive lower bound on detectedAt (the first finding)."""
+  detectedAtFrom: Instant
+
+  """Inclusive upper bound on detectedAt (the first finding)."""
+  detectedAtTo: Instant
+}
+
+enum InsightGroupSortField {
+  """When the first finding arrived."""
+  DETECTED_AT
+
+  """When the most recent finding folded in."""
+  LAST_DETECTED_AT
+
+  """Ordered by the stored name, which is not the order of how severe it is."""
+  SEVERITY
+  STATUS
+  KIND
+  ORGANIZATION_ID
+}
+
+input InsightGroupSortInput {
+  field: InsightGroupSortField!
+  direction: SortDirection!
+}
+
+input InsightGroupIdInput {
+  """Opaque id of the group, as returned by `InsightGroup.id`."""
+  id: ID!
+}
+
+input ResolveInsightGroupInsightsInput {
+  """Opaque id of the group, as returned by `InsightGroup.id`."""
+  id: ID!
+
+  """Opaque `Insight.id` values of the insights to resolve. At least one."""
+  insightIds: [ID!]!
+}
+
+input SnoozeInsightGroupInput {
+  id: ID!
+
+  """When the group returns to the working set. Must be in the future."""
+  until: Instant!
+}
+
+input AssignInsightGroupInput {
+  id: ID!
+
+  """Raw `User.id`, the same id the user picker returns."""
+  assigneeId: String!
 }
 
 type IncidentMingoSummaryState {
@@ -1782,6 +1963,70 @@ enum IncidentMingoSummaryStatus {
   PENDING
   READY
   FAILED
+}
+
+type IncidentAcknowledgementLasts {
+  """How long an acknowledgement of this severity lasts, in minutes. Null: it never expires."""
+  minutes: Int
+  severity: InsightSeverity!
+}
+
+type IncidentResponseTimes {
+  """One entry per severity, most severe first."""
+  acknowledgementLasts: [IncidentAcknowledgementLasts!]!
+  source: IncidentSettingsSource!
+}
+
+type IncidentSettings {
+  """Raw `Organization.organizationId`; null for the tenant defaults."""
+  organizationId: ID
+  responseTimes: IncidentResponseTimes!
+  tickets: IncidentTicketSettings!
+}
+
+type IncidentTicketSettings {
+  """
+  The least severe incident that opens a ticket by itself. Null: tickets are never opened automatically.
+  """
+  autoTicketMinSeverity: InsightSeverity
+  source: IncidentSettingsSource!
+}
+
+type OrganizationIncidentSettingsOverview {
+  organizationId: ID!
+  responseTimes: IncidentSettingsSource!
+  tickets: IncidentSettingsSource!
+}
+
+enum IncidentSettingsSection {
+  RESPONSE_TIMES
+  TICKETS
+}
+
+"""
+OWN: the scope stores the section itself. DEFAULT: it is inherited, from the tenant defaults or the built-in defaults.
+"""
+enum IncidentSettingsSource {
+  DEFAULT
+  OWN
+}
+
+input IncidentAcknowledgementLastsInput {
+  minutes: Int
+  severity: InsightSeverity!
+}
+
+input IncidentResponseTimesInput {
+  """
+  Every severity exactly once. `minutes` within the configured range (shipped: 30, half an hour, to 10080,
+  seven days), or null for an acknowledgement that never expires.
+  """
+  acknowledgementLasts: [IncidentAcknowledgementLastsInput!]!
+}
+
+input IncidentTicketSettingsInput {
+  """Null: never open tickets automatically."""
+  autoTicketMinSeverity: InsightSeverity
 }
 
 type IncidentMingoSummary {
@@ -2678,6 +2923,20 @@ enum MdmPlatform {
 
 type Mutation {
   """
+  Drops the customer's own section, so it inherits the tenant defaults again. Admins and owners only.
+  """
+  resetOrganizationIncidentSettingsSection(organizationId: ID!, section: IncidentSettingsSection!): IncidentSettings!
+  """
+  Replaces the whole response-times section. Without `organizationId` it changes the tenant defaults; with it,
+  the customer's own section, which the first update creates. Admins and owners only.
+  """
+  updateIncidentResponseTimes(input: IncidentResponseTimesInput!, organizationId: ID): IncidentSettings!
+  """
+  Replaces the whole tickets section. Without `organizationId` it changes the tenant defaults; with it,
+  the customer's own section, which the first update creates. Admins and owners only.
+  """
+  updateIncidentTicketSettings(input: IncidentTicketSettingsInput!, organizationId: ID): IncidentSettings!
+  """
   Replaces what one scope stores for one check: an omitted `enabled` or a parameter left out of
   `parameters` inherits from the less specific scope again. The precedence is
   DEVICE > CUSTOMER > TAG > GLOBAL > default; across several tags a tag that enables wins and the
@@ -2724,6 +2983,38 @@ type Mutation {
 
   """new | snoozed -> acknowledged. Clears any snooze."""
   acknowledgeInsight(input: InsightIdInput!): Insight!
+
+  """
+  new | snoozed -> acknowledged, for the whole problem. Clears any snooze. If nobody owns the group yet,
+  the caller becomes its assignee. The devices keep their own status.
+  """
+  acknowledgeInsightGroup(input: InsightGroupIdInput!): InsightGroup!
+
+  """
+  new -> snoozed until the given moment (in the future). The group returns to new when it passes.
+  Claims the group for the caller when it has no assignee.
+  """
+  snoozeInsightGroup(input: SnoozeInsightGroupInput!): InsightGroup!
+
+  """
+  Resolves every insight still open in the group (new, acknowledged, snoozed), then the group: any open
+  status -> resolved. Linked incident tickets that are still open are closed. Claims the group for the
+  caller when it has no assignee.
+  """
+  resolveInsightGroup(input: InsightGroupIdInput!): InsightGroup!
+
+  """
+  Resolves only the named insights of the group. Each must belong to the group and still be open,
+  otherwise nothing is written and the error lists every refused insight. The group moves to resolved only
+  when no insight is left open; until then its status stays as it was.
+  """
+  resolveInsightGroupInsights(input: ResolveInsightGroupInsightsInput!): InsightGroup!
+
+  """Hands the whole problem to one technician. Independent of status. Errors if the user does not exist."""
+  assignInsightGroup(input: AssignInsightGroupInput!): InsightGroup!
+
+  """Drops the group's assignee."""
+  unassignInsightGroup(input: InsightGroupIdInput!): InsightGroup!
 
   """
   new -> snoozed until the given moment. Acknowledged is work in progress and cannot be put back to sleep.
@@ -4189,6 +4480,18 @@ enum PushPlatform {
 }
 
 type Query {
+  """The calling tenant's incident defaults: what every customer without its own section gets."""
+  incidentSettings: IncidentSettings!
+  """
+  The settings one customer runs with: each section is its own (source OWN) or inherited from the tenant
+  defaults (source DEFAULT). `organizationId` is the raw `Organization.organizationId`. Errors when the
+  organization does not exist.
+  """
+  organizationIncidentSettings(organizationId: ID!): IncidentSettings!
+  """
+  The customers that own at least one section, with the source of each section. Customers not listed inherit everything.
+  """
+  organizationIncidentSettingsOverview: [OrganizationIncidentSettingsOverview!]!
   """ Relay Node interface queries"""
   node(id: ID!): Node
   nodes(ids: [ID!]!): [Node]!
@@ -4307,7 +4610,18 @@ type Query {
   which the client never sees, and the text cannot go stale when the detector refreshes the insight.
   """
   insightChatPrompt(id: ID!): String!
+  """
+  A single insight group by its opaque id, as returned by `InsightGroup.id`. Errors when it does not exist.
+  """
   insightGroup(id: ID!): InsightGroup!
+
+  """
+  Cursor-paginated insight groups for the calling tenant: one open group per (customer, check), each folding
+  the findings of that check at that customer. Without `filter.statuses` only open groups are listed (NEW,
+  ACKNOWLEDGED, SNOOZED). Sortable fields: DETECTED_AT, LAST_DETECTED_AT, SEVERITY, STATUS, KIND,
+  ORGANIZATION_ID (default: DETECTED_AT DESC).
+  """
+  insightGroups(filter: InsightGroupFilter, sort: InsightGroupSortInput, first: Int, after: String, last: Int, before: String): InsightGroupConnection!
 
   """
   Which status an insight may move to from each status it can be in. The mutations below enforce
