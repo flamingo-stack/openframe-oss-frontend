@@ -94,7 +94,15 @@ export function IncidentSettingsOverview({ rows }: { rows?: IncidentSettingsOver
       title="Customers With Their Own Settings"
       description="Each customer here uses its own values in at least one section. Every other customer uses these defaults."
     >
-      {rows && rows.length === 0 ? (
+      {rows === undefined ? (
+        <LiveTable
+          columns={COLUMNS}
+          skeletonRows={OVERVIEW_SKELETON_ROWS}
+          itemName="customer"
+          showRowCount={false}
+          {...grid}
+        />
+      ) : rows.length === 0 ? (
         <p className="text-ods-text-secondary text-h6">Every customer uses the tenant defaults.</p>
       ) : (
         <LiveTable

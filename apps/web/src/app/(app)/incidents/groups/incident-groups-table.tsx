@@ -267,7 +267,7 @@ function GroupsTableLive({
       return (
         <ActionsMenuDropdown
           groups={[{ items }]}
-          customTrigger={grid ? gridActionsTrigger('More actions') : undefined}
+          customTrigger={grid ? gridActionsTrigger('Incident actions') : undefined}
         />
       );
     },
