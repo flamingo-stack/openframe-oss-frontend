@@ -1,12 +1,11 @@
 'use client';
 
-import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { DataTable, LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { CURSOR_PAGER_KEYS, useApiParams, useCursorPager } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { memo, useState } from 'react';
 import { SearchToolbar } from '@/app/components/shared/search-toolbar';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useSearchParam } from '@/app/hooks/use-search-param';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { FLEET_SEARCH_DEBOUNCE_MS } from '../../shared/fleet-list-paging';
 import { useServerSort } from '../../shared/use-server-sort';
@@ -59,7 +58,6 @@ export const SoftwareVulnerabilitiesTab = memo(function SoftwareVulnerabilitiesT
   );
 
   const [isEmpty, setIsEmpty] = useState(false);
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
 
   const { sort, sortState, onSortChange } = useServerSort({
     sortBy: params.sortBy,
@@ -88,7 +86,6 @@ export const SoftwareVulnerabilitiesTab = memo(function SoftwareVulnerabilitiesT
       onSortChange={onSortChange}
       isPending={isPending}
       onEmptyChange={setIsEmpty}
-      stickyHeaderOffset={stickyHeaderOffset}
       pager={pager}
       pageVariables={deferredPage}
       paramPrefix={PARAM_PREFIX}
@@ -96,10 +93,9 @@ export const SoftwareVulnerabilitiesTab = memo(function SoftwareVulnerabilitiesT
   );
 
   return (
-    <div className="flex flex-col pt-[var(--spacing-system-l)]" style={containerStyle}>
+    <DataTable.Frame className="flex flex-col pt-[var(--spacing-system-l)]">
       {!isEmpty && (
         <SearchToolbar
-          toolbarRef={toolbarRef}
           placeholder="Search for Vulnerability"
           value={searchInput}
           onChange={setSearchInput}
@@ -110,7 +106,7 @@ export const SoftwareVulnerabilitiesTab = memo(function SoftwareVulnerabilitiesT
       {/* The rows before they answer, the same for a query in flight (the table's own boundary) and for the flag's own
           window: the table itself, in a loading scope, where it draws its own loading state and does not fetch. */}
       <LoadingWhen loading={loading}>{rows}</LoadingWhen>
-    </div>
+    </DataTable.Frame>
   );
 });
 SoftwareVulnerabilitiesTab.displayName = 'SoftwareVulnerabilitiesTab';

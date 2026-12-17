@@ -140,16 +140,7 @@ function toActivityRow({
 function ActivityTableLoading() {
   const tableGrid = useTableGrid(ACTIVITY_TABLE_KEY);
   const controls = useLoadingPagedTable(ACTIVITY_PREFIX);
-  return (
-    <LiveTable
-      {...tableGrid}
-      columns={COLUMNS}
-      pageSize={ACTIVITY_PAGE_SIZE}
-      stickyHeader={false}
-      itemName="event"
-      {...controls}
-    />
-  );
+  return <LiveTable {...tableGrid} columns={COLUMNS} pageSize={ACTIVITY_PAGE_SIZE} itemName="event" {...controls} />;
 }
 
 function IncidentActivityHistory({
@@ -219,7 +210,6 @@ function IncidentActivityHistory({
         {...tableGrid}
         table={table}
         pageSize={ACTIVITY_PAGE_SIZE}
-        stickyHeader={false}
         itemName="event"
         isPending={history.isPending}
         emptyState={oneLineEmptyState('No actions have been recorded for this incident.')}

@@ -69,7 +69,7 @@ interface LiveTableShellProps<T> {
   /**
    * Grid layout: the table's height. A length (`360`, `'60vh'`) makes the table its own scroll area; `'fill'` takes
    * the height the page leaves under the table's top, so the table scrolls and the page does not. Without it the page
-   * scrolls and the header sticks at `stickyHeaderOffset`.
+   * scrolls and the header pins (under the toolbar of the `DataTable.Frame` around it).
    */
   maxHeight?: number | string;
   /**
@@ -77,10 +77,11 @@ interface LiveTableShellProps<T> {
    * viewer's layout is kept in the browser: one key per table.
    */
   settings?: DataTableSettings;
-  /** `false` lets the column header scroll with the rows (a table embedded in a scrolling section). Default `true`. */
+  /**
+   * `false` lets the column header scroll with the rows (a table in a box that scrolls on its own). Leave it out: the
+   * header pins by default (`DataTablePinning` in the app shell), under the toolbar of a `DataTable.Frame` around it.
+   */
   stickyHeader?: boolean;
-  /** Pins the column header below the page's sticky toolbar. */
-  stickyHeaderOffset?: string;
   /** `false` hides the column header (a list embedded under its own heading). Default `true`. */
   showHeader?: boolean;
   /** `false` leaves the row count out of the header (a list whose count says nothing). Default `true`. */
@@ -184,8 +185,7 @@ function LiveTableShell<T>({
   table,
   pageSize,
   skeletonRows,
-  stickyHeader = true,
-  stickyHeaderOffset,
+  stickyHeader,
   showHeader = true,
   showRowCount = true,
   itemName,
@@ -263,7 +263,6 @@ function LiveTableShell<T>({
         {showHeader && (
           <DataTable.Header
             stickyHeader={stickyHeader}
-            stickyHeaderOffset={stickyHeaderOffset}
             rightSlot={metaRow ? undefined : rowCount}
             sort={sort}
             onSortChange={onSortChange}

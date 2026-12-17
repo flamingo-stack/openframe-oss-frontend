@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { asInstant } from '@/lib/graphql-scalars';
-import { deviceLogRangeBounds, groupByLocalDay } from './device-log-time';
+import { deviceLogRangeBounds, uniqueRowKeys } from './device-log-time';
 
-// A zone west of UTC, so a UTC-day grouping would show the wrong day; put back so it cannot leak into the worker's next file.
+// A zone west of UTC, so a local day's bounds differ from the UTC day's; put back so it cannot leak into the worker's next file.
 const zone = process.env.TZ;
 beforeAll(() => {
   process.env.TZ = 'America/New_York';
@@ -37,32 +36,8 @@ describe('deviceLogRangeBounds', () => {
   });
 });
 
-describe('groupByLocalDay', () => {
-  const group = (lines: [string, string][]) =>
-    groupByLocalDay(
-      lines,
-      ([timestamp]) => asInstant(timestamp),
-      ([, cursor]) => cursor,
-    );
-
-  it('splits newest-first lines by the local day', () => {
-    // 02:30 UTC on the 24th is still the 23rd in New York.
-    const groups = group([
-      ['2026-09-24T12:00:00Z', 'c'],
-      ['2026-09-24T02:30:00Z', 'b'],
-      ['2026-09-23T12:00:00Z', 'a'],
-    ]);
-    expect(groups.map(day => [day.key, day.rows.map(row => row.key)])).toEqual([
-      ['2026-09-24', ['c']],
-      ['2026-09-23', ['b', 'a']],
-    ]);
-  });
-
+describe('uniqueRowKeys', () => {
   it('keeps row keys unique when lines share a cursor', () => {
-    const [day] = group([
-      ['2026-09-24T12:00:00Z', 'same'],
-      ['2026-09-24T12:00:00Z', 'same'],
-    ]);
-    expect(day.rows.map(row => row.key)).toEqual(['same', 'same#1']);
+    expect(uniqueRowKeys(['a', 'same', 'same', 'b', 'same'])).toEqual(['a', 'same', 'same#1', 'b', 'same#2']);
   });
 });

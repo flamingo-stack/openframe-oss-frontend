@@ -90,7 +90,7 @@ vi.mock('react-relay', () => ({
     hasNext: spies.page.hasNext,
     isLoadingNext: false,
   }),
-  useFragment: (_node: unknown, ref: unknown) => ref,
+  readInlineData: (_node: unknown, ref: unknown) => ref,
   fetchQuery: () => ({ subscribe: () => ({ unsubscribe: vi.fn() }) }),
 }));
 
@@ -460,6 +460,32 @@ describe('TroubleshootingView', () => {
     expect(container.textContent).toContain("Couldn't load device logs.");
     expect(container.textContent).not.toContain('Device not found');
     expect(buttonByText('Clear filter')).toBeUndefined();
+  });
+
+  it('opens a line in the Log Details drawer and marks its row until the drawer closes', async () => {
+    spies.page = { edges: [logEdge('c-1'), logEdge('c-2')], hasNext: false };
+    await mount('');
+    // The tenant-wide list names each line's device in a column of its own.
+    expect(container.textContent).toContain('Device');
+    expect(container.textContent).toContain('host-1');
+    const rows = () => Array.from(container.querySelectorAll<HTMLElement>('[data-loading-item]'));
+    expect(rows()).toHaveLength(2);
+    expect(document.body.textContent).not.toContain('Log Details');
+
+    await act(async () => {
+      rows()[1].click();
+    });
+    expect(document.body.textContent).toContain('Log Details');
+    expect(rows()[1].getAttribute('aria-current')).toBe('true');
+    expect(rows()[0].getAttribute('aria-current')).toBeNull();
+
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(1_000);
+    });
+    expect(container.querySelector('[aria-current]')).toBeNull();
   });
 
   it('resets the customers, the devices and the log params in one URL write', async () => {

@@ -2,7 +2,7 @@
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { SearchIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { Input, PageLayout, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { DataTable, Input, PageLayout, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import {
   CURSOR_PAGER_KEYS,
   type CursorPagerVariables,
@@ -133,39 +133,42 @@ export function ProfilesTable() {
       actions={[{ label: 'Add Profile', variant: 'accent', onClick: () => router.push(routes.monitoring.profileNew) }]}
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
     >
-      <div className="flex flex-col gap-[var(--spacing-system-s)] content-md:flex-row content-md:items-center">
-        <div className="min-w-0 flex-1">
-          <Input
-            userValue
-            aria-label="Search configuration profiles"
-            placeholder="Search for Configuration Profiles"
-            value={search}
-            onChange={event => setSearch(event.target.value)}
-            startAdornment={<SearchIcon />}
-          />
-        </div>
-        <ProfileDefaultsDialog />
-      </div>
-      <ContentErrorBoundary
-        message="Couldn't load configuration profiles."
-        resetKey={JSON.stringify([deferredSearch, deferredFilters])}
-      >
-        <StaleCursorBoundary cursor={readCursor(deferredPage)} onStaleCursor={pager.dropCursor}>
-          <ProfilesLoading
-            query={{ search: deferredSearch, filter: deferredFilters }}
-            liveFilter={filter}
-            pager={pager}
-            pageVariables={deferredPage}
-            isPending={isPending}
-            onFilterChange={next =>
-              setParams(
-                { [CUSTOMERS_PARAM]: [...next.organizationIds], [STATUSES_PARAM]: [...next.statuses] },
-                { history: 'push' },
-              )
-            }
-          />
-        </StaleCursorBoundary>
-      </ContentErrorBoundary>
+      {/* The search pins with the column header under it (the card rows scroll with the page). */}
+      <DataTable.Frame className="flex flex-col gap-[var(--spacing-system-l)]">
+        <DataTable.Frame.Toolbar className="-my-[var(--spacing-system-l)] flex flex-col gap-[var(--spacing-system-s)] py-[var(--spacing-system-l)] content-md:flex-row content-md:items-center">
+          <div className="min-w-0 flex-1">
+            <Input
+              userValue
+              aria-label="Search configuration profiles"
+              placeholder="Search for Configuration Profiles"
+              value={search}
+              onChange={event => setSearch(event.target.value)}
+              startAdornment={<SearchIcon />}
+            />
+          </div>
+          <ProfileDefaultsDialog />
+        </DataTable.Frame.Toolbar>
+        <ContentErrorBoundary
+          message="Couldn't load configuration profiles."
+          resetKey={JSON.stringify([deferredSearch, deferredFilters])}
+        >
+          <StaleCursorBoundary cursor={readCursor(deferredPage)} onStaleCursor={pager.dropCursor}>
+            <ProfilesLoading
+              query={{ search: deferredSearch, filter: deferredFilters }}
+              liveFilter={filter}
+              pager={pager}
+              pageVariables={deferredPage}
+              isPending={isPending}
+              onFilterChange={next =>
+                setParams(
+                  { [CUSTOMERS_PARAM]: [...next.organizationIds], [STATUSES_PARAM]: [...next.statuses] },
+                  { history: 'push' },
+                )
+              }
+            />
+          </StaleCursorBoundary>
+        </ContentErrorBoundary>
+      </DataTable.Frame>
     </PageLayout>
   );
 }

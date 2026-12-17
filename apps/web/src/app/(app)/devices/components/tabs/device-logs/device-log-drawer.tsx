@@ -9,7 +9,7 @@ import { useCopyToClipboard } from '@/app/hooks/use-copy-to-clipboard';
 import { formatDateTime } from '@/lib/format-date';
 import { formatCount } from '@/lib/format-number';
 import { deviceLogLevelVariant } from '../../../utils/device-log-level';
-import type { DeviceLogEntry } from './device-log-row';
+import type { DeviceLogEntry } from './device-log-entry';
 
 interface DeviceLogDrawerProps {
   /** The line open in the drawer; null closes it. */

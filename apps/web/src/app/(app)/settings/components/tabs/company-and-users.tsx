@@ -2,7 +2,7 @@
 
 import { type TabItem, TabNavigation } from '@flamingo-stack/openframe-frontend-core';
 import { PlusCircleIcon, UserPlusIcon, UsersIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { DataTable, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { CURSOR_PAGER_KEYS, useApiParams, useCursorPager } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMemo, useState } from 'react';
 import { ContentErrorBoundary } from '@/app/components/shared';
@@ -10,7 +10,6 @@ import { SearchToolbar } from '@/app/components/shared/search-toolbar';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useSearchParam } from '@/app/hooks/use-search-param';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { type EmployeesTab, routes, TAB_IDS } from '@/lib/routes';
 import { AddUsersModal } from '../add-users-modal';
@@ -92,7 +91,6 @@ export function CompanyAndUsersTab() {
     deferredPage,
     isPending,
   } = useDeferredQuery(view, params.search, pager.variables);
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
 
   const setSelections = (next: EmployeeSelections) => setParams({ roles: next.roles, status: next.status });
 
@@ -119,13 +117,8 @@ export function CompanyAndUsersTab() {
         tabs={EMPLOYEES_TABS}
         onTabChange={next => setParams({ tab: next, ...NO_EMPLOYEE_SELECTIONS })}
       />
-      <div style={containerStyle}>
-        <SearchToolbar
-          toolbarRef={toolbarRef}
-          placeholder={EMPLOYEES_TAB_VIEWS[tab].search}
-          value={searchInput}
-          onChange={setSearchInput}
-        />
+      <DataTable.Frame>
+        <SearchToolbar placeholder={EMPLOYEES_TAB_VIEWS[tab].search} value={searchInput} onChange={setSearchInput} />
         <ContentErrorBoundary
           label={EMPLOYEES_TAB_VIEWS[shownView.tab].label}
           message={`Couldn't load ${EMPLOYEES_TAB_VIEWS[shownView.tab].label.toLowerCase()}.`}
@@ -138,7 +131,6 @@ export function CompanyAndUsersTab() {
               selections={selections}
               onSelectionsChange={setSelections}
               isPending={isPending}
-              stickyHeaderOffset={stickyHeaderOffset}
               pager={pager}
               pageVariables={deferredPage}
             />
@@ -149,13 +141,12 @@ export function CompanyAndUsersTab() {
               selections={selections}
               onSelectionsChange={setSelections}
               isPending={isPending}
-              stickyHeaderOffset={stickyHeaderOffset}
               pager={pager}
               pageVariables={deferredPage}
             />
           )}
         </ContentErrorBoundary>
-      </div>
+      </DataTable.Frame>
       <AddUsersModal
         isOpen={isAddOpen}
         onClose={() => setIsAddOpen(false)}

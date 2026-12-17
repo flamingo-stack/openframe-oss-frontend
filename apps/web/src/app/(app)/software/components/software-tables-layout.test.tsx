@@ -156,7 +156,6 @@ function softwareTable(surface: 'fleet' | 'device') {
       isPending={false}
       emptyState={null}
       onEmptyChange={noop}
-      stickyHeaderOffset="top-[56px]"
       pager={FIRST_PAGE_FOOTER}
     />
   );
@@ -281,7 +280,6 @@ function softwareDevicesTable() {
       onStatusFilterChange={noop}
       isPending={false}
       onEmptyChange={noop}
-      stickyHeaderOffset="top-[56px]"
     />
   );
 }
@@ -303,7 +301,6 @@ function softwareVulnerabilitiesTable() {
       onSortChange={noop}
       isPending={false}
       onEmptyChange={noop}
-      stickyHeaderOffset="top-[56px]"
     />
   );
 }
@@ -325,7 +322,6 @@ function vulnerabilityTable() {
       isPending={false}
       emptyState={null}
       onEmptyChange={noop}
-      stickyHeaderOffset="top-[56px]"
       pager={FIRST_PAGE_FOOTER}
     />
   );
@@ -368,7 +364,6 @@ function vulnerabilityDevicesTable() {
       debouncedSearch=""
       isPending={false}
       onEmptyChange={noop}
-      stickyHeaderOffset="top-[56px]"
     />
   );
 }
@@ -411,7 +406,6 @@ function softwareActionsTable() {
       onSelectionsChange={noop}
       isPending={false}
       onEmptyChange={noop}
-      stickyHeaderOffset="top-[56px]"
     />
   );
 }
@@ -453,7 +447,6 @@ function softwareLogsTable() {
           onFilterChange: noop,
           mobileFilterOpen: false,
           onMobileFilterClose: noop,
-          stickyHeaderOffset: 'top-[56px]',
           onEmptyChange: noop,
         } as never
       }

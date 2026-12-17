@@ -30,7 +30,6 @@ import { LIVE_ROW_GAP_CLASS, loadingPlaceholderRows } from '@/app/components/sha
 import { liveColumnMeta, type TableSkeletonColumn } from '@/app/components/shared/table-column-layout';
 import { ValueGridCell } from '@/app/components/shared/value-grid-cell';
 import { ValueText } from '@/app/components/shared/value-text';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import type { TableLayout } from '@/app/hooks/use-table-layout';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { toValidDate } from '@/lib/format-date';
@@ -172,7 +171,6 @@ export function FleetSoftwareTab({ device, tableLayout = 'cards' }: FleetSoftwar
   const [sorting, setSorting] = useState<SortingState>([]);
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounce(search, 300);
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
 
   const software = useMemo(() => {
     const query = debouncedSearch.trim().toLowerCase();
@@ -351,14 +349,11 @@ export function FleetSoftwareTab({ device, tableLayout = 'cards' }: FleetSoftwar
   const isEmpty = !loading && software.length === 0;
 
   return (
-    <div className="flex flex-col gap-[var(--spacing-system-l)]" style={containerStyle}>
+    <DataTable.Frame className="flex flex-col gap-[var(--spacing-system-l)]">
       {(!isEmpty || hasSearch) && (
-        <div
-          ref={toolbarRef}
-          className="sticky top-0 z-20 -my-[var(--spacing-system-l)] bg-ods-bg py-[var(--spacing-system-l)]"
-        >
+        <DataTable.Frame.Toolbar className="-my-[var(--spacing-system-l)] py-[var(--spacing-system-l)]">
           <SearchInput value={search} onChange={setSearch} placeholder="Search for Software" showDropdown={false} />
-        </div>
+        </DataTable.Frame.Toolbar>
       )}
 
       {/* The settings belong to the grid; the table keeps its natural height in both layouts (the page scrolls). */}
@@ -367,7 +362,7 @@ export function FleetSoftwareTab({ device, tableLayout = 'cards' }: FleetSoftwar
         layout={tableLayout}
         settings={tableLayout === 'grid' ? FLEET_SOFTWARE_TABLE_SETTINGS : undefined}
       >
-        {!isEmpty && <DataTable.Header stickyHeader stickyHeaderOffset={stickyHeaderOffset} loading={loading} />}
+        {!isEmpty && <DataTable.Header loading={loading} />}
         <DataTable.Body
           loadingCells={loading}
           skeletonRows={FLEET_SOFTWARE_SKELETON_ROWS}
@@ -381,6 +376,6 @@ export function FleetSoftwareTab({ device, tableLayout = 'cards' }: FleetSoftwar
           }}
         />
       </DataTable>
-    </div>
+    </DataTable.Frame>
   );
 }

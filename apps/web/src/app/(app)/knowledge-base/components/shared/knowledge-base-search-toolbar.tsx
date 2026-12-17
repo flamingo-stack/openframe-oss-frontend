@@ -1,15 +1,13 @@
 'use client';
 
 import { Filter02Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { Button, TagSearchInput } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { Button, DataTable, TagSearchInput } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useState } from 'react';
 import { KnowledgeBaseTagsFilterModal } from './knowledge-base-tags-filter-modal';
 import { KnowledgeBaseTagsRow } from './knowledge-base-tags-row';
 import type { TagSearchState } from './use-tag-search-state';
 
 interface KnowledgeBaseSearchToolbarProps {
-  /** From `useStickyToolbar` — the table header pins right under this bar. */
-  toolbarRef: (node: HTMLDivElement | null) => void;
   placeholder: string;
   /** The folder whose tags are offered; null is the whole knowledge base. */
   parentId: string | null;
@@ -19,13 +17,13 @@ interface KnowledgeBaseSearchToolbarProps {
 }
 
 /**
- * The sticky search bar of a knowledge base list: the search box with the picked
+ * The pinned search bar of a knowledge base list (the toolbar of the `DataTable.Frame` it sits in, as a direct
+ * child, so the table's column header pins flush under it): the search box with the picked
  * tags, and the tags still on offer — a row of chips from `md` up, a filter
  * button opening a modal below it. The breakpoint is CSS: a media-query hook has
  * no answer on the first render.
  */
 export function KnowledgeBaseSearchToolbar({
-  toolbarRef,
   placeholder,
   parentId,
   archived = false,
@@ -50,10 +48,7 @@ export function KnowledgeBaseSearchToolbar({
 
   return (
     <>
-      <div
-        ref={toolbarRef}
-        className="sticky top-0 z-20 -mx-[var(--spacing-system-l)] -mt-[var(--spacing-system-l)] flex flex-col gap-[var(--spacing-system-xxs)] bg-ods-bg px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)] pt-[var(--spacing-system-l)]"
-      >
+      <DataTable.Frame.Toolbar className="-mx-[var(--spacing-system-l)] -mt-[var(--spacing-system-l)] flex flex-col gap-[var(--spacing-system-xxs)] px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)] pt-[var(--spacing-system-l)]">
         <div className="flex items-center gap-[var(--spacing-system-m)]">
           <div className="min-w-0 flex-1">
             <TagSearchInput<string>
@@ -78,7 +73,7 @@ export function KnowledgeBaseSearchToolbar({
 
         {/* `contents`, so a folder with no tags leaves no empty box — and no gap — under the search. */}
         <div className="hidden content-md:contents">{tagsRow}</div>
-      </div>
+      </DataTable.Frame.Toolbar>
 
       {/* Beside the bar, not inside it: the bar is a stacking context (`sticky` + `z-20`), and a
           modal inside it could never rise above the app header. */}

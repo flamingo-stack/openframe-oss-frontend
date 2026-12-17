@@ -122,7 +122,6 @@ interface ArchivedArticlesTableProps {
   tagIds: readonly string[];
   /** A refetch is in flight and the rows on screen are the previous result. */
   isPending: boolean;
-  stickyHeaderOffset: string;
   /** The list's position in the URL: footer props, the stale check, the cursor drop. */
   pager: UseCursorPagerReturn;
   /** Deferred — the page variables to spread into the query (lag the URL while the next page is read). */
@@ -225,7 +224,6 @@ function ArchivedArticlesRows({
   search,
   tagIds,
   isPending,
-  stickyHeaderOffset,
 }: ArchivedArticlesRowsProps) {
   const loading = useLoadingScope();
   // The new grid table, behind the app's one table flag; card rows while it is off. The list is the page's main
@@ -265,7 +263,6 @@ function ArchivedArticlesRows({
         pager={pager}
         refresh={refresh}
         isPending={isPending}
-        stickyHeaderOffset={stickyHeaderOffset}
         layout={tableGrid.layout}
         maxHeight={tableGrid.maxHeight}
         settings={tableGrid.settings}

@@ -1,6 +1,7 @@
 import {
   type ColumnDef,
   DataTable,
+  DataTablePinning,
   LoadingScope,
   TruncateText,
   useDataTable,
@@ -125,17 +126,21 @@ export interface Mounted {
 
 const mounted = new Set<{ root: Root; container: HTMLDivElement }>();
 
-/** Renders into a fresh container in the document (the app's tests use no testing library). */
+/**
+ * Renders into a fresh container in the document (the app's tests use no testing library), under the app shell's
+ * `DataTablePinning`: every column header pins by default, as on a page.
+ */
 export function mount(element: ReactElement): Mounted {
   const container = document.createElement('div');
   document.body.append(container);
   const root = createRoot(container);
   const entry = { root, container };
   mounted.add(entry);
-  act(() => root.render(element));
+  const render = (next: ReactElement) => root.render(<DataTablePinning>{next}</DataTablePinning>);
+  act(() => render(element));
   return {
     container,
-    rerender: next => act(() => root.render(next)),
+    rerender: next => act(() => render(next)),
     unmount: () => {
       act(() => root.unmount());
       container.remove();

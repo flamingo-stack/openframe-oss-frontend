@@ -24,7 +24,6 @@ import { oneLineEmptyState, SectionLoadError } from '@/app/components/shared';
 import { useAutoRefresh } from '@/app/hooks/use-auto-refresh';
 import { useClientPager } from '@/app/hooks/use-client-pager';
 import { useSearchParam } from '@/app/hooks/use-search-param';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { loadErrorProps } from '@/lib/query-state';
 import { routes } from '@/lib/routes';
@@ -68,8 +67,6 @@ export function Policies() {
     { search: { type: 'string', default: '' } },
     { resetKeys: POLICIES_PAGER_PARAMS, resetHistory: 'push' },
   );
-
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
   // Which table the page draws (`data-table-grid`). Until the flag answers the table is in a loading scope.
   const tableGate = useTableGridGate();
 
@@ -182,12 +179,9 @@ export function Policies() {
       {showEmptyState ? (
         <PoliciesEmptyState />
       ) : (
-        <div className="flex flex-col gap-[var(--spacing-system-l)]" style={containerStyle}>
+        <DataTable.Frame className="flex flex-col gap-[var(--spacing-system-l)]">
           {/* Sticky Search Bar */}
-          <div
-            ref={toolbarRef}
-            className="sticky top-0 z-20 -my-[var(--spacing-system-l)] bg-ods-bg py-[var(--spacing-system-l)]"
-          >
+          <DataTable.Frame.Toolbar className="-my-[var(--spacing-system-l)] py-[var(--spacing-system-l)]">
             <Input
               userValue
               placeholder="Search for Policies"
@@ -195,7 +189,7 @@ export function Policies() {
               onChange={e => setSearch(e.target.value)}
               startAdornment={<SearchIcon />}
             />
-          </div>
+          </DataTable.Frame.Toolbar>
 
           {/* Table */}
           {/* Platform column temporarily hidden from users — omit `showPlatform` to restore. */}
@@ -204,8 +198,6 @@ export function Policies() {
               rows={rows}
               isLoading={isLoading}
               rowAsLink
-              stickyHeader
-              stickyHeaderOffset={stickyHeaderOffset}
               rightSlot={<DataTable.RowCount loading={isLoading} />}
               // The page's range and First · Prev · Next, the auto-refresh picker at the row's end. A failed read has
               // no page to show: the row keeps the picker alone, under the error strip.
@@ -230,7 +222,7 @@ export function Policies() {
               )}
             />
           </LoadingWhen>
-        </div>
+        </DataTable.Frame>
       )}
       <ConfirmDeleteMonitoringModal
         open={!!policyToDelete}

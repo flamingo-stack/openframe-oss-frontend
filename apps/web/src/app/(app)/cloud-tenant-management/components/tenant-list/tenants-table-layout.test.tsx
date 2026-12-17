@@ -140,7 +140,6 @@ const multiCustomer = (
     filters={{ options: {}, selections: NO_SELECTIONS, onChange: () => {} }}
     isPending={false}
     onEmptyChange={() => {}}
-    stickyHeaderOffset="0px"
     pager={firstPagePager(20)}
     pageVariables={firstPageVariables(20)}
   />
@@ -151,7 +150,6 @@ const singleCustomer = (
     search=""
     isPending={false}
     onEmptyChange={() => {}}
-    stickyHeaderOffset="0px"
     pager={firstPagePager(20)}
     pageVariables={firstPageVariables(20)}
   />

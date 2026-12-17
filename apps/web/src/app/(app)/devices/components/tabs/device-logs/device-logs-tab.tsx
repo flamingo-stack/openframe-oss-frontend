@@ -1,15 +1,16 @@
 'use client';
 
-import { LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { DataTable, LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMemo, useState } from 'react';
 import { ContentErrorBoundary } from '@/app/components/shared';
+import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
 import { useAutoRefresh } from '@/app/hooks/use-auto-refresh';
 import { useDeferredLogList } from '../../../hooks/use-deferred-log-list';
 import { DEVICE_LOG_PARAM_SCHEMA, useDeviceLogFilters } from '../../../hooks/use-device-log-filters';
 import type { Device } from '../../../types/device.types';
 import { DeviceLogDrawer } from './device-log-drawer';
-import type { DeviceLogEntry } from './device-log-row';
+import type { DeviceLogEntry } from './device-log-entry';
 import { DeviceLogsList } from './device-logs-list';
 import { DeviceLogsToolbar } from './device-logs-toolbar';
 
@@ -40,7 +41,8 @@ export function DeviceLogsTab({ device }: DeviceLogsTabProps) {
   const [selected, setSelected] = useState<{ key: string; entry: DeviceLogEntry } | null>(null);
 
   return (
-    <div className="flex flex-col gap-[var(--spacing-system-l)]">
+    // The toolbar pins, and the table's column header pins flush under it (`DataTable.Frame`).
+    <DataTable.Frame className="flex flex-col gap-[var(--spacing-system-l)]">
       <DeviceLogsToolbar
         search={filters.search}
         onSearchChange={filters.setSearch}
@@ -55,29 +57,33 @@ export function DeviceLogsTab({ device }: DeviceLogsTabProps) {
         refresh={refresh}
         disabled={loading}
       />
-      {/* The deferred key: the live one would remount a failed list and re-send it. */}
-      <ContentErrorBoundary label="DeviceLogsTab" message="Couldn't load device logs." resetKey={deferredList.key}>
-        {/* The deferred list trails the live one by the debounce: right after the device answers it still holds the
+      {/* The list's layout follows the app's table flag; a section of the device's page, so the page scrolls. The
+          deferred key: the live one would remount a failed list and re-send it. */}
+      <TableLayoutScope>
+        <ContentErrorBoundary label="DeviceLogsTab" message="Couldn't load device logs." resetKey={deferredList.key}>
+          {/* The deferred list trails the live one by the debounce: right after the device answers it still holds the
             empty machine id the loading state was built with. The list stays in its loading form (and asks for
             nothing) until the deferred list carries the real one. */}
-        <LoadingWhen loading={!deferredList.machineIds[0]}>
-          <DeviceLogsList
-            listKey={deferredList.key}
-            machineIds={deferredList.machineIds}
-            filter={deferredList.filter}
-            deviceHostname={device?.hostname}
-            isPending={isPending}
-            refreshMs={filters.rangeClosed ? null : intervalMs}
-            hasFilters={filters.hasFilters}
-            onResetFilters={filters.resetFilters}
-            selectedKey={selected?.key ?? null}
-            onSelect={(key, entry) => setSelected({ key, entry })}
-          />
-        </LoadingWhen>
-      </ContentErrorBoundary>
+          <LoadingWhen loading={!deferredList.machineIds[0]}>
+            <DeviceLogsList
+              listKey={deferredList.key}
+              machineIds={deferredList.machineIds}
+              filter={deferredList.filter}
+              // '' while the device is read: one device's columns from the first frame, never the tenant-wide set.
+              deviceHostname={device?.hostname ?? ''}
+              isPending={isPending}
+              refreshMs={filters.rangeClosed ? null : intervalMs}
+              hasFilters={filters.hasFilters}
+              onResetFilters={filters.resetFilters}
+              selectedKey={selected?.key ?? null}
+              onSelect={(key, entry) => setSelected({ key, entry })}
+            />
+          </LoadingWhen>
+        </ContentErrorBoundary>
+      </TableLayoutScope>
       {device && (
         <DeviceLogDrawer entry={selected?.entry ?? null} onClose={() => setSelected(null)} deviceId={machineId} />
       )}
-    </div>
+    </DataTable.Frame>
   );
 }

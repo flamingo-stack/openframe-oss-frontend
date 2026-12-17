@@ -35,7 +35,6 @@ export interface UsersTableFrameProps {
   isPending: boolean;
   /** No user at all (not a search or funnel miss) — the view drops its toolbar. */
   onEmptyChange: (isEmpty: boolean) => void;
-  stickyHeaderOffset: string;
   /** The phone's filter window: whether it is open (its button sits in the view's toolbar), and how it closes. */
   filtersWindow: { open: boolean; onClose: () => void };
   /** The list's position in the URL, under the view's prefix (`users` in a customer's tab, none on `/users`). */
@@ -101,7 +100,6 @@ export function UsersRows({
   onSelectionsChange,
   isPending,
   onEmptyChange,
-  stickyHeaderOffset,
   filtersWindow,
   onAddContact,
 }: UsersRowsProps) {
@@ -163,7 +161,6 @@ export function UsersRows({
         table={table}
         pageSize={USERS_PAGE_SIZE}
         loadingCells={loading}
-        stickyHeaderOffset={stickyHeaderOffset}
         itemName="result"
         totalCount={totalCount}
         isPending={isPending}

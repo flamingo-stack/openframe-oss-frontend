@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  DataTable,
   type ColumnFiltersState,
   type DataTableSortState,
   type OnChangeFn,
@@ -11,7 +12,6 @@ import type { UseCursorPagerReturn } from '@flamingo-stack/openframe-frontend-co
 import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
 import { HeldEmailsNotice } from '@/app/(app)/settings/email-to-ticket/components/held/held-emails-notice';
 import { scrollListToTop } from '@/app/components/shared/scroll-list-to-top';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { useGridTableProps } from '@/app/hooks/use-table-layout';
 import { ASSIGNEE_FILTER_PAGE_SIZE, useAssigneeOptions } from '../hooks/use-assignee-options';
 import { emphasizeNewTicketAction, useTicketsActions } from '../hooks/use-tickets-actions';
@@ -99,7 +99,6 @@ export function TicketsTable({
   onSortChange,
 }: TicketsTableProps) {
   const [filterModalOpen, setFilterModalOpen] = useState(false);
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
   // The new grid table, behind the app's one table flag; card rows while it is off. The list is the page's main
   // content, so in the grid it is the page's scroll area; the archive keeps a column layout of its own.
   const tableGrid = useGridTableProps(isArchived ? 'tickets-archive' : 'tickets', { fill: true });
@@ -265,81 +264,79 @@ export function TicketsTable({
         contentClassName="flex flex-col"
       >
         <HeldEmailsNotice className="pb-[var(--spacing-system-l)]" />
-        <div ref={listRef} style={containerStyle}>
-          {/* Default rich empty state (no data, no query): search + filters are hidden per the
+        <div ref={listRef}>
+          <DataTable.Frame>
+            {/* Default rich empty state (no data, no query): search + filters are hidden per the
               Figma data-placeholder-onboarding pattern — only the title bar chrome stays. */}
-          {!showEmptyState && (
-            <div
-              ref={toolbarRef}
-              className="sticky top-0 z-20 -mx-[var(--spacing-system-l)] -mt-[var(--spacing-system-l)] flex flex-col gap-[var(--spacing-system-xxs)] bg-ods-bg px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)] pt-[var(--spacing-system-l)]"
-            >
-              <TicketTagFilter
-                search={search}
-                onSearchChange={onSearchChange}
-                tagIds={tagIds}
-                onTagIdsChange={onTagIdsChange}
-                filterButton={
-                  hasFilterModal ? (
-                    // Shown on every breakpoint, unlike the board's: the column
-                    // headers carry status/assignee on md+ but have no room for the
-                    // "New Messages Only" checkbox, so the modal is its desktop surface too.
-                    <TicketsFilterButton
-                      activeCount={countModalFilters({
-                        organizationIds,
-                        assigneeIds,
-                        unreadOnly,
-                        status: statusFilters,
-                      })}
-                      onClick={() => setFilterModalOpen(true)}
-                    />
-                  ) : undefined
-                }
+            {!showEmptyState && (
+              <DataTable.Frame.Toolbar className="-mx-[var(--spacing-system-l)] -mt-[var(--spacing-system-l)] flex flex-col gap-[var(--spacing-system-xxs)] px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)] pt-[var(--spacing-system-l)]">
+                <TicketTagFilter
+                  search={search}
+                  onSearchChange={onSearchChange}
+                  tagIds={tagIds}
+                  onTagIdsChange={onTagIdsChange}
+                  filterButton={
+                    hasFilterModal ? (
+                      // Shown on every breakpoint, unlike the board's: the column
+                      // headers carry status/assignee on md+ but have no room for the
+                      // "New Messages Only" checkbox, so the modal is its desktop surface too.
+                      <TicketsFilterButton
+                        activeCount={countModalFilters({
+                          organizationIds,
+                          assigneeIds,
+                          unreadOnly,
+                          status: statusFilters,
+                        })}
+                        onClick={() => setFilterModalOpen(true)}
+                      />
+                    ) : undefined
+                  }
+                />
+              </DataTable.Frame.Toolbar>
+            )}
+
+            {hasFilterModal && (
+              <TicketsFilterModal
+                isOpen={filterModalOpen}
+                onClose={() => setFilterModalOpen(false)}
+                organizationIds={organizationIds ?? []}
+                assigneeIds={assigneeIds ?? []}
+                unreadOnly={unreadOnly ?? false}
+                status={{ value: statusFilters ?? [], options: statusModalOptions }}
+                sort={{ value: sort }}
+                onApply={handleModalApply}
               />
-            </div>
-          )}
+            )}
 
-          {hasFilterModal && (
-            <TicketsFilterModal
-              isOpen={filterModalOpen}
-              onClose={() => setFilterModalOpen(false)}
-              organizationIds={organizationIds ?? []}
-              assigneeIds={assigneeIds ?? []}
-              unreadOnly={unreadOnly ?? false}
-              status={{ value: statusFilters ?? [], options: statusModalOptions }}
-              sort={{ value: sort }}
-              onApply={handleModalApply}
-            />
-          )}
-
-          {showEmptyState ? (
-            <TicketsEmptyState />
-          ) : (
-            <TicketTableBody
-              tickets={tickets}
-              // While the flag is read the table draws its loading rows: it never draws one layout and swaps.
-              isLoading={isLoading || tableGrid.loading}
-              isPending={isPending}
-              layout={tableGrid.layout}
-              maxHeight={tableGrid.maxHeight}
-              settings={tableGrid.settings}
-              emptyState={emptyTableState}
-              pageSize={TICKETS_PAGE_SIZE}
-              stickyHeaderOffset={stickyHeaderOffset}
-              isArchived={isArchived}
-              statusOptions={statusOptions}
-              assigneeOptions={assigneeOptions}
-              columnFilters={isArchived ? undefined : columnFilters}
-              onColumnFiltersChange={isArchived ? undefined : onColumnFiltersChange}
-              getUnreadCount={getUnreadCount}
-              sort={sortState}
-              onSortChange={handleSortChange}
-              // While the flag is read the table draws its loading rows, with the pager waiting.
-              pager={tableGrid.loading ? null : pagerFooter}
-              refresh={refresh}
-              totalCount={filteredCount}
-              itemName="ticket"
-            />
-          )}
+            {showEmptyState ? (
+              <TicketsEmptyState />
+            ) : (
+              <TicketTableBody
+                tickets={tickets}
+                // While the flag is read the table draws its loading rows: it never draws one layout and swaps.
+                isLoading={isLoading || tableGrid.loading}
+                isPending={isPending}
+                layout={tableGrid.layout}
+                maxHeight={tableGrid.maxHeight}
+                settings={tableGrid.settings}
+                emptyState={emptyTableState}
+                pageSize={TICKETS_PAGE_SIZE}
+                isArchived={isArchived}
+                statusOptions={statusOptions}
+                assigneeOptions={assigneeOptions}
+                columnFilters={isArchived ? undefined : columnFilters}
+                onColumnFiltersChange={isArchived ? undefined : onColumnFiltersChange}
+                getUnreadCount={getUnreadCount}
+                sort={sortState}
+                onSortChange={handleSortChange}
+                // While the flag is read the table draws its loading rows, with the pager waiting.
+                pager={tableGrid.loading ? null : pagerFooter}
+                refresh={refresh}
+                totalCount={filteredCount}
+                itemName="ticket"
+              />
+            )}
+          </DataTable.Frame>
         </div>
       </PageLayout>
       {ticketsActionsDialog}

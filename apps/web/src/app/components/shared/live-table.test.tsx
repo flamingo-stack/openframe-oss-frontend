@@ -5,6 +5,7 @@
  * during a refetch, the infinite footer, the results count.
  */
 
+import { DataTable } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { act } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { FIRST_PAGE_FOOTER } from '@/app/hooks/cursor-pager.fixtures';
@@ -19,8 +20,16 @@ import {
 
 const noop = () => {};
 
+/** jsdom has no layout: the frame's toolbar observer has nothing to measure. */
+class IdleResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
 beforeAll(() => {
   vi.stubGlobal('IntersectionObserver', SentinelObserver);
+  vi.stubGlobal('ResizeObserver', IdleResizeObserver);
 });
 afterEach(() => {
   unmountAll();
@@ -97,10 +106,28 @@ describe('LiveTable, grid layout', () => {
     expect(gridBody(noHeader.container)).not.toBeNull();
   });
 
-  it('sticks the header under the page toolbar while the page scrolls (no height stated)', () => {
-    const { container } = mount(<LoadedLiveTable layout="grid" stickyHeaderOffset="top-[56px]" />);
+  it('pins the header by default while the page scrolls (no height stated): at the top of the scroll area', () => {
+    const { container } = mount(<LoadedLiveTable layout="grid" />);
     expect(gridHeader(container)?.className).toContain('sticky');
-    expect(gridHeader(container)?.className).toContain('top-[56px]');
+    expect(gridHeader(container)?.className).toContain('top-[var(--table-pin-top,0px)]');
+  });
+
+  it('pins the header flush under the toolbar of the frame around it', () => {
+    const { container } = mount(
+      <DataTable.Frame>
+        <DataTable.Frame.Toolbar>toolbar</DataTable.Frame.Toolbar>
+        <LoadedLiveTable layout="grid" />
+      </DataTable.Frame>,
+    );
+    const toolbar = container.querySelector('[data-table-frame-toolbar]');
+    expect(toolbar?.className).toContain('sticky');
+    expect(gridHeader(container)?.className).toContain('sticky');
+    expect(gridHeader(container)?.className).toContain('var(--sticky-toolbar-h,0px)');
+  });
+
+  it('lets the header scroll with the rows when the table says so', () => {
+    const { container } = mount(<LoadedLiveTable layout="grid" stickyHeader={false} />);
+    expect(gridHeader(container)?.className).not.toContain('sticky');
   });
 
   it('hands the grid its height: the table is its own scroll viewport, the count stays above it', () => {

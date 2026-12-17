@@ -20,7 +20,6 @@ import { LIVE_ROW_GAP_CLASS, loadingPlaceholderRows } from '@/app/components/sha
 import { liveColumnMeta, type TableSkeletonColumn } from '@/app/components/shared/table-column-layout';
 import { ValueGridCell } from '@/app/components/shared/value-grid-cell';
 import { ValueText } from '@/app/components/shared/value-text';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import type { TableLayout } from '@/app/hooks/use-table-layout';
 import type { Device } from '../../types/device.types';
 import { TabDeployingEmptyState, TabEmptyState } from './tab-empty-state';
@@ -109,7 +108,6 @@ export function UsersTab({ device, tableLayout = 'cards' }: UsersTabProps) {
   const loading = useLoadingScope();
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounce(search, 300);
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
 
   const rows = useMemo<UserRow[]>(
     () =>
@@ -263,7 +261,7 @@ export function UsersTab({ device, tableLayout = 'cards' }: UsersTabProps) {
   const isEmpty = !loading && filteredRows.length === 0;
 
   return (
-    <div className="flex flex-col gap-[var(--spacing-system-l)]" style={containerStyle}>
+    <DataTable.Frame className="flex flex-col gap-[var(--spacing-system-l)]">
       {/* Only some devices report end-user emails: a strip over the users table, not drawn while the device is read. */}
       {device?.endUserEmails && device.endUserEmails.length > 0 && (
         <div data-loading-optional className="flex flex-wrap items-center gap-[var(--spacing-system-xs)]">
@@ -275,12 +273,9 @@ export function UsersTab({ device, tableLayout = 'cards' }: UsersTabProps) {
       )}
 
       {(!isEmpty || hasSearch) && (
-        <div
-          ref={toolbarRef}
-          className="sticky top-0 z-20 -my-[var(--spacing-system-l)] bg-ods-bg py-[var(--spacing-system-l)]"
-        >
+        <DataTable.Frame.Toolbar className="-my-[var(--spacing-system-l)] py-[var(--spacing-system-l)]">
           <SearchInput value={search} onChange={setSearch} placeholder="Search for Account" showDropdown={false} />
-        </div>
+        </DataTable.Frame.Toolbar>
       )}
 
       {/* The settings belong to the grid; the table keeps its natural height in both layouts (the page scrolls). */}
@@ -289,7 +284,7 @@ export function UsersTab({ device, tableLayout = 'cards' }: UsersTabProps) {
         layout={tableLayout}
         settings={tableLayout === 'grid' ? USERS_TABLE_SETTINGS : undefined}
       >
-        {!isEmpty && <DataTable.Header stickyHeader stickyHeaderOffset={stickyHeaderOffset} loading={loading} />}
+        {!isEmpty && <DataTable.Header loading={loading} />}
         <DataTable.Body
           loadingCells={loading}
           skeletonRows={USERS_TAB_SKELETON_ROWS}
@@ -303,6 +298,6 @@ export function UsersTab({ device, tableLayout = 'cards' }: UsersTabProps) {
           }}
         />
       </DataTable>
-    </div>
+    </DataTable.Frame>
   );
 }

@@ -1,13 +1,12 @@
 'use client';
 
 import { Filter02Icon, PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { LoadingWhen, TagSearchInput } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { DataTable, LoadingWhen, TagSearchInput } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useCursorPager } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ResponsiveActionButton } from '@/app/components/shared/responsive-action-button';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { ASSIGNED_ITEMS_QUERY_KEY } from '@/components/assignments';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { PAGED_LISTS } from '@/lib/paged-lists';
@@ -44,7 +43,6 @@ interface AssignedArticlesTabProps {
  */
 export function AssignedArticlesTab({ target }: AssignedArticlesTabProps) {
   const queryClient = useQueryClient();
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
 
   const filters = useTagSearchState(PARAM_PREFIX);
   const pager = useCursorPager({
@@ -78,7 +76,6 @@ export function AssignedArticlesTab({ target }: AssignedArticlesTabProps) {
       isPending={isPending}
       onChanged={handleChanged}
       onEmptyChange={setIsEmpty}
-      stickyHeaderOffset={stickyHeaderOffset}
       pager={pager}
       pageVariables={deferredPage}
       paramPrefix={PARAM_PREFIX}
@@ -102,7 +99,7 @@ export function AssignedArticlesTab({ target }: AssignedArticlesTabProps) {
 
   return (
     <LoadingWhen loading={pending}>
-      <div className="flex flex-col gap-[var(--spacing-system-l)]" style={containerStyle}>
+      <div className="flex flex-col gap-[var(--spacing-system-l)]">
         <div className="flex flex-wrap items-center justify-between gap-[var(--spacing-system-m)]">
           <h2 className="text-ods-text-primary text-h2">Assigned Articles</h2>
           <ResponsiveActionButton
@@ -113,13 +110,10 @@ export function AssignedArticlesTab({ target }: AssignedArticlesTabProps) {
           />
         </div>
 
-        <div className="flex flex-col">
+        <DataTable.Frame className="flex flex-col">
           {/* Nothing assigned at all: the empty state stands alone, with nothing to search. */}
           {!isEmpty && (
-            <div
-              ref={toolbarRef}
-              className="sticky top-0 z-20 -mt-[var(--spacing-system-l)] flex items-center gap-[var(--spacing-system-m)] bg-ods-bg pb-[var(--spacing-system-l)] pt-[var(--spacing-system-l)]"
-            >
+            <DataTable.Frame.Toolbar className="-mt-[var(--spacing-system-l)] flex items-center gap-[var(--spacing-system-m)] pb-[var(--spacing-system-l)] pt-[var(--spacing-system-l)]">
               <div className="min-w-0 flex-1">
                 <TagSearchInput<string>
                   tags={filters.tagSearchOptions}
@@ -136,12 +130,12 @@ export function AssignedArticlesTab({ target }: AssignedArticlesTabProps) {
                 icon={<Filter02Icon className={ICON_CLASS} />}
                 onClick={() => setIsTagsOpen(true)}
               />
-            </div>
+            </DataTable.Frame.Toolbar>
           )}
 
           {/* The rows: the table places its own boundary and, before they answer, draws its own loading state. */}
           {rows}
-        </div>
+        </DataTable.Frame>
 
         {/* Beside the toolbar, not inside it: the bar is a stacking context (`sticky` + `z-20`),
           and a modal inside it could never rise above the app header. */}

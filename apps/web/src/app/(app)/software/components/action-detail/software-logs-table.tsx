@@ -118,7 +118,6 @@ export function SoftwareLogsRows({ allRows, state, refresh }: SoftwareLogsRowsPr
     onFilterChange,
     mobileFilterOpen,
     onMobileFilterClose,
-    stickyHeaderOffset,
     onEmptyChange,
   } = state;
   const loading = useLoadingScope();
@@ -264,7 +263,6 @@ export function SoftwareLogsRows({ allRows, state, refresh }: SoftwareLogsRowsPr
         table={table}
         skeletonRows={LOGS_SKELETON_ROWS}
         loadingCells={loading}
-        stickyHeaderOffset={stickyHeaderOffset}
         showHeader={showHeader}
         itemName="result"
         isPending={isPending}

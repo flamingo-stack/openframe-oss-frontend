@@ -197,7 +197,6 @@ const LISTING_PROPS = {
   selections: NO_EMPLOYEE_SELECTIONS,
   onSelectionsChange: () => {},
   isPending: false,
-  stickyHeaderOffset: '0px',
 };
 
 /** The users listing under the pager its page owns, on the first page. */

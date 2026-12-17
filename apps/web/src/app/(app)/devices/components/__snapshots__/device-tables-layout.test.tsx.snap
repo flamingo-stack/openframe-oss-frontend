@@ -163,7 +163,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
       class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
     >
       <div
-        class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block"
+        class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block"
         data-loading-item="true"
       >
         <div
@@ -362,7 +362,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
         </div>
       </div>
       <div
-        class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block"
+        class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block"
         data-loading-item="true"
       >
         <div
@@ -574,7 +574,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
         </div>
       </div>
       <div
-        class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block"
+        class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block"
         data-loading-item="true"
       >
         <div
@@ -761,7 +761,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
         </div>
       </div>
       <div
-        class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block"
+        class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block"
         data-loading-item="true"
       >
         <div
@@ -957,9 +957,12 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
 <div>
   <div
     class="flex flex-col gap-[var(--spacing-system-l)]"
+    data-table-frame="true"
+    style="--sticky-toolbar-h: 0px;"
   >
     <div
-      class="sticky top-0 z-20 -my-[var(--spacing-system-l)] bg-ods-bg py-[var(--spacing-system-l)]"
+      class="sticky z-20 bg-ods-bg top-[var(--table-pin-top,0px)] -my-[var(--spacing-system-l)] py-[var(--spacing-system-l)]"
+      data-table-frame-toolbar="true"
     >
       <div
         class="relative"
@@ -1018,7 +1021,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
       class="flex w-full flex-col"
     >
       <div
-        class="hidden content-md:flex content-md:flex-col sticky z-10 bg-ods-bg top-[56px]"
+        class="hidden content-md:flex content-md:flex-col sticky z-10 bg-ods-bg top-[calc(var(--table-pin-top,0px)+var(--sticky-toolbar-h,0px))]"
       >
         <div
           class="relative flex items-stretch gap-[var(--spacing-system-mf)] px-[var(--spacing-system-mf)]"
@@ -1094,7 +1097,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
         class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
       >
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -1202,7 +1205,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
           </div>
         </div>
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -1310,9 +1313,12 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
 <div>
   <div
     class="flex flex-col gap-[var(--spacing-system-l)]"
+    data-table-frame="true"
+    style="--sticky-toolbar-h: 0px;"
   >
     <div
-      class="sticky top-0 z-20 -my-[var(--spacing-system-l)] bg-ods-bg py-[var(--spacing-system-l)]"
+      class="sticky z-20 bg-ods-bg top-[var(--table-pin-top,0px)] -my-[var(--spacing-system-l)] py-[var(--spacing-system-l)]"
+      data-table-frame-toolbar="true"
     >
       <div
         class="relative"
@@ -1371,7 +1377,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
       class="flex w-full flex-col"
     >
       <div
-        class="hidden content-md:flex content-md:flex-col sticky z-10 bg-ods-bg top-[56px]"
+        class="hidden content-md:flex content-md:flex-col sticky z-10 bg-ods-bg top-[calc(var(--table-pin-top,0px)+var(--sticky-toolbar-h,0px))]"
       >
         <div
           class="relative flex items-stretch gap-[var(--spacing-system-mf)] px-[var(--spacing-system-mf)]"
@@ -1460,7 +1466,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
         class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
       >
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -1560,7 +1566,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
           </div>
         </div>
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -1656,7 +1662,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
           </div>
         </div>
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -1765,9 +1771,12 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
 <div>
   <div
     class="flex flex-col gap-[var(--spacing-system-l)]"
+    data-table-frame="true"
+    style="--sticky-toolbar-h: 0px;"
   >
     <div
-      class="sticky top-0 z-20 -my-[var(--spacing-system-l)] bg-ods-bg py-[var(--spacing-system-l)]"
+      class="sticky z-20 bg-ods-bg top-[var(--table-pin-top,0px)] -my-[var(--spacing-system-l)] py-[var(--spacing-system-l)]"
+      data-table-frame-toolbar="true"
     >
       <div
         class="relative"
@@ -1826,7 +1835,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
       class="flex w-full flex-col"
     >
       <div
-        class="hidden content-md:flex content-md:flex-col sticky z-10 bg-ods-bg top-[56px]"
+        class="hidden content-md:flex content-md:flex-col sticky z-10 bg-ods-bg top-[calc(var(--table-pin-top,0px)+var(--sticky-toolbar-h,0px))]"
       >
         <div
           class="relative flex items-stretch gap-[var(--spacing-system-mf)] px-[var(--spacing-system-mf)]"
@@ -1917,7 +1926,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
         inert=""
       >
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -2038,7 +2047,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
           </div>
         </div>
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -2159,7 +2168,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
           </div>
         </div>
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -2280,7 +2289,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
           </div>
         </div>
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -2401,7 +2410,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
           </div>
         </div>
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -2522,7 +2531,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
           </div>
         </div>
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -2643,7 +2652,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
           </div>
         </div>
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -2764,7 +2773,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
           </div>
         </div>
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -2885,7 +2894,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
           </div>
         </div>
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -3006,7 +3015,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
           </div>
         </div>
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -3136,9 +3145,12 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
 <div>
   <div
     class="flex flex-col gap-[var(--spacing-system-l)]"
+    data-table-frame="true"
+    style="--sticky-toolbar-h: 0px;"
   >
     <div
-      class="sticky top-0 z-20 -my-[var(--spacing-system-l)] bg-ods-bg py-[var(--spacing-system-l)]"
+      class="sticky z-20 bg-ods-bg top-[var(--table-pin-top,0px)] -my-[var(--spacing-system-l)] py-[var(--spacing-system-l)]"
+      data-table-frame-toolbar="true"
     >
       <label
         class="flex cursor-text items-center gap-2 border px-3 h-11 md:h-12 rounded-[6px] has-[:focus-visible]:outline-none group transition-colors duration-200 border-ods-border bg-ods-card has-[:focus]:border-ods-accent hover:border-ods-border-hover hover:bg-ods-bg-hover active:border-ods-border-active active:bg-ods-bg-active [&>span]:has-[:disabled]:text-ods-text-disabled [&_svg]:has-[:disabled]:text-ods-text-disabled w-full"
@@ -3175,7 +3187,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
       class="flex w-full flex-col"
     >
       <div
-        class="hidden content-md:flex content-md:flex-col sticky z-10 bg-ods-bg top-[56px]"
+        class="hidden content-md:flex content-md:flex-col sticky z-10 bg-ods-bg top-[calc(var(--table-pin-top,0px)+var(--sticky-toolbar-h,0px))]"
       >
         <div
           class="relative flex items-stretch gap-[var(--spacing-system-mf)] px-[var(--spacing-system-mf)]"
@@ -3312,7 +3324,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
         class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
       >
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -3459,7 +3471,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
           </div>
         </div>
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -3578,95 +3590,25 @@ exports[`card rows (the default layout): the markup recorded before the grid > R
       Assigned Tickets
     </h2>
     <div
-      class="relative"
+      class="flex flex-col gap-[var(--spacing-system-l)]"
+      data-table-frame="true"
+      style="--sticky-toolbar-h: 0px;"
     >
       <div
-        class="flex h-11 cursor-text items-center gap-2 rounded-[6px] border px-3 content-md:h-12 has-[:focus-visible]:outline-none group transition-colors duration-200 border-ods-border bg-ods-card has-[:focus]:border-ods-accent hover:border-ods-border-hover hover:bg-ods-bg-hover active:border-ods-border-active active:bg-ods-bg-active"
-      >
-        <span
-          class="flex-shrink-0 text-ods-text-secondary transition-colors duration-200 group-has-[:focus]:text-ods-accent [&_svg]:size-4 content-md:[&_svg]:size-6"
-        >
-          <svg
-            class=""
-            fill="none"
-            height="24"
-            viewBox="0 0 24 24"
-            width="24"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              d="M6.548 15.861a1.125 1.125 0 1 1 1.59 1.591l-4.343 4.343a1.125 1.125 0 1 1-1.59-1.59z"
-              fill="currentColor"
-            />
-            <path
-              d="M19.875 11a6.876 6.876 0 1 0-13.751.002A6.876 6.876 0 0 0 19.876 11Zm2.25 0a9.126 9.126 0 1 1-18.25 0 9.126 9.126 0 0 1 18.25 0"
-              fill="currentColor"
-            />
-          </svg>
-        </span>
-        <div
-          class="flex min-w-0 flex-1 items-center gap-2 overflow-hidden"
-        >
-          <input
-            class="min-w-[60px] flex-1 border-none bg-transparent outline-none text-h4 text-ods-text-primary placeholder:text-ods-text-secondary disabled:cursor-not-allowed disabled:text-ods-text-disabled disabled:placeholder:text-ods-border touch-manipulation"
-            placeholder="Search for Tickets"
-            type="text"
-            value=""
-          />
-        </div>
-        <div
-          class="ml-auto flex shrink-0 items-center gap-1"
-        />
-      </div>
-      <span
-        aria-hidden="true"
-        class="pointer-events-none fixed -left-[9999px] top-0 whitespace-nowrap text-ods-text-primary"
-      >
-        Search for Tickets
-      </span>
-      <div
-        aria-hidden="true"
-        class="pointer-events-none fixed -left-[9999px] top-0 flex gap-2"
-      />
-    </div>
-    <div
-      class="flex w-full flex-col"
-    >
-      <div
-        class="hidden content-md:flex content-md:flex-col"
+        class="sticky z-20 bg-ods-bg top-[var(--table-pin-top,0px)] -my-[var(--spacing-system-l)] py-[var(--spacing-system-l)]"
+        data-table-frame-toolbar="true"
       >
         <div
-          class="relative flex items-stretch gap-[var(--spacing-system-mf)] px-[var(--spacing-system-mf)]"
+          class="relative"
         >
           <div
-            class="items-stretch flex flex-1 min-w-0 content-max-lg:[&&]:w-auto content-max-lg:[&&]:flex-none content-max-lg:[&&]:basis-auto"
+            class="flex h-11 cursor-text items-center gap-2 rounded-[6px] border px-3 content-md:h-12 has-[:focus-visible]:outline-none group transition-colors duration-200 border-ods-border bg-ods-card has-[:focus]:border-ods-accent hover:border-ods-border-hover hover:bg-ods-bg-hover active:border-ods-border-active active:bg-ods-bg-active"
           >
-            <div
-              class="flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left content-max-lg:justify-start group cursor-pointer"
+            <span
+              class="flex-shrink-0 text-ods-text-secondary transition-colors duration-200 group-has-[:focus]:text-ods-accent [&_svg]:size-4 content-md:[&_svg]:size-6"
             >
-              <button
-                class="relative inline-flex items-center gap-[var(--spacing-system-xsf)] rounded-md transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ods-focus disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:h-5 [&_svg]:w-5 [&_svg]:shrink-0 bg-transparent text-ods-text-secondary outline-none hover:bg-transparent hover:text-ods-text-primary focus-visible:text-ods-text-primary active:bg-transparent aria-expanded:text-ods-text-primary data-[state=active]:text-ods-accent data-[tone=accent]:aria-expanded:text-ods-accent data-[tone=accent]:active:text-ods-accent data-[tone=danger]:hover:text-ods-error data-[tone=error]:text-ods-error data-[tone=error]:hover:text-ods-error data-[tone=error]:hover:opacity-80 data-[tone=success]:text-ods-success data-[tone=success]:hover:text-ods-success data-[tone=success]:hover:opacity-80 data-[tone=field]:group-has-[textarea:focus]:text-ods-accent data-[tone=field]:focus-visible:text-ods-accent data-[tone=field]:group-data-[invalid]:text-ods-error disabled:cursor-not-allowed disabled:bg-transparent disabled:opacity-40 disabled:hover:text-ods-text-secondary aria-disabled:opacity-40 h-auto p-0 min-w-0 whitespace-normal justify-start text-left"
-                data-table-sort="true"
-                type="button"
-              >
-                <span
-                  class="contents"
-                >
-                  <span
-                    class="min-w-0 text-balance uppercase text-ods-text-secondary transition-colors duration-200 text-h5 group-hover:text-ods-text-primary"
-                  >
-                    TICKET
-                  </span>
-                  <span
-                    class="sr-only"
-                  >
-                    , 
-                    sort
-                  </span>
-                </span>
-              </button>
               <svg
-                class="h-4 w-4 text-ods-text-secondary transition-colors duration-200 group-hover:text-ods-text-primary"
+                class=""
                 fill="none"
                 height="24"
                 viewBox="0 0 24 24"
@@ -3674,405 +3616,486 @@ exports[`card rows (the default layout): the markup recorded before the grid > R
                 xmlns="http://www.w3.org/2000/svg"
               >
                 <path
-                  d="M15.876 4a1.125 1.125 0 0 1 2.25 0v13.283l2.078-2.078a1.125 1.125 0 0 1 1.591 1.59l-4 4c-.438.44-1.15.44-1.59 0l-4-4-.078-.085a1.125 1.125 0 0 1 1.583-1.583l.085.078 2.08 2.08zm-10 16V6.716l-2.08 2.08a1.125 1.125 0 0 1-1.591-1.59l4-4.001.085-.078a1.126 1.126 0 0 1 1.506.078l3.999 4 .078.085a1.126 1.126 0 0 1-1.582 1.582l-.087-.076-2.078-2.08V20a1.126 1.126 0 0 1-2.25 0"
+                  d="M6.548 15.861a1.125 1.125 0 1 1 1.59 1.591l-4.343 4.343a1.125 1.125 0 1 1-1.59-1.59z"
+                  fill="currentColor"
+                />
+                <path
+                  d="M19.875 11a6.876 6.876 0 1 0-13.751.002A6.876 6.876 0 0 0 19.876 11Zm2.25 0a9.126 9.126 0 1 1-18.25 0 9.126 9.126 0 0 1 18.25 0"
                   fill="currentColor"
                 />
               </svg>
-            </div>
-          </div>
-          <div
-            class="items-stretch flex w-[280px] shrink-0 content-max-lg:[&&]:w-auto content-max-lg:[&&]:flex-none content-max-lg:[&&]:basis-auto"
-          >
+            </span>
             <div
-              class="relative inline-block !block w-full"
+              class="flex min-w-0 flex-1 items-center gap-2 overflow-hidden"
             >
-              <div>
-                <button
-                  aria-expanded="false"
-                  aria-haspopup="dialog"
-                  aria-label="Filter by ASSIGNED"
-                  class="group flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ods-accent"
-                  type="button"
-                >
-                  <span
-                    class="whitespace-nowrap text-ods-text-secondary transition-colors duration-200 text-h5 group-hover:text-ods-text-primary"
-                  >
-                    ASSIGNED
-                  </span>
-                  <svg
-                    class="h-4 w-4 transition-colors text-ods-text-secondary group-hover:text-ods-text-primary"
-                    fill="none"
-                    height="24"
-                    viewBox="0 0 24 24"
-                    width="24"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <path
-                      d="M15 16.875a1.125 1.125 0 0 1 0 2.25H9a1.125 1.125 0 0 1 0-2.25zm3-6a1.125 1.125 0 0 1 0 2.25H6a1.125 1.125 0 0 1 0-2.25zm3-6a1.125 1.125 0 0 1 0 2.25H3a1.125 1.125 0 0 1 0-2.25z"
-                      fill="currentColor"
-                    />
-                  </svg>
-                </button>
-              </div>
+              <input
+                class="min-w-[60px] flex-1 border-none bg-transparent outline-none text-h4 text-ods-text-primary placeholder:text-ods-text-secondary disabled:cursor-not-allowed disabled:text-ods-text-disabled disabled:placeholder:text-ods-border touch-manipulation"
+                placeholder="Search for Tickets"
+                type="text"
+                value=""
+              />
             </div>
-          </div>
-          <div
-            class="items-stretch flex w-[200px] shrink-0 content-max-lg:[&&]:w-auto content-max-lg:[&&]:flex-none content-max-lg:[&&]:basis-auto"
-          >
             <div
-              class="relative inline-block !block w-full"
-            >
-              <div>
-                <button
-                  aria-expanded="false"
-                  aria-haspopup="dialog"
-                  aria-label="Filter by STATUS"
-                  class="group flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ods-accent"
-                  type="button"
-                >
-                  <span
-                    class="whitespace-nowrap text-ods-text-secondary transition-colors duration-200 text-h5 group-hover:text-ods-text-primary"
-                  >
-                    STATUS
-                  </span>
-                  <svg
-                    class="h-4 w-4 transition-colors text-ods-text-secondary group-hover:text-ods-text-primary"
-                    fill="none"
-                    height="24"
-                    viewBox="0 0 24 24"
-                    width="24"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <path
-                      d="M15 16.875a1.125 1.125 0 0 1 0 2.25H9a1.125 1.125 0 0 1 0-2.25zm3-6a1.125 1.125 0 0 1 0 2.25H6a1.125 1.125 0 0 1 0-2.25zm3-6a1.125 1.125 0 0 1 0 2.25H3a1.125 1.125 0 0 1 0-2.25z"
-                      fill="currentColor"
-                    />
-                  </svg>
-                </button>
-              </div>
-            </div>
-          </div>
-          <div
-            class="items-stretch hidden content-lg:flex w-[112px] flex-none"
-          >
-            <div
-              class="flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-end text-right"
+              class="ml-auto flex shrink-0 items-center gap-1"
             />
           </div>
-          <div
-            class="flex items-center absolute inset-y-0 right-[var(--spacing-system-mf)]"
+          <span
+            aria-hidden="true"
+            class="pointer-events-none fixed -left-[9999px] top-0 whitespace-nowrap text-ods-text-primary"
           >
-            <span
-              class="whitespace-nowrap text-ods-text-secondary text-h6"
-            >
-              2
-               
-              results
-            </span>
-          </div>
+            Search for Tickets
+          </span>
+          <div
+            aria-hidden="true"
+            class="pointer-events-none fixed -left-[9999px] top-0 flex gap-2"
+          />
         </div>
-        <span
-          class="sr-only"
-          data-table-sort-status="true"
-          role="status"
-        />
       </div>
       <div
-        class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
+        class="flex w-full flex-col"
       >
-        <a
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
-          data-loading-item="true"
-          href="/tickets/dialog?id=t-1"
+        <div
+          class="hidden content-md:flex content-md:flex-col sticky z-10 bg-ods-bg top-[calc(var(--table-pin-top,0px)+var(--sticky-toolbar-h,0px))]"
         >
           <div
-            class="flex items-center gap-[var(--spacing-system-mf)] px-[var(--spacing-system-mf)] py-0 h-[66px] content-md:h-[78px]"
+            class="relative flex items-stretch gap-[var(--spacing-system-mf)] px-[var(--spacing-system-mf)]"
           >
             <div
-              class="flex flex-col overflow-hidden justify-start text-left flex-1 min-w-0"
+              class="items-stretch flex flex-1 min-w-0 content-max-lg:[&&]:w-auto content-max-lg:[&&]:flex-none content-max-lg:[&&]:basis-auto"
             >
               <div
-                class="flex min-w-0 flex-col justify-center"
+                class="flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left content-max-lg:justify-start group cursor-pointer"
               >
-                <div
-                  class="min-w-0 max-w-full"
+                <button
+                  class="relative inline-flex items-center gap-[var(--spacing-system-xsf)] rounded-md transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ods-focus disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:h-5 [&_svg]:w-5 [&_svg]:shrink-0 bg-transparent text-ods-text-secondary outline-none hover:bg-transparent hover:text-ods-text-primary focus-visible:text-ods-text-primary active:bg-transparent aria-expanded:text-ods-text-primary data-[state=active]:text-ods-accent data-[tone=accent]:aria-expanded:text-ods-accent data-[tone=accent]:active:text-ods-accent data-[tone=danger]:hover:text-ods-error data-[tone=error]:text-ods-error data-[tone=error]:hover:text-ods-error data-[tone=error]:hover:opacity-80 data-[tone=success]:text-ods-success data-[tone=success]:hover:text-ods-success data-[tone=success]:hover:opacity-80 data-[tone=field]:group-has-[textarea:focus]:text-ods-accent data-[tone=field]:focus-visible:text-ods-accent data-[tone=field]:group-data-[invalid]:text-ods-error disabled:cursor-not-allowed disabled:bg-transparent disabled:opacity-40 disabled:hover:text-ods-text-secondary aria-disabled:opacity-40 h-auto p-0 min-w-0 whitespace-normal justify-start text-left"
+                  data-table-sort="true"
+                  type="button"
                 >
                   <span
-                    class="text-h4 text-ods-text-primary truncate block"
-                  >
-                    Page not found error
-                  </span>
-                </div>
-                <div
-                  class="min-w-0"
-                  title="11/12/2026, 11:00 AM"
-                >
-                  <div
-                    class="min-w-0 max-w-full"
+                    class="contents"
                   >
                     <span
-                      class="text-h6 text-ods-text-secondary truncate block"
+                      class="min-w-0 text-balance uppercase text-ods-text-secondary transition-colors duration-200 text-h5 group-hover:text-ods-text-primary"
                     >
-                      3891 • 1 hour ago
+                      TICKET
                     </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div
-              class="flex-col overflow-hidden justify-start text-left w-[280px] shrink-0 hidden content-lg:flex"
-            >
-              <div
-                class="flex min-w-0 items-center gap-[var(--spacing-system-xs)]"
-              >
-                <div
-                  class="relative flex items-center justify-center overflow-hidden border border-ods-border bg-ods-bg h-8 w-8 rounded-full shrink-0"
+                    <span
+                      class="sr-only"
+                    >
+                      , 
+                      sort
+                    </span>
+                  </span>
+                </button>
+                <svg
+                  class="h-4 w-4 text-ods-text-secondary transition-colors duration-200 group-hover:text-ods-text-primary"
+                  fill="none"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  width="24"
+                  xmlns="http://www.w3.org/2000/svg"
                 >
-                  <div
-                    class="items-center justify-center text-xs font-medium text-ods-text-secondary hidden"
-                  >
-                    R
-                  </div>
-                  <img
-                    alt="Roman Smith"
-                    class="absolute max-w-none -inset-px !h-[calc(100%+2px)] !w-[calc(100%+2px)] !object-cover"
-                    draggable="false"
-                    height="32"
-                    src="https://cdn.example/roman.png"
-                    width="32"
+                  <path
+                    d="M15.876 4a1.125 1.125 0 0 1 2.25 0v13.283l2.078-2.078a1.125 1.125 0 0 1 1.591 1.59l-4 4c-.438.44-1.15.44-1.59 0l-4-4-.078-.085a1.125 1.125 0 0 1 1.583-1.583l.085.078 2.08 2.08zm-10 16V6.716l-2.08 2.08a1.125 1.125 0 0 1-1.591-1.59l4-4.001.085-.078a1.126 1.126 0 0 1 1.506.078l3.999 4 .078.085a1.126 1.126 0 0 1-1.582 1.582l-.087-.076-2.078-2.08V20a1.126 1.126 0 0 1-2.25 0"
+                    fill="currentColor"
                   />
-                </div>
-                <div
-                  class="min-w-0 max-w-full"
-                >
-                  <span
-                    class="text-h4 text-ods-text-primary truncate block"
-                  >
-                    Roman Smith
-                  </span>
-                </div>
+                </svg>
               </div>
             </div>
             <div
-              class="flex-col overflow-hidden justify-start text-left w-[200px] shrink-0 hidden content-lg:flex"
+              class="items-stretch flex w-[280px] shrink-0 content-max-lg:[&&]:w-auto content-max-lg:[&&]:flex-none content-max-lg:[&&]:basis-auto"
             >
               <div
-                class="inline-flex items-center justify-center rounded-md transition-colors duration-150 h-8 gap-[var(--spacing-system-xs)] p-[var(--spacing-system-xsf)] text-h5 border border-ods-border text-ods-text-primary hover:border-ods-border-hover active:border-ods-border-active w-fit shrink-0 bg-[var(--tag-bg)] hover:bg-[var(--tag-bg-hover)] active:bg-[var(--tag-bg-active)]"
-                style="--tag-bg: #2890FA; --tag-bg-hover: #1e86f0; --tag-bg-active: #147ce6; color: rgb(33, 33, 33);"
+                class="relative inline-block !block w-full"
               >
-                <span
-                  class="min-w-0 max-w-full"
-                >
-                  <span
-                    class="block truncate"
-                  >
-                    TODO
-                  </span>
-                </span>
-              </div>
-            </div>
-            <div
-              class="flex flex-col overflow-hidden justify-end text-right w-[112px] flex-none"
-            >
-              <div
-                class="pointer-events-auto flex items-center justify-end gap-[var(--spacing-system-m)]"
-                data-no-row-click="true"
-              >
-                <button
-                  aria-label="Unassign ticket"
-                  class="relative inline-flex items-center justify-center gap-[var(--spacing-system-xsf)] whitespace-nowrap rounded-md transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ods-focus disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 bg-ods-card text-ods-text-primary hover:bg-ods-bg-hover active:bg-ods-bg-active disabled:bg-ods-card disabled:text-ods-text-disabled aria-disabled:bg-ods-card aria-disabled:text-ods-text-disabled data-[tone=accent]:hover:bg-ods-accent border border-ods-border hover:border-ods-border-hover active:border-ods-border-active disabled:border-ods-border aria-disabled:border-ods-border h-11 w-11 p-[var(--spacing-system-sf)] md:h-12 md:w-12 [&_svg]:h-4 [&_svg]:w-4 md:[&_svg]:h-6 md:[&_svg]:w-6"
-                >
-                  <span
-                    class="contents"
+                <div>
+                  <button
+                    aria-expanded="false"
+                    aria-haspopup="dialog"
+                    aria-label="Filter by ASSIGNED"
+                    class="group flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ods-accent"
+                    type="button"
                   >
                     <span
-                      class="inline-flex items-center"
+                      class="whitespace-nowrap text-ods-text-secondary transition-colors duration-200 text-h5 group-hover:text-ods-text-primary"
                     >
-                      <svg
-                        class="h-6 w-6 text-ods-error"
-                        fill="none"
-                        height="24"
-                        viewBox="0 0 24 24"
-                        width="24"
-                        xmlns="http://www.w3.org/2000/svg"
-                      >
-                        <path
-                          d="M19.602 4.38a1.126 1.126 0 0 1 1.019 1.223l-1.103 12.133c-.069.753-.126 1.382-.213 1.894-.09.525-.224 1.015-.495 1.472a4.1 4.1 0 0 1-1.506 1.481l-.272.142c-.48.228-.98.319-1.51.36-.518.041-1.15.04-1.905.04h-3.234c-.756 0-1.387.001-1.904-.04-.465-.036-.906-.11-1.33-.28l-.18-.08a4.1 4.1 0 0 1-1.612-1.365l-.167-.258c-.27-.457-.406-.947-.495-1.472q-.065-.383-.113-.856l-.1-1.038L3.38 5.603l-.004-.116a1.125 1.125 0 0 1 2.23-.202l.016.112 1.103 12.135c.071.788.12 1.316.189 1.72.066.39.14.578.213.703l.159.229c.175.215.396.39.649.51l.112.045c.129.043.312.08.608.104.41.032.938.032 1.729.032h3.234c.791 0 1.32 0 1.729-.032.395-.031.589-.087.72-.15l.24-.137c.23-.155.425-.36.567-.6.075-.126.148-.314.214-.704.07-.404.118-.932.19-1.72L18.38 5.397a1.126 1.126 0 0 1 1.223-1.018Z"
-                          fill="currentColor"
-                        />
-                        <path
-                          d="M8.375 16v-5a1.125 1.125 0 0 1 2.25 0v5a1.125 1.125 0 0 1-2.25 0m5 0v-5a1.125 1.125 0 0 1 2.25 0v5a1.125 1.125 0 0 1-2.25 0m.21-15.125c.432.004.84.028 1.225.154l.306.118c.3.135.577.315.822.537l.143.142c.322.343.557.773.817 1.229l.755 1.32H21l.116.005a1.126 1.126 0 0 1 0 2.239L21 6.625H3a1.125 1.125 0 0 1 0-2.25h3.347l.974-1.704c.219-.374.442-.716.742-.987l.254-.207c.266-.194.56-.346.873-.448l.195-.054c.327-.079.67-.097 1.03-.1zm-2.728 2.25c-.565 0-.776.007-.884.023l-.084.02a1 1 0 0 0-.167.076l-.15.108a.9.9 0 0 0-.144.189l-.372.63-.118.204h6.123l-.117-.204c-.28-.49-.39-.67-.458-.756l-.059-.063a1 1 0 0 0-.15-.108l-.166-.077c-.092-.03-.216-.042-.968-.042z"
-                          fill="currentColor"
-                        />
-                      </svg>
+                      ASSIGNED
                     </span>
-                  </span>
-                </button>
-                <button
-                  aria-label="Open ticket"
-                  class="relative inline-flex items-center justify-center gap-[var(--spacing-system-xsf)] whitespace-nowrap rounded-md transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ods-focus disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 bg-ods-card text-ods-text-primary hover:bg-ods-bg-hover active:bg-ods-bg-active disabled:bg-ods-card disabled:text-ods-text-disabled aria-disabled:bg-ods-card aria-disabled:text-ods-text-disabled data-[tone=accent]:hover:bg-ods-accent border border-ods-border hover:border-ods-border-hover active:border-ods-border-active disabled:border-ods-border aria-disabled:border-ods-border h-11 w-11 p-[var(--spacing-system-sf)] md:h-12 md:w-12 [&_svg]:h-4 [&_svg]:w-4 md:[&_svg]:h-6 md:[&_svg]:w-6"
-                >
-                  <span
-                    class="contents"
-                  >
-                    <span
-                      class="inline-flex items-center"
+                    <svg
+                      class="h-4 w-4 transition-colors text-ods-text-secondary group-hover:text-ods-text-primary"
+                      fill="none"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      width="24"
+                      xmlns="http://www.w3.org/2000/svg"
                     >
-                      <svg
-                        class="h-6 w-6"
-                        fill="none"
-                        height="24"
-                        viewBox="0 0 24 24"
-                        width="24"
-                        xmlns="http://www.w3.org/2000/svg"
-                      >
-                        <path
-                          d="M8.205 5.205a1.125 1.125 0 0 1 1.505-.078l.085.078 6 6a1.125 1.125 0 0 1 0 1.59l-6 6a1.125 1.125 0 1 1-1.59-1.59L13.409 12 8.205 6.795l-.078-.085a1.125 1.125 0 0 1 .078-1.505"
-                          fill="currentColor"
-                        />
-                      </svg>
-                    </span>
-                  </span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </a>
-        <a
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
-          data-loading-item="true"
-          href="/tickets/dialog?id=t-2"
-        >
-          <div
-            class="flex items-center gap-[var(--spacing-system-mf)] px-[var(--spacing-system-mf)] py-0 h-[66px] content-md:h-[78px]"
-          >
-            <div
-              class="flex flex-col overflow-hidden justify-start text-left flex-1 min-w-0"
-            >
-              <div
-                class="flex min-w-0 flex-col justify-center"
-              >
-                <div
-                  class="min-w-0 max-w-full"
-                >
-                  <span
-                    class="text-h4 text-ods-text-primary truncate block"
-                  >
-                    Printer offline
-                  </span>
-                </div>
-                <div
-                  class="min-w-0"
-                >
-                  <div
-                    class="min-w-0 max-w-full"
-                  >
-                    <span
-                      class="text-h6 text-ods-text-secondary truncate block"
-                    >
-                      3902
-                    </span>
-                  </div>
+                      <path
+                        d="M15 16.875a1.125 1.125 0 0 1 0 2.25H9a1.125 1.125 0 0 1 0-2.25zm3-6a1.125 1.125 0 0 1 0 2.25H6a1.125 1.125 0 0 1 0-2.25zm3-6a1.125 1.125 0 0 1 0 2.25H3a1.125 1.125 0 0 1 0-2.25z"
+                        fill="currentColor"
+                      />
+                    </svg>
+                  </button>
                 </div>
               </div>
             </div>
             <div
-              class="flex-col overflow-hidden justify-start text-left w-[280px] shrink-0 hidden content-lg:flex"
+              class="items-stretch flex w-[200px] shrink-0 content-max-lg:[&&]:w-auto content-max-lg:[&&]:flex-none content-max-lg:[&&]:basis-auto"
+            >
+              <div
+                class="relative inline-block !block w-full"
+              >
+                <div>
+                  <button
+                    aria-expanded="false"
+                    aria-haspopup="dialog"
+                    aria-label="Filter by STATUS"
+                    class="group flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ods-accent"
+                    type="button"
+                  >
+                    <span
+                      class="whitespace-nowrap text-ods-text-secondary transition-colors duration-200 text-h5 group-hover:text-ods-text-primary"
+                    >
+                      STATUS
+                    </span>
+                    <svg
+                      class="h-4 w-4 transition-colors text-ods-text-secondary group-hover:text-ods-text-primary"
+                      fill="none"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      width="24"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        d="M15 16.875a1.125 1.125 0 0 1 0 2.25H9a1.125 1.125 0 0 1 0-2.25zm3-6a1.125 1.125 0 0 1 0 2.25H6a1.125 1.125 0 0 1 0-2.25zm3-6a1.125 1.125 0 0 1 0 2.25H3a1.125 1.125 0 0 1 0-2.25z"
+                        fill="currentColor"
+                      />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div
+              class="items-stretch hidden content-lg:flex w-[112px] flex-none"
+            >
+              <div
+                class="flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-end text-right"
+              />
+            </div>
+            <div
+              class="flex items-center absolute inset-y-0 right-[var(--spacing-system-mf)]"
             >
               <span
-                class="text-h4"
+                class="whitespace-nowrap text-ods-text-secondary text-h6"
               >
-                <span
-                  class="text-ods-text-secondary"
-                >
-                  —
-                </span>
+                2
+                 
+                results
               </span>
             </div>
+          </div>
+          <span
+            class="sr-only"
+            data-table-sort-status="true"
+            role="status"
+          />
+        </div>
+        <div
+          class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
+        >
+          <a
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+            data-loading-item="true"
+            href="/tickets/dialog?id=t-1"
+          >
             <div
-              class="flex-col overflow-hidden justify-start text-left w-[200px] shrink-0 hidden content-lg:flex"
+              class="flex items-center gap-[var(--spacing-system-mf)] px-[var(--spacing-system-mf)] py-0 h-[66px] content-md:h-[78px]"
             >
               <div
-                class="inline-flex items-center justify-center rounded-md transition-colors duration-150 h-8 gap-[var(--spacing-system-xs)] p-[var(--spacing-system-xsf)] text-h5 border border-ods-border bg-ods-card text-ods-text-primary hover:border-ods-border-hover hover:bg-ods-bg-hover active:border-ods-border-active active:bg-ods-bg-active w-fit shrink-0"
+                class="flex flex-col overflow-hidden justify-start text-left flex-1 min-w-0"
               >
-                <span
-                  class="min-w-0 max-w-full"
+                <div
+                  class="flex min-w-0 flex-col justify-center"
+                >
+                  <div
+                    class="min-w-0 max-w-full"
+                  >
+                    <span
+                      class="text-h4 text-ods-text-primary truncate block"
+                    >
+                      Page not found error
+                    </span>
+                  </div>
+                  <div
+                    class="min-w-0"
+                    title="11/12/2026, 11:00 AM"
+                  >
+                    <div
+                      class="min-w-0 max-w-full"
+                    >
+                      <span
+                        class="text-h6 text-ods-text-secondary truncate block"
+                      >
+                        3891 • 1 hour ago
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div
+                class="flex-col overflow-hidden justify-start text-left w-[280px] shrink-0 hidden content-lg:flex"
+              >
+                <div
+                  class="flex min-w-0 items-center gap-[var(--spacing-system-xs)]"
+                >
+                  <div
+                    class="relative flex items-center justify-center overflow-hidden border border-ods-border bg-ods-bg h-8 w-8 rounded-full shrink-0"
+                  >
+                    <div
+                      class="items-center justify-center text-xs font-medium text-ods-text-secondary hidden"
+                    >
+                      R
+                    </div>
+                    <img
+                      alt="Roman Smith"
+                      class="absolute max-w-none -inset-px !h-[calc(100%+2px)] !w-[calc(100%+2px)] !object-cover"
+                      draggable="false"
+                      height="32"
+                      src="https://cdn.example/roman.png"
+                      width="32"
+                    />
+                  </div>
+                  <div
+                    class="min-w-0 max-w-full"
+                  >
+                    <span
+                      class="text-h4 text-ods-text-primary truncate block"
+                    >
+                      Roman Smith
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div
+                class="flex-col overflow-hidden justify-start text-left w-[200px] shrink-0 hidden content-lg:flex"
+              >
+                <div
+                  class="inline-flex items-center justify-center rounded-md transition-colors duration-150 h-8 gap-[var(--spacing-system-xs)] p-[var(--spacing-system-xsf)] text-h5 border border-ods-border text-ods-text-primary hover:border-ods-border-hover active:border-ods-border-active w-fit shrink-0 bg-[var(--tag-bg)] hover:bg-[var(--tag-bg-hover)] active:bg-[var(--tag-bg-active)]"
+                  style="--tag-bg: #2890FA; --tag-bg-hover: #1e86f0; --tag-bg-active: #147ce6; color: rgb(33, 33, 33);"
                 >
                   <span
-                    class="block truncate"
+                    class="min-w-0 max-w-full"
                   >
-                    Tech Required
+                    <span
+                      class="block truncate"
+                    >
+                      TODO
+                    </span>
+                  </span>
+                </div>
+              </div>
+              <div
+                class="flex flex-col overflow-hidden justify-end text-right w-[112px] flex-none"
+              >
+                <div
+                  class="pointer-events-auto flex items-center justify-end gap-[var(--spacing-system-m)]"
+                  data-no-row-click="true"
+                >
+                  <button
+                    aria-label="Unassign ticket"
+                    class="relative inline-flex items-center justify-center gap-[var(--spacing-system-xsf)] whitespace-nowrap rounded-md transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ods-focus disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 bg-ods-card text-ods-text-primary hover:bg-ods-bg-hover active:bg-ods-bg-active disabled:bg-ods-card disabled:text-ods-text-disabled aria-disabled:bg-ods-card aria-disabled:text-ods-text-disabled data-[tone=accent]:hover:bg-ods-accent border border-ods-border hover:border-ods-border-hover active:border-ods-border-active disabled:border-ods-border aria-disabled:border-ods-border h-11 w-11 p-[var(--spacing-system-sf)] md:h-12 md:w-12 [&_svg]:h-4 [&_svg]:w-4 md:[&_svg]:h-6 md:[&_svg]:w-6"
+                  >
+                    <span
+                      class="contents"
+                    >
+                      <span
+                        class="inline-flex items-center"
+                      >
+                        <svg
+                          class="h-6 w-6 text-ods-error"
+                          fill="none"
+                          height="24"
+                          viewBox="0 0 24 24"
+                          width="24"
+                          xmlns="http://www.w3.org/2000/svg"
+                        >
+                          <path
+                            d="M19.602 4.38a1.126 1.126 0 0 1 1.019 1.223l-1.103 12.133c-.069.753-.126 1.382-.213 1.894-.09.525-.224 1.015-.495 1.472a4.1 4.1 0 0 1-1.506 1.481l-.272.142c-.48.228-.98.319-1.51.36-.518.041-1.15.04-1.905.04h-3.234c-.756 0-1.387.001-1.904-.04-.465-.036-.906-.11-1.33-.28l-.18-.08a4.1 4.1 0 0 1-1.612-1.365l-.167-.258c-.27-.457-.406-.947-.495-1.472q-.065-.383-.113-.856l-.1-1.038L3.38 5.603l-.004-.116a1.125 1.125 0 0 1 2.23-.202l.016.112 1.103 12.135c.071.788.12 1.316.189 1.72.066.39.14.578.213.703l.159.229c.175.215.396.39.649.51l.112.045c.129.043.312.08.608.104.41.032.938.032 1.729.032h3.234c.791 0 1.32 0 1.729-.032.395-.031.589-.087.72-.15l.24-.137c.23-.155.425-.36.567-.6.075-.126.148-.314.214-.704.07-.404.118-.932.19-1.72L18.38 5.397a1.126 1.126 0 0 1 1.223-1.018Z"
+                            fill="currentColor"
+                          />
+                          <path
+                            d="M8.375 16v-5a1.125 1.125 0 0 1 2.25 0v5a1.125 1.125 0 0 1-2.25 0m5 0v-5a1.125 1.125 0 0 1 2.25 0v5a1.125 1.125 0 0 1-2.25 0m.21-15.125c.432.004.84.028 1.225.154l.306.118c.3.135.577.315.822.537l.143.142c.322.343.557.773.817 1.229l.755 1.32H21l.116.005a1.126 1.126 0 0 1 0 2.239L21 6.625H3a1.125 1.125 0 0 1 0-2.25h3.347l.974-1.704c.219-.374.442-.716.742-.987l.254-.207c.266-.194.56-.346.873-.448l.195-.054c.327-.079.67-.097 1.03-.1zm-2.728 2.25c-.565 0-.776.007-.884.023l-.084.02a1 1 0 0 0-.167.076l-.15.108a.9.9 0 0 0-.144.189l-.372.63-.118.204h6.123l-.117-.204c-.28-.49-.39-.67-.458-.756l-.059-.063a1 1 0 0 0-.15-.108l-.166-.077c-.092-.03-.216-.042-.968-.042z"
+                            fill="currentColor"
+                          />
+                        </svg>
+                      </span>
+                    </span>
+                  </button>
+                  <button
+                    aria-label="Open ticket"
+                    class="relative inline-flex items-center justify-center gap-[var(--spacing-system-xsf)] whitespace-nowrap rounded-md transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ods-focus disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 bg-ods-card text-ods-text-primary hover:bg-ods-bg-hover active:bg-ods-bg-active disabled:bg-ods-card disabled:text-ods-text-disabled aria-disabled:bg-ods-card aria-disabled:text-ods-text-disabled data-[tone=accent]:hover:bg-ods-accent border border-ods-border hover:border-ods-border-hover active:border-ods-border-active disabled:border-ods-border aria-disabled:border-ods-border h-11 w-11 p-[var(--spacing-system-sf)] md:h-12 md:w-12 [&_svg]:h-4 [&_svg]:w-4 md:[&_svg]:h-6 md:[&_svg]:w-6"
+                  >
+                    <span
+                      class="contents"
+                    >
+                      <span
+                        class="inline-flex items-center"
+                      >
+                        <svg
+                          class="h-6 w-6"
+                          fill="none"
+                          height="24"
+                          viewBox="0 0 24 24"
+                          width="24"
+                          xmlns="http://www.w3.org/2000/svg"
+                        >
+                          <path
+                            d="M8.205 5.205a1.125 1.125 0 0 1 1.505-.078l.085.078 6 6a1.125 1.125 0 0 1 0 1.59l-6 6a1.125 1.125 0 1 1-1.59-1.59L13.409 12 8.205 6.795l-.078-.085a1.125 1.125 0 0 1 .078-1.505"
+                            fill="currentColor"
+                          />
+                        </svg>
+                      </span>
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </a>
+          <a
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+            data-loading-item="true"
+            href="/tickets/dialog?id=t-2"
+          >
+            <div
+              class="flex items-center gap-[var(--spacing-system-mf)] px-[var(--spacing-system-mf)] py-0 h-[66px] content-md:h-[78px]"
+            >
+              <div
+                class="flex flex-col overflow-hidden justify-start text-left flex-1 min-w-0"
+              >
+                <div
+                  class="flex min-w-0 flex-col justify-center"
+                >
+                  <div
+                    class="min-w-0 max-w-full"
+                  >
+                    <span
+                      class="text-h4 text-ods-text-primary truncate block"
+                    >
+                      Printer offline
+                    </span>
+                  </div>
+                  <div
+                    class="min-w-0"
+                  >
+                    <div
+                      class="min-w-0 max-w-full"
+                    >
+                      <span
+                        class="text-h6 text-ods-text-secondary truncate block"
+                      >
+                        3902
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div
+                class="flex-col overflow-hidden justify-start text-left w-[280px] shrink-0 hidden content-lg:flex"
+              >
+                <span
+                  class="text-h4"
+                >
+                  <span
+                    class="text-ods-text-secondary"
+                  >
+                    —
                   </span>
                 </span>
               </div>
-            </div>
-            <div
-              class="flex flex-col overflow-hidden justify-end text-right w-[112px] flex-none"
-            >
               <div
-                class="pointer-events-auto flex items-center justify-end gap-[var(--spacing-system-m)]"
-                data-no-row-click="true"
+                class="flex-col overflow-hidden justify-start text-left w-[200px] shrink-0 hidden content-lg:flex"
               >
-                <button
-                  aria-label="Unassign ticket"
-                  class="relative inline-flex items-center justify-center gap-[var(--spacing-system-xsf)] whitespace-nowrap rounded-md transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ods-focus disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 bg-ods-card text-ods-text-primary hover:bg-ods-bg-hover active:bg-ods-bg-active disabled:bg-ods-card disabled:text-ods-text-disabled aria-disabled:bg-ods-card aria-disabled:text-ods-text-disabled data-[tone=accent]:hover:bg-ods-accent border border-ods-border hover:border-ods-border-hover active:border-ods-border-active disabled:border-ods-border aria-disabled:border-ods-border h-11 w-11 p-[var(--spacing-system-sf)] md:h-12 md:w-12 [&_svg]:h-4 [&_svg]:w-4 md:[&_svg]:h-6 md:[&_svg]:w-6"
+                <div
+                  class="inline-flex items-center justify-center rounded-md transition-colors duration-150 h-8 gap-[var(--spacing-system-xs)] p-[var(--spacing-system-xsf)] text-h5 border border-ods-border bg-ods-card text-ods-text-primary hover:border-ods-border-hover hover:bg-ods-bg-hover active:border-ods-border-active active:bg-ods-bg-active w-fit shrink-0"
                 >
                   <span
-                    class="contents"
+                    class="min-w-0 max-w-full"
                   >
                     <span
-                      class="inline-flex items-center"
+                      class="block truncate"
                     >
-                      <svg
-                        class="h-6 w-6 text-ods-error"
-                        fill="none"
-                        height="24"
-                        viewBox="0 0 24 24"
-                        width="24"
-                        xmlns="http://www.w3.org/2000/svg"
-                      >
-                        <path
-                          d="M19.602 4.38a1.126 1.126 0 0 1 1.019 1.223l-1.103 12.133c-.069.753-.126 1.382-.213 1.894-.09.525-.224 1.015-.495 1.472a4.1 4.1 0 0 1-1.506 1.481l-.272.142c-.48.228-.98.319-1.51.36-.518.041-1.15.04-1.905.04h-3.234c-.756 0-1.387.001-1.904-.04-.465-.036-.906-.11-1.33-.28l-.18-.08a4.1 4.1 0 0 1-1.612-1.365l-.167-.258c-.27-.457-.406-.947-.495-1.472q-.065-.383-.113-.856l-.1-1.038L3.38 5.603l-.004-.116a1.125 1.125 0 0 1 2.23-.202l.016.112 1.103 12.135c.071.788.12 1.316.189 1.72.066.39.14.578.213.703l.159.229c.175.215.396.39.649.51l.112.045c.129.043.312.08.608.104.41.032.938.032 1.729.032h3.234c.791 0 1.32 0 1.729-.032.395-.031.589-.087.72-.15l.24-.137c.23-.155.425-.36.567-.6.075-.126.148-.314.214-.704.07-.404.118-.932.19-1.72L18.38 5.397a1.126 1.126 0 0 1 1.223-1.018Z"
-                          fill="currentColor"
-                        />
-                        <path
-                          d="M8.375 16v-5a1.125 1.125 0 0 1 2.25 0v5a1.125 1.125 0 0 1-2.25 0m5 0v-5a1.125 1.125 0 0 1 2.25 0v5a1.125 1.125 0 0 1-2.25 0m.21-15.125c.432.004.84.028 1.225.154l.306.118c.3.135.577.315.822.537l.143.142c.322.343.557.773.817 1.229l.755 1.32H21l.116.005a1.126 1.126 0 0 1 0 2.239L21 6.625H3a1.125 1.125 0 0 1 0-2.25h3.347l.974-1.704c.219-.374.442-.716.742-.987l.254-.207c.266-.194.56-.346.873-.448l.195-.054c.327-.079.67-.097 1.03-.1zm-2.728 2.25c-.565 0-.776.007-.884.023l-.084.02a1 1 0 0 0-.167.076l-.15.108a.9.9 0 0 0-.144.189l-.372.63-.118.204h6.123l-.117-.204c-.28-.49-.39-.67-.458-.756l-.059-.063a1 1 0 0 0-.15-.108l-.166-.077c-.092-.03-.216-.042-.968-.042z"
-                          fill="currentColor"
-                        />
-                      </svg>
+                      Tech Required
                     </span>
                   </span>
-                </button>
-                <button
-                  aria-label="Open ticket"
-                  class="relative inline-flex items-center justify-center gap-[var(--spacing-system-xsf)] whitespace-nowrap rounded-md transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ods-focus disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 bg-ods-card text-ods-text-primary hover:bg-ods-bg-hover active:bg-ods-bg-active disabled:bg-ods-card disabled:text-ods-text-disabled aria-disabled:bg-ods-card aria-disabled:text-ods-text-disabled data-[tone=accent]:hover:bg-ods-accent border border-ods-border hover:border-ods-border-hover active:border-ods-border-active disabled:border-ods-border aria-disabled:border-ods-border h-11 w-11 p-[var(--spacing-system-sf)] md:h-12 md:w-12 [&_svg]:h-4 [&_svg]:w-4 md:[&_svg]:h-6 md:[&_svg]:w-6"
+                </div>
+              </div>
+              <div
+                class="flex flex-col overflow-hidden justify-end text-right w-[112px] flex-none"
+              >
+                <div
+                  class="pointer-events-auto flex items-center justify-end gap-[var(--spacing-system-m)]"
+                  data-no-row-click="true"
                 >
-                  <span
-                    class="contents"
+                  <button
+                    aria-label="Unassign ticket"
+                    class="relative inline-flex items-center justify-center gap-[var(--spacing-system-xsf)] whitespace-nowrap rounded-md transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ods-focus disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 bg-ods-card text-ods-text-primary hover:bg-ods-bg-hover active:bg-ods-bg-active disabled:bg-ods-card disabled:text-ods-text-disabled aria-disabled:bg-ods-card aria-disabled:text-ods-text-disabled data-[tone=accent]:hover:bg-ods-accent border border-ods-border hover:border-ods-border-hover active:border-ods-border-active disabled:border-ods-border aria-disabled:border-ods-border h-11 w-11 p-[var(--spacing-system-sf)] md:h-12 md:w-12 [&_svg]:h-4 [&_svg]:w-4 md:[&_svg]:h-6 md:[&_svg]:w-6"
                   >
                     <span
-                      class="inline-flex items-center"
+                      class="contents"
                     >
-                      <svg
-                        class="h-6 w-6"
-                        fill="none"
-                        height="24"
-                        viewBox="0 0 24 24"
-                        width="24"
-                        xmlns="http://www.w3.org/2000/svg"
+                      <span
+                        class="inline-flex items-center"
                       >
-                        <path
-                          d="M8.205 5.205a1.125 1.125 0 0 1 1.505-.078l.085.078 6 6a1.125 1.125 0 0 1 0 1.59l-6 6a1.125 1.125 0 1 1-1.59-1.59L13.409 12 8.205 6.795l-.078-.085a1.125 1.125 0 0 1 .078-1.505"
-                          fill="currentColor"
-                        />
-                      </svg>
+                        <svg
+                          class="h-6 w-6 text-ods-error"
+                          fill="none"
+                          height="24"
+                          viewBox="0 0 24 24"
+                          width="24"
+                          xmlns="http://www.w3.org/2000/svg"
+                        >
+                          <path
+                            d="M19.602 4.38a1.126 1.126 0 0 1 1.019 1.223l-1.103 12.133c-.069.753-.126 1.382-.213 1.894-.09.525-.224 1.015-.495 1.472a4.1 4.1 0 0 1-1.506 1.481l-.272.142c-.48.228-.98.319-1.51.36-.518.041-1.15.04-1.905.04h-3.234c-.756 0-1.387.001-1.904-.04-.465-.036-.906-.11-1.33-.28l-.18-.08a4.1 4.1 0 0 1-1.612-1.365l-.167-.258c-.27-.457-.406-.947-.495-1.472q-.065-.383-.113-.856l-.1-1.038L3.38 5.603l-.004-.116a1.125 1.125 0 0 1 2.23-.202l.016.112 1.103 12.135c.071.788.12 1.316.189 1.72.066.39.14.578.213.703l.159.229c.175.215.396.39.649.51l.112.045c.129.043.312.08.608.104.41.032.938.032 1.729.032h3.234c.791 0 1.32 0 1.729-.032.395-.031.589-.087.72-.15l.24-.137c.23-.155.425-.36.567-.6.075-.126.148-.314.214-.704.07-.404.118-.932.19-1.72L18.38 5.397a1.126 1.126 0 0 1 1.223-1.018Z"
+                            fill="currentColor"
+                          />
+                          <path
+                            d="M8.375 16v-5a1.125 1.125 0 0 1 2.25 0v5a1.125 1.125 0 0 1-2.25 0m5 0v-5a1.125 1.125 0 0 1 2.25 0v5a1.125 1.125 0 0 1-2.25 0m.21-15.125c.432.004.84.028 1.225.154l.306.118c.3.135.577.315.822.537l.143.142c.322.343.557.773.817 1.229l.755 1.32H21l.116.005a1.126 1.126 0 0 1 0 2.239L21 6.625H3a1.125 1.125 0 0 1 0-2.25h3.347l.974-1.704c.219-.374.442-.716.742-.987l.254-.207c.266-.194.56-.346.873-.448l.195-.054c.327-.079.67-.097 1.03-.1zm-2.728 2.25c-.565 0-.776.007-.884.023l-.084.02a1 1 0 0 0-.167.076l-.15.108a.9.9 0 0 0-.144.189l-.372.63-.118.204h6.123l-.117-.204c-.28-.49-.39-.67-.458-.756l-.059-.063a1 1 0 0 0-.15-.108l-.166-.077c-.092-.03-.216-.042-.968-.042z"
+                            fill="currentColor"
+                          />
+                        </svg>
+                      </span>
                     </span>
-                  </span>
-                </button>
+                  </button>
+                  <button
+                    aria-label="Open ticket"
+                    class="relative inline-flex items-center justify-center gap-[var(--spacing-system-xsf)] whitespace-nowrap rounded-md transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ods-focus disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 bg-ods-card text-ods-text-primary hover:bg-ods-bg-hover active:bg-ods-bg-active disabled:bg-ods-card disabled:text-ods-text-disabled aria-disabled:bg-ods-card aria-disabled:text-ods-text-disabled data-[tone=accent]:hover:bg-ods-accent border border-ods-border hover:border-ods-border-hover active:border-ods-border-active disabled:border-ods-border aria-disabled:border-ods-border h-11 w-11 p-[var(--spacing-system-sf)] md:h-12 md:w-12 [&_svg]:h-4 [&_svg]:w-4 md:[&_svg]:h-6 md:[&_svg]:w-6"
+                  >
+                    <span
+                      class="contents"
+                    >
+                      <span
+                        class="inline-flex items-center"
+                      >
+                        <svg
+                          class="h-6 w-6"
+                          fill="none"
+                          height="24"
+                          viewBox="0 0 24 24"
+                          width="24"
+                          xmlns="http://www.w3.org/2000/svg"
+                        >
+                          <path
+                            d="M8.205 5.205a1.125 1.125 0 0 1 1.505-.078l.085.078 6 6a1.125 1.125 0 0 1 0 1.59l-6 6a1.125 1.125 0 1 1-1.59-1.59L13.409 12 8.205 6.795l-.078-.085a1.125 1.125 0 0 1 .078-1.505"
+                            fill="currentColor"
+                          />
+                        </svg>
+                      </span>
+                    </span>
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        </a>
+          </a>
+        </div>
       </div>
     </div>
   </section>
@@ -4217,7 +4240,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > R
       class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
     >
       <div
-        class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block"
+        class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block"
         data-loading-item="true"
       >
         <div
@@ -4421,7 +4444,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > R
         </div>
       </div>
       <div
-        class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block"
+        class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block"
         data-loading-item="true"
       >
         <div
@@ -4637,7 +4660,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > R
         </div>
       </div>
       <div
-        class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block"
+        class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block"
         data-loading-item="true"
       >
         <div
@@ -4795,7 +4818,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > R
         </div>
       </div>
       <div
-        class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block"
+        class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block"
         data-loading-item="true"
       >
         <div

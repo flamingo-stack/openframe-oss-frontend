@@ -544,41 +544,46 @@ export function SsoConfigurationTab() {
         onAutoProvisionToggle={handleAutoProvisionToggle}
       />
 
-      <Input
-        userValue
-        startAdornment={<SearchIcon />}
-        placeholder="Search for SSO"
-        value={searchTerm}
-        onChange={e => setSearchTerm(e.target.value)}
-        className="w-full"
-      />
+      {/* The search pins with the column header under it while the page scrolls. */}
+      <DataTable.Frame className="flex flex-col gap-[var(--spacing-system-l)]">
+        <DataTable.Frame.Toolbar className="-my-[var(--spacing-system-l)] py-[var(--spacing-system-l)]">
+          <Input
+            userValue
+            startAdornment={<SearchIcon />}
+            placeholder="Search for SSO"
+            value={searchTerm}
+            onChange={e => setSearchTerm(e.target.value)}
+            className="w-full"
+          />
+        </DataTable.Frame.Toolbar>
 
-      {/* A handful of rows under the sign-in card and the search: the grid keeps its natural height and the page
-          scrolls. Card rows do not read the settings. */}
-      <DataTable table={table} layout={layout} settings={SSO_TABLE_SETTINGS}>
-        {/* The grid's count sits above the table; the card header carries its own (`rightSlot`). */}
-        {layout === 'grid' && (
-          <DataTable.Meta>
-            <DataTable.RowCount itemName="result" loading={loadingRows} />
-          </DataTable.Meta>
-        )}
-        <DataTable.Header
-          rightSlot={<DataTable.RowCount itemName="result" loading={loadingRows} />}
-          loading={loadingRows}
-        />
-        <DataTable.Body
-          loading={isLoading || gateLoading}
-          loadingCells={loadingRows}
-          skeletonRows={SSO_SKELETON_ROWS}
-          emptyState={{
-            icon: <PasscodeIcon />,
-            title: 'No SSO configurations',
-            description: 'Set up your first SSO provider',
-          }}
-          onRowClick={openDetails}
-          rowClassName="mb-1"
-        />
-      </DataTable>
+        {/* A handful of rows under the sign-in card and the search: the grid keeps its natural height and the page
+            scrolls. Card rows do not read the settings. */}
+        <DataTable table={table} layout={layout} settings={SSO_TABLE_SETTINGS}>
+          {/* The grid's count sits above the table; the card header carries its own (`rightSlot`). */}
+          {layout === 'grid' && (
+            <DataTable.Meta>
+              <DataTable.RowCount itemName="result" loading={loadingRows} />
+            </DataTable.Meta>
+          )}
+          <DataTable.Header
+            rightSlot={<DataTable.RowCount itemName="result" loading={loadingRows} />}
+            loading={loadingRows}
+          />
+          <DataTable.Body
+            loading={isLoading || gateLoading}
+            loadingCells={loadingRows}
+            skeletonRows={SSO_SKELETON_ROWS}
+            emptyState={{
+              icon: <PasscodeIcon />,
+              title: 'No SSO configurations',
+              description: 'Set up your first SSO provider',
+            }}
+            onRowClick={openDetails}
+            rowClassName="mb-1"
+          />
+        </DataTable>
+      </DataTable.Frame>
       <SsoConfigModal
         isOpen={Boolean(modalState?.open)}
         onClose={() => setModalState(null)}

@@ -2,6 +2,7 @@
 
 import { PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
+  DataTable,
   type ColumnDef,
   LoadingWhen,
   PageError,
@@ -15,7 +16,6 @@ import { oneLineEmptyState } from '@/app/components/shared/empty-state';
 import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-table';
 import { ResponsiveActionButton } from '@/app/components/shared/responsive-action-button';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { useUserStatusMap } from '@/app/hooks/use-user-status-map';
 import { routes } from '@/lib/routes';
 import {
@@ -38,7 +38,6 @@ export function CustomerTicketsTab({ organizationId }: CustomerTicketsTabProps) 
   const scoped = useLoadingScope();
   // The search and the page live in the URL under the tab's prefix (`ticketsSearch`, `ticketsCursor`, …).
   const { search, setSearch, querySearch, pager, prefix } = useTicketsTabParams();
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
   // The layout the customer's page asks for.
   const tableGrid = useTableGrid('customer-tickets');
 
@@ -90,7 +89,7 @@ export function CustomerTicketsTab({ organizationId }: CustomerTicketsTabProps) 
   }
 
   return (
-    <div className="flex flex-col gap-[var(--spacing-system-l)]" style={containerStyle}>
+    <DataTable.Frame className="flex flex-col gap-[var(--spacing-system-l)]">
       <CustomerTabHeader
         title="Tickets"
         rightActions={
@@ -102,16 +101,12 @@ export function CustomerTicketsTab({ organizationId }: CustomerTicketsTabProps) 
         }
       />
 
-      {/* Sticky search row — vertical `py/-my` of `spacing-l` extends bg above
+      {/* Pinned search row — vertical `py/-my` of `spacing-l` extends bg above
           and below without adding layout space. When pinned, the bar has
-          breathing room on top, and the DataTable header (sticky at top-[96px]
-          = 24 + 48 + 24) docks flush below. */}
-      <div
-        ref={toolbarRef}
-        className="sticky top-0 z-20 -my-[var(--spacing-system-l)] bg-ods-bg py-[var(--spacing-system-l)]"
-      >
+          breathing room on top, and the table's column header docks flush below. */}
+      <DataTable.Frame.Toolbar className="-my-[var(--spacing-system-l)] py-[var(--spacing-system-l)]">
         <SearchInput value={search} onChange={setSearch} placeholder="Search for Tickets" showDropdown={false} />
-      </div>
+      </DataTable.Frame.Toolbar>
 
       {/* The first page is a client read: the table draws its own loading state in this scope. */}
       <LoadingWhen loading={loading}>
@@ -120,7 +115,6 @@ export function CustomerTicketsTab({ organizationId }: CustomerTicketsTabProps) 
           table={table}
           pageSize={TICKETS_PAGE_SIZE}
           isPending={isPending}
-          stickyHeaderOffset={stickyHeaderOffset}
           itemName="ticket"
           totalCount={filteredCount}
           emptyState={oneLineEmptyState('No tickets found for this customer.')}
@@ -131,6 +125,6 @@ export function CustomerTicketsTab({ organizationId }: CustomerTicketsTabProps) 
           loadingCells={loading}
         />
       </LoadingWhen>
-    </div>
+    </DataTable.Frame>
   );
 }

@@ -4,21 +4,15 @@ import { Collapse01Icon, Expand01Icon } from '@flamingo-stack/openframe-frontend
 import { ScrollFadeOverlay, Tag, useScrollFade } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { type RefObject, useEffect, useLayoutEffect, useState } from 'react';
-import {
-  DEVICE_LOG_LEVEL_COLUMN,
-  DEVICE_LOG_LINE,
-  DEVICE_LOG_LIST_CLASS,
-  DEVICE_LOG_TIME_COLUMN,
-} from '@/app/(app)/devices/components/tabs/device-logs/device-log-layout';
 import { deviceLogLevelVariant } from '@/app/(app)/devices/utils/device-log-level';
 import { formatLogTime } from '@/lib/format-date';
 import { type InstallLogRow, type InstallOutputLine, toInstallLogRows } from '../lib/install-log-line';
 
 /**
- * What the installer prints, in the Agent Logs columns (time · level · message)
+ * What the installer prints, in the Device Logs columns (time · level · message)
  * inside a box under the buttons that follows the newest line while it is
- * short, and opens to the whole log from the control in its corner. Unlike an
- * Agent Logs row a line has no drawer to open, so it is never cut: lines keep
+ * short, and opens to the whole log from the control in its corner. Unlike a
+ * Device Logs row a line has no drawer to open, so it is never cut: lines keep
  * their terminal shape and the box scrolls sideways to the longest. Nothing is
  * drawn before the first line: the waiting is told by the progress list under
  * it, not by a box of its own.
@@ -28,6 +22,19 @@ export function InstallLog({ lines }: { lines: InstallOutputLine[] }) {
 
   return rows.length === 0 ? null : <InstallLogBox rows={rows} />;
 }
+
+/** A line: time · level · message in fixed-width slots, so the columns align down the log. */
+const LINE_CLASS =
+  'flex items-center gap-[var(--spacing-system-xs)] px-[var(--spacing-system-xs)] py-[var(--spacing-system-xxs)]';
+/** Fits `13:23:05.486` (in `text-code`, the font the `ch` matches). */
+const TIME_COLUMN_CLASS = 'w-[12ch]';
+/** A slot, not the chip's width: `INFO` and `ERROR` differ, the message must not. */
+const LEVEL_COLUMN_CLASS = 'w-16';
+/**
+ * The column the lines stack in: a one-column grid, not a column flex, because the log grows with every line the
+ * installer prints and WebKit re-measures every column-flex child on each layout.
+ */
+const LIST_CLASS = 'grid grid-cols-1 gap-[var(--spacing-system-xxs)]';
 
 /** The fades are 40px, the design's scroll gradient; they fade into the box's own surface. */
 const FADE_COLOR = 'var(--color-bg-card)';
@@ -116,14 +123,14 @@ function InstallLogBox({ rows }: { rows: InstallLogRow[] }) {
         )}
       >
         {/* As wide as the longest line, never narrower than the box: the rows share one width to scroll by. */}
-        <ul className={cn(DEVICE_LOG_LIST_CLASS, 'w-max min-w-full')}>
+        <ul className={cn(LIST_CLASS, 'w-max min-w-full')}>
           {rows.map((row, index) => (
             // The log only grows, so a row's position is its identity.
-            <li key={index} className={DEVICE_LOG_LINE}>
-              <span className={cn(DEVICE_LOG_TIME_COLUMN, 'shrink-0 tabular-nums text-ods-text-secondary text-code')}>
+            <li key={index} className={LINE_CLASS}>
+              <span className={cn(TIME_COLUMN_CLASS, 'shrink-0 tabular-nums text-ods-text-secondary text-code')}>
                 {formatLogTime(row.time)}
               </span>
-              <span className={cn(DEVICE_LOG_LEVEL_COLUMN, 'flex shrink-0')}>
+              <span className={cn(LEVEL_COLUMN_CLASS, 'flex shrink-0')}>
                 <Tag
                   as="span"
                   label={<span>{row.level}</span>}

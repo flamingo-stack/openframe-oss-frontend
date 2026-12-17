@@ -30,7 +30,6 @@ import { LIVE_ROW_GAP_CLASS, loadingPlaceholderRows } from '@/app/components/sha
 import { OpenRowButton } from '@/app/components/shared/open-row-button';
 import { liveColumnMeta, type TableSkeletonColumn } from '@/app/components/shared/table-column-layout';
 import { ValueGridCell } from '@/app/components/shared/value-grid-cell';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import type { TableLayout } from '@/app/hooks/use-table-layout';
 import { formatDate, toValidDate } from '@/lib/format-date';
 import { openInNewTab } from '@/lib/open-in-new-tab';
@@ -188,7 +187,6 @@ export function FleetVulnerabilitiesTab({ device, tableLayout = 'cards' }: Fleet
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [sorting, setSorting] = useState<SortingState>([]);
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
 
   // Flatten all vulnerabilities from all software, carrying the software context.
   const vulnerabilities = useMemo<VulnerabilityWithSoftware[]>(() => {
@@ -426,16 +424,13 @@ export function FleetVulnerabilitiesTab({ device, tableLayout = 'cards' }: Fleet
   const isEmpty = !loading && filtered.length === 0;
 
   return (
-    <div className="flex flex-col gap-[var(--spacing-system-l)]" style={containerStyle}>
+    <DataTable.Frame className="flex flex-col gap-[var(--spacing-system-l)]">
       {/* Results are on screen but the last matching run predates the current software inventory — e.g. a patched
           CVE may still show as active until the hourly run catches up. A status line, so it heads the tab. */}
       {!loading && device && isVulnerabilityScanPending(device) && <DataSyncBanner data-loading-optional />}
 
       {(!isEmpty || hasSearch) && (
-        <div
-          ref={toolbarRef}
-          className="sticky top-0 z-20 -my-[var(--spacing-system-l)] bg-ods-bg py-[var(--spacing-system-l)]"
-        >
+        <DataTable.Frame.Toolbar className="-my-[var(--spacing-system-l)] py-[var(--spacing-system-l)]">
           <Input
             userValue
             placeholder="Search for Vulnerability"
@@ -444,7 +439,7 @@ export function FleetVulnerabilitiesTab({ device, tableLayout = 'cards' }: Fleet
             className="w-full"
             startAdornment={<SearchIcon className="h-4 w-4 content-md:h-6 content-md:w-6" />}
           />
-        </div>
+        </DataTable.Frame.Toolbar>
       )}
 
       {/* The settings belong to the grid; the table keeps its natural height in both layouts (the page scrolls). */}
@@ -453,15 +448,7 @@ export function FleetVulnerabilitiesTab({ device, tableLayout = 'cards' }: Fleet
         layout={tableLayout}
         settings={tableLayout === 'grid' ? FLEET_VULNERABILITIES_TABLE_SETTINGS : undefined}
       >
-        {!isEmpty && (
-          <DataTable.Header
-            sort={sortState}
-            onSortChange={handleSortChange}
-            stickyHeader
-            stickyHeaderOffset={stickyHeaderOffset}
-            loading={loading}
-          />
-        )}
+        {!isEmpty && <DataTable.Header sort={sortState} onSortChange={handleSortChange} loading={loading} />}
         <DataTable.Body
           loadingCells={loading}
           skeletonRows={FLEET_VULNERABILITIES_SKELETON_ROWS}
@@ -475,6 +462,6 @@ export function FleetVulnerabilitiesTab({ device, tableLayout = 'cards' }: Fleet
           }}
         />
       </DataTable>
-    </div>
+    </DataTable.Frame>
   );
 }

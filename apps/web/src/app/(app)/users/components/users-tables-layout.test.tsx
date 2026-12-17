@@ -396,7 +396,6 @@ function usersTable(organizationId?: string) {
       onSelectionsChange={noop}
       isPending={false}
       onEmptyChange={noop}
-      stickyHeaderOffset="top-[56px]"
       filtersWindow={{ open: false, onClose: noop }}
     />
   );
@@ -414,7 +413,6 @@ function groupsTable() {
       onToggleMembersSort={noop}
       isPending={false}
       onEmptyChange={noop}
-      stickyHeaderOffset="top-[56px]"
     />
   );
 }

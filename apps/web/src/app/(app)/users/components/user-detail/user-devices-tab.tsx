@@ -550,7 +550,6 @@ function DevicesTable({
       table={table}
       skeletonRows={DEVICES_SKELETON_ROWS}
       loadingCells={loading}
-      stickyHeader={false}
       itemName="result"
       emptyState={oneLineEmptyState('No devices.')}
       refresh={refresh}
@@ -578,7 +577,6 @@ function SuggestedDevices({ rows, onLink }: { rows: readonly SuggestedRow[]; onL
         {...tableGrid}
         table={table}
         skeletonRows={SUGGESTED_SKELETON_ROWS}
-        stickyHeader={false}
         itemName="result"
         emptyState={oneLineEmptyState('No suggestions.')}
       />

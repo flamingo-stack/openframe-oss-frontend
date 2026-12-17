@@ -44,9 +44,6 @@ vi.mock('relay-runtime', () => ({ readInlineData: (_fragment: unknown, ref: unkn
 vi.mock('react-relay', () => ({ graphql: () => ({}), fetchQuery: vi.fn() }));
 vi.mock('@/lib/runtime-config', () => ({ runtimeEnv: { tenantHostUrl: () => 'https://tenant.example' } }));
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: vi.fn() }) }));
-vi.mock('@/app/hooks/use-sticky-toolbar', () => ({
-  useStickyToolbar: () => ({ toolbarRef: { current: null }, containerStyle: {}, stickyHeaderOffset: 'top-[56px]' }),
-}));
 
 // The lib measures text for truncation tooltips and reads viewport queries; jsdom has neither.
 class ObserverStub {

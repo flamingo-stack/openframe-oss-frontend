@@ -188,7 +188,6 @@ function DeviceTableReader(props: DeviceTableProps) {
         {...tableGrid}
         columns={deviceIncidentColumns({ statusOptions: null, renderActions: () => null })}
         pageSize={PAGE_SIZE}
-        stickyHeader={false}
         itemName="incident"
         {...controls}
       />
@@ -295,7 +294,6 @@ function DeviceTableLive({
         {...tableGrid}
         table={table}
         pageSize={PAGE_SIZE}
-        stickyHeader={false}
         itemName="incident"
         isPending={isPending}
         emptyState={oneLineEmptyState(

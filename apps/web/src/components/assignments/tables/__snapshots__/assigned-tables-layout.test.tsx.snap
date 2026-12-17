@@ -4,42 +4,49 @@ exports[`assignments tables, card rows (the flag off) > assigned articles 1`] = 
 <div>
   <div
     class="flex flex-col gap-[var(--spacing-system-mf)]"
+    data-table-frame="true"
+    style="--sticky-toolbar-h: 0px;"
   >
-    <label
-      class="flex w-full cursor-text items-center gap-2 border px-3 h-11 md:h-12 rounded-[6px] has-[:focus-visible]:outline-none group transition-colors duration-200 border-ods-border bg-ods-card has-[:focus]:border-ods-accent hover:border-ods-border-hover hover:bg-ods-bg-hover active:border-ods-border-active active:bg-ods-bg-active [&>span]:has-[:disabled]:text-ods-text-disabled [&_svg]:has-[:disabled]:text-ods-text-disabled"
+    <div
+      class="sticky z-20 bg-ods-bg top-[var(--table-pin-top,0px)] -my-[var(--spacing-system-mf)] py-[var(--spacing-system-mf)]"
+      data-table-frame-toolbar="true"
     >
-      <span
-        class="flex-shrink-0 text-ods-text-secondary transition-colors duration-200 text-h6 group-has-[:focus]:text-ods-accent group-data-[invalid]:text-ods-error [&_svg]:size-4 md:[&_svg]:size-6"
+      <label
+        class="flex w-full cursor-text items-center gap-2 border px-3 h-11 md:h-12 rounded-[6px] has-[:focus-visible]:outline-none group transition-colors duration-200 border-ods-border bg-ods-card has-[:focus]:border-ods-accent hover:border-ods-border-hover hover:bg-ods-bg-hover active:border-ods-border-active active:bg-ods-bg-active [&>span]:has-[:disabled]:text-ods-text-disabled [&_svg]:has-[:disabled]:text-ods-text-disabled"
       >
-        <svg
-          class="h-4 w-4 content-md:h-6 content-md:w-6"
-          fill="none"
-          height="24"
-          viewBox="0 0 24 24"
-          width="24"
-          xmlns="http://www.w3.org/2000/svg"
+        <span
+          class="flex-shrink-0 text-ods-text-secondary transition-colors duration-200 text-h6 group-has-[:focus]:text-ods-accent group-data-[invalid]:text-ods-error [&_svg]:size-4 md:[&_svg]:size-6"
         >
-          <path
-            d="M6.548 15.861a1.125 1.125 0 1 1 1.59 1.591l-4.343 4.343a1.125 1.125 0 1 1-1.59-1.59z"
-            fill="currentColor"
-          />
-          <path
-            d="M19.875 11a6.876 6.876 0 1 0-13.751.002A6.876 6.876 0 0 0 19.876 11Zm2.25 0a9.126 9.126 0 1 1-18.25 0 9.126 9.126 0 0 1 18.25 0"
-            fill="currentColor"
-          />
-        </svg>
-      </span>
-      <input
-        class="min-w-0 flex-1 border-none bg-transparent outline-none text-h4 text-ods-text-primary placeholder:text-ods-text-secondary file:border-0 file:bg-transparent disabled:cursor-not-allowed disabled:text-ods-text-disabled disabled:placeholder:text-ods-border touch-manipulation [&:-webkit-autofill]:[-webkit-box-shadow:0_0_0_9999px_transparent_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:var(--color-text-primary)] [&:-webkit-autofill]:[caret-color:var(--color-text-primary)] [&:-webkit-autofill]:[transition:background-color_9999s_ease-in-out_0s]"
-        placeholder="Search for Knowledge Article"
-        value=""
-      />
-    </label>
+          <svg
+            class="h-4 w-4 content-md:h-6 content-md:w-6"
+            fill="none"
+            height="24"
+            viewBox="0 0 24 24"
+            width="24"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M6.548 15.861a1.125 1.125 0 1 1 1.59 1.591l-4.343 4.343a1.125 1.125 0 1 1-1.59-1.59z"
+              fill="currentColor"
+            />
+            <path
+              d="M19.875 11a6.876 6.876 0 1 0-13.751.002A6.876 6.876 0 0 0 19.876 11Zm2.25 0a9.126 9.126 0 1 1-18.25 0 9.126 9.126 0 0 1 18.25 0"
+              fill="currentColor"
+            />
+          </svg>
+        </span>
+        <input
+          class="min-w-0 flex-1 border-none bg-transparent outline-none text-h4 text-ods-text-primary placeholder:text-ods-text-secondary file:border-0 file:bg-transparent disabled:cursor-not-allowed disabled:text-ods-text-disabled disabled:placeholder:text-ods-border touch-manipulation [&:-webkit-autofill]:[-webkit-box-shadow:0_0_0_9999px_transparent_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:var(--color-text-primary)] [&:-webkit-autofill]:[caret-color:var(--color-text-primary)] [&:-webkit-autofill]:[transition:background-color_9999s_ease-in-out_0s]"
+          placeholder="Search for Knowledge Article"
+          value=""
+        />
+      </label>
+    </div>
     <div
       class="flex w-full flex-col"
     >
       <div
-        class="hidden content-md:flex content-md:flex-col"
+        class="hidden content-md:flex content-md:flex-col sticky z-10 bg-ods-bg top-[calc(var(--table-pin-top,0px)+var(--sticky-toolbar-h,0px))]"
       >
         <div
           class="relative flex items-stretch gap-[var(--spacing-system-mf)] px-[var(--spacing-system-mf)]"
@@ -94,7 +101,7 @@ exports[`assignments tables, card rows (the flag off) > assigned articles 1`] = 
         class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
       >
         <a
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active"
           data-loading-item="true"
           href="/knowledge-base/details?id=kb-2"
         >
@@ -228,7 +235,7 @@ exports[`assignments tables, card rows (the flag off) > assigned articles 1`] = 
           </div>
         </a>
         <a
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active"
           data-loading-item="true"
           href="/knowledge-base/details?id=kb-3"
         >
@@ -352,42 +359,49 @@ exports[`assignments tables, card rows (the flag off) > assigned articles, loadi
 <div>
   <div
     class="flex flex-col gap-[var(--spacing-system-mf)]"
+    data-table-frame="true"
+    style="--sticky-toolbar-h: 0px;"
   >
-    <label
-      class="flex w-full cursor-text items-center gap-2 border px-3 h-11 md:h-12 rounded-[6px] has-[:focus-visible]:outline-none group transition-colors duration-200 border-ods-border bg-ods-card has-[:focus]:border-ods-accent hover:border-ods-border-hover hover:bg-ods-bg-hover active:border-ods-border-active active:bg-ods-bg-active [&>span]:has-[:disabled]:text-ods-text-disabled [&_svg]:has-[:disabled]:text-ods-text-disabled"
+    <div
+      class="sticky z-20 bg-ods-bg top-[var(--table-pin-top,0px)] -my-[var(--spacing-system-mf)] py-[var(--spacing-system-mf)]"
+      data-table-frame-toolbar="true"
     >
-      <span
-        class="flex-shrink-0 text-ods-text-secondary transition-colors duration-200 text-h6 group-has-[:focus]:text-ods-accent group-data-[invalid]:text-ods-error [&_svg]:size-4 md:[&_svg]:size-6"
+      <label
+        class="flex w-full cursor-text items-center gap-2 border px-3 h-11 md:h-12 rounded-[6px] has-[:focus-visible]:outline-none group transition-colors duration-200 border-ods-border bg-ods-card has-[:focus]:border-ods-accent hover:border-ods-border-hover hover:bg-ods-bg-hover active:border-ods-border-active active:bg-ods-bg-active [&>span]:has-[:disabled]:text-ods-text-disabled [&_svg]:has-[:disabled]:text-ods-text-disabled"
       >
-        <svg
-          class="h-4 w-4 content-md:h-6 content-md:w-6"
-          fill="none"
-          height="24"
-          viewBox="0 0 24 24"
-          width="24"
-          xmlns="http://www.w3.org/2000/svg"
+        <span
+          class="flex-shrink-0 text-ods-text-secondary transition-colors duration-200 text-h6 group-has-[:focus]:text-ods-accent group-data-[invalid]:text-ods-error [&_svg]:size-4 md:[&_svg]:size-6"
         >
-          <path
-            d="M6.548 15.861a1.125 1.125 0 1 1 1.59 1.591l-4.343 4.343a1.125 1.125 0 1 1-1.59-1.59z"
-            fill="currentColor"
-          />
-          <path
-            d="M19.875 11a6.876 6.876 0 1 0-13.751.002A6.876 6.876 0 0 0 19.876 11Zm2.25 0a9.126 9.126 0 1 1-18.25 0 9.126 9.126 0 0 1 18.25 0"
-            fill="currentColor"
-          />
-        </svg>
-      </span>
-      <input
-        class="min-w-0 flex-1 border-none bg-transparent outline-none text-h4 text-ods-text-primary placeholder:text-ods-text-secondary file:border-0 file:bg-transparent disabled:cursor-not-allowed disabled:text-ods-text-disabled disabled:placeholder:text-ods-border touch-manipulation [&:-webkit-autofill]:[-webkit-box-shadow:0_0_0_9999px_transparent_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:var(--color-text-primary)] [&:-webkit-autofill]:[caret-color:var(--color-text-primary)] [&:-webkit-autofill]:[transition:background-color_9999s_ease-in-out_0s]"
-        placeholder="Search for Knowledge Article"
-        value=""
-      />
-    </label>
+          <svg
+            class="h-4 w-4 content-md:h-6 content-md:w-6"
+            fill="none"
+            height="24"
+            viewBox="0 0 24 24"
+            width="24"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M6.548 15.861a1.125 1.125 0 1 1 1.59 1.591l-4.343 4.343a1.125 1.125 0 1 1-1.59-1.59z"
+              fill="currentColor"
+            />
+            <path
+              d="M19.875 11a6.876 6.876 0 1 0-13.751.002A6.876 6.876 0 0 0 19.876 11Zm2.25 0a9.126 9.126 0 1 1-18.25 0 9.126 9.126 0 0 1 18.25 0"
+              fill="currentColor"
+            />
+          </svg>
+        </span>
+        <input
+          class="min-w-0 flex-1 border-none bg-transparent outline-none text-h4 text-ods-text-primary placeholder:text-ods-text-secondary file:border-0 file:bg-transparent disabled:cursor-not-allowed disabled:text-ods-text-disabled disabled:placeholder:text-ods-border touch-manipulation [&:-webkit-autofill]:[-webkit-box-shadow:0_0_0_9999px_transparent_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:var(--color-text-primary)] [&:-webkit-autofill]:[caret-color:var(--color-text-primary)] [&:-webkit-autofill]:[transition:background-color_9999s_ease-in-out_0s]"
+          placeholder="Search for Knowledge Article"
+          value=""
+        />
+      </label>
+    </div>
     <div
       class="flex w-full flex-col"
     >
       <div
-        class="hidden content-md:flex content-md:flex-col"
+        class="hidden content-md:flex content-md:flex-col sticky z-10 bg-ods-bg top-[calc(var(--table-pin-top,0px)+var(--sticky-toolbar-h,0px))]"
       >
         <div
           class="relative flex items-stretch gap-[var(--spacing-system-mf)] px-[var(--spacing-system-mf)]"
@@ -937,37 +951,44 @@ exports[`assignments tables, card rows (the flag off) > assigned tickets 1`] = `
 <div>
   <div
     class="flex flex-col gap-[var(--spacing-system-mf)]"
+    data-table-frame="true"
+    style="--sticky-toolbar-h: 0px;"
   >
-    <label
-      class="flex w-full cursor-text items-center gap-2 border px-3 h-11 md:h-12 rounded-[6px] has-[:focus-visible]:outline-none group transition-colors duration-200 border-ods-border bg-ods-card has-[:focus]:border-ods-accent hover:border-ods-border-hover hover:bg-ods-bg-hover active:border-ods-border-active active:bg-ods-bg-active [&>span]:has-[:disabled]:text-ods-text-disabled [&_svg]:has-[:disabled]:text-ods-text-disabled"
+    <div
+      class="sticky z-20 bg-ods-bg top-[var(--table-pin-top,0px)] -my-[var(--spacing-system-mf)] py-[var(--spacing-system-mf)]"
+      data-table-frame-toolbar="true"
     >
-      <span
-        class="flex-shrink-0 text-ods-text-secondary transition-colors duration-200 text-h6 group-has-[:focus]:text-ods-accent group-data-[invalid]:text-ods-error [&_svg]:size-4 md:[&_svg]:size-6"
+      <label
+        class="flex w-full cursor-text items-center gap-2 border px-3 h-11 md:h-12 rounded-[6px] has-[:focus-visible]:outline-none group transition-colors duration-200 border-ods-border bg-ods-card has-[:focus]:border-ods-accent hover:border-ods-border-hover hover:bg-ods-bg-hover active:border-ods-border-active active:bg-ods-bg-active [&>span]:has-[:disabled]:text-ods-text-disabled [&_svg]:has-[:disabled]:text-ods-text-disabled"
       >
-        <svg
-          class="h-4 w-4 content-md:h-6 content-md:w-6"
-          fill="none"
-          height="24"
-          viewBox="0 0 24 24"
-          width="24"
-          xmlns="http://www.w3.org/2000/svg"
+        <span
+          class="flex-shrink-0 text-ods-text-secondary transition-colors duration-200 text-h6 group-has-[:focus]:text-ods-accent group-data-[invalid]:text-ods-error [&_svg]:size-4 md:[&_svg]:size-6"
         >
-          <path
-            d="M6.548 15.861a1.125 1.125 0 1 1 1.59 1.591l-4.343 4.343a1.125 1.125 0 1 1-1.59-1.59z"
-            fill="currentColor"
-          />
-          <path
-            d="M19.875 11a6.876 6.876 0 1 0-13.751.002A6.876 6.876 0 0 0 19.876 11Zm2.25 0a9.126 9.126 0 1 1-18.25 0 9.126 9.126 0 0 1 18.25 0"
-            fill="currentColor"
-          />
-        </svg>
-      </span>
-      <input
-        class="min-w-0 flex-1 border-none bg-transparent outline-none text-h4 text-ods-text-primary placeholder:text-ods-text-secondary file:border-0 file:bg-transparent disabled:cursor-not-allowed disabled:text-ods-text-disabled disabled:placeholder:text-ods-border touch-manipulation [&:-webkit-autofill]:[-webkit-box-shadow:0_0_0_9999px_transparent_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:var(--color-text-primary)] [&:-webkit-autofill]:[caret-color:var(--color-text-primary)] [&:-webkit-autofill]:[transition:background-color_9999s_ease-in-out_0s]"
-        placeholder="Search for Ticket"
-        value=""
-      />
-    </label>
+          <svg
+            class="h-4 w-4 content-md:h-6 content-md:w-6"
+            fill="none"
+            height="24"
+            viewBox="0 0 24 24"
+            width="24"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M6.548 15.861a1.125 1.125 0 1 1 1.59 1.591l-4.343 4.343a1.125 1.125 0 1 1-1.59-1.59z"
+              fill="currentColor"
+            />
+            <path
+              d="M19.875 11a6.876 6.876 0 1 0-13.751.002A6.876 6.876 0 0 0 19.876 11Zm2.25 0a9.126 9.126 0 1 1-18.25 0 9.126 9.126 0 0 1 18.25 0"
+              fill="currentColor"
+            />
+          </svg>
+        </span>
+        <input
+          class="min-w-0 flex-1 border-none bg-transparent outline-none text-h4 text-ods-text-primary placeholder:text-ods-text-secondary file:border-0 file:bg-transparent disabled:cursor-not-allowed disabled:text-ods-text-disabled disabled:placeholder:text-ods-border touch-manipulation [&:-webkit-autofill]:[-webkit-box-shadow:0_0_0_9999px_transparent_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:var(--color-text-primary)] [&:-webkit-autofill]:[caret-color:var(--color-text-primary)] [&:-webkit-autofill]:[transition:background-color_9999s_ease-in-out_0s]"
+          placeholder="Search for Ticket"
+          value=""
+        />
+      </label>
+    </div>
     <div
       class="transition-opacity duration-200"
     >
@@ -975,7 +996,7 @@ exports[`assignments tables, card rows (the flag off) > assigned tickets 1`] = `
         class="flex w-full flex-col"
       >
         <div
-          class="hidden content-md:flex content-md:flex-col"
+          class="hidden content-md:flex content-md:flex-col sticky z-10 bg-ods-bg top-[calc(var(--table-pin-top,0px)+var(--sticky-toolbar-h,0px))]"
         >
           <div
             class="relative flex items-stretch gap-[var(--spacing-system-mf)] px-[var(--spacing-system-mf)]"
@@ -1079,7 +1100,7 @@ exports[`assignments tables, card rows (the flag off) > assigned tickets 1`] = `
           class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
         >
           <a
-            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
             data-loading-item="true"
             href="/tickets/dialog?id=t-1"
           >
@@ -1223,7 +1244,7 @@ exports[`assignments tables, card rows (the flag off) > assigned tickets 1`] = `
             </div>
           </a>
           <a
-            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
             data-loading-item="true"
             href="/tickets/dialog?id=t-2"
           >
@@ -1354,37 +1375,44 @@ exports[`assignments tables, card rows (the flag off) > assigned tickets, loadin
 <div>
   <div
     class="flex flex-col gap-[var(--spacing-system-mf)]"
+    data-table-frame="true"
+    style="--sticky-toolbar-h: 0px;"
   >
-    <label
-      class="flex w-full cursor-text items-center gap-2 border px-3 h-11 md:h-12 rounded-[6px] has-[:focus-visible]:outline-none group transition-colors duration-200 border-ods-border bg-ods-card has-[:focus]:border-ods-accent hover:border-ods-border-hover hover:bg-ods-bg-hover active:border-ods-border-active active:bg-ods-bg-active [&>span]:has-[:disabled]:text-ods-text-disabled [&_svg]:has-[:disabled]:text-ods-text-disabled"
+    <div
+      class="sticky z-20 bg-ods-bg top-[var(--table-pin-top,0px)] -my-[var(--spacing-system-mf)] py-[var(--spacing-system-mf)]"
+      data-table-frame-toolbar="true"
     >
-      <span
-        class="flex-shrink-0 text-ods-text-secondary transition-colors duration-200 text-h6 group-has-[:focus]:text-ods-accent group-data-[invalid]:text-ods-error [&_svg]:size-4 md:[&_svg]:size-6"
+      <label
+        class="flex w-full cursor-text items-center gap-2 border px-3 h-11 md:h-12 rounded-[6px] has-[:focus-visible]:outline-none group transition-colors duration-200 border-ods-border bg-ods-card has-[:focus]:border-ods-accent hover:border-ods-border-hover hover:bg-ods-bg-hover active:border-ods-border-active active:bg-ods-bg-active [&>span]:has-[:disabled]:text-ods-text-disabled [&_svg]:has-[:disabled]:text-ods-text-disabled"
       >
-        <svg
-          class="h-4 w-4 content-md:h-6 content-md:w-6"
-          fill="none"
-          height="24"
-          viewBox="0 0 24 24"
-          width="24"
-          xmlns="http://www.w3.org/2000/svg"
+        <span
+          class="flex-shrink-0 text-ods-text-secondary transition-colors duration-200 text-h6 group-has-[:focus]:text-ods-accent group-data-[invalid]:text-ods-error [&_svg]:size-4 md:[&_svg]:size-6"
         >
-          <path
-            d="M6.548 15.861a1.125 1.125 0 1 1 1.59 1.591l-4.343 4.343a1.125 1.125 0 1 1-1.59-1.59z"
-            fill="currentColor"
-          />
-          <path
-            d="M19.875 11a6.876 6.876 0 1 0-13.751.002A6.876 6.876 0 0 0 19.876 11Zm2.25 0a9.126 9.126 0 1 1-18.25 0 9.126 9.126 0 0 1 18.25 0"
-            fill="currentColor"
-          />
-        </svg>
-      </span>
-      <input
-        class="min-w-0 flex-1 border-none bg-transparent outline-none text-h4 text-ods-text-primary placeholder:text-ods-text-secondary file:border-0 file:bg-transparent disabled:cursor-not-allowed disabled:text-ods-text-disabled disabled:placeholder:text-ods-border touch-manipulation [&:-webkit-autofill]:[-webkit-box-shadow:0_0_0_9999px_transparent_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:var(--color-text-primary)] [&:-webkit-autofill]:[caret-color:var(--color-text-primary)] [&:-webkit-autofill]:[transition:background-color_9999s_ease-in-out_0s]"
-        placeholder="Search for Ticket"
-        value=""
-      />
-    </label>
+          <svg
+            class="h-4 w-4 content-md:h-6 content-md:w-6"
+            fill="none"
+            height="24"
+            viewBox="0 0 24 24"
+            width="24"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M6.548 15.861a1.125 1.125 0 1 1 1.59 1.591l-4.343 4.343a1.125 1.125 0 1 1-1.59-1.59z"
+              fill="currentColor"
+            />
+            <path
+              d="M19.875 11a6.876 6.876 0 1 0-13.751.002A6.876 6.876 0 0 0 19.876 11Zm2.25 0a9.126 9.126 0 1 1-18.25 0 9.126 9.126 0 0 1 18.25 0"
+              fill="currentColor"
+            />
+          </svg>
+        </span>
+        <input
+          class="min-w-0 flex-1 border-none bg-transparent outline-none text-h4 text-ods-text-primary placeholder:text-ods-text-secondary file:border-0 file:bg-transparent disabled:cursor-not-allowed disabled:text-ods-text-disabled disabled:placeholder:text-ods-border touch-manipulation [&:-webkit-autofill]:[-webkit-box-shadow:0_0_0_9999px_transparent_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:var(--color-text-primary)] [&:-webkit-autofill]:[caret-color:var(--color-text-primary)] [&:-webkit-autofill]:[transition:background-color_9999s_ease-in-out_0s]"
+          placeholder="Search for Ticket"
+          value=""
+        />
+      </label>
+    </div>
     <div
       class="transition-opacity duration-200"
     >
@@ -1392,7 +1420,7 @@ exports[`assignments tables, card rows (the flag off) > assigned tickets, loadin
         class="flex w-full flex-col"
       >
         <div
-          class="hidden content-md:flex content-md:flex-col"
+          class="hidden content-md:flex content-md:flex-col sticky z-10 bg-ods-bg top-[calc(var(--table-pin-top,0px)+var(--sticky-toolbar-h,0px))]"
         >
           <div
             class="relative flex items-stretch gap-[var(--spacing-system-mf)] px-[var(--spacing-system-mf)]"
@@ -1510,7 +1538,7 @@ exports[`assignments tables, card rows (the flag off) > assigned tickets, loadin
           inert=""
         >
           <div
-            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -1659,7 +1687,7 @@ exports[`assignments tables, card rows (the flag off) > assigned tickets, loadin
             </div>
           </div>
           <div
-            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -1808,7 +1836,7 @@ exports[`assignments tables, card rows (the flag off) > assigned tickets, loadin
             </div>
           </div>
           <div
-            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -1957,7 +1985,7 @@ exports[`assignments tables, card rows (the flag off) > assigned tickets, loadin
             </div>
           </div>
           <div
-            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -2106,7 +2134,7 @@ exports[`assignments tables, card rows (the flag off) > assigned tickets, loadin
             </div>
           </div>
           <div
-            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div

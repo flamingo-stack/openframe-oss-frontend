@@ -55,7 +55,6 @@ import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useSearchParam } from '@/app/hooks/use-search-param';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { type TableLayout, tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { InsightSeverity, InsightStatus, InsightType, NotificationEntityType } from '@/generated/schema-enums';
 import { archiveResolvedInsightsMutation } from '@/graphql/insights/archive-resolved-insights-mutation';
@@ -514,7 +513,6 @@ interface IncidentsTableContentProps {
   toolbarHidden: boolean;
   mobileFilterOpen: boolean;
   onMobileFilterClose: () => void;
-  stickyHeaderOffset: string;
   /**
    * The list is one device's (the device page's Incidents tab): the Device
    * column and its Customer filter go, since every row names the same machine
@@ -604,7 +602,6 @@ function IncidentsTableContentReader(props: IncidentsTableContentProps) {
           renderRowActions: () => null,
         })}
         pageSize={PAGE_SIZE}
-        stickyHeaderOffset={props.stickyHeaderOffset}
         {...tableLayoutProps(props.tableLayout, props.place)}
         {...controls}
       />
@@ -628,7 +625,6 @@ function IncidentsTableContentLive({
   toolbarHidden,
   mobileFilterOpen,
   onMobileFilterClose,
-  stickyHeaderOffset,
   deviceScoped,
   statuses,
   emptyState,
@@ -810,7 +806,6 @@ function IncidentsTableContentLive({
         isPending={isPending}
         table={table}
         pageSize={PAGE_SIZE}
-        stickyHeaderOffset={stickyHeaderOffset}
         totalCount={filteredCount}
         emptyState={oneLineEmptyState(
           search
@@ -896,7 +891,6 @@ function IncidentsList({
 
   const [isEmpty, setIsEmpty] = useState(false);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
 
   const deviceScoped = machineId !== undefined;
   // Which table is drawn (`data-table-grid`). Until the flag answers the table is in a loading scope.
@@ -968,12 +962,9 @@ function IncidentsList({
   };
 
   return (
-    <div className="flex flex-col" style={containerStyle}>
+    <DataTable.Frame className="flex flex-col">
       {!isEmpty && (
-        <div
-          ref={toolbarRef}
-          className="sticky top-0 z-20 -mx-[var(--spacing-system-l)] -mt-[var(--spacing-system-l)] flex gap-[var(--spacing-system-xs)] bg-ods-bg px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)] pt-[var(--spacing-system-l)]"
-        >
+        <DataTable.Frame.Toolbar className="-mx-[var(--spacing-system-l)] -mt-[var(--spacing-system-l)] flex gap-[var(--spacing-system-xs)] px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)] pt-[var(--spacing-system-l)]">
           <Input
             userValue
             placeholder="Search for Incidents"
@@ -989,7 +980,7 @@ function IncidentsList({
             aria-label="Open filters"
             leftIcon={<Filter02Icon className="text-ods-text-primary" />}
           />
-        </div>
+        </DataTable.Frame.Toolbar>
       )}
 
       <LoadingWhen loading={gateLoading}>
@@ -1004,7 +995,6 @@ function IncidentsList({
           toolbarHidden={isEmpty}
           mobileFilterOpen={mobileFilterOpen}
           onMobileFilterClose={() => setMobileFilterOpen(false)}
-          stickyHeaderOffset={stickyHeaderOffset}
           deviceScoped={deviceScoped}
           statuses={statuses}
           emptyState={emptyState}
@@ -1015,7 +1005,7 @@ function IncidentsList({
           paramPrefix={paramPrefix}
         />
       </LoadingWhen>
-    </div>
+    </DataTable.Frame>
   );
 }
 

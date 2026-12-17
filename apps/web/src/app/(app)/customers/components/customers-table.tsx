@@ -2,6 +2,7 @@
 
 import { Filter02Icon, PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
+  DataTable,
   Button,
   type DateFilterResult,
   type DateRange,
@@ -9,13 +10,11 @@ import {
   PageLayout,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { CURSOR_PAGER_KEYS, useApiParams, useCursorPager } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
 import { NO_ITEMS, noop } from '@/app/components/shared';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useSearchParam } from '@/app/hooks/use-search-param';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { OrganizationSortField, SortDirection } from '@/generated/schema-enums';
 import { dateRangeFromParams, dateRangeToInstantBounds, toDayParam } from '@/lib/date-filter-params';
 import { PAGED_LISTS } from '@/lib/paged-lists';
@@ -60,7 +59,6 @@ export function CustomersTable({ status }: CustomersTableProps) {
     value => setParam('search', value),
     500,
   );
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const [isEmpty, setIsEmpty] = useState(false);
 
@@ -138,15 +136,9 @@ export function CustomersTable({ status }: CustomersTableProps) {
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
       contentClassName="flex flex-col"
     >
-      <div style={containerStyle}>
+      <DataTable.Frame>
         {!isEmpty && (
-          <div
-            ref={toolbarRef}
-            className={cn(
-              'sticky top-0 z-20 flex items-center gap-[var(--spacing-system-m)]',
-              '-mx-[var(--spacing-system-l)] -mt-[var(--spacing-system-l)] bg-ods-bg p-[var(--spacing-system-l)]',
-            )}
-          >
+          <DataTable.Frame.Toolbar className="-mx-[var(--spacing-system-l)] -mt-[var(--spacing-system-l)] flex items-center gap-[var(--spacing-system-m)] p-[var(--spacing-system-l)]">
             <div className="min-w-0 flex-1">
               <CustomersSearchInput value={localSearch} onChange={setLocalSearch} />
             </div>
@@ -158,7 +150,7 @@ export function CustomersTable({ status }: CustomersTableProps) {
               aria-label="Open filters"
               leftIcon={<Filter02Icon className="text-ods-text-primary" />}
             />
-          </div>
+          </DataTable.Frame.Toolbar>
         )}
 
         <CustomersTableList
@@ -168,11 +160,10 @@ export function CustomersTable({ status }: CustomersTableProps) {
           isPending={isPending}
           pager={pager}
           pageVariables={deferredPage}
-          stickyHeaderOffset={stickyHeaderOffset}
           dateFilter={dateFilter}
           onEmptyChange={setIsEmpty}
         />
-      </div>
+      </DataTable.Frame>
 
       <FilterModal
         isOpen={mobileFilterOpen}

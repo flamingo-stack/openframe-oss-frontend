@@ -11,6 +11,7 @@ import {
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { memo, type ReactNode, useState } from 'react';
+import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { InsightStatus } from '@/generated/schema-enums';
 import { markListChanged } from '@/lib/list-refresh';
@@ -317,7 +318,11 @@ export const IncidentDetailsView = memo(function IncidentDetailsViewImpl({ incid
           <IncidentSummaryCard incidentId={incidentId} onAssignmentChanged={refreshActivity} />
           <IncidentNotes incidentId={incidentId} />
           <IncidentAssignedTickets incidentId={incidentId} />
-          <IncidentProfileDetails incidentId={incidentId} />
+          {/* The profile's settings table follows the app's table flag (cards or grid) as every table does. A section of
+              the incident's page, not its main content: no fill, the page scrolls. */}
+          <TableLayoutScope>
+            <IncidentProfileDetails incidentId={incidentId} />
+          </TableLayoutScope>
           <IncidentEvidence incidentId={incidentId} />
         </IncidentDetailsTabs>
       }

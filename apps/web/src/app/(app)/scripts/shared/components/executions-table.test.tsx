@@ -92,7 +92,6 @@ function loadedExecutionColumn(tableLayout: TableLayout) {
         search=""
         dateFilter={DATE_FILTER}
         emptyState={{ title: 'No executions' }}
-        stickyHeaderOffset=""
         mobileFilterOpen={false}
         onMobileFilterClose={vi.fn()}
         tableLayout={tableLayout}

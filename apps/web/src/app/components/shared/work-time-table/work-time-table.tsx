@@ -710,7 +710,8 @@ function WorkTimeTableView({
 }) {
   const loading = useLoadingScope();
   // The new grid table, behind the app's one table flag; card rows while it is off. The stat cards and the filters
-  // sit above the table and two of its hosts are sections of a longer page, so the page scrolls, not the table.
+  // sit above the table and two of its hosts are sections of a longer page, so the page scrolls, not the table: the
+  // column header pins under the filters (the frame's toolbar).
   const tableGrid = useGridTableProps(workTimeStorageKey(showEmployee, showCustomer));
   const grid = tableGrid.layout === 'grid';
   const columns = useMemo(
@@ -765,7 +766,6 @@ function WorkTimeTableView({
         <LiveTable
           table={table}
           pageSize={PAGE_SIZE}
-          stickyHeader={false}
           itemName="result"
           totalCount={totalCount}
           emptyState={oneLineEmptyState('No work time entries for this period.')}
@@ -835,7 +835,10 @@ export interface WorkTimeTableProps {
   paramPrefix?: string;
 }
 
-/** The filters above the table: one frame, drawn by the loading form and the loaded one. */
+/**
+ * The filters above the table: one frame, drawn by the loading form and the loaded one. A `DataTable.Frame`: the
+ * filters (its toolbar, a direct child) pin over the rows as the page scrolls, and the column header pins under them.
+ */
 const WORK_TIME_FRAME_CLASS = 'flex flex-col gap-[var(--spacing-system-l)]';
 
 /**
@@ -844,14 +847,14 @@ const WORK_TIME_FRAME_CLASS = 'flex flex-col gap-[var(--spacing-system-l)]';
  */
 function WorkTimeTablePending(props: WorkTimeTablePendingProps) {
   return (
-    <div className={WORK_TIME_FRAME_CLASS}>
+    <DataTable.Frame className={WORK_TIME_FRAME_CLASS}>
       <WorkTimeFilters search="" onSearchChange={noop} range={undefined} onRangeChange={noop} />
       <WorkTimeTableViewPending {...props} />
-    </div>
+    </DataTable.Frame>
   );
 }
 
-/** The search box and the date range above the table. */
+/** The search box and the date range above the table: the toolbar of the frame around it. */
 function WorkTimeFilters({
   search,
   onSearchChange,
@@ -864,7 +867,7 @@ function WorkTimeFilters({
   onRangeChange: (range: DateRange | undefined) => void;
 }) {
   return (
-    <div className="flex flex-col gap-[var(--spacing-system-m)] content-md:flex-row content-md:items-start">
+    <DataTable.Frame.Toolbar className="flex flex-col gap-[var(--spacing-system-m)] content-md:flex-row content-md:items-start">
       <Input
         userValue
         value={search}
@@ -882,7 +885,7 @@ function WorkTimeFilters({
         placeholder="Select dates"
         className="content-md:w-[276px]"
       />
-    </div>
+    </DataTable.Frame.Toolbar>
   );
 }
 
@@ -1094,7 +1097,7 @@ function LiveWorkTimeTable({
   }, [deleteTarget, deleteEntry, refetchPage, toast]);
 
   return (
-    <div className={WORK_TIME_FRAME_CLASS}>
+    <DataTable.Frame className={WORK_TIME_FRAME_CLASS}>
       <WorkTimeFilters search={search} onSearchChange={setSearch} range={range} onRangeChange={setRange} />
 
       <ErrorBoundary
@@ -1160,6 +1163,6 @@ function LiveWorkTimeTable({
         pendingLabel="Deleting..."
         onConfirm={handleConfirmDelete}
       />
-    </div>
+    </DataTable.Frame>
   );
 }

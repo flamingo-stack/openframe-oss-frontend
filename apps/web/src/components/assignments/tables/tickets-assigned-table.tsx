@@ -1,7 +1,7 @@
 'use client';
 
 import { SearchIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { Input } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { DataTable, Input } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useDebounce } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMemo, useState } from 'react';
 import { TicketTableBody } from '@/app/(app)/tickets/components/ticket-table-columns';
@@ -33,14 +33,17 @@ export function TicketsAssignedTable({ tickets, isLoading }: TicketsAssignedTabl
   }, [tickets, debouncedSearch]);
 
   return (
-    <div className="flex flex-col gap-[var(--spacing-system-mf)]">
-      <Input
-        userValue
-        placeholder="Search for Ticket"
-        value={search}
-        onChange={e => setSearch(e.target.value)}
-        startAdornment={<SearchIcon className="h-4 w-4 content-md:h-6 content-md:w-6" />}
-      />
+    // The search pins with the column header under it while the page scrolls.
+    <DataTable.Frame className="flex flex-col gap-[var(--spacing-system-mf)]">
+      <DataTable.Frame.Toolbar className="-my-[var(--spacing-system-mf)] py-[var(--spacing-system-mf)]">
+        <Input
+          userValue
+          placeholder="Search for Ticket"
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          startAdornment={<SearchIcon className="h-4 w-4 content-md:h-6 content-md:w-6" />}
+        />
+      </DataTable.Frame.Toolbar>
       <TicketTableBody
         tickets={filtered}
         // While the flag is read the table draws its loading rows: it never draws one layout and swaps.
@@ -50,6 +53,6 @@ export function TicketsAssignedTable({ tickets, isLoading }: TicketsAssignedTabl
         emptyState={oneLineEmptyState('No tickets assigned.')}
         skeletonRows={ASSIGNED_ITEMS_SKELETON_ROWS}
       />
-    </div>
+    </DataTable.Frame>
   );
 }

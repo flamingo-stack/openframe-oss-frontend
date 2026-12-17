@@ -122,7 +122,6 @@ vi.mock('./item-list/knowledge-base-item-dialogs', () => ({ KnowledgeBaseItemDia
 vi.mock('./dialogs/unarchive-article-modal', () => ({ UnarchiveArticleModal: () => null }));
 
 const noop = () => {};
-const OFFSET = 'top-[72px]';
 const ROOT = { parentId: null, search: '', tagIds: [] };
 const CUSTOMER = { targetType: 'ORGANIZATION', targetId: 'T3JnYW5pemF0aW9uOm9yZy0x' } as const;
 
@@ -133,13 +132,7 @@ const FIRST_PAGE = {
 };
 
 const items = (listing: { parentId: string | null; search: string; tagIds: string[] } = ROOT) => (
-  <KnowledgeBaseItemsTable
-    {...FIRST_PAGE}
-    listing={listing}
-    isPending={false}
-    onEmptyChange={noop}
-    stickyHeaderOffset={OFFSET}
-  />
+  <KnowledgeBaseItemsTable {...FIRST_PAGE} listing={listing} isPending={false} onEmptyChange={noop} />
 );
 const assigned = () => (
   <AssignedArticlesTable
@@ -149,12 +142,9 @@ const assigned = () => (
     isPending={false}
     onChanged={noop}
     onEmptyChange={noop}
-    stickyHeaderOffset={OFFSET}
   />
 );
-const archive = () => (
-  <ArchivedArticlesTable {...FIRST_PAGE} search="" tagIds={[]} isPending={false} stickyHeaderOffset={OFFSET} />
-);
+const archive = () => <ArchivedArticlesTable {...FIRST_PAGE} search="" tagIds={[]} isPending={false} />;
 
 beforeAll(stubTableBrowserApis);
 afterEach(() => {

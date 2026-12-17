@@ -1,13 +1,13 @@
 'use client';
 
 import { BoxArchiveIcon, PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { DataTable } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { PageActionButton, SplitButtonIconAction } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useCursorPager } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useState } from 'react';
 import { useGenerateWithAiAction } from '@/app/(app)/mingo/hooks/use-generate-with-ai-action';
 import { DIALOG_INTENT } from '@/app/(app)/tickets/constants';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { routes } from '@/lib/routes';
 import { NewFolderModal } from '../dialogs/new-folder-modal';
@@ -84,7 +84,6 @@ export function KnowledgeBaseView({ folderId }: KnowledgeBaseViewProps) {
   const filters = useTagSearchState();
   const [isNewFolderOpen, setIsNewFolderOpen] = useState(false);
   const [isEmpty, setIsEmpty] = useState(false);
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
   const pager = useCursorPager({
     pageSize: KNOWLEDGE_BASE_PAGE_SIZE,
     ...PAGED_LISTS.knowledgeBaseItems,
@@ -109,7 +108,6 @@ export function KnowledgeBaseView({ folderId }: KnowledgeBaseViewProps) {
       listing={{ parentId: folderId, search: deferredSearch, tagIds: deferredTagIds }}
       isPending={isPending}
       onEmptyChange={setIsEmpty}
-      stickyHeaderOffset={stickyHeaderOffset}
       pager={pager}
       pageVariables={deferredPage}
     />
@@ -128,20 +126,15 @@ export function KnowledgeBaseView({ folderId }: KnowledgeBaseViewProps) {
         </>
       )}
 
-      <div className="flex flex-col" style={containerStyle}>
+      <DataTable.Frame className="flex flex-col">
         {/* Nothing on the level at all: the empty state stands alone, with nothing to search. */}
         {!isEmpty && (
-          <KnowledgeBaseSearchToolbar
-            toolbarRef={toolbarRef}
-            placeholder="Search for Articles"
-            parentId={folderId}
-            filters={filters}
-          />
+          <KnowledgeBaseSearchToolbar placeholder="Search for Articles" parentId={folderId} filters={filters} />
         )}
 
         {/* The rows: the table places its own boundary and, before they answer, draws its own loading state. */}
         {rows}
-      </div>
+      </DataTable.Frame>
 
       <NewFolderModal isOpen={isNewFolderOpen} onClose={() => setIsNewFolderOpen(false)} parentId={folderId} />
     </div>

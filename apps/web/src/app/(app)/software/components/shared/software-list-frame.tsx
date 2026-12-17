@@ -1,7 +1,12 @@
 'use client';
 
 import { Filter02Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { Button, type DataTableSortState, LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import {
+  DataTable,
+  Button,
+  type DataTableSortState,
+  LoadingWhen,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import {
   CURSOR_PAGER_KEYS,
   type CursorPagerVariables,
@@ -15,7 +20,6 @@ import { NO_ITEMS } from '@/app/components/shared';
 import { SearchToolbar } from '@/app/components/shared/search-toolbar';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useSearchParam } from '@/app/hooks/use-search-param';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { PAGED_LISTS, type PagedListId } from '@/lib/paged-lists';
 import { FLEET_SEARCH_DEBOUNCE_MS } from './fleet-list-paging';
 import { type ServerSortInput, useServerSort } from './use-server-sort';
@@ -42,7 +46,6 @@ export interface SoftwareListFrameRenderProps {
   isPending: boolean;
   /** Nothing in the list at all (not a search or funnel miss) — the frame drops its toolbar. */
   onEmptyChange: (isEmpty: boolean) => void;
-  stickyHeaderOffset: string;
   /** The narrow content area's filter window is open (`filterModal`): the list draws it, with the options it read. */
   filtersOpen: boolean;
   onFiltersClose: () => void;
@@ -159,7 +162,6 @@ export function SoftwareListFrame({
   );
 
   const [isEmpty, setIsEmpty] = useState(false);
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
 
   const { sort, sortState, onSortChange } = useServerSort({
     sortBy: readString(params, sortByKey),
@@ -202,7 +204,6 @@ export function SoftwareListFrame({
     onSelectionsChange,
     isPending,
     onEmptyChange: setIsEmpty,
-    stickyHeaderOffset,
     filtersOpen,
     onFiltersClose: () => setFiltersOpen(false),
     pager,
@@ -211,13 +212,12 @@ export function SoftwareListFrame({
   };
 
   return (
-    <div className={cn('flex flex-col', className)} style={containerStyle}>
+    <DataTable.Frame className={cn('flex flex-col', className)}>
       {/* The banner keeps its own bottom margin: the pinned toolbar's negative top
           margin eats exactly that, instead of the banner's last rows. */}
       {!isEmpty && banner}
       {!isEmpty && (
         <SearchToolbar
-          toolbarRef={toolbarRef}
           placeholder={placeholder}
           value={searchInput}
           onChange={setSearchInput}
@@ -242,6 +242,6 @@ export function SoftwareListFrame({
           window: the list itself, in a loading scope, where it draws its own loading state and does not fetch. */}
       {/* The list wraps its query in a StaleCursorBoundary itself, inside whatever ContentErrorBoundary it has. */}
       <LoadingWhen loading={loading}>{children(list)}</LoadingWhen>
-    </div>
+    </DataTable.Frame>
   );
 }

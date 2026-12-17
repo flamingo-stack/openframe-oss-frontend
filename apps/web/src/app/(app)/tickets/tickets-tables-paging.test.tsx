@@ -62,9 +62,6 @@ vi.mock('./components/tickets-filter-modal', () => ({ TicketsFilterModal: () => 
 vi.mock('./components/tickets-empty-state', () => ({ TicketsEmptyState: () => <p data-empty-state /> }));
 vi.mock('./components/table-assignee-cell', () => ({ UnassignedTicketCell: () => <span>Unassigned</span> }));
 vi.mock('@/app/hooks/use-user-status-map', () => ({ useUserStatusMap: () => ({ isUserDeleted: () => false }) }));
-vi.mock('@/app/hooks/use-sticky-toolbar', () => ({
-  useStickyToolbar: () => ({ toolbarRef: { current: null }, containerStyle: {}, stickyHeaderOffset: 'top-[72px]' }),
-}));
 vi.mock('@/app/(app)/mingo/hooks/use-generate-with-ai-action', () => ({ useGenerateWithAiAction: () => undefined }));
 // Something under the shared ticket columns reaches a Relay-tagged query; the tag needs the Babel transform vitest
 // does not run, and nothing here executes it.

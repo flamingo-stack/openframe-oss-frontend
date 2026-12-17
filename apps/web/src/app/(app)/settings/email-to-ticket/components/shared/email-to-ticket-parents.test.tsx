@@ -45,9 +45,6 @@ vi.mock('@/app/components/shared/table-layout-scope', () => ({
 }));
 vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
 vi.mock('@/app/hooks/use-search-param', () => ({ useSearchParam: () => ({ search: '', setSearch: () => {} }) }));
-vi.mock('@/app/hooks/use-sticky-toolbar', () => ({
-  useStickyToolbar: () => ({ toolbarRef: null, containerStyle: {}, stickyHeaderOffset: 0 }),
-}));
 vi.mock('../held/held-emails-table', () => ({ HeldEmailsTable: () => null }));
 
 import { HeldEmailsView } from '../held/held-emails-view';

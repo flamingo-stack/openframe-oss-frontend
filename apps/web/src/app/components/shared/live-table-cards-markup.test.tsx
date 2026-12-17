@@ -19,10 +19,7 @@ afterEach(unmountAll);
 describe('LiveTable, card layout (the default)', () => {
   it('loaded, with a next page', () => {
     const { container } = mount(
-      <LoadedLiveTable
-        stickyHeaderOffset="top-[56px]"
-        footer={{ hasNextPage: true, isFetchingNextPage: false, onLoadMore: noop }}
-      />,
+      <LoadedLiveTable footer={{ hasNextPage: true, isFetchingNextPage: false, onLoadMore: noop }} />,
     );
     expect(container.innerHTML).not.toContain('data-grid-');
     expect(container).toMatchSnapshot();

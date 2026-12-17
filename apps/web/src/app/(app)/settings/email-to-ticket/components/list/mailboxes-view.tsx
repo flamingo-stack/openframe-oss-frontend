@@ -1,7 +1,7 @@
 'use client';
 
 import { PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { LoadingWhen, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { DataTable, LoadingWhen, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { CURSOR_PAGER_KEYS, useApiParams, useCursorPager } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMemo, useState } from 'react';
 import { SearchToolbar } from '@/app/components/shared/search-toolbar';
@@ -9,7 +9,6 @@ import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useSearchParam } from '@/app/hooks/use-search-param';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { MailboxReceivingState, SortDirection } from '@/generated/schema-enums';
 import { knownValues } from '@/lib/exhaustive-map';
 import { PAGED_LISTS } from '@/lib/paged-lists';
@@ -61,7 +60,6 @@ export function MailboxesView({ loading = false }: { loading?: boolean }) {
     300,
   );
   const [isEmpty, setIsEmpty] = useState(false);
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
 
   const ticketsSort = params.ticketsSort === 'asc' || params.ticketsSort === 'desc' ? params.ticketsSort : null;
   // Memoized for its identity, not for speed: `useDeferredQuery` tells a pending refetch by comparing references.
@@ -94,10 +92,9 @@ export function MailboxesView({ loading = false }: { loading?: boolean }) {
     >
       <HeldEmailsNotice className="pb-[var(--spacing-system-l)]" />
       <TableLayoutScope fill>
-        <div className="flex flex-col" style={containerStyle}>
+        <DataTable.Frame className="flex flex-col">
           {!isEmpty && (
             <SearchToolbar
-              toolbarRef={toolbarRef}
               placeholder="Search for Mailbox"
               value={searchInput}
               onChange={setSearchInput}
@@ -117,12 +114,11 @@ export function MailboxesView({ loading = false }: { loading?: boolean }) {
               onToggleTicketsSort={() => setParam('ticketsSort', ticketsSort === 'desc' ? 'asc' : 'desc')}
               isPending={isPending}
               onEmptyChange={setIsEmpty}
-              stickyHeaderOffset={stickyHeaderOffset}
               pager={pager}
               pageVariables={deferredPage}
             />
           </LoadingWhen>
-        </div>
+        </DataTable.Frame>
       </TableLayoutScope>
     </PageLayout>
   );

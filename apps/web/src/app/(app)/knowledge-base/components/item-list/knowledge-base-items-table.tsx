@@ -150,7 +150,6 @@ interface KnowledgeBaseItemsTableProps {
   isPending: boolean;
   /** Nothing on this level at all (not a search or tag miss) — the view drops its toolbar. */
   onEmptyChange: (isEmpty: boolean) => void;
-  stickyHeaderOffset: string;
   /** The list's position in the URL: footer props, the stale check, the cursor drop. */
   pager: UseCursorPagerReturn;
   /** Deferred — the page variables to spread into the query (lag the URL while the next page is read). */
@@ -254,7 +253,6 @@ function KnowledgeBaseItemsRows({
   listing,
   isPending,
   onEmptyChange,
-  stickyHeaderOffset,
 }: KnowledgeBaseItemsRowsProps) {
   const loading = useLoadingScope();
   // The new grid table, behind the app's one table flag; card rows while it is off. The list is the page's main
@@ -311,7 +309,6 @@ function KnowledgeBaseItemsRows({
           pager={pager}
           refresh={refresh}
           isPending={isPending}
-          stickyHeaderOffset={stickyHeaderOffset}
           layout={tableGrid.layout}
           maxHeight={tableGrid.maxHeight}
           settings={tableGrid.settings}

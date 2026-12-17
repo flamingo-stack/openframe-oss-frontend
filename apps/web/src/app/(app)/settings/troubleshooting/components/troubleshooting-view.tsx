@@ -5,12 +5,12 @@ import {
   MonitorOffIcon,
   Refresh01RightIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { type PageActionButton, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { DataTable, type PageActionButton, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { defineParamSchema } from '@flamingo-stack/openframe-frontend-core/utils';
 import { type ReactNode, useMemo, useState } from 'react';
 import { DeviceLogDrawer } from '@/app/(app)/devices/components/tabs/device-logs/device-log-drawer';
-import type { DeviceLogEntry } from '@/app/(app)/devices/components/tabs/device-logs/device-log-row';
+import type { DeviceLogEntry } from '@/app/(app)/devices/components/tabs/device-logs/device-log-entry';
 import { DeviceLogsList } from '@/app/(app)/devices/components/tabs/device-logs/device-logs-list';
 import { useDeferredLogList } from '@/app/(app)/devices/hooks/use-deferred-log-list';
 import {
@@ -20,6 +20,7 @@ import {
 } from '@/app/(app)/devices/hooks/use-device-log-filters';
 import type { DeviceLogPreset } from '@/app/(app)/devices/utils/device-log-time';
 import { ContentErrorBoundary, EmptyState } from '@/app/components/shared';
+import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
 import { useAutoRefresh } from '@/app/hooks/use-auto-refresh';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
@@ -161,24 +162,30 @@ export function TroubleshootingView() {
       backButton={{ label: 'Back', onClick: handleBack }}
       className="bg-ods-bg px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
     >
-      <TroubleshootingToolbar
-        customerFilter={customerFilter}
-        customers={pendingParams.customer}
-        onCustomersChange={customers => setParam('customer', customers)}
-        devices={pendingParams.device}
-        onDevicesChange={devices => setParam('device', devices)}
-        filters={filters}
-        refresh={refresh}
-      />
-      {/* The deferred key: the live one would remount a failed list and re-send it. */}
-      <ContentErrorBoundary
-        label="Troubleshooting"
-        message="Couldn't load device logs."
-        resetKey={deferredList.key}
-        fallback={unknownPickFallback}
-      >
-        {logsList}
-      </ContentErrorBoundary>
+      {/* The toolbar pins, and the table's column header pins flush under it (`DataTable.Frame`). */}
+      <DataTable.Frame className="flex flex-col gap-[var(--spacing-system-l)]">
+        <TroubleshootingToolbar
+          customerFilter={customerFilter}
+          customers={pendingParams.customer}
+          onCustomersChange={customers => setParam('customer', customers)}
+          devices={pendingParams.device}
+          onDevicesChange={devices => setParam('device', devices)}
+          filters={filters}
+          refresh={refresh}
+        />
+        {/* The list's layout follows the app's table flag. The page scrolls, not the table: the toolbar and the header
+          pin over the rows. The deferred key: the live one would remount a failed list and re-send it. */}
+        <TableLayoutScope>
+          <ContentErrorBoundary
+            label="Troubleshooting"
+            message="Couldn't load device logs."
+            resetKey={deferredList.key}
+            fallback={unknownPickFallback}
+          >
+            {logsList}
+          </ContentErrorBoundary>
+        </TableLayoutScope>
+      </DataTable.Frame>
       <DeviceLogDrawer entry={selected?.entry ?? null} onClose={() => setSelected(null)} />
     </PageLayout>
   );

@@ -6,6 +6,7 @@ import {
   SearchIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
+  DataTable,
   Button,
   FilterModal,
   Input,
@@ -17,7 +18,6 @@ import { CURSOR_PAGER_KEYS, useApiParams, useCursorPager } from '@flamingo-stack
 import { useMemo, useState } from 'react';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useSearchParam } from '@/app/hooks/use-search-param';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { routes } from '@/lib/routes';
 import { ConsentAnnouncementBanner } from './consent-announcement-banner';
@@ -104,7 +104,6 @@ export function TenantListView({ loading = false }: TenantListViewProps) {
   const { options, pending } = useTenantFilters(debouncedSearch, query.filter, selections, !loading);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [isEmpty, setIsEmpty] = useState(false);
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
 
   return (
     // No page padding here: it lives in `TenantPageShell`, around the error boundary.
@@ -114,14 +113,11 @@ export function TenantListView({ loading = false }: TenantListViewProps) {
       actionsVariant="icon-buttons"
       contentClassName="flex flex-col"
     >
-      <div className="flex flex-col" style={containerStyle}>
+      <DataTable.Frame className="flex flex-col">
         {/* Most workspaces have no notice; one that has it reads it before the list. */}
         {!loading && <ConsentAnnouncementBanner data-loading-optional />}
         {!isEmpty && (
-          <div
-            ref={toolbarRef}
-            className="sticky top-0 z-20 -mx-[var(--spacing-system-l)] -mt-[var(--spacing-system-l)] flex items-center gap-[var(--spacing-system-m)] bg-ods-bg p-[var(--spacing-system-l)]"
-          >
+          <DataTable.Frame.Toolbar className="-mx-[var(--spacing-system-l)] -mt-[var(--spacing-system-l)] flex items-center gap-[var(--spacing-system-m)] p-[var(--spacing-system-l)]">
             <Input
               userValue
               placeholder="Search for Tenant"
@@ -141,7 +137,7 @@ export function TenantListView({ loading = false }: TenantListViewProps) {
               aria-label="Sort and filter"
               leftIcon={<Filter02Icon className="text-ods-text-primary" />}
             />
-          </div>
+          </DataTable.Frame.Toolbar>
         )}
         {/* The rows before they answer, the same for a query in flight and for the flag's own window: the table
             itself, in a loading scope, where it draws its own loading state and does not fetch. */}
@@ -153,7 +149,6 @@ export function TenantListView({ loading = false }: TenantListViewProps) {
             filters={{ options, selections, onChange: setParams, pending }}
             isPending={isPending}
             onEmptyChange={setIsEmpty}
-            stickyHeaderOffset={stickyHeaderOffset}
             pager={pager}
             pageVariables={deferredPage}
           />
@@ -184,7 +179,7 @@ export function TenantListView({ loading = false }: TenantListViewProps) {
           onSort={(sortBy, sortDirection) => setParams({ sortBy, sortDirection })}
           onSortClear={() => setParams({ sortBy: '', sortDirection: '' })}
         />
-      </div>
+      </DataTable.Frame>
     </PageLayout>
   );
 }

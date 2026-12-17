@@ -149,7 +149,6 @@ function customersTable({
       customers={isLoading ? [] : CUSTOMERS}
       isLoading={isLoading}
       pageSize={20}
-      stickyHeaderOffset="top-[96px]"
       dateFilter={dateFilter}
       totalCount={isLoading ? undefined : CUSTOMERS.length}
       pager={isLoading ? null : FIRST_PAGE_FOOTER}

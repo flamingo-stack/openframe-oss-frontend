@@ -188,7 +188,6 @@ export interface SoftwareTableProps {
   emptyState: ReactNode;
   /** Nothing in the list at all — the caller drops its toolbar. */
   onEmptyChange: (isEmpty: boolean) => void;
-  stickyHeaderOffset: string;
   /** The First · Prev · Next footer (`usePagedTable`). */
   pager: CursorPagerFooterProps;
   /** The auto-refresh picker in the header (`usePagedTable`). */
@@ -214,7 +213,6 @@ function LoadedSoftwareTable({
   isPending,
   emptyState,
   onEmptyChange,
-  stickyHeaderOffset,
   pager,
   refresh,
   selections = NO_SELECTIONS,
@@ -261,7 +259,6 @@ function LoadedSoftwareTable({
         {...tableGrid}
         table={table}
         pageSize={SOFTWARE_LIST_PAGE_SIZE}
-        stickyHeaderOffset={stickyHeaderOffset}
         itemName="result"
         totalCount={totalCount}
         isPending={isPending}
@@ -297,12 +294,11 @@ function LoadedSoftwareTable({
 
 interface SoftwareTableLoadingProps {
   surface: SoftwareTableSurface;
-  stickyHeaderOffset: string;
   /** The list's URL prefix: its auto-refresh interval, drawn by the loading picker as the loaded one draws it. */
   paramPrefix?: string;
 }
 
-function SoftwareTableLoading({ surface, stickyHeaderOffset, paramPrefix }: SoftwareTableLoadingProps) {
+function SoftwareTableLoading({ surface, paramPrefix }: SoftwareTableLoadingProps) {
   // The loading table has the loaded one's columns: unanswered, the Adoption column waits with it.
   const adopt = useSoftwareAdoptGate() !== 'off';
   const tableGrid = useTableGrid(SETTINGS_KEY[surface]);
@@ -313,7 +309,6 @@ function SoftwareTableLoading({ surface, stickyHeaderOffset, paramPrefix }: Soft
       {...tableGrid}
       columns={columnsFor(surface, NO_SOFTWARE_LIST_FILTER_OPTIONS, adopt)}
       pageSize={SOFTWARE_LIST_PAGE_SIZE}
-      stickyHeaderOffset={stickyHeaderOffset}
       itemName="result"
       {...controls}
     />

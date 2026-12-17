@@ -53,8 +53,6 @@ interface QueriesTableBaseProps {
   emptyState?: NoDataProps;
   /** Make each row a link to its `href`. */
   rowAsLink?: boolean;
-  /** Pins the column header below the page's sticky toolbar. */
-  stickyHeaderOffset?: string;
   /** Show the row count at the header's right edge. Default `false`. */
   showRowCount?: boolean;
   /**
@@ -105,7 +103,6 @@ export function QueriesTable({
   isLoading: isLoadingProp = false,
   emptyState,
   rowAsLink = false,
-  stickyHeaderOffset,
   showRowCount = false,
   layout = 'cards',
   maxHeight,
@@ -215,7 +212,6 @@ export function QueriesTable({
       <LiveTable
         table={table}
         {...(pageSize === undefined ? { skeletonRows } : { pageSize })}
-        stickyHeaderOffset={stickyHeaderOffset}
         showHeader={showHeader}
         showRowCount={showRowCount}
         emptyState={emptyState}

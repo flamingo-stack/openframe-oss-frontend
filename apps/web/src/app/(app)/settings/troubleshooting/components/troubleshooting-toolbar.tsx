@@ -4,6 +4,7 @@ import { SearchIcon } from '@flamingo-stack/openframe-frontend-core/components/i
 import {
   AutoRefreshControl,
   type AutoRefreshControlProps,
+  DataTable,
   Input,
   LoadingWhen,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
@@ -36,7 +37,8 @@ interface TroubleshootingToolbarProps {
 /**
  * The pickers in one row (the range with the auto-refresh picker every table
  * has), the search box under them, the level chips last. Refresh is the page
- * header's. Outside the list's Suspense so the search box keeps focus.
+ * header's. Outside the list's Suspense so the search box keeps focus. The table frame's pinned toolbar: render it as
+ * a direct child of the `DataTable.Frame` around the list, and the list's column header pins flush under it.
  */
 export function TroubleshootingToolbar({
   customerFilter,
@@ -51,7 +53,8 @@ export function TroubleshootingToolbar({
   const organizationIds = customerFilter === 'on' && customers.length > 0 ? customers : undefined;
 
   return (
-    <div className="flex flex-col gap-[var(--spacing-system-m)]">
+    // The bottom padding is the frame's gap, taken back: pinned, the bar keeps that room above the column header.
+    <DataTable.Frame.Toolbar className="-mb-[var(--spacing-system-l)] flex flex-col gap-[var(--spacing-system-m)] pb-[var(--spacing-system-l)]">
       <div
         className={cn(
           'grid grid-cols-1 gap-[var(--spacing-system-mf)] content-md:grid-cols-2',
@@ -88,6 +91,6 @@ export function TroubleshootingToolbar({
         error={filters.searchError ?? undefined}
       />
       <DeviceLogLevelChips selectedLevels={filters.selectedLevels} onToggleLevel={filters.toggleLevel} />
-    </div>
+    </DataTable.Frame.Toolbar>
   );
 }

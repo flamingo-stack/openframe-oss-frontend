@@ -49,7 +49,6 @@ interface SectionTableViewProps {
   totalCount?: number;
   /** The rows are the previous page's while the next one is read: dimmed. */
   isPending?: boolean;
-  stickyHeaderOffset: string;
 }
 
 /**
@@ -65,7 +64,6 @@ export function SectionTableView({
   pager,
   totalCount,
   isPending = false,
-  stickyHeaderOffset,
 }: SectionTableViewProps) {
   const loading = useLoadingScope();
   // Card rows, or the grid table where the app's table flag is on. The list is one section of its page (the history
@@ -122,7 +120,6 @@ export function SectionTableView({
       <LiveTable
         table={table}
         pageSize={NOTIFICATIONS_SECTION_PAGE_SIZE}
-        stickyHeaderOffset={stickyHeaderOffset}
         layout={tableGrid.layout}
         settings={tableGrid.settings}
         itemName="result"

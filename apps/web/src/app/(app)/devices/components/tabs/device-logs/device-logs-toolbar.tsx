@@ -4,6 +4,7 @@ import { SearchIcon } from '@flamingo-stack/openframe-frontend-core/components/i
 import {
   AutoRefreshControl,
   type AutoRefreshControlProps,
+  DataTable,
   type DateRange,
   Input,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
@@ -33,7 +34,8 @@ interface DeviceLogsToolbarProps {
 
 /**
  * Search, then level chips, the range and the auto-refresh picker (the control every table has). Outside the list's
- * Suspense so the search box keeps focus.
+ * Suspense so the search box keeps focus. The table frame's pinned toolbar: render it as a direct child of the
+ * `DataTable.Frame` around the list, and the list's column header pins flush under it.
  */
 export function DeviceLogsToolbar({
   search,
@@ -50,7 +52,8 @@ export function DeviceLogsToolbar({
   disabled = false,
 }: DeviceLogsToolbarProps) {
   return (
-    <div className="flex flex-col gap-[var(--spacing-system-m)]">
+    // The bottom padding is the frame's gap, taken back: pinned, the bar keeps that room above the column header.
+    <DataTable.Frame.Toolbar className="-mb-[var(--spacing-system-l)] flex flex-col gap-[var(--spacing-system-m)] pb-[var(--spacing-system-l)]">
       <Input
         userValue
         placeholder="Search for Log"
@@ -79,6 +82,6 @@ export function DeviceLogsToolbar({
           <AutoRefreshControl {...refresh} disabled={disabled} className="shrink-0" />
         </div>
       </div>
-    </div>
+    </DataTable.Frame.Toolbar>
   );
 }

@@ -2,7 +2,7 @@
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { SearchIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { Input, PageLayout, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { DataTable, Input, PageLayout, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
@@ -36,20 +36,23 @@ export function ChecksList() {
   const [search, setSearch] = useState('');
   return (
     <PageLayout title="Checks" className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]">
-      <div className="flex flex-col gap-[var(--spacing-system-l)]">
-        <Input
-          userValue
-          placeholder="Search for Checks"
-          value={search}
-          onChange={event => setSearch(event.target.value)}
-          startAdornment={<SearchIcon />}
-        />
+      {/* The search pins with the column header under it (the card rows scroll with the page). */}
+      <DataTable.Frame className="flex flex-col gap-[var(--spacing-system-l)]">
+        <DataTable.Frame.Toolbar className="-my-[var(--spacing-system-l)] py-[var(--spacing-system-l)]">
+          <Input
+            userValue
+            placeholder="Search for Checks"
+            value={search}
+            onChange={event => setSearch(event.target.value)}
+            startAdornment={<SearchIcon />}
+          />
+        </DataTable.Frame.Toolbar>
         <ContentErrorBoundary message="Couldn't load the checks.">
           <TableLayoutScope fill>
             <ChecksListIsland search={search} />
           </TableLayoutScope>
         </ContentErrorBoundary>
-      </div>
+      </DataTable.Frame>
     </PageLayout>
   );
 }

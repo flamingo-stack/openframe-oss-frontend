@@ -7,6 +7,7 @@ import {
   SearchIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
+  DataTable,
   Button,
   type DateFilterResult,
   type DateRange,
@@ -39,7 +40,6 @@ import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table
 import { useQueuedParamsWrite } from '@/app/hooks/use-queued-params-write';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useSearchParam } from '@/app/hooks/use-search-param';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { type TableLayout, tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { ScriptExecutionStatus } from '@/generated/schema-enums';
 import { scheduleRunsRelayQuery } from '@/graphql/scripts/schedule-runs-relay';
@@ -97,7 +97,6 @@ interface ContentProps {
   onFilterChange: (filters: Record<string, string[]>) => void;
   mobileFilterOpen: boolean;
   onMobileFilterClose: () => void;
-  stickyHeaderOffset: string;
   /** Reports the "no runs yet" placeholder up, so the tab can drop the toolbar over it. */
   onEmptyChange: (empty: boolean) => void;
   /** The list's position in the URL: footer props, the stale check, the cursor drop. */
@@ -130,7 +129,6 @@ function ScheduleRunsContent({
   onFilterChange,
   mobileFilterOpen,
   onMobileFilterClose,
-  stickyHeaderOffset,
   onEmptyChange,
   pager,
   pageVariables,
@@ -274,7 +272,6 @@ function ScheduleRunsContent({
         table={table}
         pageSize={RUNS_PAGE_SIZE}
         totalCount={queryData.scheduleRuns?.filteredCount ?? undefined}
-        stickyHeaderOffset={stickyHeaderOffset}
         {...gridTableProps(tableLayout)}
         showHeader={showHeader}
         emptyState={emptyState}
@@ -333,7 +330,6 @@ function ScheduleRunsTableReader(props: ContentProps) {
       <LiveTable
         columns={SCHEDULE_RUN_LOADING_COLUMNS}
         pageSize={RUNS_PAGE_SIZE}
-        stickyHeaderOffset={props.stickyHeaderOffset}
         {...gridTableProps(props.tableLayout)}
         {...controls}
       />
@@ -352,7 +348,6 @@ function ScheduleRunsTableReader(props: ContentProps) {
  * `memo` for the reason given in `schedule-detail-tabs.ts`.
  */
 export const ScheduleRunsTab = memo(function ScheduleRunsTabImpl({ scheduleId }: { scheduleId: string }) {
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
   // The new grid table, behind the app's one table flag; card rows while it is off.
   const tableGate = useTableGridGate();
   // Under the `run` prefix (see `PARAM_PREFIX`). A change to the search, the funnel or the calendar drops the pager's
@@ -462,12 +457,9 @@ export const ScheduleRunsTab = memo(function ScheduleRunsTabImpl({ scheduleId }:
     // No top offset to cancel: the details view groups the tab bar and its body
     // into one flex item, so the toolbar's own `pt-l` below IS the gap under the
     // bar.
-    <div className="flex flex-col" style={containerStyle}>
+    <DataTable.Frame className="flex flex-col">
       {!isEmpty && (
-        <div
-          ref={toolbarRef}
-          className="sticky top-0 z-20 flex items-center gap-[var(--spacing-system-m)] bg-ods-bg pb-[var(--spacing-system-l)] pt-[var(--spacing-system-l)]"
-        >
+        <DataTable.Frame.Toolbar className="flex items-center gap-[var(--spacing-system-m)] pb-[var(--spacing-system-l)] pt-[var(--spacing-system-l)]">
           <div className="flex-1">
             <Input
               userValue
@@ -485,7 +477,7 @@ export const ScheduleRunsTab = memo(function ScheduleRunsTabImpl({ scheduleId }:
             aria-label="Open filters"
             leftIcon={<Filter02Icon className="text-ods-text-primary" />}
           />
-        </div>
+        </DataTable.Frame.Toolbar>
       )}
       {/* Until the flag answers the list is its loading form: a guess would draw one table and replace it. */}
       <LoadingWhen loading={tableGate === 'loading'}>
@@ -500,7 +492,6 @@ export const ScheduleRunsTab = memo(function ScheduleRunsTabImpl({ scheduleId }:
           onFilterChange={handleFilterChange}
           mobileFilterOpen={mobileFilterOpen}
           onMobileFilterClose={() => setMobileFilterOpen(false)}
-          stickyHeaderOffset={stickyHeaderOffset}
           onEmptyChange={setIsEmpty}
           pager={pager}
           pageVariables={deferredPage}
@@ -508,7 +499,7 @@ export const ScheduleRunsTab = memo(function ScheduleRunsTabImpl({ scheduleId }:
           tableLayout={tableLayoutFor(tableGate)}
         />
       </LoadingWhen>
-    </div>
+    </DataTable.Frame>
   );
 });
 ScheduleRunsTab.displayName = 'ScheduleRunsTab';

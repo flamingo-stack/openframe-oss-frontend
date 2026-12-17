@@ -160,7 +160,6 @@ interface AssignedArticlesTableProps {
   onChanged: () => void;
   /** Nothing assigned at all (not a search or tag miss) — the tab drops its toolbar. */
   onEmptyChange: (isEmpty: boolean) => void;
-  stickyHeaderOffset: string;
   /** The list's position in the URL: footer props, the stale check, the cursor drop. */
   pager: UseCursorPagerReturn;
   /** Deferred — the page variables to spread into the query (lag the URL while the next page is read). */
@@ -306,7 +305,6 @@ function AssignedArticlesRows({
   listing,
   isPending,
   onEmptyChange,
-  stickyHeaderOffset,
 }: AssignedArticlesRowsProps) {
   const loading = useLoadingScope();
   // The new grid table, behind the app's one table flag; card rows while it is off. The tab is a section of a
@@ -363,7 +361,6 @@ function AssignedArticlesRows({
       pager={pager}
       refresh={refresh}
       isPending={isPending}
-      stickyHeaderOffset={stickyHeaderOffset}
       layout={tableGrid.layout}
       settings={tableGrid.settings}
     />

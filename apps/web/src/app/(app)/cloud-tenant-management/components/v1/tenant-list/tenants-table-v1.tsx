@@ -90,7 +90,6 @@ interface TenantsTableProps {
   /** A deferred value lags the URL: the rows on screen are the previous result (dimmed, the pager waiting). */
   isPending: boolean;
   onEmptyChange: (isEmpty: boolean) => void;
-  stickyHeaderOffset: string;
   /** The list's position in the URL: footer props, the stale check, the cursor drop. */
   pager: UseCursorPagerReturn;
   /** Deferred — the page variables to spread into the query (lag the URL while the next page is read). */
@@ -154,7 +153,6 @@ function TenantsTableReader(props: TenantsTableReaderProps) {
         search={props.search}
         isPending={props.isPending}
         totalCount={0}
-        stickyHeaderOffset={props.stickyHeaderOffset}
         skeletonRows={TENANTS_V1_PAGE_SIZE}
         metaRow={{ pager: null, actions: <AutoRefreshControl {...refresh} /> }}
         {...tenantsTableLayoutProps(props.layout)}
@@ -169,7 +167,6 @@ function TenantsTableQuery({
   search,
   isPending,
   onEmptyChange,
-  stickyHeaderOffset,
   layout,
   pager,
   pageVariables,
@@ -235,7 +232,6 @@ function TenantsTableQuery({
       search={search}
       isPending={isPending}
       totalCount={totalCount}
-      stickyHeaderOffset={stickyHeaderOffset}
       skeletonRows={TENANTS_V1_PAGE_SIZE}
       // The pager and the auto-refresh picker in the row above the table, the range over the server's total in place
       // of the count. The view holds the pager's buttons while `isPending` itself.

@@ -3,6 +3,7 @@
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { SearchIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
+  DataTable,
   Input,
   LoadingWhen,
   type PageActionButton,
@@ -21,7 +22,6 @@ import type {
 import { NO_ITEMS, useRetryKey } from '@/app/components/shared';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { usePagedTable } from '@/app/hooks/use-paged-table';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { useGridTableProps } from '@/app/hooks/use-table-layout';
 import { NotificationReadStatus } from '@/generated/schema-enums';
 import { notificationFieldsFragment } from '@/graphql/notifications/notification-fields';
@@ -114,7 +114,6 @@ export function NotificationsSection({
 }: NotificationsSectionProps) {
   // `null` until the list answers: the search stays drawn while it loads, the header actions wait for rows.
   const [isEmpty, setIsEmpty] = useState<boolean | null>(null);
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
 
   return (
     <PageLayout
@@ -124,16 +123,13 @@ export function NotificationsSection({
       loadingActions={isEmpty === null}
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
     >
-      <div className="flex flex-col" style={containerStyle}>
+      <DataTable.Frame className="flex flex-col">
         {/* Genuinely no notifications (no active search) → the rich empty state stands alone;
             the search input is hidden per the empty-state convention. A search that matched
             nothing keeps the input so the query can be adjusted, and so does a scope: its chip
             is the way back to every notification. */}
         {!(isEmpty === true && !searchValue.trim() && !scope) && (
-          <div
-            ref={toolbarRef}
-            className="sticky top-0 z-20 -mx-[var(--spacing-system-l)] -mt-[var(--spacing-system-l)] flex items-center bg-ods-bg p-[var(--spacing-system-l)]"
-          >
+          <DataTable.Frame.Toolbar className="-mx-[var(--spacing-system-l)] -mt-[var(--spacing-system-l)] flex items-center p-[var(--spacing-system-l)]">
             {scope ? (
               // The box takes `className`, its wrapper does not: the wrapper is what has to fill the row.
               <div className="min-w-0 flex-1">
@@ -160,7 +156,7 @@ export function NotificationsSection({
                 startAdornment={<SearchIcon />}
               />
             )}
-          </div>
+          </DataTable.Frame.Toolbar>
         )}
 
         <SectionTable
@@ -170,9 +166,8 @@ export function NotificationsSection({
           onMarkRead={onMarkRead}
           onDelete={onDelete}
           onEmptyChange={setIsEmpty}
-          stickyHeaderOffset={stickyHeaderOffset}
         />
-      </div>
+      </DataTable.Frame>
     </PageLayout>
   );
 }
@@ -184,7 +179,6 @@ interface SectionTableProps {
   onMarkRead?: (id: string) => void;
   onDelete?: (id: string) => void;
   onEmptyChange: (isEmpty: boolean) => void;
-  stickyHeaderOffset: string;
 }
 
 /**
@@ -211,9 +205,7 @@ function SectionTableLoadingBoundary(props: SectionTableProps) {
 function SectionTableReader(props: SectionTableProps) {
   // The table before its query answers: in a loading scope (its boundary's fallback, or an outer loading state) the
   // same table with placeholder rows and the pager drawn waiting, reading nothing.
-  const loadingTable = (
-    <SectionTableLoading rowVariant={props.rowVariant} stickyHeaderOffset={props.stickyHeaderOffset} />
-  );
+  const loadingTable = <SectionTableLoading rowVariant={props.rowVariant} />;
   const scoped = useLoadingScope();
   // While the table flag is read the table draws its loading state too (and reads nothing): it never draws one layout
   // and swaps to the other.
@@ -224,15 +216,7 @@ function SectionTableReader(props: SectionTableProps) {
 }
 
 /** The section's query: reads one page of notifications and hands the rows and the pager to `SectionTableView`. */
-function SectionTableLive({
-  list,
-  rowVariant,
-  searchValue,
-  onMarkRead,
-  onDelete,
-  onEmptyChange,
-  stickyHeaderOffset,
-}: SectionTableProps) {
+function SectionTableLive({ list, rowVariant, searchValue, onMarkRead, onDelete, onEmptyChange }: SectionTableProps) {
   const retryKey = useRetryKey();
   const queryData = useLazyLoadQuery<NotificationsSectionQueryType>(notificationsSectionQuery, list.variables, {
     fetchPolicy: 'store-and-network',
@@ -284,26 +268,11 @@ function SectionTableLive({
       pager={paged.pager}
       totalCount={filteredCount}
       isPending={list.isPending}
-      stickyHeaderOffset={stickyHeaderOffset}
     />
   );
 }
 
 /** The section's query not answered yet: the same table with no rows, drawn in the caller's loading scope. */
-function SectionTableLoading({
-  rowVariant,
-  stickyHeaderOffset,
-}: {
-  rowVariant: 'unread' | 'read';
-  stickyHeaderOffset: string;
-}) {
-  return (
-    <SectionTableView
-      rows={NO_ITEMS}
-      rowVariant={rowVariant}
-      searchValue=""
-      pager={null}
-      stickyHeaderOffset={stickyHeaderOffset}
-    />
-  );
+function SectionTableLoading({ rowVariant }: { rowVariant: 'unread' | 'read' }) {
+  return <SectionTableView rows={NO_ITEMS} rowVariant={rowVariant} searchValue="" pager={null} />;
 }

@@ -28,9 +28,6 @@ vi.mock('@/app/components/shared', async () => {
     useRetryKey: () => 0,
   };
 });
-vi.mock('@/app/hooks/use-sticky-toolbar', () => ({
-  useStickyToolbar: () => ({ toolbarRef: { current: null }, containerStyle: {}, stickyHeaderOffset: 'top-[56px]' }),
-}));
 vi.mock('@/lib/open-in-new-tab', () => ({ openInNewTab: () => () => {} }));
 
 // The lib measures text for truncation tooltips and reads viewport queries; jsdom has neither.

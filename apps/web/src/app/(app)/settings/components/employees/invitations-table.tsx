@@ -134,7 +134,6 @@ interface InvitationsTableProps {
   onSelectionsChange: (next: EmployeeSelections) => void;
   /** A refetch is in flight: dims the stale rows. */
   isPending: boolean;
-  stickyHeaderOffset: string;
   /** Card rows, or the grid table where the app's table flag is on. */
   layout: TableLayout;
   /** The First · Prev · Next pager (`usePagedTable`); `null` while the page is read. */
@@ -153,7 +152,6 @@ export function InvitationsTable({
   selections,
   onSelectionsChange,
   isPending,
-  stickyHeaderOffset,
   layout,
   pager,
   refresh,
@@ -185,7 +183,6 @@ export function InvitationsTable({
         table={table}
         pageSize={INVITATIONS_PAGE_SIZE}
         loadingCells={loading}
-        stickyHeaderOffset={stickyHeaderOffset}
         // The grid table is the page's scroll area, as the users table beside it. Card rows read neither the height
         // nor the settings.
         layout={layout}

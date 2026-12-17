@@ -121,14 +121,17 @@ export function KnowledgeBaseAssignedTable({ articles, isLoading }: KnowledgeBas
   });
 
   return (
-    <div className="flex flex-col gap-[var(--spacing-system-mf)]">
-      <Input
-        userValue
-        placeholder="Search for Knowledge Article"
-        value={search}
-        onChange={event => setSearch(event.target.value)}
-        startAdornment={<SearchIcon className="h-4 w-4 content-md:h-6 content-md:w-6" />}
-      />
+    // The search pins with the column header under it while the page scrolls.
+    <DataTable.Frame className="flex flex-col gap-[var(--spacing-system-mf)]">
+      <DataTable.Frame.Toolbar className="-my-[var(--spacing-system-mf)] py-[var(--spacing-system-mf)]">
+        <Input
+          userValue
+          placeholder="Search for Knowledge Article"
+          value={search}
+          onChange={event => setSearch(event.target.value)}
+          startAdornment={<SearchIcon className="h-4 w-4 content-md:h-6 content-md:w-6" />}
+        />
+      </DataTable.Frame.Toolbar>
       <DataTable table={table} layout={tableGrid.layout} settings={tableGrid.settings}>
         {/* The grid's results count sits above the table; the card header carries its own in `rightSlot`, which the
             grid header does not draw. */}
@@ -146,6 +149,6 @@ export function KnowledgeBaseAssignedTable({ articles, isLoading }: KnowledgeBas
           rowHref={rowHref}
         />
       </DataTable>
-    </div>
+    </DataTable.Frame>
   );
 }

@@ -31,6 +31,7 @@ import {
   TimerIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
+  DataTable,
   ActionsMenuDropdown,
   type ActionsMenuGroup,
   Button,
@@ -85,7 +86,6 @@ import { useQueuedParamsWrite } from '@/app/hooks/use-queued-params-write';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useSearchParam } from '@/app/hooks/use-search-param';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { type TableLayout, tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { ScriptStatus } from '@/generated/schema-enums';
 import { scriptScheduleFiltersRefreshRelayQuery } from '@/graphql/scripts/script-schedule-filters-refresh-relay';
@@ -379,7 +379,6 @@ interface SchedulesTableContentProps {
   onEmptyChange: (isEmpty: boolean) => void;
   mobileFilterOpen: boolean;
   onMobileFilterClose: () => void;
-  stickyHeaderOffset: string;
   archived: boolean;
   /** The table's layout, from the app's one table flag: read once by the page and handed to every form of the list. */
   tableLayout: TableLayout;
@@ -402,7 +401,6 @@ function SchedulesTableContent({
   onEmptyChange,
   mobileFilterOpen,
   onMobileFilterClose,
-  stickyHeaderOffset,
   archived,
   tableLayout,
   pager,
@@ -667,7 +665,6 @@ function SchedulesTableContent({
         table={table}
         pageSize={PAGE_SIZE}
         totalCount={filteredCount}
-        stickyHeaderOffset={stickyHeaderOffset}
         {...gridTableProps(tableLayout)}
         sort={sortState}
         onSortChange={onSortChange}
@@ -762,13 +759,7 @@ function SchedulesTableReader(props: SchedulesTableContentProps) {
   // read; the pager is drawn, waiting.
   if (useLoadingScope())
     return (
-      <LiveTable
-        columns={LOADING_COLUMNS}
-        pageSize={PAGE_SIZE}
-        stickyHeaderOffset={props.stickyHeaderOffset}
-        {...gridTableProps(props.tableLayout)}
-        {...controls}
-      />
+      <LiveTable columns={LOADING_COLUMNS} pageSize={PAGE_SIZE} {...gridTableProps(props.tableLayout)} {...controls} />
     );
   return <SchedulesTableContent {...props} />;
 }
@@ -820,7 +811,6 @@ export function ScriptSchedulesTable({ archived = false }: ScriptSchedulesTableP
 
   const [isEmpty, setIsEmpty] = useState(false);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
   // The new grid table, behind the app's one table flag; card rows while it is off.
   const tableGate = useTableGridGate();
 
@@ -1009,12 +999,9 @@ export function ScriptSchedulesTable({ archived = false }: ScriptSchedulesTableP
       actions={actions.length > 0 ? actions : undefined}
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
     >
-      <div className="flex flex-col" style={containerStyle}>
+      <DataTable.Frame className="flex flex-col">
         {!isEmpty && (
-          <div
-            ref={toolbarRef}
-            className="sticky top-0 z-20 -mx-[var(--spacing-system-l)] -mt-[var(--spacing-system-l)] flex items-center gap-[var(--spacing-system-m)] bg-ods-bg p-[var(--spacing-system-l)]"
-          >
+          <DataTable.Frame.Toolbar className="-mx-[var(--spacing-system-l)] -mt-[var(--spacing-system-l)] flex items-center gap-[var(--spacing-system-m)] p-[var(--spacing-system-l)]">
             <Input
               userValue
               placeholder="Search for Schedule"
@@ -1024,7 +1011,7 @@ export function ScriptSchedulesTable({ archived = false }: ScriptSchedulesTableP
               startAdornment={<SearchIcon className="h-4 w-4 content-md:h-6 content-md:w-6" />}
             />
             {mobileFilterButton}
-          </div>
+          </DataTable.Frame.Toolbar>
         )}
 
         {/* Until the flag answers the list is its loading form: a guess would draw one table and replace it. */}
@@ -1042,14 +1029,13 @@ export function ScriptSchedulesTable({ archived = false }: ScriptSchedulesTableP
             onEmptyChange={setIsEmpty}
             mobileFilterOpen={mobileFilterOpen}
             onMobileFilterClose={() => setMobileFilterOpen(false)}
-            stickyHeaderOffset={stickyHeaderOffset}
             archived={archived}
             tableLayout={tableLayoutFor(tableGate)}
             pager={pager}
             pageVariables={deferredPage}
           />
         </LoadingWhen>
-      </div>
+      </DataTable.Frame>
     </PageLayout>
   );
 }

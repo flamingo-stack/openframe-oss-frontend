@@ -430,8 +430,6 @@ interface TicketTableBodyOptions {
   isPending?: boolean;
   /** The empty state's copy (`NoData`): a title, and a description when the table has one. */
   emptyState?: NoDataProps;
-  /** Pins the column header below the page's sticky toolbar; without it the header scrolls with the rows. */
-  stickyHeaderOffset?: string;
   /**
    * A paged list's pager (`useTicketsQuery`'s `pager`): First · Previous · Next above the table, with the page's range
    * over `totalCount`. `null` while the first page is read. Omitted: a list read whole (no footer).
@@ -474,7 +472,6 @@ export function TicketTableBody(props: TicketTableBodyProps) {
     isLoading,
     isPending,
     emptyState = DEFAULT_EMPTY_STATE,
-    stickyHeaderOffset,
     pager,
     refresh,
     totalCount,
@@ -532,8 +529,6 @@ export function TicketTableBody(props: TicketTableBodyProps) {
         table={table}
         {...rows}
         isPending={isPending}
-        stickyHeader={!!stickyHeaderOffset}
-        stickyHeaderOffset={stickyHeaderOffset}
         sort={sort}
         onSortChange={onSortChange}
         emptyState={emptyState}

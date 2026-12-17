@@ -168,7 +168,6 @@ function AffectedTableReader(props: AffectedTableProps) {
         {...tableGrid}
         columns={affectedColumns({ statusOptions: null, renderActions: () => null })}
         pageSize={PAGE_SIZE}
-        stickyHeader={false}
         itemName="device"
         {...controls}
       />
@@ -254,7 +253,6 @@ function AffectedTableLive({
       {...tableGrid}
       table={table}
       pageSize={PAGE_SIZE}
-      stickyHeader={false}
       itemName="device"
       totalCount={data.insightFilters.filteredCount ?? undefined}
       isPending={isPending}

@@ -61,7 +61,6 @@ interface UsersListTableProps {
   onSelectionsChange: (next: EmployeeSelections) => void;
   /** A deferred search or funnel lags its control: the rows on screen are the previous result. */
   isPending: boolean;
-  stickyHeaderOffset: string;
   /** The list's position in the URL: footer props, the stale check, the cursor drop. */
   pager: UseCursorPagerReturn;
   /** Deferred — the page variables to spread into the query (lag the URL while the next page is read). */
@@ -125,7 +124,6 @@ function UsersListReader(props: UsersListReaderProps) {
         selections={props.selections}
         onSelectionsChange={props.onSelectionsChange}
         isPending={false}
-        stickyHeaderOffset={props.stickyHeaderOffset}
         {...controls}
         layout={props.layout}
       />
@@ -141,7 +139,6 @@ function UsersListQuery({
   selections,
   onSelectionsChange,
   isPending,
-  stickyHeaderOffset,
   layout,
   pager,
   pageVariables,
@@ -168,7 +165,6 @@ function UsersListQuery({
       selections={selections}
       onSelectionsChange={onSelectionsChange}
       isPending={isPending}
-      stickyHeaderOffset={stickyHeaderOffset}
       layout={layout}
       pager={paged.pager}
       refresh={paged.refresh}

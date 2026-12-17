@@ -75,7 +75,6 @@ interface HeldEmailsTableProps extends HeldEmailsQuery {
   prefix?: string;
   /** The workspace's list: the MAILBOX column, and a no-match line that names the search. */
   withMailbox?: boolean;
-  stickyHeaderOffset?: string;
 }
 
 interface HeldEmailsPageProps extends HeldEmailsTableProps {
@@ -191,7 +190,6 @@ function HeldEmailsRows({
   reasons,
   onReasonsChange,
   withMailbox = false,
-  stickyHeaderOffset,
   isPending,
 }: HeldEmailsRowsProps) {
   const loading = useLoadingScope();
@@ -224,8 +222,6 @@ function HeldEmailsRows({
         table={table}
         pageSize={HELD_EMAILS_PAGE_SIZE}
         loadingCells={loading}
-        stickyHeader={stickyHeaderOffset !== undefined}
-        stickyHeaderOffset={stickyHeaderOffset}
         itemName="result"
         totalCount={totalCount}
         isPending={isPending}

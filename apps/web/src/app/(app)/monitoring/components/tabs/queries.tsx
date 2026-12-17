@@ -7,7 +7,7 @@ import {
   PlusCircleIcon,
   SearchIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { Input, LoadingWhen, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { DataTable, Input, LoadingWhen, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { CURSOR_PAGER_KEYS, prefixedParamName, useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
@@ -23,7 +23,6 @@ import {
 import { useAutoRefresh } from '@/app/hooks/use-auto-refresh';
 import { useClientPager } from '@/app/hooks/use-client-pager';
 import { useSearchParam } from '@/app/hooks/use-search-param';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { loadErrorProps } from '@/lib/query-state';
 import { routes } from '@/lib/routes';
@@ -53,8 +52,6 @@ export function Queries() {
     { search: { type: 'string', default: '' } },
     { resetKeys: QUERIES_PAGER_PARAMS, resetHistory: 'push' },
   );
-
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
   // The table the `data-table-grid` flag picks. Until the flag answers the table is in a loading scope.
   const tableGate = useTableGridGate();
 
@@ -161,11 +158,8 @@ export function Queries() {
           {...guideButton}
         />
       ) : (
-        <div className="flex flex-col gap-[var(--spacing-system-l)]" style={containerStyle}>
-          <div
-            ref={toolbarRef}
-            className="sticky top-0 z-20 -my-[var(--spacing-system-l)] bg-ods-bg py-[var(--spacing-system-l)]"
-          >
+        <DataTable.Frame className="flex flex-col gap-[var(--spacing-system-l)]">
+          <DataTable.Frame.Toolbar className="-my-[var(--spacing-system-l)] py-[var(--spacing-system-l)]">
             <Input
               userValue
               placeholder="Search for Queries"
@@ -173,14 +167,13 @@ export function Queries() {
               onChange={e => setSearch(e.target.value)}
               startAdornment={<SearchIcon />}
             />
-          </div>
+          </DataTable.Frame.Toolbar>
 
           <LoadingWhen loading={tableGate === 'loading'}>
             <QueriesTable
               rows={rows}
               isLoading={isLoading}
               rowAsLink
-              stickyHeaderOffset={stickyHeaderOffset}
               showRowCount
               pageSize={PAGE_SIZE}
               // The table has its own emptiness claim, and zero rows after a failed
@@ -204,7 +197,7 @@ export function Queries() {
               totalCount={filteredQueries.length}
             />
           </LoadingWhen>
-        </div>
+        </DataTable.Frame>
       )}
       <ConfirmDeleteMonitoringModal
         open={!!queryToDelete}
