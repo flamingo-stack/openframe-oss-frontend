@@ -12,7 +12,9 @@ import { RevealTogether } from '@/app/components/shared/reveal-together';
 import { routes } from '@/lib/routes';
 import { SoftwareListFrame } from '../../shared/software-list-frame';
 import { SOFTWARE_SECTIONS } from '../../shared/software-sections';
-import { AutoUpdateBanner } from '../shared/auto-update-banner';
+import { AutoUpdateCoverage } from '../shared/auto-update-coverage';
+import { AutoUpdateModals } from '../shared/auto-update-coverage/auto-update-modals';
+import { useAutoUpdateModals } from '../shared/auto-update-coverage/use-auto-update-modals';
 import { type InstallMode, InstallUpdatesModal } from '../shared/install-updates-modal';
 import { customersLabel, useOsCustomers } from '../shared/use-os-customers';
 import { OS_UPDATES_FILTER_KEYS, OS_UPDATES_PAGE_SIZE, OS_UPDATES_SORTABLE_IDS } from './os-updates-columns';
@@ -29,6 +31,7 @@ export function OsUpdatesView({ loading = false }: { loading?: boolean }) {
   // Bumped after Turn On for All or a send, so the counts and versions are read again.
   const [revision, bump] = useReducer((value: number) => value + 1, 0);
   const [installMode, setInstallMode] = useState<InstallMode | null>(null);
+  const modals = useAutoUpdateModals(bump);
 
   return (
     <PageLayout
@@ -47,11 +50,11 @@ export function OsUpdatesView({ loading = false }: { loading?: boolean }) {
       contentClassName="flex flex-col gap-[var(--spacing-system-l)]"
     >
       <RevealTogether>
-        <AutoUpdateBanner
+        <AutoUpdateCoverage
           surface="updates"
           organizationIds={customers}
           revision={revision}
-          onChanged={bump}
+          onOpenDevices={modals.openDevices}
           loading={loading}
         />
         <SoftwareListFrame
@@ -94,6 +97,7 @@ export function OsUpdatesView({ loading = false }: { loading?: boolean }) {
           customersLabel={customersLabel(customers)}
           onSent={bump}
         />
+        <AutoUpdateModals state={modals} organizationIds={customers} />
       </RevealTogether>
     </PageLayout>
   );

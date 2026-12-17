@@ -26,7 +26,7 @@ const unskipMutation = graphql`
 
 /**
  * Skip This Update / Allow This Update. The answer carries `skippedAt`, which Relay writes into the update's record, so
- * the page's banner, menu and Update All follow without a refetch.
+ * the page's notice, menu and Update All follow without a refetch.
  */
 export function useSkipOsUpdate(id: string, name: string) {
   const { toast } = useToast();

@@ -164,7 +164,7 @@ function OsPoliciesList({ revision }: { revision: number }) {
       <EmptyState
         icon={<ShieldCheckIcon />}
         title="No policies yet"
-        description={`"Turn On for All" creates two policies: Workstations and Servers. Every device goes into one of them. Or add your own policy.`}
+        description="Turning on “Auto-update all devices” creates two policies: Workstations and Servers. Every device goes into one of them. Or add your own policy."
       />
     );
   }

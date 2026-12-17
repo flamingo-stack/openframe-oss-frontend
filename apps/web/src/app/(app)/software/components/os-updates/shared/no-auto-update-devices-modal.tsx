@@ -13,6 +13,7 @@ import {
   type Row,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import type { ReactNode } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type {
   noAutoUpdateDevicesModalQuery as NoAutoUpdateDevicesModalQueryType,
@@ -28,7 +29,8 @@ const DEVICES_LIMIT = 100;
 
 /**
  * The devices no policy names that a policy can take (`osUpdatePolicyAssignableDevices`), and how many more OpenFrame
- * cannot manage. The backend does not list those yet (oss-lib #3583), so the second table of design U1v is a count.
+ * cannot manage (design P1d). The second part is a count: the backend lists those devices only in the Turn On for All
+ * preview (oss-lib #3583).
  */
 const noAutoUpdateDevicesModalQuery = graphql`
   query noAutoUpdateDevicesModalQuery($filter: DeviceFilterInput, $organizationIds: [String!], $first: Int) {
@@ -128,9 +130,12 @@ function NoAutoUpdateDevicesContent({ organizationIds }: { organizationIds: read
 function NoAutoUpdateDevicesBody({ organizationIds }: { organizationIds: readonly string[] }) {
   if (useLoadingScope()) {
     return (
-      <ModalV2Content className="flex flex-col gap-[var(--spacing-system-m)]">
-        <TextLineSkeleton type="h4" className="w-96 max-w-full" />
-        <ModalTable rows={null} columns={COLUMNS} getRowId={getRowId} />
+      <ModalV2Content className="flex flex-col gap-[var(--spacing-system-l)]">
+        <section className="flex flex-col gap-[var(--spacing-system-xs)]">
+          <h3 className="text-ods-text-primary text-h3">Without a policy</h3>
+          <TextLineSkeleton type="h6" className="w-24" />
+          <ModalTable rows={null} columns={COLUMNS} getRowId={getRowId} />
+        </section>
       </ModalV2Content>
     );
   }
@@ -149,31 +154,42 @@ function NoAutoUpdateDevicesList({ organizationIds }: { organizationIds: readonl
   const notManageable = data.osUpdatePolicyDeviceCounts.notManageableDeviceCount;
 
   return (
-    <ModalV2Content className="flex flex-col gap-[var(--spacing-system-m)]">
-      {total > 0 ? (
-        <>
-          <h3 className="text-ods-text-primary text-h4">
-            {pluralize(total, 'device')} without a policy: {total === 1 ? 'it updates' : 'they update'} only when you
-            run &quot;Update All&quot;
-          </h3>
-          <ModalTable rows={rows} columns={COLUMNS} getRowId={getRowId} rowHref={rowHref} />
-          {total > rows.length && (
-            <p className="text-ods-text-secondary text-h6">
-              {`Showing the first ${pluralize(rows.length, 'device')} of ${total}.`}
-            </p>
-          )}
-        </>
-      ) : (
-        <p className="text-ods-text-secondary text-h6">
-          Every device OpenFrame can manage is in an auto-update policy.
-        </p>
-      )}
+    <ModalV2Content className="flex flex-col gap-[var(--spacing-system-l)]">
+      <ModalSection title="Without a policy" count={total}>
+        {total > 0 ? (
+          <>
+            <ModalTable rows={rows} columns={COLUMNS} getRowId={getRowId} rowHref={rowHref} />
+            {total > rows.length && (
+              <p className="text-ods-text-secondary text-h6">
+                {`Showing the first ${pluralize(rows.length, 'device')} of ${total}.`}
+              </p>
+            )}
+          </>
+        ) : (
+          <p className="text-ods-text-secondary text-h6">
+            Every device OpenFrame can manage is in an auto-update policy.
+          </p>
+        )}
+      </ModalSection>
       {notManageable > 0 && (
-        <p className="text-ods-text-secondary text-h6">
-          {pluralize(notManageable, 'device')} OpenFrame can&apos;t manage: a Group Policy, WSUS or an MDM manages
-          {notManageable === 1 ? ' its' : ' their'} Windows updates. Open a device&apos;s OS tab to see why.
-        </p>
+        <ModalSection title="OpenFrame can't manage" count={notManageable}>
+          <p className="text-ods-text-secondary text-h6">
+            A Group Policy, WSUS or an MDM manages {notManageable === 1 ? 'its' : 'their'} Windows updates. Open a
+            device&apos;s OS tab to see why.
+          </p>
+        </ModalSection>
       )}
     </ModalV2Content>
+  );
+}
+
+/** A titled part of the modal (design P1d): its name, how many devices, then their table. */
+function ModalSection({ title, count, children }: { title: string; count: number; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-[var(--spacing-system-xs)]">
+      <h3 className="text-ods-text-primary text-h3">{title}</h3>
+      <p className="text-ods-text-secondary text-h6">{pluralize(count, 'device')}</p>
+      {children}
+    </section>
   );
 }

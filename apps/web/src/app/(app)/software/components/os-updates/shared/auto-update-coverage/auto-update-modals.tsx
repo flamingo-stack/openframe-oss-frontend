@@ -2,15 +2,15 @@
 
 import { NoAutoUpdateDevicesModal } from '../no-auto-update-devices-modal';
 import { TurnOnForAllModal } from '../turn-on-for-all-modal';
-import type { AutoUpdateBannerModals as ModalsState } from './use-auto-update-banner-modals';
+import type { AutoUpdateModalsState } from './use-auto-update-modals';
 
-interface AutoUpdateBannerModalsProps {
-  state: ModalsState;
+interface AutoUpdateModalsProps {
+  state: AutoUpdateModalsState;
   organizationIds: readonly string[];
 }
 
-/** View Devices and Turn On for All, opened from the banner's buttons. */
-export function AutoUpdateBannerModals({ state, organizationIds }: AutoUpdateBannerModalsProps) {
+/** The devices with no auto-update and Turn On for All, one pair per page. */
+export function AutoUpdateModals({ state, organizationIds }: AutoUpdateModalsProps) {
   return (
     <>
       <NoAutoUpdateDevicesModal

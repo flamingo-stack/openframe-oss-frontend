@@ -26,7 +26,7 @@ export function DeleteOsPolicyModal({ isOpen, onClose, policyName, onConfirm, de
       </ModalV2Header>
       <ModalV2Content>
         <p className="text-ods-text-secondary text-h6">
-          {`Delete ${policyName}? Its devices stop getting updates on their own and wait in the "no auto-update" banner.`}
+          {`Delete ${policyName}? Its devices stop getting updates on their own until another policy takes them.`}
         </p>
       </ModalV2Content>
       <ModalV2Footer>

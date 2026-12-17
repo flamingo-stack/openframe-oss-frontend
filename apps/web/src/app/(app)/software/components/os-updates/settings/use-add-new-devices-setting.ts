@@ -12,14 +12,18 @@ const useAddNewDevicesSettingMutation = graphql`
 `;
 
 /**
- * Saves "Add new devices automatically" as it is switched: the switch flips at once (optimistic), the answer lands on
- * the root `osUpdateSettings` record the setting's query reads, and a failure rolls the switch back with a toast.
+ * Saves `addNewDevicesAutomatically`, the "Auto-update all devices" switch: it flips at once (optimistic), the answer
+ * lands on the root `osUpdateSettings` record the switch's query reads, and a failure rolls it back with a toast.
+ * `quiet` = no success toast: Turn On for All saves it after its own and says what happened itself.
  */
-export function useAddNewDevicesSetting(): { save: (next: boolean) => void; saving: boolean } {
+export function useAddNewDevicesSetting(): {
+  save: (next: boolean, options?: { quiet?: boolean }) => void;
+  saving: boolean;
+} {
   const { toast } = useToast();
   const [commit, saving] = useMutation<SettingMutationType>(useAddNewDevicesSettingMutation);
 
-  const save = (next: boolean) => {
+  const save = (next: boolean, { quiet = false }: { quiet?: boolean } = {}) => {
     commit({
       variables: { input: { addNewDevicesAutomatically: next } },
       optimisticResponse: { updateOsUpdateSettings: { addNewDevicesAutomatically: next } },
@@ -33,9 +37,12 @@ export function useAddNewDevicesSetting(): { save: (next: boolean) => void; savi
         }
       },
       onCompleted: () => {
+        if (quiet) return;
         toast({
-          title: 'Settings saved',
-          description: next ? 'New devices join a policy by themselves.' : 'New devices wait for you to add them.',
+          title: next ? 'Auto-update turned on' : 'Auto-update all devices is off',
+          description: next
+            ? 'New devices join a policy by themselves.'
+            : 'Devices keep their policies. New devices wait for you to add them.',
           variant: 'success',
         });
       },

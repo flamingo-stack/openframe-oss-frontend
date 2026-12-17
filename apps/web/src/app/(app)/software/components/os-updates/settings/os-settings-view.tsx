@@ -6,18 +6,22 @@ import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useReducer } from 'react';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
-import { AutoUpdateBanner } from '../shared/auto-update-banner';
-import { AddNewDevicesSetting } from './add-new-devices-setting';
+import { AutoUpdateCoverage } from '../shared/auto-update-coverage';
+import { AutoUpdateModals } from '../shared/auto-update-coverage/auto-update-modals';
+import { useAutoUpdateModals } from '../shared/auto-update-coverage/use-auto-update-modals';
+import { AutoUpdateAllSetting } from './auto-update-all-setting';
 import { OsPoliciesTable } from './os-policies-table';
 
+const ALL_CUSTOMERS: readonly string[] = [];
+
 /**
- * `/software/os/settings` (design P1): how OpenFrame installs Windows updates — the devices without auto-update, the
- * policies and the setting that puts new devices into them. No "Incident Defaults": the backend has nowhere to keep
- * them yet, each policy carries its own incident settings.
+ * `/software/os/settings` (designs P1, P1e, U1f): "Auto-update all devices" and how many devices it covers, then the
+ * policies. No "Incident Defaults": the backend has nowhere to keep them yet, each policy carries its own.
  */
 export function OsSettingsView({ loading }: { loading: boolean }) {
   const handleBack = useSafeBack(routes.software.os);
   const [revision, bump] = useReducer((value: number) => value + 1, 0);
+  const modals = useAutoUpdateModals(bump);
 
   return (
     <div className="flex w-full flex-col gap-[var(--spacing-system-l)]">
@@ -26,13 +30,16 @@ export function OsSettingsView({ loading }: { loading: boolean }) {
         subtitle="How OpenFrame installs Windows updates on your devices and what happens when one goes wrong."
         backButton={{ label: 'OS & Updates', onClick: handleBack }}
       />
-      <AutoUpdateBanner
-        surface="settings"
-        organizationIds={[]}
-        revision={revision}
-        onChanged={bump}
-        loading={loading}
-      />
+      <div className="flex flex-col gap-[var(--spacing-system-xs)]">
+        <AutoUpdateAllSetting onTurnOn={modals.openTurnOn} loading={loading} />
+        <AutoUpdateCoverage
+          surface="settings"
+          organizationIds={ALL_CUSTOMERS}
+          revision={revision}
+          onOpenDevices={modals.openDevices}
+          loading={loading}
+        />
+      </div>
       <section className="flex flex-col gap-[var(--spacing-system-m)]">
         <div className="flex items-center justify-between gap-[var(--spacing-system-m)]">
           <h2 className="text-ods-text-primary text-h2">Policies</h2>
@@ -44,9 +51,9 @@ export function OsSettingsView({ loading }: { loading: boolean }) {
             Add Policy
           </Button>
         </div>
-        <AddNewDevicesSetting loading={loading} />
         <OsPoliciesTable revision={revision} loading={loading} />
       </section>
+      <AutoUpdateModals state={modals} organizationIds={ALL_CUSTOMERS} />
     </div>
   );
 }

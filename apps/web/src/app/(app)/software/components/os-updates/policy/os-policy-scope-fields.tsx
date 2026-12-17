@@ -10,7 +10,7 @@ import type { OsPolicyFormValues } from './os-policy-schema';
 import { OsPolicySection } from './os-policy-section';
 import { OsPolicySelect } from './os-policy-select';
 
-const HINT = `New devices of these customers and this type join this policy by themselves, and "Turn On for All" puts devices here too. A policy for one customer comes before the one for all customers. These fields don't change the device list below.`;
+const HINT = `New devices of these customers and this type join this policy by themselves, and "Auto-update all devices" in Settings puts devices here too. A policy for one customer comes before the one for all customers. These fields don't change the device list below.`;
 
 interface OsPolicyScopeFieldsProps {
   control: Control<OsPolicyFormValues>;

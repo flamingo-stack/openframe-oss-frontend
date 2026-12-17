@@ -4,7 +4,7 @@ import { pluralize } from '@/lib/pluralize';
 import { productTypeLabel } from '../os-update-presentation';
 import { type TurnOnTarget, targetName } from './turn-on-targets';
 
-/** The action's name: the banner's button and the preview's confirm button. */
+/** The action's name: the devices modal's button and the preview's confirm button. */
 export const TURN_ON_FOR_ALL_LABEL = 'Turn On for All';
 
 /** A loading row (`loadingPlaceholderRows`) holds an id only: every cell reads its target as possibly absent. */

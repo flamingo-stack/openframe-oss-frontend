@@ -6,7 +6,7 @@ import type { autoUpdateSection_policy$key } from '@/__generated__/autoUpdateSec
 import type { autoUpdateSection_state$key } from '@/__generated__/autoUpdateSection_state.graphql';
 import { OsUpdateManageabilityState } from '@/generated/schema-enums';
 import { routes } from '@/lib/routes';
-import { AutoUpdateOffNotice } from './auto-update-off-notice';
+import { AutoUpdateOffSection } from './auto-update-off-section';
 import { CantManageNotice } from './cant-manage-notice';
 import { DeviceAutoUpdateSummary } from './device-auto-update-summary';
 import { DeviceOsSection } from './device-os-section';
@@ -59,13 +59,12 @@ export function AutoUpdateSection({ state: stateRef, policy: policyRef, ...devic
       </DeviceOsSection>
     );
   }
+  if (state.manageability?.state !== OsUpdateManageabilityState.NOT_MANAGEABLE) {
+    return <AutoUpdateOffSection {...device} productType={state.osProductType} />;
+  }
   return (
     <DeviceOsSection title="Auto-Update">
-      {state.manageability?.state === OsUpdateManageabilityState.NOT_MANAGEABLE ? (
-        <CantManageNotice state={state} />
-      ) : (
-        <AutoUpdateOffNotice {...device} productType={state.osProductType} />
-      )}
+      <CantManageNotice state={state} />
     </DeviceOsSection>
   );
 }

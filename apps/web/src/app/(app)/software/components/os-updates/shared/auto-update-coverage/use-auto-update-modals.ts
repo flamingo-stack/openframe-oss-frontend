@@ -3,18 +3,16 @@
 import { useState } from 'react';
 
 /**
- * The banner's two modals and its success notice: View Devices hands over to Turn On for All, and a turn-on brings the
- * success notice back. The success notice closes with its × until the page is opened again.
+ * The two auto-update modals of a page: the devices with no auto-update, and Turn On for All. The devices modal hands
+ * over to Turn On for All; a turn-on lets the page read its counts again.
  */
-export function useAutoUpdateBannerModals(onChanged: () => void) {
+export function useAutoUpdateModals(onChanged: () => void) {
   const [devicesOpen, setDevicesOpen] = useState(false);
   const [turnOnOpen, setTurnOnOpen] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
 
   return {
     devicesOpen,
     turnOnOpen,
-    dismissed,
     openDevices: () => setDevicesOpen(true),
     closeDevices: () => setDevicesOpen(false),
     openTurnOn: () => setTurnOnOpen(true),
@@ -24,12 +22,8 @@ export function useAutoUpdateBannerModals(onChanged: () => void) {
       setDevicesOpen(false);
       setTurnOnOpen(true);
     },
-    turnedOn: () => {
-      setDismissed(false);
-      onChanged();
-    },
-    dismiss: () => setDismissed(true),
+    turnedOn: onChanged,
   };
 }
 
-export type AutoUpdateBannerModals = ReturnType<typeof useAutoUpdateBannerModals>;
+export type AutoUpdateModalsState = ReturnType<typeof useAutoUpdateModals>;

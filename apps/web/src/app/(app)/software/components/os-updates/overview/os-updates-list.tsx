@@ -48,7 +48,7 @@ const osUpdatesListQuery = graphql`
   }
 `;
 
-/** The list's part of the page's `RevealTogether`: its rows show with the banner and the versions in one step. */
+/** The list's part of the page's `RevealTogether`: its rows show with the auto-update line and the versions in one step. */
 const OS_UPDATES_REVEAL = 'os-updates';
 
 interface OsUpdatesListProps {
