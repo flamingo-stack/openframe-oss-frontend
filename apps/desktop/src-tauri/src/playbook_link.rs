@@ -127,8 +127,14 @@ mod tests {
     // A website writes these links, so free text never reaches the message box.
     #[test]
     fn anything_but_one_command_is_ignored() {
-        let long = format!("openframe-console://ai/playbook?name=%2Fa%20{}", "b".repeat(300));
-        let long_name = format!("openframe-console://ai/playbook?name=%2F{}", "a".repeat(MAX_NAME_CHARS + 1));
+        let long = format!(
+            "openframe-console://ai/playbook?name=%2Fa%20{}",
+            "b".repeat(300)
+        );
+        let long_name = format!(
+            "openframe-console://ai/playbook?name=%2F{}",
+            "a".repeat(MAX_NAME_CHARS + 1)
+        );
         for url in [
             "openframe-console://ai",
             "openframe-console://ai/playbook",
