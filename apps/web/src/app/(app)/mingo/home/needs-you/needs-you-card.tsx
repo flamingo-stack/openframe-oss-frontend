@@ -66,7 +66,7 @@ interface NeedsYouState {
 }
 
 /**
- * What "Needs you" holds: every row of its three sources (pending approvals, NEW critical
+ * What "Needs you" holds: every row of its three sources (pending approvals, NEW
  * incidents, Tech Required tickets the end user escalated), newest first, without the ones the
  * user dismissed; and one count per category (`needs-you-rows.ts`). Every source is gated like its sidebar entry
  * (`useNeedsYouGates`). Loading until every open source answered; hidden only when no source
@@ -175,10 +175,12 @@ function EntityIcon({ row }: { row: NeedsYouRow }) {
 const WARNING_TINT_CLASS =
   'border border-ods-warning-tint-border bg-ods-warning-tint text-ods-warning-tint-text hover:bg-ods-warning-tint active:bg-ods-warning-tint';
 
-/** The status tag per tone: critical is the filled red, warning the attention tint. */
-const TONE_TAG: Record<NeedsYouTone, { variant: 'critical' | 'warning'; className?: string }> = {
+/** The status tag per tone: warning is the attention tint; the rest are an incident severity's own tags. */
+const TONE_TAG: Record<NeedsYouTone, { variant: NeedsYouTone; className?: string }> = {
   critical: { variant: 'critical' },
+  error: { variant: 'error' },
   warning: { variant: 'warning', className: WARNING_TINT_CLASS },
+  grey: { variant: 'grey' },
 };
 
 /** A queue row: 48px, its four cells (the item, its status, Mingo, open) in the design's proportions. */
