@@ -49,6 +49,21 @@ function cannotSaveToast(errors: FieldErrors<CreateTicketFormData>) {
 
 type FormAssignments = NonNullable<CreateTicketFormData['assignments']>;
 
+/** The incident group a new ticket is filed from, fixed on mount as the form's defaults are. */
+interface IncidentOrigin {
+  /** The RAW group id; undefined for a ticket filed from anywhere else. */
+  groupId: string | undefined;
+  /** The form opened with the incident row. An incident whose findings are all gone opens it with none. */
+  openedWithRow: boolean;
+}
+
+const NOT_FROM_INCIDENT_GROUP: IncidentOrigin = { groupId: undefined, openedWithRow: false };
+
+/** A new ticket filed from an incident group is linked to it while the row it opened with is kept, or with none. */
+function linksIncidentGroup(incidentRow: FormAssignments['INSIGHT'], origin: IncidentOrigin): boolean {
+  return !!origin.groupId && (!origin.openedWithRow || !!incidentRow?.length);
+}
+
 /**
  * A new ticket filed from an incident group: the group's devices lead the
  * Assigned Devices row once they load, ahead of any picked meanwhile, unless
@@ -56,16 +71,16 @@ type FormAssignments = NonNullable<CreateTicketFormData['assignments']>;
  * row to the user. Answers whether Save still waits for the devices, which it
  * no longer does once the incident row is gone.
  */
-function useIncidentDevicesSeed(form: UseFormReturn<CreateTicketFormData>, groupId: string | undefined): boolean {
+function useIncidentDevicesSeed(form: UseFormReturn<CreateTicketFormData>, origin: IncidentOrigin): boolean {
   const { toast } = useToast();
-  const { devices, failed, isLoading } = useIncidentGroupDevices(groupId);
+  const { devices, failed, isLoading } = useIncidentGroupDevices(origin.groupId);
   const incidentRow = useWatch({ control: form.control, name: 'assignments.INSIGHT' });
   const seeded = useRef(false);
   useEffect(() => {
     if (seeded.current || (!devices && !failed)) return;
     seeded.current = true;
     const current = form.getValues('assignments') ?? {};
-    if (!current.INSIGHT?.length) return;
+    if (!linksIncidentGroup(current.INSIGHT, origin)) return;
     if (!devices) {
       toast({
         title: 'Error',
@@ -79,18 +94,18 @@ function useIncidentDevicesSeed(form: UseFormReturn<CreateTicketFormData>, group
     const groupIds = new Set(devices.map(ref => ref.id));
     const picked = (current.DEVICE ?? []).filter(ref => !groupIds.has(ref.id));
     form.setValue('assignments', { ...current, DEVICE: [...devices, ...picked] });
-  }, [devices, failed, form, toast]);
-  return isLoading && !!incidentRow?.length;
+  }, [devices, failed, form, toast, origin]);
+  return isLoading && linksIncidentGroup(incidentRow, origin);
 }
 
 /**
- * A new ticket filed from an incident group, its row kept, is linked to the
- * whole incident, and its devices go with the create, as many as the API takes;
- * any past that are assigned after it, as every other row is. Without the group
- * (or its row) the create is as before.
+ * A new ticket filed from an incident group, while it links the group, is linked
+ * to the whole incident, and its devices go with the create, as many as the API
+ * takes; any past that are assigned after it, as every other row is. Without the
+ * group (or once its row is removed) the create is as before.
  */
-function splitIncidentGroup(assignments: FormAssignments, groupId: string | undefined) {
-  const insightGroupId = assignments.INSIGHT?.length ? groupId : undefined;
+function splitIncidentGroup(assignments: FormAssignments, origin: IncidentOrigin) {
+  const insightGroupId = linksIncidentGroup(assignments.INSIGHT, origin) ? origin.groupId : undefined;
   const devices = assignments.DEVICE ?? [];
   const createDevices = insightGroupId ? devices.slice(0, MAX_TICKET_DEVICES) : [];
   return {
@@ -203,9 +218,9 @@ export function useCreateTicketForm({ ticketId, prefill }: UseCreateTicketFormOp
   }, [prefillReady, ticket, form, tempAttachments, assignedItems.value, currentStatus?.id]);
 
   // Fixed on mount, as the form's defaults are: the ticket keeps the incident it was opened for.
-  const [prefillGroupId] = useState(prefill?.insightGroupId);
-  const incidentGroupId = isEditMode ? undefined : prefillGroupId;
-  const isLoadingIncidentDevices = useIncidentDevicesSeed(form, incidentGroupId);
+  const [opened] = useState<IncidentOrigin>({ groupId: prefill?.insightGroupId, openedWithRow: !!prefill?.insightId });
+  const incidentOrigin = isEditMode ? NOT_FROM_INCIDENT_GROUP : opened;
+  const isLoadingIncidentDevices = useIncidentDevicesSeed(form, incidentOrigin);
 
   const onInvalid = (errors: FieldErrors<CreateTicketFormData>) => toast(cannotSaveToast(errors));
 
@@ -259,7 +274,7 @@ export function useCreateTicketForm({ ticketId, prefill }: UseCreateTicketFormOp
 
         safeBackOrReplace(router, routes.tickets.dialog(ticketId));
       } else {
-        const { incidentGroupInput, assignAfter } = splitIncidentGroup(nextAssignments, incidentGroupId);
+        const { incidentGroupInput, assignAfter } = splitIncidentGroup(nextAssignments, incidentOrigin);
         const created = await createTicketMutation.mutateAsync({
           title: data.title,
           description: data.description || undefined,
