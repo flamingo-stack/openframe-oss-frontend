@@ -2,15 +2,19 @@
 
 import { normalizeOSType } from '@flamingo-stack/openframe-frontend-core';
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import { MonitorIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { getDeviceName } from '@flamingo-stack/openframe-frontend-core/components/features';
+import { AlertTriangleIcon, MonitorIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { formatRelativeTime } from '@flamingo-stack/openframe-frontend-core/utils';
+import type { ReactNode } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type {
   mdmProfilesTabQuery as MdmProfilesTabQueryType,
   mdmProfilesTabQuery$data,
 } from '@/__generated__/mdmProfilesTabQuery.graphql';
+import { useMdmTabBanner } from '@/app/(app)/devices/mdm/hooks/use-mdm-tab-banner';
 import { MAC_OS_MDM_NOTICE, mdmCardStatus, mdmNotice } from '@/app/(app)/devices/mdm/utils/mdm-presentation';
+import { enrollmentFailedNotice } from '@/app/(app)/devices/mdm/utils/mdm-tab-banner';
 import { DetailPanel } from '@/app/(app)/monitoring/profiles/detail-panel';
 import { DetailRow } from '@/app/(app)/monitoring/profiles/detail-row';
 import { MachineProfileResults } from '@/app/(app)/monitoring/profiles/machine-profile-results';
@@ -20,7 +24,7 @@ import { InfoCell } from '@/app/components/shared/info-cell';
 import { useAutoRefresh, type UseAutoRefreshReturn } from '@/app/hooks/use-auto-refresh';
 import { useHydrated } from '@/app/hooks/use-hydrated';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
-import type { MdmEnrollmentState } from '@/generated/schema-enums';
+import { type MdmEnrollmentState, MdmStatus } from '@/generated/schema-enums';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { formatDate } from '@/lib/format-date';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
@@ -114,39 +118,55 @@ function MdmProfilesLive({ device }: { device: Device }) {
     fetchPolicy: 'store-and-network',
     fetchKey: `${retryKey}:${changed}`,
   });
-  const refetch = useRefetchPage<MdmProfilesTabQueryType>(mdmProfilesTabQuery, variables);
-  const { control } = useAutoRefresh({ prefix: REFRESH_PREFIX, refetch });
   const mdm = data.device?.mdm ?? null;
-  // NOT_SUPPORTED and OTHER_MDM are spelled alike in both enums, so the state stands in for a status the backend
-  // left unset.
+  // NOT_SUPPORTED, OTHER_MDM and ENROLLMENT_FAILED are spelled alike in both enums, so the state stands in for a
+  // status the backend left unset.
+  const status = mdm ? (mdm.status ?? mdm.state) : null;
   const unsupported =
-    mdm &&
-    mdmNotice({
-      status: mdm.status ?? mdm.state,
-      notSupportedReason: mdm.notSupportedReason,
-      otherMdmName: mdm.otherMdmName,
-    });
+    mdm && mdmNotice({ status, notSupportedReason: mdm.notSupportedReason, otherMdmName: mdm.otherMdmName });
+  const mdmState = useMdmTabBanner(device, !unsupported);
+  const refetchProfiles = useRefetchPage<MdmProfilesTabQueryType>(mdmProfilesTabQuery, variables);
+  const refetchBanner = mdmState.refetch;
+  const refetch = refetchBanner
+    ? () => Promise.all([refetchProfiles(), refetchBanner()]).then(() => undefined)
+    : refetchProfiles;
+  const { control } = useAutoRefresh({ prefix: REFRESH_PREFIX, refetch });
   if (unsupported) return <MdmNotice title={unsupported.title} body={unsupported.body} />;
-  return <MdmProfilesView device={device} mdm={mdm} refresh={control} loading={false} />;
-}
-
-function MdmNotice({ title, body }: { title: string; body: string }) {
+  // With Windows MDM on, a failed enrollment is an empty state with the reason Windows gave (Figma 6158:256978).
+  if (mdmState.enabled && status === MdmStatus.ENROLLMENT_FAILED) {
+    if (mdmState.loading) return <MdmProfilesView device={device} mdm={null} refresh={null} loading />;
+    const failed = enrollmentFailedNotice(getDeviceName(device) || 'This device', mdmState.enrollmentError);
+    return <MdmNotice title={failed.title} body={failed.body} alert />;
+  }
   return (
-    <EmptyState icon={<MonitorIcon className="size-6 text-ods-text-secondary" />} title={title} description={body} />
+    <>
+      <MdmProfilesView device={device} mdm={mdm} refresh={control} loading={false} banner={mdmState.banner} />
+      {mdmState.dialogs}
+    </>
   );
 }
 
-/** The tab's sections: the enrollment and the profiles, or both drawn in the loading scope (`loading`). */
+function MdmNotice({ title, body, alert = false }: { title: string; body: string; alert?: boolean }) {
+  const Icon = alert ? AlertTriangleIcon : MonitorIcon;
+  return <EmptyState icon={<Icon className="size-6 text-ods-text-secondary" />} title={title} description={body} />;
+}
+
+/**
+ * The tab's sections: the enrollment and the profiles, or both drawn in the loading scope (`loading`), under the
+ * banner of a lock or wipe when there is one.
+ */
 function MdmProfilesView({
   device,
   mdm,
   refresh,
   loading,
+  banner = null,
 }: {
   device: Device | null;
   mdm: DeviceMdm | null;
   refresh: UseAutoRefreshReturn['control'] | null;
   loading: boolean;
+  banner?: ReactNode;
 }) {
   const hydrated = useHydrated();
   const machineId = device?.machineId ?? '';
@@ -165,6 +185,7 @@ function MdmProfilesView({
 
   return (
     <div className="flex flex-col gap-[var(--spacing-system-l)] px-[var(--spacing-system-l)]">
+      {banner}
       <section className="flex flex-col gap-[var(--spacing-system-m)]">
         <h2 className="text-h5">Enrollment</h2>
         {mdm ? (

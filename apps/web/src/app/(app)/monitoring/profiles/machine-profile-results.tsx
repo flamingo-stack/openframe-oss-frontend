@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  actionColumn,
   type AutoRefreshControlProps,
   type ColumnDef,
   TruncateText,
@@ -12,6 +13,7 @@ import { openRowColumn } from '@/app/components/shared/open-row-column';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { formatDate } from '@/lib/format-date';
 import { routes } from '@/lib/routes';
+import { MachineProfileRowActions } from './profile-device-row-actions';
 import { ProfileIncidentCell } from './profile-incident-cell';
 import type { ProfileResultRow } from './profile-result-row';
 import { ProfileStatusTag } from './profile-status-tag';
@@ -34,6 +36,14 @@ function machineColumns(incidents: ReadonlyMap<string, ProfileIncident>): Column
       size: 150,
       cell: ({ row }) => <ProfileIncidentCell incidentId={row.original.incidentId} incidents={incidents} showAge />,
     },
+    actionColumn<ProfileResultRow>({
+      id: 'menu',
+      cell: ({ row }) => (
+        <div data-no-row-click className="pointer-events-auto flex items-center justify-end">
+          <MachineProfileRowActions row={row.original} />
+        </div>
+      ),
+    }),
     // A built-in profile has no page of its own: its row opens nothing.
     openRowColumn({ id: 'open', width: 'w-12 shrink-0 flex-none', align: 'right' }, (row: ProfileResultRow) =>
       row.profileId ? { label: `Open ${row.name} in a new tab`, href: routes.monitoring.profile(row.profileId) } : null,
