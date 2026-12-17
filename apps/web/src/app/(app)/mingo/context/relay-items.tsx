@@ -304,15 +304,21 @@ export function UserItems({
   >(USERS_FRAGMENT, root as relayItemsUsers_query$key);
   // Raw db id: the USER context resolver, the `record://user/<id>` link and the
   // mention chip all take it.
-  const users = data.users.edges.map(({ node }) => toUserSummary(node));
-  const items = users.map(({ rawId, name, email }) => {
-    return {
-      type: OPENFRAME_RECORD_KIND.USER,
-      id: rawId,
-      label: name,
-      description: email && email !== name ? email : undefined,
-    };
-  });
+  const users = useMemo(() => data.users.edges.map(({ node }) => toUserSummary(node)), [data]);
+  const items = useMemo(
+    () =>
+      users.map(({ rawId, name, email }) => ({
+        type: OPENFRAME_RECORD_KIND.USER,
+        id: rawId,
+        label: name,
+        description: email && email !== name ? email : undefined,
+      })),
+    [users],
+  );
+  const iconOf = useMemo(
+    () => itemAvatars('round', new Map(users.map(({ rawId, avatarUrl }) => [rawId, avatarUrl]))),
+    [users],
+  );
   return (
     <ContextItemsList
       items={items}
@@ -322,7 +328,7 @@ export function UserItems({
       hasMore={hasNext}
       onLoadMore={() => loadNext(pageSize)}
       loadingMore={isLoadingNext}
-      iconOf={itemAvatars('round', new Map(users.map(({ rawId, avatarUrl }) => [rawId, avatarUrl])))}
+      iconOf={iconOf}
       emptyLabel="No users"
     />
   );
