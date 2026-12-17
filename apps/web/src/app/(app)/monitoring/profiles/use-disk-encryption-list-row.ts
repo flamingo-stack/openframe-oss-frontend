@@ -17,16 +17,23 @@ const useDiskEncryptionListRowQuery = graphql`
 
 /**
  * The built-in Disk encryption profile as a row of the profiles list while Windows MDM is on (`windows-mdm`): its own
- * operation, never the list's. Asked on every visit, as the list is. Null until it is read, and with the flag off.
+ * operation, never the list's. Asked on every visit, as the list is, and again with `refetch` (the list's
+ * auto-refresh). `row` is null until it is read, and with the flag off, when `refetch` is null too.
  */
-export function useDiskEncryptionListRow(): ProfileListEntry | null {
+export function useDiskEncryptionListRow(): {
+  row: ProfileListEntry | null;
+  refetch: (() => Promise<void>) | null;
+} {
   const gate = useWindowsMdmGate();
-  const { data } = useNonSuspendingQuery<UseDiskEncryptionListRowQueryType>(
+  const { data, refetch } = useNonSuspendingQuery<UseDiskEncryptionListRowQueryType>(
     useDiskEncryptionListRowQuery,
     { list: true },
     gate === 'on',
     'network-only',
   );
   const summary = data.windowsDiskEncryption;
-  return gate === 'on' && summary ? diskEncryptionListRow(toDiskEncryptionCounts(summary)) : null;
+  return {
+    row: gate === 'on' && summary ? diskEncryptionListRow(toDiskEncryptionCounts(summary)) : null,
+    refetch: gate === 'on' ? refetch : null,
+  };
 }

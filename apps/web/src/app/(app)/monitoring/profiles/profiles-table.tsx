@@ -218,7 +218,12 @@ function ProfilesQueryReader({
     fetchPolicy: 'store-and-network',
     fetchKey: `${retryKey}:${changed}`,
   });
-  const refetch = useRefetchPage<ProfilesTableQueryType>(profilesTableQuery, variables);
+  const refetchPage = useRefetchPage<ProfilesTableQueryType>(profilesTableQuery, variables);
+  // The built-in profile is not one of the connection's: it heads the first page when the search and filters let it.
+  const { row: builtIn, refetch: refetchBuiltIn } = useDiskEncryptionListRow();
+  const refetch = refetchBuiltIn
+    ? () => Promise.all([refetchPage(), refetchBuiltIn()]).then(() => undefined)
+    : refetchPage;
   const { edges, pageInfo, filteredCount, organizationIds } = data.mdmProfilesConnection;
   const paged = usePagedTable({
     pager,
@@ -228,8 +233,6 @@ function ProfilesQueryReader({
     refetch,
     isPending,
   });
-  // The built-in profile is not one of the connection's: it heads the first page when the search and filters let it.
-  const builtIn = useDiskEncryptionListRow();
   const shown = builtIn && admitsBuiltInRow(builtIn, query) ? builtIn : null;
   const rows = edges.map(({ node }) => toProfileListItem(node));
   return (

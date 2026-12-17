@@ -207,6 +207,22 @@ describe('SecurityTab disk encryption on a Windows PC in MDM', () => {
 
     expect(container.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe('BitLocker recovery key');
     expect(text()).toContain(KEY);
+    // Its Last viewed is this view: the card is read again.
+    expect(requests.map(request => request.name)).toEqual([
+      'useDiskEncryptionCardQuery',
+      'recoveryKeyDialogRevealMutation',
+      'useDiskEncryptionCardQuery',
+    ]);
+  });
+
+  it('reads the card again on every visit, not from the store', async () => {
+    createEnvironment(machine(encryption()));
+    await render(device('WINDOWS'));
+    act(() => root.unmount());
+    root = createRoot(container);
+    await render(device('WINDOWS'));
+
+    expect(requests.map(request => request.name)).toEqual(['useDiskEncryptionCardQuery', 'useDiskEncryptionCardQuery']);
   });
 
   it('never shows a key on the device the page moved to before it landed', async () => {

@@ -53,9 +53,12 @@ interface WindowsMdmStatus {
 }
 
 function useWindowsMdmStatus(): WindowsMdmStatus {
+  // Asked on every visit: PCs enroll, and Fleet's Windows MDM can be turned off, while the page is closed.
   const { data, isLoading } = useNonSuspendingQuery<DiskEncryptionPagePlatformsQueryType>(
     diskEncryptionPagePlatformsQuery,
     { list: true },
+    true,
+    'network-only',
   );
   const windows = data.mdmPlatforms?.find(({ platform }) => platform === MdmPlatform.WINDOWS);
   if (!windows) return { text: null, loading: isLoading };

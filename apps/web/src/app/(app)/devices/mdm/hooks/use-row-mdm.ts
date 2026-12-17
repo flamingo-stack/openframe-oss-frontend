@@ -4,7 +4,6 @@ import { createContext, useContext } from 'react';
 import { graphql } from 'react-relay';
 import type { useRowMdmQuery as UseRowMdmQueryType } from '@/__generated__/useRowMdmQuery.graphql';
 import { useNonSuspendingQuery } from '@/app/hooks/use-non-suspending-query';
-import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { toGlobalId } from '@/lib/relay-id';
 import type { Device } from '../../types/device.types';
 import { isWindowsDevice } from '../../utils/device-action-utils';
@@ -55,11 +54,13 @@ export function useRowMdm<TPage extends DevicePage>(
   const ids = enabled
     ? page.devices
         .filter(device => device.machineId && isWindowsDevice(device))
-        .map(d => toGlobalId('Machine', d.machineId))
+        .map(device => toGlobalId('Machine', device.machineId))
     : [];
-  const variables = { ids, list: true };
-  const { data } = useNonSuspendingQuery<UseRowMdmQueryType>(useRowMdmQuery, variables, ids.length > 0);
-  const refetchMdm = useRefetchPage<UseRowMdmQueryType>(useRowMdmQuery, variables);
+  const { data, refetch: refetchMdm } = useNonSuspendingQuery<UseRowMdmQueryType>(
+    useRowMdmQuery,
+    { ids, list: true },
+    ids.length > 0,
+  );
   if (ids.length === 0) return { page, sources: NO_SOURCES };
 
   const sources = new Map<string, MdmMenuSource>();

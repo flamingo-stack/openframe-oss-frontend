@@ -1,6 +1,8 @@
+import { DISK_ENCRYPTION_NAME } from '@/app/(app)/monitoring/profiles/disk-encryption-contract';
 import { DiskEncryptionState, MdmStatus } from '@/generated/schema-enums';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { formatDate, formatDateTime } from '@/lib/format-date';
+import type { Instant } from '@/lib/graphql-scalars';
 import { bitLockerProtectorsLabel, diskEncryptionStateLabel } from './mdm-presentation';
 
 // The Security tab's Disk Encryption card for a Windows PC in MDM (Figma 6158:251244, 251289, 253144, 257239,
@@ -33,7 +35,7 @@ export interface DiskEncryptionCard {
 export interface DiskEncryptionCardSource {
   /** `DeviceMdm.status`: a wiped PC keeps what it last reported, as an old key. */
   readonly status: string | null | undefined;
-  readonly wipedAt: string | null | undefined;
+  readonly wipedAt: Instant | null | undefined;
   /** `VIEW_RECOVERY_KEY` is available: OpenFrame holds a key and the PC is not wiped. */
   readonly canViewKey: boolean;
   readonly encryption: {
@@ -44,8 +46,8 @@ export interface DiskEncryptionCardSource {
     readonly protectors: readonly string[];
     readonly keyProtectorId: string | null | undefined;
     readonly recoveryKeyStored: boolean;
-    readonly recoveryKeyStoredAt: string | null | undefined;
-    readonly recoveryKeyLastViewedAt: string | null | undefined;
+    readonly recoveryKeyStoredAt: Instant | null | undefined;
+    readonly recoveryKeyLastViewedAt: Instant | null | undefined;
     readonly recoveryKeyLastViewedBy: string | null | undefined;
   } | null;
 }
@@ -80,7 +82,7 @@ function statusRow(
   return row(diskEncryptionStateLabel(state), 'neutral');
 }
 
-function lastViewed(at: string | null | undefined, by: string | null | undefined): string {
+function lastViewed(at: Instant | null | undefined, by: string | null | undefined): string {
   return [by, at ? formatDateTime(at) : null].filter(Boolean).join(' · ') || EMPTY_VALUE;
 }
 
@@ -99,6 +101,8 @@ export function diskEncryptionCard(
 
   const { state, recoveryKeyStored } = encryption;
   const notRequired = state === DiskEncryptionState.NOT_REQUIRED;
+  // A wiped PC MDM no longer manages was required only if OpenFrame holds a key it escrowed.
+  const required = !notRequired && (state !== DiskEncryptionState.NOT_MANAGED || recoveryKeyStored);
   const keyExpected = !wiped && (state === DiskEncryptionState.ENCRYPTED || state === DiskEncryptionState.VERIFYING);
   const keyRows = recoveryKeyStored || keyExpected;
 
@@ -122,9 +126,9 @@ export function diskEncryptionCard(
     });
   }
   rows.push(
-    notRequired
-      ? { label: DISK_ENCRYPTION_ROW.requiredBy, value: EMPTY_VALUE }
-      : { label: DISK_ENCRYPTION_ROW.requiredBy, value: 'Disk encryption', action: 'open-disk-encryption' },
+    required
+      ? { label: DISK_ENCRYPTION_ROW.requiredBy, value: DISK_ENCRYPTION_NAME, action: 'open-disk-encryption' }
+      : { label: DISK_ENCRYPTION_ROW.requiredBy, value: EMPTY_VALUE },
   );
   if (recoveryKeyStored) {
     rows.push({
@@ -141,7 +145,7 @@ export function diskEncryptionCard(
   if (keyExpected && !recoveryKeyStored) {
     description = "OpenFrame doesn't have this device's recovery key yet. The device sends it at its next check-in.";
   } else if (notRequired && !wiped) {
-    description = `${organization || 'This customer'} isn't in Disk encryption, so OpenFrame doesn't turn BitLocker on for its devices.`;
+    description = `${organization || 'This customer'} isn't in ${DISK_ENCRYPTION_NAME}, so OpenFrame doesn't turn BitLocker on for its devices.`;
   }
 
   let alert: DiskEncryptionCard['alert'] = null;

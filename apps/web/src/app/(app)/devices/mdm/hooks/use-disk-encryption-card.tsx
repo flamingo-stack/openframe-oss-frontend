@@ -121,13 +121,20 @@ export function useDiskEncryptionCard(device: Device | null): {
   if (shownKey && shownKey.machineId !== machineId) setShownKey(null);
   const windows = !!device && isWindowsDevice(device) && machineId !== '';
   const enabled = gate === 'on' && windows;
-  const { data, isLoading } = useNonSuspendingQuery<UseDiskEncryptionCardQueryType>(
+  // Asked on every visit: BitLocker moves on its own as the PC checks in (Pending, Encrypting, Encrypted).
+  const { data, isLoading, refetch } = useNonSuspendingQuery<UseDiskEncryptionCardQueryType>(
     useDiskEncryptionCardQuery,
     { machineId, list: true },
     enabled,
+    'network-only',
   );
 
-  const showKey = () => reveal(machineId, key => setShownKey({ machineId, key }));
+  const showKey = () =>
+    reveal(machineId, key => {
+      setShownKey({ machineId, key });
+      // Last viewed is now this view; a failed read leaves the card as it was.
+      void refetch().catch(() => undefined);
+    });
   const dialogs = (
     <RecoveryKeyDialog
       open={shownKey?.machineId === machineId}

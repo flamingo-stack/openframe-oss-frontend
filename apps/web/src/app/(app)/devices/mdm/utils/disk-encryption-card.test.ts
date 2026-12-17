@@ -4,12 +4,13 @@
  */
 import { describe, expect, it } from 'vitest';
 import { formatDate, formatDateTime } from '@/lib/format-date';
+import { asInstant } from '@/lib/graphql-scalars';
 import { type DiskEncryptionCardSource, diskEncryptionCard } from './disk-encryption-card';
 import { bitLockerProtectorsLabel, diskEncryptionStateLabel } from './mdm-presentation';
 
-const STORED_AT = '2026-11-20T17:02:00Z';
-const VIEWED_AT = '2026-11-20T16:41:00Z';
-const WIPED_AT = '2026-11-26T18:30:00Z';
+const STORED_AT = asInstant('2026-11-20T17:02:00Z');
+const VIEWED_AT = asInstant('2026-11-20T16:41:00Z');
+const WIPED_AT = asInstant('2026-11-26T18:30:00Z');
 const CONTEXT = { deviceName: 'NW-LT-007', organization: 'Summit Law' };
 
 type Encryption = NonNullable<DiskEncryptionCardSource['encryption']>;
@@ -190,11 +191,16 @@ describe('diskEncryptionCard', () => {
     expect(card?.description).toBeNull();
   });
 
-  it('draws a wiped PC with no key without the old-key notice', () => {
+  it('draws a wiped PC with no key without the old-key notice, and with nothing that required it', () => {
     const card = diskEncryptionCard(source({ state: 'NOT_MANAGED' }, { status: 'WIPED' }), CONTEXT);
 
     expect(card?.alert).toBeNull();
-    expect(card?.rows.map(row => row.label)).toEqual(['Status', 'Drive', 'Required by']);
+    expect(rowsOf(card)).toEqual([
+      ['Status', 'Not reported since the wipe'],
+      ['Drive', 'C: (system drive only)'],
+      ['Required by', '—'],
+    ]);
+    expect(card?.rows.find(row => row.label === 'Required by')?.action).toBeUndefined();
   });
 
   it('leaves the device’s own encryption row to a PC MDM does not manage, and to one with no record', () => {

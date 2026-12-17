@@ -13,6 +13,7 @@ import type { FeatureFlagGate } from '@/lib/feature-flags';
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }));
 const gate = vi.hoisted(() => ({ current: 'on' as FeatureFlagGate }));
+const auto = vi.hoisted(() => ({ tick: null as (() => Promise<unknown>) | null }));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => router,
@@ -21,6 +22,17 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
 vi.mock('@/app/(app)/devices/mdm/hooks/use-windows-mdm-gate', () => ({ useWindowsMdmGate: () => gate.current }));
+// The auto-refresh's tick, called by hand: its timer waits for the subscription's answer, and no guard is mounted.
+vi.mock('@/app/hooks/use-auto-refresh', async importOriginal => {
+  const actual = await importOriginal<{ useAutoRefresh: (options: { refetch?: () => Promise<unknown> }) => unknown }>();
+  return {
+    ...actual,
+    useAutoRefresh: (options: { refetch?: () => Promise<unknown> }) => {
+      if (options.refetch) auto.tick = options.refetch;
+      return actual.useAutoRefresh(options);
+    },
+  };
+});
 
 vi.mock('react-relay', async importOriginal => {
   const names = [
@@ -70,7 +82,7 @@ const CONNECTION = {
   organizationIds: ['org-a'],
 };
 
-const DISK_ENCRYPTION = {
+const SUMMARY = {
   organizationIds: ['org-n', 'org-h'],
   encrypted: 3,
   encrypting: 0,
@@ -79,6 +91,9 @@ const DISK_ENCRYPTION = {
   failed: 1,
 };
 
+let summary: typeof SUMMARY;
+/** Answers of the built-in row's read still to fail. */
+let failingSummaries: number;
 let connection: typeof CONNECTION;
 let requests: { name: string; variables: Record<string, unknown> }[];
 let container: HTMLDivElement;
@@ -95,7 +110,13 @@ async function render() {
     network: Network.create(async (request, variables) => {
       requests.push({ name: request.name, variables });
       if (request.name === 'profilesTableQuery') return { data: { mdmProfilesConnection: connection } };
-      if (request.name === 'useDiskEncryptionListRowQuery') return { data: { windowsDiskEncryption: DISK_ENCRYPTION } };
+      if (request.name === 'useDiskEncryptionListRowQuery') {
+        if (failingSummaries > 0) {
+          failingSummaries -= 1;
+          throw new Error('Fleet is unreachable');
+        }
+        return { data: { windowsDiskEncryption: summary } };
+      }
       return {
         data: {
           nodes: ['org-a', 'org-n', 'org-h'].map(id => ({
@@ -130,7 +151,10 @@ beforeEach(() => {
   answerTableFlag('off');
   gate.current = 'on';
   connection = CONNECTION;
+  summary = SUMMARY;
+  failingSummaries = 0;
   requests = [];
+  auto.tick = null;
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -177,6 +201,36 @@ describe('Disk encryption in the Configuration Profiles list', () => {
 
     expect(text()).toContain('Clipboard 1');
     expect(text()).not.toContain('Disk encryption');
+  });
+
+  it('is read again with the list on the auto-refresh tick', async () => {
+    openAt('');
+    await render();
+    expect(text()).toContain('1 Failed');
+
+    summary = { ...SUMMARY, failed: 2, encrypted: 2 };
+    await act(async () => {
+      await auto.tick?.();
+    });
+
+    expect(requests.filter(request => request.name === 'useDiskEncryptionListRowQuery')).toHaveLength(2);
+    expect(requests.filter(request => request.name === 'profilesTableQuery').length).toBeGreaterThan(1);
+    expect(text()).toContain('2 Failed');
+  });
+
+  it('shows up on the tick after its first read failed', async () => {
+    failingSummaries = 1;
+    openAt('');
+    await render();
+    expect(builtInLink()).toBeNull();
+    expect(text()).toContain('Clipboard 1');
+
+    await act(async () => {
+      await auto.tick?.();
+    });
+
+    expect(builtInLink()).toBeTruthy();
+    expect(text()).toContain('1–3 of 3');
   });
 
   it('asks nothing with Windows MDM off', async () => {

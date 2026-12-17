@@ -42,7 +42,6 @@ interface SecurityRow {
 
 interface SecurityCard {
   title?: string;
-  /** A line under the title. */
   description?: string;
   rows: SecurityRow[];
 }
@@ -50,7 +49,6 @@ interface SecurityCard {
 interface SecuritySection {
   id: string;
   title: string;
-  /** A notice above the cards. */
   alert?: ReactNode;
   /** Drawn in the loading form: its values are still read. */
   loading?: boolean;

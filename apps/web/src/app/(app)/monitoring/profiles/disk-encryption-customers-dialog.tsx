@@ -61,7 +61,7 @@ export function DiskEncryptionCustomersDialog({
         if (saved) store.getRoot().setLinkedRecord(saved, 'windowsDiskEncryption');
       });
       markListChanged('mdmProfiles');
-      toast({ title: 'Disk encryption customers saved', variant: 'success' });
+      toast({ title: `${DISK_ENCRYPTION_NAME} customers saved`, variant: 'success' });
       onClose();
     } catch (error) {
       toast({

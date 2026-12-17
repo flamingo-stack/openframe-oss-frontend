@@ -1,7 +1,6 @@
 'use client';
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import { getDeviceName } from '@flamingo-stack/openframe-frontend-core/components/features';
 import {
   type AutoRefreshControlProps,
   useDataTable,
@@ -34,8 +33,9 @@ import { knownValues } from '@/lib/exhaustive-map';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { routes } from '@/lib/routes';
-import { CUSTOMERS_FILTER, diskEncryptionDeviceColumns, STATES_FILTER } from './disk-encryption-device-columns';
-import type { ProfileResultRow } from './profile-result-row';
+import { diskEncryptionDeviceColumns, STATES_FILTER } from './disk-encryption-device-columns';
+import { CUSTOMERS_FILTER } from './profile-list-columns';
+import { type ProfileResultRow, readProfileResultMachine } from './profile-result-row';
 import { useProfileCustomers } from './use-profile-customers';
 
 const PAGE_SIZE = 20;
@@ -52,14 +52,7 @@ const diskEncryptionDeviceTableQuery = graphql`
       edges {
         node {
           machine {
-            machineId
-            nickname
-            hostname
-            displayName
-            organization {
-              organizationId
-              name
-            }
+            ...profileResultRow_machine
           }
           state
           error
@@ -175,15 +168,8 @@ function DiskEncryptionDevicesQueryReader(props: DevicesPageProps) {
   const { edges, pageInfo, filteredCount } = data.windowsDiskEncryptionDevices;
   const paged = usePagedTable({ pager, pageInfo, rowCount: edges.length, prefix: PAGER_PREFIX, refetch, isPending });
   const rows = edges.map(({ node: { machine, ...device } }): ProfileResultRow => ({
-    key: machine.machineId,
+    ...readProfileResultMachine(machine),
     profileId: null,
-    machineId: machine.machineId,
-    name:
-      getDeviceName({ nickname: machine.nickname, hostname: machine.hostname, displayName: machine.displayName }) ||
-      machine.machineId,
-    customer: machine.organization
-      ? { id: machine.organization.organizationId, name: machine.organization.name }
-      : null,
     status: device.state,
     detail: device.error ?? null,
     updatedAt: device.updatedAt ?? null,

@@ -43,6 +43,7 @@ vi.mock('react-relay', async importOriginal => {
     'diskEncryptionPagePlatformsQuery',
     'diskEncryptionSummary_counts',
     'diskEncryptionDeviceTableQuery',
+    'profileResultRow_machine',
     'diskEncryptionCustomersDialogMutation',
     'useProfileCustomersQuery',
     'useProfileCustomersDeviceCountsQuery',
@@ -52,6 +53,7 @@ vi.mock('react-relay', async importOriginal => {
     import('@/__generated__/diskEncryptionPagePlatformsQuery.graphql'),
     import('@/__generated__/diskEncryptionSummary_counts.graphql'),
     import('@/__generated__/diskEncryptionDeviceTableQuery.graphql'),
+    import('@/__generated__/profileResultRow_machine.graphql'),
     import('@/__generated__/diskEncryptionCustomersDialogMutation.graphql'),
     import('@/__generated__/useProfileCustomersQuery.graphql'),
     import('@/__generated__/useProfileCustomersDeviceCountsQuery.graphql'),
@@ -111,6 +113,7 @@ let summary: Record<string, unknown>;
 /** What `mdmPlatforms` answers: the Windows entry, or a GraphQL error (Fleet's config could not be read). */
 let platforms: { connected: boolean; enrolledDevices: number } | 'fleet-error';
 let requests: { name: string; variables: Record<string, unknown> }[];
+let environment: Environment;
 let container: HTMLDivElement;
 let root: Root;
 
@@ -120,43 +123,46 @@ const settle = async (ms = 10) => {
   });
 };
 
-async function render() {
-  const environment = new Environment({
-    network: Network.create(async (request, variables) => {
-      requests.push({ name: request.name, variables });
-      if (request.name === 'diskEncryptionPageQuery') return { data: { windowsDiskEncryption: summary } };
-      if (request.name === 'diskEncryptionPagePlatformsQuery') {
-        if (platforms === 'fleet-error')
+/** Mounts the route; `reuse` keeps the last environment and its store, as a return to the page does. */
+async function render({ reuse = false } = {}) {
+  if (!reuse)
+    environment = new Environment({
+      network: Network.create(async (request, variables) => {
+        requests.push({ name: request.name, variables });
+        if (request.name === 'diskEncryptionPageQuery') return { data: { windowsDiskEncryption: summary } };
+        if (request.name === 'diskEncryptionPagePlatformsQuery') {
+          if (platforms === 'fleet-error')
+            return {
+              data: null as never,
+              errors: [{ message: 'Fleet answered its config without "mdm.windows_enabled_and_configured"' }],
+            };
+          return { data: { mdmPlatforms: [{ platform: 'WINDOWS', ...platforms }] } };
+        }
+        if (request.name === 'diskEncryptionDeviceTableQuery')
+          return { data: { windowsDiskEncryptionDevices: DEVICES } };
+        if (request.name === 'diskEncryptionCustomersDialogMutation') {
+          summary = { ...summary, organizationIds: (variables.input as { organizationIds: string[] }).organizationIds };
+          return { data: { updateWindowsDiskEncryption: summary } };
+        }
+        if (request.name === 'useProfileCustomersQuery')
           return {
-            data: null as never,
-            errors: [{ message: 'Fleet answered its config without "mdm.windows_enabled_and_configured"' }],
+            data: {
+              nodes: [NORTHWIND, HARBOR].map(org => ({ __typename: 'Organization', ...org, image: null })),
+            },
           };
-        return { data: { mdmPlatforms: [{ platform: 'WINDOWS', ...platforms }] } };
-      }
-      if (request.name === 'diskEncryptionDeviceTableQuery') return { data: { windowsDiskEncryptionDevices: DEVICES } };
-      if (request.name === 'diskEncryptionCustomersDialogMutation') {
-        summary = { ...summary, organizationIds: (variables.input as { organizationIds: string[] }).organizationIds };
-        return { data: { updateWindowsDiskEncryption: summary } };
-      }
-      if (request.name === 'useProfileCustomersQuery')
         return {
           data: {
-            nodes: [NORTHWIND, HARBOR].map(org => ({ __typename: 'Organization', ...org, image: null })),
+            nodes: [NORTHWIND, HARBOR].map(org => ({
+              __typename: 'Organization',
+              id: org.id,
+              organizationId: org.organizationId,
+              windowsMdmEnrolledDeviceCount: 2,
+            })),
           },
         };
-      return {
-        data: {
-          nodes: [NORTHWIND, HARBOR].map(org => ({
-            __typename: 'Organization',
-            id: org.id,
-            organizationId: org.organizationId,
-            windowsMdmEnrolledDeviceCount: 2,
-          })),
-        },
-      };
-    }),
-    store: new Store(new RecordSource()),
-  });
+      }),
+      store: new Store(new RecordSource()),
+    });
   act(() =>
     root.render(
       <RelayEnvironmentProvider environment={environment}>
@@ -288,6 +294,17 @@ describe('the Disk encryption page', () => {
     platforms = { connected: false, enrolledDevices: 0 };
     await render();
     expect(text()).toContain('Not connected');
+  });
+
+  it('asks again on a return to the page, not from the store', async () => {
+    openAt();
+    await render();
+    act(() => root.render(<div />));
+    platforms = { connected: true, enrolledDevices: 25 };
+    await render({ reuse: true });
+
+    expect(named('diskEncryptionPagePlatformsQuery')).toHaveLength(2);
+    expect(text()).toContain('Connected · 25 PCs enrolled');
   });
 
   it('keeps the page when Fleet cannot say whether Windows MDM is connected', async () => {
