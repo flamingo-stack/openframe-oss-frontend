@@ -15,7 +15,12 @@ import { LockDeviceDialog } from '../components/lock-device-dialog';
 import { UnlockDeviceDialog } from '../components/unlock-device-dialog';
 import { WipeDeviceDialog } from '../components/wipe-device-dialog';
 import { readDeviceMdmMenu } from '../utils/device-mdm-menu-fields';
-import { mdmCommandsBlockedReason, type MdmMenuItem, mdmMenuItems } from '../utils/mdm-presentation';
+import {
+  mdmCommandsBlockedReason,
+  type MdmMenuItem,
+  mdmMenuItems,
+  type MdmMenuSource,
+} from '../utils/mdm-presentation';
 import { useWindowsMdmGate } from './use-windows-mdm-gate';
 
 const useDeviceMdmMenuQuery = graphql`
@@ -47,14 +52,9 @@ export interface DeviceMdmMenu {
  * The device menu's MDM group and its dialogs, for a Windows device while Windows MDM is on (`windows-mdm`). Read
  * apart from the device so the menu never waits for it: until the answer lands the group is empty.
  */
-export function useDeviceMdmMenu(device: Device | null | undefined, { iconSize }: { iconSize: string }): DeviceMdmMenu {
+export function useDeviceMdmMenu(device: Device | null | undefined, options: { iconSize: string }): DeviceMdmMenu {
   const gate = useWindowsMdmGate();
-  const [openDialog, setOpenDialog] = useState<{ kind: MdmDialogKind; machineId: string } | null>(null);
-
   const machineId = device?.machineId ?? '';
-  // A dialog belongs to the device it was opened on: the page moving to another one (back/forward with it open) drops
-  // it, or it would come back by itself on that device once its answer lands.
-  if (openDialog && openDialog.machineId !== machineId) setOpenDialog(null);
   const enabled = gate === 'on' && !!device && isWindowsDevice(device) && machineId !== '';
   const { data } = useNonSuspendingQuery<UseDeviceMdmMenuQueryType>(
     useDeviceMdmMenuQuery,
@@ -65,7 +65,24 @@ export function useDeviceMdmMenu(device: Device | null | undefined, { iconSize }
   // The query keeps showing its last answer until the next one lands (and after a failed one): the page moving to
   // another device must not draw the previous device's lock on it.
   const answer = enabled && data.device?.machineId === machineId ? data.device : null;
-  const source = answer ? readDeviceMdmMenu(answer) : null;
+  return useMdmMenu(device, answer ? readDeviceMdmMenu(answer) : null, options);
+}
+
+/**
+ * The MDM group and its dialogs from a device's MDM state read elsewhere: the device page's own query
+ * (`useDeviceMdmMenu`), or a device table's read of its rows (`useRowMdmSource`). Empty while `source` is null.
+ */
+export function useMdmMenu(
+  device: Device | null | undefined,
+  source: MdmMenuSource | null,
+  { iconSize }: { iconSize: string },
+): DeviceMdmMenu {
+  const [openDialog, setOpenDialog] = useState<{ kind: MdmDialogKind; machineId: string } | null>(null);
+
+  const machineId = device?.machineId ?? '';
+  // A dialog belongs to the device it was opened on: the page moving to another one (back/forward with it open) drops
+  // it, or it would come back by itself on that device once its answer lands.
+  if (openDialog && openDialog.machineId !== machineId) setOpenDialog(null);
   if (!device || !source) return { items: [], commandsBlockedReason: null, dialogs: null };
 
   const name = getDeviceName(device) || 'this device';
