@@ -1,6 +1,8 @@
 /**
  * Mingo's quick actions over the docked composer: the quick-action set, with no caption. A
- * chip's click hands the action's instructions to the dock (`onSend`), which sends them at once; with no actions nothing is drawn.
+ * chip's click hands the action's instructions to the dock (`onSend`), which sends them at once; with no actions the
+ * row still holds its line, unseen, as the chat's row over the composer does, so the dock keeps one height
+ * (CU-17tkuw6fzqn).
  */
 
 import { LoadingRegion } from '@flamingo-stack/openframe-frontend-core/components';
@@ -133,9 +135,25 @@ describe('MingoDockQuickActions', () => {
     expect(container.textContent).not.toContain('What to ask Mingo?');
   });
 
-  it('draws nothing with no actions', () => {
+  // CU-17tkuw6fzqn: the chat's own row over the composer keeps its line with no action (lib `reserve`); the dock's
+  // loading form must too, or a failed read (429) or an empty list drops the dock 183 → 147 → 183 px when the chat lands.
+  it('holds its line, unseen and out of reach, with no actions', () => {
     render();
-    expect(container.innerHTML).toBe('');
+    const row = container.querySelector('[data-mingo-dock-quick-actions]');
+    expect(row?.classList.contains('mb-[var(--spacing-system-xs)]')).toBe(true);
+    const placeholder = row?.querySelector('[aria-hidden="true"].invisible');
+    expect(placeholder).not.toBeNull();
+    expect(placeholder?.hasAttribute('inert')).toBe(true);
+    expect(container.querySelectorAll('button')).toHaveLength(0);
+  });
+
+  it('holds the same line when its read settles empty after its loading form', () => {
+    quickActions.loading = true;
+    render();
+    expect(container.querySelector('[data-mingo-dock-quick-actions]')).not.toBeNull();
+    quickActions.loading = false;
+    render();
+    expect(container.querySelector('[data-mingo-dock-quick-actions] [aria-hidden="true"].invisible')).not.toBeNull();
   });
 
   it("holds the wall's place while the actions are read, with no chip to press", () => {
