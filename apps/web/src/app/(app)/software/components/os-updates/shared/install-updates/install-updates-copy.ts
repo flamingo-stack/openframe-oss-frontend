@@ -30,7 +30,10 @@ interface DeviceSplit {
 /** When the devices start and how they restart, under the list. */
 export function installStartSentence(preview: DeviceSplit, mode: InstallMode): string {
   const parts: string[] = [];
-  if (preview.onlineDeviceCount > 0) parts.push(`${pluralize(preview.onlineDeviceCount, 'online device')} start now`);
+  if (preview.onlineDeviceCount > 0) {
+    const verb = preview.onlineDeviceCount === 1 ? 'starts' : 'start';
+    parts.push(`${pluralize(preview.onlineDeviceCount, 'online device')} ${verb} now`);
+  }
   if (preview.offlineDeviceCount > 0) {
     const one = preview.offlineDeviceCount === 1;
     parts.push(

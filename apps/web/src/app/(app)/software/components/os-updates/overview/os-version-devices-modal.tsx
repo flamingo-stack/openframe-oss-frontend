@@ -19,7 +19,8 @@ import type {
   osVersionDevicesModalQuery as OsVersionDevicesModalQueryType,
   osVersionDevicesModalQuery$data,
 } from '@/__generated__/osVersionDevicesModalQuery.graphql';
-import { EMPTY_VALUE } from '@/lib/empty-value';
+import { ValueText } from '@/app/components/shared/value-text';
+import { pluralize } from '@/lib/pluralize';
 import { routes } from '@/lib/routes';
 import { ModalTable } from '../shared/modal-table';
 import { DELETED_DEVICE_NAME, osVersionLabel } from '../shared/os-update-presentation';
@@ -52,30 +53,37 @@ const osVersionDevicesModalQuery = graphql`
 
 type DeviceRow = osVersionDevicesModalQuery$data['osVersionDevices']['edges'][number]['node'];
 
+/** A loading row (`loadingPlaceholderRows`) holds no device: every cell reads its machine as possibly absent. */
 const COLUMNS: ColumnDef<DeviceRow>[] = [
   {
     id: 'device',
     header: 'Device',
-    cell: ({ row }: { row: Row<DeviceRow> }) => getDeviceName(row.original.machine) || DELETED_DEVICE_NAME,
+    cell: ({ row }: { row: Row<DeviceRow> }) => (
+      <ValueText value={row.original.machineId ? getDeviceName(row.original.machine) || DELETED_DEVICE_NAME : null} />
+    ),
     meta: { width: 'flex-1 min-w-0' },
   },
   {
     id: 'customer',
     header: 'Customer',
-    cell: ({ row }: { row: Row<DeviceRow> }) => row.original.machine?.organization?.name ?? EMPTY_VALUE,
+    cell: ({ row }: { row: Row<DeviceRow> }) => <ValueText value={row.original.machine?.organization?.name} />,
     meta: { width: 'flex-1 min-w-0' },
   },
   {
     id: 'model',
     header: 'Model',
-    cell: ({ row }: { row: Row<DeviceRow> }) => row.original.machine?.model ?? EMPTY_VALUE,
+    cell: ({ row }: { row: Row<DeviceRow> }) => <ValueText value={row.original.machine?.model} />,
     meta: { width: 'flex-1 min-w-0', hideAt: 'md' },
   },
   {
     id: 'lastSeen',
     header: 'Last Seen',
-    cell: ({ row }: { row: Row<DeviceRow> }) =>
-      row.original.machine?.lastSeen ? formatRelativeTime(row.original.machine.lastSeen) : EMPTY_VALUE,
+    cell: ({ row }: { row: Row<DeviceRow> }) => (
+      <ValueText
+        value={row.original.machine?.lastSeen ? formatRelativeTime(row.original.machine.lastSeen) : null}
+        skeletonWidth="w-24"
+      />
+    ),
     meta: { width: 'w-[140px]' },
   },
 ];
@@ -129,11 +137,12 @@ function OsVersionDevicesContent(props: VersionDevicesProps) {
 }
 
 function OsVersionDevicesReader(props: VersionDevicesProps) {
-  if (useLoadingScope()) return <ModalV2Content>{null}</ModalV2Content>;
+  if (useLoadingScope()) return <OsVersionDevicesBody {...props} rows={null} />;
   return <OsVersionDevicesList {...props} />;
 }
 
-function OsVersionDevicesList({ version, organizationIds, newestVersion }: VersionDevicesProps) {
+function OsVersionDevicesList(props: VersionDevicesProps) {
+  const { version, organizationIds } = props;
   const data = useLazyLoadQuery<OsVersionDevicesModalQueryType>(
     osVersionDevicesModalQuery,
     {
@@ -143,12 +152,24 @@ function OsVersionDevicesList({ version, organizationIds, newestVersion }: Versi
     },
     { fetchPolicy: 'store-and-network' },
   );
-  const rows = data.osVersionDevices.edges.map(edge => edge.node);
+  return <OsVersionDevicesBody {...props} rows={data.osVersionDevices.edges.map(edge => edge.node)} />;
+}
 
+/** The advice and the devices; `rows` null while they are read. The list stops at the first {@link DEVICES_LIMIT}. */
+function OsVersionDevicesBody({
+  version,
+  newestVersion,
+  rows,
+}: Omit<VersionDevicesProps, 'organizationIds'> & { rows: readonly DeviceRow[] | null }) {
   return (
     <ModalV2Content className="flex flex-col gap-[var(--spacing-system-m)]">
-      <OsVersionSupportAdvice version={version} deviceCount={rows.length} newestVersion={newestVersion} />
+      <OsVersionSupportAdvice version={version} newestVersion={newestVersion} />
       <ModalTable rows={rows} columns={COLUMNS} getRowId={getRowId} rowHref={rowHref} />
+      {rows && version.deviceCount > rows.length && (
+        <p className="text-ods-text-secondary text-h6">
+          {`Showing the first ${pluralize(rows.length, 'device')} of ${version.deviceCount}.`}
+        </p>
+      )}
     </ModalV2Content>
   );
 }

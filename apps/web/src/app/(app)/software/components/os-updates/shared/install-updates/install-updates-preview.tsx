@@ -4,8 +4,8 @@ import { ModalV2Content } from '@flamingo-stack/openframe-frontend-core/componen
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { installUpdatesPreviewQuery as PreviewQueryType } from '@/__generated__/installUpdatesPreviewQuery.graphql';
 import type { InstallMode, InstallScope } from '../install-updates-modal';
+import { ModalConfirmFooter } from '../modal-confirm-footer';
 import { INSTALL_COPY, installStartSentence } from './install-updates-copy';
-import { InstallUpdatesFooter } from './install-updates-footer';
 import { InstallUpdatesTable } from './install-updates-table';
 import { useSendOsUpdates } from './use-send-os-updates';
 
@@ -85,7 +85,7 @@ export function InstallUpdatesPreview({ mode, scope, customersLabel, onClose, on
           </>
         )}
       </ModalV2Content>
-      <InstallUpdatesFooter
+      <ModalConfirmFooter
         confirmLabel={copy.confirm}
         onClose={onClose}
         onConfirm={() => send(input)}

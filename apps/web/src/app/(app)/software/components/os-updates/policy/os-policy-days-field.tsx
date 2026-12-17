@@ -27,6 +27,7 @@ export function OsPolicyDaysField({ control, disabled }: { control: Control<OsPo
                 className="flex items-center gap-[var(--spacing-system-xs)] text-ods-text-primary text-h6"
               >
                 <Checkbox
+                  aria-label={day.short}
                   checked={field.value.includes(day.value)}
                   disabled={disabled}
                   onCheckedChange={checked => field.onChange(toggleDay(field.value, day.value, checked === true))}

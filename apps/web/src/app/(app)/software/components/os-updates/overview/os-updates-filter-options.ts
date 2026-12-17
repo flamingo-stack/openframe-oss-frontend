@@ -1,6 +1,9 @@
 import type { DataTableFilterOption } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { graphql, readInlineData } from 'react-relay';
-import type { osUpdatesFilterOptions_filters$key } from '@/__generated__/osUpdatesFilterOptions_filters.graphql';
+import type {
+  osUpdatesFilterOptions_filters$data,
+  osUpdatesFilterOptions_filters$key,
+} from '@/__generated__/osUpdatesFilterOptions_filters.graphql';
 import { OsUpdateSeverityFilter } from '@/generated/schema-enums';
 import { classificationLabel, severityTag } from '../shared/os-update-presentation';
 
@@ -29,7 +32,7 @@ export interface OsUpdatesFilterOptions {
 /** The options before the query has read them (the loading form's): none known yet. */
 export const NO_OS_UPDATES_FILTER_OPTIONS: OsUpdatesFilterOptions = { classifications: [], severities: [] };
 
-type Facet = ReadonlyArray<{ readonly value: string; readonly label: string; readonly count: number }>;
+type Facet = osUpdatesFilterOptions_filters$data['classifications'] | osUpdatesFilterOptions_filters$data['severities'];
 
 /** A value no update has is not offered; the word is the cell's, the server's for a value this build does not know. */
 function toOptions(facet: Facet, labelFor: (value: string) => string | null): DataTableFilterOption[] {

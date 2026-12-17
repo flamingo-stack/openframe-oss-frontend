@@ -1,6 +1,7 @@
 import { format as formatPattern } from 'date-fns';
 import { EMPTY_VALUE } from './empty-value';
 import { parseInstant, parseLocalDate } from './graphql-scalars';
+import { pluralize } from './pluralize';
 
 type DateInput = string | number | Date;
 
@@ -179,3 +180,16 @@ const logTimeFmt = new Intl.DateTimeFormat(viewerLocale(), {
 });
 
 export const formatLogTime = (input: DateInput | null | undefined): string => format(input, logTimeFmt);
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * How old something is in whole days ("Today", "1 day", "9 days"), counted to `now`: an age column, not a "… ago"
+ * sentence. Null when there is no date.
+ */
+export const formatAgeInDays = (input: DateInput | null | undefined, now: number): string | null => {
+  const date = toValidDate(input);
+  if (!date) return null;
+  const days = Math.max(0, Math.floor((now - date.getTime()) / DAY_MS));
+  return days === 0 ? 'Today' : pluralize(days, 'day');
+};

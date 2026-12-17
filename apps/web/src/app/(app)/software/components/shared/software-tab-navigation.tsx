@@ -12,7 +12,7 @@ const SOFTWARE_TABS: TabItem[] = Object.entries(SOFTWARE_SECTIONS).map(([id, sec
   icon: section.icon,
 }));
 
-/** The tabs without OS & Updates, for a tenant without OS patching (and until its flag answers). */
+/** The tabs without OS & Updates, for a tenant without OS patching. */
 const TABS_WITHOUT_OS = SOFTWARE_TABS.filter(tab => tab.id !== 'os');
 
 interface SoftwareTabNavigationProps {
@@ -26,9 +26,11 @@ interface SoftwareTabNavigationProps {
  */
 export function SoftwareTabNavigation({ activeTab }: SoftwareTabNavigationProps) {
   const router = useRouter();
-  // The OS & Updates tab appears once its flag says on; its own page is the only one that draws it before that.
+  // Which tabs there are depends on the os-patching flag: until it answers the strip draws its loading form, so it
+  // neither guesses "off" nor grows a tab later. OS & Updates' own page knows the answer already.
   const osPatching = useOsPatchingGate();
   const tabs = osPatching === 'on' || activeTab === 'os' ? SOFTWARE_TABS : TABS_WITHOUT_OS;
+  const loading = osPatching === 'loading' && activeTab !== 'os';
 
   const handleTabChange = (tabId: string) => {
     const href = presentationFor(SOFTWARE_SECTIONS, tabId)?.href;
@@ -37,7 +39,14 @@ export function SoftwareTabNavigation({ activeTab }: SoftwareTabNavigationProps)
 
   return (
     <div className="px-[var(--spacing-system-l)]">
-      <TabNavigation urlSync={false} activeTab={activeTab} tabs={tabs} onTabChange={handleTabChange} />
+      <TabNavigation
+        urlSync={false}
+        activeTab={activeTab}
+        tabs={tabs}
+        onTabChange={handleTabChange}
+        loading={loading}
+        skeletonCount={SOFTWARE_TABS.length}
+      />
     </div>
   );
 }

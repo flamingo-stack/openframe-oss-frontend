@@ -1,7 +1,7 @@
 'use client';
 
-import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import { getDeviceName } from '@flamingo-stack/openframe-frontend-core/components/features';
+import { LoadingSuspense, TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
+import { DeviceTypeTile, getDeviceName } from '@flamingo-stack/openframe-frontend-core/components/features';
 import {
   Button,
   type ColumnDef,
@@ -18,12 +18,12 @@ import type {
   noAutoUpdateDevicesModalQuery as NoAutoUpdateDevicesModalQueryType,
   noAutoUpdateDevicesModalQuery$data,
 } from '@/__generated__/noAutoUpdateDevicesModalQuery.graphql';
-import { EMPTY_VALUE } from '@/lib/empty-value';
+import { ValueText } from '@/app/components/shared/value-text';
 import { pluralize } from '@/lib/pluralize';
 import { routes } from '@/lib/routes';
 import { ModalTable } from './modal-table';
 
-/** The most devices the list reads; the heading says how many there are in all. */
+/** The most devices the list reads; the heading says how many there are in all, and a note says when it stops short. */
 const DEVICES_LIMIT = 100;
 
 /**
@@ -56,29 +56,28 @@ const noAutoUpdateDevicesModalQuery = graphql`
 
 type DeviceRow = noAutoUpdateDevicesModalQuery$data['osUpdatePolicyAssignableDevices']['edges'][number]['node'];
 
-function typeLabel(type: string | null | undefined): string {
-  if (!type) return EMPTY_VALUE;
-  return type.charAt(0) + type.slice(1).toLowerCase().replaceAll('_', ' ');
+/** The device beside its type's tile, as every device table draws it. A loading row holds its id only. */
+function DeviceCell({ device }: { device: DeviceRow }) {
+  return (
+    <div className="flex min-w-0 items-center gap-[var(--spacing-system-xs)]">
+      <DeviceTypeTile type={device.type} />
+      <ValueText value={device.machineId ? getDeviceName(device) || device.machineId : null} />
+    </div>
+  );
 }
 
 const COLUMNS: ColumnDef<DeviceRow>[] = [
   {
     id: 'device',
     header: 'Device',
-    cell: ({ row }: { row: Row<DeviceRow> }) => getDeviceName(row.original) || row.original.machineId,
+    cell: ({ row }: { row: Row<DeviceRow> }) => <DeviceCell device={row.original} />,
     meta: { width: 'flex-1 min-w-0' },
   },
   {
     id: 'customer',
     header: 'Customer',
-    cell: ({ row }: { row: Row<DeviceRow> }) => row.original.organization?.name ?? EMPTY_VALUE,
+    cell: ({ row }: { row: Row<DeviceRow> }) => <ValueText value={row.original.organization?.name} />,
     meta: { width: 'flex-1 min-w-0' },
-  },
-  {
-    id: 'type',
-    header: 'Type',
-    cell: ({ row }: { row: Row<DeviceRow> }) => typeLabel(row.original.type),
-    meta: { width: 'w-[140px]' },
   },
 ];
 
@@ -127,7 +126,14 @@ function NoAutoUpdateDevicesContent({ organizationIds }: { organizationIds: read
 }
 
 function NoAutoUpdateDevicesBody({ organizationIds }: { organizationIds: readonly string[] }) {
-  if (useLoadingScope()) return <ModalV2Content>{null}</ModalV2Content>;
+  if (useLoadingScope()) {
+    return (
+      <ModalV2Content className="flex flex-col gap-[var(--spacing-system-m)]">
+        <TextLineSkeleton type="h4" className="w-96 max-w-full" />
+        <ModalTable rows={null} columns={COLUMNS} getRowId={getRowId} />
+      </ModalV2Content>
+    );
+  }
   return <NoAutoUpdateDevicesList organizationIds={organizationIds} />;
 }
 
@@ -151,6 +157,11 @@ function NoAutoUpdateDevicesList({ organizationIds }: { organizationIds: readonl
             run &quot;Update All&quot;
           </h3>
           <ModalTable rows={rows} columns={COLUMNS} getRowId={getRowId} rowHref={rowHref} />
+          {total > rows.length && (
+            <p className="text-ods-text-secondary text-h6">
+              {`Showing the first ${pluralize(rows.length, 'device')} of ${total}.`}
+            </p>
+          )}
         </>
       ) : (
         <p className="text-ods-text-secondary text-h6">

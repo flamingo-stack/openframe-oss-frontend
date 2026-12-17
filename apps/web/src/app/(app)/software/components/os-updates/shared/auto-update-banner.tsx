@@ -9,6 +9,7 @@ import { AutoUpdateBannerModals } from './auto-update-banner/auto-update-banner-
 import { type AutoUpdateBannerSurface, autoUpdateNoticeContent } from './auto-update-banner/auto-update-notice-content';
 import { useAutoUpdateBannerModals } from './auto-update-banner/use-auto-update-banner-modals';
 import { type OsNoticeAction, OsNotice } from './os-notice';
+import { TURN_ON_FOR_ALL_LABEL } from './turn-on-for-all/turn-on-target-columns';
 
 /** The first devices without a policy the Settings notice names ("RV-WS-011, … and 4 more"). */
 const NAMED_DEVICES = 3;
@@ -82,7 +83,7 @@ function AutoUpdateBannerQuery({
 
   const actions: OsNoticeAction[] = [];
   if (shown?.view) actions.push({ label: 'View Devices', onClick: modals.openDevices });
-  if (shown?.turnOn) actions.push({ label: 'Turn On for All', primary: true, onClick: modals.openTurnOn });
+  if (shown?.turnOn) actions.push({ label: TURN_ON_FOR_ALL_LABEL, primary: true, onClick: modals.openTurnOn });
 
   return (
     <>

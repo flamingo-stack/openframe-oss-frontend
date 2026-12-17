@@ -3,13 +3,15 @@
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import {
   ModalV2,
+  ModalV2Content,
   ModalV2Header,
   ModalV2Title,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { INSTALL_COPY } from './install-updates/install-updates-copy';
-import { InstallUpdatesFooter } from './install-updates/install-updates-footer';
 import { InstallUpdatesPreview } from './install-updates/install-updates-preview';
+import { InstallUpdatesTable } from './install-updates/install-updates-table';
+import { ModalConfirmFooter } from './modal-confirm-footer';
 
 /** Update All (`install`), or Retry All (`retry`): only the installs that failed. */
 export type InstallMode = 'install' | 'retry';
@@ -55,7 +57,16 @@ function InstallUpdatesContent(props: Omit<InstallUpdatesModalProps, 'isOpen'>) 
 
 function InstallUpdatesBody(props: Omit<InstallUpdatesModalProps, 'isOpen'>) {
   if (useLoadingScope()) {
-    return <InstallUpdatesFooter confirmLabel={INSTALL_COPY[props.mode].confirm} onClose={props.onClose} />;
+    const copy = INSTALL_COPY[props.mode];
+    return (
+      <>
+        <ModalV2Content className="flex flex-col gap-[var(--spacing-system-m)]">
+          <p className="text-ods-text-secondary text-h6">{copy.intro}</p>
+          <InstallUpdatesTable preview={null} mode={props.mode} />
+        </ModalV2Content>
+        <ModalConfirmFooter confirmLabel={copy.confirm} onClose={props.onClose} />
+      </>
+    );
   }
   return <InstallUpdatesPreview {...props} />;
 }

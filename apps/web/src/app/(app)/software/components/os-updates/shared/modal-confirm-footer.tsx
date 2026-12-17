@@ -2,23 +2,24 @@
 
 import { Button, ModalV2Footer } from '@flamingo-stack/openframe-frontend-core/components/ui';
 
-interface TurnOnForAllFooterProps {
+interface ModalConfirmFooterProps {
+  confirmLabel: string;
   onClose: () => void;
-  /** Absent while the preview is read: the button is drawn, locked. */
+  /** Absent while the preview is read: the confirm button is drawn, locked. */
   onConfirm?: () => void;
   disabled?: boolean;
   busy?: boolean;
 }
 
-/** Cancel and Turn On for All, the same while the preview loads and once it is read. */
-export function TurnOnForAllFooter({ onClose, onConfirm, disabled, busy }: TurnOnForAllFooterProps) {
+/** An OS & Updates modal's Cancel and confirm button, the same while its preview loads and once it is read. */
+export function ModalConfirmFooter({ confirmLabel, onClose, onConfirm, disabled, busy }: ModalConfirmFooterProps) {
   return (
     <ModalV2Footer>
       <Button variant="outline" onClick={onClose}>
         Cancel
       </Button>
       <Button variant="accent" onClick={onConfirm} disabled={!onConfirm || disabled || busy} loading={busy}>
-        Turn On for All
+        {confirmLabel}
       </Button>
     </ModalV2Footer>
   );

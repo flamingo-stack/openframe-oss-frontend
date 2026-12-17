@@ -5,10 +5,10 @@ import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { turnOnForAllPreviewQuery as TurnOnForAllPreviewQueryType } from '@/__generated__/turnOnForAllPreviewQuery.graphql';
 import { pluralize } from '@/lib/pluralize';
 import { routes } from '@/lib/routes';
+import { ModalConfirmFooter } from '../modal-confirm-footer';
 import { ModalTable } from '../modal-table';
 import { useTurnOnForAll } from '../use-turn-on-for-all';
-import { TurnOnForAllFooter } from './turn-on-for-all-footer';
-import { TURN_ON_TARGET_COLUMNS, turnOnTargetRowId } from './turn-on-target-columns';
+import { TURN_ON_FOR_ALL_LABEL, TURN_ON_TARGET_COLUMNS, turnOnTargetRowId } from './turn-on-target-columns';
 import { readTurnOnTarget, turnOnIntro, turnOnSummary } from './turn-on-targets';
 
 /**
@@ -86,7 +86,8 @@ export function TurnOnForAllPreview({ organizationIds, onClose, onTurnedOn }: Tu
           .
         </p>
       </ModalV2Content>
-      <TurnOnForAllFooter
+      <ModalConfirmFooter
+        confirmLabel={TURN_ON_FOR_ALL_LABEL}
         onClose={onClose}
         disabled={targets.length === 0}
         busy={isTurningOn}

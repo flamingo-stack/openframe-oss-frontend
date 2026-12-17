@@ -4,9 +4,9 @@ import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/compone
 import { formatRelativeTime } from '@flamingo-stack/openframe-frontend-core/utils';
 import { graphql, useFragment } from 'react-relay';
 import type { osUpdateDeviceDatesCell_device$key } from '@/__generated__/osUpdateDeviceDatesCell_device.graphql';
-import { EMPTY_VALUE } from '@/lib/empty-value';
+import { ValueText } from '@/app/components/shared/value-text';
 import { formatDate } from '@/lib/format-date';
-import { parseInstant } from '@/lib/graphql-scalars';
+import { type Instant, parseInstant } from '@/lib/graphql-scalars';
 
 const osUpdateDeviceDatesCellFragment = graphql`
   fragment osUpdateDeviceDatesCell_device on OsUpdateOnDevice {
@@ -27,11 +27,14 @@ export function OsUpdateDeviceDatesCell({
   device: osUpdateDeviceDatesCell_device$key;
   date: OsUpdateDeviceDate;
 }) {
+  // A row still being read (a loading scope) has no fragment to read: the value draws its loading form.
   const data = useFragment(osUpdateDeviceDatesCellFragment, useLoadingScope() ? null : device);
-  const instant = data?.[date];
-  if (!data) return null;
-  if (!instant) return EMPTY_VALUE;
+  return <ValueText value={data ? dateLabel(data[date], date) : null} skeletonWidth="w-24" />;
+}
+
+function dateLabel(instant: Instant | null | undefined, date: OsUpdateDeviceDate): string | null {
+  if (!instant) return null;
   if (date === 'lastScanAt') return formatRelativeTime(instant);
   const day = parseInstant(instant);
-  return day ? formatDate(day) : EMPTY_VALUE;
+  return day ? formatDate(day) : null;
 }

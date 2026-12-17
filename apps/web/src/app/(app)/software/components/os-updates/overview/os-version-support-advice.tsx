@@ -5,15 +5,15 @@ import { osVersionLabel } from '../shared/os-update-presentation';
 import type { OsVersionRow } from './os-version-row';
 
 interface OsVersionSupportAdviceProps {
+  /** The version, its device count included: the advice counts every device on it, not the ones the modal lists. */
   version: OsVersionRow;
-  /** How many of its devices the modal lists. */
-  deviceCount: number;
   /** The newest version on the fleet's devices, which the advice names. */
   newestVersion: string | null;
 }
 
 /** Above a version's devices: until when Microsoft updates it, or, once it stopped, what to upgrade them to. */
-export function OsVersionSupportAdvice({ version, deviceCount, newestVersion }: OsVersionSupportAdviceProps) {
+export function OsVersionSupportAdvice({ version, newestVersion }: OsVersionSupportAdviceProps) {
+  const { deviceCount } = version;
   const ended = version.endOfSupportAt ? parseLocalDate(version.endOfSupportAt) : null;
   if (!ended) return null;
   if (!version.supportEnded) {

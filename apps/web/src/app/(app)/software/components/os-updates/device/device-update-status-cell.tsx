@@ -31,8 +31,9 @@ export function DeviceUpdateStatusCell({ update: ref, hasPolicy }: DeviceUpdateS
   // A row still being read (a loading scope) has no fragment to read: the cell draws its loading form.
   const update = useFragment(deviceUpdateStatusCellFragment, useLoadingScope() ? null : ref);
   if (!update) return <Tag label="" size="compact" />;
-  if (update.status === OsUpdateOnDeviceStatus.INSTALLED) return <span>Installed</span>;
   const tag = deviceStatusTag(update.status);
+  // Installed is the row's plain word, not a tag (design D1); the word is the status map's.
+  if (update.status === OsUpdateOnDeviceStatus.INSTALLED) return <span>{tag.label}</span>;
   const note = statusNote(update.status, update.lastInstallErrorCode, hasPolicy);
   return (
     <div className="flex min-w-0 items-center gap-[var(--spacing-system-xs)]">

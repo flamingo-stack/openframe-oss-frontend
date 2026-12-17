@@ -8,7 +8,7 @@ import {
   OsUpdateSeverity,
 } from '@/generated/schema-enums';
 import { presentationFor } from '@/lib/exhaustive-map';
-import { parseInstant } from '@/lib/graphql-scalars';
+import { pluralize } from '@/lib/pluralize';
 
 /** The TYPE column and the update page's Type (design 6489:155548). */
 const CLASSIFICATION_LABEL = {
@@ -88,25 +88,10 @@ export const WEEK_DAYS = [
   { value: DayOfWeek.SUNDAY, short: 'Sun' },
 ] as const;
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** Whole days since an instant, as the AGE column words it ("9 days"); null when there is no date. */
-export function ageInDays(instant: string | null | undefined, now: number): string | null {
-  const date = instant ? parseInstant(instant) : null;
-  if (!date) return null;
-  const days = Math.max(0, Math.floor((now - date.getTime()) / DAY_MS));
-  if (days === 0) return 'Today';
-  return days === 1 ? '1 day' : `${days} days`;
-}
-
 /** "19 of 28, 1 failed": the devices that have the update of the devices it concerns. */
 export function installedSummary(installed: number, pending: number, failed: number): string {
   const total = installed + pending;
   return failed > 0 ? `${installed} of ${total}, ${failed} failed` : `${installed} of ${total}`;
-}
-
-export function devicesCount(count: number): string {
-  return count === 1 ? '1 device' : `${count} devices`;
 }
 
 /** "KB5094471", or null for an update that names no article. */
@@ -122,11 +107,9 @@ const DAY_SECONDS = 24 * HOUR_SECONDS;
 export function restartLabel(deadlineSeconds: number | null | undefined): string {
   if (deadlineSeconds == null) return 'When the user restarts';
   if (deadlineSeconds % DAY_SECONDS === 0) {
-    const days = deadlineSeconds / DAY_SECONDS;
-    return `Within ${days} ${days === 1 ? 'day' : 'days'}`;
+    return `Within ${pluralize(deadlineSeconds / DAY_SECONDS, 'day')}`;
   }
-  const hours = Math.max(1, Math.round(deadlineSeconds / HOUR_SECONDS));
-  return `Within ${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+  return `Within ${pluralize(Math.max(1, Math.round(deadlineSeconds / HOUR_SECONDS)), 'hour')}`;
 }
 
 interface InstallWindowLike {
@@ -148,7 +131,7 @@ export function whenLabel(window: InstallWindowLike | null | undefined, daysAfte
     parts.push(`${days} ${window.fromTime}–${window.toTime}`);
   }
   if (daysAfterRelease > 0) {
-    parts.push(`${daysAfterRelease} ${daysAfterRelease === 1 ? 'day' : 'days'} after release`);
+    parts.push(`${pluralize(daysAfterRelease, 'day')} after release`);
   }
   return parts.length > 0 ? parts.join(', ') : 'Any time';
 }
