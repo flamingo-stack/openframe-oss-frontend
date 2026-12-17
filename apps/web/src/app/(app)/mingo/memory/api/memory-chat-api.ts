@@ -35,12 +35,20 @@ export interface ChatMemoryRule {
   tokenEstimate: number;
 }
 
+/** The entry a Keep saved from a session entry: where "Saved to Memory" leads. */
+export interface KeptMemoryEntry {
+  id: string;
+  kind: MemoryKind;
+}
+
 export interface SessionMemoryEntry {
   id: string;
   currentRevision: { id: string };
   kind: MemoryKind;
   text: string;
   createdAt: Instant;
+  /** The viewer's latest readable copy kept from this revision; null until it is kept. */
+  savedCopy: KeptMemoryEntry | null;
 }
 
 export interface ChatMemoryContext {
@@ -58,7 +66,7 @@ const CHAT_MEMORY_FIELDS = `
   version
   activeRules { ${CHAT_RULE_FIELDS} }
   excludedRules { ${CHAT_RULE_FIELDS} }
-  sessionEntries { id currentRevision { id } kind text createdAt }
+  sessionEntries { id currentRevision { id } kind text createdAt savedCopy { id kind } }
   organizations { id name }
   totalEstimatedTokens
   maxTokens
@@ -110,7 +118,7 @@ const SET_CHAT_RULE_EXCLUDED = `
 
 const KEEP_SESSION_ENTRY = `
   mutation KeepMingoSessionMemoryEntry($input: KeepMingoSessionMemoryEntryInput!) {
-    keepMingoSessionMemoryEntry(input: $input) { entry { id } userErrors { code message } }
+    keepMingoSessionMemoryEntry(input: $input) { entry { id kind } userErrors { code message } }
   }
 `;
 
@@ -150,14 +158,16 @@ export async function keepSessionMemoryEntry({
   requestId: string;
   kind: MemoryKind;
   scope: MemoryScopeInput;
-}): Promise<void> {
+}): Promise<KeptMemoryEntry> {
   const data = await memoryGraphql<{
-    keepMingoSessionMemoryEntry: ChatMemoryWrite & { entry: { id: string } | null };
+    keepMingoSessionMemoryEntry: ChatMemoryWrite & { entry: KeptMemoryEntry | null };
   }>(KEEP_SESSION_ENTRY, {
     input: { ...entry, dialogId: ensureGlobalIdForType('Dialog', dialogId), scope: memoryScopeInput(scope) },
   });
   checkWrite(data.keepMingoSessionMemoryEntry);
-  if (!data.keepMingoSessionMemoryEntry.entry) throw new Error('Memory entry was not kept.');
+  const kept = data.keepMingoSessionMemoryEntry.entry;
+  if (!kept) throw new Error('Memory entry was not kept.');
+  return kept;
 }
 
 export type ForgetCandidateStatus = 'READY' | 'STALE' | 'UNAVAILABLE';

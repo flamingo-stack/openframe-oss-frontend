@@ -9,6 +9,7 @@ import { replaceEqualDeep, useMutation, useQuery, useQueryClient } from '@tansta
 import { useId, useState } from 'react';
 import { formatDate } from '@/lib/format-date';
 import { formatCount } from '@/lib/format-number';
+import { routes } from '@/lib/routes';
 import type { MemoryScopeKind } from '../api/memory-api';
 import {
   type ChatMemoryContext,
@@ -46,11 +47,37 @@ function ruleCaption(rule: ChatMemoryRule, excluded: boolean): string {
     .join(' · ');
 }
 
+/**
+ * Keep for a session entry not kept yet; once kept, "Saved to Memory" opens the copy it saved (the backend's
+ * `savedCopy`, so a reload shows the same).
+ */
+function KeepAction({ entry, onKeep }: { entry: SessionMemoryEntry; onKeep: () => void }) {
+  const { savedCopy } = entry;
+  if (savedCopy) {
+    return (
+      <Button
+        variant="link"
+        size="compact"
+        noPaddingX
+        href={routes.mingo.memory({ tab: savedCopy.kind === 'NOTE' ? 'notes' : 'rules', entry: savedCopy.id })}
+      >
+        Saved to Memory
+      </Button>
+    );
+  }
+  return (
+    <Button type="button" variant="outline" size="compact" onClick={onKeep}>
+      Keep
+    </Button>
+  );
+}
+
 function RuleRow({
   rule,
   excluded,
   disabled,
   onToggle,
+  session,
   onKeep,
 }: {
   rule: ChatMemoryRule;
@@ -58,7 +85,8 @@ function RuleRow({
   disabled: boolean;
   onToggle: () => void;
   /** The rule is this chat's own (a session entry): it can be kept beyond the chat. */
-  onKeep?: () => void;
+  session?: SessionMemoryEntry;
+  onKeep: () => void;
 }) {
   return (
     <li className="flex items-start justify-between gap-[var(--spacing-system-xs)]">
@@ -67,11 +95,7 @@ function RuleRow({
         <p className="text-ods-text-secondary">{ruleCaption(rule, excluded)}</p>
       </div>
       <div className="flex shrink-0 gap-[var(--spacing-system-xxs)]">
-        {onKeep && (
-          <Button type="button" variant="outline" size="compact" onClick={onKeep}>
-            Keep
-          </Button>
-        )}
+        {session && <KeepAction entry={session} onKeep={onKeep} />}
         <Button type="button" variant="outline" size="compact" disabled={disabled} onClick={onToggle}>
           {excluded ? 'Turn On' : 'Turn Off'}
         </Button>
@@ -90,9 +114,9 @@ function SessionEntryRow({ entry, onKeep }: { entry: SessionMemoryEntry; onKeep:
           This chat only · {entry.kind === 'NOTE' ? 'Note' : 'Rule'} · {formatDate(entry.createdAt)}
         </p>
       </div>
-      <Button type="button" variant="outline" size="compact" onClick={onKeep}>
-        Keep
-      </Button>
+      <div className="shrink-0">
+        <KeepAction entry={entry} onKeep={onKeep} />
+      </div>
     </li>
   );
 }
@@ -192,7 +216,8 @@ export function ChatMemoryStrip({ dialogId }: { dialogId: string }) {
                         excluded={excluded}
                         disabled={exclusion.isPending}
                         onToggle={() => exclusion.mutate({ entryId: rule.entry.id, excluded: !excluded })}
-                        onKeep={session ? () => setKeeping(session) : undefined}
+                        session={session}
+                        onKeep={() => session && setKeeping(session)}
                       />
                     );
                   })}

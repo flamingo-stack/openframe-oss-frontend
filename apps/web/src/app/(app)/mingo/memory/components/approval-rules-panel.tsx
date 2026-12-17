@@ -50,7 +50,8 @@ export function ApprovalRulesPanel() {
           loading={rules.isPending}
           loadingRows={APPROVAL_RULES_SKELETON_ROWS}
           rows={active.map(rule => {
-            const tool = toolNameInWords(rule.toolName);
+            // The backend's label; a blank one falls back to the technical name in words.
+            const tool = rule.toolTitle.trim() || toolNameInWords(rule.toolName);
             const customer = rule.organization.name;
             return {
               id: rule.id,

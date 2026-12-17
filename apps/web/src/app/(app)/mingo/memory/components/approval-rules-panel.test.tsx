@@ -18,6 +18,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal =>
 const rule = {
   id: 'approval-rule-1',
   toolName: 'createKnowledgeBaseArticle',
+  toolTitle: 'Create Knowledge Base article',
   organization: { id: 'org-1', name: 'Northwind' },
   scope: 'ALWAYS',
   enabled: true,
@@ -61,6 +62,16 @@ describe('ApprovalRulesPanel', () => {
   afterEach(() => {
     act(() => root.unmount());
     container.remove();
+  });
+
+  it.each([
+    { toolTitle: 'Create Knowledge Base article', shown: 'Create Knowledge Base article' },
+    { toolTitle: '  ', shown: 'Create knowledge base article' },
+  ])('names the tool "$shown" for the title "$toolTitle"', async ({ toolTitle, shown }) => {
+    api.graphql.mockResolvedValue({ toolApprovalRules: [{ ...rule, toolTitle }] });
+    await renderPanel();
+
+    expect(disableButton()?.getAttribute('aria-label')).toBe(`Disable approval for ${shown} at Northwind`);
   });
 
   it('removes a rule after the server disables it', async () => {

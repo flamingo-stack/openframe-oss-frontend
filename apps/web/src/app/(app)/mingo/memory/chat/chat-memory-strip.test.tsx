@@ -37,6 +37,7 @@ it('keeps the newer exclusion when a refetch returns an older context and opens 
         kind: 'NOTE' as const,
         text: 'Alice is out Wednesday',
         createdAt: asInstant('2026-12-02T10:00:00Z'),
+        savedCopy: null,
       },
     ],
     organizations: [],
@@ -122,6 +123,7 @@ it('draws a rule kept for this chat only once, with Keep beside Turn Off', async
         kind: 'RULE' as const,
         text: 'Answer in bullet points',
         createdAt: asInstant('2026-12-16T15:05:00Z'),
+        savedCopy: null,
       },
     ],
     organizations: [],
@@ -154,6 +156,57 @@ it('draws a rule kept for this chat only once, with Keep beside Turn Off', async
     expect(buttons).toEqual(['Keep', 'Turn Off']);
     await act(async () => (list?.querySelector('button') as HTMLButtonElement | null)?.click());
     expect(container.querySelector('[role="dialog"]')?.textContent).toBe('Keep session-1');
+  } finally {
+    act(() => root.unmount());
+    container.remove();
+    client.clear();
+  }
+});
+
+it('shows "Saved to Memory" with a link to the kept copy instead of Keep, as the backend reports it', async () => {
+  vi.mocked(fetchChatMemoryContext).mockResolvedValue({
+    version: 4,
+    activeRules: [],
+    excludedRules: [],
+    sessionEntries: [
+      {
+        id: 'note-1',
+        currentRevision: { id: 'note-r1' },
+        kind: 'NOTE' as const,
+        text: 'Alice is out Wednesday',
+        createdAt: asInstant('2026-12-02T10:00:00Z'),
+        savedCopy: { id: 'kept-1', kind: 'RULE' as const },
+      },
+    ],
+    organizations: [],
+    totalEstimatedTokens: 0,
+    maxTokens: 2000,
+  });
+
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  try {
+    await act(async () => {
+      root.render(
+        <QueryClientProvider client={client}>
+          <ChatMemoryStrip dialogId="dialog-1" />
+        </QueryClientProvider>,
+      );
+    });
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 0));
+    });
+    const toggle = Array.from(container.querySelectorAll('button')).find(b =>
+      b.textContent?.includes('Memory in this'),
+    );
+    await act(async () => toggle?.click());
+    const list = container.querySelector('[aria-label="This chat rules"]');
+    expect(list?.textContent).not.toContain('Keep');
+    const link = Array.from(list?.querySelectorAll('a') ?? []).find(a => a.textContent === 'Saved to Memory');
+    // The copy was kept as a rule: the link opens it on the Rules tab, whatever the session entry was.
+    expect(link?.getAttribute('href')).toBe('/mingo/memory?tab=rules&entry=kept-1');
   } finally {
     act(() => root.unmount());
     container.remove();

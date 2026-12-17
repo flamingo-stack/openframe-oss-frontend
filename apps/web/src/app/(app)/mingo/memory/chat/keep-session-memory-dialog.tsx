@@ -22,7 +22,12 @@ import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { toGlobalId } from '@/lib/relay-id';
 import { memoryQueryKeys } from '../api/memory-api';
-import { keepSessionMemoryEntry, type SessionMemoryEntry } from '../api/memory-chat-api';
+import {
+  type ChatMemoryContext,
+  keepSessionMemoryEntry,
+  memoryChatQueryKeys,
+  type SessionMemoryEntry,
+} from '../api/memory-chat-api';
 import { MemoryCustomersPicker } from '../components/memory-customers-picker';
 import { PICKABLE_SCOPES, scopeLabel } from '../utils/memory-presentation';
 import { memoryRequestId } from '../utils/memory-request-id';
@@ -67,7 +72,18 @@ export function KeepSessionMemoryDialog({
         scope: { kind: scope, organizationIds: customers.map(id => toGlobalId('Organization', id)) },
       });
     },
-    onSuccess: () => {
+    onSuccess: kept => {
+      // The row turns into "Saved to Memory" at once; the refetch below then confirms it from the backend.
+      queryClient.setQueryData<ChatMemoryContext | null>(memoryChatQueryKeys.context(dialogId), context =>
+        context
+          ? {
+              ...context,
+              sessionEntries: context.sessionEntries.map(session =>
+                session.id === entry.id ? { ...session, savedCopy: kept } : session,
+              ),
+            }
+          : context,
+      );
       void queryClient.invalidateQueries({ queryKey: memoryQueryKeys.all });
       toast({ title: 'Saved to Memory', variant: 'success' });
       onClose();

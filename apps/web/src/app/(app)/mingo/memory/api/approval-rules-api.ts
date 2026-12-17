@@ -3,12 +3,14 @@ import { type MemoryOrganization, memoryGraphql, memoryQueryKeys, MemoryWriteErr
 export interface ApprovalRule {
   id: string;
   toolName: string;
+  /** The tool as people name it, independent of a call's arguments. */
+  toolTitle: string;
   organization: MemoryOrganization;
   scope: 'SESSION' | 'ALWAYS';
   enabled: boolean;
 }
 
-const APPROVAL_RULE_FIELDS = 'id toolName organization { id name } scope enabled';
+const APPROVAL_RULE_FIELDS = 'id toolName toolTitle organization { id name } scope enabled';
 const APPROVAL_RULES_QUERY = `
   query MingoApprovalRules {
     toolApprovalRules { ${APPROVAL_RULE_FIELDS} }
