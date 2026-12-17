@@ -1,0 +1,268 @@
+/**
+ * The built-in Disk encryption profile's page (`/monitoring/profiles/disk-encryption`), over a fake network: what it
+ * does, which customers must encrypt (Edit Customers) and their PCs, failed first, filtered by customer and BitLocker
+ * state from the URL. Only with Windows MDM on (`windows-mdm`): off, the route is not found.
+ */
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { RelayEnvironmentProvider } from 'react-relay';
+import { Environment, Network, RecordSource, Store } from 'relay-runtime';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { answerTableFlag, stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
+import type { FeatureFlagGate } from '@/lib/feature-flags';
+
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }));
+const { gate, notFound, toast } = vi.hoisted(() => ({
+  gate: { current: 'on' as FeatureFlagGate },
+  notFound: vi.fn(),
+  toast: vi.fn(),
+}));
+
+vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useToast: () => ({ toast }),
+}));
+vi.mock('next/navigation', () => ({
+  useRouter: () => router,
+  usePathname: () => window.location.pathname,
+  useSearchParams: () => new URLSearchParams(window.location.search),
+  notFound,
+}));
+vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
+vi.mock('@/app/(app)/devices/mdm/hooks/use-windows-mdm-gate', () => ({ useWindowsMdmGate: () => gate.current }));
+// The customer picker's search goes over REST: the chosen customers' names come from the Relay read below.
+vi.mock('@/app/(app)/tickets/hooks/use-ticket-options', () => ({
+  useOrganizationOptions: () => ({ options: [], isLoading: false }),
+}));
+
+// Vitest runs no Relay Babel transform, so the tags resolve to their compiled artifacts.
+vi.mock('react-relay', async importOriginal => {
+  const names = [
+    'diskEncryptionPageQuery',
+    'diskEncryptionSummary_counts',
+    'diskEncryptionDeviceTableQuery',
+    'diskEncryptionCustomersDialogMutation',
+    'useProfileCustomersQuery',
+    'useProfileCustomersDeviceCountsQuery',
+  ];
+  const loaded = await Promise.all([
+    import('@/__generated__/diskEncryptionPageQuery.graphql'),
+    import('@/__generated__/diskEncryptionSummary_counts.graphql'),
+    import('@/__generated__/diskEncryptionDeviceTableQuery.graphql'),
+    import('@/__generated__/diskEncryptionCustomersDialogMutation.graphql'),
+    import('@/__generated__/useProfileCustomersQuery.graphql'),
+    import('@/__generated__/useProfileCustomersDeviceCountsQuery.graphql'),
+  ]);
+  const artifacts = Object.fromEntries(names.map((name, index) => [name, loaded[index].default]));
+  const actual = await importOriginal<Record<string, unknown> & { default?: Record<string, unknown> }>();
+  return {
+    ...actual.default,
+    ...actual,
+    graphql: (strings: TemplateStringsArray) => {
+      const name = /(?:fragment|query|mutation)\s+(\w+)/.exec(strings.join(''))?.[1] ?? '';
+      return artifacts[name] ?? {};
+    },
+  };
+});
+
+import DiskEncryptionRoute from './disk-encryption/page';
+
+const NORTHWIND = { id: 'org-n', organizationId: 'org-n', name: 'Northwind Logistics' };
+const HARBOR = { id: 'org-h', organizationId: 'org-h', name: 'Harbor Logistics' };
+
+const machine = (machineId: string, hostname: string, organization: typeof NORTHWIND) => ({
+  id: `machine-node-${machineId}`,
+  machineId,
+  nickname: null,
+  hostname,
+  displayName: null,
+  organization,
+});
+
+const DEVICES = {
+  edges: [
+    {
+      node: {
+        machine: machine('m-12', 'NW-LT-012', NORTHWIND),
+        state: 'FAILED',
+        error: 'No TPM found',
+        updatedAt: '2026-11-27T10:00:00Z',
+        incidentId: null,
+      },
+    },
+    {
+      node: {
+        machine: machine('m-205', 'HL-WS-205', HARBOR),
+        state: 'ENCRYPTED',
+        error: null,
+        updatedAt: '2026-11-02T10:00:00Z',
+        incidentId: null,
+      },
+    },
+  ],
+  pageInfo: { endCursor: 'c-2', hasNextPage: false },
+  filteredCount: 2,
+};
+
+let summary: Record<string, unknown>;
+let requests: { name: string; variables: Record<string, unknown> }[];
+let container: HTMLDivElement;
+let root: Root;
+
+const settle = async (ms = 10) => {
+  await act(async () => {
+    await new Promise(resolve => setTimeout(resolve, ms));
+  });
+};
+
+async function render() {
+  const environment = new Environment({
+    network: Network.create(async (request, variables) => {
+      requests.push({ name: request.name, variables });
+      if (request.name === 'diskEncryptionPageQuery') return { data: { windowsDiskEncryption: summary } };
+      if (request.name === 'diskEncryptionDeviceTableQuery') return { data: { windowsDiskEncryptionDevices: DEVICES } };
+      if (request.name === 'diskEncryptionCustomersDialogMutation') {
+        summary = { ...summary, organizationIds: (variables.input as { organizationIds: string[] }).organizationIds };
+        return { data: { updateWindowsDiskEncryption: summary } };
+      }
+      if (request.name === 'useProfileCustomersQuery')
+        return {
+          data: {
+            nodes: [NORTHWIND, HARBOR].map(org => ({ __typename: 'Organization', ...org, image: null })),
+          },
+        };
+      return {
+        data: {
+          nodes: [NORTHWIND, HARBOR].map(org => ({
+            __typename: 'Organization',
+            id: org.id,
+            organizationId: org.organizationId,
+            windowsMdmEnrolledDeviceCount: 2,
+          })),
+        },
+      };
+    }),
+    store: new Store(new RecordSource()),
+  });
+  act(() =>
+    root.render(
+      <RelayEnvironmentProvider environment={environment}>
+        <DiskEncryptionRoute />
+      </RelayEnvironmentProvider>,
+    ),
+  );
+  await settle();
+}
+
+const openAt = (search = '') => window.history.replaceState(null, '', `/monitoring/profiles/disk-encryption${search}`);
+const text = () => container.textContent ?? '';
+const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]');
+const named = (name: string) => requests.filter(request => request.name === name);
+const button = (label: string, scope: ParentNode = document) =>
+  [...scope.querySelectorAll('button')].find(
+    element => element.getAttribute('aria-label') === label || element.textContent?.trim() === label,
+  );
+const click = async (element: HTMLElement | undefined) => {
+  expect(element).toBeTruthy();
+  act(() => element?.click());
+  await settle();
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  stubLayoutApis();
+  answerTableFlag('off');
+  gate.current = 'on';
+  requests = [];
+  summary = {
+    organizationIds: ['org-n', 'org-h'],
+    encrypted: 3,
+    encrypting: 0,
+    verifying: 0,
+    pending: 0,
+    failed: 1,
+  };
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+  answerTableFlag('loading');
+});
+
+describe('the Disk encryption page', () => {
+  it('says what it does and lists the PCs with their BitLocker state, failed first', async () => {
+    openAt();
+    await render();
+
+    expect(text()).toContain('Disk encryption');
+    expect(text()).toContain('Built in');
+    expect(text()).toContain('Turns BitLocker on for C: and stores the recovery key here.');
+    expect(text()).toContain("Incident · High · Drive C: isn't encrypted");
+    expect(text()).toContain(
+      'If you remove a customer here, their devices stay encrypted and OpenFrame keeps the recovery keys.',
+    );
+    const body = text().slice(text().indexOf('Incident' + 'NW-LT-012') + 'Incident'.length);
+    expect(body.indexOf('NW-LT-012')).toBeGreaterThanOrEqual(0);
+    expect(body.indexOf('NW-LT-012')).toBeLessThan(body.indexOf('HL-WS-205'));
+    for (const value of ['Northwind Logistics', 'Failed', 'No TPM found', 'Harbor Logistics', 'Encrypted'])
+      expect(body).toContain(value);
+  });
+
+  it('reads the Customer and BitLocker filters from the URL', async () => {
+    openAt('?customers=org-n&states=FAILED&states=PENDING');
+    await render();
+
+    expect(named('diskEncryptionDeviceTableQuery')[0]?.variables).toMatchObject({
+      organizationIds: ['org-n'],
+      states: ['FAILED', 'PENDING'],
+      first: 20,
+    });
+  });
+
+  it('asks for customers before there are any, and says when they have no PC in MDM', async () => {
+    summary = { ...summary, organizationIds: [] };
+    openAt();
+    await render();
+    expect(text()).toContain('No customers yet');
+    expect(named('diskEncryptionDeviceTableQuery')).toHaveLength(0);
+
+    act(() => root.unmount());
+    root = createRoot(container);
+    summary = { organizationIds: ['org-n'], encrypted: 0, encrypting: 0, verifying: 0, pending: 0, failed: 0 };
+    await render();
+    expect(text()).toContain('No devices yet');
+  });
+
+  it('saves the customers and reads the PCs again', async () => {
+    openAt();
+    await render();
+    await click(button('Edit Customers'));
+
+    expect(dialog()?.textContent).toContain('Disk encryption · customers');
+    expect(dialog()?.textContent).toContain('BitLocker is required on every device in MDM of these customers.');
+    expect(button('Save', dialog() ?? document)?.disabled).toBe(true);
+
+    await click(button('Remove', dialog() ?? document));
+    await click(button('Save', dialog() ?? document));
+
+    expect(named('diskEncryptionCustomersDialogMutation').map(request => request.variables)).toEqual([
+      { input: { organizationIds: ['org-h'] } },
+    ]);
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'success' }));
+    expect(dialog()).toBeNull();
+    expect(named('diskEncryptionDeviceTableQuery').length).toBeGreaterThan(1);
+  });
+
+  it('is not found with Windows MDM off', async () => {
+    gate.current = 'off';
+    openAt();
+    await render();
+
+    expect(notFound).toHaveBeenCalled();
+    expect(requests).toEqual([]);
+  });
+});

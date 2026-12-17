@@ -139,6 +139,8 @@ export const PAGED_LISTS = {
   mdmProfiles: SERVER_PREV,
   // One profile's devices: `first` / `after` only.
   mdmProfileDevices: FORWARD_ONLY,
+  // The PCs that must encrypt (`windowsDiskEncryptionDevices`): `first` / `after` only, failed first.
+  diskEncryptionDevices: FORWARD_ONLY,
   // The Mingo archive: the lib's dialog reader asks forward only and returns no start cursor.
   archivedDialogs: FORWARD_ONLY,
   // Mingo Memory (`mingoMemoryEntries`, `/chat/graphql`): `first` / `after` keyset cursors bound to the filter.

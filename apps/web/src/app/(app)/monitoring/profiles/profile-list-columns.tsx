@@ -8,23 +8,22 @@ import { liveColumnMeta } from '@/app/components/shared/table-column-layout';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { formatDate } from '@/lib/format-date';
 import { pluralNoun } from '@/lib/pluralize';
-import { routes } from '@/lib/routes';
+import { profileHref, type ProfileListEntry } from './disk-encryption-contract';
 import { PROFILE_STATUS_FILTER_OPTIONS } from './profile-contract';
 import { profileDeviceTotal } from './profile-metrics';
-import type { ProfileListItem } from './profile-row';
 
 export const CUSTOMERS_FILTER = 'customers';
 export const STATUS_FILTER = 'status';
 
 /** A profile's row: its Customers cell names its customer once the names are read, else counts them. */
-export type ProfileListRow = ProfileListItem & { customersLabel: string };
+export type ProfileListRow = ProfileListEntry & { customersLabel: string };
 
 /**
  * The rows with their Customers label. The label is part of the row, not of the column: the table redraws a cell when
  * its row changes, and the names land after the rows.
  */
 export function withCustomersLabel(
-  rows: readonly ProfileListItem[],
+  rows: readonly ProfileListEntry[],
   customers: readonly AvatarOption[],
 ): ProfileListRow[] {
   const names = new Map(customers.map(({ value, label }) => [value, label]));
@@ -108,11 +107,17 @@ export function profileListColumns(customers: readonly AvatarOption[]): ColumnDe
       header: 'Added',
       size: 110,
       cell: ({ row: { original } }) =>
-        isPlaceholder(original) ? <TruncateText>{''}</TruncateText> : formatDate(original.createdAt),
+        isPlaceholder(original) ? (
+          <TruncateText>{''}</TruncateText>
+        ) : original.builtIn ? (
+          'Built in'
+        ) : (
+          formatDate(original.createdAt)
+        ),
     },
     openRowColumn({ id: 'open', width: 'w-12 shrink-0 flex-none', align: 'right' }, profile => ({
       label: `Open ${profile.name} in a new tab`,
-      href: routes.monitoring.profile(profile.id),
+      href: profileHref(profile),
     })),
   ];
 }

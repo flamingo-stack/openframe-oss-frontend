@@ -72,6 +72,7 @@ describe('diskEncryptionCard', () => {
       ['Recovery key', 'Show'],
     ]);
     expect(card?.rows[0]?.tone).toBe('success');
+    expect(card?.rows.find(row => row.label === 'Required by')?.action).toBe('open-disk-encryption');
     expect(card?.rows.at(-1)?.action).toBe('reveal-key');
   });
 
@@ -144,6 +145,7 @@ describe('diskEncryptionCard', () => {
       ['Required by', '—'],
     ]);
     expect(off?.rows[0]?.tone).toBe('error');
+    expect(off?.rows.at(-1)?.action).toBeUndefined();
 
     const on = diskEncryptionCard(source({ state: 'NOT_REQUIRED', bitLockerOn: true }), CONTEXT);
     expect(on?.rows[0]).toMatchObject({ value: 'Encrypted', tone: 'success' });

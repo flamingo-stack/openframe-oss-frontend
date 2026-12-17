@@ -30,6 +30,9 @@ vi.mock('react-relay', async importOriginal => {
 
 const { gate, toast } = vi.hoisted(() => ({ gate: { current: 'on' as FeatureFlagGate }, toast: vi.fn() }));
 vi.mock('../../mdm/hooks/use-windows-mdm-gate', () => ({ useWindowsMdmGate: () => gate.current }));
+vi.mock('@/app/(app)/monitoring/profiles/use-windows-mdm-profiles-gate', () => ({
+  useWindowsMdmProfilesGate: () => 'on',
+}));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useToast: () => ({ toast }),
@@ -167,6 +170,9 @@ describe('SecurityTab disk encryption on a Windows PC in MDM', () => {
     expect(text()).toContain('Disk Encryption');
     expect(text()).toContain('3F2A9C1D-7B44-4E1A-9D0C-2B8E61F05A77');
     expect(text()).toContain('Required by');
+    expect(container.querySelector('a[href="/monitoring/profiles/disk-encryption"]')?.textContent).toBe(
+      'Disk encryption',
+    );
     expect(text()).not.toContain('Not Encrypted');
     expect(container.querySelectorAll('h3')[0]?.textContent).toBe('Encryption');
   });

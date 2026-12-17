@@ -14,8 +14,8 @@ export interface DiskEncryptionCardRow {
   readonly value: string;
   /** The Status row's colour and mark; every other row is neutral. */
   readonly tone?: DiskEncryptionTone;
-  /** The value is the action that shows the recovery key. */
-  readonly action?: 'reveal-key';
+  /** The value is the action that shows the recovery key, or leads to the Disk encryption page. */
+  readonly action?: 'reveal-key' | 'open-disk-encryption';
 }
 
 export interface DiskEncryptionCard {
@@ -121,7 +121,11 @@ export function diskEncryptionCard(
           : storedAt,
     });
   }
-  rows.push({ label: DISK_ENCRYPTION_ROW.requiredBy, value: notRequired ? EMPTY_VALUE : 'Disk encryption' });
+  rows.push(
+    notRequired
+      ? { label: DISK_ENCRYPTION_ROW.requiredBy, value: EMPTY_VALUE }
+      : { label: DISK_ENCRYPTION_ROW.requiredBy, value: 'Disk encryption', action: 'open-disk-encryption' },
+  );
   if (recoveryKeyStored) {
     rows.push({
       label: DISK_ENCRYPTION_ROW.lastViewed,

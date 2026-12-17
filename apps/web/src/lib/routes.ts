@@ -518,6 +518,8 @@ export const routes = {
     profileNew: '/monitoring/profiles/new',
     profileEditPath: PROFILE_EDIT_PATH,
     profileEdit: (id: string | number) => withQuery(PROFILE_EDIT_PATH, { id }),
+    /** The built-in Disk encryption profile: which customers must encrypt, and their PCs (`windows-mdm`). */
+    diskEncryption: '/monitoring/profiles/disk-encryption',
   },
 
   tickets: {

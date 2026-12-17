@@ -2,12 +2,15 @@
 
 import { getDeviceName } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
 import { graphql } from 'react-relay';
 import type { useDiskEncryptionCardQuery as UseDiskEncryptionCardQueryType } from '@/__generated__/useDiskEncryptionCardQuery.graphql';
+import { useWindowsMdmProfilesGate } from '@/app/(app)/monitoring/profiles/use-windows-mdm-profiles-gate';
 import { AttentionAlert } from '@/app/components/shared/attention-alert';
 import { useNonSuspendingQuery } from '@/app/hooks/use-non-suspending-query';
 import { MdmDeviceAction } from '@/generated/schema-enums';
+import { routes } from '@/lib/routes';
 import type { Device } from '../../types/device.types';
 import { isWindowsDevice } from '../../utils/device-action-utils';
 import { type RecoveryKey, RecoveryKeyDialog, useRevealRecoveryKey } from '../components/recovery-key-dialog';
@@ -72,6 +75,8 @@ function drawnCard(
   { alert, description, rows }: DiskEncryptionCard,
   showKey: () => void,
   revealing: boolean,
+  // The Disk encryption page lives among the configuration profiles (`windows-mdm-profiles`).
+  profilesOn: boolean,
 ): MdmDiskEncryptionCard {
   return {
     loading: false,
@@ -85,6 +90,10 @@ function drawnCard(
           <Button type="button" variant="link" size="wrap" data-state="active" onClick={showKey} disabled={revealing}>
             {value}
           </Button>
+        ) : action === 'open-disk-encryption' && profilesOn ? (
+          <Link href={routes.monitoring.diskEncryption} className="text-ods-accent hover:underline">
+            {value}
+          </Link>
         ) : (
           value
         ),
@@ -102,6 +111,7 @@ export function useDiskEncryptionCard(device: Device | null): {
   dialogs: ReactNode;
 } {
   const gate = useWindowsMdmGate();
+  const profilesGate = useWindowsMdmProfilesGate();
   const { reveal, isRevealing } = useRevealRecoveryKey();
   const [shownKey, setShownKey] = useState<{ machineId: string; key: RecoveryKey } | null>(null);
 
@@ -156,5 +166,5 @@ export function useDiskEncryptionCard(device: Device | null): {
       },
       { deviceName: getDeviceName(device) || 'This device', organization: device.organization },
     );
-  return { card: card ? drawnCard(card, showKey, isRevealing) : null, dialogs };
+  return { card: card ? drawnCard(card, showKey, isRevealing, profilesGate === 'on') : null, dialogs };
 }
