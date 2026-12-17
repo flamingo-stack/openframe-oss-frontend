@@ -4,7 +4,7 @@ import { AlertTriangleIcon } from '@flamingo-stack/openframe-frontend-core/compo
 import { Alert } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { graphql, useFragment } from 'react-relay';
 import type { tenantConsentAlert_connection$key } from '@/__generated__/tenantConsentAlert_connection.graphql';
-import { DirectoryConsentIssueKind } from '@/generated/schema-enums';
+import { DirectoryAccessState, DirectoryConsentIssueKind } from '@/generated/schema-enums';
 import { consentAlert, isReadable } from '../../utils/tenant-presentation';
 
 // Also spread by "Check Connection", so a probe that answers refreshes the outcome beside the state.
@@ -39,7 +39,11 @@ export function TenantConsentAlert({ connection }: { connection: tenantConsentAl
       ),
       hasIssues: attempt.issues.length > 0,
     },
-    { readable: isReadable(data.access.state), domain: data.domain },
+    {
+      readable: isReadable(data.access.state),
+      pending: data.access.state === DirectoryAccessState.PENDING,
+      domain: data.domain,
+    },
   );
   if (!alert) return null;
 

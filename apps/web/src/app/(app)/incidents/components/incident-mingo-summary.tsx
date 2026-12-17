@@ -27,8 +27,31 @@ const incidentMingoSummaryQuery = graphql`
   }
 `;
 
+/**
+ * A grouped incident's summary, over all of its devices. Read under the finding's field name, so the reads that keep
+ * a pending summary fresh take either answer alike.
+ */
+const incidentMingoSummaryGroupQuery = graphql`
+  query incidentMingoSummaryGroupQuery($id: ID!) {
+    insight: insightGroup(id: $id) {
+      mingoSummary {
+        status
+        summary {
+          whatIsWrong
+          whatToDo
+          riskIfDone
+          riskIfNotDone
+          generatedAt
+        }
+      }
+    }
+  }
+`;
+
 interface IncidentMingoSummaryProps extends SummaryRefreshTarget {
   action?: ReactNode;
+  /** `incidentId` is an `InsightGroup.id`: the summary of the whole incident. */
+  grouped?: boolean;
 }
 
 const LOAD_FAILED = "Couldn't load the Mingo summary.";
@@ -75,16 +98,17 @@ function IncidentMingoSummarySkeleton() {
 }
 
 function IncidentMingoSummaryLive(props: IncidentMingoSummaryProps) {
-  const { incidentId, action } = props;
+  const { incidentId, action, grouped = false } = props;
+  const query = grouped ? incidentMingoSummaryGroupQuery : incidentMingoSummaryQuery;
   const retryKey = useRetryKey();
   const { insight } = useLazyLoadQuery<IncidentMingoSummaryQueryType>(
-    incidentMingoSummaryQuery,
+    query,
     { id: incidentId },
     { fetchPolicy: 'store-and-network', fetchKey: retryKey },
   );
   const state = insight.mingoSummary;
   const pending = state?.status === IncidentMingoSummaryStatus.PENDING;
-  const refreshFailed = useIncidentSummaryRefresh(incidentMingoSummaryQuery, props, pending);
+  const refreshFailed = useIncidentSummaryRefresh(query, props, pending);
   const summary = state?.summary;
   const status = state?.status;
   let statusMessage: string | undefined;

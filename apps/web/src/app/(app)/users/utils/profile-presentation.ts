@@ -1,8 +1,10 @@
 import type { TagProps } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import {
+  DuplicateReason,
   FieldSource,
   LeftOutReason,
   LinkedAccountState,
+  LinkedSystem,
   LinkEvidence,
   LinkMatch,
   OrgUserStatus,
@@ -51,10 +53,54 @@ export function leftOutReasonLabel(reason: string): string {
   return presentationFor(LEFT_OUT_REASONS, reason) ?? reason;
 }
 
+const SYSTEM_NAMES = {
+  [LinkedSystem.MICROSOFT_365]: 'Microsoft 365',
+  [LinkedSystem.GOOGLE_WORKSPACE]: 'Google Workspace',
+} satisfies Record<LinkedSystem, string>;
+
+/** The directory a linked account lives in: "Microsoft 365". */
+export function linkedSystemName(system: string): string {
+  return presentationFor(SYSTEM_NAMES, system) ?? system;
+}
+
+// TODO(FE question #8, design): the words for the keys a possible duplicate agrees on.
+const DUPLICATE_REASONS = {
+  [DuplicateReason.ADDRESS_MATCH]: 'same email address',
+  [DuplicateReason.NAME_MATCH]: 'same name',
+  [DuplicateReason.PHONE_MATCH]: 'same phone',
+} satisfies Record<DuplicateReason, string>;
+
+const DUPLICATE_REASON_ORDER: readonly string[] = [
+  DuplicateReason.ADDRESS_MATCH,
+  DuplicateReason.NAME_MATCH,
+  DuplicateReason.PHONE_MATCH,
+];
+
+/**
+ * The keys a possible duplicate agrees on, in lower case to sit inside a sentence ("same email address, same name"):
+ * address, name, phone, each once, a key this build does not know as its code, last.
+ */
+export function duplicateReasonLabels(reasons: readonly string[]): string[] {
+  const rank = (reason: string) => {
+    const index = DUPLICATE_REASON_ORDER.indexOf(reason);
+    return index === -1 ? DUPLICATE_REASON_ORDER.length : index;
+  };
+  return [...new Set(reasons)]
+    .sort((a, b) => rank(a) - rank(b))
+    .map(reason => presentationFor(DUPLICATE_REASONS, reason) ?? reason);
+}
+
 export const LEFT_OUT_TAG = { label: 'Left out', variant: 'grey' } as const satisfies {
   label: string;
   variant: TagVariant;
 };
+
+/** A profile a technician marked Not a person: off the Users list, its accounts under Left out. */
+export const NOT_A_PERSON_TAG = {
+  label: 'Not a person',
+  variant: 'grey',
+  tooltip: 'Off the Users list: its accounts are under Left out. This is a person on one of them takes it back.',
+} as const satisfies { label: string; variant: TagVariant; tooltip: string };
 
 /** A person with no directory account: a contact, added by hand or moved from the customer record. */
 export const CONTACT_TAG = { label: 'Contact', variant: 'grey' } as const satisfies {
