@@ -86,9 +86,9 @@ import { type Initiator, InitiatorAvatar, InitiatorName, toInitiator } from './i
  * the columns, the URL filter/search state and the sticky toolbar.
  *
  * Each list keeps only its own query wiring and feeds the result in through
- * {@link ExecutionsTable}. The two tabs page with First · Prev · Next, the
- * cursor in the URL under the tab's prefix (`paging` on the shell); the
- * Schedule Run Details page and the software action logs narrow on the client
+ * {@link ExecutionsTable}. The two tabs and the Schedule Run Details page page
+ * with First · Prev · Next, the cursor in the URL under the list's prefix
+ * (`paging` on the shell); the software action logs narrow on the client
  * (`clientSearch`) and stay on infinite scroll.
  */
 
@@ -744,7 +744,8 @@ export interface PagedExecutionsTabState extends Omit<ExecutionsTabState, 'narro
 export interface ExecutionsPaging {
   /**
    * The tab's URL prefix (`execSearch`, `execStatus`, …, `execCursor`): a details page's tabs share its URL, so the
-   * list keeps its params under a name of its own.
+   * list keeps its params under a name of its own. `''` on a page that is the list's alone (Schedule Run Details):
+   * the plain names (`search`, `status`, …, `cursor`), still paged.
    */
   prefix: string;
   /** What the list's API can do for the pager (`PAGED_LISTS`). */
@@ -767,7 +768,10 @@ interface ExecutionsTabBodyProps<
   S extends Pick<ExecutionsTabState, 'stickyHeaderOffset' | 'tableLayout' | 'tableSettings'>,
 > {
   state: S;
-  /** A paged tab's URL prefix: its loading table draws the pager waiting and the auto-refresh picker. None: no pager. */
+  /**
+   * A paged tab's URL prefix (`''` for plain names): its loading table draws the pager waiting and the auto-refresh
+   * picker. Undefined: no pager.
+   */
   pagedPrefix?: string;
   children: (state: S) => ReactNode;
 }
@@ -830,8 +834,8 @@ function ExecutionsTabRows({
   return (
     // A failed read of the rows is the list's error, not the page's: the toolbar above and whatever the page draws
     // over the shell (a run's summary) stay (CU-17tkuw6fp1x). The filters live in the URL, so Try Again reads the same
-    // list again; another filter, sort or search is a new ask and clears the error on its own. A paged tab draws its
-    // rows under the stale-cursor boundary and its page's boundary instead.
+    // list again; another filter, sort or search is a new ask and clears the error on its own. A paged tab draws the
+    // same boundary around its stale-cursor boundary.
     <ContentErrorBoundary
       label="Executions"
       message="Couldn't load executions."
@@ -898,11 +902,20 @@ function PagedExecutionsTabRows({
     paramPrefix: paging.prefix,
   };
   return (
-    <StaleCursorBoundary cursor={readCursor(deferredPage)} onStaleCursor={pager.dropCursor}>
-      <ExecutionsTabBody state={state} pagedPrefix={paging.prefix}>
-        {children}
-      </ExecutionsTabBody>
-    </StaleCursorBoundary>
+    // The list's own error boundary, as on the unpaged lists (CU-17tkuw6fp1x): a failed read keeps the toolbar and
+    // whatever the page draws over the shell (a run's summary). A refused cursor never reaches it: the stale-cursor
+    // boundary inside drops to page 1. Try Again reads the same page; another filter, search or page clears it.
+    <ContentErrorBoundary
+      label="Executions"
+      message="Couldn't load executions."
+      resetKey={JSON.stringify([deferredVars, deferredSearch, deferredPage])}
+    >
+      <StaleCursorBoundary cursor={readCursor(deferredPage)} onStaleCursor={pager.dropCursor}>
+        <ExecutionsTabBody state={state} pagedPrefix={paging.prefix}>
+          {children}
+        </ExecutionsTabBody>
+      </StaleCursorBoundary>
+    </ContentErrorBoundary>
   );
 }
 
@@ -920,8 +933,8 @@ type ExecutionsTabShellProps = {
 } & (
   | {
       /**
-       * The two Execution History tabs: one page at a time with First · Prev · Next, the params and the cursor in the
-       * URL under the tab's prefix. A change to the search, a funnel or the calendar drops the cursor in the same URL
+       * The two Execution History tabs and Schedule Run Details: one page at a time with First · Prev · Next, the
+       * params and the cursor in the URL under the list's prefix. A change to the search, a funnel or the calendar drops the cursor in the same URL
        * write (one history entry on page 2+, so Back returns to the old view).
        */
       paging: ExecutionsPaging;
@@ -932,16 +945,11 @@ type ExecutionsTabShellProps = {
       paging?: never;
       /**
        * Says the query's `search` argument is already spoken for, so the typed term
-       * comes back as `narrowSearch` instead of `querySearch`.
-       *
-       * The Schedule Run Details page: it shows the executions of ONE fire, and the
-       * only handle the API offers for that is `search` on the run's `executionId`
-       * (`ScriptExecutionFilterInput` has no execution-id field, and `ScheduleRun`
-       * has no executions connection of its own). Sending the user's term would
-       * replace that scope and silently widen the page to the whole schedule.
+       * comes back as `narrowSearch` instead of `querySearch` (the software action
+       * logs, whose API takes no search of its own).
        *
        * A flag rather than the scope VALUE on purpose: the value is server data on
-       * that page, and demanding it here would keep the toolbar — which needs no
+       * such a page, and demanding it here would keep the toolbar — which needs no
        * data at all — waiting behind the same query as the rows. The column funnels
        * are unaffected either way; they travel in `filter`, so they compose with
        * whatever scope the caller applies.
@@ -954,13 +962,13 @@ type ExecutionsTabShellProps = {
 /**
  * URL-backed filter/search state + the sticky search toolbar + the Suspense
  * boundary around the Relay content. Every executions list renders this — the
- * per-script tab and the per-schedule tab (`paging`), the Schedule Run Details
- * page and the software action logs (`clientSearch`) — and supplies only the
+ * per-script tab, the per-schedule tab and the Schedule Run Details page
+ * (`paging`), and the software action logs (`clientSearch`) — and supplies only the
  * query wiring through `children`.
  */
 export function ExecutionsTabShell(props: ExecutionsTabShellProps) {
   const { searchPlaceholder = 'Search for Executions', tableSettings } = props;
-  const prefix = props.paging?.prefix;
+  const paging = props.paging;
   const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
   // A paged tab keeps these under its prefix (`execSearch`, …), and a change to any of them drops the pager's cursor
   // in the SAME URL write. The lists with no pager keep the plain names.
@@ -977,7 +985,7 @@ export function ExecutionsTabShell(props: ExecutionsTabShellProps) {
       dateTo: { type: 'string', default: '' },
       sortDir: { type: 'string', default: 'desc' },
     },
-    prefix === undefined ? {} : { prefix, resetKeys: CURSOR_PAGER_KEYS, resetHistory: 'push' },
+    paging ? { prefix: paging.prefix, resetKeys: CURSOR_PAGER_KEYS, resetHistory: 'push' } : {},
   );
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   // The new grid table, behind the app's one table flag; card rows while it is off, and for a list that has not

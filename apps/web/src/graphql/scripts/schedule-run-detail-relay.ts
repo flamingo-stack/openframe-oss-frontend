@@ -8,8 +8,8 @@ import { graphql } from 'react-relay';
  *
  * `scheduleId` and `executionId` are what make the page work at all: the first is
  * where Back goes and how the executions below are scoped to a schedule, the
- * second is the id every execution of this fire carries and therefore the only
- * handle the API offers for narrowing the list to THIS run.
+ * second is the id every execution of this fire carries, the exact match the
+ * executions below are filtered on (`filter.executionIds`) to show THIS run.
  */
 export const scheduleRunDetailRelayQuery = graphql`
   query scheduleRunDetailRelayQuery($id: ID!) {

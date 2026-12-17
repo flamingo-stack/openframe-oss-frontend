@@ -1,7 +1,7 @@
 'use client';
 
 import { ClipboardListIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { memo, useMemo } from 'react';
+import { memo, type ReactNode, useMemo } from 'react';
 import { useLazyLoadQuery } from 'react-relay';
 import type { scheduleExecutionsRelayPagedQuery as ScheduleExecutionsQueryType } from '@/__generated__/scheduleExecutionsRelayPagedQuery.graphql';
 import { useRetryKey } from '@/app/components/shared';
@@ -37,15 +37,30 @@ interface ScheduleExecutionsTabProps {
   scheduleId: string;
 }
 
-function ScheduleExecutionsContent({ scheduleId, state }: { scheduleId: string; state: PagedExecutionsTabState }) {
+interface ScheduleExecutionsListProps {
+  scheduleId: string;
+  /**
+   * One fire of the schedule (`ScheduleRun.executionId`): the rows AND the facet counts are that run's only, an exact
+   * match on the server (`filter.executionIds`). Undefined: every run of the schedule.
+   */
+  runExecutionId?: string;
+  emptyState: { icon: ReactNode; title: string; description: string };
+  state: PagedExecutionsTabState;
+}
+
+/**
+ * A schedule's executions, one page per request with its cursor in the URL: the schedule's Execution History tab and,
+ * scoped to one run, Schedule Run Details. The user's typed term is the query's `search` on both.
+ */
+export function ScheduleExecutionsList({ scheduleId, runExecutionId, emptyState, state }: ScheduleExecutionsListProps) {
   const { backendFilters, sort, querySearch, pager, pageVariables, paramPrefix, ...tableState } = state;
 
-  // One page per request, its cursor in the URL; the facets (`scheduleExecutionFilters`) ride the same operation —
-  // see the query docstring for the facet semantics.
+  // One page per request, its cursor in the URL; the facets (`scheduleExecutionFilters`) ride the same operation with
+  // the same filter, the run's scope included — see the query docstring for the facet semantics.
   const retryKey = useRetryKey();
   const variables = {
     scheduleId,
-    filter: backendFilters,
+    filter: runExecutionId ? { ...backendFilters, executionIds: [runExecutionId] } : backendFilters,
     search: querySearch || null,
     sort,
     ...pageVariables,
@@ -82,7 +97,7 @@ function ScheduleExecutionsContent({ scheduleId, state }: { scheduleId: string; 
       executions={executions}
       facetOptions={facetOptions}
       search={querySearch}
-      emptyState={EMPTY_STATE}
+      emptyState={emptyState}
       totalCount={data.scheduleExecutions?.filteredCount ?? undefined}
       pager={paged.pager}
       refresh={paged.refresh}
@@ -107,7 +122,7 @@ export const ScheduleExecutionsTab = memo(function ScheduleExecutionsTabImpl({
 }: ScheduleExecutionsTabProps) {
   return (
     <ExecutionsTabShell paging={PAGING} tableSettings={SCRIPTS_TABLE_SETTINGS.scheduleExecutions}>
-      {state => <ScheduleExecutionsContent scheduleId={scheduleId} state={state} />}
+      {state => <ScheduleExecutionsList scheduleId={scheduleId} emptyState={EMPTY_STATE} state={state} />}
     </ExecutionsTabShell>
   );
 });

@@ -6841,6 +6841,11 @@ input ScriptExecutionFilterInput {
   machineIds: [String!]
 
   """
+  Only executions whose executionId is one of these (exact match, raw ids such as ScheduleRun.executionId). Null or empty = no restriction.
+  """
+  executionIds: [String!]
+
+  """
   Inclusive lower bound on dispatchedAt (date-range picker start). Null = no lower bound.
   """
   dispatchedAtFrom: Instant
