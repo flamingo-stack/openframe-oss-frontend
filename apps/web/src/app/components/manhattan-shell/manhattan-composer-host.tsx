@@ -26,6 +26,35 @@ interface ComposerHostStore {
   attach: (place: ManhattanComposerPlace) => void;
 }
 
+/**
+ * The element inside the host that had focus when its slot let it go. Detaching a node blurs
+ * whatever is focused in it (focus falls to `<body>`), so the slot that takes the host next
+ * focuses it again: after the first send from a page's composer in one column, the caret stays
+ * in the message box and Esc still stops the reply (CU-17tkuw6fxar). Kept for the commit the
+ * move happens in only: a slot that takes the host later must not pull focus back to it.
+ */
+let focusedOnDetach: HTMLElement | null = null;
+
+function noteFocusInside(host: HTMLElement) {
+  const active = document.activeElement;
+  if (!(active instanceof HTMLElement) || !host.contains(active)) return;
+  focusedOnDetach = active;
+  // The new slot's layout effect runs in the same commit, before any microtask.
+  queueMicrotask(() => {
+    if (focusedOnDetach === active) focusedOnDetach = null;
+  });
+}
+
+function restoreFocusInside(host: HTMLElement) {
+  const target = focusedOnDetach;
+  focusedOnDetach = null;
+  if (!target || !host.contains(target)) return;
+  // Only where the move dropped it: focus that went somewhere on purpose stays there.
+  const active = document.activeElement;
+  if (active && active !== document.body) return;
+  target.focus({ preventScroll: true });
+}
+
 const useComposerHostStore = create<ComposerHostStore>()(set => ({
   host: typeof document === 'undefined' ? null : document.createElement('div'),
   attached: false,
@@ -52,7 +81,8 @@ export function ManhattanComposerPortal({ children }: { children: ReactNode }) {
 /**
  * A place the composer can be. The active one holds the host; exactly one slot is
  * active at a time (the caller derives both from the same mode). The old slot lets go
- * in its effect cleanup, which React runs before the new slot's effect in the same commit.
+ * in its effect cleanup, which React runs before the new slot's effect in the same commit,
+ * and the new slot gives back the focus the move took (`focusedOnDetach`).
  */
 export function ManhattanComposerSlot({
   place,
@@ -70,9 +100,12 @@ export function ManhattanComposerSlot({
     const slot = ref.current;
     if (!active || !host || !slot) return undefined;
     slot.appendChild(host);
+    restoreFocusInside(host);
     attach(place);
     return () => {
-      if (host.parentNode === slot) slot.removeChild(host);
+      if (host.parentNode !== slot) return;
+      noteFocusInside(host);
+      slot.removeChild(host);
     };
   }, [active, host, attach, place]);
   return <div ref={ref} className={className} data-composer-slot={active ? 'active' : undefined} />;
