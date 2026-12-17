@@ -8,6 +8,7 @@ import { graphql, useFragment } from 'react-relay';
 import type { osUpdateDetail_osUpdate$key } from '@/__generated__/osUpdateDetail_osUpdate.graphql';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
+import { SOFTWARE_SECTIONS } from '../../shared/software-sections';
 import { InstallUpdatesModal } from '../shared/install-updates-modal';
 import { OsUpdateNotices } from './os-update-notices';
 import { OsUpdateSummary } from './os-update-summary';
@@ -25,6 +26,13 @@ const osUpdateDetailFragment = graphql`
 `;
 
 const DEFAULT_TITLE = 'OS Update';
+
+/**
+ * The lines an update's name takes while it loads. Windows names its updates in a sentence ("2026-12 .NET Framework
+ * Security Update (KB5137299)", 49 to 63 characters on the stand), which wraps onto three lines of a phone's title;
+ * one truncated line from `md` up.
+ */
+const TITLE_SKELETON_LINES = { phone: 3, md: 1, lg: 1 } as const;
 
 interface OsUpdateDetailProps {
   /** Null while the update is read, and for one that does not exist. */
@@ -48,7 +56,8 @@ export function OsUpdateDetail({ update: ref, missing = false }: OsUpdateDetailP
       <TitleBlock
         title={name}
         loading={inScope && !missing}
-        backButton={{ label: 'OS & Updates', onClick: handleBack }}
+        titleSkeletonLines={TITLE_SKELETON_LINES}
+        backButton={{ label: SOFTWARE_SECTIONS.os.label, onClick: handleBack }}
         actions={
           update
             ? [

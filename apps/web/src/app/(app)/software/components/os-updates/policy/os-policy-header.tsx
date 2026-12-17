@@ -3,6 +3,7 @@
 import { TitleBlock } from '@flamingo-stack/openframe-frontend-core';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
+import { OS_SETTINGS_TITLE } from '../shared/os-column-parents';
 
 interface OsPolicyHeaderProps {
   title: string;
@@ -24,7 +25,7 @@ export function OsPolicyHeader({ title, loading, saving, busy, onSave, onDelete 
       title={title}
       loading={loading}
       subtitle="Windows updates for the devices you pick."
-      backButton={{ label: 'Settings', onClick: handleBack }}
+      backButton={{ label: OS_SETTINGS_TITLE, onClick: handleBack }}
       actions={[{ label: 'Save', variant: 'accent', onClick: onSave, loading: saving, disabled: busy }]}
       actionsVariant="primary-buttons"
       menuActions={
