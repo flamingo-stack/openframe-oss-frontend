@@ -32,9 +32,8 @@ vi.mock('../statuses/hooks/use-ticket-statuses-query', () => ({
   }),
 }));
 // The picker reads people through Relay; these cases never open its list.
-vi.mock('./use-person-options', () => ({
-  usePersonOptions: () => ({ options: [], isLoading: false, error: undefined, onSearchChange: () => {} }),
-}));
+// The picker reads people through Relay; this test is about the section, so the picker is a stand-in.
+vi.mock('./requester-picker', () => ({ RequesterPicker: () => null }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   usePathname: () => '/tickets/dialog',

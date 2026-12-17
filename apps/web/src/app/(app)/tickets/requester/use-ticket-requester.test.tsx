@@ -9,7 +9,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useCreateTicket } from '../hooks/use-create-ticket';
 import type { Dialog } from '../types/dialog.types';
-import { rowRequesterLines, useRequesterColumn } from './use-requester-column';
+import { rowRequesterLines } from './requester-cells';
+import { useRequesterColumn } from './use-requester-column';
 import { RequesterRefusedError, useChangeTicketRequester, useTicketRowRequesters } from './use-ticket-requester';
 
 const spies = vi.hoisted(() => ({ post: vi.fn(), toast: vi.fn() }));
@@ -199,6 +200,17 @@ describe('useCreateTicket and the requester', () => {
     });
 
     expect(bodies('CreateTicket')[0].variables.input).toEqual({ title: 'Printer' });
+  });
+
+  it('keeps requesterId while the gate has not answered yet: a prefilled person is not dropped', async () => {
+    gate.value = 'loading';
+    spies.post.mockResolvedValue(CREATED);
+    const result = await renderHook(() => useCreateTicket());
+    await act(async () => {
+      await result.current.mutateAsync({ title: 'Printer', requesterId: 'p-1' });
+    });
+
+    expect(bodies('CreateTicket')[0].variables.input).toEqual({ title: 'Printer', requesterId: 'p-1' });
   });
 
   it('keeps a requester refusal’s code, for the form to say at the field', async () => {

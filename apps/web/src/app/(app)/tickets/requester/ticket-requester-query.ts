@@ -4,10 +4,10 @@
 //
 // No variable here is named `profileId`: the gateway answers 502 to a request whose variables hold that key.
 
+import type { PhoneType } from '@/generated/schema-enums';
+
 /** How OpenFrame knows who raised the ticket (`RequesterSource`). Signed in to Fae comes with Phase 2. */
 export type RequesterSource = 'TECHNICIAN_PICK' | 'EMAIL_SENDER';
-
-export type RequesterPhoneType = 'MOBILE' | 'WORK' | 'HOME' | 'OTHER';
 
 /**
  * The person who raised the ticket, as they are now (A17, A19: a folded id reads as the kept person). `profileId` is
@@ -18,7 +18,7 @@ export interface TicketRequesterPerson {
   displayName: string | null;
   jobTitle: string | null;
   email: string | null;
-  phones: Array<{ number: string; type: RequesterPhoneType | null }>;
+  phones: Array<{ number: string; type: PhoneType | null }>;
 }
 
 /** A ticket's requester fields; both null when the ticket has none. */

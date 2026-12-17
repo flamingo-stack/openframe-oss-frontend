@@ -9,7 +9,6 @@ import {
   useDataTable,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter } from 'next/navigation';
-import { useMemo } from 'react';
 import { graphql, useFragment } from 'react-relay';
 import type { profileTicketsTab_profile$key } from '@/__generated__/profileTicketsTab_profile.graphql';
 import { oneLineEmptyState } from '@/app/components/shared/empty-state';
@@ -93,18 +92,12 @@ export function ProfileTicketsTab({ profile: profileKey }: { profile: profileTic
 
   const { isUserDeleted } = useUserStatusMap(tickets.map(ticket => ticket.assignedTo));
   const requesterColumn = useRequesterColumn(tickets);
-  const columns = useMemo<ColumnDef<Dialog>[]>(
-    () => [
-      ...withRequesterColumn(getTicketTableColumns({ isArchived: false, isUserDeleted }), requesterColumn),
-      getTicketOpenColumn(),
-    ],
-    [isUserDeleted, requesterColumn],
-  );
+  const columns: ColumnDef<Dialog>[] = [
+    ...withRequesterColumn(getTicketTableColumns({ isArchived: false, isUserDeleted }), requesterColumn),
+    getTicketOpenColumn(),
+  ];
 
-  const loadingRows = useMemo(
-    () => (isLoading ? loadingPlaceholderRows<Dialog>(TICKETS_PAGE_SIZE) : null),
-    [isLoading],
-  );
+  const loadingRows = isLoading ? loadingPlaceholderRows<Dialog>(TICKETS_PAGE_SIZE) : null;
   const table = useDataTable<Dialog>({
     data: loadingRows ?? tickets,
     columns,

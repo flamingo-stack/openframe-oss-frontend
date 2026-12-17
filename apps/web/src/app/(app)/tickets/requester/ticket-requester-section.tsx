@@ -5,8 +5,8 @@ import { Button, InfoSection } from '@flamingo-stack/openframe-frontend-core/com
 import { useState } from 'react';
 import { routes } from '@/lib/routes';
 import { ChangeRequesterModal } from './change-requester-modal';
+import type { PersonOption } from './requester-form';
 import { otherOpenTickets, requesterName, requesterRows } from './requester-presentation';
-import type { PersonOption } from './use-person-options';
 import { useRequesterOpenTickets, useTicketRequester } from './use-ticket-requester';
 
 /** How many other open tickets the section lists; past that it says how many more. */

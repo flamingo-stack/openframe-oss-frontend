@@ -41,13 +41,14 @@ async function createTicketApi(input: CreateTicketInput) {
 export function useCreateTicket() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  // Client identity (17tkuw6e7w3): `requesterId` goes out only while the gate is on; elsewhere the ai-agent's schema
-  // has no such input field and would refuse the whole create.
-  const requesterOn = useClientIdentityGate() === 'on';
+  // Client identity (17tkuw6e7w3): `requesterId` is left out only once the gate answered off, where the ai-agent's
+  // schema has no such input field and would refuse the whole create. An unanswered gate keeps it: a requester set
+  // before the flags land (New Ticket for this person) came from a screen the gate had already shown.
+  const requesterOff = useClientIdentityGate() === 'off';
 
   return useMutation({
     mutationFn: ({ requesterId, ...input }: CreateTicketInput) =>
-      createTicketApi(requesterOn && requesterId ? { ...input, requesterId } : input),
+      createTicketApi(!requesterOff && requesterId ? { ...input, requesterId } : input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ticketsQueryKeys.all });
       queryClient.invalidateQueries({ queryKey: dialogsQueryKeys.all });

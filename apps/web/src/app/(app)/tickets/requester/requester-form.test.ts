@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { customerOfPickedPerson, isPersonAt, requesterAfterCustomerChange, requesterOfPrefill } from './requester-form';
-import type { PersonOption } from './use-person-options';
+import type { PersonOption } from './requester-form';
 
 const NORTHWIND = { organizationId: 'org-nw', name: 'Northwind Logistics' };
 const CALDERON = { organizationId: 'org-ca', name: 'Calderon Orthodontics' };

@@ -3,9 +3,9 @@
 import { Button, ModalV2Title } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useState } from 'react';
 import { SimpleModal } from '@/app/components/shared/simple-modal';
+import type { PersonOption } from './requester-form';
 import { RequesterPicker } from './requester-picker';
 import { isRequesterRefusal } from './requester-presentation';
-import type { PersonOption } from './use-person-options';
 import { RequesterRefusedError, useChangeTicketRequester } from './use-ticket-requester';
 
 interface ChangeRequesterModalProps {

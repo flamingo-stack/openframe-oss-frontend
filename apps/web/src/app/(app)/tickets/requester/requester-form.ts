@@ -1,5 +1,12 @@
 import type { TicketPrefill } from '@/lib/routes';
-import type { PersonOption } from './use-person-options';
+
+/** A person the requester picker offers: the name, title or address under it, and the customers they are at. */
+export interface PersonOption {
+  value: string;
+  label: string;
+  description?: string;
+  customers: Array<{ organizationId: string; name: string }>;
+}
 
 /** Is the person at this customer? A person whose customers are not known (a prefill's label) is taken as not. */
 export function isPersonAt(person: PersonOption, organizationId: string | null | undefined): boolean {
