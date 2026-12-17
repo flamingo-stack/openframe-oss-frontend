@@ -32,14 +32,14 @@ import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { routes } from '@/lib/routes';
+import { type DeviceIncidentRow, DEVICE_COLUMNS, deviceIncidentColumns } from './device-incident-groups-columns';
+import { gridActionsTrigger } from './incident-group-menu-items';
 import {
-  type DeviceIncidentRow,
-  DEVICE_COLUMNS,
-  deviceIncidentColumns,
-  INCIDENT_ACTIONS_TRIGGER,
-} from './device-incident-groups-columns';
-import type { FunnelOption } from './incident-group-affected-columns';
-import { isMemberStatusFilter, MEMBER_STATUS_FILTERS, type MemberStatusFilter } from './incident-member-labels';
+  isMemberStatusFilter,
+  MEMBER_STATUS_FILTERS,
+  type MemberStatusFilter,
+  memberStatusOptions,
+} from './incident-member-labels';
 import { isOpenMember, toIncidentGroupMember } from './insight-group-member-fields';
 import { insightGroupGlobalId } from './insight-group-route';
 import { ResolveIncidentGroupDialog, type ResolveIncidentGroupTarget } from './resolve-incident-group-dialog';
@@ -92,8 +92,7 @@ const deviceIncidentGroupsTableQuery = graphql`
     }
     insightFilters(filter: $facetFilter) {
       statuses {
-        value
-        count
+        ...incidentMemberLabels_statusFacet
       }
     }
   }
@@ -234,22 +233,12 @@ function DeviceTableLive({
   const actions = useIncidentGroupActions();
   const [resolveTarget, setResolveTarget] = useState<ResolveIncidentGroupTarget | null>(null);
 
-  const countOf = (key: MemberStatusFilter) =>
-    data.insightFilters.statuses
-      .filter(entry => (MEMBER_STATUS_FILTERS[key].statuses as readonly string[]).includes(entry.value))
-      .reduce((sum, entry) => sum + entry.count, 0);
-  const statusOptions: FunnelOption[] = (Object.keys(MEMBER_STATUS_FILTERS) as MemberStatusFilter[]).map(key => ({
-    id: key,
-    label: MEMBER_STATUS_FILTERS[key].label,
-    value: key,
-    count: countOf(key),
-  }));
-
+  const statusOptions = memberStatusOptions(data.insightFilters.statuses);
   const columns = deviceIncidentColumns({
     statusOptions,
     renderActions: (row, grid) => (
       <ActionsMenuDropdown
-        customTrigger={grid ? INCIDENT_ACTIONS_TRIGGER : undefined}
+        customTrigger={grid ? gridActionsTrigger('Incident actions') : undefined}
         groups={[
           {
             items: [

@@ -9,9 +9,9 @@ import {
   Switch,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { type ReactNode, useId, useState } from 'react';
-import { INCIDENT_SEVERITY_LABELS } from '@/app/(app)/incidents/utils/incident-labels';
-import type { InsightSeverity } from '@/generated/schema-enums';
+import { InsightSeverity } from '@/generated/schema-enums';
 import { IncidentSeverityTag } from '../components/incident-tags';
+import { INCIDENT_SEVERITY_LABELS } from '../utils/incident-labels';
 import type { AcknowledgementLasts, IncidentSettingsValues } from './incident-settings-fields';
 import {
   ackLastsOptions,
@@ -59,7 +59,10 @@ interface SectionProps {
 }
 
 /** The rows the section draws while it is read: every severity, the select a skeleton. */
-const LOADING_LASTS: AcknowledgementLasts[] = TICKET_FROM_SEVERITIES.map(severity => ({ severity, minutes: null }));
+const LOADING_LASTS: AcknowledgementLasts[] = Object.values(InsightSeverity).map(severity => ({
+  severity,
+  minutes: null,
+}));
 
 /** Every severity with how long an acknowledgement of it lasts; a change saves the whole section at once. */
 export function ResponseTimesRows({ settings, readOnly, actions }: SectionProps) {
@@ -90,7 +93,9 @@ export function ResponseTimesRows({ settings, readOnly, actions }: SectionProps)
               onValueChange={value => change(severity, parseAckLastsValue(value))}
               disabled={readOnly}
             >
-              <SelectTrigger aria-label={`How long an acknowledgement of a ${severity.toLowerCase()} incident lasts`}>
+              <SelectTrigger
+                aria-label={`How long an acknowledgement of a ${INCIDENT_SEVERITY_LABELS[severity].toLowerCase()} incident lasts`}
+              >
                 <SelectValue>{formatAckLasts(minutes)}</SelectValue>
               </SelectTrigger>
               <SelectContent>

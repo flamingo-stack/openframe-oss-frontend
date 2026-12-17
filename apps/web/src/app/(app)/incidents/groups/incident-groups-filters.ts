@@ -1,7 +1,7 @@
 import { defineParamSchema } from '@flamingo-stack/openframe-frontend-core/utils';
 import { InsightSeverity, InsightType } from '@/generated/schema-enums';
+import type { FilterOption } from '@/lib/filter-utils';
 import { INCIDENT_SEVERITY_LABELS, INCIDENT_TYPE_LABELS, labelOf } from '../utils/incident-labels';
-import type { GroupFilterOption } from './incident-groups-columns';
 
 /** The funnels share their names with the per-finding list's, so the page's tab switch clears both alike. */
 export const GROUP_LIST_PARAMS = defineParamSchema({
@@ -17,7 +17,7 @@ const FILTER_KEYS = ['type', 'severity', 'status'] as const;
 /** What each funnel has chosen; the keys are the columns' ids and the URL's params. */
 export type GroupFilters = Record<(typeof FILTER_KEYS)[number], string[]>;
 
-export function enumOptions(values: readonly string[], labels: Record<string, string>): GroupFilterOption[] {
+export function enumOptions(values: readonly string[], labels: Record<string, string>): FilterOption[] {
   return values.map(value => ({ id: value, label: labelOf(labels, value), value }));
 }
 

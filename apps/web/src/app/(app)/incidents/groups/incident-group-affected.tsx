@@ -7,7 +7,13 @@ import {
   useDataTable,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { CURSOR_PAGER_KEYS, useApiParams, useCursorPager } from '@flamingo-stack/openframe-frontend-core/hooks';
+import {
+  CURSOR_PAGER_KEYS,
+  type CursorPagerVariables,
+  useApiParams,
+  useCursorPager,
+  type UseCursorPagerReturn,
+} from '@flamingo-stack/openframe-frontend-core/hooks';
 import { defineParamSchema } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useRouter } from 'next/navigation';
 import { useMemo } from 'react';
@@ -26,13 +32,14 @@ import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { routes } from '@/lib/routes';
+import { affectedColumns, COLUMNS_LAYOUT } from './incident-group-affected-columns';
+import { gridActionsTrigger } from './incident-group-menu-items';
 import {
-  affectedColumns,
-  COLUMNS_LAYOUT,
-  type FunnelOption,
-  GRID_ACTIONS_TRIGGER,
-} from './incident-group-affected-columns';
-import { isMemberStatusFilter, MEMBER_STATUS_FILTERS, type MemberStatusFilter } from './incident-member-labels';
+  isMemberStatusFilter,
+  MEMBER_STATUS_FILTERS,
+  type MemberStatusFilter,
+  memberStatusOptions,
+} from './incident-member-labels';
 import { type IncidentGroupMember, isOpenMember, toIncidentGroupMember } from './insight-group-member-fields';
 
 const PAGE_SIZE = 20;
@@ -68,8 +75,7 @@ const incidentGroupAffectedQuery = graphql`
     }
     insightFilters(filter: $filter) {
       statuses {
-        value
-        count
+        ...incidentMemberLabels_statusFacet
       }
       filteredCount
     }
@@ -137,9 +143,9 @@ function AffectedList(props: IncidentGroupAffectedProps) {
 
 interface AffectedTableProps extends IncidentGroupAffectedProps {
   filter: InsightFilter;
-  pageVariables: ReturnType<typeof useCursorPager>['variables'];
+  pageVariables: CursorPagerVariables;
   isPending: boolean;
-  pager: ReturnType<typeof useCursorPager>;
+  pager: UseCursorPagerReturn;
   chosen: MemberStatusFilter[];
   onChosenChange: (status: string[]) => void;
 }
@@ -196,22 +202,11 @@ function AffectedTableLive({
   const paged = usePagedTable({ pager, pageInfo, rowCount: edges.length, prefix: AFFECTED_PREFIX, refetch, isPending });
   const rows = useMemo(() => edges.map(edge => toIncidentGroupMember(edge.node)), [edges]);
 
-  const countOf = (key: MemberStatusFilter) =>
-    data.insightFilters.statuses
-      .filter(entry => (MEMBER_STATUS_FILTERS[key].statuses as readonly string[]).includes(entry.value))
-      .reduce((sum, entry) => sum + entry.count, 0);
-  const statusOptions: FunnelOption[] = (Object.keys(MEMBER_STATUS_FILTERS) as MemberStatusFilter[]).map(key => ({
-    id: key,
-    label: MEMBER_STATUS_FILTERS[key].label,
-    value: key,
-    count: countOf(key),
-  }));
-
   const columns = affectedColumns({
-    statusOptions,
+    statusOptions: memberStatusOptions(data.insightFilters.statuses),
     renderActions: (member, grid) => (
       <ActionsMenuDropdown
-        customTrigger={grid ? GRID_ACTIONS_TRIGGER : undefined}
+        customTrigger={grid ? gridActionsTrigger('Device actions') : undefined}
         groups={[
           {
             items: [

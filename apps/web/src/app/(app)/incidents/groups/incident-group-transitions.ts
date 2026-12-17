@@ -20,13 +20,9 @@ export function groupTransitionsFrom(status: string): readonly IncidentGroupTran
   return GROUP_TRANSITIONS[status] ?? [];
 }
 
-/** Still being worked: a group in any of these has devices that can be resolved. */
-const OPEN_GROUP_STATUSES: readonly InsightStatus[] = [
-  InsightStatus.NEW,
-  InsightStatus.ACKNOWLEDGED,
-  InsightStatus.SNOOZED,
-];
+/** Still being worked: a group or a device in any of these can be resolved. */
+export const OPEN_INSIGHT_STATUSES = [InsightStatus.NEW, InsightStatus.ACKNOWLEDGED, InsightStatus.SNOOZED] as const;
 
 export function isOpenGroupStatus(status: string): boolean {
-  return (OPEN_GROUP_STATUSES as readonly string[]).includes(status);
+  return (OPEN_INSIGHT_STATUSES as readonly string[]).includes(status);
 }

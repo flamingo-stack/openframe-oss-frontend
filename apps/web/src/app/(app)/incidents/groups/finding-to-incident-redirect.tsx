@@ -1,7 +1,7 @@
 'use client';
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 import { IncidentDetailsView } from '../components/incident-details-view';
@@ -22,12 +22,17 @@ export function FindingToIncidentRedirect({ incidentId }: { incidentId: string }
   );
 }
 
-function GroupLoading({ incidentId }: { incidentId: string }) {
-  return <IncidentGroupDetailsView groupId={incidentId} />;
+/** The incident's page in its loading form: a finding's id names no incident, so nothing may be read with it. */
+function GroupLoading({ findingId }: { findingId: string }) {
+  return (
+    <LoadingWhen loading>
+      <IncidentGroupDetailsView groupId={findingId} />
+    </LoadingWhen>
+  );
 }
 
 function FindingToIncidentRedirectReader({ incidentId }: { incidentId: string }) {
-  if (useLoadingScope()) return <GroupLoading incidentId={incidentId} />;
+  if (useLoadingScope()) return <GroupLoading findingId={incidentId} />;
   return <FindingToIncidentRedirectQuery incidentId={incidentId} />;
 }
 
@@ -44,6 +49,6 @@ function FindingToIncidentRedirectQuery({ incidentId }: { incidentId: string }) 
     params.delete('tab');
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   }, [target, pathname, router, searchParams]);
-  if (target) return <GroupLoading incidentId={incidentId} />;
+  if (target) return <GroupLoading findingId={incidentId} />;
   return <IncidentDetailsView incidentId={incidentId} />;
 }

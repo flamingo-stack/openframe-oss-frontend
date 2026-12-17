@@ -173,7 +173,7 @@ interface CustomerTabsVisibility {
   /** Remote access policy view (`remote-access-approval` gate). */
   showDeviceGuardrails: boolean;
   /** The customer's Incident Settings (`incident-groups` gate). */
-  showIncidentSettings?: boolean;
+  showIncidentSettings: boolean;
 }
 
 /**
@@ -185,7 +185,7 @@ export const getCustomerTabs = ({
   showCustomAiAssistant,
   showGuardrails,
   showDeviceGuardrails,
-  showIncidentSettings = false,
+  showIncidentSettings,
 }: CustomerTabsVisibility): TabItem[] => [
   DEVICES_TAB,
   ...(showDirectory ? [USERS_TAB, GROUPS_TAB] : []),

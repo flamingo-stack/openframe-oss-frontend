@@ -34,18 +34,14 @@ import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { InsightSeverity, InsightStatus, InsightType } from '@/generated/schema-enums';
 import { knownValues } from '@/lib/exhaustive-map';
+import type { FilterOption } from '@/lib/filter-utils';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { type IncidentsTab, routes } from '@/lib/routes';
 import { SnoozeIncidentModal } from '../components/snooze-incident-modal';
 import { INCIDENT_STATUS_LABELS } from '../utils/incident-labels';
-import { groupStatusMenuItems, incidentSettingsAction } from './incident-group-menu-items';
-import {
-  GROUP_COLUMNS,
-  GROUP_GRID_ACTIONS_TRIGGER,
-  type GroupFilterOption,
-  incidentGroupColumns,
-} from './incident-groups-columns';
+import { gridActionsTrigger, groupStatusMenuItems, incidentSettingsAction } from './incident-group-menu-items';
+import { GROUP_COLUMNS, incidentGroupColumns } from './incident-groups-columns';
 import {
   enumOptions,
   fromColumnFilters,
@@ -132,7 +128,8 @@ function IncidentGroupsList({ tab }: { tab: IncidentsTab }) {
   const { query, filters } = useMemo(() => {
     const types = knownValues(InsightType, type);
     const severities = knownValues(InsightSeverity, severity);
-    const statuses = knownValues(InsightStatus, status).filter(value => view.statuses.includes(value));
+    const statuses =
+      view.statuses.length > 1 ? knownValues(InsightStatus, status).filter(value => view.statuses.includes(value)) : [];
     const filter: InsightGroupFilter = {
       statuses: statuses.length > 0 ? statuses : [...view.statuses],
       ...(types.length > 0 && { types }),
@@ -195,7 +192,7 @@ interface GroupsTableProps {
   pager: UseCursorPagerReturn;
   filters: GroupFilters;
   /** The tab's statuses as the Status funnel offers them; none for a single-status tab. */
-  statusOptions: GroupFilterOption[];
+  statusOptions: FilterOption[];
   onFiltersChange: (filters: GroupFilters) => void;
   /** The Detected column's order and its header's click. */
   sort: { ascending: boolean; onToggle: () => void };
@@ -267,7 +264,12 @@ function GroupsTableLive({
         setResolveTarget({ id: row.id, title: row.title, insightGroupId: row.insightGroupId }),
       );
       if (items.length === 0) return null;
-      return <ActionsMenuDropdown groups={[{ items }]} customTrigger={grid ? GROUP_GRID_ACTIONS_TRIGGER : undefined} />;
+      return (
+        <ActionsMenuDropdown
+          groups={[{ items }]}
+          customTrigger={grid ? gridActionsTrigger('More actions') : undefined}
+        />
+      );
     },
   });
 

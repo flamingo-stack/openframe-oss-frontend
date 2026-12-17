@@ -1,8 +1,6 @@
 'use client';
 
-import { Ellipsis01Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
-  Button,
   type ColumnDef,
   DataTable,
   GRID_ACTION_COLUMN_SIZE,
@@ -13,8 +11,9 @@ import type { ReactNode } from 'react';
 import { liveColumnMeta, type TableSkeletonColumn } from '@/app/components/shared/table-column-layout';
 import { formatDateTime } from '@/lib/format-date';
 import { IncidentSeverityTag } from '../components/incident-tags';
-import { INCIDENT_TYPE_LABELS, labelOf } from '../utils/incident-labels';
-import { clearedLine, type FunnelOption, MemberStatusTag } from './incident-group-affected-columns';
+import { clearedLine, MemberStatusTag } from './incident-group-affected-columns';
+import { TwoLines, typeText } from './incident-groups-columns';
+import type { MemberStatusOption } from './incident-member-labels';
 import type { IncidentGroupMember } from './insight-group-member-fields';
 
 /** One incident on one device: the incident's name and the device's own finding in it. */
@@ -35,24 +34,14 @@ export const DEVICE_COLUMNS = {
   actions: { id: 'actions', width: 'w-14 shrink-0' },
 } satisfies Record<string, TableSkeletonColumn>;
 
-export const INCIDENT_ACTIONS_TRIGGER = (
-  <Button
-    variant="transparent"
-    size="icon"
-    leftIcon={<Ellipsis01Icon className="size-5" />}
-    aria-label="Incident actions"
-  />
-);
-
 /** A row while it is read is an id and nothing else (`loadingPlaceholderRows`): every field may be absent. */
 type Cell = { row: Row<DeviceIncidentRow> };
 
-const typeText = (row: DeviceIncidentRow) => (row.type ? labelOf(INCIDENT_TYPE_LABELS, row.type) : '');
 const memberOf = (row: DeviceIncidentRow) => row.member ?? ({} as IncidentGroupMember);
 
 interface DeviceColumnsInput {
   /** The Status funnel's options; `null` while loading (the funnel is pending). */
-  statusOptions: FunnelOption[] | null;
+  statusOptions: MemberStatusOption[] | null;
   renderActions: (row: DeviceIncidentRow, grid: boolean) => ReactNode;
 }
 
@@ -64,14 +53,7 @@ export function deviceIncidentColumns({
     {
       id: DEVICE_COLUMNS.incident.id,
       header: DEVICE_COLUMNS.incident.header,
-      cell: ({ row }: Cell) => (
-        <div className="flex min-w-0 flex-col justify-center gap-[var(--spacing-system-xxs)]">
-          <TruncateText>{row.original.title ?? ''}</TruncateText>
-          <TruncateText variant="h6" tone="secondary">
-            {typeText(row.original)}
-          </TruncateText>
-        </div>
-      ),
+      cell: ({ row }: Cell) => <TwoLines text={row.original.title ?? ''} secondary={typeText(row.original)} />,
       enableSorting: false,
       size: 360,
       meta: liveColumnMeta(DEVICE_COLUMNS.incident, {

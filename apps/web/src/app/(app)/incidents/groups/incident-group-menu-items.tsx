@@ -1,15 +1,34 @@
+import { GRID_ACTION_BUTTON_CLASS } from '@flamingo-stack/openframe-frontend-core/components/features';
 import {
   BellSnoozeIcon,
   CheckCircleIcon,
+  Ellipsis01Icon,
   EyeIcon,
   Settings01Icon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import type { ActionsMenuItem, PageActionButton } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import {
+  type ActionsMenuItem,
+  Button,
+  type PageActionButton,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { InsightStatus } from '@/generated/schema-enums';
 import { groupTransitionsFrom } from './incident-group-transitions';
 import type { IncidentGroupTarget, useIncidentGroupActions } from './use-incident-group-actions';
 
 const MENU_ICON_CLASS = 'size-6 text-ods-text-secondary';
+
+/** A row's ⋯ menu trigger in a grid table's action column: the bare 40px button, the column is the box. */
+export function gridActionsTrigger(ariaLabel: string) {
+  return (
+    <Button
+      variant="transparent"
+      size="icon"
+      className={GRID_ACTION_BUTTON_CLASS}
+      aria-label={ariaLabel}
+      leftIcon={<Ellipsis01Icon className="size-5" />}
+    />
+  );
+}
 
 type GroupActions = Pick<ReturnType<typeof useIncidentGroupActions>, 'acknowledge' | 'requestSnooze' | 'isMutating'>;
 

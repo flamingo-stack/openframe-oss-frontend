@@ -1,9 +1,6 @@
 'use client';
 
-import { GRID_ACTION_BUTTON_CLASS } from '@flamingo-stack/openframe-frontend-core/components/features';
-import { Ellipsis01Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
-  Button,
   type ColumnDef,
   DataTable,
   GRID_ACTION_COLUMN_SIZE,
@@ -15,6 +12,7 @@ import { formatRelativeTime } from '@flamingo-stack/openframe-frontend-core/util
 import type { ReactNode } from 'react';
 import { OpenRowButton } from '@/app/components/shared/open-row-button';
 import { liveColumnMeta, type TableSkeletonColumn } from '@/app/components/shared/table-column-layout';
+import type { FilterOption } from '@/lib/filter-utils';
 import { formatDateTime } from '@/lib/format-date';
 import { openInNewTab } from '@/lib/open-in-new-tab';
 import { pluralize } from '@/lib/pluralize';
@@ -43,34 +41,19 @@ export const GROUP_COLUMNS = {
 /** The data columns' widths in the grid table, in px; Assigned takes the width the others leave. */
 const GRID_SIZES = { incident: 360, affected: 260, detected: 160, severity: 140, status: 200, assignee: 240 } as const;
 
-export interface GroupFilterOption {
-  id: string;
-  label: string;
-  value: string;
-}
-
 /** A row while it is read is an id and nothing else (`loadingPlaceholderRows`): every field may be absent. */
 type Cell = { row: Row<IncidentGroupRow> };
-
-export const GROUP_GRID_ACTIONS_TRIGGER = (
-  <Button
-    variant="transparent"
-    size="icon"
-    leftIcon={<Ellipsis01Icon className="h-5 w-5" />}
-    aria-label="More actions"
-    className={GRID_ACTION_BUTTON_CLASS}
-  />
-);
 
 function affectedText(row: IncidentGroupRow): string {
   return row.deviceCount === undefined ? '' : pluralize(row.deviceCount, 'device');
 }
 
-function typeText(row: IncidentGroupRow): string {
+/** The incident's category, as the Incident column's second line shows it. */
+export function typeText(row: { type?: string }): string {
   return row.type ? labelOf(INCIDENT_TYPE_LABELS, row.type) : '';
 }
 
-function TwoLines({ text, secondary }: { text: string; secondary: string }) {
+export function TwoLines({ text, secondary }: { text: string; secondary: string }) {
   return (
     <div className="flex min-w-0 flex-col justify-center gap-[var(--spacing-system-xxs)]">
       <TruncateText>{text}</TruncateText>
@@ -94,7 +77,7 @@ function StatusCell({ row }: { row: IncidentGroupRow }) {
 
 interface GroupColumnsInput {
   /** The funnels' options; `null` while loading (the funnels are pending). */
-  options: { type: GroupFilterOption[]; severity: GroupFilterOption[]; status: GroupFilterOption[] } | null;
+  options: { type: FilterOption[]; severity: FilterOption[]; status: FilterOption[] } | null;
   /** A single-status tab has no status to filter by. */
   statusLocked: boolean;
   /** The row's ⋯ menu; `grid`: with the bare trigger of a grid table's action column. */

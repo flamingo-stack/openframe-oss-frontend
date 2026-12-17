@@ -122,10 +122,7 @@ function StateLineView({ line }: { line: StateLine | null }) {
       className="flex items-start gap-[var(--spacing-system-s)] rounded-md border border-ods-border bg-ods-card px-[var(--spacing-system-m)] py-[var(--spacing-system-s)]"
     >
       <Icon
-        className={cn(
-          'mt-[2px] size-5 shrink-0',
-          line.tone === 'success' ? 'text-ods-success' : 'text-ods-text-secondary',
-        )}
+        className={cn('size-5 shrink-0', line.tone === 'success' ? 'text-ods-success' : 'text-ods-text-secondary')}
       />
       <div className="flex min-w-0 flex-col gap-[var(--spacing-system-xxs)]">
         <p className="text-ods-text-primary text-h4">{line.text}</p>

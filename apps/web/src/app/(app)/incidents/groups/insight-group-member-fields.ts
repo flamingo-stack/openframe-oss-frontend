@@ -115,7 +115,12 @@ export function toIncidentGroupMember(ref: insightGroupMemberFields_insight$key)
     joinedAt: node.joinedAt,
     machineId: node.machineId,
     hasDevice: node.machine !== null && node.machine !== undefined,
-    deviceName: getDeviceName(node.machine) || node.machineId,
+    deviceName:
+      getDeviceName({
+        nickname: node.machine?.nickname,
+        hostname: node.machine?.hostname,
+        displayName: node.machine?.displayName,
+      }) || node.machineId,
     deviceType: node.machine?.type ?? null,
     ...thresholdOf(node.thresholds),
   };

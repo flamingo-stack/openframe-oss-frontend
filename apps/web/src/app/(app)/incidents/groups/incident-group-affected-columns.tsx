@@ -1,9 +1,8 @@
 'use client';
 
 import { renderDeviceTypeIcon } from '@flamingo-stack/openframe-frontend-core/components/features';
-import { Ellipsis01Icon, MonitorIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { MonitorIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
-  Button,
   type ColumnDef,
   DataTable,
   GRID_ACTION_COLUMN_SIZE,
@@ -15,7 +14,7 @@ import type { ReactNode } from 'react';
 import { liveColumnMeta, type TableSkeletonColumn } from '@/app/components/shared/table-column-layout';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { formatDateTime } from '@/lib/format-date';
-import { MEMBER_STATE_LABELS, MEMBER_STATE_VARIANT } from './incident-member-labels';
+import { MEMBER_STATE_LABELS, MEMBER_STATE_VARIANT, type MemberStatusOption } from './incident-member-labels';
 import type { IncidentGroupMember } from './insight-group-member-fields';
 
 export const COLUMNS_LAYOUT = {
@@ -27,22 +26,6 @@ export const COLUMNS_LAYOUT = {
 } satisfies Record<string, TableSkeletonColumn>;
 
 type Cell = { row: Row<IncidentGroupMember> };
-
-export interface FunnelOption {
-  id: string;
-  label: string;
-  value: string;
-  count: number;
-}
-
-export const GRID_ACTIONS_TRIGGER = (
-  <Button
-    variant="transparent"
-    size="icon"
-    leftIcon={<Ellipsis01Icon className="size-5" />}
-    aria-label="Device actions"
-  />
-);
 
 function DeviceCell({ member }: { member: IncidentGroupMember }) {
   return (
@@ -67,7 +50,7 @@ export function clearedLine(member: IncidentGroupMember): string | undefined {
 }
 
 interface ColumnsInput {
-  statusOptions: FunnelOption[] | null;
+  statusOptions: MemberStatusOption[] | null;
   renderActions: (member: IncidentGroupMember, grid: boolean) => ReactNode;
 }
 
