@@ -4,7 +4,7 @@ import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/compone
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { incidentAttackTechniqueRowQuery as IncidentAttackTechniqueRowQueryType } from '@/__generated__/incidentAttackTechniqueRowQuery.graphql';
-import { ContentErrorBoundary } from '@/app/components/shared';
+import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared';
 import { InfoCell } from '@/app/components/shared/info-cell';
 import { SummaryCell } from './incident-summary-cell';
 import { SummaryRow } from './incident-summary-row';
@@ -21,6 +21,10 @@ const incidentAttackTechniqueRowQuery = graphql`
   }
 `;
 
+/**
+ * Its own read behind its own boundary: a Tenant API older than `attackTechnique` rejects the whole query, which must
+ * leave the card as it was. The fallback is an element because a falsy one renders the boundary's default error.
+ */
 export function IncidentAttackTechniqueRow({ incidentId }: { incidentId: string }) {
   return (
     <ContentErrorBoundary resetKey={incidentId} fallback={() => <span hidden />}>
@@ -43,9 +47,12 @@ function IncidentAttackTechniqueReader({ incidentId }: { incidentId: string }) {
 }
 
 function IncidentAttackTechniqueQuery({ incidentId }: { incidentId: string }) {
-  const { insight } = useLazyLoadQuery<IncidentAttackTechniqueRowQueryType>(incidentAttackTechniqueRowQuery, {
-    id: incidentId,
-  });
+  const retryKey = useRetryKey();
+  const { insight } = useLazyLoadQuery<IncidentAttackTechniqueRowQueryType>(
+    incidentAttackTechniqueRowQuery,
+    { id: incidentId },
+    { fetchKey: retryKey },
+  );
   const technique = insight.attackTechnique;
   if (!technique) return null;
 
