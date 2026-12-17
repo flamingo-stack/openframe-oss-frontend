@@ -1,7 +1,8 @@
 'use client';
 
 import { ClipboardListIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { memo, type ReactNode, useMemo } from 'react';
+import type { NoDataProps } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { memo, useMemo } from 'react';
 import { useLazyLoadQuery } from 'react-relay';
 import type { scheduleExecutionsRelayPagedQuery as ScheduleExecutionsQueryType } from '@/__generated__/scheduleExecutionsRelayPagedQuery.graphql';
 import { useRetryKey } from '@/app/components/shared';
@@ -44,7 +45,7 @@ interface ScheduleExecutionsListProps {
    * match on the server (`filter.executionIds`). Undefined: every run of the schedule.
    */
   runExecutionId?: string;
-  emptyState: { icon: ReactNode; title: string; description: string };
+  emptyState: NoDataProps;
   state: PagedExecutionsTabState;
 }
 
