@@ -107,18 +107,26 @@ const IDENTITY_FIELDS = [
 ];
 /** Operations only a client-identity screen sends: each sits behind `useClientIdentityGate` being 'on'. */
 const IDENTITY_OPERATIONS = [
+  'accessChangesTableQuery',
   'joinCandidatesStepQuery',
   'joinReviewStepQuery',
   'linkAccountsViewQuery',
+  'possibleDuplicatesListPaginationQuery',
+  'possibleDuplicatesQuery',
   'profileAccountsTabConnectionsQuery',
   'profileDetailViewQuery',
   'profileEditRecordLoaderQuery',
   'profileJoinNoteQuery',
   'useAddContactFormMutation',
+  'useDismissDuplicateMutation',
   'useJoinProfilesMutation',
+  'useMarkAccountAsPersonMutation',
+  'useMarkNotAPersonMutation',
   'useProfileEditFormMutation',
   'useProfileFiltersQuery',
+  'useRefreshProfileQuery',
   'useRemoveContactMutation',
+  'useUnlinkAccountMutation',
   'userProfilesTableLeftOutQuery',
   'userProfilesTableQuery',
 ];

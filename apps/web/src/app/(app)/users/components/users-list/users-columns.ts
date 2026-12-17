@@ -48,6 +48,16 @@ const PHONE_COLUMN = {
 } satisfies TableSkeletonColumn;
 const CUSTOMER_PHONE_COLUMN = { ...PHONE_COLUMN, width: 'w-40 shrink-0' } satisfies TableSkeletonColumn;
 
-export { CUSTOMER_PHONE_COLUMN, CUSTOMER_USER_COLUMNS, PHONE_COLUMN, USER_COLUMNS };
+/**
+ * This is a person on a Left out row (CONTRACT.md 0.12 §1, `markAccountAsPerson`): a button before the open column, in
+ * the Left out list only. TODO(FE question #8, design): the prototype (tab 10) draws it as the row's last cell.
+ */
+const LEFT_OUT_ACTION_COLUMN = {
+  id: 'thisIsAPerson',
+  width: 'flex-none',
+  align: 'right',
+} satisfies TableSkeletonColumn;
+
+export { CUSTOMER_PHONE_COLUMN, CUSTOMER_USER_COLUMNS, LEFT_OUT_ACTION_COLUMN, PHONE_COLUMN, USER_COLUMNS };
 
 export const USERS_PAGE_SIZE = 20;

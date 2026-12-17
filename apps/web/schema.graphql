@@ -883,6 +883,7 @@ enum DeviceWipeState {
 
 enum DirectoryAccessState {
   DISCONNECTED
+  PENDING
   NOT_AUTHORISED
   CONSENT_REVOKED
   READ_ONLY
@@ -1745,6 +1746,9 @@ type Insight {
   """
   queryResult: [JSON!]
 
+  """The saved MITRE ATT&CK classification of this finding, when mapped."""
+  attackTechnique: InsightAttackTechnique
+
   """
   The thresholds the latest detection compared the measured value against, each with the scope
   it came from. Empty for an on/off check; null for insights recorded before thresholds were kept.
@@ -1783,6 +1787,19 @@ type Insight {
   states as `unreadCountsByCategory`, so a row and the sidebar badge agree. 0 when none.
   """
   unreadNotificationCount: Int!
+}
+
+type InsightAttackTechnique {
+  id: String!
+  name: String!
+  parentId: String
+  tactics: [InsightAttackTactic!]!
+  url: String!
+}
+
+type InsightAttackTactic {
+  id: String!
+  name: String!
 }
 
 """
