@@ -19,8 +19,14 @@ interface ModalTableProps<T> {
 
 /** A short list inside an OS & Updates modal: the design system's table, no pager, scrolling past `pageSize` rows. */
 export function ModalTable<T>({ rows, columns, getRowId, pageSize = 6, rowHref }: ModalTableProps<T>) {
-  // Relay's own array (or one shared empty one): TanStack resets its page on every new `data`.
-  const table = useDataTable<T>({ data: (rows ?? NO_ITEMS) as T[], columns, getRowId, enableSorting: false });
+  // No pager: TanStack's page reset on a new `data` would be a state change per new array (a render loop).
+  const table = useDataTable<T>({
+    data: (rows ?? NO_ITEMS) as T[],
+    columns,
+    getRowId,
+    enableSorting: false,
+    manualPagination: true,
+  });
   const frame = { layout: 'grid', showRowCount: false, stickyHeader: false, maxHeight: '40vh' } as const;
   if (!rows) return <LiveTable {...frame} columns={columns} pageSize={MODAL_TABLE_SKELETON_ROWS} />;
   return <LiveTable {...frame} table={table} pageSize={pageSize} rowHref={rowHref} />;

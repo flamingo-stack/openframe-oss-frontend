@@ -140,12 +140,13 @@ export function OsUpdatesTable({ rows: rowRefs, totalCount, filterOptions, list,
   const filtered = Object.values(list.selections).some(values => values.length > 0);
 
   const table = useDataTable<OsUpdateRow>({
-    // Relay's own array (or one shared empty one), never a copy per render: TanStack resets the page on a new `data`,
-    // and a reset is a state change, so a fresh array each render is a render loop.
+    // Relay's own array (or one shared empty one): a new `data` rebuilds every row.
     data: (rows ?? NO_ITEMS) as OsUpdateRow[],
     columns: buildOsUpdatesColumns(filterOptions, now),
     getRowId,
     enableSorting: false,
+    // The server pages: TanStack's page reset on a new `data` is a state change, and a fresh array is a render loop.
+    manualPagination: true,
     state: { columnFilters },
     onColumnFiltersChange,
   });

@@ -81,12 +81,13 @@ export function DeviceUpdatesTable({ updates: ref, hasPolicy }: DeviceUpdatesTab
   const tableGrid = useTableGrid(SETTINGS_KEY);
   const columns = buildColumns(hasPolicy);
   const table = useDataTable<UpdateRow>({
-    // Relay's own array (or one shared empty one), never a copy per render: TanStack resets the page on a new `data`,
-    // and a reset is a state change, so a fresh array each render is a render loop.
+    // Relay's own array (or one shared empty one): a new `data` rebuilds every row.
     data: (rows ?? NO_ITEMS) as UpdateRow[],
     columns,
     getRowId,
     enableSorting: false,
+    // The server pages: TanStack's page reset on a new `data` is a state change, and a fresh array is a render loop.
+    manualPagination: true,
   });
   if (!rows) {
     return (

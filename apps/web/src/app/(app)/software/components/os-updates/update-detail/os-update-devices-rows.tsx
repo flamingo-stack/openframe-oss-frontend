@@ -43,6 +43,7 @@ export function OsUpdateDevicesRows({
     columns,
     getRowId,
     enableSorting: false,
+    manualPagination: true,
     state: { columnFilters },
     onColumnFiltersChange,
   });

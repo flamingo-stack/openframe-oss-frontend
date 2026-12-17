@@ -156,6 +156,7 @@ function OsPoliciesList({ revision }: { revision: number }) {
     columns: OS_POLICIES_COLUMN_DEFS,
     getRowId,
     enableSorting: false,
+    manualPagination: true,
   });
 
   if (rows.length === 0) {

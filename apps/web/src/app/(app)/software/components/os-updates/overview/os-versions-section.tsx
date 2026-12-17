@@ -106,6 +106,7 @@ function OsVersionsTable({ organizationIds, revision }: OsVersionsSectionProps) 
     columns: buildOsVersionsColumns(setPicked),
     getRowId,
     enableSorting: false,
+    manualPagination: true,
   });
   useRevealPart(OS_VERSIONS_REVEAL, true);
   if (useRevealHeld()) return <LoadingOsVersionsTable />;
