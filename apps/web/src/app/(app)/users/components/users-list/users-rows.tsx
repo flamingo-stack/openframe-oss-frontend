@@ -107,10 +107,10 @@ export function UsersRows({
 }: UsersRowsProps) {
   const loading = useLoadingScope();
   const tableGrid = useTableGrid(settingsKey(!!organizationId, profiles, leftOut));
-  const { markAsPerson, markingId } = useMarkAccountAsPerson();
+  const { markAsPerson, markingIds } = useMarkAccountAsPerson();
   const leftOutAction: LeftOutAction | null = leftOut
     ? {
-        markingId,
+        markingIds,
         onMark: row => {
           if (row.directoryAccountId) {
             markAsPerson({ directoryAccountId: row.directoryAccountId, name: row.name ?? row.email ?? 'The account' });

@@ -42,21 +42,31 @@ export interface LeftOutAccountRef {
  *
  * Every answer marks the Users list changed, so the lists read again: after a refusal too, as the account was decided
  * elsewhere (made a person, deleted in the directory) and the row is no longer what it showed.
+ *
+ * Each row waits for its own answer only: a technician can go on down the list while one is on its way.
  */
 export function useMarkAccountAsPerson(): {
   markAsPerson: (account: LeftOutAccountRef) => void;
-  markingId: string | null;
+  /** The directory accounts whose decision is on its way. */
+  markingIds: ReadonlySet<string>;
 } {
   const { toast } = useToast();
   const [commit] = useMutation<MarkAccountAsPersonMutationType>(markAccountAsPersonMutation);
-  const [markingId, setMarkingId] = useState<string | null>(null);
+  const [markingIds, setMarkingIds] = useState<ReadonlySet<string>>(() => new Set());
+  const settle = (id: string) =>
+    setMarkingIds(current => {
+      const next = new Set(current);
+      next.delete(id);
+      return next;
+    });
 
   const markAsPerson = (account: LeftOutAccountRef) => {
-    setMarkingId(account.directoryAccountId);
+    if (markingIds.has(account.directoryAccountId)) return;
+    setMarkingIds(current => new Set(current).add(account.directoryAccountId));
     commit({
       variables: { input: { directoryAccountId: account.directoryAccountId } },
       onCompleted: ({ markAccountAsPerson: { profile, userErrors } }) => {
-        setMarkingId(null);
+        settle(account.directoryAccountId);
         markListChanged('directoryUsers');
         if (profile && userErrors.length === 0) {
           toast({
@@ -69,7 +79,7 @@ export function useMarkAccountAsPerson(): {
         toast(decisionRefusalToast(MARK_FAILED, userErrors));
       },
       onError: error => {
-        setMarkingId(null);
+        settle(account.directoryAccountId);
         toast({
           title: MARK_FAILED,
           description: getRelayErrorMessage(error, 'Try again in a moment.'),
@@ -79,5 +89,5 @@ export function useMarkAccountAsPerson(): {
     });
   };
 
-  return { markAsPerson, markingId };
+  return { markAsPerson, markingIds };
 }

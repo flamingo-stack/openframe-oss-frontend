@@ -4,13 +4,13 @@ import type {
   possibleDuplicatePair_profile$data,
   possibleDuplicatePair_profile$key,
 } from '@/__generated__/possibleDuplicatePair_profile.graphql';
-import { LinkedAccountState, ProfileOrigin } from '@/generated/schema-enums';
-import { presentationFor } from '@/lib/exhaustive-map';
+import { LinkedAccountState } from '@/generated/schema-enums';
 import { formatDate } from '@/lib/format-date';
 import { parseInstant } from '@/lib/graphql-scalars';
 import { pluralize } from '@/lib/pluralize';
 import { routes } from '@/lib/routes';
 import { duplicateReasonLabels, linkedSystemName } from '../../utils/profile-presentation';
+import { profileOriginLabel } from '../link-accounts/join-presentation';
 
 /**
  * A possible duplicate (CONTRACT.md 0.12 §1, `possibleDuplicates`): a profile from the directory and one made by hand
@@ -69,21 +69,14 @@ export interface DuplicatePair {
   joinHref: string;
 }
 
-// How a profile with no live directory link came to be.
-const HAND_MADE_ORIGINS = {
-  [ProfileOrigin.HAND]: 'Added by hand',
-  [ProfileOrigin.MIGRATION]: 'Moved from the customer record',
-  [ProfileOrigin.TECHNICIAN_DECISION]: 'Made a person by a technician',
-  [ProfileOrigin.SYNC]: 'Synced from the directory',
-} satisfies Record<ProfileOrigin, string>;
-
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /**
  * Where a profile comes from. A live link names its directories and the day the profile was made; a profile whose
- * every link was unlinked by hand says so; a contact (no link at all) says how it was made.
+ * every link was unlinked by hand says so; a contact (no link at all) says how it was made, in the Link accounts
+ * wizard's words (`profileOriginLabel`).
  */
-export function profileOriginLabel(
+export function duplicateProfileOrigin(
   profile: Pick<possibleDuplicatePair_profile$data, 'createdBy' | 'createdAt' | 'linkedAccounts'>,
 ): string {
   const live = profile.linkedAccounts.filter(account => account.state !== LinkedAccountState.UNLINKED);
@@ -93,8 +86,7 @@ export function profileOriginLabel(
     return since ? `Synced from ${systems} · ${since}` : `Synced from ${systems}`;
   }
   if (profile.linkedAccounts.length > 0) return 'Accounts unlinked by hand';
-  const how = presentationFor(HAND_MADE_ORIGINS, profile.createdBy) ?? profile.createdBy;
-  return `${how} · Contact`;
+  return `${profileOriginLabel(profile.createdBy)} · Contact`;
 }
 
 function toDuplicateProfile(ref: possibleDuplicatePair_profile$key): DuplicateProfile {
@@ -104,7 +96,7 @@ function toDuplicateProfile(ref: possibleDuplicatePair_profile$key): DuplicatePr
     id: profile.id,
     name: profile.displayName,
     line: line || null,
-    origin: profileOriginLabel(profile),
+    origin: duplicateProfileOrigin(profile),
     href: routes.users.details(profile.id),
   };
 }

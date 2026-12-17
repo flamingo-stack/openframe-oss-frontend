@@ -33,23 +33,23 @@ import {
   USER_COLUMNS,
 } from './users-columns';
 
-/** This is a person on the Left out list: the row whose decision is on its way, and the decision itself. */
+/** This is a person on the Left out list: the rows whose decision is on its way, and the decision itself. */
 export interface LeftOutAction {
-  /** The directory account being made a person, or null. */
-  markingId: string | null;
+  /** The directory accounts being made a person; each of those rows waits, the others stay open. */
+  markingIds: ReadonlySet<string>;
   onMark: (row: UserRow) => void;
 }
 
 /** The row's button; the row itself still opens the account (`data-no-row-click` keeps a click on the button here). */
 function ThisIsAPersonCell({ row, action }: { row: UserRow; action: LeftOutAction }) {
-  const marking = !!row.directoryAccountId && action.markingId === row.directoryAccountId;
+  const marking = !!row.directoryAccountId && action.markingIds.has(row.directoryAccountId);
   return (
     <div data-no-row-click className="pointer-events-auto flex items-center justify-end">
       <Button
         variant="outline"
         size="small"
         loading={marking}
-        disabled={!row.directoryAccountId || action.markingId !== null}
+        disabled={!row.directoryAccountId || marking}
         aria-label={row.name ? `${THIS_IS_A_PERSON_LABEL}: ${row.name}` : THIS_IS_A_PERSON_LABEL}
         onClick={() => action.onMark(row)}
       >

@@ -41,7 +41,7 @@ function renderCell(action: LeftOutAction, row: UserRow = ROW) {
 
 describe('buildColumns', () => {
   it('has This is a person on the Left out list only, before the open column', () => {
-    const action: LeftOutAction = { markingId: null, onMark: () => {} };
+    const action: LeftOutAction = { markingIds: new Set(), onMark: () => {} };
     expect(buildColumns(OPTIONS, true, true).map(column => column.id)).not.toContain('thisIsAPerson');
     const ids = buildColumns(OPTIONS, true, true, action).map(column => column.id);
     expect(ids.slice(-2)).toEqual(['thisIsAPerson', 'open']);
@@ -49,7 +49,7 @@ describe('buildColumns', () => {
 
   it("sends the row's account, and the click stays on the button", () => {
     const onMark = vi.fn();
-    const button = renderCell({ markingId: null, onMark });
+    const button = renderCell({ markingIds: new Set(), onMark });
     expect(button.textContent).toBe('This Is a Person');
     expect(button.closest('[data-no-row-click]')).toBeTruthy();
 
@@ -57,7 +57,8 @@ describe('buildColumns', () => {
     expect(onMark).toHaveBeenCalledWith(ROW);
   });
 
-  it('waits while a decision is on its way', () => {
-    expect(renderCell({ markingId: 'acc-1', onMark: () => {} }).disabled).toBe(true);
+  it("waits while the row's decision is on its way, and only that row", () => {
+    expect(renderCell({ markingIds: new Set(['acc-9']), onMark: () => {} }).disabled).toBe(true);
+    expect(renderCell({ markingIds: new Set(['acc-1']), onMark: () => {} }).disabled).toBe(false);
   });
 });

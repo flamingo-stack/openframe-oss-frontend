@@ -75,7 +75,7 @@ describe('useMarkAccountAsPerson', () => {
     expect(commit).toHaveBeenCalledWith(
       expect.objectContaining({ variables: { input: { directoryAccountId: 'acc-9' } } }),
     );
-    expect(hook?.markingId).toBe('acc-9');
+    expect([...(hook?.markingIds ?? [])]).toEqual(['acc-9']);
 
     // The profile may be one that already existed (the account's verified address belongs to it).
     answer({ profile: { id: 'p-3', displayName: 'Dana Reyes' } });
@@ -86,7 +86,7 @@ describe('useMarkAccountAsPerson', () => {
       description: 'Front desk is on the Users list as Dana Reyes.',
       variant: 'success',
     });
-    expect(hook?.markingId).toBeNull();
+    expect(hook?.markingIds.size).toBe(0);
   });
 
   it('reads an account someone else made a person as already decided, and reads the lists again', () => {
@@ -99,6 +99,22 @@ describe('useMarkAccountAsPerson', () => {
       variant: 'info',
     });
     expect(markListChanged).toHaveBeenCalledWith('directoryUsers');
+  });
+
+  it('lets the next row go while one is on its way, and each answer settles its own row', () => {
+    act(() => hook?.markAsPerson(ACCOUNT));
+    act(() => hook?.markAsPerson({ directoryAccountId: 'acc-10', name: 'Reception' }));
+    expect(commit).toHaveBeenCalledTimes(2);
+    expect([...(hook?.markingIds ?? [])]).toEqual(['acc-9', 'acc-10']);
+
+    answer({ profile: { id: 'p-3', displayName: 'Dana Reyes' } });
+    expect([...(hook?.markingIds ?? [])]).toEqual(['acc-10']);
+  });
+
+  it('sends a row once while its decision is on its way', () => {
+    act(() => hook?.markAsPerson(ACCOUNT));
+    act(() => hook?.markAsPerson(ACCOUNT));
+    expect(commit).toHaveBeenCalledTimes(1);
   });
 
   it('says an account deleted in the directory cannot be added', () => {

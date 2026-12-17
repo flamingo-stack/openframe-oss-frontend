@@ -13,7 +13,7 @@ vi.mock('react-relay', () => ({
 
 import { formatCount } from '@/lib/format-number';
 import { asInstant } from '@/lib/graphql-scalars';
-import { duplicatesCountLabel, profileOriginLabel, toDuplicatePair } from './possible-duplicate-pair';
+import { duplicateProfileOrigin, duplicatesCountLabel, toDuplicatePair } from './possible-duplicate-pair';
 
 const synced = {
   id: 'p-1',
@@ -75,15 +75,20 @@ describe('toDuplicatePair', () => {
   });
 });
 
-describe('profileOriginLabel', () => {
+describe('duplicateProfileOrigin', () => {
   it('says a person whose every link was unlinked by hand is one', () => {
-    expect(profileOriginLabel({ ...synced, linkedAccounts: [{ system: 'MICROSOFT_365', state: 'UNLINKED' }] })).toBe(
-      'Accounts unlinked by hand',
-    );
+    expect(
+      duplicateProfileOrigin({ ...synced, linkedAccounts: [{ system: 'MICROSOFT_365', state: 'UNLINKED' }] }),
+    ).toBe('Accounts unlinked by hand');
   });
 
-  it('says how a contact was made', () => {
-    expect(profileOriginLabel({ ...contact, createdBy: 'MIGRATION' })).toBe('Moved from the customer record · Contact');
+  it('says how a contact was made, in the words of the Link accounts wizard', () => {
+    expect(duplicateProfileOrigin({ ...contact, createdBy: 'MIGRATION' })).toBe(
+      'Moved from the customer record · Contact',
+    );
+    expect(duplicateProfileOrigin({ ...contact, createdBy: 'TECHNICIAN_DECISION' })).toBe(
+      'Made from a Left out account · Contact',
+    );
   });
 });
 

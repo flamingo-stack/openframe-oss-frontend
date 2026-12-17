@@ -177,7 +177,7 @@ export function accessChangeDetails(
     case AccessChangeAction.DIRECTORY_ACCOUNT_UNLINKED:
       return unlinkedDetails(byKey);
     case AccessChangeAction.CONTACT_ADDED:
-      return actorType === AccessChangeActorType.MIGRATION ? 'Moved from the customer record' : null;
+      return actorType === AccessChangeActorType.MIGRATION ? ACTOR_TYPE_LABELS[AccessChangeActorType.MIGRATION] : null;
     case AccessChangeAction.PROFILE_UPDATED:
       return updatedDetails(byKey);
     case AccessChangeAction.POSSIBLE_DUPLICATE_DISMISSED:
