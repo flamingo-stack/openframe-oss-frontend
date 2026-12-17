@@ -43,7 +43,7 @@ import {
   useSlashCommandRegistry,
 } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { useChatRuntime } from '@flamingo-stack/openframe-frontend-core/contexts';
-import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { useCopyToClipboard, useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMemo, useState } from 'react';
 import { windowsMdmProfilesEnabled } from '@/app/(app)/monitoring/profiles/use-windows-mdm-profiles-gate';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
@@ -420,6 +420,11 @@ function useMingoHistory(): ChatHistoryBackend {
  */
 function useCopyDialogLink(): (dialog: DialogItem) => void {
   const { toast } = useToast();
+  const { copy } = useCopyToClipboard({
+    successTitle: 'Link copied',
+    successDescription: 'Anyone with access to this workspace can open it.',
+    errorTitle: "Couldn't copy the link",
+  });
   return useMemo(
     () => (dialog: DialogItem) => {
       const origin = (runtimeEnv.tenantHostUrl() || window.location.origin).replace(/\/+$/, '');
@@ -433,13 +438,10 @@ function useCopyDialogLink(): (dialog: DialogItem) => void {
         return;
       }
       const url = `${origin}${mingoDialogLink(dialog.id)}`;
-      void navigator.clipboard.writeText(url).then(
-        () => toast({ title: 'Link copied', description: 'Anyone with access to this workspace can open it.' }),
-        // Clipboard access is refused outside a secure context: showing the URL lets the reader select it by hand.
-        () => toast({ title: "Couldn't copy the link", description: url, variant: 'destructive' }),
-      );
+      // Clipboard access is refused outside a secure context: showing the URL lets the reader select it by hand.
+      void copy(url, { errorDescription: url });
     },
-    [toast],
+    [copy, toast],
   );
 }
 

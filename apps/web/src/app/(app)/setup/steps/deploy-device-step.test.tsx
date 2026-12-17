@@ -40,7 +40,10 @@ vi.mock('../hooks/use-first-device-enrollment', () => ({ useFirstDeviceEnrollmen
 vi.mock('../hooks/use-local-agent-install', () => ({
   useLocalAgentInstall: () => ({ ...reads.local, lines: [], error: null, start: vi.fn() }),
 }));
-vi.mock('@/app/hooks/use-copy-to-clipboard', () => ({ useCopyToClipboard: () => ({ copy: reads.copy }) }));
+vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useCopyToClipboard: () => ({ copy: reads.copy }),
+}));
 vi.mock('@/lib/analytics', () => ({ EVENT_SUBTYPE: { ADD_DEVICE: 'add-device' }, trackDashboardActivity: vi.fn() }));
 vi.mock('@/app/components/shared/contact-support-modal', () => ({
   ContactSupportModal: ({ open }: { open: boolean }) => (open ? <div>Contact support modal</div> : null),

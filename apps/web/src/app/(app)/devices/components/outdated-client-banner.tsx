@@ -3,9 +3,8 @@
 import { CommandBox, isArchiveLifecycle } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { AlertTriangleIcon, CheckIcon, Copy02Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Alert, Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { useCopyToClipboard, useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import type { OSPlatformId } from '@flamingo-stack/openframe-frontend-core/utils';
-import { useCopyToClipboard } from '@/app/hooks/use-copy-to-clipboard';
 import { secretUnavailableToast, useInstallCommand } from '../hooks/use-install-command';
 import type { Device } from '../types/device.types';
 import { normalizeDevicePlatform } from '../utils/device-command-utils';
@@ -56,7 +55,7 @@ function OutdatedClientReinstall({ organizationId, platform }: OutdatedClientRei
     errorDescription: 'Could not copy command',
   });
 
-  const copyWith = (copy: (text: string) => Promise<void>) => {
+  const copyWith = (copy: (text: string) => Promise<unknown>) => {
     if (secretStatus !== 'ready') {
       toast(secretUnavailableToast(secretStatus));
       return;

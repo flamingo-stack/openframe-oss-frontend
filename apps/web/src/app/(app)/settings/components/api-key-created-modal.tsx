@@ -12,9 +12,9 @@ import {
   Label,
   ModalV2Title,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useCopyToClipboard } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useState } from 'react';
 import { SimpleModal } from '@/app/components/shared/simple-modal';
-import { useCopyToClipboard } from '@/app/hooks/use-copy-to-clipboard';
 
 interface ApiKeyCreatedModalProps {
   isOpen: boolean;

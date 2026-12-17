@@ -11,13 +11,13 @@ import {
   PageLayout,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useCopyToClipboard } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { endConnectionViewQuery as EndConnectionViewQueryType } from '@/__generated__/endConnectionViewQuery.graphql';
 import { useRetryKey } from '@/app/components/shared';
 import { LoadingParagraph } from '@/app/components/shared/loading-paragraph';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
-import { useCopyToClipboard } from '@/app/hooks/use-copy-to-clipboard';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import { wrapping } from '../tenant-detail/tenant-integration-section';

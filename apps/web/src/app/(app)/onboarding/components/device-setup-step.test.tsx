@@ -29,13 +29,11 @@ vi.mock('../../devices/hooks/use-install-command', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useInstallCommand: () => ({ command: COMMAND, secretStatus: state.secretStatus, retrySecret: state.retrySecret }),
 }));
-vi.mock('@/app/hooks/use-copy-to-clipboard', () => ({
-  useCopyToClipboard: () => ({ copy: state.copy, copied: false }),
-}));
 vi.mock('@/lib/analytics', () => ({ EVENT_SUBTYPE: { ADD_DEVICE: 'add-device' }, trackDashboardActivity: vi.fn() }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useToast: () => ({ toast: state.toast, dismiss: vi.fn() }),
+  useCopyToClipboard: () => ({ copy: state.copy, copied: false }),
 }));
 
 import { DeviceSetupStep } from './device-setup-step';
