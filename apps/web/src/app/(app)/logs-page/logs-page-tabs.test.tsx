@@ -9,6 +9,8 @@
  * - the Audit log tab's note says who sees the log and that viewing it is an event too
  * - a tab switch is a new history entry that drops the other tab's params (the refresh interval stays)
  * - the header's Refresh acts on the open tab, and after a failed read it is that tab's retry
+ * - the Access changes tab is there where client identity is on (with the audit log or without it), and nowhere else:
+ *   one line per change with its actor, narrowed by customer only, its own `access…` keys
  */
 
 import { act, type ReactElement } from 'react';
@@ -35,6 +37,14 @@ vi.mock('@/lib/runtime-config', async importOriginal => {
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
 vi.mock('./components/log-drawer-details', () => ({ LogDrawerDetails: () => null }));
 vi.mock('@/app/components/shared/log-drawer-device-card', () => ({ logDrawerDeviceCard: () => null }));
+// The customer picker reads its options over REST; here it is one button that picks Acme.
+vi.mock('@/app/(app)/tickets/components/organization-filter', () => ({
+  OrganizationFilter: ({ value, onChange }: { value: string[]; onChange: (next: string[]) => void }) => (
+    <button type="button" data-picked={value.join(',')} onClick={() => onChange([...value, 'org-1'])}>
+      Pick Acme
+    </button>
+  ),
+}));
 vi.mock('@flamingo-stack/openframe-frontend-core/components', async importOriginal => ({
   ...(await importOriginal<object>()),
   AgentMark: () => <span data-agent-mark />,
@@ -50,6 +60,8 @@ vi.mock('react-relay', async importOriginal => {
     import('@/__generated__/auditLogTableQuery.graphql'),
     import('@/__generated__/auditRow_event.graphql'),
     import('@/__generated__/useAuditLogFacetsQuery.graphql'),
+    import('@/__generated__/accessChangesTableQuery.graphql'),
+    import('@/__generated__/accessChangeRow_change.graphql'),
   ]);
   const names = [
     'logsTableRelayQuery',
@@ -58,6 +70,8 @@ vi.mock('react-relay', async importOriginal => {
     'auditLogTableQuery',
     'auditRow_event',
     'useAuditLogFacetsQuery',
+    'accessChangesTableQuery',
+    'accessChangeRow_change',
   ];
   const artifacts = Object.fromEntries(names.map((name, index) => [name, loaded[index]]));
   const actual = await importOriginal<Record<string, unknown> & { default?: Record<string, unknown> }>();
@@ -71,8 +85,9 @@ vi.mock('react-relay', async importOriginal => {
   };
 });
 
+import { ACCESS_CHANGES_SUBTITLE } from './access-changes/components/access-changes-list';
 import { AUDIT_SEARCH_PLACEHOLDER } from './audit/lib/audit-filters';
-import { AUDIT_LOG_SUBTITLE, AUDIT_LOG_TAB_TOOLTIP } from './components/logs-page-tabs';
+import { ACCESS_CHANGES_TAB_TOOLTIP, AUDIT_LOG_SUBTITLE, AUDIT_LOG_TAB_TOOLTIP } from './components/logs-page-tabs';
 import Logs from './page';
 
 const LOGS_PAGE = {
@@ -140,6 +155,32 @@ const AUDIT_PAGE = {
   tenantInfo: { id: 'TenantInfo:1', name: 'Acme MSP' },
 };
 
+const ACCESS_PAGE = {
+  accessChanges: {
+    totalCount: 1,
+    edges: [
+      {
+        node: {
+          id: 'ac-1',
+          at: '2026-12-10T09:30:00Z',
+          action: 'DIRECTORY_ACCOUNT_UNLINKED',
+          actorType: 'TECHNICIAN',
+          actor: { id: 'User:u-1', firstName: 'Kai', lastName: 'Novak', email: 'kai@msp.example' },
+          person: { id: 'p-7' },
+          personName: 'Priya Shah',
+          customers: [{ id: 'Organization:org-1', name: 'Acme' }],
+          details: [
+            { key: 'system', value: 'MICROSOFT_365' },
+            { key: 'signInName', value: 'priya@acme.example' },
+            { key: 'reason', value: 'HAND' },
+          ],
+        },
+      },
+    ],
+    pageInfo: { startCursor: 'x-1', endCursor: 'x-1', hasNextPage: false, hasPreviousPage: false },
+  },
+};
+
 interface SeenRequest {
   name: string;
   variables: Record<string, unknown>;
@@ -164,6 +205,7 @@ async function render(element: ReactElement) {
       if (failing.has(request.name)) throw new Error('502 Bad Gateway');
       if (request.name === 'logsTableRelayQuery') return { data: LOGS_PAGE as never };
       if (request.name === 'auditLogTableQuery') return { data: AUDIT_PAGE as never };
+      if (request.name === 'accessChangesTableQuery') return { data: ACCESS_PAGE as never };
       return { data: {} as never };
     }),
     store: new Store(new RecordSource()),
@@ -172,20 +214,26 @@ async function render(element: ReactElement) {
   await settle();
 }
 
-/** The server's flags: answered (grid and audit log each on or off), or not yet. */
-function answerFlags(answer: { grid: boolean; audit: boolean } | 'loading') {
+/** The server's flags: answered (grid, audit log and client identity each on or off), or not yet. */
+function answerFlags(answer: { grid: boolean; audit: boolean; identity?: boolean } | 'loading') {
   const store = useFeatureFlagsStore.getState();
   store.reset();
   if (answer === 'loading') return;
+  const identity = answer.identity ?? false;
   store.setFlags([
     { name: 'data-table-grid', enabled: answer.grid },
     { name: 'audit-log', enabled: answer.audit },
+    // Client identity is on only with Tenant Management phase 2 (`useClientIdentityGate`).
+    { name: 'tenant-management', enabled: identity },
+    { name: 'tenant-management-v2', enabled: identity },
+    { name: 'client-identity', enabled: identity },
   ]);
 }
 
 const openAt = (search = '') => window.history.replaceState(null, '', `/logs-page${search}`);
 const logReads = () => requests.filter(request => request.name === 'logsTableRelayQuery');
 const auditReads = () => requests.filter(request => request.name === 'auditLogTableQuery');
+const accessReads = () => requests.filter(request => request.name === 'accessChangesTableQuery');
 const urlParams = () => new URLSearchParams(window.location.search);
 const buttons = () => [...container.querySelectorAll('button')];
 /** A tab of the bar, by the start of its text (the Audit log tab carries its "New" stamp after the label). */
@@ -357,5 +405,77 @@ describe('the Logs page', () => {
     expect(auditReads()).toHaveLength(1);
     expect(container.textContent).toContain('Ticket edited');
     expect(container.textContent).not.toContain("Couldn't load the audit log.");
+  });
+
+  describe('the Access changes tab', () => {
+    it('is not there where client identity is off, whatever the URL says', async () => {
+      openAt('?tab=access-changes');
+      await render(<Logs />);
+
+      expect(tab('Access changes')).toBeUndefined();
+      expect(accessReads()).toHaveLength(0);
+      expect(logReads()).toHaveLength(1);
+    });
+
+    it('is there where client identity is on, with the audit log off: Logs and Access changes (New)', async () => {
+      answerFlags({ grid: true, audit: false, identity: true });
+      await render(<Logs />);
+
+      expect(tab('Logs')).toBeTruthy();
+      expect(tab('Audit log')).toBeUndefined();
+      expect(tab('Access changes')?.textContent).toContain('New');
+      expect(accessReads()).toHaveLength(0);
+    });
+
+    it('says what it lists in its note', async () => {
+      answerFlags({ grid: true, audit: true, identity: true });
+      await render(<Logs />);
+
+      act(() => (tab('Access changes') as HTMLElement).focus());
+      await settle();
+
+      expect(document.querySelector('[role="tooltip"]')?.textContent).toBe(ACCESS_CHANGES_TAB_TOOLTIP);
+    });
+
+    it('lists one line per change with its actor, the whole tenant first', async () => {
+      answerFlags({ grid: true, audit: true, identity: true });
+      openAt('?tab=access-changes');
+      await render(<Logs />);
+
+      expect(container.textContent).toContain(ACCESS_CHANGES_SUBTITLE);
+      expect(accessReads()[0]?.variables).toMatchObject({ organizationId: null, after: null });
+      for (const text of ['Account unlinked', 'Kai Novak', 'Priya Shah', 'Acme', 'priya@acme.example']) {
+        expect(container.textContent).toContain(text);
+      }
+      expect(logReads()).toHaveLength(0);
+    });
+
+    it('narrows by customer, under its own access keys', async () => {
+      answerFlags({ grid: true, audit: true, identity: true });
+      openAt('?tab=access-changes');
+      await render(<Logs />);
+      requests = [];
+
+      await click(button('Pick Acme'));
+
+      expect(urlParams().get('accessCustomer')).toBe('org-1');
+      expect(accessReads().at(-1)?.variables).toMatchObject({ organizationId: 'org-1', after: null });
+    });
+
+    it("drops its customer on a switch to another tab, and the header's Refresh reads it again", async () => {
+      answerFlags({ grid: true, audit: true, identity: true });
+      openAt('?tab=access-changes&accessCustomer=org-1');
+      await render(<Logs />);
+      expect(accessReads()[0]?.variables).toMatchObject({ organizationId: 'org-1' });
+      requests = [];
+
+      await click(button('Refresh'));
+      expect(accessReads()).toHaveLength(1);
+      expect(logReads()).toHaveLength(0);
+
+      await click(tab('Logs'));
+      expect(urlParams().has('accessCustomer')).toBe(false);
+      expect(urlParams().has('tab')).toBe(false);
+    });
   });
 });

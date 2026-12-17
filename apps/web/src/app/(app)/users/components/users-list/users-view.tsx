@@ -16,6 +16,7 @@ import { useSearchParam } from '@/app/hooks/use-search-param';
 import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { useClientIdentityGate } from '../../../cloud-tenant-management/components/shared/use-tenant-management-gate';
+import { PossibleDuplicates } from '../possible-duplicates/possible-duplicates';
 import { ADD_CONTACT_TITLE } from './add-contact-form';
 import { AddContactModal } from './add-contact-modal';
 import { DirectoryUsersTable } from './directory-users-table';
@@ -135,6 +136,8 @@ export function UsersView({ organizationId, embedded = false, loading: flagLoadi
       className={embedded && showTitle ? EMBEDDED_PAGE_OFFSET : undefined}
       actions={showTitle ? actions : undefined}
     >
+      {/* A customer's possible duplicates (CONTRACT.md 0.12 §1): listed per customer, so only on its Users tab. */}
+      {profiles && organizationId && !isEmpty && <PossibleDuplicates organizationId={organizationId} />}
       <div className="flex flex-col" style={containerStyle}>
         {!isEmpty && (
           <SearchToolbar

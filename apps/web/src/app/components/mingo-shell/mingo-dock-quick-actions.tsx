@@ -32,7 +32,9 @@ export function MingoDockQuickActions({ onSend }: MingoDockQuickActionsProps) {
   const { chips, loading: chipsLoading } = useMingoQuickActionChips(onSend);
 
   const loading = chipsLoading || inScope;
-  if (chips.length === 0 && !loading) return null;
+  // No early exit on an empty set (a failed read, a 429, an empty list): the row keeps its line, unseen (`reserve`),
+  // as the chat's own row over the composer does once it lands. Dropped here, the dock went 183 → 147 → 183 px
+  // between its loading form and the chat (CU-17tkuw6fzqn).
   return (
     // Inset exactly like the composer card under it, so the two line up at every width
     // (`useDockComposerInset`): in the v2 chat column from md it is `wide`, none under 720px of
@@ -49,6 +51,8 @@ export function MingoDockQuickActions({ onSend }: MingoDockQuickActionsProps) {
         // While the actions are read the row holds its place, so the dock keeps its height and
         // the home's greeting, centred above it, does not move when they land.
         loading={loading}
+        // With no action to show, the line's height stays, out of sight and out of reach (CU-17tkuw6fzqn).
+        reserve
       />
     </div>
   );

@@ -116,6 +116,7 @@ export const PAGED_LISTS = {
   // SaaS only (saas-tenant's schema).
   remoteSessions: SERVER_PREV,
   insights: SERVER_PREV,
+  insightGroups: SERVER_PREV,
   // Forward only in the schema.
   // The audit log (`auditEvents`): `first` / `after`, newest first; `hasPreviousPage` not checked yet.
   auditEvents: FORWARD_ONLY,
@@ -124,6 +125,8 @@ export const PAGED_LISTS = {
   // Client identity (`client-identity`): the Users list on profiles, and its Left out rows. `first` / `after` only.
   profiles: FORWARD_ONLY,
   leftOutAccounts: FORWARD_ONLY,
+  // Logs › Access changes (`accessChanges`), newest first: `first` / `after` only.
+  accessChanges: FORWARD_ONLY,
   directoryGroups: FORWARD_ONLY,
   groupMembers: FORWARD_ONLY,
   accountGroups: FORWARD_ONLY,
