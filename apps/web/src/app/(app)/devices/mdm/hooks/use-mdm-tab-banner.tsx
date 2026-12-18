@@ -62,7 +62,7 @@ function DeleteDeviceButton({ device, label }: { device: Device; label: string }
 export interface MdmTabBannerState {
   /** Windows MDM is on (`windows-mdm`) and the banner is read for this device. */
   readonly enabled: boolean;
-  /** Enabled, and its first answer has not landed. */
+  /** The `windows-mdm` flag or, enabled, the banner's first answer has not landed. */
   readonly loading: boolean;
   readonly banner: ReactNode;
   /** Why the PC's enrollment failed, as Windows put it; null without an answer or a reason. */
@@ -81,7 +81,8 @@ export function useMdmTabBanner(device: Device, active: boolean): MdmTabBannerSt
   const gate = useWindowsMdmGate();
   const { machineId } = device;
   const { open, dialogs } = useMdmDialogs(device);
-  const enabled = gate === 'on' && active && machineId !== '';
+  const wanted = active && machineId !== '';
+  const enabled = gate === 'on' && wanted;
   const { data, isLoading, refetch } = useNonSuspendingQuery<UseMdmTabBannerQueryType>(
     useMdmTabBannerQuery,
     { machineId, list: true },
@@ -102,7 +103,7 @@ export function useMdmTabBanner(device: Device, active: boolean): MdmTabBannerSt
 
   return {
     enabled,
-    loading: enabled && isLoading,
+    loading: (gate === 'loading' && wanted) || (enabled && isLoading),
     banner: banner && (
       <AttentionAlert
         variant={banner.variant}

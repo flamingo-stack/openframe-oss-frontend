@@ -133,10 +133,12 @@ function MdmProfilesLive({ device }: { device: Device }) {
   const { control } = useAutoRefresh({ prefix: REFRESH_PREFIX, refetch });
   if (unsupported) return <MdmNotice title={unsupported.title} body={unsupported.body} />;
   // With Windows MDM on, a failed enrollment is an empty state with the reason Windows gave (Figma 6158:256978).
-  if (mdmState.enabled && status === MdmStatus.ENROLLMENT_FAILED) {
+  if (status === MdmStatus.ENROLLMENT_FAILED) {
     if (mdmState.loading) return <MdmProfilesView device={device} mdm={null} refresh={null} loading />;
-    const failed = enrollmentFailedNotice(getDeviceName(device) || 'This device', mdmState.enrollmentError);
-    return <MdmNotice title={failed.title} body={failed.body} alert />;
+    if (mdmState.enabled) {
+      const failed = enrollmentFailedNotice(getDeviceName(device) || 'This device', mdmState.enrollmentError);
+      return <MdmNotice title={failed.title} body={failed.body} alert />;
+    }
   }
   return (
     <>

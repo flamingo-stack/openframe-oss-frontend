@@ -290,6 +290,15 @@ it('asks nothing of it with Windows MDM off: the tab draws as before', async () 
   expect(container.textContent).toContain('Profiles on this device');
 });
 
+it('holds a failed enrollment in the loading form while the Windows MDM flag is unanswered, never the flag-off tab', async () => {
+  gate.current = 'loading';
+  await renderTab({ tab: { state: 'ENROLLMENT_FAILED', status: 'ENROLLMENT_FAILED' } });
+
+  expect(requests).toEqual(['mdmProfilesTabQuery']);
+  expect(container.textContent).not.toContain('Enrollment failed');
+  expect(container.textContent).not.toContain('MDM enrollment failed');
+});
+
 it('asks nothing of it for a PC that cannot enroll', async () => {
   await renderTab({ tab: { state: 'NOT_SUPPORTED', status: 'NOT_SUPPORTED', notSupportedReason: 'WINDOWS_SERVER' } });
   expect(requests).toEqual(['mdmProfilesTabQuery']);
