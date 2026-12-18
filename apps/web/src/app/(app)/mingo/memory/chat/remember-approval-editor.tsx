@@ -2,7 +2,7 @@
 
 import { TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
 import type { ApprovalInputEditorProps } from '@flamingo-stack/openframe-frontend-core/components/chat';
-import { RadioGroupBlock, Textarea } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { RadioGroupBlock, Textarea, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
@@ -47,8 +47,10 @@ function RememberBudget({
   toolExecutionRequestId: string;
 }) {
   const preview = useRememberPreview(approvalRequestId, toolExecutionRequestId);
+  const loading = useLoadingScope() || preview.isPending;
+  if (loading) return <TextLineSkeleton type="h6" className="w-3/4" />;
   const data = preview.data;
-  if (!data) return preview.isPending ? <TextLineSkeleton type="h6" className="w-3/4" /> : null;
+  if (!data) return null;
   const overBudget = data.estimatedTokens > data.maxTokens;
   return (
     <p className={cn('text-h6', overBudget ? 'text-ods-warning' : 'text-ods-text-secondary')}>
@@ -73,7 +75,7 @@ function ReplacedWording({
   const previousText = useRememberPreview(approvalRequestId, toolExecutionRequestId).data?.previousText;
   if (!previousText) return null;
   return (
-    <div className="flex flex-col gap-[var(--spacing-system-xxs)] text-h6">
+    <div data-loading-optional className="flex flex-col gap-[var(--spacing-system-xxs)] text-h6">
       <p className="text-ods-text-secondary">Replaces the rule&apos;s current wording</p>
       <p className="whitespace-pre-wrap break-words text-ods-text-primary">{previousText}</p>
     </div>
