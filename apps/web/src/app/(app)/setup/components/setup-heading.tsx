@@ -1,5 +1,4 @@
 import { TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
-import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { ReactNode } from 'react';
 import { OpenframeLockup } from '@/app/components/shared/openframe-lockup';
 
@@ -10,17 +9,7 @@ import { OpenframeLockup } from '@/app/components/shared/openframe-lockup';
  * gaps are the design's: 24px between title and lead everywhere, 24px under
  * the logo on a phone and 40px from the tablet step up.
  */
-export function SetupHeading({
-  title,
-  subtitle,
-  loading: loadingProp = false,
-}: {
-  title: ReactNode;
-  subtitle?: ReactNode;
-  loading?: boolean;
-}) {
-  // Before the wizard knows which screen it opens on, the heading is its own loading form.
-  if (useLoadingScope() || loadingProp) return <SetupHeadingSkeleton />;
+export function SetupHeading({ title, subtitle }: { title: ReactNode; subtitle?: ReactNode }) {
   return (
     <SetupHeadingBox>
       <h1 className="text-ods-text-primary text-h1">{title}</h1>
@@ -35,7 +24,7 @@ export function SetupHeading({
  * split is the copy's own wrap at `sm`, not the content-area steps (`TextLinesByBreakpointSkeleton`, 800px here): at
  * 720px the title is still one line.
  */
-function SetupHeadingSkeleton() {
+export function SetupHeadingSkeleton() {
   return (
     <SetupHeadingBox>
       <TextLineSkeleton type="h1" lines={2} className="w-full max-w-[640px] sm:hidden" />
