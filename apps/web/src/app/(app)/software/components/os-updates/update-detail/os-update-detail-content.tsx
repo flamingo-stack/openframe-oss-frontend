@@ -2,12 +2,14 @@
 
 import { NotFoundError } from '@flamingo-stack/openframe-frontend-core';
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useEffect } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { osUpdateDetailContentQuery as OsUpdateDetailContentQueryType } from '@/__generated__/osUpdateDetailContentQuery.graphql';
 import { useRetryKey } from '@/app/components/shared';
+import { useRevealHeld, useRevealPart, useRevealWait } from '@/app/components/shared/reveal-together';
 import { OsUpdateDetail } from './os-update-detail';
+import { OS_UPDATE_REVEAL } from './os-update-reveal';
 
 const osUpdateDetailContentQuery = graphql`
   query osUpdateDetailContentQuery($id: ID!) {
@@ -26,6 +28,7 @@ interface OsUpdateDetailContentProps {
 }
 
 export function OsUpdateDetailContent({ osUpdateId, loading, onMissing }: OsUpdateDetailContentProps) {
+  useRevealWait(OS_UPDATE_REVEAL.update, true);
   return (
     <LoadingSuspense live gated={loading} label="Loading the update">
       <OsUpdateDetailReader osUpdateId={osUpdateId} onMissing={onMissing} />
@@ -49,6 +52,15 @@ function OsUpdateDetailQuery({ osUpdateId, onMissing }: Omit<OsUpdateDetailConte
   useEffect(() => {
     if (missing) onMissing();
   }, [missing, onMissing]);
+  useRevealPart(OS_UPDATE_REVEAL.update, true);
+  // A missing update is not held: the devices it would wait for go with it.
+  if (useRevealHeld() && !missing) {
+    return (
+      <LoadingWhen loading>
+        <OsUpdateDetail update={null} />
+      </LoadingWhen>
+    );
+  }
   if (!data.osUpdate) {
     return (
       <>

@@ -1,6 +1,7 @@
 'use client';
 
 import { ContentErrorBoundary } from '@/app/components/shared';
+import { useRevealWait } from '@/app/components/shared/reveal-together';
 import { SoftwareListFrame } from '../../shared/software-list-frame';
 import {
   OS_UPDATE_DEVICES_FILTER_KEYS,
@@ -8,9 +9,11 @@ import {
   OS_UPDATE_DEVICES_SORTABLE_IDS,
 } from './os-update-devices-columns';
 import { OsUpdateDevicesTable } from './os-update-devices-table';
+import { OS_UPDATE_REVEAL } from './os-update-reveal';
 
 /** The update's devices (design U2): where it is installed, pending or failed, narrowed by status. */
 export function OsUpdateDevicesSection({ osUpdateId, loading }: { osUpdateId: string; loading: boolean }) {
+  useRevealWait(OS_UPDATE_REVEAL.devices, true);
   return (
     <section className="flex flex-col gap-[var(--spacing-system-m)]">
       <h2 className="text-ods-text-primary text-h2">Devices</h2>

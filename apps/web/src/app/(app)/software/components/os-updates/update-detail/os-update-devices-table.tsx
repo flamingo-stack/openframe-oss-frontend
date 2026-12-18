@@ -4,6 +4,7 @@ import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/compone
 import {
   type ColumnDef,
   type DataTableFilterOption,
+  LoadingWhen,
   type Row,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
@@ -15,6 +16,7 @@ import type {
 import { liveColumnMeta, useRetryKey } from '@/app/components/shared';
 import { LiveTable } from '@/app/components/shared/live-table';
 import { openRowColumn } from '@/app/components/shared/open-row-column';
+import { useRevealHeld, useRevealPart } from '@/app/components/shared/reveal-together';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { forwardPage } from '@/app/hooks/forward-page';
@@ -35,6 +37,7 @@ import {
   OS_UPDATE_DEVICES_SETTINGS_KEY,
 } from './os-update-devices-columns';
 import { OsUpdateDevicesRows } from './os-update-devices-rows';
+import { OS_UPDATE_REVEAL } from './os-update-reveal';
 
 const osUpdateDevicesTableQuery = graphql`
   query osUpdateDevicesTableQuery(
@@ -156,20 +159,24 @@ function OsUpdateDevicesLoading(props: OsUpdateDevicesTableProps) {
 }
 
 function OsUpdateDevicesReader(props: OsUpdateDevicesTableProps) {
-  const tableGrid = useTableGrid(OS_UPDATE_DEVICES_SETTINGS_KEY);
-  const controls = useLoadingPagedTable(props.list.paramPrefix);
-  if (useLoadingScope())
-    return (
-      <LiveTable
-        {...tableGrid}
-        columns={osUpdateDeviceColumns([])}
-        pageSize={PAGE_SIZE}
-        stickyHeaderOffset={props.list.stickyHeaderOffset}
-        itemName="device"
-        {...controls}
-      />
-    );
+  if (useLoadingScope()) return <LoadingOsUpdateDevicesTable list={props.list} />;
   return <OsUpdateDevicesQuery {...props} />;
+}
+
+/** The devices' loading form: under the read's own scope, and while the page holds its sections for one reveal. */
+function LoadingOsUpdateDevicesTable({ list }: Pick<OsUpdateDevicesTableProps, 'list'>) {
+  const tableGrid = useTableGrid(OS_UPDATE_DEVICES_SETTINGS_KEY);
+  const controls = useLoadingPagedTable(list.paramPrefix);
+  return (
+    <LiveTable
+      {...tableGrid}
+      columns={osUpdateDeviceColumns([])}
+      pageSize={PAGE_SIZE}
+      stickyHeaderOffset={list.stickyHeaderOffset}
+      itemName="device"
+      {...controls}
+    />
+  );
 }
 
 function OsUpdateDevicesQuery({ osUpdateId, list }: OsUpdateDevicesTableProps) {
@@ -195,6 +202,16 @@ function OsUpdateDevicesQuery({ osUpdateId, list }: OsUpdateDevicesTableProps) {
     refetch,
     isPending: list.isPending,
   });
+  useRevealPart(OS_UPDATE_REVEAL.devices, true);
+  // Held until the update above has answered too: its notice would push a table already on screen down. In a loading
+  // scope: the placeholder rows carry no fragment, so a cell reads none.
+  if (useRevealHeld()) {
+    return (
+      <LoadingWhen loading>
+        <LoadingOsUpdateDevicesTable list={list} />
+      </LoadingWhen>
+    );
+  }
 
   return (
     <OsUpdateDevicesRows
