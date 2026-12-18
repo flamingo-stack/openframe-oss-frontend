@@ -22,10 +22,10 @@ import { useTicketsTabParams } from '../hooks/use-tickets-tab-params';
 import { useRequesterColumn, withRequesterColumn } from '../requester/use-requester-column';
 import type { Dialog } from '../types/dialog.types';
 import { getTicketOpenColumn, getTicketTableColumns, ticketRowHref } from './ticket-table-columns';
-import { TICKET_COLUMNS } from './ticket-table-layout';
+import { NO_TICKETS_MATCH, TICKET_COLUMNS } from './ticket-table-layout';
 import { getTicketTypeColumn } from './ticket-type-column';
 
-const NO_MATCH = oneLineEmptyState('No tickets found. Try adjusting your search or filters.');
+const NO_MATCH = oneLineEmptyState(NO_TICKETS_MATCH);
 
 export interface TicketsTabTableProps {
   /** The server-side scope of the tab: a customer's tickets, or the tickets a person raised. */
@@ -158,7 +158,8 @@ export function TicketsTabTable({
           stickyHeaderOffset={stickyHeaderOffset}
           itemName="ticket"
           totalCount={filteredCount}
-          emptyState={withType && (querySearch || types.length > 0) ? NO_MATCH : oneLineEmptyState(emptyText)}
+          // A search, or a type pick, that matched nothing says so; the tab's own line is for a scope with no open ticket.
+          emptyState={querySearch || (withType && types.length > 0) ? NO_MATCH : oneLineEmptyState(emptyText)}
           rowHref={ticketRowHref}
           // While the page or the first page of tickets is read the pager waits.
           pager={loading ? null : pagerFooter}

@@ -78,3 +78,6 @@ export const DEVICE_TICKET_COLUMNS: readonly TableSkeletonColumn[] = ticketTable
   withSource: false,
   widths: { assignee: 'w-[280px]', status: 'w-[160px]' },
 });
+
+/** What a ticket list says when its search or filters match nothing (the tickets page, a detail page's Tickets tab). */
+export const NO_TICKETS_MATCH = 'No tickets found. Try adjusting your search or filters.';

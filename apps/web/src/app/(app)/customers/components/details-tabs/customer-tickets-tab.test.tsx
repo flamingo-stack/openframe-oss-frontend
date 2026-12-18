@@ -180,6 +180,15 @@ describe('CustomerTicketsTab with ticket types off', () => {
     expect(typeFunnel()).toBeNull();
     expect(container.textContent).toContain('No tickets found for this customer.');
   });
+
+  it('says a search that matched nothing found nothing, not that the customer has no tickets', () => {
+    hooks.useTicketsQuery.mockReturnValue(answered([]));
+    openAt('&ticketsSearch=printer');
+    render();
+
+    expect(container.textContent).toContain('No tickets found. Try adjusting your search or filters.');
+    expect(container.textContent).not.toContain('No tickets found for this customer.');
+  });
 });
 
 describe('CustomerTicketsTab while the flag is read', () => {
