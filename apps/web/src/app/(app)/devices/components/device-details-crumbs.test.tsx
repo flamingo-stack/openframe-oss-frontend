@@ -114,6 +114,12 @@ describe("a device's header breadcrumbs (CU-17tkuw6gf4e)", () => {
     expect(readCrumbs(container)).toEqual({ title: 'flamingo-mac', titleLoading: false, parents: [] });
   });
 
+  it('a customer whose name did not come with the device has no level, not an empty link', () => {
+    record.current.deviceDetails = { ...DEVICE, organizationId: 'org-1', organization: '' };
+    render();
+    expect(readCrumbs(container)?.parents).toEqual([]);
+  });
+
   it("goes back to the customer's device list the device was opened from, its search and filters with it", () => {
     record.current.deviceDetails = { ...DEVICE, organizationId: 'org-1', organization: 'Acme' };
     render();
