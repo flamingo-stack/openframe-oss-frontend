@@ -8,4 +8,9 @@ export const incidentQueryKeys = {
   activity: (groupId: string) => [...incidentQueryKeys.all, 'activity', groupId] as const,
   /** The cyber insurance report's preview snapshot. */
   insuranceReport: (groupId: string) => [...incidentQueryKeys.all, 'insurance-report', groupId] as const,
+  /** Email Customer: the mailboxes and contacts an email to one customer can use. */
+  customerEmailOptions: (organizationId: string) =>
+    [...incidentQueryKeys.all, 'customer-email-options', organizationId] as const,
+  /** Email Customer: the draft written from the incident's saved Mingo summary. */
+  customerEmailDraft: (groupId: string) => [...incidentQueryKeys.all, 'customer-email-draft', groupId] as const,
 };
