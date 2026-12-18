@@ -32,6 +32,8 @@ vi.mock('react-relay', async importOriginal => {
     useFragment: (_fragment: unknown, key: unknown) => key,
     useLazyLoadQuery: (query: { name: string }) => answers.current[query.name],
     useMutation: () => [vi.fn(), false],
+    // Not a person and Unlink reload the person after a refusal; nothing here refuses, so no store is read.
+    useRelayEnvironment: () => ({}),
   };
 });
 

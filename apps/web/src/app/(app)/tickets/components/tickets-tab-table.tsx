@@ -8,10 +8,12 @@ import {
   SearchInput,
   useDataTable,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { singleColumnFilter } from '@/app/(app)/software/components/shared/column-filters';
 import { oneLineEmptyState } from '@/app/components/shared/empty-state';
 import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-table';
 import { ResponsiveActionButton } from '@/app/components/shared/responsive-action-button';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
+import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { useUserStatusMap } from '@/app/hooks/use-user-status-map';
 import { CustomerTabHeader } from '../../customers/components/details-tabs/customer-tab-header';
@@ -20,6 +22,10 @@ import { useTicketsTabParams } from '../hooks/use-tickets-tab-params';
 import { useRequesterColumn, withRequesterColumn } from '../requester/use-requester-column';
 import type { Dialog } from '../types/dialog.types';
 import { getTicketOpenColumn, getTicketTableColumns, ticketRowHref } from './ticket-table-columns';
+import { TICKET_COLUMNS } from './ticket-table-layout';
+import { getTicketTypeColumn } from './ticket-type-column';
+
+const NO_MATCH = oneLineEmptyState('No tickets found. Try adjusting your search or filters.');
 
 export interface TicketsTabTableProps {
   /** The server-side scope of the tab: a customer's tickets, or the tickets a person raised. */
@@ -35,6 +41,11 @@ export interface TicketsTabTableProps {
    * nothing.
    */
   waiting?: boolean;
+  /**
+   * The tab has the TYPE column and its funnel (the customer's), while `ticket-types` is on: `ticketsType` in the URL,
+   * sent as `TicketFilterInput.types`.
+   */
+  typeFilter?: boolean;
 }
 
 /**
@@ -43,8 +54,21 @@ export interface TicketsTabTableProps {
  * the page live in the URL under the tab's prefix (`ticketsSearch`, `ticketsCursor`, …). Archived tickets stay on the
  * archive. No sort: the list keeps the board order (`order ASC`), the order its cursors are issued under.
  */
-export function TicketsTabTable({ scope, gridKey, emptyText, newTicket, waiting = false }: TicketsTabTableProps) {
-  const { search, setSearch, querySearch, pager, prefix } = useTicketsTabParams();
+export function TicketsTabTable({
+  scope,
+  gridKey,
+  emptyText,
+  newTicket,
+  waiting = false,
+  typeFilter = false,
+}: TicketsTabTableProps) {
+  // The TYPE column and its funnel (`Ticket.type`, `TicketFilterInput.types`): a backend without them refuses the whole
+  // query, so while the flag is read the list waits, and with it off neither is sent.
+  const typeGate = useFeatureFlagGate('ticket-types');
+  const withType = typeFilter && typeGate === 'on';
+  const typeWaiting = typeFilter && typeGate === 'loading';
+  // With the flag off a `ticketsType` left in the URL is ignored.
+  const { search, setSearch, querySearch, types, setTypes, pager, prefix } = useTicketsTabParams({ typeFilter });
   const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
   const tableGrid = useTableGrid(gridKey);
 
@@ -61,21 +85,27 @@ export function TicketsTabTable({ scope, gridKey, emptyText, newTicket, waiting 
     archived: false,
     search: querySearch,
     ...scope,
-    enabled: !waiting,
+    types: withType ? types : undefined,
+    withType,
+    enabled: !waiting && !typeWaiting,
     pager,
     prefix,
   });
 
   const { isUserDeleted } = useUserStatusMap(tickets.map(ticket => ticket.assignedTo));
   // The shared ticket columns and the trailing open-in-new-tab action state their own grid form (widths, one-line
-  // cells, the action column). Client identity adds the Requester column (none while the gate is off).
+  // cells, the action column). With the type flag on TYPE follows TICKET; client identity adds the Requester column
+  // after TICKET (none while its gate is off).
   const requesterColumn = useRequesterColumn(tickets);
+  const [title, ...rest] = getTicketTableColumns({ isArchived: false, isUserDeleted });
   const columns: ColumnDef<Dialog>[] = [
-    ...withRequesterColumn(getTicketTableColumns({ isArchived: false, isUserDeleted }), requesterColumn),
+    ...withRequesterColumn(withType ? [title, getTicketTypeColumn(), ...rest] : [title, ...rest], requesterColumn),
     getTicketOpenColumn(),
   ];
+  // The funnel's ticks are the URL's: a pick writes `ticketsType` and drops the cursor in the same write.
+  const typeColumnFilter = singleColumnFilter(TICKET_COLUMNS.type.id, types, setTypes);
 
-  const loading = waiting || isLoading;
+  const loading = waiting || typeWaiting || isLoading;
   // While the page or the first page of tickets is read the table holds one page of placeholder rows, drawn with the
   // real cells (each cell draws its own loading form).
   const table = useDataTable<Dialog>({
@@ -83,6 +113,10 @@ export function TicketsTabTable({ scope, gridKey, emptyText, newTicket, waiting 
     columns,
     getRowId: (row: Dialog) => String(row.id),
     enableSorting: false,
+    ...(withType && {
+      state: { columnFilters: typeColumnFilter.columnFilters },
+      onColumnFiltersChange: typeColumnFilter.onColumnFiltersChange,
+    }),
   });
 
   if (error) {
@@ -124,7 +158,7 @@ export function TicketsTabTable({ scope, gridKey, emptyText, newTicket, waiting 
           stickyHeaderOffset={stickyHeaderOffset}
           itemName="ticket"
           totalCount={filteredCount}
-          emptyState={oneLineEmptyState(emptyText)}
+          emptyState={withType && (querySearch || types.length > 0) ? NO_MATCH : oneLineEmptyState(emptyText)}
           rowHref={ticketRowHref}
           // While the page or the first page of tickets is read the pager waits.
           pager={loading ? null : pagerFooter}

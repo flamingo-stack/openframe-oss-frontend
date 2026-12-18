@@ -101,6 +101,18 @@ const runtime = {
 } as unknown as ChatRuntime;
 
 let environment: Environment;
+
+/** A new environment: an empty store and query cache, as after Relay let the record go. */
+function freshEnvironment(): Environment {
+  return new Environment({
+    network: Network.create(async request => {
+      backend.requests.push(request.name);
+      if (backend.failing.has(request.name)) throw new TypeError('Failed to fetch');
+      return { data: answer(request.name) as never };
+    }),
+    store: new Store(new RecordSource()),
+  });
+}
 let container: HTMLDivElement;
 let root: Root;
 let now: number;
@@ -111,14 +123,7 @@ beforeEach(() => {
   backend.requests.length = 0;
   now = Date.parse('2026-12-16T10:00:00Z');
   vi.spyOn(Date, 'now').mockImplementation(() => now);
-  environment = new Environment({
-    network: Network.create(async request => {
-      backend.requests.push(request.name);
-      if (backend.failing.has(request.name)) throw new TypeError('Failed to fetch');
-      return { data: answer(request.name) as never };
-    }),
-    store: new Store(new RecordSource()),
-  });
+  environment = freshEnvironment();
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -219,6 +224,65 @@ describe('a device chip whose read failed', () => {
   });
 });
 
+describe('a device chip that read its record after a failure', () => {
+  const mount = () => mountChip(OPENFRAME_RECORD_KIND.DEVICE, MACHINE_ID, 'DESKTOP-FALLBACK');
+  /** Fails once, recovers after the first wait: the chip shows the device again. */
+  const failAndRecover = async () => {
+    backend.failing.add('relayMentionChipsNodeQuery');
+    await mount();
+    backend.failing.clear();
+    after(RECORD_CHIP_RETRY_DELAYS_MS[0]);
+    await mount();
+    expect(container.textContent).toContain('Reception PC');
+  };
+
+  it('waits the first wait again after its next failure', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await failAndRecover();
+    expect(backend.requests).toHaveLength(2);
+
+    // A later failure, once Relay has let the record go (a fresh store), so the read goes to the network.
+    after(10 * 60_000);
+    environment = freshEnvironment();
+    backend.failing.add('relayMentionChipsNodeQuery');
+    await mount();
+    expect(backend.requests).toHaveLength(3);
+    expect(container.textContent).toContain('DESKTOP-FALLBACK');
+
+    backend.failing.clear();
+    after(RECORD_CHIP_RETRY_DELAYS_MS[0]);
+    await mount();
+    expect(backend.requests).toHaveLength(4);
+    expect(container.textContent).toContain('Reception PC');
+  });
+
+  it('never stops trying when its failures are spread between reads that succeed', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    for (let round = 0; round < RECORD_CHIP_RETRY_DELAYS_MS.length + 2; round++) {
+      environment = freshEnvironment();
+      await failAndRecover();
+      after(10 * 60_000);
+    }
+    expect(backend.requests).toHaveLength(2 * (RECORD_CHIP_RETRY_DELAYS_MS.length + 2));
+  });
+
+  it('ends the row on a read from the store too, with no request', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await failAndRecover();
+    await mount();
+    expect(backend.requests).toHaveLength(2);
+
+    environment = freshEnvironment();
+    backend.failing.add('relayMentionChipsNodeQuery');
+    await mount();
+    backend.failing.clear();
+    after(RECORD_CHIP_RETRY_DELAYS_MS[0]);
+    await mount();
+    expect(backend.requests).toHaveLength(4);
+    expect(container.textContent).toContain('Reception PC');
+  });
+});
+
 describe('several chips of one record whose read failed', () => {
   it('count the failure once, and read again after the first wait', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -306,6 +370,27 @@ describe('an incident chip whose first read failed', () => {
     ]);
     expect(container.textContent).toContain('Firewall is off');
     expect(link()?.getAttribute('href')).toBe(routes.incidents.details(FINDING_ID));
+  });
+});
+
+describe('an incident chip whose finding is gone', () => {
+  it('does not count its group read as a read of the record, and stops after its last try', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    // The group's findings list answers (empty), the finding itself fails every time.
+    backend.failing.add('relayMentionChipsInsightQuery');
+    const mount = () => mountChip(OPENFRAME_RECORD_KIND.INSIGHT, FINDING_ID, 'Firewall alert');
+    await mount();
+    for (const delay of RECORD_CHIP_RETRY_DELAYS_MS) {
+      after(delay);
+      await mount();
+    }
+    const asked = backend.requests.filter(name => name === 'relayMentionChipsInsightQuery').length;
+    expect(asked).toBe(RECORD_CHIP_RETRY_DELAYS_MS.length + 1);
+
+    after(24 * 60 * 60_000);
+    await mount();
+    expect(backend.requests.filter(name => name === 'relayMentionChipsInsightQuery')).toHaveLength(asked);
+    expect(link()?.getAttribute('href')).toBe(routes.incidents.list);
   });
 });
 

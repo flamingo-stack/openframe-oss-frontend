@@ -43,12 +43,10 @@ vi.mock('../hooks/use-remote-access-policy', () => ({
 }));
 vi.mock('@/app/hooks/use-feature-flag', () => ({ useFeatureFlag: () => false }));
 vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => vi.fn() }));
-vi.mock('@/app/hooks/use-copy-to-clipboard', () => ({
-  useCopyToClipboard: () => ({ copy: state.copy, copied: false }),
-}));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useToast: () => ({ toast: state.toast, dismiss: vi.fn() }),
+  useCopyToClipboard: () => ({ copy: state.copy, copied: false }),
 }));
 
 import { NewDeviceContent } from './new-device-content';

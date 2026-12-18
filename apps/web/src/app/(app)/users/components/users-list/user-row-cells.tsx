@@ -48,6 +48,8 @@ export interface UserRow {
    * has no sign-in). Absent: the last sign-in.
    */
   statusNote?: string | null;
+  /** A Left out row: the directory account behind it, which This is a person makes a person. Absent on other rows. */
+  directoryAccountId?: string;
 }
 
 /** The line under the Status tag: the row's own note, else the last sign-in. */

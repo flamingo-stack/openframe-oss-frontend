@@ -134,5 +134,18 @@ describe('toLeftOutRow', () => {
     expect(row.href).toBe('/users/details?id=acc-9');
     expect(row.email).toBe('ann@contoso.com');
     expect(row.phone).toBeNull();
+    // This is a person sends the account behind the row, never the row's own `left-out:` id.
+    expect(row.directoryAccountId).toBe('acc-9');
+  });
+
+  it('shows why a profile marked Not a person and an account unlinked by hand are left out', () => {
+    const leftOut = (reason: string) =>
+      toLeftOutRow({
+        id: 'lo-2',
+        reason,
+        account: { ...account(), displayName: 'Scanner', email: null, customers: [] },
+      } as unknown as profileRows_leftOut$key).statusNote;
+    expect(leftOut('NOT_A_PERSON')).toBe('Marked not a person');
+    expect(leftOut('UNLINKED')).toBe('Unlinked by hand');
   });
 });

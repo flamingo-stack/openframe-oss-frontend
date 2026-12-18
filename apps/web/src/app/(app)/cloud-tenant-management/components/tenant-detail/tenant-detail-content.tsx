@@ -19,6 +19,7 @@ import { TenantIntegrationSection } from './tenant-integration-section';
 import { TenantLicensesSection } from './tenant-licenses-section';
 import { TenantSummaryCard } from './tenant-summary-card';
 import { TenantSyncPausedNotice } from './tenant-sync-paused-notice';
+import { usePendingAccessRefresh } from './use-pending-access-refresh';
 import { useTenantSync } from './use-tenant-sync';
 
 // `directoryConnection` is nullable: an unknown id is a field error, which reaches the page as null.
@@ -110,6 +111,7 @@ function TenantDetailContentQuery({ id }: TenantDetailContentProps) {
   // section below then mounts and reads its own rows.
   const { check, isChecking, verdict } = useCheckConnection(connection?.id ?? null);
   const { pause, resume, isBusy } = useTenantSync(connection?.id ?? null);
+  usePendingAccessRefresh(tenantDetailContentQuery, id, connection?.access.state);
 
   if (!connection) {
     return (

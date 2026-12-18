@@ -50,7 +50,10 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: () => {}, replace:
 vi.mock('react-relay', () => ({ graphql: () => ({}), useLazyLoadQuery: () => relay.data }));
 vi.mock('@/app/components/shared', () => ({ useRetryKey: () => 0 }));
 vi.mock('@/app/components/shared/loading-paragraph', () => ({ LoadingParagraph: () => null }));
-vi.mock('@/app/hooks/use-copy-to-clipboard', () => ({ useCopyToClipboard: () => ({ copy: () => {} }) }));
+vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useCopyToClipboard: () => ({ copy: () => {} }),
+}));
 vi.mock('@/app/hooks/use-safe-back', () => ({
   useSafeBack: (fallback: string) => {
     backs.push(fallback);

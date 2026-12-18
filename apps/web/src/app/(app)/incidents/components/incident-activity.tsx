@@ -262,3 +262,23 @@ export function IncidentActivity(props: IncidentActivityProps) {
     </TableLayoutScope>
   );
 }
+
+/** What Was Done on a grouped incident's page, which knows its raw group id without reading a finding. */
+export function IncidentGroupActivity({
+  groupId,
+  refreshRequest,
+}: {
+  groupId: string;
+  refreshRequest?: ActivityRefreshRequest;
+}) {
+  const scoped = useLoadingScope();
+  return (
+    <TableLayoutScope>
+      {scoped ? (
+        <ActivityTableLoading />
+      ) : (
+        <IncidentActivityHistory groupId={groupId} refreshRequest={refreshRequest} />
+      )}
+    </TableLayoutScope>
+  );
+}

@@ -1,7 +1,7 @@
 /**
  * The "Needs you" block as data: the queue's order (newest first), dedup and dismissals, the
  * counts per category, when it loads, hides or reports a failure, and where each row and quick
- * action leads. Three categories: approvals, NEW critical incidents, escalated tickets.
+ * action leads. Three categories: approvals, NEW incidents, escalated tickets.
  */
 
 import type { Notification } from '@flamingo-stack/openframe-frontend-core';
@@ -12,7 +12,7 @@ import { mingoDialogLink, routes } from '@/lib/routes';
 import {
   approvalRow,
   categoryHref,
-  criticalIncidentRow,
+  newIncidentRow,
   epochOf,
   escalatedTicketRow,
   isDismissed,
@@ -209,7 +209,7 @@ describe('sameReport', () => {
 describe('categoryHref', () => {
   const ids = { techRequiredStatusIds: ['s-1', 's-2'] };
   it('opens each category page, narrowed to what the count counts where the page reads it', () => {
-    expect(categoryHref('incidents', ids)).toBe(routes.incidents.filtered({ severity: ['CRITICAL'], status: ['NEW'] }));
+    expect(categoryHref('incidents', ids)).toBe(routes.incidents.filtered({ status: ['NEW'] }));
     expect(categoryHref('approvals', ids)).toBe(routes.approvals);
     expect(categoryHref('tickets', ids)).toBe(routes.tickets.filtered({ status: ['s-1', 's-2'] }));
   });
@@ -352,8 +352,8 @@ describe('row builders', () => {
     assignee: null,
   };
 
-  it('a critical incident opens the incident', () => {
-    expect(criticalIncidentRow(incident)).toMatchObject({
+  it('a new incident opens the incident', () => {
+    expect(newIncidentRow(incident)).toMatchObject({
       name: 'Disk is almost full',
       detail: 'LAPTOP-1 · Acme',
       reason: 'Critical',
@@ -361,6 +361,17 @@ describe('row builders', () => {
       href: routes.incidents.details('SW5zaWdodDox'),
       at: Date.UTC(2026, 9, 16, 8),
     });
+  });
+
+  it("an incident's tag is its severity, in the incidents list's colours", () => {
+    const tag = (severity: IncidentRow['severity']) => {
+      const { reason, tone } = newIncidentRow({ ...incident, severity });
+      return { reason, tone };
+    };
+    expect(tag('HIGH')).toEqual({ reason: 'High', tone: 'error' });
+    expect(tag('MEDIUM')).toEqual({ reason: 'Medium', tone: 'warning' });
+    expect(tag('LOW')).toEqual({ reason: 'Low', tone: 'grey' });
+    expect(tag('INFO')).toEqual({ reason: 'Info', tone: 'grey' });
   });
 
   it('an escalated ticket opens the ticket', () => {

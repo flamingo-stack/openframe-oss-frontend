@@ -188,5 +188,6 @@ export function toLeftOutRow(ref: profileRows_leftOut$key): UserRow {
     statusNote: leftOutReasonLabel(reason),
     licenses: account.licenses.map(license => license.name),
     phone: null,
+    directoryAccountId: account.id,
   };
 }

@@ -31,7 +31,6 @@ import {
   type ChatHistoryBackend,
   type ChatTransport,
   createMingoGraphqlDialogs,
-  createMingoGraphqlHistory,
   type DialogItem,
   jetStreamLiveTail,
   type MingoDialogStatus,
@@ -43,7 +42,7 @@ import {
   useSlashCommandRegistry,
 } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { useChatRuntime } from '@flamingo-stack/openframe-frontend-core/contexts';
-import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { useCopyToClipboard, useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMemo, useState } from 'react';
 import { windowsMdmProfilesEnabled } from '@/app/(app)/monitoring/profiles/use-windows-mdm-profiles-gate';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
@@ -69,6 +68,8 @@ import type { MessageListRef, MessagePageRef, SendMessageContext } from '../../t
 import type { GraphQlResponse } from '../../tickets/utils/graphql';
 import { CONTEXT_ITEMS_MAX, isContextKindAvailable, RECENT_VIEWS_MAX } from '../context/context-types';
 import { messagePageContext } from '../context/page-context';
+import { noteMingoMemoryChanged } from '../memory/api/memory-live';
+import { withMingoAppliedRules } from '../memory/chat/use-mingo-applied-rules-live-tail';
 import { adoptDraftModel, clearDraftModelIfCurrent, useMingoModelDraftStore } from '../models/mingo-model-draft-store';
 import { MINGO_MODEL_FLAG } from '../models/mingo-model-flag';
 import { type MingoModelSelection, useMingoModelSelection } from '../models/use-mingo-model-selection';
@@ -87,6 +88,7 @@ import { useMingoUsageStore } from '../stores/mingo-usage-store';
 import { isRefusedQuery } from '../utils/refused-query';
 import { retryingRead } from '../utils/retrying-read';
 import { mingoSendFailureText } from '../utils/send-failure-text';
+import { createMingoHistoryReader } from './mingo-history-reader';
 import { buildUsagePanel } from './mingo-usage-panel-data';
 import { useMingoDialogAutoRead } from './use-mingo-dialog-read';
 import { useMingoDialogRowStatus } from './use-mingo-dialog-row-status';
@@ -187,12 +189,7 @@ export const mingoDialogs = createMingoGraphqlDialogs(postMingoGraphql, {
   attachments: () => featureFlags.mingoChatAttachments.enabled(),
 });
 
-const readMingoHistory = createMingoGraphqlHistory(postMingoGraphql, {
-  chatType: ADMIN_CHAT_TYPE,
-  // The messages' files, asked for page by page while `mingo-chat-attachments` is on: a backend without the field
-  // refuses the whole query, so off asks for nothing new.
-  attachments: () => featureFlags.mingoChatAttachments.enabled(),
-});
+const readMingoHistory = createMingoHistoryReader(postMingoGraphql, ADMIN_CHAT_TYPE);
 
 /**
  * The open dialog's history, a page at a time; a failed read tries again (`retryingRead`). A page waits for the flags (a
@@ -310,11 +307,13 @@ function useMingoTransport(): ChatTransport {
   return useMemo<ChatTransport>(
     () => ({
       replays: true,
-      useLiveTail: jetStreamLiveTail({
-        getNatsWsUrl: getWsUrl,
-        topic: NATS_TOPICS.ADMIN_MESSAGE,
-        onBeforeReconnect,
-      }),
+      useLiveTail: withMingoAppliedRules(
+        jetStreamLiveTail({
+          getNatsWsUrl: getWsUrl,
+          topic: NATS_TOPICS.ADMIN_MESSAGE,
+          onBeforeReconnect,
+        }),
+      ),
       publish: async (text, options) => {
         if (!options.dialogId) return false;
         await publishMingoMessage(options.dialogId, text, snapshotSendContext(options, options.dialogId), {
@@ -323,8 +322,9 @@ function useMingoTransport(): ChatTransport {
         return true;
       },
       stop: dialogId => ticketService.stopDialogGeneration(dialogId, CHAT_TYPE.ADMIN),
-      approve: async requestId => {
-        await ticketService.resolveApprovalRequest(requestId, true);
+      approve: async (requestId, options) => {
+        // A standing approval and the edited inputs (Mingo Memory's forget / remember) ride along when chosen.
+        await ticketService.resolveApprovalRequest(requestId, true, options);
         trackDashboardActivity(EVENT_SUBTYPE.APPROVE_MINGO_COMMAND);
       },
       reject: async requestId => {
@@ -420,6 +420,11 @@ function useMingoHistory(): ChatHistoryBackend {
  */
 function useCopyDialogLink(): (dialog: DialogItem) => void {
   const { toast } = useToast();
+  const { copy } = useCopyToClipboard({
+    successTitle: 'Link copied',
+    successDescription: 'Anyone with access to this workspace can open it.',
+    errorTitle: "Couldn't copy the link",
+  });
   return useMemo(
     () => (dialog: DialogItem) => {
       const origin = (runtimeEnv.tenantHostUrl() || window.location.origin).replace(/\/+$/, '');
@@ -433,13 +438,10 @@ function useCopyDialogLink(): (dialog: DialogItem) => void {
         return;
       }
       const url = `${origin}${mingoDialogLink(dialog.id)}`;
-      void navigator.clipboard.writeText(url).then(
-        () => toast({ title: 'Link copied', description: 'Anyone with access to this workspace can open it.' }),
-        // Clipboard access is refused outside a secure context: showing the URL lets the reader select it by hand.
-        () => toast({ title: "Couldn't copy the link", description: url, variant: 'destructive' }),
-      );
+      // Clipboard access is refused outside a secure context: showing the URL lets the reader select it by hand.
+      void copy(url, { errorDescription: url });
     },
-    [toast],
+    [copy, toast],
   );
 }
 
@@ -472,6 +474,7 @@ export function useMingoUnifiedChatState({ onScreen }: { onScreen: boolean }): M
     // A create Mingo just ran adds a row to a list the page behind the chat may show.
     transformChunk: raw => {
       noteMingoToolExecuted(raw as Parameters<typeof noteMingoToolExecuted>[0]);
+      noteMingoMemoryChanged(raw);
       return raw;
     },
     debug: () => featureFlags.debugNatsChunks.enabled(),

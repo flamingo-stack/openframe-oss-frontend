@@ -8,7 +8,7 @@ import {
   DotsLoaderIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { useCopyToClipboard, useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { cn, type OSPlatformId } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useEffect, useRef, useState } from 'react';
 import { RegistrationSecretError } from '@/app/(app)/devices/components/registration-secret-error';
@@ -16,7 +16,6 @@ import { useDeviceOrganizations } from '@/app/(app)/devices/hooks/use-device-org
 import { secretUnavailableToast, useInstallCommand } from '@/app/(app)/devices/hooks/use-install-command';
 import { noop } from '@/app/components/shared/no-next-page';
 import { OsPlatformSelector } from '@/app/components/shared/os-platform-selector';
-import { useCopyToClipboard } from '@/app/hooks/use-copy-to-clipboard';
 import { useNow } from '@/app/hooks/use-now';
 import { EVENT_SUBTYPE, trackDashboardActivity } from '@/lib/analytics';
 import { type AgentInstallError, canInstallAgentLocally } from '@/lib/native-shell';

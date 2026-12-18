@@ -1,11 +1,16 @@
 'use client';
 
 import { type TabItem, TabNavigation } from '@flamingo-stack/openframe-frontend-core';
-import { ClipboardListIcon, ShieldCheckIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import {
+  ClipboardListIcon,
+  ShieldCheckIcon,
+  UserCheckIcon,
+} from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { CURSOR_PAGER_KEYS, useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { defineParamSchema } from '@flamingo-stack/openframe-frontend-core/utils';
 import type { FeatureFlagGate } from '@/lib/feature-flags';
 import { type LogsTab, TAB_IDS } from '@/lib/routes';
+import { ACCESS_CHANGES_URL_KEYS } from '../access-changes/lib/access-changes-params';
 import { AUDIT_URL_KEYS } from '../audit/lib/audit-filters';
 import { LOGS_TABLE_PARAM_SCHEMA } from './logs-table';
 
@@ -30,28 +35,63 @@ export const LOGS_PAGE_PARAMS = defineParamSchema({
 export const LOGS_TAB_URL_KEYS: readonly string[] = [...Object.keys(LOGS_TABLE_PARAM_SCHEMA), ...CURSOR_PAGER_KEYS];
 
 /**
- * What a tab switch drops: both tabs' search, filters, time and pager, so the tab opened starts clean and a link
+ * What a tab switch drops: every tab's search, filters, time and pager, so the tab opened starts clean and a link
  * carries one tab's state. The viewer's auto-refresh interval (`refresh`) stays.
  */
-export const LOGS_PAGE_TAB_RESET_KEYS: readonly string[] = [...LOGS_TAB_URL_KEYS, ...AUDIT_URL_KEYS];
+export const LOGS_PAGE_TAB_RESET_KEYS: readonly string[] = [
+  ...LOGS_TAB_URL_KEYS,
+  ...AUDIT_URL_KEYS,
+  ...ACCESS_CHANGES_URL_KEYS,
+];
 
+/** The note on the Access changes tab: what it lists, and where the same lines also go. */
+export const ACCESS_CHANGES_TAB_TOOLTIP =
+  'New: every change to who a person is (a profile made, an account linked or unlinked, a contact added or removed, ' +
+  'a decision on Left out or a possible duplicate), with who made it. Each one is also an event in Logs.';
+
+/**
+ * The gates of the tabs beside Logs: the Audit log's (`useAuditLogGate`) and Access changes' (`useClientIdentityGate`,
+ * CONTRACT.md 0.12 §7).
+ */
+export interface LogsPageGates {
+  audit: FeatureFlagGate;
+  accessChanges: FeatureFlagGate;
+}
+
+// TODO(FE question #18, design): a name for the tab of today's log; it stays "Logs" until design names it.
 const LOGS_PAGE_TABS = [
   { id: 'logs', label: 'Logs', icon: ClipboardListIcon },
   { id: 'audit', label: 'Audit log', icon: ShieldCheckIcon, badge: 'New', tooltip: AUDIT_LOG_TAB_TOOLTIP },
+  {
+    id: 'access-changes',
+    label: 'Access changes',
+    icon: UserCheckIcon,
+    badge: 'New',
+    tooltip: ACCESS_CHANGES_TAB_TOOLTIP,
+  },
 ] satisfies (TabItem & { id: LogsTab })[];
 
 const toLogsTab = (value: string): LogsTab | undefined => TAB_IDS.logs.find(id => id === value);
 
+/** The gate of a tab beside Logs; Logs itself is always there. */
+function gateOf(tab: LogsTab, gates: LogsPageGates): FeatureFlagGate {
+  if (tab === 'audit') return gates.audit;
+  if (tab === 'access-changes') return gates.accessChanges;
+  return 'on';
+}
+
 /**
- * The Logs page's open tab (`?tab=audit`; none: Logs). The Audit log tab exists only where its gate is on: elsewhere
- * the page is the Logs tab, whatever the URL says. A switch is a new history entry and drops the other tab's params.
+ * The Logs page's open tab (`?tab=audit`, `?tab=access-changes`; none: Logs). A tab beside Logs exists only where its
+ * gate is on: elsewhere the page is the Logs tab, whatever the URL says. A switch is a new history entry and drops the
+ * other tabs' params.
  */
-export function useLogsPageTab(gate: FeatureFlagGate): { tab: LogsTab; setTab: (next: LogsTab) => void } {
+export function useLogsPageTab(gates: LogsPageGates): { tab: LogsTab; setTab: (next: LogsTab) => void } {
   const { params, setParam } = useApiParams(LOGS_PAGE_PARAMS, {
     resetKeys: LOGS_PAGE_TAB_RESET_KEYS,
     resetHistory: 'push',
   });
-  const tab: LogsTab = gate === 'off' ? 'logs' : (toLogsTab(params.tab) ?? 'logs');
+  const asked = toLogsTab(params.tab) ?? 'logs';
+  const tab: LogsTab = gateOf(asked, gates) === 'off' ? 'logs' : asked;
   const setTab = (next: LogsTab) => {
     if (next !== tab) setParam('tab', next, { history: 'push' });
   };
@@ -59,28 +99,28 @@ export function useLogsPageTab(gate: FeatureFlagGate): { tab: LogsTab; setTab: (
 }
 
 interface LogsPageTabBarProps {
-  gate: FeatureFlagGate;
+  gates: LogsPageGates;
   tab: LogsTab;
   onTabChange: (tab: LogsTab) => void;
 }
 
 /**
- * "Logs | Audit log": drawn in both shells wherever the audit log may be on. While its gate is read the bar draws its
- * loading form (never an Audit log tab that may then go); where the gate is off there is no bar, and the page is the
- * Logs tab as it always was.
+ * "Logs | Audit log | Access changes": drawn in both shells wherever a tab beside Logs may be on, each of those only
+ * where its gate is. While a gate is read the bar draws its loading form (never a tab that may then go); where every
+ * gate is off there is no bar, and the page is the Logs tab as it always was.
  */
-export function LogsPageTabBar({ gate, tab, onTabChange }: LogsPageTabBarProps) {
-  if (gate === 'off') return null;
+export function LogsPageTabBar({ gates, tab, onTabChange }: LogsPageTabBarProps) {
+  if (gates.audit === 'off' && gates.accessChanges === 'off') return null;
   return (
     <TabNavigation
       urlSync={false}
       activeTab={tab}
-      tabs={LOGS_PAGE_TABS}
+      tabs={LOGS_PAGE_TABS.filter(item => gateOf(item.id, gates) !== 'off')}
       onTabChange={id => {
         const next = toLogsTab(id);
         if (next) onTabChange(next);
       }}
-      loading={gate === 'loading'}
+      loading={gates.audit === 'loading' || gates.accessChanges === 'loading'}
     />
   );
 }

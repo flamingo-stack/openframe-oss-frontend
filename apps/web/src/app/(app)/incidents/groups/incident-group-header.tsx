@@ -1,0 +1,115 @@
+'use client';
+
+import { TitleBlock } from '@flamingo-stack/openframe-frontend-core';
+import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
+import { TagIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import {
+  type ActionsMenuGroup,
+  type PageActionButton,
+  useLoadingScope,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useSafeBack } from '@/app/hooks/use-safe-back';
+import { InsightStatus } from '@/generated/schema-enums';
+import { routes } from '@/lib/routes';
+import { useInsuranceReportMenu } from '../hooks/use-insurance-report-menu';
+import { groupTicketPrefill } from './group-ticket-prefill';
+import { groupStatusMenuItems } from './incident-group-menu-items';
+import { groupTransitionsFrom } from './incident-group-transitions';
+import type { IncidentGroup } from './insight-group-fields';
+import { useIncidentGroup } from './use-incident-group';
+import type { useIncidentGroupActions } from './use-incident-group-actions';
+import { useIncidentLead } from './use-incident-lead';
+
+const CREATE_TICKET_ICON = <TagIcon className="text-ods-text-secondary" />;
+
+/** The loaded header actions, drawn inert while the incident is read. */
+const LOADING_ACTIONS: PageActionButton[] = [
+  { label: 'Create Ticket', variant: 'outline', icon: CREATE_TICKET_ICON },
+  { label: 'Resolve', variant: 'outline' },
+];
+
+interface IncidentGroupHeaderProps {
+  groupId: string;
+  actions: ReturnType<typeof useIncidentGroupActions>;
+  onResolve: (group: IncidentGroup) => void;
+  onReportDownloaded: () => void;
+}
+
+/** The header island, with its own boundary: which actions it offers is the incident's own answer. */
+export function IncidentGroupHeader(props: IncidentGroupHeaderProps) {
+  return (
+    <LoadingSuspense label="Loading incident">
+      <IncidentGroupHeaderReader {...props} />
+    </LoadingSuspense>
+  );
+}
+
+function IncidentGroupHeaderReader(props: IncidentGroupHeaderProps) {
+  if (useLoadingScope()) return <IncidentGroupTitleBlock actions={LOADING_ACTIONS} loading />;
+  return <IncidentGroupHeaderLive {...props} />;
+}
+
+export function IncidentGroupTitleBlock({
+  actions,
+  menuActions,
+  loading = false,
+}: {
+  actions: PageActionButton[];
+  menuActions?: ActionsMenuGroup[];
+  loading?: boolean;
+}) {
+  const handleBack = useSafeBack(routes.incidents.list);
+  return (
+    <TitleBlock
+      title="Incident Details"
+      backButton={{ label: 'Back', onClick: handleBack }}
+      actions={actions}
+      menuActions={menuActions}
+      loadingActions={loading}
+      actionsVariant="icon-buttons"
+    />
+  );
+}
+
+/**
+ * Create Ticket, Resolve (every open device, or some: the caller's dialog), and in the ⋯ menu Acknowledge and Snooze
+ * where the incident's status takes them, and the Cyber Insurance report.
+ */
+function IncidentGroupHeaderLive({ groupId, actions, onResolve, onReportDownloaded }: IncidentGroupHeaderProps) {
+  const group = useIncidentGroup(groupId);
+  const lead = useIncidentLead(group.insightGroupId);
+  const report = useInsuranceReportMenu(group.insightGroupId, onReportDownloaded);
+  const transitions = groupTransitionsFrom(group.status);
+
+  const statusItems = groupStatusMenuItems(group, actions);
+  const menuActions: ActionsMenuGroup[] = [
+    ...(statusItems.length > 0 ? [{ items: statusItems }] : []),
+    ...(report.menuActions ?? []),
+  ];
+
+  const headerActions: PageActionButton[] = [
+    {
+      label: 'Create Ticket',
+      variant: 'outline',
+      icon: CREATE_TICKET_ICON,
+      href: routes.tickets.new(groupTicketPrefill(group, lead)),
+    },
+    ...(transitions.includes(InsightStatus.RESOLVED)
+      ? [
+          {
+            label: 'Resolve',
+            variant: 'outline' as const,
+            disabled: actions.isMutating,
+            onClick: () => onResolve(group),
+          },
+        ]
+      : []),
+  ];
+
+  return (
+    <>
+      <IncidentGroupTitleBlock actions={headerActions} menuActions={menuActions.length > 0 ? menuActions : undefined} />
+      {report.dialog}
+    </>
+  );
+}

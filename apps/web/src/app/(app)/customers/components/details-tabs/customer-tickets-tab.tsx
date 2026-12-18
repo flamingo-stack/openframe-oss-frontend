@@ -25,6 +25,7 @@ export function CustomerTicketsTab({ organizationId }: CustomerTicketsTabProps) 
       emptyText="No tickets found for this customer."
       newTicket={{ label: 'New Ticket', onClick: () => router.push(routes.tickets.new()) }}
       waiting={scoped || !organizationId}
+      typeFilter
     />
   );
 }

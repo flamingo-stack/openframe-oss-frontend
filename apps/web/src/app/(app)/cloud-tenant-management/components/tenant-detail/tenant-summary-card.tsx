@@ -1,6 +1,6 @@
 'use client';
 
-import { accessStateTag, formatLastRead } from '@flamingo-stack/openframe-frontend-core/components/features';
+import { formatLastRead } from '@flamingo-stack/openframe-frontend-core/components/features';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,6 +26,7 @@ import { attributionSummary, isSyncPaused, providerPresentation } from '../../ut
 import type { PickerCustomer } from '../tenant-form/attribution-helpers';
 import { boundCustomerOptions } from '../tenant-form/bound-customer';
 import { CustomerOptionLabel } from '../tenant-form/customer-select';
+import { TenantAccessTag } from './tenant-access-tag';
 
 // The two-row identity card of the details page (Figma 3065-17490 / 3051-7340) and its one-row cut
 // on Edit / Reconnect (2097-123264). Own row classes: the employee card's `content-md:contents` folds into one row.
@@ -200,13 +201,11 @@ export function TenantSummaryCard({ connection }: { connection: tenantSummaryCar
             label={LABELS.status}
             // No label while the tenant loads: the tag draws its own skeleton in the cell's scope.
             value={
-              <Tag
-                {...(!data
-                  ? { label: null }
-                  : isSyncPaused(data)
-                    ? { label: 'Sync paused', variant: 'grey' as const }
-                    : accessStateTag(data.access.state))}
-              />
+              data && !isSyncPaused(data) ? (
+                <TenantAccessTag state={data.access.state} />
+              ) : (
+                <Tag {...(data ? { label: 'Sync paused', variant: 'grey' as const } : { label: null })} />
+              )
             }
           />
           <InfoCell

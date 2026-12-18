@@ -45,7 +45,9 @@ export const TAB_IDS = {
     'custom-ai-assistant',
     'customer-ai-guardrails',
     'customer-device-guardrails',
+    'memory',
     'assigned-articles',
+    'incident-settings',
   ],
   customerEdit: ['details', 'ai-configuration', 'guardrails', 'device-guardrails'],
   deviceDetails: [
@@ -74,8 +76,11 @@ export const TAB_IDS = {
   softwareDetails: ['devices', 'vulnerabilities'],
   scheduleDetails: ['scripts', 'devices', 'runs', 'executions'],
   monitoring: ['policies', 'queries', 'profiles'],
-  /** The Logs page (`/logs-page`): the log lines, and the audit log (gated by `audit-log`). */
-  logs: ['logs', 'audit'],
+  /**
+   * The Logs page (`/logs-page`): the log lines, the audit log (gated by `audit-log`) and the access changes of client
+   * identity (gated by `client-identity`).
+   */
+  logs: ['logs', 'audit', 'access-changes'],
   /** Query detail page (`/monitoring/query?id=`) — the panel under its tab bar. */
   queryDetails: ['results', 'devices'],
   settings: ['ai-settings', 'architecture', 'company-and-users', 'api-keys', 'sso-configuration', 'profile'],
@@ -84,11 +89,16 @@ export const TAB_IDS = {
   aiSettings: ['mingo', 'customer', 'guardrails', 'device-guardrails'],
   notifications: ['history'],
   incidents: ['current', 'snoozed', 'archived'],
-  /** An incident's page (`/incidents/details`): what it is, and What Was Done (gated by `incident-insurance-pdf`). */
-  incidentDetails: ['overview', 'what-was-done'],
+  /**
+   * An incident's page (`/incidents/details`): what it is, and What Was Done (gated by `incident-insurance-pdf`).
+   * A grouped incident (`incident-groups`) has Affected, Timeline and What Was Done.
+   */
+  incidentDetails: ['overview', 'what-was-done', 'affected', 'timeline'],
   /** A directory user's page (`/users/details`). */
   // `overview` and `accounts` only with `client-identity` on (a profile's page); the rest are a directory account's.
   userDetails: ['details', 'devices', 'user-groups', 'licences', 'overview', 'accounts', 'tickets'],
+  /** Mingo › Memory (`/mingo/memory`) and a customer's Memory tab: the rules, the notes, the forgotten facts. */
+  mingoMemory: ['rules', 'notes', 'forgotten'],
   /** An email-to-ticket mailbox's page (`/settings/email-to-ticket/details`): its held emails, its Block list. */
   mailboxDetails: ['held', 'block-list'],
 } as const;
@@ -108,6 +118,7 @@ export type QueryDetailTab = (typeof TAB_IDS.queryDetails)[number];
 export type SettingsTab = (typeof TAB_IDS.settings)[number];
 export type EmployeesTab = (typeof TAB_IDS.employees)[number];
 export type AiSettingsTab = (typeof TAB_IDS.aiSettings)[number];
+export type MingoMemoryTab = (typeof TAB_IDS.mingoMemory)[number];
 
 /**
  * What `/settings/billing-usage` can be asked to open on arrival. The app-wide
@@ -275,6 +286,13 @@ export const routes = {
     whatToAsk: withQuery('/mingo/chat', { view: MINGO_WHAT_TO_ASK_VIEW }),
     /** Archived chats. */
     archive: '/mingo/archive',
+    /**
+     * What Mingo keeps across chats: the rules people saved, the notes Mingo wrote, the forgotten facts. `tab` opens
+     * one of them (Rules when absent); `entry` opens one fact's history over the list (a rule an answer followed). A
+     * customer's own list is its page's Memory tab (`routes.customers.details(id, { tab: 'memory' })`).
+     */
+    memory: (o?: { tab?: MingoMemoryTab; entry?: string }) =>
+      withQuery('/mingo/memory', { tab: o?.tab, entry: o?.entry }),
   },
 
   /** What needs a person's approval. SaaS only; an OSS tenant redirects it to `/notifications`. */
@@ -537,7 +555,8 @@ export const routes = {
   },
 
   // UI says "incident"; the API says "insight". `id` is `Insight.id`, the opaque
-  // handle the `insight(id:)` query takes.
+  // handle the `insight(id:)` query takes, or with `incident-groups` on `InsightGroup.id`, which
+  // `insightGroup(id:)` takes: the details page tells them apart by the handle's type.
   incidents: {
     list: INCIDENTS_LIST_PATH,
     /**
@@ -550,6 +569,8 @@ export const routes = {
       withQuery(INCIDENTS_LIST_PATH, { tab: o.tab, severity: o.severity, status: o.status }),
     details: (id: string | number, o?: { tab?: IncidentDetailTab }) =>
       withQuery('/incidents/details', { id, tab: o?.tab }),
+    /** The tenant's Incident Settings: the defaults every customer without its own section gets. */
+    settings: '/incidents/settings',
   },
 
   knowledgeBase: {

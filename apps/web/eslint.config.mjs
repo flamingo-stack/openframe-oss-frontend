@@ -223,6 +223,9 @@ export default defineConfig([
     //  - `use-devices` / `use-devices-v1` (the Devices list, both panels) spread the
     //    ladder's full step and the directory cells for `readListedMachineEdges` /
     //    `readDirectoryListedMachineEdges` (`devices/utils/`), and read neither itself.
+    //  - `use-refresh-profile` (the user page) reads the person again after a decision
+    //    another technician made first: it spreads the page's own fragment so the store
+    //    answers every part of the page, renders nothing, and `ProfilePage` reads it.
     //
     // Everywhere else the rule stays on, which is where it earns its place: a
     // component-owned fragment spread far from the component that reads it is how
@@ -239,6 +242,7 @@ export default defineConfig([
       'src/app/(app)/incidents/components/incidents-table.tsx',
       'src/app/(app)/devices/hooks/use-devices.ts',
       'src/app/(app)/devices/hooks/v1/use-devices-v1.ts',
+      'src/app/(app)/users/components/profile-detail/use-refresh-profile.ts',
     ],
     rules: { 'relay/must-colocate-fragment-spreads': 'off' },
   },

@@ -28,6 +28,7 @@ import {
   capabilityLabels,
   checkResultTag,
   consentAlert,
+  isFailedCheck,
   isSyncPaused,
   syncPausedDescription,
   consentIssueCode,
@@ -65,6 +66,10 @@ describe('accessStateTag', () => {
     expect(accessStateTag(DirectoryAccessState.READ_ONLY).variant).toBe('grey');
     expect(accessStateTag(DirectoryAccessState.WRITE_AVAILABLE).variant).toBe('outline');
     expect(accessStateTag(DirectoryAccessState.WRITE_ENABLED).variant).toBe('success');
+  });
+
+  it('renders PENDING as a grey tag', () => {
+    expect(accessStateTag(DirectoryAccessState.PENDING)).toEqual({ label: 'Pending', variant: 'grey' });
   });
 
   it('renders NOT_AUTHORISED as an error tag (no Figma frame)', () => {
@@ -307,6 +312,31 @@ describe('consentAlert', () => {
     ).toBe(NOT_CONNECTED);
   });
 
+  it('does not claim CONNECTED with pending permissions on an unreadable tenant', () => {
+    const alert = consentAlert(attempt(DirectoryConsentOutcome.CONNECTED, { hasIssues: true }), {
+      readable: false,
+      domain: 'acme.com',
+    });
+    expect(alert?.message).toBe(NOT_CONNECTED);
+  });
+
+  it('says the grant is still being applied, not "not connected", for a PENDING tenant', () => {
+    for (const recorded of [attempt(DirectoryConsentOutcome.CONNECTED, { hasIssues: true }), null]) {
+      const alert = consentAlert(recorded, { readable: false, pending: true, domain: 'acme.com' });
+      expect(alert?.variant).toBe('warning');
+      expect(alert?.message).toMatch(/^Connected\. Microsoft is still applying access/);
+    }
+  });
+
+  it('keeps a failed outcome over the pending sentence', () => {
+    const alert = consentAlert(attempt(DirectoryConsentOutcome.ERROR), {
+      readable: false,
+      pending: true,
+      domain: 'acme.com',
+    });
+    expect(alert?.variant).toBe('error');
+  });
+
   it('warns about a CONNECTED whose permissions are still settling', () => {
     const alert = consentAlert(attempt(DirectoryConsentOutcome.CONNECTED, { hasIssues: true }), {
       readable: true,
@@ -479,5 +509,28 @@ describe('syncPausedDescription', () => {
 
   it('says nothing about a tenant paused before this was recorded', () => {
     expect(syncPausedDescription(null, null)).toBeNull();
+  });
+});
+
+describe('isFailedCheck', () => {
+  it('fails a check that found the tenant refused, revoked or disconnected', () => {
+    for (const state of [
+      DirectoryAccessState.DISCONNECTED,
+      DirectoryAccessState.NOT_AUTHORISED,
+      DirectoryAccessState.CONSENT_REVOKED,
+    ]) {
+      expect(isFailedCheck(state), state).toBe(true);
+    }
+  });
+
+  it('does not fail a pending grant or a readable tenant', () => {
+    for (const state of [
+      DirectoryAccessState.PENDING,
+      DirectoryAccessState.READ_ONLY,
+      DirectoryAccessState.WRITE_AVAILABLE,
+      DirectoryAccessState.WRITE_ENABLED,
+    ]) {
+      expect(isFailedCheck(state), state).toBe(false);
+    }
   });
 });

@@ -42,7 +42,7 @@ export default function FileManagerPage() {
       : null,
     { loading: isLoading },
   );
-  // The header's breadcrumbs, over every state below: Devices / <device> / File Manager.
+  // The header's breadcrumbs, over every state below: Devices / <customer> / <device> / File Manager.
   useColumnParents(deviceColumnParents(deviceId, deviceDetails, isLoading));
 
   if (!isLoading && error) {

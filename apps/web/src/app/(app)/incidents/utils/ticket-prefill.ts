@@ -7,7 +7,7 @@ import type { Incident } from './incident-transform';
  * a few KB is refused by the gateway rather than degraded — so the prefill
  * carries the head of it and the form keeps the rest editable.
  */
-const TICKET_PREFILL_DESCRIPTION_MAX = 1000;
+export const TICKET_PREFILL_DESCRIPTION_MAX = 1000;
 
 /** What Create Ticket on an incident starts the new-ticket form from (`routes.tickets.new`). */
 export function ticketPrefillFor(incident: Incident): TicketPrefill {

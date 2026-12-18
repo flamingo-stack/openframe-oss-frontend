@@ -5,6 +5,7 @@ import {
   auditListColumns,
   deviceAuditNote,
   deviceAuditPlace,
+  incidentAuditPlace,
   placeListFilter,
   placeSelections,
   sessionAuditPlace,
@@ -15,6 +16,14 @@ const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.parse('2026-12-10T12:00:00.000Z');
 
 describe('the places of the audit list', () => {
+  it("fixes a grouped incident's Timeline to its events by target, the system's and people's, with no toolbar", () => {
+    const place = incidentAuditPlace('6b1fc6211686c86ba8d02bbb');
+    expect(place.filter).toEqual({ targetTypes: ['INSIGHT_GROUP'], targetIds: ['6b1fc6211686c86ba8d02bbb'] });
+    expect(place.columns).toEqual(['actor', 'action', 'outcome']);
+    expect(place.toolbar).toBe(false);
+    expect(place.hideWhenEmpty).toBe(false);
+  });
+
   it("fixes a device's list to its events, with every funnel but Customer and the toolbar", () => {
     const place = deviceAuditPlace('m-1');
     expect(place.filter).toEqual({ deviceIds: ['m-1'] });

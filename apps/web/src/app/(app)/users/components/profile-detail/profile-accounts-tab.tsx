@@ -2,7 +2,7 @@
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { providerMark } from '@flamingo-stack/openframe-frontend-core/components/features';
-import { Link01Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { Link01BreakIcon, Link01Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button, Tag, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter } from 'next/navigation';
 import { graphql, useFragment, useLazyLoadQuery } from 'react-relay';
@@ -22,6 +22,7 @@ import { routes } from '@/lib/routes';
 import { isLiveLink, linkMatchLabel, linkStateTag } from '../../utils/profile-presentation';
 import { DETAIL_CARD_CLASSES, DetailCell, RowDivider } from '../user-detail/detail-card';
 import { UserTabHeading } from '../user-detail/user-tab-heading';
+import { canUnlink, UNLINK_LABEL, type UnlinkTarget, useUnlinkAccount } from './use-unlink-account';
 
 /**
  * The person's directory accounts (CONTRACT.md 0.12 §2, "User page"; F20, F21, F138): one card per linked account with
@@ -29,12 +30,15 @@ import { UserTabHeading } from '../user-detail/user-tab-heading';
  * directory of the person's customers with no live link on this profile; and the empty state of a customer with no
  * directory connected.
  *
- * Link on a "Not linked" card opens the join wizard (Link accounts), and Unlink on a linked one is a decision on Left
- * out (17tkuw6e7w0). No frame draws this tab (FE questions #2, #8, #10).
+ * Unlink on a linked account asks first and puts the account under Left out (`useUnlinkAccount`, F22, F130); it is
+ * not offered on a link already unlinked, nor on a profile marked Not a person (the backend refuses it, NOT_A_CONTACT).
+ * Link on a "Not linked" card opens the join wizard (Link accounts). No frame draws this tab (FE questions #2, #8,
+ * #10).
  */
 const profileAccountsTabFragment = graphql`
   fragment profileAccountsTab_profile on Profile {
     id
+    displayName
     notAPerson
     customers {
       organizationId
@@ -104,30 +108,60 @@ function DirectoryTitle({ provider, name }: { provider: string; name: string | n
 function AccountCard({
   title,
   tag,
+  action,
   children,
 }: {
   title: React.ReactNode;
   tag: React.ReactNode;
+  /** A button after the tag, beside the heading (Unlink). */
+  action?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
     <section className="flex flex-col gap-[var(--spacing-system-xxs)]">
-      <h3 className="flex min-w-0 items-center justify-between gap-[var(--spacing-system-s)] text-ods-text-secondary text-h5">
-        {title}
-        {tag}
-      </h3>
+      <div className="flex min-w-0 items-center justify-between gap-[var(--spacing-system-s)]">
+        <h3 className="flex min-w-0 flex-1 items-center justify-between gap-[var(--spacing-system-s)] text-ods-text-secondary text-h5">
+          {title}
+          {tag}
+        </h3>
+        {action}
+      </div>
       <div className={DETAIL_CARD_CLASSES}>{children}</div>
     </section>
   );
 }
 
-function LinkedAccountCard({ account }: { account: LinkedAccount }) {
+function LinkedAccountCard({
+  account,
+  onUnlink,
+  unlinking,
+}: {
+  account: LinkedAccount;
+  /** Absent where Unlink is not offered (`canUnlink`). */
+  onUnlink?: (target: UnlinkTarget) => void;
+  unlinking: boolean;
+}) {
   const state = linkStateTag(account.state);
   const linkedAt = parseInstant(account.linkedAt);
   return (
     <AccountCard
       title={<DirectoryTitle provider={account.system} name={account.connection?.name} />}
       tag={<Tag label={state.label} variant={state.variant} />}
+      action={
+        onUnlink && (
+          <Button
+            variant="outline"
+            size="small"
+            leftIcon={<Link01BreakIcon className="text-ods-text-secondary" />}
+            disabled={unlinking}
+            onClick={() =>
+              onUnlink({ linkedAccountId: account.id, system: account.system, signInName: account.signInName ?? null })
+            }
+          >
+            {UNLINK_LABEL}
+          </Button>
+        )
+      }
     >
       <DetailCell>
         <InfoCell label="Sign-in name" value={account.signInName ?? null} />
@@ -240,6 +274,7 @@ function AccountCards({
   const notLinked = (connections ?? []).filter(connection => !linkedConnections.has(connection.id));
   const router = useRouter();
   const onLink = profile.notAPerson ? null : () => router.push(routes.users.link(profile.id));
+  const { requestUnlink, unlinking, confirmation } = useUnlinkAccount({ id: profile.id, name: profile.displayName });
 
   // F138: the person's customers have no directory connected, and nothing is linked.
   if (connections && connections.length === 0 && profile.linkedAccounts.length === 0) {
@@ -250,11 +285,17 @@ function AccountCards({
   return (
     <div className="flex flex-col gap-[var(--spacing-system-l)]">
       {profile.linkedAccounts.map(account => (
-        <LinkedAccountCard key={account.id} account={account} />
+        <LinkedAccountCard
+          key={account.id}
+          account={account}
+          onUnlink={canUnlink(profile.notAPerson, account.state) ? requestUnlink : undefined}
+          unlinking={unlinking}
+        />
       ))}
       {notLinked.map(connection => (
         <NotLinkedCard key={connection.id} provider={connection.provider} name={connection.name} onLink={onLink} />
       ))}
+      {confirmation}
     </div>
   );
 }

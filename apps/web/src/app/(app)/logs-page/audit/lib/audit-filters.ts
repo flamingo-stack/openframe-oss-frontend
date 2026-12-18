@@ -1,5 +1,4 @@
 import type { DateRange } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { CURSOR_PAGER_KEYS, prefixedParamName } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { defineParamSchema } from '@flamingo-stack/openframe-frontend-core/utils';
 import { max, min, startOfDay, subDays } from 'date-fns';
 import type { AuditEventFilterInput } from '@/__generated__/auditLogTableQuery.graphql';
@@ -8,6 +7,7 @@ import { dateRangeFromParams, dateRangeToInstantBounds } from '@/lib/date-filter
 import { knownValues } from '@/lib/exhaustive-map';
 import { formatDate } from '@/lib/format-date';
 import { type Instant, toInstant } from '@/lib/graphql-scalars';
+import { prefixedTabUrlKeys } from '../../utils/tab-url-keys';
 import { AUDIT_ACTOR_TYPE_LABELS, AUDIT_OUTCOME_LABELS } from './audit-actor';
 
 /**
@@ -81,9 +81,7 @@ export const AUDIT_PARAM_SCHEMA = defineParamSchema({
 type AuditParamKey = keyof typeof AUDIT_PARAM_SCHEMA;
 
 /** Every audit-list key as it sits in the URL, the pager's included: what the Logs tab drops on a tab switch. */
-export const AUDIT_URL_KEYS: readonly string[] = [...Object.keys(AUDIT_PARAM_SCHEMA), ...CURSOR_PAGER_KEYS].map(key =>
-  prefixedParamName(AUDIT_PARAM_PREFIX, key),
-);
+export const AUDIT_URL_KEYS = prefixedTabUrlKeys(AUDIT_PARAM_PREFIX, AUDIT_PARAM_SCHEMA);
 
 /** The funnel columns, by their id (the column filter key and the URL param). */
 export const AUDIT_FILTER_COLUMNS = ['actor', 'action', 'target', 'customer', 'outcome'] as const;

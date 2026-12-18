@@ -1,5 +1,5 @@
 /**
- * The "Needs you" block on Mingo's home and the dashboard (approvals, critical incidents, escalated
+ * The "Needs you" block on Mingo's home and the dashboard (approvals, new incidents, escalated
  * tickets), over the real gates (app mode + the flags store) and stand-in sources: which sources run in OSS / SaaS with each flag on, off or
  * unanswered; the loading form (three rows and the quick actions, in their loaded boxes); the
  * queue (newest first, three at most, Mingo and open per row, a row the user acted on leaving);
@@ -357,7 +357,7 @@ describe('NeedsYouCard quick actions', () => {
     env.reports.approvals = ready(row('approvals', '1', 1), row('approvals', '2', 2));
     await render();
     expect(chips()).toEqual([
-      ['Incidents (5)', routes.incidents.filtered({ severity: ['CRITICAL'], status: ['NEW'] })],
+      ['Incidents (5)', routes.incidents.filtered({ status: ['NEW'] })],
       ['Approval requests (2)', routes.approvals],
       ['Tickets (0)', routes.tickets.filtered({ status: ['tr-1'] })],
     ]);

@@ -71,7 +71,8 @@ function RemoteShellSession() {
     deviceDetails ? { type: OPENFRAME_RECORD_KIND.DEVICE, id: deviceId, label: deviceName || deviceId } : null,
     { loading: isDeviceLoading },
   );
-  // The header's breadcrumbs: Devices / <device> / Remote Shell. The unmount stops the tunnel, as Back does.
+  // The header's breadcrumbs: Devices / <customer> / <device> / Remote Shell. The unmount stops the tunnel, as Back
+  // does.
   useColumnParents(deviceColumnParents(deviceId, deviceDetails, isDeviceLoading));
 
   const containerRef = useRef<HTMLDivElement>(null);

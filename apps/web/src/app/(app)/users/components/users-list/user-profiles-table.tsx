@@ -83,9 +83,9 @@ interface ProfilesTableProps extends UsersTableFrameProps {
   query: ProfileListQuery | null;
 }
 
-/** The profiles list: the Phone column and its own saved layout. */
+/** The profiles list: the Phone column and its own saved layout; its Left out accounts also This is a person. */
 function profilesList({ organizationId, query }: Pick<ProfilesTableProps, 'organizationId' | 'query'>): UsersRowsList {
-  return { organizationId, profiles: true, filtered: query !== null };
+  return { organizationId, profiles: true, filtered: query !== null, leftOut: query?.list === 'leftOut' };
 }
 
 /**
