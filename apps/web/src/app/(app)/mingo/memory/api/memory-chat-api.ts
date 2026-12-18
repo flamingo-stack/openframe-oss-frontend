@@ -10,11 +10,11 @@ import {
   type MemoryKind,
   type MemoryScope,
   type MemoryScopeInput,
-  MemoryWriteError,
   memoryGraphql,
   memoryQueryKeys,
   memoryScopeInput,
 } from './memory-api';
+import { MemoryWriteError } from './memory-write-error';
 
 /**
  * What the chat asks about memory beside the Memory page: the rules an answer followed, and the facts a forget approval
