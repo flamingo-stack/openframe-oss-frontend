@@ -21,6 +21,7 @@ export function BrandIcon({ url, className, mono = false, rounded = false }: Bra
         aria-hidden
         className={cn('shrink-0', className)}
         color="var(--color-text-primary)"
+        // The logo's own yellow, not the accent: in a Fae preview the accent is the customer's brand color.
         secondaryColor={mono ? 'var(--color-text-primary)' : 'var(--ods-open-yellow-base)'}
       />
     );

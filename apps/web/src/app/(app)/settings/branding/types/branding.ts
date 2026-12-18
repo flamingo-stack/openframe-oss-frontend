@@ -8,8 +8,10 @@ export interface BrandImage {
   hash: string | null;
 }
 
+export const BRAND_ICON_KEYS = ['appIcon', 'trayIconWindows', 'menuBarIconMacos'] as const;
+
 /** The three icons, each uploaded and cleared through its own REST route. */
-export type BrandIconKey = 'appIcon' | 'trayIconWindows' | 'menuBarIconMacos';
+export type BrandIconKey = (typeof BRAND_ICON_KEYS)[number];
 
 export interface Branding {
   productName: string | null;
@@ -17,8 +19,6 @@ export interface Branding {
   /** Changes on every save; Fae compares it to know its copy is old. */
   revision: string;
 }
-
-export const BRAND_ICON_KEYS = ['appIcon', 'trayIconWindows', 'menuBarIconMacos'] as const;
 
 interface BrandIconSpec {
   label: string;

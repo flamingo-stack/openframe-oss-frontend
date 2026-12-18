@@ -35,8 +35,10 @@ async function readBranding(): Promise<Branding | null> {
   return raw ? toBranding(raw) : null;
 }
 
+export const brandingQueryKeys = { all: ['branding'] as const };
+
 /** The tenant's brand. `null` is an answer: nothing was ever set, every device shows OpenFrame. */
-export const brandingQueryOptions = queryOptions({ queryKey: ['branding'] as const, queryFn: readBranding });
+export const brandingQueryOptions = queryOptions({ queryKey: brandingQueryKeys.all, queryFn: readBranding });
 
 export function useBranding({ enabled = true }: { enabled?: boolean } = {}) {
   const result = useQuery({ ...brandingQueryOptions, enabled });

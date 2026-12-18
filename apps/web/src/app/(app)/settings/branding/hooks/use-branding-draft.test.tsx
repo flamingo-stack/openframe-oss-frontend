@@ -182,11 +182,16 @@ describe('useBrandingDraft save', () => {
     expect(draft().isEditing).toBe(false);
   });
 
-  it('refuses a name of 2 characters without a request', async () => {
+  it('refuses a name of 2 characters without a request, and says why', async () => {
     await open(null, null);
     type('productName', 'ab');
     await save();
     expect(api.sent).toEqual([]);
+    expect(api.toast).toHaveBeenCalledWith({
+      title: 'Cannot save yet',
+      description: 'Use 3 to 40 characters, or leave it empty for OpenFrame',
+      variant: 'destructive',
+    });
     expect(draft().isEditing).toBe(true);
   });
 });

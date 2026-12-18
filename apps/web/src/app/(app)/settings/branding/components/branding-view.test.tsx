@@ -14,6 +14,7 @@ const page = vi.hoisted(() => ({
   branding: { data: undefined as Branding | null | undefined, error: null as string | null, isOffline: false },
   view: { data: undefined as ClientView | null | undefined, error: null as string | null, isOffline: false },
   refetch: vi.fn(),
+  saveName: vi.fn<() => Promise<never>>(),
 }));
 
 vi.mock('next/navigation', async importOriginal => ({
@@ -37,6 +38,8 @@ vi.mock('../hooks/use-branding', () => ({
     ...page.branding,
     refetch: page.refetch,
   }),
+  brandingQueryOptions: { queryKey: ['branding'] },
+  updateProductName: page.saveName,
 }));
 vi.mock('../../ai-settings/hooks/use-client-view', () => ({
   useClientView: () => ({
@@ -173,6 +176,29 @@ describe('BrandingView edit mode', () => {
     click('Cancel');
     expect(text()).toContain('Acme Assist');
     expect(text()).not.toContain('Brightpath Help');
+  });
+
+  it('gives the focus back to the name after Enter starts a save that fails', async () => {
+    render(brandingOf({}, 'Acme Assist'), null);
+    click('Edit Settings');
+    const input = typeName('Brightpath Help');
+    input.focus();
+    let refuse = (_reason: Error) => {};
+    page.saveName.mockImplementation(() => new Promise((_resolve, reject) => (refuse = reject)));
+    const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+    await act(async () => {
+      input.form?.requestSubmit();
+      await settle();
+    });
+    expect(input.form?.getAttribute('aria-busy')).toBe('true');
+
+    // What a browser does to a focused field when its form becomes `inert` (jsdom does not).
+    input.blur();
+    await act(async () => {
+      refuse(new Error('Service unavailable'));
+      await settle();
+    });
+    expect(document.activeElement).toBe(input);
   });
 
   it('refuses a JPEG under its field, keeps the old icon and has nothing to save', async () => {

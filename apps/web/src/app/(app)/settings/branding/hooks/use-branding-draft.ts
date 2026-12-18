@@ -6,7 +6,8 @@ import { HEX_PATTERN } from '@flamingo-stack/openframe-frontend-core/utils';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { hashKey, useQueryClient } from '@tanstack/react-query';
 import { type BaseSyntheticEvent, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { type FieldErrors, useForm } from 'react-hook-form';
+import { collectFormErrorMessages } from '@/lib/collect-form-error-messages';
 import {
   clientViewQueryKeys,
   clientViewQueryOptions,
@@ -151,6 +152,14 @@ export function useBrandingDraft(branding: Branding | null, view: ClientView | n
     });
   };
 
+  // The name's reason is under its field, which may be off screen next to the Save button.
+  const onInvalid = (errors: FieldErrors<BrandingFormValues>) =>
+    toast({
+      title: 'Cannot save yet',
+      description: collectFormErrorMessages(errors).join(', '),
+      variant: 'destructive',
+    });
+
   const canSave =
     !isSaving &&
     !icons.isChecking &&
@@ -159,7 +168,7 @@ export function useBrandingDraft(branding: Branding | null, view: ClientView | n
   // Enter in the name field submits the form too, past the disabled Save button.
   const submit = (event?: BaseSyntheticEvent) => {
     event?.preventDefault();
-    return canSave ? form.handleSubmit(save)(event) : undefined;
+    return canSave ? form.handleSubmit(save, onInvalid)(event) : undefined;
   };
 
   const savedPreview: BrandPreview = {

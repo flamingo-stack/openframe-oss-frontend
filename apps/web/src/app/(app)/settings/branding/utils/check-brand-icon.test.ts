@@ -52,6 +52,14 @@ describe('checkBrandIcon refuses what the API or Fae would not take', () => {
     expect(await broken).toEqual({ ok: false, reason: 'This file could not be read as a PNG image' });
   });
 
+  it('a file that is gone by the time it is read', async () => {
+    const gone = pngFile(1024);
+    gone.slice = () => {
+      throw new DOMException('The file could not be found', 'NotFoundError');
+    };
+    expect(await reasonOf('appIcon', gone)).toBe('This file could not be read as a PNG image');
+  });
+
   it('a menu bar icon with no transparent pixel; the other two icons may be opaque', async () => {
     const opaque = picture(SIZE, () => TEAL);
     expect(await reasonOf('menuBarIconMacos', pngFile(64), opaque)).toContain('no transparent background');

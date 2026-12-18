@@ -2,16 +2,17 @@
 'use no memo';
 
 import { Input } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useEffect, useRef } from 'react';
 import { Controller } from 'react-hook-form';
 import type { ClientView } from '../../ai-settings/types/ai-settings';
 import type { BrandingDraft } from '../hooks/use-branding-draft';
 import { BRANDING_FORM_ID, PRODUCT_NAME_MAX } from '../types/branding-form';
 import { BrandColorField } from './brand-color-field';
 import { BrandIconField } from './brand-icon-field';
-import { BrandingNotice } from './branding-overview';
+import { BrandingNotice } from './branding-notice';
 import { FieldNotes } from './field-notes';
 import { BrandingPreviews } from './previews/branding-previews';
-import { MenuBarSamples } from './previews/menu-bar-shape';
+import { MenuBarSamples } from './previews/menu-bar-samples';
 
 const PRODUCT_NAME_NOTES_ID = 'branding-product-name-notes';
 
@@ -24,12 +25,25 @@ export function BrandingEditor({ draft, view }: BrandingEditorProps) {
   const { form, icons } = draft;
   const iconProps = { onPick: icons.pick, onClear: icons.clear };
   const menuBar = icons.fields.menuBarIconMacos;
+
+  // `inert` drops the focus. Enter in a field saves with the focus in the form, and a save that fails gives it back.
+  const submittedFrom = useRef<Element | null>(null);
+  useEffect(() => {
+    if (draft.isSaving) return;
+    if (submittedFrom.current instanceof HTMLElement) submittedFrom.current.focus();
+    submittedFrom.current = null;
+  }, [draft.isSaving]);
+
   return (
     <form
       id={BRANDING_FORM_ID}
-      onSubmit={draft.submit}
+      onSubmit={event => {
+        submittedFrom.current = document.activeElement;
+        return draft.submit(event);
+      }}
       // What is being sent must not change under the save.
       inert={draft.isSaving}
+      aria-busy={draft.isSaving}
       className="flex flex-col gap-[var(--spacing-system-l)]"
     >
       <BrandingNotice

@@ -26,7 +26,8 @@ export async function checkBrandIcon(
 ): Promise<BrandIconCheck> {
   const refuse = (reason: string): BrandIconCheck => ({ ok: false, reason });
 
-  const header = new Uint8Array(await file.slice(0, PNG_HEADER_BYTES).arrayBuffer());
+  const header = await readHeader(file);
+  if (!header) return refuse(UNREADABLE);
   if (!PNG_SIGNATURE.every((byte, i) => header[i] === byte)) {
     return refuse('Use a PNG image. JPEG and other formats have no transparency.');
   }
@@ -64,6 +65,15 @@ export async function checkBrandIcon(
     warnings.push('Details drawn in another color will disappear: macOS fills the whole shape with one color.');
   }
   return { ok: true, warnings };
+}
+
+/** `null` when the file cannot be read: moved or deleted after it was picked, or a cloud file that is not downloaded. */
+async function readHeader(file: File): Promise<Uint8Array<ArrayBuffer> | null> {
+  try {
+    return new Uint8Array(await file.slice(0, PNG_HEADER_BYTES).arrayBuffer());
+  } catch {
+    return null;
+  }
 }
 
 async function decodePixels(file: File): Promise<IconPixels> {

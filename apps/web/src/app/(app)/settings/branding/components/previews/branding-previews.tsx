@@ -11,7 +11,8 @@ import { PreviewModal } from '../../../components/previews/preview-modal';
 import { PreviewThumbnail } from '../../../components/previews/preview-thumbnail';
 import { type BrandPreview, FAE_ASSISTANT_NAME } from '../../types/branding';
 import { MacosPreview } from './macos-preview';
-import { WindowsNotificationPreview, WindowsPreview } from './windows-preview';
+import { WindowsNotificationPreview } from './windows-notification-preview';
+import { WindowsPreview } from './windows-preview';
 
 type BrandPane = 'windows' | 'macos' | 'notification' | 'fae';
 
