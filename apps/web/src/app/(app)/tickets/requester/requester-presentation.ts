@@ -1,0 +1,137 @@
+import type { InfoSectionRow } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { phoneTypeLabel } from '@/app/(app)/users/utils/profile-presentation';
+import { EMPTY_VALUE } from '@/lib/empty-value';
+import { routes } from '@/lib/routes';
+import { formatTicketRef } from '../utils/ticket-ref';
+import type {
+  RequesterOpenTicket,
+  RequesterSource,
+  RequesterUserError,
+  TicketRequester,
+  TicketRequesterPerson,
+} from './ticket-requester-query';
+
+/** What a ticket with no requester reads (F127): the device and the customer stay in Ticket Details, as today. */
+export const REQUESTER_UNKNOWN = 'Requester unknown';
+
+const HOW_WE_KNOW: Record<RequesterSource, string> = {
+  TECHNICIAN_PICK: 'Picked by a technician',
+  EMAIL_SENDER: 'Matched from the email sender',
+};
+
+/** "How we know" (F78): picked by a technician, or matched from the email sender. Null when the ticket has none. */
+export function howWeKnowLabel(source: RequesterSource | null | undefined): string | null {
+  return source ? (HOW_WE_KNOW[source] ?? null) : null;
+}
+
+/** The requester's name; a removed contact keeps the name stored on the ticket (A20). */
+export function requesterName(person: Pick<TicketRequesterPerson, 'displayName'> | null | undefined): string {
+  return person?.displayName?.trim() || REQUESTER_UNKNOWN;
+}
+
+/**
+ * A removed contact (A20): the profile is gone, the ticket keeps the last name and the first phone. It has no user page
+ * to open.
+ */
+export function isRemovedContact(person: Pick<TicketRequesterPerson, 'profileId'> | null | undefined): boolean {
+  return !!person && !person.profileId;
+}
+
+/**
+ * The Requester section's rows (prototype tab 8): name, title, email, each phone by its type, how we know, and the
+ * person's other open tickets. Last sign-in waits for Phase 2 (the spec keeps it empty until then), so it has no row.
+ */
+export function requesterRows(
+  requester: TicketRequester,
+  alsoOpen: { tickets: RequesterOpenTicket[]; more: number } | null,
+): InfoSectionRow[] {
+  const person = requester.requesterPerson;
+  if (!person) return [{ id: 'requester-name', label: 'Name', value: { text: REQUESTER_UNKNOWN } }];
+  const removed = isRemovedContact(person);
+  const name = requesterName(person);
+  const rows: InfoSectionRow[] = [
+    {
+      id: 'requester-name',
+      label: 'Name',
+      value: {
+        text: name,
+        imageFallback: name,
+        href: person.profileId ? routes.users.details(person.profileId) : undefined,
+      },
+    },
+  ];
+  if (!removed) {
+    rows.push({ id: 'requester-title', label: 'Title', value: { text: person.jobTitle?.trim() || EMPTY_VALUE } });
+    rows.push({
+      id: 'requester-email',
+      label: 'Email',
+      value: person.email ? { text: person.email, href: `mailto:${person.email}` } : { text: EMPTY_VALUE },
+    });
+  }
+  person.phones.forEach((phone, index) => {
+    rows.push({
+      id: `requester-phone-${index}`,
+      label: phone.type ? phoneTypeLabel(phone.type) : 'Phone',
+      value: { text: phone.number, href: `tel:${phone.number.replace(/[^\d+]/g, '')}` },
+    });
+  });
+  const source = howWeKnowLabel(requester.requesterSource);
+  if (source) rows.push({ id: 'requester-source', label: 'How we know', value: { text: source } });
+  if (removed) rows.push({ id: 'requester-removed', label: 'Profile', value: { text: 'Contact removed' } });
+  if (alsoOpen && alsoOpen.tickets.length > 0) {
+    alsoOpen.tickets.forEach((ticket, index) => {
+      rows.push({
+        id: `requester-also-open-${ticket.ticketId}`,
+        label: index === 0 ? 'Also open' : '',
+        value: { text: alsoOpenLabel(ticket), href: routes.tickets.dialog(ticket.ticketId) },
+      });
+    });
+    if (alsoOpen.more > 0 && person.profileId) {
+      rows.push({
+        id: 'requester-also-open-more',
+        label: '',
+        value: { text: `${alsoOpen.more} more`, href: routes.users.details(person.profileId, { tab: 'tickets' }) },
+      });
+    }
+  }
+  return rows;
+}
+
+/** The ticket as every label names it (`1042: New starter needs a laptop`). */
+function alsoOpenLabel(ticket: RequesterOpenTicket): string {
+  return formatTicketRef(ticket, ticket.ticketId);
+}
+
+/**
+ * The person's other open tickets, this one left out: at most `limit`, and how many more there are. `filteredCount`
+ * counts this ticket too when it is open.
+ */
+export function otherOpenTickets(
+  tickets: RequesterOpenTicket[],
+  filteredCount: number,
+  currentTicketId: string,
+  limit: number,
+): { tickets: RequesterOpenTicket[]; more: number } {
+  const others = tickets.filter(ticket => ticket.ticketId !== currentTicketId);
+  const total = filteredCount - (others.length < tickets.length ? 1 : 0);
+  const shown = others.slice(0, limit);
+  return { tickets: shown, more: Math.max(0, total - shown.length) };
+}
+
+const REFUSALS: Record<string, string> = {
+  TICKET_REQUESTER_FORBIDDEN: 'Only a technician can set the requester.',
+  TICKET_REQUESTER_DISABLED: 'Requesters are not turned on for this workspace yet.',
+  TICKET_REQUESTER_NOT_FOUND: 'This person is no longer in the Users list. Pick someone else.',
+  TICKET_REQUESTER_NOT_ELIGIBLE: 'This person cannot be a requester: they are deprovisioned or marked Not a person.',
+  TICKET_REQUESTER_OTHER_CUSTOMER: "This person is not at the ticket's customer. Pick a person at this customer.",
+};
+
+/** Is this refusal about the requester (A8)? Then the form says it at the Requester field. */
+export function isRequesterRefusal(error: Pick<RequesterUserError, 'code'> | null | undefined): boolean {
+  return !!error?.code && error.code in REFUSALS;
+}
+
+/** What a requester refusal says (A8); any other refusal says the server's message. */
+export function requesterRefusalMessage(error: RequesterUserError): string {
+  return (error.code && REFUSALS[error.code]) || error.message;
+}

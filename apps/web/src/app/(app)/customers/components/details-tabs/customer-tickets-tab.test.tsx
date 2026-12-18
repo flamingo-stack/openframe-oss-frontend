@@ -26,6 +26,13 @@ vi.mock('@/app/hooks/use-sticky-toolbar', () => ({
 // Something under the shared ticket columns reaches a Relay-tagged query; the tag needs the Babel transform vitest
 // does not run, and nothing here executes it.
 vi.mock('react-relay', () => ({ graphql: () => ({}), fetchQuery: vi.fn(), commitMutation: vi.fn() }));
+// The rows' requesters (client identity) are their own read; its gate is off here, so the tab is as it was.
+vi.mock('@/app/(app)/cloud-tenant-management/components/shared/use-tenant-management-gate', () => ({
+  useClientIdentityGate: () => 'off',
+}));
+vi.mock('../../../tickets/requester/use-ticket-requester', () => ({
+  useTicketRowRequesters: () => ({ requesters: new Map(), isLoading: false }),
+}));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   usePathname: () => '/customers/details',
@@ -172,6 +179,15 @@ describe('CustomerTicketsTab with ticket types off', () => {
     expect(container.textContent).not.toContain('TYPE');
     expect(typeFunnel()).toBeNull();
     expect(container.textContent).toContain('No tickets found for this customer.');
+  });
+
+  it('says a search that matched nothing found nothing, not that the customer has no tickets', () => {
+    hooks.useTicketsQuery.mockReturnValue(answered([]));
+    openAt('&ticketsSearch=printer');
+    render();
+
+    expect(container.textContent).toContain('No tickets found. Try adjusting your search or filters.');
+    expect(container.textContent).not.toContain('No tickets found for this customer.');
   });
 });
 

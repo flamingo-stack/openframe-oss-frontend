@@ -31,6 +31,11 @@ export interface FetchTicketsParams {
   organizationIds?: string[];
   /** Machine ids (`Ticket.deviceId`), not Relay global ids — openframe-oss-lib#2550. */
   deviceIds?: string[];
+  /**
+   * Raw profile ids (`TicketFilterInput.requesterIds`, at most 50): the person's tickets. Only where the client identity
+   * gate is on: the backend refuses the key elsewhere.
+   */
+  requesterIds?: string[];
   assigneeIds?: string[];
   tagIds?: string[];
   // Sent as `TicketFilterInput.hasUnreadNotifications: true`; the backend

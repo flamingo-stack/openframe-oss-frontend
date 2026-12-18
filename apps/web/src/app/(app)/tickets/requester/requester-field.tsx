@@ -1,0 +1,95 @@
+'use client';
+'use no memo';
+
+import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useState } from 'react';
+import { Controller, type UseFormReturn } from 'react-hook-form';
+import type { TicketPrefill } from '@/lib/routes';
+import { useClientIdentityGate } from '../../cloud-tenant-management/components/shared/use-tenant-management-gate';
+import type { CreateTicketFormData } from '../types/create-ticket.types';
+import {
+  customerOfPickedPerson,
+  type PersonOption,
+  requesterAfterCustomerChange,
+  requesterOfPrefill,
+} from './requester-form';
+import { RequesterPicker } from './requester-picker';
+
+type TicketForm = UseFormReturn<CreateTicketFormData>;
+
+/** The person picked on New ticket, with the label they were picked by (17tkuw6e7w3). */
+export interface RequesterPick {
+  picked: PersonOption | null;
+  pick: (person: PersonOption | null) => void;
+  /** The customer changed: the requester stays only while they are at the new customer (A8). */
+  afterCustomerChange: (organizationId: string | null) => void;
+}
+
+/** The requester the form holds, seeded by a prefill (New Ticket for this person). */
+export function useRequesterPick(form: TicketForm, prefill: TicketPrefill | undefined): RequesterPick {
+  const [picked, setPicked] = useState<PersonOption | null>(() => requesterOfPrefill(prefill));
+  const pick = (person: PersonOption | null) => {
+    setPicked(person);
+    form.setValue('requesterId', person?.value ?? null);
+    form.clearErrors('requesterId');
+  };
+  return {
+    picked,
+    pick,
+    afterCustomerChange: organizationId => {
+      const kept = requesterAfterCustomerChange(picked, organizationId);
+      if (kept !== picked) pick(kept);
+    },
+  };
+}
+
+interface RequesterFieldProps {
+  form: TicketForm;
+  organizationId: string | null;
+  requester: RequesterPick;
+  /** A ticket with no customer yet takes the picked person's, when they are at exactly one: the form shows it. */
+  onCustomerPicked: (customer: { organizationId: string; name: string }) => void;
+}
+
+/**
+ * New ticket's Requester (17tkuw6e7w3, prototype tab 9): anyone in the Users list of the ticket's customer. Drawn while
+ * the client identity gate is on, in its loading form (reading nothing) while the gate is unanswered, not at all once it
+ * answered off; editing changes the requester on the ticket page instead.
+ */
+export function RequesterField({ form, organizationId, requester, onCustomerPicked }: RequesterFieldProps) {
+  const gate = useClientIdentityGate();
+  if (gate === 'off') return null;
+  return (
+    <LoadingWhen
+      loading={gate === 'loading'}
+      label="Loading the requester"
+      className="grid grid-cols-1 gap-[var(--spacing-system-lf)] content-lg:grid-cols-2"
+    >
+      <Controller
+        name="requesterId"
+        control={form.control}
+        render={({ fieldState }) => (
+          <div className="flex flex-col gap-[var(--spacing-system-xsf)]">
+            <RequesterPicker
+              organizationId={organizationId}
+              value={requester.picked}
+              onChange={person => {
+                requester.pick(person);
+                const customer = customerOfPickedPerson(person, organizationId);
+                if (!customer) return;
+                form.setValue('organizationId', customer.organizationId);
+                form.setValue('deviceId', null);
+                onCustomerPicked(customer);
+              }}
+              error={fieldState.error?.message}
+            />
+            {/* The picker draws its error in the hint's place: both at once overlap (seen live, 18 Dec). */}
+            {!fieldState.error && (
+              <p className="text-ods-text-secondary text-h6">Anyone in the Users list of the ticket&apos;s customer.</p>
+            )}
+          </div>
+        )}
+      />
+    </LoadingWhen>
+  );
+}
