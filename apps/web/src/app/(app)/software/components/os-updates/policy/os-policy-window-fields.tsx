@@ -40,7 +40,9 @@ export function OsPolicyWindowFields({ control, disabled }: OsPolicyWindowFields
       {windowEnabled && (
         <>
           <OsPolicyDaysField control={control} disabled={disabled} />
-          <div className="grid grid-cols-1 gap-[var(--spacing-system-m)] content-md:grid-cols-2">
+          {/* The design system draws a select's error under the field, over what follows: the extra 8px keeps
+              "must end at another hour" clear of Days after release (20px at least, with the section's gap). */}
+          <div className="mb-[var(--spacing-system-xsf)] grid grid-cols-1 gap-[var(--spacing-system-m)] content-md:grid-cols-2">
             <OsPolicySelect
               control={control}
               name="fromTime"
