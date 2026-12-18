@@ -44,6 +44,10 @@ vi.mock('@/app/(app)/tickets/components/table-assignee-cell', () => ({
     <span data-unassigned={interactive ? 'pick' : 'label'}>Unassigned</span>
   ),
 }));
+// The rows' requesters are a read of their own (17tkuw6e7w3); these tables are drawn with the gate off.
+vi.mock('@/app/(app)/tickets/requester/use-ticket-requester', () => ({
+  useTicketRowRequesters: () => ({ requesters: new Map(), isLoading: false }),
+}));
 vi.mock('@/app/hooks/use-user-status-map', () => ({ useUserStatusMap: () => ({ isUserDeleted: () => false }) }));
 // Something under the shared columns reaches a Relay-tagged query; the tag needs the Babel transform vitest does not
 // run, and nothing here executes it.

@@ -58,6 +58,14 @@ vi.mock('./table-assignee-cell', () => ({
     <span data-unassigned={interactive ? 'pick' : 'label'}>Unassigned</span>
   ),
 }));
+// The rows' requesters (client identity) are their own read; the gate is off here, so nothing is asked for and the
+// tables are as they were (while the gate loads, the Requester column draws its loading form).
+vi.mock('@/app/(app)/cloud-tenant-management/components/shared/use-tenant-management-gate', () => ({
+  useClientIdentityGate: () => 'off',
+}));
+vi.mock('../requester/use-ticket-requester', () => ({
+  useTicketRowRequesters: () => ({ requesters: new Map(), isLoading: false }),
+}));
 vi.mock('@/app/hooks/use-user-status-map', () => ({
   useUserStatusMap: () => ({ isUserDeleted: (id?: string | null) => id === 'user-gone' }),
 }));

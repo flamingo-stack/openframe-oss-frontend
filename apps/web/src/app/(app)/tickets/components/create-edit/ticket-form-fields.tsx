@@ -28,6 +28,7 @@ import {
   useDeviceOptions,
   useOrganizationOptions,
 } from '../../hooks/use-ticket-options';
+import { RequesterField, useRequesterPick } from '../../requester/requester-field';
 import { useTicketStatusesQuery } from '../../statuses/hooks/use-ticket-statuses-query';
 import type { CreateTicketFormData } from '../../types/create-ticket.types';
 import type { Ticket } from '../../types/ticket.types';
@@ -79,6 +80,7 @@ export function TicketFormFields({
   prefill,
 }: TicketFormFieldsProps) {
   const { control, setValue } = form;
+  const requester = useRequesterPick(form, prefill);
 
   const [orgSearch, setOrgSearch] = useState('');
   const [deviceSearch, setDeviceSearch] = useState('');
@@ -255,6 +257,7 @@ export function TicketFormFields({
                   setValue('deviceId', null);
                   setPickedDevice(null);
                   setDeviceSearch('');
+                  requester.afterCustomerChange(val);
                 }}
                 onInputChange={setOrgSearch}
                 placeholder="Select Customer"
@@ -353,6 +356,18 @@ export function TicketFormFields({
           }}
         />
       </div>
+
+      {!isEditMode && (
+        <RequesterField
+          form={form}
+          organizationId={selectedOrgId ?? null}
+          requester={requester}
+          onCustomerPicked={customer => {
+            setPickedOrg({ value: customer.organizationId, label: customer.name });
+            setPickedDevice(null);
+          }}
+        />
+      )}
 
       {/* Tags */}
       <Controller
