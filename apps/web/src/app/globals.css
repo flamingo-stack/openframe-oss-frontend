@@ -346,7 +346,8 @@ html[data-shell='mobile'] .fixed.bottom-0.left-0.right-0.z-50 {
    pass, when its store holds the restore. A closed chat column wins: the composer is under the page then, with them.
    Two columns only, as the centre's restore. */
 @media (min-width: 912px) {
-  html[data-mingo-chat-restoring]:not([data-manhattan-chat-closed]) [data-testid="chat-composer-quick-actions"] {
+  html[data-mingo-chat-restoring]:not([data-manhattan-chat-closed]) [data-mingo-dock-quick-actions],
+  html[data-mingo-chat-restoring]:not([data-manhattan-chat-closed]) [data-testid='chat-composer-quick-actions'] {
     display: none;
   }
 }

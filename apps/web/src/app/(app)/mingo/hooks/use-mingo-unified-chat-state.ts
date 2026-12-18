@@ -287,12 +287,16 @@ export interface MingoUnifiedChat {
 
 /**
  * What the send says about the playbook it starts, in the server's shape. A form's answers always go: only a server that
- * takes them asks with a form, and without them it asks the same again. The rest waits for `mingo-playbooks`.
+ * takes them asks with a form, and without them it asks the same again. A chip's answers come from the hub, not from a
+ * form (`start: 'chip'`), so an older server never asked for them; they, and the rest, wait for `mingo-playbooks`.
+ * A form's `start` is the one its server part names, and the server is never told a chip started a run (the request
+ * carries no `start`), so a form it asks never says `chip`.
  */
 export function playbookInputOf(playbook: PlaybookRequest | undefined): SendMessageContext['playbook'] {
   if (!playbook) return undefined;
   const inputs = Object.entries(playbook.inputs ?? {}).map(([name, value]) => ({ name, value }));
-  if (inputs.length === 0 && !featureFlags.mingoPlaybooks.enabled()) return undefined;
+  const answersAForm = inputs.length > 0 && playbook.start !== 'chip';
+  if (!answersAForm && !featureFlags.mingoPlaybooks.enabled()) return undefined;
   return { ref: playbook.ref, ...(inputs.length > 0 ? { inputs } : {}) };
 }
 

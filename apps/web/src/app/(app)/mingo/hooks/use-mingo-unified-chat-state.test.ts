@@ -202,4 +202,15 @@ describe('playbookInputOf', () => {
     useFeatureFlagsStore.setState({ flags: { 'mingo-playbooks': true }, isLoaded: true });
     expect(playbookInputOf({ ref })).toEqual({ ref });
   });
+
+  it("keeps a chip's answers back while the flag is off", () => {
+    const chip = { ref, start: 'chip' as const, inputs: { device: '[PC](record://device/machine-1)' } };
+    useFeatureFlagsStore.setState({ flags: { 'mingo-playbooks': false }, isLoaded: true });
+    expect(playbookInputOf(chip)).toBeUndefined();
+    useFeatureFlagsStore.setState({ flags: { 'mingo-playbooks': true }, isLoaded: true });
+    expect(playbookInputOf(chip)).toEqual({
+      ref,
+      inputs: [{ name: 'device', value: '[PC](record://device/machine-1)' }],
+    });
+  });
 });

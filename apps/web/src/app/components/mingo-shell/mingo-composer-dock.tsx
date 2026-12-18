@@ -176,12 +176,14 @@ function DockComposerLoading({ route, quickActions = false }: { route: ComposerR
       {/* The home's quick actions in their loading form (the scope), so the dock is its
           loaded height from the first frame and the greeting centred above it stays put. */}
       {quickActions && (
-        <MingoQuickActionWall
-          quickActions={[]}
-          loading
-          accent={OPENFRAME_QUICK_ACTION_ACCENT}
+        // `data-mingo-dock-quick-actions`: the server's markup draws this row, and the reload seed's stylesheet hides it
+        // while a chat comes back beside the page (`globals.css`, CU-17tkuw6dfxm).
+        <div
+          data-mingo-dock-quick-actions=""
           className={cn('mb-[var(--spacing-system-xs)]', LOADING_ROW_INSET_CLASS[inset])}
-        />
+        >
+          <MingoQuickActionWall quickActions={[]} loading accent={OPENFRAME_QUICK_ACTION_ACCENT} />
+        </div>
       )}
       <ChatComposer
         lock={{ placeholder: view.placeholder }}
