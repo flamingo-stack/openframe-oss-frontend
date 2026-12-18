@@ -7,7 +7,7 @@ import { SquareAvatar } from '@flamingo-stack/openframe-frontend-core/components
  * field the list hands its rows to sees a new `iconOf` on every render.
  */
 export function itemAvatars(variant: 'round' | 'square', pictures: ReadonlyMap<string, string | undefined>) {
-  return ({ id, label }: ChatContextItem) => (
-    <SquareAvatar src={pictures.get(id)} alt={label} fallback={label} size="sm" variant={variant} />
-  );
+  return function itemAvatar({ id, label }: ChatContextItem) {
+    return <SquareAvatar src={pictures.get(id)} alt={label} fallback={label} size="sm" variant={variant} />;
+  };
 }
