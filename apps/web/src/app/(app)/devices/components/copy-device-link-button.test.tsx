@@ -9,7 +9,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ShellKind } from '@/lib/platform';
 
-const env = vi.hoisted(() => ({ shell: 'desktop' as ShellKind, tenantHost: '' }));
+const env = vi.hoisted(() => ({ shell: 'desktop' as ShellKind, tenantHost: '', copied: false }));
 const toast = vi.hoisted(() => vi.fn());
 
 vi.mock('@/lib/platform', () => ({
@@ -20,7 +20,14 @@ vi.mock('@/lib/platform', () => ({
 vi.mock('@/lib/runtime-config', () => ({ runtimeEnv: { tenantHostUrl: () => env.tenantHost } }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async () => {
   const { fakeCopyToClipboard } = await import('@/lib/__tests__/fake-copy-to-clipboard');
-  return { useToast: () => ({ toast }), useCopyToClipboard: fakeCopyToClipboard(toast) };
+  const useFakeCopy = fakeCopyToClipboard(toast);
+  return {
+    useToast: () => ({ toast }),
+    useCopyToClipboard: (options: Parameters<typeof useFakeCopy>[0]) => ({
+      ...useFakeCopy(options),
+      copied: env.copied,
+    }),
+  };
 });
 
 import { CopyDeviceLinkButton } from './copy-device-link-button';
@@ -32,6 +39,7 @@ const writeText = vi.fn(async (_text: string) => {});
 beforeEach(() => {
   env.shell = 'desktop';
   env.tenantHost = 'https://acme.openframe.ai';
+  env.copied = false;
   toast.mockClear();
   writeText.mockReset().mockResolvedValue(undefined);
   Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
@@ -80,6 +88,16 @@ describe('Copy device link (CU-17tkuw6g9pj)', () => {
     expect(container.innerHTML).toBe('');
     render();
     expect(container.innerHTML).toBe('');
+  });
+
+  it('turns the link icon into the check once the link is copied', () => {
+    render();
+    const link = button()?.innerHTML;
+    expect(container.querySelector('.text-ods-accent')).toBeNull();
+    env.copied = true;
+    render();
+    expect(container.querySelector('.text-ods-accent')).not.toBeNull();
+    expect(button()?.innerHTML).not.toBe(link);
   });
 
   it('holds its place without a button while the device is read', () => {

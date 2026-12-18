@@ -17,7 +17,7 @@ export function CopyDeviceLinkButton({ deviceId }: { deviceId: string }) {
   const { copyLink, copied } = useCopyAppLink({ successDescription: 'Device link copied to clipboard' });
 
   if (!desktopShell) return null;
-  if (loading) return <MediaSkeleton.Icon size="sm" className="shrink-0" />;
+  if (loading) return <MediaSkeleton.Icon size="md" className="shrink-0" />;
   return (
     <button
       type="button"
