@@ -3,7 +3,8 @@ import type {
   osPolicyStoredFields_policy$data,
   osPolicyStoredFields_policy$key,
 } from '@/__generated__/osPolicyStoredFields_policy.graphql';
-import { DayOfWeek, OsProductType, OsUpdateIncidentSeverity } from '@/generated/schema-enums';
+import { DayOfWeek, OsProductType } from '@/generated/schema-enums';
+import { incidentSettingsInput, readIncidentSettings } from '../shared/incident-settings';
 import {
   NEW_POLICY_VALUES,
   NO_PRODUCT_TYPE,
@@ -30,9 +31,7 @@ const osPolicyStoredFieldsFragment = graphql`
     }
     daysAfterRelease
     incidentSettings {
-      createIncident
-      severity
-      createTicket
+      ...incidentSettings_settings
     }
     machineIds
     organizationIds
@@ -51,14 +50,13 @@ function optionOr<T extends { value: string }>(options: readonly T[], value: str
 }
 
 const knownDays = (days: readonly string[]) => Object.values(DayOfWeek).filter(day => days.includes(day));
-const knownSeverity = (value: string | null | undefined) =>
-  Object.values(OsUpdateIncidentSeverity).find(severity => severity === value) ?? null;
 const knownProductType = (value: string | null | undefined) =>
   Object.values(OsProductType).find(type => type === value) ?? null;
 
 /** The form's values for a stored policy; a value the form has no option for falls back to the default option. */
 export function toFormValues(policy: StoredOsPolicy): OsPolicyFormValues {
   const window = policy.installWindow;
+  const incident = readIncidentSettings(policy.incidentSettings);
   return {
     name: policy.name,
     enabled: policy.enabled,
@@ -76,9 +74,11 @@ export function toFormValues(policy: StoredOsPolicy): OsPolicyFormValues {
     fromTime: window?.fromTime ?? NEW_POLICY_VALUES.fromTime,
     toTime: window?.toTime ?? NEW_POLICY_VALUES.toTime,
     daysAfterRelease: policy.daysAfterRelease,
-    createIncident: policy.incidentSettings.createIncident,
-    severity: knownSeverity(policy.incidentSettings.severity) ?? NEW_POLICY_VALUES.severity,
-    createTicket: policy.incidentSettings.createTicket,
+    createIncident: incident.createIncident,
+    severity: incident.severity ?? NEW_POLICY_VALUES.severity,
+    createTicket: incident.createTicket,
+    ticketStatusId: incident.ticketStatusId,
+    ticketAssigneeId: incident.ticketAssigneeId,
     organizationIds: [...policy.organizationIds],
     osProductType: knownProductType(policy.osProductType) ?? NO_PRODUCT_TYPE,
   };
@@ -89,7 +89,6 @@ export function toFormValues(policy: StoredOsPolicy): OsPolicyFormValues {
  * `toPolicyInput(toFormValues(...))` it keeps a value the form has no option for (a deadline set through the API).
  */
 export function storedPolicyInput(policy: StoredOsPolicy, machineIds: readonly string[]) {
-  const settings = policy.incidentSettings;
   const window = policy.installWindow;
   return {
     name: policy.name,
@@ -100,11 +99,7 @@ export function storedPolicyInput(policy: StoredOsPolicy, machineIds: readonly s
       ? { daysOfWeek: knownDays(window.daysOfWeek), fromTime: window.fromTime, toTime: window.toTime }
       : null,
     daysAfterRelease: policy.daysAfterRelease,
-    incidentSettings: {
-      createIncident: settings.createIncident,
-      severity: settings.createIncident ? knownSeverity(settings.severity) : null,
-      createTicket: settings.createIncident && settings.createTicket,
-    },
+    incidentSettings: incidentSettingsInput(readIncidentSettings(policy.incidentSettings)),
     machineIds: [...machineIds],
     organizationIds: policy.organizationIds.length > 0 ? [...policy.organizationIds] : null,
     osProductType: knownProductType(policy.osProductType),
