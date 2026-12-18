@@ -150,7 +150,7 @@ function DiskEncryptionContent({
     >
       <DetailPanel>
         <DetailRow columns={2}>
-          <InfoCell value="Built in" label="Added" />
+          <InfoCell value={DISK_ENCRYPTION_COPY.added} label="Added" />
           <InfoCell value={DISK_ENCRYPTION_COPY.whatItDoes} label="What it does" />
         </DetailRow>
         <DetailRow columns={2}>

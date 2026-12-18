@@ -1,23 +1,17 @@
 import { DeviceLockState, DeviceWipeState, MdmDeviceAction, MdmStatus } from '@/generated/schema-enums';
 import type { Instant } from '@/lib/graphql-scalars';
-import type { MdmNotice } from './mdm-presentation';
+import type { MdmMenuItem, MdmNotice } from './mdm-presentation';
 
 // Copy from Figma section 6158:250906 (frames 252979, 251110, 253064, 251194, 256750, 256978). A lock that failed has
 // no frame: its banner follows Wipe failed.
-
-/** The technician who sent the lock or wipe (`requestedByUser`); null once that user is gone. */
-export interface MdmBannerTechnician {
-  readonly firstName: string | null;
-  readonly lastName: string | null;
-  readonly email: string;
-}
 
 interface SentCommand {
   readonly state: string;
   readonly requestedAt: Instant;
   readonly failedAt: Instant | null;
   readonly error: string | null;
-  readonly requestedBy: MdmBannerTechnician | null;
+  /** The technician who sent it, by name (`requestedByUser`); null once that user is gone. */
+  readonly requestedBy: string | null;
 }
 
 /** What `DeviceMdm` gives the MDM tab's banner. */
@@ -31,8 +25,7 @@ export interface MdmBannerSource {
 }
 
 /** What a banner's button opens: the device menu's How to Unlock, Lock or Wipe dialog, or Delete Device. */
-export type MdmBannerAction =
-  typeof MdmDeviceAction.UNLOCK | typeof MdmDeviceAction.LOCK | typeof MdmDeviceAction.WIPE | 'DELETE';
+export type MdmBannerAction = MdmMenuItem['action'] | 'DELETE';
 
 export interface MdmTabBanner {
   readonly variant: 'warning' | 'error' | 'neutral';
@@ -49,20 +42,14 @@ export interface MdmBannerContext {
   readonly formatTime: (at: Instant) => string;
 }
 
-function technicianName({ firstName, lastName, email }: MdmBannerTechnician): string {
-  return [firstName, lastName].filter(Boolean).join(' ') || email;
-}
-
 /** "Locked · 11/27/26 9:40 AM by Kai Novak"; the time or the name left out when the backend has none. */
 function bannerTitle(
   label: string,
   at: Instant | null,
-  by: MdmBannerTechnician | null,
+  by: string | null,
   formatTime: MdmBannerContext['formatTime'],
 ): string {
-  return [[label, at && formatTime(at)].filter(Boolean).join(' · '), by && `by ${technicianName(by)}`]
-    .filter(Boolean)
-    .join(' ');
+  return [[label, at && formatTime(at)].filter(Boolean).join(' · '), by && `by ${by}`].filter(Boolean).join(' ');
 }
 
 /** The PC's own reason after the sentence the design has for none; it comes as free text, so it is closed here. */

@@ -3,7 +3,7 @@ import type { Instant } from '@/lib/graphql-scalars';
 import { enrollmentFailedNotice, type MdmBannerSource, mdmTabBanner } from './mdm-tab-banner';
 
 const at = (value: string) => value as Instant;
-const kai = { firstName: 'Kai', lastName: 'Novak', email: 'kai@example.com' };
+const kai = 'Kai Novak';
 
 const lock = (overrides: Partial<NonNullable<MdmBannerSource['lock']>> = {}): MdmBannerSource['lock'] => ({
   state: 'LOCK_PENDING',
@@ -120,20 +120,11 @@ describe('mdmTabBanner', () => {
     ).toBe("NW-LT-011 wasn't locked. TPM not ready!");
   });
 
-  it('leaves out a time or a technician the backend does not have, and names one by email without a name', () => {
+  it('leaves out a time or a technician the backend does not have', () => {
     expect(
       mdmTabBanner(source({ status: 'LOCKED', lock: lock({ state: 'LOCKED', requestedBy: null }) }), context)?.title,
     ).toBe('Locked');
     expect(mdmTabBanner(source({ status: 'WIPED', wipe: null }), context)?.title).toBe('Wiped');
-    expect(
-      mdmTabBanner(
-        source({
-          status: 'LOCK_PENDING',
-          lock: lock({ requestedBy: { firstName: null, lastName: null, email: 'ops@x.io' } }),
-        }),
-        context,
-      )?.title,
-    ).toBe('Lock sent · <requested> by ops@x.io');
   });
 
   it('offers a button only where the backend says the action can run', () => {

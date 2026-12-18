@@ -22,7 +22,7 @@ import { type ProfileIncident, useProfileIncidents } from './use-profile-inciden
 
 /**
  * Where a row leads: its profile's page, or for the built-in Disk encryption profile (the one row with no id) the Disk
- * encryption page, which lives under Windows MDM's own flag.
+ * encryption page, which also needs Windows MDM's own flag (the MDM tab already needs `windows-mdm-profiles`).
  */
 function rowHref(row: ProfileResultRow, diskEncryptionPage: boolean): string | null {
   if (row.profileId) return routes.monitoring.profile(row.profileId);

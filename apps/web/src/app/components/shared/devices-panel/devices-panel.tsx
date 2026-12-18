@@ -199,7 +199,7 @@ export interface DevicesPanelProps {
 }
 
 function DevicesPanelContent(body: DevicesPanelBodyProps) {
-  const { panel: props, directory, urlParams, pager, query } = body;
+  const { panel: props, directory, urlParams, pager, query, viewMode } = body;
   const directoryColumns = directory.columns;
 
   // Every value the list holds with nothing picked stays on offer, at zero where the picks leave it out.
@@ -211,7 +211,6 @@ function DevicesPanelContent(body: DevicesPanelBodyProps) {
     urlParams.params.agentVersion,
     offersAgentVersion(props),
   );
-  const viewMode = devicesViewMode(urlParams.params.viewMode, useContentMdUp());
   // The lock and wipe marks and the row menus' MDM group: the table's, where its row menus have commands to send (not
   // the Trash). Its auto-refresh reads them again with the page.
   const { page: list, sources: mdmSources } = useRowMdm(

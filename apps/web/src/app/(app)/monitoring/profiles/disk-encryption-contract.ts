@@ -7,6 +7,7 @@ import type { ProfileListItem } from './profile-row';
 export const DISK_ENCRYPTION_NAME = 'Disk encryption';
 
 export const DISK_ENCRYPTION_COPY = {
+  added: 'Built in',
   whatItDoes: 'Turns BitLocker on for C: and stores the recovery key here.',
   // The incident is saas-tenant's built-in check `security-win-disk-not-encrypted`: its title and severity.
   whenADeviceFails: "Incident · High · Drive C: isn't encrypted",

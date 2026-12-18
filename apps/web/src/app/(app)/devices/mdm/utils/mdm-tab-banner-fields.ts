@@ -1,6 +1,7 @@
 import { graphql, readInlineData } from 'react-relay';
 import type { mdmTabBannerFields_machine$key } from '@/__generated__/mdmTabBannerFields_machine.graphql';
-import type { MdmBannerSource, MdmBannerTechnician } from './mdm-tab-banner';
+import { toUserSummary } from '@/graphql/users/user-summary-fields';
+import type { MdmBannerSource } from './mdm-tab-banner';
 
 /**
  * What the MDM tab's banner reads. Its query spreads it, and so do the Lock and Wipe answers: a lock or wipe sent
@@ -23,9 +24,7 @@ export const mdmTabBannerFieldsFragment = graphql`
         failedAt
         error
         requestedByUser {
-          firstName
-          lastName
-          email
+          ...userSummaryFields_user
         }
       }
       wipe {
@@ -35,20 +34,12 @@ export const mdmTabBannerFieldsFragment = graphql`
         failedAt
         error
         requestedByUser {
-          firstName
-          lastName
-          email
+          ...userSummaryFields_user
         }
       }
     }
   }
 `;
-
-function technician(
-  user: { firstName?: string | null; lastName?: string | null; email: string } | null | undefined,
-): MdmBannerTechnician | null {
-  return user ? { firstName: user.firstName ?? null, lastName: user.lastName ?? null, email: user.email } : null;
-}
 
 /** The device's machineId with its banner source; the source is null for a device with no MDM record. */
 export function readMdmTabBanner(ref: mdmTabBannerFields_machine$key): {
@@ -72,7 +63,7 @@ export function readMdmTabBanner(ref: mdmTabBannerFields_machine$key): {
             lockedAt: lock.lockedAt ?? null,
             failedAt: lock.failedAt ?? null,
             error: lock.error ?? null,
-            requestedBy: technician(lock.requestedByUser),
+            requestedBy: lock.requestedByUser ? toUserSummary(lock.requestedByUser).name : null,
           }
         : null,
       wipe: wipe
@@ -82,7 +73,7 @@ export function readMdmTabBanner(ref: mdmTabBannerFields_machine$key): {
             wipedAt: wipe.wipedAt ?? null,
             failedAt: wipe.failedAt ?? null,
             error: wipe.error ?? null,
-            requestedBy: technician(wipe.requestedByUser),
+            requestedBy: wipe.requestedByUser ? toUserSummary(wipe.requestedByUser).name : null,
           }
         : null,
     },

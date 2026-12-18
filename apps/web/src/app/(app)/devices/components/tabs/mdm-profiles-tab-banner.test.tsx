@@ -20,6 +20,7 @@ vi.mock('react-relay', async importOriginal => {
     mdmProfilesTabQuery: (await import('@/__generated__/mdmProfilesTabQuery.graphql')).default,
     useMdmTabBannerQuery: (await import('@/__generated__/useMdmTabBannerQuery.graphql')).default,
     mdmTabBannerFields_machine: (await import('@/__generated__/mdmTabBannerFields_machine.graphql')).default,
+    userSummaryFields_user: (await import('@/__generated__/userSummaryFields_user.graphql')).default,
     wipeDeviceDialogMutation: (await import('@/__generated__/wipeDeviceDialogMutation.graphql')).default,
   };
   const actual = await importOriginal<Record<string, unknown> & { default?: Record<string, unknown> }>();
@@ -84,7 +85,14 @@ const tabDevice = {
   status: 'ONLINE',
 } as Device;
 
-const kai = { id: 'u-1', firstName: 'Kai', lastName: 'Novak', email: 'kai@example.com' };
+const kai = {
+  id: 'u-1',
+  firstName: 'Kai',
+  lastName: 'Novak',
+  email: 'kai@example.com',
+  status: 'ACTIVE',
+  image: null,
+};
 const sentAt = '2026-11-26T18:25:00Z';
 const lockedAt = '2026-11-27T09:40:00Z';
 const failedAt = '2026-11-26T18:27:00Z';

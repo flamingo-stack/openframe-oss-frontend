@@ -8,7 +8,7 @@ import { liveColumnMeta } from '@/app/components/shared/table-column-layout';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { formatDate } from '@/lib/format-date';
 import { pluralNoun } from '@/lib/pluralize';
-import { profileHref, type ProfileListEntry } from './disk-encryption-contract';
+import { DISK_ENCRYPTION_COPY, profileHref, type ProfileListEntry } from './disk-encryption-contract';
 import { PROFILE_STATUS_FILTER_OPTIONS } from './profile-contract';
 import { profileDeviceTotal } from './profile-metrics';
 
@@ -110,7 +110,7 @@ export function profileListColumns(customers: readonly AvatarOption[]): ColumnDe
         isPlaceholder(original) ? (
           <TruncateText>{''}</TruncateText>
         ) : original.builtIn ? (
-          'Built in'
+          DISK_ENCRYPTION_COPY.added
         ) : (
           formatDate(original.createdAt)
         ),

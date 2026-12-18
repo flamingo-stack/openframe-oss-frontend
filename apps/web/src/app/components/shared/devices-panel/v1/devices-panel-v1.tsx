@@ -151,7 +151,7 @@ export interface DevicesPanelPropsV1 {
   paramPrefix?: string;
 }
 
-function DevicesPanelContent({ panel: props, urlParams, pager, query }: DevicesPanelBodyProps) {
+function DevicesPanelContent({ panel: props, urlParams, pager, query, viewMode }: DevicesPanelBodyProps) {
   // Every value the list holds with nothing picked stays on offer, at zero where the picks leave it out.
   const fleetScope = useDeviceFacetScope(deviceFacetScopeFilter(props.statusOptions, props.lockedFilters));
   const outdatedFacet = useOutdatedClientFacet(
@@ -159,7 +159,6 @@ function DevicesPanelContent({ panel: props, urlParams, pager, query }: DevicesP
     urlParams.params.agentVersion,
     offersAgentVersion(props),
   );
-  const viewMode = devicesViewMode(urlParams.params.viewMode, useContentMdUp());
   // The lock and wipe marks and the row menus' MDM group: the table's, where its row menus have commands to send (not
   // the Trash). Its auto-refresh reads them again with the page.
   const { page: list, sources: mdmSources } = useRowMdm(
