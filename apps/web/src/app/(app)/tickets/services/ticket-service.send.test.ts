@@ -144,4 +144,12 @@ describe('ticketService.resolveApprovalRequest', () => {
     await ticketService.resolveApprovalRequest('request-2', true);
     expect(sentInput()).toEqual({ id: 'request-2', approve: true });
   });
+
+  it("sends the PC's name typed on a Mingo wipe as its confirmation, and never with a rejection", async () => {
+    await ticketService.resolveApprovalRequest('request-1', true, { confirmation: 'Reception PC' });
+    expect(sentInput()).toEqual({ id: 'request-1', approve: true, confirmation: 'Reception PC' });
+
+    await ticketService.resolveApprovalRequest('request-2', false, { confirmation: 'Reception PC' });
+    expect(sentInput()).toEqual({ id: 'request-2', approve: false });
+  });
 });

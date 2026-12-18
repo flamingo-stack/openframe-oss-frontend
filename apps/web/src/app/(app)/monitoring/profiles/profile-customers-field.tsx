@@ -26,7 +26,7 @@ export function ProfileCustomersField({
   onChange: (value: string[]) => void;
   error?: string;
   disabled?: boolean;
-  help: string;
+  help?: string;
 }) {
   const [search, setSearch] = useState('');
   const { options, isLoading } = useOrganizationOptions(useDebounce(search, CUSTOMER_SEARCH_DEBOUNCE_MS));
@@ -61,7 +61,7 @@ export function ProfileCustomersField({
           {error}
         </p>
       )}
-      <p className="text-ods-text-secondary text-h6">{help}</p>
+      {help && <p className="text-ods-text-secondary text-h6">{help}</p>}
     </div>
   );
 }

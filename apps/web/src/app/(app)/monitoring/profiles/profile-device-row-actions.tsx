@@ -1,7 +1,7 @@
 'use client';
 
 import { MonitorIcon, Refresh02VrIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { ActionsMenuDropdown } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { type ActionsMenuItem, ActionsMenuDropdown } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
@@ -12,11 +12,10 @@ import { useRetryProfile } from './use-profile-mutations';
 
 const MENU_ICON = 'size-6 text-ods-text-secondary';
 
-export function ProfileDeviceRowActions({ row }: { row: ProfileResultRow }) {
-  const router = useRouter();
+/** Retry Profile on a failed profile; null on every other row. */
+function useRetryProfileItem({ profileId, machineId, status }: ProfileResultRow): ActionsMenuItem | null {
   const retry = useRetryProfile();
   const { toast } = useToast();
-  const { profileId, machineId, status } = row;
 
   async function retryProfile(id: string) {
     try {
@@ -27,31 +26,40 @@ export function ProfileDeviceRowActions({ row }: { row: ProfileResultRow }) {
     }
   }
 
+  if (!profileId || !isProfileRetryAvailable(status, profileId)) return null;
+  return {
+    id: 'retry',
+    label: 'Retry Profile',
+    icon: <Refresh02VrIcon className={MENU_ICON} />,
+    disabled: retry.isPending,
+    onClick: () => void retryProfile(profileId),
+  };
+}
+
+export function ProfileDeviceRowActions({ row }: { row: ProfileResultRow }) {
+  const router = useRouter();
+  const retry = useRetryProfileItem(row);
   return (
     <ActionsMenuDropdown
       groups={[
         {
           items: [
-            ...(profileId && isProfileRetryAvailable(status, profileId)
-              ? [
-                  {
-                    id: 'retry',
-                    label: 'Retry Profile',
-                    icon: <Refresh02VrIcon className={MENU_ICON} />,
-                    disabled: retry.isPending,
-                    onClick: () => void retryProfile(profileId),
-                  },
-                ]
-              : []),
+            ...(retry ? [retry] : []),
             {
               id: 'open-device',
               label: 'Open Device',
               icon: <MonitorIcon className={MENU_ICON} />,
-              onClick: () => router.push(routes.devices.details(machineId)),
+              onClick: () => router.push(routes.devices.details(row.machineId)),
             },
           ],
         },
       ]}
     />
   );
+}
+
+/** A profile's menu on its device's own MDM tab (Figma 6311:310751): Retry Profile only, so only on a failed one. */
+export function MachineProfileRowActions({ row }: { row: ProfileResultRow }) {
+  const retry = useRetryProfileItem(row);
+  return retry ? <ActionsMenuDropdown groups={[{ items: [retry] }]} /> : null;
 }

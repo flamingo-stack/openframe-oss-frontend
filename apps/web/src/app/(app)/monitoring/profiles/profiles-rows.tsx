@@ -8,7 +8,7 @@ import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { MdmProfileStatus } from '@/generated/schema-enums';
 import { knownValues } from '@/lib/exhaustive-map';
-import { routes } from '@/lib/routes';
+import { profileHref, type ProfileListEntry } from './disk-encryption-contract';
 import {
   CUSTOMERS_FILTER,
   profileListColumns,
@@ -16,7 +16,6 @@ import {
   STATUS_FILTER,
   withCustomersLabel,
 } from './profile-list-columns';
-import type { ProfileListItem } from './profile-row';
 import { useProfileCustomers } from './use-profile-customers';
 
 export const PROFILES_PAGE_SIZE = 20;
@@ -27,7 +26,7 @@ export interface ProfilesFilter {
 }
 
 export interface ProfilesPage {
-  rows: readonly ProfileListItem[];
+  rows: readonly ProfileListEntry[];
   totalCount: number;
   /** Every customer any profile is assigned to: the Customers filter's options, whatever the filters are. */
   customerIds: readonly string[];
@@ -85,7 +84,7 @@ export function ProfilesRows({
       isPending={isPending}
       pager={page.pager}
       refresh={page.refresh}
-      rowHref={row => routes.monitoring.profile(row.id)}
+      rowHref={profileHref}
     />
   );
 }
