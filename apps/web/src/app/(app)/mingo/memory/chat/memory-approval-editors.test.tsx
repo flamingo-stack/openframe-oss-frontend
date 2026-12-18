@@ -333,7 +333,14 @@ describe('RememberApprovalEditor preview', () => {
       </>,
     );
     await flush();
-    expect(container.querySelector('[data-testid="loaded"]')?.textContent).toContain('Once kept: 4 rules');
+    const placeOf = (element?: Element | null) =>
+      element?.parentElement ? Array.from(element.parentElement.children).indexOf(element) : -1;
+    const line = Array.from(container.querySelectorAll('[data-testid="loaded"] p')).find(element =>
+      element.textContent?.includes('Once kept: 4 rules'),
+    );
+    expect(placeOf(line)).toBeGreaterThan(0);
+    // Its bar, in the place the line takes among the fields.
+    expect(placeOf(container.querySelector('[data-testid="scoped"] .w-3\\/4'))).toBe(placeOf(line));
     expect(container.querySelector('[data-testid="scoped"]')?.textContent).not.toContain('Once kept');
   });
 });

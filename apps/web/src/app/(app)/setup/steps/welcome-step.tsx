@@ -56,7 +56,7 @@ export function WelcomeStep({ onContinue, loading = false }: { onContinue: () =>
   if (loading) {
     return (
       <>
-        <SetupHeading />
+        <SetupHeading loading />
         {desktopShell ? (
           <InteractiveSkeleton.Button className={CONTINUE_CLASS} />
         ) : (

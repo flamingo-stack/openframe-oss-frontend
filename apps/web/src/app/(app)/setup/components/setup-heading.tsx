@@ -3,6 +3,10 @@ import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/compone
 import type { ReactNode } from 'react';
 import { OpenframeLockup } from '@/app/components/shared/openframe-lockup';
 
+type SetupHeadingProps =
+  | { title: ReactNode; subtitle?: ReactNode; loading?: false }
+  | { loading: true; title?: undefined; subtitle?: undefined };
+
 /**
  * Logo, title and lead of a wizard screen, centred as the design draws them.
  * Wider than the step bodies: the desktop title runs on one line at 990px and
@@ -10,11 +14,12 @@ import { OpenframeLockup } from '@/app/components/shared/openframe-lockup';
  * gaps are the design's: 24px between title and lead everywhere, 24px under
  * the logo on a phone and 40px from the tablet step up.
  *
- * In a loading scope with no `title` it draws its skeleton: which screen opens is not known yet. A title is static
- * copy, so a heading that has one keeps it while the rest of its screen loads.
+ * `loading`: its skeleton, while which screen opens is not known yet; only then may the title be left out. A title is
+ * static copy, so in a loading scope a heading that has one keeps it while the rest of its screen loads.
  */
-export function SetupHeading({ title, subtitle }: { title?: ReactNode; subtitle?: ReactNode }) {
-  if (useLoadingScope() && title === undefined) return <SetupHeadingSkeleton />;
+export function SetupHeading({ title, subtitle, loading }: SetupHeadingProps) {
+  const scoped = useLoadingScope();
+  if (loading || (scoped && title === undefined)) return <SetupHeadingSkeleton />;
   return (
     <SetupHeadingBox>
       <h1 className="text-ods-text-primary text-h1">{title}</h1>
