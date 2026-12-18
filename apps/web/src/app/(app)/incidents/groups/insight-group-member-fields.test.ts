@@ -3,10 +3,17 @@
  * status and whether the check is clean on it, and what it was measured against from the finding's thresholds.
  */
 import { describe, expect, it, vi } from 'vitest';
+import type { insightGroupMemberFields_affected$key } from '@/__generated__/insightGroupMemberFields_affected.graphql';
 import type { insightGroupMemberFields_insight$key } from '@/__generated__/insightGroupMemberFields_insight.graphql';
 import { InsightCheckScopeType, InsightStatus, InsightThresholdDirection } from '@/generated/schema-enums';
 import { toGlobalId } from '@/lib/relay-id';
-import { isOpenMember, thresholdOf, toIncidentGroupMember } from './insight-group-member-fields';
+import {
+  isDeviceMember,
+  isOpenMember,
+  memberDeviceId,
+  thresholdOf,
+  toIncidentGroupMember,
+} from './insight-group-member-fields';
 
 // The `graphql` tag needs the Relay transform; an @inline read hands back the record it was given.
 vi.mock('react-relay', () => ({
@@ -67,6 +74,41 @@ describe("a device's state in an incident", () => {
     expect(row.hasDevice).toBe(false);
     expect(row.deviceName).toBe('m-1');
     expect(row.deviceType).toBeNull();
+  });
+});
+
+function affected(type: string, name: string | null, entityId = 'm-1'): insightGroupMemberFields_affected$key {
+  return { affected: { type, entityId, name } } as unknown as insightGroupMemberFields_affected$key;
+}
+
+describe('what a finding is about (incident-affected)', () => {
+  it('takes the name and the type from the finding, not the device', () => {
+    const row = toIncidentGroupMember(member(), affected('DEVICE', 'Front desk'));
+    expect(row.entity).toEqual({ type: 'DEVICE', entityId: 'm-1', name: 'Front desk' });
+    expect(row.deviceName).toBe('users-MacBook-Pro.local');
+  });
+
+  it('is absent where the list did not ask for it, and every member is then a device', () => {
+    const row = toIncidentGroupMember(member());
+    expect(row.entity).toBeUndefined();
+    expect(isDeviceMember(row)).toBe(true);
+    expect(memberDeviceId(row)).toBe('m-1');
+  });
+
+  it("links a device by the finding's entity id", () => {
+    expect(memberDeviceId(toIncidentGroupMember(member(), affected('DEVICE', null, 'm-9')))).toBe('m-9');
+  });
+
+  it('links a user or a cloud tenant nowhere', () => {
+    for (const type of ['USER', 'CLOUD_TENANT']) {
+      const row = toIncidentGroupMember(member(), affected(type, 'someone'));
+      expect(isDeviceMember(row)).toBe(false);
+      expect(memberDeviceId(row)).toBeNull();
+    }
+  });
+
+  it('links a retired device nowhere', () => {
+    expect(memberDeviceId(toIncidentGroupMember(member({ machine: null }), affected('DEVICE', 'Old')))).toBeNull();
   });
 });
 
