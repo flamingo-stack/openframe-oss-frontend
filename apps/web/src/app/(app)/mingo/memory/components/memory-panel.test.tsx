@@ -75,16 +75,24 @@ describe('MemoryPanel search', () => {
 
   it.each([
     {
-      error: new Error(
-        'com.openframe.data.repository.chat.memory.ConversationMemoryManagementException: Memory filter text is too long.',
-      ),
+      error: Object.assign(new Error('Search text must be 200 characters or fewer.'), {
+        code: 'MEMORY_INVALID_INPUT',
+        field: 'search',
+      }),
       message: 'Search must be 200 characters or fewer.',
     },
     {
       error: Object.assign(new Error('The memory page size must be between 1 and 100.'), {
         code: 'MEMORY_INVALID_INPUT',
+        field: 'first',
       }),
       message: 'Check your search and filters, then try again.',
+    },
+    {
+      error: new Error(
+        'com.openframe.data.repository.chat.memory.ConversationMemoryManagementException: Memory filter text is too long.',
+      ),
+      message: "Couldn't load Memory.",
     },
     { error: new Error('java.lang.RuntimeException: internal query failed'), message: "Couldn't load Memory." },
   ])('shows a plain-language error and lets the reader retry', ({ error, message }) => {
