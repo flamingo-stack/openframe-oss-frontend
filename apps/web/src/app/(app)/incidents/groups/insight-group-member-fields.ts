@@ -1,5 +1,6 @@
 import { getDeviceName } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { graphql, readInlineData } from 'react-relay';
+import type { insightGroupMemberFields_affected$key } from '@/__generated__/insightGroupMemberFields_affected.graphql';
 import type {
   insightGroupMemberFields_insight$data,
   insightGroupMemberFields_insight$key,
@@ -10,8 +11,9 @@ import {
   NO_THRESHOLD_LABEL,
   thresholdScopeLabel,
 } from '@/app/(app)/monitoring/checks/utils/check-labels';
-import { InsightStatus } from '@/generated/schema-enums';
+import { InsightAffectedType, InsightStatus } from '@/generated/schema-enums';
 import { rawIdOf } from '@/lib/relay-id';
+import type { AffectedEntity } from './incident-affected-entity';
 
 /**
  * One device of a grouped incident: the finding the check made on it. Read by the Affected table, the resolve
@@ -42,6 +44,21 @@ export const insightGroupMemberFieldsFragment = graphql`
 `;
 
 /**
+ * What the finding is about, beside the member step: only the Affected tab's operation for `incident-affected` spreads
+ * it. A backend before the field refuses the whole document, so it is not in the step the resolve dialog and the
+ * details panel share.
+ */
+export const insightGroupMemberFieldsAffectedFragment = graphql`
+  fragment insightGroupMemberFields_affected on Insight @inline {
+    affected {
+      type
+      entityId
+      name
+    }
+  }
+`;
+
+/**
  * A device's own state in the incident, from its finding's status and whether the check has come back clean on it.
  * The API keeps no member status of its own yet: Cleared is an open finding waiting out its clean runs.
  */
@@ -67,6 +84,19 @@ export interface IncidentGroupMember {
   threshold: string | null;
   /** Where that threshold was set: "Tag · kiosk", "Default · all devices". */
   appliesTo: string | null;
+  /** What the finding is about; absent where the list did not ask for it (`incident-affected` off). */
+  entity?: AffectedEntity;
+}
+
+/** The member is a device's finding: with its entity known, only a DEVICE is; without, every member is, as before. */
+export function isDeviceMember(member: Pick<IncidentGroupMember, 'entity'>): boolean {
+  return !member.entity || member.entity.type === InsightAffectedType.DEVICE;
+}
+
+/** The device page the member opens: none for another entity, or a device that no longer resolves. */
+export function memberDeviceId(member: Pick<IncidentGroupMember, 'entity' | 'hasDevice' | 'machineId'>): string | null {
+  if (!isDeviceMember(member) || !member.hasDevice) return null;
+  return member.entity?.entityId ?? member.machineId;
 }
 
 function memberState(status: string, cleared: boolean): IncidentMemberState | null {
@@ -104,7 +134,16 @@ export function thresholdOf(thresholds: Thresholds): { threshold: string | null;
   };
 }
 
-export function toIncidentGroupMember(ref: insightGroupMemberFields_insight$key): IncidentGroupMember {
+function toEntity(ref: insightGroupMemberFields_affected$key): AffectedEntity {
+  const { affected } = readInlineData(insightGroupMemberFieldsAffectedFragment, ref);
+  return { type: affected.type, entityId: affected.entityId, name: affected.name ?? null };
+}
+
+/** The member; `affectedRef` from the list that asks what each finding is about. */
+export function toIncidentGroupMember(
+  ref: insightGroupMemberFields_insight$key,
+  affectedRef?: insightGroupMemberFields_affected$key,
+): IncidentGroupMember {
   const node = readInlineData(insightGroupMemberFieldsFragment, ref);
   return {
     id: node.id,
@@ -123,5 +162,6 @@ export function toIncidentGroupMember(ref: insightGroupMemberFields_insight$key)
       }) || node.machineId,
     deviceType: node.machine?.type ?? null,
     ...thresholdOf(node.thresholds),
+    ...(affectedRef && { entity: toEntity(affectedRef) }),
   };
 }
