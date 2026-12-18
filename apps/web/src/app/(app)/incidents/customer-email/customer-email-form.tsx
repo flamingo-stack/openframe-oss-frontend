@@ -19,6 +19,7 @@ import {
 import { type Control, Controller } from 'react-hook-form';
 import { z } from 'zod';
 import { SectionLoadError } from '@/app/components/shared/section-load-error';
+import { formatCount } from '@/lib/format-number';
 import type { CustomerEmailDraft, CustomerEmailOptions, CustomerEmailRecipient } from './customer-email-api';
 
 /** `SendIncidentCustomerEmailInput`'s limits. */
@@ -65,7 +66,7 @@ export function seededForm(
 function CharacterCount({ count, max }: { count: number; max: number }) {
   return (
     <p className={`text-right text-h6 ${count > max ? 'text-ods-error' : 'text-ods-text-secondary'}`}>
-      {count.toLocaleString('en-US')}/{max.toLocaleString('en-US')}
+      {formatCount(count)}/{formatCount(max)}
     </p>
   );
 }
