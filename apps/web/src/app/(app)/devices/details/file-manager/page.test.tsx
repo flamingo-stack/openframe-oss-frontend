@@ -1,6 +1,6 @@
 /**
- * The file manager's header breadcrumbs (CU-17tkuw6dnq7): Devices / <device> / File Manager, over the file manager and
- * over the page's own states (a device with no live MeshCentral connection).
+ * The file manager's header breadcrumbs (CU-17tkuw6dnq7): Devices / <customer> / <device> / File Manager, over the file
+ * manager and over the page's own states (a device with no live MeshCentral connection).
  */
 
 import { useHandColumnBack } from '@flamingo-stack/openframe-frontend-core/components/navigation';
@@ -69,7 +69,11 @@ vi.mock('./components/rename-item-modal', () => ({ RenameItemModal: () => null }
 import FileManagerPage from './page';
 
 const LIVE = { toolType: 'MESHCENTRAL', agentToolId: 'node//agent-1', status: 'CONNECTED' };
-const DEVICE_LEVEL = { label: 'flamingo-mac', href: routes.devices.details('machine-1') };
+const CUSTOMER = { organizationId: 'org-1', organization: 'Acme' };
+const LEVELS = [
+  { label: 'Acme', href: routes.customers.details('org-1') },
+  { label: 'flamingo-mac', href: routes.devices.details('machine-1') },
+];
 
 let container: HTMLDivElement;
 let root: Root;
@@ -97,24 +101,25 @@ function render() {
 }
 
 describe('FileManagerPage header breadcrumbs (CU-17tkuw6dnq7)', () => {
-  it('the file manager: the device above File Manager', () => {
-    device.state.deviceDetails = { nickname: null, hostname: 'flamingo-mac', toolConnections: [LIVE] };
+  it('the file manager: the customer and the device above File Manager', () => {
+    device.state.deviceDetails = { nickname: null, hostname: 'flamingo-mac', ...CUSTOMER, toolConnections: [LIVE] };
     render();
-    expect(readCrumbs(container)).toEqual({ title: 'File Manager', titleLoading: false, parents: [DEVICE_LEVEL] });
+    expect(readCrumbs(container)).toEqual({ title: 'File Manager', titleLoading: false, parents: LEVELS });
   });
 
-  it('the device is a bar while it is read', () => {
+  it('the customer and the device are bars while the device is read', () => {
     device.state.isLoading = true;
     render();
     expect(readCrumbs(container)?.parents).toEqual([
+      { label: '', href: routes.customers.list(), loading: true },
       { label: '', href: routes.devices.details('machine-1'), loading: true },
     ]);
   });
 
   it("the page's own state for a device it cannot reach keeps the trail", () => {
-    device.state.deviceDetails = { nickname: null, hostname: 'flamingo-mac', toolConnections: [] };
+    device.state.deviceDetails = { nickname: null, hostname: 'flamingo-mac', ...CUSTOMER, toolConnections: [] };
     render();
-    expect(readCrumbs(container)).toEqual({ title: 'File Manager', titleLoading: false, parents: [DEVICE_LEVEL] });
+    expect(readCrumbs(container)).toEqual({ title: 'File Manager', titleLoading: false, parents: LEVELS });
   });
 
   it('a device that could not be read is left out', () => {

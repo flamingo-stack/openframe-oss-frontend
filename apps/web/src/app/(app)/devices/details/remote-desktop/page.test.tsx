@@ -1,6 +1,6 @@
 /**
- * The remote desktop's header breadcrumbs (CU-17tkuw6dnq7): Devices / <device> / Remote Desktop over each of its three
- * pages (the session, the approval flow's own page, the phone's dead end), and a crumb that ends the session the way
+ * The remote desktop's header breadcrumbs (CU-17tkuw6dnq7): Devices / <customer> / <device> / Remote Desktop over each
+ * of its three pages (the session, the approval flow's own page, the phone's dead end), and a crumb that ends the session the way
  * Back does, without navigating itself. "Back to Device Details" lands on that page whatever is behind in history, and a
  * refused fullscreen says so in words (CU-17tkuw6e11n). In fullscreen a toolbar that never hides is a row above the
  * stream; only "Auto-hide toolbar" floats it over the remote screen (CU-17tkuw6ft8u).
@@ -116,6 +116,7 @@ vi.mock('next/navigation', () => ({
 const DEVICE = {
   nickname: null,
   hostname: 'flamingo-mac',
+  organizationId: 'org-1',
   organization: 'Acme',
   toolConnections: [{ toolType: 'MESHCENTRAL', agentToolId: 'node//agent-1', status: 'CONNECTED' }],
 };
@@ -258,18 +259,22 @@ function render() {
   );
 }
 
-const DEVICE_LEVEL = { label: 'flamingo-mac', href: routes.devices.details('machine-1') };
+const LEVELS = [
+  { label: 'Acme', href: routes.customers.details('org-1') },
+  { label: 'flamingo-mac', href: routes.devices.details('machine-1') },
+];
 
 describe('RemoteDesktopPage header breadcrumbs (CU-17tkuw6dnq7)', () => {
-  it('the session: the device above Remote Desktop', () => {
+  it('the session: the customer and the device above Remote Desktop', () => {
     render();
-    expect(readCrumbs(container)).toEqual({ title: 'Remote Desktop', titleLoading: false, parents: [DEVICE_LEVEL] });
+    expect(readCrumbs(container)).toEqual({ title: 'Remote Desktop', titleLoading: false, parents: LEVELS });
   });
 
-  it('the session: the device is a bar while it is read', () => {
+  it('the session: the customer and the device are bars while the device is read', () => {
     page.deviceLoading = true;
     render();
     expect(readCrumbs(container)?.parents).toEqual([
+      { label: '', href: routes.customers.list(), loading: true },
       { label: '', href: routes.devices.details('machine-1'), loading: true },
     ]);
   });
@@ -286,7 +291,7 @@ describe('RemoteDesktopPage header breadcrumbs (CU-17tkuw6dnq7)', () => {
   it("the approval flow's own page: the same trail, and nothing to end on leaving", () => {
     page.gate = 'on';
     render();
-    expect(readCrumbs(container)).toEqual({ title: 'Remote Desktop', titleLoading: false, parents: [DEVICE_LEVEL] });
+    expect(readCrumbs(container)).toEqual({ title: 'Remote Desktop', titleLoading: false, parents: LEVELS });
     leaveByCrumb(container);
     expect(page.endSession).not.toHaveBeenCalled();
   });
@@ -295,7 +300,7 @@ describe('RemoteDesktopPage header breadcrumbs (CU-17tkuw6dnq7)', () => {
     page.gate = 'on';
     page.phone = true;
     render();
-    expect(readCrumbs(container)).toEqual({ title: 'Remote Desktop', titleLoading: false, parents: [DEVICE_LEVEL] });
+    expect(readCrumbs(container)).toEqual({ title: 'Remote Desktop', titleLoading: false, parents: LEVELS });
   });
 });
 
