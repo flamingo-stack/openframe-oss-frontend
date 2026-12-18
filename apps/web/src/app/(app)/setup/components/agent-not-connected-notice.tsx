@@ -6,10 +6,10 @@ import {
   HeadphoneIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Alert, Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useCopyToClipboard } from '@flamingo-stack/openframe-frontend-core/hooks';
 import type { OSPlatformId } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useState } from 'react';
 import { ContactSupportModal } from '@/app/components/shared/contact-support-modal';
-import { useCopyToClipboard } from '@/app/hooks/use-copy-to-clipboard';
 import { StepCommandField } from './step-command-field';
 
 /**

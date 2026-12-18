@@ -73,6 +73,12 @@ const FROM_INCIDENT: TicketPrefill = {
   insightTitle: 'Disk space low',
 };
 const FROM_GROUP: TicketPrefill = { ...FROM_INCIDENT, insightGroupId: 'group-1' };
+/** The incident fields the group page passes for an incident whose findings are all gone: no finding, no device. */
+const FROM_GROUP_WITHOUT_FINDINGS: TicketPrefill = {
+  title: 'Disk space low',
+  insightTitle: 'Disk space low',
+  insightGroupId: 'group-1',
+};
 
 const seen = { hook: null as ReturnType<typeof useCreateTicketForm> | null };
 
@@ -301,6 +307,35 @@ describe('useCreateTicketForm: a ticket filed from an incident group', () => {
     const [input] = createInputs();
     expect(input).toMatchObject({ insightId: 'insight-1', insightGroupId: 'group-1' });
     expect(input).not.toHaveProperty('assignedDeviceIds');
+  });
+
+  it('links the ticket to an incident whose findings are all gone, which has no incident row to keep', async () => {
+    group.answer = { devices: [], isLoading: false, failed: false };
+    await render(FROM_GROUP_WITHOUT_FINDINGS);
+
+    expect(group.asked.at(-1)).toBe('group-1');
+
+    await save();
+
+    const [input] = createInputs();
+    expect(input).toMatchObject({ title: 'Disk space low', insightGroupId: 'group-1' });
+    expect(input).not.toHaveProperty('insightId', expect.anything());
+  });
+
+  it('holds Save for, and sends, the devices of a finding that joined such an incident since the page drew', async () => {
+    group.answer = { devices: null, isLoading: true, failed: false };
+    await render(FROM_GROUP_WITHOUT_FINDINGS);
+    expect(current().isLoadingIncidentDevices).toBe(true);
+
+    group.answer = { devices: [device(1)], isLoading: false, failed: false };
+    await render(FROM_GROUP_WITHOUT_FINDINGS);
+
+    expect(current().isLoadingIncidentDevices).toBe(false);
+    expect(deviceRow()).toEqual([device(1)]);
+
+    await save();
+
+    expect(createInputs()[0]).toMatchObject({ insightGroupId: 'group-1', assignedDeviceIds: [machineId(1)] });
   });
 });
 

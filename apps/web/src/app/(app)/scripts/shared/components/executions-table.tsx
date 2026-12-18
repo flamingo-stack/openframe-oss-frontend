@@ -43,10 +43,10 @@ import {
   CURSOR_PAGER_KEYS,
   type CursorPagerFooterProps,
   type CursorPagerVariables,
-  useApiParams,
-  useCursorPager,
   type UseCursorPagerReturn,
-  useToast,
+  useApiParams,
+  useCopyToClipboard,
+  useCursorPager,
 } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { readInlineData } from 'relay-runtime';
@@ -508,7 +508,7 @@ export function ExecutionsTable({
   tableLayout,
   tableSettings,
 }: ExecutionsTableProps) {
-  const { toast } = useToast();
+  const { copy } = useCopyToClipboard();
   const { statusOptions, machineOptions, initiatorOptions } = facetOptions;
 
   const executionHref = useCallback((execution: UiExecution) => routes.scripts.execution(execution.id), []);
@@ -523,10 +523,7 @@ export function ExecutionsTable({
               label: 'Copy Execution ID',
               icon: <Copy01Icon className="h-6 w-6 text-ods-text-secondary" />,
               onClick: () => {
-                navigator.clipboard
-                  ?.writeText(execution.executionId)
-                  .then(() => toast({ title: 'Copied', description: 'Execution ID copied', variant: 'success' }))
-                  .catch(() => toast({ title: 'Error', description: 'Failed to copy', variant: 'destructive' }));
+                void copy(execution.executionId, { successDescription: 'Execution ID copied' });
               },
             },
           ],
@@ -534,7 +531,7 @@ export function ExecutionsTable({
       ];
       return <ActionsMenuDropdown groups={groups} />;
     },
-    [toast],
+    [copy],
   );
 
   const columns = useMemo(

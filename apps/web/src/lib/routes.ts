@@ -45,6 +45,7 @@ export const TAB_IDS = {
     'custom-ai-assistant',
     'customer-ai-guardrails',
     'customer-device-guardrails',
+    'memory',
     'assigned-articles',
     'incident-settings',
   ],
@@ -96,6 +97,8 @@ export const TAB_IDS = {
   /** A directory user's page (`/users/details`). */
   // `overview` and `accounts` only with `client-identity` on (a profile's page); the rest are a directory account's.
   userDetails: ['details', 'devices', 'user-groups', 'licences', 'overview', 'accounts'],
+  /** Mingo › Memory (`/mingo/memory`) and a customer's Memory tab: the rules, the notes, the forgotten facts. */
+  mingoMemory: ['rules', 'notes', 'forgotten'],
   /** An email-to-ticket mailbox's page (`/settings/email-to-ticket/details`): its held emails, its Block list. */
   mailboxDetails: ['held', 'block-list'],
 } as const;
@@ -115,6 +118,7 @@ export type QueryDetailTab = (typeof TAB_IDS.queryDetails)[number];
 export type SettingsTab = (typeof TAB_IDS.settings)[number];
 export type EmployeesTab = (typeof TAB_IDS.employees)[number];
 export type AiSettingsTab = (typeof TAB_IDS.aiSettings)[number];
+export type MingoMemoryTab = (typeof TAB_IDS.mingoMemory)[number];
 
 /**
  * What `/settings/billing-usage` can be asked to open on arrival. The app-wide
@@ -278,6 +282,13 @@ export const routes = {
     whatToAsk: withQuery('/mingo/chat', { view: MINGO_WHAT_TO_ASK_VIEW }),
     /** Archived chats. */
     archive: '/mingo/archive',
+    /**
+     * What Mingo keeps across chats: the rules people saved, the notes Mingo wrote, the forgotten facts. `tab` opens
+     * one of them (Rules when absent); `entry` opens one fact's history over the list (a rule an answer followed). A
+     * customer's own list is its page's Memory tab (`routes.customers.details(id, { tab: 'memory' })`).
+     */
+    memory: (o?: { tab?: MingoMemoryTab; entry?: string }) =>
+      withQuery('/mingo/memory', { tab: o?.tab, entry: o?.entry }),
   },
 
   /** What needs a person's approval. SaaS only; an OSS tenant redirects it to `/notifications`. */

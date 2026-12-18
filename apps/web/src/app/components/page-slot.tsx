@@ -7,17 +7,27 @@ import { DashboardOverviews } from '@/app/(app)/dashboard/components/dashboard-c
 import { ManhattanStartWork } from '@/app/(app)/mingo/home/manhattan-start-work';
 import { MingoDashboard } from '@/app/(app)/mingo/home/mingo-dashboard';
 import { MingoNewChat } from '@/app/(app)/mingo/home/mingo-new-chat';
+import { SetupLoadingFrame } from '@/app/(app)/setup/components/setup-loading-frame';
 import { isSaasTenantMode } from '@/lib/app-mode';
-import { isLandingRoute } from './app-shell-chrome';
+import { isBareChromeRoute, isLandingRoute } from './app-shell-chrome';
 import { composerRouteOf } from './mingo-shell/mingo-dock-route';
 import { PageFallbackProvider } from './page-fallback-context';
 
 /**
- * What the slot draws while the page cannot: the landing page's skeleton (Mingo's home, the dashboard), the shell's
- * loader on any other route. Mingo's home is a new chat: its greeting, nothing that loads; in Manhattan v2 it is Start
+ * What the slot draws while the page cannot: the landing page's skeleton (Mingo's home, the dashboard), the setup
+ * wizard's first screen on `/setup`, the shell's loader on any other route. Mingo's home is a new chat: its greeting, nothing that loads; in Manhattan v2 it is Start
  * Work, its "Needs you" in its loading form.
  */
 function pageFallbackFor(pathname: string | null, manhattan: boolean): ReactNode {
+  // The setup wizard, full screen: its own first screen, as the wizard draws it while it reads. The shell's loader there
+  // was a list under no chrome, then the wizard's skeleton replaced it.
+  if (isBareChromeRoute(pathname)) {
+    return (
+      <LoadingFallback label="Loading setup" className="flex flex-1 flex-col">
+        <SetupLoadingFrame />
+      </LoadingFallback>
+    );
+  }
   if (!isLandingRoute(pathname)) {
     // The shell cannot draw another route's own loading form (it would import every page), and drawing nothing left
     // the header over an empty centre while the device status gate waited (CU-17tkuw6e5x4).

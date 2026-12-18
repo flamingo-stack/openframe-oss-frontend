@@ -17,12 +17,11 @@ import {
   SelectValue,
   TruncateText,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { useCopyToClipboard, useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { validateEmailDomain } from '@flamingo-stack/openframe-frontend-core/utils';
 import type React from 'react';
 import { useMemo, useState } from 'react';
 import { SimpleModal } from '@/app/components/shared/simple-modal';
-import { useCopyToClipboard } from '@/app/hooks/use-copy-to-clipboard';
 import { runtimeEnv } from '@/lib/runtime-config';
 import type { AvailableProvider } from '../hooks/use-sso-config';
 

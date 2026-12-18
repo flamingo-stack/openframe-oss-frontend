@@ -6,7 +6,7 @@ import type { NeedsYouGates } from './needs-you-rows';
 
 /**
  * Whether each "Needs you" source exists here, decided like the sidebar entry of the
- * module the row opens (`navigation-config.tsx`): critical incidents on SaaS with
+ * module the row opens (`navigation-config.tsx`): new incidents on SaaS with
  * `insights`, escalated tickets on SaaS. Approvals have no gate — the notifications they
  * come from exist in every mode.
  *

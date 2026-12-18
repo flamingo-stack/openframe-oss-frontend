@@ -1,6 +1,6 @@
 'use client';
 
-import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { useCopyToClipboard, useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { graphql, useMutation } from 'react-relay';
 import type {
   recoveryKeyDialogRevealMutation as RecoveryKeyDialogRevealMutationType,
@@ -10,7 +10,6 @@ import { DetailPanel } from '@/app/(app)/monitoring/profiles/detail-panel';
 import { DetailRow } from '@/app/(app)/monitoring/profiles/detail-row';
 import { AttentionAlert } from '@/app/components/shared/attention-alert';
 import { InfoCell } from '@/app/components/shared/info-cell';
-import { useCopyToClipboard } from '@/app/hooks/use-copy-to-clipboard';
 import { formatDateTime } from '@/lib/format-date';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { MdmDialog } from './mdm-dialog';

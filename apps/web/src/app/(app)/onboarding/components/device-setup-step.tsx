@@ -8,14 +8,13 @@ import {
   Button,
   TruncateText,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { useCopyToClipboard, useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { DEFAULT_OS_PLATFORM, type OSPlatformId } from '@flamingo-stack/openframe-frontend-core/utils';
 import { usePathname, useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { useDevicesOverview } from '@/app/(app)/dashboard/hooks/use-dashboard-stats';
 import { OrgAvatar } from '@/app/components/shared';
 import { OsPlatformSelector } from '@/app/components/shared/os-platform-selector';
-import { useCopyToClipboard } from '@/app/hooks/use-copy-to-clipboard';
 import { EVENT_SUBTYPE, trackDashboardActivity } from '@/lib/analytics';
 import { AVAILABLE_PLATFORMS, DISABLED_PLATFORMS } from '@/lib/platforms';
 import { RegistrationSecretError } from '../../devices/components/registration-secret-error';
