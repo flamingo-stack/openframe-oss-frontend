@@ -2,6 +2,7 @@ import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 
 export const INCIDENT_INSURANCE_PDF_FLAG = 'incident-insurance-pdf';
 export const INCIDENT_GROUPS_FLAG = 'incident-groups';
+export const INCIDENT_CUSTOMER_EMAIL_FLAG = 'incident-customer-email';
 
 /**
  * Server-known flag names. Must be passed to `feFeatureFlags(names: ...)`;
@@ -65,6 +66,12 @@ export const FEATURE_FLAG_NAMES = [
   // the backend groups findings (`openframe.insight.grouping.enabled`): elsewhere no group exists. Off = the
   // per-finding screens as before, and no group operation is sent. A link to a finding opens its group while on.
   INCIDENT_GROUPS_FLAG,
+  // Email Customer on a grouped incident's page (⋯ menu, CU-17tkuw6fwgt): a technician emails the customer's contacts
+  // from a support mailbox, with a draft written from the saved Mingo summary, and What Was Done says how it ended.
+  // saas-api serves `outboundEmailOptions`, `incidentCustomerEmailDraft` and `sendIncidentCustomerEmail` only where
+  // both incident grouping and `openframe.features.email-to-ticket.enabled` are on, so the item also needs
+  // `incident-groups` and `email-to-ticket`. Absent everywhere today, which reads as off: no item, nothing sent.
+  INCIDENT_CUSTOMER_EMAIL_FLAG,
   'insight-check-settings',
   'windows-mdm-profiles',
   // Cloud Tenant Management (`/cloud-tenant-management/*`, the sidebar's
@@ -130,6 +137,12 @@ export const FEATURE_FLAG_NAMES = [
   // footer name only shows it, and AI Settings stops offering the Mingo model.
   // Off = one model for every chat, chosen in AI Settings. Needs saas-tenant #4610.
   'ai-mingo-chat-model-selection',
+  // Mingo Memory (CU-17tkuw63g36): Mingo › Memory (`/mingo/memory`, the Memory entry of the navigation), the customer
+  // page's Memory tab and Manage Memory in the chat's ⋯ menu, over the ai-agent's managed-memory API. The backend reads
+  // the same key (`ai.conversation-memory-management.enabled`) and answers an empty list and refused writes while it is
+  // off. Off = none of it: no entry, no tab, and `/mingo/memory` is not found. Absent everywhere until the backend
+  // change set ships, which reads as off.
+  'ai-mingo-conversation-memory-management',
   // AI-first onboarding: the full-screen `/setup` wizard in place of the
   // dashboard's Initial Setup card, and the Getting Started tour in Mingo (the
   // block above the docked composer, in the tour's conversation) in place of
@@ -192,6 +205,12 @@ export const FEATURE_FLAG_NAMES = [
   // Settings card and every `/settings/email-to-ticket` route 404s. Turn it on only where that backend flag is on: the
   // frontend would otherwise ask for a schema that is not there.
   'email-to-ticket',
+  // Ticket types (CU-17tkuw6fcge): the Type column and its funnel on a customer's Tickets tab, over `Ticket.type` and
+  // `TicketFilterInput.types`. Needs a saas-ai-agent with both (openframe-saas-tenant #5081, 1.7.162 or later): an
+  // older one refuses the whole tickets query. On only where incident grouping is on (dev, and qa through the release
+  // copy), since elsewhere every ticket is a Support Request; absent elsewhere, which reads as off. Off = the tab as
+  // before, and neither field is sent.
+  'ticket-types',
   // Client identity, phase 1 (CU-17tkuw6e7up, CONTRACT.md 0.12 §7): the Users page, a customer's Users tab and the
   // user page read profiles (`profiles`, `profileFilters`, `profile`, `leftOutAccounts`) in place of `directoryUsers`.
   // The dashboard flag only: the backend serves those operations under its own flag (`client-identity` until
@@ -309,6 +328,12 @@ export const featureFlags = {
   mingoChatAttachments: {
     enabled(): boolean {
       return getFlagValue('mingo-chat-attachments', () => false);
+    },
+  },
+  /** Mingo Memory: each history page asks for the rules an answer followed only while it is on. */
+  mingoMemory: {
+    enabled(): boolean {
+      return getFlagValue('ai-mingo-conversation-memory-management', () => false);
     },
   },
   /**

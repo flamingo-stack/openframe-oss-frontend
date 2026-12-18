@@ -245,11 +245,13 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
   // (the classic sidebar's Onboarding entry and coach marks: not with v2), and
   // whether the Mingo-first shell loads the onboarding progress (only for v2: the
   // wizard redirect and the Getting Started tour read it). Gated: a wrong first
-  // answer would draw the chrome around the wizard, then tear it down.
+  // answer would draw the old onboarding chrome, then tear it down.
   const onboardingV2 = useFeatureFlagGate('onboarding-v2');
   // The wizard renders without the chrome - unless the workspace is locked, in
   // which case the lock screen takes `<main>` inside the usual (disabled) chrome.
-  const bareChrome = onboardingV2 === 'on' && !showLockContent && isBareChromeRoute(pathname);
+  // Bare while the flag is read too: the route exists only for v2, and the chrome's
+  // skeleton around it was a whole app that never came.
+  const bareChrome = onboardingV2 !== 'off' && !showLockContent && isBareChromeRoute(pathname);
   // The landing pages (the dashboard, Mingo's home) wait for the same answer the
   // redirect acts on, so a session bound for `/setup` never sees a frame of it.
   // Bounded like the chrome's own wait: a progress request that never settles

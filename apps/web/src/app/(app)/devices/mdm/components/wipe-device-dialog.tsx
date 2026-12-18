@@ -14,6 +14,7 @@ const wipeDeviceDialogMutation = graphql`
   mutation wipeDeviceDialogMutation($input: WipeWindowsDeviceInput!) {
     wipeWindowsDevice(input: $input) {
       ...deviceMdmMenuFields_machine
+      ...mdmTabBannerFields_machine
     }
   }
 `;

@@ -31,7 +31,6 @@ import {
   type ChatHistoryBackend,
   type ChatTransport,
   createMingoGraphqlDialogs,
-  createMingoGraphqlHistory,
   type DialogItem,
   jetStreamLiveTail,
   type MingoDialogStatus,
@@ -50,6 +49,7 @@ import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
 import { useMingoSheetStore } from '@/app/components/mingo-shell/mingo-sheet-store';
 import { graphqlErrorCode } from '@/app/components/shared/stale-cursor-boundary';
 import { useAiModelStatus } from '@/app/hooks/use-ai-model';
+import { useCopyAppLink } from '@/app/hooks/use-copy-app-link';
 import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
 import { isMobileViewportNow } from '@/app/hooks/use-is-mobile-viewport';
 import { EVENT_SUBTYPE, trackDashboardActivity } from '@/lib/analytics';
@@ -60,7 +60,6 @@ import { getFullImageUrl } from '@/lib/image-url';
 import { useNatsAppConfig } from '@/lib/nats/nats-app-config';
 import { getQueryClient } from '@/lib/query-client';
 import { mingoDialogLink } from '@/lib/routes';
-import { runtimeEnv } from '@/lib/runtime-config';
 import { sessionPollsAllowed } from '@/lib/session-poll';
 import { incidentDialogTarget, linkedInsightId } from '../../incidents/utils/fix-with-mingo-draft';
 import { CHAT_TYPE, type DialogIntent, NATS_TOPICS } from '../../tickets/constants';
@@ -69,6 +68,8 @@ import type { MessageListRef, MessagePageRef, SendMessageContext } from '../../t
 import type { GraphQlResponse } from '../../tickets/utils/graphql';
 import { CONTEXT_ITEMS_MAX, isContextKindAvailable, RECENT_VIEWS_MAX } from '../context/context-types';
 import { messagePageContext } from '../context/page-context';
+import { noteMingoMemoryChanged } from '../memory/api/memory-live';
+import { withMingoAppliedRules } from '../memory/chat/use-mingo-applied-rules-live-tail';
 import { adoptDraftModel, clearDraftModelIfCurrent, useMingoModelDraftStore } from '../models/mingo-model-draft-store';
 import { MINGO_MODEL_FLAG } from '../models/mingo-model-flag';
 import { type MingoModelSelection, useMingoModelSelection } from '../models/use-mingo-model-selection';
@@ -87,6 +88,7 @@ import { useMingoUsageStore } from '../stores/mingo-usage-store';
 import { isRefusedQuery } from '../utils/refused-query';
 import { retryingRead } from '../utils/retrying-read';
 import { mingoSendFailureText } from '../utils/send-failure-text';
+import { createMingoHistoryReader } from './mingo-history-reader';
 import { buildUsagePanel } from './mingo-usage-panel-data';
 import { useMingoDialogAutoRead } from './use-mingo-dialog-read';
 import { useMingoDialogRowStatus } from './use-mingo-dialog-row-status';
@@ -187,12 +189,7 @@ export const mingoDialogs = createMingoGraphqlDialogs(postMingoGraphql, {
   attachments: () => featureFlags.mingoChatAttachments.enabled(),
 });
 
-const readMingoHistory = createMingoGraphqlHistory(postMingoGraphql, {
-  chatType: ADMIN_CHAT_TYPE,
-  // The messages' files, asked for page by page while `mingo-chat-attachments` is on: a backend without the field
-  // refuses the whole query, so off asks for nothing new.
-  attachments: () => featureFlags.mingoChatAttachments.enabled(),
-});
+const readMingoHistory = createMingoHistoryReader(postMingoGraphql, ADMIN_CHAT_TYPE);
 
 /**
  * The open dialog's history, a page at a time; a failed read tries again (`retryingRead`). A page waits for the flags (a
@@ -310,11 +307,13 @@ function useMingoTransport(): ChatTransport {
   return useMemo<ChatTransport>(
     () => ({
       replays: true,
-      useLiveTail: jetStreamLiveTail({
-        getNatsWsUrl: getWsUrl,
-        topic: NATS_TOPICS.ADMIN_MESSAGE,
-        onBeforeReconnect,
-      }),
+      useLiveTail: withMingoAppliedRules(
+        jetStreamLiveTail({
+          getNatsWsUrl: getWsUrl,
+          topic: NATS_TOPICS.ADMIN_MESSAGE,
+          onBeforeReconnect,
+        }),
+      ),
       publish: async (text, options) => {
         if (!options.dialogId) return false;
         await publishMingoMessage(options.dialogId, text, snapshotSendContext(options, options.dialogId), {
@@ -323,8 +322,9 @@ function useMingoTransport(): ChatTransport {
         return true;
       },
       stop: dialogId => ticketService.stopDialogGeneration(dialogId, CHAT_TYPE.ADMIN),
-      approve: async requestId => {
-        await ticketService.resolveApprovalRequest(requestId, true);
+      approve: async (requestId, options) => {
+        // A standing approval and the edited inputs (Mingo Memory's forget / remember) ride along when chosen.
+        await ticketService.resolveApprovalRequest(requestId, true, options);
         trackDashboardActivity(EVENT_SUBTYPE.APPROVE_MINGO_COMMAND);
       },
       reject: async requestId => {
@@ -414,33 +414,14 @@ function useMingoHistory(): ChatHistoryBackend {
  * "Copy Chat Link": the dialog's canonical link on the clipboard, with toast feedback.
  *
  * `mingoDialogLink`, NOT the URL in the address bar: the live URL is `?mingoDialog=` riding whatever page the sharer is
- * on, so copying it would hand the recipient the sharer's screen. Absolute, because a link gets pasted somewhere this
- * app is not. The origin is the TENANT HOST, not `window.location.origin`: inside the native shells the latter is
- * `capacitor://localhost` or a `tauri://` origin, which nothing outside that install can resolve.
+ * on, so copying it would hand the recipient the sharer's screen.
  */
 function useCopyDialogLink(): (dialog: DialogItem) => void {
-  const { toast } = useToast();
-  return useMemo(
-    () => (dialog: DialogItem) => {
-      const origin = (runtimeEnv.tenantHostUrl() || window.location.origin).replace(/\/+$/, '');
-      // A link that is not http(s) cannot travel: say so rather than put something unusable on the clipboard.
-      if (!/^https?:\/\//.test(origin)) {
-        toast({
-          title: "Couldn't copy the link",
-          description: 'This app does not know its workspace address yet.',
-          variant: 'destructive',
-        });
-        return;
-      }
-      const url = `${origin}${mingoDialogLink(dialog.id)}`;
-      void navigator.clipboard.writeText(url).then(
-        () => toast({ title: 'Link copied', description: 'Anyone with access to this workspace can open it.' }),
-        // Clipboard access is refused outside a secure context: showing the URL lets the reader select it by hand.
-        () => toast({ title: "Couldn't copy the link", description: url, variant: 'destructive' }),
-      );
-    },
-    [toast],
-  );
+  const { copyLink } = useCopyAppLink({
+    successTitle: 'Link copied',
+    successDescription: 'Anyone with access to this workspace can open it.',
+  });
+  return useMemo(() => (dialog: DialogItem) => copyLink(mingoDialogLink(dialog.id)), [copyLink]);
 }
 
 /** `onScreen`: the open chat's thread is in front of the user (the provider counts the surfaces that show it). */
@@ -472,6 +453,7 @@ export function useMingoUnifiedChatState({ onScreen }: { onScreen: boolean }): M
     // A create Mingo just ran adds a row to a list the page behind the chat may show.
     transformChunk: raw => {
       noteMingoToolExecuted(raw as Parameters<typeof noteMingoToolExecuted>[0]);
+      noteMingoMemoryChanged(raw);
       return raw;
     },
     debug: () => featureFlags.debugNatsChunks.enabled(),

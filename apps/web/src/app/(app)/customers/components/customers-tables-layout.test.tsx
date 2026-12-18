@@ -13,12 +13,14 @@
 import { act, type ReactElement } from 'react';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TableDateFilter } from '@/app/components/shared/date-column-header';
+import { answerFeatureFlags } from '@/app/components/shared/feature-flags.fixtures';
 import { mount, SentinelObserver, unmountAll } from '@/app/components/shared/live-table.fixtures';
 import {
   fixedViewport,
   gridBodyText,
   gridColumnLines,
   gridColumns,
+  gridLineParts,
   gridRoot,
   handBuiltStacks,
   loadingHeaderCells,
@@ -59,6 +61,10 @@ vi.mock('../hooks/use-customer-device-counts', () => ({
 vi.mock('../../tickets/hooks/use-tickets-query', () => ({
   TICKETS_PAGE_SIZE: 20,
   useTicketsQuery: () => env.useTicketsQuery(),
+}));
+// The rows' requesters (client identity) are their own read; the gate is off here, so nothing is asked for.
+vi.mock('../../tickets/requester/use-ticket-requester', () => ({
+  useTicketRowRequesters: () => ({ requesters: new Map(), isLoading: false }),
 }));
 vi.mock('@/app/hooks/use-user-status-map', () => ({
   useUserStatusMap: () => ({ isUserDeleted: env.isUserDeleted }),
@@ -347,5 +353,40 @@ describe('A customer’s Tickets tab', () => {
       expect(button.className).toContain('border-0');
       expect(button.className).not.toContain('bg-ods-card');
     }
+  });
+});
+
+describe('A customer’s Tickets tab with ticket types (`ticket-types` on)', () => {
+  const TYPED_TICKETS = [
+    { ...TICKETS[0], type: 'INCIDENT' },
+    { ...TICKETS[1], type: 'SUPPORT_REQUEST' },
+  ] as Dialog[];
+  const typedTab = (): ReactElement => {
+    env.useTicketsQuery = () => ({ ...LOADED_TICKETS, dialogs: TYPED_TICKETS });
+    return <CustomerTicketsTab organizationId="org-1" />;
+  };
+  const typeFunnel = (scope: ParentNode) => scope.querySelector('button[aria-label="Filter by Type"]');
+
+  it('draws TYPE between TICKET and SOURCE in card rows, a tag per row and the funnel in its header', () => {
+    answerFeatureFlags({ 'data-table-grid': false, 'ticket-types': true });
+    const { container } = mountInScope(typedTab());
+
+    expect(container.innerHTML).not.toContain('data-grid-');
+    const text = container.textContent ?? '';
+    expect(text.indexOf('TICKET')).toBeLessThan(text.indexOf('TYPE'));
+    expect(text.indexOf('TYPE')).toBeLessThan(text.indexOf('SOURCE'));
+    expect(text).toContain('Incident');
+    expect(text).toContain('Support Request');
+    expect(typeFunnel(container)).not.toBeNull();
+  });
+
+  it('draws TYPE after TICKET in the grid, its tags on one line and the funnel in its header', () => {
+    answerFeatureFlags({ 'data-table-grid': true, 'ticket-types': true });
+    const { container } = mountInScope(typedTab());
+
+    expect(gridRoot(container)).not.toBeNull();
+    expect(gridColumns(container).slice(0, 3)).toEqual(['title', 'type', 'source']);
+    expect(gridLineParts(container, 'type', 'tag')).toEqual(['Incident', 'Support Request']);
+    expect(typeFunnel(container.querySelector('[data-grid-header]') as Element)).not.toBeNull();
   });
 });

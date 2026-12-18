@@ -2,8 +2,9 @@
  * The Needs approval page over its real sources (the viewer's approval notifications, the
  * chat service's waiting chats, the Tech Required tickets waiting on one) with only the
  * network faked: one list of every request (tickets on SaaS only), each once, a title that
- * opens what the request belongs to, the next page loaded as the list scrolls, and a
- * decision that lands on the page, the sidebar badge and the drawer.
+ * opens what the request belongs to, the next page loaded as the list scrolls, a decision
+ * that lands on the page, the sidebar badge and the drawer, and a Mingo wipe approved only
+ * with the PC's name typed on its card.
  */
 
 import { type Notification, NotificationsProvider } from '@flamingo-stack/openframe-frontend-core/components/features';
@@ -25,7 +26,7 @@ const { server, push, openMingoDialog, toast } = vi.hoisted(() => ({
     tickets: [] as unknown[],
     /** The lane's second page; while non-empty the first one says there is more. */
     olderTickets: [] as unknown[],
-    resolved: [] as Array<{ id: string; approve: boolean }>,
+    resolved: [] as Array<{ id: string; approve: boolean; confirmation?: string }>,
   },
   push: vi.fn<(href: string) => void>(),
   openMingoDialog: vi.fn(),
@@ -78,7 +79,7 @@ vi.mock('@/lib/api-client', () => {
           });
         }
         if (body.query.includes('resolveApprovalRequest')) {
-          const input = body.variables?.input as unknown as { id: string; approve: boolean };
+          const input = body.variables?.input as unknown as { id: string; approve: boolean; confirmation?: string };
           server.resolved.push(input);
           // Decided: the server no longer counts its chat as waiting.
           server.dialogs = server.dialogs.filter(
@@ -197,6 +198,35 @@ const approvalNotification: Notification = {
     toolCalls: [TOOL_CALL],
   },
 };
+
+/** A Mingo wipe of a Windows PC: the server lists the names it takes as the typed confirmation. */
+const wipeChat = {
+  ...mingoChat('d-3', 'ar-3', '2026-10-16T08:00:00Z'),
+  pendingApproval: {
+    id: 'ar-3',
+    approvalType: 'ADMIN',
+    explanation: null,
+    createdAt: '2026-10-16T08:00:00Z',
+    toolCalls: [
+      {
+        ...TOOL_CALL,
+        toolExecutionRequestId: 'te-3',
+        toolName: 'wipeWindowsDevice',
+        toolTitle: 'Wipe Reception PC',
+        toolCallArguments: { machineId: 'm-12', confirmationNames: ['Reception PC', 'NW-LT-012'], confirmation: null },
+      },
+    ],
+  },
+};
+
+// React listens to the native `input` event; the value setter must be the prototype's, not React's tracked one.
+function type(element: HTMLInputElement | null, value: string) {
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+  act(() => {
+    setter?.call(element, value);
+    element?.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
 
 const markRead = vi.fn();
 /** The sidebar badge's count, drawn where the test can read it. */
@@ -355,6 +385,28 @@ describe('ApprovalsView', () => {
     expect(cardTitled('Chat d-2')).toBeNull();
     await settle();
     expect(badge()).toBe(1);
+  });
+
+  it("approves a Mingo wipe only with one of the PC's names typed, and sends that name", async () => {
+    server.dialogs = [wipeChat];
+    await renderPage();
+
+    const card = cardTitled('Chat d-3');
+    const field = card?.querySelector<HTMLInputElement>('input[placeholder="Name"]') ?? null;
+    expect(card?.textContent).toContain('Type Reception PC to approve');
+    expect(buttonIn(card, 'Approve')?.disabled).toBe(true);
+
+    type(field, 'Front desk');
+    expect(buttonIn(card, 'Approve')?.disabled).toBe(true);
+
+    type(field, 'NW-LT-012');
+    await act(async () => {
+      buttonIn(card, 'Approve')?.click();
+    });
+    await settle();
+
+    expect(server.resolved).toEqual([{ id: 'ar-3', approve: true, confirmation: 'NW-LT-012' }]);
+    expect(cardTitled('Chat d-3')?.textContent).toContain('Approved');
   });
 
   it('loads the next page on its own as the end of the list shows — no paging buttons', async () => {

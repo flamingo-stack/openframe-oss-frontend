@@ -1,0 +1,119 @@
+'use client';
+
+import { getDeviceName } from '@flamingo-stack/openframe-frontend-core/components/features';
+import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useRouter } from 'next/navigation';
+import type { ReactNode } from 'react';
+import { graphql } from 'react-relay';
+import type { useMdmTabBannerQuery as UseMdmTabBannerQueryType } from '@/__generated__/useMdmTabBannerQuery.graphql';
+import { AttentionAlert } from '@/app/components/shared/attention-alert';
+import { useNonSuspendingQuery } from '@/app/hooks/use-non-suspending-query';
+import { formatDateTime } from '@/lib/format-date';
+import { routes } from '@/lib/routes';
+import { useDeviceConfirmationDialogs } from '../../hooks/use-device-confirmation-dialogs';
+import type { Device } from '../../types/device.types';
+import { getDeviceActionAvailability } from '../../utils/device-action-utils';
+import { type MdmBannerAction, mdmTabBanner } from '../utils/mdm-tab-banner';
+import { readMdmTabBanner } from '../utils/mdm-tab-banner-fields';
+import { type MdmDialogKind, useMdmDialogs } from './use-mdm-dialogs';
+import { useWindowsMdmGate } from './use-windows-mdm-gate';
+
+const useMdmTabBannerQuery = graphql`
+  query useMdmTabBannerQuery($machineId: String!, $list: Boolean!) {
+    device(machineId: $machineId) @include(if: $list) {
+      ...mdmTabBannerFields_machine
+    }
+  }
+`;
+
+function BannerButton({
+  device,
+  action: { kind, label },
+  open,
+}: {
+  device: Device;
+  action: { kind: MdmBannerAction; label: string };
+  open: (kind: MdmDialogKind) => void;
+}) {
+  if (kind === 'DELETE') return <DeleteDeviceButton device={device} label={label} />;
+  return (
+    <Button type="button" variant="outline" onClick={() => open(kind)}>
+      {label}
+    </Button>
+  );
+}
+
+/** Delete Device on a wiped PC's banner, as the header's: the device then waits in the Trash, so the page leaves it. */
+function DeleteDeviceButton({ device, label }: { device: Device; label: string }) {
+  const router = useRouter();
+  const { openDelete, dialogs } = useDeviceConfirmationDialogs(device, {
+    onDeleted: () => router.push(routes.devices.list),
+  });
+  return (
+    <>
+      <Button type="button" variant="outline" onClick={openDelete}>
+        {label}
+      </Button>
+      {dialogs}
+    </>
+  );
+}
+
+export interface MdmTabBannerState {
+  /** Windows MDM is on (`windows-mdm`) and the banner is read for this device. */
+  readonly enabled: boolean;
+  /** The `windows-mdm` flag or, enabled, the banner's first answer has not landed. */
+  readonly loading: boolean;
+  readonly banner: ReactNode;
+  /** Why the PC's enrollment failed, as Windows put it; null without an answer or a reason. */
+  readonly enrollmentError: string | null;
+  /** Reads the banner again, for the tab's auto-refresh; null while it is not read. */
+  readonly refetch: (() => Promise<void>) | null;
+  readonly dialogs: ReactNode;
+}
+
+/**
+ * The MDM tab's banner for a lock or wipe, sent, in force or refused, read apart from the tab (`windows-mdm`): every
+ * MDM selection is an operation of its own (`src/lib/feature-flags.ts`). Asked on every mount, not taken from the
+ * store, because a PC's lock moves on its own as it checks in. `active` is false where the tab draws an empty state.
+ */
+export function useMdmTabBanner(device: Device, active: boolean): MdmTabBannerState {
+  const gate = useWindowsMdmGate();
+  const { machineId } = device;
+  const { open, dialogs } = useMdmDialogs(device);
+  const wanted = active && machineId !== '';
+  const enabled = gate === 'on' && wanted;
+  const { data, isLoading, refetch } = useNonSuspendingQuery<UseMdmTabBannerQueryType>(
+    useMdmTabBannerQuery,
+    { machineId, list: true },
+    enabled,
+    'network-only',
+  );
+
+  const read = enabled && data.device ? readMdmTabBanner(data.device) : null;
+  // The answer for the device asked: a late one for the page's previous device is never drawn here.
+  const source = read?.machineId === machineId ? read.source : null;
+  const banner =
+    source &&
+    mdmTabBanner(source, {
+      deviceName: getDeviceName(device) || 'This device',
+      canDelete: getDeviceActionAvailability(device).deleteEnabled,
+      formatTime: formatDateTime,
+    });
+
+  return {
+    enabled,
+    loading: (gate === 'loading' && wanted) || (enabled && isLoading),
+    banner: banner && (
+      <AttentionAlert
+        variant={banner.variant}
+        title={banner.title}
+        description={banner.description}
+        action={banner.action && <BannerButton device={device} action={banner.action} open={open} />}
+      />
+    ),
+    enrollmentError: source?.enrollmentError ?? null,
+    refetch: enabled ? refetch : null,
+    dialogs,
+  };
+}

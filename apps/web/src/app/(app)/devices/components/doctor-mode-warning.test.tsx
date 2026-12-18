@@ -12,7 +12,11 @@ import { DoctorModeWarning } from './doctor-mode-warning';
 
 const TENANT = 'https://tenant.example.com';
 
-vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async () => {
+  const { fakeCopyToClipboard } = await import('@/lib/__tests__/fake-copy-to-clipboard');
+  const toast = vi.fn();
+  return { useToast: () => ({ toast }), useCopyToClipboard: fakeCopyToClipboard(toast) };
+});
 vi.mock('@/lib/runtime-config', () => ({ runtimeEnv: { tenantHostUrl: () => TENANT } }));
 
 // The lib measures text for truncation tooltips; jsdom has no ResizeObserver.

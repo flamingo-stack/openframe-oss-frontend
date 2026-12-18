@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fetchQuery, type GraphQLTaggedNode, useLazyLoadQuery, useRelayEnvironment } from 'react-relay';
 import { createOperationDescriptor, getRequest, type OperationType } from 'relay-runtime';
 
@@ -12,7 +12,7 @@ import { createOperationDescriptor, getRequest, type OperationType } from 'relay
  * and a "deleted" mark feed lib components that take plain props, from inside
  * board cards, table cells and modals. Until a request's answer lands the previous
  * answer stays on screen; a failed request keeps it too and only ends `isLoading`
- * (the next change of variables asks again).
+ * (the next change of variables, or a `refetch`, asks again).
  *
  * The query declares `$list: Boolean!` and guards its root fields with
  * `@include(if: $list)`: before the first answer it is read with `list: false`,
@@ -39,8 +39,11 @@ export function useNonSuspendingQuery<TQuery extends OperationType>(
       : null,
   );
   const [failedKey, setFailedKey] = useState<string | null>(null);
+  // The request the hook is on, for a `refetch` that answers after the variables moved on.
+  const latestKey = useRef(requestKey);
 
   useEffect(() => {
+    latestKey.current = requestKey;
     if (requestKey === null) return undefined;
     const operation = createOperationDescriptor(getRequest(query), JSON.parse(requestKey));
     // Held while it is asked for: the answer survives a GC until it is read, and
@@ -66,8 +69,23 @@ export function useNonSuspendingQuery<TQuery extends OperationType>(
     { fetchPolicy: 'store-only' },
   );
 
+  /**
+   * Asks again from the network (an auto-refresh tick, a change made elsewhere). Its answer is shown even where the
+   * first request failed; one for variables the hook has since moved on from is only stored. Rejects on its error.
+   */
+  const refetch = (): Promise<void> => {
+    const key = requestKey;
+    if (key === null) return Promise.resolve();
+    return fetchQuery<TQuery>(environment, query, JSON.parse(key), { fetchPolicy: 'network-only' })
+      .toPromise()
+      .then(() => {
+        if (latestKey.current === key) setAnsweredKey(key);
+      });
+  };
+
   return {
     data,
     isLoading: requestKey !== null && requestKey !== answeredKey && requestKey !== failedKey,
+    refetch,
   };
 }

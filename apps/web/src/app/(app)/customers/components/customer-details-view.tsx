@@ -24,6 +24,7 @@ import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remot
 import { useIncidentGroupsGate } from '@/app/(app)/incidents/hooks/use-incidents-gate';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
+import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { getFullImageUrl } from '@/lib/image-url';
 import { markListChanged } from '@/lib/list-refresh';
@@ -96,6 +97,9 @@ export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
   // the flag off, so drawing them while it reads would flash two tabs main never has.
   const directoryGate = useTenantManagementV2Gate();
   const showDirectory = isSaasTenant && directoryGate === 'on';
+  // Mingo Memory: only on a definitive "on", for the same reason (the flag is off by default everywhere).
+  const memoryGate = useFeatureFlagGate('ai-mingo-conversation-memory-management');
+  const showMemory = isSaasTenant && memoryGate === 'on';
   // Incident Settings come with grouped incidents: only on a definitive "on", as the directory tabs.
   const showIncidentSettings = useIncidentGroupsGate() === 'on';
   const tabs = useMemo(
@@ -105,9 +109,10 @@ export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
         showCustomAiAssistant: isSaasTenant,
         showGuardrails: isSaasTenant,
         showDeviceGuardrails,
+        showMemory,
         showIncidentSettings,
       }),
-    [showDirectory, isSaasTenant, showDeviceGuardrails, showIncidentSettings],
+    [showDirectory, isSaasTenant, showDeviceGuardrails, showMemory, showIncidentSettings],
   );
   const activeTab = (tabs.some(tab => tab.id === requestedTab) ? requestedTab : 'devices') as CustomerDetailTab;
 

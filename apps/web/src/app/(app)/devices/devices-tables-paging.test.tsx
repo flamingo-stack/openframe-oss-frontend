@@ -73,6 +73,7 @@ vi.mock('react-relay', async importOriginal => {
     import('@/__generated__/useDirectoryFacetsQuery.graphql'),
     import('@/__generated__/outdatedClientCountRelayQuery.graphql'),
     import('@/__generated__/useDeviceFacetScopeQuery.graphql'),
+    import('@/__generated__/useRowMdmQuery.graphql'),
   ]);
   const names = [
     'useDevicesQuery',
@@ -85,6 +86,7 @@ vi.mock('react-relay', async importOriginal => {
     'useDirectoryFacetsQuery',
     'outdatedClientCountRelayQuery',
     'useDeviceFacetScopeQuery',
+    'useRowMdmQuery',
   ];
   const artifacts = Object.fromEntries(names.map((name, index) => [name, loaded[index]]));
   const actual = await importOriginal<Record<string, unknown> & { default?: Record<string, unknown> }>();

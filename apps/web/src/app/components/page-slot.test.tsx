@@ -1,7 +1,7 @@
 // Pins what the page slot draws between the shell's hold and the page (CU-17tkuw69uzq): on a landing route the
 // landing skeleton while held, while the page's chunk is still loading (the page suspends) and while the device status
-// gate above the page waits; on any other route the shell's loader in those last two waits (CU-17tkuw6e5x4). Never an
-// empty slot.
+// gate above the page waits; on the setup wizard its first screen (CU-17tkuw6gbbk); on any other route the shell's
+// loader in those last two waits (CU-17tkuw6e5x4). Never an empty slot.
 
 import { act, type ReactNode, use } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -24,6 +24,9 @@ vi.mock('@/app/(app)/mingo/home/mingo-dashboard', () => ({
 }));
 vi.mock('@/app/(app)/dashboard/components/dashboard-content', () => ({
   DashboardOverviews: () => <p data-skeleton="oss-dashboard" />,
+}));
+vi.mock('@/app/(app)/setup/components/setup-loading-frame', () => ({
+  SetupLoadingFrame: () => <p data-skeleton="setup" />,
 }));
 
 let container: HTMLDivElement;
@@ -126,6 +129,17 @@ describe('PageSlot', () => {
     render('/devices', false, <WaitingGate />);
     expect(loader()).not.toBeNull();
     expect(skeleton()).toBeNull();
+  });
+
+  it('gives the gate above the setup wizard its first screen to draw, not the shell’s loader (CU-17tkuw6gbbk)', () => {
+    render('/setup/', false, <WaitingGate />);
+    expect(skeleton()?.getAttribute('data-skeleton')).toBe('setup');
+    expect(loader()).toBeNull();
+  });
+
+  it('draws the setup wizard’s first screen while its page is still loading (CU-17tkuw6gbbk)', () => {
+    render('/setup', false, <LoadingPage />);
+    expect(skeleton()?.getAttribute('data-skeleton')).toBe('setup');
   });
 
   it('draws another route’s page, and no loader, once it can', () => {

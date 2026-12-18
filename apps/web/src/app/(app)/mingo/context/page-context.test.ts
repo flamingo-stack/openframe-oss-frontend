@@ -132,10 +132,12 @@ describe('resolvePageContext', () => {
     const profilesPage = { currentPage: { kind: 'OTHER', title: 'Configuration Profiles' } };
     expect(resolvePageContext('/monitoring/?tab=profiles', null, true)).toEqual(profilesPage);
     expect(resolvePageContext('/monitoring/profiles/new/', null, true)).toMatchObject(profilesPage);
+    expect(resolvePageContext('/monitoring/profiles/disk-encryption/', null, true)).toMatchObject(profilesPage);
 
     const policies = { currentPage: { kind: 'LIST', title: 'Policies' }, currentList: { module: 'POLICIES' } };
     expect(resolvePageContext('/monitoring/?tab=profiles', null)).toMatchObject(policies);
     expect(resolvePageContext('/monitoring/profiles/details/?id=p-1', null)).toMatchObject(policies);
+    expect(resolvePageContext('/monitoring/profiles/disk-encryption/', null)).toMatchObject(policies);
   });
 
   it("names a list's archive as its section", () => {
@@ -184,6 +186,19 @@ describe('resolvePageContext', () => {
       section: 'sso',
     });
     expect(resolvePageContext('/settings/', null).currentPage).toEqual({ kind: 'SETTINGS', title: 'Settings' });
+  });
+
+  it('sends Memory context for general and customer Memory pages', () => {
+    expect(resolvePageContext('/mingo/memory?tab=notes', null).currentPage).toEqual({
+      kind: 'MEMORY',
+      title: 'Memory',
+      section: 'notes',
+    });
+    expect(resolvePageContext('/customers/details?id=o-1&tab=memory', null).currentPage).toEqual({
+      kind: 'MEMORY',
+      title: 'Memory',
+      section: 'customer',
+    });
   });
 
   it("sends any other page as OTHER, under its module's name", () => {

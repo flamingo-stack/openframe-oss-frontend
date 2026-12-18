@@ -1,4 +1,6 @@
 import {
+  BitLockerProtector,
+  DiskEncryptionState,
   MdmActionUnavailableReason,
   MdmDeviceAction,
   MdmNotSupportedReason,
@@ -185,4 +187,39 @@ export function mdmNotice({
   }
   if (status === MdmStatus.NOT_SUPPORTED) return presentationFor(NOT_SUPPORTED_NOTICE, notSupportedReason) ?? null;
   return null;
+}
+
+/**
+ * BitLocker's state on the system drive, in the backend's words (`DiskEncryptionState`): the Security tab's card and
+ * the Disk encryption page read it from here. The design's VERIFIED is not a state: VERIFYING is.
+ */
+const DISK_ENCRYPTION_STATE_LABEL = {
+  [DiskEncryptionState.ENCRYPTED]: 'Encrypted',
+  [DiskEncryptionState.ENCRYPTING]: 'Encrypting',
+  [DiskEncryptionState.VERIFYING]: 'Verifying',
+  [DiskEncryptionState.PENDING]: 'Pending',
+  [DiskEncryptionState.FAILED]: 'Failed',
+  [DiskEncryptionState.NOT_REQUIRED]: 'Not required',
+  [DiskEncryptionState.NOT_MANAGED]: 'Not managed',
+} satisfies Record<DiskEncryptionState, string>;
+
+/** The value itself for a state this build does not know. */
+export function diskEncryptionStateLabel(state: string): string {
+  return presentationFor(DISK_ENCRYPTION_STATE_LABEL, state) ?? state;
+}
+
+const PROTECTOR_LABEL = {
+  [BitLockerProtector.TPM]: 'TPM',
+  [BitLockerProtector.TPM_PIN]: 'TPM and PIN',
+  [BitLockerProtector.TPM_STARTUP_KEY]: 'TPM and startup key',
+  [BitLockerProtector.TPM_PIN_STARTUP_KEY]: 'TPM, PIN and startup key',
+  [BitLockerProtector.STARTUP_KEY]: 'startup key',
+  [BitLockerProtector.PASSWORD]: 'password',
+  [BitLockerProtector.RECOVERY_PASSWORD]: 'recovery password',
+} satisfies Record<BitLockerProtector, string>;
+
+/** The drive's key protectors as the card writes them: "TPM + recovery password". Empty for none. */
+export function bitLockerProtectorsLabel(protectors: readonly string[]): string {
+  const text = protectors.map(protector => presentationFor(PROTECTOR_LABEL, protector) ?? protector).join(' + ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }

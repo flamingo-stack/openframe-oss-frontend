@@ -11,7 +11,7 @@ import {
 import { Copy01Icon, MonitorIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { type ColumnParent, useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { type PageActionButton, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { useCopyToClipboard } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { type ReactNode, useEffect, useMemo } from 'react';
 import { fetchQuery, useLazyLoadQuery, useRelayEnvironment } from 'react-relay';
@@ -247,7 +247,7 @@ function ExecutionDetailsPage({
 }
 
 function ScriptExecutionDetailsContent({ executionId }: ScriptExecutionDetailsViewProps) {
-  const { toast } = useToast();
+  const { copy } = useCopyToClipboard();
   const environment = useRelayEnvironment();
   const retryKey = useRetryKey();
   const data = useLazyLoadQuery<ScriptExecutionDetailQueryType>(
@@ -306,10 +306,7 @@ function ScriptExecutionDetailsContent({ executionId }: ScriptExecutionDetailsVi
         `Execution Time (ms): ${displayValue(execution.executionTimeMs)}`,
         `Result: ${displayValue(executionOutput(execution))}`,
       ];
-      navigator.clipboard
-        ?.writeText(lines.join('\n'))
-        .then(() => toast({ title: 'Copied', description: 'Execution details copied', variant: 'success' }))
-        .catch(() => toast({ title: 'Error', description: 'Failed to copy', variant: 'destructive' }));
+      void copy(lines.join('\n'), { successDescription: 'Execution details copied' });
     };
     return [
       {
@@ -319,7 +316,7 @@ function ScriptExecutionDetailsContent({ executionId }: ScriptExecutionDetailsVi
         onClick: copyDetails,
       },
     ];
-  }, [execution, toast]);
+  }, [copy, execution]);
 
   // An execution that is not there: the error under the page's title, so the header keeps its section and crumb
   // (CU-17tkuw6egnj). Its script is not known, so Back's way out is the scripts list, as the page's own Back's.

@@ -12,6 +12,7 @@ import {
   type RenderNotificationTile,
   useNotifications,
 } from '@flamingo-stack/openframe-frontend-core';
+import type { ChatApprovalOptions } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { ErrorBoundary } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { useLocalStorage } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useNatsJsonSubscription, useOptionalNats } from '@flamingo-stack/openframe-frontend-core/nats';
@@ -307,7 +308,7 @@ function NavigationTileWrapper({ notification, helpers, children }: NavigationTi
 interface ApprovalTileWithNavigationProps {
   notification: Notification;
   helpers: TileHelpers;
-  onDecide: (approvalRequestId: string, approve: boolean) => Promise<void>;
+  onDecide: (approvalRequestId: string, approve: boolean, options?: ChatApprovalOptions) => Promise<void>;
 }
 
 function ApprovalTileWithNavigation({ notification, helpers, onDecide }: ApprovalTileWithNavigationProps) {
@@ -315,7 +316,7 @@ function ApprovalTileWithNavigation({ notification, helpers, onDecide }: Approva
     <NavigationTileWrapper notification={notification} helpers={helpers}>
       <ApprovalRequestNotificationTile
         notification={notification}
-        onApprove={approvalRequestId => onDecide(approvalRequestId, true)}
+        onApprove={(approvalRequestId, options) => onDecide(approvalRequestId, true, options)}
         onReject={approvalRequestId => onDecide(approvalRequestId, false)}
         onComplete={helpers.onComplete}
         onSettle={helpers.onSettle}
@@ -385,8 +386,8 @@ function NotificationsDataInner({
   const approveRequest = useApproveRequest();
 
   const decideApproval = useCallback(
-    async (approvalRequestId: string, approve: boolean) => {
-      if (!(await approveRequest(approvalRequestId, approve))) throw new Error('approval request failed');
+    async (approvalRequestId: string, approve: boolean, options?: ChatApprovalOptions) => {
+      if (!(await approveRequest(approvalRequestId, approve, options))) throw new Error('approval request failed');
     },
     [approveRequest],
   );

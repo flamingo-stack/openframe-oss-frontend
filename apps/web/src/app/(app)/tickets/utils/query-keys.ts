@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import type { TicketListSort } from '../services/ticket-service.types';
+import type { TicketType } from '../types/dialog.types';
 
 /**
  * Query keys for tickets/dialogs React Query hooks
@@ -13,10 +14,16 @@ export interface DialogsQueryParams {
   organizationIds?: string[];
   /** Machine ids — the device detail tab's scope. */
   deviceIds?: string[];
+  /** Raw profile ids — the user page's Tickets tab scope (client identity). */
+  requesterIds?: string[];
   assigneeIds?: string[];
   tagIds?: string[];
   /** Only tickets with unread client-chat messages (the row badge). */
   unreadOnly?: boolean;
+  /** Ticket types (`TicketFilterInput.types`); empty sends no filter. */
+  types?: TicketType[];
+  /** The rows carry `type`: a page cached without it must not answer a list that reads it. */
+  withType?: boolean;
   /** User-chosen list sort; part of the key, as the cursor carries the sort it was issued for. */
   sort?: TicketListSort | null;
   /** Page size override (default 20). Part of the query key — lists fetched
@@ -42,9 +49,12 @@ export const dialogsQueryKeys = {
         statusIds: params.statusIds || [],
         organizationIds: params.organizationIds || [],
         deviceIds: params.deviceIds || [],
+        requesterIds: params.requesterIds || [],
         assigneeIds: params.assigneeIds || [],
         tagIds: params.tagIds || [],
         unreadOnly: params.unreadOnly ?? false,
+        types: params.types || [],
+        withType: params.withType ?? false,
         sort: params.sort ? `${params.sort.field}:${params.sort.direction}` : '',
         pageSize: params.pageSize ?? 20,
       },
@@ -95,6 +105,12 @@ export const ticketsQueryKeys = {
   detail: (id: string) => [...ticketsQueryKeys.all, 'detail', id] as const,
   /** The ticket's email side (email-to-ticket): under its detail key, refreshed with it. */
   email: (id: string) => [...ticketsQueryKeys.detail(id), 'email'] as const,
+  /** The ticket's requester (client identity): under its detail key, refreshed with it. */
+  requester: (id: string) => [...ticketsQueryKeys.detail(id), 'requester'] as const,
+  /** The requesters of a page of rows, by the page's ticket ids. */
+  rowRequesters: (ticketIds: readonly string[]) => [...ticketsQueryKeys.all, 'row-requesters', ticketIds] as const,
+  /** A person's open tickets (the Requester section's Also open). */
+  requesterOpenTickets: (personId: string) => [...ticketsQueryKeys.all, 'requester-open', personId] as const,
   /** Where each of the ticket's files came from (chat attachments): under its detail key, refreshed with it. */
   attachmentSources: (id: string) => [...ticketsQueryKeys.detail(id), 'attachment-sources'] as const,
   // Edit-form ticket fetch. Distinct from `detail` (which caches a Dialog) so the

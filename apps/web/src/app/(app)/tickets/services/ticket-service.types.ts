@@ -2,7 +2,7 @@ import type { CursorPagerVariables } from '@flamingo-stack/openframe-frontend-co
 import type { AIProvider } from '@/generated/schema-enums';
 import type { DialogMessagesPage } from '@/lib/dialog-messages-page';
 import type { ChatType, DialogIntent, DialogModeValue } from '../constants';
-import type { CursorPageInfo, Dialog, TicketActivityFilter } from '../types/dialog.types';
+import type { CursorPageInfo, Dialog, TicketActivityFilter, TicketType } from '../types/dialog.types';
 
 export interface TicketsPage {
   dialogs: Dialog[];
@@ -31,6 +31,11 @@ export interface FetchTicketsParams {
   organizationIds?: string[];
   /** Machine ids (`Ticket.deviceId`), not Relay global ids — openframe-oss-lib#2550. */
   deviceIds?: string[];
+  /**
+   * Raw profile ids (`TicketFilterInput.requesterIds`, at most 50): the person's tickets. Only where the client identity
+   * gate is on: the backend refuses the key elsewhere.
+   */
+  requesterIds?: string[];
   assigneeIds?: string[];
   tagIds?: string[];
   // Sent as `TicketFilterInput.hasUnreadNotifications: true`; the backend
@@ -39,6 +44,8 @@ export interface FetchTicketsParams {
   // technicians have not read (`unreadMessageCount > 0`, openframe-saas-tenant#3301),
   // so the filter matches the row badge.
   unreadOnly?: boolean;
+  /** Sent as `TicketFilterInput.types`, only when non-empty; a backend without ticket types refuses the field. */
+  types?: TicketType[];
   /** List sort; null/undefined keeps the board position order. */
   sort?: TicketListSort | null;
   cursor?: string;
@@ -51,6 +58,8 @@ export interface FetchTicketsParams {
  */
 export interface FetchTicketsPageParams extends Omit<FetchTicketsParams, 'cursor' | 'limit'> {
   page: CursorPagerVariables;
+  /** Read each row's `type` (`GET_TICKETS_PAGE_WITH_TYPE_QUERY`): only while `ticket-types` is on. */
+  withType?: boolean;
 }
 
 export interface FetchBoardColumnByStatusIdParams {
@@ -125,7 +134,7 @@ export interface MessageContextRef {
 }
 
 /** The ai-agent's `PageKind`: a closed enum, so a value it does not know rejects the message. */
-export type PageKind = 'HOME' | 'LIST' | 'ENTITY' | 'CHAT_ARCHIVE' | 'NEEDS_APPROVAL' | 'SETTINGS' | 'OTHER';
+export type PageKind = 'HOME' | 'LIST' | 'ENTITY' | 'CHAT_ARCHIVE' | 'NEEDS_APPROVAL' | 'SETTINGS' | 'MEMORY' | 'OTHER';
 
 /** The ai-agent's `ListModule`. */
 export type ListModule =

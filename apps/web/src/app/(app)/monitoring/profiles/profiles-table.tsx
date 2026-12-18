@@ -26,9 +26,11 @@ import { knownValues } from '@/lib/exhaustive-map';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { routes } from '@/lib/routes';
+import { admitsBuiltInRow } from './disk-encryption-contract';
 import { ProfileDefaultsDialog } from './profile-defaults-dialog';
 import { toProfileListItem } from './profile-row';
 import { PROFILES_PAGE_SIZE, type ProfilesFilter, ProfilesRows } from './profiles-rows';
+import { useDiskEncryptionListRow } from './use-disk-encryption-list-row';
 
 /**
  * One page of profiles per request, searched and filtered by the server, its cursor in the URL (no `@connection`: a
@@ -216,7 +218,12 @@ function ProfilesQueryReader({
     fetchPolicy: 'store-and-network',
     fetchKey: `${retryKey}:${changed}`,
   });
-  const refetch = useRefetchPage<ProfilesTableQueryType>(profilesTableQuery, variables);
+  const refetchPage = useRefetchPage<ProfilesTableQueryType>(profilesTableQuery, variables);
+  // The built-in profile is not one of the connection's: it heads the first page when the search and filters let it.
+  const { row: builtIn, refetch: refetchBuiltIn } = useDiskEncryptionListRow();
+  const refetch = refetchBuiltIn
+    ? () => Promise.all([refetchPage(), refetchBuiltIn()]).then(() => undefined)
+    : refetchPage;
   const { edges, pageInfo, filteredCount, organizationIds } = data.mdmProfilesConnection;
   const paged = usePagedTable({
     pager,
@@ -226,12 +233,14 @@ function ProfilesQueryReader({
     refetch,
     isPending,
   });
+  const shown = builtIn && admitsBuiltInRow(builtIn, query) ? builtIn : null;
+  const rows = edges.map(({ node }) => toProfileListItem(node));
   return (
     <ProfilesRows
       page={{
-        rows: edges.map(({ node }) => toProfileListItem(node)),
-        totalCount: filteredCount,
-        customerIds: organizationIds,
+        rows: shown && !pageInfo.hasPreviousPage ? [shown, ...rows] : rows,
+        totalCount: filteredCount + (shown ? 1 : 0),
+        customerIds: builtIn ? [...new Set([...organizationIds, ...builtIn.organizationIds])] : organizationIds,
         pager: paged.pager,
         refresh: paged.refresh,
       }}

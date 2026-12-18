@@ -127,6 +127,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', () => {
       panel.engine = engine;
       return children;
     },
+    ChatHostExtensionsProvider: ({ children }: { children: ReactNode }) => children,
     ChatIdentityProvider: ({ children, enabled }: { children: ReactNode; enabled: boolean }) => {
       identity.enabled = enabled;
       return children;
@@ -218,6 +219,9 @@ vi.mock('../dev-onboarding-shortcuts', () => ({
 // The chip has tests of its own (its sources import Relay queries); none here.
 const pageChip = vi.hoisted(() => ({ node: null as ReactNode }));
 vi.mock('./use-page-chip', () => ({ usePageChip: () => pageChip.node }));
+// Mingo Memory's chat seams have their own tests; the dock only hands them to the chat.
+vi.mock('@/app/(app)/mingo/memory/chat/use-memory-chat-extensions', () => ({ useMemoryChatExtensions: () => ({}) }));
+vi.mock('@/app/(app)/mingo/memory/chat/chat-memory-strip', () => ({ ChatMemoryStrip: () => null }));
 // The files have tests of their own (`use-mingo-attachments.test.tsx`); here: what the dock hands the chat.
 const mingoFiles = vi.hoisted((): { value: unknown; state: unknown } => ({ value: undefined, state: null }));
 vi.mock('./use-mingo-attachments', () => ({
@@ -263,12 +267,14 @@ function setSurface({
   error = null as Error | null,
   identityEnabled = true,
   modelMenu = null as ModelMenu | null,
+  modelSelection = null as Record<string, unknown> | null,
 } = {}) {
   surface.value = {
     chat: error
       ? null
       : {
           ...(modelMenu ? { modelSelection: { gate: 'on', current: null, contextSize: null, menu: modelMenu } } : {}),
+          ...(modelSelection ? { modelSelection } : {}),
           state: {
             activeDialogId,
             dialogs: [],
@@ -1181,6 +1187,22 @@ describe('MingoComposerDock', () => {
     expect(props().composerMenuItems).toBeUndefined();
     expect(props().onModelClick).toBeUndefined();
     expect(props().modelTooltip).toBeUndefined();
+    expect(props().modelLoading).toBe(false);
+  });
+
+  // CU-17tkuw6fzqm: after a reload the flag is read after the chat mounts; the row keeps the picker's
+  // height and draws no fallback name until it answers.
+  it("draws the model row's loading form while the chat's model is read", () => {
+    const placeholder: ModelMenu = { disabled: true, groups: [] };
+    setSurface({
+      activeDialogId: 'a',
+      modelSelection: { gate: 'loading', current: null, contextSize: null, menu: placeholder, loading: true },
+    });
+    render('/tickets/');
+
+    expect(props().modelLoading).toBe(true);
+    expect(props().composerModelMenu).toBe(placeholder);
+    expect(props().onModelClick).toBeUndefined();
   });
 
   // MISSING 3.6-3.8: the thread on the chat page is the session's, with everything the

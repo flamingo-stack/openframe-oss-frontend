@@ -11,6 +11,7 @@ import {
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { InsightStatus } from '@/generated/schema-enums';
 import { routes } from '@/lib/routes';
+import { useCustomerEmailMenu } from '../hooks/use-customer-email-menu';
 import { useInsuranceReportMenu } from '../hooks/use-insurance-report-menu';
 import { groupTicketPrefill } from './group-ticket-prefill';
 import { groupStatusMenuItems } from './incident-group-menu-items';
@@ -33,6 +34,8 @@ interface IncidentGroupHeaderProps {
   actions: ReturnType<typeof useIncidentGroupActions>;
   onResolve: (group: IncidentGroup) => void;
   onReportDownloaded: () => void;
+  /** An email to the customer was queued, or may have been. */
+  onCustomerEmailQueued: () => void;
 }
 
 /** The header island, with its own boundary: which actions it offers is the incident's own answer. */
@@ -73,17 +76,25 @@ export function IncidentGroupTitleBlock({
 
 /**
  * Create Ticket, Resolve (every open device, or some: the caller's dialog), and in the ⋯ menu Acknowledge and Snooze
- * where the incident's status takes them, and the Cyber Insurance report.
+ * where the incident's status takes them, Email Customer, and the Cyber Insurance report.
  */
-function IncidentGroupHeaderLive({ groupId, actions, onResolve, onReportDownloaded }: IncidentGroupHeaderProps) {
+function IncidentGroupHeaderLive({
+  groupId,
+  actions,
+  onResolve,
+  onReportDownloaded,
+  onCustomerEmailQueued,
+}: IncidentGroupHeaderProps) {
   const group = useIncidentGroup(groupId);
   const lead = useIncidentLead(group.insightGroupId);
+  const customerEmail = useCustomerEmailMenu(group, onCustomerEmailQueued);
   const report = useInsuranceReportMenu(group.insightGroupId, onReportDownloaded);
   const transitions = groupTransitionsFrom(group.status);
 
   const statusItems = groupStatusMenuItems(group, actions);
   const menuActions: ActionsMenuGroup[] = [
     ...(statusItems.length > 0 ? [{ items: statusItems }] : []),
+    ...(customerEmail.menuActions ?? []),
     ...(report.menuActions ?? []),
   ];
 
@@ -109,6 +120,7 @@ function IncidentGroupHeaderLive({ groupId, actions, onResolve, onReportDownload
   return (
     <>
       <IncidentGroupTitleBlock actions={headerActions} menuActions={menuActions.length > 0 ? menuActions : undefined} />
+      {customerEmail.dialog}
       {report.dialog}
     </>
   );
