@@ -54,6 +54,7 @@ import { useDirectoryFacets } from '@/app/(app)/devices/hooks/use-directory-face
 import { useDirectoryGate } from '@/app/(app)/devices/hooks/use-directory-gate';
 import { useOutdatedClientFacet } from '@/app/(app)/devices/hooks/use-outdated-client-facet';
 import { useRowRemoteAccessPolicies } from '@/app/(app)/devices/hooks/use-remote-access-policy';
+import { RowMdmContext, useRowMdm } from '@/app/(app)/devices/mdm/hooks/use-row-mdm';
 import { DEVICES_PAGE_SIZE } from '@/app/(app)/devices/queries/devices-api';
 import type { Device } from '@/app/(app)/devices/types/device.types';
 import { isDeletedDevice } from '@/app/(app)/devices/utils/device-action-utils';
@@ -198,7 +199,7 @@ export interface DevicesPanelProps {
 }
 
 function DevicesPanelContent(body: DevicesPanelBodyProps) {
-  const { panel: props, directory, urlParams, pager, query } = body;
+  const { panel: props, directory, urlParams, pager, query, viewMode } = body;
   const directoryColumns = directory.columns;
 
   // Every value the list holds with nothing picked stays on offer, at zero where the picks leave it out.
@@ -210,7 +211,12 @@ function DevicesPanelContent(body: DevicesPanelBodyProps) {
     urlParams.params.agentVersion,
     offersAgentVersion(props),
   );
-  const list = useDevices(query.filters, query.search, query.sort, query.page);
+  // The lock and wipe marks and the row menus' MDM group: the table's, where its row menus have commands to send (not
+  // the Trash). Its auto-refresh reads them again with the page.
+  const { page: list, sources: mdmSources } = useRowMdm(
+    useDevices(query.filters, query.search, query.sort, query.page),
+    viewMode === 'table' && offersManagedStatus(props.statusOptions),
+  );
   const refetchFacets = useRefetchDeviceFilters(query.filters);
   const epoch = useDeviceEpoch();
   // One page per read: the pager row, the auto-refresh picker and its timer, and the drop of a cursor the server
@@ -253,13 +259,15 @@ function DevicesPanelContent(body: DevicesPanelBodyProps) {
   // take the whole panel down while the list had answered. Now it costs only the filters, and the panel is drawn
   // without them. A different narrowing or a device mutation asks again.
   return (
-    <ContentErrorBoundary
-      label="DeviceFilters"
-      resetKey={JSON.stringify([query.filters, epoch])}
-      fallback={() => renderPanel(null)}
-    >
-      <DeviceFacets filters={query.filters}>{renderPanel}</DeviceFacets>
-    </ContentErrorBoundary>
+    <RowMdmContext value={mdmSources}>
+      <ContentErrorBoundary
+        label="DeviceFilters"
+        resetKey={JSON.stringify([query.filters, epoch])}
+        fallback={() => renderPanel(null)}
+      >
+        <DeviceFacets filters={query.filters}>{renderPanel}</DeviceFacets>
+      </ContentErrorBoundary>
+    </RowMdmContext>
   );
 }
 

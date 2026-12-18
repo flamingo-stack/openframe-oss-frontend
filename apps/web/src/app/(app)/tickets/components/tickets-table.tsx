@@ -22,7 +22,7 @@ import type { Dialog } from '../types/dialog.types';
 import { toggleTicketListSort } from '../utils/ticket-list-sort';
 import type { StatusOption } from './status-autocomplete';
 import { type StatusFilterOption, TicketTableBody } from './ticket-table-columns';
-import { TICKET_COLUMNS } from './ticket-table-layout';
+import { NO_TICKETS_MATCH, TICKET_COLUMNS } from './ticket-table-layout';
 import { TicketTagFilter } from './ticket-tag-filter';
 import { TicketsEmptyState } from './tickets-empty-state';
 import { countModalFilters, TicketsFilterButton } from './tickets-filter-button';
@@ -224,9 +224,7 @@ export function TicketsTable({
 
   const title = isArchived ? 'Archived Tickets' : 'Tickets';
   const emptyTableState = {
-    title: isArchived
-      ? 'No archived tickets found. Try adjusting your search or filters.'
-      : 'No tickets found. Try adjusting your search or filters.',
+    title: isArchived ? 'No archived tickets found. Try adjusting your search or filters.' : NO_TICKETS_MATCH,
   };
 
   // The archive has no status/assignee/customer/new-messages filters at all.

@@ -1970,6 +1970,86 @@ input AssignInsightGroupInput {
   assigneeId: String!
 }
 
+input SendIncidentCustomerEmailInput {
+  """Opaque id of the group, as returned by `InsightGroup.id`."""
+  id: ID!
+
+  """`Mailbox.id` of one of `outboundEmailOptions.mailboxes`. Required when more than one mailbox can send."""
+  mailboxId: ID
+
+  """1 to 20 addresses, each one of `outboundEmailOptions.recipients`."""
+  to: [String!]!
+
+  """Up to 200 characters."""
+  subject: String!
+
+  """Plain text, up to 10000 characters."""
+  text: String!
+}
+
+type SendIncidentCustomerEmailPayload {
+  """
+  `eventId` of the history event that will say how it ended: insight_group.customer_email.send (sent),
+  .unconfirmed (may have been sent) or .fail (not sent, the reason is in `summary`).
+  """
+  emailId: ID!
+}
+
+type IncidentCustomerEmailDraft {
+  subject: String!
+  text: String!
+}
+
+type OutboundEmailOptions {
+  """False when an email cannot be sent."""
+  available: Boolean!
+
+  """Null when available."""
+  unavailableReason: OutboundEmailUnavailableReason
+
+  """
+  Every connected mailbox. Those that can send come first, then by Default Customer: this customer, none, another
+  customer.
+  """
+  mailboxes: [OutboundEmailMailbox!]!
+
+  """The customer's contacts that have an email address, one entry per address."""
+  recipients: [OutboundEmailRecipient!]!
+}
+
+type OutboundEmailMailbox {
+  mailbox: Mailbox!
+
+  """False: listed greyed, the reason is Mailbox.replyState."""
+  canSend: Boolean!
+
+  """True on exactly one mailbox that can send, when there is one."""
+  suggested: Boolean!
+
+  """True: this customer is the mailbox's Default Customer. False: it has none or another one."""
+  customerOwn: Boolean!
+}
+
+type OutboundEmailRecipient {
+  address: String!
+  name: String
+  title: String
+
+  """True on the first contact."""
+  suggested: Boolean!
+}
+
+enum OutboundEmailUnavailableReason {
+  """No mailbox is connected."""
+  NO_MAILBOX
+
+  """Mailboxes are connected, but none can send."""
+  MAILBOX_CANNOT_SEND
+
+  """No contact of the customer has an email address."""
+  NO_RECIPIENT
+}
+
 type IncidentMingoSummaryState {
   status: IncidentMingoSummaryStatus!
   summary: IncidentMingoSummary
@@ -3031,6 +3111,13 @@ type Mutation {
 
   """Drops the group's assignee."""
   unassignInsightGroup(input: InsightGroupIdInput!): InsightGroup!
+
+  """
+  Queues one email to the picked contacts of the group's customer. The answer only says it was queued: the result
+  appears in the incident's history a little later. Every call queues an email, so block the button while one runs.
+  ADMIN or OWNER.
+  """
+  sendIncidentCustomerEmail(input: SendIncidentCustomerEmailInput!): SendIncidentCustomerEmailPayload!
 
   """
   new -> snoozed until the given moment. Acknowledged is work in progress and cannot be put back to sleep.
@@ -4630,6 +4717,18 @@ type Query {
   A single insight group by its opaque id, as returned by `InsightGroup.id`. Errors when it does not exist.
   """
   insightGroup(id: ID!): InsightGroup!
+
+  """
+  A ready email to the customer about the incident, written from the saved Mingo summary. Nothing is stored and no
+  AI tokens are spent. ADMIN or OWNER.
+  """
+  incidentCustomerEmailDraft(
+    """Opaque id of the group, as returned by `InsightGroup.id`."""
+    id: ID!
+  ): IncidentCustomerEmailDraft!
+
+  """ADMIN or OWNER. organizationId: Organization.id or Organization.organizationId of the customer."""
+  outboundEmailOptions(organizationId: ID!): OutboundEmailOptions!
 
   """
   Cursor-paginated insight groups for the calling tenant: one open group per (customer, check), each folding
@@ -6856,6 +6955,11 @@ input ScriptExecutionFilterInput {
   statuses: [ScriptExecutionStatus!]
   initiatorIds: [ID!]
   machineIds: [String!]
+
+  """
+  Only executions whose executionId is one of these (exact match, raw ids such as ScheduleRun.executionId). Null or empty = no restriction.
+  """
+  executionIds: [String!]
 
   """
   Inclusive lower bound on dispatchedAt (date-range picker start). Null = no lower bound.

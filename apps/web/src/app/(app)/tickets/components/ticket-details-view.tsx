@@ -53,6 +53,7 @@ import { formatDateTime } from '@/lib/format-date';
 import { getFullImageUrl } from '@/lib/image-url';
 import { routes } from '@/lib/routes';
 import { useAuthStore } from '@/stores';
+import { useClientIdentityGate } from '../../cloud-tenant-management/components/shared/use-tenant-management-gate';
 import { useDeviceActionsMenu } from '../../devices/hooks/use-device-actions-menu';
 import { useDeviceDetails } from '../../devices/hooks/use-device-details';
 import { WATCH_LIVE_ITEM_ID } from '../../devices/utils/device-menu-items';
@@ -65,9 +66,11 @@ import { useAssignTicket } from '../hooks/use-assign-ticket';
 import { useAssigneeOptions } from '../hooks/use-assignee-options';
 import { useDirectChat } from '../hooks/use-direct-chat';
 import { useTicketClientChat } from '../hooks/use-ticket-client-chat';
+import { useTicketColumnParents } from '../hooks/use-ticket-column-parents';
 import { useTicketDetail } from '../hooks/use-ticket-detail';
 import { useAddTicketNote, useDeleteTicketNote, useUpdateTicketNote } from '../hooks/use-ticket-notes';
 import { useTransitionTicket } from '../hooks/use-transition-ticket';
+import { TicketRequesterSection } from '../requester/ticket-requester-section';
 import { useTicketStatusesQuery } from '../statuses/hooks/use-ticket-statuses-query';
 import type { ClientDialogOwner, DialogOwner } from '../types/dialog.types';
 import { hasActiveAiDialog } from '../utils/ai-dialog';
@@ -159,6 +162,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
     error: dialogError,
     refetch: refetchTicket,
   } = useTicketDetail(ticketId);
+  useTicketColumnParents(dialog, isLoading);
   // The ticket's email side (email-to-ticket): its rows, its matched person and where a reply can go.
   const emailSide = useTicketEmailSide(ticketId, {
     closed: dialog?.statusKind === TICKET_STATUS_KIND.RESOLVED || dialog?.statusKind === TICKET_STATUS_KIND.ARCHIVED,
@@ -292,6 +296,8 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
 
   const clientDisplayName = ticketDeviceName || undefined;
   const { requesterName } = emailSide;
+  // Client identity (17tkuw6e7w3): the ticket's Requester section. Off, the page is as it was.
+  const requesterGate = useClientIdentityGate();
 
   const { config: orgAiConfig } = useOrganizationClientAiConfig(dialog?.organizationId ?? '', {
     enabled: !!dialog?.organizationId,
@@ -837,6 +843,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
   const sidebarContent = (
     <>
       <InfoSection title="Ticket Details" rows={infoRows} />
+      <TicketRequesterSection ticketId={dialog?.id ?? ticketId} gate={requesterGate} />
       <TicketAttachmentsSection ticketId={dialog?.id ?? ticketId} attachments={dialog?.attachments ?? []} />
       <TicketTagsSection ticketId={dialog?.id ?? ticketId} tags={dialog?.tags ?? []} />
       <NotesSection

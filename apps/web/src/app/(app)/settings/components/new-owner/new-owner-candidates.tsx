@@ -88,7 +88,12 @@ function NewOwnerCandidatesQuery({
   const { others, candidates } = useLazyLoadQuery<newOwnerCandidatesQuery>(
     newOwnerCandidatesQueryNode,
     { self: toGlobalId('User', currentUserId), search: search || null, first: CANDIDATES_LIMIT },
-    { fetchPolicy: 'store-and-network', fetchKey: retryKey },
+    // Deleting an account is open in a locked workspace too, and its owner must hand the workspace over first.
+    {
+      fetchPolicy: 'store-and-network',
+      fetchKey: retryKey,
+      networkCacheConfig: { metadata: { skipSubscriptionGate: true } },
+    },
   );
 
   if (others.filteredCount === 0) {

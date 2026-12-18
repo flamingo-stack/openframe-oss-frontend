@@ -24,7 +24,7 @@ import { useRemoteAccessApprovalGate } from './use-remote-access-approval-gate';
 import { useEffectiveDeviceRemoteAccessMode } from './use-remote-access-policy';
 import { useWatchLiveSessionId } from './use-watch-live-session';
 
-const DEFAULT_ICON_SIZE = 'w-6 h-6';
+export const DEFAULT_ICON_SIZE = 'w-6 h-6';
 
 interface UseDeviceActionsMenuOptions {
   onRunScript?: () => void;

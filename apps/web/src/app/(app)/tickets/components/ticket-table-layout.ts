@@ -32,6 +32,9 @@ const TICKET_COLUMNS = {
   source: { id: 'source', header: 'SOURCE', width: '', hideAt: 'md' },
   assignee: { id: 'assignee', header: 'ASSIGNEE', width: '', hideAt: 'lg' },
   status: { id: 'status', header: 'STATUS', width: '' },
+  // Client identity (17tkuw6e7w3): the requester and how we know. Only a table whose gate is on adds the column
+  // (`useRequesterColumn`); the layouts below leave it out.
+  requester: { id: 'requester', header: 'REQUESTER', width: '', hideAt: 'lg' },
   open: { id: 'open', width: 'w-12 shrink-0 flex-none', hideAt: 'md', align: 'right' },
 } satisfies Record<string, TableSkeletonColumn>;
 
@@ -75,3 +78,6 @@ export const DEVICE_TICKET_COLUMNS: readonly TableSkeletonColumn[] = ticketTable
   withSource: false,
   widths: { assignee: 'w-[280px]', status: 'w-[160px]' },
 });
+
+/** What a ticket list says when its search or filters match nothing (the tickets page, a detail page's Tickets tab). */
+export const NO_TICKETS_MATCH = 'No tickets found. Try adjusting your search or filters.';

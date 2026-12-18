@@ -9,7 +9,7 @@ import { EP } from '@/app/(app)/help-center/endpoints';
 import { useIsDesktopShell } from '@/app/hooks/use-is-desktop-shell';
 import { isDesktopShell } from '@/lib/platform';
 import { routes } from '@/lib/routes';
-import { SetupHeading, SetupHeadingSkeleton } from '../components/setup-heading';
+import { SetupHeading } from '../components/setup-heading';
 
 // The button boxes, shared by the screen and its loading form so the two cannot drift apart.
 const CONTINUE_CLASS = 'w-full sm:w-auto sm:min-w-[204px]';
@@ -56,8 +56,7 @@ export function WelcomeStep({ onContinue, loading = false }: { onContinue: () =>
   if (loading) {
     return (
       <>
-        {/* loading-standard-ok(NO_SCOPE_SWITCH): this `loading` is "which screen opens is not known yet", not a page read; in a loading scope the heading's title is static copy and stays drawn (setup-wizard.test). */}
-        <SetupHeadingSkeleton />
+        <SetupHeading loading />
         {desktopShell ? (
           <InteractiveSkeleton.Button className={CONTINUE_CLASS} />
         ) : (

@@ -8,9 +8,11 @@ export const NO_RECIPIENT_REPLY = 'There is no email address to reply to.';
 export const MAILBOX_CANNOT_SEND_REPLY =
   "Replies by email are off: nobody has signed in to reply from this ticket's mailbox.";
 export const NO_MAILBOX_REPLY = 'No support mailbox can send this reply.';
+/** No mailbox is connected at all: said by Reply by Email and by Email Customer on an incident. */
+export const NO_MAILBOX_CONNECTED = 'No support mailbox is connected. Connect one in Settings → Email to ticket.';
 
 const EMAIL_UNAVAILABLE: Record<TicketEmailReplyUnavailableReason, string> = {
-  NO_MAILBOX: 'No support mailbox is connected. Connect one in Settings → Email to ticket.',
+  NO_MAILBOX: NO_MAILBOX_CONNECTED,
   MAILBOX_CANNOT_SEND: MAILBOX_CANNOT_SEND_REPLY,
   NO_RECIPIENT: NO_RECIPIENT_REPLY,
   TICKET_CLOSED: TICKET_CLOSED_REPLY,

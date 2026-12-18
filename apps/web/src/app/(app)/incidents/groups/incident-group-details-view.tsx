@@ -96,6 +96,7 @@ export function IncidentGroupDetailsView({ groupId }: IncidentGroupDetailsViewPr
           actions={actions}
           onResolve={group => openResolve(group)}
           onReportDownloaded={refreshActivity}
+          onCustomerEmailQueued={refreshActivity}
         />
       }
       body={

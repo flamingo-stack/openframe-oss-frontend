@@ -1,5 +1,6 @@
 'use client';
 
+import type { ChatApprovalOptions } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { useOptionalNotifications } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -14,7 +15,7 @@ export interface ApprovalDecider {
   /** Cards decided here, kept on screen with their decision until the page is left. */
   kept: Readonly<Record<string, ApprovalCard>>;
   /** The tile's Approve / Reject. Throws on failure, which is how the tile rolls its status back. */
-  decide: (card: ApprovalCard, approve: boolean) => Promise<void>;
+  decide: (card: ApprovalCard, approve: boolean, options?: ChatApprovalOptions) => Promise<void>;
   /** The tile's ✓, also called by the tile after a decision succeeded. */
   complete: (card: ApprovalCard) => void;
 }
@@ -38,8 +39,8 @@ export function useApprovalDecider(): ApprovalDecider {
   const user = useAuthStore(state => state.user);
   const [kept, setKept] = useState<Readonly<Record<string, ApprovalCard>>>({});
 
-  const decide = async (card: ApprovalCard, approve: boolean) => {
-    if (!(await approveRequest(card.approvalRequestId, approve))) throw new Error('approval request failed');
+  const decide = async (card: ApprovalCard, approve: boolean, options?: ChatApprovalOptions) => {
+    if (!(await approveRequest(card.approvalRequestId, approve, options))) throw new Error('approval request failed');
     const decision: ApprovalDecision = approve ? 'approved' : 'rejected';
     const resolvedByName = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.email || null;
     settleApprovalCaches(queryClient, card.approvalRequestId);

@@ -14,6 +14,7 @@ const lockDeviceDialogMutation = graphql`
   mutation lockDeviceDialogMutation($input: LockWindowsDeviceInput!) {
     lockWindowsDevice(input: $input) {
       ...deviceMdmMenuFields_machine
+      ...mdmTabBannerFields_machine
     }
   }
 `;

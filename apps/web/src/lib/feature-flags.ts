@@ -2,6 +2,7 @@ import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 
 export const INCIDENT_INSURANCE_PDF_FLAG = 'incident-insurance-pdf';
 export const INCIDENT_GROUPS_FLAG = 'incident-groups';
+export const INCIDENT_CUSTOMER_EMAIL_FLAG = 'incident-customer-email';
 
 /**
  * Server-known flag names. Must be passed to `feFeatureFlags(names: ...)`;
@@ -65,6 +66,12 @@ export const FEATURE_FLAG_NAMES = [
   // the backend groups findings (`openframe.insight.grouping.enabled`): elsewhere no group exists. Off = the
   // per-finding screens as before, and no group operation is sent. A link to a finding opens its group while on.
   INCIDENT_GROUPS_FLAG,
+  // Email Customer on a grouped incident's page (⋯ menu, CU-17tkuw6fwgt): a technician emails the customer's contacts
+  // from a support mailbox, with a draft written from the saved Mingo summary, and What Was Done says how it ended.
+  // saas-api serves `outboundEmailOptions`, `incidentCustomerEmailDraft` and `sendIncidentCustomerEmail` only where
+  // both incident grouping and `openframe.features.email-to-ticket.enabled` are on, so the item also needs
+  // `incident-groups` and `email-to-ticket`. Absent everywhere today, which reads as off: no item, nothing sent.
+  INCIDENT_CUSTOMER_EMAIL_FLAG,
   'insight-check-settings',
   'windows-mdm-profiles',
   // Cloud Tenant Management (`/cloud-tenant-management/*`, the sidebar's

@@ -226,7 +226,8 @@ export function resolvePageContext(
     !windowsMdmProfiles &&
     (pathname === routes.monitoring.profileDetails ||
       pathname === routes.monitoring.profileNew ||
-      pathname === routes.monitoring.profileEditPath)
+      pathname === routes.monitoring.profileEditPath ||
+      pathname === routes.monitoring.diskEncryption)
   )
     return resolvePageContext(routes.monitoring.root(), null);
 

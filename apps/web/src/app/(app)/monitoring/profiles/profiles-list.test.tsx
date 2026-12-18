@@ -42,6 +42,8 @@ vi.mock('react-relay', async importOriginal => {
     'profileDefaultsDialogQuery',
     'profileRecord_rule',
     'useProfileMutationsUpdateDefaultsMutation',
+    'useDiskEncryptionListRowQuery',
+    'diskEncryptionSummary_counts',
   ];
   const loaded = await Promise.all([
     import('@/__generated__/profilesTableQuery.graphql'),
@@ -50,6 +52,8 @@ vi.mock('react-relay', async importOriginal => {
     import('@/__generated__/profileDefaultsDialogQuery.graphql'),
     import('@/__generated__/profileRecord_rule.graphql'),
     import('@/__generated__/useProfileMutationsUpdateDefaultsMutation.graphql'),
+    import('@/__generated__/useDiskEncryptionListRowQuery.graphql'),
+    import('@/__generated__/diskEncryptionSummary_counts.graphql'),
   ]);
   const artifacts = Object.fromEntries(names.map((name, index) => [name, loaded[index].default]));
   const actual = await importOriginal<Record<string, unknown> & { default?: Record<string, unknown> }>();
