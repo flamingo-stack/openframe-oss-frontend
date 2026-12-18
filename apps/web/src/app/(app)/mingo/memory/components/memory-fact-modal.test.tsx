@@ -74,3 +74,31 @@ it('closes the customer dropdown after adding a customer and submits both custom
     create.mockClear();
   }
 });
+
+it('sends a Rule over 2,000 characters for server budget validation', async () => {
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  try {
+    await act(async () => root.render(<MemoryFactModal mode="add" isOpen onClose={() => {}} />));
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]');
+    const textarea = dialog?.querySelector<HTMLTextAreaElement>('textarea');
+    ok(textarea);
+    const text = 'Patch on Sundays. '.repeat(130).trim();
+    const setValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
+    act(() => {
+      setValue?.call(textarea, text);
+      textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => dialog?.querySelector<HTMLButtonElement>('button[type="submit"]')?.click());
+
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({ content: expect.objectContaining({ text }) }),
+      expect.anything(),
+    );
+  } finally {
+    act(() => root.unmount());
+    container.remove();
+    create.mockClear();
+  }
+});

@@ -34,7 +34,7 @@ import { MemoryHistory } from './memory-history';
 
 const factSchema = z
   .object({
-    text: z.string().trim().min(1, 'Write the fact.').max(2000, 'Keep it under 2,000 characters.'),
+    text: z.string().trim().min(1, 'Write the fact.'),
     scope: z.enum(PICKABLE_SCOPES),
     organizationIds: z.array(z.string()),
   })
@@ -42,6 +42,11 @@ const factSchema = z
     message: 'Pick at least one customer.',
     path: ['organizationIds'],
   });
+
+const MAX_NOTE_LENGTH = 2_000;
+const noteEditSchema = factSchema.safeExtend({
+  text: factSchema.shape.text.max(MAX_NOTE_LENGTH, 'Keep it under 2,000 characters.'),
+});
 
 type FactValues = z.infer<typeof factSchema>;
 
@@ -121,8 +126,9 @@ export function MemoryFactModal(props: MemoryFactModalProps) {
   const debouncedSearch = useDebounce(customerSearch, 300);
   const { options: customerOptions, isLoading: customersLoading } = useOrganizationOptions(debouncedSearch, isOpen);
 
+  const editsNote = mode === 'edit' && entry?.kind === 'NOTE';
   const form = useForm<FactValues>({
-    resolver: zodResolver(factSchema),
+    resolver: zodResolver(editsNote ? noteEditSchema : factSchema),
     defaultValues: defaultValues(mode, entry, defaultOrganization),
   });
   const scope = form.watch('scope');
