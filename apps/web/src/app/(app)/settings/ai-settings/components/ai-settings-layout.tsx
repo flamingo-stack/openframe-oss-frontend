@@ -13,6 +13,8 @@ const AI_SETTINGS_TITLE = 'Guardrails & AI Settings';
 
 interface AiSettingsLayoutProps {
   children: ReactNode;
+  /** The title of another settings page built on this frame (Branding). Default: the AI Settings title. */
+  title?: string;
   actions?: PageActionButton[];
   selector?: ReactNode;
   /**
@@ -23,12 +25,18 @@ interface AiSettingsLayoutProps {
   mobileBottomActions?: boolean;
 }
 
-export function AiSettingsLayout({ children, actions, selector, mobileBottomActions = false }: AiSettingsLayoutProps) {
+export function AiSettingsLayout({
+  children,
+  title,
+  actions,
+  selector,
+  mobileBottomActions = false,
+}: AiSettingsLayoutProps) {
   const handleBack = useSafeBack(routes.settings.root());
   // Beside the chat the page column's header draws this Back (CU-17tkuw67ep4), as it does a
   // `PageLayout` title's; the page draws its own only where no header takes it (one column).
   // The title goes with it: the header's breadcrumbs end on it (CU-17tkuw6dnq7).
-  const backInHeader = useHandColumnBack({ label: 'Back', onClick: handleBack }, { title: AI_SETTINGS_TITLE });
+  const backInHeader = useHandColumnBack({ label: 'Back', onClick: handleBack }, { title: title ?? AI_SETTINGS_TITLE });
   const hasActions = !!actions && actions.length > 0;
   const useMobileBottomBar = mobileBottomActions && hasActions;
 
@@ -62,7 +70,11 @@ export function AiSettingsLayout({ children, actions, selector, mobileBottomActi
             </button>
           )}
           <h1 className="truncate text-ods-text-primary text-h2">
-            <span className="hidden md:inline">Guardrails &amp; </span>AI Settings
+            {title ?? (
+              <>
+                <span className="hidden md:inline">Guardrails &amp; </span>AI Settings
+              </>
+            )}
           </h1>
         </div>
         {/* Below md the slot keeps an icon button's height (the lib Button's `icon` size, h-11) whether
