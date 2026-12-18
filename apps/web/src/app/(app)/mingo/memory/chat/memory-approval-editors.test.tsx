@@ -1,3 +1,4 @@
+import { LoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -309,5 +310,30 @@ describe('RememberApprovalEditor preview', () => {
     expect(container.textContent).toContain('Patch on Saturdays');
     expect(container.textContent).toContain('Once kept: 4 rules');
     expect(container.textContent).toContain('over the budget');
+  });
+
+  it("holds the budget line's place in a loading scope, even with the preview read", async () => {
+    spies.post.mockResolvedValue({
+      ok: true,
+      data: {
+        data: {
+          rememberApprovalPreview: { previousText: null, ruleCount: 4, estimatedTokens: 900, maxTokens: 2000 },
+        },
+      },
+    });
+    const editor = (
+      <RememberApprovalEditor approvalRequestId="req-7" call={rememberCall} disabled={false} onChange={vi.fn()} />
+    );
+    await render(
+      <>
+        <div data-testid="scoped">
+          <LoadingScope>{editor}</LoadingScope>
+        </div>
+        <div data-testid="loaded">{editor}</div>
+      </>,
+    );
+    await flush();
+    expect(container.querySelector('[data-testid="loaded"]')?.textContent).toContain('Once kept: 4 rules');
+    expect(container.querySelector('[data-testid="scoped"]')?.textContent).not.toContain('Once kept');
   });
 });
