@@ -22,7 +22,6 @@ import {
   Menu02Icon,
   PenEditIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import {
   type ActionsMenuGroup,
   type ActionsMenuItem,
@@ -47,7 +46,6 @@ import { useClientView } from '@/app/(app)/settings/ai-settings/hooks/use-client
 import { useOrganizationClientAiConfig } from '@/app/(app)/settings/ai-settings/hooks/use-organization-ai-config';
 import { getProviderModelLabel, useSupportedModels } from '@/app/(app)/settings/ai-settings/hooks/use-supported-models';
 import { NotesSection } from '@/app/components/shared';
-import { customerColumnParents } from '@/app/components/shared/customer-column-parents';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useUserStatusMap } from '@/app/hooks/use-user-status-map';
 import { AssignedItemsView, useAssignedItems } from '@/components/assignments';
@@ -73,6 +71,7 @@ import { useAssignTicket } from '../hooks/use-assign-ticket';
 import { useAssigneeOptions } from '../hooks/use-assignee-options';
 import { useDirectChat } from '../hooks/use-direct-chat';
 import { useTicketClientChat } from '../hooks/use-ticket-client-chat';
+import { useTicketColumnParents } from '../hooks/use-ticket-column-parents';
 import { useTicketDetail } from '../hooks/use-ticket-detail';
 import { useAddTicketNote, useDeleteTicketNote, useUpdateTicketNote } from '../hooks/use-ticket-notes';
 import { useTransitionTicket } from '../hooks/use-transition-ticket';
@@ -168,13 +167,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
     error: dialogError,
     refetch: refetchTicket,
   } = useTicketDetail(ticketId);
-  // The header's breadcrumbs: Tickets / <customer> / <ticket>, the customer leading to its Tickets tab.
-  useColumnParents(
-    customerColumnParents(
-      { organizationId: dialog?.organizationId, name: dialog?.organizationName, tab: 'tickets' },
-      isLoading,
-    ),
-  );
+  useTicketColumnParents(dialog, isLoading);
   // The ticket's email side (email-to-ticket): its rows, its matched person and where a reply can go.
   const emailSide = useTicketEmailSide(ticketId, {
     closed: dialog?.statusKind === TICKET_STATUS_KIND.RESOLVED || dialog?.statusKind === TICKET_STATUS_KIND.ARCHIVED,
