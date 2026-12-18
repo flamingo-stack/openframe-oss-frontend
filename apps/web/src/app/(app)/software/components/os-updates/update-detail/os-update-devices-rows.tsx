@@ -55,7 +55,7 @@ export function OsUpdateDevicesRows({
   }, [empty, onEmptyChange]);
 
   return (
-    <div className="flex flex-col gap-[var(--spacing-system-s)]">
+    <div className="grid grid-cols-1 gap-[var(--spacing-system-s)]">
       {empty ? (
         <EmptyState
           icon={<TerminalMonitorIcon />}

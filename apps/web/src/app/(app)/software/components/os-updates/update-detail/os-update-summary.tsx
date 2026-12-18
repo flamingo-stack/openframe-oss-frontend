@@ -10,6 +10,7 @@ import type {
 } from '@/__generated__/osUpdateSummary_osUpdate.graphql';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { formatDate } from '@/lib/format-date';
+import { formatCount } from '@/lib/format-number';
 import { parseInstant } from '@/lib/graphql-scalars';
 import { pluralize } from '@/lib/pluralize';
 import { type SummaryField, SummaryCard } from '../../shared/summary-card';
@@ -57,7 +58,7 @@ function summaryValues(update: osUpdateSummary_osUpdate$data) {
     published ? formatRelativeTime(published) : EMPTY_VALUE,
     rebootLabel(update.rebootBehavior) ?? EMPTY_VALUE,
     firstSeen ? formatDate(firstSeen) : EMPTY_VALUE,
-    `${update.installedDeviceCount} of ${pluralize(total, 'device')}`,
+    `${formatCount(update.installedDeviceCount)} of ${pluralize(total, 'device')}`,
     update.releaseNotesUrl ? (
       <Button
         variant="link"

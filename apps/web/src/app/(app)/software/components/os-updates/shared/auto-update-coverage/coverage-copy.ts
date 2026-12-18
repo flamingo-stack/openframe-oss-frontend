@@ -1,13 +1,8 @@
+import type { autoUpdateCoverageQuery$data } from '@/__generated__/autoUpdateCoverageQuery.graphql';
 import { pluralize } from '@/lib/pluralize';
 
 /** The tenant's Windows devices by where they stand (`osUpdatePolicyDeviceCounts`): the four counts add up. */
-export interface CoverageCounts {
-  readonly deviceCount: number;
-  readonly enabledPolicyDeviceCount: number;
-  readonly disabledPolicyDeviceCount: number;
-  readonly noPolicyDeviceCount: number;
-  readonly notManageableDeviceCount: number;
-}
+export type CoverageCounts = autoUpdateCoverageQuery$data['osUpdatePolicyDeviceCounts'];
 
 /** Where the line is: the OS & Updates page (designs U1, U1b, U1f2) or its Settings (P1, P1e, U1f). */
 export type CoverageSurface = 'updates' | 'settings';
@@ -57,15 +52,20 @@ function updatesCopy(counts: CoverageCounts): CoverageCopy {
 }
 
 /** Settings: the same counts as one sentence, and View Devices whenever a device has no auto-update. */
-function settingsCopy(counts: CoverageCounts, hasPolicies: boolean): CoverageCopy {
+function settingsCopy(counts: CoverageCounts): CoverageCopy {
   const total = pluralize(counts.deviceCount, 'device');
   const unmanaged = counts.notManageableDeviceCount;
   const parts = outParts(counts);
   const view = parts.length > 0 || unmanaged > 0 ? { label: 'View Devices', target: 'devices' as const } : null;
 
-  if (!hasPolicies) {
+  // Read from the counts, not from the policy list: a policy that names no device yet changes nothing here.
+  if (counts.enabledPolicyDeviceCount + counts.disabledPolicyDeviceCount === 0) {
     const cant = unmanaged > 0 ? ` OpenFrame can't manage ${unmanaged} of them.` : '';
-    return { lead: `No policies yet, so none of the ${total} has auto-update.${cant} `, link: view, tail: '' };
+    return {
+      lead: `No device is in a policy yet, so none of the ${total} has auto-update.${cant} `,
+      link: view,
+      tail: '',
+    };
   }
   const enabled = counts.enabledPolicyDeviceCount;
   const head =
@@ -91,11 +91,7 @@ function capitalize(text: string): string {
  * How many of the tenant's Windows devices get updates on their own, as one line. Null = nothing to say: no Windows
  * device, or none OpenFrame can manage.
  */
-export function coverageCopy(
-  surface: CoverageSurface,
-  counts: CoverageCounts,
-  hasPolicies: boolean,
-): CoverageCopy | null {
+export function coverageCopy(surface: CoverageSurface, counts: CoverageCounts): CoverageCopy | null {
   if (counts.deviceCount === 0 || counts.deviceCount - counts.notManageableDeviceCount <= 0) return null;
-  return surface === 'settings' ? settingsCopy(counts, hasPolicies) : updatesCopy(counts);
+  return surface === 'settings' ? settingsCopy(counts) : updatesCopy(counts);
 }

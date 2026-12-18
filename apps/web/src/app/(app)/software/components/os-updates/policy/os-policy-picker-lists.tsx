@@ -17,7 +17,6 @@ import { useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { DEVICE_PICKER_TABLE_KEY, DevicePicker } from '@/app/components/shared/device-selector/device-picker';
 import { DEVICE_PICKER_PAGE_SIZE, toDevices } from '@/app/components/shared/device-selector/picker-narrowing';
 import { NO_ITEMS } from '@/app/components/shared/no-next-page';
-import { EMPTY_DEVICE_FILTERS } from '@/graphql/devices/device-facets-fields';
 import { toRelayDeviceFilter } from '@/graphql/devices/to-relay-device-filter';
 import { OsPolicyPickerFacets } from './os-policy-picker-facets';
 import { policyPickerRows } from './policy-picker-rows';
@@ -193,7 +192,7 @@ function PolicyPickerListsQuery(props: PolicyPickerListsProps) {
             onSearchChange: props.onSearchChange,
             narrowing: props.narrowing,
             onNarrowingChange: props.onNarrowingChange,
-            filterOptions: filterOptions ?? EMPTY_DEVICE_FILTERS,
+            filterOptions,
             selectedCount: selection.machineIds.size,
             totalCount: isAvailable ? rows.availableCount : rows.selectedCount,
             onAdd: device => selection.add([device]),

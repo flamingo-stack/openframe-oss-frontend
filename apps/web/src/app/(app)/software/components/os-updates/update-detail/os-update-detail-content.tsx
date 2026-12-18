@@ -23,8 +23,8 @@ const osUpdateDetailContentQuery = graphql`
 interface OsUpdateDetailContentProps {
   osUpdateId: string;
   loading: boolean;
-  /** The id names no update: the page drops what hangs off it. */
-  onMissing: () => void;
+  /** Whether the id names no update, on every answer: the page drops what hangs off a missing one. */
+  onMissing: (missing: boolean) => void;
 }
 
 export function OsUpdateDetailContent({ osUpdateId, loading, onMissing }: OsUpdateDetailContentProps) {
@@ -50,7 +50,7 @@ function OsUpdateDetailQuery({ osUpdateId, onMissing }: Omit<OsUpdateDetailConte
   );
   const missing = !data.osUpdate;
   useEffect(() => {
-    if (missing) onMissing();
+    onMissing(missing);
   }, [missing, onMissing]);
   useRevealPart(OS_UPDATE_REVEAL.update, true);
   // A missing update is not held: the devices it would wait for go with it.

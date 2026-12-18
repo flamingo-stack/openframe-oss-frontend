@@ -9,16 +9,13 @@ import { routes } from '@/lib/routes';
 import { type CoverageSurface, coverageCopy } from './auto-update-coverage/coverage-copy';
 
 const autoUpdateCoverageQuery = graphql`
-  query autoUpdateCoverageQuery($organizationIds: [String!], $withPolicies: Boolean!) {
+  query autoUpdateCoverageQuery($organizationIds: [String!]) {
     osUpdatePolicyDeviceCounts(organizationIds: $organizationIds) {
       deviceCount
       enabledPolicyDeviceCount
       disabledPolicyDeviceCount
       noPolicyDeviceCount
       notManageableDeviceCount
-    }
-    osUpdatePolicies @include(if: $withPolicies) {
-      id
     }
   }
 `;
@@ -76,12 +73,12 @@ function AutoUpdateCoverageLine({
   const ids = organizationIds.length > 0 ? [...organizationIds] : null;
   const data = useLazyLoadQuery<AutoUpdateCoverageQueryType>(
     autoUpdateCoverageQuery,
-    { organizationIds: ids, withPolicies: surface === 'settings' },
+    { organizationIds: ids },
     { fetchPolicy: 'store-and-network', fetchKey: revision },
   );
   useRevealPart(COVERAGE_REVEAL, true);
   const held = useRevealHeld();
-  const copy = coverageCopy(surface, data.osUpdatePolicyDeviceCounts, (data.osUpdatePolicies?.length ?? 0) > 0);
+  const copy = coverageCopy(surface, data.osUpdatePolicyDeviceCounts);
   if (held) return <CoverageLineSkeleton />;
   if (!copy) return null;
 

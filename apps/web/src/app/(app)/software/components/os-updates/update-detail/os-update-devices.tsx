@@ -15,7 +15,7 @@ import { OS_UPDATE_REVEAL } from './os-update-reveal';
 export function OsUpdateDevicesSection({ osUpdateId, loading }: { osUpdateId: string; loading: boolean }) {
   useRevealWait(OS_UPDATE_REVEAL.devices, true);
   return (
-    <section className="flex flex-col gap-[var(--spacing-system-m)]">
+    <section className="grid grid-cols-1 gap-[var(--spacing-system-m)]">
       <h2 className="text-ods-text-primary text-h2">Devices</h2>
       {/* Its own boundary: a devices read that fails (an id that names no update) leaves the update above in place. */}
       <ContentErrorBoundary message="Couldn't load this update's devices.">

@@ -37,7 +37,9 @@ export function OsPolicyScopeFields({ control, disabled, conflict }: OsPolicySco
           <Controller
             name="organizationIds"
             control={control}
-            render={({ field }) => <OrganizationFilter value={field.value} onChange={field.onChange} />}
+            render={({ field }) => (
+              <OrganizationFilter value={field.value} onChange={field.onChange} disabled={disabled} />
+            )}
           />
         </div>
         <OsPolicySelect
