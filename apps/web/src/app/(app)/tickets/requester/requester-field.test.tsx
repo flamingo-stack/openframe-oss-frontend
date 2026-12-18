@@ -1,0 +1,87 @@
+'use no memo';
+/**
+ * New ticket's Requester (17tkuw6e7w3): drawn only with the client identity gate on, and its hint gives way to a
+ * refusal, which the picker draws in the hint's place (both at once overlapped, seen live on 18 Dec).
+ */
+import { act, useEffect } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { type UseFormReturn, useForm } from 'react-hook-form';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CreateTicketFormData } from '../types/create-ticket.types';
+import { RequesterField, useRequesterPick } from './requester-field';
+
+const gate = vi.hoisted(() => ({ value: 'on' as 'on' | 'off' | 'loading' }));
+
+vi.mock('@/app/(app)/cloud-tenant-management/components/shared/use-tenant-management-gate', () => ({
+  useClientIdentityGate: () => gate.value,
+}));
+vi.mock('./requester-picker', () => ({
+  RequesterPicker: ({ error }: { error?: string }) => <div data-testid="picker">{error}</div>,
+}));
+
+const HINT = "Anyone in the Users list of the ticket's customer.";
+
+let container: HTMLDivElement;
+let root: Root;
+let formHandle: UseFormReturn<CreateTicketFormData> | null = null;
+
+function Harness() {
+  const form = useForm<CreateTicketFormData>({ defaultValues: { title: '', requesterId: null } });
+  const requester = useRequesterPick(form, undefined);
+  useEffect(() => {
+    formHandle = form;
+  }, [form]);
+  return <RequesterField form={form} organizationId="o-1" requester={requester} onCustomerPicked={() => {}} />;
+}
+
+async function render() {
+  await act(async () => {
+    root.render(<Harness />);
+  });
+}
+
+beforeEach(() => {
+  gate.value = 'on';
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+  formHandle = null;
+});
+
+describe('RequesterField', () => {
+  it('draws the picker and its hint while the gate is on', async () => {
+    await render();
+
+    expect(container.querySelector('[data-testid="picker"]')).not.toBeNull();
+    expect(container.textContent).toContain(HINT);
+  });
+
+  it('draws nothing while the gate is off', async () => {
+    gate.value = 'off';
+    await render();
+
+    expect(container.textContent).toBe('');
+  });
+
+  it('shows a refusal in the hint’s place, and the hint again once it clears', async () => {
+    await render();
+    await act(async () => {
+      formHandle?.setError('requesterId', {
+        message: 'This person is no longer in the Users list. Pick someone else.',
+      });
+    });
+
+    expect(container.textContent).toContain('This person is no longer in the Users list.');
+    expect(container.textContent).not.toContain(HINT);
+
+    await act(async () => {
+      formHandle?.clearErrors('requesterId');
+    });
+    expect(container.textContent).toContain(HINT);
+  });
+});

@@ -58,7 +58,7 @@ export function RequesterField({ form, organizationId, requester, onCustomerPick
   const on = useClientIdentityGate() === 'on';
   if (!on) return null;
   return (
-    <div className="grid grid-cols-1 gap-6 content-lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-[var(--spacing-system-lf)] content-lg:grid-cols-2">
       <Controller
         name="requesterId"
         control={form.control}
@@ -77,7 +77,10 @@ export function RequesterField({ form, organizationId, requester, onCustomerPick
               }}
               error={fieldState.error?.message}
             />
-            <p className="text-ods-text-secondary text-h6">Anyone in the Users list of the ticket&apos;s customer.</p>
+            {/* The picker draws its error in the hint's place: both at once overlap (seen live, 18 Dec). */}
+            {!fieldState.error && (
+              <p className="text-ods-text-secondary text-h6">Anyone in the Users list of the ticket&apos;s customer.</p>
+            )}
           </div>
         )}
       />
