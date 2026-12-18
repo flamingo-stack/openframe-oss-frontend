@@ -2,6 +2,7 @@
 
 import { type DeviceNameSource, getDeviceName } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { type ColumnParent, useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import { customerColumnParents } from '@/app/components/shared/customer-column-parents';
 import { routes } from '@/lib/routes';
 import type { Device } from '../types/device.types';
 import { useDeviceDetails } from './use-device-details';
@@ -15,15 +16,9 @@ type DeviceCustomer = Pick<Device, 'organizationId' | 'organization'>;
  * The level a device sits under in its column header's breadcrumbs (CU-17tkuw6gf4e): its customer, whichever page the
  * device was opened from ("Devices / <customer> / <device>"). A bar while the device is read; left out when it could
  * not be read or has no customer.
- *
- * The link names no tab: Devices is the customer page's default, and a customer opened from the customers list has no
- * `tab` in its URL. With one, the crumb would not match that page behind it (`crumbClick`) and would open it anew,
- * without the search and filters the user left there.
  */
 export function deviceCustomerParents(device: DeviceCustomer | null | undefined, loading: boolean): ColumnParent[] {
-  if (loading) return [{ label: '', href: routes.customers.list(), loading: true }];
-  if (!device?.organizationId || !device.organization) return [];
-  return [{ label: device.organization, href: routes.customers.details(device.organizationId) }];
+  return customerColumnParents({ organizationId: device?.organizationId, name: device?.organization }, loading);
 }
 
 /**

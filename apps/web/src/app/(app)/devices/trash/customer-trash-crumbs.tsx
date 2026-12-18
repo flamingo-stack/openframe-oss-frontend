@@ -23,7 +23,9 @@ interface CustomerTrashCrumbsProps {
  */
 export function CustomerTrashCrumbs({ organizationId, loading = false }: CustomerTrashCrumbsProps) {
   const { organization, isLoading, isOffline } = useCustomerDetails(loading ? null : organizationId);
-  const href = routes.customers.details(organizationId, { tab: 'devices' });
+  // No tab: Devices is the customer page's default, and a customer opened from the customers list has no `tab` in its
+  // URL. With one, the crumb would open that page anew, without its search and filters (`crumbClick`).
+  const href = routes.customers.details(organizationId);
   let levels: ColumnParent[] = [];
   if (organization?.name) levels = [{ label: organization.name, href }];
   // Offline the read waits for the link (paused): unanswered, not failed, so the bar stays.
