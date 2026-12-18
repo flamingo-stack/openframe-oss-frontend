@@ -101,12 +101,12 @@ function sent(name: string) {
 let container: HTMLDivElement;
 let root: Root;
 
-async function render(enabled: boolean) {
+async function render(gate: 'on' | 'off' | 'loading') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await act(async () => {
     root.render(
       <QueryClientProvider client={client}>
-        <TicketRequesterSection ticketId="t-1" enabled={enabled} />
+        <TicketRequesterSection ticketId="t-1" gate={gate} />
       </QueryClientProvider>,
     );
   });
@@ -150,15 +150,25 @@ afterEach(() => {
 describe('TicketRequesterSection', () => {
   it('draws nothing and asks for nothing with the gate off', async () => {
     serve(PRIYA);
-    await render(false);
+    await render('off');
 
     expect(container.innerHTML).toBe('');
     expect(spies.post).not.toHaveBeenCalled();
   });
 
+  it('draws its loading form and asks for nothing while the gate has not answered', async () => {
+    serve(PRIYA);
+    await render('loading');
+
+    expect(text()).toContain('Requester');
+    expect(text()).toContain('How we know');
+    expect(text()).not.toContain('Priya Raman');
+    expect(spies.post).not.toHaveBeenCalled();
+  });
+
   it('shows the person, how we know, Open User and the other open tickets, this one left out', async () => {
     serve(PRIYA);
-    await render(true);
+    await render('on');
     await until(() => !!link('1042: New starter needs a laptop'));
 
     expect(text()).toContain('Requester');
@@ -179,7 +189,7 @@ describe('TicketRequesterSection', () => {
 
   it('reads "Requester unknown" for a ticket with none, offers Set Requester and asks for no open tickets', async () => {
     serve({ ...PRIYA, requesterSource: null, requesterPerson: null });
-    await render(true);
+    await render('on');
     await until(() => text().includes('Requester unknown'));
 
     expect(text()).toContain('Requester unknown');
@@ -200,7 +210,7 @@ describe('TicketRequesterSection', () => {
         phones: [{ number: '+44 7700 900111', type: null }],
       },
     });
-    await render(true);
+    await render('on');
     await until(() => text().includes('Tom Hale'));
 
     expect(text()).toContain('Tom Hale');
@@ -212,7 +222,7 @@ describe('TicketRequesterSection', () => {
 
   it('offers Retry when the requester cannot be read', async () => {
     spies.post.mockResolvedValue({ ok: true, data: { errors: [{ message: 'Field requesterPerson is undefined' }] } });
-    await render(true);
+    await render('on');
     await until(() => text().includes("Couldn't load the requester"));
 
     expect(button('Retry')).toBeDefined();
@@ -220,7 +230,7 @@ describe('TicketRequesterSection', () => {
 
   it('removes the requester through unlinkRequesterFromTicket, the ticket keeping its customer', async () => {
     serve(PRIYA);
-    await render(true);
+    await render('on');
     await until(() => !!button('Change Requester'));
 
     await act(async () => button('Change Requester')?.click());

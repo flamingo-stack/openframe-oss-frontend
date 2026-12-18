@@ -22,7 +22,7 @@ export interface RequesterCellProps {
 export function RequesterCell({ ticket, requesters, loading }: RequesterCellProps) {
   if (useLoadingScope() || loading) {
     return (
-      <div className="flex min-w-0 flex-col justify-center gap-1">
+      <div className="flex min-w-0 flex-col justify-center gap-[var(--spacing-system-xxs)]">
         <TextLineSkeleton type="h4" className="w-3/4" />
         <TextLineSkeleton type="h6" className="w-1/2" />
       </div>

@@ -1,6 +1,7 @@
 'use client';
 'use no memo';
 
+import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useState } from 'react';
 import { Controller, type UseFormReturn } from 'react-hook-form';
 import type { TicketPrefill } from '@/lib/routes';
@@ -51,14 +52,19 @@ interface RequesterFieldProps {
 }
 
 /**
- * New ticket's Requester (17tkuw6e7w3, prototype tab 9): anyone in the Users list of the ticket's customer. Drawn only
- * while the client identity gate is on; editing changes the requester on the ticket page instead.
+ * New ticket's Requester (17tkuw6e7w3, prototype tab 9): anyone in the Users list of the ticket's customer. Drawn while
+ * the client identity gate is on, in its loading form (reading nothing) while the gate is unanswered, not at all once it
+ * answered off; editing changes the requester on the ticket page instead.
  */
 export function RequesterField({ form, organizationId, requester, onCustomerPicked }: RequesterFieldProps) {
-  const on = useClientIdentityGate() === 'on';
-  if (!on) return null;
+  const gate = useClientIdentityGate();
+  if (gate === 'off') return null;
   return (
-    <div className="grid grid-cols-1 gap-[var(--spacing-system-lf)] content-lg:grid-cols-2">
+    <LoadingWhen
+      loading={gate === 'loading'}
+      label="Loading the requester"
+      className="grid grid-cols-1 gap-[var(--spacing-system-lf)] content-lg:grid-cols-2"
+    >
       <Controller
         name="requesterId"
         control={form.control}
@@ -84,6 +90,6 @@ export function RequesterField({ form, organizationId, requester, onCustomerPick
           </div>
         )}
       />
-    </div>
+    </LoadingWhen>
   );
 }

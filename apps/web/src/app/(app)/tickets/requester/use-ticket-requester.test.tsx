@@ -4,7 +4,7 @@
  * keeps its code (A8); New ticket sends `requesterId` only with the gate on, where the ai-agent's schema has it.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, type ReactNode } from 'react';
+import { act, type ReactNode, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useCreateTicket } from '../hooks/use-create-ticket';
@@ -104,6 +104,38 @@ describe('useTicketRowRequesters', () => {
     expect(result.current.requesters.has('t-2')).toBe(false);
   });
 
+  it('counts as loading while a new page shows the last page’s requesters as placeholder', async () => {
+    spies.post.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        data: {
+          nodes: [
+            {
+              ticketId: 't-1',
+              requesterSource: 'TECHNICIAN_PICK',
+              requesterPerson: { profileId: 'p-1', displayName: 'Priya' },
+            },
+          ],
+        },
+      },
+    });
+    let showPage: (ids: string[]) => void = () => {};
+    const result = await renderHook(() => {
+      const [ids, setIds] = useState(['t-1']);
+      showPage = setIds;
+      return useTicketRowRequesters(ids, { enabled: true });
+    });
+    await settle();
+    expect(result.current.isLoading).toBe(false);
+
+    // The next page's read never answers: the hook keeps the last page as placeholder, and says it is loading.
+    spies.post.mockReturnValueOnce(new Promise(() => {}));
+    await act(async () => showPage(['t-2']));
+    await settle();
+
+    expect(result.current.isLoading).toBe(true);
+  });
+
   it('asks for nothing while the gate is off', async () => {
     await renderHook(() => useTicketRowRequesters(['t-1'], { enabled: false }));
     await settle();
@@ -121,6 +153,15 @@ describe('useRequesterColumn', () => {
     await settle();
 
     expect(result.current).toBeNull();
+    expect(spies.post).not.toHaveBeenCalled();
+  });
+
+  it('is the REQUESTER column, read nothing yet, while the gate has not answered', async () => {
+    gate.value = 'loading';
+    const result = await renderHook(() => useRequesterColumn(ROWS));
+    await settle();
+
+    expect(result.current?.id).toBe('requester');
     expect(spies.post).not.toHaveBeenCalled();
   });
 

@@ -68,6 +68,14 @@ describe('RequesterField', () => {
     expect(container.textContent).toBe('');
   });
 
+  it('keeps its place, in a loading scope, while the gate has not answered', async () => {
+    gate.value = 'loading';
+    await render();
+
+    expect(container.querySelector('[data-testid="picker"]')).not.toBeNull();
+    expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
+  });
+
   it('shows a refusal in the hint’s place, and the hint again once it clears', async () => {
     await render();
     await act(async () => {

@@ -39,7 +39,7 @@ export function ChangeRequesterModal({ ticketId, organizationId, current, onClos
       header={
         <>
           <ModalV2Title>{current ? 'Change Requester' : 'Set Requester'}</ModalV2Title>
-          <p className="mt-1 text-ods-text-secondary text-h6">
+          <p className="mt-[var(--spacing-system-xs)] text-ods-text-secondary text-h6">
             The person who raised this ticket. The ticket keeps its customer.
           </p>
         </>

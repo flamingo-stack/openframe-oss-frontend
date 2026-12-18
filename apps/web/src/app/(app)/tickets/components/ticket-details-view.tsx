@@ -300,7 +300,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
   const clientDisplayName = ticketDeviceName || undefined;
   const { requesterName } = emailSide;
   // Client identity (17tkuw6e7w3): the ticket's Requester section. Off, the page is as it was.
-  const requesterSectionOn = useClientIdentityGate() === 'on';
+  const requesterGate = useClientIdentityGate();
 
   const { config: orgAiConfig } = useOrganizationClientAiConfig(dialog?.organizationId ?? '', {
     enabled: !!dialog?.organizationId,
@@ -851,7 +851,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
   const sidebarContent = (
     <>
       <InfoSection title="Ticket Details" rows={infoRows} />
-      <TicketRequesterSection ticketId={dialog?.id ?? ticketId} enabled={requesterSectionOn} />
+      <TicketRequesterSection ticketId={dialog?.id ?? ticketId} gate={requesterGate} />
       <TicketAttachmentsSection ticketId={dialog?.id ?? ticketId} attachments={dialog?.attachments ?? []} />
       <TicketTagsSection ticketId={dialog?.id ?? ticketId} tags={dialog?.tags ?? []} />
       <NotesSection

@@ -10,16 +10,17 @@ import { useTicketRowRequesters } from './use-ticket-requester';
 
 /**
  * The Requester column of a ticket table (17tkuw6e7w3, F78 "How we know on every ticket row"), for the rows on screen:
- * null while the client identity gate is off, so the table is as it was. The requesters are one read per page beside
- * the list's own (`useTicketRowRequesters`).
+ * null once the client identity gate answered off, so the table is as it was; in its loading form while the gate is
+ * still unanswered. The requesters are one read per page beside the list's own (`useTicketRowRequesters`).
  */
 export function useRequesterColumn(tickets: Dialog[]): ColumnDef<Dialog> | null {
-  const enabled = useClientIdentityGate() === 'on';
-  const { requesters, isLoading } = useTicketRowRequesters(
+  const gate = useClientIdentityGate();
+  const { requesters, isLoading: requestersLoading } = useTicketRowRequesters(
     tickets.map(ticket => ticket.id),
-    { enabled },
+    { enabled: gate === 'on' },
   );
-  if (!enabled) return null;
+  if (gate === 'off') return null;
+  const isLoading = gate === 'loading' || requestersLoading;
   return {
     id: TICKET_COLUMNS.requester.id,
     header: TICKET_COLUMNS.requester.header,

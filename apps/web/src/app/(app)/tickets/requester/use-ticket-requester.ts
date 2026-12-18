@@ -102,8 +102,11 @@ export function useTicketRowRequesters(ticketIds: string[], { enabled }: { enabl
   });
   return {
     requesters: enabled ? (query.data ?? NO_ROW_REQUESTERS) : NO_ROW_REQUESTERS,
-    /** The page's requesters are still read: the cells draw their bars. */
-    isLoading: enabled && ids.length > 0 && query.isLoading,
+    /**
+     * The page's requesters are still read: the cells draw their bars. The previous page's answer, kept while the new
+     * one is read, does not count: read against the new rows it would say "Requester unknown" for each of them.
+     */
+    isLoading: enabled && ids.length > 0 && (query.isLoading || query.isPlaceholderData),
   };
 }
 

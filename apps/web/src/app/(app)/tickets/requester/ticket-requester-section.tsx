@@ -3,6 +3,7 @@
 import { UserIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button, InfoSection } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useState } from 'react';
+import type { FeatureFlagGate } from '@/lib/feature-flags';
 import { routes } from '@/lib/routes';
 import { ChangeRequesterModal } from './change-requester-modal';
 import type { PersonOption } from './requester-form';
@@ -12,10 +13,17 @@ import { useRequesterOpenTickets, useTicketRequester } from './use-ticket-reques
 /** How many other open tickets the section lists; past that it says how many more. */
 const ALSO_OPEN_SHOWN = 5;
 
+/** The loading form, drawn at a typical requester's height: the rows a person with an address and a phone has. */
+const LOADING_ROWS = ['Name', 'Title', 'Email', 'Phone', 'How we know'].map(label => ({
+  id: `requester-loading-${label}`,
+  label,
+  value: { text: '' },
+}));
+
 interface TicketRequesterSectionProps {
   ticketId: string;
-  /** The client identity gate is on: the section is drawn and its reads are sent. */
-  enabled: boolean;
+  /** The client identity gate: on draws the section and sends its reads, loading draws its loading form, off nothing. */
+  gate: FeatureFlagGate;
 }
 
 /**
@@ -28,14 +36,15 @@ interface TicketRequesterSectionProps {
  * TODO(17tkuw64b10 open question "The Source row and the Mingo note", PM): default kept, the How we know row yes, the
  * Mingo note no.
  */
-export function TicketRequesterSection({ ticketId, enabled }: TicketRequesterSectionProps) {
+export function TicketRequesterSection({ ticketId, gate }: TicketRequesterSectionProps) {
+  const enabled = gate === 'on';
   const requester = useTicketRequester(ticketId, { enabled });
   const person = requester.data?.requesterPerson ?? null;
   const personId = person?.profileId ?? null;
   const openTickets = useRequesterOpenTickets(personId, { enabled });
   const [changing, setChanging] = useState(false);
 
-  if (!enabled) return null;
+  if (gate === 'off') return null;
 
   if (requester.isError) {
     return (
@@ -52,7 +61,7 @@ export function TicketRequesterSection({ ticketId, enabled }: TicketRequesterSec
   }
 
   const ticket = requester.data;
-  const loading = requester.isLoading;
+  const loading = gate === 'loading' || requester.isLoading;
   // The ticket page says when the ticket itself is not found.
   if (!loading && !ticket) return null;
   const alsoOpen = openTickets.data
@@ -67,7 +76,7 @@ export function TicketRequesterSection({ ticketId, enabled }: TicketRequesterSec
       <InfoSection
         title="Requester"
         loading={loading}
-        rows={ticket ? requesterRows(ticket, alsoOpen) : [{ id: 'requester-name', label: 'Name', value: { text: '' } }]}
+        rows={ticket && !loading ? requesterRows(ticket, alsoOpen) : LOADING_ROWS}
       />
       <div className="flex flex-wrap gap-[var(--spacing-system-xsf)]">
         {personId && (
