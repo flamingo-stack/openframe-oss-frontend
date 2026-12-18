@@ -224,9 +224,9 @@ function RemoteDesktopSession() {
   useTrackOpenView(deviceName ? { type: OPENFRAME_RECORD_KIND.DEVICE, id: deviceId, label: deviceName } : null, {
     loading: isDeviceLoading,
   });
-  // The header's breadcrumbs: Devices / <device> / Remote Desktop (a link carrying the legacy snapshot has no device
-  // record, so no level). A crumb ends the session at once, as Back does; the unmount stops the tunnel and leaves
-  // fullscreen, and no crumb is on screen while fullscreen hides the header.
+  // The header's breadcrumbs: Devices / <customer> / <device> / Remote Desktop (a link carrying the legacy snapshot
+  // has no device record, so no levels). A crumb ends the session at once, as Back does; the unmount stops the tunnel
+  // and leaves fullscreen, and no crumb is on screen while fullscreen hides the header.
   useColumnParents(deviceColumnParents(deviceId, deviceDetails, !legacyDeviceData && isDeviceLoading), {
     onLeave: endSession,
   });

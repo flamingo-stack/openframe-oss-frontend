@@ -138,7 +138,11 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(shell.search),
 }));
 
-const DEVICE = { toolConnections: [{ toolType: 'MESHCENTRAL', agentToolId: 'node//agent-1', status: 'CONNECTED' }] };
+const DEVICE = {
+  organizationId: 'org-1',
+  organization: 'Acme',
+  toolConnections: [{ toolType: 'MESHCENTRAL', agentToolId: 'node//agent-1', status: 'CONNECTED' }],
+};
 vi.mock('@/app/(app)/devices/hooks/use-device-details', () => ({
   useDeviceDetails: () =>
     shell.deviceLoading
@@ -322,23 +326,27 @@ describe('RemoteShellPage PowerShell mode after a reconnect (CU-17tkuw6f5up)', (
 });
 
 describe('RemoteShellPage header breadcrumbs (CU-17tkuw6dnq7)', () => {
-  it('hands the header the device as the level above Remote Shell', async () => {
+  it('hands the header the customer and the device as the levels above Remote Shell', async () => {
     const container = await renderPage({ inColumn: true });
     const { readCrumbs } = await import('@/app/components/shared/column-crumbs.fixtures');
 
     expect(readCrumbs(container)).toEqual({
       title: 'Remote Shell',
       titleLoading: false,
-      parents: [{ label: 'FlamingoMacBook.local', href: routes.devices.details('machine-1') }],
+      parents: [
+        { label: 'Acme', href: routes.customers.details('org-1') },
+        { label: 'FlamingoMacBook.local', href: routes.devices.details('machine-1') },
+      ],
     });
   });
 
-  it('draws the device as a bar while it is read', async () => {
+  it('draws the customer and the device as bars while the device is read', async () => {
     shell.deviceLoading = true;
     const container = await renderPage({ inColumn: true });
     const { readCrumbs } = await import('@/app/components/shared/column-crumbs.fixtures');
 
     expect(readCrumbs(container)?.parents).toEqual([
+      { label: '', href: routes.customers.list(), loading: true },
       { label: '', href: routes.devices.details('machine-1'), loading: true },
     ]);
   });
