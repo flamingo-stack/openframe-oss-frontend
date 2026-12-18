@@ -9,6 +9,20 @@ import type {
   MemoryScopeKind,
 } from '../api/memory-api';
 
+export const MEMORY_SEARCH_MAX_LENGTH = 200;
+const MEMORY_INVALID_INPUT = 'MEMORY_INVALID_INPUT';
+const MEMORY_SEARCH_LENGTH_ERROR = 'Memory filter text is too long.';
+
+export function memoryListErrorMessage(error: Error): string {
+  if (error.message.includes(MEMORY_SEARCH_LENGTH_ERROR)) {
+    return `Search must be ${MEMORY_SEARCH_MAX_LENGTH} characters or fewer.`;
+  }
+  if ('code' in error && error.code === MEMORY_INVALID_INPUT) {
+    return 'Check your search and filters, then try again.';
+  }
+  return "Couldn't load Memory.";
+}
+
 /** The layers a person picks for a fact. Session is the chat's own and is never picked here. */
 export const PICKABLE_SCOPES = ['PERSONAL', 'CUSTOMER', 'TENANT'] as const satisfies readonly MemoryScopeKind[];
 export type PickableScope = (typeof PICKABLE_SCOPES)[number];
