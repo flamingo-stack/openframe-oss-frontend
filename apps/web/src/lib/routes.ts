@@ -588,6 +588,8 @@ export const routes = {
     sso: '/settings/sso',
     architecture: '/settings/architecture',
     downloadApps: '/settings/download-apps',
+    /** The MSP's brand on the Fae desktop app: product name, color and icons. */
+    branding: '/settings/branding',
     billingUsage: (o?: { action?: BillingUsageAction }) => withQuery('/settings/billing-usage', { action: o?.action }),
     /** Tenant-wide device logs (the per-device ones are the device's `device-logs` tab). */
     troubleshooting: '/settings/troubleshooting',

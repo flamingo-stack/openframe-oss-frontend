@@ -206,6 +206,11 @@ export const FEATURE_FLAG_NAMES = [
   // Management, and no identity operation is sent. On for the feature environment of saas-tenant #5017; absent
   // elsewhere, which reads as off.
   'client-identity',
+  // Settings → Branding (CU-17tkuw6c9qe): the product name, color and icons the Fae desktop app shows instead of
+  // OpenFrame's. Needs a saas-ai-agent with `branding` (openframe-saas-tenant #5137). Off = no Settings card and
+  // `/settings/branding` 404s; a brand already saved stays on the devices, so clear it before turning this off. Absent
+  // on stage / prod until Fae's clean-up of old Windows notifications is released there.
+  'branding-settings',
 ] as const;
 
 export type FeatureFlagName = (typeof FEATURE_FLAG_NAMES)[number];

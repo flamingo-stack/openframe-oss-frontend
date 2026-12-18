@@ -23,7 +23,10 @@ import { useMemo, useState } from 'react';
 import { noop } from '@/app/components/shared';
 import { getFullImageUrl } from '@/lib/image-url';
 import { useTenantInfo } from '../../../hooks/use-tenant-info';
+import { FaeBrandMark } from './fae-brand-mark';
 import { buildFaeChatPreviewMessages } from './fae-chat-preview-messages';
+import { FaeTitleBar } from './fae-title-bar';
+import type { FaeWindowBrand } from './fae-window-brand';
 import { OpenFrameMark } from './openframe-mark';
 import { previewAccentStyle } from './preview-accent';
 import { ScaledPreviewFrame } from './scaled-preview-frame';
@@ -33,6 +36,11 @@ interface FaeChatPreviewProps {
   avatarUrl?: string;
   accentColor: string;
   mspName?: string;
+  /**
+   * The MSP's name and app icon (the Branding page): in the window's title bar and on top of the sidebar. Without it
+   * the window is drawn with OpenFrame's mark and no title bar.
+   */
+  brand?: FaeWindowBrand;
   /** `thumbnail` scales the 1024×800 window into the card; `full` renders it 1:1. See `AiSettingsPreviews`. */
   variant?: 'thumbnail' | 'full';
 }
@@ -77,6 +85,7 @@ export function FaeChatPreview({
   avatarUrl,
   accentColor,
   mspName = 'TechFlow Solutions',
+  brand,
   variant = 'thumbnail',
 }: FaeChatPreviewProps) {
   const messages = useMemo(() => buildFaeChatPreviewMessages(assistantName, avatarUrl), [assistantName, avatarUrl]);
@@ -107,7 +116,7 @@ export function FaeChatPreview({
     { id: 'guide', label: `What to ask ${assistantName}?`, icon: <ChatQuestionIcon /> },
   ];
 
-  const screen = (
+  const chatView = (
     <div
       data-surface="brand-tinted"
       style={previewAccentStyle(accentColor)}
@@ -115,7 +124,7 @@ export function FaeChatPreview({
     >
       {isSidebarOpen && (
         <ChatNavSidebar
-          logo={<OpenFrameMark />}
+          logo={brand ? <FaeBrandMark brand={brand} /> : <OpenFrameMark />}
           items={navItems}
           sectionLabel="Your Current Chats"
           footer={<MspOrganizationCard variant="footer" name={orgName} logoUrl={orgLogoUrl} onOpenWebsite={noop} />}
@@ -181,6 +190,15 @@ export function FaeChatPreview({
         </main>
       </div>
     </div>
+  );
+
+  const screen = brand ? (
+    <div className="flex h-full w-full flex-col">
+      <FaeTitleBar brand={brand} />
+      <div className="min-h-0 flex-1">{chatView}</div>
+    </div>
+  ) : (
+    chatView
   );
 
   if (!isThumbnail) return screen;

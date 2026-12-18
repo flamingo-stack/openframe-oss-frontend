@@ -1,0 +1,229 @@
+/** Settings › Branding as a page: who sees it, who may edit it, and what it says about a file or a color. */
+
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ClientView } from '../../ai-settings/types/ai-settings';
+import { brandingOf, clientViewOf } from '../branding.fixtures';
+import type { Branding } from '../types/branding';
+import { BrandingView } from './branding-view';
+
+const page = vi.hoisted(() => ({
+  flag: 'on',
+  admin: 'admin',
+  branding: { data: undefined as Branding | null | undefined, error: null as string | null, isOffline: false },
+  view: { data: undefined as ClientView | null | undefined, error: null as string | null, isOffline: false },
+  refetch: vi.fn(),
+  saveName: vi.fn<() => Promise<never>>(),
+}));
+
+vi.mock('next/navigation', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  notFound: () => {
+    throw new Error('NOT_FOUND');
+  },
+}));
+vi.mock('@/app/hooks/use-feature-flag', () => ({ useFeatureFlagGate: () => page.flag }));
+vi.mock('@/app/hooks/use-admin-gate', () => ({ useAdminGate: () => page.admin }));
+vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => vi.fn() }));
+vi.mock('@/lib/runtime-config', () => ({ runtimeEnv: { tenantHostUrl: () => 'https://tenant.test' } }));
+vi.mock('@tanstack/react-query', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  useQueryClient: () => ({}),
+}));
+vi.mock('../hooks/use-branding', () => ({
+  useBranding: () => ({
+    branding: page.branding.data ?? null,
+    hasData: page.branding.data !== undefined,
+    ...page.branding,
+    refetch: page.refetch,
+  }),
+  brandingQueryOptions: { queryKey: ['branding'] },
+  updateProductName: page.saveName,
+}));
+vi.mock('../../ai-settings/hooks/use-client-view', () => ({
+  useClientView: () => ({
+    view: page.view.data ?? null,
+    hasData: page.view.data !== undefined,
+    ...page.view,
+    refetch: page.refetch,
+  }),
+  useUpdateClientView: () => ({ update: vi.fn() }),
+}));
+// The Fae window is a screen of its own, with its own data.
+vi.mock('../../ai-settings/components/previews/fae-chat-preview', () => ({
+  FaeChatPreview: ({ brand }: { brand: { productName: string } }) => (
+    <p data-testid="fae-window">{brand.productName}</p>
+  ),
+}));
+
+let container: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  Object.assign(page, { flag: 'on', admin: 'admin' });
+  page.branding = { data: undefined, error: null, isOffline: false };
+  page.view = { data: undefined, error: null, isOffline: false };
+  page.refetch.mockClear();
+  URL.createObjectURL = vi.fn(() => 'blob:picked');
+  URL.revokeObjectURL = vi.fn();
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+function render(branding?: Branding | null, view?: ClientView | null) {
+  page.branding.data = branding;
+  page.view.data = view;
+  act(() => root.render(<BrandingView />));
+}
+
+const text = () => container.textContent ?? '';
+const buttons = (name: string) => [...container.querySelectorAll('button')].filter(b => b.textContent?.trim() === name);
+const click = (name: string) => act(() => buttons(name)[0].click());
+const group = (name: string) => {
+  const found = container.querySelector(`[role="group"][aria-label="${name}"]`);
+  if (!found) throw new Error(`No "${name}" field`);
+  return found;
+};
+
+async function pick(field: string, file: File) {
+  const input = group(field).querySelector<HTMLInputElement>('input[type="file"]');
+  if (!input) throw new Error(`No file input in "${field}"`);
+  Object.defineProperty(input, 'files', { value: [file], configurable: true });
+  await act(async () => {
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    await new Promise(resolve => setTimeout(resolve, 0));
+  });
+}
+
+function typeName(value: string) {
+  const input = container.querySelector<HTMLInputElement>('input[name="productName"]');
+  if (!input) throw new Error('No product name field');
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  return input;
+}
+
+describe('BrandingView access', () => {
+  it('is not found while the flag is off', () => {
+    page.flag = 'off';
+    const silenced = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(() => render(null, null)).toThrow('NOT_FOUND');
+    silenced.mockRestore();
+  });
+
+  it('offers Edit Settings to an admin only', () => {
+    render(null, null);
+    expect(buttons('Edit Settings')).toHaveLength(1);
+    page.admin = 'not-admin';
+    render(brandingOf(), null);
+    expect(buttons('Edit Settings')).toHaveLength(0);
+    expect(text()).toContain('Stays OpenFrame');
+  });
+
+  it.each(['branding', 'view'] as const)('shows an error with Retry, and no form, when %s cannot be read', failed => {
+    page[failed].error = 'Service unavailable';
+    render(failed === 'branding' ? undefined : null, failed === 'view' ? undefined : null);
+    expect(text()).toContain("Couldn't load the branding.");
+    expect(buttons('Edit Settings')).toHaveLength(0);
+    act(() =>
+      [...container.querySelectorAll('button')].find(b => /retry|try again/i.test(b.textContent ?? ''))?.click(),
+    );
+    expect(page.refetch).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('BrandingView view mode', () => {
+  it('says OpenFrame branding is used until something is set', () => {
+    render(null, null);
+    expect(text()).toContain('Using OpenFrame branding');
+    render(brandingOf({}, 'Acme Assist'), null);
+    expect(text()).not.toContain('Using OpenFrame branding');
+  });
+
+  it('counts a color of its own as branding', () => {
+    render(null, clientViewOf('#2bb3a3'));
+    expect(text()).not.toContain('Using OpenFrame branding');
+    expect(text()).toContain('#2BB3A3');
+  });
+
+  it('says whose icon each one is', () => {
+    render(brandingOf({ appIcon: 'h1' }), null);
+    expect(text()).toContain('CustomApp Icon');
+    expect(text()).toContain('OpenFrameTray Icon · Windows');
+    expect(text()).toContain('OpenFrameMenu Bar Icon · macOS');
+  });
+});
+
+describe('BrandingView edit mode', () => {
+  it('shows the typed name in the tray, the menu bar, the notification and the Fae window at once', () => {
+    render(brandingOf({}, 'Acme Assist'), null);
+    click('Edit Settings');
+    typeName('Brightpath Help');
+    const previews = container.querySelector('[aria-label="Desktop app preview"]')?.textContent ?? '';
+    // The tray tooltip, two menu bar tooltips, the notification's sender and the Fae window.
+    expect(previews.split('Brightpath Help')).toHaveLength(6);
+    expect(text()).toContain('15/40');
+
+    click('Cancel');
+    expect(text()).toContain('Acme Assist');
+    expect(text()).not.toContain('Brightpath Help');
+  });
+
+  it('gives the focus back to the name after Enter starts a save that fails', async () => {
+    render(brandingOf({}, 'Acme Assist'), null);
+    click('Edit Settings');
+    const input = typeName('Brightpath Help');
+    input.focus();
+    let refuse = (_reason: Error) => {};
+    page.saveName.mockImplementation(() => new Promise((_resolve, reject) => (refuse = reject)));
+    const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+    await act(async () => {
+      input.form?.requestSubmit();
+      await settle();
+    });
+    expect(input.form?.getAttribute('aria-busy')).toBe('true');
+
+    // What a browser does to a focused field when its form becomes `inert` (jsdom does not).
+    input.blur();
+    await act(async () => {
+      refuse(new Error('Service unavailable'));
+      await settle();
+    });
+    expect(document.activeElement).toBe(input);
+  });
+
+  it('refuses a JPEG under its field, keeps the old icon and has nothing to save', async () => {
+    render(brandingOf({ appIcon: 'h1' }), null);
+    click('Edit Settings');
+    await pick('App Icon', new File([new Uint8Array([0xff, 0xd8, 0xff])], 'logo.jpg', { type: 'image/jpeg' }));
+    expect(group('App Icon').querySelector('[role="alert"]')?.textContent).toContain('Use a PNG image');
+    expect(group('App Icon').querySelector('img')?.getAttribute('src')).toContain('h1');
+    expect(buttons('Save Settings').map(b => b.disabled)).toEqual([true, true]);
+  });
+
+  it('clears an icon back to OpenFrame', () => {
+    render(brandingOf({ trayIconWindows: 'h1' }), null);
+    click('Edit Settings');
+    act(() => group('Tray Icon · Windows').querySelector<HTMLButtonElement>('[aria-label="Remove image"]')?.click());
+    expect(group('Tray Icon · Windows').querySelector('img')).toBeNull();
+    expect(buttons('Save Settings').some(b => !b.disabled)).toBe(true);
+  });
+
+  it('warns about a color that is hard to see, and takes it back with Reset to OpenFrame', () => {
+    render(null, clientViewOf('#1B2A4A'));
+    click('Edit Settings');
+    expect(group('Brand Color').textContent).toContain("Hard to see on Fae's dark theme: contrast 1.2:1");
+    click('Reset to OpenFrame');
+    expect(group('Brand Color').textContent).toContain('#F357BB');
+    expect(group('Brand Color').textContent).not.toContain('Hard to see');
+  });
+});
