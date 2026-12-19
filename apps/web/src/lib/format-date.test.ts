@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EMPTY_VALUE } from './empty-value';
 import {
+  formatAgeInDays,
   formatDate,
   formatDateTime,
   formatDateTimeInZone,
@@ -176,5 +177,24 @@ describe('toDateTimeLocalValue', () => {
   it('is empty for a missing or unparseable instant', () => {
     expect(toDateTimeLocalValue(null)).toBe('');
     expect(toDateTimeLocalValue('junk')).toBe('');
+  });
+});
+
+describe('formatAgeInDays', () => {
+  const NOW = Date.parse('2026-06-26T12:00:00Z');
+
+  it('counts whole days to now', () => {
+    expect(formatAgeInDays('2026-06-26T01:00:00Z', NOW)).toBe('Today');
+    expect(formatAgeInDays('2026-06-25T11:00:00Z', NOW)).toBe('1 day');
+    expect(formatAgeInDays('2026-06-17T12:00:00Z', NOW)).toBe('9 days');
+  });
+
+  it('reads a date after now as today', () => {
+    expect(formatAgeInDays('2026-06-28T12:00:00Z', NOW)).toBe('Today');
+  });
+
+  it('is null without a date', () => {
+    expect(formatAgeInDays(null, NOW)).toBeNull();
+    expect(formatAgeInDays('not a date', NOW)).toBeNull();
   });
 });

@@ -43,7 +43,7 @@ export interface SoftwareListFrameRenderProps {
   /** Nothing in the list at all (not a search or funnel miss) — the frame drops its toolbar. */
   onEmptyChange: (isEmpty: boolean) => void;
   stickyHeaderOffset: string;
-  /** The narrow content area's filter window is open (`filterModal`): the list draws it, with the options it read. */
+  /** The narrow content area's filter window is open (`toolbar.filterModal`): the list draws it, with the options it read. */
   filtersOpen: boolean;
   onFiltersClose: () => void;
   /** The list's position in the URL: footer props, the stale check, the cursor drop. */
@@ -53,6 +53,18 @@ export interface SoftwareListFrameRenderProps {
   /** The URL prefix of this list's params (its auto-refresh interval sits beside them). */
   paramPrefix: string;
 }
+
+interface SoftwareListToolbar {
+  /**
+   * The funnels again, for a narrow content area where the columns that carry them are hidden: a filter button beside
+   * the search opens the list's filter window (`filtersOpen`), which the list draws with the options it read.
+   */
+  filterModal?: boolean;
+  /** The page's own buttons over the whole list (OS & Updates: Retry All, Update All). */
+  actions?: ReactNode;
+}
+
+const NO_TOOLBAR: SoftwareListToolbar = {};
 
 interface SoftwareListFrameProps {
   /**
@@ -67,7 +79,8 @@ interface SoftwareListFrameProps {
    * Prev and a reliable `hasPreviousPage`).
    */
   paging: { pageSize: number; list: PagedListId };
-  placeholder: string;
+  /** The search box's placeholder; null for a list whose API takes no search (an OS update's devices): no search bar. */
+  placeholder: string | null;
   /** Column ids the surface's connection sorts by — the toggles drawn. Omit for a list with no sort. */
   sortableIds?: readonly string[];
   /** Column ids that carry a funnel — each keeps its selection in the URL under its own name. */
@@ -77,13 +90,10 @@ interface SoftwareListFrameProps {
    * the list component draws its own loading state and does not fetch.
    */
   loading?: boolean;
-  /**
-   * The funnels again, for a narrow content area where the columns that carry them are hidden: a filter button beside
-   * the search opens the list's filter window (`filtersOpen`), which the list draws with the options it read.
-   */
-  filterModal?: boolean;
   /** Above the toolbar while the list has rows — a device tab's sync banner. */
   banner?: ReactNode;
+  /** What sits beside the search box while the list has rows. */
+  toolbar?: SoftwareListToolbar;
   className?: string;
   children: (list: SoftwareListFrameRenderProps) => ReactNode;
 }
@@ -122,8 +132,8 @@ export function SoftwareListFrame({
   sortableIds = NO_ITEMS,
   filterKeys = NO_ITEMS,
   loading = false,
-  filterModal = false,
   banner,
+  toolbar = NO_TOOLBAR,
   className,
   children,
 }: SoftwareListFrameProps) {
@@ -215,7 +225,7 @@ export function SoftwareListFrame({
       {/* The banner keeps its own bottom margin: the pinned toolbar's negative top
           margin eats exactly that, instead of the banner's last rows. */}
       {!isEmpty && banner}
-      {!isEmpty && (
+      {!isEmpty && placeholder !== null && (
         <SearchToolbar
           toolbarRef={toolbarRef}
           placeholder={placeholder}
@@ -223,17 +233,20 @@ export function SoftwareListFrame({
           onChange={setSearchInput}
           disabled={loading}
           actions={
-            filterModal && (
-              <Button
-                variant="outline"
-                size="icon"
-                className="content-md:hidden"
-                onClick={() => setFiltersOpen(true)}
-                disabled={loading}
-                aria-label="Open filters"
-                leftIcon={<Filter02Icon className="text-ods-text-primary" />}
-              />
-            )
+            <>
+              {toolbar.filterModal && (
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="content-md:hidden"
+                  onClick={() => setFiltersOpen(true)}
+                  disabled={loading}
+                  aria-label="Open filters"
+                  leftIcon={<Filter02Icon className="text-ods-text-primary" />}
+                />
+              )}
+              {toolbar.actions}
+            </>
           }
         />
       )}

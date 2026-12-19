@@ -6,12 +6,21 @@ export interface GraphQlResponse<T> {
 }
 
 /**
- * An Error that keeps the code the server refused with (`extensions.code`): a paged list tells a refused cursor
- * (`INVALID_CURSOR`, `isCursorRefusalError`) from a failure worth a retry by it.
+ * An Error that keeps the code the server refused with (`extensions.code`), and the argument it refused
+ * (`extensions.field`) when it names one: a paged list tells a refused cursor (`INVALID_CURSOR`,
+ * `isCursorRefusalError`) from a failure worth a retry by it, and an invalid argument from the rest.
  */
 function graphQlError(message: string, error: { extensions?: unknown } | undefined): Error {
   const code = graphqlErrorCode(error);
-  return code ? Object.assign(new Error(message), { code }) : new Error(message);
+  const field = graphqlErrorField(error);
+  return Object.assign(new Error(message), code ? { code } : {}, field ? { field } : {});
+}
+
+function graphqlErrorField(error: { extensions?: unknown } | undefined): string | undefined {
+  const extensions = error?.extensions;
+  if (!extensions || typeof extensions !== 'object') return undefined;
+  const { field } = extensions as { field?: unknown };
+  return typeof field === 'string' ? field : undefined;
 }
 
 export function extractGraphQlData<T>(response: {
