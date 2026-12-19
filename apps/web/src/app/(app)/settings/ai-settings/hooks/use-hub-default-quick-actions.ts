@@ -34,6 +34,7 @@ export function useHubDefaultQuickActions(agentSlug: string, options: { enabled?
         id: action.id,
         name: action.label,
         instructions: action.prompt,
+        description: action.description,
         // Preserve the hub glyph: the chat chips and the settings lists render
         // it, and the editor seeds `iconName` from it when defaults are turned
         // off (`iconUrl` / `iconProps` stay hub-only - the tenant can't persist

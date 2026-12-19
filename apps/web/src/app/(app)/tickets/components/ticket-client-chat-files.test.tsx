@@ -4,7 +4,7 @@
  * one through the ai-agent's signed links.
  */
 
-import { CHAT_APPEARANCE, ChatAppearanceContext, ChatMessageList } from '@flamingo-stack/openframe-frontend-core';
+import { ChatMessageList } from '@flamingo-stack/openframe-frontend-core';
 import type { ChatMessage } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -35,18 +35,15 @@ const fromEndUser = (files: ChatMessage['metadata']): ChatMessage =>
 function ClientChatThread({ messages }: { messages: ChatMessage[] }) {
   const clientChatFiles = useSentChatFiles();
   return (
-    <ChatAppearanceContext.Provider value={CHAT_APPEARANCE.V2}>
-      <ChatMessageList
-        messages={messages}
-        dialogId="ticket-1"
-        appearance={CHAT_APPEARANCE.V2}
-        selfAuthorType="admin"
-        nameEveryTurn={true}
-        showAvatars={true}
-        onOpenAttachment={clientChatFiles.onOpenAttachment}
-        resolveAttachmentPreview={clientChatFiles.resolveAttachmentPreview}
-      />
-    </ChatAppearanceContext.Provider>
+    <ChatMessageList
+      messages={messages}
+      dialogId="ticket-1"
+      selfAuthorType="admin"
+      nameEveryTurn={true}
+      showAvatars={true}
+      onOpenAttachment={clientChatFiles.onOpenAttachment}
+      resolveAttachmentPreview={clientChatFiles.resolveAttachmentPreview}
+    />
   );
 }
 

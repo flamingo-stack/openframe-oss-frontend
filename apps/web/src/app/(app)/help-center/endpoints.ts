@@ -57,6 +57,9 @@ const SUPABASE_HOST = process.env.NEXT_PUBLIC_SUPABASE_HOST;
  */
 export const IMAGE_PROXY_SKIP_DOMAINS = SUPABASE_HOST ? [SUPABASE_HOST] : [];
 
+/** Our own storage: the only site besides the app whose public pictures a chat message may show. */
+export const STORAGE_ORIGIN = SUPABASE_HOST ? `https://${SUPABASE_HOST}` : undefined;
+
 /**
  * The route prefix this whole section is mounted under.
  *
