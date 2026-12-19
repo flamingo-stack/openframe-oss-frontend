@@ -55,7 +55,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useCallback, useMemo } from 'react';
-import { CONTENT_ORIGIN, IMAGE_PROXY_SKIP_DOMAINS } from '@/app/(app)/help-center/endpoints';
+import { CONTENT_ORIGIN, IMAGE_PROXY_SKIP_DOMAINS, STORAGE_ORIGIN } from '@/app/(app)/help-center/endpoints';
 /**
  * Content-href seam for openframe. The type→route map is shared with the Help
  * Center pages (single source of truth in `help-center-content-href.ts`): every
@@ -250,6 +250,7 @@ export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode
         identityUrl: content('/api/auth/identity'),
         imageProxyUrlPrefix: content('/api/image-proxy'),
         imageProxySkipDomains: IMAGE_PROXY_SKIP_DOMAINS,
+        supabaseStorageOrigin: STORAGE_ORIGIN,
         // Native `<track>` VTT endpoint behind every video surface (help-center
         // release / onboarding-guide players, chat video cards, the floating
         // walkthrough card). The lib builds caption URLs off the relative hub
