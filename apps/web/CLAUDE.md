@@ -274,10 +274,13 @@ file: read them before writing or changing classes or styles. Edit the rules in 
 
 **The stylesheet is inside each page's HTML, and small** (the lib's `style-sources` and `next-styles`, shared with
 the hub). Tailwind's `content` is what the routes import (`appStyleSources`), never a directory or the lib's
-`dist`. `next.config.mjs` wraps the config in `withInlineStyles`, so a page paints without a second request for its
-stylesheet (production builds and the static export; `next dev` keeps links). Every page then carries the sheet,
-so `npm run css:budget:check` (CI, Unit Test job) fails over its brotli budget: over budget means a route imports
-something it does not render; raise the budget in `package.json` only with the reason.
+`dist`. `<RouteStyles complete />` in the root layout writes the whole sheet into every page, so a page paints
+without a second request for it (production builds and the static export; `next dev` keeps links). So
+`npm run css:budget:check` fails over its brotli budget: over budget means a route imports something it does not
+render; raise the budget in `package.json` only with the reason. No CI job runs it: run it yourself (after
+`npm run generate-enums && npm run relay`) when you add a page, import a new lib component or bump the lib.
+Never `import()` a lib barrel: everything it exports then stays in the sheet and in the lazy chunk. Import a local
+module that re-exports the one component (`components/shared/lazy-markdown.tsx`).
 
 ### Content Area Breakpoints (page content follows its own width)
 

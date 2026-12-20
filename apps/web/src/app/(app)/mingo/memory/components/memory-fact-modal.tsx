@@ -1,7 +1,9 @@
 'use client';
 'use no memo';
 
+import { AlertTriangleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
+  Alert,
   Autocomplete,
   Button,
   ModalV2,
@@ -15,11 +17,12 @@ import {
 import { useDebounce, useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { type Control, Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { useOrganizationOptions } from '@/app/(app)/tickets/hooks/use-ticket-options';
 import { rawIdOfType } from '@/lib/relay-id';
 import type { MemoryEntry } from '../api/memory-api';
+import { MemoryWriteError } from '../api/memory-write-error';
 import { useMemoryMutations } from '../hooks/use-memory-mutations';
 import {
   isShared,
@@ -34,7 +37,7 @@ import { MemoryHistory } from './memory-history';
 
 const factSchema = z
   .object({
-    text: z.string().trim().min(1, 'Write the fact.').max(2000, 'Keep it under 2,000 characters.'),
+    text: z.string().trim().min(1, 'Write the fact.'),
     scope: z.enum(PICKABLE_SCOPES),
     organizationIds: z.array(z.string()),
   })
@@ -107,6 +110,70 @@ function selectedCustomerOptions(
   );
 }
 
+/** The wording: what Mingo reads. Typing clears what the server refused on the last save. */
+function FactTextField({
+  control,
+  mode,
+  disabled,
+  onEdit,
+}: {
+  control: Control<FactValues>;
+  mode: MemoryFactModalMode;
+  disabled: boolean;
+  onEdit: () => void;
+}) {
+  return (
+    <Controller
+      name="text"
+      control={control}
+      render={({ field, fieldState }) => (
+        <div className="flex flex-col gap-[var(--spacing-system-xxs)]">
+          <Textarea
+            {...field}
+            onChange={event => {
+              onEdit();
+              field.onChange(event);
+            }}
+            label={mode === 'add' ? 'Rule' : 'Fact'}
+            labelVariant="large"
+            rows={4}
+            disabled={disabled}
+            invalid={!!fieldState.error}
+            error={fieldState.error?.message}
+            placeholder="Northwind's servers are patched only on Sundays, 02:00–05:00."
+          />
+          <p className="text-ods-text-secondary text-h6">
+            {mode === 'add'
+              ? 'Names, hostnames and conditions in full: Mingo loads the rule into every chat it belongs to and follows it when it acts.'
+              : 'Names, hostnames and conditions in full. The old wording stays in the history below.'}
+          </p>
+        </div>
+      )}
+    />
+  );
+}
+
+/**
+ * What the server refused on the last save, inside the dialog: a toast is gone before the text is shortened. The
+ * lengths are the server's to decide (a Rule's token cost depends on how it is rendered), so the form does not guess.
+ */
+function SaveRefusal({ message }: { message: string }) {
+  return (
+    <Alert
+      // A tall dialog scrolls: bring the refusal into view the moment it appears.
+      ref={node => node?.scrollIntoView({ block: 'nearest' })}
+      variant="error"
+      role="alert"
+      className="flex items-start gap-[var(--spacing-system-xs)] p-[var(--spacing-system-s)]"
+    >
+      <span className="shrink-0">
+        <AlertTriangleIcon size={20} />
+      </span>
+      <p className="break-words text-h6">{message}</p>
+    </Alert>
+  );
+}
+
 /**
  * Add Rule, Edit and Make It a Rule (brief 5.2): the wording, who recalls it (Personal · Customers · Workspace, with the
  * customers it names), and on an existing fact its history. A person adds rules only: notes are Mingo's. Saving a shared
@@ -121,6 +188,8 @@ export function MemoryFactModal(props: MemoryFactModalProps) {
   const debouncedSearch = useDebounce(customerSearch, 300);
   const { options: customerOptions, isLoading: customersLoading } = useOrganizationOptions(debouncedSearch, isOpen);
 
+  // A refusal naming no field (a Rule over the token budget): shown beside the action until the text changes.
+  const [refusal, setRefusal] = useState<string | null>(null);
   const form = useForm<FactValues>({
     resolver: zodResolver(factSchema),
     defaultValues: defaultValues(mode, entry, defaultOrganization),
@@ -143,7 +212,15 @@ export function MemoryFactModal(props: MemoryFactModalProps) {
         targets: entry ? entry.targets : [],
         scope: { kind: values.scope, organizationIds: values.scope === 'CUSTOMER' ? values.organizationIds : [] },
       };
-      const done = { onSuccess: onClose };
+      setRefusal(null);
+      const done = {
+        onSuccess: onClose,
+        onError: (error: unknown) => {
+          if (!(error instanceof MemoryWriteError) || error.isConflict) return;
+          if (error.fields.includes('text')) form.setError('text', { type: 'server', message: error.message });
+          else setRefusal(error.message);
+        },
+      };
       if (mode === 'add') create.mutate({ content, requestId }, done);
       else if (entry && mode === 'promote') promote.mutate({ entry, content }, done);
       else if (entry) update.mutate({ entry, content }, done);
@@ -173,29 +250,7 @@ export function MemoryFactModal(props: MemoryFactModalProps) {
           }}
           className="flex flex-col gap-[var(--spacing-system-l)]"
         >
-          <Controller
-            name="text"
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <div className="flex flex-col gap-[var(--spacing-system-xxs)]">
-                <Textarea
-                  {...field}
-                  label={mode === 'add' ? 'Rule' : 'Fact'}
-                  labelVariant="large"
-                  rows={4}
-                  disabled={pending}
-                  invalid={!!fieldState.error}
-                  error={fieldState.error?.message}
-                  placeholder="Northwind's servers are patched only on Sundays, 02:00–05:00."
-                />
-                <p className="text-ods-text-secondary text-h6">
-                  {mode === 'add'
-                    ? 'Names, hostnames and conditions in full: Mingo loads the rule into every chat it belongs to and follows it when it acts.'
-                    : 'Names, hostnames and conditions in full. The old wording stays in the history below.'}
-                </p>
-              </div>
-            )}
-          />
+          <FactTextField control={form.control} mode={mode} disabled={pending} onEdit={() => setRefusal(null)} />
 
           <div className="flex flex-col gap-[var(--spacing-system-xs)]">
             <p className="text-ods-text-primary text-h3">Who recalls it</p>
@@ -255,6 +310,7 @@ export function MemoryFactModal(props: MemoryFactModalProps) {
               down with your name, and the workspace is told.
             </p>
           ) : null}
+          {refusal ? <SaveRefusal message={refusal} /> : null}
         </form>
 
         {mode === 'edit' && entry ? <MemoryHistory entryId={entry.id} enabled={isOpen} /> : null}

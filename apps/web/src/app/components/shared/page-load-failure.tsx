@@ -23,13 +23,14 @@ export interface PageLoadFailureProps {
  * A detail or edit page whose record failed to load (CU-17tkuw6egnj): the error card under the page's title and
  * Back. The title is what hands the page to its column's header (`TitleBlock`), so the header keeps the section as a
  * link back to its list and draws the page's crumb after it; a bare error card hands nothing, and the header drew the
- * section as the page itself, with no way back. The negative margin cancels core `ErrorState`'s 24px padding.
+ * section as the page itself, with no way back. Core `ErrorState`'s 24px frame is taken off its outer box, so the card
+ * lines up with the title. A negative margin did that before, and stuck out 8px past a phone's 16px page padding.
  */
 export function PageLoadFailure({ title, listHref, className, children }: PageLoadFailureProps) {
   const handleBack = useSafeBack(listHref);
   return (
     <PageLayout title={title} backButton={{ label: 'Back', onClick: handleBack }} className={className}>
-      <div className="-m-[var(--spacing-system-lf)]">{children}</div>
+      <div className="[&>div]:p-0">{children}</div>
     </PageLayout>
   );
 }

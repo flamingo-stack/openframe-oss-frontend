@@ -34,25 +34,55 @@ it('says what a remember keeps, and once it ran, what was kept, never its machin
     arguments: { text: 'Patch on Sundays', proposedKind: 'RULE', visibility: 'CUSTOMER', customerId: 'org-1' },
   };
   expect(summary?.(call)).toBe('Keep a rule: Patch on Sundays');
-  const ran = renderDetails(
-    details?.({
-      ...call,
-      success: true,
-      result: JSON.stringify({
-        factId: 'f-1',
-        revisionId: 'r-9',
-        kind: 'RULE',
-        visibility: 'CUSTOMER',
-        text: 'Patch on Sundays, 02:00',
-        customerId: 'org-1',
-        editedByApprover: true,
-      }),
+  const saved = {
+    ...call,
+    success: true,
+    result: JSON.stringify({
+      factId: 'f-1',
+      revisionId: 'r-9',
+      kind: 'NOTE',
+      visibility: 'PERSONAL',
+      text: 'Patch on Sundays, 02:00',
+      editedByApprover: true,
     }),
-  );
+  };
+  expect(summary?.(saved)).toBe('Kept a note: Patch on Sundays, 02:00');
+  const ran = renderDetails(details?.(saved));
   expect(ran).toContain('Patch on Sundays, 02:00');
-  expect(ran).toContain('Northwind');
+  expect(ran).toContain('KindNote');
+  expect(ran).toContain('Who recalls itPersonal');
   expect(ran).toContain('Edited before it was approved');
   expect(ran).not.toContain('r-9');
+});
+
+it('keeps the customer name in an approved Customer Rule', () => {
+  const call = {
+    toolName: 'rememberConversationMemoryRule',
+    arguments: { proposedKind: 'RULE', text: 'Patch on Sundays' },
+    success: true,
+    result: JSON.stringify({
+      kind: 'RULE',
+      text: 'Patch on Sundays, 02:00',
+      visibility: 'CUSTOMER',
+      customerId: 'org-1',
+    }),
+  };
+  expect(summary?.(call)).toBe('Kept a rule: Patch on Sundays, 02:00');
+  expect(renderDetails(details?.(call))).toContain('Who recalls itNorthwind');
+});
+
+it.each([
+  { success: false, result: '{"kind":"NOTE","text":"Not saved"}' },
+  { success: true, result: 'Saved' },
+  { success: true, result: '{"text":" "}' },
+])('keeps the original Remember headline when no usable saved wording is returned', outcome => {
+  expect(
+    summary?.({
+      toolName: 'rememberConversationMemoryRule',
+      arguments: { proposedKind: 'RULE', text: 'Patch on Sundays' },
+      ...outcome,
+    }),
+  ).toBe('Keep a rule: Patch on Sundays');
 });
 
 it('counts what a forget proposed and forgot, never the entries JSON', () => {
