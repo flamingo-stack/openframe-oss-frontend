@@ -2,7 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type MemoryEntry, MemoryWriteError, memoryQueryKeys } from '../api/memory-api';
+import { type MemoryEntry, memoryQueryKeys } from '../api/memory-api';
+import { MemoryWriteError } from '../api/memory-write-error';
 import { useMemoryMutations } from './use-memory-mutations';
 
 const mocks = vi.hoisted(() => ({

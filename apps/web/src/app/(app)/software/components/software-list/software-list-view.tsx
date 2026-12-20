@@ -29,7 +29,7 @@ export function SoftwareListView({ title, emptyTitle, emptyDescription, loading 
         paging={{ pageSize: SOFTWARE_LIST_PAGE_SIZE, list: 'softwares' }}
         placeholder="Search for Software"
         filterKeys={SOFTWARE_LIST_FILTER_KEYS}
-        filterModal
+        toolbar={{ filterModal: true }}
         loading={loading}
       >
         {list => <SoftwareListTable {...list} emptyTitle={emptyTitle} emptyDescription={emptyDescription} />}
