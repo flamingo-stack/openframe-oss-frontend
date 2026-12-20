@@ -150,10 +150,11 @@ function CancelSubscriptionForm({ isPending, onClose, onConfirm }: Omit<CancelSu
   );
 }
 
-/** When access ends and what keeps working, with its own boundary: in its scope the reader draws its own loading form. */
+/** When access ends and what keeps working, with its own boundary: in its scope the reader draws its own loading form,
+ * its lines spaced by the modal's column as once read (`contents`). */
 function CancellationTermsIsland() {
   return (
-    <LoadingSuspense label="Loading the cancellation terms">
+    <LoadingSuspense label="Loading the cancellation terms" className="contents">
       <CancellationTermsReader />
     </LoadingSuspense>
   );

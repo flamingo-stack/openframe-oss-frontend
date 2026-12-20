@@ -42,6 +42,7 @@ import {
 } from './incident-member-labels';
 import { isOpenMember, toIncidentGroupMember } from './insight-group-member-fields';
 import { insightGroupGlobalId } from './insight-group-route';
+import { pendingRowActions } from './pending-row-actions';
 import { ResolveIncidentGroupDialog, type ResolveIncidentGroupTarget } from './resolve-incident-group-dialog';
 import { useIncidentGroupActions } from './use-incident-group-actions';
 
@@ -186,7 +187,10 @@ function DeviceTableReader(props: DeviceTableProps) {
     return (
       <LiveTable
         {...tableGrid}
-        columns={deviceIncidentColumns({ statusOptions: null, renderActions: () => null })}
+        columns={deviceIncidentColumns({
+          statusOptions: null,
+          renderActions: pendingRowActions('Incident actions'),
+        })}
         pageSize={PAGE_SIZE}
         stickyHeader={false}
         itemName="incident"

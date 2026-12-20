@@ -1,9 +1,10 @@
 'use client';
 
-import { LoadingSuspense, TextLinesByBreakpointSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
+import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import {
   InfoSection,
   type InfoSectionRow,
+  TextHold,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { ReactNode } from 'react';
@@ -71,21 +72,15 @@ interface TenantIntegrationSectionProps {
 const NOT_READ: InfoSectionRow['value'] = { text: '' };
 
 /**
- * The scopes a typical tenant holds while they are read: a Microsoft 365 tenant holds five ("Users, Groups, Licences,
- * Devices, OAuth apps"), six with Intune. They wrap where the WINDOW is narrow (two lines on a phone), never because a docked panel
- * narrows the content, so the lines follow the viewport step.
+ * The scopes a typical tenant holds while they are read: a Microsoft 365 tenant holds these five, six with Intune. Bars as wide
+ * as those words, so they wrap as the read ones do at every width.
  */
 const SCOPES_NOT_READ: InfoSectionRow['value'] = {
   type: 'custom',
   content: (
-    <span className="flex w-full flex-col items-end text-h4">
-      <span className="contents md:hidden">
-        <TextLinesByBreakpointSkeleton as="span" type="inherit" lines={{ phone: 2, md: 2, lg: 2 }} />
-      </span>
-      <span className="hidden md:contents">
-        <TextLinesByBreakpointSkeleton as="span" type="inherit" lines={{ phone: 1, md: 1, lg: 1 }} />
-      </span>
-    </span>
+    <div className="text-right text-h4">
+      <TextHold>Users, Groups, Licences, Devices, OAuth apps</TextHold>
+    </div>
   ),
 };
 

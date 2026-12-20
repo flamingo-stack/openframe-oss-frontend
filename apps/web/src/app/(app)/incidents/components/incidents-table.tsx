@@ -50,6 +50,7 @@ import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
 import { DeviceGridCell } from '@/app/components/shared/device-grid-cell';
 import { LiveTable } from '@/app/components/shared/live-table';
 import { OpenRowButton } from '@/app/components/shared/open-row-button';
+import { RowMenuPending } from '@/app/components/shared/row-menu-pending';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
@@ -592,7 +593,7 @@ function IncidentsTableContentLoading(props: IncidentsTableContentProps) {
 function IncidentsTableContentReader(props: IncidentsTableContentProps) {
   const controls = useLoadingPagedTable(props.paramPrefix);
   // In a loading scope (its boundary's fallback, or an outer loading state) it draws itself with no data and runs no read:
-  // the live table with no rows yet (funnels pending, no row to act on), its body and range drawing themselves, the
+  // the live table with no rows yet (funnels pending, the rows' "…" inert), its body and range drawing themselves, the
   // pager drawn, waiting, and the auto-refresh picker.
   if (useLoadingScope()) {
     return (
@@ -601,7 +602,7 @@ function IncidentsTableContentReader(props: IncidentsTableContentProps) {
           options: null,
           deviceScoped: props.deviceScoped,
           statusLocked: props.statuses.length === 1,
-          renderRowActions: () => null,
+          renderRowActions: (_row, grid) => <RowMenuPending trigger={grid ? GRID_ACTIONS_TRIGGER : undefined} />,
         })}
         pageSize={PAGE_SIZE}
         stickyHeaderOffset={props.stickyHeaderOffset}

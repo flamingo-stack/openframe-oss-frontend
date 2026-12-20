@@ -4,6 +4,7 @@ import { ToolBadge } from '@flamingo-stack/openframe-frontend-core';
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import {
   getDeviceName,
+  LogCopyIconButton,
   LogDrawer,
   logSeverityVariant,
   logSourceLabels,
@@ -274,6 +275,9 @@ const renderEmptyState = (props: EmptyStateProps) => <EmptyState {...props} />;
 const renderCopyAction = (log: LogRow) => <LogCopyButton log={log.originalLogEntry} />;
 /** The grid table's copy action: the bare button, the action cell being its frame. */
 const renderGridCopyAction = (log: LogRow) => <LogCopyButton log={log.originalLogEntry} grid />;
+/** The same two in a loading row, which is inert and has no log to copy yet. */
+const renderCopyPending = () => <LogCopyIconButton />;
+const renderGridCopyPending = () => <LogCopyIconButton grid />;
 
 // ----------------------------------------------------------------
 // Inner content — uses Relay hooks, inside its own boundary
@@ -319,6 +323,7 @@ function LogsTableContentReader(props: LogsTableContentProps) {
         organizationLocked={Boolean(props.organizationLocked)}
         pageSize={LOGS_PAGE_SIZE}
         metaRow={{ pager: null, actions: <AutoRefreshControl {...refresh} /> }}
+        renderCopyAction={props.tableLayout === 'grid' ? renderGridCopyPending : renderCopyPending}
         {...tableLayoutProps(props.tableLayout, props.place)}
       />
     );

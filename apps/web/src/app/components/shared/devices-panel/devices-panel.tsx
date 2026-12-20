@@ -12,6 +12,7 @@ import {
   getDeviceFilterColumns,
   joinStatusFilterValue,
   offersManagedStatus,
+  TRASH_STATUSES,
   useDeviceStatusDisplay,
   useTagFilterModal,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
@@ -34,7 +35,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { type ReactNode, useCallback, useDeferredValue, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import {
   useTenantManagementGate,
   useTenantManagementV2Gate,
@@ -69,20 +70,26 @@ import { routes } from '@/lib/routes';
 import { ContentErrorBoundary } from '../content-error-boundary';
 import { EMBEDDED_PAGE_OFFSET } from '../embedded-page';
 import { NO_ITEMS } from '../no-next-page';
+import { renderRowMenuPending } from '../row-menu-pending';
 import { readCursor, StaleCursorBoundary } from '../stale-cursor-boundary';
+import { rememberDirectoryColumns, useDirectoryColumnsShownLast } from './devices-directory-columns';
 import { devicesEmptyView, pendingDeviceCount, refreshWithFacets } from './devices-empty-view';
 import { devicesTableGridProps } from './devices-table-settings';
 import { devicesViewMode } from './devices-view-mode';
 import { DevicesPanelV1 } from './v1/devices-panel-v1';
 
-/** The loaded table's actions column, minus the actions: the loading panel's columns take the same widths. */
-const PENDING_ACTIONS_COLUMN = getDeviceActionsColumn<Device>();
+/** The loaded table's actions column while the rows are read: their "…", inert. */
+const PENDING_ACTIONS_COLUMN = getDeviceActionsColumn<Device>(renderRowMenuPending);
+/** The same width with nothing in it, for the Trash: its rows are mostly read-only records, which have no menu. */
+const PENDING_TRASH_ACTIONS_COLUMN = getDeviceActionsColumn<Device>();
 
 interface DirectoryPanelState {
   /** USER and SOURCES are drawn (Figma 865:55733, 187:61663), and those filters in the address apply. */
   columns: boolean;
   /** The count is out: the answer that would add two columns is on its way. */
   countOut: boolean;
+  /** USER and SOURCES in the loading table: the answer, or while it is out what this browser's last list had. */
+  pendingColumns: boolean;
 }
 
 /**
@@ -92,8 +99,17 @@ interface DirectoryPanelState {
 function useDirectoryPanelState(panel: DevicesPanelProps): DirectoryPanelState {
   const gate = useDirectoryGate();
   const flag = useTenantManagementGate();
-  if (panel.withoutDirectory) return { columns: false, countOut: false };
-  return { columns: gate === 'on', countOut: flag === 'on' && gate === 'loading' };
+  const shownLast = useDirectoryColumnsShownLast();
+  const answered = !panel.withoutDirectory && gate !== 'loading';
+  useEffect(() => {
+    if (answered) rememberDirectoryColumns(gate === 'on');
+  }, [answered, gate]);
+  if (panel.withoutDirectory) return { columns: false, countOut: false, pendingColumns: false };
+  return {
+    columns: gate === 'on',
+    countOut: flag === 'on' && gate === 'loading',
+    pendingColumns: gate === 'loading' ? shownLast : gate === 'on',
+  };
 }
 
 /**
@@ -687,7 +703,7 @@ function DevicesPanelBodyReader(props: DevicesPanelBodyProps) {
  * with empty tags. Only what the request answers draws its loading form: the rows.
  */
 function DevicesPanelPending({ panel: props, chrome, viewMode, directory }: DevicesPanelBodyProps) {
-  const directoryColumns = directory.columns;
+  const directoryColumns = directory.pendingColumns;
   const statusDisplay = useDeviceStatusDisplay();
   // The loaded panel's row above the rows: the pager waiting and the auto-refresh picker.
   const { refresh } = useLoadingPagedTable(props.paramPrefix);
@@ -716,7 +732,7 @@ function DevicesPanelPending({ panel: props, chrome, viewMode, directory }: Devi
         statusOptions: props.statusOptions,
       })}
       // The loaded table always carries a row-actions column, and it takes real width from the others.
-      actionsColumn={PENDING_ACTIONS_COLUMN}
+      actionsColumn={props.statusOptions === TRASH_STATUSES ? PENDING_TRASH_ACTIONS_COLUMN : PENDING_ACTIONS_COLUMN}
       hideColumns={props.hideColumns}
       tableLayout={props.tableLayout}
       {...devicesTableGridProps(props)}

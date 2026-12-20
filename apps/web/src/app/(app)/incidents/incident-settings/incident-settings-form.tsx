@@ -1,7 +1,7 @@
 'use client';
 
 import { PenEditIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { Button, LoadingWhen, Switch } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { Button, LoadingWhen, Switch, TextHold } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter } from 'next/navigation';
 import { useId, useState } from 'react';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
@@ -43,6 +43,8 @@ export function IncidentSettingsForm({ settings, organizationId, customerName }:
     tickets: settings?.tickets.own ?? false,
   };
 
+  const customerLine = sectionsLine(customerName ?? 'This customer', own);
+
   // Its own values start from what it inherits now.
   const makeOwn = (section: IncidentSettingsSectionId) => {
     if (!settings) return;
@@ -64,8 +66,11 @@ export function IncidentSettingsForm({ settings, organizationId, customerName }:
   return (
     <LoadingWhen loading={!settings}>
       <div className="flex flex-col gap-[var(--spacing-system-l)]">
-        {customer && settings && (
-          <p className="text-ods-text-secondary text-h6">{sectionsLine(customerName ?? 'This customer', own)}</p>
+        {customer && (
+          <p className="text-ods-text-secondary text-h6">
+            {/* The line is always there for a customer: while it is read, bars over its usual words. */}
+            {settings ? customerLine : <TextHold>{customerLine}</TextHold>}
+          </p>
         )}
         <SettingsSection
           title={sectionTitle('responseTimes')}

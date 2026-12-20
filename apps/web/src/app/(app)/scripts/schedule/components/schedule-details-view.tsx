@@ -90,9 +90,9 @@ type ScheduleRecord = ScheduleDetailQueryType['response']['scriptSchedule'];
  * will become. Three, as an active schedule has (Archive, Edit Devices, Edit Schedule): most schedules are active.
  */
 const LOADING_ACTIONS: PageActionButton[] = [
-  { label: 'Archive', variant: 'outline' },
-  { label: 'Edit Devices', variant: 'outline' },
-  { label: 'Edit Schedule', variant: 'outline' },
+  { label: 'Archive', variant: 'outline', icon: <BoxArchiveIcon className="text-ods-text-secondary" /> },
+  { label: 'Edit Devices', variant: 'outline', icon: <LaptopIcon className="text-ods-text-secondary" /> },
+  { label: 'Edit Schedule', variant: 'outline', icon: <PenEditIcon className="text-ods-text-secondary" /> },
 ];
 
 /**

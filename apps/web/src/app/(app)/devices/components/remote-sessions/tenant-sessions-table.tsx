@@ -351,10 +351,10 @@ function TenantSessionsContent(props: TenantSessionsContentProps) {
 }
 
 /** Its own boundary, the whole output of its own component (the loading standard): in its scope the reader draws its
- * own loading form. */
+ * own loading form. `contents`: the phone's filters button and the table stay two children of the page's column. */
 function TenantSessionsContentLoading(props: TenantSessionsContentProps) {
   return (
-    <LoadingSuspense label="Loading remote sessions">
+    <LoadingSuspense label="Loading remote sessions" className="contents">
       <TenantSessionsContentReader {...props} />
     </LoadingSuspense>
   );

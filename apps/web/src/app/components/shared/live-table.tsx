@@ -110,8 +110,6 @@ interface LiveTableShellProps<T> {
   rowClassName?: (row: T) => string;
   /** Content attached below a row, inside the same card (the body's `renderSubRow`). */
   renderSubRow?: DataTableBodyProps<T>['renderSubRow'];
-  /** Draw `renderSubRow` below loading rows too (the body's `loadingSubRows`). */
-  loadingSubRows?: boolean;
   /** The design row height, when the list's rows are not the default (the body's `rowHeightClassName`). */
   rowHeightClassName?: string;
   /** The next page's infinite-scroll sentinel; `null` (or omitted) draws none. */
@@ -198,7 +196,6 @@ function LiveTableShell<T>({
   onRowClick,
   rowClassName,
   renderSubRow,
-  loadingSubRows,
   rowHeightClassName,
   footer,
   pager,
@@ -279,7 +276,6 @@ function LiveTableShell<T>({
           rowHref={rowHref}
           onRowClick={onRowClick}
           renderSubRow={renderSubRow}
-          loadingSubRows={loadingSubRows}
           rowHeightClassName={rowHeightClassName}
         />
         {!paged && footer && <DataTable.InfiniteFooter {...footer} skeletonRows={rows} />}

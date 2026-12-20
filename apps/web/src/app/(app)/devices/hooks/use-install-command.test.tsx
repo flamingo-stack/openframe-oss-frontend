@@ -98,6 +98,19 @@ function unmountOnce() {
   document.body.innerHTML = '';
 }
 
+describe('useInstallCommand while the keys are read', () => {
+  afterEach(unmountOnce);
+
+  it.each(['windows', 'darwin'] as const)('gives the boxes commands as long as the real ones (%s)', platform => {
+    const { command, registerCommand, loadingCommand, loadingRegisterCommand } = renderOnce({ platform });
+    const withoutKeys = (text: string) => text.replace(/--(initialKey|logKey) \S*\s*/g, '');
+
+    expect(withoutKeys(loadingCommand)).toBe(withoutKeys(command));
+    expect(withoutKeys(loadingRegisterCommand)).toBe(withoutKeys(registerCommand));
+    expect(loadingCommand).toMatch(/--initialKey 0{32} --logKey /);
+  });
+});
+
 describe('useInstallCommand machine id', () => {
   const roots: Root[] = [];
 

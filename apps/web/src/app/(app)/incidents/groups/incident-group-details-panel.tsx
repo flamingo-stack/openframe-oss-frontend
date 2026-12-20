@@ -22,8 +22,6 @@ import type { IncidentGroup } from './insight-group-fields';
 import { useIncidentGroup } from './use-incident-group';
 import { type IncidentLead, useIncidentLead } from './use-incident-lead';
 
-/** How many lines the check's description typically runs to at the card's width. */
-const DESCRIPTION_SKELETON_LINES = 2;
 const DEVICE_ICON_CLASS = 'size-6';
 
 interface IncidentGroupDetailsPanelProps {
@@ -59,8 +57,7 @@ interface DetailsPanelViewProps {
 }
 
 /** One device names it (a link to its page while it resolves); more are counted, and listed in the Affected tab. */
-function AffectedValue({ group, lead }: Pick<DetailsPanelViewProps, 'group' | 'lead'>) {
-  if (!group) return null;
+function AffectedValue({ group, lead }: { group: IncidentGroup; lead?: IncidentLead | null }) {
   const device = lead?.member;
   if (group.deviceCount !== 1 || !device) return <>{pluralize(group.deviceCount, 'device')}</>;
   if (!device.hasDevice) return <>{device.deviceName}</>;
@@ -99,7 +96,6 @@ function DetailsPanelView({ group, lead, onAssignmentChanged }: DetailsPanelView
         title={group?.title ?? ''}
         subline={lead?.description}
         wrapSubline
-        sublineLines={DESCRIPTION_SKELETON_LINES}
         titleSkeletonWidth="w-64"
         sublineSkeletonWidth="w-full max-w-[720px]"
         loading={loading}
@@ -114,7 +110,7 @@ function DetailsPanelView({ group, lead, onAssignmentChanged }: DetailsPanelView
                 ? renderDeviceTypeIcon(member.deviceType ?? undefined, `${DEVICE_ICON_CLASS} text-ods-text-secondary`)
                 : undefined
             }
-            value={<AffectedValue group={group} lead={lead} />}
+            value={group && <AffectedValue group={group} lead={lead} />}
             label="Affected"
           />
         </SummaryCell>

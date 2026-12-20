@@ -51,8 +51,9 @@ import {
   toColumnFilters,
   TYPE_OPTIONS,
 } from './incident-groups-filters';
-import { INCIDENT_GROUP_TAB_VIEWS } from './incident-groups-tab-views';
+import { INCIDENT_GROUP_TAB_VIEWS, tabRowsHaveMenu } from './incident-groups-tab-views';
 import { type IncidentGroupRow, toIncidentGroupRow } from './insight-group-row-fields';
+import { pendingRowActions } from './pending-row-actions';
 import { ResolveIncidentGroupDialog, type ResolveIncidentGroupTarget } from './resolve-incident-group-dialog';
 import { useIncidentGroupActions } from './use-incident-group-actions';
 
@@ -217,7 +218,7 @@ function GroupsTableReader(props: GroupsTableProps) {
         columns={incidentGroupColumns({
           options: null,
           statusLocked: props.statusOptions.length < 2,
-          renderRowActions: () => null,
+          renderRowActions: tabRowsHaveMenu(props.tab) ? pendingRowActions('Incident actions') : () => null,
         })}
         pageSize={PAGE_SIZE}
         {...controls}

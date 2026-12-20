@@ -97,6 +97,9 @@ function currentServerUrl(): string {
   return withLocalMode(window.location.host);
 }
 
+/** Stands in for a key that is still read: every key is this long, and length alone decides a command's lines. */
+const UNREAD_KEY = '0'.repeat(32);
+
 /** Nothing here changes mid-session — origin and tenant host are both fixed. */
 function subscribe(): () => void {
   return () => {};
@@ -173,6 +176,20 @@ export function useInstallCommand({
     [initialKey, logKey, additionalArgs, platform, organizationId, serverUrl, userId],
   );
 
+  // What the command boxes hold their place with while the secret is read: the same commands, as long as they will be.
+  // For `CommandBox.loadingCommand` only, which neither shows nor copies them.
+  const held = {
+    platform,
+    serverUrl,
+    initialKey: UNREAD_KEY,
+    logKey: logKey ?? UNREAD_KEY,
+    orgId: organizationId,
+    userId,
+    additionalArgs,
+  };
+  const loadingCommand = buildInstallCommand({ ...held, downloadBaseUrl, machineId });
+  const loadingRegisterCommand = buildRegisterCommand(held);
+
   // What a local install needs of the same values: the desktop shell writes the
   // command itself rather than running one from the page (see AgentInstallRequest).
   // Empty stays absent: the copied command leaves the flag out, and the shell refuses it.
@@ -183,5 +200,14 @@ export function useInstallCommand({
     userId: userId || undefined,
   };
 
-  return { command, registerCommand, secretStatus, retrySecret, installRequest, rotateMachineId };
+  return {
+    command,
+    registerCommand,
+    loadingCommand,
+    loadingRegisterCommand,
+    secretStatus,
+    retrySecret,
+    installRequest,
+    rotateMachineId,
+  };
 }

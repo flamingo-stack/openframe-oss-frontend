@@ -8,6 +8,7 @@ import {
   type PageActionButton,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { PENDING_PAGE_MENU } from '@/app/components/shared/row-menu-pending';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { InsightStatus } from '@/generated/schema-enums';
 import { routes } from '@/lib/routes';
@@ -48,11 +49,12 @@ export function IncidentGroupHeader(props: IncidentGroupHeaderProps) {
 }
 
 function IncidentGroupHeaderReader(props: IncidentGroupHeaderProps) {
-  if (useLoadingScope()) return <IncidentGroupTitleBlock actions={LOADING_ACTIONS} loading />;
+  if (useLoadingScope())
+    return <IncidentGroupTitleBlock actions={LOADING_ACTIONS} menuActions={PENDING_PAGE_MENU} loading />;
   return <IncidentGroupHeaderLive {...props} />;
 }
 
-export function IncidentGroupTitleBlock({
+function IncidentGroupTitleBlock({
   actions,
   menuActions,
   loading = false,

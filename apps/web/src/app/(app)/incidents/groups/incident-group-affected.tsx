@@ -41,6 +41,7 @@ import {
   memberStatusOptions,
 } from './incident-member-labels';
 import { type IncidentGroupMember, isOpenMember, toIncidentGroupMember } from './insight-group-member-fields';
+import { pendingRowActions } from './pending-row-actions';
 
 const PAGE_SIZE = 20;
 /** The pager's and the funnel's URL prefix: the details page also carries `id`, `tab` and overlay params. */
@@ -166,7 +167,10 @@ function AffectedTableReader(props: AffectedTableProps) {
     return (
       <LiveTable
         {...tableGrid}
-        columns={affectedColumns({ statusOptions: null, renderActions: () => null })}
+        columns={affectedColumns({
+          statusOptions: null,
+          renderActions: pendingRowActions('Device actions'),
+        })}
         pageSize={PAGE_SIZE}
         stickyHeader={false}
         itemName="device"

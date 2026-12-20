@@ -21,7 +21,7 @@ import { useIncident, useIncidentDetail } from '../hooks/use-incident';
 import { useLatestIncidentDialog } from '../hooks/use-incident-dialogs';
 import type { SummaryRefreshRequest } from '../hooks/use-incident-summary-refresh';
 import { useIncidentTransitions } from '../hooks/use-incident-transitions';
-import { useInsuranceReportMenu } from '../hooks/use-insurance-report-menu';
+import { useInsuranceReportMenu, useInsuranceReportMenuPending } from '../hooks/use-insurance-report-menu';
 import { mingoIncidentId } from '../utils/fix-with-mingo-draft';
 import { INCIDENT_TRANSITION_ACTIONS } from '../utils/incident-labels';
 import { type Incident, type IncidentTransitionTable, transitionsFrom } from '../utils/incident-transform';
@@ -110,7 +110,7 @@ function IncidentHeaderView({
   onReportDownloaded,
 }: IncidentHeaderViewProps) {
   const loading = useLoadingScope() || !incident || !transitions || !onStatusTransitioned || !onReportDownloaded;
-  if (loading) return <IncidentTitleBlock actions={LOADING_ACTIONS} loading />;
+  if (loading) return <IncidentHeaderPending />;
   return (
     <IncidentHeaderLoaded
       incident={incident}
@@ -119,6 +119,10 @@ function IncidentHeaderView({
       onReportDownloaded={onReportDownloaded}
     />
   );
+}
+
+function IncidentHeaderPending() {
+  return <IncidentTitleBlock actions={LOADING_ACTIONS} menuActions={useInsuranceReportMenuPending()} loading />;
 }
 
 /** The page's title block, loaded or loading: the static title, Back to the list, the actions given. */
@@ -309,6 +313,10 @@ export const IncidentDetailsView = memo(function IncidentDetailsViewImpl({ incid
         header={<IncidentHeaderView />}
         body={
           <IncidentDetailsTabs incidentId={incidentId}>
+            <IncidentMingoSummary
+              incidentId={incidentId}
+              action={<IncidentMingoSummaryAction incidentId={incidentId} />}
+            />
             <IncidentSummaryCard incidentId={incidentId} onAssignmentChanged={refreshActivity} />
             <IncidentNotes incidentId={incidentId} />
             <IncidentQueryResults />

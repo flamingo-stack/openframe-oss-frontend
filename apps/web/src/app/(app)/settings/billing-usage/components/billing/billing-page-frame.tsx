@@ -7,6 +7,7 @@ import {
   PageLayout,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { ReactNode } from 'react';
+import { PENDING_PAGE_MENU } from '@/app/components/shared/row-menu-pending';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { openBillingInBrowser } from '@/lib/billing-visibility';
 import { routes } from '@/lib/routes';
@@ -24,10 +25,13 @@ export const READ_ONLY_BILLING_ACTIONS: PageActionButton[] = [
   },
 ];
 
+/** A paid plan's header, the typical one, drawn inert until the subscription says which actions it has. */
+const PENDING_BILLING_ACTIONS: PageActionButton[] = [{ label: 'Manage AI Balance', variant: 'outline' }];
+
 interface BillingPageFrameProps {
   actions?: PageActionButton[];
   menuActions?: ActionsMenuGroup[];
-  /** The header's actions are the subscription's and it has not answered: they are drawn as placeholders. */
+  /** The header's actions are the subscription's and it has not answered: the typical ones are drawn, inert. */
   loadingActions?: boolean;
   children: ReactNode;
 }
@@ -44,8 +48,8 @@ export function BillingPageFrame({ actions, menuActions, loadingActions = false,
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
       backButton={{ label: 'Back to Settings', onClick: handleBack }}
       actionsVariant="menu-primary"
-      actions={actions}
-      menuActions={menuActions}
+      actions={loadingActions ? PENDING_BILLING_ACTIONS : actions}
+      menuActions={loadingActions ? PENDING_PAGE_MENU : menuActions}
       loadingActions={loadingActions}
     >
       {children}

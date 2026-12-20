@@ -147,7 +147,15 @@ function NewDeviceForm({ orgs, preselectedOrgId }: NewDeviceFormProps) {
     });
   }, [tags]);
 
-  const { command, registerCommand, secretStatus, retrySecret, rotateMachineId } = useInstallCommand({
+  const {
+    command,
+    registerCommand,
+    loadingCommand,
+    loadingRegisterCommand,
+    secretStatus,
+    retrySecret,
+    rotateMachineId,
+  } = useInstallCommand({
     organizationId,
     platform,
     tags: validTags,
@@ -361,6 +369,7 @@ function NewDeviceForm({ orgs, preselectedOrgId }: NewDeviceFormProps) {
                 title="OpenFrame Installation Script"
                 command={command}
                 loading={secretStatus === 'loading'}
+                loadingCommand={loadingCommand}
                 onCopy={copyInstallScript}
                 copyAriaLabel="Copy installation script"
                 commandClassName="text-ods-accent"
@@ -382,6 +391,7 @@ function NewDeviceForm({ orgs, preselectedOrgId }: NewDeviceFormProps) {
                   title="OpenFrame Register Command"
                   command={registerCommand}
                   loading={secretStatus === 'loading'}
+                  loadingCommand={loadingRegisterCommand}
                   onCopy={copyRegisterCommand}
                   copyAriaLabel="Copy register command"
                   commandClassName="text-ods-accent"
