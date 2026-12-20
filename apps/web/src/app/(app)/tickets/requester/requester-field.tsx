@@ -53,12 +53,14 @@ interface RequesterFieldProps {
 
 /**
  * New ticket's Requester (17tkuw6e7w3, prototype tab 9): anyone in the Users list of the ticket's customer. Drawn while
- * the client identity gate is on, in its loading form (reading nothing) while the gate is unanswered, not at all once it
- * answered off; editing changes the requester on the ticket page instead.
+ * the client identity gate is on. The flag differs between environments, so an unanswered gate draws nothing (a field
+ * that may then go would move the form), except for a person the page was opened for: their link came from a screen the
+ * gate had shown, and the field keeps its place in its loading form. Editing changes the requester on the ticket page instead.
  */
 export function RequesterField({ form, organizationId, requester, onCustomerPicked }: RequesterFieldProps) {
   const gate = useClientIdentityGate();
-  if (gate === 'off') return null;
+  // loading-standard-ok(NOTHING_WHILE_LOADING): optional by a flag that differs between environments, no place to keep
+  if (gate === 'off' || (gate === 'loading' && !requester.picked)) return null;
   return (
     <LoadingWhen
       loading={gate === 'loading'}

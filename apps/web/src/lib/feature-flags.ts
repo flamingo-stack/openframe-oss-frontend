@@ -234,8 +234,8 @@ export type FeatureFlagGate = 'loading' | 'on' | 'off';
  * the loaded page keeps.
  *
  * Only for a flag that is on in every SaaS environment (`data-table-grid`, `tenant-management-v2`,
- * `device-managed-status`, `remote-access-approval`, `remote-access-v2`; `configs/<env>/application.yml` of
- * openframe-saas-tenant). For a flag that differs between them it would draw the wrong form somewhere: draw what both
+ * `device-managed-status`, `remote-access-approval`, `remote-access-v2`, `email-to-ticket`, `software-update-settings`,
+ * `script-schedule-device-time`; `configs/<env>/application.yml` of openframe-saas-tenant). For a flag that differs between them it would draw the wrong form somewhere: draw what both
  * forms share, and keep a gated tab only for a link to it. It picks a drawing, never a request: nothing is asked for
  * before the answer.
  */
