@@ -38,10 +38,11 @@ import type { FilterOption } from '@/lib/filter-utils';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { type IncidentsTab, routes } from '@/lib/routes';
+import { INCIDENT_TAB_VIEWS } from '../components/incidents-tabs';
 import { SnoozeIncidentModal } from '../components/snooze-incident-modal';
 import { INCIDENT_STATUS_LABELS } from '../utils/incident-labels';
 import { gridActionsTrigger, groupStatusMenuItems, incidentSettingsAction } from './incident-group-menu-items';
-import { GROUP_COLUMNS, incidentGroupColumns } from './incident-groups-columns';
+import { GROUP_COLUMNS, incidentGroupColumns, loadingGroupColumns } from './incident-groups-columns';
 import {
   enumOptions,
   fromColumnFilters,
@@ -51,9 +52,8 @@ import {
   toColumnFilters,
   TYPE_OPTIONS,
 } from './incident-groups-filters';
-import { INCIDENT_GROUP_TAB_VIEWS, tabRowsHaveMenu } from './incident-groups-tab-views';
+import { INCIDENT_GROUP_TAB_VIEWS } from './incident-groups-tab-views';
 import { type IncidentGroupRow, toIncidentGroupRow } from './insight-group-row-fields';
-import { pendingRowActions } from './pending-row-actions';
 import { ResolveIncidentGroupDialog, type ResolveIncidentGroupTarget } from './resolve-incident-group-dialog';
 import { useIncidentGroupActions } from './use-incident-group-actions';
 
@@ -89,28 +89,37 @@ const incidentGroupsTableQuery = graphql`
   }
 `;
 
+interface IncidentGroupsTableProps {
+  tab: IncidentsTab;
+  /**
+   * `incident-groups` has not answered, so the page may still be the per-finding list. The loading form then draws only
+   * what both lists have: no Settings button, no Detected column, and a bar where their titles differ.
+   */
+  unanswered: boolean;
+}
+
 /**
  * One tab of the grouped Incidents page: one row per incident (a problem at a customer, however many devices have it),
  * narrowed by category, severity and status, ordered by when it was detected.
  */
-export function IncidentGroupsTable({ tab }: { tab: IncidentsTab }) {
-  const view = INCIDENT_GROUP_TAB_VIEWS[tab];
+export function IncidentGroupsTable({ tab, unanswered }: IncidentGroupsTableProps) {
+  const { title } = INCIDENT_GROUP_TAB_VIEWS[tab];
   const router = useRouter();
   return (
     <PageLayout
-      title={view.title}
-      actions={[incidentSettingsAction(() => router.push(routes.incidents.settings))]}
-      actionsVariant="icon-buttons"
+      title={title}
+      loading={unanswered && title !== INCIDENT_TAB_VIEWS[tab].title}
+      actions={unanswered ? undefined : [incidentSettingsAction(() => router.push(routes.incidents.settings))]}
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
     >
       <TableLayoutScope fill>
-        <IncidentGroupsList tab={tab} />
+        <IncidentGroupsList tab={tab} unanswered={unanswered} />
       </TableLayoutScope>
     </PageLayout>
   );
 }
 
-function IncidentGroupsList({ tab }: { tab: IncidentsTab }) {
+function IncidentGroupsList({ tab, unanswered }: IncidentGroupsTableProps) {
   const view = INCIDENT_GROUP_TAB_VIEWS[tab];
   const { params, setParams } = useApiParams(GROUP_LIST_PARAMS, {
     resetKeys: CURSOR_PAGER_KEYS,
@@ -156,6 +165,7 @@ function IncidentGroupsList({ tab }: { tab: IncidentsTab }) {
       <StaleCursorBoundary cursor={readCursor(deferredPage)} onStaleCursor={pager.dropCursor}>
         <GroupsTableLoading
           tab={tab}
+          unanswered={unanswered}
           query={deferredFilters}
           pageVariables={deferredPage}
           isPending={isPending}
@@ -185,8 +195,7 @@ function IncidentGroupsList({ tab }: { tab: IncidentsTab }) {
   );
 }
 
-interface GroupsTableProps {
-  tab: IncidentsTab;
+interface GroupsTableProps extends IncidentGroupsTableProps {
   query: { filter: InsightGroupFilter; sort: InsightGroupSortInput };
   pageVariables: CursorPagerVariables;
   isPending: boolean;
@@ -212,14 +221,11 @@ function GroupsTableReader(props: GroupsTableProps) {
   const tableGrid = useTableGrid(TABLE_KEY);
   const controls = useLoadingPagedTable();
   if (useLoadingScope()) {
+    const { tab, unanswered, statusOptions } = props;
     return (
       <LiveTable
         {...tableGrid}
-        columns={incidentGroupColumns({
-          options: null,
-          statusLocked: props.statusOptions.length < 2,
-          renderRowActions: tabRowsHaveMenu(props.tab) ? pendingRowActions('Incident actions') : () => null,
-        })}
+        columns={loadingGroupColumns({ tab, unanswered, statusLocked: statusOptions.length < 2 })}
         pageSize={PAGE_SIZE}
         {...controls}
       />

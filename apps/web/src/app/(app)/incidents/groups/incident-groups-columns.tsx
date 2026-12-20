@@ -16,12 +16,14 @@ import type { FilterOption } from '@/lib/filter-utils';
 import { formatDateTime } from '@/lib/format-date';
 import { openInNewTab } from '@/lib/open-in-new-tab';
 import { pluralize } from '@/lib/pluralize';
-import { routes } from '@/lib/routes';
+import { type IncidentsTab, routes } from '@/lib/routes';
 import { IncidentSeverityTag, IncidentStatusTag } from '../components/incident-tags';
 import { INCIDENT_TYPE_LABELS, labelOf } from '../utils/incident-labels';
 import { IncidentGroupAssignee } from './incident-group-assignee';
 import { groupStatusTime } from './incident-group-row-labels';
+import { tabRowsHaveMenu } from './incident-groups-tab-views';
 import type { IncidentGroupRow } from './insight-group-row-fields';
+import { pendingRowActions } from './pending-row-actions';
 
 /**
  * The grouped list's columns, read by the live table and its loading form alike. The ids double as the column
@@ -222,4 +224,21 @@ export function incidentGroupColumns({
       }),
     },
   ];
+}
+
+interface LoadingGroupColumnsInput {
+  tab: IncidentsTab;
+  statusLocked: boolean;
+  /** `incident-groups` has not answered: without Detected, the one column the per-finding list has no place for. */
+  unanswered: boolean;
+}
+
+/** The columns while the rows are read: pending funnels, and the inert "…" on a tab whose rows have a menu. */
+export function loadingGroupColumns({ tab, statusLocked, unanswered }: LoadingGroupColumnsInput) {
+  const columns = incidentGroupColumns({
+    options: null,
+    statusLocked,
+    renderRowActions: tabRowsHaveMenu(tab) ? pendingRowActions('Incident actions') : () => null,
+  });
+  return unanswered ? columns.filter(column => column.id !== GROUP_COLUMNS.detected.id) : columns;
 }

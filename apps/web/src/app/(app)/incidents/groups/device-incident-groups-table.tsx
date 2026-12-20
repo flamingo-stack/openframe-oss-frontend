@@ -109,6 +109,11 @@ interface DeviceIncidentGroupsTableProps {
   machineId: string;
   /** What a device that has never had an incident shows in place of the table. */
   emptyState: ReactNode;
+  /**
+   * `incident-groups` has not answered, so the tab may still be the per-finding list: the loading form leaves out the
+   * Joined column, which only this one has.
+   */
+  unanswered: boolean;
 }
 
 /**
@@ -184,13 +189,14 @@ function DeviceTableReader(props: DeviceTableProps) {
   const tableGrid = useTableGrid(TABLE_KEY);
   const controls = useLoadingPagedTable(DEVICE_PREFIX);
   if (useLoadingScope()) {
+    const columns = deviceIncidentColumns({
+      statusOptions: null,
+      renderActions: pendingRowActions('Incident actions'),
+    });
     return (
       <LiveTable
         {...tableGrid}
-        columns={deviceIncidentColumns({
-          statusOptions: null,
-          renderActions: pendingRowActions('Incident actions'),
-        })}
+        columns={props.unanswered ? columns.filter(column => column.id !== DEVICE_COLUMNS.joined.id) : columns}
         pageSize={PAGE_SIZE}
         stickyHeader={false}
         itemName="incident"
