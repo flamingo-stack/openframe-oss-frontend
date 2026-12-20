@@ -49,8 +49,9 @@ export const CustomerDeviceGuardrailsSettings = forwardRef<
   CustomerDeviceGuardrailsSettingsProps
 >(function CustomerDeviceGuardrailsSettingsInner({ organizationId }, ref) {
   const router = useRouter();
-  const tenant = useTenantRemoteAccessPolicy();
-  const organization = useOrganizationRemoteAccessPolicy(organizationId);
+  const inScope = useLoadingScope();
+  const tenant = useTenantRemoteAccessPolicy({ enabled: !inScope });
+  const organization = useOrganizationRemoteAccessPolicy(organizationId, { enabled: !inScope });
   const { mutateAsync: setOrganizationMode } = useSetOrganizationRemoteAccessMode();
 
   // null until the user touches the controls; the server value renders
@@ -58,7 +59,7 @@ export const CustomerDeviceGuardrailsSettings = forwardRef<
   const [choice, setChoice] = useState<{ useDefault: boolean; mode: RemoteAccessMode } | null>(null);
 
   // isPending, not isLoading: the queries wait for the feature flags to answer, and that wait is loading too.
-  const isLoading = useLoadingScope() || tenant.isPending || organization.isPending;
+  const isLoading = inScope || tenant.isPending || organization.isPending;
   const savedMode = organization.data?.mode ?? null;
   const tenantMode = tenant.data?.mode ?? 'APPROVAL_REQUIRED';
 

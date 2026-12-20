@@ -9,6 +9,7 @@ import type { AutocompleteOption } from '@flamingo-stack/openframe-frontend-core
 import {
   Autocomplete,
   Button,
+  LoadingWhen,
   Select,
   SelectContent,
   SelectItem,
@@ -27,8 +28,9 @@ import { z } from 'zod';
 import { NO_ITEMS, OrgAvatar } from '@/app/components/shared';
 import { OsPlatformSelector } from '@/app/components/shared/os-platform-selector';
 import { isValidTag, type TagEntryWithId, TagsEditor } from '@/app/components/shared/tags';
-import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
+import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
+import { drawsNewForm } from '@/lib/feature-flags';
 import { AVAILABLE_PLATFORMS, DISABLED_PLATFORMS } from '@/lib/platforms';
 import { routes } from '@/lib/routes';
 import { AdminPrivilegesWarning } from '../components/admin-privileges-warning';
@@ -109,9 +111,11 @@ function NewDeviceForm({ orgs, preselectedOrgId }: NewDeviceFormProps) {
   const { toast } = useToast();
   // The remote access permission selector belongs to the next remote access
   // cut (v2): it needs the approval flow flag AND the v2 flag, so it stays
-  // hidden where only v1 is enabled.
-  const remoteAccessV2 = useFeatureFlag('remote-access-v2');
-  const showRemoteAccess = useRemoteAccessApprovalGate() === 'on' && remoteAccessV2;
+  // hidden where only v1 is enabled. While the flags load the row keeps the
+  // selector's place where they are on (SaaS), as its loading form.
+  const remoteAccessGates = [useRemoteAccessApprovalGate(), useFeatureFlagGate('remote-access-v2')];
+  const showRemoteAccess = remoteAccessGates.every(drawsNewForm);
+  const remoteAccessOn = remoteAccessGates.every(gate => gate === 'on');
 
   const [tags, setTags] = useState<TagEntryWithId[]>([]);
 
@@ -132,7 +136,7 @@ function NewDeviceForm({ orgs, preselectedOrgId }: NewDeviceFormProps) {
 
   // What "Customer Default" resolves to for the selected customer: its own
   // mode, else the tenant default (the server folds that into effectiveMode).
-  const organizationPolicy = useOrganizationRemoteAccessPolicy(organizationId, { enabled: showRemoteAccess });
+  const organizationPolicy = useOrganizationRemoteAccessPolicy(organizationId, { enabled: remoteAccessOn });
   const customerMode = organizationPolicy.data?.effectiveMode;
 
   const validTags = useMemo(() => {
@@ -161,7 +165,7 @@ function NewDeviceForm({ orgs, preselectedOrgId }: NewDeviceFormProps) {
     tags: validTags,
     // Only an explicit mode goes into the command; Customer Default, and every
     // command while the selector is hidden, stays without the flag.
-    remoteAccessMode: showRemoteAccess && remoteAccessChoice !== CUSTOMER_DEFAULT ? remoteAccessChoice : null,
+    remoteAccessMode: remoteAccessOn && remoteAccessChoice !== CUSTOMER_DEFAULT ? remoteAccessChoice : null,
   });
 
   const orgOptions: AutocompleteOption[] = useMemo(
@@ -298,24 +302,26 @@ function NewDeviceForm({ orgs, preselectedOrgId }: NewDeviceFormProps) {
             )}
           />
           {showRemoteAccess && (
-            <Controller
-              name="remoteAccessMode"
-              control={form.control}
-              render={({ field }) => (
-                <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger label="Remote Access Permission" labelVariant="large">
-                    <SelectValue>{remoteAccessChoiceLabel(field.value, customerMode)}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {REMOTE_ACCESS_CHOICES.map(choice => (
-                      <SelectItem key={choice} value={choice} description={remoteAccessChoiceDescription(choice)}>
-                        {remoteAccessChoiceLabel(choice, customerMode)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
+            <LoadingWhen loading={!remoteAccessOn}>
+              <Controller
+                name="remoteAccessMode"
+                control={form.control}
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger label="Remote Access Permission" labelVariant="large">
+                      <SelectValue>{remoteAccessChoiceLabel(field.value, customerMode)}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {REMOTE_ACCESS_CHOICES.map(choice => (
+                        <SelectItem key={choice} value={choice} description={remoteAccessChoiceDescription(choice)}>
+                          {remoteAccessChoiceLabel(choice, customerMode)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </LoadingWhen>
           )}
           <Controller
             name="platform"

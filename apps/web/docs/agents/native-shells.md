@@ -38,6 +38,12 @@ desktop shell injects a Capacitor-shaped bridge, so a Capacitor check alone repo
 install as mobile. `native-shell.ts` owns typed bridge access and gates each plugin on its own axis.
 CSS scopes on `html[data-shell="mobile"|"desktop"]`.
 
+A component that draws by shell reads the hook (`useIsMobileShell()`, `useIsDesktopShell()`), not the bare
+predicate: prerendered markup is made with no shell, so on a phone text that differs makes React throw the markup
+away, and a style or an attribute that differs stays wrong. The hooks answer "web" in that one render; a page that
+must not (billing) reads `useShellKind()`, `null` there, and draws what no shell has to choose. The bare predicates
+stay for effects, events, a request's gate and a page's `notFound()`.
+
 - `isBillingHidden()` — mobile: no payment surface at all
 - `isBillingReadOnly()` — desktop: billing is displayed, never changed
 - `isPaymentUiEnabled()` — `billings` server flag **and** a build that may change billing (web only)

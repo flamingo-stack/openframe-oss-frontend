@@ -1,6 +1,6 @@
 'use client';
 
-import { Autocomplete } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { Autocomplete, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useDebounce } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useState } from 'react';
 import { type AvatarOption, useOrganizationOptions } from '@/app/(app)/tickets/hooks/use-ticket-options';
@@ -29,7 +29,11 @@ export function ProfileCustomersField({
   help?: string;
 }) {
   const [search, setSearch] = useState('');
-  const { options, isLoading } = useOrganizationOptions(useDebounce(search, CUSTOMER_SEARCH_DEBOUNCE_MS));
+  // In a loading scope (the form's record, or the page's gate, still out) the field reads nothing.
+  const { options, isLoading } = useOrganizationOptions(
+    useDebounce(search, CUSTOMER_SEARCH_DEBOUNCE_MS),
+    !useLoadingScope(),
+  );
   const selected = useProfileCustomers(value);
   const knownOptions = new Map<string, AvatarOption>(selected.options.map(option => [option.value, option]));
   for (const option of options) knownOptions.set(option.value, option);

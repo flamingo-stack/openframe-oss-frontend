@@ -23,12 +23,13 @@ interface CustomerDeviceGuardrailsTabProps {
  */
 export function CustomerDeviceGuardrailsTab({ organizationId }: CustomerDeviceGuardrailsTabProps) {
   const router = useRouter();
-  const organization = useOrganizationRemoteAccessPolicy(organizationId);
+  const inScope = useLoadingScope();
+  const organization = useOrganizationRemoteAccessPolicy(organizationId, { enabled: !inScope });
 
   // isPending, not isLoading: the query waits for the feature flags to answer, and that wait is loading too.
   // While it loads (or the page around it does) the tab draws itself: the static banner for real (most customers
   // inherit the default), the permission card with its label and the mode as a bar.
-  const loading = useLoadingScope() || organization.isPending;
+  const loading = inScope || organization.isPending;
 
   if (!loading && (organization.error || !organization.data)) {
     return (

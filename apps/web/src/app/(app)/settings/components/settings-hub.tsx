@@ -24,7 +24,6 @@ import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { useIsMobileShell } from '@/app/hooks/use-is-mobile-shell';
 import { isOssTenantMode } from '@/lib/app-mode';
 import { authApiClient } from '@/lib/auth-api-client';
-import { isBillingHidden } from '@/lib/billing-visibility';
 import { handleApiError } from '@/lib/handle-api-error';
 import { routes } from '@/lib/routes';
 import { AccountSettingsCard } from './account-settings-card';
@@ -120,7 +119,6 @@ const USAGE_MENU_ITEM = {
 
 export function SettingsHub() {
   const { toast } = useToast();
-  const billingHidden = isBillingHidden();
   // Tri-state, not booleans: Billing is the conditional cell in the grid (the LAST one), so the loading grid draws it
   // and a "no" drops only the final cell.
   const billingsGate = useFeatureFlagGate('billings');
@@ -215,11 +213,12 @@ export function SettingsHub() {
         className="grid grid-cols-1 gap-[var(--spacing-system-m)] content-md:grid-cols-2"
       >
         {(gatesResolved ? visibleItems : defaultItems).map(item => {
+          // The phone's card names no billing (`isBillingHidden()`, through the hook).
           const {
             icon: Icon,
             title,
             description,
-          } = item.href === routes.settings.billingUsage() && billingHidden ? USAGE_MENU_ITEM : item;
+          } = item.href === routes.settings.billingUsage() && mobileShell ? USAGE_MENU_ITEM : item;
           return (
             <SettingMenuItem
               key={item.href}

@@ -39,25 +39,22 @@ const FORM_ID_BY_TAB: Record<AiSettingsTabId, string> = {
   'device-guardrails': DEVICE_GUARDRAILS_FORM_ID,
 };
 
-/** The tabs no flag hides: the set the page draws until the flag that shapes it answers. */
-const ALWAYS_VISIBLE_TABS = AI_SETTINGS_TABS.filter(tab => tab.id !== 'device-guardrails');
-
 function isAiSettingsTabId(id: string | null): id is AiSettingsTabId {
   return AI_SETTINGS_TABS.some(tab => tab.id === id);
 }
 
 /**
- * The page waits for the flags that shape its tab set before showing a tab other than the two every set has: until
- * then it renders itself in its loading scope (the tab bar and the tab a link names, else `mingo`, each drawing its
- * own loading state) and no tab's query starts. The tab a link names is kept from the first render and
- * shown once the set is known, so `?tab=device-guardrails` lands on its tab even though the set starts without it.
+ * The page waits for the flag that shapes its tab set before showing a tab: until then it renders itself in its loading
+ * scope (the whole set, as the flag is on in every environment, and the tab a link names, else `mingo`, each drawing
+ * its own loading state) and no tab's query starts. Where the flag answers off, a link to `device-guardrails` falls
+ * back to the first tab.
  */
 export function AiSettings() {
   const { toast } = useToast();
   const searchParams = useSearchParams();
   const visibleTabs = useVisibleAiSettingsTabs();
   const tabsLoading = visibleTabs == null;
-  const tabs = visibleTabs ?? ALWAYS_VISIBLE_TABS;
+  const tabs = visibleTabs ?? AI_SETTINGS_TABS;
 
   // Tabs are feature-flag gated; default to the first one that's visible.
   const firstTabId = (tabs[0]?.id as AiSettingsTabId | undefined) ?? 'guardrails';

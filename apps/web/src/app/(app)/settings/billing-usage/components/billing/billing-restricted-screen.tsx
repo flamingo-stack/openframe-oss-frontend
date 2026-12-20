@@ -2,7 +2,7 @@
 
 import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { LockedScreen } from '@/app/components/shared/locked-screen';
-import { isBillingHidden } from '@/lib/billing-visibility';
+import { useIsMobileShell } from '@/app/hooks/use-is-mobile-shell';
 import { routes } from '@/lib/routes';
 
 /**
@@ -20,10 +20,10 @@ import { routes } from '@/lib/routes';
  * Wording splits on `isBillingHidden()` for the same reason the card does: in the
  * native builds this route is a usage view with no payment surface at all, and its
  * copy must not name a subscription or payment (App Store Guideline 3.1.1 — see
- * `billing-visibility.ts`).
+ * `billing-visibility.ts`). Through the hook, as it draws.
  */
 export function BillingRestrictedScreen() {
-  const hidden = isBillingHidden();
+  const hidden = useIsMobileShell();
 
   return (
     <LockedScreen
