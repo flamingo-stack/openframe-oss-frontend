@@ -4,6 +4,7 @@ import { apiClient } from '@/lib/api-client';
 import type { Instant } from '@/lib/graphql-scalars';
 import { API_ENDPOINTS } from '../../../tickets/constants';
 import { extractGraphQlData, type GraphQlResponse } from '../../../tickets/utils/graphql';
+import { MemoryWriteError } from './memory-write-error';
 
 /**
  * Mingo Memory over the ai-agent's `/chat/graphql` (raw POST by design: its schema is not in `schema.graphql`). The
@@ -18,9 +19,6 @@ export type MemoryStatus = 'ACTIVE' | 'FORGOTTEN' | 'EXPIRED';
 export type MemoryAction = 'EDIT' | 'PROMOTE' | 'FORGET' | 'RESTORE' | 'DELETE';
 export type MemoryChange = 'CREATED' | 'UPDATED' | 'MOVED' | 'PROMOTED' | 'FORGOTTEN' | 'RESTORED';
 export type MemoryActorKind = 'TECHNICIAN' | 'ANALYZER';
-
-/** The error code a write answers when the entry changed since it was read (another tab, a colleague, Mingo). */
-export const MEMORY_REVISION_CONFLICT = 'MEMORY_REVISION_CONFLICT';
 
 export interface MemoryOrganization {
   id: string;
@@ -113,21 +111,6 @@ export interface MemoryHistoryPage {
   pageInfo: MemoryPageInfo;
 }
 
-/** A write the server refused: its message for the toast, its code for what the dialog does next. */
-export class MemoryWriteError extends Error {
-  constructor(
-    message: string,
-    readonly code: string | null,
-  ) {
-    super(message);
-    this.name = 'MemoryWriteError';
-  }
-
-  get isConflict(): boolean {
-    return this.code === MEMORY_REVISION_CONFLICT;
-  }
-}
-
 export const SCOPE_FIELDS = `kind organizations { id name }`;
 export const ACTOR_FIELDS = `kind user { id firstName lastName }`;
 
@@ -180,7 +163,7 @@ const MEMORY_HISTORY_QUERY = `
   }
 `;
 
-const WRITE_PAYLOAD = `entry { ${ENTRY_FIELDS} } userErrors { code message }`;
+const WRITE_PAYLOAD = `entry { ${ENTRY_FIELDS} } userErrors { code message field }`;
 
 const CREATE_RULE_MUTATION = `
   mutation CreateMingoMemoryRule($input: CreateMingoMemoryRuleInput!) {
@@ -221,7 +204,7 @@ const DELETE_ENTRY_MUTATION = `
 interface WritePayloadGql {
   entry: MemoryEntry | null;
   deletedEntryId?: string | null;
-  userErrors: { code: string | null; message: string }[];
+  userErrors: { code: string | null; message: string; field?: string[] | null }[];
 }
 
 /** One memory operation over `/chat/graphql`: the shared envelope check, the shared error with its code. */
@@ -240,7 +223,14 @@ async function write(
   const payload = data[field];
   if (!payload) throw new Error(fallback);
   const [first] = payload.userErrors;
-  if (first) throw new MemoryWriteError(payload.userErrors.map(e => e.message).join(', '), first.code ?? null);
+  if (first) {
+    const message = payload.userErrors.map(e => e.message).join(', ');
+    throw new MemoryWriteError(
+      message,
+      first.code ?? null,
+      payload.userErrors.flatMap(e => e.field ?? []),
+    );
+  }
   return payload;
 }
 

@@ -1,0 +1,109 @@
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MemoryPanel } from './memory-panel';
+
+const list = vi.hoisted(() => ({ useEntries: vi.fn(), refetch: vi.fn(), params: { search: '' } }));
+
+vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  useApiParams: () => ({ params: { tab: 'rules', ...list.params }, setParam: vi.fn(), setParams: vi.fn() }),
+  useCursorPager: () => ({}),
+}));
+vi.mock('@/app/(app)/tickets/hooks/use-ticket-options', () => ({
+  useOrganizationOptions: () => ({ options: [] }),
+}));
+vi.mock('@/app/hooks/use-table-layout', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  useTableGridGate: () => 'disabled',
+}));
+vi.mock('../hooks/use-memory-entries', () => ({ MEMORY_PAGE_SIZE: 20, useMemoryEntries: list.useEntries }));
+vi.mock('./loaded-rules-banner', () => ({ LoadedRulesBanner: () => null }));
+vi.mock('./memory-fact-modal', () => ({ MemoryFactModal: () => null }));
+vi.mock('./memory-history-dialog', () => ({ MemoryHistoryDialog: () => null }));
+vi.mock('./memory-table', () => ({ MemoryTable: () => null }));
+
+let container: HTMLDivElement;
+let root: Root;
+
+function renderPanel() {
+  act(() => {
+    root.render(
+      <MemoryPanel
+        organization={{ id: 'test-customer', name: 'Test Customer' }}
+        storageKey="memory-panel-test"
+        frame={({ content }) => content}
+      />,
+    );
+  });
+}
+
+describe('MemoryPanel search', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    list.params.search = '';
+    list.useEntries.mockReturnValue({ refetch: list.refetch });
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+    vi.unstubAllGlobals();
+  });
+
+  it('limits input and the first search read when the URL contains 205 characters', () => {
+    list.params.search = 'q'.repeat(205);
+    renderPanel();
+
+    const input = container.querySelector<HTMLInputElement>('input[placeholder="Search rules"]');
+    expect(input?.maxLength).toBe(200);
+    expect(input?.value).toBe('q'.repeat(200));
+    expect(list.useEntries).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'q'.repeat(200) }));
+  });
+
+  it.each([
+    {
+      error: Object.assign(new Error('Search text must be 200 characters or fewer.'), {
+        code: 'MEMORY_INVALID_INPUT',
+        field: 'search',
+      }),
+      message: 'Search must be 200 characters or fewer.',
+    },
+    {
+      error: Object.assign(new Error('The memory page size must be between 1 and 100.'), {
+        code: 'MEMORY_INVALID_INPUT',
+        field: 'first',
+      }),
+      message: 'Check your search and filters, then try again.',
+    },
+    {
+      error: new Error(
+        'com.openframe.data.repository.chat.memory.ConversationMemoryManagementException: Memory filter text is too long.',
+      ),
+      message: "Couldn't load Memory.",
+    },
+    { error: new Error('java.lang.RuntimeException: internal query failed'), message: "Couldn't load Memory." },
+  ])('shows a plain-language error and lets the reader retry', ({ error, message }) => {
+    list.useEntries.mockReturnValue({ error, refetch: list.refetch });
+    renderPanel();
+
+    expect(container.textContent).toContain(message);
+    expect(container.textContent).not.toContain('Exception');
+    const retry = Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'Try Again');
+    expect(retry).toBeDefined();
+    act(() => retry?.click());
+    expect(list.refetch).toHaveBeenCalledOnce();
+  });
+});

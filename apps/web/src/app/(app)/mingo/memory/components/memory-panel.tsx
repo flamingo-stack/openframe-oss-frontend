@@ -28,7 +28,12 @@ import { PAGED_LISTS } from '@/lib/paged-lists';
 import { type MingoMemoryTab, TAB_IDS } from '@/lib/routes';
 import type { MemoryScopeKind } from '../api/memory-api';
 import { MEMORY_PAGE_SIZE, useMemoryEntries } from '../hooks/use-memory-entries';
-import { PICKABLE_SCOPES, scopeLabel } from '../utils/memory-presentation';
+import {
+  MEMORY_SEARCH_MAX_LENGTH,
+  memoryListErrorMessage,
+  PICKABLE_SCOPES,
+  scopeLabel,
+} from '../utils/memory-presentation';
 import { LoadedRulesBanner } from './loaded-rules-banner';
 import { MemoryFactModal } from './memory-fact-modal';
 import { MemoryHistoryDialog } from './memory-history-dialog';
@@ -178,14 +183,15 @@ export function MemoryPanel({ organization, prefix, storageKey, loading = false,
     resetHistory: 'push',
   });
   const tab = knownTab(params.tab);
+  const urlSearch = params.search.slice(0, MEMORY_SEARCH_MAX_LENGTH);
   const pager = useCursorPager({
     prefix,
     pageSize: MEMORY_PAGE_SIZE,
     ...PAGED_LISTS.mingoMemory,
     // The list's own params: a fact's history opened over it keeps the page.
-    resetOn: JSON.stringify({ ...params, entry: undefined }),
+    resetOn: JSON.stringify({ ...params, search: urlSearch, entry: undefined }),
   });
-  const { search, setSearch } = useSearchParam(params.search, value => setParam('search', value), 300);
+  const { search, setSearch } = useSearchParam(urlSearch, value => setParam('search', value), 300);
   const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
   // Add Rule: open, and which opening it is. A new opening is a new dialog (a new `requestId`); closing keeps it mounted
   // so it animates out.
@@ -198,7 +204,7 @@ export function MemoryPanel({ organization, prefix, storageKey, loading = false,
 
   const list = useMemoryEntries({
     tab,
-    search: params.search,
+    search: urlSearch,
     scope: layer,
     organizationId,
     candidatesOnly: params.candidates === 'only',
@@ -209,7 +215,7 @@ export function MemoryPanel({ organization, prefix, storageKey, loading = false,
 
   const entries = list.data?.entries ?? [];
   const isFiltered =
-    !!params.search ||
+    !!urlSearch ||
     (tab === 'notes' && params.candidates === 'only') ||
     (!scoped && (layer !== null || !!params.customer));
 
@@ -252,6 +258,7 @@ export function MemoryPanel({ organization, prefix, storageKey, loading = false,
               toolbarRef={toolbarRef}
               placeholder={SEARCH_PLACEHOLDERS[tab]}
               value={search}
+              maxLength={MEMORY_SEARCH_MAX_LENGTH}
               onChange={setSearch}
               actions={
                 <>
@@ -280,7 +287,7 @@ export function MemoryPanel({ organization, prefix, storageKey, loading = false,
               </div>
             )}
             {list.error && entries.length === 0 ? (
-              <PageError message={list.error.message} onRetry={() => void list.refetch()} />
+              <PageError message={memoryListErrorMessage(list.error)} onRetry={() => void list.refetch()} />
             ) : (
               <LoadingWhen loading={loading || list.isLoading}>
                 <MemoryTable
