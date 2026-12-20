@@ -69,6 +69,7 @@ export function sectionOf(
 const MODULE_LISTS: readonly string[] = [
   routes.devices.remoteSessions,
   routes.software.actions,
+  routes.software.os,
   routes.software.vulnerabilities,
 ];
 

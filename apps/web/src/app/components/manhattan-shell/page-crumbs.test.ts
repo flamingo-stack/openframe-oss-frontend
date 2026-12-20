@@ -102,6 +102,8 @@ describe('isBelowSection', () => {
     '/monitoring/policy?id=1',
     '/monitoring/check?id=1',
     '/settings/employees',
+    routes.software.osSettings,
+    routes.software.osUpdate('1'),
     '/help-center/legal/terms-of-service',
   ])('%s: a page under its section', address => {
     expect(below(address)).toBe(true);
@@ -136,6 +138,7 @@ describe('isBelowSection', () => {
     '/software',
     '/software/actions',
     '/software/actions/',
+    '/software/os',
     '/software/vulnerabilities',
     '/tickets',
     '/users',
