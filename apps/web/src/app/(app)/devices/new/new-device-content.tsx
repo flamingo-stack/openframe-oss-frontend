@@ -374,8 +374,7 @@ function NewDeviceForm({ orgs, preselectedOrgId }: NewDeviceFormProps) {
               <CommandBox
                 title="OpenFrame Installation Script"
                 command={command}
-                loading={secretStatus === 'loading'}
-                loadingCommand={loadingCommand}
+                loading={{ active: secretStatus === 'loading', command: loadingCommand }}
                 onCopy={copyInstallScript}
                 copyAriaLabel="Copy installation script"
                 commandClassName="text-ods-accent"
@@ -396,8 +395,7 @@ function NewDeviceForm({ orgs, preselectedOrgId }: NewDeviceFormProps) {
                 <CommandBox
                   title="OpenFrame Register Command"
                   command={registerCommand}
-                  loading={secretStatus === 'loading'}
-                  loadingCommand={loadingRegisterCommand}
+                  loading={{ active: secretStatus === 'loading', command: loadingRegisterCommand }}
                   onCopy={copyRegisterCommand}
                   copyAriaLabel="Copy register command"
                   commandClassName="text-ods-accent"

@@ -32,8 +32,9 @@ import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { routes } from '@/lib/routes';
+import { gridActionsTrigger } from '../components/grid-actions-trigger';
+import { pendingRowActions } from '../components/pending-row-actions';
 import { affectedColumns, COLUMNS_LAYOUT } from './incident-group-affected-columns';
-import { gridActionsTrigger } from './incident-group-menu-items';
 import {
   isMemberStatusFilter,
   MEMBER_STATUS_FILTERS,
@@ -41,7 +42,6 @@ import {
   memberStatusOptions,
 } from './incident-member-labels';
 import { type IncidentGroupMember, isOpenMember, toIncidentGroupMember } from './insight-group-member-fields';
-import { pendingRowActions } from './pending-row-actions';
 
 const PAGE_SIZE = 20;
 /** The pager's and the funnel's URL prefix: the details page also carries `id`, `tab` and overlay params. */

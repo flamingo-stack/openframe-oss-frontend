@@ -91,8 +91,7 @@ function OutdatedClientReinstall({ organizationId, platform }: OutdatedClientRei
         <CommandBox
           title="OpenFrame Installation Script"
           command={command}
-          loading={secretStatus === 'loading'}
-          loadingCommand={loadingCommand}
+          loading={{ active: secretStatus === 'loading', command: loadingCommand }}
           onCopy={() => copyWith(copyBoxCommand)}
           copyAriaLabel="Copy installation script"
           commandClassName="text-ods-accent"

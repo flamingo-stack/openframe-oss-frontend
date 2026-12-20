@@ -38,10 +38,11 @@ import type { FilterOption } from '@/lib/filter-utils';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { type IncidentsTab, routes } from '@/lib/routes';
+import { gridActionsTrigger } from '../components/grid-actions-trigger';
 import { INCIDENT_TAB_VIEWS } from '../components/incidents-tabs';
 import { SnoozeIncidentModal } from '../components/snooze-incident-modal';
 import { INCIDENT_STATUS_LABELS } from '../utils/incident-labels';
-import { gridActionsTrigger, groupStatusMenuItems, incidentSettingsAction } from './incident-group-menu-items';
+import { groupStatusMenuItems, incidentSettingsAction } from './incident-group-menu-items';
 import { GROUP_COLUMNS, incidentGroupColumns, loadingGroupColumns } from './incident-groups-columns';
 import {
   enumOptions,
