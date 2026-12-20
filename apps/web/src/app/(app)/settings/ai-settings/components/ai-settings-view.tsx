@@ -45,16 +45,14 @@ function isAiSettingsTabId(id: string | null): id is AiSettingsTabId {
 
 /**
  * The page waits for the flag that shapes its tab set before showing a tab: until then it renders itself in its loading
- * scope (the whole set, as the flag is on in every environment, and the tab a link names, else `mingo`, each drawing
- * its own loading state) and no tab's query starts. Where the flag answers off, a link to `device-guardrails` falls
- * back to the first tab.
+ * scope (the set this tenant will have, and the tab a link names, else the first, each drawing its own loading state)
+ * and no tab's query starts. A link to `device-guardrails` opens the first tab while the set has no such tab, and its
+ * own once the flag answers on: `activeTab` keeps what the link named.
  */
 export function AiSettings() {
   const { toast } = useToast();
   const searchParams = useSearchParams();
-  const visibleTabs = useVisibleAiSettingsTabs();
-  const tabsLoading = visibleTabs == null;
-  const tabs = visibleTabs ?? AI_SETTINGS_TABS;
+  const { tabs, loading: tabsLoading } = useVisibleAiSettingsTabs();
 
   // Tabs are feature-flag gated; default to the first one that's visible.
   const firstTabId = (tabs[0]?.id as AiSettingsTabId | undefined) ?? 'guardrails';
@@ -66,12 +64,7 @@ export function AiSettings() {
   const [isEditMode, setIsEditMode] = useState(searchParams.get('edit') === 'true');
 
   // Fall back to a visible tab if the active one is hidden by a flag (or not chosen).
-  // While the set is read, the tab a link names is kept (it draws its own loading state), else `mingo`.
-  const effectiveTab: AiSettingsTabId = tabsLoading
-    ? (activeTab ?? 'mingo')
-    : activeTab && tabs.some(tab => tab.id === activeTab)
-      ? activeTab
-      : firstTabId;
+  const effectiveTab: AiSettingsTabId = activeTab && tabs.some(tab => tab.id === activeTab) ? activeTab : firstTabId;
   const isCustomer = effectiveTab === 'customer';
   const isMingo = effectiveTab === 'mingo';
 
