@@ -54,11 +54,19 @@ import { ticketChatStore } from '../stores/ticket-chat-store';
  */
 const attachments = () => featureFlags.mingoChatAttachments.enabled();
 
-const readClientChatHistory = createMingoGraphqlHistory(postMingoGraphql, { chatType: CHAT_TYPE.CLIENT, attachments });
+/** The playbook a tap in Fae started, beside the end user's words: only a backend with playbooks has the field. */
+const playbookCommand = () => featureFlags.mingoPlaybooks.enabled();
+
+const readClientChatHistory = createMingoGraphqlHistory(postMingoGraphql, {
+  chatType: CHAT_TYPE.CLIENT,
+  attachments,
+  playbookCommand,
+});
 const readClientChatHistoryWithEmail = createMingoGraphqlHistory(postMingoGraphql, {
   chatType: CHAT_TYPE.CLIENT,
   email: true,
   attachments,
+  playbookCommand,
 });
 
 /**
