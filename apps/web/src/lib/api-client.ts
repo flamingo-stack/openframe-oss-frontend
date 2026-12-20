@@ -67,6 +67,7 @@ interface ApiResponse<T = unknown> {
 export const AUTH_UNAVAILABLE_MESSAGE = 'Authentication temporarily unavailable';
 
 import { clientIdentityHeaders } from './client-identity';
+import { BailoutToClientRenderError } from './client-render-bailout';
 import { isOnline } from './connectivity';
 import { forceLogout } from './force-logout';
 import { graphqlPath } from './graphql-router';
@@ -196,6 +197,11 @@ class ApiClient {
       headers = {},
       ...fetchOptions
     } = options;
+
+    // Nothing goes out during a server render: the Node process has no user session, so the gateway would refuse it. Only
+    // a suspending query (`useSuspenseQuery`) asks there; the throw settles its boundary, the server sends the page's own
+    // loading form and the browser reads. Relay's network layer does the same.
+    if (typeof window === 'undefined') throw new BailoutToClientRenderError();
 
     const url = this.buildUrl(path);
     const toGateway = isGatewayUrl(url);
