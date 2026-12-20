@@ -298,8 +298,7 @@ function GroupsTableLive({
 
   const hasActiveFilters = Object.values(filters).some(values => values.length > 0);
   if (!hasActiveFilters && !isPending && pager.isFirstPage && rows.length === 0) {
-    const EmptyIcon = view.icon;
-    return <EmptyState icon={<EmptyIcon />} title={view.empty.title} description={view.empty.description} />;
+    return <EmptyState icon={<view.icon />} title={view.empty.title} description={view.empty.description} />;
   }
 
   return (

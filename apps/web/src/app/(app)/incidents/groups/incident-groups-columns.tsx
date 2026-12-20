@@ -18,12 +18,12 @@ import { openInNewTab } from '@/lib/open-in-new-tab';
 import { pluralize } from '@/lib/pluralize';
 import { type IncidentsTab, routes } from '@/lib/routes';
 import { IncidentSeverityTag, IncidentStatusTag } from '../components/incident-tags';
+import { pendingRowActions } from '../components/pending-row-actions';
 import { INCIDENT_TYPE_LABELS, labelOf } from '../utils/incident-labels';
 import { IncidentGroupAssignee } from './incident-group-assignee';
 import { groupStatusTime } from './incident-group-row-labels';
 import { tabRowsHaveMenu } from './incident-groups-tab-views';
 import type { IncidentGroupRow } from './insight-group-row-fields';
-import { pendingRowActions } from '../components/pending-row-actions';
 
 /**
  * The grouped list's columns, read by the live table and its loading form alike. The ids double as the column
