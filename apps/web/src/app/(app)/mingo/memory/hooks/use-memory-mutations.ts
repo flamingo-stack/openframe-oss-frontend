@@ -9,12 +9,12 @@ import {
   type MemoryContentInput,
   type MemoryEntry,
   type MemoryVersion,
-  MemoryWriteError,
   memoryQueryKeys,
   promoteMemoryNote,
   restoreMemoryEntry,
   updateMemoryEntry,
 } from '../api/memory-api';
+import { MemoryWriteError } from '../api/memory-write-error';
 
 /** What the toast says when the entry changed under the person: the list is read again, so they see what changed. */
 const CONFLICT_MESSAGE =

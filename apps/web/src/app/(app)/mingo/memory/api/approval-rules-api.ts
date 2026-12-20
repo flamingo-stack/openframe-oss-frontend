@@ -1,4 +1,5 @@
-import { type MemoryOrganization, memoryGraphql, memoryQueryKeys, MemoryWriteError } from './memory-api';
+import { type MemoryOrganization, memoryGraphql, memoryQueryKeys } from './memory-api';
+import { MemoryWriteError } from './memory-write-error';
 
 export interface ApprovalRule {
   id: string;
