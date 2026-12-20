@@ -3,7 +3,7 @@ import type { MouseEvent } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { navModuleFlatLabel, navModuleOf, navModulePath, navModuleSectionedLabel } from '@/lib/navigation-config';
 import { routes } from '@/lib/routes';
-import { pageCrumbsOf, pageTrailOf, sectionOf } from './page-crumbs';
+import { isBelowSection, pageCrumbsOf, pageTrailOf, sectionOf, sectionTrailOf } from './page-crumbs';
 
 /** The value, or the test fails here: what the navigation must know. */
 function known<T>(value: T | null): T {
@@ -80,6 +80,81 @@ describe('sectionOf', () => {
     it("keeps a page's module when no tab rule claims its query", () => {
       expect(sectionOf(`${routes.devices.list}/`, 'tab=all')).toEqual(DEVICES);
     });
+  });
+});
+
+/** Which pages the header gives a row before they hand it their trail. */
+describe('isBelowSection', () => {
+  const below = (address: string) => {
+    const [pathname = '', search = ''] = address.split('?');
+    return isBelowSection(pathname, sectionOf(pathname, search));
+  };
+
+  it.each([
+    routes.tickets.statuses,
+    `${routes.tickets.statuses}/`,
+    routes.devices.details('1'),
+    `${routes.devices.details('1')}&tab=incidents`,
+    routes.devices.trash(),
+    routes.scripts.schedules.new,
+    // A list's pages at a path that is not under it: the log's, a policy's, a check's.
+    '/log-details?id=1',
+    '/monitoring/policy?id=1',
+    '/monitoring/check?id=1',
+    '/settings/employees',
+    '/help-center/legal/terms-of-service',
+  ])('%s: a page under its section', address => {
+    expect(below(address)).toBe(true);
+  });
+
+  // Every page of the app without a Back that is no chat page: a new one of them without an entry here has the row
+  // on a phone, its section's link over a title of its own.
+  it.each([
+    '/approvals',
+    '/cloud-tenant-management',
+    '/customers',
+    '/dashboard',
+    '/devices',
+    '/devices/',
+    '/devices/remote-sessions',
+    '/help-center',
+    '/incidents',
+    '/knowledge-base',
+    '/logs-page',
+    '/logs-page?tab=audit-log',
+    '/mingo/archive',
+    '/mingo/memory',
+    '/monitoring',
+    '/monitoring?tab=policies',
+    '/monitoring?tab=queries',
+    '/monitoring?tab=profiles',
+    '/monitoring/checks',
+    '/notifications',
+    '/scripts',
+    '/scripts/schedules',
+    '/settings',
+    '/software',
+    '/software/actions',
+    '/software/actions/',
+    '/software/vulnerabilities',
+    '/tickets',
+    '/users',
+    '/worktime',
+    // No section: nothing to draw a trail from.
+    '/checkout/success',
+    '/setup',
+  ])('%s: a list of its own', address => {
+    expect(below(address)).toBe(false);
+  });
+});
+
+describe('sectionTrailOf', () => {
+  it('is the section as the whole trail will draw it, a link with its click', () => {
+    const start = sectionTrailOf(DEVICES);
+    const whole = pageCrumbsOf(DEVICES, page());
+    expect(start).not.toHaveProperty('current');
+    expect(start.parents).toEqual([{ ...DEVICES, onClick: expect.any(Function) }]);
+    expect(whole?.parents[0]).toMatchObject(DEVICES);
   });
 });
 

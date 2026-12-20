@@ -4,6 +4,7 @@ import type {
   ColumnParent,
 } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import type { MouseEvent } from 'react';
+import { withoutTrailingSlash } from '@/app/components/mingo-shell/mingo-dock-route';
 import {
   navModuleAt,
   navModuleFlatLabel,
@@ -62,6 +63,29 @@ export function sectionOf(
   }
   const page = PAGES_OUTSIDE_NAV.find(entry => pathname.startsWith(entry.prefix));
   return page ? { label: page.title, href: page.prefix } : null;
+}
+
+/** A module's other lists, beside its main page: an address of their own and no Back, as it has none. */
+const MODULE_LISTS: readonly string[] = [
+  routes.devices.remoteSessions,
+  routes.software.actions,
+  routes.software.vulnerabilities,
+];
+
+/**
+ * A page under its section's lists, by its address alone: it will hand the header a Back, a title and its levels.
+ * The page does that from an effect (`ColumnBackSlot`), after the server's HTML and the first paint of it: the header
+ * draws the trail's start until then (`sectionTrailOf`), so nothing under it moves once the rest arrives.
+ */
+export function isBelowSection(pathname: string | null, section: PageSection | null): section is PageSection {
+  if (!pathname || !section) return false;
+  const path = withoutTrailingSlash(pathname);
+  return path !== section.href.split('?')[0] && !MODULE_LISTS.includes(path);
+}
+
+/** The start of such a page's trail: its section, the link it stays in the whole one. */
+export function sectionTrailOf(section: PageSection): AppColumnHeaderCrumbs {
+  return { parents: [{ ...section, onClick: clickOf(section, undefined) }] };
 }
 
 /** The levels above a page, its first crumb first, each with its click (`clickOf`). */
