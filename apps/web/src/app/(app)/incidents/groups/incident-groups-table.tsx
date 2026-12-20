@@ -38,9 +38,11 @@ import type { FilterOption } from '@/lib/filter-utils';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { type IncidentsTab, routes } from '@/lib/routes';
+import { gridActionsTrigger } from '../components/grid-actions-trigger';
+import { pendingRowActions } from '../components/pending-row-actions';
 import { SnoozeIncidentModal } from '../components/snooze-incident-modal';
 import { INCIDENT_STATUS_LABELS } from '../utils/incident-labels';
-import { gridActionsTrigger, groupStatusMenuItems, incidentSettingsAction } from './incident-group-menu-items';
+import { groupStatusMenuItems, incidentSettingsAction } from './incident-group-menu-items';
 import { GROUP_COLUMNS, incidentGroupColumns } from './incident-groups-columns';
 import {
   enumOptions,
@@ -53,7 +55,6 @@ import {
 } from './incident-groups-filters';
 import { INCIDENT_GROUP_TAB_VIEWS, tabRowsHaveMenu } from './incident-groups-tab-views';
 import { type IncidentGroupRow, toIncidentGroupRow } from './insight-group-row-fields';
-import { pendingRowActions } from './pending-row-actions';
 import { ResolveIncidentGroupDialog, type ResolveIncidentGroupTarget } from './resolve-incident-group-dialog';
 import { useIncidentGroupActions } from './use-incident-group-actions';
 

@@ -4,7 +4,6 @@ import {
   AgentMark,
   LoadingSuspense,
   type TextLinesByBreakpoint,
-  TextLinesByBreakpointSkeleton,
   TextLineSkeleton,
 } from '@flamingo-stack/openframe-frontend-core/components';
 import { Button, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
@@ -15,6 +14,7 @@ import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared';
 import { IncidentMingoSummaryStatus } from '@/generated/schema-enums';
 import { formatDateTime } from '@/lib/format-date';
 import { type SummaryRefreshTarget, useIncidentSummaryRefresh } from '../hooks/use-incident-summary-refresh';
+import { IncidentMingoSummaryText } from './incident-mingo-summary-text';
 
 const incidentMingoSummaryQuery = graphql`
   query incidentMingoSummaryQuery($id: ID!) {
@@ -125,11 +125,6 @@ const HEADLINE_LINES: TextLinesByBreakpoint = { phone: 5, md: 4, lg: 4 };
 const WHAT_TO_DO_LINES: TextLinesByBreakpoint = { phone: 2, md: 3, lg: 2 };
 const RISK_LINES: TextLinesByBreakpoint = { phone: 3, md: 8, lg: 5 };
 
-/** One text of the summary, or in a loading scope the bars that stand for it. */
-function SummaryText({ text, lines }: { text?: string; lines: TextLinesByBreakpoint }) {
-  return useLoadingScope() ? <TextLinesByBreakpointSkeleton as="span" lines={lines} /> : text;
-}
-
 interface IncidentMingoSummaryCardProps {
   summary?: MingoSummary | null;
   action?: ReactNode;
@@ -151,7 +146,7 @@ function IncidentMingoSummaryCard({ summary, action, statusMessage, onRetry }: I
     >
       {summarized && (
         <h2 className="whitespace-pre-line break-words px-[var(--spacing-system-m)] py-[var(--spacing-system-s)] text-ods-text-primary text-h4">
-          <SummaryText text={summary?.whatIsWrong} lines={HEADLINE_LINES} />
+          <IncidentMingoSummaryText text={summary?.whatIsWrong} lines={HEADLINE_LINES} />
         </h2>
       )}
       <div className="flex flex-wrap items-center gap-x-[var(--spacing-system-m)] gap-y-[var(--spacing-system-xxs)] px-[var(--spacing-system-m)] py-[var(--spacing-system-s)] text-ods-text-secondary text-h6">
@@ -182,7 +177,7 @@ function IncidentMingoSummaryCard({ summary, action, statusMessage, onRetry }: I
                 <div key={label} className="min-w-0 px-[var(--spacing-system-m)] py-[var(--spacing-system-s)]">
                   <dt className="text-ods-text-secondary text-h6">{label}</dt>
                   <dd className="mt-[var(--spacing-system-xxs)] break-words text-ods-text-primary text-h4">
-                    <SummaryText text={text} lines={lines} />
+                    <IncidentMingoSummaryText text={text} lines={lines} />
                   </dd>
                 </div>
               ))}
