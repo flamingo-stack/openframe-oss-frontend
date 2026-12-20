@@ -100,6 +100,9 @@ function currentServerUrl(): string {
 /** Stands in for a key that is still read: every key is this long, and length alone decides a command's lines. */
 const UNREAD_KEY = '0'.repeat(32);
 
+/** The same for the download's machine id, which only the browser makes ('' in the server's HTML): a uuid. */
+const UNREAD_MACHINE_ID = '0'.repeat(36);
+
 /** Nothing here changes mid-session — origin and tenant host are both fixed. */
 function subscribe(): () => void {
   return () => {};
@@ -187,7 +190,11 @@ export function useInstallCommand({
     userId,
     additionalArgs,
   };
-  const loadingCommand = buildInstallCommand({ ...held, downloadBaseUrl, machineId });
+  const loadingCommand = buildInstallCommand({
+    ...held,
+    downloadBaseUrl,
+    machineId: machineId || UNREAD_MACHINE_ID,
+  });
   const loadingRegisterCommand = buildRegisterCommand(held);
 
   // What a local install needs of the same values: the desktop shell writes the
