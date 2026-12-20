@@ -32,8 +32,9 @@ import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { routes } from '@/lib/routes';
+import { gridActionsTrigger } from '../components/grid-actions-trigger';
+import { pendingRowActions } from '../components/pending-row-actions';
 import { type DeviceIncidentRow, DEVICE_COLUMNS, deviceIncidentColumns } from './device-incident-groups-columns';
-import { gridActionsTrigger } from './incident-group-menu-items';
 import {
   isMemberStatusFilter,
   MEMBER_STATUS_FILTERS,
@@ -42,7 +43,6 @@ import {
 } from './incident-member-labels';
 import { isOpenMember, toIncidentGroupMember } from './insight-group-member-fields';
 import { insightGroupGlobalId } from './insight-group-route';
-import { pendingRowActions } from './pending-row-actions';
 import { ResolveIncidentGroupDialog, type ResolveIncidentGroupTarget } from './resolve-incident-group-dialog';
 import { useIncidentGroupActions } from './use-incident-group-actions';
 

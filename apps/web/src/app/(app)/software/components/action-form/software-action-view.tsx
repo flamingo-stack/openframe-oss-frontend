@@ -107,8 +107,8 @@ export function SoftwareActionView({
   // Unanswered, the block keeps its place on SaaS (the flag is on in every environment) and nothing submits: a submit
   // then could leave without the settings it shows.
   const updateSettingsGate = useFeatureFlagGate('software-update-settings');
-  // Which defaults Update Settings open on. The form takes its defaults once, as it mounts, and it is drawn before the
-  // flags answer: the answer "on" mounts it again (`key`), over the same draft.
+  // Which defaults Update Settings open on. The form is drawn before the flags answer, and settings the user has not
+  // changed follow a late answer: nothing filled in by then is lost.
   const updateNotificationsGate = useFeatureFlagGate('software-update-notifications');
   const { bundleId, deviceCount, createError, retryCreate, markSubmitted } = useDraftBundle({ enabled: !loading });
   const { submit, isSubmitting } = useSoftwareActionSubmit(action, { onSubmitted: markSubmitted });
@@ -132,7 +132,6 @@ export function SoftwareActionView({
 
   return (
     <SoftwareActionForm<ScheduleTimeReference>
-      key={updateNotificationsGate === 'on' ? 'notifying' : 'forcing'}
       action={action}
       onBack={handleBack}
       onSubmit={values => submit({ ...values, software, bundleId, deviceCount })}

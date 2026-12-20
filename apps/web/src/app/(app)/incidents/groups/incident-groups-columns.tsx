@@ -23,7 +23,7 @@ import { IncidentGroupAssignee } from './incident-group-assignee';
 import { groupStatusTime } from './incident-group-row-labels';
 import { tabRowsHaveMenu } from './incident-groups-tab-views';
 import type { IncidentGroupRow } from './insight-group-row-fields';
-import { pendingRowActions } from './pending-row-actions';
+import { pendingRowActions } from '../components/pending-row-actions';
 
 /**
  * The grouped list's columns, read by the live table and its loading form alike. The ids double as the column

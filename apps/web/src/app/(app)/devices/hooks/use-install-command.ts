@@ -180,7 +180,7 @@ export function useInstallCommand({
   );
 
   // What the command boxes hold their place with while the secret is read: the same commands, as long as they will be.
-  // For `CommandBox.loadingCommand` only, which neither shows nor copies them.
+  // For `CommandBoxLoading.command` only, which neither shows nor copies them.
   const held = {
     platform,
     serverUrl,

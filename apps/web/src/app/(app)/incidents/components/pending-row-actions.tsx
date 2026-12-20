@@ -1,5 +1,5 @@
 import { RowMenuPending } from '@/app/components/shared/row-menu-pending';
-import { gridActionsTrigger } from './incident-group-menu-items';
+import { gridActionsTrigger } from './grid-actions-trigger';
 
 /** The columns' row-actions renderer while the rows are read: the loaded row's "…", inert, in either layout. */
 export function pendingRowActions(ariaLabel: string) {

@@ -1,6 +1,6 @@
 // What the Install / Update Software form draws before the flags answer (CU-17tkuw6g5tv): the form is on the page from
-// its first frame, so Update Settings keep their place on SaaS, nothing submits, and their defaults (which the form takes
-// once, as it mounts) are the ones the answer gives.
+// its first frame, so Update Settings keep their place on SaaS, nothing submits, and the answer reaches the form the user
+// may already be filling in.
 
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -11,10 +11,10 @@ interface Env {
   saas: boolean;
   gates: Record<string, 'loading' | 'on' | 'off'>;
   form: Record<string, unknown> | null;
-  /** What every form took as its defaults, as it mounted. */
-  mountedWith: unknown[];
+  /** How many times the form was mounted: a second mount drops what was filled in. */
+  mounts: number;
 }
-const env = vi.hoisted((): Env => ({ saas: true, gates: {}, form: null, mountedWith: [] }));
+const env = vi.hoisted((): Env => ({ saas: true, gates: {}, form: null, mounts: 0 }));
 
 vi.mock('@flamingo-stack/openframe-frontend-core/components/features', async () => {
   const { useState } = await import('react');
@@ -29,7 +29,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/features', async () 
     PackageSearchFieldPlaceholder: () => null,
     SoftwareActionForm: (props: Record<string, unknown>) => {
       env.form = props;
-      useState(() => env.mountedWith.push(props.updateUserNotifications));
+      useState(() => (env.mounts += 1));
       return null;
     },
   };
@@ -62,7 +62,7 @@ beforeEach(() => {
   env.saas = true;
   env.gates = { 'software-update-settings': 'loading', 'software-update-notifications': 'loading' };
   env.form = null;
-  env.mountedWith = [];
+  env.mounts = 0;
   root = createRoot(document.createElement('div'));
 });
 afterEach(() => act(() => root.unmount()));
@@ -76,7 +76,7 @@ describe('SoftwareActionView before the flags answer', () => {
     render();
     expect(env.form).toMatchObject({ showUpdateSettings: true, submitDisabled: false });
     // The same form: nothing typed before the answer is lost.
-    expect(env.mountedWith).toEqual([false]);
+    expect(env.mounts).toBe(1);
   });
 
   it('draws none on a self-hosted tenant, which has no such flag', () => {
@@ -85,10 +85,13 @@ describe('SoftwareActionView before the flags answer', () => {
     expect(env.form).toMatchObject({ showUpdateSettings: false });
   });
 
-  it('opens them on the defaults of a tenant whose devices can notify, once the flag says so', () => {
+  it('gives the same form the defaults of a tenant whose devices can notify, once the flag says so', () => {
     render();
+    expect(env.form).toMatchObject({ updateUserNotifications: false });
+
     env.gates = { 'software-update-settings': 'on', 'software-update-notifications': 'on' };
     render();
-    expect(env.mountedWith).toEqual([false, true]);
+    expect(env.form).toMatchObject({ updateUserNotifications: true });
+    expect(env.mounts).toBe(1);
   });
 });
