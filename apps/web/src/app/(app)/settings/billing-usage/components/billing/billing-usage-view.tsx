@@ -47,7 +47,9 @@ function BillingUsageCodePending() {
  * The choice happens before either component mounts, so the mobile builds never
  * run the billing query or its cancellation hooks, nor download the billing page.
  * The one render with no shell to ask (hydration) picks neither: it draws the
- * wait for the page's code, which is static and reads nothing. `loading` (the page's gates
+ * wait for the page's code, which is static and reads nothing. No phone has that render here: its shell answers
+ * every address with the root document, which only redirects, so on a phone this page is mounted on the client and
+ * its first render already knows the shell. `loading` (the page's gates
  * have not answered) draws the chosen page in its loading scope, without its query.
  */
 export function BillingUsageView({ loading = false }: { loading?: boolean }) {
