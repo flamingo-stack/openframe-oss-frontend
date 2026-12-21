@@ -29,13 +29,41 @@ export const GROUP_LIST_PARAMS = defineParamSchema({
   status: { type: 'array', default: [] },
   ...GROUP_ONLY_FILTER_PARAMS,
   organizationId: { type: 'array', default: [] },
-  /** The Detected column's order; the server's default is newest first. */
+  /** The sorted column: `affected` for the Affected column (see {@link groupSortField}), empty for Detected. */
+  sortBy: { type: 'string', default: '' },
+  /** The sorted column's order; the server's default is newest first. */
   sortDir: { type: 'string', default: 'desc' },
 });
 
 /** The Affected column: its funnel's own options are the types, its Customer section the customers. */
 export const AFFECTED_COLUMN_ID = 'affected';
 export const CUSTOMER_SECTION_ID = 'organizationId';
+
+/** The fields the grouped list orders by. */
+export type GroupSortField = 'AFFECTED_COUNT' | 'DETECTED_AT';
+
+/** The sort params a sortable header's click writes; no `sortBy` keeps the sorted column. */
+export interface GroupSortParams {
+  sortBy?: string;
+  sortDir: 'asc' | 'desc';
+}
+
+/**
+ * The field the list is ordered by: the affected count for `?sortBy=affected`, else when the incident was detected.
+ * The count only while `incident-affected` is on: a backend without that sort refuses the whole request.
+ */
+export function groupSortField(sortBy: string, affected: boolean): GroupSortField {
+  return affected && sortBy === AFFECTED_COLUMN_ID ? 'AFFECTED_COUNT' : 'DETECTED_AT';
+}
+
+/**
+ * The params a sortable header's click writes. The sorted column flips its order; another column starts descending:
+ * Affected at the most affected, Detected at the newest, its default.
+ */
+export function groupSortClick(sortedColumnId: string, ascending: boolean, columnId: string): GroupSortParams {
+  if (columnId === sortedColumnId) return { sortDir: ascending ? 'desc' : 'asc' };
+  return { sortBy: columnId === AFFECTED_COLUMN_ID ? AFFECTED_COLUMN_ID : '', sortDir: 'desc' };
+}
 
 /** The search box's limit: a longer term is refused, and with it the whole list. */
 export const MAX_GROUP_SEARCH_LENGTH = 100;

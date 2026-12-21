@@ -45,6 +45,7 @@ import {
   fromFilterGroups,
   GROUP_LIST_PARAMS,
   groupFilterSheetGroups,
+  groupSortField,
   MAX_GROUP_SEARCH_LENGTH,
 } from './incident-groups-filters';
 import { INCIDENT_GROUP_TAB_VIEWS } from './incident-groups-tab-views';
@@ -161,11 +162,22 @@ function IncidentGroupsList({ tab }: { tab: IncidentsTab }) {
     setParams({ search: value }),
   );
   const ascending = params.sortDir === 'asc';
+  const sortField = groupSortField(params.sortBy, affected);
   const { type, severity, status, affectedType, organizationId } = params;
   const pager = useCursorPager({
     pageSize: GROUPS_PAGE_SIZE,
     ...PAGED_LISTS.insightGroups,
-    resetOn: JSON.stringify({ type, severity, status, affectedType, organizationId, search, ascending, affected }),
+    resetOn: JSON.stringify({
+      type,
+      severity,
+      status,
+      affectedType,
+      organizationId,
+      search,
+      sortField,
+      ascending,
+      affected,
+    }),
   });
   // URL params are untyped strings: only real enum members reach the query and the funnels, and a status only when
   // the tab lists it.
@@ -183,7 +195,7 @@ function IncidentGroupsList({ tab }: { tab: IncidentsTab }) {
       ...(affectedTypes.length > 0 && { affectedTypes }),
       ...(organizationIds.length > 0 && { organizationIds }),
     };
-    const sort: InsightGroupSortInput = { field: 'DETECTED_AT', direction: ascending ? 'ASC' : 'DESC' };
+    const sort: InsightGroupSortInput = { field: sortField, direction: ascending ? 'ASC' : 'DESC' };
     return {
       query: { filter, sort },
       filters: {
@@ -194,7 +206,7 @@ function IncidentGroupsList({ tab }: { tab: IncidentsTab }) {
         organizationId: organizationIds,
       },
     };
-  }, [type, severity, status, affectedType, organizationId, affected, ascending, view.statuses]);
+  }, [type, severity, status, affectedType, organizationId, affected, sortField, ascending, view.statuses]);
   const { deferredFilters, deferredSearch, deferredPage, isPending } = useDeferredQuery(query, search, pager.variables);
   const statusOptions = enumOptions(view.statuses, INCIDENT_STATUS_LABELS);
   const customerOptions = useIncidentGroupCustomers(view.statuses, affected);
@@ -236,7 +248,7 @@ function IncidentGroupsList({ tab }: { tab: IncidentsTab }) {
           isPending={isPending}
           pager={pager}
           funnels={{ filters, statusOptions, customerOptions, onChange: next => setParams(next) }}
-          sort={{ ascending, onToggle: () => setParams({ sortDir: ascending ? 'desc' : 'asc' }) }}
+          sort={{ field: sortField, ascending, onChange: next => setParams(next) }}
         />
       </StaleCursorBoundary>
       <FilterModal
