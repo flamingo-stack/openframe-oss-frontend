@@ -162,7 +162,18 @@ export function buildInstallCommand(options: InstallCommandOptions): string {
   return `${download} && sudo ./openframe-client ${baseArgs}${extras}`;
 }
 
-export type InstallMethod = 'script' | 'winget' | 'chocolatey' | 'brew';
+/**
+ * How New Device adds a device. `installer` is a file per customer (Download Installer, Send to Client) rather than a
+ * command, offered only where the backend makes those files: see `installMethodsForPlatform`.
+ */
+export type InstallMethod = 'installer' | 'script' | 'winget' | 'chocolatey' | 'brew';
+
+/** The methods that install through a package manager, each with its own install command. */
+export type PackageManagerInstallMethod = Exclude<InstallMethod, 'installer' | 'script'>;
+
+export function isPackageManagerMethod(method: InstallMethod): method is PackageManagerInstallMethod {
+  return method !== 'installer' && method !== 'script';
+}
 
 interface PackageManagerMethod {
   /** Option label in the Install Method dropdown */
@@ -174,7 +185,7 @@ interface PackageManagerMethod {
 }
 
 /** Package names/commands come from DevOps packaging and may change before release. */
-export const PACKAGE_MANAGER_METHODS: Record<Exclude<InstallMethod, 'script'>, PackageManagerMethod> = {
+export const PACKAGE_MANAGER_METHODS: Record<PackageManagerInstallMethod, PackageManagerMethod> = {
   winget: {
     label: 'Winget',
     commandTitle: 'Winget Install Command',
@@ -195,11 +206,18 @@ export const PACKAGE_MANAGER_METHODS: Record<Exclude<InstallMethod, 'script'>, P
 };
 
 export function installMethodLabel(method: InstallMethod): string {
+  if (method === 'installer') return 'Installer File';
   return method === 'script' ? 'Script' : PACKAGE_MANAGER_METHODS[method].label;
 }
 
 /** Methods whose package is published; the rest are pending DevOps publishing. */
-const ENABLED_INSTALL_METHODS: ReadonlySet<InstallMethod> = new Set(['script', 'winget', 'chocolatey', 'brew']);
+const ENABLED_INSTALL_METHODS: ReadonlySet<InstallMethod> = new Set([
+  'installer',
+  'script',
+  'winget',
+  'chocolatey',
+  'brew',
+]);
 
 /**
  * A method whose package is not live yet is shown disabled in the Install
@@ -209,10 +227,28 @@ export function isInstallMethodEnabled(method: InstallMethod): boolean {
   return ENABLED_INSTALL_METHODS.has(method);
 }
 
-export function installMethodsForPlatform(platform: OSPlatformId): InstallMethod[] {
-  if (platform === 'windows') return ['script', 'winget', 'chocolatey'];
-  if (platform === 'darwin') return ['script', 'brew'];
+/**
+ * The Install Method choices for a platform, in the dropdown's order. `installerFile`: the tenant can make installer
+ * files (a SaaS tenant with the `installer-file` flag on); they exist for Windows and macOS only, and come first.
+ */
+export function installMethodsForPlatform(
+  platform: OSPlatformId,
+  { installerFile = false }: { installerFile?: boolean } = {},
+): InstallMethod[] {
+  const installer: InstallMethod[] = installerFile ? ['installer'] : [];
+  if (platform === 'windows') return [...installer, 'script', 'winget', 'chocolatey'];
+  if (platform === 'darwin') return [...installer, 'script', 'brew'];
   return ['script'];
+}
+
+/** The platform names the installer endpoints take. */
+export type InstallerPlatform = 'windows' | 'macos';
+
+/** The installer file a device platform runs, or null where there is none (Linux). */
+export function installerPlatformOf(platform: OSPlatformId): InstallerPlatform | null {
+  if (platform === 'windows') return 'windows';
+  if (platform === 'darwin') return 'macos';
+  return null;
 }
 
 export interface RegisterCommandOptions {

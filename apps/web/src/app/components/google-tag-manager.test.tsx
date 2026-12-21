@@ -1,16 +1,17 @@
 /**
- * GTM loads on the web and never in the desktop app (CU-17tkuw6abhg), even with a container id in
- * the runtime config or passed in.
+ * GTM loads on the web and never in the desktop app (CU-17tkuw6abhg) or on the public installer page, even with a
+ * container id in the runtime config or passed in.
  */
 
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const state = vi.hoisted(() => ({ desktop: false, envId: 'GTM-RUNTIME' as string | undefined }));
+const state = vi.hoisted(() => ({ desktop: false, envId: 'GTM-RUNTIME' as string | undefined, pathname: '/mingo/' }));
 
 vi.mock('@/lib/platform', () => ({ isDesktopShell: () => state.desktop }));
 vi.mock('@/lib/runtime-config', () => ({ runtimeEnv: { gtmContainerId: () => state.envId } }));
+vi.mock('next/navigation', () => ({ usePathname: () => state.pathname }));
 vi.mock('next/script', () => ({
   default: ({ id, dangerouslySetInnerHTML }: { id: string; dangerouslySetInnerHTML: { __html: string } }) => (
     <script data-testid={id} dangerouslySetInnerHTML={dangerouslySetInnerHTML} />
@@ -38,6 +39,7 @@ afterEach(() => {
   container.remove();
   state.desktop = false;
   state.envId = 'GTM-RUNTIME';
+  state.pathname = '/mingo/';
   delete win.dataLayer;
 });
 
@@ -55,6 +57,13 @@ describe('GoogleTagManager', () => {
 
   it('loads nothing in the desktop app, whatever id it is given', () => {
     state.desktop = true;
+    render({ containerId: 'GTM-PROP', noscriptFallback: true });
+    expect(container.innerHTML).toBe('');
+    expect(win.dataLayer).toBeUndefined();
+  });
+
+  it('loads nothing on the public installer page, whose URL carries the download token', () => {
+    state.pathname = '/install/';
     render({ containerId: 'GTM-PROP', noscriptFallback: true });
     expect(container.innerHTML).toBe('');
     expect(win.dataLayer).toBeUndefined();

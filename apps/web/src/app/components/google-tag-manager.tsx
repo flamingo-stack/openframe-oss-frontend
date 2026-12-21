@@ -1,8 +1,10 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import Script from 'next/script';
 import { useEffect } from 'react';
 import { isDesktopShell } from '@/lib/platform';
+import { routes } from '@/lib/routes';
 import { runtimeEnv } from '@/lib/runtime-config';
 
 interface GoogleTagManagerProps {
@@ -18,9 +20,14 @@ interface GoogleTagManagerProps {
  * Never in the desktop app (CU-17tkuw6abhg). The container loads GA4, PostHog with session recording,
  * surveys and dead-click capture, and a pixel tag on every page view, all of it held in the app's one
  * long-lived page. The shell injects no id either.
+ *
+ * Never on the public installer page either: its URL carries the token that downloads a customer's installer, and
+ * every one of those tags would record the URL.
  */
 export function GoogleTagManager({ containerId, noscriptFallback }: GoogleTagManagerProps) {
-  const id = isDesktopShell() ? undefined : containerId || runtimeEnv.gtmContainerId();
+  const pathname = usePathname();
+  const tracked = !isDesktopShell() && !pathname?.startsWith(routes.install);
+  const id = tracked ? containerId || runtimeEnv.gtmContainerId() : undefined;
 
   useEffect(() => {
     if (!id) return;

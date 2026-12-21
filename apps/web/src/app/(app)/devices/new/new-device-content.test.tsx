@@ -2,6 +2,9 @@
  * Pins the New Device page's install command against its registration secret (CU-17tkuw6e5x3): the command is drawn
  * only with its key, a skeleton stands in while the key is read, and a failed read says so in the command's place and
  * offers a retry. A copy without the key is refused with the reason, and never copies a keyless command.
+ *
+ * And its Installer File method (CU-17tkuw6ddrx): offered first on Windows and macOS only on a SaaS tenant with the
+ * `installer-file` flag on, and when chosen it puts the download, send and revoke panel where the command was.
  */
 
 import { act } from 'react';
@@ -13,6 +16,8 @@ const state = vi.hoisted(() => ({
   retrySecret: vi.fn(),
   copy: vi.fn(),
   toast: vi.fn<(options: Record<string, unknown>) => void>(),
+  saas: true,
+  installerFileFlag: false,
 }));
 
 const COMMAND = 'sudo ./openframe-client install --serverUrl tenant.example.com --initialKey secret-1 --orgId org-1';
@@ -41,7 +46,19 @@ vi.mock('../hooks/use-remote-access-approval-gate', () => ({ useRemoteAccessAppr
 vi.mock('../hooks/use-remote-access-policy', () => ({
   useOrganizationRemoteAccessPolicy: () => ({ data: undefined }),
 }));
-vi.mock('@/app/hooks/use-feature-flag', () => ({ useFeatureFlag: () => false }));
+vi.mock('@/app/hooks/use-feature-flag', () => ({
+  useFeatureFlag: (name: string) => name === 'installer-file' && state.installerFileFlag,
+}));
+vi.mock('@/lib/app-mode', async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  isSaasTenantMode: () => state.saas,
+}));
+// The panel's own requests are its tests' business: here only what the page hands it.
+vi.mock('../components/installer-file-panel', () => ({
+  InstallerFilePanel: (props: { organizationId: string; customerName: string; platform: string }) => (
+    <div data-testid="installer-panel">{`panel ${props.organizationId} ${props.customerName} ${props.platform}`}</div>
+  ),
+}));
 vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => vi.fn() }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -64,6 +81,8 @@ afterEach(() => {
   act(() => root.unmount());
   container.remove();
   state.secretStatus = 'ready';
+  state.saas = true;
+  state.installerFileFlag = false;
   vi.clearAllMocks();
 });
 
@@ -113,5 +132,61 @@ describe('NewDeviceContent install command', () => {
     );
     await click('Try Again');
     expect(state.retrySecret).toHaveBeenCalledTimes(1);
+  });
+});
+
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+
+/** The Install Method select: the trigger showing the chosen method. */
+function installMethodTrigger() {
+  const trigger = [...container.querySelectorAll<HTMLButtonElement>('button[role="combobox"]')].find(element =>
+    ['Script', 'Installer File'].includes(element.textContent?.trim() ?? ''),
+  );
+  if (!trigger) throw new Error(`no Install Method select in: ${container.textContent}`);
+  return trigger;
+}
+
+function openInstallMethods() {
+  act(() => {
+    installMethodTrigger().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+  });
+  return [...document.querySelectorAll<HTMLElement>('[role="option"]')];
+}
+
+describe('NewDeviceContent installer file', () => {
+  it('offers Installer File first on a SaaS tenant with the flag on, and keeps Script the default', () => {
+    state.installerFileFlag = true;
+    render();
+    expect(installMethodTrigger().textContent).toBe('Script');
+    expect(openInstallMethods().map(option => option.textContent)).toEqual([
+      'Installer File',
+      'Script',
+      'Winget',
+      'Chocolatey',
+    ]);
+  });
+
+  it.each([
+    { saas: true, flag: false, case: 'the flag is off' },
+    { saas: false, flag: true, case: 'the tenant is self-hosted' },
+  ])('does not offer Installer File when $case', ({ saas, flag }) => {
+    state.saas = saas;
+    state.installerFileFlag = flag;
+    render();
+    expect(openInstallMethods().map(option => option.textContent)).not.toContain('Installer File');
+  });
+
+  it('puts the installer panel, for the chosen customer and platform, where the command was', () => {
+    state.installerFileFlag = true;
+    render();
+    const installer = openInstallMethods().find(option => option.textContent === 'Installer File');
+    act(() => installer?.click());
+    expect(container.querySelector('[data-testid="installer-panel"]')?.textContent).toBe('panel org-1 Acme windows');
+    expect(container.textContent).not.toContain('openframe-client install');
+    expect(button('Copy Install Command')).toBeUndefined();
   });
 });
