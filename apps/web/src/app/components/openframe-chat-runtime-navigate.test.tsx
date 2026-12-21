@@ -30,6 +30,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', async importO
 vi.mock('./app-layout', () => ({ AppLayout: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock('./mingo-dialog-param-bridge', () => ({ MingoDialogParamBridge: () => null }));
 vi.mock('./shell-navigator-registrar', () => ({ ShellNavigatorRegistrar: () => null }));
+vi.mock('@/app/(app)/mingo/context/open-page-record', () => ({ OpenPageRecord: () => null }));
 // The device status gate asks the backend through Relay; the layout's navigation is what this file tests.
 vi.mock('./device-status-support-gate', () => ({
   DeviceStatusSupportGate: ({ children }: { children: ReactNode }) => <>{children}</>,

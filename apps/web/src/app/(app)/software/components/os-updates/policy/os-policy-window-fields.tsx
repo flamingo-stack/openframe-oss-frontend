@@ -9,7 +9,9 @@ import type { OsPolicyFormValues } from './os-policy-schema';
 import { OsPolicySection } from './os-policy-section';
 import { OsPolicySelect } from './os-policy-select';
 
-const HINT = `0 is right away. Exploited updates install right away, without the window or the wait. For any other urgent update, use "Update All".`;
+// Exploited updates follow the window and the wait like any other (product, 2026-12-21): urgent ones go through
+// Flamingo Advisory, so the hint promises nothing more.
+const HINT = `0 is right away. For an urgent update, use "Update All".`;
 
 /** A number field's value: the number typed, NaN while it is empty (the schema says what is wrong). */
 const toNumber = (text: string) => (text === '' ? Number.NaN : Number(text));

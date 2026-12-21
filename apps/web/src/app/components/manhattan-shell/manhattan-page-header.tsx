@@ -70,7 +70,7 @@ export function ManhattanPageHeader({
     return twoColumns ? <AppColumnHeader title="Start Work" className={PAGE_HEADER_WINDOW_CLASS} /> : null;
   }
   const section = sectionOf(pathname, search);
-  const crumbs = pageCrumbsOf(section, page) ?? undefined;
+  const crumbs = pageCrumbsOf(section, page, href => router.push(href)) ?? undefined;
   // The open chat alone, on its page, whether it sits beside the page or waits behind it
   // (page full screen); Start Work only when no chat is open.
   // The chat comes forward: the next page shows it beside, as after closing from split.

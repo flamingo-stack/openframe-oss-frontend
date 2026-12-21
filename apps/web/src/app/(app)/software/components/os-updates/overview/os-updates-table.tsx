@@ -55,7 +55,7 @@ export function buildOsUpdatesColumns(options: OsUpdatesFilterOptions, now: numb
       cell: ({ row }: { row: Row<OsUpdateRow> }) => <OsUpdateNameCell osUpdate={row.original} />,
       enableSorting: false,
       size: 360,
-      meta: liveColumnMeta(OS_UPDATES_COLUMNS.name),
+      meta: liveColumnMeta(OS_UPDATES_COLUMNS.name, { gridSecondLine: true }),
     },
     {
       id: OS_UPDATES_COLUMNS.kb.id,

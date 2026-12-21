@@ -3,7 +3,11 @@ import type { MouseEvent } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { navModuleFlatLabel, navModuleOf, navModulePath, navModuleSectionedLabel } from '@/lib/navigation-config';
 import { routes } from '@/lib/routes';
-import { pageCrumbsOf, pageTrailOf, sectionOf } from './page-crumbs';
+import { type PageSection, sectionOf, pageCrumbsOf as toPageCrumbs, pageTrailOf as toPageTrail } from './page-crumbs';
+
+const push = vi.fn();
+const pageCrumbsOf = (section: PageSection | null, read: ColumnCrumbs | null) => toPageCrumbs(section, read, push);
+const pageTrailOf = (section: PageSection | null, read: ColumnCrumbs | null) => toPageTrail(section, read, push);
 
 /** The value, or the test fails here: what the navigation must know. */
 function known<T>(value: T | null): T {

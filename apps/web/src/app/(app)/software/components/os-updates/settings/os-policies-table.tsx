@@ -137,7 +137,14 @@ function OsPoliciesReader({ revision }: { revision: number }) {
   const tableGrid = useTableGrid(OS_POLICIES_SETTINGS_KEY);
   if (useLoadingScope()) {
     return (
-      <LiveTable {...tableGrid} columns={OS_POLICIES_COLUMN_DEFS} pageSize={3} itemName="policy" stickyHeader={false} />
+      <LiveTable
+        {...tableGrid}
+        columns={OS_POLICIES_COLUMN_DEFS}
+        pageSize={3}
+        itemName="policy"
+        itemNamePlural="policies"
+        stickyHeader={false}
+      />
     );
   }
   return <OsPoliciesList revision={revision} />;
@@ -175,6 +182,7 @@ function OsPoliciesList({ revision }: { revision: number }) {
       table={table}
       pageSize={Math.max(rows.length, 1)}
       itemName="policy"
+      itemNamePlural="policies"
       totalCount={rows.length}
       stickyHeader={false}
       rowHref={rowHref}
