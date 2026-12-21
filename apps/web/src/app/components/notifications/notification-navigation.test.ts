@@ -425,6 +425,38 @@ describe('remote session recording cards', () => {
   });
 });
 
+/** What a Windows PC answered to a lock or a wipe: each card opens the device's MDM tab, by its `machineId`. */
+describe('device lock and wipe results', () => {
+  const DEVICE_MDM = '/devices/details?id=machine-1&tab=mdm';
+  const MDM_RESULT_TYPES = ['DEVICE_LOCKED', 'DEVICE_WIPED', 'WIPE_FAILED'];
+  const facts = { machineId: 'machine-1', deviceName: 'DESKTOP-4F2K', organizationName: 'Acme' };
+  const card = (meta: Record<string, unknown>) =>
+    ({ id: 'n-1', title: 'x', createdAt: 0, read: false, category: 'DEVICES', meta }) as Notification;
+
+  it.each(MDM_RESULT_TYPES)("opens the device's MDM tab for %s from every transport", type => {
+    expect(resolveNotificationAction(card({ notificationType: type, ...facts }))).toEqual({
+      label: 'MDM',
+      route: DEVICE_MDM,
+    });
+    expect(natsRoute({ type, attributes: facts, category: 'DEVICES' })).toBe(DEVICE_MDM);
+    expect(pushRoute({ type, ...facts })).toBe(DEVICE_MDM);
+  });
+
+  it.each(MDM_RESULT_TYPES)('opens nothing for %s without the machine id', type => {
+    expect(pushRoute({ type, deviceName: 'DESKTOP-4F2K' })).toBeNull();
+    expect(pushRoute({ type, deviceId: 'machine-1' })).toBeNull();
+  });
+
+  it('reads as opened on the MDM tab of its own device only', () => {
+    const notification = card({ notificationType: 'DEVICE_WIPED', ...facts });
+    const on = (query: string) =>
+      notificationTargetsLocation(notification, '/devices/details', new URLSearchParams(query));
+    expect(on('id=machine-1&tab=mdm')).toBe(true);
+    expect(on('id=machine-1&tab=overview')).toBe(false);
+    expect(on('id=machine-2&tab=mdm')).toBe(false);
+  });
+});
+
 /**
  * The email-to-ticket notices: the three about one mailbox open its page (`mailboxId` is the STORED id, the page takes
  * the Relay global one), held emails open Tickets on Hold and name no entity.

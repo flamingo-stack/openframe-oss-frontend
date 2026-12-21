@@ -165,6 +165,29 @@
       }
     },
     {
+      "name": "a locked device opens its MDM tab",
+      "envelope": {
+        "id": "6729a1f0c3b4d5e6f7a8b924",
+        "title": "DESKTOP-4F2K · Acme",
+        "description": "Locked by Ann. It waits for the BitLocker recovery key.",
+        "type": "DEVICE_LOCKED",
+        "category": "DEVICES",
+        "attributes": {
+          "machineId": "machine-6729a1f0",
+          "deviceName": "DESKTOP-4F2K",
+          "organizationName": "Acme",
+          "lockedBy": "Ann"
+        }
+      },
+      "click": {
+        "type": "DEVICE_LOCKED",
+        "category": "DEVICES",
+        "attributes": {
+          "machineId": "machine-6729a1f0"
+        }
+      }
+    },
+    {
       "name": "an announcement opens its link and names itself by its id",
       "envelope": {
         "id": "6729a1f0c3b4d5e6f7a8b912",

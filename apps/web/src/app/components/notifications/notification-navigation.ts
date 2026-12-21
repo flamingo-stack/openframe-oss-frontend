@@ -5,6 +5,7 @@ import {
   HELD_EMAILS_WAITING_TYPE,
   INCIDENT_DETECTED_TYPE,
   isApprovalNotificationType,
+  isDeviceMdmResultNotificationType,
   isIncidentNotificationType,
   isMailboxNotificationType,
   isRecordingNotificationType,
@@ -129,6 +130,10 @@ const deviceRemoteSessionsAction = (deviceId: string): NotificationAction => ({
   label: 'Remote Sessions',
   route: routes.devices.details(deviceId, { tab: 'remote-sessions' }),
 });
+const deviceMdmAction = (machineId: string): NotificationAction => ({
+  label: 'MDM',
+  route: routes.devices.details(machineId, { tab: 'mdm' }),
+});
 const TENANT_LIST_ACTION: NotificationAction = { label: 'Cloud Tenants', route: routes.cloudTenantManagement.list };
 const tenantAction = (connectionId: string): NotificationAction => ({
   label: 'Tenant Details',
@@ -212,6 +217,7 @@ function resolveAction(
     insightId,
     recordingId,
     deviceId,
+    machineId,
     link,
     connectionId,
     mailboxId,
@@ -291,6 +297,11 @@ function resolveAction(
   // The storage is the tenant's: every device's sessions are where space is freed.
   if (isRecordingStorageNotificationType(type)) {
     return { label: 'Remote Sessions', route: routes.devices.remoteSessions };
+  }
+
+  // A lock or wipe result opens the device's MDM tab, which shows the lock and the wipe.
+  if (isDeviceMdmResultNotificationType(type)) {
+    return machineId ? deviceMdmAction(machineId) : null;
   }
 
   // Only an announcement follows a link: on any other type the payload would be choosing
