@@ -33,6 +33,12 @@ describe('attachmentFileName', () => {
     );
   });
 
+  it('reads an encoded name that carries a language tag', () => {
+    expect(attachmentFileName(`attachment; filename*=UTF-8'en'OpenFrame-Setup_%C3%A9_1.pkg`)).toBe(
+      'OpenFrame-Setup_é_1.pkg',
+    );
+  });
+
   it('reads an unquoted name', () => {
     expect(attachmentFileName('attachment; filename=OpenFrame-Setup_a_1.exe')).toBe('OpenFrame-Setup_a_1.exe');
   });

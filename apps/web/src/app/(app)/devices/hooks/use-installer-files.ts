@@ -23,7 +23,7 @@ const INSTALLER_DOWNLOAD_TIMEOUT_MS = 5 * 60_000;
 
 interface InstallerFileCallbacks {
   /** The backend refused because the tenant's name looks like a brand: no file or link will be made for it. */
-  onUnavailable?: () => void;
+  onUnavailable: () => void;
 }
 
 /** How many installer files and links of the customer still work. Files and links are counted together. */
@@ -42,7 +42,7 @@ export function useActiveInstallerFiles(organizationId: string) {
   });
 }
 
-export interface DownloadInstallerInput {
+interface DownloadInstallerInput {
   organizationId: string;
   platform: InstallerPlatform;
 }
@@ -51,7 +51,7 @@ export interface DownloadInstallerInput {
  * Download Installer: every call makes a new installer, with a new install code, for the customer. Fetched rather
  * than linked: a link cannot show the backend's refusal, and the desktop shell's bearer token never reaches one.
  */
-export function useDownloadInstaller({ onUnavailable }: InstallerFileCallbacks = {}) {
+export function useDownloadInstaller({ onUnavailable }: InstallerFileCallbacks) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -76,7 +76,7 @@ export function useDownloadInstaller({ onUnavailable }: InstallerFileCallbacks =
     },
     onSuccess: fileName => toast({ title: 'Installer downloaded', description: fileName, variant: 'success' }),
     onError: error => {
-      if (isInstallerNotAvailable(error)) onUnavailable?.();
+      if (isInstallerNotAvailable(error)) onUnavailable();
       toast({ title: 'Download failed', description: error.message, variant: 'destructive' });
     },
     onSettled: (_fileName, _error, { organizationId }) =>
@@ -84,13 +84,13 @@ export function useDownloadInstaller({ onUnavailable }: InstallerFileCallbacks =
   });
 }
 
-export interface CreateInstallerLinkInput {
+interface CreateInstallerLinkInput {
   organizationId: string;
   /** Emails the link to this address as well. */
   email?: string;
 }
 
-export interface InstallerLink {
+interface InstallerLink {
   /** The public download page, `https://<tenant>/install/?token=<token>`. */
   link: string;
   emailed: boolean;
@@ -100,7 +100,7 @@ export interface InstallerLink {
  * Send to Client: every call makes a new link (a new install code), and emails it when given an address. A failed
  * email says so here; a link made for copying is the copy's to report, which names the backend's reason too.
  */
-export function useCreateInstallerLink({ onUnavailable }: InstallerFileCallbacks = {}) {
+export function useCreateInstallerLink({ onUnavailable }: InstallerFileCallbacks) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -117,7 +117,7 @@ export function useCreateInstallerLink({ onUnavailable }: InstallerFileCallbacks
       if (emailed && email) toast({ title: 'Link sent', description: `Sent to ${email}`, variant: 'success' });
     },
     onError: (error, { email }) => {
-      if (isInstallerNotAvailable(error)) onUnavailable?.();
+      if (isInstallerNotAvailable(error)) onUnavailable();
       if (email) toast({ title: 'Email not sent', description: error.message, variant: 'destructive' });
     },
     onSettled: (_link, _error, { organizationId }) =>
@@ -125,7 +125,7 @@ export function useCreateInstallerLink({ onUnavailable }: InstallerFileCallbacks
   });
 }
 
-export interface RevokeInstallerFilesInput {
+interface RevokeInstallerFilesInput {
   organizationId: string;
   customerName: string;
 }

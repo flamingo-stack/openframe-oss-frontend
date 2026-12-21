@@ -13,10 +13,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const state = vi.hoisted(() => ({
   get: vi.fn(),
   copy: vi.fn(),
+  tenantHost: '',
 }));
 
 vi.mock('@/lib/api-client', () => ({ apiClient: { get: state.get } }));
-vi.mock('@/lib/runtime-config', () => ({ runtimeEnv: { tenantHostUrl: () => 'https://acme.openframe.ai/' } }));
+vi.mock('@/lib/runtime-config', () => ({ runtimeEnv: { tenantHostUrl: () => state.tenantHost } }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useCopyToClipboard: () => ({ copy: state.copy, copied: false }),
@@ -31,6 +32,8 @@ const MAC =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15';
 const IPHONE =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+const ANDROID =
+  'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36';
 
 let root: Root;
 let container: HTMLDivElement;
@@ -48,6 +51,7 @@ beforeEach(() => {
   document.body.appendChild(container);
   root = createRoot(container);
   client = new QueryClient();
+  state.tenantHost = 'https://acme.openframe.ai/';
   state.get.mockResolvedValue({ ok: true, status: 200, data: { mspName: 'Northwind IT' } });
 });
 
@@ -107,6 +111,15 @@ describe('InstallerLinkView', () => {
     expect(container.textContent).toContain("Didn't expect this link? Don't download anything. Contact Northwind IT.");
   });
 
+  it('links to the installer on the page origin when no tenant host is set, which then fronts the gateway', async () => {
+    state.tenantHost = '';
+    visit(`?token=${TOKEN}`);
+    await render();
+    expect(link('Download for Windows')?.getAttribute('href')).toBe(
+      `${window.location.origin}/api/installer/file/${TOKEN}?platform=windows`,
+    );
+  });
+
   it("offers a Mac's installer first on a Mac", async () => {
     visit(`?token=${TOKEN}`, MAC);
     await render();
@@ -154,7 +167,8 @@ describe('InstallerLinkView', () => {
   });
 
   it.each([
-    { device: 'a phone', userAgent: IPHONE, touch: 5 },
+    { device: 'an iPhone', userAgent: IPHONE, touch: 5 },
+    { device: 'an Android phone', userAgent: ANDROID, touch: 5 },
     { device: 'an iPad, which reports itself as a Mac', userAgent: MAC, touch: 5 },
   ])('sends the visitor on $device to the computer, with the link to copy', async ({ userAgent, touch }) => {
     visit(`?token=${TOKEN}`, userAgent, touch);

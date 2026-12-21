@@ -58,6 +58,7 @@ export function SendToClientDialog({ organizationId, customerName, onClose, onUn
   const unavailable = isInstallerNotAvailable(create.error);
   const sending = create.isPending && create.variables?.email !== undefined;
   const copying = create.isPending && create.variables?.email === undefined;
+  const canSend = form.formState.isValid && !create.isPending && !unavailable;
 
   const copyLink = () => {
     if (link) {
@@ -105,7 +106,7 @@ export function SendToClientDialog({ organizationId, customerName, onClose, onUn
             className="flex-1"
             leftIcon={<Send01Icon className="h-5 w-5" />}
             loading={sending}
-            disabled={!form.formState.isValid || create.isPending || unavailable}
+            disabled={!canSend}
             onClick={() => void send()}
           >
             Send
@@ -138,7 +139,7 @@ export function SendToClientDialog({ organizationId, customerName, onClose, onUn
             onKeyDown={event => {
               if (event.key === 'Enter') {
                 event.preventDefault();
-                if (form.formState.isValid && !create.isPending) void send();
+                if (canSend) void send();
               }
             }}
           />

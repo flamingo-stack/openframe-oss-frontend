@@ -19,8 +19,8 @@ interface InstallerFilePanelProps {
 
 /**
  * New Device's Installer File method: the customer's installer, downloaded here or sent to the client as a link, and
- * Revoke All Files. Once the backend refuses because the tenant's name looks like a brand, both actions stay off for
- * the page's life and say why: the refusal is the tenant's, so every other customer gets it too.
+ * Revoke All Files. Once the backend refuses because the tenant's name looks like a brand, both actions stay off while
+ * the panel is shown and say why: the refusal is the tenant's, so every other customer gets it too.
  */
 export function InstallerFilePanel({ organizationId, customerName, platform }: InstallerFilePanelProps) {
   const [unavailable, setUnavailable] = useState(false);

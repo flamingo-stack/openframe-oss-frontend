@@ -26,7 +26,8 @@ interface GoogleTagManagerProps {
  */
 export function GoogleTagManager({ containerId, noscriptFallback }: GoogleTagManagerProps) {
   const pathname = usePathname();
-  const tracked = !isDesktopShell() && !pathname?.startsWith(routes.install);
+  const installerPage = pathname === routes.install || pathname?.startsWith(`${routes.install}/`);
+  const tracked = !isDesktopShell() && !installerPage;
   const id = tracked ? containerId || runtimeEnv.gtmContainerId() : undefined;
 
   useEffect(() => {

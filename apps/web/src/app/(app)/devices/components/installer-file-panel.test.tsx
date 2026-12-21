@@ -258,7 +258,7 @@ describe('Send to Client', () => {
     );
   });
 
-  it('stops offering links in the dialog and the panel when the backend refuses the brand', async () => {
+  it('stops offering links in the dialog, Enter included, and the panel when the backend refuses the brand', async () => {
     state.post.mockResolvedValue(NOT_AVAILABLE);
     await render();
     await click('Send to Client');
@@ -267,6 +267,15 @@ describe('Send to Client', () => {
       'Installer files are not available for this account. Contact support.',
     );
     expect(button('Copy Link')?.disabled).toBe(true);
+
+    await type(emailInput(), 'client@example.com');
+    expect(button('Send')?.disabled).toBe(true);
+    await act(async () => {
+      emailInput().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    await settle();
+    expect(state.post).toHaveBeenCalledTimes(1);
+
     await click('Close');
     expect(button('Send to Client')?.disabled).toBe(true);
   });

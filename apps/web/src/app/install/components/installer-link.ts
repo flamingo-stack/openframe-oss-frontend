@@ -1,6 +1,5 @@
-import type { InstallerPlatform } from '@/app/(app)/devices/utils/device-command-utils';
+import { assetsDownloadBase, type InstallerPlatform } from '@/app/(app)/devices/utils/device-command-utils';
 import { apiClient } from '@/lib/api-client';
-import { runtimeEnv } from '@/lib/runtime-config';
 
 /** saas-api's link tokens: 32 letters and digits. Anything else is no link, and the page asks the backend nothing. */
 export const INSTALLER_TOKEN_PATTERN = /^[A-Za-z0-9]{32}$/;
@@ -33,6 +32,5 @@ export async function fetchInstallerLinkInfo(token: string): Promise<{ mspName: 
 
 /** The installer the link stands for, for one platform: a plain link, the file saved under the name the server gives. */
 export function installerFileUrl(token: string, platform: InstallerPlatform): string {
-  const base = runtimeEnv.tenantHostUrl().replace(/\/+$/, '');
-  return `${base}/api/installer/file/${token}?${new URLSearchParams({ platform })}`;
+  return `${assetsDownloadBase()}/api/installer/file/${token}?${new URLSearchParams({ platform })}`;
 }

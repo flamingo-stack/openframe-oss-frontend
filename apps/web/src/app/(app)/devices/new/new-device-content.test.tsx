@@ -206,6 +206,17 @@ describe('NewDeviceContent installer file', () => {
     expect(button('Copy Install Command')).toBeUndefined();
   });
 
+  it('keeps Installer File, with the panel on the new platform, when the platform changes', async () => {
+    state.installerFileFlag = true;
+    render();
+    choose(openInstallMethods(), 'Installer File');
+    await click('macOS');
+    expect(installMethodTrigger().textContent).toBe('Installer File');
+    expect(container.querySelector('[data-testid="installer-panel"]')?.textContent).toBe('panel org-1 Acme macos');
+    await click('Windows');
+    expect(container.querySelector('[data-testid="installer-panel"]')?.textContent).toBe('panel org-1 Acme windows');
+  });
+
   it('keeps Remote Access Permission in the row, disabled at Customer Default, and gives the choice back with Script', () => {
     state.installerFileFlag = true;
     state.remoteAccess = true;

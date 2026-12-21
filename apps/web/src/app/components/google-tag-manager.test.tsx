@@ -62,11 +62,21 @@ describe('GoogleTagManager', () => {
     expect(win.dataLayer).toBeUndefined();
   });
 
-  it('loads nothing on the public installer page, whose URL carries the download token', () => {
-    state.pathname = '/install/';
+  it.each(['/install/', '/install'])(
+    'loads nothing on the public installer page (%s), whose URL carries the download token',
+    pathname => {
+      state.pathname = pathname;
+      render({ containerId: 'GTM-PROP', noscriptFallback: true });
+      expect(container.innerHTML).toBe('');
+      expect(win.dataLayer).toBeUndefined();
+    },
+  );
+
+  it('still loads on a page whose path only begins with the same letters', () => {
+    state.pathname = '/installations/';
     render({ containerId: 'GTM-PROP', noscriptFallback: true });
-    expect(container.innerHTML).toBe('');
-    expect(win.dataLayer).toBeUndefined();
+    expect(container.querySelector('[data-testid="gtm-script"]')?.innerHTML).toContain("'GTM-PROP'");
+    expect(win.dataLayer).toEqual([]);
   });
 
   it('loads nothing without a container id', () => {

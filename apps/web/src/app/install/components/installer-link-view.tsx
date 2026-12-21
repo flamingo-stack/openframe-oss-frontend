@@ -3,11 +3,10 @@
 import { InteractiveSkeleton, TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
 import { Copy02Icon, Download02Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button, LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useCopyToClipboard } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { useCopyToClipboard, useVisitorOs } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useSyncExternalStore } from 'react';
 import type { InstallerPlatform } from '@/app/(app)/devices/utils/device-command-utils';
-import { type ClientPlatform, detectClientPlatform } from './client-platform';
 import {
   fetchInstallerLinkInfo,
   INSTALLER_TOKEN_PATTERN,
@@ -25,7 +24,7 @@ function senderAsSubject(sender: string): string {
   return sender === FALLBACK_SENDER ? 'Your IT provider' : sender;
 }
 
-/** Nothing here changes while the page is open: the URL and the browser are both fixed. */
+/** The token does not change while the page is open: the URL is fixed. */
 function subscribe(): () => void {
   return () => {};
 }
@@ -39,13 +38,15 @@ function useInstallerToken(): string | null | undefined {
   );
 }
 
-/** The visitor's computer, read on the hydrated client: null in the prerender. */
-function useClientPlatform(): ClientPlatform | null {
-  return useSyncExternalStore(
-    subscribe,
-    () => detectClientPlatform(window.navigator),
-    () => null,
-  );
+/**
+ * The visitor's computer, through the core lib's one detection rule: null until hydrated, `mobile` for a phone or a
+ * tablet (an iPad included), and Windows for any other system the installer does not exist for.
+ */
+function useClientPlatform(): InstallerPlatform | 'mobile' | null {
+  const { known, os } = useVisitorOs();
+  if (!known) return null;
+  if (os === 'ios' || os === 'android') return 'mobile';
+  return os === 'mac' ? 'macos' : 'windows';
 }
 
 /**

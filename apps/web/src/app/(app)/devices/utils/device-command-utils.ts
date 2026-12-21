@@ -34,9 +34,10 @@ export function newDownloadMachineId(): string {
 }
 
 /**
- * Origin the assets endpoint lives on: the tenant gateway this bundle talks
- * to (`NEXT_PUBLIC_TENANT_HOST_URL`, backed by the host a native shell
- * learned at login). When unset the browser origin fronts the same gateway.
+ * Origin the downloads live on (the agent assets, the installer files): the
+ * tenant gateway this bundle talks to (`NEXT_PUBLIC_TENANT_HOST_URL`, backed
+ * by the host a native shell learned at login), without a trailing slash.
+ * When unset the browser origin fronts the same gateway.
  * '' during prerender — the hydrated client corrects it, which is why
  * `use-install-command` reads this through its store.
  */
@@ -171,10 +172,6 @@ export type InstallMethod = 'installer' | 'script' | 'winget' | 'chocolatey' | '
 /** The methods that install through a package manager, each with its own install command. */
 export type PackageManagerInstallMethod = Exclude<InstallMethod, 'installer' | 'script'>;
 
-export function isPackageManagerMethod(method: InstallMethod): method is PackageManagerInstallMethod {
-  return method !== 'installer' && method !== 'script';
-}
-
 interface PackageManagerMethod {
   /** Option label in the Install Method dropdown */
   label: string;
@@ -204,6 +201,10 @@ export const PACKAGE_MANAGER_METHODS: Record<PackageManagerInstallMethod, Packag
     installCommand: () => `brew install --cask flamingo-stack/openframe/${runtimeEnv.brewCask()}`,
   },
 };
+
+export function isPackageManagerMethod(method: InstallMethod): method is PackageManagerInstallMethod {
+  return Object.hasOwn(PACKAGE_MANAGER_METHODS, method);
+}
 
 export function installMethodLabel(method: InstallMethod): string {
   if (method === 'installer') return 'Installer File';

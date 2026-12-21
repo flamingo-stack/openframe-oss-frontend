@@ -2,7 +2,7 @@ import type { ApiResponse } from '@/lib/api-client';
 import { presentationFor } from '@/lib/exhaustive-map';
 
 /** saas-api's answer when the tenant's name looks like a brand: this account gets no installer file and no link. */
-export const INSTALLER_NOT_AVAILABLE = 'INSTALLER_NOT_AVAILABLE';
+const INSTALLER_NOT_AVAILABLE = 'INSTALLER_NOT_AVAILABLE';
 
 export const INSTALLER_NOT_AVAILABLE_MESSAGE = 'Installer files are not available for this account. Contact support.';
 
@@ -45,7 +45,7 @@ export function isInstallerNotAvailable(error: unknown): boolean {
  */
 export function attachmentFileName(disposition: string | null | undefined): string | null {
   if (!disposition) return null;
-  const encoded = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(disposition)?.[1];
+  const encoded = /filename\*\s*=\s*UTF-8'[^']*'([^;]+)/i.exec(disposition)?.[1];
   if (encoded) {
     try {
       return decodeURIComponent(encoded.trim());

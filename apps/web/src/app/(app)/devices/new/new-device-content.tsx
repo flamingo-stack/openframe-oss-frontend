@@ -137,10 +137,9 @@ function NewDeviceForm({ orgs, preselectedOrgId }: NewDeviceFormProps) {
   const installMethod = useWatch({ control: form.control, name: 'installMethod' });
   const remoteAccessChoice = useWatch({ control: form.control, name: 'remoteAccessMode' });
 
-  // An installer file takes neither tags nor a remote access mode: the backend makes it for the customer alone, so
-  // its device follows the customer's setting. The selector stays in the row, disabled, so the row does not reflow.
-  const installerPlatform = installMethod === 'installer' ? installerPlatformOf(platform) : null;
   const packageManager = isPackageManagerMethod(installMethod) ? PACKAGE_MANAGER_METHODS[installMethod] : null;
+  // An installer file takes neither tags nor a remote access mode: the backend makes it for the customer alone.
+  const installerPlatform = installMethod === 'installer' ? installerPlatformOf(platform) : null;
 
   // What "Customer Default" resolves to for the selected customer: its own
   // mode, else the tenant default (the server folds that into effectiveMode).
@@ -306,6 +305,8 @@ function NewDeviceForm({ orgs, preselectedOrgId }: NewDeviceFormProps) {
               name="remoteAccessMode"
               control={form.control}
               render={({ field }) => {
+                // An installer's device follows the customer's setting. The selector stays, disabled, so the row
+                // does not reflow, and the choice comes back with a command.
                 const choice = installerPlatform ? CUSTOMER_DEFAULT : field.value;
                 return (
                   <Select value={choice} onValueChange={field.onChange} disabled={Boolean(installerPlatform)}>
