@@ -75,7 +75,8 @@ export function OsUpdateDetail({ update: ref, missing = false }: OsUpdateDetailP
               ]
             : undefined
         }
-        actionsVariant={update ? 'primary-buttons' : undefined}
+        // `menu-primary`, not `primary-buttons`: that variant draws no "…" menu, and Skip / Allow live in it (design U2).
+        actionsVariant={update ? 'menu-primary' : undefined}
         menuActions={
           update
             ? [
