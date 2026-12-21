@@ -31,7 +31,6 @@ import { isValidTag, type TagEntryWithId, TagsEditor } from '@/app/components/sh
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { isSaasTenantMode } from '@/lib/app-mode';
-import { drawsNewForm } from '@/lib/feature-flags';
 import { AVAILABLE_PLATFORMS, DISABLED_PLATFORMS } from '@/lib/platforms';
 import { routes } from '@/lib/routes';
 import { AdminPrivilegesWarning } from '../components/admin-privileges-warning';
@@ -42,15 +41,9 @@ import { MacosFleetRequirementAlert } from '../components/macos-fleet-requiremen
 import { RegistrationSecretError } from '../components/registration-secret-error';
 import { type DeviceOrganizationOption, useDeviceOrganizations } from '../hooks/use-device-organizations';
 import { secretUnavailableToast, useInstallCommand } from '../hooks/use-install-command';
-import { useRemoteAccessApprovalGate } from '../hooks/use-remote-access-approval-gate';
+import { useRemoteAccessPermissionGate } from '../hooks/use-remote-access-permission-gate';
 import { useOrganizationRemoteAccessPolicy } from '../hooks/use-remote-access-policy';
-import {
-  CUSTOMER_DEFAULT,
-  REMOTE_ACCESS_CHOICES,
-  type RemoteAccessChoice,
-  remoteAccessChoiceDescription,
-  remoteAccessChoiceLabel,
-} from '../types/remote-access';
+import { CUSTOMER_DEFAULT, type RemoteAccessChoice } from '../types/remote-access';
 import {
   type InstallMethod,
   installerPlatformOf,
@@ -60,6 +53,7 @@ import {
   isPackageManagerMethod,
   PACKAGE_MANAGER_METHODS,
 } from '../utils/device-command-utils';
+import { RemoteAccessPermissionSelect } from './remote-access-permission-select';
 import { selectorRowColumns } from './selector-row-columns';
 
 const newDeviceSchema = z.object({
@@ -113,13 +107,7 @@ interface NewDeviceFormProps {
 function NewDeviceForm({ orgs, preselectedOrgId }: NewDeviceFormProps) {
   const handleBack = useSafeBack(routes.devices.list);
   const { toast } = useToast();
-  // The remote access permission selector belongs to the next remote access
-  // cut (v2): it needs the approval flow flag AND the v2 flag, so it stays
-  // hidden where only v1 is enabled. While the flags load the row keeps the
-  // selector's place where they are on (SaaS), as its loading form.
-  const remoteAccessGates = [useRemoteAccessApprovalGate(), useFeatureFlagGate('remote-access-v2')];
-  const showRemoteAccess = remoteAccessGates.every(drawsNewForm);
-  const remoteAccessOn = remoteAccessGates.every(gate => gate === 'on');
+  const remoteAccess = useRemoteAccessPermissionGate();
   // Installer files are made by saas-api only: a self-hosted tenant never offers them. On a SaaS tenant the flag
   // decides the Install Method choices, so the field waits for its answer instead of offering a list without it.
   const installerFileGate = useFeatureFlagGate('installer-file');
@@ -149,7 +137,7 @@ function NewDeviceForm({ orgs, preselectedOrgId }: NewDeviceFormProps) {
 
   // What "Customer Default" resolves to for the selected customer: its own
   // mode, else the tenant default (the server folds that into effectiveMode).
-  const organizationPolicy = useOrganizationRemoteAccessPolicy(organizationId, { enabled: remoteAccessOn });
+  const organizationPolicy = useOrganizationRemoteAccessPolicy(organizationId, { enabled: remoteAccess.on });
   const customerMode = organizationPolicy.data?.effectiveMode;
 
   const validTags = useMemo(() => {
@@ -178,7 +166,7 @@ function NewDeviceForm({ orgs, preselectedOrgId }: NewDeviceFormProps) {
     tags: validTags,
     // Only an explicit mode goes into the command; Customer Default, and every
     // command while the selector is hidden, stays without the flag.
-    remoteAccessMode: remoteAccessOn && remoteAccessChoice !== CUSTOMER_DEFAULT ? remoteAccessChoice : null,
+    remoteAccessMode: remoteAccess.on && remoteAccessChoice !== CUSTOMER_DEFAULT ? remoteAccessChoice : null,
   });
 
   const orgOptions: AutocompleteOption[] = useMemo(
@@ -279,7 +267,7 @@ function NewDeviceForm({ orgs, preselectedOrgId }: NewDeviceFormProps) {
     >
       <div className="flex flex-col gap-6">
         {/* One column on mobile, two on tablet, one row on desktop (selectorRowColumns). */}
-        <div className={`grid grid-cols-1 gap-6 content-md:grid-cols-2 ${selectorRowColumns(showRemoteAccess)}`}>
+        <div className={`grid grid-cols-1 gap-6 content-md:grid-cols-2 ${selectorRowColumns(remoteAccess.shown)}`}>
           <Controller
             name="organizationId"
             control={form.control}
@@ -314,30 +302,19 @@ function NewDeviceForm({ orgs, preselectedOrgId }: NewDeviceFormProps) {
               />
             )}
           />
-          {showRemoteAccess && (
-            <LoadingWhen loading={!remoteAccessOn}>
+          {remoteAccess.shown && (
+            <LoadingWhen loading={!remoteAccess.on}>
               <Controller
                 name="remoteAccessMode"
                 control={form.control}
-                render={({ field }) => {
-                  // An installer's device follows the customer's setting. The selector stays, disabled, so the row
-                  // does not reflow, and the choice comes back with a command.
-                  const choice = installerPlatform ? CUSTOMER_DEFAULT : field.value;
-                  return (
-                    <Select value={choice} onValueChange={field.onChange} disabled={Boolean(installerPlatform)}>
-                      <SelectTrigger label="Remote Access Permission" labelVariant="large">
-                        <SelectValue>{remoteAccessChoiceLabel(choice, customerMode)}</SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {REMOTE_ACCESS_CHOICES.map(option => (
-                          <SelectItem key={option} value={option} description={remoteAccessChoiceDescription(option)}>
-                            {remoteAccessChoiceLabel(option, customerMode)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  );
-                }}
+                render={({ field }) => (
+                  <RemoteAccessPermissionSelect
+                    value={field.value}
+                    onChange={field.onChange}
+                    installer={Boolean(installerPlatform)}
+                    customerMode={customerMode}
+                  />
+                )}
               />
             </LoadingWhen>
           )}
