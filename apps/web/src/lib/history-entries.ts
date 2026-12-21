@@ -16,6 +16,9 @@ export function entryUrl(url: string | null | undefined, base?: string): URL | n
 /** A URL's path without its trailing slash (the static export serves `/devices/`, the routes say `/devices`). */
 export const pathOf = (url: URL): string => url.pathname.replace(/\/+$/, '') || '/';
 
+/** A URL as an in-app link: its path, params and hash, without the origin. */
+export const hrefOf = (url: URL): string => `${url.pathname}${url.search}${url.hash}`;
+
 /**
  * The page an entry shows: its path and its `id` (a detail page's entity). Its other params are the page's own state
  * (filters, search, paging), so two entries that differ only there show the same page. The one rule for the page's
@@ -24,9 +27,10 @@ export const pathOf = (url: URL): string => url.pathname.replace(/\/+$/, '') || 
 export const pageOf = (url: URL): string => `${pathOf(url)}?${url.searchParams.get('id') ?? ''}`;
 
 /**
- * The Navigation API's entries and the current one's index (Chrome 102+, Edge 102+, Safari 16.4+). The API is not in
- * every TS `lib.dom` we build against, and augmenting the global collides with the built-in `Navigation` interface
- * where it ships, so it is read through an `unknown` cast. `null` on the server and where the API is missing.
+ * The Navigation API's entries and the current one's index (Chrome and Edge 102+, Safari and iOS 26.2+, Firefox 147+).
+ * The API is not in every TS `lib.dom` we build against, and augmenting the global collides with the built-in
+ * `Navigation` interface where it ships, so it is read through an `unknown` cast. `null` on the server and where the
+ * API is missing.
  */
 export function historyEntries(): { entries: HistoryEntryLike[]; index: number } | null {
   if (typeof window === 'undefined') return null;

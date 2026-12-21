@@ -1,7 +1,8 @@
 /**
- * A device's header breadcrumbs (CU-17tkuw6gf4e): Devices / <customer> / <device>, whichever page the device was opened
- * from, so a technician going through one customer's devices is one click from that customer's list. Over the real page
- * view and the real core `PageLayout`, with the reads mocked.
+ * A device's header breadcrumbs (CU-17tkuw6gf4e): Devices / <customer> / <device> for a device opened over its
+ * customer's page, so a technician going through one customer's devices is one click from that customer's list; from
+ * anywhere else Devices / <device> (CU-17tkuw6gty9). Over the real page view and the real core `PageLayout`, with the
+ * reads mocked.
  */
 
 import { act } from 'react';
@@ -9,6 +10,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { stepsBackToCrumb } from '@/app/components/manhattan-shell/crumb-click';
 import { InColumn, readCrumbs } from '@/app/components/shared/column-crumbs.fixtures';
+import { historyOf, noHistory } from '@/lib/history-entries.fixtures';
 import { routes } from '@/lib/routes';
 
 const record = vi.hoisted(() => ({
@@ -56,6 +58,9 @@ vi.mock('./run-script/run-script-modal', () => ({ RunScriptModal: Nothing }));
 import { DeviceDetailsView } from './device-details-view';
 
 const DEVICE = { machineId: 'machine-1', nickname: null, hostname: 'flamingo-mac', status: 'ACTIVE' };
+const ACME = { organizationId: 'org-1', organization: 'Acme' };
+const DEVICE_PAGE = '/devices/details/?id=machine-1';
+const ACME_PAGE = '/customers/details/?id=org-1';
 
 let container: HTMLDivElement;
 let root: Root;
@@ -70,6 +75,7 @@ beforeEach(() => {
     },
   );
   record.current = { deviceDetails: null, isLoading: false, error: null, refreshError: null };
+  historyOf(ACME_PAGE, DEVICE_PAGE);
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
@@ -78,6 +84,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  noHistory();
   vi.unstubAllGlobals();
 });
 
@@ -92,8 +99,8 @@ function render() {
 }
 
 describe("a device's header breadcrumbs (CU-17tkuw6gf4e)", () => {
-  it('the customer above the device, linking to its page', () => {
-    record.current.deviceDetails = { ...DEVICE, organizationId: 'org-1', organization: 'Acme' };
+  it("opened from the customer's page: the customer above the device, linking to its page", () => {
+    record.current.deviceDetails = { ...DEVICE, ...ACME };
     render();
     expect(readCrumbs(container)).toEqual({
       title: 'flamingo-mac',
@@ -102,10 +109,36 @@ describe("a device's header breadcrumbs (CU-17tkuw6gf4e)", () => {
     });
   });
 
-  it('the customer is a bar while the device is read', () => {
+  it.each([
+    ['the Devices list', ['/customers/details/?id=org-1', '/devices/?search=hp', DEVICE_PAGE]],
+    ["another customer's page", ['/customers/details/?id=org-2', DEVICE_PAGE]],
+    ['a ticket', ['/tickets/dialog/?id=7', DEVICE_PAGE]],
+    ['a direct link', [DEVICE_PAGE]],
+  ])('opened from %s: no customer (CU-17tkuw6gty9)', (_name, pages) => {
+    historyOf(...pages);
+    record.current.deviceDetails = { ...DEVICE, ...ACME };
+    render();
+    expect(readCrumbs(container)).toEqual({ title: 'flamingo-mac', titleLoading: false, parents: [] });
+  });
+
+  it('a browser that does not list its history: the customer, wherever the device was opened from', () => {
+    noHistory();
+    record.current.deviceDetails = { ...DEVICE, ...ACME };
+    render();
+    expect(readCrumbs(container)?.parents).toEqual([{ label: 'Acme', href: routes.customers.details('org-1') }]);
+  });
+
+  it("the customer is a bar while the device is read, only over a customer's page", () => {
     record.current.isLoading = true;
     render();
     expect(readCrumbs(container)?.parents).toEqual([{ label: '', href: routes.customers.list(), loading: true }]);
+  });
+
+  it('no bar while a device opened from the Devices list is read', () => {
+    historyOf('/devices/', DEVICE_PAGE);
+    record.current.isLoading = true;
+    render();
+    expect(readCrumbs(container)?.parents).toEqual([]);
   });
 
   it('a device with no customer has no level of its own for one', () => {
@@ -120,8 +153,8 @@ describe("a device's header breadcrumbs (CU-17tkuw6gf4e)", () => {
     expect(readCrumbs(container)?.parents).toEqual([]);
   });
 
-  it("goes back to the customer's device list the device was opened from, its search and filters with it", () => {
-    record.current.deviceDetails = { ...DEVICE, organizationId: 'org-1', organization: 'Acme' };
+  it("finds the customer's device list the device was opened from, its search and filters with it", () => {
+    record.current.deviceDetails = { ...DEVICE, ...ACME };
     render();
     const customer = readCrumbs(container)?.parents[0]?.href ?? '';
     const base = 'https://tenant.example/';
