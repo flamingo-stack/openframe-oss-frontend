@@ -7,11 +7,11 @@ import { entryUrl, historyEntries, pageOf } from '@/lib/history-entries';
 type AppRouter = ReturnType<typeof useRouter>;
 
 /**
- * Probes `window.navigation.canGoBack` (Navigation API: Chrome 102+, Edge
- * 102+, Safari 16.4+). The API surface is not present in every TS `lib.dom`
- * version we build against, and global type augmentation collides with the
- * built-in `Navigation` interface on TS versions that already ship it — so
- * we read defensively through an `unknown` cast instead of typed access.
+ * Probes `window.navigation.canGoBack` (Navigation API: Chrome and Edge 102+,
+ * Safari and iOS 26.2+, Firefox 147+). The API surface is not present in every
+ * TS `lib.dom` version we build against, and global type augmentation collides
+ * with the built-in `Navigation` interface on TS versions that already ship it —
+ * so we read defensively through an `unknown` cast instead of typed access.
  * Returns `false` for unsupported browsers and for `canGoBack === false`,
  * which both mean `router.back()` is unsafe.
  */

@@ -119,7 +119,7 @@ describe('MingoArchiveView', () => {
 
     expect(container.textContent).toContain('Chat Archive');
     expect(fetchArchivedDialogs).toHaveBeenCalledWith({ cursor: undefined, limit: 20 });
-    expect(archive()).toMatchObject({ embedded: true, dialogs: [], isLoading: true });
+    expect(archive()).toMatchObject({ dialogs: [], isLoading: true });
     expect(archive().metaRow?.pager).toBeNull();
 
     answer.resolve({ dialogs: [FIRST], nextCursor: 'c-1' });

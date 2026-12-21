@@ -12,15 +12,15 @@ import { AutoUpdateModals } from '../shared/auto-update-coverage/auto-update-mod
 import { useAutoUpdateModals } from '../shared/auto-update-coverage/use-auto-update-modals';
 import { OS_SETTINGS_TITLE } from '../shared/os-column-parents';
 import { AutoUpdateAllSetting } from './auto-update-all-setting';
+import { IncidentDefaultsSetting } from './incident-defaults-setting';
 import { OsPoliciesTable } from './os-policies-table';
 
 const ALL_CUSTOMERS: readonly string[] = [];
 
 /**
- * `/software/os/settings` (designs P1, P1e, U1f): "Auto-update all devices" and how many devices it covers, then the
- * policies. No "Incident Defaults": the backend has nowhere to keep them yet, each policy carries its own. So the
- * subtitle stops at what the page holds: the design's "…and what happens when one goes wrong" names those defaults,
- * and in the split view the frozen `TitleBlock` cut that sentence off in the middle.
+ * `/software/os/settings` (designs P1, P1e, U1f): "Auto-update all devices" and how many devices it covers, the
+ * policies, then the Incident Defaults new policies start with. The subtitle stops before the design's "…and what
+ * happens when one goes wrong": the frozen `TitleBlock` cuts that sentence off in the middle in the split view.
  */
 export function OsSettingsView({ loading }: { loading: boolean }) {
   const handleBack = useSafeBack(routes.software.os);
@@ -57,6 +57,7 @@ export function OsSettingsView({ loading }: { loading: boolean }) {
         </div>
         <OsPoliciesTable revision={revision} loading={loading} />
       </section>
+      <IncidentDefaultsSetting loading={loading} />
       <AutoUpdateModals state={modals} organizationIds={ALL_CUSTOMERS} />
     </div>
   );

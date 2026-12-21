@@ -38,7 +38,7 @@ import { RemoteAccessGate } from '@/app/(app)/devices/components/remote-access/r
 import { useRemoteAccessSession } from '@/app/(app)/devices/components/remote-access/remote-access-session-context';
 import { RemoteDesktopDeviceInfo } from '@/app/(app)/devices/components/remote-desktop/remote-desktop-device-info';
 import { RecordingWarningAlert } from '@/app/(app)/devices/components/remote-sessions/recording-storage-banner';
-import { deviceColumnParents } from '@/app/(app)/devices/hooks/use-device-column-parents';
+import { useDeviceLevels } from '@/app/(app)/devices/hooks/use-device-column-parents';
 import { useDeviceDetails } from '@/app/(app)/devices/hooks/use-device-details';
 import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remote-access-approval-gate';
 import { useRemoteControlViewers } from '@/app/(app)/devices/hooks/use-remote-control-viewers';
@@ -224,10 +224,10 @@ function RemoteDesktopSession() {
   useTrackOpenView(deviceName ? { type: OPENFRAME_RECORD_KIND.DEVICE, id: deviceId, label: deviceName } : null, {
     loading: isDeviceLoading,
   });
-  // The header's breadcrumbs: Devices / <customer> / <device> / Remote Desktop (a link carrying the legacy snapshot
+  // The header's breadcrumbs: Devices / [<customer> /] <device> / Remote Desktop (a link carrying the legacy snapshot
   // has no device record, so no levels). A crumb ends the session at once, as Back does; the unmount stops the tunnel
   // and leaves fullscreen, and no crumb is on screen while fullscreen hides the header.
-  useColumnParents(deviceColumnParents(deviceId, deviceDetails, !legacyDeviceData && isDeviceLoading), {
+  useColumnParents(useDeviceLevels(deviceId, deviceDetails, !legacyDeviceData && isDeviceLoading), {
     onLeave: endSession,
   });
 

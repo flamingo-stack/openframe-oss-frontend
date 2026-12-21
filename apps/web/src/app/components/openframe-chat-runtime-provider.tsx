@@ -55,7 +55,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useCallback, useMemo } from 'react';
-import { CONTENT_ORIGIN, IMAGE_PROXY_SKIP_DOMAINS } from '@/app/(app)/help-center/endpoints';
+import { CONTENT_ORIGIN, IMAGE_PROXY_SKIP_DOMAINS, STORAGE_ORIGIN } from '@/app/(app)/help-center/endpoints';
 /**
  * Content-href seam for openframe. The type→route map is shared with the Help
  * Center pages (single source of truth in `help-center-content-href.ts`): every
@@ -68,10 +68,12 @@ import { CONTENT_ORIGIN, IMAGE_PROXY_SKIP_DOMAINS } from '@/app/(app)/help-cente
  * the content hub.
  */
 import { composeOpenframeInAppContentUrl } from '@/app/(app)/help-center/help-center-content-href';
+import { OpenPageRecord } from '@/app/(app)/mingo/context/open-page-record';
 import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
 import { useAuthSession } from '@/app/(auth)/auth/hooks/use-auth-session';
 import { useManhattanCentreStore } from '@/app/components/manhattan-shell/manhattan-centre-store';
 import { useSameWindowLinks } from '@/app/hooks/use-same-window-links';
+import { ASSISTANT_AGENT_SLUG } from '@/lib/assistant-agent';
 import { routes } from '@/lib/routes';
 
 /** Stable source identifier used for localStorage namespacing inside the
@@ -80,9 +82,6 @@ import { routes } from '@/lib/routes';
  *  Mingo-only today, so the source value is more of a namespace label
  *  than a content discriminator. */
 const CHAT_SOURCE = 'openframe' as const;
-
-/** The agent this app's chat talks to: its public slug on the hub (chat-admin source `agent-mingo`). */
-const ASSISTANT_AGENT_SLUG = 'mingo';
 
 /**
  * How an "ask" surface opens this app's chat: the launcher store every other
@@ -251,6 +250,7 @@ export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode
         identityUrl: content('/api/auth/identity'),
         imageProxyUrlPrefix: content('/api/image-proxy'),
         imageProxySkipDomains: IMAGE_PROXY_SKIP_DOMAINS,
+        supabaseStorageOrigin: STORAGE_ORIGIN,
         // Native `<track>` VTT endpoint behind every video surface (help-center
         // release / onboarding-guide players, chat video cards, the floating
         // walkthrough card). The lib builds caption URLs off the relative hub
@@ -308,11 +308,13 @@ export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode
   const sessionReady = sessionResolved && isAuthenticated;
   const { config: platformConfig, loaded: platformLoaded } = useEmptyStateConfig(runtime.endpoints.emptyStateUrl, {
     enabled: sessionReady,
+    forPageRecord: false,
   });
   const agentConfigUrl = runtime.endpoints.aiAgentConfigUrl?.(ASSISTANT_AGENT_SLUG);
   const needsAgent = sessionReady && platformLoaded && (!platformConfig.name || !platformConfig.icon);
   const { config: agentConfig } = useEmptyStateConfig(agentConfigUrl, {
     enabled: needsAgent && Boolean(agentConfigUrl),
+    forPageRecord: false,
   });
   const assistantName = platformConfig.name ?? agentConfig.name ?? null;
   const assistantIcon = platformConfig.icon ?? agentConfig.icon ?? null;
@@ -342,6 +344,7 @@ export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode
             the hub's own rule: the page's own address (`/help-center/roadmap`), and on hover, where the Help
             Center mount makes them differ, the path to tag on the hub ("Tagged as /roadmap"). */}
         <PageTopicsProvider basePath={routes.helpCenter.root} showTopic>
+          <OpenPageRecord />
           {children}
         </PageTopicsProvider>
       </AssistantRuntimeContext.Provider>

@@ -148,8 +148,9 @@ export function MingoSidebarHistory({
         onRequestArchive={setArchiveTarget}
         onOpenArchive={() => open(routes.mingo.archive)}
         // "What to ask?" in the history's ⋯: the `/what-can-you-do` command, as the full chat (only when the hub lists it).
-        onWhatToAsk={() => useMingoLauncherStore.getState().showWhatToAsk()}
-        whatToAskLabel={whatToAsk ?? undefined}
+        whatToAsk={
+          whatToAsk ? { label: whatToAsk, onOpen: () => useMingoLauncherStore.getState().showWhatToAsk() } : undefined
+        }
         moreMenuItems={
           memory || canResetOnboarding
             ? [

@@ -125,8 +125,21 @@ export type NeedsYouView =
       failures: NeedsYouFailure[];
     };
 
-/** Whether the user dismissed this row after it last started needing them. */
+/**
+ * Whether acting on a row (opening it, asking Mingo) takes it out of the queue. An incident's is
+ * its status: it stays while it is NEW, and its source drops it once someone acknowledges or
+ * resolves it, so a look at it does not hide an incident nobody has handled.
+ */
+export function canDismiss(row: NeedsYouRow): boolean {
+  return row.entity !== 'incident';
+}
+
+/**
+ * Whether the user dismissed this row after it last started needing them. Never an incident
+ * (`canDismiss`), even one this device stored as dismissed before that rule.
+ */
 export function isDismissed(row: NeedsYouRow, dismissed: NeedsYouDismissed): boolean {
+  if (!canDismiss(row)) return false;
   const at = dismissed[row.key];
   return at !== undefined && row.at <= at;
 }

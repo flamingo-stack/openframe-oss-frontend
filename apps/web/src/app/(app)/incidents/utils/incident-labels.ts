@@ -1,8 +1,20 @@
-import { type InsightSeverity, InsightStatus, type InsightType } from '@/generated/schema-enums';
+import {
+  type InsightAffectedType,
+  type InsightSeverity,
+  InsightStatus,
+  type InsightType,
+} from '@/generated/schema-enums';
 
 export const INCIDENT_TYPE_LABELS: Record<InsightType, string> = {
   SECURITY: 'Security',
   IT: 'IT',
+};
+
+/** What an incident or a finding is about: the Affected funnel's types. */
+export const INCIDENT_AFFECTED_TYPE_LABELS: Record<InsightAffectedType, string> = {
+  DEVICE: 'Device',
+  USER: 'User',
+  CLOUD_TENANT: 'Cloud tenant',
 };
 
 export const INCIDENT_SEVERITY_LABELS: Record<InsightSeverity, string> = {

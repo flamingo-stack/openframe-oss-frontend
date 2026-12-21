@@ -3,14 +3,15 @@ import { PageLayout } from '@flamingo-stack/openframe-frontend-core/components/u
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { historyOf, noHistory } from '@/lib/history-entries.fixtures';
 import { routes } from '@/lib/routes';
 import { OssPageCrumbs } from './oss-page-crumbs';
 
-const nav = vi.hoisted(() => ({ pathname: '/' }));
+const nav = vi.hoisted(() => ({ pathname: '/', push: vi.fn() }));
 
 vi.mock('next/navigation', () => ({
   usePathname: () => nav.pathname,
-  useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
+  useRouter: () => ({ push: nav.push, back: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
 
@@ -27,6 +28,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  noHistory();
 });
 
 const BACK = { label: 'Back', onClick: vi.fn() };
@@ -67,6 +69,14 @@ describe('OssPageCrumbs', () => {
     // The page itself ends the row, as Manhattan v2's header ends it on a phone: not a link.
     expect(row()?.querySelector('[aria-current="page"]')?.textContent).toBe('Script Schedule Execution Details');
     expect(backButtons()).toHaveLength(0);
+  });
+
+  it("opens a crumb's page as the user left it, as a new step (CU-17tkuw6gtya)", () => {
+    nav.pathname = '/scripts/schedules/run/';
+    historyOf(`${routes.scripts.schedules.details('7')}&tab=history`, '/scripts/schedules/run/?id=1');
+    renderInShell(<RunDetails />);
+    act(() => rowLinks()[1]?.click());
+    expect(nav.push).toHaveBeenCalledExactlyOnceWith(`${routes.scripts.schedules.details('7')}&tab=history`);
   });
 
   it('draws the module alone for a page with a Back and no title', () => {
