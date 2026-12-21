@@ -1,6 +1,7 @@
 /**
  * The customer's device guardrails while `remote-access-approval` is read: the edit page's block and the details tab
- * are kept in place in a loading scope, and neither asks the policy API before the flag says on.
+ * are kept in place in a loading scope, and neither asks the policy API before the flag says on. The page's own read
+ * (the customer) is no reason to wait: the policy is asked beside it.
  */
 
 import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
@@ -14,7 +15,12 @@ const service = vi.hoisted(() => ({
   getOrganizationPolicy: vi.fn(() => Promise.resolve({ mode: null, effectiveMode: 'APPROVAL_REQUIRED' })),
 }));
 
+const flag = vi.hoisted(() => ({ gate: 'loading' as 'loading' | 'on' | 'off' }));
+
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: () => undefined }) }));
+vi.mock('@/app/(app)/devices/hooks/use-remote-access-approval-gate', () => ({
+  useRemoteAccessApprovalGate: () => flag.gate,
+}));
 // The client reads over Relay, and its neighbours carry Relay tags, which need a transform vitest does not run.
 vi.mock('react-relay', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown> & { default?: Record<string, unknown> }>()),
@@ -33,6 +39,7 @@ let client: QueryClient;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  flag.gate = 'loading';
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   container = document.createElement('div');
   document.body.appendChild(container);
@@ -66,8 +73,16 @@ describe.each([
     expect(service.getTenantPolicy).not.toHaveBeenCalled();
     expect(service.getOrganizationPolicy).not.toHaveBeenCalled();
 
+    flag.gate = 'on';
     await render(false, panel);
     expect(service.getOrganizationPolicy).toHaveBeenCalledExactlyOnceWith('org-1');
     expect(container.textContent).not.toContain("Couldn't load");
+  });
+
+  it('asks for the policy while the page around it still reads its customer', async () => {
+    flag.gate = 'on';
+    await render(true, panel);
+    expect(container.textContent).toContain('Default Remote Access Permission');
+    expect(service.getOrganizationPolicy).toHaveBeenCalledExactlyOnceWith('org-1');
   });
 });

@@ -15,6 +15,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter } from 'next/navigation';
 import { forwardRef, useImperativeHandle, useState } from 'react';
+import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remote-access-approval-gate';
 import {
   useOrganizationRemoteAccessPolicy,
   useSetOrganizationRemoteAccessMode,
@@ -50,8 +51,10 @@ export const CustomerDeviceGuardrailsSettings = forwardRef<
 >(function CustomerDeviceGuardrailsSettingsInner({ organizationId }, ref) {
   const router = useRouter();
   const inScope = useLoadingScope();
-  const tenant = useTenantRemoteAccessPolicy({ enabled: !inScope });
-  const organization = useOrganizationRemoteAccessPolicy(organizationId, { enabled: !inScope });
+  // Nothing is asked before the flag says on; the page's own read runs beside these.
+  const flagAnswered = useRemoteAccessApprovalGate() !== 'loading';
+  const tenant = useTenantRemoteAccessPolicy({ enabled: flagAnswered });
+  const organization = useOrganizationRemoteAccessPolicy(organizationId, { enabled: flagAnswered });
   const { mutateAsync: setOrganizationMode } = useSetOrganizationRemoteAccessMode();
 
   // null until the user touches the controls; the server value renders
