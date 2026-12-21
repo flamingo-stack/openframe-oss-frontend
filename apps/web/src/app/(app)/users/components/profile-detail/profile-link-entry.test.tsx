@@ -105,7 +105,7 @@ describe('Link Accounts in the title (F13)', () => {
 
 describe('Link on a "Not linked" card (FL5)', () => {
   const accountsProfile = (notAPerson: boolean) =>
-    ({ id: 'p-ana', notAPerson, customers: [{ organizationId: 'org-1' }], linkedAccounts: [] }) as never;
+    ({ id: 'p-ana', notAPerson, customers: [{ organizationId: 'org-1' }], linkedAccounts: [], devices: [] }) as never;
 
   beforeEach(() => {
     answers.current.profileAccountsTabConnectionsQuery = {
