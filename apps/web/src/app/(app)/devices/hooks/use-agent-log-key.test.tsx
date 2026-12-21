@@ -83,9 +83,12 @@ describe('useAgentLogKey', () => {
     spies.get.mockResolvedValue(response);
     mount();
 
-    await until(() => expect(queryClient.getQueryState(QUERY_KEY)?.status).toBe('success'));
+    // The answer as the component draws it: the query's state turns before the render that reads it.
+    await until(() => {
+      expect(queryClient.getQueryState(QUERY_KEY)?.status).toBe('success');
+      expect(container.textContent).toBe('none');
+    });
     expect(spies.get).toHaveBeenCalledTimes(1);
-    expect(container.textContent).toBe('none');
     expect(spies.toast).not.toHaveBeenCalled();
   });
 
@@ -96,9 +99,11 @@ describe('useAgentLogKey', () => {
     spies.get.mockResolvedValue(response);
     mount();
 
-    await until(() => expect(queryClient.getQueryState(QUERY_KEY)?.status).toBe('error'));
+    await until(() => {
+      expect(queryClient.getQueryState(QUERY_KEY)?.status).toBe('error');
+      expect(container.textContent).toBe('none');
+    });
     expect(spies.get).toHaveBeenCalledTimes(3);
-    expect(container.textContent).toBe('none');
     expect(spies.toast).not.toHaveBeenCalled();
   });
 
