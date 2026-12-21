@@ -1,7 +1,6 @@
 'use client';
 
 import { LoadingSuspense, TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
-import { getDeviceName } from '@flamingo-stack/openframe-frontend-core/components/features';
 import {
   Button,
   type ColumnDef,
@@ -23,7 +22,7 @@ import { ValueText } from '@/app/components/shared/value-text';
 import { pluralize } from '@/lib/pluralize';
 import { routes } from '@/lib/routes';
 import { CantManageDevicesTable } from './cant-manage-devices-table';
-import { DeviceNameCell } from './device-name-cell';
+import { MachineNameCell } from './machine-name-cell';
 import { ModalTable } from './modal-table';
 
 /** The most devices the list reads; the heading says how many there are in all, and a note says when it stops short. */
@@ -41,13 +40,10 @@ const noAutoUpdateDevicesModalQuery = graphql`
         node {
           id
           machineId
-          hostname
-          displayName
-          nickname
-          type
           organization {
             name
           }
+          ...machineNameCell_device
         }
       }
     }
@@ -62,18 +58,11 @@ const noAutoUpdateDevicesModalQuery = graphql`
 
 type DeviceRow = noAutoUpdateDevicesModalQuery$data['osUpdatePolicyAssignableDevices']['edges'][number]['node'];
 
-/** A loading row holds its id only. */
-function DeviceCell({ device }: { device: DeviceRow }) {
-  return (
-    <DeviceNameCell type={device.type} name={device.machineId ? getDeviceName(device) || device.machineId : null} />
-  );
-}
-
 const COLUMNS: ColumnDef<DeviceRow>[] = [
   {
     id: 'device',
     header: 'Device',
-    cell: ({ row }: { row: Row<DeviceRow> }) => <DeviceCell device={row.original} />,
+    cell: ({ row }: { row: Row<DeviceRow> }) => <MachineNameCell device={row.original} />,
     meta: { width: 'flex-1 min-w-0' },
   },
   {

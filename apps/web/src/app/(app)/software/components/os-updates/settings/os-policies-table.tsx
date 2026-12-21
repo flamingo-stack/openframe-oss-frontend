@@ -3,14 +3,12 @@
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { ShieldCheckIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
-  type DataTableSortState,
   useDataTable,
   useLoadingScope,
   type ColumnDef,
   type Row,
   TruncateText,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useState } from 'react';
 import { graphql, useFragment, useLazyLoadQuery } from 'react-relay';
 import type {
   osPoliciesTable_policy$data,
@@ -19,6 +17,7 @@ import type {
 import type { osPoliciesTableQuery as OsPoliciesTableQueryType } from '@/__generated__/osPoliciesTableQuery.graphql';
 import { EmptyState, liveColumnMeta, oneLineEmptyState } from '@/app/components/shared';
 import { LiveTable } from '@/app/components/shared/live-table';
+import { NO_ITEMS } from '@/app/components/shared/no-next-page';
 import { openRowColumn } from '@/app/components/shared/open-row-column';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { ValueText } from '@/app/components/shared/value-text';
@@ -26,19 +25,33 @@ import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { INCIDENT_GROUPS_FLAG } from '@/lib/feature-flags';
 import { routes } from '@/lib/routes';
 import { multiColumnFilter } from '../../shared/column-filters';
-import { nextSortState } from '../shared/next-sort-state';
+import { customerFunnel, type FacetOption } from '../shared/facet-funnels';
 import { productTypeLabel, restartLabel } from '../shared/os-update-presentation';
-import { type CustomerFunnel, useCustomerFunnel } from '../shared/use-customer-funnel';
 import { customersLabel } from '../shared/use-os-customers';
 import { OS_POLICIES_SETTINGS_KEY, OS_POLICIES_COLUMNS as COLUMNS } from './os-policies-columns';
-import { POLICY_TYPE_OPTIONS, visiblePolicies } from './os-policies-rows';
+import { policyFilterInput, policyTypeFunnel } from './os-policies-filter';
 import { OsPolicyIncidentsCell } from './os-policy-incidents-cell';
 import { OsPolicyWhenCell } from './os-policy-when-cell';
+import { type OsPoliciesView, useOsPoliciesView } from './use-os-policies-view';
 
 const osPoliciesTableQuery = graphql`
-  query osPoliciesTableQuery {
-    osUpdatePolicies {
+  query osPoliciesTableQuery($filter: OsUpdatePolicyFilterInput, $sort: SortInput) {
+    osUpdatePolicies(filter: $filter, sort: $sort) {
       ...osPoliciesTable_policy
+    }
+    # The funnels' options: each field's count the policies of the filter without that field.
+    osUpdatePolicyFilters(filter: $filter) {
+      osProductTypes {
+        value
+        label
+        count
+      }
+      withoutOsProductTypeCount
+      organizationIds {
+        value
+        label
+        count
+      }
     }
   }
 `;
@@ -59,14 +72,21 @@ const osPoliciesTableFragment = graphql`
 
 type OsPolicyRow = osPoliciesTable_policy$data[number];
 
+/** The two funnels' facets, as the backend counts them. */
+interface PolicyFacets {
+  osProductTypes: readonly FacetOption[];
+  withoutOsProductTypeCount: number;
+  organizationIds: readonly FacetOption[];
+}
+
 /**
  * The policies columns: plain fields read from the table's own row, the composite cells from their fragments. A loading
  * row (`loadingPlaceholderRows`) holds an id only, so a plain cell reads its field as possibly absent. Type and
- * Customers carry their funnels, Devices its sort (design P1). Incidents only where incidents are grouped
+ * Customers carry their funnels, Devices its sort (design P1); `facets` null while they are read. Incidents only where incidents are grouped
  * (`incident-groups`), as the policy form's incident fields; kept while the flag is unanswered, so the loading table
  * has the loaded one's columns.
  */
-export function osPoliciesColumnDefs(customers: CustomerFunnel, incidentsGrouped: boolean): ColumnDef<OsPolicyRow>[] {
+export function osPoliciesColumnDefs(facets: PolicyFacets | null, incidentsGrouped: boolean): ColumnDef<OsPolicyRow>[] {
   const columns: ColumnDef<OsPolicyRow>[] = [
     {
       id: COLUMNS.name.id,
@@ -82,7 +102,7 @@ export function osPoliciesColumnDefs(customers: CustomerFunnel, incidentsGrouped
         <TruncateText>{row.original.name ? (productTypeLabel(row.original.osProductType) ?? 'Any') : ''}</TruncateText>
       ),
       size: 150,
-      meta: liveColumnMeta(COLUMNS.type, { filter: { options: POLICY_TYPE_OPTIONS } }),
+      meta: liveColumnMeta(COLUMNS.type, { filter: policyTypeFunnel(facets) }),
     },
     {
       id: COLUMNS.customers.id,
@@ -91,7 +111,7 @@ export function osPoliciesColumnDefs(customers: CustomerFunnel, incidentsGrouped
         <TruncateText>{row.original.organizationIds ? customersLabel(row.original.organizationIds) : ''}</TruncateText>
       ),
       size: 170,
-      meta: liveColumnMeta(COLUMNS.customers, { filter: customers }),
+      meta: liveColumnMeta(COLUMNS.customers, { filter: customerFunnel(facets?.organizationIds ?? NO_ITEMS) }),
     },
     {
       id: COLUMNS.devices.id,
@@ -143,41 +163,31 @@ export function osPoliciesColumnDefs(customers: CustomerFunnel, incidentsGrouped
 const getRowId = (row: OsPolicyRow) => row.id;
 const rowHref = (row: OsPolicyRow) => routes.software.osPolicy(row.id);
 
-type PolicyFilterKey = typeof COLUMNS.type.id | typeof COLUMNS.customers.id;
-const NO_FILTERS: Record<PolicyFilterKey, string[]> = { [COLUMNS.type.id]: [], [COLUMNS.customers.id]: [] };
-
-/** The table's funnels and sort, held above its boundary. */
-interface PoliciesView {
-  customers: CustomerFunnel;
+/** What the boundary's children read from above it: the picks outlive a refetch after a save. */
+interface OsPoliciesProps {
+  revision: number;
+  view: OsPoliciesView;
   incidentsGrouped: boolean;
-  filters: Record<PolicyFilterKey, string[]>;
-  setFilters: (next: Record<PolicyFilterKey, string[]>) => void;
-  sort: DataTableSortState | null;
-  setSort: (next: DataTableSortState | null) => void;
 }
 
-/** The tenant's auto-update policies (design P1): every one, a handful at most, unpaged. */
+/** The tenant's auto-update policies (design P1), filtered and sorted on the backend: a handful at most, unpaged. */
 export function OsPoliciesTable({ revision, loading }: { revision: number; loading: boolean }) {
-  // Above the boundary: the funnel's customers and the picks outlive a refetch after a save.
-  const customers = useCustomerFunnel();
+  const view = useOsPoliciesView();
   const incidentsGrouped = useFeatureFlagGate(INCIDENT_GROUPS_FLAG) !== 'off';
-  const [filters, setFilters] = useState<Record<PolicyFilterKey, string[]>>(NO_FILTERS);
-  const [sort, setSort] = useState<DataTableSortState | null>(null);
-  const view: PoliciesView = { customers, incidentsGrouped, filters, setFilters, sort, setSort };
   return (
     <LoadingSuspense label="Loading policies" gated={loading}>
-      <OsPoliciesReader revision={revision} view={view} />
+      <OsPoliciesReader revision={revision} view={view} incidentsGrouped={incidentsGrouped} />
     </LoadingSuspense>
   );
 }
 
-function OsPoliciesReader({ revision, view }: { revision: number; view: PoliciesView }) {
+function OsPoliciesReader(props: OsPoliciesProps) {
   const tableGrid = useTableGrid(OS_POLICIES_SETTINGS_KEY);
   if (useLoadingScope()) {
     return (
       <LiveTable
         {...tableGrid}
-        columns={osPoliciesColumnDefs(view.customers, view.incidentsGrouped)}
+        columns={osPoliciesColumnDefs(null, props.incidentsGrouped)}
         pageSize={3}
         itemName="policy"
         itemNamePlural="policies"
@@ -185,23 +195,22 @@ function OsPoliciesReader({ revision, view }: { revision: number; view: Policies
       />
     );
   }
-  return <OsPoliciesList revision={revision} view={view} />;
+  return <OsPoliciesList {...props} />;
 }
 
-function OsPoliciesList({ revision, view }: { revision: number; view: PoliciesView }) {
+function OsPoliciesList({ revision, view, incidentsGrouped }: OsPoliciesProps) {
   const tableGrid = useTableGrid(OS_POLICIES_SETTINGS_KEY);
+  const filter = policyFilterInput(view.query.selections.type, view.query.selections.customers);
   const data = useLazyLoadQuery<OsPoliciesTableQueryType>(
     osPoliciesTableQuery,
-    {},
+    { filter, sort: view.query.sort },
     { fetchPolicy: 'store-and-network', fetchKey: revision },
   );
   const rows = useFragment<osPoliciesTable_policy$key>(osPoliciesTableFragment, data.osUpdatePolicies);
-  const visible = visiblePolicies(rows, { types: view.filters.type, customers: view.filters.customers }, view.sort);
-  const { columnFilters, onColumnFiltersChange } = multiColumnFilter(view.filters, view.setFilters);
-  const filtered = view.filters.type.length > 0 || view.filters.customers.length > 0;
+  const { columnFilters, onColumnFiltersChange } = multiColumnFilter(view.selections, view.setSelections);
   const table = useDataTable<OsPolicyRow>({
-    data: visible,
-    columns: osPoliciesColumnDefs(view.customers, view.incidentsGrouped),
+    data: [...rows],
+    columns: osPoliciesColumnDefs(data.osUpdatePolicyFilters, incidentsGrouped),
     getRowId,
     enableSorting: false,
     manualPagination: true,
@@ -209,7 +218,7 @@ function OsPoliciesList({ revision, view }: { revision: number; view: PoliciesVi
     onColumnFiltersChange,
   });
 
-  if (rows.length === 0) {
+  if (rows.length === 0 && !filter && !view.isPending) {
     return (
       <EmptyState
         icon={<ShieldCheckIcon />}
@@ -223,14 +232,15 @@ function OsPoliciesList({ revision, view }: { revision: number; view: PoliciesVi
     <LiveTable
       {...tableGrid}
       table={table}
-      pageSize={Math.max(visible.length, 1)}
+      pageSize={Math.max(rows.length, 1)}
       itemName="policy"
       itemNamePlural="policies"
-      totalCount={visible.length}
+      totalCount={rows.length}
       stickyHeader={false}
-      sort={view.sort}
-      onSortChange={columnId => view.setSort(nextSortState(view.sort, columnId))}
-      emptyState={filtered ? oneLineEmptyState('No policies match these filters.') : undefined}
+      sort={view.sortState}
+      onSortChange={view.onSortChange}
+      isPending={view.isPending}
+      emptyState={oneLineEmptyState('No policies match these filters.')}
       rowHref={rowHref}
     />
   );
