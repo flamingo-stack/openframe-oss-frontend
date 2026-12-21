@@ -2,7 +2,7 @@
 
 /**
  * The policy form's "When an Update Goes Wrong": the incident and ticket switches are offered only where incidents are
- * grouped (`incident-groups`), and never before the flags answer.
+ * grouped (`incident-groups`); before the flags answer the section keeps its place.
  */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -60,11 +60,10 @@ describe('OsPolicyIncidentFields', () => {
     expect(offersTicket()).toBe(false);
   });
 
-  it('offers neither before the flags answer', async () => {
+  it('keeps the section before the flags answer', async () => {
     useFeatureFlagsStore.setState({ flags: {}, isLoaded: false });
     await render({ createIncident: true });
-    expect(offersIncident()).toBe(false);
-    expect(offersTicket()).toBe(false);
+    expect(offersIncident()).toBe(true);
   });
 
   it('offers no ticket without an incident', async () => {

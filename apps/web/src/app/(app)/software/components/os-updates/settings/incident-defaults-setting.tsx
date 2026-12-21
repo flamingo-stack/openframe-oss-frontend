@@ -11,7 +11,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { incidentDefaultsSettingQuery as DefaultsQueryType } from '@/__generated__/incidentDefaultsSettingQuery.graphql';
-import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
+import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { INCIDENT_GROUPS_FLAG } from '@/lib/feature-flags';
 import { SEVERITY_OPTIONS } from '../policy/os-policy-options';
 import { OsPolicySection } from '../policy/os-policy-section';
@@ -42,11 +42,11 @@ const HINT = 'New policies start with these defaults. Existing policies keep the
 /**
  * Incident Defaults (design P1): what happens when an update goes wrong, for the policies made from now on (the New
  * Policy form and Turn On for All). Saved on each change, as "Auto-update all devices" is. Only where incidents are
- * grouped (`incident-groups`), as the policy form's incident fields: elsewhere no section and no query.
+ * grouped (`incident-groups`), as the policy form's incident fields: elsewhere no section and no query. Drawn while the
+ * flag is unanswered, as the policy form's section is.
  */
 export function IncidentDefaultsSetting({ loading }: { loading: boolean }) {
-  const incidentsGrouped = useFeatureFlag(INCIDENT_GROUPS_FLAG);
-  if (!incidentsGrouped) return null;
+  if (useFeatureFlagGate(INCIDENT_GROUPS_FLAG) === 'off') return null;
   return (
     <LoadingSuspense live gated={loading} label="Loading the incident defaults">
       <IncidentDefaultsReader />

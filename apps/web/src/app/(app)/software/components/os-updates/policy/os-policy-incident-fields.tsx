@@ -2,7 +2,7 @@
 'use client';
 
 import { type Control, Controller, useWatch } from 'react-hook-form';
-import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
+import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { INCIDENT_GROUPS_FLAG } from '@/lib/feature-flags';
 import { INCIDENT_COPY } from '../shared/incident-settings';
 import { SwitchCard } from '../shared/switch-card';
@@ -22,12 +22,12 @@ interface OsPolicyIncidentFieldsProps {
 /**
  * When an Update Goes Wrong (design P2c): whether a failure opens an incident, how severe, and a ticket with it. Only
  * where incidents are grouped (`incident-groups`): elsewhere a policy opens neither, so the section is not drawn and
- * the stored values are kept as they are. The OS & Updates page gate waits for the flags, so the flag is answered here.
+ * the stored values are kept as they are. Drawn while the flag is unanswered: the form is still loading then, and its
+ * skeleton keeps the section's place (every tenant OS patching is on for groups its incidents today).
  */
 export function OsPolicyIncidentFields({ control, disabled }: OsPolicyIncidentFieldsProps) {
   const createIncident = useWatch({ control, name: 'createIncident' });
-  const incidentsGrouped = useFeatureFlag(INCIDENT_GROUPS_FLAG);
-  if (!incidentsGrouped) return null;
+  if (useFeatureFlagGate(INCIDENT_GROUPS_FLAG) === 'off') return null;
   return (
     <OsPolicySection title="When an Update Goes Wrong" hint={HINT}>
       <div className="flex flex-col gap-[var(--spacing-system-m)] rounded-md border border-ods-border p-[var(--spacing-system-m)]">

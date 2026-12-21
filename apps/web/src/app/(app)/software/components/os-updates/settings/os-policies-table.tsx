@@ -22,7 +22,7 @@ import { LiveTable } from '@/app/components/shared/live-table';
 import { openRowColumn } from '@/app/components/shared/open-row-column';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { ValueText } from '@/app/components/shared/value-text';
-import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
+import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { INCIDENT_GROUPS_FLAG } from '@/lib/feature-flags';
 import { routes } from '@/lib/routes';
 import { multiColumnFilter } from '../../shared/column-filters';
@@ -63,7 +63,8 @@ type OsPolicyRow = osPoliciesTable_policy$data[number];
  * The policies columns: plain fields read from the table's own row, the composite cells from their fragments. A loading
  * row (`loadingPlaceholderRows`) holds an id only, so a plain cell reads its field as possibly absent. Type and
  * Customers carry their funnels, Devices its sort (design P1). Incidents only where incidents are grouped
- * (`incident-groups`), as the policy form's incident fields.
+ * (`incident-groups`), as the policy form's incident fields; kept while the flag is unanswered, so the loading table
+ * has the loaded one's columns.
  */
 export function osPoliciesColumnDefs(customers: CustomerFunnel, incidentsGrouped: boolean): ColumnDef<OsPolicyRow>[] {
   const columns: ColumnDef<OsPolicyRow>[] = [
@@ -159,7 +160,7 @@ interface PoliciesView {
 export function OsPoliciesTable({ revision, loading }: { revision: number; loading: boolean }) {
   // Above the boundary: the funnel's customers and the picks outlive a refetch after a save.
   const customers = useCustomerFunnel();
-  const incidentsGrouped = useFeatureFlag(INCIDENT_GROUPS_FLAG);
+  const incidentsGrouped = useFeatureFlagGate(INCIDENT_GROUPS_FLAG) !== 'off';
   const [filters, setFilters] = useState<Record<PolicyFilterKey, string[]>>(NO_FILTERS);
   const [sort, setSort] = useState<DataTableSortState | null>(null);
   const view: PoliciesView = { customers, incidentsGrouped, filters, setFilters, sort, setSort };
