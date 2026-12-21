@@ -3,6 +3,7 @@
 import {
   type ChatContextPickerConfig,
   type EmbeddableChatProps,
+  type MingoQuickAction,
   type QuickActionAccent,
   renderQuickActionIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/chat';
@@ -71,10 +72,16 @@ export function useOpenframeChatProps({
   dialogStatusOf,
   profileQuickActionPage,
   profileQuickActionsLoading = false,
+  auditQuickActions,
+  auditQuickActionsLoading = false,
 }: Pick<MingoUnifiedChat, 'dialogStatusOf'> & {
   profileQuickActionPage?: ProfileQuickActionPage;
   /** A profile page whose flag has not answered: the quick actions keep their loading form until it does. */
   profileQuickActionsLoading?: boolean;
+  /** The Audit log tab's or an audit event page's prompts (`useAuditQuickActions`). */
+  auditQuickActions?: readonly MingoQuickAction[];
+  /** An audit log page whose flag has not answered. */
+  auditQuickActionsLoading?: boolean;
 }): OpenframeChatProps {
   // Signed-in user's display name for the chat header sub-line. The lib prefers
   // its server-resolved chat identity; this is the reliable host fallback (the
@@ -113,7 +120,7 @@ export function useOpenframeChatProps({
   // playbooks of the page on screen.
   const { actions: ownActions, loading: ownActionsLoading } = useOwnMingoQuickActions();
   const ownQuickActions = ownActions?.map(chipOf);
-  const pageQuickActions = profilePageQuickActions(profileQuickActionPage, ownQuickActions);
+  const pageQuickActions = profilePageQuickActions(profileQuickActionPage, ownQuickActions) ?? auditQuickActions;
 
   return {
     dialogStatusOf,
@@ -128,7 +135,7 @@ export function useOpenframeChatProps({
     activeAgentSlug: ASSISTANT_AGENT_SLUG,
     mingoWelcome: {
       quickActions: ownQuickActions,
-      quickActionsLoading: ownActionsLoading || profileQuickActionsLoading,
+      quickActionsLoading: ownActionsLoading || profileQuickActionsLoading || auditQuickActionsLoading,
     },
     pageQuickActions,
     quickActionAccent: OPENFRAME_QUICK_ACTION_ACCENT,

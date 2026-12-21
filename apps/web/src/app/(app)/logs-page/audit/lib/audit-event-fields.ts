@@ -3,6 +3,10 @@ import { presentationFor } from '@/lib/exhaustive-map';
 import { mingoDialogLink, routes } from '@/lib/routes';
 import { AUDIT_OUTCOME_LABELS, AUDIT_OUTCOME_TAG_VARIANT } from './audit-actor';
 
+/** The warning triangle's words: on a list row and on a card in Mingo's answer. */
+export const AUDIT_HAS_FAILURES_HINT =
+  'Has failures: something this action started failed or was refused. Open to see which.';
+
 /** An outcome's tag: its name and colour, or its code in grey for a value this build does not know. */
 export function auditOutcomeTag(outcome: string): {
   label: string;

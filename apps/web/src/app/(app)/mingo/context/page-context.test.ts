@@ -130,14 +130,40 @@ describe('resolvePageContext', () => {
 
   it('names the Configuration Profiles tab and pages only while profiles are on here', () => {
     const profilesPage = { currentPage: { kind: 'OTHER', title: 'Configuration Profiles' } };
-    expect(resolvePageContext('/monitoring/?tab=profiles', null, true)).toEqual(profilesPage);
-    expect(resolvePageContext('/monitoring/profiles/new/', null, true)).toMatchObject(profilesPage);
-    expect(resolvePageContext('/monitoring/profiles/disk-encryption/', null, true)).toMatchObject(profilesPage);
+    const flags = { windowsMdmProfiles: true };
+    expect(resolvePageContext('/monitoring/?tab=profiles', null, flags)).toEqual(profilesPage);
+    expect(resolvePageContext('/monitoring/profiles/new/', null, flags)).toMatchObject(profilesPage);
+    expect(resolvePageContext('/monitoring/profiles/disk-encryption/', null, flags)).toMatchObject(profilesPage);
 
     const policies = { currentPage: { kind: 'LIST', title: 'Policies' }, currentList: { module: 'POLICIES' } };
     expect(resolvePageContext('/monitoring/?tab=profiles', null)).toMatchObject(policies);
     expect(resolvePageContext('/monitoring/profiles/details/?id=p-1', null)).toMatchObject(policies);
     expect(resolvePageContext('/monitoring/profiles/disk-encryption/', null)).toMatchObject(policies);
+  });
+
+  it('names the Audit log tab and an audit event page only while the audit log is on here', () => {
+    const flags = { auditLog: true };
+    expect(resolvePageContext('/logs-page/?tab=audit&auditTarget=SCRIPT&auditSearch=old', null, flags)).toEqual({
+      currentPage: { kind: 'OTHER', title: 'Audit log' },
+    });
+    expect(resolvePageContext('/logs-page/audit-event/?id=ev-1', null, flags)).toEqual({
+      currentPage: { kind: 'OTHER', title: 'Audit event' },
+    });
+    // The Logs tab stays the Logs list.
+    expect(resolvePageContext('/logs-page/?toolTypes=FLEET', null, flags)).toMatchObject({
+      currentPage: { kind: 'LIST', title: 'Logs' },
+      currentList: { module: 'LOGS', filters: [{ field: 'toolTypes', values: ['FLEET'] }] },
+    });
+
+    // Off: the tab is Logs, and the event page is not found, under the Logs module.
+    expect(resolvePageContext('/logs-page/?tab=audit', null)).toMatchObject({
+      currentPage: { kind: 'LIST', title: 'Logs' },
+      currentList: { module: 'LOGS' },
+    });
+    expect(resolvePageContext('/logs-page/audit-event/?id=ev-1', null).currentPage).toMatchObject({
+      kind: 'OTHER',
+      title: 'Logs',
+    });
   });
 
   it("names a list's archive as its section", () => {

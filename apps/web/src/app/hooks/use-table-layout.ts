@@ -2,7 +2,7 @@
 
 import type { DataTableSettings } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useMemo } from 'react';
-import type { FeatureFlagGate } from '@/lib/feature-flags';
+import { type FeatureFlagGate, featureFlags } from '@/lib/feature-flags';
 import { useFeatureFlagGate } from './use-feature-flag';
 
 /** The layout a screen's table draws: the lib's `DataTableLayout`. */
@@ -27,6 +27,11 @@ const LOCAL_ON = process.env.NODE_ENV === 'development' && process.env.NEXT_PUBL
 export function useTableGridGate(): FeatureFlagGate {
   const gate = useFeatureFlagGate('data-table-grid');
   return LOCAL_ON ? 'on' : gate;
+}
+
+/** `useTableGridGate() === 'on'` outside React (a send's context snapshot); not answered yet reads as off. */
+export function tableGridEnabled(): boolean {
+  return LOCAL_ON || featureFlags.dataTableGrid.enabled();
 }
 
 /** The layout for a gate's answer. Not answered yet draws the card rows' loading state: the layout every screen has. */

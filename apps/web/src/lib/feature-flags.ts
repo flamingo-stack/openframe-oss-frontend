@@ -320,6 +320,18 @@ export const featureFlags = {
       return getFlagValue('windows-mdm-profiles', () => false);
     },
   },
+  /** The new data table. Gating goes through `useTableGridGate`; this accessor is for imperative reads. */
+  dataTableGrid: {
+    enabled(): boolean {
+      return getFlagValue('data-table-grid', () => false);
+    },
+  },
+  /** The audit log. Gating goes through `useAuditLogGate`; this accessor is for imperative reads. */
+  auditLog: {
+    enabled(): boolean {
+      return getFlagValue('audit-log', () => false);
+    },
+  },
   subscription: {
     enabled(): boolean {
       return getFlagValue('billings', () => false);

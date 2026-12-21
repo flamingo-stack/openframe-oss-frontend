@@ -199,6 +199,16 @@ function pageRef(kind: MessagePageRef['kind'], title: string, section?: string |
   return ref;
 }
 
+/** The names Mingo is told for the audit log's pages, where the audit log is on (`useAuditLogGate`). */
+const AUDIT_LOG_PAGE_TITLE = 'Audit log';
+const AUDIT_EVENT_PAGE_TITLE = 'Audit event';
+
+/** The module flags that decide what a page is: a page behind a flag that is off is the page shown in its place. */
+export interface PageFlags {
+  windowsMdmProfiles?: boolean;
+  auditLog?: boolean;
+}
+
 /**
  * The page context of `href` (a path with its query). `openView` names the entity of
  * an entity page ("Device: MacBook"); without it, or for another entity, the page is
@@ -207,7 +217,7 @@ function pageRef(kind: MessagePageRef['kind'], title: string, section?: string |
 export function resolvePageContext(
   href: string,
   openView: ContextRefWithLabel | null,
-  windowsMdmProfiles = false,
+  { windowsMdmProfiles = false, auditLog = false }: PageFlags = {},
 ): PageContext {
   const url = new URL(href, 'http://local');
   const pathname = trimSlash(url.pathname);
@@ -244,6 +254,14 @@ export function resolvePageContext(
     const list: ListPage = queries ? { module: 'QUERIES', nav: 'queries' } : { module: 'POLICIES', nav: 'policies' };
     return { currentPage: pageRef('LIST', navModuleLabel(list.nav)), currentList: listOf(list, query) };
   }
+
+  // The Logs page's Audit log tab and an audit event's page. No list module or entity kind of the agent's names them
+  // yet, so each is a page by its name, and the tab's filters are not sent as a Logs list's. With the audit log off
+  // the tab is Logs and the event page is not found, and they are named as such.
+  if (auditLog && pathname === routes.logs.page && query.get('tab') === 'audit')
+    return { currentPage: pageRef('OTHER', AUDIT_LOG_PAGE_TITLE) };
+  if (auditLog && pathname === routes.logs.auditEventPath)
+    return { currentPage: pageRef('OTHER', AUDIT_EVENT_PAGE_TITLE) };
 
   const list = LIST_PAGES[pathname];
   if (list) {
@@ -339,6 +357,7 @@ export interface MessagePageSources {
   dialogId: string | null;
   openerDialogId: string | null;
   windowsMdmProfiles?: boolean;
+  auditLog?: boolean;
 }
 
 export interface MessagePageContext extends PageContext {
@@ -367,6 +386,7 @@ export function messagePageContext(sources: MessagePageSources): MessagePageCont
     dialogId,
     openerDialogId,
     windowsMdmProfiles = false,
+    auditLog = false,
   } = sources;
   const href = pageContextHref(location, lastPage, phone);
   const path = trimSlash(location.pathname);
@@ -378,5 +398,5 @@ export function messagePageContext(sources: MessagePageSources): MessagePageCont
     view = openerView(href, openView ? [openView, ...recentViews] : recentViews);
   }
   if (view && !isContextKindAvailable(view.type, windowsMdmProfiles)) view = null;
-  return { ...resolvePageContext(href, view, windowsMdmProfiles), href, view };
+  return { ...resolvePageContext(href, view, { windowsMdmProfiles, auditLog }), href, view };
 }

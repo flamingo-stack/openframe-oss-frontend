@@ -1,16 +1,6 @@
 'use client';
 
-import { AgentMark } from '@flamingo-stack/openframe-frontend-core/components';
-import {
-  AlertTriangleIcon,
-  ClockIcon,
-  Hierarchy02Icon,
-  KeyIcon,
-  LaptopIcon,
-  MonitorIcon,
-  UserCheckIcon,
-  UserIcon,
-} from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { AlertTriangleIcon, Hierarchy02Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
   type ColumnDef,
   DataTable,
@@ -23,13 +13,14 @@ import {
   TruncateText,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { ReactNode } from 'react';
-import { AuditActorType } from '@/generated/schema-enums';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { presentationFor } from '@/lib/exhaustive-map';
 import { formatDateTime } from '@/lib/format-date';
 import { AUDIT_ACTOR_TYPE_LABELS, AUDIT_OUTCOME_LABELS, AUDIT_OUTCOME_TAG_VARIANT } from '../lib/audit-actor';
+import { AUDIT_HAS_FAILURES_HINT } from '../lib/audit-event-fields';
 import { AUDIT_COLUMN_TITLES, type AuditFilterColumn } from '../lib/audit-filters';
 import type { AuditRow } from '../lib/audit-row';
+import { auditActorIcon } from './audit-actor-icon';
 
 /**
  * The viewer's column layout (shown, hidden, order, widths) is kept in the browser under this key, and the gear's
@@ -47,8 +38,6 @@ export const AUDIT_COLUMN_HINTS = {
   outcome: 'How it ended: Success, Failure, or Refused when someone said no.',
 } as const;
 
-export const HAS_FAILURES_HINT =
-  'Has failures: something this action started failed or was refused. Open to see which.';
 export const CHILD_EVENT_HINT = 'Started by another action. Open to see which.';
 
 /** One funnel's filter, as the list hands it to the columns (loaded when the funnel opens). */
@@ -94,32 +83,6 @@ function columnFilter(input: AuditColumnsInput, column: AuditFilterColumn, place
   };
 }
 
-const ICON_CLASS = 'size-5';
-
-/** The actor's icon, by type: Mingo's and Fae's marks, a person, a key, a device, a schedule, staff. */
-function actorIcon(actorType: AuditActorType | null | undefined): ReactNode {
-  switch (actorType) {
-    case AuditActorType.MINGO:
-      return <AgentMark agent="mingo" className={ICON_CLASS} />;
-    case AuditActorType.FAE:
-      return <AgentMark agent="fae" className={ICON_CLASS} />;
-    case AuditActorType.API_KEY:
-      return <KeyIcon className={ICON_CLASS} />;
-    case AuditActorType.END_USER:
-      return <LaptopIcon className={ICON_CLASS} />;
-    case AuditActorType.DEVICE:
-      return <MonitorIcon className={ICON_CLASS} />;
-    case AuditActorType.SYSTEM:
-      return <ClockIcon className={ICON_CLASS} />;
-    case AuditActorType.STAFF:
-      return <UserCheckIcon className={ICON_CLASS} />;
-    case AuditActorType.USER:
-      return <UserIcon className={ICON_CLASS} />;
-    default:
-      return null;
-  }
-}
-
 /** A text cell; while the row is read, its bar. */
 function textCell(value: string | null | undefined, loaded: boolean) {
   return <DataTable.Cell text={loaded ? (value ?? EMPTY_VALUE) : ''} />;
@@ -130,7 +93,7 @@ function textCell(value: string | null | undefined, loaded: boolean) {
  * right after the name and cut after it; "—" when nothing is stored.
  */
 function ActorCell({ row }: { row: AuditRow }) {
-  const icon = actorIcon(row.actorType);
+  const icon = auditActorIcon(row.actorType);
   const secondary = row.actor?.secondary;
   return (
     <DataTable.Cell
@@ -168,7 +131,7 @@ function ActionCell({ row }: { row: AuditRow }) {
     row.hasFailures || row.isChild ? (
       <span className="flex items-center gap-[var(--spacing-system-xxs)]">
         {row.hasFailures && (
-          <HintMark hint={HAS_FAILURES_HINT}>
+          <HintMark hint={AUDIT_HAS_FAILURES_HINT}>
             <AlertTriangleIcon className="size-4 text-ods-warning" />
           </HintMark>
         )}

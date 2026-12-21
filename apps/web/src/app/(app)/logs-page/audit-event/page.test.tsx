@@ -11,7 +11,7 @@
  * - its way back is Back and the header's "Logs / Audit log / <action>" (CU-17tkuw6e71m), no breadcrumb in the page
  */
 
-import { act } from 'react';
+import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { RelayEnvironmentProvider } from 'react-relay';
 import { Environment, Network, RecordSource, Store } from 'relay-runtime';
@@ -47,6 +47,7 @@ vi.mock('react-relay', async importOriginal => {
     'auditChainRootQuery',
     'auditChainTotalQuery',
     'auditChainOnlyChildQuery',
+    'auditEventMingo_event',
   ];
   const loaded = await Promise.all(names.map(name => import(`@/__generated__/${name}.graphql.ts`)));
   const artifacts = Object.fromEntries(names.map((name, index) => [name, loaded[index].default]));
@@ -62,6 +63,7 @@ vi.mock('react-relay', async importOriginal => {
   };
 });
 
+import { useAuditQuickActions } from '../audit/lib/use-audit-mingo';
 import AuditEventPage from './page';
 
 /** A failed script run, in no chain (no parent, no children): the page reads the event and nothing else. */
@@ -91,6 +93,7 @@ const FAILED_EVENT = {
   parentEventId: null,
   rootEventId: null,
   childCount: 0,
+  hasFailures: false,
   tenantId: 'tenant-1',
   organizationId: null,
   organizationName: null,
@@ -126,6 +129,17 @@ const settle = async () => {
   });
 };
 
+/** The prompts the Mingo dock beside the page offers, as it last drew them. */
+const dock = { actions: undefined as ReturnType<typeof useAuditQuickActions>['actions'] };
+
+function DockPrompts() {
+  const { actions } = useAuditQuickActions(true);
+  useEffect(() => {
+    dock.actions = actions;
+  });
+  return null;
+}
+
 /** The page, alone or in its work-area column (where it hands its Back, title and levels to the header). */
 async function render({ inColumn = false }: { inColumn?: boolean } = {}) {
   const environment = new Environment({
@@ -149,6 +163,7 @@ async function render({ inColumn = false }: { inColumn?: boolean } = {}) {
         ) : (
           <AuditEventPage />
         )}
+        <DockPrompts />
       </RelayEnvironmentProvider>,
     ),
   );
@@ -392,6 +407,40 @@ describe('the chain above the open event', () => {
     expect(chain()?.textContent).toContain("Couldn't load the chain.");
     expect(text()).toContain('This action failed');
     expect(text()).not.toContain("Couldn't load this audit event.");
+  });
+});
+
+describe('the prompts the page hands the Mingo dock', () => {
+  const labels = () => dock.actions?.map(action => action.label);
+
+  it('offers Explain while the event is read', async () => {
+    answers.auditEventViewQuery = () => new Promise<never>(() => {}) as never;
+    await render();
+    expect(labels()).toEqual(['Explain this event']);
+    expect(dock.actions?.[0].prompt).toContain('[this event](record://audit_event/evt-1)');
+  });
+
+  it('asks why a failed event failed, naming it by its action', async () => {
+    await render();
+    expect(labels()).toEqual(['Explain this event', 'Why did it fail?']);
+    expect(dock.actions?.[1].prompt).toContain('[Script run](record://audit_event/evt-1)');
+  });
+
+  it('offers a retry where something the event started failed', async () => {
+    answers.auditEventViewQuery = { data: { auditEvent: { ...FAILED_EVENT, hasFailures: true } } };
+    await render();
+    expect(labels()).toEqual(['Explain this event', 'Why did it fail?', 'Retry on failed devices']);
+  });
+
+  it('offers nothing for an event in the archive or not found', async () => {
+    answers.auditEventViewQuery = fieldError('AUDIT_EVENT_ARCHIVED');
+    await render();
+    expect(dock.actions).toBeUndefined();
+    act(() => root.unmount());
+    root = createRoot(container);
+    answers.auditEventViewQuery = fieldError('NOT_FOUND');
+    await render();
+    expect(dock.actions).toBeUndefined();
   });
 });
 

@@ -27,9 +27,11 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { type ChatContextItem, RecordChip } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import type { ReactNode } from 'react';
+import { AUDIT_EVENT_RECORD_TYPE } from '@/app/(app)/logs-page/audit/lib/audit-mingo';
 import { routes } from '@/lib/routes';
 import { MEMORY_RULE_RECORD_TYPE } from '../../memory/chat/memory-record-type';
 import { MDM_PROFILE_CONTEXT_KIND, MDM_PROFILE_RECORD_TYPE } from '../context-types';
+import { AuditEventRecordChip } from './audit-event-record-chip';
 import { ChatReferenceChip } from './chat-reference-chip';
 import { MdmProfileRecordChip } from './mdm-profile-record-chip';
 import { GraphqlMentionChip } from './relay-mention-chips';
@@ -55,6 +57,8 @@ export function renderMingoRecordChip({
     );
   }
   if (type === MDM_PROFILE_RECORD_TYPE) return <MdmProfileRecordChip id={id} label={label} />;
+  // An audit event: named by the answer's link text, opened on its page.
+  if (type === AUDIT_EVENT_RECORD_TYPE) return <AuditEventRecordChip id={id} label={label} />;
   const kind = openFrameRecordKindOf(type);
   switch (kind) {
     case undefined:

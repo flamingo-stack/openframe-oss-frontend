@@ -27,11 +27,13 @@ import {
 } from '../../audit/lib/audit-event-fields';
 import { auditActorText, auditEventCopyText } from '../../audit/lib/audit-sentence';
 import { formatAuditUtcTime } from '../../audit/lib/audit-time';
+import { useShowAuditEventToMingo } from '../../audit/lib/use-audit-mingo';
 import { AuditActorBlock } from './audit-actor-block';
 import { AuditChainSection } from './audit-chain';
 import { readAuditChainDetails } from './audit-chain-fields';
 import { useAuditEventBack } from './audit-event-back';
 import { AuditChangesBlock } from './audit-event-changes';
+import { readAuditEventMingo } from './audit-event-mingo';
 import { AuditEventReadError, auditEventReadMissing } from './audit-event-read';
 import { readAuditEventHeader, readAuditEventRecord } from './audit-event-record';
 import { AuditMessageBlock } from './audit-message-block';
@@ -39,9 +41,9 @@ import { AuditOutcomeAlertBlock } from './audit-outcome-alert-block';
 import { AuditTargetBlock } from './audit-target-block';
 
 /**
- * Everything stored for one event, and the open event's chain row. The read writes an `audit_log.event.view` event
- * (BE). No event: an error with its code (oss-lib #3358), caught here because the field is nullable; null from a
- * backend before it.
+ * Everything stored for one event, and the open event's chain row. Reading it records nothing (oss-lib #3476 took the
+ * view events out). No event: an error with its code (oss-lib #3358), caught here because the field is nullable; null
+ * from a backend before it.
  */
 const auditEventViewQuery = graphql`
   query auditEventViewQuery($id: ID!) {
@@ -53,6 +55,7 @@ const auditEventViewQuery = graphql`
       ...auditActorBlock_event
       ...auditTargetBlock_event
       ...auditEventChanges_event
+      ...auditEventMingo_event
     }
   }
 `;
@@ -81,8 +84,12 @@ function ErrorCard({ children }: { children: ReactNode }) {
   return <div className="-m-[var(--spacing-system-lf)]">{children}</div>;
 }
 
-/** No event for the id: `archived` and `not-found` from the API's code, `unknown` from a null (older backends). */
-function AuditEventMissingPage({ missing }: { missing: AuditEventMissing | 'unknown' }) {
+/**
+ * No event for the id: `archived` and `not-found` from the API's code, `unknown` from a null (older backends). Mingo's
+ * dock offers no prompt about it.
+ */
+function AuditEventMissingPage({ eventId, missing }: { eventId: string; missing: AuditEventMissing | 'unknown' }) {
+  useShowAuditEventToMingo({ eventId, event: null });
   return (
     <AuditEventStatePage>
       {missing === 'archived' ? (
@@ -103,16 +110,18 @@ function AuditEventMissingPage({ missing }: { missing: AuditEventMissing | 'unkn
  * is that state, never "Couldn't load" with a Retry that cannot help; anything else is the failed read.
  */
 export function AuditEventLoadError({
+  eventId,
   retry,
   isOffline,
   error,
 }: {
+  eventId: string;
   retry: () => void;
   isOffline: boolean;
   error: unknown;
 }) {
   const missing = auditEventMissing(getRelayErrorCodes(error));
-  if (missing) return <AuditEventMissingPage missing={missing} />;
+  if (missing) return <AuditEventMissingPage eventId={eventId} missing={missing} />;
   return (
     <AuditEventStatePage>
       <ErrorCard>
@@ -148,9 +157,9 @@ function AuditEventContent({ eventId }: { eventId: string }) {
     const missing = auditEventReadMissing(auditEvent.errors);
     // Any other error is a failed read: the boundary draws it with its Retry.
     if (!missing) throw new AuditEventReadError(auditEvent.errors);
-    return <AuditEventMissingPage missing={missing} />;
+    return <AuditEventMissingPage eventId={eventId} missing={missing} />;
   }
-  if (!auditEvent.value) return <AuditEventMissingPage missing="unknown" />;
+  if (!auditEvent.value) return <AuditEventMissingPage eventId={eventId} missing="unknown" />;
   return <AuditEventPage event={auditEvent.value} />;
 }
 
@@ -169,6 +178,8 @@ function AuditEventPage({ event }: { event: AuditEventRef | null }) {
   const subtitle = header ? [actor, formatAuditUtcTime(header.occurredAt)].filter(Boolean).join(' · ') : '';
   const outcome = header ? auditOutcomeTag(header.outcome) : null;
   const isChatMessage = header?.action === AUDIT_CHAT_MESSAGE_ACTION;
+  const mingo = event ? readAuditEventMingo(event) : null;
+  useShowAuditEventToMingo(mingo ? { eventId: mingo.eventId, event: mingo } : null);
   const { copy, copied } = useCopyToClipboard({
     successDescription: 'Event details copied to clipboard',
     errorDescription: 'Unable to copy the event details',

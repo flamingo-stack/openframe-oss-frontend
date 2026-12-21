@@ -50,6 +50,7 @@ import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
 import { useMingoSheetStore } from '@/app/components/mingo-shell/mingo-sheet-store';
 import { graphqlErrorCode } from '@/app/components/shared/stale-cursor-boundary';
 import { useAiModelStatus } from '@/app/hooks/use-ai-model';
+import { auditLogEnabled } from '@/app/hooks/use-audit-log-gate';
 import { useCopyAppLink } from '@/app/hooks/use-copy-app-link';
 import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
 import { isMobileViewportNow } from '@/app/hooks/use-is-mobile-viewport';
@@ -247,6 +248,7 @@ export function snapshotSendContext(
     dialogId,
     openerDialogId,
     windowsMdmProfiles,
+    auditLog: auditLogEnabled(),
   });
   const isView = (ref: { type: string; id: string }) => view !== null && ref.type === view.type && ref.id === view.id;
   return {
