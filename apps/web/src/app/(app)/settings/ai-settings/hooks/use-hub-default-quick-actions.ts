@@ -26,7 +26,12 @@ import type { AiQuickAction } from '../types/ai-settings';
 const hubAgentConfigUrl = (slug: string) => `${CONTENT_BASE}/api/ai-agents/${encodeURIComponent(slug)}`;
 
 export function useHubDefaultQuickActions(agentSlug: string, options: { enabled?: boolean } = {}) {
-  const { config, loading, loaded } = useEmptyStateConfig(hubAgentConfigUrl(agentSlug), options);
+  // The defaults are the agent's, not the open page's record: a record-filled prompt here would be seeded as the
+  // organization's own instructions when defaults are turned off.
+  const { config, loading, loaded } = useEmptyStateConfig(hubAgentConfigUrl(agentSlug), {
+    ...options,
+    forPageRecord: false,
+  });
 
   const actions = useMemo<AiQuickAction[]>(
     () =>
