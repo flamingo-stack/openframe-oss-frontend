@@ -22,6 +22,8 @@ import type { IncidentGroup } from './insight-group-fields';
 import { useIncidentGroup } from './use-incident-group';
 import { type IncidentLead, useIncidentLead } from './use-incident-lead';
 
+/** How many lines the check's description typically runs to at the card's width, as on the finding's own card. */
+const DESCRIPTION_SKELETON_LINES = 2;
 const DEVICE_ICON_CLASS = 'size-6';
 
 interface IncidentGroupDetailsPanelProps {
@@ -96,6 +98,7 @@ function DetailsPanelView({ group, lead, onAssignmentChanged }: DetailsPanelView
         title={group?.title ?? ''}
         subline={lead?.description}
         wrapSubline
+        sublineLines={DESCRIPTION_SKELETON_LINES}
         titleSkeletonWidth="w-64"
         sublineSkeletonWidth="w-full max-w-[720px]"
         loading={loading}

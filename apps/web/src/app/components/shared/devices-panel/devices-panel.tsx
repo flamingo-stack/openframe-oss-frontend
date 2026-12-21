@@ -52,7 +52,7 @@ import { useRefetchDeviceFilters } from '@/app/(app)/devices/hooks/use-device-fi
 import { type UseDevicesResult, useDevices } from '@/app/(app)/devices/hooks/use-devices';
 import { useDevicesUrlParams } from '@/app/(app)/devices/hooks/use-devices-url-params';
 import { useDirectoryFacets } from '@/app/(app)/devices/hooks/use-directory-facets';
-import { useDirectoryGate } from '@/app/(app)/devices/hooks/use-directory-gate';
+import { useDirectoryGateAnswer } from '@/app/(app)/devices/hooks/use-directory-gate';
 import { useOutdatedClientFacet } from '@/app/(app)/devices/hooks/use-outdated-client-facet';
 import { useRowRemoteAccessPolicies } from '@/app/(app)/devices/hooks/use-remote-access-policy';
 import { RowMdmContext, useRowMdm } from '@/app/(app)/devices/mdm/hooks/use-row-mdm';
@@ -97,10 +97,11 @@ interface DirectoryPanelState {
  * list is asked for at once, so the count costs a list that fails no extra time.
  */
 function useDirectoryPanelState(panel: DevicesPanelProps): DirectoryPanelState {
-  const gate = useDirectoryGate();
+  const { gate, settled } = useDirectoryGateAnswer();
   const flag = useTenantManagementGate();
   const shownLast = useDirectoryColumnsShownLast();
-  const answered = !panel.withoutDirectory && gate !== 'loading';
+  // A failed count reads `off` but is no answer about the tenant: what this browser remembered stays.
+  const answered = !panel.withoutDirectory && settled;
   useEffect(() => {
     if (answered) rememberDirectoryColumns(gate === 'on');
   }, [answered, gate]);
