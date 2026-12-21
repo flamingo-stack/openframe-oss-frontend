@@ -4,8 +4,9 @@
  * offers a retry. A copy without the key is refused with the reason, and never copies a keyless command.
  *
  * And its Installer File method (CU-17tkuw6ddrx): offered first on Windows and macOS only on a SaaS tenant with the
- * `installer-file` flag on, and when chosen it puts the download, send and revoke panel where the command was. The
- * Remote Access Permission selector stays in its place, disabled at Customer Default, so the row does not reflow.
+ * `installer-file` flag on (the field waits for the flag there), and when chosen it puts the download, send and revoke
+ * panel where the command was. The Remote Access Permission selector stays in its place, disabled at Customer Default,
+ * so the row does not reflow.
  */
 
 import { act } from 'react';
@@ -18,7 +19,7 @@ const state = vi.hoisted(() => ({
   copy: vi.fn(),
   toast: vi.fn<(options: Record<string, unknown>) => void>(),
   saas: true,
-  installerFileFlag: false,
+  installerFile: 'off' as 'on' | 'off' | 'loading',
   remoteAccess: false,
 }));
 
@@ -51,8 +52,8 @@ vi.mock('../hooks/use-remote-access-policy', () => ({
   useOrganizationRemoteAccessPolicy: () => ({ data: undefined }),
 }));
 vi.mock('@/app/hooks/use-feature-flag', () => ({
-  useFeatureFlag: (name: string) =>
-    (name === 'installer-file' && state.installerFileFlag) || (name === 'remote-access-v2' && state.remoteAccess),
+  useFeatureFlag: (name: string) => name === 'remote-access-v2' && state.remoteAccess,
+  useFeatureFlagGate: (name: string) => (name === 'installer-file' ? state.installerFile : 'off'),
 }));
 vi.mock('@/lib/app-mode', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -87,7 +88,7 @@ afterEach(() => {
   container.remove();
   state.secretStatus = 'ready';
   state.saas = true;
-  state.installerFileFlag = false;
+  state.installerFile = 'off';
   state.remoteAccess = false;
   vi.clearAllMocks();
 });
@@ -176,7 +177,7 @@ function choose(options: HTMLElement[], label: string) {
 
 describe('NewDeviceContent installer file', () => {
   it('offers Installer File first on a SaaS tenant with the flag on, and keeps Script the default', () => {
-    state.installerFileFlag = true;
+    state.installerFile = 'on';
     render();
     expect(installMethodTrigger().textContent).toBe('Script');
     expect(openInstallMethods().map(option => option.textContent)).toEqual([
@@ -188,17 +189,36 @@ describe('NewDeviceContent installer file', () => {
   });
 
   it.each([
-    { saas: true, flag: false, case: 'the flag is off' },
-    { saas: false, flag: true, case: 'the tenant is self-hosted' },
+    { saas: true, flag: 'off' as const, case: 'the flag is off' },
+    { saas: false, flag: 'on' as const, case: 'the tenant is self-hosted' },
   ])('does not offer Installer File when $case', ({ saas, flag }) => {
     state.saas = saas;
-    state.installerFileFlag = flag;
+    state.installerFile = flag;
     render();
     expect(openInstallMethods().map(option => option.textContent)).not.toContain('Installer File');
   });
 
+  it('draws Install Method as loading, with nothing to choose, until the flag answers on a SaaS tenant', () => {
+    state.installerFile = 'loading';
+    render();
+    const region = [...container.querySelectorAll('[aria-busy="true"]')].find(element =>
+      element.textContent?.includes('Install Method'),
+    );
+    expect(region?.hasAttribute('inert')).toBe(true);
+    expect(region?.querySelector('button[role="combobox"]')?.textContent).toBe('');
+    expect(container.textContent).toContain('Loading install methods');
+  });
+
+  it('does not wait for the flag on a self-hosted tenant', () => {
+    state.saas = false;
+    state.installerFile = 'loading';
+    render();
+    expect(container.textContent).not.toContain('Loading install methods');
+    expect(installMethodTrigger().textContent).toBe('Script');
+  });
+
   it('puts the installer panel, for the chosen customer and platform, where the command was', () => {
-    state.installerFileFlag = true;
+    state.installerFile = 'on';
     render();
     choose(openInstallMethods(), 'Installer File');
     expect(container.querySelector('[data-testid="installer-panel"]')?.textContent).toBe('panel org-1 Acme windows');
@@ -207,7 +227,7 @@ describe('NewDeviceContent installer file', () => {
   });
 
   it('keeps Installer File, with the panel on the new platform, when the platform changes', async () => {
-    state.installerFileFlag = true;
+    state.installerFile = 'on';
     render();
     choose(openInstallMethods(), 'Installer File');
     await click('macOS');
@@ -218,7 +238,7 @@ describe('NewDeviceContent installer file', () => {
   });
 
   it('keeps Remote Access Permission in the row, disabled at Customer Default, and gives the choice back with Script', () => {
-    state.installerFileFlag = true;
+    state.installerFile = 'on';
     state.remoteAccess = true;
     render();
     const row = remoteAccessTrigger().closest('.grid');

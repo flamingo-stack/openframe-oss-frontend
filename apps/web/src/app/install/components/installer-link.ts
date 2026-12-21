@@ -4,6 +4,20 @@ import { apiClient } from '@/lib/api-client';
 /** saas-api's link tokens: 32 letters and digits. Anything else is no link, and the page asks the backend nothing. */
 export const INSTALLER_TOKEN_PATTERN = /^[A-Za-z0-9]{32}$/;
 
+/** The installer page's react-query reads: a public page with no session, so none of them hangs off an app domain. */
+export const installerLinkQueryKeys = {
+  all: ['installer-link'] as const,
+  info: (token: string) => [...installerLinkQueryKeys.all, 'info', token] as const,
+} as const;
+
+/** Who the page names when the backend sent an empty name. */
+export const FALLBACK_SENDER = 'your IT provider';
+
+/** The sender at the start of a sentence: only the fallback is ours to capitalise, never an MSP's own name. */
+export function senderAsSubject(sender: string): string {
+  return sender === FALLBACK_SENDER ? 'Your IT provider' : sender;
+}
+
 export class InstallerLinkError extends Error {
   constructor(
     readonly status: number,

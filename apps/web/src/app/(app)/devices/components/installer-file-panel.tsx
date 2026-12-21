@@ -3,7 +3,7 @@
 import { Download02Icon, Send01Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useState } from 'react';
-import { isMobileShell } from '@/lib/platform';
+import { useIsMobileShell } from '@/app/hooks/use-is-mobile-shell';
 import { useDownloadInstaller } from '../hooks/use-installer-files';
 import type { InstallerPlatform } from '../utils/device-command-utils';
 import { INSTALLER_NOT_AVAILABLE_MESSAGE } from '../utils/installer-files';
@@ -30,7 +30,7 @@ export function InstallerFilePanel({ organizationId, customerName, platform }: I
 
   const noCustomer = organizationId === '';
   // A mobile shell cannot save a file, and a phone cannot run this one: there the client gets a link.
-  const canDownload = !isMobileShell();
+  const canDownload = !useIsMobileShell();
 
   return (
     <div className="flex flex-col gap-[var(--spacing-system-mf)]">
