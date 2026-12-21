@@ -9,6 +9,8 @@ import type { requesterSuggestionsDeviceQuery as DeviceQueryType } from '@/__gen
 import type { requesterSuggestionsPersonQuery as PersonQueryType } from '@/__generated__/requesterSuggestionsPersonQuery.graphql';
 import { machineName } from '@/app/(app)/users/utils/primary-user-presentation';
 import { ContentErrorBoundary } from '@/app/components/shared';
+import { MachineUse } from '@/generated/schema-enums';
+import { knownValue } from '@/lib/exhaustive-map';
 import {
   devicesSuggestionLine,
   devicesToSuggest,
@@ -139,7 +141,7 @@ function DevicePrimaryUserQuery({ requester, deviceId, onPickPerson }: Suggestio
   const picked: PickedDeviceUse | null = device
     ? {
         name: machineName(device),
-        use: device.use,
+        use: knownValue(MachineUse, device.use),
         primaryUser: person
           ? {
               value: person.id,

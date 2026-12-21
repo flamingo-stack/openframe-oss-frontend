@@ -19,7 +19,8 @@ export interface SuggestedDevice {
 /** The device picked on New ticket, with what it is to people. */
 export interface PickedDeviceUse {
   name: string;
-  use: string;
+  /** Null for a value this build does not know yet. */
+  use: MachineUse | null;
   /** Its primary user; null when nobody is. */
   primaryUser: PersonOption | null;
 }
