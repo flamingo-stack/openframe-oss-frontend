@@ -4,7 +4,8 @@
  * offers a retry. A copy without the key is refused with the reason, and never copies a keyless command.
  *
  * And its Installer File method (CU-17tkuw6ddrx): offered first on Windows and macOS only on a SaaS tenant with the
- * `installer-file` flag on, and when chosen it puts the download, send and revoke panel where the command was.
+ * `installer-file` flag on, and when chosen it puts the download, send and revoke panel where the command was. The
+ * Remote Access Permission selector stays in its place, disabled at Customer Default, so the row does not reflow.
  */
 
 import { act } from 'react';
@@ -18,6 +19,7 @@ const state = vi.hoisted(() => ({
   toast: vi.fn<(options: Record<string, unknown>) => void>(),
   saas: true,
   installerFileFlag: false,
+  remoteAccess: false,
 }));
 
 const COMMAND = 'sudo ./openframe-client install --serverUrl tenant.example.com --initialKey secret-1 --orgId org-1';
@@ -42,12 +44,15 @@ vi.mock('../hooks/use-install-command', async importOriginal => ({
     rotateMachineId: vi.fn(),
   }),
 }));
-vi.mock('../hooks/use-remote-access-approval-gate', () => ({ useRemoteAccessApprovalGate: () => 'off' }));
+vi.mock('../hooks/use-remote-access-approval-gate', () => ({
+  useRemoteAccessApprovalGate: () => (state.remoteAccess ? 'on' : 'off'),
+}));
 vi.mock('../hooks/use-remote-access-policy', () => ({
   useOrganizationRemoteAccessPolicy: () => ({ data: undefined }),
 }));
 vi.mock('@/app/hooks/use-feature-flag', () => ({
-  useFeatureFlag: (name: string) => name === 'installer-file' && state.installerFileFlag,
+  useFeatureFlag: (name: string) =>
+    (name === 'installer-file' && state.installerFileFlag) || (name === 'remote-access-v2' && state.remoteAccess),
 }));
 vi.mock('@/lib/app-mode', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -83,6 +88,7 @@ afterEach(() => {
   state.secretStatus = 'ready';
   state.saas = true;
   state.installerFileFlag = false;
+  state.remoteAccess = false;
   vi.clearAllMocks();
 });
 
@@ -141,20 +147,31 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 };
 
-/** The Install Method select: the trigger showing the chosen method. */
-function installMethodTrigger() {
+/** A select's trigger, found by the choices it can show. */
+function selectTrigger(name: string, choices: readonly string[]) {
   const trigger = [...container.querySelectorAll<HTMLButtonElement>('button[role="combobox"]')].find(element =>
-    ['Script', 'Installer File'].includes(element.textContent?.trim() ?? ''),
+    choices.includes(element.textContent?.trim() ?? ''),
   );
-  if (!trigger) throw new Error(`no Install Method select in: ${container.textContent}`);
+  if (!trigger) throw new Error(`no ${name} select in: ${container.textContent}`);
   return trigger;
 }
 
-function openInstallMethods() {
+const installMethodTrigger = () => selectTrigger('Install Method', ['Script', 'Installer File']);
+const remoteAccessTrigger = () => selectTrigger('Remote Access Permission', ['Customer Default', 'Notify Only']);
+
+function openOptions(trigger: HTMLButtonElement) {
   act(() => {
-    installMethodTrigger().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
   });
   return [...document.querySelectorAll<HTMLElement>('[role="option"]')];
+}
+
+const openInstallMethods = () => openOptions(installMethodTrigger());
+
+function choose(options: HTMLElement[], label: string) {
+  const option = options.find(element => element.textContent?.startsWith(label));
+  if (!option) throw new Error(`no ${label} option in: ${options.map(element => element.textContent).join(', ')}`);
+  act(() => option.click());
 }
 
 describe('NewDeviceContent installer file', () => {
@@ -183,10 +200,28 @@ describe('NewDeviceContent installer file', () => {
   it('puts the installer panel, for the chosen customer and platform, where the command was', () => {
     state.installerFileFlag = true;
     render();
-    const installer = openInstallMethods().find(option => option.textContent === 'Installer File');
-    act(() => installer?.click());
+    choose(openInstallMethods(), 'Installer File');
     expect(container.querySelector('[data-testid="installer-panel"]')?.textContent).toBe('panel org-1 Acme windows');
     expect(container.textContent).not.toContain('openframe-client install');
     expect(button('Copy Install Command')).toBeUndefined();
+  });
+
+  it('keeps Remote Access Permission in the row, disabled at Customer Default, and gives the choice back with Script', () => {
+    state.installerFileFlag = true;
+    state.remoteAccess = true;
+    render();
+    const row = remoteAccessTrigger().closest('.grid');
+    const rowClass = row?.className;
+    choose(openOptions(remoteAccessTrigger()), 'Notify Only');
+    expect(remoteAccessTrigger().textContent).toBe('Notify Only');
+
+    choose(openInstallMethods(), 'Installer File');
+    expect(remoteAccessTrigger().disabled).toBe(true);
+    expect(remoteAccessTrigger().textContent).toBe('Customer Default');
+    expect(remoteAccessTrigger().closest('.grid')?.className).toBe(rowClass);
+
+    choose(openInstallMethods(), 'Script');
+    expect(remoteAccessTrigger().disabled).toBe(false);
+    expect(remoteAccessTrigger().textContent).toBe('Notify Only');
   });
 });

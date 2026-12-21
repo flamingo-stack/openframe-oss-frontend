@@ -137,10 +137,10 @@ function NewDeviceForm({ orgs, preselectedOrgId }: NewDeviceFormProps) {
   const installMethod = useWatch({ control: form.control, name: 'installMethod' });
   const remoteAccessChoice = useWatch({ control: form.control, name: 'remoteAccessMode' });
 
-  // An installer file takes neither tags nor a remote access mode: the backend makes it for the customer alone.
+  // An installer file takes neither tags nor a remote access mode: the backend makes it for the customer alone, so
+  // its device follows the customer's setting. The selector stays in the row, disabled, so the row does not reflow.
   const installerPlatform = installMethod === 'installer' ? installerPlatformOf(platform) : null;
   const packageManager = isPackageManagerMethod(installMethod) ? PACKAGE_MANAGER_METHODS[installMethod] : null;
-  const remoteAccessShown = showRemoteAccess && !installerPlatform;
 
   // What "Customer Default" resolves to for the selected customer: its own
   // mode, else the tenant default (the server folds that into effectiveMode).
@@ -266,7 +266,7 @@ function NewDeviceForm({ orgs, preselectedOrgId }: NewDeviceFormProps) {
     >
       <div className="flex flex-col gap-6">
         {/* One column on mobile, two on tablet, one row on desktop (selectorRowColumns). */}
-        <div className={`grid grid-cols-1 gap-6 content-md:grid-cols-2 ${selectorRowColumns(remoteAccessShown)}`}>
+        <div className={`grid grid-cols-1 gap-6 content-md:grid-cols-2 ${selectorRowColumns(showRemoteAccess)}`}>
           <Controller
             name="organizationId"
             control={form.control}
@@ -301,24 +301,27 @@ function NewDeviceForm({ orgs, preselectedOrgId }: NewDeviceFormProps) {
               />
             )}
           />
-          {remoteAccessShown && (
+          {showRemoteAccess && (
             <Controller
               name="remoteAccessMode"
               control={form.control}
-              render={({ field }) => (
-                <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger label="Remote Access Permission" labelVariant="large">
-                    <SelectValue>{remoteAccessChoiceLabel(field.value, customerMode)}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {REMOTE_ACCESS_CHOICES.map(choice => (
-                      <SelectItem key={choice} value={choice} description={remoteAccessChoiceDescription(choice)}>
-                        {remoteAccessChoiceLabel(choice, customerMode)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
+              render={({ field }) => {
+                const choice = installerPlatform ? CUSTOMER_DEFAULT : field.value;
+                return (
+                  <Select value={choice} onValueChange={field.onChange} disabled={Boolean(installerPlatform)}>
+                    <SelectTrigger label="Remote Access Permission" labelVariant="large">
+                      <SelectValue>{remoteAccessChoiceLabel(choice, customerMode)}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {REMOTE_ACCESS_CHOICES.map(option => (
+                        <SelectItem key={option} value={option} description={remoteAccessChoiceDescription(option)}>
+                          {remoteAccessChoiceLabel(option, customerMode)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                );
+              }}
             />
           )}
           <Controller

@@ -18,7 +18,12 @@ import {
 const PLATFORM_NAME: Record<InstallerPlatform, string> = { windows: 'Windows', macos: 'Mac' };
 
 /** Who the page names when the backend sent an empty name. */
-const FALLBACK_SENDER = 'Your IT provider';
+const FALLBACK_SENDER = 'your IT provider';
+
+/** The sender at the start of a sentence: only the fallback is ours to capitalise, never an MSP's own name. */
+function senderAsSubject(sender: string): string {
+  return sender === FALLBACK_SENDER ? 'Your IT provider' : sender;
+}
 
 /** Nothing here changes while the page is open: the URL and the browser are both fixed. */
 function subscribe(): () => void {
@@ -107,7 +112,7 @@ function InstallerDownload({ token, sender, platform }: InstallerDownloadProps) 
         {loading ? (
           <TextLineSkeleton as="span" type="h2" lines={2} className="w-full" />
         ) : (
-          `${sender} wants to install OpenFrame on this computer`
+          `${senderAsSubject(sender)} wants to install OpenFrame on this computer`
         )}
       </h1>
 
@@ -133,6 +138,15 @@ function InstallerDownload({ token, sender, platform }: InstallerDownloadProps) 
         <li>Open it and allow it (Yes on Windows, your password on a Mac).</li>
         <li>Click Install.</li>
       </ol>
+
+      {/* Attackers send remote-management links in phishing: the page tells a client who did not ask what to do. */}
+      <p className="text-ods-text-secondary text-h6">
+        {loading ? (
+          <TextLineSkeleton as="span" type="h6" className="w-80" />
+        ) : (
+          `Didn't expect this link? Don't download anything. Contact ${sender}.`
+        )}
+      </p>
     </>
   );
 }

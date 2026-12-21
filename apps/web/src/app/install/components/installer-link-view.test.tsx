@@ -1,7 +1,8 @@
 /**
  * Pins the public installer page a Send to Client link opens (`/install/?token=…`, CU-17tkuw6ddrx): it names the MSP and
- * offers this computer's installer first, the other one beside it; a revoked, unknown or malformed link says it is no
- * longer valid; a phone is sent to the computer; and the page asks the backend as a visitor with no session.
+ * offers this computer's installer first, the other one beside it, and tells a client who did not expect the link to
+ * download nothing; a revoked, unknown or malformed link says it is no longer valid; a phone is sent to the computer;
+ * and the page asks the backend as a visitor with no session.
  */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -103,6 +104,7 @@ describe('InstallerLinkView', () => {
       `https://acme.openframe.ai/api/installer/file/${TOKEN}?platform=macos`,
     );
     expect(container.textContent).toContain('Click Install.');
+    expect(container.textContent).toContain("Didn't expect this link? Don't download anything. Contact Northwind IT.");
   });
 
   it("offers a Mac's installer first on a Mac", async () => {
@@ -169,5 +171,13 @@ describe('InstallerLinkView', () => {
     visit(`?token=${TOKEN}`);
     await render();
     expect(heading()).toBe('Your IT provider wants to install OpenFrame on this computer');
+    expect(container.textContent).toContain('Contact your IT provider.');
+  });
+
+  it('names the sender generically inside a sentence on a phone too', async () => {
+    state.get.mockResolvedValue({ ok: true, status: 200, data: { mspName: '' } });
+    visit(`?token=${TOKEN}`, IPHONE, 5);
+    await render();
+    expect(container.textContent).toContain('the Windows PC or Mac that your IT provider looks after');
   });
 });
