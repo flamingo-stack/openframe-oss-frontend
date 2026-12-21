@@ -9,6 +9,17 @@ import type {
   MemoryScopeKind,
 } from '../api/memory-api';
 
+export const MEMORY_SEARCH_MAX_LENGTH = 200;
+const MEMORY_INVALID_INPUT = 'MEMORY_INVALID_INPUT';
+
+/** What a Memory list says when the server refused it: the argument it named (`extensions.field`), or a plain retry. */
+export function memoryListErrorMessage(error: Error & { code?: unknown; field?: unknown }): string {
+  if (error.code !== MEMORY_INVALID_INPUT) return "Couldn't load Memory.";
+  return error.field === 'search'
+    ? `Search must be ${MEMORY_SEARCH_MAX_LENGTH} characters or fewer.`
+    : 'Check your search and filters, then try again.';
+}
+
 /** The layers a person picks for a fact. Session is the chat's own and is never picked here. */
 export const PICKABLE_SCOPES = ['PERSONAL', 'CUSTOMER', 'TENANT'] as const satisfies readonly MemoryScopeKind[];
 export type PickableScope = (typeof PICKABLE_SCOPES)[number];

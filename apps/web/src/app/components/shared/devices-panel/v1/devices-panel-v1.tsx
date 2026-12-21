@@ -45,6 +45,7 @@ import { useOutdatedClientFacet } from '@/app/(app)/devices/hooks/use-outdated-c
 import { useRowRemoteAccessPolicies } from '@/app/(app)/devices/hooks/use-remote-access-policy';
 import { useDevicesUrlParamsV1 } from '@/app/(app)/devices/hooks/v1/use-devices-url-params-v1';
 import { type UseDevicesResultV1, useDevicesV1 } from '@/app/(app)/devices/hooks/v1/use-devices-v1';
+import { RowMdmContext, useRowMdm } from '@/app/(app)/devices/mdm/hooks/use-row-mdm';
 import { DEVICES_PAGE_SIZE } from '@/app/(app)/devices/queries/devices-api';
 import type { Device } from '@/app/(app)/devices/types/device.types';
 import { isDeletedDevice } from '@/app/(app)/devices/utils/device-action-utils';
@@ -150,7 +151,7 @@ export interface DevicesPanelPropsV1 {
   paramPrefix?: string;
 }
 
-function DevicesPanelContent({ panel: props, urlParams, pager, query }: DevicesPanelBodyProps) {
+function DevicesPanelContent({ panel: props, urlParams, pager, query, viewMode }: DevicesPanelBodyProps) {
   // Every value the list holds with nothing picked stays on offer, at zero where the picks leave it out.
   const fleetScope = useDeviceFacetScope(deviceFacetScopeFilter(props.statusOptions, props.lockedFilters));
   const outdatedFacet = useOutdatedClientFacet(
@@ -158,7 +159,12 @@ function DevicesPanelContent({ panel: props, urlParams, pager, query }: DevicesP
     urlParams.params.agentVersion,
     offersAgentVersion(props),
   );
-  const list = useDevicesV1(query.filters, query.search, query.sort, query.page);
+  // The lock and wipe marks and the row menus' MDM group: the table's, where its row menus have commands to send (not
+  // the Trash). Its auto-refresh reads them again with the page.
+  const { page: list, sources: mdmSources } = useRowMdm(
+    useDevicesV1(query.filters, query.search, query.sort, query.page),
+    viewMode === 'table' && offersManagedStatus(props.statusOptions),
+  );
   const refetchFacets = useRefetchDeviceFilters(query.filters);
   const epoch = useDeviceEpoch();
   // One page per read: the pager row, the auto-refresh picker and its timer, and the drop of a cursor the server
@@ -187,13 +193,15 @@ function DevicesPanelContent({ panel: props, urlParams, pager, query }: DevicesP
   // take the whole panel down while the list had answered. Now it costs only the filters, and the panel is drawn
   // without them. A different narrowing or a device mutation asks again.
   return (
-    <ContentErrorBoundary
-      label="DeviceFilters"
-      resetKey={JSON.stringify([query.filters, epoch])}
-      fallback={() => renderPanel(null)}
-    >
-      <DeviceFacets filters={query.filters}>{renderPanel}</DeviceFacets>
-    </ContentErrorBoundary>
+    <RowMdmContext value={mdmSources}>
+      <ContentErrorBoundary
+        label="DeviceFilters"
+        resetKey={JSON.stringify([query.filters, epoch])}
+        fallback={() => renderPanel(null)}
+      >
+        <DeviceFacets filters={query.filters}>{renderPanel}</DeviceFacets>
+      </ContentErrorBoundary>
+    </RowMdmContext>
   );
 }
 

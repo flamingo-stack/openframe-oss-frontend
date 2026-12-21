@@ -415,6 +415,19 @@ describe('useTicketClientChat: the engine config', () => {
       expect(lastQuery(post)).not.toMatch(EMAIL);
     });
 
+    it('asks which playbook a tap started only while playbooks are on', async () => {
+      const post = postedQueries();
+      render('dialog-1');
+
+      useFeatureFlagsStore.getState().setFlags([{ name: 'mingo-playbooks', enabled: false }]);
+      await readPage();
+      expect(lastQuery(post)).not.toContain('playbookCommand');
+
+      useFeatureFlagsStore.getState().setFlags([{ name: 'mingo-playbooks', enabled: true }]);
+      await readPage();
+      expect(lastQuery(post)).toContain('playbookCommand');
+    });
+
     it('asks for the files beside the emails on an email-to-ticket chat', async () => {
       const post = postedQueries();
       render('dialog-1', true, true);

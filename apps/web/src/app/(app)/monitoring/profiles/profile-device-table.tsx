@@ -1,9 +1,7 @@
 'use client';
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import { getDeviceName } from '@flamingo-stack/openframe-frontend-core/components/features';
 import {
-  actionColumn,
   type AutoRefreshControlProps,
   type ColumnDef,
   TruncateText,
@@ -19,7 +17,6 @@ import {
   useCursorPager,
   type UseCursorPagerReturn,
 } from '@flamingo-stack/openframe-frontend-core/hooks';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
@@ -37,14 +34,12 @@ import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { MdmProfileStatus } from '@/generated/schema-enums';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { knownValues, presentationFor } from '@/lib/exhaustive-map';
-import { formatDate } from '@/lib/format-date';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { routes } from '@/lib/routes';
 import { PROFILE_STATUS_FILTER_OPTIONS } from './profile-contract';
-import { ProfileDeviceRowActions } from './profile-device-row-actions';
-import { ProfileIncidentCell } from './profile-incident-cell';
-import type { ProfileResultRow } from './profile-result-row';
+import { profileResultColumns } from './profile-result-columns';
+import { type ProfileResultRow, readProfileResultMachine } from './profile-result-row';
 import { ProfileStatusTag } from './profile-status-tag';
 import { type ProfileIncident, useProfileIncidents } from './use-profile-incidents';
 
@@ -57,14 +52,7 @@ const profileDeviceTableQuery = graphql`
       edges {
         node {
           machine {
-            machineId
-            nickname
-            hostname
-            displayName
-            organization {
-              organizationId
-              name
-            }
+            ...profileResultRow_machine
           }
           status
           detail
@@ -95,32 +83,9 @@ const defaultResults = {
 } satisfies Partial<Record<MdmProfileStatus, string>>;
 
 function deviceColumns(incidents: ReadonlyMap<string, ProfileIncident>): ColumnDef<ProfileResultRow>[] {
-  return [
-    {
-      id: 'device',
-      header: 'Device',
-      size: 160,
-      enableHiding: false,
-      cell: ({ row }) => <TruncateText>{row.original.name}</TruncateText>,
-    },
-    {
-      id: 'customer',
-      header: 'Customer',
-      size: 190,
-      cell: ({ row: { original } }) =>
-        original.customer ? (
-          <Link
-            href={routes.customers.details(original.customer.id)}
-            data-no-row-click
-            className="min-w-0 text-ods-accent underline hover:text-ods-accent-hover"
-          >
-            <TruncateText>{original.customer.name}</TruncateText>
-          </Link>
-        ) : (
-          EMPTY_VALUE
-        ),
-    },
-    {
+  return profileResultColumns({
+    customer: { id: 'customer' },
+    status: {
       id: STATUS_FILTER,
       header: 'Status',
       size: 130,
@@ -130,7 +95,7 @@ function deviceColumns(incidents: ReadonlyMap<string, ProfileIncident>): ColumnD
       ),
       cell: ({ row }) => <ProfileStatusTag status={row.original.status} />,
     },
-    {
+    reason: {
       id: 'result',
       header: 'Result',
       size: 220,
@@ -140,22 +105,8 @@ function deviceColumns(incidents: ReadonlyMap<string, ProfileIncident>): ColumnD
         </TruncateText>
       ),
     },
-    { id: 'since', header: 'Since', size: 110, cell: ({ row }) => formatDate(row.original.updatedAt) },
-    {
-      id: 'incident',
-      header: 'Incident',
-      size: 110,
-      cell: ({ row }) => <ProfileIncidentCell incidentId={row.original.incidentId} incidents={incidents} />,
-    },
-    actionColumn<ProfileResultRow>({
-      id: 'actions',
-      cell: ({ row }) => (
-        <div data-no-row-click className="pointer-events-auto flex items-center justify-end">
-          <ProfileDeviceRowActions row={row.original} />
-        </div>
-      ),
-    }),
-  ];
+    incidents,
+  });
 }
 
 interface DevicesPageProps {
@@ -249,15 +200,8 @@ function ProfileDevicesQueryReader(props: DevicesPageProps) {
   const { edges, pageInfo } = data.mdmProfileDevices;
   const paged = usePagedTable({ pager, pageInfo, rowCount: edges.length, prefix: PAGER_PREFIX, refetch, isPending });
   const rows = edges.map(({ node: { machine, ...result } }): ProfileResultRow => ({
-    key: machine.machineId,
+    ...readProfileResultMachine(machine),
     profileId,
-    machineId: machine.machineId,
-    name:
-      getDeviceName({ nickname: machine.nickname, hostname: machine.hostname, displayName: machine.displayName }) ||
-      machine.machineId,
-    customer: machine.organization
-      ? { id: machine.organization.organizationId, name: machine.organization.name }
-      : null,
     status: result.status,
     detail: result.detail ?? null,
     updatedAt: result.updatedAt ?? null,

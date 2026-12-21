@@ -17,6 +17,7 @@ import {
 import type { CursorPagerFooterProps } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { type ReactNode, useMemo } from 'react';
+import { pluralNoun } from '@/lib/pluralize';
 
 /**
  * The gap under every row of a list table, its skeleton rows included. Every table that gaps its rows uses this one
@@ -87,6 +88,8 @@ interface LiveTableShellProps<T> {
   showRowCount?: boolean;
   /** What a row is called in the header's count ("result", "article"). The count's own default otherwise. */
   itemName?: string;
+  /** `itemName`'s plural when it does not take a plain -s ("policies"). */
+  itemNamePlural?: string;
   /** The server's total, when the list knows it (the row count otherwise counts the loaded rows). */
   totalCount?: number;
   /** Server-side sort shown on the header. */
@@ -189,6 +192,7 @@ function LiveTableShell<T>({
   showHeader = true,
   showRowCount = true,
   itemName,
+  itemNamePlural,
   totalCount,
   sort,
   onSortChange,
@@ -211,11 +215,12 @@ function LiveTableShell<T>({
   const rows = pageSize ?? skeletonRows;
   const grid = layout === 'grid';
   // An empty FIRST page draws no pager (the empty state is the whole answer); an empty later page keeps it.
+  const nounFor = itemNamePlural ? (count: number, noun: string) => pluralNoun(count, noun, itemNamePlural) : undefined;
   const paged =
     pager !== undefined &&
     (pager === null || loadingCells || table.getRowModel().rows.length > 0 || !pager.isFirstPage);
   const rowCount = showRowCount && (
-    <DataTable.RowCount itemName={itemName} totalCount={totalCount} loading={loadingCells} />
+    <DataTable.RowCount itemName={itemName} pluralize={nounFor} totalCount={totalCount} loading={loadingCells} />
   );
   // The card header's right slot is drawn OVER the column titles: it fits the short count, not a control. A table
   // with auto-refresh or a pager moves its count (a paged list: its range) into the row above the table, as a grid
@@ -251,6 +256,7 @@ function LiveTableShell<T>({
               ? showRowCount && (
                   <DataTable.PageRange
                     itemName={itemName}
+                    pluralize={nounFor}
                     rangeStart={pager?.rangeStart}
                     totalCount={totalCount}
                     hasNextPage={pager?.hasNextPage}

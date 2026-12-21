@@ -13,6 +13,7 @@ import { type ColumnCrumbs, useColumnCrumbs } from '@flamingo-stack/openframe-fr
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stepsBackToCrumb } from '@/app/components/manhattan-shell/crumb-click';
 import { sectionOf } from '@/app/components/manhattan-shell/page-crumbs';
 import type { DevicesPanelProps } from '@/app/components/shared';
 import { InColumn, readCrumbs } from '@/app/components/shared/column-crumbs.fixtures';
@@ -194,7 +195,7 @@ function SectionProbe() {
 
 describe("the devices Trash's header breadcrumbs (CU-17tkuw6e71m)", () => {
   const CUSTOMERS = { label: 'Customers', href: routes.customers.list() };
-  const CUSTOMER_DEVICES = routes.customers.details('org-1', { tab: 'devices' });
+  const CUSTOMER_DEVICES = routes.customers.details('org-1');
 
   beforeEach(() => {
     env.back = [];
@@ -236,6 +237,21 @@ describe("the devices Trash's header breadcrumbs (CU-17tkuw6e71m)", () => {
       parents: [{ label: 'Acme Corp', href: CUSTOMER_DEVICES }],
     });
     expect(env.customerReads.at(-1)).toBe('org-1');
+  });
+
+  it("goes back to the customer's device list the Trash was opened from, its search and filters with it", () => {
+    renderInColumn('?organizationId=org-1');
+    const customer = readCrumbs(container)?.parents[0]?.href ?? '';
+    const base = 'https://tenant.example/';
+    const stepsFrom = (page: string) => {
+      const entries = [page, '/devices/trash/?organizationId=org-1'].map(entry => ({ url: new URL(entry, base).href }));
+      return stepsBackToCrumb(customer, entries, 1, base);
+    };
+    // Opened from the customers list the page has no `tab`; once a tab is clicked it has one.
+    expect(stepsFrom('/customers/details/?id=org-1&devicesSearch=hp')).toBe(1);
+    expect(stepsFrom('/customers/details/?id=org-1&tab=devices&devicesSearch=hp')).toBe(1);
+    // Opened from elsewhere, the crumb opens the customer's page.
+    expect(stepsFrom('/devices/?search=hp')).toBeNull();
   });
 
   it('draws a bar for the customer while its name loads', () => {

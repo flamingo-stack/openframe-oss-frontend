@@ -2,6 +2,8 @@ import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 
 export const INCIDENT_INSURANCE_PDF_FLAG = 'incident-insurance-pdf';
 export const INCIDENT_GROUPS_FLAG = 'incident-groups';
+export const INCIDENT_CUSTOMER_EMAIL_FLAG = 'incident-customer-email';
+export const INCIDENT_AFFECTED_FLAG = 'incident-affected';
 
 /**
  * Server-known flag names. Must be passed to `feFeatureFlags(names: ...)`;
@@ -65,6 +67,20 @@ export const FEATURE_FLAG_NAMES = [
   // the backend groups findings (`openframe.insight.grouping.enabled`): elsewhere no group exists. Off = the
   // per-finding screens as before, and no group operation is sent. A link to a finding opens its group while on.
   INCIDENT_GROUPS_FLAG,
+  // Email Customer on a grouped incident's page (⋯ menu, CU-17tkuw6fwgt): a technician emails the customer's contacts
+  // from a support mailbox, with a draft written from the saved Mingo summary, and What Was Done says how it ended.
+  // saas-api serves `outboundEmailOptions`, `incidentCustomerEmailDraft` and `sendIncidentCustomerEmail` only where
+  // both incident grouping and `openframe.features.email-to-ticket.enabled` are on, so the item also needs
+  // `incident-groups` and `email-to-ticket`. Absent everywhere today, which reads as off: no item, nothing sent.
+  INCIDENT_CUSTOMER_EMAIL_FLAG,
+  // What a grouped incident affects (CU-17tkuw6ggcx), on top of `incident-groups`: the list's Affected column names the
+  // first entity with its type icon and "+N", its funnel picks the type and the customer, it sorts by the count, the list
+  // has a search, and the Affected tab names each finding's entity. saas-api serves `InsightGroup.firstAffected`,
+  // `affectedCount`, `Insight.affected`, the `search` argument, `affectedTypes` and `AFFECTED_COUNT` from
+  // openframe-saas-tenant #5179 on: an older one refuses the whole list or tab, so those are asked for in operations of
+  // their own, sent only while this is on. Off = the list and the tab as before. Absent everywhere until that backend is
+  // deployed, which reads as off.
+  INCIDENT_AFFECTED_FLAG,
   'insight-check-settings',
   'windows-mdm-profiles',
   // Cloud Tenant Management (`/cloud-tenant-management/*`, the sidebar's
@@ -106,6 +122,12 @@ export const FEATURE_FLAG_NAMES = [
   // no query asks for an adoption field, which a backend before oss-lib #3102
   // rejects. On for dev / qa, absent elsewhere, which reads as off.
   'software-adopt',
+  // OS patching (Software → OS & Updates): the Windows updates and versions of the fleet, the auto-update policies
+  // and their settings, and the Windows Update sections of a device's OS tab, over the os-update API of oss-lib
+  // (`osUpdates`, `osUpdatePolicies`, `deviceOsState`, …). Off = no OS & Updates tab, every `/software/os` route
+  // 404s, the device's OS tab as before, and no os-update operation is sent. On for dev / qa, absent elsewhere,
+  // which reads as off.
+  'os-patching',
   // "Compact chat memory" under the Mingo composer: summarizes a dialog's AI
   // context on demand. Off = the action is absent; auto-compaction is
   // unaffected either way.
@@ -120,6 +142,11 @@ export const FEATURE_FLAG_NAMES = [
   // asks for an attachment field the backend may not have yet. On for dev /
   // qa, absent elsewhere, which reads as off.
   'mingo-chat-attachments',
+  // Mingo's AI playbooks (CU-17tkuw6dcd9): a message says which playbook it starts. Off = the field is left out, because a
+  // backend without it refuses the whole message; the agent still reads a typed command. A form's answers are sent either
+  // way: only a backend that takes them asks with a form.
+  // On for dev, absent elsewhere, which reads as off.
+  'mingo-playbooks',
   // Per-chat model in Mingo: picked in the chat's and the composer's ⋯ menus, the
   // footer name only shows it, and AI Settings stops offering the Mingo model.
   // Off = one model for every chat, chosen in AI Settings. Needs saas-tenant #4610.
@@ -320,6 +347,12 @@ export const featureFlags = {
   mingoChatAttachments: {
     enabled(): boolean {
       return getFlagValue('mingo-chat-attachments', () => false);
+    },
+  },
+  /** Mingo's playbooks: a message that answers no form names the playbook it starts only while it is on. */
+  mingoPlaybooks: {
+    enabled(): boolean {
+      return getFlagValue('mingo-playbooks', () => false);
     },
   },
   /** Mingo Memory: each history page asks for the rules an answer followed only while it is on. */

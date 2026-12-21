@@ -1,0 +1,305 @@
+/**
+ * The MDM tab's banner while Windows MDM is on: a lock or wipe sent, in force or refused, read in an operation of its
+ * own, with the button that leads on (How to Unlock, Try Again, Delete Device); a failed enrollment as an empty state
+ * with Windows' reason. With the flag off nothing of it is asked and the tab draws as before.
+ */
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, type ReactNode } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { RelayEnvironmentProvider } from 'react-relay';
+import { Environment, Network, RecordSource, type RequestParameters, Store, type Variables } from 'relay-runtime';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
+import type { FeatureFlagGate } from '@/lib/feature-flags';
+import { formatDateTime } from '@/lib/format-date';
+import type { Device } from '../../types/device.types';
+
+// Vitest runs no Relay Babel transform: the tags resolve to their compiled artifacts.
+vi.mock('react-relay', async importOriginal => {
+  const artifacts: Record<string, unknown> = {
+    mdmProfilesTabQuery: (await import('@/__generated__/mdmProfilesTabQuery.graphql')).default,
+    useMdmTabBannerQuery: (await import('@/__generated__/useMdmTabBannerQuery.graphql')).default,
+    mdmTabBannerFields_machine: (await import('@/__generated__/mdmTabBannerFields_machine.graphql')).default,
+    userSummaryFields_user: (await import('@/__generated__/userSummaryFields_user.graphql')).default,
+    wipeDeviceDialogMutation: (await import('@/__generated__/wipeDeviceDialogMutation.graphql')).default,
+  };
+  const actual = await importOriginal<Record<string, unknown> & { default?: Record<string, unknown> }>();
+  return {
+    ...actual.default,
+    ...actual,
+    graphql: (strings: TemplateStringsArray) => {
+      const name = /(?:fragment|query|mutation)\s+(\w+)/.exec(strings.join(''))?.[1] ?? '';
+      return artifacts[name] ?? {};
+    },
+  };
+});
+
+const { gate } = vi.hoisted(() => ({ gate: { current: 'on' as FeatureFlagGate } }));
+vi.mock('../../mdm/hooks/use-windows-mdm-gate', () => ({ useWindowsMdmGate: () => gate.current }));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => window.location.pathname,
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
+// The auto-refresh waits for the subscription's answer: no guard is mounted here.
+vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
+vi.mock('@/app/(app)/monitoring/profiles/machine-profile-results', () => ({ MachineProfileResults: () => null }));
+vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useToast: () => ({ toast: vi.fn() }),
+}));
+vi.mock('../../mdm/components/mdm-dialog', () => ({
+  MdmDialog: ({
+    open,
+    title,
+    children,
+    primary,
+  }: {
+    open: boolean;
+    title: string;
+    children: ReactNode;
+    primary: { label: string; onClick: () => void; disabled?: boolean };
+  }) =>
+    open ? (
+      <div role="dialog" aria-label={title}>
+        {children}
+        <button type="button" onClick={primary.onClick} disabled={primary.disabled}>
+          {primary.label}
+        </button>
+      </div>
+    ) : null,
+}));
+vi.mock('@/app/components/shared/confirm-dialog', () => ({
+  ConfirmDialog: ({ open, title }: { open: boolean; title: string }) =>
+    open ? <div role="alertdialog" aria-label={title} /> : null,
+}));
+
+import { MdmProfilesTab } from './mdm-profiles-tab';
+
+const NAME = 'NW-LT-011';
+const tabDevice = {
+  machineId: 'm-1',
+  hostname: NAME,
+  osType: 'WINDOWS',
+  osVersion: 'Windows 11 Pro 24H2',
+  status: 'ONLINE',
+} as Device;
+
+const kai = {
+  id: 'u-1',
+  firstName: 'Kai',
+  lastName: 'Novak',
+  email: 'kai@example.com',
+  status: 'ACTIVE',
+  image: null,
+};
+const sentAt = '2026-11-26T18:25:00Z';
+const lockedAt = '2026-11-27T09:40:00Z';
+const failedAt = '2026-11-26T18:27:00Z';
+
+const lockOf = (fields: Record<string, unknown>) => ({
+  state: 'LOCK_PENDING',
+  requestedAt: sentAt,
+  lockedAt: null,
+  failedAt: null,
+  error: null,
+  requestedByUser: kai,
+  ...fields,
+});
+const wipeOf = (fields: Record<string, unknown>) => ({
+  state: 'WIPE_PENDING',
+  requestedAt: sentAt,
+  wipedAt: null,
+  failedAt: null,
+  error: null,
+  requestedByUser: kai,
+  ...fields,
+});
+const actions = (...available: string[]) =>
+  ['LOCK', 'UNLOCK', 'WIPE'].map(action => ({ action, available: available.includes(action) }));
+
+let requests: string[];
+let mutations: Array<{ name: string; variables: Variables }>;
+let container: HTMLDivElement;
+let root: Root;
+
+/** The tab over a fake network: the tab's own MDM (`tab`), the banner's (`banner`), and a wipe's answer (`wiped`). */
+async function renderTab({
+  tab,
+  banner,
+  wiped,
+}: {
+  tab: Record<string, unknown>;
+  banner?: Record<string, unknown>;
+  wiped?: Record<string, unknown>;
+}) {
+  const machine = (mdm: Record<string, unknown> | undefined) => ({
+    id: 'device-1',
+    machineId: 'm-1',
+    mdm: mdm && {
+      status: 'ENROLLED',
+      notSupportedReason: null,
+      enrollmentError: null,
+      actions: actions('LOCK', 'WIPE'),
+      lock: null,
+      wipe: null,
+      ...mdm,
+    },
+  });
+  const environment = new Environment({
+    network: Network.create(async (request: RequestParameters, variables: Variables) => {
+      requests.push(request.name);
+      if (request.name === 'useMdmTabBannerQuery') return { data: { device: machine(banner) } as never };
+      if (request.name === 'wipeDeviceDialogMutation') {
+        mutations.push({ name: request.name, variables });
+        return { data: { wipeWindowsDevice: machine(wiped) } as never };
+      }
+      const mdm = { state: 'MANAGED', status: 'ENROLLED', notSupportedReason: null, otherMdmName: null, profiles: [] };
+      return {
+        data: { device: { id: 'device-1', mdm: { ...mdm, enrolledAt: null, lastCheckInAt: null, ...tab } } } as never,
+      };
+    }),
+    store: new Store(new RecordSource()),
+  });
+  act(() =>
+    root.render(
+      <QueryClientProvider client={new QueryClient()}>
+        <RelayEnvironmentProvider environment={environment}>
+          <MdmProfilesTab device={tabDevice} />
+        </RelayEnvironmentProvider>
+      </QueryClientProvider>,
+    ),
+  );
+  await settle();
+}
+
+async function settle() {
+  await act(async () => {
+    await new Promise(resolve => setTimeout(resolve, 20));
+  });
+}
+
+function button(label: string): HTMLButtonElement {
+  const found = Array.from(document.querySelectorAll('button')).find(each => each.textContent === label);
+  if (!found) throw new Error(`no ${label} button`);
+  return found;
+}
+
+function type(input: HTMLInputElement, value: string) {
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value);
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+beforeEach(() => {
+  stubLayoutApis();
+  gate.current = 'on';
+  requests = [];
+  mutations = [];
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+it('draws a lock in force with who sent it, and How to Unlock opens its dialog', async () => {
+  await renderTab({
+    tab: { status: 'LOCKED' },
+    banner: {
+      status: 'LOCKED',
+      actions: actions('UNLOCK', 'WIPE'),
+      lock: lockOf({ state: 'LOCKED', lockedAt }),
+    },
+  });
+
+  const banner = container.querySelector('[role="status"]');
+  expect(banner?.textContent).toContain(`Locked · ${formatDateTime(lockedAt)} by Kai Novak`);
+  expect(banner?.textContent).toContain(`Commands can't reach ${NAME} until someone types its BitLocker recovery key.`);
+  expect(container.textContent).toContain('Profiles on this device');
+
+  act(() => button('How to Unlock').click());
+  expect(document.querySelector(`[role="dialog"][aria-label="How to unlock ${NAME}"]`)).not.toBeNull();
+});
+
+it('sends a refused wipe again from Try Again and shows it sent from the answer, without asking again', async () => {
+  await renderTab({
+    tab: {},
+    banner: {
+      actions: actions('LOCK', 'WIPE'),
+      wipe: wipeOf({ state: 'FAILED', requestedAt: '2026-11-26T18:00:00Z', failedAt }),
+    },
+    wiped: { status: 'WIPE_PENDING', actions: actions(), wipe: wipeOf({ requestedAt: sentAt }) },
+  });
+  expect(container.querySelector('[role="status"]')?.textContent).toContain(
+    `Wipe failed · ${formatDateTime(failedAt)}${NAME} wasn't reset and still has its data.`,
+  );
+
+  act(() => button('Try Again').click());
+  const dialog = document.querySelector(`[role="dialog"][aria-label="Wipe ${NAME}?"]`);
+  const input = dialog?.querySelector('input');
+  if (!input) throw new Error('no name field');
+  act(() => type(input, NAME));
+  act(() => button('Wipe Device').click());
+  await settle();
+
+  expect(mutations).toEqual([
+    { name: 'wipeDeviceDialogMutation', variables: { input: { machineId: 'm-1', confirmation: NAME } } },
+  ]);
+  expect(container.querySelector('[role="status"]')?.textContent).toContain(
+    `Wipe sent · ${formatDateTime(sentAt)} by Kai Novak`,
+  );
+  expect(requests.filter(name => name === 'useMdmTabBannerQuery')).toHaveLength(1);
+});
+
+it('offers Delete Device on a wiped PC', async () => {
+  await renderTab({
+    tab: { status: 'WIPED' },
+    banner: { status: 'WIPED', actions: actions(), wipe: wipeOf({ state: 'WIPED', wipedAt: lockedAt }) },
+  });
+  expect(container.querySelector('[role="status"]')?.textContent).toContain(
+    `Wiped · ${formatDateTime(lockedAt)} by Kai Novak`,
+  );
+
+  act(() => button('Delete Device').click());
+  expect(document.querySelector('[role="alertdialog"][aria-label="Delete Device"]')).not.toBeNull();
+});
+
+it('draws a failed enrollment as an empty state with the reason Windows gave', async () => {
+  await renderTab({
+    tab: { state: 'ENROLLMENT_FAILED', status: 'ENROLLMENT_FAILED' },
+    banner: { status: 'ENROLLMENT_FAILED', enrollmentError: "it's already managed by another MDM" },
+  });
+
+  expect(container.textContent).toContain('MDM enrollment failed');
+  expect(container.textContent).toContain(
+    `${NAME} couldn't enroll: it's already managed by another MDM. Profiles, disk encryption, Lock and Wipe aren't available.`,
+  );
+  expect(container.textContent).not.toContain('Profiles on this device');
+});
+
+it('asks nothing of it with Windows MDM off: the tab draws as before', async () => {
+  gate.current = 'off';
+  await renderTab({ tab: { state: 'ENROLLMENT_FAILED', status: 'ENROLLMENT_FAILED' } });
+
+  expect(requests).toEqual(['mdmProfilesTabQuery']);
+  expect(container.querySelector('[role="status"]')).toBeNull();
+  expect(container.textContent).toContain('Enrollment failed');
+  expect(container.textContent).toContain('Profiles on this device');
+});
+
+it('holds a failed enrollment in the loading form while the Windows MDM flag is unanswered, never the flag-off tab', async () => {
+  gate.current = 'loading';
+  await renderTab({ tab: { state: 'ENROLLMENT_FAILED', status: 'ENROLLMENT_FAILED' } });
+
+  expect(requests).toEqual(['mdmProfilesTabQuery']);
+  expect(container.textContent).not.toContain('Enrollment failed');
+  expect(container.textContent).not.toContain('MDM enrollment failed');
+});
+
+it('asks nothing of it for a PC that cannot enroll', async () => {
+  await renderTab({ tab: { state: 'NOT_SUPPORTED', status: 'NOT_SUPPORTED', notSupportedReason: 'WINDOWS_SERVER' } });
+  expect(requests).toEqual(['mdmProfilesTabQuery']);
+});

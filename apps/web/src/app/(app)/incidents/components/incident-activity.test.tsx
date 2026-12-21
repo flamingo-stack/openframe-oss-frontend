@@ -7,6 +7,7 @@
  * - after an action the page on screen is read again while Pinot indexes the event, and never while the session pauses
  * - the table follows the app's table flag: the grid's columns, or card rows
  * - a failed first page is a load error with Try Again; an empty page is the empty state
+ * - a customer email's three endings read apart by their action, each with the server's summary under it
  */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -42,6 +43,30 @@ const FIRST_DOWNLOAD = {
   deviceName: null,
 };
 const SECOND_DOWNLOAD = { ...FIRST_DOWNLOAD, eventId: 'download-2', occurredAt: '2026-12-13T15:26:06Z' };
+
+/** The three ways a customer email ends, every one recorded as SUCCESS: the action tells them apart. */
+const EMAIL_EVENT = { occurredAt: '2026-12-13T15:30:05Z', actorName: 'Responding Technician', deviceName: null };
+const EMAIL_SENT = {
+  ...EMAIL_EVENT,
+  eventId: 'email-sent',
+  action: 'insight_group.customer_email.send',
+  actionLabel: 'Customer emailed',
+  summary: 'To Casey Owner, it@customer.test · from help@msp.test',
+};
+const EMAIL_UNCONFIRMED = {
+  ...EMAIL_EVENT,
+  eventId: 'email-unconfirmed',
+  action: 'insight_group.customer_email.unconfirmed',
+  actionLabel: 'Customer email may have been sent',
+  summary: 'To Casey Owner · from help@msp.test',
+};
+const EMAIL_FAILED = {
+  ...EMAIL_EVENT,
+  eventId: 'email-failed',
+  action: 'insight_group.customer_email.fail',
+  actionLabel: 'Customer email not sent',
+  summary: 'To Casey Owner · from help@msp.test · Nobody is signed in to send from this mailbox.',
+};
 
 vi.mock('@/lib/api-client', () => ({ apiClient: { get } }));
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => true }));
@@ -110,6 +135,19 @@ afterEach(() => {
 });
 
 describe('What Was Done incident activity', () => {
+  it("tells a customer email's three endings apart, each with whom it went to and, when not sent, why", async () => {
+    get.mockResolvedValue(page([EMAIL_SENT, EMAIL_UNCONFIRMED, EMAIL_FAILED]));
+    await display();
+    await waitForActivity(EMAIL_SENT.actionLabel);
+
+    const time = formatAuditUtcTime(EMAIL_EVENT.occurredAt);
+    expect(rowLines()).toEqual([
+      [time, 'Customer emailed', EMAIL_SENT.summary, EMAIL_EVENT.actorName],
+      [time, 'Customer email may have been sent', EMAIL_UNCONFIRMED.summary, EMAIL_EVENT.actorName],
+      [time, 'Customer email not sent', EMAIL_FAILED.summary, EMAIL_EVENT.actorName],
+    ]);
+  });
+
   it('pages with Next, the cursor in the URL beside the page params, and reads that page', async () => {
     const cursor = 'a+b /=';
     get.mockResolvedValueOnce(page([SECOND_DOWNLOAD, FIRST_DOWNLOAD], cursor)).mockResolvedValueOnce(page([RESPONSE]));

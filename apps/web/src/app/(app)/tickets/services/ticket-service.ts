@@ -263,6 +263,9 @@ function ticketListFilter(params: Omit<FetchTicketsParams, 'cursor' | 'limit'>):
   if (params.deviceIds?.length) {
     filter.deviceIds = params.deviceIds;
   }
+  if (params.requesterIds?.length) {
+    filter.requesterIds = params.requesterIds;
+  }
   if (params.assigneeIds?.length) {
     filter.assigneeIds = params.assigneeIds;
   }
@@ -526,8 +529,16 @@ export class TicketService implements TicketServiceInterface {
     chatType: ChatType,
     context?: SendMessageContext,
   ): Promise<void> {
-    const { contextItems, currentView, recentViews, currentPage, currentList, attachmentIds, windowsMdmProfileXml } =
-      context ?? {};
+    const {
+      contextItems,
+      currentView,
+      recentViews,
+      currentPage,
+      currentList,
+      attachmentIds,
+      windowsMdmProfileXml,
+      playbook,
+    } = context ?? {};
     const withFiles = !!attachmentIds?.length;
     const input: MingoSendMessageInput & Pick<SendMessageContext, 'windowsMdmProfileXml'> = {
       dialogId,
@@ -539,6 +550,7 @@ export class TicketService implements TicketServiceInterface {
       ...(currentPage ? { currentPage } : {}),
       ...(currentList ? { currentList } : {}),
       ...(windowsMdmProfileXml !== undefined ? { windowsMdmProfileXml } : {}),
+      ...(playbook ? { playbook } : {}),
       // A backend without the field refuses the message: sent only with files, which only the flag lets stage.
       ...(withFiles ? { attachmentIds } : {}),
     };
@@ -557,9 +569,11 @@ export class TicketService implements TicketServiceInterface {
     const input: MingoResolveApprovalRequestInput = {
       id: requestId,
       approve,
-      // Only what was chosen: a backend without these fields still takes a plain approve.
+      // Only what was chosen or typed: a backend without these fields still takes a plain approve.
       ...(approve && options?.ruleScope ? { ruleScope: options.ruleScope } : {}),
       ...(approve && options?.toolCallInputs?.length ? { toolCallInputs: options.toolCallInputs } : {}),
+      // The PC's name typed on a Mingo wipe's card: saas-tenant approves wipeWindowsDevice only with it.
+      ...(approve && options?.confirmation ? { confirmation: options.confirmation } : {}),
     };
     await runCommand('resolveApprovalRequest', MINGO_RESOLVE_APPROVAL_REQUEST_MUTATION, input);
     // Every surface decides through here, so this is where the Needs approval page and its

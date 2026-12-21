@@ -96,7 +96,7 @@ export const TAB_IDS = {
   incidentDetails: ['overview', 'what-was-done', 'affected', 'timeline'],
   /** A directory user's page (`/users/details`). */
   // `overview` and `accounts` only with `client-identity` on (a profile's page); the rest are a directory account's.
-  userDetails: ['details', 'devices', 'user-groups', 'licences', 'overview', 'accounts'],
+  userDetails: ['details', 'devices', 'user-groups', 'licences', 'overview', 'accounts', 'tickets'],
   /** Mingo › Memory (`/mingo/memory`) and a customer's Memory tab: the rules, the notes, the forgotten facts. */
   mingoMemory: ['rules', 'notes', 'forgotten'],
   /** An email-to-ticket mailbox's page (`/settings/email-to-ticket/details`): its held emails, its Block list. */
@@ -147,6 +147,8 @@ export type MailboxDetailTab = (typeof TAB_IDS.mailboxDetails)[number];
  * `insightGroupId` is the stored id of that incident's group
  * (`CreateTicketInput.insightGroupId`): the form links the ticket to the group
  * and reads the group's devices itself, as a list of them does not fit a URL.
+ * `requesterId` is a profile id (`Profile.id`, client identity): the person the
+ * ticket is for (New ticket for this person); `requesterName` labels it.
  */
 export const TICKET_PREFILL_KEYS = [
   'title',
@@ -160,6 +162,8 @@ export const TICKET_PREFILL_KEYS = [
   'insightId',
   'insightTitle',
   'insightGroupId',
+  'requesterId',
+  'requesterName',
 ] as const;
 
 export type TicketPrefill = Partial<Record<(typeof TICKET_PREFILL_KEYS)[number], string>>;
@@ -496,6 +500,18 @@ export const routes = {
     vulnerability: (cveId: string) => withQuery('/software/vulnerability', { id: cveId }),
     details: (id: string | number, o?: { tab?: SoftwareDetailTab }) =>
       withQuery('/software/details', { id, tab: o?.tab }),
+    /**
+     * OS & Updates (flag `os-patching`): the Windows updates and versions of the fleet. `customers` narrows the page
+     * to those organizations (`organizationId`s), as the page's own filter writes it.
+     */
+    os: '/software/os',
+    /** One OS update, by `OsUpdate.id`. */
+    osUpdate: (id: string | number) => withQuery('/software/os/update', { id }),
+    /** How OpenFrame installs OS updates: the auto-update policies and the settings beside them. */
+    osSettings: '/software/os/settings',
+    osPolicyNew: '/software/os/policy/new',
+    /** One auto-update policy's form, by `OsUpdatePolicy.id`. */
+    osPolicy: (id: string | number) => withQuery('/software/os/policy', { id }),
   },
 
   monitoring: {
@@ -518,6 +534,8 @@ export const routes = {
     profileNew: '/monitoring/profiles/new',
     profileEditPath: PROFILE_EDIT_PATH,
     profileEdit: (id: string | number) => withQuery(PROFILE_EDIT_PATH, { id }),
+    /** The built-in Disk encryption profile: which customers must encrypt, and their PCs (`windows-mdm`). */
+    diskEncryption: '/monitoring/profiles/disk-encryption',
   },
 
   tickets: {

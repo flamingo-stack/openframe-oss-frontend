@@ -105,6 +105,8 @@ export interface Ticket {
 
 // GraphQL payload types
 export interface UserError {
+  /** Machine-readable code (`ChatUserError.code`); only the documents that select it carry it. */
+  code?: string | null;
   field?: string[];
   message: string;
 }
@@ -146,6 +148,8 @@ export interface CreateTicketInput {
   tagIds?: string[];
   linkedArticleIds?: string[];
   tempAttachmentIds?: string[];
+  /** The person who raised the ticket: a profile id at the ticket's customer (client identity, A5). Sent only when set. */
+  requesterId?: string;
 }
 
 export interface UpdateTicketInput {

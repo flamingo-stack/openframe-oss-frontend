@@ -24,6 +24,7 @@ import {
   isOpenFrameSendRefusal,
   type MingoChatType,
   OPENFRAME_RECORD_KIND,
+  type PlaybookRequest,
 } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import {
   type ChatContextItem,
@@ -42,13 +43,14 @@ import {
   useSlashCommandRegistry,
 } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { useChatRuntime } from '@flamingo-stack/openframe-frontend-core/contexts';
-import { useCopyToClipboard, useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMemo, useState } from 'react';
 import { windowsMdmProfilesEnabled } from '@/app/(app)/monitoring/profiles/use-windows-mdm-profiles-gate';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
 import { useMingoSheetStore } from '@/app/components/mingo-shell/mingo-sheet-store';
 import { graphqlErrorCode } from '@/app/components/shared/stale-cursor-boundary';
 import { useAiModelStatus } from '@/app/hooks/use-ai-model';
+import { useCopyAppLink } from '@/app/hooks/use-copy-app-link';
 import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
 import { isMobileViewportNow } from '@/app/hooks/use-is-mobile-viewport';
 import { EVENT_SUBTYPE, trackDashboardActivity } from '@/lib/analytics';
@@ -59,7 +61,6 @@ import { getFullImageUrl } from '@/lib/image-url';
 import { useNatsAppConfig } from '@/lib/nats/nats-app-config';
 import { getQueryClient } from '@/lib/query-client';
 import { mingoDialogLink } from '@/lib/routes';
-import { runtimeEnv } from '@/lib/runtime-config';
 import { sessionPollsAllowed } from '@/lib/session-poll';
 import { incidentDialogTarget, linkedInsightId } from '../../incidents/utils/fix-with-mingo-draft';
 import { CHAT_TYPE, type DialogIntent, NATS_TOPICS } from '../../tickets/constants';
@@ -284,11 +285,26 @@ export interface MingoUnifiedChat {
   modelSelection?: MingoModelSelection;
 }
 
+/**
+ * What the send says about the playbook it starts, in the server's shape. A form's answers always go: only a server that
+ * takes them asks with a form, and without them it asks the same again. A chip's answers come from the hub, not from a
+ * form (`start: 'chip'`), so an older server never asked for them; they, and the rest, wait for `mingo-playbooks`.
+ * A form's `start` is the one its server part names, and the server is never told a chip started a run (the request
+ * carries no `start`), so a form it asks never says `chip`.
+ */
+export function playbookInputOf(playbook: PlaybookRequest | undefined): SendMessageContext['playbook'] {
+  if (!playbook) return undefined;
+  const inputs = Object.entries(playbook.inputs ?? {}).map(([name, value]) => ({ name, value }));
+  const answersAForm = inputs.length > 0 && playbook.start !== 'chip';
+  if (!answersAForm && !featureFlags.mingoPlaybooks.enabled()) return undefined;
+  return { ref: playbook.ref, ...(inputs.length > 0 ? { inputs } : {}) };
+}
+
 export async function publishMingoMessage(
   dialogId: string,
   text: string,
   { contextItems, openView, recentViews, currentPage, currentList }: MingoSendContext,
-  payload?: Pick<SendMessageContext, 'attachmentIds' | 'windowsMdmProfileXml'>,
+  payload?: Pick<SendMessageContext, 'attachmentIds' | 'windowsMdmProfileXml' | 'playbook'>,
 ): Promise<void> {
   await ticketService.sendMessage(dialogId, text.trim(), CHAT_TYPE.ADMIN, {
     contextItems: contextItems?.map(item => ({ type: item.type, id: item.id })),
@@ -318,6 +334,7 @@ function useMingoTransport(): ChatTransport {
         if (!options.dialogId) return false;
         await publishMingoMessage(options.dialogId, text, snapshotSendContext(options, options.dialogId), {
           attachmentIds: options.openframeAttachments?.map(file => file.id),
+          playbook: playbookInputOf(options.playbook),
         });
         return true;
       },
@@ -414,35 +431,14 @@ function useMingoHistory(): ChatHistoryBackend {
  * "Copy Chat Link": the dialog's canonical link on the clipboard, with toast feedback.
  *
  * `mingoDialogLink`, NOT the URL in the address bar: the live URL is `?mingoDialog=` riding whatever page the sharer is
- * on, so copying it would hand the recipient the sharer's screen. Absolute, because a link gets pasted somewhere this
- * app is not. The origin is the TENANT HOST, not `window.location.origin`: inside the native shells the latter is
- * `capacitor://localhost` or a `tauri://` origin, which nothing outside that install can resolve.
+ * on, so copying it would hand the recipient the sharer's screen.
  */
 function useCopyDialogLink(): (dialog: DialogItem) => void {
-  const { toast } = useToast();
-  const { copy } = useCopyToClipboard({
+  const { copyLink } = useCopyAppLink({
     successTitle: 'Link copied',
     successDescription: 'Anyone with access to this workspace can open it.',
-    errorTitle: "Couldn't copy the link",
   });
-  return useMemo(
-    () => (dialog: DialogItem) => {
-      const origin = (runtimeEnv.tenantHostUrl() || window.location.origin).replace(/\/+$/, '');
-      // A link that is not http(s) cannot travel: say so rather than put something unusable on the clipboard.
-      if (!/^https?:\/\//.test(origin)) {
-        toast({
-          title: "Couldn't copy the link",
-          description: 'This app does not know its workspace address yet.',
-          variant: 'destructive',
-        });
-        return;
-      }
-      const url = `${origin}${mingoDialogLink(dialog.id)}`;
-      // Clipboard access is refused outside a secure context: showing the URL lets the reader select it by hand.
-      void copy(url, { errorDescription: url });
-    },
-    [copy, toast],
-  );
+  return useMemo(() => (dialog: DialogItem) => copyLink(mingoDialogLink(dialog.id)), [copyLink]);
 }
 
 /** `onScreen`: the open chat's thread is in front of the user (the provider counts the surfaces that show it). */

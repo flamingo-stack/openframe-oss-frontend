@@ -129,12 +129,9 @@ function Dock({ store }: { store: Store }) {
   if (!state) return null;
   return (
     <ChatEngineProvider engine={state}>
-      {/* `modes={{}}`: Mingo-only, the host's engine, as `useOpenframeChatProps` passes it. */}
       <EmbeddableChat
         ref={setHandle}
-        modes={{}}
         shell="inline"
-        appearance="v2"
         open
         closable={false}
         rail="none"

@@ -30,13 +30,14 @@ import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import { useTrackOpenView } from '../../mingo/context/use-track-open-view';
 import { useDeviceActionsMenu } from '../hooks/use-device-actions-menu';
-import { deviceCustomerParents, UNKNOWN_DEVICE_TITLE } from '../hooks/use-device-column-parents';
+import { UNKNOWN_DEVICE_TITLE, useDeviceCustomerParents } from '../hooks/use-device-column-parents';
 import { useDeviceDetails } from '../hooks/use-device-details';
 import { useDirectoryGate } from '../hooks/use-directory-gate';
 import { useDeviceMdmMenu } from '../mdm/hooks/use-device-mdm-menu';
 import type { Device } from '../types/device.types';
 import { deviceHeaderStatus } from '../utils/device-header-status';
 import { displayOsVersion, getUnsupportedTool, isDeviceStillConnecting } from '../utils/tool-connection-status';
+import { CopyDeviceLinkButton } from './copy-device-link-button';
 import { OutdatedClientBanner } from './outdated-client-banner';
 import { RecordingStorageBanner } from './remote-sessions/recording-storage-banner';
 import { RunScriptModal } from './run-script/run-script-modal';
@@ -53,12 +54,15 @@ const DETAIL_ICON_SIZE = 'w-[var(--icon-size-icon-size)] h-[var(--icon-size-icon
 /**
  * Beside the title: whether the device is online right now (its connectivity icon, last seen on hover) and its
  * lifecycle tag (Figma 3324-6819), unless `tag` is false: a managed device in the lifecycle display says it in the
- * subtitle instead (`deviceHeaderStatus`). While the device is read, both draw their skeletons.
+ * subtitle instead (`deviceHeaderStatus`). The desktop app adds the button that copies the device's link. While the
+ * device is read, each draws its skeleton.
  */
-function DeviceStatusAdornment({
+function DeviceTitleAdornment({
+  deviceId,
   device,
   tag,
 }: {
+  deviceId: string;
   device: Pick<Device, 'status' | 'connectivity' | 'lastSeen'> | null;
   tag: boolean;
 }) {
@@ -78,6 +82,7 @@ function DeviceStatusAdornment({
           />
         )
       )}
+      <CopyDeviceLinkButton deviceId={deviceId} />
     </span>
   );
 }
@@ -177,8 +182,8 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
   );
 
   const handleBack = useSafeBack(routes.devices.list);
-  // The header's breadcrumbs: Devices / <customer> / <device>.
-  useColumnParents(deviceCustomerParents(normalizedDevice, isLoading));
+  // The header's breadcrumbs: Devices / <device>, with its customer between them when opened from the customer's page.
+  useColumnParents(useDeviceCustomerParents(deviceId, normalizedDevice, isLoading));
 
   const mdmMenu = useDeviceMdmMenu(normalizedDevice, { iconSize: DETAIL_ICON_SIZE });
   const commandsBlocked = mdmMenu.commandsBlockedReason !== null;
@@ -274,7 +279,9 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
         menuActions={normalizedDevice ? menuActions : undefined}
         loadingActions={isLoading}
         actionsVariant="menu-primary"
-        titleAdornment={<DeviceStatusAdornment device={normalizedDevice ?? null} tag={headerStatus.tag} />}
+        titleAdornment={
+          <DeviceTitleAdornment deviceId={deviceId} device={normalizedDevice ?? null} tag={headerStatus.tag} />
+        }
         className={PAGE_CLASS}
       >
         {/* An OS below Fleet's minimum: Fleet will never deploy here, so say why instead of "still connecting". The

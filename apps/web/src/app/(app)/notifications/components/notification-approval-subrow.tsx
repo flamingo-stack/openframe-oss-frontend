@@ -8,6 +8,7 @@ import {
   type Notification,
   resolutionToStatus,
 } from '@flamingo-stack/openframe-frontend-core';
+import type { ChatApprovalOptions } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { useCallback, useMemo, useState } from 'react';
 import { useApproveRequest } from '@/app/components/notifications/use-approve-request';
 
@@ -30,10 +31,10 @@ export function NotificationApprovalSubRow({ notification, onResolved }: Notific
   const batchData = useMemo(() => (approval ? approvalMetaToBatchData(approval) : null), [approval]);
 
   const decide = useCallback(
-    async (approve: boolean) => {
+    async (approve: boolean, options?: ChatApprovalOptions) => {
       if (!approval) return;
       setLocalStatus(approve ? 'approved' : 'rejected');
-      if (await approveRequest(approval.approvalRequestId, approve)) {
+      if (await approveRequest(approval.approvalRequestId, approve, options)) {
         if (notification) onResolved?.(notification.id);
       } else {
         setLocalStatus(null); // roll back the optimistic flip; the request failed
@@ -58,7 +59,7 @@ export function NotificationApprovalSubRow({ notification, onResolved }: Notific
         status={status}
         resolvedByName={approval.resolvedByName}
         showExecutionStatus={false}
-        onApprove={() => decide(true)}
+        onApprove={(_requestId, options) => decide(true, options)}
         onReject={() => decide(false)}
         className="mb-0 rounded-none border-0"
       />

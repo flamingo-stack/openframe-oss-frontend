@@ -1,3 +1,4 @@
+import type { MingoPlaybookInput } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import type { CursorPagerVariables } from '@flamingo-stack/openframe-frontend-core/hooks';
 import type { AIProvider } from '@/generated/schema-enums';
 import type { DialogMessagesPage } from '@/lib/dialog-messages-page';
@@ -31,6 +32,11 @@ export interface FetchTicketsParams {
   organizationIds?: string[];
   /** Machine ids (`Ticket.deviceId`), not Relay global ids — openframe-oss-lib#2550. */
   deviceIds?: string[];
+  /**
+   * Raw profile ids (`TicketFilterInput.requesterIds`, at most 50): the person's tickets. Only where the client identity
+   * gate is on: the backend refuses the key elsewhere.
+   */
+  requesterIds?: string[];
   assigneeIds?: string[];
   tagIds?: string[];
   // Sent as `TicketFilterInput.hasUnreadNotifications: true`; the backend
@@ -178,6 +184,8 @@ export interface SendMessageContext {
   windowsMdmProfileXml?: string;
   /** The chat files the message carries (ready uploads, by the server's ids). Sent only when there are any. */
   attachmentIds?: string[];
+  /** The playbook the message starts. Admin chats only; a server without the field rejects the message. */
+  playbook?: MingoPlaybookInput;
 }
 
 export interface TicketService {

@@ -111,29 +111,40 @@ function Audience({ scope, customerIds }: { scope: MemoryScopeKind; customerIds:
   return <CustomerNames ids={customerIds} fallback={plural(customerIds.length, 'customer')} />;
 }
 
-/** A remember call: what it keeps, and once it ran, what was kept (the approver may have changed it). */
-function RememberDetails({ call }: { call: ChatToolCallView }) {
+function rememberPresentation(call: ChatToolCallView) {
   const proposal = rememberProposalOf(call.arguments);
   const saved = call.success === true ? resultObject(call.result) : null;
-  const savedKind: MemoryKind = saved?.kind === 'NOTE' ? 'NOTE' : saved?.kind === 'RULE' ? 'RULE' : proposal.kind;
-  const savedScope = isMemoryScopeKind(saved?.visibility) ? saved.visibility : proposal.scope;
-  const savedCustomers = saved ? customerIdsOf(saved) : [];
-  const shown = saved
-    ? {
-        text: text(saved.text) ?? proposal.text,
+  if (!saved) return { proposal, saved: null };
+  const savedText = text(saved.text);
+  const savedKind = saved.kind === 'NOTE' || saved.kind === 'RULE' ? saved.kind : proposal.kind;
+  const savedCustomers = customerIdsOf(saved);
+  return {
+    proposal,
+    saved: {
+      entry: {
+        text: savedText ?? proposal.text,
         kind: savedKind,
-        scope: savedScope,
+        scope: isMemoryScopeKind(saved.visibility) ? saved.visibility : proposal.scope,
         customerIds: savedCustomers.length > 0 ? savedCustomers : proposal.customerIds,
-      }
-    : proposal;
+      },
+      hasSavedText: !!savedText,
+      editedByApprover: saved.editedByApprover === true,
+    },
+  };
+}
+
+/** A remember call: what it keeps, and once it ran, what was kept (the approver may have changed it). */
+function RememberDetails({ call }: { call: ChatToolCallView }) {
+  const { proposal, saved } = rememberPresentation(call);
+  const entry = saved?.entry ?? proposal;
   return (
     <>
-      <DetailRow label={saved ? 'Kept' : 'Proposed'}>{shown.text}</DetailRow>
-      <DetailRow label="Kind">{shown.kind === 'NOTE' ? 'Note' : 'Rule'}</DetailRow>
+      <DetailRow label={saved ? 'Kept' : 'Proposed'}>{entry.text}</DetailRow>
+      <DetailRow label="Kind">{entry.kind === 'NOTE' ? 'Note' : 'Rule'}</DetailRow>
       <DetailRow label="Who recalls it">
-        <Audience scope={shown.scope} customerIds={shown.customerIds} />
+        <Audience scope={entry.scope} customerIds={entry.customerIds} />
       </DetailRow>
-      {saved?.editedByApprover === true && <DetailRow label="Changed">Edited before it was approved</DetailRow>}
+      {saved?.editedByApprover && <DetailRow label="Changed">Edited before it was approved</DetailRow>}
       {call.success === false && call.result && <DetailRow label="Not kept">{call.result}</DetailRow>}
     </>
   );
@@ -269,8 +280,11 @@ function SearchDetails({ call }: { call: ChatToolCallView }) {
 function summaryOf(call: ChatToolCallView): string | undefined {
   switch (call.toolName) {
     case REMEMBER_MEMORY_TOOL: {
-      const proposal = rememberProposalOf(call.arguments);
-      return proposal.text ? `Keep a ${kindWord(proposal.kind)}: ${proposal.text}` : undefined;
+      const { proposal, saved } = rememberPresentation(call);
+      const kept = saved?.hasSavedText === true;
+      const entry = kept ? saved.entry : proposal;
+      if (!entry.text) return undefined;
+      return `${kept ? 'Kept' : 'Keep'} a ${kindWord(entry.kind)}: ${entry.text}`;
     }
     case FORGET_MEMORY_TOOL: {
       const proposed = forgetProposedCount(call.arguments);
