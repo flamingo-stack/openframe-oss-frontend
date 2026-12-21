@@ -70,12 +70,14 @@ export function RequesterField({
   const gate = useClientIdentityGate();
   const deviceId = useWatch({ control: form.control, name: 'deviceId' });
   if (gate === 'off') return null;
-  const choosePerson = (person: PersonOption | null) => {
+  // `keepDevice`: the person came from the picked device (its primary user), so the device stays even when the person
+  // brings the ticket its customer (a prefill with a device and no customer).
+  const choosePerson = (person: PersonOption | null, { keepDevice = false } = {}) => {
     requester.pick(person);
     const customer = customerOfPickedPerson(person, organizationId);
     if (!customer) return;
     form.setValue('organizationId', customer.organizationId);
-    form.setValue('deviceId', null);
+    if (!keepDevice) form.setValue('deviceId', null);
     onCustomerPicked(customer);
   };
   return (
@@ -92,7 +94,7 @@ export function RequesterField({
             <RequesterPicker
               organizationId={organizationId}
               value={requester.picked}
-              onChange={choosePerson}
+              onChange={person => choosePerson(person)}
               error={fieldState.error?.message}
             />
             {/* The picker draws its error in the hint's place: both at once overlap (seen live, 18 Dec). */}
@@ -108,7 +110,7 @@ export function RequesterField({
                   form.setValue('deviceId', device.value);
                   onDevicePicked(device);
                 }}
-                onPickPerson={choosePerson}
+                onPickPerson={person => choosePerson(person, { keepDevice: true })}
               />
             )}
           </div>

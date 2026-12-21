@@ -111,16 +111,17 @@ describe('toProfileRow', () => {
     const row = toProfileRow(
       profile({
         devices: [
-          { machine: { machineId: 'm-1', displayName: 'NW-LT-0455', hostname: 'nw-lt-0455' } },
-          { machine: { machineId: 'm-2', displayName: null, hostname: 'nw-ws-040' } },
-          { machine: { machineId: 'm-3', displayName: null, hostname: null } },
+          { machine: { machineId: 'm-1', nickname: null, displayName: 'NW-LT-0455', hostname: 'nw-lt-0455' } },
+          { machine: { machineId: 'm-2', nickname: null, displayName: null, hostname: 'nw-ws-040' } },
+          { machine: { machineId: 'm-3', nickname: null, displayName: null, hostname: null } },
+          { machine: { machineId: 'm-4', nickname: 'Front desk', displayName: 'NW-WS-041', hostname: 'nw-ws-041' } },
         ],
         directoryAccounts: [
           account({ devices: { managed: [], unmanaged: [{ directoryDevice: { displayName: 'PC-1' } }] } }),
         ],
       }),
     );
-    expect(row.devices).toEqual(['NW-LT-0455', 'nw-ws-040', 'm-3']);
+    expect(row.devices).toEqual(['NW-LT-0455', 'nw-ws-040', 'm-3', 'Front desk']);
     expect(toProfileRow(profile()).devices).toEqual([]);
   });
 });

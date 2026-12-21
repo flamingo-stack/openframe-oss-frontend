@@ -37,6 +37,7 @@ const devicePrimaryUserSectionQuery = graphql`
     device(machineId: $machineId) {
       id
       machineId
+      nickname
       displayName
       hostname
       use

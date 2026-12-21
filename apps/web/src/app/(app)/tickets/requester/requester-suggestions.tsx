@@ -28,6 +28,7 @@ const requesterSuggestionsPersonQuery = graphql`
         machine {
           id
           machineId
+          nickname
           displayName
           hostname
           organizationId
@@ -43,6 +44,7 @@ const requesterSuggestionsDeviceQuery = graphql`
     device(machineId: $machineId) {
       id
       machineId
+      nickname
       displayName
       hostname
       use

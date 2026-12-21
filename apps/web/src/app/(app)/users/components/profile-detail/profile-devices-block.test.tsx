@@ -61,6 +61,7 @@ const laptop = {
   machine: {
     id: 'Machine:m-1',
     machineId: 'm-1',
+    nickname: null,
     displayName: 'NW-LT-0455',
     hostname: null,
     use: 'PRIMARY_USER',
@@ -88,6 +89,7 @@ const SPARES = {
           node: {
             id: 'Machine:m-7',
             machineId: 'm-7',
+            nickname: null,
             displayName: 'NW-LT-0507',
             hostname: null,
             use: 'SPARE',

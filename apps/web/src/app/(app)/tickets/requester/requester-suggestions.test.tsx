@@ -29,7 +29,7 @@ const priya: PersonOption = { value: 'p-priya', label: 'Priya Shah', customers: 
 const kai: PersonOption = { value: 'p-kai', label: 'Kai Novak', customers: [] };
 
 const device = (id: string, name: string, organizationId = 'org-nw') => ({
-  machine: { id: `Machine:${id}`, machineId: id, displayName: name, hostname: null, organizationId },
+  machine: { id: `Machine:${id}`, machineId: id, nickname: null, displayName: name, hostname: null, organizationId },
 });
 const priyasDevices = (...devices: ReturnType<typeof device>[]) => ({
   requesterSuggestionsPersonQuery: { profile: { id: 'p-priya', devices } },
@@ -39,6 +39,7 @@ const pickedDevice = (use: string, primaryUser: boolean) => ({
     device: {
       id: 'Machine:m-1',
       machineId: 'm-1',
+      nickname: null,
       displayName: 'NW-LT-0455',
       hostname: null,
       use,

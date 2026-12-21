@@ -100,9 +100,14 @@ describe('primaryUserErrorsDescription', () => {
 });
 
 describe('machineName', () => {
-  it("takes OpenFrame's name, else the host name, else the id", () => {
-    expect(machineName({ machineId: 'm-1', displayName: 'NW-LT-0455', hostname: 'nw-lt-0455' })).toBe('NW-LT-0455');
-    expect(machineName({ machineId: 'm-1', displayName: '', hostname: 'nw-lt-0455' })).toBe('nw-lt-0455');
-    expect(machineName({ machineId: 'm-1' })).toBe('m-1');
+  it("names a device as every screen does: nickname, then OpenFrame's name, then the host name, else its id", () => {
+    expect(
+      machineName({ machineId: 'm-1', nickname: "Priya's laptop", displayName: 'NW-LT-0455', hostname: 'nw-lt-0455' }),
+    ).toBe("Priya's laptop");
+    expect(machineName({ machineId: 'm-1', nickname: null, displayName: 'NW-LT-0455', hostname: 'nw-lt-0455' })).toBe(
+      'NW-LT-0455',
+    );
+    expect(machineName({ machineId: 'm-1', nickname: '', displayName: '', hostname: 'nw-lt-0455' })).toBe('nw-lt-0455');
+    expect(machineName({ machineId: 'm-1', nickname: null })).toBe('m-1');
   });
 });

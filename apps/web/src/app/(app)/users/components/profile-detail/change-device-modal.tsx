@@ -33,6 +33,7 @@ const changeDeviceModalQuery = graphql`
         node {
           id
           machineId
+          nickname
           displayName
           hostname
           use

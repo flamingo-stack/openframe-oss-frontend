@@ -45,6 +45,7 @@ const profileDevicesBlockFragment = graphql`
       machine {
         id
         machineId
+        nickname
         displayName
         hostname
         use

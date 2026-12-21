@@ -1,3 +1,4 @@
+import { type DeviceNameSource, getDeviceName } from '@flamingo-stack/openframe-frontend-core/components/features';
 import type { TagProps } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { MachineUse, PrimaryUserSource } from '@/generated/schema-enums';
 import { presentationFor } from '@/lib/exhaustive-map';
@@ -105,11 +106,10 @@ export function primaryUserErrorsDescription(errors: readonly { code: string; me
   return [...new Set(errors.map(primaryUserErrorMessage))].join(' ');
 }
 
-/** A device by OpenFrame's name for it, else its host name, else its id. */
-export function machineName(machine: {
-  machineId: string;
-  displayName?: string | null;
-  hostname?: string | null;
-}): string {
-  return machine.displayName || machine.hostname || machine.machineId;
+/**
+ * A device by the name every screen gives it (`getDeviceName`: nickname, then OpenFrame's name, then its host name),
+ * else its id. `nickname` is required so that no selection can leave it out and show a name the device page does not.
+ */
+export function machineName(machine: DeviceNameSource & { machineId: string }): string {
+  return getDeviceName(machine) || machine.machineId;
 }

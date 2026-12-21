@@ -40,6 +40,7 @@ import { DevicePrimaryUserSection } from './device-primary-user-section';
 const machine = (overrides: Record<string, unknown> = {}) => ({
   id: 'Machine:m-1',
   machineId: 'm-1',
+  nickname: null,
   displayName: 'NW-LT-0455',
   hostname: null,
   use: 'PRIMARY_USER',

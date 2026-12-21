@@ -49,6 +49,7 @@ const profileRowFragment = graphql`
     devices {
       machine {
         machineId
+        nickname
         displayName
         hostname
       }
