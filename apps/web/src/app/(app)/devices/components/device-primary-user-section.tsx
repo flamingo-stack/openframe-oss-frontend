@@ -118,7 +118,7 @@ const NO_PRIMARY_USER_LINES = {
   [MachineUse.UNASSIGNED]: () => 'Nobody decided, and the directory names nobody.',
 } satisfies Record<Exclude<MachineUse, typeof MachineUse.PRIMARY_USER>, (machine: Machine) => string>;
 
-export function PrimaryUserBody({ machine }: { machine: Machine }) {
+function PrimaryUserBody({ machine }: { machine: Machine }) {
   const tag = machineUseTag(machine.use);
   const primaryUser = machine.primaryUser;
   return (
