@@ -36,7 +36,7 @@ export function MemoryApprovalInput(props: ApprovalInputEditorProps) {
   const forget = call.toolName === FORGET_MEMORY_TOOL;
   const shown = refusal && refused?.error === refusal && refused.inputKey === inputKey ? refusal : null;
   return (
-    <div className="flex flex-col gap-[var(--spacing-system-s)]">
+    <div className="grid grid-cols-1 gap-[var(--spacing-system-s)]">
       {forget ? (
         <ForgetApprovalEditor {...props} onChange={forward} />
       ) : (

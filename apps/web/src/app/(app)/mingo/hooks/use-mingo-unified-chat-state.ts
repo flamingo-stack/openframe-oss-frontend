@@ -354,6 +354,7 @@ function useMingoTransport(): ChatTransport {
         trackDashboardActivity(EVENT_SUBTYPE.APPROVE_MINGO_COMMAND);
       },
       reject: async requestId => {
+        noteApprovalOutcome(requestId);
         await ticketService.resolveApprovalRequest(requestId, false);
         trackDashboardActivity(EVENT_SUBTYPE.REJECT_MINGO_COMMAND);
       },

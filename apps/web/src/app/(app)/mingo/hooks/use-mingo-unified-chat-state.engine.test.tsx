@@ -17,7 +17,7 @@ import { ticketService } from '../../tickets/services';
 import { dialogModelQueryKey } from '../models/dialog-model-api';
 import { useMingoModelDraftStore } from '../models/mingo-model-draft-store';
 import type { MingoModelSelection } from '../models/use-mingo-model-selection';
-import { useMingoApprovalRefusalStore } from '../stores/mingo-approval-refusal-store';
+import { noteApprovalOutcome, useMingoApprovalRefusalStore } from '../stores/mingo-approval-refusal-store';
 import { useMingoCompactionStore } from '../stores/mingo-compaction-store';
 import { useMingoUnifiedChatState } from './use-mingo-unified-chat-state';
 
@@ -151,6 +151,19 @@ describe('useMingoUnifiedChatState: the engine config', () => {
     resolve.mockResolvedValueOnce();
     await transport.approve?.('req-1');
     expect(useMingoApprovalRefusalStore.getState().refusals).not.toHaveProperty('req-1');
+
+    resolve.mockRejectedValueOnce(refusal).mockResolvedValueOnce();
+    await expect(transport.approve?.('req-1')).rejects.toBe(refusal);
+    await transport.reject?.('req-1');
+    expect(useMingoApprovalRefusalStore.getState().refusals).not.toHaveProperty('req-1');
+  });
+
+  it('keeps only the newest refusals', () => {
+    for (let i = 0; i < 25; i++) noteApprovalOutcome(`req-${i}`, new Error('refused'));
+    const ids = Object.keys(useMingoApprovalRefusalStore.getState().refusals);
+    expect(ids).toHaveLength(20);
+    expect(ids.at(-1)).toBe('req-24');
+    expect(ids).not.toContain('req-4');
   });
 
   it("takes back a message the server refused before storing it, and only such a message's", () => {
