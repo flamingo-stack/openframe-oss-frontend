@@ -2,23 +2,34 @@
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { ShieldCheckIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { useDataTable, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { type ColumnDef, type Row, TruncateText } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import {
+  type DataTableSortState,
+  useDataTable,
+  useLoadingScope,
+  type ColumnDef,
+  type Row,
+  TruncateText,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useState } from 'react';
 import { graphql, useFragment, useLazyLoadQuery } from 'react-relay';
 import type {
   osPoliciesTable_policy$data,
   osPoliciesTable_policy$key,
 } from '@/__generated__/osPoliciesTable_policy.graphql';
 import type { osPoliciesTableQuery as OsPoliciesTableQueryType } from '@/__generated__/osPoliciesTableQuery.graphql';
-import { EmptyState, liveColumnMeta } from '@/app/components/shared';
+import { EmptyState, liveColumnMeta, oneLineEmptyState } from '@/app/components/shared';
 import { LiveTable } from '@/app/components/shared/live-table';
 import { openRowColumn } from '@/app/components/shared/open-row-column';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { ValueText } from '@/app/components/shared/value-text';
 import { routes } from '@/lib/routes';
+import { multiColumnFilter } from '../../shared/column-filters';
+import { nextSortState } from '../shared/next-sort-state';
 import { productTypeLabel, restartLabel } from '../shared/os-update-presentation';
+import { type CustomerFunnel, useCustomerFunnel } from '../shared/use-customer-funnel';
 import { customersLabel } from '../shared/use-os-customers';
 import { OS_POLICIES_SETTINGS_KEY, OS_POLICIES_COLUMNS as COLUMNS } from './os-policies-columns';
+import { POLICY_TYPE_OPTIONS, visiblePolicies } from './os-policies-rows';
 import { OsPolicyIncidentsCell } from './os-policy-incidents-cell';
 import { OsPolicyWhenCell } from './os-policy-when-cell';
 
@@ -48,98 +59,118 @@ type OsPolicyRow = osPoliciesTable_policy$data[number];
 
 /**
  * The policies columns: plain fields read from the table's own row, the composite cells from their fragments. A loading
- * row (`loadingPlaceholderRows`) holds an id only, so a plain cell reads its field as possibly absent.
+ * row (`loadingPlaceholderRows`) holds an id only, so a plain cell reads its field as possibly absent. Type and
+ * Customers carry their funnels, Devices its sort (design P1).
  */
-export const OS_POLICIES_COLUMN_DEFS: ColumnDef<OsPolicyRow>[] = [
-  {
-    id: COLUMNS.name.id,
-    header: COLUMNS.name.header,
-    cell: ({ row }: { row: Row<OsPolicyRow> }) => <TruncateText>{row.original.name}</TruncateText>,
-    size: 220,
-    meta: liveColumnMeta(COLUMNS.name),
-  },
-  {
-    id: COLUMNS.type.id,
-    header: COLUMNS.type.header,
-    cell: ({ row }: { row: Row<OsPolicyRow> }) => (
-      <TruncateText>{row.original.name ? (productTypeLabel(row.original.osProductType) ?? 'Any') : ''}</TruncateText>
-    ),
-    size: 150,
-    meta: liveColumnMeta(COLUMNS.type),
-  },
-  {
-    id: COLUMNS.customers.id,
-    header: COLUMNS.customers.header,
-    cell: ({ row }: { row: Row<OsPolicyRow> }) => (
-      <TruncateText>{row.original.organizationIds ? customersLabel(row.original.organizationIds) : ''}</TruncateText>
-    ),
-    size: 170,
-    meta: liveColumnMeta(COLUMNS.customers),
-  },
-  {
-    id: COLUMNS.devices.id,
-    header: COLUMNS.devices.header,
-    cell: ({ row }: { row: Row<OsPolicyRow> }) => <ValueText value={row.original.deviceCount} skeletonWidth="w-10" />,
-    size: 110,
-    meta: liveColumnMeta(COLUMNS.devices),
-  },
-  {
-    id: COLUMNS.autoUpdate.id,
-    header: COLUMNS.autoUpdate.header,
-    cell: ({ row }: { row: Row<OsPolicyRow> }) => (
-      <ValueText value={row.original.name ? (row.original.enabled ? 'On' : 'Off') : null} skeletonWidth="w-10" />
-    ),
-    size: 130,
-    meta: liveColumnMeta(COLUMNS.autoUpdate),
-  },
-  {
-    id: COLUMNS.restart.id,
-    header: COLUMNS.restart.header,
-    cell: ({ row }: { row: Row<OsPolicyRow> }) => (
-      <TruncateText>{row.original.name ? restartLabel(row.original.restartDeadlineSeconds) : ''}</TruncateText>
-    ),
-    size: 190,
-    meta: liveColumnMeta(COLUMNS.restart),
-  },
-  {
-    id: COLUMNS.when.id,
-    header: COLUMNS.when.header,
-    cell: ({ row }: { row: Row<OsPolicyRow> }) => <OsPolicyWhenCell policy={row.original} />,
-    size: 210,
-    meta: liveColumnMeta(COLUMNS.when),
-  },
-  {
-    id: COLUMNS.incidents.id,
-    header: COLUMNS.incidents.header,
-    cell: ({ row }: { row: Row<OsPolicyRow> }) => <OsPolicyIncidentsCell policy={row.original} />,
-    size: 130,
-    meta: liveColumnMeta(COLUMNS.incidents),
-  },
-  openRowColumn<OsPolicyRow>(COLUMNS.open, row => ({
-    label: 'Open in new tab',
-    href: routes.software.osPolicy(row.id),
-  })),
-];
+export function osPoliciesColumnDefs(customers: CustomerFunnel): ColumnDef<OsPolicyRow>[] {
+  return [
+    {
+      id: COLUMNS.name.id,
+      header: COLUMNS.name.header,
+      cell: ({ row }: { row: Row<OsPolicyRow> }) => <TruncateText>{row.original.name}</TruncateText>,
+      size: 220,
+      meta: liveColumnMeta(COLUMNS.name),
+    },
+    {
+      id: COLUMNS.type.id,
+      header: COLUMNS.type.header,
+      cell: ({ row }: { row: Row<OsPolicyRow> }) => (
+        <TruncateText>{row.original.name ? (productTypeLabel(row.original.osProductType) ?? 'Any') : ''}</TruncateText>
+      ),
+      size: 150,
+      meta: liveColumnMeta(COLUMNS.type, { filter: { options: POLICY_TYPE_OPTIONS } }),
+    },
+    {
+      id: COLUMNS.customers.id,
+      header: COLUMNS.customers.header,
+      cell: ({ row }: { row: Row<OsPolicyRow> }) => (
+        <TruncateText>{row.original.organizationIds ? customersLabel(row.original.organizationIds) : ''}</TruncateText>
+      ),
+      size: 170,
+      meta: liveColumnMeta(COLUMNS.customers, { filter: customers }),
+    },
+    {
+      id: COLUMNS.devices.id,
+      header: COLUMNS.devices.header,
+      cell: ({ row }: { row: Row<OsPolicyRow> }) => <ValueText value={row.original.deviceCount} skeletonWidth="w-10" />,
+      size: 110,
+      meta: liveColumnMeta(COLUMNS.devices),
+    },
+    {
+      id: COLUMNS.autoUpdate.id,
+      header: COLUMNS.autoUpdate.header,
+      cell: ({ row }: { row: Row<OsPolicyRow> }) => (
+        <ValueText value={row.original.name ? (row.original.enabled ? 'On' : 'Off') : null} skeletonWidth="w-10" />
+      ),
+      size: 130,
+      meta: liveColumnMeta(COLUMNS.autoUpdate),
+    },
+    {
+      id: COLUMNS.restart.id,
+      header: COLUMNS.restart.header,
+      cell: ({ row }: { row: Row<OsPolicyRow> }) => (
+        <TruncateText>{row.original.name ? restartLabel(row.original.restartDeadlineSeconds) : ''}</TruncateText>
+      ),
+      size: 190,
+      meta: liveColumnMeta(COLUMNS.restart),
+    },
+    {
+      id: COLUMNS.when.id,
+      header: COLUMNS.when.header,
+      cell: ({ row }: { row: Row<OsPolicyRow> }) => <OsPolicyWhenCell policy={row.original} />,
+      size: 210,
+      meta: liveColumnMeta(COLUMNS.when),
+    },
+    {
+      id: COLUMNS.incidents.id,
+      header: COLUMNS.incidents.header,
+      cell: ({ row }: { row: Row<OsPolicyRow> }) => <OsPolicyIncidentsCell policy={row.original} />,
+      size: 130,
+      meta: liveColumnMeta(COLUMNS.incidents),
+    },
+    openRowColumn<OsPolicyRow>(COLUMNS.open, row => ({
+      label: 'Open in new tab',
+      href: routes.software.osPolicy(row.id),
+    })),
+  ];
+}
 
 const getRowId = (row: OsPolicyRow) => row.id;
 const rowHref = (row: OsPolicyRow) => routes.software.osPolicy(row.id);
 
+type PolicyFilterKey = typeof COLUMNS.type.id | typeof COLUMNS.customers.id;
+const NO_FILTERS: Record<PolicyFilterKey, string[]> = { [COLUMNS.type.id]: [], [COLUMNS.customers.id]: [] };
+
+/** The table's funnels and sort, held above its boundary. */
+interface PoliciesView {
+  customers: CustomerFunnel;
+  filters: Record<PolicyFilterKey, string[]>;
+  setFilters: (next: Record<PolicyFilterKey, string[]>) => void;
+  sort: DataTableSortState | null;
+  setSort: (next: DataTableSortState | null) => void;
+}
+
 /** The tenant's auto-update policies (design P1): every one, a handful at most, unpaged. */
 export function OsPoliciesTable({ revision, loading }: { revision: number; loading: boolean }) {
+  // Above the boundary: the funnel's customers and the picks outlive a refetch after a save.
+  const customers = useCustomerFunnel();
+  const [filters, setFilters] = useState<Record<PolicyFilterKey, string[]>>(NO_FILTERS);
+  const [sort, setSort] = useState<DataTableSortState | null>(null);
+  const view: PoliciesView = { customers, filters, setFilters, sort, setSort };
   return (
     <LoadingSuspense label="Loading policies" gated={loading}>
-      <OsPoliciesReader revision={revision} />
+      <OsPoliciesReader revision={revision} view={view} />
     </LoadingSuspense>
   );
 }
 
-function OsPoliciesReader({ revision }: { revision: number }) {
+function OsPoliciesReader({ revision, view }: { revision: number; view: PoliciesView }) {
   const tableGrid = useTableGrid(OS_POLICIES_SETTINGS_KEY);
   if (useLoadingScope()) {
     return (
       <LiveTable
         {...tableGrid}
-        columns={OS_POLICIES_COLUMN_DEFS}
+        columns={osPoliciesColumnDefs(view.customers)}
         pageSize={3}
         itemName="policy"
         itemNamePlural="policies"
@@ -147,10 +178,10 @@ function OsPoliciesReader({ revision }: { revision: number }) {
       />
     );
   }
-  return <OsPoliciesList revision={revision} />;
+  return <OsPoliciesList revision={revision} view={view} />;
 }
 
-function OsPoliciesList({ revision }: { revision: number }) {
+function OsPoliciesList({ revision, view }: { revision: number; view: PoliciesView }) {
   const tableGrid = useTableGrid(OS_POLICIES_SETTINGS_KEY);
   const data = useLazyLoadQuery<OsPoliciesTableQueryType>(
     osPoliciesTableQuery,
@@ -158,12 +189,17 @@ function OsPoliciesList({ revision }: { revision: number }) {
     { fetchPolicy: 'store-and-network', fetchKey: revision },
   );
   const rows = useFragment<osPoliciesTable_policy$key>(osPoliciesTableFragment, data.osUpdatePolicies);
+  const visible = visiblePolicies(rows, { types: view.filters.type, customers: view.filters.customers }, view.sort);
+  const { columnFilters, onColumnFiltersChange } = multiColumnFilter(view.filters, view.setFilters);
+  const filtered = view.filters.type.length > 0 || view.filters.customers.length > 0;
   const table = useDataTable<OsPolicyRow>({
-    data: rows as OsPolicyRow[],
-    columns: OS_POLICIES_COLUMN_DEFS,
+    data: visible,
+    columns: osPoliciesColumnDefs(view.customers),
     getRowId,
     enableSorting: false,
     manualPagination: true,
+    state: { columnFilters },
+    onColumnFiltersChange,
   });
 
   if (rows.length === 0) {
@@ -180,11 +216,14 @@ function OsPoliciesList({ revision }: { revision: number }) {
     <LiveTable
       {...tableGrid}
       table={table}
-      pageSize={Math.max(rows.length, 1)}
+      pageSize={Math.max(visible.length, 1)}
       itemName="policy"
       itemNamePlural="policies"
-      totalCount={rows.length}
+      totalCount={visible.length}
       stickyHeader={false}
+      sort={view.sort}
+      onSortChange={columnId => view.setSort(nextSortState(view.sort, columnId))}
+      emptyState={filtered ? oneLineEmptyState('No policies match these filters.') : undefined}
       rowHref={rowHref}
     />
   );
