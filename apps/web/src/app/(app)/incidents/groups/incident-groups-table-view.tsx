@@ -6,18 +6,13 @@ import { useState } from 'react';
 import { EmptyState, oneLineEmptyState } from '@/app/components/shared';
 import { LiveTable } from '@/app/components/shared/live-table';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
-import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
+import { usePagedTable } from '@/app/hooks/use-paged-table';
 import type { FilterOption } from '@/lib/filter-utils';
 import { type IncidentsTab, routes } from '@/lib/routes';
 import { gridActionsTrigger } from '../components/grid-actions-trigger';
 import { SnoozeIncidentModal } from '../components/snooze-incident-modal';
 import { groupStatusMenuItems } from './incident-group-menu-items';
-import {
-  GROUP_COLUMNS,
-  incidentGroupColumns,
-  type LoadingGroupColumnsInput,
-  loadingGroupColumns,
-} from './incident-groups-columns';
+import { GROUP_COLUMNS, incidentGroupColumns } from './incident-groups-columns';
 import {
   AFFECTED_TYPE_OPTIONS,
   fromColumnFilters,
@@ -66,13 +61,6 @@ export interface GroupsTableViewProps {
   /** The field the list is ordered by, its order, and the params a sortable header's click writes. */
   sort: { field: GroupSortField; ascending: boolean; onChange: (next: GroupSortParams) => void };
   page: GroupsPageAnswer;
-}
-
-/** The table while its rows are read, in the loading scope: {@link loadingGroupColumns} and the pager's place. */
-export function GroupsLoadingTable(input: LoadingGroupColumnsInput) {
-  const tableGrid = useTableGrid(GROUPS_TABLE_KEY);
-  const controls = useLoadingPagedTable();
-  return <LiveTable {...tableGrid} columns={loadingGroupColumns(input)} pageSize={GROUPS_PAGE_SIZE} {...controls} />;
 }
 
 /** The grouped list's table over one page: its funnels, its sort, each row's ⋯ menu and the dialogs those open. */

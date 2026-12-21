@@ -46,13 +46,9 @@ import {
   groupSortField,
   MAX_GROUP_SEARCH_LENGTH,
 } from './incident-groups-filters';
+import { GroupsLoadingTable } from './incident-groups-loading-table';
 import { INCIDENT_GROUP_TAB_VIEWS } from './incident-groups-tab-views';
-import {
-  GROUPS_PAGE_SIZE,
-  GroupsLoadingTable,
-  GroupsTableView,
-  type GroupsTableViewProps,
-} from './incident-groups-table-view';
+import { GROUPS_PAGE_SIZE, GroupsTableView, type GroupsTableViewProps } from './incident-groups-table-view';
 import { toIncidentGroupRow } from './insight-group-row-fields';
 import { useIncidentGroupCustomers } from './use-incident-group-customers';
 
