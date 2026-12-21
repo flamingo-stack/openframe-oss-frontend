@@ -16,7 +16,7 @@ import { EMPTY_VALUE } from '@/lib/empty-value';
 import { formatDateTime } from '@/lib/format-date';
 import { AffectedTypeIcon } from './incident-affected-entity';
 import { MEMBER_STATE_LABELS, MEMBER_STATE_VARIANT, type MemberStatusOption } from './incident-member-labels';
-import { type IncidentGroupMember, isDeviceMember } from './insight-group-member-fields';
+import { type IncidentGroupMember, isDeviceMember, memberName } from './insight-group-member-fields';
 
 export const COLUMNS_LAYOUT = {
   device: { id: 'device', header: 'Device', width: 'flex-1 min-w-0' },
@@ -35,12 +35,6 @@ type Cell = { row: Row<IncidentGroupMember> };
 function memberIcon(member: IncidentGroupMember) {
   if (member.entity && !isDeviceMember(member)) return <AffectedTypeIcon type={member.entity.type} />;
   return renderDeviceTypeIcon(member.deviceType ?? undefined, 'size-5') ?? <MonitorIcon className="size-5" />;
-}
-
-/** The member's name: the entity's with `incident-affected` (the empty mark when the API does not know it), else the device's. */
-function memberName(member: IncidentGroupMember): string {
-  if (member.entity) return member.entity.name ?? EMPTY_VALUE;
-  return member.deviceName ?? '';
 }
 
 function DeviceCell({ member }: { member: IncidentGroupMember }) {

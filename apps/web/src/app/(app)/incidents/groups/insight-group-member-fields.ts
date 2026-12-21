@@ -12,6 +12,7 @@ import {
   thresholdScopeLabel,
 } from '@/app/(app)/monitoring/checks/utils/check-labels';
 import { InsightAffectedType, InsightStatus } from '@/generated/schema-enums';
+import { EMPTY_VALUE } from '@/lib/empty-value';
 import { rawIdOf } from '@/lib/relay-id';
 import type { AffectedEntity } from './incident-affected-entity';
 
@@ -97,6 +98,15 @@ export function isDeviceMember(member: Pick<IncidentGroupMember, 'entity'>): boo
 export function memberDeviceId(member: Pick<IncidentGroupMember, 'entity' | 'hasDevice' | 'machineId'>): string | null {
   if (!isDeviceMember(member) || !member.hasDevice) return null;
   return member.entity?.entityId ?? member.machineId;
+}
+
+/**
+ * The member's name. A device keeps `getDeviceName`'s, as on every other screen, even where the finding names it: the
+ * API's `affected.name` skips the display name. Another entity is named by the finding (the empty mark when unknown).
+ */
+export function memberName(member: Pick<IncidentGroupMember, 'entity' | 'deviceName'>): string {
+  if (member.entity && !isDeviceMember(member)) return member.entity.name ?? EMPTY_VALUE;
+  return member.deviceName;
 }
 
 function memberState(status: string, cleared: boolean): IncidentMemberState | null {

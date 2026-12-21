@@ -6,11 +6,13 @@ import { describe, expect, it, vi } from 'vitest';
 import type { insightGroupMemberFields_affected$key } from '@/__generated__/insightGroupMemberFields_affected.graphql';
 import type { insightGroupMemberFields_insight$key } from '@/__generated__/insightGroupMemberFields_insight.graphql';
 import { InsightCheckScopeType, InsightStatus, InsightThresholdDirection } from '@/generated/schema-enums';
+import { EMPTY_VALUE } from '@/lib/empty-value';
 import { toGlobalId } from '@/lib/relay-id';
 import {
   isDeviceMember,
   isOpenMember,
   memberDeviceId,
+  memberName,
   thresholdOf,
   toIncidentGroupMember,
 } from './insight-group-member-fields';
@@ -82,7 +84,7 @@ function affected(type: string, name: string | null, entityId = 'm-1'): insightG
 }
 
 describe('what a finding is about (incident-affected)', () => {
-  it('takes the name and the type from the finding, not the device', () => {
+  it("keeps the finding's entity beside the device's own name", () => {
     const row = toIncidentGroupMember(member(), affected('DEVICE', 'Front desk'));
     expect(row.entity).toEqual({ type: 'DEVICE', entityId: 'm-1', name: 'Front desk' });
     expect(row.deviceName).toBe('users-MacBook-Pro.local');
@@ -109,6 +111,18 @@ describe('what a finding is about (incident-affected)', () => {
 
   it('links a retired device nowhere', () => {
     expect(memberDeviceId(toIncidentGroupMember(member({ machine: null }), affected('DEVICE', 'Old')))).toBeNull();
+  });
+
+  it('names a device as every other screen does, whatever name the finding carries', () => {
+    const machine = { nickname: null, hostname: 'users-MacBook-Pro.local', displayName: 'Front desk', type: 'DESKTOP' };
+    const named = toIncidentGroupMember(member({ machine }), affected('DEVICE', 'users-MacBook-Pro.local'));
+    expect(memberName(named)).toBe('Front desk');
+    expect(memberName(toIncidentGroupMember(member({ machine: null }), affected('DEVICE', null)))).toBe('m-1');
+  });
+
+  it('names another entity by the finding, the empty mark when it has no name', () => {
+    expect(memberName(toIncidentGroupMember(member(), affected('USER', 'a user')))).toBe('a user');
+    expect(memberName(toIncidentGroupMember(member(), affected('CLOUD_TENANT', null)))).toBe(EMPTY_VALUE);
   });
 });
 

@@ -40,7 +40,7 @@ export interface AffectedTableViewProps {
   /** The Status funnel's choice and its change. */
   chosen: MemberStatusFilter[];
   onChosenChange: (status: string[]) => void;
-  /** The incident is still open: an open device's row offers Resolve, through the caller's dialog. */
+  /** The incident is still open: an open member's row offers Resolve, through the caller's dialog. */
   open: boolean;
   onResolveDevice: (member: IncidentGroupMember) => void;
   page: AffectedPageAnswer;
@@ -58,6 +58,8 @@ export function AffectedTableView({
   page,
 }: AffectedTableViewProps) {
   const router = useRouter();
+  // With `incident-affected` a row may be a user or a cloud tenant: the table stops calling them devices.
+  const noun = affected ? 'item' : 'device';
   const tableGrid = useTableGrid(AFFECTED_TABLE_KEY);
   const { rows, pageInfo, facets, refetch } = page;
   const paged = usePagedTable({ pager, pageInfo, rowCount: rows.length, prefix: AFFECTED_PREFIX, refetch, isPending });
@@ -67,12 +69,13 @@ export function AffectedTableView({
     affected,
     renderActions: (member, grid) => {
       const deviceId = memberDeviceId(member);
+      const kind = isDeviceMember(member) ? 'Device' : 'Item';
       const items = [
         ...(open && isOpenMember(member)
           ? [
               {
                 id: 'resolve',
-                label: 'Resolve This Device…',
+                label: `Resolve This ${kind}…`,
                 icon: <CheckCircleIcon className="size-6 text-ods-text-secondary" />,
                 onClick: () => onResolveDevice(member),
               },
@@ -93,7 +96,7 @@ export function AffectedTableView({
       if (items.length === 0) return null;
       return (
         <ActionsMenuDropdown
-          customTrigger={grid ? gridActionsTrigger('Device actions') : undefined}
+          customTrigger={grid ? gridActionsTrigger(`${kind} actions`) : undefined}
           groups={[{ items }]}
         />
       );
@@ -121,11 +124,13 @@ export function AffectedTableView({
       table={table}
       pageSize={AFFECTED_PAGE_SIZE}
       stickyHeader={false}
-      itemName="device"
+      itemName={noun}
       totalCount={facets.filteredCount ?? undefined}
       isPending={isPending}
       emptyState={oneLineEmptyState(
-        chosen.length > 0 ? 'No device has this status. Clear the Status filter to see every device.' : 'No devices.',
+        chosen.length > 0
+          ? `No ${noun} has this status. Clear the Status filter to see every ${noun}.`
+          : `No ${noun}s.`,
       )}
       rowHref={member => {
         const deviceId = memberDeviceId(member);
