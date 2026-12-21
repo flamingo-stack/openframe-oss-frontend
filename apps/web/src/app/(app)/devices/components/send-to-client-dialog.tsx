@@ -83,7 +83,9 @@ export function SendToClientDialog({ organizationId, customerName, onClose, onUn
       onClose={create.isPending ? () => {} : onClose}
       title="Send to Client"
       className="text-left md:max-w-[600px]"
-      contentClassName="flex flex-col gap-[var(--spacing-system-mf)]"
+      // The email's error is drawn below the field, outside its box: the scrolling body keeps room for it when the
+      // field is the last thing in it.
+      contentClassName="flex flex-col gap-[var(--spacing-system-mf)] pb-[var(--spacing-system-l)]"
       footer={
         <>
           <Button type="button" variant="outline" className="flex-1" disabled={create.isPending} onClick={onClose}>
