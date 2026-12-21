@@ -136,11 +136,16 @@ export function whenLabel(window: InstallWindowLike | null | undefined, daysAfte
   return parts.length > 0 ? parts.join(', ') : 'Any time';
 }
 
-/** The reasons the agent names for a device it cannot manage, as a sentence part. */
+/**
+ * The reasons a device cannot be managed, as a sentence part: the agent's own (an open list: an unknown one is shown as
+ * it comes), and AGENT_CANNOT_INSTALL, the backend's for an agent too old to install OS updates.
+ */
 const MANAGEABILITY_REASON = {
   WSUS: 'A Group Policy sends Windows updates to a WSUS server',
   GROUP_POLICY: 'A Group Policy manages Windows updates',
   MDM: 'An MDM manages Windows updates',
+  BITLOCKER_PRE_BOOT_INPUT: 'BitLocker asks for a PIN at start',
+  AGENT_CANNOT_INSTALL: "The agent can't install OS updates: it needs an update",
 } as const satisfies Record<string, string>;
 
 export function manageabilityReason(reason: string): string {
