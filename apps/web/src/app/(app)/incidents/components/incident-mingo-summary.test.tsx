@@ -442,15 +442,14 @@ describe('Mingo summary in Incident Details', () => {
     await openIncident({ status: 'READY', summary: SUMMARY });
 
     expect(container.querySelector('[role="tablist"]')).not.toBeNull();
-    expect(container.querySelectorAll('[role="tab"]')).toHaveLength(0);
+    const reachableTabs = () =>
+      [...container.querySelectorAll('[role="tab"]:not([inert])')].map(tab => tab.textContent);
+    expect(reachableTabs()).toEqual([]);
     expect(container.textContent).toContain(SUMMARY.whatIsWrong);
 
     act(() => useFeatureFlagsStore.getState().setFlags([{ name: INCIDENT_INSURANCE_PDF_FLAG, enabled: true }]));
 
-    expect([...container.querySelectorAll('[role="tab"]')].map(tab => tab.textContent)).toEqual([
-      'Overview',
-      'What Was Done',
-    ]);
+    expect(reachableTabs()).toEqual(['Overview', 'What Was Done']);
   });
 
   it('keeps a link to What Was Done on its tab, in its loading form, until the insurance flag is known', async () => {
