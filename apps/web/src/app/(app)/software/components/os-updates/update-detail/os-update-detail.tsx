@@ -92,7 +92,13 @@ export function OsUpdateDetail({ update: ref, missing = false }: OsUpdateDetailP
         }
       />
       {update && (
-        <OsUpdateNotices update={update} onAllow={allow} allowing={busy} onUpdateAll={() => setInstallOpen(true)} />
+        <OsUpdateNotices
+          update={update}
+          onAllow={allow}
+          onSkip={skip}
+          busy={busy}
+          onUpdateAll={() => setInstallOpen(true)}
+        />
       )}
       {!missing && <OsUpdateSummary update={update ?? null} />}
       {update && (

@@ -15,6 +15,8 @@ import { parseInstant } from '@/lib/graphql-scalars';
 import { pluralize } from '@/lib/pluralize';
 import { type SummaryField, SummaryCard } from '../../shared/summary-card';
 import { classificationLabel, kbLabel, rebootLabel, severityTag } from '../shared/os-update-presentation';
+import { tenantStabilityValue } from '../shared/os-update-stability';
+import { WarningValue } from '../shared/warning-value';
 
 const osUpdateSummaryFragment = graphql`
   fragment osUpdateSummary_osUpdate on OsUpdate {
@@ -28,6 +30,14 @@ const osUpdateSummaryFragment = graphql`
     pendingDeviceCount
     releaseNotesUrl
     osProductNames
+    stability {
+      medianScore
+      ratedDeviceCount
+      collectingDeviceCount
+      worseDeviceCount
+      blueScreenDeviceCount
+      problem
+    }
   }
 `;
 
@@ -39,6 +49,7 @@ const LABELS = [
   'Restart Required',
   'First Detected',
   'Installed',
+  'Stability Index',
   'Release Notes',
   'Editions',
 ] as const;
@@ -61,6 +72,7 @@ function summaryValues(update: osUpdateSummary_osUpdate$data) {
     rebootLabel(update.rebootBehavior) ?? EMPTY_VALUE,
     firstSeen ? formatDate(firstSeen) : EMPTY_VALUE,
     `${formatCount(update.installedDeviceCount)} of ${pluralize(total, 'device')}`,
+    <WarningValue key="stability" value={tenantStabilityValue(update.stability)} />,
     update.releaseNotesUrl ? (
       <Button
         variant="link"
