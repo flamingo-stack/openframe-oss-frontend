@@ -3,7 +3,6 @@
 import { Switch, TruncateText, type ActionsMenuItem } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { IncidentSeverityTag } from '@/app/(app)/incidents/components/incident-tags';
 import { INCIDENT_SEVERITY_LABELS, labelOf } from '@/app/(app)/incidents/utils/incident-labels';
-import { NO_ITEMS } from '@/app/components/shared/no-next-page';
 import { OpenRowButton } from '@/app/components/shared/open-row-button';
 import { useAdminGate } from '@/app/hooks/use-admin-gate';
 import { EMPTY_VALUE } from '@/lib/empty-value';
@@ -72,7 +71,7 @@ export function ActionsCell({
 }) {
   const canEdit = useAdminGate() !== 'not-admin';
   // A row still being read: its menu, inert, for a reader who will have one.
-  if (!check) return canEdit ? <RowMenuCell groups={NO_ITEMS} grid={grid} /> : null;
+  if (!check) return canEdit ? <RowMenuCell loading grid={grid} /> : null;
   if (!actions) return null;
   const items: ActionsMenuItem[] = [];
   // An on/off check has no default threshold to edit: its default is the switch.

@@ -23,7 +23,8 @@ const QUERY_KEY = ['agent', 'log-key'];
 const SERVED = { ok: true, status: 200, data: { key: 'log-1', createdAt: '2026-10-22T15:43:49Z' } };
 
 function Probe() {
-  return <span>{useAgentLogKey() ?? 'none'}</span>;
+  const key = useAgentLogKey();
+  return <span>{key === undefined ? 'asking' : (key ?? 'none')}</span>;
 }
 
 let container: HTMLElement;
@@ -99,6 +100,14 @@ describe('useAgentLogKey', () => {
     expect(spies.get).toHaveBeenCalledTimes(3);
     expect(container.textContent).toBe('none');
     expect(spies.toast).not.toHaveBeenCalled();
+  });
+
+  it('says it is still asking until an answer comes', async () => {
+    spies.get.mockReturnValue(new Promise(() => undefined));
+    mount();
+
+    await until(() => expect(spies.get).toHaveBeenCalledTimes(1));
+    expect(container.textContent).toBe('asking');
   });
 
   it('still answers with the key when a retry after a blip gets it', async () => {

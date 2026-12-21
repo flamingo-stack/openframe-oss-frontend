@@ -37,13 +37,14 @@ export function useDirectoryGate(): FeatureFlagGate {
 export interface DirectoryGateAnswer {
   gate: FeatureFlagGate;
   /**
-   * The gate says what this tenant has: the app mode's, the flags' or the count's own answer. `false` while it waits,
-   * and after a failed count, which reads `off` but says nothing about the tenant's directories.
+   * The gate is the count's own answer: what this tenant has, which can be kept past the visit. `false` while it
+   * waits, after a failed count (it reads `off` but says nothing about the tenant's directories), and when the app
+   * mode or the flags answered instead: a flag is read on every visit, never kept.
    */
-  settled: boolean;
+  counted: boolean;
 }
 
-/** `useDirectoryGate` with whether its answer can be kept (a failed count's cannot). */
+/** `useDirectoryGate` with whether its answer can be kept (only the count's can). */
 export function useDirectoryGateAnswer(): DirectoryGateAnswer {
   const flag = useTenantManagementV2Gate();
   const isSaas = runtimeEnv.appMode() === 'saas-tenant';
@@ -52,11 +53,11 @@ export function useDirectoryGateAnswer(): DirectoryGateAnswer {
     { list: true },
     isSaas && flag === 'on',
   );
-  if (!isSaas) return { gate: 'off', settled: true };
-  if (flag !== 'on') return { gate: flag, settled: flag === 'off' };
-  if (isLoading) return { gate: 'loading', settled: false };
+  if (!isSaas) return { gate: 'off', counted: false };
+  if (flag !== 'on') return { gate: flag, counted: false };
+  if (isLoading) return { gate: 'loading', counted: false };
   // An answered count is read even at zero; nothing read is a count that failed.
   const connections = data.directoryConnections;
-  if (!connections) return { gate: 'off', settled: false };
-  return { gate: connections.totalCount > 0 ? 'on' : 'off', settled: true };
+  if (!connections) return { gate: 'off', counted: false };
+  return { gate: connections.totalCount > 0 ? 'on' : 'off', counted: true };
 }
