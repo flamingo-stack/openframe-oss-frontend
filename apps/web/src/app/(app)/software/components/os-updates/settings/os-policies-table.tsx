@@ -25,11 +25,11 @@ import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { INCIDENT_GROUPS_FLAG } from '@/lib/feature-flags';
 import { routes } from '@/lib/routes';
 import { multiColumnFilter } from '../../shared/column-filters';
-import { customerFunnel, type FacetOption } from '../shared/facet-funnels';
+import { customerFunnel } from '../shared/facet-funnels';
 import { productTypeLabel, restartLabel } from '../shared/os-update-presentation';
 import { customersLabel } from '../shared/use-os-customers';
 import { OS_POLICIES_SETTINGS_KEY, OS_POLICIES_COLUMNS as COLUMNS } from './os-policies-columns';
-import { policyFilterInput, policyTypeFunnel } from './os-policies-filter';
+import { type PolicyFacets, policyFilterInput, policyTypeFunnel } from './os-policies-filter';
 import { OsPolicyIncidentsCell } from './os-policy-incidents-cell';
 import { OsPolicyWhenCell } from './os-policy-when-cell';
 import { type OsPoliciesView, useOsPoliciesView } from './use-os-policies-view';
@@ -71,13 +71,6 @@ const osPoliciesTableFragment = graphql`
 `;
 
 type OsPolicyRow = osPoliciesTable_policy$data[number];
-
-/** The two funnels' facets, as the backend counts them. */
-interface PolicyFacets {
-  osProductTypes: readonly FacetOption[];
-  withoutOsProductTypeCount: number;
-  organizationIds: readonly FacetOption[];
-}
 
 /**
  * The policies columns: plain fields read from the table's own row, the composite cells from their fragments. A loading

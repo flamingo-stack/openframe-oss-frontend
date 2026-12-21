@@ -5,6 +5,7 @@ import { formatRelativeTime } from '@flamingo-stack/openframe-frontend-core/util
 import { graphql, useFragment } from 'react-relay';
 import type { osUpdateDeviceLastScanCell_device$key } from '@/__generated__/osUpdateDeviceLastScanCell_device.graphql';
 import { OsUpdateScanState } from '@/generated/schema-enums';
+import { parseInstant } from '@/lib/graphql-scalars';
 import { WarningValue } from '../shared/warning-value';
 
 const osUpdateDeviceLastScanCellFragment = graphql`
@@ -20,10 +21,11 @@ const STALE_SCAN_HINT = "This device hasn't checked for updates in a while, so i
 export function OsUpdateDeviceLastScanCell({ device: ref }: { device: osUpdateDeviceLastScanCell_device$key }) {
   const device = useFragment(osUpdateDeviceLastScanCellFragment, useLoadingScope() ? null : ref);
   if (!device) return <WarningValue value={null} />;
+  const lastScan = device.lastScanAt ? parseInstant(device.lastScanAt) : null;
   return (
     <WarningValue
       value={{
-        text: device.lastScanAt ? formatRelativeTime(device.lastScanAt) : null,
+        text: lastScan ? formatRelativeTime(lastScan) : null,
         warning: device.scanState === OsUpdateScanState.STALE ? STALE_SCAN_HINT : undefined,
       }}
     />

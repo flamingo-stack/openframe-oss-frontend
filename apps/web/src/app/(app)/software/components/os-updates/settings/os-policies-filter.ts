@@ -1,8 +1,10 @@
 import type { DataTableFilterOption } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import type { osPoliciesTableQuery$variables } from '@/__generated__/osPoliciesTableQuery.graphql';
+import type {
+  osPoliciesTableQuery$data,
+  osPoliciesTableQuery$variables,
+} from '@/__generated__/osPoliciesTableQuery.graphql';
 import { OsProductType } from '@/generated/schema-enums';
 import { knownValues } from '@/lib/exhaustive-map';
-import type { FacetOption } from '../shared/facet-funnels';
 import { productTypeLabel } from '../shared/os-update-presentation';
 
 /** The Type funnel's value for a policy of no device type (`osProductType` null), which the TYPE column calls Any. */
@@ -23,13 +25,11 @@ export function policyFilterInput(
   };
 }
 
-interface PolicyTypeFacets {
-  readonly osProductTypes: readonly FacetOption[];
-  readonly withoutOsProductTypeCount: number;
-}
+/** The funnels' facets, as the backend counts them. */
+export type PolicyFacets = osPoliciesTableQuery$data['osUpdatePolicyFilters'];
 
 /** The Type column's `meta.filter` (design P1): the device types and Any, as the TYPE column words them. */
-export function policyTypeFunnel(facets: PolicyTypeFacets | null) {
+export function policyTypeFunnel(facets: Pick<PolicyFacets, 'osProductTypes' | 'withoutOsProductTypeCount'> | null) {
   if (!facets) return { options: [] };
   const options: DataTableFilterOption[] = facets.osProductTypes.map(({ value, label, count }) => ({
     id: value,

@@ -10,9 +10,6 @@ export const DEVICE_UPDATES_COLUMNS = {
   open: { id: 'open', width: 'w-12 shrink-0 flex-none', align: 'right' },
 } satisfies Record<string, TableSkeletonColumn>;
 
-/** Rows the loading form draws: a device has a handful of updates. */
-export const DEVICE_UPDATES_SKELETON_ROWS = 3;
-
 /** The funnel, keyed by its column, and the sorted column: its id is the field `deviceOsUpdatesConnection` sorts by. */
 export const DEVICE_UPDATES_FILTER_KEYS = [DEVICE_UPDATES_COLUMNS.status.id] as const;
 export const DEVICE_UPDATES_SORTABLE_IDS = [DEVICE_UPDATES_COLUMNS.date.id] as const;

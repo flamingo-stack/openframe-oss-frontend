@@ -34,11 +34,7 @@ import { deviceUpdateName } from './device-update-name';
 import { DeviceUpdateNameCell } from './device-update-name-cell';
 import { DeviceUpdateStabilityCell } from './device-update-stability-cell';
 import { DeviceUpdateStatusCell } from './device-update-status-cell';
-import {
-  DEVICE_UPDATES_COLUMNS as COLUMNS,
-  DEVICE_UPDATES_PAGE_SIZE as PAGE_SIZE,
-  DEVICE_UPDATES_SKELETON_ROWS,
-} from './device-updates-columns';
+import { DEVICE_UPDATES_COLUMNS as COLUMNS, DEVICE_UPDATES_PAGE_SIZE as PAGE_SIZE } from './device-updates-columns';
 import { type DeviceOsRefresh, useDeviceOsUpdatesRefresh } from './use-device-os-updates-refresh';
 
 const deviceUpdatesTableQuery = graphql`
@@ -164,7 +160,7 @@ function LoadingDeviceUpdatesTable({ hasPolicy }: { hasPolicy: boolean }) {
     <LiveTable
       {...tableGrid}
       columns={buildColumns(hasPolicy, NO_ITEMS, NO_ITEMS)}
-      pageSize={DEVICE_UPDATES_SKELETON_ROWS}
+      pageSize={PAGE_SIZE}
       itemName="update"
       stickyHeader={false}
       pager={null}
