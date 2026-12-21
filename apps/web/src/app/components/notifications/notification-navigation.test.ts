@@ -359,6 +359,27 @@ describe('attribution notices', () => {
   });
 });
 
+/** OS update notices name a device: a click opens its OS tab, from every transport. */
+describe('OS update cards', () => {
+  const DEVICE_OS = '/devices/details?id=machine-1&tab=os';
+  const card = (meta: Record<string, unknown>) =>
+    ({ id: 'n-1', title: 'x', createdAt: 0, read: false, category: 'SOFTWARE', meta }) as Notification;
+
+  it.each(['OS_UPDATE_INSTALL_FAILED', 'OS_UPDATE_UNSTABLE'])("%s opens the device's OS tab", type => {
+    expect(resolveNotificationAction(card({ notificationType: type, deviceId: 'machine-1' }))).toEqual({
+      label: 'OS Updates',
+      route: DEVICE_OS,
+    });
+    expect(natsRoute({ type, attributes: { deviceId: 'machine-1' }, category: 'SOFTWARE' })).toBe(DEVICE_OS);
+    expect(pushRoute({ type, deviceId: 'machine-1' })).toBe(DEVICE_OS);
+  });
+
+  it('opens nothing without a device id', () => {
+    expect(pushRoute({ type: 'OS_UPDATE_INSTALL_FAILED' })).toBeNull();
+    expect(natsRoute({ type: 'OS_UPDATE_UNSTABLE', attributes: {}, category: 'SOFTWARE' })).toBeNull();
+  });
+});
+
 /**
  * The Remote Sessions recording cards: one about a recording opens it, a session that left no
  * recording opens its device's sessions, and the tenant's storage opens every device's sessions.
@@ -422,6 +443,38 @@ describe('remote session recording cards', () => {
     expect(
       notificationTargetsLocation(notification, '/devices/details/remote-session', new URLSearchParams('id=rec-2')),
     ).toBe(false);
+  });
+});
+
+/** What a Windows PC answered to a lock or a wipe: each card opens the device's MDM tab, by its `machineId`. */
+describe('device lock and wipe results', () => {
+  const DEVICE_MDM = '/devices/details?id=machine-1&tab=mdm';
+  const MDM_RESULT_TYPES = ['DEVICE_LOCKED', 'DEVICE_WIPED', 'WIPE_FAILED'];
+  const facts = { machineId: 'machine-1', deviceName: 'DESKTOP-4F2K', organizationName: 'Acme' };
+  const card = (meta: Record<string, unknown>) =>
+    ({ id: 'n-1', title: 'x', createdAt: 0, read: false, category: 'DEVICES', meta }) as Notification;
+
+  it.each(MDM_RESULT_TYPES)("opens the device's MDM tab for %s from every transport", type => {
+    expect(resolveNotificationAction(card({ notificationType: type, ...facts }))).toEqual({
+      label: 'MDM',
+      route: DEVICE_MDM,
+    });
+    expect(natsRoute({ type, attributes: facts, category: 'DEVICES' })).toBe(DEVICE_MDM);
+    expect(pushRoute({ type, ...facts })).toBe(DEVICE_MDM);
+  });
+
+  it.each(MDM_RESULT_TYPES)('opens nothing for %s without the machine id', type => {
+    expect(pushRoute({ type, deviceName: 'DESKTOP-4F2K' })).toBeNull();
+    expect(pushRoute({ type, deviceId: 'machine-1' })).toBeNull();
+  });
+
+  it('reads as opened on the MDM tab of its own device only', () => {
+    const notification = card({ notificationType: 'DEVICE_WIPED', ...facts });
+    const on = (query: string) =>
+      notificationTargetsLocation(notification, '/devices/details', new URLSearchParams(query));
+    expect(on('id=machine-1&tab=mdm')).toBe(true);
+    expect(on('id=machine-1&tab=overview')).toBe(false);
+    expect(on('id=machine-2&tab=mdm')).toBe(false);
   });
 });
 

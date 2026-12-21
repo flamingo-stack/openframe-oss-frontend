@@ -54,6 +54,10 @@ export const deviceQueryKeys = {
   countsBy: (filter: DeviceFilterInput) => [...deviceQueryKeys.counts(), filter] as const,
   /** Dashboard status breakdown (total / online / offline / pending / archived). */
   stats: () => [...deviceQueryKeys.all, 'stats'] as const,
+
+  /** How many installer files and links of one customer still work (New Device's Installer File method). */
+  installerActiveFiles: (organizationId: string) =>
+    [...deviceQueryKeys.all, 'installer-files', 'active', organizationId] as const,
 } as const;
 
 /**

@@ -5,6 +5,7 @@ import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { turnOnForAllPreviewQuery as TurnOnForAllPreviewQueryType } from '@/__generated__/turnOnForAllPreviewQuery.graphql';
 import { pluralize } from '@/lib/pluralize';
 import { routes } from '@/lib/routes';
+import { CantManageDevicesTable } from '../cant-manage-devices-table';
 import { ModalConfirmFooter } from '../modal-confirm-footer';
 import { ModalTable } from '../modal-table';
 import { useTurnOnForAll } from '../use-turn-on-for-all';
@@ -12,8 +13,9 @@ import { TURN_ON_FOR_ALL_LABEL, TURN_ON_TARGET_COLUMNS, turnOnTargetRowId } from
 import { readTurnOnTarget, turnOnIntro, turnOnSummary } from './turn-on-targets';
 
 /**
- * What Turn On for All would do: the policies the devices go to, new ones made with the defaults, and the devices
- * that stay out. Numbers only — the backend does not list the devices (design 6489:155548 U1d draws them one by one).
+ * What Turn On for All would do: the policies the devices go to, new ones made with the defaults, and the devices that
+ * stay out, those OpenFrame can't manage listed with why (design U1d). The devices that join are counts per policy: the
+ * backend does not list them yet.
  */
 const turnOnForAllPreviewQuery = graphql`
   query turnOnForAllPreviewQuery($organizationIds: [String!]) {
@@ -22,6 +24,9 @@ const turnOnForAllPreviewQuery = graphql`
         ...turnOnTargets_target
       }
       notManageableDeviceCount
+      notManageableDevices {
+        ...cantManageDevicesTable_devices
+      }
       productTypeNotReportedDeviceCount
     }
   }
@@ -62,10 +67,13 @@ export function TurnOnForAllPreview({ organizationIds, onClose, onTurnedOn }: Tu
           </>
         )}
         {notManageable > 0 && (
-          <p className="text-ods-text-secondary text-h6">
-            {pluralize(notManageable, 'device')} stay out: OpenFrame can&apos;t manage{' '}
-            {notManageable === 1 ? 'it' : 'them'}.
-          </p>
+          <>
+            <h3 className="text-ods-text-primary text-h4">
+              {pluralize(notManageable, 'device')} stay out: OpenFrame can&apos;t manage{' '}
+              {notManageable === 1 ? 'it' : 'them'}
+            </h3>
+            <CantManageDevicesTable devices={preview.notManageableDevices} />
+          </>
         )}
         {notReported > 0 && (
           <p className="text-ods-text-secondary text-h6">

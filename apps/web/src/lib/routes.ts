@@ -344,6 +344,13 @@ export const routes = {
    */
   accountDeletion: '/account-deletion',
 
+  /**
+   * Public installer download page (New Device → Send to Client): no login, no app chrome, outside `(app)`. saas-api
+   * builds the link it hands out, `https://<tenant>/install/?token=<token>`; the token downloads the customer's
+   * installer, so the page loads no analytics (`google-tag-manager.tsx`).
+   */
+  install: '/install',
+
   auth: {
     root: '/auth',
     login: '/auth/login',

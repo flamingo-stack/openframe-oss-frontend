@@ -5,14 +5,15 @@ import type {
 } from '@/__generated__/accessChangeRow_change.graphql';
 import { matchReasonLabels } from '@/app/(app)/users/components/link-accounts/join-presentation';
 import { duplicateReasonLabels, linkedSystemName } from '@/app/(app)/users/utils/profile-presentation';
-import { AccessChangeAction, AccessChangeActorType } from '@/generated/schema-enums';
+import { AccessChangeAction, AccessChangeActorType, MachineUse } from '@/generated/schema-enums';
 import { presentationFor } from '@/lib/exhaustive-map';
 import { type Instant, parseInstant } from '@/lib/graphql-scalars';
 import { routes } from '@/lib/routes';
 
 /**
  * One line of Logs › Access changes (CONTRACT.md 0.12 §2, "Access changes line"): when, what, who did it, to whom, at
- * which customers, and the details the action carries (§5, "details keys per action").
+ * which customers, and the details the action carries (§5, "details keys per action"). The device actions of t6
+ * (CONTRACT.md 0.15) carry `machineId` and `deviceName`; Spare and Shared also `previousUse`, and have no person.
  *
  * TODO(FE question #18, design): the frame, the columns and the copy of the Access changes tab. Until design draws it,
  * the columns are the backend's (time, action, actor, person, customers, details) and the words follow today's log
@@ -49,7 +50,8 @@ export interface AccessChangeRow {
   at?: Instant | null;
   actionLabel?: string;
   actorLabel?: string;
-  personName?: string;
+  /** Null for a device's own change (Device marked spare or shared): it has no person, the device is in the details. */
+  personName?: string | null;
   /** The person's page; null once the person is gone (a removed contact keeps its name only). */
   personHref?: string | null;
   customers?: readonly string[];
@@ -68,6 +70,10 @@ const ACTION_LABELS = {
   [AccessChangeAction.PROFILE_MARKED_NOT_A_PERSON]: 'Profile marked not a person',
   [AccessChangeAction.POSSIBLE_DUPLICATE_DISMISSED]: 'Possible duplicate dismissed',
   [AccessChangeAction.PROFILES_JOINED]: 'Profiles joined',
+  [AccessChangeAction.DEVICE_PRIMARY_USER_SET]: 'Primary user set',
+  [AccessChangeAction.DEVICE_PRIMARY_USER_CLEARED]: 'Primary user cleared',
+  [AccessChangeAction.DEVICE_SPARE_SET]: 'Device marked spare',
+  [AccessChangeAction.DEVICE_SHARED_SET]: 'Device marked shared',
 } satisfies Record<AccessChangeAction, string>;
 
 /** An action this build does not know (a later phase's) reads as its code. */
@@ -153,6 +159,35 @@ function joinedDetails(details: Details): string | null {
   return reasons.length > 0 ? `${line} (${reasons.join(', ')})` : line;
 }
 
+// What a device was before Spare or Shared (`previousUse`), as the line after its name says it.
+const PREVIOUS_USE_LABELS = {
+  [MachineUse.PRIMARY_USER]: 'had a primary user',
+  [MachineUse.SPARE]: 'was spare',
+  [MachineUse.SHARED]: 'was shared',
+  [MachineUse.UNASSIGNED]: 'nobody had decided',
+} satisfies Record<MachineUse, string>;
+
+/** The device a primary-user change is about, by the name it had then (`deviceName`), else its id. */
+function deviceLine(details: Details): string {
+  return details.get('deviceName') || details.get('machineId') || 'A device';
+}
+
+/** Primary user set: the device given to the person. */
+function primaryUserSetDetails(details: Details): string {
+  return `Device: ${deviceLine(details)}`;
+}
+
+/** Primary user cleared: the device the person lost, which is a spare now (O4). */
+function primaryUserClearedDetails(details: Details): string {
+  return `${deviceLine(details)} is a spare now`;
+}
+
+/** Device marked spare or shared: the device and what it was before (`previousUse`). */
+function deviceUseDetails(details: Details): string {
+  const previous = presentationFor(PREVIOUS_USE_LABELS, details.get('previousUse'));
+  return previous ? `${deviceLine(details)} (${previous})` : deviceLine(details);
+}
+
 /** Every pair the row carries, for an action this build does not know. */
 function rawDetails(details: Details): string | null {
   return [...details].map(([key, value]) => `${key}: ${value}`).join(' · ') || null;
@@ -184,6 +219,13 @@ export function accessChangeDetails(
       return dismissedDetails(byKey);
     case AccessChangeAction.PROFILES_JOINED:
       return joinedDetails(byKey);
+    case AccessChangeAction.DEVICE_PRIMARY_USER_SET:
+      return primaryUserSetDetails(byKey);
+    case AccessChangeAction.DEVICE_PRIMARY_USER_CLEARED:
+      return primaryUserClearedDetails(byKey);
+    case AccessChangeAction.DEVICE_SPARE_SET:
+    case AccessChangeAction.DEVICE_SHARED_SET:
+      return deviceUseDetails(byKey);
     case AccessChangeAction.CONTACT_REMOVED:
     case AccessChangeAction.PROFILE_MARKED_NOT_A_PERSON:
       return null;

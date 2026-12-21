@@ -60,6 +60,21 @@ describe('toAccessChangeRow', () => {
     expect(row.personHref).toBeNull();
     expect(row.details).toBeNull();
   });
+
+  it('reads a device change with no person: the name is empty and the device is in the details (t6)', () => {
+    const row = toAccessChangeRow(
+      change({
+        action: 'DEVICE_SHARED_SET',
+        person: null,
+        personName: null,
+        details: kv({ machineId: 'm-1', deviceName: 'NW-SCAN-01', previousUse: 'UNASSIGNED' }),
+      }),
+    );
+    expect(row.actionLabel).toBe('Device marked shared');
+    expect(row.personName).toBeNull();
+    expect(row.personHref).toBeNull();
+    expect(row.details).toBe('NW-SCAN-01 (nobody had decided)');
+  });
 });
 
 describe('accessChangeActionLabel', () => {
@@ -70,6 +85,10 @@ describe('accessChangeActionLabel', () => {
     expect(accessChangeActionLabel('PROFILE_MARKED_NOT_A_PERSON')).toBe('Profile marked not a person');
     expect(accessChangeActionLabel('POSSIBLE_DUPLICATE_DISMISSED')).toBe('Possible duplicate dismissed');
     expect(accessChangeActionLabel('PROFILES_JOINED')).toBe('Profiles joined');
+    expect(accessChangeActionLabel('DEVICE_PRIMARY_USER_SET')).toBe('Primary user set');
+    expect(accessChangeActionLabel('DEVICE_PRIMARY_USER_CLEARED')).toBe('Primary user cleared');
+    expect(accessChangeActionLabel('DEVICE_SPARE_SET')).toBe('Device marked spare');
+    expect(accessChangeActionLabel('DEVICE_SHARED_SET')).toBe('Device marked shared');
   });
 
   it('shows an action this build does not know as its code', () => {
@@ -142,6 +161,24 @@ describe('accessChangeDetails', () => {
   it('says a contact was moved from the customer record, and nothing for one added by hand', () => {
     expect(accessChangeDetails('CONTACT_ADDED', 'MIGRATION', [])).toBe('Moved from the customer record');
     expect(accessChangeDetails('CONTACT_ADDED', 'TECHNICIAN', [])).toBeNull();
+  });
+
+  it('names the device a person was given, and the one they lost, which is a spare now (t6)', () => {
+    const device = kv({ machineId: 'm-1', deviceName: 'NW-LT-0455' });
+    expect(accessChangeDetails('DEVICE_PRIMARY_USER_SET', 'TECHNICIAN', device)).toBe('Device: NW-LT-0455');
+    expect(accessChangeDetails('DEVICE_PRIMARY_USER_CLEARED', 'TECHNICIAN', device)).toBe('NW-LT-0455 is a spare now');
+  });
+
+  it('names the device marked spare or shared and what it was before, never as raw keys (t6)', () => {
+    const was = (previousUse: string) => kv({ machineId: 'm-1', deviceName: 'NW-LT-0502', previousUse });
+    expect(accessChangeDetails('DEVICE_SPARE_SET', 'TECHNICIAN', was('SHARED'))).toBe('NW-LT-0502 (was shared)');
+    expect(accessChangeDetails('DEVICE_SHARED_SET', 'TECHNICIAN', was('SPARE'))).toBe('NW-LT-0502 (was spare)');
+    expect(accessChangeDetails('DEVICE_SPARE_SET', 'TECHNICIAN', was('UNASSIGNED'))).toBe(
+      'NW-LT-0502 (nobody had decided)',
+    );
+    // A previous use this build does not know, or none: the device alone, and its id when the name is missing.
+    expect(accessChangeDetails('DEVICE_SPARE_SET', 'TECHNICIAN', was('RETIRED'))).toBe('NW-LT-0502');
+    expect(accessChangeDetails('DEVICE_SHARED_SET', 'TECHNICIAN', kv({ machineId: 'm-9' }))).toBe('m-9');
   });
 
   it('lists every key of an action this build does not know', () => {

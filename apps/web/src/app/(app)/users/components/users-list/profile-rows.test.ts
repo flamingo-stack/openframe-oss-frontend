@@ -40,6 +40,7 @@ function profile(overrides: Record<string, unknown> = {}): profileRows_profile$k
     deprovisionedSince: null,
     customers: [],
     phones: [],
+    devices: [],
     directoryAccounts: [account()],
     ...overrides,
   } as unknown as profileRows_profile$key;
@@ -98,21 +99,30 @@ describe('toProfileRow', () => {
     expect(row.statusTooltip).toContain('Fabrikam: Active');
   });
 
-  it('lists a licence once when two accounts hold it, and every account device', () => {
+  it('lists a licence once when two accounts hold it', () => {
     const e3 = { skuId: 'sku-e3', name: 'Microsoft 365 E3' };
     const row = toProfileRow(
+      profile({ directoryAccounts: [account({ licenses: [e3] }), account({ id: 'acc-2', licenses: [e3] })] }),
+    );
+    expect(row.licenses).toEqual(['Microsoft 365 E3']);
+  });
+
+  it('lists the devices the person is the primary user of, by name, not the directory accounts devices (F136)', () => {
+    const row = toProfileRow(
       profile({
+        devices: [
+          { machine: { machineId: 'm-1', nickname: null, displayName: 'NW-LT-0455', hostname: 'nw-lt-0455' } },
+          { machine: { machineId: 'm-2', nickname: null, displayName: null, hostname: 'nw-ws-040' } },
+          { machine: { machineId: 'm-3', nickname: null, displayName: null, hostname: null } },
+          { machine: { machineId: 'm-4', nickname: 'Front desk', displayName: 'NW-WS-041', hostname: 'nw-ws-041' } },
+        ],
         directoryAccounts: [
-          account({
-            licenses: [e3],
-            devices: { managed: [], unmanaged: [{ directoryDevice: { displayName: 'PC-1' } }] },
-          }),
-          account({ id: 'acc-2', licenses: [e3] }),
+          account({ devices: { managed: [], unmanaged: [{ directoryDevice: { displayName: 'PC-1' } }] } }),
         ],
       }),
     );
-    expect(row.licenses).toEqual(['Microsoft 365 E3']);
-    expect(row.devices).toEqual(['PC-1']);
+    expect(row.devices).toEqual(['NW-LT-0455', 'nw-ws-040', 'm-3', 'Front desk']);
+    expect(toProfileRow(profile()).devices).toEqual([]);
   });
 });
 
