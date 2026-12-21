@@ -18,6 +18,9 @@ vi.mock('@/app/(app)/cloud-tenant-management/components/shared/use-tenant-manage
 vi.mock('./requester-picker', () => ({
   RequesterPicker: ({ error }: { error?: string }) => <div data-testid="picker">{error}</div>,
 }));
+vi.mock('./requester-suggestions', () => ({
+  RequesterSuggestions: () => <div data-testid="suggestions" />,
+}));
 
 const HINT = "Anyone in the Users list of the ticket's customer.";
 
@@ -31,7 +34,15 @@ function Harness() {
   useEffect(() => {
     formHandle = form;
   }, [form]);
-  return <RequesterField form={form} organizationId="o-1" requester={requester} onCustomerPicked={() => {}} />;
+  return (
+    <RequesterField
+      form={form}
+      organizationId="o-1"
+      requester={requester}
+      onCustomerPicked={() => {}}
+      onDevicePicked={() => {}}
+    />
+  );
 }
 
 async function render() {

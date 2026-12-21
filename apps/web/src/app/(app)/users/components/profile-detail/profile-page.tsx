@@ -53,7 +53,7 @@ const profilePageFragment = graphql`
  */
 const PROFILE_TABS: TabItem[] = [
   { id: 'overview' satisfies UserDetailTab, label: 'Overview', icon: UserIcon },
-  { id: 'accounts' satisfies UserDetailTab, label: 'Accounts', icon: Link01Icon },
+  { id: 'accounts' satisfies UserDetailTab, label: 'Accounts and devices', icon: Link01Icon },
 ];
 
 /** The tickets this person raised (17tkuw6e7w3, prototype tab 2): last, after the account's tabs. */

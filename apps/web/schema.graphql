@@ -3691,6 +3691,15 @@ type Machine implements Node & AssignableTarget {
   Null when MDM details are unavailable, including when Windows enrollment cannot be determined.
   """
   mdm: DeviceMdm
+
+  # Client identity, phase 1, t6 (CONTRACT.md 0.15 Appendix B, schema-identity/devices.graphqls). Only where the
+  # client identity backend flag is on.
+  "A technician's choice, else the person of the directory's primary user. Null: nobody."
+  primaryUser: MachinePrimaryUser
+  "Which of the four states the device is in."
+  use: MachineUse!
+  "Null unless use is SPARE."
+  spareSince: Instant
 }
 
 type MdmDeviceEventEdge {
@@ -4870,6 +4879,28 @@ type Mutation {
   """
   addMdmProfileToDevice(profileId: ID!, machineId: String!): MdmProfile!
 
+  # Client identity, phase 1, t6 (schema-identity/devices.graphqls).
+  """
+  Gives a device to a person. releaseMachineId names the device it replaces for the person; that one becomes a spare in
+  the same step. The same person set again by a technician changes nothing. Refusals, in this order: MACHINE_NOT_FOUND,
+  PROFILE_NOT_FOUND, PROFILE_FOLDED, PRIMARY_USER_NOT_ELIGIBLE, MACHINE_HAS_PRIMARY_USER.
+  """
+  setMachinePrimaryUser(input: SetMachinePrimaryUserInput!): MachinePrimaryUserPayload!
+
+  """
+  Takes a device from its primary user. It becomes a spare, and the directory's user does not come back. Changes nothing
+  on a device with no primary user. Refusal: MACHINE_NOT_FOUND.
+  """
+  clearMachinePrimaryUser(input: MachineIdInput!): MachinePrimaryUserPayload!
+
+  """
+  SPARE: the device waits for a person, and spareMachines offers it first. SHARED: the device is shared on purpose, has
+  no primary user, and spareMachines does not offer it. Both work on a device nobody decided on, and each turns the
+  other one over. The same use again changes nothing. Refusals: MACHINE_NOT_FOUND, and MACHINE_HAS_PRIMARY_USER on a
+  device with a primary user: clear it first.
+  """
+  setMachineUse(input: SetMachineUseInput!): MachinePrimaryUserPayload!
+
   # Client identity, phase 1 (openframe-saas-tenant main, schema-identity/profiles.graphqls).
   """
   Adds a contact: a person with no account, at one customer. A typed address is never verified and never links a
@@ -4882,7 +4913,7 @@ type Mutation {
   Edits a person. An absent field is unchanged; null clears jobTitle, email or notes; a list replaces the stored list.
   Fields outside Profile.editableFields are refused with FIELD_NOT_EDITABLE unless sent back unchanged. Other refusals:
   PROFILE_NOT_FOUND, NAME_REQUIRED, EMAIL_INVALID, EMAIL_TAKEN, PHONE_INVALID, ORGANIZATION_NOT_FOUND,
-  CUSTOMER_REQUIRED.
+  CUSTOMER_REQUIRED, CUSTOMER_IN_USE.
   """
   updateProfile(input: UpdateProfileInput!): ProfilePayload!
 
@@ -6408,6 +6439,13 @@ type Query {
 
   # Client identity, phase 1 (openframe-saas-tenant main, schema-identity/profiles.graphqls). Only where the
   # backend serves it: `client-identity` (frontend) needs the backend flag on.
+
+  """
+  The customer's devices that have no primary user. Spares (use SPARE) come first, then the devices nobody decided on
+  (use UNASSIGNED), each by name. Without gone and wiped devices and without shared ones (use SHARED). search matches
+  the device's names.
+  """
+  spareMachines(organizationId: ID!, search: String, first: Int, after: String): SpareMachineConnection!
 
   """
   One row per person: the stored profiles of the tenant. Without organizationId every profile; with it the people that
@@ -11585,6 +11623,48 @@ input UpdatePendingMailboxInput {
 # introspection.
 # The join (CONTRACT.md 0.12, t4) added from the same file at saas-tenant main 2390db3d9 (2026-12-16): joinCandidates,
 # joinPreview, joinProfiles and their types, Profile.otherNames, LinkEvidence.JOIN, AccessChangeAction.PROFILES_JOINED.
+# The primary user of a device (CONTRACT.md 0.15, t6) from openframe-saas-tenant PR 5163 (head 56b10e2f4, 2026-12-21),
+# schema-identity/devices.graphqls and profiles.graphqls: spareMachines, setMachinePrimaryUser, clearMachinePrimaryUser,
+# setMachineUse and their types, Machine.primaryUser/use/spareSince, Profile.devices, the four DEVICE_* access change
+# actions, and AccessChange.personName nullable.
+
+"machineId and releaseMachineId are Machine.machineId, personId is Profile.id."
+input SetMachinePrimaryUserInput { machineId: ID!, personId: ID!, releaseMachineId: ID }
+input MachineIdInput { machineId: ID! }
+input SetMachineUseInput { machineId: ID!, use: FreeMachineUse! }
+
+type MachinePrimaryUserPayload {
+  "Null exactly when userErrors is not empty."
+  machine: Machine
+  "The device of releaseMachineId. Null when none was sent or on an error."
+  released: Machine
+  userErrors: [UserError!]!
+}
+
+"setBy and setAt: the technician and the time. Null for DIRECTORY."
+type MachinePrimaryUser { person: Profile!, source: PrimaryUserSource!, setBy: User, setAt: Instant }
+
+"setBy and setAt: the technician and the time. Null for DIRECTORY."
+type ProfileDevice { machine: Machine!, source: PrimaryUserSource!, setBy: User, setAt: Instant }
+
+enum PrimaryUserSource { TECHNICIAN DIRECTORY JOIN }
+
+enum MachineUse {
+  "primaryUser is not null."
+  PRIMARY_USER
+  "A technician's decision: the device waits for a person."
+  SPARE
+  "A technician's decision: shared on purpose, nobody's."
+  SHARED
+  "No decision, and the directory names nobody."
+  UNASSIGNED
+}
+
+"What setMachineUse takes."
+enum FreeMachineUse { SPARE SHARED }
+
+type SpareMachineConnection { edges: [SpareMachineEdge!]!, pageInfo: CursorPageInfo!, totalCount: Int! }
+type SpareMachineEdge { cursor: String!, node: Machine! }
 
 input JoinProfilesInput { keepId: ID!, foldId: ID!, displayNameFrom: JoinSide!, jobTitleFrom: JoinSide! }
 
@@ -11784,7 +11864,8 @@ type AccessChange {
   actor: User
   "Null once the profile is removed; personName stays."
   person: Profile
-  personName: String!
+  "Null for DEVICE_SPARE_SET and DEVICE_SHARED_SET: the device is in details."
+  personName: String
   customers: [Organization!]!
   details: [AccessChangeDetail!]!
 }
@@ -11804,6 +11885,10 @@ enum AccessChangeAction {
   PROFILE_MARKED_NOT_A_PERSON
   POSSIBLE_DUPLICATE_DISMISSED
   PROFILES_JOINED
+  DEVICE_PRIMARY_USER_SET
+  DEVICE_PRIMARY_USER_CLEARED
+  DEVICE_SPARE_SET
+  DEVICE_SHARED_SET
 }
 
 type Profile {
@@ -11835,6 +11920,8 @@ type Profile {
   deprovisionedSince: Instant
   "True once a technician marked the profile Not a person: it is no longer in profiles."
   notAPerson: Boolean!
+  "The devices this person is the primary user of, by name."
+  devices: [ProfileDevice!]!
 }
 
 type ProfilePhone {

@@ -24,7 +24,7 @@ import { describe, expect, it } from 'vitest';
 const APP = join(import.meta.dirname, '..', '..');
 
 /**
- * Client identity, phase 1 (CONTRACT.md 0.12, hand-merged into schema.graphql): its screens run only while
+ * Client identity, phase 1 (CONTRACT.md 0.15, hand-merged into schema.graphql): its screens run only while
  * `useClientIdentityGate` is on, which needs `tenant-management-v2` on, and its types build on phase 2's. So the off
  * schema has none of it either.
  */
@@ -39,6 +39,7 @@ const IDENTITY_TYPES = [
   'CreateContactInput',
   'DuplicateReason',
   'FieldSource',
+  'FreeMachineUse',
   'JoinBlock',
   'JoinCandidate',
   'JoinKeepRule',
@@ -58,6 +59,10 @@ const IDENTITY_TYPES = [
   'LinkedAccount',
   'LinkedAccountState',
   'LinkedSystem',
+  'MachineIdInput',
+  'MachinePrimaryUser',
+  'MachinePrimaryUserPayload',
+  'MachineUse',
   'MarkAccountAsPersonInput',
   'MarkAccountAsPersonPayload',
   'MatchHint',
@@ -68,9 +73,11 @@ const IDENTITY_TYPES = [
   'PossibleDuplicateEdge',
   'PossibleDuplicateIdInput',
   'PossibleDuplicatePayload',
+  'PrimaryUserSource',
   'Profile',
   'ProfileConnection',
   'ProfileCustomer',
+  'ProfileDevice',
   'ProfileEdge',
   'ProfileField',
   'ProfileFilterInput',
@@ -83,16 +90,26 @@ const IDENTITY_TYPES = [
   'ProfilePhoneInput',
   'ProfileSortField',
   'RemoveContactPayload',
+  'SetMachinePrimaryUserInput',
+  'SetMachineUseInput',
+  'SpareMachineConnection',
+  'SpareMachineEdge',
   'UnlinkDirectoryAccountInput',
   'UpdateProfileInput',
 ];
 const IDENTITY_FIELDS = [
+  'Machine.primaryUser',
+  'Machine.spareSince',
+  'Machine.use',
+  'Mutation.clearMachinePrimaryUser',
   'Mutation.createContact',
   'Mutation.dismissPossibleDuplicate',
   'Mutation.joinProfiles',
   'Mutation.markAccountAsPerson',
   'Mutation.markProfileNotAPerson',
   'Mutation.removeContact',
+  'Mutation.setMachinePrimaryUser',
+  'Mutation.setMachineUse',
   'Mutation.unlinkDirectoryAccount',
   'Mutation.updateProfile',
   'Query.accessChanges',
@@ -104,10 +121,13 @@ const IDENTITY_FIELDS = [
   'Query.profile',
   'Query.profileFilters',
   'Query.profiles',
+  'Query.spareMachines',
 ];
 /** Operations only a client-identity screen sends: each sits behind `useClientIdentityGate` being 'on'. */
 const IDENTITY_OPERATIONS = [
   'accessChangesTableQuery',
+  'changeDeviceModalQuery',
+  'devicePrimaryUserSectionQuery',
   'joinCandidatesStepQuery',
   'joinReviewStepQuery',
   'linkAccountsViewQuery',
@@ -118,15 +138,20 @@ const IDENTITY_OPERATIONS = [
   'profileEditRecordLoaderQuery',
   'profileJoinNoteQuery',
   'requesterPickerQuery',
+  'requesterSuggestionsDeviceQuery',
+  'requesterSuggestionsPersonQuery',
   'useAddContactFormMutation',
   'useDismissDuplicateMutation',
   'useJoinProfilesMutation',
   'useMarkAccountAsPersonMutation',
   'useMarkNotAPersonMutation',
+  'usePrimaryUserDeviceClearMutation',
+  'usePrimaryUserDeviceMutation',
   'useProfileEditFormMutation',
   'useProfileFiltersQuery',
   'useRefreshProfileQuery',
   'useRemoveContactMutation',
+  'useSetMachineUseMutation',
   'useUnlinkAccountMutation',
   'userProfilesTableLeftOutQuery',
   'userProfilesTableQuery',

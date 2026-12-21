@@ -3,7 +3,7 @@
 
 import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useState } from 'react';
-import { Controller, type UseFormReturn } from 'react-hook-form';
+import { Controller, type UseFormReturn, useWatch } from 'react-hook-form';
 import type { TicketPrefill } from '@/lib/routes';
 import { useClientIdentityGate } from '../../cloud-tenant-management/components/shared/use-tenant-management-gate';
 import type { CreateTicketFormData } from '../types/create-ticket.types';
@@ -14,6 +14,7 @@ import {
   requesterOfPrefill,
 } from './requester-form';
 import { RequesterPicker } from './requester-picker';
+import { RequesterSuggestions } from './requester-suggestions';
 
 type TicketForm = UseFormReturn<CreateTicketFormData>;
 
@@ -49,16 +50,34 @@ interface RequesterFieldProps {
   requester: RequesterPick;
   /** A ticket with no customer yet takes the picked person's, when they are at exactly one: the form shows it. */
   onCustomerPicked: (customer: { organizationId: string; name: string }) => void;
+  /** One of the person's devices was taken as the ticket's device (17tkuw6e7w4): the form pins its label. */
+  onDevicePicked: (device: { value: string; label: string }) => void;
 }
 
 /**
  * New ticket's Requester (17tkuw6e7w3, prototype tab 9): anyone in the Users list of the ticket's customer. Drawn while
  * the client identity gate is on, in its loading form (reading nothing) while the gate is unanswered, not at all once it
- * answered off; editing changes the requester on the ticket page instead.
+ * answered off; editing changes the requester on the ticket page instead. Under it, the suggestions from the primary
+ * user of a device (17tkuw6e7w4): the person's devices, the device's primary user, or a mismatch warning.
  */
-export function RequesterField({ form, organizationId, requester, onCustomerPicked }: RequesterFieldProps) {
+export function RequesterField({
+  form,
+  organizationId,
+  requester,
+  onCustomerPicked,
+  onDevicePicked,
+}: RequesterFieldProps) {
   const gate = useClientIdentityGate();
+  const deviceId = useWatch({ control: form.control, name: 'deviceId' });
   if (gate === 'off') return null;
+  const choosePerson = (person: PersonOption | null) => {
+    requester.pick(person);
+    const customer = customerOfPickedPerson(person, organizationId);
+    if (!customer) return;
+    form.setValue('organizationId', customer.organizationId);
+    form.setValue('deviceId', null);
+    onCustomerPicked(customer);
+  };
   return (
     <LoadingWhen
       loading={gate === 'loading'}
@@ -73,19 +92,24 @@ export function RequesterField({ form, organizationId, requester, onCustomerPick
             <RequesterPicker
               organizationId={organizationId}
               value={requester.picked}
-              onChange={person => {
-                requester.pick(person);
-                const customer = customerOfPickedPerson(person, organizationId);
-                if (!customer) return;
-                form.setValue('organizationId', customer.organizationId);
-                form.setValue('deviceId', null);
-                onCustomerPicked(customer);
-              }}
+              onChange={choosePerson}
               error={fieldState.error?.message}
             />
             {/* The picker draws its error in the hint's place: both at once overlap (seen live, 18 Dec). */}
             {!fieldState.error && (
               <p className="text-ods-text-secondary text-h6">Anyone in the Users list of the ticket&apos;s customer.</p>
+            )}
+            {gate === 'on' && (
+              <RequesterSuggestions
+                requester={requester.picked}
+                organizationId={organizationId}
+                deviceId={deviceId ?? null}
+                onPickDevice={device => {
+                  form.setValue('deviceId', device.value);
+                  onDevicePicked(device);
+                }}
+                onPickPerson={choosePerson}
+              />
             )}
           </div>
         )}
