@@ -2,6 +2,7 @@
 'use client';
 
 import { type Control, Controller, useWatch } from 'react-hook-form';
+import { INCIDENT_COPY } from '../shared/incident-settings';
 import { SwitchCard } from '../shared/switch-card';
 import { SEVERITY_OPTIONS } from './os-policy-options';
 import type { OsPolicyFormValues } from './os-policy-schema';
@@ -30,8 +31,8 @@ export function OsPolicyIncidentFields({ control, disabled }: OsPolicyIncidentFi
               checked={field.value}
               onCheckedChange={field.onChange}
               disabled={disabled}
-              label="Create an incident"
-              description="A device opens a Policy failed incident when an update fails twice, or when an exploited update isn't in effect 24 hours after it was due. The incident closes by itself once the cause is gone. Off: you get an Update failed or Exploited update overdue notification instead."
+              label={INCIDENT_COPY.createIncident.label}
+              description={INCIDENT_COPY.createIncident.description}
             />
           )}
         />
@@ -41,7 +42,7 @@ export function OsPolicyIncidentFields({ control, disabled }: OsPolicyIncidentFi
               <OsPolicySelect
                 control={control}
                 name="severity"
-                label="Severity"
+                label={INCIDENT_COPY.severity}
                 options={SEVERITY_OPTIONS}
                 disabled={disabled}
               />
@@ -54,8 +55,8 @@ export function OsPolicyIncidentFields({ control, disabled }: OsPolicyIncidentFi
                   checked={field.value}
                   onCheckedChange={field.onChange}
                   disabled={disabled}
-                  label="Create a ticket"
-                  description="Each new incident also creates a ticket for the device's customer, linked to the incident."
+                  label={INCIDENT_COPY.createTicket.label}
+                  description={INCIDENT_COPY.createTicket.description}
                 />
               )}
             />

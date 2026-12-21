@@ -27,6 +27,7 @@ const osUpdateSummaryFragment = graphql`
     installedDeviceCount
     pendingDeviceCount
     releaseNotesUrl
+    osProductNames
   }
 `;
 
@@ -39,6 +40,7 @@ const LABELS = [
   'First Detected',
   'Installed',
   'Release Notes',
+  'Editions',
 ] as const;
 
 function dateOf(instant: string | null | undefined): Date | null {
@@ -73,6 +75,8 @@ function summaryValues(update: osUpdateSummary_osUpdate$data) {
     ) : (
       EMPTY_VALUE
     ),
+    // Every edition, where the list's row names the first: two updates can share a name and a KB, one per edition.
+    update.osProductNames.length > 0 ? update.osProductNames.join(', ') : EMPTY_VALUE,
   ];
 }
 
