@@ -5,6 +5,8 @@ import { useState } from 'react';
 import { fetchQuery, graphql, useMutation, useRelayEnvironment } from 'react-relay';
 import type { useJoinOsUpdatePolicyMutation as JoinMutationType } from '@/__generated__/useJoinOsUpdatePolicyMutation.graphql';
 import type { useJoinOsUpdatePolicyQuery as JoinQueryType } from '@/__generated__/useJoinOsUpdatePolicyQuery.graphql';
+import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
+import { INCIDENT_GROUPS_FLAG } from '@/lib/feature-flags';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { readStoredPolicy, type StoredOsPolicy, storedPolicyInput } from '../policy/os-policy-stored-fields';
 
@@ -37,6 +39,7 @@ const JOIN_FAILED = "Couldn't turn on auto-update";
 export function useJoinOsUpdatePolicy(machineId: string, deviceName: string, onDone: () => void) {
   const { toast } = useToast();
   const environment = useRelayEnvironment();
+  const incidentsGrouped = useFeatureFlag(INCIDENT_GROUPS_FLAG);
   const [commit, committing] = useMutation<JoinMutationType>(joinMutation);
   const [reading, setReading] = useState(false);
 
@@ -48,7 +51,7 @@ export function useJoinOsUpdatePolicy(machineId: string, deviceName: string, onD
   const write = (policy: StoredOsPolicy) => {
     const machineIds = policy.machineIds.includes(machineId) ? policy.machineIds : [...policy.machineIds, machineId];
     commit({
-      variables: { id: policy.id, input: storedPolicyInput(policy, machineIds) },
+      variables: { id: policy.id, input: storedPolicyInput(policy, machineIds, incidentsGrouped) },
       updater: store => store.invalidateStore(),
       onCompleted: () => {
         toast({
