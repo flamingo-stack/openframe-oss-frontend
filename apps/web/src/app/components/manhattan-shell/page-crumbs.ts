@@ -4,6 +4,7 @@ import type {
   ColumnParent,
 } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import type { MouseEvent } from 'react';
+import { SOFTWARE_SECTIONS } from '@/app/(app)/software/components/shared/software-sections';
 import { withoutTrailingSlash } from '@/app/components/mingo-shell/mingo-dock-route';
 import {
   navModuleAt,
@@ -65,12 +66,14 @@ export function sectionOf(
   return page ? { label: page.title, href: page.prefix } : null;
 }
 
-/** A module's other lists, beside its main page: an address of their own and no Back, as it has none. */
+/**
+ * A module's other lists, beside its main page: an address of their own and no Back, as it has none. The navigation
+ * has one entry per module, so it does not know them: Software's are its section switcher's (a new section is one here
+ * too), the Devices module's one other list its Remote Sessions.
+ */
 const MODULE_LISTS: readonly string[] = [
   routes.devices.remoteSessions,
-  routes.software.actions,
-  routes.software.os,
-  routes.software.vulnerabilities,
+  ...Object.values(SOFTWARE_SECTIONS).map(section => section.href),
 ];
 
 /**
