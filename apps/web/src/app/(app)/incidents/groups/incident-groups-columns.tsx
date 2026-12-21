@@ -42,6 +42,9 @@ export const GROUP_COLUMNS = {
   open: { id: 'open', width: 'w-12 shrink-0 flex-none', hideAt: 'md', align: 'right' },
 } satisfies Record<string, TableSkeletonColumn>;
 
+/** The Affected column with `incident-affected`: it also sorts, by how many entities each incident affects. */
+const SORTABLE_AFFECTED = { ...GROUP_COLUMNS.affected, sortable: true } satisfies TableSkeletonColumn;
+
 /** The data columns' widths in the grid table, in px; Assigned takes the width the others leave. */
 const GRID_SIZES = { incident: 360, affected: 260, detected: 160, severity: 140, status: 200, assignee: 240 } as const;
 
@@ -183,7 +186,7 @@ export function incidentGroupColumns({
         ),
       enableSorting: false,
       size: GRID_SIZES.affected,
-      meta: liveColumnMeta(GROUP_COLUMNS.affected, {
+      meta: liveColumnMeta(affected ? SORTABLE_AFFECTED : GROUP_COLUMNS.affected, {
         label: 'Affected',
         ...(affected && {
           filter: { ...pending(options?.affectedType), sections: customerSection(options?.customer ?? []) },
