@@ -11,6 +11,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InColumn, leaveByCrumb, readCrumbs } from '@/app/components/shared/column-crumbs.fixtures';
+import { historyOf, noHistory } from '@/lib/history-entries.fixtures';
 import { routes } from '@/lib/routes';
 
 const page = vi.hoisted(() => ({
@@ -239,6 +240,11 @@ beforeEach(() => {
   page.backToPage.mockClear();
   page.toast.mockClear();
   for (const fn of Object.values(page.router)) fn.mockClear();
+  historyOf(
+    '/customers/details/?id=org-1',
+    '/devices/details/?id=machine-1',
+    routes.devices.remoteDesktop('machine-1'),
+  );
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
@@ -247,6 +253,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  noHistory();
 });
 
 function render() {
@@ -277,6 +284,18 @@ describe('RemoteDesktopPage header breadcrumbs (CU-17tkuw6dnq7)', () => {
       { label: '', href: routes.customers.list(), loading: true },
       { label: '', href: routes.devices.details('machine-1'), loading: true },
     ]);
+  });
+
+  it.each([
+    ['the session', 'off' as const, false],
+    ["the approval flow's own page", 'on' as const, false],
+    ["the phone's dead end", 'on' as const, true],
+  ])('%s: the device alone when it was opened from the Devices list (CU-17tkuw6gty9)', (_name, gate, phone) => {
+    historyOf('/devices/', '/devices/details/?id=machine-1', routes.devices.remoteDesktop('machine-1'));
+    page.gate = gate;
+    page.phone = phone;
+    render();
+    expect(readCrumbs(container)?.parents).toEqual(LEVELS.slice(1));
   });
 
   it('a crumb ends the session as Back does, and leaves the navigating to the crumb', () => {

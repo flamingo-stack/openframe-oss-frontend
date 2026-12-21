@@ -1,7 +1,8 @@
 /**
- * A ticket's header breadcrumbs (CU-17tkuw6gf7m): Tickets / <customer> / <ticket>, whichever page the ticket was opened
- * from, so a technician going through one customer's tickets is one click from that customer's list. Over the real page
- * view and the real core `PageLayout`, with the reads mocked.
+ * A ticket's header breadcrumbs (CU-17tkuw6gf7m): Tickets / <customer> / <ticket> for a ticket opened over its
+ * customer's page, so a technician going through one customer's tickets is one click from that customer's list; from
+ * anywhere else Tickets / <ticket> (CU-17tkuw6gty9). Over the real page view and the real core `PageLayout`, with the
+ * reads mocked.
  */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -10,6 +11,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { stepsBackToCrumb } from '@/app/components/manhattan-shell/crumb-click';
 import { InColumn, readCrumbs } from '@/app/components/shared/column-crumbs.fixtures';
+import { historyOf, noHistory } from '@/lib/history-entries.fixtures';
 import { routes } from '@/lib/routes';
 
 const record = vi.hoisted(() => ({
@@ -99,6 +101,8 @@ const TICKET = {
   owner: { type: 'ADMIN' },
 };
 const CUSTOMER = { organizationId: 'org-1', organizationName: 'Acme' };
+const TICKET_PAGE = '/tickets/dialog/?id=ticket-1';
+const TICKETS_TAB = '/customers/details/?id=org-1&tab=tickets';
 
 let container: HTMLDivElement;
 let root: Root;
@@ -113,6 +117,7 @@ beforeEach(() => {
     },
   );
   record.current = { ...record.current, ticket: null, isLoading: false };
+  historyOf(TICKETS_TAB, TICKET_PAGE);
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
@@ -121,6 +126,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  noHistory();
   vi.unstubAllGlobals();
 });
 
@@ -137,7 +143,7 @@ function render() {
 }
 
 describe("a ticket's header breadcrumbs (CU-17tkuw6gf7m)", () => {
-  it('the customer above the ticket, linking to its Tickets tab', () => {
+  it("opened from the customer's page: the customer above the ticket, linking to its Tickets tab", () => {
     record.current.ticket = { ...TICKET, ...CUSTOMER };
     render();
     expect(readCrumbs(container)).toEqual({
@@ -147,10 +153,38 @@ describe("a ticket's header breadcrumbs (CU-17tkuw6gf7m)", () => {
     });
   });
 
-  it('the customer is a bar while the ticket is read', () => {
+  it.each([
+    ['the Tickets list', ['/customers/details/?id=org-1', '/tickets/?search=printer', TICKET_PAGE]],
+    ["another customer's page", ['/customers/details/?id=org-2&tab=tickets', TICKET_PAGE]],
+    ['a device', ['/devices/details/?id=machine-1&tab=tickets', TICKET_PAGE]],
+    ['a direct link', [TICKET_PAGE]],
+  ])('opened from %s: no customer (CU-17tkuw6gty9)', (_name, pages) => {
+    historyOf(...pages);
+    record.current.ticket = { ...TICKET, ...CUSTOMER };
+    render();
+    expect(readCrumbs(container)).toEqual({ title: 'Printer is offline', titleLoading: false, parents: [] });
+  });
+
+  it('a browser that does not list its history: the customer, wherever the ticket was opened from', () => {
+    noHistory();
+    record.current.ticket = { ...TICKET, ...CUSTOMER };
+    render();
+    expect(readCrumbs(container)?.parents).toEqual([
+      { label: 'Acme', href: routes.customers.details('org-1', { tab: 'tickets' }) },
+    ]);
+  });
+
+  it("the customer is a bar while the ticket is read, only over a customer's page", () => {
     record.current.isLoading = true;
     render();
     expect(readCrumbs(container)?.parents).toEqual([{ label: '', href: routes.customers.list(), loading: true }]);
+  });
+
+  it('no bar while a ticket opened from the Tickets list is read', () => {
+    historyOf('/tickets/', TICKET_PAGE);
+    record.current.isLoading = true;
+    render();
+    expect(readCrumbs(container)?.parents).toEqual([]);
   });
 
   it('a ticket with no customer has no level of its own for one', () => {
@@ -169,7 +203,7 @@ describe("a ticket's header breadcrumbs (CU-17tkuw6gf7m)", () => {
     expect(readCrumbs(container)?.parents).toEqual([]);
   });
 
-  it("goes back to the customer's Tickets tab the ticket was opened from, its search and filters with it", () => {
+  it("finds the customer's Tickets tab the ticket was opened from, its search and filters with it", () => {
     record.current.ticket = { ...TICKET, ...CUSTOMER };
     render();
     const customer = readCrumbs(container)?.parents[0]?.href ?? '';
