@@ -8,6 +8,7 @@ import { ContentErrorBoundary } from '@/app/components/shared';
 import type { IncidentsTab } from '@/lib/routes';
 import { INCIDENT_FILTER_PARAMS, IncidentsTable, NO_INCIDENT_FILTERS } from './components/incidents-table';
 import { INCIDENT_TAB_VIEWS, INCIDENTS_TABS, isIncidentsTab } from './components/incidents-tabs';
+import { GROUP_ONLY_FILTER_PARAMS, NO_GROUP_ONLY_FILTERS } from './groups/incident-groups-filters';
 import { INCIDENT_GROUP_TAB_VIEWS, INCIDENT_GROUP_TABS } from './groups/incident-groups-tab-views';
 import { IncidentGroupsTable } from './groups/incident-groups-table';
 import { useIncidentGroupsGate, useIncidentsGate } from './hooks/use-incidents-gate';
@@ -26,6 +27,7 @@ export default function IncidentsPage() {
     {
       tab: { type: 'string', default: 'current' },
       ...INCIDENT_FILTER_PARAMS,
+      ...GROUP_ONLY_FILTER_PARAMS,
     },
     { resetKeys: CURSOR_PAGER_KEYS, resetHistory: 'push' },
   );
@@ -46,7 +48,7 @@ export default function IncidentsPage() {
             urlSync={false}
             activeTab={tab}
             tabs={grouped ? INCIDENT_GROUP_TABS : INCIDENTS_TABS}
-            onTabChange={next => setParams({ tab: next, ...NO_INCIDENT_FILTERS })}
+            onTabChange={next => setParams({ tab: next, ...NO_INCIDENT_FILTERS, ...NO_GROUP_ONLY_FILTERS })}
           />
         </div>
         {/* `resetKey`: a tab switch is a fresh start, so it clears a failure left by the tab before. */}

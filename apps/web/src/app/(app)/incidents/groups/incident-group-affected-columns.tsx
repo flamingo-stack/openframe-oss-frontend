@@ -14,8 +14,9 @@ import type { ReactNode } from 'react';
 import { liveColumnMeta, type TableSkeletonColumn } from '@/app/components/shared/table-column-layout';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { formatDateTime } from '@/lib/format-date';
+import { AffectedTypeIcon } from './incident-affected-entity';
 import { MEMBER_STATE_LABELS, MEMBER_STATE_VARIANT, type MemberStatusOption } from './incident-member-labels';
-import type { IncidentGroupMember } from './insight-group-member-fields';
+import { type IncidentGroupMember, isDeviceMember, memberName } from './insight-group-member-fields';
 
 export const COLUMNS_LAYOUT = {
   device: { id: 'device', header: 'Device', width: 'flex-1 min-w-0' },
@@ -27,14 +28,23 @@ export const COLUMNS_LAYOUT = {
 
 type Cell = { row: Row<IncidentGroupMember> };
 
+/**
+ * The member's icon: a device's own kind (laptop, server) where its machine is read, another entity's type icon. With
+ * the entity known the type is the finding's, never assumed.
+ */
+function memberIcon(member: IncidentGroupMember) {
+  if (member.entity && !isDeviceMember(member)) return <AffectedTypeIcon type={member.entity.type} />;
+  return renderDeviceTypeIcon(member.deviceType ?? undefined, 'size-5') ?? <MonitorIcon className="size-5" />;
+}
+
 function DeviceCell({ member }: { member: IncidentGroupMember }) {
   return (
     <div className="flex min-w-0 items-center gap-[var(--spacing-system-xs)]">
       <span className="flex size-5 shrink-0 items-center justify-center text-ods-text-secondary">
-        {renderDeviceTypeIcon(member.deviceType ?? undefined, 'size-5') ?? <MonitorIcon className="size-5" />}
+        {memberIcon(member)}
       </span>
       <div className="min-w-0 flex-1">
-        <TruncateText>{member.deviceName ?? ''}</TruncateText>
+        <TruncateText>{memberName(member)}</TruncateText>
       </div>
     </div>
   );
@@ -51,14 +61,20 @@ export function clearedLine(member: IncidentGroupMember): string | undefined {
 
 interface ColumnsInput {
   statusOptions: MemberStatusOption[] | null;
+  /** `incident-affected`: a row is any entity the incident affects, so the first column is its name, not a device. */
+  affected: boolean;
   renderActions: (member: IncidentGroupMember, grid: boolean) => ReactNode;
 }
 
-export function affectedColumns({ statusOptions, renderActions }: ColumnsInput): ColumnDef<IncidentGroupMember>[] {
+export function affectedColumns({
+  statusOptions,
+  affected,
+  renderActions,
+}: ColumnsInput): ColumnDef<IncidentGroupMember>[] {
   return [
     {
       id: COLUMNS_LAYOUT.device.id,
-      header: COLUMNS_LAYOUT.device.header,
+      header: affected ? 'Name' : COLUMNS_LAYOUT.device.header,
       cell: ({ row }: Cell) => <DeviceCell member={row.original} />,
       enableSorting: false,
       size: 320,
