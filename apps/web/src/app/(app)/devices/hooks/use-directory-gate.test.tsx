@@ -23,7 +23,7 @@ vi.mock('react-relay', async importOriginal => {
   return { ...actual.default, ...actual, graphql: () => artifact };
 });
 
-import { useDirectoryGate } from './use-directory-gate';
+import { useDirectoryGate, useDirectoryGateAnswer } from './use-directory-gate';
 
 let container: HTMLDivElement;
 let root: Root;
@@ -153,6 +153,70 @@ describe('useDirectoryGate', () => {
     mount();
     await settle();
     expect(committed.at(-1)).toBe('off');
+  });
+
+  describe('whether the answer is settled', () => {
+    let answers: string[];
+
+    function SettledProbe() {
+      const { gate, settled } = useDirectoryGateAnswer();
+      useEffect(() => {
+        answers.push(`${gate}:${settled}`);
+      });
+      return null;
+    }
+
+    const mountSettled = () =>
+      act(() => {
+        root.render(
+          <RelayEnvironmentProvider environment={environment}>
+            <SettledProbe />
+          </RelayEnvironmentProvider>,
+        );
+      });
+
+    beforeEach(() => {
+      answers = [];
+    });
+
+    it.each([
+      [2, 'on:true'],
+      [0, 'off:true'],
+    ])('is settled by an answered count (%i synced)', async (totalCount, expected) => {
+      flagsOn();
+      answer(totalCount);
+      mountSettled();
+      expect(answers).toEqual(['loading:false']);
+      await settle();
+      expect(answers.at(-1)).toBe(expected);
+    });
+
+    it('is not settled by a failed count, which reads off', async () => {
+      flagsOn();
+      fetchFn.mockRejectedValue(new Error('down'));
+      mountSettled();
+      await settle();
+      expect(answers.at(-1)).toBe('off:false');
+    });
+
+    it('is settled by the flags off and by OSS, and not while the flags are out', async () => {
+      mountSettled();
+      await settle();
+      expect(answers.at(-1)).toBe('loading:false');
+      act(() =>
+        useFeatureFlagsStore.getState().setFlags([
+          { name: 'tenant-management', enabled: false },
+          { name: 'tenant-management-v2', enabled: true },
+        ]),
+      );
+      await settle();
+      expect(answers.at(-1)).toBe('off:true');
+      env.appMode = 'oss-tenant';
+      act(() => root.render(null));
+      mountSettled();
+      await settle();
+      expect(answers.at(-1)).toBe('off:true');
+    });
   });
 
   it('answers from the store on the first frame of a later mount, with no second request', async () => {

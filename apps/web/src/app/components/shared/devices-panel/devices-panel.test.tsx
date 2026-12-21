@@ -338,6 +338,18 @@ describe('DevicesPanel and the directory gate', () => {
       await settle();
       expect(window.localStorage.getItem(SHOWN_LAST)).toBe(String(synced > 0));
     });
+
+    it('keep what this browser remembered when the count fails: a failure says nothing about the tenant', async () => {
+      window.localStorage.setItem(SHOWN_LAST, 'true');
+      countAnswer = async () => {
+        throw new Error('down');
+      };
+      flagsOn();
+      render();
+      await settle();
+      expect(text()).toContain('host-1');
+      expect(window.localStorage.getItem(SHOWN_LAST)).toBe('true');
+    });
   });
 
   it('draws USER and SOURCES only where a connection has synced', async () => {

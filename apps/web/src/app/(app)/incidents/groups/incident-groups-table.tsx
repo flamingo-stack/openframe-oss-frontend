@@ -148,6 +148,7 @@ export function IncidentGroupsTable({ tab, unanswered }: IncidentGroupsTableProp
       title={title}
       loading={unanswered && title !== INCIDENT_TAB_VIEWS[tab].title}
       actions={unanswered ? undefined : [incidentSettingsAction(() => router.push(routes.incidents.settings))]}
+      actionsVariant="icon-buttons"
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
     >
       <TableLayoutScope fill>
