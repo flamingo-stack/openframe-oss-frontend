@@ -2,6 +2,7 @@
 
 import { Button, ColorPickerInput } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
+import { useId } from 'react';
 import { previewAccentStyle } from '../../ai-settings/components/previews/preview-accent';
 import { PREVIEW_THEME_CLASSES } from '../../components/previews/preview-theme';
 import { OPENFRAME_BRAND_COLOR } from '../types/branding';
@@ -21,8 +22,14 @@ export function BrandColorField({ value, onChange }: BrandColorFieldProps) {
       // Cut, not rounded: 2.96 must not read as the 3 it misses.
       `Hard to see on Fae's ${theme} theme: contrast ${(Math.floor(ratio * 10) / 10).toFixed(1)}:1, links and buttons need at least ${MIN_CONTRAST}:1.`,
   );
+  const notesId = useId();
   return (
-    <div role="group" aria-label="Brand Color" className="flex min-w-0 flex-col gap-[var(--spacing-system-xs)]">
+    <div
+      role="group"
+      aria-label="Brand Color"
+      aria-describedby={notesId}
+      className="flex min-w-0 flex-col gap-[var(--spacing-system-xs)]"
+    >
       <div className="flex flex-col gap-[var(--spacing-system-xxs)]">
         <p className="text-ods-text-primary text-h4">Brand Color</p>
         <div className="flex flex-col gap-[var(--spacing-system-xs)] content-md:flex-row">
@@ -45,6 +52,7 @@ export function BrandColorField({ value, onChange }: BrandColorFieldProps) {
         ))}
       </div>
       <FieldNotes
+        id={notesId}
         warnings={warnings}
         hint="Buttons, links and the open chat in the Fae window. The same value as the Accent Color in AI Settings."
       />

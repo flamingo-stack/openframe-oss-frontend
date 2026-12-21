@@ -91,6 +91,9 @@ const group = (name: string) => {
   if (!found) throw new Error(`No "${name}" field`);
   return found;
 };
+/** What a screen reader reads for the field: the notes its `aria-describedby` names. */
+const description = (name: string) =>
+  document.getElementById(group(name).getAttribute('aria-describedby') ?? '')?.textContent ?? '';
 
 async function pick(field: string, file: File) {
   const input = group(field).querySelector<HTMLInputElement>('input[type="file"]');
@@ -206,6 +209,8 @@ describe('BrandingView edit mode', () => {
     click('Edit Settings');
     await pick('App Icon', new File([new Uint8Array([0xff, 0xd8, 0xff])], 'logo.jpg', { type: 'image/jpeg' }));
     expect(group('App Icon').querySelector('[role="alert"]')?.textContent).toContain('Use a PNG image');
+    expect(description('App Icon')).toContain('Use a PNG image');
+    expect(description('App Icon')).toContain('1024 × 1024 px or larger, up to 5 MB');
     expect(group('App Icon').querySelector('img')?.getAttribute('src')).toContain('h1');
     expect(buttons('Save Settings').map(b => b.disabled)).toEqual([true, true]);
   });
@@ -222,6 +227,7 @@ describe('BrandingView edit mode', () => {
     render(null, clientViewOf('#1B2A4A'));
     click('Edit Settings');
     expect(group('Brand Color').textContent).toContain("Hard to see on Fae's dark theme: contrast 1.2:1");
+    expect(description('Brand Color')).toContain("Hard to see on Fae's dark theme");
     click('Reset to OpenFrame');
     expect(group('Brand Color').textContent).toContain('#F357BB');
     expect(group('Brand Color').textContent).not.toContain('Hard to see');

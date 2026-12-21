@@ -36,9 +36,6 @@ const BYTES_PER_MB = 1024 * 1024;
 export const MAX_ICON_MB = 5;
 export const MAX_ICON_BYTES = MAX_ICON_MB * BYTES_PER_MB;
 
-/** A file size as the console states it, `5.3 MB`. */
-export const formatMegabytes = (bytes: number) => `${(bytes / BYTES_PER_MB).toFixed(1)} MB`;
-
 /** An icon's rules: the ones every icon shares, from its smallest side and the size limit, then its own `note`. */
 function brandIcon({ note, ...spec }: Omit<BrandIconSpec, 'rules'> & { note: string }): BrandIconSpec {
   const { minSize } = spec;

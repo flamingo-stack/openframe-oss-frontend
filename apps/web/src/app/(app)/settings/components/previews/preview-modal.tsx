@@ -53,7 +53,7 @@ export function PreviewModal<TPane extends string>({
         'pt-[var(--native-safe-top,0px)]',
         // 1024px = the Fae window's default width, so the chat shows its
         // sidebar beside the thread the way a customer first sees it.
-        'md:mx-4 md:h-[85dvh] md:max-w-[1024px] md:rounded-md md:border md:pt-0',
+        'md:mx-[var(--spacing-system-m)] md:h-[85dvh] md:max-w-[1024px] md:rounded-md md:border md:pt-0',
       )}
     >
       <div className="flex shrink-0 items-center gap-[var(--spacing-system-sf)] border-b border-ods-border px-[var(--spacing-system-l)] py-[var(--spacing-system-m)]">
