@@ -193,6 +193,9 @@ export function useComposerTarget({
       followRef.current = { from: committedIdRef.current, settlesWithCreate: true, creating: isDialogsLoading };
       return;
     }
+    // Sent while a launcher's chat is being created from this one: the message goes into that chat
+    // (CU-17tkuw69k15), which the effect above shows once it opens. Shown now, this one would flash first.
+    if (followRef.current?.from === dialogId) return;
     // The reply streams into the thread: over the page, or on the chat's own page.
     if (route !== 'chat') openChat(dialogId, { phone, navigate, openSheet });
   };

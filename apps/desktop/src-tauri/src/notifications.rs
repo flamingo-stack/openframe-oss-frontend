@@ -338,6 +338,7 @@ fn click_payload(envelope: &serde_json::Value) -> Option<serde_json::Value> {
             "insightId",
             "recordingId",
             "deviceId",
+            "machineId",
             "approvalRequestId",
             "link",
             "connectionId",

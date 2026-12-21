@@ -15,6 +15,9 @@ interface ApiRequestOptions extends Omit<RequestInit, 'headers'> {
    * has answered, or during server rendering where there is no user at all —
    * and the feature-flags query is what tells the subscription guard whether to
    * ask at all, so gating it on the guard's answer would deadlock both.
+   * The one other: a public endpoint read by a page outside the app (the
+   * installer page's `/api/installer/file/{token}/info`), where no session and
+   * no subscription guard exist to answer.
    */
   skipSessionGate?: boolean;
   /**

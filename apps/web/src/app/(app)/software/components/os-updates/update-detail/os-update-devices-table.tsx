@@ -26,6 +26,7 @@ import { OsUpdateOnDeviceStatus } from '@/generated/schema-enums';
 import { knownValues } from '@/lib/exhaustive-map';
 import type { SoftwareListFrameRenderProps } from '../../shared/software-list-frame';
 import { deviceStatusTag } from '../shared/os-update-presentation';
+import { type CustomerFunnel, useCustomerFunnel } from '../shared/use-customer-funnel';
 import { OsUpdateDeviceCustomerCell } from './os-update-device-customer-cell';
 import { type OsUpdateDeviceDate, OsUpdateDeviceDatesCell } from './os-update-device-dates-cell';
 import { OsUpdateDeviceNameCell } from './os-update-device-name-cell';
@@ -102,8 +103,11 @@ function dateColumn(column: (typeof COLUMNS)['pendingSince' | 'installedAt' | 'l
   };
 }
 
-/** The columns of an update's devices, the Status funnel offering the statuses its devices have. */
-function osUpdateDeviceColumns(statusOptions: DataTableFilterOption[]): ColumnDef<OsUpdateDeviceRow>[] {
+/** The columns of an update's devices: the Customer funnel offers the tenant's customers, Status its devices' statuses. */
+function osUpdateDeviceColumns(
+  statusOptions: DataTableFilterOption[],
+  customers: CustomerFunnel,
+): ColumnDef<OsUpdateDeviceRow>[] {
   return [
     {
       id: COLUMNS.device.id,
@@ -117,7 +121,7 @@ function osUpdateDeviceColumns(statusOptions: DataTableFilterOption[]): ColumnDe
       header: COLUMNS.customer.header,
       cell: ({ row }: { row: Row<OsUpdateDeviceRow> }) => <OsUpdateDeviceCustomerCell device={row.original} />,
       size: 200,
-      meta: liveColumnMeta(COLUMNS.customer),
+      meta: liveColumnMeta(COLUMNS.customer, { filter: customers }),
     },
     {
       id: COLUMNS.status.id,
@@ -141,16 +145,22 @@ interface OsUpdateDevicesTableProps {
   list: SoftwareListFrameRenderProps;
 }
 
+/** What the boundaries below hand on: the Customer funnel, kept above them so its customers outlive a refetch. */
+interface OsUpdateDevicesInnerProps extends OsUpdateDevicesTableProps {
+  customers: CustomerFunnel;
+}
+
 /** An update's devices, a page at a time with its cursor in the URL, under the stale-cursor and loading boundaries. */
 export function OsUpdateDevicesTable(props: OsUpdateDevicesTableProps) {
+  const customers = useCustomerFunnel();
   return (
     <StaleCursorBoundary cursor={readCursor(props.list.pageVariables)} onStaleCursor={props.list.pager.dropCursor}>
-      <OsUpdateDevicesLoading {...props} />
+      <OsUpdateDevicesLoading {...props} customers={customers} />
     </StaleCursorBoundary>
   );
 }
 
-function OsUpdateDevicesLoading(props: OsUpdateDevicesTableProps) {
+function OsUpdateDevicesLoading(props: OsUpdateDevicesInnerProps) {
   return (
     <LoadingSuspense label="Loading the update's devices">
       <OsUpdateDevicesReader {...props} />
@@ -158,19 +168,19 @@ function OsUpdateDevicesLoading(props: OsUpdateDevicesTableProps) {
   );
 }
 
-function OsUpdateDevicesReader(props: OsUpdateDevicesTableProps) {
-  if (useLoadingScope()) return <LoadingOsUpdateDevicesTable list={props.list} />;
+function OsUpdateDevicesReader(props: OsUpdateDevicesInnerProps) {
+  if (useLoadingScope()) return <LoadingOsUpdateDevicesTable list={props.list} customers={props.customers} />;
   return <OsUpdateDevicesQuery {...props} />;
 }
 
 /** The devices' loading form: under the read's own scope, and while the page holds its sections for one reveal. */
-function LoadingOsUpdateDevicesTable({ list }: Pick<OsUpdateDevicesTableProps, 'list'>) {
+function LoadingOsUpdateDevicesTable({ list, customers }: Pick<OsUpdateDevicesInnerProps, 'list' | 'customers'>) {
   const tableGrid = useTableGrid(OS_UPDATE_DEVICES_SETTINGS_KEY);
   const controls = useLoadingPagedTable(list.paramPrefix);
   return (
     <LiveTable
       {...tableGrid}
-      columns={osUpdateDeviceColumns([])}
+      columns={osUpdateDeviceColumns([], customers)}
       pageSize={PAGE_SIZE}
       stickyHeaderOffset={list.stickyHeaderOffset}
       itemName="device"
@@ -179,12 +189,16 @@ function LoadingOsUpdateDevicesTable({ list }: Pick<OsUpdateDevicesTableProps, '
   );
 }
 
-function OsUpdateDevicesQuery({ osUpdateId, list }: OsUpdateDevicesTableProps) {
+function OsUpdateDevicesQuery({ osUpdateId, list, customers }: OsUpdateDevicesInnerProps) {
   const retryKey = useRetryKey();
   const statuses = knownValues(OsUpdateOnDeviceStatus, list.deferredSelections.statuses ?? []);
+  const organizationIds = list.deferredSelections[COLUMNS.customer.id] ?? [];
+  const filtered = statuses.length > 0 || organizationIds.length > 0;
   const variables = {
     osUpdateId,
-    filter: statuses.length > 0 ? { statuses } : null,
+    filter: filtered
+      ? { ...(statuses.length > 0 && { statuses }), ...(organizationIds.length > 0 && { organizationIds }) }
+      : null,
     sort: list.sort,
     ...forwardPage(list.pageVariables, PAGE_SIZE),
   };
@@ -208,7 +222,7 @@ function OsUpdateDevicesQuery({ osUpdateId, list }: OsUpdateDevicesTableProps) {
   if (useRevealHeld()) {
     return (
       <LoadingWhen loading>
-        <LoadingOsUpdateDevicesTable list={list} />
+        <LoadingOsUpdateDevicesTable list={list} customers={customers} />
       </LoadingWhen>
     );
   }
@@ -217,10 +231,10 @@ function OsUpdateDevicesQuery({ osUpdateId, list }: OsUpdateDevicesTableProps) {
     <OsUpdateDevicesRows
       rows={rows}
       list={list}
-      filtered={statuses.length > 0}
+      filtered={filtered}
       totalCount={data.total.filteredCount}
       notManageableCount={data.total.notManageableDeviceCount}
-      columns={osUpdateDeviceColumns(statusFilterOptions(data.options.statuses))}
+      columns={osUpdateDeviceColumns(statusFilterOptions(data.options.statuses), customers)}
       paged={paged}
     />
   );
