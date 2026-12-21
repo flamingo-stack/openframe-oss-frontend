@@ -39,6 +39,11 @@ export const CUSTOMER_MESSAGE_PUBLISHED_TYPE = 'CUSTOMER_MESSAGE_PUBLISHED';
 export const ADMIN_MESSAGE_PUBLISHED_TYPE = 'ADMIN_MESSAGE_PUBLISHED';
 // The spend limit paused auto top-up; names no entity, only the owner's billing page.
 export const AUTO_TOP_UP_PAUSED_TYPE = 'AUTO_TOP_UP_PAUSED';
+// An OS update failed to install on a device, or a device turned unstable after one (category SOFTWARE): both name
+// the device (`deviceId`), whose OS tab shows its updates.
+export const OS_UPDATE_INSTALL_FAILED_TYPE = 'OS_UPDATE_INSTALL_FAILED';
+export const OS_UPDATE_UNSTABLE_TYPE = 'OS_UPDATE_UNSTABLE';
+const OS_UPDATE_DEVICE_TYPES = new Set<string>([OS_UPDATE_INSTALL_FAILED_TYPE, OS_UPDATE_UNSTABLE_TYPE]);
 // Sent from the backoffice to every admin; names no entity, and opens its `link` when it has one.
 export const ANNOUNCEMENT_TYPE = 'ANNOUNCEMENT';
 // The incident family (the detection and its status transitions) is declared with the
@@ -128,6 +133,10 @@ const recordingAction = (recordingId: string): NotificationAction => ({
 const deviceRemoteSessionsAction = (deviceId: string): NotificationAction => ({
   label: 'Remote Sessions',
   route: routes.devices.details(deviceId, { tab: 'remote-sessions' }),
+});
+const deviceOsUpdatesAction = (deviceId: string): NotificationAction => ({
+  label: 'OS Updates',
+  route: routes.devices.details(deviceId, { tab: 'os' }),
 });
 const TENANT_LIST_ACTION: NotificationAction = { label: 'Cloud Tenants', route: routes.cloudTenantManagement.list };
 const tenantAction = (connectionId: string): NotificationAction => ({
@@ -286,6 +295,11 @@ function resolveAction(
   // session as failed.
   if (type === RECORDING_NOTIFICATION_TYPES.failed) {
     return deviceId ? deviceRemoteSessionsAction(deviceId) : null;
+  }
+
+  // The device's OS tab lists its updates: the one that failed, and what it installed before it turned unstable.
+  if (type && OS_UPDATE_DEVICE_TYPES.has(type)) {
+    return deviceId ? deviceOsUpdatesAction(deviceId) : null;
   }
 
   // The storage is the tenant's: every device's sessions are where space is freed.
