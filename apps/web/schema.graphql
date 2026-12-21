@@ -1871,6 +1871,9 @@ type Insight {
   """
   machineId: String!
 
+  """What the finding is about. Today it is always the device."""
+  affected: InsightAffectedEntity!
+
   """The profile that caused this incident, when it is a Windows MDM profile failure."""
   mdmProfileId: ID
 
@@ -2066,6 +2069,14 @@ type InsightGroup {
   groups of a page are counted in parallel.
   """
   deviceCount: Int!
+
+  """How many entities the incident affects, resolved ones included."""
+  affectedCount: Int!
+
+  """
+  The entity of the incident's earliest finding. Null when the incident has no findings. Batched, no N+1.
+  """
+  firstAffected: InsightAffectedEntity
 }
 
 type InsightGroupConnection {
@@ -2098,6 +2109,11 @@ input InsightGroupFilter {
   """Raw `User.id` values."""
   assigneeIds: [String!]
 
+  """
+  What the incident is about. Every incident is about devices today, so a list without DEVICE returns an empty page.
+  """
+  affectedTypes: [InsightAffectedType!]
+
   """Inclusive lower bound on detectedAt (the first finding)."""
   detectedAtFrom: Instant
 
@@ -2117,6 +2133,9 @@ enum InsightGroupSortField {
   STATUS
   KIND
   ORGANIZATION_ID
+
+  """How many entities the incident affects."""
+  AFFECTED_COUNT
 }
 
 input InsightGroupSortInput {
@@ -2250,6 +2269,12 @@ type OsUpdate {
   only.
   """
   failedDeviceCount: Int!
+
+  """
+  The product names the devices of the update reported, e.g. "Windows 11 Pro", sorted. Two updates can share a
+  KB and name: Microsoft ships one package per edition. A device that reported none adds nothing.
+  """
+  osProductNames: [String!]!
 }
 
 enum OsUpdateAuthorization {
@@ -2357,6 +2382,18 @@ type OsUpdateIncidentSettings {
   """Read only while createIncident is true."""
   severity: OsUpdateIncidentSeverity
   createTicket: Boolean!
+
+  """
+  The TicketStatusDefinition.id of a status of the workspace whose kind is TECH_REQUIRED or CUSTOM. Null uses
+  the workspace's Tech Required status.
+  """
+  ticketStatusId: ID
+
+  """
+  The raw User.id of an active technician (admin or owner) of the workspace. Null leaves the new ticket
+  unassigned.
+  """
+  ticketAssigneeId: ID
 }
 
 input OsUpdateIncidentSettingsInput {
@@ -2367,6 +2404,12 @@ input OsUpdateIncidentSettingsInput {
 
   """true only with createIncident true."""
   createTicket: Boolean! = false
+
+  """A status of the workspace whose kind is TECH_REQUIRED or CUSTOM."""
+  ticketStatusId: ID
+
+  """An active technician (admin or owner) of the workspace."""
+  ticketAssigneeId: ID
 }
 
 enum OsUpdateIncidentSeverity {
@@ -2800,10 +2843,19 @@ type OsUpdateSettings {
   type = it stays without a policy, no policy is made. Devices already without a policy are not touched.
   """
   addNewDevicesAutomatically: Boolean!
+
+  """
+  The incident settings new policies start with: the form of a new policy and the policies "Turn On for All"
+  makes. Default: no incident.
+  """
+  incidentDefaults: OsUpdateIncidentSettings!
 }
 
 input OsUpdateSettingsInput {
   addNewDevicesAutomatically: Boolean!
+
+  """Refused like the incident settings of a policy. Null keeps the stored ones."""
+  incidentDefaults: OsUpdateIncidentSettingsInput
 }
 
 enum OsUpdateSeverity {
@@ -3284,6 +3336,26 @@ type InsightStatusTransition {
 enum InsightType {
   SECURITY
   IT
+}
+
+"""What an incident or a finding is about."""
+type InsightAffectedEntity {
+  type: InsightAffectedType!
+
+  """
+  The raw stored id of the entity: for a DEVICE the same value as `Machine.machineId`, NOT `Machine.id`.
+  """
+  entityId: String!
+
+  """Display name, kept current when the entity is renamed. Null when the name is not known."""
+  name: String
+}
+
+"""What kind of entity an incident or a finding is about. Every finding is about a device today."""
+enum InsightAffectedType {
+  DEVICE
+  USER
+  CLOUD_TENANT
 }
 
 type InstalledAgent implements Node {
@@ -5777,10 +5849,11 @@ type Query {
   """
   Cursor-paginated insight groups for the calling tenant: one open group per (customer, check), each folding
   the findings of that check at that customer. Without `filter.statuses` only open groups are listed (NEW,
-  ACKNOWLEDGED, SNOOZED). Sortable fields: DETECTED_AT, LAST_DETECTED_AT, SEVERITY, STATUS, KIND,
-  ORGANIZATION_ID (default: DETECTED_AT DESC).
+  ACKNOWLEDGED, SNOOZED). `search` matches the incident title and the names of the affected devices, ignoring
+  case. Sortable fields: DETECTED_AT, LAST_DETECTED_AT, SEVERITY, STATUS, KIND, ORGANIZATION_ID, AFFECTED_COUNT
+  (default: DETECTED_AT DESC).
   """
-  insightGroups(filter: InsightGroupFilter, sort: InsightGroupSortInput, first: Int, after: String, last: Int, before: String): InsightGroupConnection!
+  insightGroups(filter: InsightGroupFilter, sort: InsightGroupSortInput, search: String, first: Int, after: String, last: Int, before: String): InsightGroupConnection!
 
   """
   Which status an insight may move to from each status it can be in. The mutations below enforce

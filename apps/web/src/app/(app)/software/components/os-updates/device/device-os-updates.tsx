@@ -9,11 +9,16 @@ import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { deviceOsUpdatesQuery as DeviceOsUpdatesQueryType } from '@/__generated__/deviceOsUpdatesQuery.graphql';
 import { OsPlatform } from '@/generated/schema-enums';
 import { type DeviceOsUpdatesTarget, DeviceOsUpdatesSections } from './device-os-updates-sections';
+import { deviceOsUnderWay, useDeviceOsUpdatesRefresh } from './use-device-os-updates-refresh';
 
 const deviceOsUpdatesQuery = graphql`
   query deviceOsUpdatesQuery($machineId: String!) {
     deviceOsState(machineId: $machineId) {
       platform
+      rebootPending
+    }
+    deviceOsUpdates(machineId: $machineId) {
+      status
     }
     ...deviceOsUpdatesSections_query @arguments(machineId: $machineId)
   }
@@ -55,13 +60,24 @@ function DeviceOsUpdatesReader(props: DeviceOsUpdatesTarget) {
 }
 
 function DeviceOsUpdatesQuery(props: DeviceOsUpdatesTarget) {
-  // A change on the device (Turn On, an install sent) reads the sections again.
+  // A change on the device (Turn On, an install sent, a restart) reads the sections again, and keeps reading them while
+  // the device carries it out.
   const [revision, refresh] = useReducer((value: number) => value + 1, 0);
+  const [commandSentAt, setCommandSentAt] = useState<number | null>(null);
   const data = useLazyLoadQuery<DeviceOsUpdatesQueryType>(
     deviceOsUpdatesQuery,
     { machineId: props.machineId },
     { fetchPolicy: 'store-and-network', fetchKey: revision },
   );
+  const underWay = deviceOsUnderWay({
+    statuses: (data.deviceOsUpdates ?? []).map(update => update.status),
+    rebootPending: data.deviceOsState?.rebootPending,
+  });
+  useDeviceOsUpdatesRefresh(deviceOsUpdatesQuery, props.machineId, underWay, commandSentAt);
+  const changed = () => {
+    refresh();
+    setCommandSentAt(Date.now());
+  };
   if (data.deviceOsState?.platform !== OsPlatform.WINDOWS) return null;
-  return <DeviceOsUpdatesSections query={data} onChanged={refresh} {...props} />;
+  return <DeviceOsUpdatesSections query={data} onChanged={changed} {...props} />;
 }

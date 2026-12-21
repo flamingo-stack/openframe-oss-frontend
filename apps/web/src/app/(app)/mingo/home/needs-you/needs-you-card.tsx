@@ -60,7 +60,7 @@ interface NeedsYouState {
   openCategories: readonly NeedsYouCategory[];
   /** Where the Tickets quick action leads. */
   techRequiredStatusIds: readonly string[];
-  /** Takes a row out of the queue: the user acted on it. */
+  /** Takes a row out of the queue: the user acted on it (not an incident: `canDismiss`). */
   dismiss: (row: NeedsYouRow) => void;
   sources: ReactNode;
 }

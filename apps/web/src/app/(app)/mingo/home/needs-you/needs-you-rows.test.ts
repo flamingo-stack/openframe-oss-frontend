@@ -11,6 +11,7 @@ import type { Dialog } from '@/app/(app)/tickets/types/dialog.types';
 import { mingoDialogLink, routes } from '@/lib/routes';
 import {
   approvalRow,
+  canDismiss,
   categoryHref,
   newIncidentRow,
   epochOf,
@@ -28,10 +29,12 @@ import {
 
 const ALL_ON: NeedsYouGates = { approvals: 'on', incidents: 'on', tickets: 'on' };
 
+const SOURCE_ENTITY = { approvals: 'approval', incidents: 'incident', tickets: 'ticket' } as const;
+
 function row(source: NeedsYouSource, id: string, at: number, subjects: string[] = [`${source}:${id}`]): NeedsYouRow {
   return {
     key: `${source}:${id}`,
-    entity: 'incident',
+    entity: SOURCE_ENTITY[source],
     name: id,
     detail: '',
     reason: 'r',
@@ -155,12 +158,17 @@ describe('resolveNeedsYou', () => {
   });
 
   it('leaves out what the user dismissed, and the next row moves up', () => {
-    const view = resolveNeedsYou(ALL_ON, fullReports(), { dismissed: { 'incidents:1': 100, 'approvals:1': 100 } });
-    expect(keys(view).slice(0, 3)).toEqual(['tickets:1', 'tickets:2', 'incidents:2']);
+    const view = resolveNeedsYou(ALL_ON, fullReports(), { dismissed: { 'approvals:1': 100, 'tickets:1': 100 } });
+    expect(keys(view).slice(0, 3)).toEqual(['incidents:1', 'tickets:2', 'incidents:2']);
+  });
+
+  it('keeps an incident the user opened: it leaves only when it is no longer NEW', () => {
+    const view = resolveNeedsYou(ALL_ON, fullReports(), { dismissed: { 'incidents:1': 100, 'incidents:2': 100 } });
+    expect(keys(view)).toEqual(['incidents:1', 'approvals:1', 'tickets:1', 'tickets:2', 'incidents:2', 'approvals:2']);
   });
 
   it('a dismissed row still counts in its category', () => {
-    expect(counts(resolveNeedsYou(ALL_ON, fullReports(), { dismissed: { 'incidents:1': 100 } })).incidents).toBe(2);
+    expect(counts(resolveNeedsYou(ALL_ON, fullReports(), { dismissed: { 'approvals:1': 100 } })).approvals).toBe(2);
   });
 
   it('a dismissed row about a thing still hides the older row about it', () => {
@@ -185,6 +193,18 @@ describe('isDismissed', () => {
     expect(isDismissed(r, { 'tickets:1': 1_000 })).toBe(true);
     expect(isDismissed(r, { 'tickets:1': 2_000 })).toBe(true);
     expect(isDismissed({ ...r, at: 3_000 }, { 'tickets:1': 2_000 })).toBe(false);
+  });
+
+  it('never hides an incident, even one stored as dismissed before incidents stopped being dismissed', () => {
+    expect(isDismissed(row('incidents', '1', 1_000), { 'incidents:1': 2_000 })).toBe(false);
+  });
+});
+
+describe('canDismiss', () => {
+  it('lets approvals and tickets be dismissed, not incidents', () => {
+    expect(canDismiss(row('approvals', '1', 1))).toBe(true);
+    expect(canDismiss(row('tickets', '1', 1))).toBe(true);
+    expect(canDismiss(row('incidents', '1', 1))).toBe(false);
   });
 });
 

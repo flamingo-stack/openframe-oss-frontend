@@ -74,7 +74,8 @@ export function ManhattanPageHeader({
   // is known by its address, and has the row with the trail's start in it. Not behind the paywall: the lock screen
   // stands in the page's place and has no trail.
   const awaitsPage = !page && canShowChat && isBelowSection(pathname, section);
-  const crumbs = (awaitsPage ? sectionTrailOf(section) : pageCrumbsOf(section, page)) ?? undefined;
+  const push = (href: string) => router.push(href);
+  const crumbs = (awaitsPage ? sectionTrailOf(section, push) : pageCrumbsOf(section, page, push)) ?? undefined;
   // The open chat alone, on its page, whether it sits beside the page or waits behind it
   // (page full screen); Start Work only when no chat is open.
   // The chat comes forward: the next page shows it beside, as after closing from split.

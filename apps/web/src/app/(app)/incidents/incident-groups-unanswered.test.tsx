@@ -24,7 +24,10 @@ vi.mock('react-relay', async importOriginal => {
   return {
     ...(await importOriginal<Record<string, unknown> & { default?: Record<string, unknown> }>()),
     graphql: () => ({}),
-    useLazyLoadQuery: () => {
+    // A `store-only` read (a funnel's options, `useNonSuspendingQuery`) never suspends in Relay: it reads what the store
+    // has, here nothing. Every other read is a request for rows, and never answers.
+    useLazyLoadQuery: (_query: unknown, _variables: unknown, options?: { fetchPolicy?: string }) => {
+      if (options?.fetchPolicy === 'store-only') return {};
       env.reads += 1;
       throw never;
     },

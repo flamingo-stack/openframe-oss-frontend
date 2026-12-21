@@ -13,7 +13,7 @@ import {
   navModuleSectionedLabel,
 } from '@/lib/navigation-config';
 import { routes } from '@/lib/routes';
-import { crumbClick } from './crumb-click';
+import { crumbClick, type PushHref } from './crumb-click';
 
 /** A page's first crumb: its module (or its page outside the navigation), and where that leads. */
 export interface PageSection {
@@ -32,10 +32,10 @@ const PAGES_OUTSIDE_NAV: ReadonlyArray<{ prefix: string; title: string }> = [
   { prefix: routes.notifications(), title: 'Notifications' },
 ];
 
-/** A crumb's plain click: the level's own (after `onLeave`), else back in history or its link (`crumbClick`). */
-function clickOf(level: ColumnParent | PageSection, onLeave: (() => void) | undefined) {
+/** A crumb's plain click: the level's own (after `onLeave`), else its page as the user left it (`crumbClick`). */
+function clickOf(level: ColumnParent | PageSection, push: PushHref, onLeave: (() => void) | undefined) {
   const own = 'onClick' in level ? level.onClick : undefined;
-  if (!own) return crumbClick(level.href, onLeave);
+  if (!own) return crumbClick(level.href, push, onLeave);
   return (event: MouseEvent<HTMLAnchorElement>) => {
     onLeave?.();
     own(event);
@@ -85,28 +85,32 @@ export function isBelowSection(pathname: string | null, section: PageSection | n
 }
 
 /** The start of such a page's trail: its section, the link it stays in the whole one. */
-export function sectionTrailOf(section: PageSection): AppColumnHeaderCrumbs {
-  return { parents: [{ ...section, onClick: clickOf(section, undefined) }] };
+export function sectionTrailOf(section: PageSection, push: PushHref): AppColumnHeaderCrumbs {
+  return { parents: [{ ...section, onClick: clickOf(section, push, undefined) }] };
 }
 
 /** The levels above a page, its first crumb first, each with its click (`clickOf`). */
-function levelsOf(section: PageSection | null, page: ColumnCrumbs) {
+function levelsOf(section: PageSection | null, page: ColumnCrumbs, push: PushHref) {
   const first = page.section ?? section;
   const levels: ReadonlyArray<ColumnParent | PageSection> = first ? [first, ...page.parents] : page.parents;
-  return levels.map(level => ({ ...level, onClick: clickOf(level, page.onLeave) }));
+  return levels.map(level => ({ ...level, onClick: clickOf(level, push, page.onLeave) }));
 }
 
 /**
  * The page header's breadcrumbs (CU-17tkuw6dnq7): a section's main page (no Back) its section's name alone; a page
  * with a Back, the section (or the one the page names instead, CU-17tkuw6e71m), the levels the page passes
- * (`useColumnParents`), then its own title. Each crumb goes back in history to its page when that page is the one
- * right behind (`crumbClick`), else opens it; a level with its own click keeps it, after the page's `onLeave`.
+ * (`useColumnParents`), then its own title. Each crumb opens its page through `push` (the router's), as the user left
+ * it when this page was opened over it (`crumbClick`); a level with its own click keeps it, after the page's `onLeave`.
  * A page with a Back and no title has no Back in its place either (CU-17tkuw6e71m): its levels alone, the last one
  * still a link; `null` only when it has none.
  */
-export function pageCrumbsOf(section: PageSection | null, page: ColumnCrumbs | null): AppColumnHeaderCrumbs | null {
+export function pageCrumbsOf(
+  section: PageSection | null,
+  page: ColumnCrumbs | null,
+  push: PushHref,
+): AppColumnHeaderCrumbs | null {
   if (!page) return { parents: [], current: section?.label ?? '' };
-  const parents = levelsOf(section, page);
+  const parents = levelsOf(section, page, push);
   if (!page.title && !page.titleLoading) return parents.length > 0 ? { parents } : null;
   return { parents, current: page.title ?? '', currentLoading: page.titleLoading };
 }
@@ -116,6 +120,10 @@ export function pageCrumbsOf(section: PageSection | null, page: ColumnCrumbs | n
  * levels, then the page itself, as Manhattan v2's header draws them on a phone (`pageCrumbsOf`); a page without a
  * title, its levels alone. `null` for a page without a Back (a section's main page), which has nothing above it.
  */
-export function pageTrailOf(section: PageSection | null, page: ColumnCrumbs | null): AppColumnHeaderCrumbs | null {
-  return page ? pageCrumbsOf(section, page) : null;
+export function pageTrailOf(
+  section: PageSection | null,
+  page: ColumnCrumbs | null,
+  push: PushHref,
+): AppColumnHeaderCrumbs | null {
+  return page ? pageCrumbsOf(section, page, push) : null;
 }

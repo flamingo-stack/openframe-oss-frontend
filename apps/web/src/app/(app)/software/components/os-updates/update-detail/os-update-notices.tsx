@@ -40,7 +40,7 @@ export function OsUpdateNotices({ update: ref, onAllow, allowing, onUpdateAll }:
     <OsNotice
       tone="warning"
       title="A vulnerability this update fixes is being exploited"
-      description={`It is missing on ${pluralize(notInstalled, 'device')}. Devices in an auto-update policy install it right away, without the window or the wait; run "Update All" for the others.`}
+      description={`It is missing on ${pluralize(notInstalled, 'device')}. Devices in an auto-update policy install it when their policy says, like any other update; run "Update All" to install it now.`}
       actions={[{ label: 'Update All', primary: true, onClick: onUpdateAll }]}
     />
   );
