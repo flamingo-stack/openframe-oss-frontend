@@ -1,4 +1,11 @@
-import { BRAND_ICONS, type BrandIconKey, MAX_ICON_BYTES, MAX_ICON_SIZE } from '../types/branding';
+import {
+  BRAND_ICONS,
+  type BrandIconKey,
+  formatMegabytes,
+  MAX_ICON_BYTES,
+  MAX_ICON_MB,
+  MAX_ICON_SIZE,
+} from '../types/branding';
 import { hasTransparency, isMostlySolid, losesDetails } from './icon-pixels';
 
 /** `warnings`: the icon is accepted, and this is what the person should know before saving it. */
@@ -32,7 +39,7 @@ export async function checkBrandIcon(
     return refuse('Use a PNG image. JPEG and other formats have no transparency.');
   }
   if (file.size > MAX_ICON_BYTES) {
-    return refuse(`This file is ${(file.size / (1024 * 1024)).toFixed(1)} MB. The limit is 5 MB.`);
+    return refuse(`This file is ${formatMegabytes(file.size)}. The limit is ${MAX_ICON_MB} MB.`);
   }
   if (header.length < PNG_HEADER_BYTES) return refuse(UNREADABLE);
 

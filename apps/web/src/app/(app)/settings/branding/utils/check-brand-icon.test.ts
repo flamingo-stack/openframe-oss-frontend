@@ -44,6 +44,9 @@ describe('checkBrandIcon refuses what the API or Fae would not take', () => {
   it('over 5 MB', async () => {
     const limit = 5 * 1024 * 1024;
     expect(await reasonOf('appIcon', pngFile(1024, 1024, { bytes: limit + 1 }))).toContain('The limit is 5 MB');
+    expect(await reasonOf('appIcon', pngFile(1024, 1024, { bytes: Math.round(6.3 * 1024 * 1024) }))).toBe(
+      'This file is 6.3 MB. The limit is 5 MB.',
+    );
     expect(await reasonOf('appIcon', pngFile(1024, 1024, { bytes: limit }))).toBeNull();
   });
 

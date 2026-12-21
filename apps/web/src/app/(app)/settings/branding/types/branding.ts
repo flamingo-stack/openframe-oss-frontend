@@ -30,33 +30,46 @@ interface BrandIconSpec {
   rules: string;
 }
 
+const BYTES_PER_MB = 1024 * 1024;
+
+/** The largest file the API takes (saas-lib `BrandingIconValidator`). */
+export const MAX_ICON_MB = 5;
+export const MAX_ICON_BYTES = MAX_ICON_MB * BYTES_PER_MB;
+
+/** A file size as the console states it, `5.3 MB`. */
+export const formatMegabytes = (bytes: number) => `${(bytes / BYTES_PER_MB).toFixed(1)} MB`;
+
+/** An icon's rules: the ones every icon shares, from its smallest side and the size limit, then its own `note`. */
+function brandIcon({ note, ...spec }: Omit<BrandIconSpec, 'rules'> & { note: string }): BrandIconSpec {
+  const { minSize } = spec;
+  return { ...spec, rules: `PNG, square, ${minSize} × ${minSize} px or larger, up to ${MAX_ICON_MB} MB. ${note}` };
+}
+
 export const BRAND_ICONS: Record<BrandIconKey, BrandIconSpec> = {
-  appIcon: {
+  appIcon: brandIcon({
     label: 'App Icon',
     endpoint: '/api/branding/app-icon',
     minSize: 1024,
-    rules: 'PNG, square, 1024 × 1024 px or larger, up to 5 MB. Fill the whole square: macOS adds its own margin.',
-  },
-  trayIconWindows: {
+    note: 'Fill the whole square: macOS adds its own margin.',
+  }),
+  trayIconWindows: brandIcon({
     label: 'Tray Icon · Windows',
     endpoint: '/api/branding/tray-icon-windows',
     minSize: 32,
-    rules: 'PNG, square, 32 × 32 px or larger, up to 5 MB. Shown in full color at a small size.',
-  },
-  menuBarIconMacos: {
+    note: 'Shown in full color at a small size.',
+  }),
+  menuBarIconMacos: brandIcon({
     label: 'Menu Bar Icon · macOS',
     endpoint: '/api/branding/menu-bar-icon-macos',
     minSize: 36,
-    rules:
-      'PNG, square, 36 × 36 px or larger, up to 5 MB, on a transparent background with the details cut out. macOS draws only the shape, in its own color.',
-  },
+    note: 'Use a transparent background with the details cut out: macOS draws only the shape, in its own color.',
+  }),
 };
-
-export const MAX_ICON_BYTES = 5 * 1024 * 1024;
 
 /**
  * The largest side Fae decodes (openframe-chat `brand.rs`, `MAX_SIDE`): a bigger PNG is dropped on the device, which
- * keeps the OpenFrame icon. The API does not refuse it, so the console does.
+ * keeps the OpenFrame icon. The API refuses it as well (saas-lib `BrandingIconValidator`); the console says so before
+ * the upload.
  */
 export const MAX_ICON_SIZE = 4096;
 

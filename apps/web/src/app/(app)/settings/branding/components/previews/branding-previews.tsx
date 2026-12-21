@@ -11,8 +11,8 @@ import { PreviewModal } from '../../../components/previews/preview-modal';
 import { PreviewThumbnail } from '../../../components/previews/preview-thumbnail';
 import { type BrandPreview, FAE_ASSISTANT_NAME } from '../../types/branding';
 import { MacosPreview } from './macos-preview';
+import { WindowsDesktop } from './windows-desktop';
 import { WindowsNotificationPreview } from './windows-notification-preview';
-import { WindowsPreview } from './windows-preview';
 
 type BrandPane = 'windows' | 'macos' | 'notification' | 'fae';
 
@@ -114,7 +114,7 @@ interface BrandSceneProps {
 
 /** The OS scenes are drawn at real size in both forms, the card only shows less of them; the Fae window is scaled. */
 function BrandScene({ pane, brand, assistant, variant }: BrandSceneProps) {
-  if (pane === 'windows') return <WindowsPreview brand={brand} />;
+  if (pane === 'windows') return <WindowsDesktop brand={brand} trayTooltip />;
   if (pane === 'macos') return <MacosPreview brand={brand} />;
   if (pane === 'notification') return <WindowsNotificationPreview brand={brand} assistantName={assistant.name} />;
   return (

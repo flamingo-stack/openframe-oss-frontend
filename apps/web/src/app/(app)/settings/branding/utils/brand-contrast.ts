@@ -9,7 +9,10 @@ import { getContrastRatio, parseHexColor } from '@flamingo-stack/openframe-front
 /** WCAG 2.1, 1.4.11: what a control needs against its background. */
 export const MIN_CONTRAST = 3;
 
-export type FaeTheme = 'dark' | 'light';
+/** Fae's two themes, in the order the previews show them. */
+export const FAE_THEMES = ['dark', 'light'] as const;
+
+export type FaeTheme = (typeof FAE_THEMES)[number];
 
 /**
  * Fae's two pages (the lib's `--color-bg`) and how much black its accent text gets on each (the lib's `--text-shade`,
@@ -19,8 +22,6 @@ const FAE_PAGES: Record<FaeTheme, { background: [number, number, number]; textSh
   dark: { background: [22, 22, 22], textShade: 0 },
   light: { background: [250, 250, 250], textShade: 0.4 },
 };
-
-export const FAE_THEMES = ['dark', 'light'] as const satisfies readonly FaeTheme[];
 
 /** The contrast of text in `color` on Fae's page, 1 to 21. `null` for something that is not a hex color. */
 export function brandContrast(color: string, theme: FaeTheme): number | null {
