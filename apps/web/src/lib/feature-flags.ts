@@ -3,6 +3,7 @@ import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 export const INCIDENT_INSURANCE_PDF_FLAG = 'incident-insurance-pdf';
 export const INCIDENT_GROUPS_FLAG = 'incident-groups';
 export const INCIDENT_CUSTOMER_EMAIL_FLAG = 'incident-customer-email';
+export const INCIDENT_AFFECTED_FLAG = 'incident-affected';
 
 /**
  * Server-known flag names. Must be passed to `feFeatureFlags(names: ...)`;
@@ -72,6 +73,14 @@ export const FEATURE_FLAG_NAMES = [
   // both incident grouping and `openframe.features.email-to-ticket.enabled` are on, so the item also needs
   // `incident-groups` and `email-to-ticket`. Absent everywhere today, which reads as off: no item, nothing sent.
   INCIDENT_CUSTOMER_EMAIL_FLAG,
+  // What a grouped incident affects (CU-17tkuw6ggcx), on top of `incident-groups`: the list's Affected column names the
+  // first entity with its type icon and "+N", its funnel picks the type and the customer, it sorts by the count, the list
+  // has a search, and the Affected tab names each finding's entity. saas-api serves `InsightGroup.firstAffected`,
+  // `affectedCount`, `Insight.affected`, the `search` argument, `affectedTypes` and `AFFECTED_COUNT` from
+  // openframe-saas-tenant #5179 on: an older one refuses the whole list or tab, so those are asked for in operations of
+  // their own, sent only while this is on. Off = the list and the tab as before. Absent everywhere until that backend is
+  // deployed, which reads as off.
+  INCIDENT_AFFECTED_FLAG,
   'insight-check-settings',
   'windows-mdm-profiles',
   // Cloud Tenant Management (`/cloud-tenant-management/*`, the sidebar's

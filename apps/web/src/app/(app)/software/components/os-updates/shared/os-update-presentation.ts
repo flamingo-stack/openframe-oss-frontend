@@ -156,6 +156,16 @@ export function osVersionLabel(osVersion: string): string {
 }
 
 /** Enterprise and Education editions keep their own (longer) end of support. */
+/**
+ * The editions a row names, from the products its devices reported (sorted by the API): the first and "+N" for the
+ * rest ("Windows 11 Pro +2"). Null when none reported, as an update whose devices have not sent their OS yet.
+ */
+export function editionsLabel(productNames: readonly string[]): string | null {
+  const [first] = productNames;
+  if (!first) return null;
+  return productNames.length > 1 ? `${first} +${productNames.length - 1}` : first;
+}
+
 export function isEnterpriseEdition(productName: string | null | undefined): boolean {
   return /enterprise|education/i.test(productName ?? '');
 }

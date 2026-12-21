@@ -2,6 +2,7 @@ import type { ComponentType, ReactNode } from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { historyOf, noHistory } from '@/lib/history-entries.fixtures';
 import { routes } from '@/lib/routes';
 
 const shell = vi.hoisted(() => {
@@ -211,6 +212,7 @@ beforeEach(() => {
 afterEach(() => {
   if (mounted) act(() => root.unmount());
   mounted = false;
+  noHistory();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -326,6 +328,21 @@ describe('RemoteShellPage PowerShell mode after a reconnect (CU-17tkuw6f5up)', (
 });
 
 describe('RemoteShellPage header breadcrumbs (CU-17tkuw6dnq7)', () => {
+  const openedOver = (page: string) =>
+    historyOf(page, '/devices/details/?id=machine-1', routes.devices.remoteShell('machine-1'));
+
+  beforeEach(() => openedOver('/customers/details/?id=org-1'));
+
+  it('hands the header the device alone when it was opened from the Devices list (CU-17tkuw6gty9)', async () => {
+    openedOver('/devices/');
+    const container = await renderPage({ inColumn: true });
+    const { readCrumbs } = await import('@/app/components/shared/column-crumbs.fixtures');
+
+    expect(readCrumbs(container)?.parents).toEqual([
+      { label: 'FlamingoMacBook.local', href: routes.devices.details('machine-1') },
+    ]);
+  });
+
   it('hands the header the customer and the device as the levels above Remote Shell', async () => {
     const container = await renderPage({ inColumn: true });
     const { readCrumbs } = await import('@/app/components/shared/column-crumbs.fixtures');

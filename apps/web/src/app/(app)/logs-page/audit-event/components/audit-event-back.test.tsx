@@ -1,10 +1,10 @@
 /**
  * The audit event page's way back (CU-17tkuw6e71m), as the header draws it ("Logs / Audit log / <action>") and as its
  * Back runs:
- * - "Audit log" goes back to the audit list behind the page (Logs › Audit log, a device's Activity, a recording; past
- *   events opened from a chain), so the list keeps its filters and page; otherwise the link opens Logs › Audit log
+ * - "Audit log" opens the audit list behind the page (Logs › Audit log, a device's Activity, a recording; past events
+ *   opened from a chain) as a new step, with its filters and page; otherwise the link opens Logs › Audit log
  * - a click that opens a new tab, or a browser without the Navigation API, is left to the link
- * - Back goes back to that list the same way, else opens Logs › Audit log
+ * - Back goes back in history to that list, else opens Logs › Audit log
  */
 
 import {
@@ -23,7 +23,7 @@ import { routes } from '@/lib/routes';
 const push = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace: vi.fn(), back: vi.fn() }) }));
 
-import { AUDIT_LIST_HREF, backToAuditListClick, useAuditEventBack } from './audit-event-back';
+import { AUDIT_LIST_HREF, auditListClick, useAuditEventBack } from './audit-event-back';
 
 const ORIGIN = 'http://localhost:3000';
 const at = (path: string) => ({ url: `${ORIGIN}${path}` });
@@ -66,49 +66,50 @@ afterEach(() => {
 });
 
 describe('the "Audit log" crumb', () => {
-  it('goes back to Logs › Audit log right behind', () => {
-    historyOf([at('/dashboard/'), AUDIT_LIST, event('a')]);
+  it("opens Logs › Audit log right behind as the user left it, so the browser's Back returns to the event", () => {
+    historyOf([at('/dashboard/'), at('/logs-page/?tab=audit&search=login'), event('a')]);
     const plain = click();
-    backToAuditListClick(plain);
+    auditListClick(push)(plain);
     expect(plain.preventDefault).toHaveBeenCalled();
-    expect(go).toHaveBeenCalledWith(-1);
+    expect(push).toHaveBeenCalledExactlyOnceWith('/logs-page/?tab=audit&search=login');
+    expect(go).not.toHaveBeenCalled();
   });
 
-  it("goes back past events opened from a chain to a device's Activity", () => {
+  it("opens a device's Activity behind events opened from a chain", () => {
     historyOf([ACTIVITY, event('a'), event('b'), event('c')]);
-    backToAuditListClick(click());
-    expect(go).toHaveBeenCalledWith(-3);
+    auditListClick(push)(click());
+    expect(push).toHaveBeenCalledWith(routes.devices.details('m-1', { tab: 'activity' }));
   });
 
-  it("goes back to a recording's Audit Log section", () => {
+  it("opens a recording's Audit Log section", () => {
     historyOf([RECORDING, event('a'), event('b')]);
-    backToAuditListClick(click());
-    expect(go).toHaveBeenCalledWith(-2);
+    auditListClick(push)(click());
+    expect(push).toHaveBeenCalledWith(routes.devices.remoteSessionRecording('rec-1'));
   });
 
   it('lets the link open Logs › Audit log when no audit list is behind', () => {
     historyOf([AUDIT_LIST, at('/devices/details/?id=m-1'), event('a')]);
     const plain = click();
-    backToAuditListClick(plain);
+    auditListClick(push)(plain);
     expect(plain.preventDefault).not.toHaveBeenCalled();
-    expect(go).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
   });
 
   it('leaves a click that opens a new tab to the link', () => {
     historyOf([AUDIT_LIST, event('a')]);
     for (const init of [{ metaKey: true }, { ctrlKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }]) {
       const elsewhere = click(init);
-      backToAuditListClick(elsewhere);
+      auditListClick(push)(elsewhere);
       expect(elsewhere.preventDefault).not.toHaveBeenCalled();
     }
-    expect(go).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
   });
 
   it('lets the link open where the browser has no Navigation API', () => {
     const plain = click();
-    backToAuditListClick(plain);
+    auditListClick(push)(plain);
     expect(plain.preventDefault).not.toHaveBeenCalled();
-    expect(go).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
   });
 });
 
@@ -167,7 +168,7 @@ describe("the event page's header and Back", () => {
       titleLoading: false,
       parents: [{ label: 'Audit log', href: AUDIT_LIST_HREF }],
     });
-    const crumbs = pageCrumbsOf(sectionOf(routes.logs.auditEvent('a')), seen.crumbs);
+    const crumbs = pageCrumbsOf(sectionOf(routes.logs.auditEvent('a')), seen.crumbs, push);
     expect(crumbs?.parents.map(({ label, href }) => ({ label, href }))).toEqual([
       { label: 'Logs', href: routes.logs.page },
       { label: 'Audit log', href: AUDIT_LIST_HREF },
@@ -175,21 +176,21 @@ describe("the event page's header and Back", () => {
     expect(crumbs?.current).toBe('Script run');
   });
 
-  it('clicks the header\'s "Audit log" by the page\'s rule: back to the list behind, else the link', () => {
-    const auditLog = pageCrumbsOf(sectionOf(routes.logs.auditEvent('a')), seen.crumbs)?.parents[1];
+  it('clicks the header\'s "Audit log" by the page\'s rule: the list behind, else the link', () => {
+    const auditLog = pageCrumbsOf(sectionOf(routes.logs.auditEvent('a')), seen.crumbs, push)?.parents[1];
 
     historyOf([AUDIT_LIST, event('a')]);
     const behind = click();
     auditLog?.onClick?.(behind);
     expect(behind.preventDefault).toHaveBeenCalled();
-    expect(go).toHaveBeenCalledWith(-1);
+    expect(push).toHaveBeenCalledExactlyOnceWith(AUDIT_LIST_HREF);
 
-    go.mockClear();
+    push.mockClear();
     historyOf([at('/dashboard/'), event('a')]);
     const fresh = click();
     auditLog?.onClick?.(fresh);
     expect(fresh.preventDefault).not.toHaveBeenCalled();
-    expect(go).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
   });
 
   it('goes Back to the audit list behind', () => {

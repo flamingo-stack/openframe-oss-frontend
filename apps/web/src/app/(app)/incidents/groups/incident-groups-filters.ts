@@ -1,21 +1,47 @@
+import { filterSectionValue, splitFilterSectionValues } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { defineParamSchema } from '@flamingo-stack/openframe-frontend-core/utils';
-import { InsightSeverity, InsightType } from '@/generated/schema-enums';
+import { InsightAffectedType, InsightSeverity, InsightType } from '@/generated/schema-enums';
 import type { FilterOption } from '@/lib/filter-utils';
-import { INCIDENT_SEVERITY_LABELS, INCIDENT_TYPE_LABELS, labelOf } from '../utils/incident-labels';
+import {
+  INCIDENT_AFFECTED_TYPE_LABELS,
+  INCIDENT_SEVERITY_LABELS,
+  INCIDENT_TYPE_LABELS,
+  labelOf,
+} from '../utils/incident-labels';
 
-/** The funnels share their names with the per-finding list's, so the page's tab switch clears both alike. */
+/** The grouped list's filter params the per-finding list does not have. */
+export const GROUP_ONLY_FILTER_PARAMS = defineParamSchema({ affectedType: { type: 'array', default: [] } });
+/** Every group-only filter param at its default — keyed to the schema, so a param missing here fails tsc. */
+export const NO_GROUP_ONLY_FILTERS = { affectedType: [] } satisfies Record<
+  keyof typeof GROUP_ONLY_FILTER_PARAMS,
+  unknown
+>;
+
+/**
+ * The funnels share their names with the per-finding list's, so the page's tab switch clears both alike; `search` and
+ * `organizationId` are the per-finding list's too. `affectedType` is the grouped list's own: the page clears it with
+ * {@link NO_GROUP_ONLY_FILTERS}.
+ */
 export const GROUP_LIST_PARAMS = defineParamSchema({
+  search: { type: 'string', default: '' },
   type: { type: 'array', default: [] },
   severity: { type: 'array', default: [] },
   status: { type: 'array', default: [] },
+  ...GROUP_ONLY_FILTER_PARAMS,
+  organizationId: { type: 'array', default: [] },
   /** The Detected column's order; the server's default is newest first. */
   sortDir: { type: 'string', default: 'desc' },
 });
 
-const FILTER_KEYS = ['type', 'severity', 'status'] as const;
+/** The Affected column: its funnel's own options are the types, its Customer section the customers. */
+export const AFFECTED_COLUMN_ID = 'affected';
+export const CUSTOMER_SECTION_ID = 'organizationId';
 
-/** What each funnel has chosen; the keys are the columns' ids and the URL's params. */
-export type GroupFilters = Record<(typeof FILTER_KEYS)[number], string[]>;
+/** The search box's limit: a longer term is refused, and with it the whole list. */
+export const MAX_GROUP_SEARCH_LENGTH = 100;
+
+/** What each funnel has chosen; the keys are the URL's params and the narrow layout's filter groups. */
+export type GroupFilters = Record<'type' | 'severity' | 'status' | 'affectedType' | 'organizationId', string[]>;
 
 export function enumOptions(values: readonly string[], labels: Record<string, string>): FilterOption[] {
   return values.map(value => ({ id: value, label: labelOf(labels, value), value }));
@@ -24,17 +50,68 @@ export function enumOptions(values: readonly string[], labels: Record<string, st
 // The API has no facets for groups: a funnel offers every value of its enum, with no count.
 export const TYPE_OPTIONS = enumOptions(Object.values(InsightType), INCIDENT_TYPE_LABELS);
 export const SEVERITY_OPTIONS = enumOptions(Object.values(InsightSeverity), INCIDENT_SEVERITY_LABELS);
+export const AFFECTED_TYPE_OPTIONS = enumOptions(Object.values(InsightAffectedType), INCIDENT_AFFECTED_TYPE_LABELS);
 
-/** The chosen values as TanStack's column filters: a funnel with nothing chosen has no entry. */
+/**
+ * The chosen values as TanStack's column filters: a funnel with nothing chosen has no entry. The Affected funnel holds
+ * its types as they are and its customers under the Customer section's prefix.
+ */
 export function toColumnFilters(filters: GroupFilters): { id: string; value: string[] }[] {
-  return FILTER_KEYS.filter(key => filters[key].length > 0).map(key => ({ id: key, value: filters[key] }));
+  const columns = (['type', 'severity', 'status'] as const)
+    .filter(key => filters[key].length > 0)
+    .map(key => ({ id: key, value: filters[key] }));
+  const affected = [
+    ...filters.affectedType,
+    ...filters.organizationId.map(id => filterSectionValue(CUSTOMER_SECTION_ID, id)),
+  ];
+  return affected.length > 0 ? [...columns, { id: AFFECTED_COLUMN_ID, value: affected }] : columns;
 }
 
-/** TanStack's column filters (or the mobile modal's picks) back into the funnels' choices; a missing funnel is empty. */
+/** TanStack's column filters back into the funnels' choices; a missing funnel is empty. */
 export function fromColumnFilters(entries: readonly { id: string; value: unknown }[]): GroupFilters {
   const valueOf = (key: string) => {
     const value = entries.find(entry => entry.id === key)?.value;
     return Array.isArray(value) ? value.map(String) : [];
   };
-  return { type: valueOf('type'), severity: valueOf('severity'), status: valueOf('status') };
+  const affected = splitFilterSectionValues(valueOf(AFFECTED_COLUMN_ID), [CUSTOMER_SECTION_ID]);
+  return {
+    type: valueOf('type'),
+    severity: valueOf('severity'),
+    status: valueOf('status'),
+    affectedType: affected.own,
+    organizationId: affected.sections[CUSTOMER_SECTION_ID],
+  };
+}
+
+/** The narrow layout's filter sheet, whose groups are keyed by the funnels' params; a missing group is empty. */
+export function fromFilterGroups(groups: Record<string, readonly string[] | undefined>): GroupFilters {
+  const valueOf = (key: keyof GroupFilters) => [...(groups[key] ?? [])];
+  return {
+    type: valueOf('type'),
+    severity: valueOf('severity'),
+    status: valueOf('status'),
+    affectedType: valueOf('affectedType'),
+    organizationId: valueOf('organizationId'),
+  };
+}
+
+/** The narrow layout's filter sheet: the funnels of the wide one, each its own group, keyed by the funnels' params. */
+export function groupFilterSheetGroups({
+  affected,
+  statusOptions,
+  customerOptions,
+}: {
+  affected: boolean;
+  statusOptions: FilterOption[];
+  customerOptions: FilterOption[];
+}): { id: keyof GroupFilters; title: string; options: FilterOption[] }[] {
+  return [
+    { id: 'type', title: 'Category', options: TYPE_OPTIONS },
+    ...(affected ? [{ id: 'affectedType' as const, title: 'Affected', options: AFFECTED_TYPE_OPTIONS }] : []),
+    ...(affected && customerOptions.length > 0
+      ? [{ id: 'organizationId' as const, title: 'Customer', options: customerOptions }]
+      : []),
+    { id: 'severity', title: 'Severity', options: SEVERITY_OPTIONS },
+    ...(statusOptions.length > 1 ? [{ id: 'status' as const, title: 'Status', options: statusOptions }] : []),
+  ];
 }
