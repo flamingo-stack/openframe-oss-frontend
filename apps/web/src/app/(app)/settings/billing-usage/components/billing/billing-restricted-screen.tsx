@@ -2,8 +2,8 @@
 
 import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { LockedScreen } from '@/app/components/shared/locked-screen';
-import { useIsMobileShell } from '@/app/hooks/use-is-mobile-shell';
 import { routes } from '@/lib/routes';
+import { useIsBillingHidden } from '@/lib/use-billing-visibility';
 
 /**
  * Shown in place of the Billing & Usage pages to anyone whose role cannot open them —
@@ -23,7 +23,7 @@ import { routes } from '@/lib/routes';
  * `billing-visibility.ts`). Through the hook, as it draws.
  */
 export function BillingRestrictedScreen() {
-  const hidden = useIsMobileShell();
+  const hidden = useIsBillingHidden();
 
   return (
     <LockedScreen

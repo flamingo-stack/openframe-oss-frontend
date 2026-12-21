@@ -155,22 +155,22 @@ describe('useDirectoryGate', () => {
     expect(committed.at(-1)).toBe('off');
   });
 
-  describe('whether the answer is settled', () => {
+  describe('whether the answer is the count’s, the one that can be kept', () => {
     let answers: string[];
 
-    function SettledProbe() {
-      const { gate, settled } = useDirectoryGateAnswer();
+    function CountedProbe() {
+      const { gate, counted } = useDirectoryGateAnswer();
       useEffect(() => {
-        answers.push(`${gate}:${settled}`);
+        answers.push(`${gate}:${counted}`);
       });
       return null;
     }
 
-    const mountSettled = () =>
+    const mountCounted = () =>
       act(() => {
         root.render(
           <RelayEnvironmentProvider environment={environment}>
-            <SettledProbe />
+            <CountedProbe />
           </RelayEnvironmentProvider>,
         );
       });
@@ -182,25 +182,25 @@ describe('useDirectoryGate', () => {
     it.each([
       [2, 'on:true'],
       [0, 'off:true'],
-    ])('is settled by an answered count (%i synced)', async (totalCount, expected) => {
+    ])('is an answered count (%i synced)', async (totalCount, expected) => {
       flagsOn();
       answer(totalCount);
-      mountSettled();
+      mountCounted();
       expect(answers).toEqual(['loading:false']);
       await settle();
       expect(answers.at(-1)).toBe(expected);
     });
 
-    it('is not settled by a failed count, which reads off', async () => {
+    it('is not a failed count, which reads off', async () => {
       flagsOn();
       fetchFn.mockRejectedValue(new Error('down'));
-      mountSettled();
+      mountCounted();
       await settle();
       expect(answers.at(-1)).toBe('off:false');
     });
 
-    it('is settled by the flags off and by OSS, and not while the flags are out', async () => {
-      mountSettled();
+    it('is neither the flags’ answer nor the app mode’s: a flag is never kept', async () => {
+      mountCounted();
       await settle();
       expect(answers.at(-1)).toBe('loading:false');
       act(() =>
@@ -210,12 +210,12 @@ describe('useDirectoryGate', () => {
         ]),
       );
       await settle();
-      expect(answers.at(-1)).toBe('off:true');
+      expect(answers.at(-1)).toBe('off:false');
       env.appMode = 'oss-tenant';
       act(() => root.render(null));
-      mountSettled();
+      mountCounted();
       await settle();
-      expect(answers.at(-1)).toBe('off:true');
+      expect(answers.at(-1)).toBe('off:false');
     });
   });
 

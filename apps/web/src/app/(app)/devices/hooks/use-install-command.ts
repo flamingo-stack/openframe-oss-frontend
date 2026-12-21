@@ -124,8 +124,10 @@ export function useInstallCommand({
   // A retry clears the error before it asks again, so the status goes back to `loading` until the answer.
   const secretStatus: RegistrationSecretStatus = initialKey ? 'ready' : secretError ? 'failed' : 'loading';
   // Unlike the install key, nothing waits for it: a command copied before it
-  // arrives still enrolls the device (see useAgentLogKey).
-  const logKey = useAgentLogKey();
+  // arrives still enrolls the device (see useAgentLogKey). `undefined` while it
+  // is asked, `null` when there is none.
+  const logKeyAnswer = useAgentLogKey();
+  const logKey = logKeyAnswer ?? undefined;
   // Installing user, so registration can associate the device with whoever ran
   // the command. Populated from /api/me by useAuthSession; optional in the
   // command because the store hydrates a beat after mount.
@@ -185,7 +187,8 @@ export function useInstallCommand({
     platform,
     serverUrl,
     initialKey: UNREAD_KEY,
-    logKey: logKey ?? UNREAD_KEY,
+    // A key still asked for is stood in for; a tenant with none has no `--logKey` in either command.
+    logKey: logKeyAnswer === undefined ? UNREAD_KEY : logKey,
     orgId: organizationId,
     userId,
     additionalArgs,

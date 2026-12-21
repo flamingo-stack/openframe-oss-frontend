@@ -21,7 +21,7 @@ vi.mock('./use-registration-secret', () => ({
   useRegistrationSecret: () => ({ ...secret, isLoading: false }),
 }));
 
-const logKey = vi.hoisted(() => ({ value: undefined as string | undefined }));
+const logKey = vi.hoisted(() => ({ value: undefined as string | null | undefined }));
 vi.mock('./use-agent-log-key', () => ({ useAgentLogKey: () => logKey.value }));
 
 const authUser = vi.hoisted(() => ({ id: 'user-1' }));
@@ -120,6 +120,16 @@ describe('useInstallCommand while the keys are read', () => {
 
     const { loadingCommand } = renderOnce({ platform });
     expect(machineIdOf(served, platform)).toHaveLength(machineIdOf(loadingCommand, platform).length);
+  });
+
+  it('holds no --logKey for a tenant that has none, as the real commands will not have one', () => {
+    logKey.value = null;
+    const { command, loadingCommand, loadingRegisterCommand } = renderOnce();
+    logKey.value = undefined;
+
+    expect(loadingCommand).not.toContain('--logKey');
+    expect(loadingRegisterCommand).not.toContain('--logKey');
+    expect(loadingCommand.replace(/0{32}/, 'secret-1')).toBe(command);
   });
 });
 
