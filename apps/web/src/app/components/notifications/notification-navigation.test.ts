@@ -359,6 +359,27 @@ describe('attribution notices', () => {
   });
 });
 
+/** OS update notices name a device: a click opens its OS tab, from every transport. */
+describe('OS update cards', () => {
+  const DEVICE_OS = '/devices/details?id=machine-1&tab=os';
+  const card = (meta: Record<string, unknown>) =>
+    ({ id: 'n-1', title: 'x', createdAt: 0, read: false, category: 'SOFTWARE', meta }) as Notification;
+
+  it.each(['OS_UPDATE_INSTALL_FAILED', 'OS_UPDATE_UNSTABLE'])("%s opens the device's OS tab", type => {
+    expect(resolveNotificationAction(card({ notificationType: type, deviceId: 'machine-1' }))).toEqual({
+      label: 'OS Updates',
+      route: DEVICE_OS,
+    });
+    expect(natsRoute({ type, attributes: { deviceId: 'machine-1' }, category: 'SOFTWARE' })).toBe(DEVICE_OS);
+    expect(pushRoute({ type, deviceId: 'machine-1' })).toBe(DEVICE_OS);
+  });
+
+  it('opens nothing without a device id', () => {
+    expect(pushRoute({ type: 'OS_UPDATE_INSTALL_FAILED' })).toBeNull();
+    expect(natsRoute({ type: 'OS_UPDATE_UNSTABLE', attributes: {}, category: 'SOFTWARE' })).toBeNull();
+  });
+});
+
 /**
  * The Remote Sessions recording cards: one about a recording opens it, a session that left no
  * recording opens its device's sessions, and the tenant's storage opens every device's sessions.
