@@ -124,6 +124,13 @@ export function auditEventMissing(codes: readonly string[]): AuditEventMissing |
   return null;
 }
 
+/** Where there is no event to show (the event's page, its card in Mingo's answer): past the 92 days. */
+export const AUDIT_EVENT_ARCHIVED = 'This event is older than 92 days and is in the archive.';
+/** Where there is no event to show: an id the API does not know. */
+export const AUDIT_EVENT_NOT_FOUND = 'This event was not found.';
+/** Where the event's read failed. */
+export const AUDIT_EVENT_LOAD_ERROR = "Couldn't load this audit event.";
+
 /** The action of an AI chat message: its event gets the Message block. */
 export const AUDIT_CHAT_MESSAGE_ACTION = 'ai.message.create';
 /** The target type of an AI chat (`AuditTargetType.DIALOG`). */

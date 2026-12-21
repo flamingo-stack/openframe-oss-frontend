@@ -15,7 +15,13 @@ import { formatDateTime } from '@/lib/format-date';
 import { routes } from '@/lib/routes';
 import { readAuditChainDetails } from '../../audit-event/components/audit-chain-fields';
 import { auditEventReadMissing } from '../../audit-event/components/audit-event-read';
-import { AUDIT_HAS_FAILURES_HINT, auditOutcomeTag } from '../lib/audit-event-fields';
+import {
+  AUDIT_EVENT_ARCHIVED,
+  AUDIT_EVENT_LOAD_ERROR,
+  AUDIT_EVENT_NOT_FOUND,
+  AUDIT_HAS_FAILURES_HINT,
+  auditOutcomeTag,
+} from '../lib/audit-event-fields';
 import { auditActorIcon } from './audit-actor-icon';
 
 /** The event a card in Mingo's answer names, as its row reads it. */
@@ -28,10 +34,6 @@ const auditEventChatCardQuery = graphql`
     }
   }
 `;
-
-export const AUDIT_EVENT_CARD_ARCHIVED = 'This event is older than 92 days and is in the archive.';
-export const AUDIT_EVENT_CARD_NOT_FOUND = 'This event was not found.';
-export const AUDIT_EVENT_CARD_LOAD_ERROR = "Couldn't load this audit event.";
 
 const CARD_CLASS =
   'flex items-center gap-[var(--spacing-system-s)] rounded-[6px] border border-ods-border bg-ods-card px-[var(--spacing-system-sf)] py-[var(--spacing-system-xsf)]';
@@ -71,12 +73,19 @@ export function AuditEventChatCard({ eventId }: { eventId: string }) {
     <ContentErrorBoundary
       label="AuditEventChatCard"
       resetKey={eventId}
-      fallback={() => <CardNote eventId={eventId} text={AUDIT_EVENT_CARD_LOAD_ERROR} />}
+      fallback={() => <CardNote eventId={eventId} text={AUDIT_EVENT_LOAD_ERROR} />}
     >
-      <LoadingSuspense label="Loading the audit event">
-        <AuditEventChatCardReader eventId={eventId} loading={gate === 'loading'} />
-      </LoadingSuspense>
+      <AuditEventChatCardBody eventId={eventId} loading={gate === 'loading'} />
     </ContentErrorBoundary>
+  );
+}
+
+/** The card while its event is read: the reader draws its own loading form in the boundary's scope. */
+function AuditEventChatCardBody({ eventId, loading }: { eventId: string; loading: boolean }) {
+  return (
+    <LoadingSuspense label="Loading the audit event">
+      <AuditEventChatCardReader eventId={eventId} loading={loading} />
+    </LoadingSuspense>
   );
 }
 
@@ -103,11 +112,11 @@ function AuditEventChatCardContent({ eventId }: { eventId: string }) {
   );
   if (!auditEvent.ok) {
     const missing = auditEventReadMissing(auditEvent.errors);
-    if (missing === 'archived') return <CardNote eventId={eventId} text={AUDIT_EVENT_CARD_ARCHIVED} />;
-    if (missing === 'not-found') return <CardNote eventId={eventId} text={AUDIT_EVENT_CARD_NOT_FOUND} />;
-    return <CardNote eventId={eventId} text={AUDIT_EVENT_CARD_LOAD_ERROR} />;
+    if (missing === 'archived') return <CardNote eventId={eventId} text={AUDIT_EVENT_ARCHIVED} />;
+    if (missing === 'not-found') return <CardNote eventId={eventId} text={AUDIT_EVENT_NOT_FOUND} />;
+    return <CardNote eventId={eventId} text={AUDIT_EVENT_LOAD_ERROR} />;
   }
-  if (!auditEvent.value) return <CardNote eventId={eventId} text={AUDIT_EVENT_CARD_NOT_FOUND} />;
+  if (!auditEvent.value) return <CardNote eventId={eventId} text={AUDIT_EVENT_NOT_FOUND} />;
 
   const event = auditEvent.value;
   const row = readAuditChainDetails(event);
@@ -115,14 +124,16 @@ function AuditEventChatCardContent({ eventId }: { eventId: string }) {
   const actor = [row.actor.primary, row.actor.secondary].filter(Boolean).join(' ');
   const when = formatDateTime(row.occurredAt);
   const icon = auditActorIcon(knownValue(AuditActorType, event.actorType));
+  // The link's name is all a screen reader hears of the card, so the failures go into it, not on the triangle.
+  const label = [row.actionLabel, event.hasFailures && AUDIT_HAS_FAILURES_HINT, outcome.label, actor, when]
+    .filter(Boolean)
+    .join(', ');
   return (
-    <CardLink eventId={row.eventId} label={[row.actionLabel, outcome.label, actor, when].filter(Boolean).join(', ')}>
+    <CardLink eventId={row.eventId} label={label}>
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="flex min-w-0 items-center gap-[var(--spacing-system-xxs)]">
           <span className="min-w-0 truncate text-ods-text-primary text-h4">{row.actionLabel}</span>
-          {event.hasFailures && (
-            <AlertTriangleIcon aria-label={AUDIT_HAS_FAILURES_HINT} className="size-4 shrink-0 text-ods-warning" />
-          )}
+          {event.hasFailures && <AlertTriangleIcon aria-hidden className="size-4 shrink-0 text-ods-warning" />}
         </span>
         <span className="flex min-w-0 items-center gap-[var(--spacing-system-xxs)] text-ods-text-secondary text-h6">
           <span className="shrink-0 whitespace-nowrap tabular-nums">{when}</span>

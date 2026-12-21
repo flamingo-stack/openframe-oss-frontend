@@ -20,6 +20,9 @@ import { getRelayErrorCodes } from '@/lib/handle-api-error';
 import { loadErrorProps } from '@/lib/query-state';
 import {
   AUDIT_CHAT_MESSAGE_ACTION,
+  AUDIT_EVENT_ARCHIVED,
+  AUDIT_EVENT_LOAD_ERROR,
+  AUDIT_EVENT_NOT_FOUND,
   type AuditEventMissing,
   auditChatLink,
   auditEventMissing,
@@ -62,9 +65,6 @@ const auditEventViewQuery = graphql`
 
 /** The page's name where there is no event to name it (not found, archived, failed). */
 export const AUDIT_EVENT_PAGE_TITLE = 'Audit event';
-export const AUDIT_EVENT_LOAD_ERROR = "Couldn't load this audit event.";
-const AUDIT_EVENT_ARCHIVED = 'This event is older than 92 days and is in the archive.';
-const AUDIT_EVENT_NOT_FOUND = 'This event was not found.';
 /** A backend before oss-lib #3358 answers null for both, so the page names both. */
 const AUDIT_EVENT_NOT_FOUND_OR_ARCHIVED =
   'This event was not found. It may be older than 92 days: older events are in the archive.';

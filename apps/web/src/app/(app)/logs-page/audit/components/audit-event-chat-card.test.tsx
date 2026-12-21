@@ -12,13 +12,13 @@ import { Environment, Network, RecordSource, Store } from 'relay-runtime';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FeatureFlagGate } from '@/lib/feature-flags';
 import { routes } from '@/lib/routes';
-import { AUDIT_HAS_FAILURES_HINT } from '../lib/audit-event-fields';
 import {
-  AUDIT_EVENT_CARD_ARCHIVED,
-  AUDIT_EVENT_CARD_LOAD_ERROR,
-  AUDIT_EVENT_CARD_NOT_FOUND,
-  AuditEventChatCard,
-} from './audit-event-chat-card';
+  AUDIT_EVENT_ARCHIVED,
+  AUDIT_EVENT_LOAD_ERROR,
+  AUDIT_EVENT_NOT_FOUND,
+  AUDIT_HAS_FAILURES_HINT,
+} from '../lib/audit-event-fields';
+import { AuditEventChatCard } from './audit-event-chat-card';
 
 const gate = vi.hoisted(() => ({ value: 'on' as FeatureFlagGate }));
 
@@ -149,9 +149,12 @@ describe('the audit event card in a Mingo answer', () => {
     expect(text()).toContain('Script run');
     expect(text()).toContain('Kai Novak via Mingo');
     expect(text()).toContain('Success');
-    expect(container.querySelector(`[aria-label="${AUDIT_HAS_FAILURES_HINT}"]`)).toBeTruthy();
+    // The triangle is for the eye; a screen reader hears the failures in the link's name, which is all it reads.
+    expect(container.querySelector('svg.text-ods-warning')?.getAttribute('aria-hidden')).toBe('true');
     expect(link()?.getAttribute('href')).toBe(routes.logs.auditEvent('evt-1'));
-    expect(link()?.getAttribute('aria-label')).toContain('Script run, Success, Kai Novak via Mingo');
+    expect(link()?.getAttribute('aria-label')).toContain(
+      `Script run, ${AUDIT_HAS_FAILURES_HINT}, Success, Kai Novak via Mingo`,
+    );
 
     act(() => link()?.click());
     expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ href: routes.logs.auditEvent('evt-1') }));
@@ -161,34 +164,36 @@ describe('the audit event card in a Mingo answer', () => {
     answer = { data: { auditEvent: { ...EVENT, hasFailures: false } } };
     await render();
     expect(text()).toContain('Script run');
-    expect(container.querySelector(`[aria-label="${AUDIT_HAS_FAILURES_HINT}"]`)).toBeNull();
+    expect(container.querySelector('svg.text-ods-warning')).toBeNull();
+    expect(link()?.getAttribute('aria-label')).toContain('Script run, Success, Kai Novak via Mingo');
+    expect(link()?.getAttribute('aria-label')).not.toContain(AUDIT_HAS_FAILURES_HINT);
   });
 
   it('says an event is in the archive, or was not found, and still leads to its page', async () => {
     answer = fieldError('AUDIT_EVENT_ARCHIVED');
     await render();
-    expect(text()).toBe(AUDIT_EVENT_CARD_ARCHIVED);
+    expect(text()).toBe(AUDIT_EVENT_ARCHIVED);
     expect(link()?.getAttribute('href')).toBe(routes.logs.auditEvent('evt-1'));
 
     act(() => root.unmount());
     root = createRoot(container);
     answer = fieldError('NOT_FOUND');
     await render();
-    expect(text()).toBe(AUDIT_EVENT_CARD_NOT_FOUND);
+    expect(text()).toBe(AUDIT_EVENT_NOT_FOUND);
   });
 
   it('says a failed read failed, with the page one click away', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     answer = fieldError('INTERNAL_ERROR');
     await render();
-    expect(text()).toBe(AUDIT_EVENT_CARD_LOAD_ERROR);
+    expect(text()).toBe(AUDIT_EVENT_LOAD_ERROR);
     expect(link()?.getAttribute('href')).toBe(routes.logs.auditEvent('evt-1'));
 
     act(() => root.unmount());
     root = createRoot(container);
     answer = new Error('Internal server error');
     await render();
-    expect(text()).toBe(AUDIT_EVENT_CARD_LOAD_ERROR);
+    expect(text()).toBe(AUDIT_EVENT_LOAD_ERROR);
   });
 
   it('draws its loading form while the event or the gate is read, and nothing while the audit log is off', async () => {
