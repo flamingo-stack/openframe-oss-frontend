@@ -1,6 +1,6 @@
 'use client';
 
-import { DeviceTypeTile, getDeviceName } from '@flamingo-stack/openframe-frontend-core/components/features';
+import { getDeviceName } from '@flamingo-stack/openframe-frontend-core/components/features';
 import type { ColumnDef, Row } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { graphql, useFragment } from 'react-relay';
 import type {
@@ -9,6 +9,7 @@ import type {
 } from '@/__generated__/cantManageDevicesTable_devices.graphql';
 import { ValueText } from '@/app/components/shared/value-text';
 import { routes } from '@/lib/routes';
+import { DeviceNameCell } from './device-name-cell';
 import { ModalTable } from './modal-table';
 import { DELETED_DEVICE_NAME, manageabilityReason } from './os-update-presentation';
 
@@ -36,16 +37,11 @@ function whyLabel(reasons: readonly string[]): string {
   return reasons.length > 0 ? reasons.map(manageabilityReason).join('; ') : 'Not reported';
 }
 
-/** The device beside its type's tile, as every device table draws it; a device gone from the tenant by that name. */
+/** A device gone from the tenant by that name. */
 function DeviceCell({ row }: { row: CantManageRow }) {
   const { machine } = row;
   if (!machine) return <ValueText value={DELETED_DEVICE_NAME} />;
-  return (
-    <div className="flex min-w-0 items-center gap-[var(--spacing-system-xs)]">
-      <DeviceTypeTile type={machine.type} />
-      <ValueText value={getDeviceName(machine) || machine.machineId} />
-    </div>
-  );
+  return <DeviceNameCell type={machine.type} name={getDeviceName(machine) || machine.machineId} />;
 }
 
 const COLUMNS: ColumnDef<CantManageRow>[] = [

@@ -1,17 +1,17 @@
 import type { DataTableFilterOption, DataTableSortState } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import type { deviceUpdatesTable_updates$data } from '@/__generated__/deviceUpdatesTable_updates.graphql';
 import { OsUpdateOnDeviceStatus } from '@/generated/schema-enums';
-import { parseInstant } from '@/lib/graphql-scalars';
+import { type Instant, parseInstant } from '@/lib/graphql-scalars';
 import { deviceStatusTag } from '../shared/os-update-presentation';
 
 /** What the device's table filters and sorts by: its rows are read whole (`deviceOsUpdates` is not paged). */
-export interface DeviceUpdateRowFacts {
-  readonly status: string;
-  readonly installedAt?: string | null;
-  readonly lastInstallFailedAt?: string | null;
-}
+export type DeviceUpdateRowFacts = Pick<
+  deviceUpdatesTable_updates$data[number],
+  'installedAt' | 'lastInstallFailedAt' | 'status'
+>;
 
 /** The DATE column's instant: when a failed update last failed, else when it was installed. */
-export function deviceUpdateDate(row: DeviceUpdateRowFacts): string | null {
+export function deviceUpdateDate(row: DeviceUpdateRowFacts): Instant | null {
   return (row.status === OsUpdateOnDeviceStatus.FAILED ? row.lastInstallFailedAt : row.installedAt) ?? null;
 }
 

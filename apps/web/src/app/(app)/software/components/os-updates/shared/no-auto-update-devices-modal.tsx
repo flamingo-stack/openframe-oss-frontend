@@ -1,7 +1,7 @@
 'use client';
 
 import { LoadingSuspense, TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
-import { DeviceTypeTile, getDeviceName } from '@flamingo-stack/openframe-frontend-core/components/features';
+import { getDeviceName } from '@flamingo-stack/openframe-frontend-core/components/features';
 import {
   Button,
   type ColumnDef,
@@ -23,6 +23,7 @@ import { ValueText } from '@/app/components/shared/value-text';
 import { pluralize } from '@/lib/pluralize';
 import { routes } from '@/lib/routes';
 import { CantManageDevicesTable } from './cant-manage-devices-table';
+import { DeviceNameCell } from './device-name-cell';
 import { ModalTable } from './modal-table';
 
 /** The most devices the list reads; the heading says how many there are in all, and a note says when it stops short. */
@@ -61,13 +62,10 @@ const noAutoUpdateDevicesModalQuery = graphql`
 
 type DeviceRow = noAutoUpdateDevicesModalQuery$data['osUpdatePolicyAssignableDevices']['edges'][number]['node'];
 
-/** The device beside its type's tile, as every device table draws it. A loading row holds its id only. */
+/** A loading row holds its id only. */
 function DeviceCell({ device }: { device: DeviceRow }) {
   return (
-    <div className="flex min-w-0 items-center gap-[var(--spacing-system-xs)]">
-      <DeviceTypeTile type={device.type} />
-      <ValueText value={device.machineId ? getDeviceName(device) || device.machineId : null} />
-    </div>
+    <DeviceNameCell type={device.type} name={device.machineId ? getDeviceName(device) || device.machineId : null} />
   );
 }
 

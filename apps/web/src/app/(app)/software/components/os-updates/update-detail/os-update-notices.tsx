@@ -8,6 +8,7 @@ import type {
 } from '@/__generated__/osUpdateNotices_osUpdate.graphql';
 import { pluralize } from '@/lib/pluralize';
 import { OsNotice } from '../shared/os-notice';
+import { WORSE_THAN_SCORE } from '../shared/os-update-stability';
 
 const osUpdateNoticesFragment = graphql`
   fragment osUpdateNotices_osUpdate on OsUpdate {
@@ -103,7 +104,7 @@ function UnstableDescription({ update }: { update: osUpdateNotices_osUpdate$data
       ? `${pluralize(stability.blueScreenDeviceCount, 'device')} had a blue screen after it.`
       : null,
     stability.worseDeviceCount > 0
-      ? `${stability.worseDeviceCount} of ${pluralize(stability.ratedDeviceCount, 'rated device')} scored under 7 of 10 in the days after the install.`
+      ? `${stability.worseDeviceCount} of ${pluralize(stability.ratedDeviceCount, 'rated device')} scored under ${WORSE_THAN_SCORE} of 10 in the days after the install.`
       : null,
     together.length > 0
       ? `It was installed together with ${together.join(' and ')}, so either one could be the cause.`

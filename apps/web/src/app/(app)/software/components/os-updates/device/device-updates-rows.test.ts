@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import { OsUpdateOnDeviceStatus } from '@/generated/schema-enums';
+import { asInstant } from '@/lib/graphql-scalars';
 import { deviceUpdateStatusOptions, visibleDeviceUpdates } from './device-updates-rows';
 
+const { FAILED, INSTALLED, NOT_INSTALLED } = OsUpdateOnDeviceStatus;
 const rows = [
-  { id: 'a', status: 'NOT_INSTALLED', installedAt: null, lastInstallFailedAt: null },
-  { id: 'b', status: 'INSTALLED', installedAt: '2026-11-18T10:00:00Z', lastInstallFailedAt: null },
-  { id: 'c', status: 'FAILED', installedAt: null, lastInstallFailedAt: '2026-11-20T10:00:00Z' },
-  { id: 'd', status: 'INSTALLED', installedAt: '2026-11-10T10:00:00Z', lastInstallFailedAt: null },
+  { id: 'a', status: NOT_INSTALLED, installedAt: null, lastInstallFailedAt: null },
+  { id: 'b', status: INSTALLED, installedAt: asInstant('2026-11-18T10:00:00Z'), lastInstallFailedAt: null },
+  { id: 'c', status: FAILED, installedAt: null, lastInstallFailedAt: asInstant('2026-11-20T10:00:00Z') },
+  { id: 'd', status: INSTALLED, installedAt: asInstant('2026-11-10T10:00:00Z'), lastInstallFailedAt: null },
 ];
 const ids = (list: readonly { id: string }[]) => list.map(row => row.id);
 
