@@ -16,6 +16,9 @@ import {
   AFFECTED_TYPE_OPTIONS,
   fromColumnFilters,
   type GroupFilters,
+  groupSortClick,
+  type GroupSortField,
+  type GroupSortParams,
   SEVERITY_OPTIONS,
   toColumnFilters,
   TYPE_OPTIONS,
@@ -54,8 +57,8 @@ export interface GroupsTableViewProps {
   isPending: boolean;
   pager: UseCursorPagerReturn;
   funnels: GroupFunnels;
-  /** The Detected column's order and its header's click. */
-  sort: { ascending: boolean; onToggle: () => void };
+  /** The field the list is ordered by, its order, and the params a sortable header's click writes. */
+  sort: { field: GroupSortField; ascending: boolean; onChange: (next: GroupSortParams) => void };
   page: GroupsPageAnswer;
 }
 
@@ -101,6 +104,7 @@ export function GroupsTableView({
     },
   });
 
+  const sortedColumnId = sort.field === 'AFFECTED_COUNT' ? GROUP_COLUMNS.affected.id : GROUP_COLUMNS.detected.id;
   const columnFilters = toColumnFilters(funnels.filters);
   const table = useDataTable<IncidentGroupRow>({
     data: rows,
@@ -130,8 +134,8 @@ export function GroupsTableView({
         table={table}
         pageSize={GROUPS_PAGE_SIZE}
         isPending={isPending}
-        sort={{ id: GROUP_COLUMNS.detected.id, desc: !sort.ascending }}
-        onSortChange={sort.onToggle}
+        sort={{ id: sortedColumnId, desc: !sort.ascending }}
+        onSortChange={columnId => sort.onChange(groupSortClick(sortedColumnId, sort.ascending, columnId))}
         emptyState={oneLineEmptyState(
           term
             ? `No incidents found matching "${term}". Try adjusting your search.`
