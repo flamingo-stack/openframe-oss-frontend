@@ -1,0 +1,130 @@
+'use client';
+
+import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  useLoadingScope,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { graphql, useLazyLoadQuery } from 'react-relay';
+import type { incidentDefaultsSettingQuery as DefaultsQueryType } from '@/__generated__/incidentDefaultsSettingQuery.graphql';
+import { SEVERITY_OPTIONS } from '../policy/os-policy-options';
+import { OsPolicySection } from '../policy/os-policy-section';
+import {
+  DEFAULT_INCIDENT_SEVERITY,
+  INCIDENT_COPY,
+  type IncidentSettings,
+  knownSeverity,
+  readIncidentSettings,
+} from '../shared/incident-settings';
+import { SwitchCard } from '../shared/switch-card';
+import { useIncidentDefaultsSetting } from './use-incident-defaults-setting';
+
+const incidentDefaultsSettingQuery = graphql`
+  query incidentDefaultsSettingQuery {
+    osUpdateSettings {
+      addNewDevicesAutomatically
+      incidentDefaults {
+        ...incidentSettings_settings
+      }
+    }
+  }
+`;
+
+const TITLE = 'Incident Defaults';
+const HINT = 'New policies start with these defaults. Existing policies keep their own.';
+
+/**
+ * Incident Defaults (design P1): what happens when an update goes wrong, for the policies made from now on (the New
+ * Policy form and Turn On for All). Saved on each change, as "Auto-update all devices" is.
+ */
+export function IncidentDefaultsSetting({ loading }: { loading: boolean }) {
+  return (
+    <LoadingSuspense live gated={loading} label="Loading the incident defaults">
+      <IncidentDefaultsReader />
+    </LoadingSuspense>
+  );
+}
+
+function IncidentDefaultsReader() {
+  if (useLoadingScope()) return <IncidentDefaultsCard value={null} onChange={() => {}} disabled />;
+  return <IncidentDefaultsControls />;
+}
+
+function IncidentDefaultsControls() {
+  const data = useLazyLoadQuery<DefaultsQueryType>(
+    incidentDefaultsSettingQuery,
+    {},
+    { fetchPolicy: 'store-and-network' },
+  );
+  const { save, saving } = useIncidentDefaultsSetting();
+  const settings = data.osUpdateSettings;
+  return (
+    <IncidentDefaultsCard
+      value={readIncidentSettings(settings.incidentDefaults)}
+      onChange={next => save(next, settings.addNewDevicesAutomatically)}
+      disabled={saving}
+    />
+  );
+}
+
+interface IncidentDefaultsCardProps {
+  /** Null while the defaults load: the switch locked, no incident yet. */
+  value: IncidentSettings | null;
+  onChange: (next: IncidentSettings) => void;
+  disabled: boolean;
+}
+
+/** The section: the incident switch, then its severity and the ticket switch once an incident is made. */
+function IncidentDefaultsCard({ value, onChange, disabled }: IncidentDefaultsCardProps) {
+  const update = (patch: Partial<IncidentSettings>) => value && onChange({ ...value, ...patch });
+  const severity = value?.severity ?? DEFAULT_INCIDENT_SEVERITY;
+  return (
+    <OsPolicySection title={TITLE} hint={HINT}>
+      <div className="flex flex-col gap-[var(--spacing-system-m)] rounded-md border border-ods-border p-[var(--spacing-system-m)]">
+        <SwitchCard
+          checked={value?.createIncident ?? false}
+          onCheckedChange={createIncident =>
+            update({ createIncident, severity, createTicket: createIncident && Boolean(value?.createTicket) })
+          }
+          disabled={disabled}
+          loading={!value}
+          label={INCIDENT_COPY.createIncident.label}
+          description={INCIDENT_COPY.createIncident.description}
+        />
+        {value?.createIncident && (
+          <>
+            <div className="content-md:w-1/3">
+              <Select
+                value={severity}
+                onValueChange={next => update({ severity: knownSeverity(next) ?? DEFAULT_INCIDENT_SEVERITY })}
+                disabled={disabled}
+              >
+                <SelectTrigger label={INCIDENT_COPY.severity} labelVariant="large">
+                  <SelectValue>{SEVERITY_OPTIONS.find(option => option.value === severity)?.label}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {SEVERITY_OPTIONS.map(option => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <SwitchCard
+              checked={value.createTicket}
+              onCheckedChange={createTicket => update({ createTicket })}
+              disabled={disabled}
+              label={INCIDENT_COPY.createTicket.label}
+              description={INCIDENT_COPY.createTicket.description}
+            />
+          </>
+        )}
+      </div>
+    </OsPolicySection>
+  );
+}

@@ -3,6 +3,7 @@
 import {
   type ColumnDef,
   DataTable,
+  type DataTableFilterSection,
   GRID_ACTION_COLUMN_SIZE,
   GRID_MIN_WIDTH,
   type Row,
@@ -12,6 +13,7 @@ import { formatRelativeTime } from '@flamingo-stack/openframe-frontend-core/util
 import type { ReactNode } from 'react';
 import { OpenRowButton } from '@/app/components/shared/open-row-button';
 import { liveColumnMeta, type TableSkeletonColumn } from '@/app/components/shared/table-column-layout';
+import { EMPTY_VALUE } from '@/lib/empty-value';
 import type { FilterOption } from '@/lib/filter-utils';
 import { formatDateTime } from '@/lib/format-date';
 import { openInNewTab } from '@/lib/open-in-new-tab';
@@ -19,9 +21,11 @@ import { pluralize } from '@/lib/pluralize';
 import { routes } from '@/lib/routes';
 import { IncidentSeverityTag, IncidentStatusTag } from '../components/incident-tags';
 import { INCIDENT_TYPE_LABELS, labelOf } from '../utils/incident-labels';
+import { AffectedTypeIcon } from './incident-affected-entity';
 import { IncidentGroupAssignee } from './incident-group-assignee';
 import { groupStatusTime } from './incident-group-row-labels';
-import type { IncidentGroupRow } from './insight-group-row-fields';
+import { AFFECTED_COLUMN_ID, CUSTOMER_SECTION_ID } from './incident-groups-filters';
+import { type IncidentAffected, type IncidentGroupRow, moreAffectedCount } from './insight-group-row-fields';
 
 /**
  * The grouped list's columns, read by the live table and its loading form alike. The ids double as the column
@@ -29,7 +33,7 @@ import type { IncidentGroupRow } from './insight-group-row-fields';
  */
 export const GROUP_COLUMNS = {
   incident: { id: 'type', header: 'Incident', width: 'flex-1 min-w-0' },
-  affected: { id: 'affected', header: 'Affected', width: 'flex-1 min-w-0', hideAt: 'md' },
+  affected: { id: AFFECTED_COLUMN_ID, header: 'Affected', width: 'flex-1 min-w-0', hideAt: 'md' },
   detected: { id: 'detectedAt', header: 'Detected', width: 'w-[150px]', hideAt: 'lg', sortable: true },
   severity: { id: 'severity', header: 'Severity', width: 'w-[96px] content-md:w-[120px]' },
   status: { id: 'status', header: 'Status', width: 'w-[150px]', hideAt: 'lg' },
@@ -46,6 +50,50 @@ type Cell = { row: Row<IncidentGroupRow> };
 
 function affectedText(row: IncidentGroupRow): string {
   return row.deviceCount === undefined ? '' : pluralize(row.deviceCount, 'device');
+}
+
+/** The first entity's name, or the empty mark for an incident with no entity or a name the API does not know. */
+function firstAffectedName(affected: IncidentAffected): string {
+  return affected.first?.name ?? EMPTY_VALUE;
+}
+
+/** "+N", the entities beside the first one, in the muted small type; nothing when there are none. */
+function MoreAffected({ affected }: { affected: IncidentAffected }) {
+  const more = moreAffectedCount(affected);
+  if (more === 0) return null;
+  return <span className="shrink-0 text-ods-text-secondary text-h6">+{more}</span>;
+}
+
+/** The Affected column with `incident-affected`: the first entity (its type's icon, its name, "+N") over the customer. */
+function AffectedCell({ affected, organizationName }: { affected: IncidentAffected; organizationName: string }) {
+  return (
+    <div className="flex min-w-0 flex-col justify-center gap-[var(--spacing-system-xxs)]">
+      <div className="flex min-w-0 items-center gap-[var(--spacing-system-xsf)]">
+        {affected.first && (
+          <span className="flex size-5 shrink-0 items-center justify-center text-ods-text-secondary">
+            <AffectedTypeIcon type={affected.first.type} />
+          </span>
+        )}
+        <TruncateText triggerClassName="flex-[0_1_auto]">{firstAffectedName(affected)}</TruncateText>
+        <MoreAffected affected={affected} />
+      </div>
+      <TruncateText variant="h6" tone="secondary">
+        {organizationName}
+      </TruncateText>
+    </div>
+  );
+}
+
+function AffectedGridCell({ affected, organizationName }: { affected: IncidentAffected; organizationName: string }) {
+  return (
+    <DataTable.Cell
+      leading={affected.first ? { type: 'icon', icon: <AffectedTypeIcon type={affected.first.type} /> } : undefined}
+      text={firstAffectedName(affected)}
+      hugText
+      mark={<MoreAffected affected={affected} />}
+      secondary={organizationName || undefined}
+    />
+  );
 }
 
 /** The incident's category, as the Incident column's second line shows it. */
@@ -77,7 +125,19 @@ function StatusCell({ row }: { row: IncidentGroupRow }) {
 
 interface GroupColumnsInput {
   /** The funnels' options; `null` while loading (the funnels are pending). */
-  options: { type: FilterOption[]; severity: FilterOption[]; status: FilterOption[] } | null;
+  options: {
+    type: FilterOption[];
+    severity: FilterOption[];
+    status: FilterOption[];
+    /** The Affected funnel's types and its Customer section: with `affected` only. */
+    affectedType: FilterOption[];
+    customer: FilterOption[];
+  } | null;
+  /**
+   * `incident-affected`: the Affected column names the first entity and filters by type and customer. Off: it counts
+   * the devices, as before.
+   */
+  affected: boolean;
   /** A single-status tab has no status to filter by. */
   statusLocked: boolean;
   /** The row's ⋯ menu; `grid`: with the bare trigger of a grid table's action column. */
@@ -86,10 +146,15 @@ interface GroupColumnsInput {
 
 const pending = <T,>(options: T[] | undefined) => (options ? { options } : { options: [], pending: true as const });
 
+function customerSection(options: FilterOption[]): DataTableFilterSection[] {
+  return options.length > 0 ? [{ id: CUSTOMER_SECTION_ID, title: 'Customer', options }] : [];
+}
+
 export function incidentGroupColumns({
   options,
   statusLocked,
   renderRowActions,
+  affected,
 }: GroupColumnsInput): ColumnDef<IncidentGroupRow>[] {
   return [
     {
@@ -109,16 +174,26 @@ export function incidentGroupColumns({
     {
       id: GROUP_COLUMNS.affected.id,
       header: GROUP_COLUMNS.affected.header,
-      cell: ({ row }: Cell) => (
-        <TwoLines text={affectedText(row.original)} secondary={row.original.organizationName ?? ''} />
-      ),
+      // Without `incident-affected` the row has no `affected`: it counts devices, as before.
+      cell: ({ row }: Cell) =>
+        row.original.affected ? (
+          <AffectedCell affected={row.original.affected} organizationName={row.original.organizationName} />
+        ) : (
+          <TwoLines text={affectedText(row.original)} secondary={row.original.organizationName ?? ''} />
+        ),
       enableSorting: false,
       size: GRID_SIZES.affected,
       meta: liveColumnMeta(GROUP_COLUMNS.affected, {
         label: 'Affected',
-        gridCell: ({ row }: Cell) => (
-          <DataTable.Cell text={affectedText(row.original)} secondary={row.original.organizationName || undefined} />
-        ),
+        ...(affected && {
+          filter: { ...pending(options?.affectedType), sections: customerSection(options?.customer ?? []) },
+        }),
+        gridCell: ({ row }: Cell) =>
+          row.original.affected ? (
+            <AffectedGridCell affected={row.original.affected} organizationName={row.original.organizationName} />
+          ) : (
+            <DataTable.Cell text={affectedText(row.original)} secondary={row.original.organizationName || undefined} />
+          ),
       }),
     },
     {

@@ -31,7 +31,7 @@ import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import { useTrackOpenView } from '../../mingo/context/use-track-open-view';
 import { useDeviceActionsMenu } from '../hooks/use-device-actions-menu';
-import { deviceCustomerParents, UNKNOWN_DEVICE_TITLE } from '../hooks/use-device-column-parents';
+import { UNKNOWN_DEVICE_TITLE, useDeviceCustomerParents } from '../hooks/use-device-column-parents';
 import { useDeviceDetails } from '../hooks/use-device-details';
 import { useDirectoryGate } from '../hooks/use-directory-gate';
 import { useDeviceMdmMenu } from '../mdm/hooks/use-device-mdm-menu';
@@ -183,8 +183,8 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
   );
 
   const handleBack = useSafeBack(routes.devices.list);
-  // The header's breadcrumbs: Devices / <customer> / <device>.
-  useColumnParents(deviceCustomerParents(normalizedDevice, isLoading));
+  // The header's breadcrumbs: Devices / <device>, with its customer between them when opened from the customer's page.
+  useColumnParents(useDeviceCustomerParents(deviceId, normalizedDevice, isLoading));
 
   const mdmMenu = useDeviceMdmMenu(normalizedDevice, { iconSize: DETAIL_ICON_SIZE });
   const commandsBlocked = mdmMenu.commandsBlockedReason !== null;

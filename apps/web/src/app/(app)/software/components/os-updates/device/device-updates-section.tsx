@@ -49,7 +49,10 @@ export function DeviceUpdatesSection(props: DeviceUpdatesSectionProps) {
   const updates = useFragment(deviceUpdatesSectionUpdatesFragment, loading ? null : props.updates);
   const [installOpen, setInstallOpen] = useState(false);
   const [restartOpen, setRestartOpen] = useState(false);
-  const { restart, restarting } = useRestartDevice(machineId, deviceName, () => setRestartOpen(false));
+  const { restart, restarting } = useRestartDevice(machineId, deviceName, () => {
+    setRestartOpen(false);
+    onChanged();
+  });
   const manageable = state?.manageability?.state !== OsUpdateManageabilityState.NOT_MANAGEABLE;
   const waiting = updates?.some(update => update.status !== OsUpdateOnDeviceStatus.INSTALLED) ?? false;
 
