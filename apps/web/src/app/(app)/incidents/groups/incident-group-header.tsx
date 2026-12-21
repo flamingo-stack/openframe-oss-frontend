@@ -24,7 +24,10 @@ import { useIncidentLead } from './use-incident-lead';
 
 const CREATE_TICKET_ICON = <TagIcon className="text-ods-text-secondary" />;
 
-/** The loaded header actions, drawn inert while the incident is read. */
+/**
+ * The loaded header actions, drawn inert while the incident is read. Its status is not known yet, so the form is an
+ * open, new incident's: Resolve, and the "…" whose Acknowledge and Snooze it has whatever the flags say.
+ */
 const LOADING_ACTIONS: PageActionButton[] = [
   { label: 'Create Ticket', variant: 'outline', icon: CREATE_TICKET_ICON },
   { label: 'Resolve', variant: 'outline' },

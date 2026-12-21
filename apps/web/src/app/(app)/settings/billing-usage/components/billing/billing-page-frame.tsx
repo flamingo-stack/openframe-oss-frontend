@@ -25,8 +25,11 @@ export const READ_ONLY_BILLING_ACTIONS: PageActionButton[] = [
   },
 ];
 
+/** The paid plan's header action, here so that its inert stand-in below always carries the same words. */
+export const MANAGE_AI_BALANCE_LABEL = 'Manage AI Balance';
+
 /** A paid plan's header, the typical one, drawn inert until the subscription says which actions it has. */
-const PENDING_BILLING_ACTIONS: PageActionButton[] = [{ label: 'Manage AI Balance', variant: 'outline' }];
+const PENDING_BILLING_ACTIONS: PageActionButton[] = [{ label: MANAGE_AI_BALANCE_LABEL, variant: 'outline' }];
 
 interface BillingPageFrameProps {
   actions?: PageActionButton[];

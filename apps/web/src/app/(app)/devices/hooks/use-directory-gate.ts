@@ -31,6 +31,20 @@ const directoryGateQuery = graphql`
  * readers can disagree after a failed count: one read `off`, the next asks again and reads `on`.
  */
 export function useDirectoryGate(): FeatureFlagGate {
+  return useDirectoryGateAnswer().gate;
+}
+
+export interface DirectoryGateAnswer {
+  gate: FeatureFlagGate;
+  /**
+   * The gate says what this tenant has: the app mode's, the flags' or the count's own answer. `false` while it waits,
+   * and after a failed count, which reads `off` but says nothing about the tenant's directories.
+   */
+  settled: boolean;
+}
+
+/** `useDirectoryGate` with whether its answer can be kept (a failed count's cannot). */
+export function useDirectoryGateAnswer(): DirectoryGateAnswer {
   const flag = useTenantManagementV2Gate();
   const isSaas = runtimeEnv.appMode() === 'saas-tenant';
   const { data, isLoading } = useNonSuspendingQuery<useDirectoryGateQuery>(
@@ -38,8 +52,11 @@ export function useDirectoryGate(): FeatureFlagGate {
     { list: true },
     isSaas && flag === 'on',
   );
-  if (!isSaas) return 'off';
-  if (flag !== 'on') return flag;
-  if (isLoading) return 'loading';
-  return (data.directoryConnections?.totalCount ?? 0) > 0 ? 'on' : 'off';
+  if (!isSaas) return { gate: 'off', settled: true };
+  if (flag !== 'on') return { gate: flag, settled: flag === 'off' };
+  if (isLoading) return { gate: 'loading', settled: false };
+  // An answered count is read even at zero; nothing read is a count that failed.
+  const connections = data.directoryConnections;
+  if (!connections) return { gate: 'off', settled: false };
+  return { gate: connections.totalCount > 0 ? 'on' : 'off', settled: true };
 }
