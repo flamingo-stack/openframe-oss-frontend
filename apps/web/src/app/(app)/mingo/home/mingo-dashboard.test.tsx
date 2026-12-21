@@ -1,8 +1,8 @@
 /**
  * The Mingo-first dashboard: what it renders (the call to book, "Needs you", the dashboard's
  * sections — Tickets on SaaS only, with filtered links, Incidents between Tickets and
- * Customers), and what the shell holds in the page's slot. The quick actions are the dock's
- * (`mingo-dock-quick-actions.test.tsx`).
+ * Customers), and what the shell holds in the page's slot. The quick actions are the
+ * chat's own.
  */
 
 import { act } from 'react';
