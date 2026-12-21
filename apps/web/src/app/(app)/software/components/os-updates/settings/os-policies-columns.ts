@@ -5,7 +5,7 @@ export const OS_POLICIES_COLUMNS = {
   name: { id: 'name', header: 'Policy', width: 'flex-1 min-w-0' },
   type: { id: 'type', header: 'Type', width: 'w-[136px]', hideAt: 'md' },
   customers: { id: 'customers', header: 'Customers', width: 'w-[160px]', hideAt: 'lg' },
-  devices: { id: 'devices', header: 'Devices', width: 'w-[96px]' },
+  devices: { id: 'devices', header: 'Devices', width: 'w-[96px]', sortable: true },
   autoUpdate: { id: 'autoUpdate', header: 'Auto-update', width: 'w-[120px]' },
   restart: { id: 'restart', header: 'Restart', width: 'w-[180px]', hideAt: 'lg' },
   when: { id: 'when', header: 'When', width: 'w-[200px]', hideAt: 'lg' },

@@ -11,7 +11,11 @@ export const OS_UPDATE_DEVICE_COLUMNS = {
   open: { id: 'open', width: 'w-12 shrink-0 flex-none', align: 'right' },
 } satisfies Record<string, TableSkeletonColumn>;
 
-export const OS_UPDATE_DEVICES_FILTER_KEYS = [OS_UPDATE_DEVICE_COLUMNS.status.id] as const;
+/** The funnels, keyed by the column each sits on: also their URL params. Customer filters by `organizationIds`. */
+export const OS_UPDATE_DEVICES_FILTER_KEYS = [
+  OS_UPDATE_DEVICE_COLUMNS.customer.id,
+  OS_UPDATE_DEVICE_COLUMNS.status.id,
+] as const;
 export const OS_UPDATE_DEVICES_SORTABLE_IDS = [
   OS_UPDATE_DEVICE_COLUMNS.pendingSince.id,
   OS_UPDATE_DEVICE_COLUMNS.installedAt.id,

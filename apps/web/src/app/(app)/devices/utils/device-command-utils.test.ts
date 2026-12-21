@@ -12,10 +12,15 @@ import {
   buildDoctorCommand,
   buildInstallCommand,
   type InstallCommandOptions,
+  type InstallMethod,
   buildRegisterCommand,
   buildRemoteAccessModeArgs,
   buildUninstallCommand,
+  installerPlatformOf,
+  installMethodLabel,
+  installMethodsForPlatform,
   isInstallMethodEnabled,
+  isPackageManagerMethod,
   MACHINE_ID_HEADER,
   newDownloadMachineId,
   PACKAGE_MANAGER_METHODS,
@@ -180,6 +185,38 @@ describe('buildDoctorCommand', () => {
     expect(buildDoctorCommand({ platform: 'linux', downloadBaseUrl: BASE, machineId: MACHINE_ID })).toBe(
       `${MAC_DOWNLOAD} && sudo ./openframe-client doctor`,
     );
+  });
+});
+
+describe('install methods per platform', () => {
+  it('offers the commands alone where installer files are not made', () => {
+    expect(installMethodsForPlatform('windows')).toEqual(['script', 'winget', 'chocolatey']);
+    expect(installMethodsForPlatform('darwin')).toEqual(['script', 'brew']);
+    expect(installMethodsForPlatform('linux')).toEqual(['script']);
+  });
+
+  it('puts Installer File first on Windows and macOS, and never offers it on Linux', () => {
+    expect(installMethodsForPlatform('windows', { installerFile: true })).toEqual([
+      'installer',
+      'script',
+      'winget',
+      'chocolatey',
+    ]);
+    expect(installMethodsForPlatform('darwin', { installerFile: true })).toEqual(['installer', 'script', 'brew']);
+    expect(installMethodsForPlatform('linux', { installerFile: true })).toEqual(['script']);
+    expect(installMethodLabel('installer')).toBe('Installer File');
+    expect(isInstallMethodEnabled('installer')).toBe(true);
+  });
+
+  it('names the installer platform the endpoints take, and none for Linux', () => {
+    expect(installerPlatformOf('windows')).toBe('windows');
+    expect(installerPlatformOf('darwin')).toBe('macos');
+    expect(installerPlatformOf('linux')).toBeNull();
+  });
+
+  it('tells the package manager methods from the script and the installer file', () => {
+    const methods: InstallMethod[] = ['installer', 'script', 'winget', 'chocolatey', 'brew'];
+    expect(methods.filter(isPackageManagerMethod)).toEqual(['winget', 'chocolatey', 'brew']);
   });
 });
 

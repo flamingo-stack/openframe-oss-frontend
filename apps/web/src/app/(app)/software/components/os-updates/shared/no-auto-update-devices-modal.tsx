@@ -1,7 +1,7 @@
 'use client';
 
 import { LoadingSuspense, TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
-import { DeviceTypeTile, getDeviceName } from '@flamingo-stack/openframe-frontend-core/components/features';
+import { getDeviceName } from '@flamingo-stack/openframe-frontend-core/components/features';
 import {
   Button,
   type ColumnDef,
@@ -22,15 +22,16 @@ import type {
 import { ValueText } from '@/app/components/shared/value-text';
 import { pluralize } from '@/lib/pluralize';
 import { routes } from '@/lib/routes';
+import { CantManageDevicesTable } from './cant-manage-devices-table';
+import { DeviceNameCell } from './device-name-cell';
 import { ModalTable } from './modal-table';
 
 /** The most devices the list reads; the heading says how many there are in all, and a note says when it stops short. */
 const DEVICES_LIMIT = 100;
 
 /**
- * The devices no policy names that a policy can take (`osUpdatePolicyAssignableDevices`), and how many more OpenFrame
- * cannot manage (design P1d). The second part is a count: the backend lists those devices only in the Turn On for All
- * preview (oss-lib #3583).
+ * The devices no policy names that a policy can take (`osUpdatePolicyAssignableDevices`), and those OpenFrame cannot
+ * manage (design P1d), which the backend lists in the Turn On for All preview.
  */
 const noAutoUpdateDevicesModalQuery = graphql`
   query noAutoUpdateDevicesModalQuery($filter: DeviceFilterInput, $organizationIds: [String!], $first: Int) {
@@ -50,21 +51,21 @@ const noAutoUpdateDevicesModalQuery = graphql`
         }
       }
     }
-    osUpdatePolicyDeviceCounts(organizationIds: $organizationIds) {
+    osUpdatePolicyTurnOnPreview(organizationIds: $organizationIds) {
       notManageableDeviceCount
+      notManageableDevices {
+        ...cantManageDevicesTable_devices
+      }
     }
   }
 `;
 
 type DeviceRow = noAutoUpdateDevicesModalQuery$data['osUpdatePolicyAssignableDevices']['edges'][number]['node'];
 
-/** The device beside its type's tile, as every device table draws it. A loading row holds its id only. */
+/** A loading row holds its id only. */
 function DeviceCell({ device }: { device: DeviceRow }) {
   return (
-    <div className="flex min-w-0 items-center gap-[var(--spacing-system-xs)]">
-      <DeviceTypeTile type={device.type} />
-      <ValueText value={device.machineId ? getDeviceName(device) || device.machineId : null} />
-    </div>
+    <DeviceNameCell type={device.type} name={device.machineId ? getDeviceName(device) || device.machineId : null} />
   );
 }
 
@@ -151,7 +152,7 @@ function NoAutoUpdateDevicesList({ organizationIds }: { organizationIds: readonl
   );
   const rows = data.osUpdatePolicyAssignableDevices.edges.map(edge => edge.node);
   const total = data.osUpdatePolicyAssignableDevices.filteredCount;
-  const notManageable = data.osUpdatePolicyDeviceCounts.notManageableDeviceCount;
+  const notManageable = data.osUpdatePolicyTurnOnPreview.notManageableDeviceCount;
 
   return (
     <ModalV2Content className="flex flex-col gap-[var(--spacing-system-l)]">
@@ -173,10 +174,7 @@ function NoAutoUpdateDevicesList({ organizationIds }: { organizationIds: readonl
       </ModalSection>
       {notManageable > 0 && (
         <ModalSection title="OpenFrame can't manage" count={notManageable}>
-          <p className="text-ods-text-secondary text-h6">
-            A Group Policy, WSUS or an MDM manages {notManageable === 1 ? 'its' : 'their'} Windows updates. Open a
-            device&apos;s OS tab to see why.
-          </p>
+          <CantManageDevicesTable devices={data.osUpdatePolicyTurnOnPreview.notManageableDevices} />
         </ModalSection>
       )}
     </ModalV2Content>

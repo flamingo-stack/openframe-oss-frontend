@@ -6,6 +6,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { InsightStatus } from '@/generated/schema-enums';
 import { type IncidentsTab, TAB_IDS } from '@/lib/routes';
+import { pendingRowActions } from '../components/pending-row-actions';
 import { groupTransitionsFrom } from './incident-group-transitions';
 
 interface IncidentGroupTabView {
@@ -44,6 +45,11 @@ export const INCIDENT_GROUP_TAB_VIEWS: Record<IncidentsTab, IncidentGroupTabView
 /** Whether the tab's rows have a "…": a resolved incident takes no status move, so the third tab's have none. */
 export function tabRowsHaveMenu(tab: IncidentsTab): boolean {
   return INCIDENT_GROUP_TAB_VIEWS[tab].statuses.some(status => groupTransitionsFrom(status).length > 0);
+}
+
+/** The tab's row-actions renderer while its rows are read: their "…", inert, where the loaded rows have one. */
+export function pendingTabRowActions(tab: IncidentsTab) {
+  return tabRowsHaveMenu(tab) ? pendingRowActions('Incident actions') : () => null;
 }
 
 export const INCIDENT_GROUP_TABS: TabItem[] = TAB_IDS.incidents.map(id => ({

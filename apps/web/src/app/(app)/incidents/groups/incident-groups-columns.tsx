@@ -20,13 +20,12 @@ import { openInNewTab } from '@/lib/open-in-new-tab';
 import { pluralize } from '@/lib/pluralize';
 import { type IncidentsTab, routes } from '@/lib/routes';
 import { IncidentSeverityTag, IncidentStatusTag } from '../components/incident-tags';
-import { pendingRowActions } from '../components/pending-row-actions';
 import { INCIDENT_TYPE_LABELS, labelOf } from '../utils/incident-labels';
 import { AffectedTypeIcon } from './incident-affected-entity';
 import { IncidentGroupAssignee } from './incident-group-assignee';
 import { groupStatusTime } from './incident-group-row-labels';
 import { AFFECTED_COLUMN_ID, CUSTOMER_SECTION_ID } from './incident-groups-filters';
-import { tabRowsHaveMenu } from './incident-groups-tab-views';
+import { pendingTabRowActions } from './incident-groups-tab-views';
 import { type IncidentAffected, type IncidentGroupRow, moreAffectedCount } from './insight-group-row-fields';
 
 /**
@@ -43,6 +42,9 @@ export const GROUP_COLUMNS = {
   actions: { id: 'actions', width: 'w-12 shrink-0 flex-none', align: 'right' },
   open: { id: 'open', width: 'w-12 shrink-0 flex-none', hideAt: 'md', align: 'right' },
 } satisfies Record<string, TableSkeletonColumn>;
+
+/** The Affected column with `incident-affected`: it also sorts, by how many entities each incident affects. */
+const SORTABLE_AFFECTED = { ...GROUP_COLUMNS.affected, sortable: true } satisfies TableSkeletonColumn;
 
 /** The data columns' widths in the grid table, in px; Assigned takes the width the others leave. */
 const GRID_SIZES = { incident: 360, affected: 260, detected: 160, severity: 140, status: 200, assignee: 240 } as const;
@@ -185,7 +187,7 @@ export function incidentGroupColumns({
         ),
       enableSorting: false,
       size: GRID_SIZES.affected,
-      meta: liveColumnMeta(GROUP_COLUMNS.affected, {
+      meta: liveColumnMeta(affected ? SORTABLE_AFFECTED : GROUP_COLUMNS.affected, {
         label: 'Affected',
         ...(affected && {
           filter: { ...pending(options?.affectedType), sections: customerSection(options?.customer ?? []) },
@@ -301,7 +303,7 @@ export function incidentGroupColumns({
   ];
 }
 
-interface LoadingGroupColumnsInput {
+export interface LoadingGroupColumnsInput {
   tab: IncidentsTab;
   statusLocked: boolean;
   affected: boolean;
@@ -315,7 +317,7 @@ export function loadingGroupColumns({ tab, statusLocked, affected, unanswered }:
     options: null,
     statusLocked,
     affected,
-    renderRowActions: tabRowsHaveMenu(tab) ? pendingRowActions('Incident actions') : () => null,
+    renderRowActions: pendingTabRowActions(tab),
   });
   return unanswered ? columns.filter(column => column.id !== GROUP_COLUMNS.detected.id) : columns;
 }

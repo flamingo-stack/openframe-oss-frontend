@@ -1,9 +1,11 @@
-/** The grouped Incidents list's funnels, between the URL's params and the table's column filters. */
+/** The grouped Incidents list's funnels and sort, between the URL's params and the table's column filters. */
 import { describe, expect, it } from 'vitest';
 import {
   AFFECTED_TYPE_OPTIONS,
   fromColumnFilters,
   fromFilterGroups,
+  groupSortClick,
+  groupSortField,
   SEVERITY_OPTIONS,
   toColumnFilters,
   TYPE_OPTIONS,
@@ -69,5 +71,33 @@ describe('the grouped list funnels', () => {
   it('offers every severity and category with its label and no count', () => {
     expect(SEVERITY_OPTIONS.map(option => option.value)).toEqual(['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO']);
     expect(TYPE_OPTIONS.every(option => option.label.length > 0 && !('count' in option))).toBe(true);
+  });
+});
+
+describe('the grouped list sort', () => {
+  // The columns' ids (`GROUP_COLUMNS`); that module is not imported here, it brings the rows' Relay fragments along.
+  const AFFECTED = 'affected';
+  const DETECTED = 'detectedAt';
+
+  it('orders by the affected count for ?sortBy=affected, only with incident-affected on', () => {
+    expect(groupSortField('affected', true)).toBe('AFFECTED_COUNT');
+    // A backend without the sort refuses the whole request: the flag off never sends it, whatever the URL says.
+    expect(groupSortField('affected', false)).toBe('DETECTED_AT');
+  });
+
+  it('orders by when it was detected for no sortBy or an unknown one', () => {
+    expect(groupSortField('', true)).toBe('DETECTED_AT');
+    expect(groupSortField('severity', true)).toBe('DETECTED_AT');
+  });
+
+  it('flips the sorted column and keeps its sortBy', () => {
+    expect(groupSortClick(AFFECTED, false, AFFECTED)).toEqual({ sortDir: 'asc' });
+    expect(groupSortClick(AFFECTED, true, AFFECTED)).toEqual({ sortDir: 'desc' });
+    expect(groupSortClick(DETECTED, true, DETECTED)).toEqual({ sortDir: 'desc' });
+  });
+
+  it('starts another column descending: Affected at the most affected, Detected at the newest', () => {
+    expect(groupSortClick(DETECTED, true, AFFECTED)).toEqual({ sortBy: 'affected', sortDir: 'desc' });
+    expect(groupSortClick(AFFECTED, true, DETECTED)).toEqual({ sortBy: '', sortDir: 'desc' });
   });
 });

@@ -11,6 +11,8 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { incidentDefaultsSettingQuery as DefaultsQueryType } from '@/__generated__/incidentDefaultsSettingQuery.graphql';
+import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
+import { INCIDENT_GROUPS_FLAG } from '@/lib/feature-flags';
 import { SEVERITY_OPTIONS } from '../policy/os-policy-options';
 import { OsPolicySection } from '../policy/os-policy-section';
 import {
@@ -78,8 +80,12 @@ interface IncidentDefaultsCardProps {
   disabled: boolean;
 }
 
-/** The section: the incident switch, then its severity and the ticket switch once an incident is made. */
+/**
+ * The section: the incident switch, then its severity and the ticket switch once an incident is made. The ticket
+ * switch only where incidents are grouped (`incident-groups`), as on the policy form.
+ */
 function IncidentDefaultsCard({ value, onChange, disabled }: IncidentDefaultsCardProps) {
+  const ticketsFromIncidents = useFeatureFlag(INCIDENT_GROUPS_FLAG);
   const update = (patch: Partial<IncidentSettings>) => value && onChange({ ...value, ...patch });
   const severity = value?.severity ?? DEFAULT_INCIDENT_SEVERITY;
   return (
@@ -115,13 +121,15 @@ function IncidentDefaultsCard({ value, onChange, disabled }: IncidentDefaultsCar
                 </SelectContent>
               </Select>
             </div>
-            <SwitchCard
-              checked={value.createTicket}
-              onCheckedChange={createTicket => update({ createTicket })}
-              disabled={disabled}
-              label={INCIDENT_COPY.createTicket.label}
-              description={INCIDENT_COPY.createTicket.description}
-            />
+            {ticketsFromIncidents && (
+              <SwitchCard
+                checked={value.createTicket}
+                onCheckedChange={createTicket => update({ createTicket })}
+                disabled={disabled}
+                label={INCIDENT_COPY.createTicket.label}
+                description={INCIDENT_COPY.createTicket.description}
+              />
+            )}
           </>
         )}
       </div>

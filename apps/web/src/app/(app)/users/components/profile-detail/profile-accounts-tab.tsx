@@ -22,6 +22,7 @@ import { routes } from '@/lib/routes';
 import { isLiveLink, linkMatchLabel, linkStateTag } from '../../utils/profile-presentation';
 import { DETAIL_CARD_CLASSES, DetailCell, RowDivider } from '../user-detail/detail-card';
 import { UserTabHeading } from '../user-detail/user-tab-heading';
+import { ProfileDevicesBlock } from './profile-devices-block';
 import { canUnlink, UNLINK_LABEL, type UnlinkTarget, useUnlinkAccount } from './use-unlink-account';
 
 /**
@@ -33,11 +34,13 @@ import { canUnlink, UNLINK_LABEL, type UnlinkTarget, useUnlinkAccount } from './
  * Unlink on a linked account asks first and puts the account under Left out (`useUnlinkAccount`, F22, F130); it is
  * not offered on a link already unlinked, nor on a profile marked Not a person (the backend refuses it, NOT_A_CONTACT).
  * Link on a "Not linked" card opens the join wizard (Link accounts). No frame draws this tab (FE questions #2, #8,
- * #10).
+ * #10). Under the accounts, the devices the person is the primary user of (17tkuw6e7w4): the prototype's tab 2 is
+ * "Accounts and devices".
  */
 const profileAccountsTabFragment = graphql`
   fragment profileAccountsTab_profile on Profile {
     id
+    ...profileDevicesBlock_profile
     displayName
     notAPerson
     customers {
@@ -221,7 +224,9 @@ export function ProfileAccountsTab({ profile: profileKey }: { profile: profileAc
   const profile = useFragment(profileAccountsTabFragment, profileKey);
   return (
     <div className="flex flex-col gap-[var(--spacing-system-l)]">
-      <UserTabHeading title="Accounts" />
+      <UserTabHeading title="Accounts and devices" />
+      {/* First: the accounts' empty state (no directory connected) fills the page down to its end. */}
+      <ProfileDevicesBlock profile={profile} />
       <AccountsLoading profile={profile} />
     </div>
   );
