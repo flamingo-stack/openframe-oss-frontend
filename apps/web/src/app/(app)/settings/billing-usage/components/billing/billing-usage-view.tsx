@@ -3,8 +3,7 @@
 import { LoadingFallback } from '@flamingo-stack/openframe-frontend-core/components';
 import dynamic from 'next/dynamic';
 import { noop } from '@/app/components/shared/no-next-page';
-import { useIsDesktopShell } from '@/app/hooks/use-is-desktop-shell';
-import { useShellKind } from '@/app/hooks/use-shell-kind';
+import { useBillingHiddenAnswer, useIsBillingReadOnly } from '@/lib/use-billing-visibility';
 import { UsageView } from '../usage/usage-view';
 import { BillingPageFrame, READ_ONLY_BILLING_ACTIONS } from './billing-page-frame';
 import { BillingSections } from './billing-sections';
@@ -25,8 +24,8 @@ const BillingUsageContent = dynamic(
 
 /** `BillingUsageScreen` with no data, from the static modules it is built of (the frame and the sections). */
 function BillingUsageCodePending() {
-  // `isBillingReadOnly()`, through the hook: this is also what the server's markup holds.
-  const readOnly = useIsDesktopShell();
+  // The server's markup holds the web's answer, as the hook does while hydrating.
+  const readOnly = useIsBillingReadOnly();
   return (
     <LoadingFallback label="Loading billing and usage">
       <BillingPageFrame actions={readOnly ? READ_ONLY_BILLING_ACTIONS : undefined} loadingActions={!readOnly}>
@@ -51,7 +50,7 @@ function BillingUsageCodePending() {
  * have not answered) draws the chosen page in its loading scope, without its query.
  */
 export function BillingUsageView({ loading = false }: { loading?: boolean }) {
-  const shell = useShellKind();
-  if (shell === null) return <BillingUsageCodePending />;
-  return shell === 'mobile' ? <UsageView loading={loading} /> : <BillingUsageContent loading={loading} />;
+  const hidden = useBillingHiddenAnswer();
+  if (hidden === null) return <BillingUsageCodePending />;
+  return hidden ? <UsageView loading={loading} /> : <BillingUsageContent loading={loading} />;
 }

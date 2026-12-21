@@ -13,9 +13,9 @@ import type {
 import { LockedScreen } from '@/app/components/shared/locked-screen';
 import { noop } from '@/app/components/shared/no-next-page';
 import { resolveSubscriptionStatus, SubscriptionStatus } from '@/app/components/subscription-lock/subscription-status';
-import { useIsDesktopShell } from '@/app/hooks/use-is-desktop-shell';
 import { OpenframeProduct } from '@/generated/schema-enums';
 import { MANAGE_AI_BALANCE_ACTION } from '@/lib/routes';
+import { useIsBillingReadOnly } from '@/lib/use-billing-visibility';
 import { AutoTopUpIsland } from '../ai-balance/auto-top-up-island';
 import { AutoTopUpNotice } from '../ai-balance/auto-top-up-notice';
 import { ManageAiBalanceModal } from '../ai-balance/manage-ai-balance-modal';
@@ -113,7 +113,7 @@ export function BillingUsageScreen({ data, onRefetch: refetch }: BillingUsageScr
   // The desktop build: every figure below renders, and nothing that changes one
   // does — the header's single action leaves for the web app instead (see
   // `isBillingReadOnly()` in `billing-visibility.ts`; the hook, as this draws).
-  const readOnly = useIsDesktopShell();
+  const readOnly = useIsBillingReadOnly();
   const [planModalOpen, setPlanModalOpen] = useState(false);
   const [activateModalOpen, setActivateModalOpen] = useState(false);
   const [cancelling, setCancelling] = useState(false);

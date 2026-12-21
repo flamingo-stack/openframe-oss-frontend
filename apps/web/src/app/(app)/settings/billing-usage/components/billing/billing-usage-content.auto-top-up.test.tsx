@@ -42,6 +42,7 @@ vi.mock('react-relay', () => ({ graphql: () => ({}), readInlineData: () => ({}),
 vi.mock('@/lib/platform', async importOriginal => ({
   ...(await importOriginal<object>()),
   isDesktopShell: () => state.readOnly,
+  isMobileShell: () => state.mobile,
   shellKind: () => (state.mobile ? 'mobile' : state.readOnly ? 'desktop' : 'web'),
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
