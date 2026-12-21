@@ -12,10 +12,15 @@ import { stepsBackToAuditList } from '../../audit/lib/audit-event-fields';
 /** The list opened when no audit list is behind this page: the Logs page on its Audit log tab. */
 export const AUDIT_LIST_HREF = routes.logs.root({ tab: 'audit' });
 
-/** How far back the list is in history (`historyEntries`): null where the Navigation API is missing. */
-function stepsBackToList(): number | null {
+/**
+ * The audit list behind this page in history (`stepsBackToAuditList`): how many entries back it is, and its URL. `null`
+ * when none is, or where the Navigation API is missing.
+ */
+function listBehind(): { steps: number; url: URL } | null {
   const history = historyEntries();
-  return history ? stepsBackToAuditList(history.entries, history.index) : null;
+  const steps = history ? stepsBackToAuditList(history.entries, history.index) : null;
+  const url = history && steps !== null ? entryUrl(history.entries[history.index - steps]?.url) : null;
+  return url && steps !== null ? { steps, url } : null;
 }
 
 /**
@@ -28,12 +33,10 @@ function stepsBackToList(): number | null {
 export function auditListClick(push: PushHref) {
   return (event: MouseEvent<HTMLAnchorElement>): void => {
     if (!navigatesCurrentWindow(event)) return;
-    const history = historyEntries();
-    const steps = history ? stepsBackToAuditList(history.entries, history.index) : null;
-    const list = history && steps !== null ? entryUrl(history.entries[history.index - steps]?.url) : null;
+    const list = listBehind();
     if (!list) return;
     event.preventDefault();
-    push(hrefOf(list));
+    push(hrefOf(list.url));
   };
 }
 
@@ -48,9 +51,9 @@ export function useAuditEventBack(): ColumnBack {
   return {
     label: 'Back',
     onClick: () => {
-      const steps = stepsBackToList();
-      if (steps === null) router.push(AUDIT_LIST_HREF);
-      else window.history.go(-steps);
+      const list = listBehind();
+      if (list) window.history.go(-list.steps);
+      else router.push(AUDIT_LIST_HREF);
     },
   };
 }
