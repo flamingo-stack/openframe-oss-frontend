@@ -20,13 +20,14 @@ interface OsPolicyIncidentFieldsProps {
 }
 
 /**
- * When an Update Goes Wrong (design P2c): whether a failure opens an incident, how severe, and a ticket with it. The
- * ticket only where incidents are grouped (`incident-groups`): elsewhere the backend opens none, so the switch is not
- * offered, and the stored value is kept as it is.
+ * When an Update Goes Wrong (design P2c): whether a failure opens an incident, how severe, and a ticket with it. Only
+ * where incidents are grouped (`incident-groups`): elsewhere a policy opens neither, so the section is not drawn and
+ * the stored values are kept as they are. The OS & Updates page gate waits for the flags, so the flag is answered here.
  */
 export function OsPolicyIncidentFields({ control, disabled }: OsPolicyIncidentFieldsProps) {
   const createIncident = useWatch({ control, name: 'createIncident' });
-  const ticketsFromIncidents = useFeatureFlag(INCIDENT_GROUPS_FLAG);
+  const incidentsGrouped = useFeatureFlag(INCIDENT_GROUPS_FLAG);
+  if (!incidentsGrouped) return null;
   return (
     <OsPolicySection title="When an Update Goes Wrong" hint={HINT}>
       <div className="flex flex-col gap-[var(--spacing-system-m)] rounded-md border border-ods-border p-[var(--spacing-system-m)]">
@@ -54,21 +55,19 @@ export function OsPolicyIncidentFields({ control, disabled }: OsPolicyIncidentFi
                 disabled={disabled}
               />
             </div>
-            {ticketsFromIncidents && (
-              <Controller
-                name="createTicket"
-                control={control}
-                render={({ field }) => (
-                  <SwitchCard
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                    disabled={disabled}
-                    label={INCIDENT_COPY.createTicket.label}
-                    description={INCIDENT_COPY.createTicket.description}
-                  />
-                )}
-              />
-            )}
+            <Controller
+              name="createTicket"
+              control={control}
+              render={({ field }) => (
+                <SwitchCard
+                  checked={field.value}
+                  onCheckedChange={field.onChange}
+                  disabled={disabled}
+                  label={INCIDENT_COPY.createTicket.label}
+                  description={INCIDENT_COPY.createTicket.description}
+                />
+              )}
+            />
           </>
         )}
       </div>

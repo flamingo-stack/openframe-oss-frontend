@@ -41,9 +41,12 @@ const HINT = 'New policies start with these defaults. Existing policies keep the
 
 /**
  * Incident Defaults (design P1): what happens when an update goes wrong, for the policies made from now on (the New
- * Policy form and Turn On for All). Saved on each change, as "Auto-update all devices" is.
+ * Policy form and Turn On for All). Saved on each change, as "Auto-update all devices" is. Only where incidents are
+ * grouped (`incident-groups`), as the policy form's incident fields: elsewhere no section and no query.
  */
 export function IncidentDefaultsSetting({ loading }: { loading: boolean }) {
+  const incidentsGrouped = useFeatureFlag(INCIDENT_GROUPS_FLAG);
+  if (!incidentsGrouped) return null;
   return (
     <LoadingSuspense live gated={loading} label="Loading the incident defaults">
       <IncidentDefaultsReader />
@@ -80,12 +83,8 @@ interface IncidentDefaultsCardProps {
   disabled: boolean;
 }
 
-/**
- * The section: the incident switch, then its severity and the ticket switch once an incident is made. The ticket
- * switch only where incidents are grouped (`incident-groups`), as on the policy form.
- */
+/** The section: the incident switch, then its severity and the ticket switch once an incident is made. */
 function IncidentDefaultsCard({ value, onChange, disabled }: IncidentDefaultsCardProps) {
-  const ticketsFromIncidents = useFeatureFlag(INCIDENT_GROUPS_FLAG);
   const update = (patch: Partial<IncidentSettings>) => value && onChange({ ...value, ...patch });
   const severity = value?.severity ?? DEFAULT_INCIDENT_SEVERITY;
   return (
@@ -121,15 +120,13 @@ function IncidentDefaultsCard({ value, onChange, disabled }: IncidentDefaultsCar
                 </SelectContent>
               </Select>
             </div>
-            {ticketsFromIncidents && (
-              <SwitchCard
-                checked={value.createTicket}
-                onCheckedChange={createTicket => update({ createTicket })}
-                disabled={disabled}
-                label={INCIDENT_COPY.createTicket.label}
-                description={INCIDENT_COPY.createTicket.description}
-              />
-            )}
+            <SwitchCard
+              checked={value.createTicket}
+              onCheckedChange={createTicket => update({ createTicket })}
+              disabled={disabled}
+              label={INCIDENT_COPY.createTicket.label}
+              description={INCIDENT_COPY.createTicket.description}
+            />
           </>
         )}
       </div>
