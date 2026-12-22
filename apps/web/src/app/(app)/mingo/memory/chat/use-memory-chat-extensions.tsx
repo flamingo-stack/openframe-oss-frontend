@@ -6,21 +6,15 @@ import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { routes } from '@/lib/routes';
 import { FORGET_MEMORY_TOOL, REMEMBER_MEMORY_TOOL } from '../api/memory-chat-api';
 import { isMemoryScopeKind, scopeSubject } from '../utils/memory-presentation';
-import { ForgetApprovalEditor } from './forget-approval-editor';
+import { MemoryApprovalInput } from './memory-approval-input';
 import { MEMORY_TOOL_CALL } from './memory-tool-calls';
-import { RememberApprovalEditor } from './remember-approval-editor';
 
 const NO_EXTENSIONS: ChatHostExtensions = {};
 
-/** The forget and remember approvals' editors. */
+/** The forget and remember approvals' editors, and why the server refused the last Approve. */
 const APPROVAL_INPUT: ChatHostExtensions['approvalInput'] = {
   handles: call => call.toolName === FORGET_MEMORY_TOOL || call.toolName === REMEMBER_MEMORY_TOOL,
-  render: props =>
-    props.call.toolName === FORGET_MEMORY_TOOL ? (
-      <ForgetApprovalEditor {...props} />
-    ) : (
-      <RememberApprovalEditor {...props} />
-    ),
+  render: props => <MemoryApprovalInput {...props} />,
 };
 
 /** "Workspace", "Northwind Logistics +1": the layer a followed rule came from, as the Memory page names it. */
