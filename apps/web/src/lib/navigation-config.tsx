@@ -261,7 +261,8 @@ const NAV_MODULES = {
     beta: true,
     view: 'SOFTWARE_VIEW',
   },
-  // The users of every connected directory: Tenant Management Phase 2, so behind both of its flags.
+  // The users of every connected directory: Tenant Management Phase 2, so behind both of its flags. They are the
+  // customers' people, which the backend reads under Customers, not Cloud tenants.
   users: {
     label: 'Users',
     icon: UsersIcon,
@@ -269,7 +270,7 @@ const NAV_MODULES = {
     prefixes: ['/users'],
     gates: ['tenantManagement', 'tenantManagementV2'],
     beta: true,
-    view: 'CLOUD_TENANTS_VIEW',
+    view: 'CUSTOMERS_VIEW',
   },
   logs: {
     label: 'Logs',

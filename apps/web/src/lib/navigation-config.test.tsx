@@ -627,8 +627,9 @@ describe('navigation by permission', () => {
     expect([...shownWith('MONITORING_VIEW')].sort()).toEqual(['checks', 'monitoring', 'policies', 'queries']);
     expect([...shownWith('SCRIPT_LIBRARY_VIEW')]).toEqual(['scripts']);
     expect([...shownWith('SCRIPT_RUNS_VIEW')]).toEqual(['schedules']);
-    expect([...shownWith('CLOUD_TENANTS_VIEW')].sort()).toEqual(['integrations', 'users']);
-    expect([...shownWith('CUSTOMERS_VIEW')]).toEqual(['organizations']);
+    expect([...shownWith('CLOUD_TENANTS_VIEW')]).toEqual(['integrations']);
+    // The directory's users are the customers' people, which the backend reads under Customers.
+    expect([...shownWith('CUSTOMERS_VIEW')].sort()).toEqual(['organizations', 'users']);
     expect([...shownWith('INCIDENTS_VIEW')]).toEqual(['incidents']);
     expect([...shownWith('SOFTWARE_VIEW')]).toEqual(['software']);
     expect([...shownWith('TIME_ENTRIES_VIEW')]).toEqual(['worktime']);
