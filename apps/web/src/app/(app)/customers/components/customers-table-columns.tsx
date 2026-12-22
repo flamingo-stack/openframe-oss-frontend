@@ -55,7 +55,7 @@ export function CustomerNameCell({ org }: { org: UiCustomerEntry }) {
   return (
     <div className="flex min-w-0 items-center gap-4">
       <EntityImage src={fullImageUrl} alt={org.name ?? ''} className="size-12 content-md:size-12" />
-      <div className="flex min-w-0 flex-col justify-center">
+      <div className="flex min-w-0 flex-1 flex-col justify-center">
         <TruncateText>{org.name ?? ''}</TruncateText>
         {(org.email || loading) && (
           <TruncateText variant="h6" tone="secondary">

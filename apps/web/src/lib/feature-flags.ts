@@ -4,6 +4,7 @@ export const INCIDENT_INSURANCE_PDF_FLAG = 'incident-insurance-pdf';
 export const INCIDENT_GROUPS_FLAG = 'incident-groups';
 export const INCIDENT_CUSTOMER_EMAIL_FLAG = 'incident-customer-email';
 export const INCIDENT_AFFECTED_FLAG = 'incident-affected';
+export const INCIDENT_SOURCE_FLAG = 'incident-source';
 
 /**
  * Server-known flag names. Must be passed to `feFeatureFlags(names: ...)`;
@@ -81,6 +82,11 @@ export const FEATURE_FLAG_NAMES = [
   // their own, sent only while this is on. Off = the list and the tab as before. Absent everywhere until that backend is
   // deployed, which reads as off.
   INCIDENT_AFFECTED_FLAG,
+  // What opened a grouped incident (CU-17tkuw6h6hq), on top of `incident-affected`: the list's Source column and its
+  // funnel, and the Source on the incident's page. saas-api serves `InsightGroup.source` and `sources` from
+  // openframe-saas-tenant #5224 on (1.7.204): an older one refuses the whole list or page, so they are asked for in
+  // operations of their own, sent only while this is on. Off = the list and the page as before. Absent = off.
+  INCIDENT_SOURCE_FLAG,
   // New Device's "Installer File" method (CU-17tkuw6ddrx), SaaS tenants only: download a per-customer installer, send
   // the client a link to the public `/install/?token=` page, revoke a customer's files. saas-api serves the
   // `/api/installer/*` endpoints only where `openframe.installer.file.url-template` is set (dev and qa today);

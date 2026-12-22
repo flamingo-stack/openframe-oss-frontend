@@ -10,8 +10,8 @@ import { LiveTable } from '@/app/components/shared/live-table';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { usePagedTable } from '@/app/hooks/use-paged-table';
 import { routes } from '@/lib/routes';
+import { gridActionsTrigger } from '../components/grid-actions-trigger';
 import { affectedColumns, COLUMNS_LAYOUT } from './incident-group-affected-columns';
-import { gridActionsTrigger } from './incident-group-menu-items';
 import { type MemberStatusFilter, memberStatusOptions } from './incident-member-labels';
 import { type IncidentGroupMember, isDeviceMember, isOpenMember, memberDeviceId } from './insight-group-member-fields';
 

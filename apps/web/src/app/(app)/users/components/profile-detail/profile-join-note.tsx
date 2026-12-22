@@ -68,7 +68,7 @@ function JoinNoteBody({ profileId }: { profileId: string }) {
 
 function JoinNoteLoader({ profileId }: { profileId: string }) {
   return (
-    <LoadingSuspense label="Loading the join note" status={false}>
+    <LoadingSuspense className="contents" status={false}>
       <JoinNoteBody profileId={profileId} />
     </LoadingSuspense>
   );

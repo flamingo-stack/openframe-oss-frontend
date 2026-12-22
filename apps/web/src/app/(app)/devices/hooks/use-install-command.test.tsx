@@ -21,7 +21,7 @@ vi.mock('./use-registration-secret', () => ({
   useRegistrationSecret: () => ({ ...secret, isLoading: false }),
 }));
 
-const logKey = vi.hoisted(() => ({ value: undefined as string | undefined }));
+const logKey = vi.hoisted(() => ({ value: undefined as string | null | undefined }));
 vi.mock('./use-agent-log-key', () => ({ useAgentLogKey: () => logKey.value }));
 
 const authUser = vi.hoisted(() => ({ id: 'user-1' }));
@@ -97,6 +97,40 @@ function unmountOnce() {
   onceRoot = undefined;
   document.body.innerHTML = '';
 }
+
+describe('useInstallCommand while the keys are read', () => {
+  afterEach(unmountOnce);
+
+  it.each(['windows', 'darwin'] as const)('gives the boxes commands as long as the real ones (%s)', platform => {
+    const { command, registerCommand, loadingCommand, loadingRegisterCommand } = renderOnce({ platform });
+    const withoutKeys = (text: string) => text.replace(/--(initialKey|logKey) \S*\s*/g, '');
+
+    expect(withoutKeys(loadingCommand)).toBe(withoutKeys(command));
+    expect(withoutKeys(loadingRegisterCommand)).toBe(withoutKeys(registerCommand));
+    expect(loadingCommand).toMatch(/--initialKey 0{32} --logKey /);
+  });
+
+  it('holds no --logKey for a tenant that has none, as the real commands will not have one', () => {
+    logKey.value = null;
+    const { command, loadingCommand, loadingRegisterCommand } = renderOnce();
+    logKey.value = undefined;
+
+    expect(loadingCommand).not.toContain('--logKey');
+    expect(loadingRegisterCommand).not.toContain('--logKey');
+    expect(loadingCommand.replace(/0{32}/, 'secret-1')).toBe(command);
+  });
+
+  it('holds a customer id as long as a chosen one while the customers are read (none chosen yet)', () => {
+    const chosenId = '28d053ad-6938-46ea-abe1-476bd60ba2de';
+    const unchosen = renderOnce({ organizationId: '' });
+    unmountOnce();
+    const chosen = renderOnce({ organizationId: chosenId });
+
+    expect(unchosen.loadingCommand).toHaveLength(chosen.loadingCommand.length);
+    expect(unchosen.loadingRegisterCommand).toHaveLength(chosen.loadingRegisterCommand.length);
+    expect(unchosen.loadingCommand).toContain('--orgId 00000000-0000-0000-0000-000000000000');
+  });
+});
 
 describe('useInstallCommand machine id', () => {
   const roots: Root[] = [];

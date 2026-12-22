@@ -94,10 +94,11 @@ export function UpgradePlanModal({ isOpen, onClose, onUpdated }: UpgradePlanModa
   );
 }
 
-/** The plan picker over the catalog, with its own boundary: in its scope the reader draws its own loading form. */
+/** The plan picker over the catalog, with its own boundary: in its scope the reader draws its own loading form, its
+ * parts spaced by the modal's column as once read (`contents`). */
 function UpgradePlanBody({ onUpdatesChange }: { onUpdatesChange: (updates: ProductUpdates) => void }) {
   return (
-    <LoadingSuspense label="Loading plans">
+    <LoadingSuspense label="Loading plans" className="contents">
       <UpgradePlanReader onUpdatesChange={onUpdatesChange} />
     </LoadingSuspense>
   );

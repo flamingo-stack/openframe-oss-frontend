@@ -23,6 +23,7 @@ import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useLoadingPagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { PAGED_LISTS } from '@/lib/paged-lists';
+import { pendingRowActions } from '../components/pending-row-actions';
 import { useIncidentAffected } from '../hooks/use-incidents-gate';
 import { useInsightsFetchKey } from '../hooks/use-insights-fetch-key';
 import { affectedColumns } from './incident-group-affected-columns';
@@ -197,7 +198,11 @@ function AffectedTableReader(props: AffectedTableProps) {
     return (
       <LiveTable
         {...tableGrid}
-        columns={affectedColumns({ statusOptions: null, affected: props.affected, renderActions: () => null })}
+        columns={affectedColumns({
+          statusOptions: null,
+          affected: props.affected,
+          renderActions: pendingRowActions('Device actions'),
+        })}
         pageSize={AFFECTED_PAGE_SIZE}
         stickyHeader={false}
         itemName="device"

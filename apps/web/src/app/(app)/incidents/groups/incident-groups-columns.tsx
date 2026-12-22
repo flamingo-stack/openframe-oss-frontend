@@ -23,7 +23,7 @@ import { IncidentSeverityTag, IncidentStatusTag } from '../components/incident-t
 import { INCIDENT_TYPE_LABELS, labelOf } from '../utils/incident-labels';
 import { AffectedTypeIcon } from './incident-affected-entity';
 import { IncidentGroupAssignee } from './incident-group-assignee';
-import { groupStatusTime } from './incident-group-row-labels';
+import { groupStatusTime, sourceText } from './incident-group-row-labels';
 import { AFFECTED_COLUMN_ID, CUSTOMER_SECTION_ID } from './incident-groups-filters';
 import { type IncidentAffected, type IncidentGroupRow, moreAffectedCount } from './insight-group-row-fields';
 
@@ -34,6 +34,7 @@ import { type IncidentAffected, type IncidentGroupRow, moreAffectedCount } from 
 export const GROUP_COLUMNS = {
   incident: { id: 'type', header: 'Incident', width: 'flex-1 min-w-0' },
   affected: { id: AFFECTED_COLUMN_ID, header: 'Affected', width: 'flex-1 min-w-0', hideAt: 'md' },
+  source: { id: 'source', header: 'Source', width: 'w-[120px]', hideAt: 'lg' },
   detected: { id: 'detectedAt', header: 'Detected', width: 'w-[150px]', hideAt: 'lg', sortable: true },
   severity: { id: 'severity', header: 'Severity', width: 'w-[96px] content-md:w-[120px]' },
   status: { id: 'status', header: 'Status', width: 'w-[150px]', hideAt: 'lg' },
@@ -45,8 +46,22 @@ export const GROUP_COLUMNS = {
 /** The Affected column with `incident-affected`: it also sorts, by how many entities each incident affects. */
 const SORTABLE_AFFECTED = { ...GROUP_COLUMNS.affected, sortable: true } satisfies TableSkeletonColumn;
 
+/**
+ * Assigned beside the Source column. The cards have no room for both under `xl`: the incident's title would be left
+ * with none. Assigned gives way, as the one column there with no funnel and no sort; the grid scrolls and keeps it.
+ */
+const ASSIGNEE_BESIDE_SOURCE = { ...GROUP_COLUMNS.assignee, hideAt: 'xl' } satisfies TableSkeletonColumn;
+
 /** The data columns' widths in the grid table, in px; Assigned takes the width the others leave. */
-const GRID_SIZES = { incident: 360, affected: 260, detected: 160, severity: 140, status: 200, assignee: 240 } as const;
+const GRID_SIZES = {
+  incident: 360,
+  affected: 260,
+  source: 140,
+  detected: 160,
+  severity: 140,
+  status: 200,
+  assignee: 240,
+} as const;
 
 /** A row while it is read is an id and nothing else (`loadingPlaceholderRows`): every field may be absent. */
 type Cell = { row: Row<IncidentGroupRow> };
@@ -135,12 +150,16 @@ interface GroupColumnsInput {
     /** The Affected funnel's types and its Customer section: with `affected` only. */
     affectedType: FilterOption[];
     customer: FilterOption[];
+    /** With `withSource` only. */
+    source: FilterOption[];
   } | null;
   /**
    * `incident-affected`: the Affected column names the first entity and filters by type and customer. Off: it counts
    * the devices, as before.
    */
   affected: boolean;
+  /** `incident-source`: the Source column, with its funnel. Off: no such column. */
+  withSource: boolean;
   /** A single-status tab has no status to filter by. */
   statusLocked: boolean;
   /** The row's ⋯ menu; `grid`: with the bare trigger of a grid table's action column. */
@@ -153,11 +172,31 @@ function customerSection(options: FilterOption[]): DataTableFilterSection[] {
   return options.length > 0 ? [{ id: CUSTOMER_SECTION_ID, title: 'Customer', options }] : [];
 }
 
+function sourceColumn(options: FilterOption[] | undefined): ColumnDef<IncidentGroupRow> {
+  return {
+    accessorKey: 'source',
+    header: GROUP_COLUMNS.source.header,
+    cell: ({ row }: Cell) => (
+      <div className="flex min-w-0 items-center">
+        <TruncateText>{sourceText(row.original)}</TruncateText>
+      </div>
+    ),
+    enableSorting: false,
+    size: GRID_SIZES.source,
+    meta: liveColumnMeta(GROUP_COLUMNS.source, {
+      label: 'Source',
+      filter: pending(options),
+      gridCell: ({ row }: Cell) => <DataTable.Cell text={sourceText(row.original)} />,
+    }),
+  };
+}
+
 export function incidentGroupColumns({
   options,
   statusLocked,
   renderRowActions,
   affected,
+  withSource,
 }: GroupColumnsInput): ColumnDef<IncidentGroupRow>[] {
   return [
     {
@@ -199,6 +238,7 @@ export function incidentGroupColumns({
           ),
       }),
     },
+    ...(withSource ? [sourceColumn(options?.source)] : []),
     {
       id: GROUP_COLUMNS.detected.id,
       header: GROUP_COLUMNS.detected.header,
@@ -261,7 +301,7 @@ export function incidentGroupColumns({
       enableSorting: false,
       size: GRID_SIZES.assignee,
       minSize: GRID_MIN_WIDTH.media,
-      meta: liveColumnMeta(GROUP_COLUMNS.assignee, { label: 'Assigned' }),
+      meta: liveColumnMeta(withSource ? ASSIGNEE_BESIDE_SOURCE : GROUP_COLUMNS.assignee, { label: 'Assigned' }),
     },
     {
       id: GROUP_COLUMNS.actions.id,
