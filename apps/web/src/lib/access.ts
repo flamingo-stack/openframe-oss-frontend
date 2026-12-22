@@ -101,6 +101,17 @@ export function permissionDeniedMessage(permission: string): string {
   return `You need ${permissionLabel(permission)} to do this. Ask your administrator for access.`;
 }
 
+/** The access message on a page the person has no View on: "Your role does not include View on Devices. …". */
+export function pageRestrictedMessage(permission: Permission): string {
+  return `Your role does not include ${permissionLabel(permission)}. Ask your administrator for access.`;
+}
+
+/** The title of that message: "No access to Devices". */
+export function pageRestrictedTitle(permission: Permission): string {
+  const parsed = parsePermission(permission);
+  return parsed ? `No access to ${AREA_LABELS[parsed.area]}` : 'No access';
+}
+
 /** The backend's `/me` role: a built-in one (`OWNER`, `ADMIN`, `TECHNICIAN`, `READ_ONLY`) or a custom one's id. */
 export interface MeRole {
   id: string;

@@ -51,6 +51,20 @@ export function usePermissionGate(permission: Permission): PermissionGate {
 }
 
 /**
+ * What the signed-in person holds, for a place that checks many permissions at once (the navigation): `'all'` with
+ * roles off, `'loading'` until `/me` and the roles gate answer, else the permissions `/me` lists.
+ */
+export type HeldPermissions = 'loading' | 'all' | ReadonlySet<string>;
+
+export function useHeldPermissions(): HeldPermissions {
+  const { me } = useAuthSession();
+  const roles = useRolesGate();
+  if (roles === 'loading' || !me) return 'loading';
+  if (roles === 'off') return 'all';
+  return new Set(me.permissions ?? []);
+}
+
+/**
  * The requirement for an action `permission` guards, in the shape the core lib's `requires` takes
  * (`ActionsMenuGroup`, `ActionsMenuItem`, `PageActionButton`): unmet only once the answer is a definite no, so an
  * action never flashes disabled while `/me` is read; the reason is "Needs Manage on Devices".

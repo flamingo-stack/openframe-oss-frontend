@@ -15,6 +15,11 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
+// RBAC (CU-17tkuw6b73x): roles off, so every area this page reads is open, as before.
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionGate: () => 'allowed',
+  useHeldPermissions: () => 'all',
+}));
 vi.mock('@/app/(app)/monitoring/components/tabs/policies', () => ({ Policies: () => null }));
 vi.mock('@/app/(app)/monitoring/components/tabs/queries', () => ({ Queries: () => null }));
 vi.mock('@/app/(app)/monitoring/profiles/profiles-list', () => ({ WindowsProfiles: () => null }));

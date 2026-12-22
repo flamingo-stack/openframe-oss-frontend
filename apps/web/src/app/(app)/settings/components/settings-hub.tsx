@@ -22,6 +22,8 @@ import { useLogoutConfirmStore } from '@/app/(auth)/auth/stores/logout-confirm-s
 import { useBillingAccessGate } from '@/app/hooks/use-billing-access-gate';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { useIsMobileShell } from '@/app/hooks/use-is-mobile-shell';
+import { useHeldPermissions } from '@/app/hooks/use-permission-gate';
+import type { Permission } from '@/lib/access';
 import { isOssTenantMode } from '@/lib/app-mode';
 import { authApiClient } from '@/lib/auth-api-client';
 import { isBillingHidden } from '@/lib/billing-visibility';
@@ -41,6 +43,11 @@ interface SettingsNavItem {
   description: string;
   /** Stamp after the title — "Beta" while a section is behind a flag. */
   badge?: string;
+  /**
+   * RBAC (CU-17tkuw6b73x): the View the card needs, with roles on; its page shows an access message without it
+   * (`AreaGate`). The permission the backend checks on the page's own reads. Billing has its own gate.
+   */
+  view?: Permission;
 }
 
 const SETTINGS_NAV_ITEMS: readonly SettingsNavItem[] = [
@@ -49,30 +56,35 @@ const SETTINGS_NAV_ITEMS: readonly SettingsNavItem[] = [
     icon: ShieldCheckIcon,
     title: 'Guardrails & AI Settings',
     description: 'Configure AI assistant model and safety policies',
+    view: 'SETTINGS_VIEW',
   },
   {
     href: routes.settings.architecture,
     icon: Hierarchy02Icon,
     title: 'Architecture Overview',
     description: 'Configure system architecture and infrastructure settings',
+    view: 'SETTINGS_VIEW',
   },
   {
     href: routes.settings.employees,
     icon: UsersGroupIcon,
     title: 'Employees',
     description: 'Manage employee accounts, roles, and permissions',
+    view: 'USERS_AND_ROLES_VIEW',
   },
   {
     href: routes.settings.apiKeys,
     icon: ShieldKeyholeIcon,
     title: 'API Keys Management',
     description: 'Generate and manage API access tokens',
+    view: 'API_KEYS_VIEW',
   },
   {
     href: routes.settings.sso,
     icon: PasscodeIcon,
     title: 'SSO Configuration',
     description: 'Set up single sign-on providers and authentication',
+    view: 'SETTINGS_VIEW',
   },
   {
     href: routes.settings.downloadApps,
@@ -87,6 +99,7 @@ const SETTINGS_NAV_ITEMS: readonly SettingsNavItem[] = [
     title: 'Troubleshooting',
     description: 'Device logs across every device in your workspace',
     badge: 'Beta',
+    view: 'DEVICES_VIEW',
   },
   // The two cells whose presence waits on an answer close the grid: drawn while the gates load, they are the cells
   // that leave when the gates say no, and nothing before them re-flows. Billing waits on its flag and the caller's role.
@@ -103,6 +116,7 @@ const SETTINGS_NAV_ITEMS: readonly SettingsNavItem[] = [
     title: 'Email to ticket',
     description: 'Turn emails to your support mailboxes into tickets',
     badge: 'Beta',
+    view: 'TICKETS_VIEW',
   },
 ];
 
@@ -127,6 +141,8 @@ export function SettingsHub() {
   // Billing & Usage is the workspace's money — owners and admins, nobody else.
   const billingAccessGate = useBillingAccessGate();
   const emailToTicketGate = useFeatureFlagGate('email-to-ticket');
+  // What the person may see, with roles on ('all' with roles off): a card for an area they have no View on leaves.
+  const held = useHeldPermissions();
   const mobileShell = useIsMobileShell();
 
   // The app mode and the shell are build constants, so this list — every card this build
@@ -146,8 +162,14 @@ export function SettingsHub() {
     return true;
   });
   const gatesResolved =
-    billingsGate !== 'loading' && billingAccessGate !== 'loading' && emailToTicketGate !== 'loading';
+    billingsGate !== 'loading' &&
+    billingAccessGate !== 'loading' &&
+    emailToTicketGate !== 'loading' &&
+    held !== 'loading';
   const visibleItems = defaultItems.filter(item => {
+    if (item.view && typeof held !== 'string' && !held.has(item.view)) {
+      return false;
+    }
     if (item.href === routes.settings.emailToTicket.list) {
       return emailToTicketGate === 'on';
     }
@@ -207,7 +229,7 @@ export function SettingsHub() {
       </div>
 
       {/* Navigation Cards Grid: until every gate has answered, the full default set this build can show (the app
-          mode and the shell are known synchronously, so only Email to ticket's and Billing's presence is in question), each card drawing
+          mode and the shell are known synchronously, so only Email to ticket's, Billing's and, with roles on, each card's View are in question), each card drawing
           itself in the loading scope, rather than a lone cell wedged between real cards. */}
       <LoadingWhen
         loading={!gatesResolved}

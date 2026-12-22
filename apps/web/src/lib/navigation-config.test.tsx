@@ -502,3 +502,73 @@ describe('sectioned navigation (Manhattan v2 shell)', () => {
     );
   });
 });
+
+/**
+ * RBAC (CU-17tkuw6b73x): with roles on, an entry the person has no View on is left out of every sidebar; with roles off
+ * (`permissions` absent) every entry shows as before. Dashboard, Logs, Help Center and Settings need no permission.
+ */
+describe('navigation by permission', () => {
+  /** The entries, not the groups or sections that hold them. */
+  const ids = (items: NavigationSidebarItem[]) =>
+    items.flatMap(item => (item.children ? item.children.map(child => child.id) : [item.id]));
+  const every = (flags: NavigationFlags) => [
+    ...ids(getNavigationItems('/', flags)),
+    ...ids(getGroupedNavigationItems(flags)),
+    ...ids(getSectionedNavigationItems(flags)),
+  ];
+
+  it('leaves out each entry whose View the person lacks, in all three sidebars', () => {
+    setAppMode('saas-tenant');
+    const allowed = every({ ...ALL_ON, permissions: new Set(['TICKETS_VIEW', 'KNOWLEDGE_BASE_VIEW']) });
+    expect(allowed).toEqual(expect.arrayContaining(['tickets', 'knowledge-base', 'logs', 'settings', 'dashboard']));
+    for (const hidden of [
+      'incidents',
+      'organizations',
+      'devices',
+      'scripts',
+      'schedules',
+      'monitoring',
+      'policies',
+      'queries',
+      'profiles',
+      'checks',
+      'software',
+      'users',
+      'worktime',
+      'integrations',
+    ]) {
+      expect(allowed).not.toContain(hidden);
+    }
+  });
+
+  it('names the permission each entry needs', () => {
+    setAppMode('saas-tenant');
+    const shownWith = (permission: string) =>
+      new Set(every({ ...ALL_ON, permissions: new Set([permission]) })).difference(
+        new Set(every({ ...ALL_ON, permissions: new Set() })),
+      );
+    expect([...shownWith('DEVICES_VIEW')].sort()).toEqual(['devices', 'profiles']);
+    expect([...shownWith('MONITORING_VIEW')].sort()).toEqual(['checks', 'monitoring', 'policies', 'queries']);
+    expect([...shownWith('SCRIPT_LIBRARY_VIEW')]).toEqual(['scripts']);
+    expect([...shownWith('SCRIPT_RUNS_VIEW')]).toEqual(['schedules']);
+    expect([...shownWith('CLOUD_TENANTS_VIEW')].sort()).toEqual(['integrations', 'users']);
+    expect([...shownWith('CUSTOMERS_VIEW')]).toEqual(['organizations']);
+    expect([...shownWith('INCIDENTS_VIEW')]).toEqual(['incidents']);
+    expect([...shownWith('SOFTWARE_VIEW')]).toEqual(['software']);
+    expect([...shownWith('TIME_ENTRIES_VIEW')]).toEqual(['worktime']);
+  });
+
+  it('drops a group none of whose children are left', () => {
+    setAppMode('saas-tenant');
+    expect(outline(getGroupedNavigationItems({ ...ALL_ON, permissions: new Set(['TICKETS_VIEW']) }))).toEqual([
+      'service-desk: tickets',
+      'monitor: logs',
+    ]);
+  });
+
+  it('shows every entry with roles off, as before', () => {
+    setAppMode('saas-tenant');
+    expect(every({ ...ALL_ON })).toEqual(every(ALL_ON));
+    expect(outline(getGroupedNavigationItems(ALL_ON))).toContain('knowledge-base');
+  });
+});

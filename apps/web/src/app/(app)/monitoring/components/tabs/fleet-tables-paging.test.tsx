@@ -41,6 +41,9 @@ vi.mock('react-relay', async importOriginal => ({
   graphql: () => ({}),
 }));
 // The auto-refresh (30s by default) waits for the subscription's answer: no guard is mounted here.
+// RBAC (CU-17tkuw6b73x): roles off unless a test says otherwise, so every area this page reads is open, as before.
+const access = vi.hoisted(() => ({ gate: 'allowed' as 'loading' | 'allowed' | 'denied' }));
+vi.mock('@/app/hooks/use-permission-gate', () => ({ usePermissionGate: () => access.gate }));
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
 vi.mock('@/app/(app)/mingo/hooks/use-generate-with-ai-action', () => ({ useGenerateWithAiAction: () => undefined }));
 vi.mock('../confirm-delete-monitoring-modal', () => ({ ConfirmDeleteMonitoringModal: () => null }));
@@ -164,6 +167,7 @@ afterEach(() => {
   act(() => root.unmount());
   container.remove();
   answerTableFlag('loading');
+  access.gate = 'allowed';
 });
 
 describe.each([
@@ -267,5 +271,23 @@ describe('the Monitoring page', () => {
     expect(pushed.map(params => params.toString())).toEqual(['tab=queries']);
     expect(container.textContent).toContain('Query 01');
     expect(container.textContent).not.toContain('Query 21');
+  });
+});
+
+/** RBAC (CU-17tkuw6b73x): without View on Monitoring (nor on Devices for the profiles) the page explains itself. */
+describe('the Monitoring page without access', () => {
+  it('shows an access message instead of the tabs', async () => {
+    access.gate = 'denied';
+    openAt('?tab=policies');
+    await render(<Monitoring />);
+    expect(container.querySelector('h1')?.textContent).toBe('No access to Monitoring');
+    expect(container.textContent).not.toContain('Policy 01');
+  });
+
+  it('mounts nothing while the answer is pending', async () => {
+    access.gate = 'loading';
+    openAt('?tab=policies');
+    await render(<Monitoring />);
+    expect(container.textContent).toBe('');
   });
 });

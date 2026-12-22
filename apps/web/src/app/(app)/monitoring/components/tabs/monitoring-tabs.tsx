@@ -9,6 +9,7 @@ import {
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback } from 'react';
 import { useManhattanDock } from '@/app/components/manhattan-shell/manhattan-dock-context';
+import { usePermissionGate } from '@/app/hooks/use-permission-gate';
 import type { MonitoringTab } from '@/lib/routes';
 import { WindowsProfiles } from '../../profiles/profiles-list';
 import { useWindowsMdmProfilesGate } from '../../profiles/use-windows-mdm-profiles-gate';
@@ -33,10 +34,23 @@ export const MONITORING_TABS: TabItem[] = [
   { id: PROFILES_TAB_ID, label: 'Configuration Profiles', icon: LayersIcon, component: WindowsProfiles },
 ];
 
+/**
+ * The tabs this person sees. Configuration Profiles behind its flag; with roles on (RBAC, CU-17tkuw6b73x) Policies and
+ * Queries need View on Monitoring (Fleet's policies and queries) and Configuration Profiles View on Devices, the
+ * permissions the backend checks on each tab's reads. `loadingAccess` until the roles answer: the page waits.
+ */
 export function useMonitoringTabs() {
   const gate = useWindowsMdmProfilesGate();
-  const tabs = gate === 'on' ? MONITORING_TABS : MONITORING_TABS.filter(tab => tab.id !== PROFILES_TAB_ID);
-  return { tabs, loadingProfiles: gate === 'loading' };
+  const monitoring = usePermissionGate('MONITORING_VIEW');
+  const devices = usePermissionGate('DEVICES_VIEW');
+  const tabs = MONITORING_TABS.filter(tab =>
+    tab.id === PROFILES_TAB_ID ? gate === 'on' && devices === 'allowed' : monitoring === 'allowed',
+  );
+  return {
+    tabs,
+    loadingProfiles: gate === 'loading',
+    loadingAccess: monitoring === 'loading' || devices === 'loading',
+  };
 }
 
 interface MonitoringTabNavigationProps {

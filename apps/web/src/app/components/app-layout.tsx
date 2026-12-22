@@ -23,7 +23,7 @@ import { SidebarUpdateButton } from '@/app/components/sidebar-update-button';
 import { useBillingAccessGate } from '@/app/hooks/use-billing-access-gate';
 import { FAIL_OPEN_AFTER_MS, useFailOpen } from '@/app/hooks/use-fail-open';
 import { useFeatureFlag, useFeatureFlagGate, useFeatureFlagsReady } from '@/app/hooks/use-feature-flag';
-import { useNavigationFlags } from '@/app/hooks/use-navigation-flags';
+import { useNavigationFlags, useNavigationPermissionsLoading } from '@/app/hooks/use-navigation-flags';
 import { BillingNoticeType } from '@/generated/schema-enums';
 import { isBillingHidden, isBillingReadOnly } from '@/lib/billing-visibility';
 import { getFullImageUrl } from '@/lib/image-url';
@@ -370,7 +370,10 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
   const withOnboarding = !mingoShell;
   const loadsOnboardingProgress = withOnboarding || onboardingV2 === 'on';
   const flagsReady = useFeatureFlagsReady();
-  const chromeIncomplete = !flagsReady || (withOnboarding && sessionReady && !isLocked && !onboardingLoaded);
+  // RBAC: the entries follow the permissions `/me` lists, so the sidebar waits for them as it waits for the flags.
+  const navigationPermissionsLoading = useNavigationPermissionsLoading();
+  const chromeIncomplete =
+    !flagsReady || navigationPermissionsLoading || (withOnboarding && sessionReady && !isLocked && !onboardingLoaded);
   const chromeLoading = useFailOpen(chromeIncomplete, FAIL_OPEN_AFTER_MS);
 
   const userDone = countCompleted(USER_ONBOARDING_STEPS, userProgress?.completedSteps ?? []);

@@ -7,7 +7,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MeResponse } from '@/app/(auth)/auth/hooks/use-auth-session';
 import type { FeatureFlagGate } from '@/lib/feature-flags';
 import { useBillingAccessGate } from './use-billing-access-gate';
-import { useCustomerScopeGate, usePermissionGate, usePermissionRequirement, useRolesGate } from './use-permission-gate';
+import {
+  useCustomerScopeGate,
+  useHeldPermissions,
+  usePermissionGate,
+  usePermissionRequirement,
+  useRolesGate,
+} from './use-permission-gate';
 
 const state = vi.hoisted(() => ({
   isReady: true,
@@ -117,6 +123,26 @@ describe('usePermissionGate', () => {
     state.me = me({ permissions: [], features: { roles: true } });
     state.flags.roles = 'loading';
     expect(read(() => usePermissionGate('DEVICES_VIEW'))).toBe('loading');
+  });
+});
+
+describe('useHeldPermissions', () => {
+  it('is loading until /me answers', () => {
+    state.isReady = false;
+    expect(read(useHeldPermissions)).toBe('loading');
+  });
+
+  it('is everything with roles off', () => {
+    state.me = me({ features: { roles: true }, permissions: [] });
+    state.flags = { roles: 'off' };
+    expect(read(useHeldPermissions)).toBe('all');
+  });
+
+  it('is what /me lists with roles on', () => {
+    state.me = me({ features: { roles: true }, permissions: ['DEVICES_VIEW', 'TICKETS_MANAGE'] });
+    expect(read(useHeldPermissions)).toEqual(new Set(['DEVICES_VIEW', 'TICKETS_MANAGE']));
+    state.me = me({ features: { roles: true } });
+    expect(read(useHeldPermissions)).toEqual(new Set());
   });
 });
 
