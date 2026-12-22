@@ -29,6 +29,7 @@ import { NO_ITEMS, OrgAvatar } from '@/app/components/shared';
 import { OsPlatformSelector } from '@/app/components/shared/os-platform-selector';
 import { isValidTag, type TagEntryWithId, TagsEditor } from '@/app/components/shared/tags';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
+import { useIsMobileShell } from '@/app/hooks/use-is-mobile-shell';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { isSaasTenantMode } from '@/lib/app-mode';
 import { AVAILABLE_PLATFORMS, DISABLED_PLATFORMS } from '@/lib/platforms';
@@ -111,7 +112,10 @@ function NewDeviceForm({ orgs, preselectedOrgId }: NewDeviceFormProps) {
   // Installer files are made by saas-api only: a self-hosted tenant never offers them. On a SaaS tenant the flag
   // decides the Install Method choices, so the field waits for its answer instead of offering a list without it.
   const installerFileGate = useFeatureFlagGate('installer-file');
-  const installerFile = isSaasTenantMode() && installerFileGate === 'on';
+  const canSendToClient = useFeatureFlagGate('installer-file-send-to-client') === 'on';
+  // A mobile shell cannot download the file, so without Send to Client the method would have nothing to offer there.
+  const canUseInstallerFile = !useIsMobileShell() || canSendToClient;
+  const installerFile = isSaasTenantMode() && installerFileGate === 'on' && canUseInstallerFile;
   const installMethodsLoading = isSaasTenantMode() && installerFileGate === 'loading';
 
   const [tags, setTags] = useState<TagEntryWithId[]>([]);
@@ -367,6 +371,7 @@ function NewDeviceForm({ orgs, preselectedOrgId }: NewDeviceFormProps) {
             organizationId={organizationId}
             customerName={selectedOrg?.name ?? 'this customer'}
             platform={installerPlatform}
+            canSend={canSendToClient}
           />
         ) : (
           <>
