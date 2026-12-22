@@ -4,6 +4,7 @@ import { AgentMark, InteractiveSkeleton } from '@flamingo-stack/openframe-fronte
 import { OpenFrameDropOverlay } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { BackButton, Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useMdUp } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
 import { useDockFileDropZone } from '@/app/components/mingo-shell/dock-file-drop';
 import { useMingoSheetStore } from '@/app/components/mingo-shell/mingo-sheet-store';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
@@ -35,6 +36,7 @@ import { GreetingText, useGreeting } from './mingo-home-greeting';
 export function MingoNewChat() {
   const greeting = useGreeting();
   const { label: whatToAsk, pending: whatToAskPending } = useWhatToAsk();
+  const showWhatToAsk = useMingoLauncherStore(state => state.showWhatToAsk);
   const phone = useMdUp() === false;
   const newChatPage = useMingoSheetStore(s => s.newChatPage);
   const showListAfterNavigation = useMingoSheetStore(s => s.showListAfterNavigation);
@@ -74,7 +76,7 @@ export function MingoNewChat() {
         whatToAsk && (
           <Button
             variant="outline"
-            href={routes.mingo.whatToAsk}
+            onClick={showWhatToAsk}
             leftIcon={<AgentMark agent="mingo" className="size-5" />}
             className="mt-[var(--spacing-system-l)]"
           >
