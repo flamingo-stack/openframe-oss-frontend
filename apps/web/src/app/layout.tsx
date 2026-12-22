@@ -27,6 +27,7 @@ import { isAuthEnabled, isSaasTenantMode } from '../lib/app-mode';
 import { QueryClientProvider } from '../lib/query-client-provider';
 import { RelayProvider } from '../lib/relay';
 import { AppAgentIdentityProvider } from './components/agent-identity-root';
+import { landingPaths } from './components/app-shell-chrome';
 import { AppUpdateGate, HiddenWhileUpdateRequired } from './components/app-update-gate';
 import { BiometricLockBoundary } from './components/biometric-lock-boundary';
 import { DeploymentInitializer } from './components/deployment-initializer';
@@ -150,7 +151,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   manhattanChatClosedSeedScript() +
                   mingoChatRestoringSeedScript()
                 : '') +
-              setupUnknownSeedScript() +
+              setupUnknownSeedScript(landingPaths()) +
               superUserSeedScript() +
               announcementSeedScript(runtimeEnv.libPlatform()) +
               signupEmailSeedScript() +

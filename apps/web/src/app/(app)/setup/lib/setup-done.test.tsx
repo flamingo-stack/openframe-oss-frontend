@@ -3,19 +3,28 @@
 import { act } from 'react';
 import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
+import { landingPaths } from '@/app/components/app-shell-chrome';
 import { AUTH_STORAGE_KEY } from '@/lib/super-user-seed';
 import { useSetupDone } from '../hooks/use-setup-done';
 import { SETUP_UNKNOWN_SEED_ATTRIBUTE, setupUnknownSeedScript, storeSetupDone } from './setup-done';
 
+const mode = vi.hoisted(() => ({ saas: true }));
+vi.mock('@/lib/app-mode', async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  isSaasTenantMode: () => mode.saas,
+}));
+
 const marked = () => document.documentElement.hasAttribute(SETUP_UNKNOWN_SEED_ATTRIBUTE);
 
-function seed(path: string, userId?: string): boolean {
+const LANDING = ['/dashboard', '/mingo', '/onboarding'];
+
+function seed(path: string, userId?: string, paths = LANDING): boolean {
   window.history.replaceState(null, '', path);
   if (userId) window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ state: { user: { id: userId } } }));
   // The script is ours, built from constants: what runs in `<head>` runs here.
-  new Function(setupUnknownSeedScript())();
+  new Function(setupUnknownSeedScript(paths))();
   return marked();
 }
 
@@ -39,6 +48,14 @@ describe('setupUnknownSeedScript', () => {
 
   it.each(['/devices/', '/mingo/chat/', '/setup/', '/'])('hides nothing on %s', path => {
     expect(seed(path, 'u-1')).toBe(false);
+  });
+});
+
+describe('landingPaths', () => {
+  it.each([true, false])('has /onboarding on a SaaS tenant only (saas: %s), and the script follows it', saas => {
+    mode.saas = saas;
+    expect(landingPaths()).toEqual(saas ? LANDING : ['/dashboard', '/mingo']);
+    expect(seed('/onboarding/', 'u-1', landingPaths())).toBe(saas);
   });
 });
 

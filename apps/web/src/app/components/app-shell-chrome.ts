@@ -83,13 +83,12 @@ export function isSaasOnboardingRoute(pathname: string | null): boolean {
  * from; nothing deeper.
  */
 export function isLandingRoute(pathname: string | null): boolean {
-  return (
-    pathname === '/dashboard' ||
-    pathname === '/dashboard/' ||
-    pathname === '/mingo' ||
-    pathname === '/mingo/' ||
-    isSaasOnboardingRoute(pathname)
-  );
+  return landingPaths().some(path => pathname === path || pathname === `${path}/`);
+}
+
+/** The paths of {@link isLandingRoute}, for the root layout's `<head>` script too, which runs before the app. */
+export function landingPaths(): string[] {
+  return ['/dashboard', '/mingo', '/onboarding'].filter(path => path !== '/onboarding' || isSaasOnboardingRoute(path));
 }
 
 /**

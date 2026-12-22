@@ -15,9 +15,9 @@ const KEY_PREFIX = 'openframe:setup-done:';
  */
 export const SETUP_UNKNOWN_SEED_ATTRIBUTE = 'data-setup-unknown';
 
-/** For the root layout's `<head>`. The paths are `isLandingRoute`'s. */
-export function setupUnknownSeedScript(): string {
-  return `(function(){try{var p=location.pathname.replace(/\\/+$/,'');if(p!=='/mingo'&&p!=='/dashboard'&&p!=='/onboarding')return;var s=JSON.parse(localStorage.getItem(${JSON.stringify(AUTH_STORAGE_KEY)}));var u=s&&s.state&&s.state.user&&s.state.user.id;if(!u||localStorage.getItem('${KEY_PREFIX}'+u)===null){document.documentElement.setAttribute('${SETUP_UNKNOWN_SEED_ATTRIBUTE}','');}}catch(e){}})();`;
+/** For the root layout's `<head>`; `paths` are the landing pages' (`landingPaths`), without a trailing slash. */
+export function setupUnknownSeedScript(paths: string[]): string {
+  return `(function(){try{var p=location.pathname.replace(/\\/+$/,'');if(${JSON.stringify(paths)}.indexOf(p)<0)return;var s=JSON.parse(localStorage.getItem(${JSON.stringify(AUTH_STORAGE_KEY)}));var u=s&&s.state&&s.state.user&&s.state.user.id;if(!u||localStorage.getItem('${KEY_PREFIX}'+u)===null){document.documentElement.setAttribute('${SETUP_UNKNOWN_SEED_ATTRIBUTE}','');}}catch(e){}})();`;
 }
 
 export function readSetupDone(userId: string | undefined): boolean {
