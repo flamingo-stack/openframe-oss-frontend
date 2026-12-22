@@ -32,6 +32,7 @@
  * URLs, still opens in a new tab on the hub.
  */
 
+import { playbookStartedByChip } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { EntityIcon } from '@flamingo-stack/openframe-frontend-core/components';
 import {
   isCrossOriginUrl,
@@ -88,9 +89,9 @@ const CHAT_SOURCE = 'openframe' as const;
  * entry point uses. A question is sent in a new chat (`sendToMingo`); the launcher
  * alone lands on a new chat on Mingo's home.
  */
-function openMingo({ prompt }: AssistantOpenRequest): void {
+function openMingo({ prompt, playbook }: AssistantOpenRequest): void {
   const launcher = useMingoLauncherStore.getState();
-  if (prompt) launcher.sendToMingo(prompt);
+  if (prompt) launcher.sendToMingo(prompt, playbookStartedByChip({ playbook }));
   else launcher.startNewChat();
 }
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { WHAT_CAN_YOU_DO_MESSAGE } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
+import { type PlaybookRequest, WHAT_CAN_YOU_DO_MESSAGE } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import type { EmbeddableChatHandle } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { type MingoDockRequest, useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
@@ -31,7 +31,7 @@ interface ComposerLauncherDrainOptions {
   activeDialogId: string | null;
   route: ComposerRoute;
   /** The follow-wrapped always-new send (`useComposerTarget`). */
-  sendInNewDialog: (text: string) => Promise<string | null>;
+  sendInNewDialog: (text: string, sent?: { playbook?: PlaybookRequest }) => Promise<string | null>;
   /** The follow-wrapped intent chat (`useComposerTarget`). */
   createIntentDialog: (intent: DialogIntent) => Promise<string | null>;
   /** Selects a chat for the session (`UnifiedChatState.selectDialog`). */
@@ -153,7 +153,7 @@ export function useComposerLauncherDrain({
     }
     const request = consumeDockRequest();
     if (!request) return;
-    if (request.kind === 'prompt') void sendInNewDialog(request.prompt);
+    if (request.kind === 'prompt') void sendInNewDialog(request.prompt, { playbook: request.playbook });
     else if (request.kind === 'intent') void createIntentDialog(request.intent);
     else if (request.kind === 'draft') handle.prefillDraft(request.draft);
     else if (request.kind === 'newChat') {

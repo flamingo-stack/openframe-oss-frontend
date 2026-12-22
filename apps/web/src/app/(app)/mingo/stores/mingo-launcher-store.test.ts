@@ -14,6 +14,10 @@ describe('mingo launcher', () => {
 
     for (const [launch, request] of [
       [() => store().sendToMingo('hi'), { kind: 'prompt', prompt: 'hi' }],
+      [
+        () => store().sendToMingo('Disk scan', { ref: '/devices disk-scan', start: 'chip' }),
+        { kind: 'prompt', prompt: 'Disk scan', playbook: { ref: '/devices disk-scan', start: 'chip' } },
+      ],
       [() => store().draftToMingo(draft), { kind: 'draft', draft }],
       [() => store().startNewChat(), { kind: 'newChat' }],
       [() => store().startIntentChat('CREATE_SCRIPT'), { kind: 'intent', intent: 'CREATE_SCRIPT' }],

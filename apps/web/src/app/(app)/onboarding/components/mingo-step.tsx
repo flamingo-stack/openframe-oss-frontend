@@ -1,5 +1,6 @@
 'use client';
 
+import { sentByChip } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import {
   accentFromIdentityIcon,
   getAgentAccent,
@@ -76,7 +77,7 @@ export function MingoStep({
 
   // Accent resolved admin-first: per-action color → the agent identity's
   // `icon_props.color` → the `mingo` fallback. Clicking a chip opens the drawer and
-  // sends that action's prompt via the launcher's one-shot `sendToMingo`.
+  // sends that action's words, with the playbook it starts, via the launcher's one-shot `sendToMingo`.
   const chips = useMemo<QuickActionChip[]>(() => {
     const accent = accentFromIdentityIcon(config.icon) ?? getAgentAccent(MINGO_AGENT_SLUG);
     return config.quickActions.map(action => ({
@@ -88,7 +89,10 @@ export function MingoStep({
         props: action.iconProps ?? undefined,
         accent,
       },
-      onSelect: () => useMingoLauncherStore.getState().sendToMingo(action.prompt),
+      onSelect: () => {
+        const { text, playbook } = sentByChip(action);
+        useMingoLauncherStore.getState().sendToMingo(text, playbook);
+      },
     }));
   }, [config.quickActions, config.icon]);
 

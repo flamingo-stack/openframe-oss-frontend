@@ -1,3 +1,4 @@
+import type { PlaybookRequest } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import type { ChatPrefillDraft } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
@@ -8,7 +9,7 @@ export type MingoDraft = ChatPrefillDraft;
 
 /** A launcher request for the composer dock. */
 export type MingoDockRequest =
-  | { kind: 'prompt'; prompt: string }
+  | { kind: 'prompt'; prompt: string; playbook?: PlaybookRequest }
   | { kind: 'draft'; draft: MingoDraft }
   | { kind: 'newChat' }
   | { kind: 'intent'; intent: DialogIntent }
@@ -17,7 +18,8 @@ export type MingoDockRequest =
 
 /**
  * Lets any page hand Mingo something to do, through the composer dock under every page:
- *   - `sendToMingo(prompt)` — send a prompt in a new chat (Meet Mingo, Help Center "Ask Mingo");
+ *   - `sendToMingo(prompt, playbook?)` — send a prompt in a new chat, with the playbook it starts
+ *     (Meet Mingo, Help Center "Ask Mingo");
  *   - `draftToMingo(draft)` — a new chat with the composer prefilled (text + context chips)
  *     and nothing sent: the user decides ("Fix with Mingo" on an incident);
  *   - `startNewChat()` — land on Mingo's home with a new, empty chat; on a page beside the
@@ -49,7 +51,7 @@ interface MingoLauncherStore {
   setDockMounted: (mounted: boolean) => void;
   /** Read and clear the pending dock request (safe against double-consume). */
   consumeDockRequest: () => MingoDockRequest | null;
-  sendToMingo: (prompt: string) => void;
+  sendToMingo: (prompt: string, playbook?: PlaybookRequest) => void;
   draftToMingo: (draft: MingoDraft) => void;
   startNewChat: () => void;
   startIntentChat: (intent: DialogIntent) => void;
@@ -71,7 +73,8 @@ export const useMingoLauncherStore = create<MingoLauncherStore>()(
         return dockRequest;
       },
 
-      sendToMingo: prompt => set({ dockRequest: { kind: 'prompt', prompt } }, false, 'sendToMingo'),
+      sendToMingo: (prompt, playbook) =>
+        set({ dockRequest: { kind: 'prompt', prompt, ...(playbook ? { playbook } : {}) } }, false, 'sendToMingo'),
       draftToMingo: draft => set({ dockRequest: { kind: 'draft', draft } }, false, 'draftToMingo'),
       startNewChat: () => set({ dockRequest: { kind: 'newChat' } }, false, 'startNewChat'),
       startIntentChat: intent => set({ dockRequest: { kind: 'intent', intent } }, false, 'startIntentChat'),

@@ -36,6 +36,7 @@ function Harness({
   phone = true,
   besidePage = false,
   activeDialogId = null,
+  sendInNewDialog = async () => null,
 }: {
   route: ComposerRoute;
   handle?: EmbeddableChatHandle | null;
@@ -44,12 +45,13 @@ function Harness({
   besidePage?: boolean;
   /** The chat open in the dock, as the panel draws it. */
   activeDialogId?: string | null;
+  sendInNewDialog?: Parameters<typeof useComposerLauncherDrain>[0]['sendInNewDialog'];
 }) {
   useComposerLauncherDrain({
     handle,
     activeDialogId,
     route,
-    sendInNewDialog: async () => null,
+    sendInNewDialog,
     createIntentDialog: async () => null,
     selectDialog: () => {},
     openSheet: () => {},
@@ -100,6 +102,19 @@ describe('useComposerLauncherDrain on a phone', () => {
 
     expect(navigate).toHaveBeenCalledWith(routes.mingo.home);
     expect(useMingoSheetStore.getState().newChatPage).toBeNull();
+  });
+});
+
+describe('useComposerLauncherDrain: a question', () => {
+  it('goes out with the playbook it starts', () => {
+    const sendInNewDialog = vi.fn(async () => null);
+    const playbook = { ref: '/faqs do-i-pay-per-technician', start: 'chip' as const };
+    act(() => {
+      useMingoLauncherStore.getState().sendToMingo('Do I pay per technician?', playbook);
+      root.render(<Harness route="page" handle={fakeHandle()} sendInNewDialog={sendInNewDialog} />);
+    });
+
+    expect(sendInNewDialog).toHaveBeenCalledWith('Do I pay per technician?', { playbook });
   });
 });
 
