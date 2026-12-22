@@ -5,8 +5,14 @@ import { CloudIcon, XmarkIcon } from '@flamingo-stack/openframe-frontend-core/co
 import { Alert, Button, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { fetchQuery, graphql, useLazyLoadQuery, useRelayEnvironment } from 'react-relay';
 import type { consentAnnouncementBannerQuery as BannerQueryType } from '@/__generated__/consentAnnouncementBannerQuery.graphql';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { ContentErrorBoundary, SectionLoadError, useRetryKey } from '@/app/components/shared';
-import { usePermissionOrAdminGate } from '@/app/hooks/use-permission-gate';
+import {
+  type PermissionGate,
+  usePermissionOrAdminGate,
+  usePermissionRequirement,
+  useRolesGate,
+} from '@/app/hooks/use-permission-gate';
 import { loadErrorProps } from '@/lib/query-state';
 import { useDismissConsentAnnouncement } from './use-dismiss-consent-announcement';
 
@@ -46,6 +52,8 @@ function AnnouncementAlertReader(props: OptionalMarkProps) {
 function AnnouncementAlertQuery(props: OptionalMarkProps) {
   const retryKey = useRetryKey();
   const environment = useRelayEnvironment();
+  // Reading the notice needs View, which the section already asks; dismissing it needs Manage (RBAC).
+  const dismissRequires = usePermissionRequirement('CLOUD_TENANTS_MANAGE');
   const data = useLazyLoadQuery<BannerQueryType>(
     consentAnnouncementBannerQuery,
     {},
@@ -69,15 +77,17 @@ function AnnouncementAlertQuery(props: OptionalMarkProps) {
         <CloudIcon size={24} />
       </span>
       <p className="min-w-0 flex-1 text-h3">{announcement.message}</p>
-      <Button
-        variant="transparent"
-        size="icon-sm"
-        className="shrink-0"
-        aria-label="Dismiss for this workspace"
-        onClick={dismiss}
-        disabled={isDismissing}
-        leftIcon={<XmarkIcon />}
-      />
+      <RequirementTooltip requires={dismissRequires} className="shrink-0">
+        <Button
+          variant="transparent"
+          size="icon-sm"
+          className="shrink-0"
+          aria-label="Dismiss for this workspace"
+          onClick={dismiss}
+          disabled={isDismissing || isUnmet(dismissRequires)}
+          leftIcon={<XmarkIcon />}
+        />
+      </RequirementTooltip>
     </Alert>
   );
 }
@@ -85,11 +95,12 @@ function AnnouncementAlertQuery(props: OptionalMarkProps) {
 /**
  * The tenant-wide re-consent notice over the tenant list: a release started asking for permissions
  * the connected tenants have not granted (`directoryConsentAnnouncement`). One banner for both
- * providers; each connection re-authorizes through its own Reconnect. Only for those who may dismiss it: Manage on
- * Cloud tenants with roles on (RBAC), the Owner and Admins before; a failure here is a strip, never the page.
+ * providers; each connection re-authorizes through its own Reconnect. With roles on (RBAC) everyone who sees the list
+ * reads it (the query needs View) and Dismiss needs Manage on Cloud tenants, drawn disabled with its reason without it;
+ * with roles off only the Owner and Admins see it, as before. A failure here is a strip, never the page.
  */
 export function ConsentAnnouncementBanner(props: OptionalMarkProps) {
-  const gate = usePermissionOrAdminGate('CLOUD_TENANTS_MANAGE');
+  const gate = useConsentBannerGate();
   if (gate !== 'allowed') return null;
 
   return (
@@ -102,4 +113,12 @@ export function ConsentAnnouncementBanner(props: OptionalMarkProps) {
       <AnnouncementAlert {...props} />
     </ContentErrorBoundary>
   );
+}
+
+/** Who reads the notice: with roles on, everyone the list is shown to; with roles off, the Owner and Admins. */
+function useConsentBannerGate(): PermissionGate {
+  const roles = useRolesGate();
+  const admin = usePermissionOrAdminGate('CLOUD_TENANTS_MANAGE');
+  if (roles === 'loading') return 'loading';
+  return roles === 'on' ? 'allowed' : admin;
 }
