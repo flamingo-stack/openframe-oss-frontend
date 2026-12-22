@@ -2,6 +2,7 @@
 
 import type { CacheConfig, FetchFunction, IEnvironment, RequestParameters } from 'relay-runtime';
 import { Environment, Network, RecordSource, Store } from 'relay-runtime';
+import { nameRefusedPermissions } from '../access';
 import { REQUEST_TIMEOUT_MS } from '../api-client';
 import { clientIdentityHeaders } from '../client-identity';
 import { isOnline, subscribeConnectivity } from '../connectivity';
@@ -454,6 +455,7 @@ const fetchRelay: FetchFunction = async (request, variables, cacheConfig, upload
   if (json.errors) {
     console.error('[Relay] GraphQL errors:', json.errors);
     detectTrialExpiredFromGraphqlErrors(json.errors);
+    nameRefusedPermissions(json.errors);
 
     // The gate can only be shut by an answer, and this response IS one — from a
     // request that was already in flight when the trial lapsed, or one that

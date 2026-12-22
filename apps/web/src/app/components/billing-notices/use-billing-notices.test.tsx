@@ -7,18 +7,21 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useBillingNotices } from './use-billing-notices';
 
-const relay = vi.hoisted(() => ({ fetchQuery: vi.fn() }));
+const relay = vi.hoisted(() => ({ fetchQuery: vi.fn(), useLazyLoadQuery: vi.fn() }));
 // The `graphql` tag needs the Relay transform, which vitest has no equivalent of.
 vi.mock('react-relay', () => ({
   graphql: () => ({}),
   readInlineData: () => ({}),
-  useLazyLoadQuery: () => ({ billingNotices: [] }),
+  useLazyLoadQuery: relay.useLazyLoadQuery,
   useRelayEnvironment: () => ({}),
   fetchQuery: relay.fetchQuery,
 }));
 
 const session = vi.hoisted(() => ({ healthy: true }));
 vi.mock('@/lib/session-poll', () => ({ sessionPollsAllowed: () => session.healthy }));
+
+const billing = vi.hoisted(() => ({ access: 'allowed' as 'loading' | 'allowed' | 'denied' }));
+vi.mock('@/app/hooks/use-billing-access-gate', () => ({ useBillingAccessGate: () => billing.access }));
 
 function Reader() {
   useBillingNotices();
@@ -38,7 +41,9 @@ beforeEach(() => {
   visibility = 'visible';
   vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility);
   session.healthy = true;
+  billing.access = 'allowed';
   relay.fetchQuery.mockReset().mockReturnValue({ subscribe: vi.fn() });
+  relay.useLazyLoadQuery.mockReset().mockReturnValue({ billingNotices: [] });
   root = createRoot(document.createElement('div'));
   act(() => root.render(<Reader />));
 });
@@ -64,5 +69,36 @@ describe('useBillingNotices, back in the tab', () => {
     session.healthy = false;
     comeBack();
     expect(relay.fetchQuery).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * Billing for roles without Billing View (CU-17tkuw6b73x): the backend refuses the notices (`FORBIDDEN`), and a refused
+ * query throws into the page's boundary (/setup, the lock screens). So nothing is asked of them: no notices, no error.
+ */
+describe('useBillingNotices, without access to billing', () => {
+  function renderWithout(access: 'loading' | 'denied') {
+    billing.access = access;
+    relay.useLazyLoadQuery.mockReset().mockReturnValue({});
+    act(() => root.render(<Reader key={access} />));
+  }
+
+  it('asks the store only, with the field left out, and reads no notices', () => {
+    renderWithout('denied');
+    const [, variables, options] = relay.useLazyLoadQuery.mock.lastCall ?? [];
+    expect(variables).toEqual({ withNotices: false });
+    expect(options).toMatchObject({ fetchPolicy: 'store-only' });
+  });
+
+  it('asks nothing while access is unanswered, nor when the tab comes back', () => {
+    renderWithout('loading');
+    expect(relay.useLazyLoadQuery.mock.lastCall?.[1]).toEqual({ withNotices: false });
+    comeBack();
+    expect(relay.fetchQuery).not.toHaveBeenCalled();
+  });
+
+  it('asks the network with access', () => {
+    expect(relay.useLazyLoadQuery.mock.lastCall?.[1]).toEqual({ withNotices: true });
+    expect(relay.useLazyLoadQuery.mock.lastCall?.[2]).toMatchObject({ fetchPolicy: 'store-and-network' });
   });
 });

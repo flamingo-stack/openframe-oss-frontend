@@ -4,6 +4,7 @@ import { fetchQuery, graphql, readInlineData, useLazyLoadQuery, useRelayEnvironm
 import type { Environment } from 'relay-runtime';
 import type { useBillingNotices_notice$key } from '@/__generated__/useBillingNotices_notice.graphql';
 import type { useBillingNoticesQuery as UseBillingNoticesQueryType } from '@/__generated__/useBillingNoticesQuery.graphql';
+import { useBillingAccessGate } from '@/app/hooks/use-billing-access-gate';
 import { useOnTabReturn } from '@/app/hooks/use-on-tab-return';
 import {
   AutoTopUpDisabledReason,
@@ -23,10 +24,14 @@ import { sessionPollsAllowed } from '@/lib/session-poll';
  * Its own query rather than a field on the surfaces' queries: the list is read
  * from another service, and its failure must cost a notice, never the lock
  * screen or the bars it sits beside.
+ *
+ * Asked only of someone who may see billing (`useBillingAccessGate`, Billing View with roles on): for anyone else the
+ * backend refuses it (`FORBIDDEN`), and a refused query throws into the reader's boundary, which on /setup and the lock
+ * screens is the page's. For them the list is empty: no billing info, never an error.
  */
 const useBillingNoticesQuery = graphql`
-  query useBillingNoticesQuery {
-    billingNotices {
+  query useBillingNoticesQuery($withNotices: Boolean!) {
+    billingNotices @include(if: $withNotices) {
       ...useBillingNotices_notice
     }
   }
@@ -108,7 +113,7 @@ function rereadBillingNotices(environment: Environment): void {
   fetchQuery<UseBillingNoticesQueryType>(
     environment,
     useBillingNoticesQuery,
-    {},
+    { withNotices: true },
     {
       fetchPolicy: 'network-only',
       networkCacheConfig: NOTICES_CACHE_CONFIG,
@@ -124,13 +129,18 @@ function rereadBillingNotices(environment: Environment): void {
  */
 export function useBillingNotices(): BillingNotice[] {
   const environment = useRelayEnvironment();
+  // Not yet answered reads as not allowed: nothing is asked until it is, and the notices land when they are.
+  const allowed = useBillingAccessGate() === 'allowed';
   const data = useLazyLoadQuery<UseBillingNoticesQueryType>(
     useBillingNoticesQuery,
-    {},
-    { fetchPolicy: 'store-and-network', networkCacheConfig: NOTICES_CACHE_CONFIG },
+    { withNotices: allowed },
+    // Without access nothing is sent: the store answers, with the field left out.
+    { fetchPolicy: allowed ? 'store-and-network' : 'store-only', networkCacheConfig: NOTICES_CACHE_CONFIG },
   );
-  useOnTabReturn(() => rereadBillingNotices(environment));
-  return data.billingNotices.map(toBillingNotice).filter(notice => notice != null);
+  useOnTabReturn(() => {
+    if (allowed) rereadBillingNotices(environment);
+  });
+  return (data.billingNotices ?? []).map(toBillingNotice).filter(notice => notice != null);
 }
 
 /**

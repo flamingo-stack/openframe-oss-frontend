@@ -1,0 +1,149 @@
+// The RBAC gates (CU-17tkuw6b73x): read `/me` `permissions` from the session query, today's UI while roles are off,
+// "loading" until both `/me` and the flag have answered.
+
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { MeResponse } from '@/app/(auth)/auth/hooks/use-auth-session';
+import type { FeatureFlagGate } from '@/lib/feature-flags';
+import { useBillingAccessGate } from './use-billing-access-gate';
+import { useCustomerScopeGate, usePermissionGate, usePermissionRequirement, useRolesGate } from './use-permission-gate';
+
+const state = vi.hoisted(() => ({
+  isReady: true,
+  me: null as MeResponse | null,
+  flags: {} as Record<string, FeatureFlagGate>,
+}));
+
+vi.mock('@/app/(auth)/auth/hooks/use-auth-session', () => ({
+  useAuthSession: () => ({
+    isReady: state.isReady,
+    isAuthenticated: !!state.me?.authenticated,
+    me: state.me,
+    user: state.me?.user ?? null,
+  }),
+  backendRunsRoles: (answer: MeResponse | null) => answer?.features?.roles === true,
+}));
+vi.mock('./use-feature-flag', () => ({ useFeatureFlagGate: (name: string) => state.flags[name] ?? 'off' }));
+
+function me(access: Partial<MeResponse> & { roles?: string[] }): MeResponse {
+  const { roles = ['ADMIN'], ...rest } = access;
+  return { authenticated: true, user: { id: 'u1', roles }, ...rest };
+}
+
+let container: HTMLDivElement;
+let root: Root;
+
+function read<T>(hook: () => T): T {
+  let value: T | undefined;
+  function Probe() {
+    value = hook();
+    return null;
+  }
+  act(() => root.render(<Probe />));
+  return value as T;
+}
+
+beforeEach(() => {
+  state.isReady = true;
+  state.me = null;
+  state.flags = { roles: 'on', 'roles-customer-scope': 'on' };
+  container = document.createElement('div');
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+});
+
+describe('useRolesGate', () => {
+  it('is loading until /me answers', () => {
+    state.isReady = false;
+    expect(read(useRolesGate)).toBe('loading');
+  });
+
+  it('is off where the backend does not run roles, whatever the flag (a backend from before RBAC sends no features)', () => {
+    state.me = me({});
+    expect(read(useRolesGate)).toBe('off');
+    state.me = me({ features: { roles: false } });
+    expect(read(useRolesGate)).toBe('off');
+  });
+
+  it('follows the flag where the backend runs roles', () => {
+    state.me = me({ features: { roles: true } });
+    expect(read(useRolesGate)).toBe('on');
+    state.flags.roles = 'loading';
+    expect(read(useRolesGate)).toBe('loading');
+    state.flags.roles = 'off';
+    expect(read(useRolesGate)).toBe('off');
+  });
+});
+
+describe('useCustomerScopeGate', () => {
+  it('needs roles on as well as its own flag', () => {
+    state.me = me({ features: { roles: true } });
+    expect(read(useCustomerScopeGate)).toBe('on');
+    state.flags['roles-customer-scope'] = 'off';
+    expect(read(useCustomerScopeGate)).toBe('off');
+    state.flags = { roles: 'off', 'roles-customer-scope': 'on' };
+    expect(read(useCustomerScopeGate)).toBe('off');
+  });
+});
+
+describe('usePermissionGate', () => {
+  it('allows everything with roles off: today’s UI', () => {
+    state.me = me({ permissions: [], features: { roles: false } });
+    expect(read(() => usePermissionGate('DEVICES_MANAGE'))).toBe('allowed');
+  });
+
+  it('reads the permissions with roles on, never the role or the legacy roles', () => {
+    state.me = me({
+      roles: ['OWNER'],
+      role: { id: 'OWNER', name: 'Owner', builtIn: true },
+      levels: [{ area: 'DEVICES', level: 'MANAGE' }],
+      permissions: ['DEVICES_VIEW'],
+      features: { roles: true },
+    });
+    expect(read(() => usePermissionGate('DEVICES_VIEW'))).toBe('allowed');
+    expect(read(() => usePermissionGate('DEVICES_MANAGE'))).toBe('denied');
+  });
+
+  it('denies everything to a person whose permissions are missing (a role that no longer exists)', () => {
+    state.me = me({ role: null, permissions: null, features: { roles: true } });
+    expect(read(() => usePermissionGate('DEVICES_VIEW'))).toBe('denied');
+  });
+
+  it('is loading while the flag is unanswered', () => {
+    state.me = me({ permissions: [], features: { roles: true } });
+    state.flags.roles = 'loading';
+    expect(read(() => usePermissionGate('DEVICES_VIEW'))).toBe('loading');
+  });
+});
+
+describe('usePermissionRequirement', () => {
+  it('is unmet only on a definite no, with the reason naming the area', () => {
+    state.me = me({ permissions: ['DEVICES_VIEW'], features: { roles: true } });
+    expect(read(() => usePermissionRequirement('DEVICES_MANAGE'))).toEqual({
+      met: false,
+      reason: 'Needs Manage on Devices',
+    });
+    state.flags.roles = 'loading';
+    expect(read(() => usePermissionRequirement('DEVICES_MANAGE')).met).toBe(true);
+  });
+});
+
+describe('useBillingAccessGate', () => {
+  it('follows Billing View with roles on, for any role', () => {
+    state.me = me({ roles: ['ADMIN'], permissions: ['DEVICES_MANAGE'], features: { roles: true } });
+    expect(read(useBillingAccessGate)).toBe('denied');
+    state.me = me({ roles: ['TECHNICIAN'], permissions: ['BILLING_VIEW'], features: { roles: true } });
+    expect(read(useBillingAccessGate)).toBe('allowed');
+  });
+
+  it('keeps today’s owners-and-admins rule with roles off', () => {
+    state.me = me({ roles: ['ADMIN'], features: { roles: false } });
+    expect(read(useBillingAccessGate)).toBe('allowed');
+    state.me = me({ roles: ['TECHNICIAN'], features: { roles: false } });
+    expect(read(useBillingAccessGate)).toBe('denied');
+  });
+});

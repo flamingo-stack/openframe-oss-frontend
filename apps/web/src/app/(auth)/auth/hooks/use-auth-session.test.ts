@@ -1,6 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { AUTH_UNAVAILABLE_MESSAGE } from '@/lib/api-client';
-import { AuthUnavailableError, shouldRetryAuthSession } from './use-auth-session';
+import {
+  AuthUnavailableError,
+  authSessionQueryKey,
+  backendRunsRoles,
+  recheckAccessAfterRefusal,
+  shouldRetryAuthSession,
+} from './use-auth-session';
 
 /**
  * The session query's retry policy is what stood between one failed refresh and
@@ -26,5 +32,31 @@ describe('shouldRetryAuthSession', () => {
     expect(error.message).toBe(AUTH_UNAVAILABLE_MESSAGE);
     expect(error.name).toBe('AuthUnavailableError');
     expect(error).toBeInstanceOf(Error);
+  });
+});
+
+/**
+ * RBAC (CU-17tkuw6b73x): only a 401 from `/me` signs the person out. A 403 is a refusal and a 503 a lookup that failed:
+ * both keep the session, as any transient failure does. A refused request elsewhere asks `/me` again, at most once
+ * per gap however many readers listen.
+ */
+describe('recheckAccessAfterRefusal', () => {
+  it('asks /me again at most once per gap', () => {
+    const invalidateQueries = vi.fn();
+    const queryClient = { invalidateQueries } as unknown as Parameters<typeof recheckAccessAfterRefusal>[0];
+    recheckAccessAfterRefusal(queryClient, 1_000_000);
+    recheckAccessAfterRefusal(queryClient, 1_000_000 + 4_999);
+    expect(invalidateQueries).toHaveBeenCalledExactlyOnceWith({ queryKey: authSessionQueryKey });
+    recheckAccessAfterRefusal(queryClient, 1_000_000 + 5_000);
+    expect(invalidateQueries).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('backendRunsRoles', () => {
+  it('is on only when /me says so; a backend from before RBAC sends no features', () => {
+    expect(backendRunsRoles({ authenticated: true, features: { roles: true } })).toBe(true);
+    expect(backendRunsRoles({ authenticated: true, features: { roles: false } })).toBe(false);
+    expect(backendRunsRoles({ authenticated: true })).toBe(false);
+    expect(backendRunsRoles(null)).toBe(false);
   });
 });
