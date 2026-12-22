@@ -8,9 +8,6 @@ inputs:
   dockerfile:
     required: true
   context: { default: "." }
-  build-context:
-    description: "The image build's `--build-context` (name=source), so the scan's build reads the same cache; empty for none"
-    default: ""
 
 runs:
   using: "composite"
@@ -65,13 +62,12 @@ runs:
         PR_SHA: ${{ github.event.pull_request.head.sha }}
         DOCKERFILE: ${{ inputs.dockerfile }}
         CONTEXT: ${{ inputs.context }}
-        BUILD_CONTEXT: ${{ inputs.build-context }}
       run: |
         set -euo pipefail
-        # Same 12 min cap, build args and build context as the image build steps, so every layer comes from the cache.
-        args=(--platform linux/amd64 --build-arg GITHUB_ACTOR="$GITHUB_ACTOR" --build-arg OPENFRAME_BUNDLE_VERSION="pr-${PR_NUMBER}-${PR_SHA::7}")
-        [ -n "$BUILD_CONTEXT" ] && args+=(--build-context "$BUILD_CONTEXT")
-        timeout 12m docker buildx build "${args[@]}" -f "$DOCKERFILE" --output type=docker,dest=/tmp/image.tar "$CONTEXT"
+        # Same 12 min cap and build args as the image build steps, so every layer comes from the cache.
+        timeout 12m docker buildx build --platform linux/amd64 --build-arg GITHUB_ACTOR="$GITHUB_ACTOR" \
+          --build-arg OPENFRAME_BUNDLE_VERSION="pr-${PR_NUMBER}-${PR_SHA::7}" \
+          -f "$DOCKERFILE" --output type=docker,dest=/tmp/image.tar "$CONTEXT"
         # apk upgrade fixes OS CVEs once Alpine publishes the package; npm package CVEs need a dependency bump.
         # Trivy's own default timeout is 5m, short for a large image on a slow runner.
         # One TSV row per finding: severity, package, installed, fixed, ID, target (a package.json path).

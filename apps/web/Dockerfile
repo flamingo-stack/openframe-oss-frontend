@@ -1,8 +1,4 @@
 # syntax=docker/dockerfile:1.7
-# Turbopack's build cache from this pull request's last build, which CI passes as the `turbo-cache` build context; empty
-# otherwise. A runner's cache mount is gone with the runner, and a warm cache compiles in 10 s instead of 60 (measured 2026-12-22).
-FROM scratch AS turbo-cache
-
 # Next.js 16 standalone (distDir=dist), multi-arch via BuildKit
 # Base image pinned to a full version tag. Node 26: every node:22 image still ships npm with
 # tar 7.5.11 (CVE-2026-59873, CRITICAL), which fails the Scan Code job.
@@ -30,15 +26,11 @@ COPY . .
 # that changes per build would otherwise bust the `npm ci` layer too.
 ARG OPENFRAME_BUNDLE_VERSION
 
-COPY --from=turbo-cache / /app/dist/cache/
-RUN npm run build && \
+RUN --mount=type=cache,target=/app/dist/cache \
+    npm run build && \
     if node -p "require('./dist/required-server-files.json').config.images.unoptimized" | grep -q true; then \
       rm -rf dist/standalone/node_modules/@img dist/standalone/node_modules/sharp; \
     fi
-
-# The cache this build wrote, which CI pushes as `pr-<number>-turbo-cache` for the pull request's next build
-FROM scratch AS turbo-cache-out
-COPY --from=builder /app/dist/cache /
 
 FROM node:26.13.0-alpine3.24 AS runner
 WORKDIR /app
