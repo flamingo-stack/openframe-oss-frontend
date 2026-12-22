@@ -17,6 +17,10 @@ const APPROVAL_INPUT: ChatHostExtensions['approvalInput'] = {
   render: props => <MemoryApprovalInput {...props} />,
 };
 
+/** An approval rule covers one customer (the one the call is about), so "always" says so. */
+const APPROVAL_RULE_SCOPE_LABEL: NonNullable<ChatHostExtensions['approvalRuleScopeLabel']> = scope =>
+  scope === 'SESSION' ? 'Approve for this chat' : 'Always approve for this customer';
+
 /** "Workspace", "Northwind Logistics +1": the layer a followed rule came from, as the Memory page names it. */
 function ruleScopeLabel(rule: ChatAppliedRule): string {
   const { kind, organizations } = rule.scope;
@@ -36,10 +40,14 @@ function ruleScopeLabel(rule: ChatAppliedRule): string {
 export function useMemoryChatExtensions(navigate: (href: string) => void): ChatHostExtensions {
   const gate = useFeatureFlagGate('ai-mingo-conversation-memory-management');
   if (gate === 'off') return NO_EXTENSIONS;
-  if (gate === 'loading') return { approvalInput: APPROVAL_INPUT, toolCall: MEMORY_TOOL_CALL };
-  return {
+  const extensions: ChatHostExtensions = {
     approvalInput: APPROVAL_INPUT,
+    approvalRuleScopeLabel: APPROVAL_RULE_SCOPE_LABEL,
     toolCall: MEMORY_TOOL_CALL,
+  };
+  if (gate === 'loading') return extensions;
+  return {
+    ...extensions,
     appliedRules: {
       scopeLabel: ruleScopeLabel,
       onOpen: rule => navigate(routes.mingo.memory({ tab: 'rules', entry: rule.id })),
