@@ -9,7 +9,7 @@ import {
 import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { usePathname, useSearchParams } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { useMingoContextEntityTypes } from '@/app/(app)/mingo/context/context-sources';
+import { useMingoViewEntityTypes } from '@/app/(app)/mingo/context/context-sources';
 import type { ContextRefWithLabel } from '@/app/(app)/mingo/context/context-types';
 import { isMingoHomeHref, messagePageContext, resolvePageContext } from '@/app/(app)/mingo/context/page-context';
 import { useMingoContextStore } from '@/app/(app)/mingo/stores/mingo-context-store';
@@ -70,7 +70,7 @@ export function usePageChip(route: ComposerRoute, onAsk: (prompt: string) => voi
   const openView = useMingoContextStore(s => s.openView);
   const recentViews = useMingoContextStore(s => s.recentViews);
   const removeView = useMingoContextStore(s => s.removeView);
-  const entityTypes = useMingoContextEntityTypes();
+  const entityTypes = useMingoViewEntityTypes();
   const profilesGate = useWindowsMdmProfilesGate();
   const auditGate = useAuditLogGate();
   const lastPage = useMingoSheetStore(s => s.lastPage);

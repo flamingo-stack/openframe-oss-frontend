@@ -48,7 +48,7 @@ describe('auditEventQuickActions', () => {
     const actions = auditEventQuickActions('evt-1', null);
     expect(labels(actions)).toEqual(['Explain this event']);
     expect(actions[0].prompt).toBe(
-      'Explain this audit event: [this event](record://audit_event/evt-1). Who did it, to what, when, and how did it end?',
+      'Explain this audit event: [this event](record://auditEvent/evt-1). Who did it, to what, when, and how did it end?',
     );
   });
 
@@ -61,7 +61,7 @@ describe('auditEventQuickActions', () => {
       const actions = auditEventQuickActions('evt-1', event({ outcome }));
       expect(labels(actions)).toEqual(['Explain this event', 'Why did it fail?']);
       expect(actions[1].prompt).toBe(
-        'Why did [Script run](record://audit_event/evt-1) fail? Name each failed or refused step and its reason.',
+        'Why did [Script run](record://auditEvent/evt-1) fail? Name each failed or refused step and its reason.',
       );
     }
   });
@@ -78,14 +78,14 @@ describe('auditEventQuickActions', () => {
   it('offers a retry where something the event started failed, even when the event itself succeeded', () => {
     const actions = auditEventQuickActions('evt-1', event({ hasFailures: true }));
     expect(labels(actions)).toEqual(['Explain this event', 'Why did it fail?', 'Retry on failed devices']);
-    expect(actions[2].prompt).toBe('Retry [Script run](record://audit_event/evt-1) on the devices where it failed.');
+    expect(actions[2].prompt).toBe('Retry [Script run](record://auditEvent/evt-1) on the devices where it failed.');
   });
 
   it('keeps the link whole for an id or a label that would break it', () => {
     const [explain] = auditEventQuickActions('a b(1)', event({ eventId: 'a b(1)', actionLabel: ' [Policy] saved ' }));
-    expect(explain.prompt).toContain('[\\[Policy\\] saved](record://audit_event/a%20b%281%29)');
+    expect(explain.prompt).toContain('[\\[Policy\\] saved](record://auditEvent/a%20b%281%29)');
     const [unnamed] = auditEventQuickActions('evt-1', event({ actionLabel: '  ' }));
-    expect(unnamed.prompt).toContain('[this event](record://audit_event/evt-1)');
+    expect(unnamed.prompt).toContain('[this event](record://auditEvent/evt-1)');
   });
 
   it('gives every prompt its own id', () => {

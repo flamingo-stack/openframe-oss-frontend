@@ -50,11 +50,27 @@ export const CONTEXT_RELAY_TYPENAME: Partial<Record<OpenFrameRecordKind, string>
 
 export const MDM_PROFILE_CONTEXT_KIND = 'MDM_PROFILE';
 export const MDM_PROFILE_RECORD_TYPE = 'mdm-profile';
-export type ContextEntityKind = OpenFrameRecordKind | typeof MDM_PROFILE_CONTEXT_KIND;
+/** An audit event: the record of its own page, never offered in the picker (`MINGO_VIEW_ENTITY_TYPES`). */
+export const AUDIT_EVENT_CONTEXT_KIND = 'AUDIT_EVENT';
+export type ContextEntityKind = OpenFrameRecordKind | typeof MDM_PROFILE_CONTEXT_KIND | typeof AUDIT_EVENT_CONTEXT_KIND;
 
-/** Whether a context kind may be offered, kept or sent: a configuration profile only while profiles are on here. */
-export function isContextKindAvailable(type: string, windowsMdmProfiles: boolean): boolean {
-  return windowsMdmProfiles || type !== MDM_PROFILE_CONTEXT_KIND;
+/** The module flags a context kind or a page's name depends on; one left out is off. */
+export interface ContextKindFlags {
+  windowsMdmProfiles?: boolean;
+  auditLog?: boolean;
+}
+
+/**
+ * Whether a context kind may be offered, kept or sent: a configuration profile only while profiles are on here, an
+ * audit event only while the audit log is. The agent rejects a whole message over a kind it does not know.
+ */
+export function isContextKindAvailable(
+  type: string,
+  { windowsMdmProfiles = false, auditLog = false }: ContextKindFlags,
+): boolean {
+  if (type === MDM_PROFILE_CONTEXT_KIND) return windowsMdmProfiles;
+  if (type === AUDIT_EVENT_CONTEXT_KIND) return auditLog;
+  return true;
 }
 
 /** Minimal wire shape for `contextItems` / `currentView` / `recentViews`. */

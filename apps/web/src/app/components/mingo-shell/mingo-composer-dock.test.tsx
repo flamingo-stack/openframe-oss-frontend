@@ -219,7 +219,7 @@ vi.mock('../dev-onboarding-shortcuts', () => ({
 const pageChip = vi.hoisted(() => ({ node: null as ReactNode }));
 vi.mock('./use-page-chip', () => ({ usePageChip: () => pageChip.node }));
 // The audit event card has tests of its own (it reads its event through Relay); here: that the dock hands it to the chat.
-const AUDIT_CARD = vi.hoisted(() => ({ handles: (type: string) => type === 'audit_event', render: () => null }));
+const AUDIT_CARD = vi.hoisted(() => ({ handles: (type: string) => type === 'auditEvent', render: () => null }));
 vi.mock('@/app/(app)/logs-page/audit/components/audit-event-record-card', () => ({
   AUDIT_EVENT_RECORD_CARD: AUDIT_CARD,
 }));

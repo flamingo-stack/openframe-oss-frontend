@@ -15,6 +15,8 @@ import type { ReactNode } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { auditEventViewQuery as AuditEventViewQueryType } from '@/__generated__/auditEventViewQuery.graphql';
 import { JsonPanel } from '@/app/(app)/log-details/components/json-panel';
+import { AUDIT_EVENT_CONTEXT_KIND } from '@/app/(app)/mingo/context/context-types';
+import { useTrackOpenView } from '@/app/(app)/mingo/context/use-track-open-view';
 import { useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { getRelayErrorCodes } from '@/lib/handle-api-error';
 import { loadErrorProps } from '@/lib/query-state';
@@ -180,6 +182,12 @@ function AuditEventPage({ event }: { event: AuditEventRef | null }) {
   const isChatMessage = header?.action === AUDIT_CHAT_MESSAGE_ACTION;
   const mingo = event ? readAuditEventMingo(event) : null;
   useShowAuditEventToMingo(mingo ? { eventId: mingo.eventId, event: mingo } : null);
+  useTrackOpenView(
+    mingo
+      ? { type: AUDIT_EVENT_CONTEXT_KIND, id: mingo.eventId, label: mingo.actionLabel || AUDIT_EVENT_PAGE_TITLE }
+      : null,
+    { loading: !mingo },
+  );
   const { copy, copied } = useCopyToClipboard({
     successDescription: 'Event details copied to clipboard',
     errorDescription: 'Unable to copy the event details',

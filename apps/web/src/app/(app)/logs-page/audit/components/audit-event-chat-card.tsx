@@ -64,7 +64,7 @@ function CardNote({ eventId, text }: { eventId: string; text: string }) {
 /**
  * An audit event in Mingo's answer (brief 5.7, "Ask the log"): the event's row as the log lists it, the action with the
  * warning triangle when something it started failed, when and who, and how it ended. It opens the event's page. Loaded
- * by its stored id (`record://audit_event/<eventId>`); drawn only where the audit log is on.
+ * by its stored id (`record://auditEvent/<eventId>`); drawn only where the audit log is on.
  */
 export function AuditEventChatCard({ eventId }: { eventId: string }) {
   const gate = useAuditLogGate();

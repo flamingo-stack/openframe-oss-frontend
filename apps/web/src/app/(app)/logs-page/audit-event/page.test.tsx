@@ -8,6 +8,7 @@
  * - a failed action leads with the error alert and its reason
  * - the chain reads its middle ancestors among the chain's events, and only the root by `auditEvent` (a view event
  *   each); a root it cannot read stops the walk, under the archive line or quietly
+ * - the event it read is Mingo's current view (`AUDIT_EVENT`, the stored id), and none while it is read or missing
  * - its way back is Back and the header's "Logs / Audit log / <action>" (CU-17tkuw6e71m), no breadcrumb in the page
  */
 
@@ -63,6 +64,7 @@ vi.mock('react-relay', async importOriginal => {
   };
 });
 
+import { useMingoContextStore } from '@/app/(app)/mingo/stores/mingo-context-store';
 import { useAuditQuickActions } from '../audit/lib/use-audit-mingo';
 import AuditEventPage from './page';
 
@@ -189,6 +191,7 @@ afterAll(() => vi.unstubAllGlobals());
 beforeEach(() => {
   gate.value = 'on';
   notFound.mockReset();
+  useMingoContextStore.setState({ openView: null, recentViews: [], openViewPending: false });
   answers = { auditEventViewQuery: { data: { auditEvent: FAILED_EVENT } } };
   requests = [];
   container = document.createElement('div');
@@ -417,13 +420,13 @@ describe('the prompts the page hands the Mingo dock', () => {
     answers.auditEventViewQuery = () => new Promise<never>(() => {}) as never;
     await render();
     expect(labels()).toEqual(['Explain this event']);
-    expect(dock.actions?.[0].prompt).toContain('[this event](record://audit_event/evt-1)');
+    expect(dock.actions?.[0].prompt).toContain('[this event](record://auditEvent/evt-1)');
   });
 
   it('asks why a failed event failed, naming it by its action', async () => {
     await render();
     expect(labels()).toEqual(['Explain this event', 'Why did it fail?']);
-    expect(dock.actions?.[1].prompt).toContain('[Script run](record://audit_event/evt-1)');
+    expect(dock.actions?.[1].prompt).toContain('[Script run](record://auditEvent/evt-1)');
   });
 
   it('offers a retry where something the event started failed', async () => {
@@ -441,6 +444,31 @@ describe('the prompts the page hands the Mingo dock', () => {
     answers.auditEventViewQuery = fieldError('NOT_FOUND');
     await render();
     expect(dock.actions).toBeUndefined();
+  });
+});
+
+describe("the event as Mingo's current view", () => {
+  const openView = () => useMingoContextStore.getState().openView;
+  const isPending = () => useMingoContextStore.getState().openViewPending;
+
+  it('is the event the page read, by its stored id and named by its action', async () => {
+    await render();
+    expect(openView()).toMatchObject({ type: 'AUDIT_EVENT', id: 'evt-1', label: 'Script run' });
+    expect(isPending()).toBe(false);
+  });
+
+  it('is awaited while the event is read', async () => {
+    answers.auditEventViewQuery = () => new Promise<never>(() => {}) as never;
+    await render();
+    expect(openView()).toBeNull();
+    expect(isPending()).toBe(true);
+  });
+
+  it('is none for an event in the archive', async () => {
+    answers.auditEventViewQuery = fieldError('AUDIT_EVENT_ARCHIVED');
+    await render();
+    expect(openView()).toBeNull();
+    expect(isPending()).toBe(false);
   });
 });
 

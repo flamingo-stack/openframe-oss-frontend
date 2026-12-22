@@ -103,7 +103,7 @@ describe('useAuditQuickActions', () => {
       </>,
     );
     expect(labels()).toEqual(['Explain this event']);
-    expect(result.current.actions?.[0].prompt).toContain('[this event](record://audit_event/evt-1)');
+    expect(result.current.actions?.[0].prompt).toContain('[this event](record://auditEvent/evt-1)');
 
     render(
       <>
@@ -112,7 +112,7 @@ describe('useAuditQuickActions', () => {
       </>,
     );
     expect(labels()).toEqual(['Explain this event', 'Why did it fail?', 'Retry on failed devices']);
-    expect(result.current.actions?.[0].prompt).toContain('[Script run](record://audit_event/evt-1)');
+    expect(result.current.actions?.[0].prompt).toContain('[Script run](record://auditEvent/evt-1)');
   });
 
   it('offers nothing for an event the page did not find', () => {
@@ -138,12 +138,12 @@ describe('useAuditQuickActions', () => {
     );
     // The store still holds evt-1, but the address names evt-2: Explain evt-2 while its page reads it.
     expect(labels()).toEqual(['Explain this event']);
-    expect(result.current.actions?.[0].prompt).toContain('record://audit_event/evt-2');
+    expect(result.current.actions?.[0].prompt).toContain('record://auditEvent/evt-2');
 
     nav.search = 'id=evt-1';
     render(<Dock />);
     expect(labels()).toEqual(['Explain this event']);
-    expect(result.current.actions?.[0].prompt).toContain('[this event](record://audit_event/evt-1)');
+    expect(result.current.actions?.[0].prompt).toContain('[this event](record://auditEvent/evt-1)');
   });
 
   it('offers nothing on an event page with no id', () => {

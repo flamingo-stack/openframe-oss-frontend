@@ -7,18 +7,21 @@ import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
-import { MINGO_CONTEXT_ENTITY_TYPES, useMingoContextEntityTypes } from './context-sources';
-import { MDM_PROFILE_CONTEXT_KIND } from './context-types';
+import { MINGO_CONTEXT_ENTITY_TYPES, useMingoContextEntityTypes, useMingoViewEntityTypes } from './context-sources';
+import { AUDIT_EVENT_CONTEXT_KIND, MDM_PROFILE_CONTEXT_KIND } from './context-types';
 
 let container: HTMLDivElement;
 let root: Root;
 let latest: ChatContextEntityType[] | null = null;
+let latestView: readonly ChatContextEntityType[] | null = null;
 
 function Probe() {
   const types = useMingoContextEntityTypes();
+  const viewTypes = useMingoViewEntityTypes();
   // Recorded after the commit, never during render (react-hooks/globals).
   useEffect(() => {
     latest = types;
+    latestView = viewTypes;
   });
   return null;
 }
@@ -50,6 +53,7 @@ describe('useMingoContextEntityTypes', () => {
     act(() => root.unmount());
     container.remove();
     latest = null;
+    latestView = null;
     window.__ENV = { NODE_ENV: 'test' };
   });
 
@@ -100,6 +104,22 @@ describe('useMingoContextEntityTypes', () => {
 
     act(() => useFeatureFlagsStore.getState().setFlags([{ name: 'windows-mdm-profiles', enabled: false }]));
     expect(kinds()).not.toContain(MDM_PROFILE_CONTEXT_KIND);
+  });
+
+  it("names an audit event as a page's record while the audit log is on, and never offers one in the picker", () => {
+    const viewKinds = () => latestView?.map(t => t.type) ?? [];
+    window.__ENV = { NODE_ENV: 'test', NEXT_PUBLIC_APP_MODE: 'saas-tenant' } as typeof window.__ENV;
+    act(() => root.render(<Probe />));
+    expect(viewKinds()).not.toContain(AUDIT_EVENT_CONTEXT_KIND);
+
+    act(() =>
+      useFeatureFlagsStore.getState().setFlags([
+        { name: 'audit-log', enabled: true },
+        { name: 'data-table-grid', enabled: true },
+      ]),
+    );
+    expect(viewKinds()).toEqual([...kinds(), AUDIT_EVENT_CONTEXT_KIND]);
+    expect(kinds()).not.toContain(AUDIT_EVENT_CONTEXT_KIND);
   });
 
   it('drops Incident again on an explicit server "off"', () => {

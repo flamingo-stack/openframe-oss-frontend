@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useMingoSheetStore } from '@/app/components/mingo-shell/mingo-sheet-store';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
-import { MDM_PROFILE_CONTEXT_KIND } from '../context/context-types';
+import { AUDIT_EVENT_CONTEXT_KIND, MDM_PROFILE_CONTEXT_KIND } from '../context/context-types';
 import { useMingoContextStore } from '../stores/mingo-context-store';
 import type { MingoDialogRow } from '../stores/mingo-dialog-rows-store';
 import { awaitsOwnReply, playbookInputOf, snapshotSendContext } from './use-mingo-unified-chat-state';
@@ -73,6 +73,29 @@ describe('snapshotSendContext', () => {
       currentPage: { kind: 'OTHER' },
       openView: undefined,
       recentViews: [{ type: MDM_PROFILE_CONTEXT_KIND, id: 'profile-1' }],
+    });
+  });
+
+  it("carries an audit event as its page's current view, and none anywhere while the audit log is off", () => {
+    const auditEvent = { type: AUDIT_EVENT_CONTEXT_KIND, id: 'ev-1', label: 'Script run' } as const;
+    const earlier = { type: AUDIT_EVENT_CONTEXT_KIND, id: 'ev-0', label: 'Login' } as const;
+    window.history.replaceState(null, '', '/logs-page/audit-event/?id=ev-1');
+    useMingoContextStore.setState({ openView: auditEvent, recentViews: [earlier] });
+
+    expect(snapshotSendContext()).toMatchObject({
+      currentPage: { kind: 'OTHER' },
+      openView: undefined,
+      recentViews: [],
+    });
+
+    useFeatureFlagsStore.getState().setFlags([
+      { name: 'audit-log', enabled: true },
+      { name: 'data-table-grid', enabled: true },
+    ]);
+    expect(snapshotSendContext()).toMatchObject({
+      currentPage: { kind: 'ENTITY', title: 'Audit event: Script run' },
+      openView: { type: 'AUDIT_EVENT', id: 'ev-1' },
+      recentViews: [{ type: 'AUDIT_EVENT', id: 'ev-0' }],
     });
   });
 

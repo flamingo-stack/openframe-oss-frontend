@@ -55,7 +55,7 @@ vi.mock('react-relay', () => ({
   },
 }));
 vi.mock('./rest-mention-chips', () => ({ RestMentionChip: vi.fn() }));
-vi.mock('../context-sources', () => ({ MINGO_CONTEXT_ENTITY_TYPES: [] }));
+vi.mock('../context-sources', () => ({ MINGO_VIEW_ENTITY_TYPES: [] }));
 
 const push = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }), usePathname: () => '/dashboard' }));

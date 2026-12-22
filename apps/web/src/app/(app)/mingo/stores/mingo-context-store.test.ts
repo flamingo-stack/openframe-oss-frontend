@@ -20,15 +20,16 @@ describe('mingo context store persistence', () => {
     useMingoContextStore.setState({ openView: null, recentViews: [] });
   });
 
-  it('keeps a list stored before the MDM profile kind', async () => {
+  it('keeps a list stored before the MDM profile kind, and one before the audit event kind', async () => {
     expect(await rehydrateFrom(0)).toEqual([DEVICE]);
-  });
-
-  it('keeps a list of its own version', async () => {
     expect(await rehydrateFrom(1)).toEqual([DEVICE]);
   });
 
+  it('keeps a list of its own version', async () => {
+    expect(await rehydrateFrom(2)).toEqual([DEVICE]);
+  });
+
   it('drops a list a newer bundle stored', async () => {
-    expect(await rehydrateFrom(2)).toEqual([]);
+    expect(await rehydrateFrom(3)).toEqual([]);
   });
 });

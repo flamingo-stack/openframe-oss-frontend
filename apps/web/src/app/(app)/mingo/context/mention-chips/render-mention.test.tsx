@@ -17,7 +17,7 @@ import { renderMingoRecordChip } from './render-mention';
 vi.mock('react-relay', () => ({ graphql: () => ({}), useLazyLoadQuery: vi.fn() }));
 vi.mock('./relay-mention-chips', () => ({ GraphqlMentionChip: vi.fn() }));
 vi.mock('./rest-mention-chips', () => ({ RestMentionChip: vi.fn() }));
-vi.mock('../context-sources', () => ({ MINGO_CONTEXT_ENTITY_TYPES: [] }));
+vi.mock('../context-sources', () => ({ MINGO_VIEW_ENTITY_TYPES: [] }));
 
 const auditGate = vi.hoisted(() => ({ value: 'on' as FeatureFlagGate }));
 vi.mock('@/app/hooks/use-audit-log-gate', () => ({ useAuditLogGate: () => auditGate.value }));
@@ -67,7 +67,7 @@ describe('renderMingoRecordChip', () => {
   });
 
   it('draws an audit event as its own chip, by the name the answer gives it', () => {
-    const chip = renderMingoRecordChip({ type: 'audit_event', id: 'evt-1', label: 'Script run' });
+    const chip = renderMingoRecordChip({ type: 'auditEvent', id: 'evt-1', label: 'Script run' });
     expect(isValidElement(chip)).toBe(true);
     if (!isValidElement<{ id: string; label?: string }>(chip)) return;
     expect(chip.type).toBe(AuditEventRecordChip);

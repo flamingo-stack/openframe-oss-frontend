@@ -14,6 +14,12 @@ import {
 } from './page-context';
 
 const MACBOOK = { type: 'DEVICE' as const, id: 'm-1', label: 'MacBook' };
+const SCRIPT_RUN = {
+  type: 'AUDIT_EVENT' as const,
+  id: 'ev-1',
+  label: 'Script run',
+  page: { path: '/logs-page/audit-event', id: 'ev-1' },
+};
 
 describe('resolvePageContext', () => {
   it("names Mingo's own pages", () => {
@@ -164,6 +170,17 @@ describe('resolvePageContext', () => {
       kind: 'OTHER',
       title: 'Logs',
     });
+  });
+
+  it("names an audit event's page after the event it read, only while the audit log is on here", () => {
+    expect(resolvePageContext('/logs-page/audit-event/?id=ev-1', SCRIPT_RUN, { auditLog: true })).toEqual({
+      currentPage: { kind: 'ENTITY', title: 'Audit event: Script run' },
+    });
+    // Another page's record still open while the event is read is not this page's.
+    expect(resolvePageContext('/logs-page/audit-event/?id=ev-1', MACBOOK, { auditLog: true })).toEqual({
+      currentPage: { kind: 'OTHER', title: 'Audit event' },
+    });
+    expect(resolvePageContext('/logs-page/audit-event/?id=ev-1', SCRIPT_RUN).currentPage.kind).toBe('OTHER');
   });
 
   it("names a list's archive as its section", () => {

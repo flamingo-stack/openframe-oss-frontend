@@ -4,10 +4,10 @@ import { AuditOutcome } from '@/generated/schema-enums';
 import { routes } from '@/lib/routes';
 
 /**
- * An audit event as a record Mingo's messages name: `record://audit_event/<eventId>`, the stored id the event page takes
+ * An audit event as a record Mingo's messages name: `record://auditEvent/<eventId>`, the stored id the event page takes
  * as `?id=` (BE spec "Mingo tools that read the audit log", §4). A host-only type: the lib has no chip or card for it.
  */
-export const AUDIT_EVENT_RECORD_TYPE = 'audit_event';
+export const AUDIT_EVENT_RECORD_TYPE = 'auditEvent';
 
 /** What the dock's prompts read of the event on screen (`audit-event-mingo.ts` reads it off the page's query). */
 export interface AuditEventMingoFacts {
@@ -61,8 +61,9 @@ const UNREAD_EVENT_LABEL = 'this event';
 /**
  * An event page's prompts (brief 5.7): Explain it; for a failed or refused event, or one that started something that
  * failed, why it failed; and where something it started failed, a retry there. Each prompt names the event as a record
- * link, the one thing that tells Mingo which event (no audit kind of context item or current view exists yet). `event`:
- * the event the page read, null while it is read; its prompts then are Explain alone.
+ * link: the event is the message's current view too (`useTrackOpenView`), but not while it is read or once its chip's ×
+ * took it out, and the chat's history keeps the link. `event`: the event the page read, null while it is read; its
+ * prompts then are Explain alone.
  */
 export function auditEventQuickActions(eventId: string, event: AuditEventMingoFacts | null): MingoQuickAction[] {
   const link = recordLinkMarkdown(
