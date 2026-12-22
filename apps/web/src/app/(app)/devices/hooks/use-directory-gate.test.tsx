@@ -23,7 +23,7 @@ vi.mock('react-relay', async importOriginal => {
   return { ...actual.default, ...actual, graphql: () => artifact };
 });
 
-import { useDirectoryGate } from './use-directory-gate';
+import { useDirectoryGate, useDirectoryGateAnswer } from './use-directory-gate';
 
 let container: HTMLDivElement;
 let root: Root;
@@ -153,6 +153,70 @@ describe('useDirectoryGate', () => {
     mount();
     await settle();
     expect(committed.at(-1)).toBe('off');
+  });
+
+  describe('whether the answer is the count’s, the one that can be kept', () => {
+    let answers: string[];
+
+    function CountedProbe() {
+      const { gate, counted } = useDirectoryGateAnswer();
+      useEffect(() => {
+        answers.push(`${gate}:${counted}`);
+      });
+      return null;
+    }
+
+    const mountCounted = () =>
+      act(() => {
+        root.render(
+          <RelayEnvironmentProvider environment={environment}>
+            <CountedProbe />
+          </RelayEnvironmentProvider>,
+        );
+      });
+
+    beforeEach(() => {
+      answers = [];
+    });
+
+    it.each([
+      [2, 'on:true'],
+      [0, 'off:true'],
+    ])('is an answered count (%i synced)', async (totalCount, expected) => {
+      flagsOn();
+      answer(totalCount);
+      mountCounted();
+      expect(answers).toEqual(['loading:false']);
+      await settle();
+      expect(answers.at(-1)).toBe(expected);
+    });
+
+    it('is not a failed count, which reads off', async () => {
+      flagsOn();
+      fetchFn.mockRejectedValue(new Error('down'));
+      mountCounted();
+      await settle();
+      expect(answers.at(-1)).toBe('off:false');
+    });
+
+    it('is neither the flags’ answer nor the app mode’s: a flag is never kept', async () => {
+      mountCounted();
+      await settle();
+      expect(answers.at(-1)).toBe('loading:false');
+      act(() =>
+        useFeatureFlagsStore.getState().setFlags([
+          { name: 'tenant-management', enabled: false },
+          { name: 'tenant-management-v2', enabled: true },
+        ]),
+      );
+      await settle();
+      expect(answers.at(-1)).toBe('off:false');
+      env.appMode = 'oss-tenant';
+      act(() => root.render(null));
+      mountCounted();
+      await settle();
+      expect(answers.at(-1)).toBe('off:false');
+    });
   });
 
   it('answers from the store on the first frame of a later mount, with no second request', async () => {

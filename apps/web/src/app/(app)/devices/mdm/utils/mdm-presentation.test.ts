@@ -4,6 +4,7 @@ import {
   type MdmMenuSource,
   mdmCardStatus,
   mdmCommandsBlockedReason,
+  mdmDeletionWarning,
   mdmMenuItems,
   mdmNotice,
 } from './mdm-presentation';
@@ -193,6 +194,54 @@ describe('mdmCommandsBlockedReason', () => {
 
   it.each(['ENROLLED', 'LOCK_PENDING', 'WIPE_PENDING', null])('leaves them alone for %s', status => {
     expect(mdmCommandsBlockedReason(status)).toBeNull();
+  });
+});
+
+describe('mdmDeletionWarning', () => {
+  const pc = (status: string | null, keyStored: boolean) => ({
+    status,
+    actions: [
+      { action: 'WIPE', available: true },
+      { action: 'VIEW_RECOVERY_KEY', available: keyStored },
+    ],
+  });
+  const LEAVES = 'The PC also leaves MDM.';
+  const KEY = 'BitLocker recovery key is deleted from OpenFrame.';
+  const SAVE = 'Save the key first: the drive stays encrypted.';
+
+  it.each(['ENROLLED', 'LOCK_PENDING', 'LOCKED'])('Delete Device says all three on a PC in MDM (%s)', status => {
+    expect(mdmDeletionWarning(pc(status, true), 'DELETE')).toBe(
+      `${LEAVES} Its data isn't erased, but its ${KEY} ${SAVE}`,
+    );
+  });
+
+  it('leaves the key out where OpenFrame holds none', () => {
+    expect(mdmDeletionWarning(pc('ENROLLED', false), 'DELETE')).toBe(`${LEAVES} Its data isn't erased.`);
+    expect(mdmDeletionWarning({ status: 'ENROLLED', actions: [] }, 'DELETE')).toBe(`${LEAVES} Its data isn't erased.`);
+  });
+
+  it('promises nothing about the data or the drive while a wipe is on its way', () => {
+    expect(mdmDeletionWarning(pc('WIPE_PENDING', true), 'DELETE')).toBe(`${LEAVES} Its ${KEY} Save the key first.`);
+    expect(mdmDeletionWarning(pc('WIPE_PENDING', false), 'DELETE')).toBe(LEAVES);
+    expect(mdmDeletionWarning(pc('WIPE_PENDING', true), 'FORCE_DELETE')).toBe(`Its ${KEY} Save the key first.`);
+  });
+
+  it.each(['PENDING', 'ENROLLMENT_FAILED', 'NOT_SUPPORTED', 'OTHER_MDM', 'LEAVING', 'REMOVED', 'SUSPENDED', null])(
+    'a PC not in MDM (%s) only loses a key OpenFrame still holds',
+    status => {
+      expect(mdmDeletionWarning(pc(status, false), 'DELETE')).toBeNull();
+      expect(mdmDeletionWarning(pc(status, true), 'DELETE')).toBe(`Its ${KEY} ${SAVE}`);
+    },
+  );
+
+  it('has nothing to add on a wiped PC, whose key the backend no longer gives', () => {
+    expect(mdmDeletionWarning(pc('WIPED', false), 'DELETE')).toBeNull();
+    expect(mdmDeletionWarning(pc('WIPED', false), 'FORCE_DELETE')).toBeNull();
+  });
+
+  it('Force Delete warns about the key alone', () => {
+    expect(mdmDeletionWarning(pc('LOCKED', true), 'FORCE_DELETE')).toBe(`Its ${KEY} ${SAVE}`);
+    expect(mdmDeletionWarning(pc('ENROLLED', false), 'FORCE_DELETE')).toBeNull();
   });
 });
 

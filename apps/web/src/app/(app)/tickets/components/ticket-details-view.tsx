@@ -40,7 +40,7 @@ import type { startTimerMutation as StartTimerMutationType } from '@/__generated
 import { useClientView } from '@/app/(app)/settings/ai-settings/hooks/use-client-view';
 import { useOrganizationClientAiConfig } from '@/app/(app)/settings/ai-settings/hooks/use-organization-ai-config';
 import { getProviderModelLabel, useSupportedModels } from '@/app/(app)/settings/ai-settings/hooks/use-supported-models';
-import { NotesSection } from '@/app/components/shared';
+import { NotesSection, useTitleSkeletonLines } from '@/app/components/shared';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useUserStatusMap } from '@/app/hooks/use-user-status-map';
 import { AssignedItemsView, useAssignedItems } from '@/components/assignments';
@@ -143,6 +143,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const titleSkeletonLines = useTitleSkeletonLines(TICKET_TITLE_SKELETON_LINES);
   const handleBackToTickets = useSafeBack(routes.tickets.list);
   const { toast } = useToast();
   // Which of the two always-mounted layout columns is showing. Same 1280px the core preset
@@ -870,7 +871,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
         <PageLayout
           loading={loading}
           title={dialog ? dialog.title || 'Untitled Dialog' : ''}
-          titleSkeletonLines={TICKET_TITLE_SKELETON_LINES}
+          titleSkeletonLines={titleSkeletonLines}
           backButton={{ label: 'Back', onClick: handleBackToTickets }}
           className={TICKET_PAGE_CLASS}
           actions={sidebarActions}

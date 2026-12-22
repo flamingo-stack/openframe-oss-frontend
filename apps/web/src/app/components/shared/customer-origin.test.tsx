@@ -24,6 +24,15 @@ describe('customerBehind', () => {
     expect(behind(DEVICE, page, '/devices/details/?id=1')).toBe('org-1');
   });
 
+  // The links the app writes, so a builder that stops writing the customer's param fails here (CU-17tkuw6h6dc).
+  it.each([
+    ["the customer's page", routes.customers.details('org-1', { tab: 'devices' })],
+    ["the customer's Trash", routes.devices.trash({ organizationId: 'org-1' })],
+    ["the customer's group", routes.customers.group('g-1', { customerId: 'org-1' })],
+  ])('%s, as routes.ts links it', (_name, page) => {
+    expect(behind(DEVICE, page, DEVICE)).toBe('org-1');
+  });
+
   it.each([
     ['the Devices list', '/devices/?search=hp'],
     ['the whole Trash', '/devices/trash/'],

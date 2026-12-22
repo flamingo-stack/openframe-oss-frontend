@@ -10,6 +10,7 @@ import {
   getDeviceActionsColumn,
   getDeviceFilterColumns,
   offersManagedStatus,
+  TRASH_STATUSES,
   useDeviceStatusDisplay,
   useTagFilterModal,
   joinStatusFilterValue,
@@ -60,13 +61,16 @@ import { routes } from '@/lib/routes';
 import { ContentErrorBoundary } from '../../content-error-boundary';
 import { EMBEDDED_PAGE_OFFSET } from '../../embedded-page';
 import { NO_ITEMS } from '../../no-next-page';
+import { renderRowMenuPending } from '../../row-menu-pending';
 import { readCursor, StaleCursorBoundary } from '../../stale-cursor-boundary';
 import { devicesEmptyView, pendingDeviceCount, refreshWithFacets } from '../devices-empty-view';
 import { devicesTableGridProps } from '../devices-table-settings';
 import { devicesViewMode } from '../devices-view-mode';
 
-/** The loaded table's actions column, minus the actions: the loading panel's columns take the same widths. */
-const PENDING_ACTIONS_COLUMN = getDeviceActionsColumn<Device>();
+/** The loaded table's actions column while the rows are read: their "…", inert. */
+const PENDING_ACTIONS_COLUMN = getDeviceActionsColumn<Device>(renderRowMenuPending);
+/** The same width with nothing in it, for the Trash: its rows are mostly read-only records, which have no menu. */
+const PENDING_TRASH_ACTIONS_COLUMN = getDeviceActionsColumn<Device>();
 
 /**
  * The per-row overflow menu; none on a deleted device, a read-only record (the Trash's pending-deletion rows keep
@@ -592,7 +596,7 @@ function DevicesPanelPending({ panel: props, chrome, viewMode }: DevicesPanelBod
       // The grid's filter row while the facets are out: every column with its static label, holding the row's height.
       filterColumns={getDeviceFilterColumns(null, { statusDisplay, statusOptions: props.statusOptions })}
       // The loaded table always carries a row-actions column, and it takes real width from the others.
-      actionsColumn={PENDING_ACTIONS_COLUMN}
+      actionsColumn={props.statusOptions === TRASH_STATUSES ? PENDING_TRASH_ACTIONS_COLUMN : PENDING_ACTIONS_COLUMN}
       hideColumns={props.hideColumns}
       tableLayout={props.tableLayout}
       {...devicesTableGridProps(props)}

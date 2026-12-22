@@ -3,7 +3,9 @@
 import {
   BoxArchiveIcon,
   BrainIcon,
+  ColorPaletteIcon,
   ShieldCheckIcon,
+  SlidersIcon,
   XmarkIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
@@ -32,6 +34,8 @@ const NAMED_PAGE_ICONS: Record<string, ReactNode> = {
   [routes.mingo.archive]: <BoxArchiveIcon />,
   [routes.approvals]: <ShieldCheckIcon />,
   [routes.mingo.memory()]: <BrainIcon />,
+  [routes.mingo.customization()]: <ColorPaletteIcon />,
+  [routes.mingo.settings()]: <SlidersIcon />,
 };
 
 function pageIcon(pathname: string): ReactNode {

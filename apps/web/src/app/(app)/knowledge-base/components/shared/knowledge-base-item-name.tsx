@@ -1,6 +1,7 @@
 'use client';
 
 import { DataTable, Tag, TruncateText, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import type { knowledgeBaseItemNameCell_item$data } from '@/__generated__/knowledgeBaseItemNameCell_item.graphql';
 import { KnowledgeBaseArticleStatus, KnowledgeBaseItemType } from '@/generated/schema-enums';
 import { ARTICLE_STATUS_VARIANT } from './article-status';
@@ -49,8 +50,8 @@ export function KnowledgeBaseItemName({ type, name, status, summary, folder, gri
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex min-w-0 items-center gap-[var(--spacing-system-xsf)]">
-          {/* The tooltip trigger is the flex item, so it is what has to be allowed to shrink. */}
-          <div className="min-w-0">
+          {/* The tooltip trigger is the flex item, so it is what has to be allowed to shrink. The loading bar is a share of it, so it takes the row. */}
+          <div className={cn('min-w-0', loading && 'flex-1')}>
             <TruncateText>{name}</TruncateText>
           </div>
           {flag && <Tag variant={ARTICLE_STATUS_VARIANT[flag]} label={flag} className="shrink-0" />}

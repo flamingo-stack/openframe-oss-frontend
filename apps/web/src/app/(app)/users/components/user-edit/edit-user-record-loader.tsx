@@ -31,7 +31,7 @@ interface EditUserRecordLoaderProps {
  */
 export function EditUserRecordLoader(props: EditUserRecordLoaderProps) {
   return (
-    <LoadingSuspense label="Loading user">
+    <LoadingSuspense label="Loading user" className="contents">
       <EditUserRecordReader {...props} />
     </LoadingSuspense>
   );

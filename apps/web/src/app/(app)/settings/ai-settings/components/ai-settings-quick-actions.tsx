@@ -175,7 +175,7 @@ function QuickActionCell({ action, accent }: { action: AiQuickAction; accent: Qu
       ) : (
         icon && <IconTile className="size-8">{icon}</IconTile>
       )}
-      <div className="flex min-w-0 flex-col justify-center">
+      <div className="flex min-w-0 flex-1 flex-col justify-center">
         <TruncateText>{action.name}</TruncateText>
         <TruncateText variant="h6" tone="secondary">
           {action.instructions}

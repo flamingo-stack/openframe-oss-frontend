@@ -44,23 +44,40 @@ export interface DeviceMdmMenu {
 }
 
 /**
- * The device menu's MDM group and its dialogs, for a Windows device while Windows MDM is on (`windows-mdm`). Read
- * apart from the device so the menu never waits for it: until the answer lands the group is empty.
+ * One Windows device's MDM state while Windows MDM is on (`windows-mdm`), read apart from the device. `source` is null
+ * until the answer lands; `isLoading` starts with the wait for the flags. `unread`: it was asked for and none came,
+ * because the request failed or `mdm` is null, which on a Windows PC says its state could not be read, not that it has
+ * none.
  */
-export function useDeviceMdmMenu(device: Device | null | undefined, options: { iconSize: string }): DeviceMdmMenu {
+export function useDeviceMdmSource(
+  device: Device | null | undefined,
+  fetchPolicy?: 'store-or-network' | 'network-only',
+): { source: MdmMenuSource | null; isLoading: boolean; unread: boolean } {
   const gate = useWindowsMdmGate();
   const machineId = device?.machineId ?? '';
-  const enabled = gate === 'on' && !!device && isWindowsDevice(device) && machineId !== '';
-  const { data } = useNonSuspendingQuery<UseDeviceMdmMenuQueryType>(
+  const isWindowsPc = !!device && isWindowsDevice(device) && machineId !== '';
+  const enabled = gate === 'on' && isWindowsPc;
+  const { data, isLoading: isReading } = useNonSuspendingQuery<UseDeviceMdmMenuQueryType>(
     useDeviceMdmMenuQuery,
     { machineId, list: true },
     enabled,
+    fetchPolicy,
   );
 
   // The query keeps showing its last answer until the next one lands (and after a failed one): the page moving to
   // another device must not draw the previous device's lock on it.
   const answer = enabled && data.device?.machineId === machineId ? data.device : null;
-  return useMdmMenu(device, answer ? readDeviceMdmMenu(answer) : null, options);
+  const source = answer ? readDeviceMdmMenu(answer) : null;
+  const isLoading = isReading || (gate === 'loading' && isWindowsPc);
+  return { source, isLoading, unread: enabled && !isLoading && !source };
+}
+
+/**
+ * The device menu's MDM group and its dialogs, for a Windows device while Windows MDM is on. The menu never waits for
+ * the device's MDM state: until the answer lands the group is empty.
+ */
+export function useDeviceMdmMenu(device: Device | null | undefined, options: { iconSize: string }): DeviceMdmMenu {
+  return useMdmMenu(device, useDeviceMdmSource(device).source, options);
 }
 
 /**
