@@ -1097,8 +1097,8 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
           + coach-mark (shows only when a page was reached from an onboarding step
           via the `setupHint` query param). Gated on the session so the queries
           never fire before `/me` has answered, and on the lock because a locked
-          workspace shows no onboarding — and its request would be held by the
-          subscription gate rather than answered (see `chromeLoading`). */}
+          workspace shows no onboarding — and the gateway refuses its request (which
+          does not wait for the subscription, see `fetchOnboardingProgress`). */}
       {sessionReady && !isLocked && (
         <>
           {loadsOnboardingProgress && <OnboardingProgressHydrator />}
