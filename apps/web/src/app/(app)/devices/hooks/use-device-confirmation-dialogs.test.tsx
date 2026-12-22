@@ -1,15 +1,40 @@
 /**
  * The Force Delete confirmation: it says the device is deleted before its agent confirms the uninstall, deletes only on
  * its confirm button, and reports success to the caller only when the delete went through. The Delete confirmation
- * says where the device goes: the Trash.
+ * says where the device goes: the Trash. On a Windows PC both add what MDM loses with it, from the device table's read
+ * of its rows or, where nobody read it (the Trash), asked for when the dialog opens.
  */
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { RelayEnvironmentProvider } from 'react-relay';
+import { Environment, Network, Observable, RecordSource, Store } from 'relay-runtime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MdmDeviceAction, MdmStatus } from '@/generated/schema-enums';
+import type { FeatureFlagGate } from '@/lib/feature-flags';
+import { RowMdmContext } from '../mdm/hooks/use-row-mdm';
+import type { MdmMenuSource } from '../mdm/utils/mdm-presentation';
 import type { Device } from '../types/device.types';
 import { useDeviceConfirmationDialogs } from './use-device-confirmation-dialogs';
 
-const { spies } = vi.hoisted(() => ({
+// Vitest runs no Relay Babel transform: the tags the warning reads resolve to their compiled artifacts.
+vi.mock('react-relay', async importOriginal => {
+  const artifacts: Record<string, unknown> = {
+    useDeviceMdmMenuQuery: (await import('@/__generated__/useDeviceMdmMenuQuery.graphql')).default,
+    deviceMdmMenuFields_machine: (await import('@/__generated__/deviceMdmMenuFields_machine.graphql')).default,
+  };
+  const actual = await importOriginal<Record<string, unknown> & { default?: Record<string, unknown> }>();
+  return {
+    ...actual.default,
+    ...actual,
+    graphql: (strings: TemplateStringsArray) => {
+      const name = /(?:fragment|query|mutation)\s+(\w+)/.exec(strings.join(''))?.[1] ?? '';
+      return artifacts[name] ?? {};
+    },
+  };
+});
+
+const { gate, spies } = vi.hoisted(() => ({
+  gate: { current: 'on' },
   spies: {
     forceDeleteDevice: vi.fn<(deviceId: string, deviceName?: string) => Promise<boolean>>(),
     onForceDeleted: vi.fn(),
@@ -24,6 +49,7 @@ vi.mock('./use-device-actions', () => ({
     isForceDeleting: false,
   }),
 }));
+vi.mock('../mdm/hooks/use-windows-mdm-gate', () => ({ useWindowsMdmGate: () => gate.current }));
 vi.mock('./use-reboot-device', () => ({ useRebootDevice: () => ({ rebootDevice: vi.fn(), isRebooting: false }) }));
 
 class ResizeObserverStub {
@@ -45,9 +71,12 @@ let container: HTMLDivElement;
 let root: Root;
 let openForceDelete: () => void;
 let openDelete: () => void;
+/** The machine ids the network was asked for, and the answer each is waiting for. */
+let asked: string[];
+let answer: (mdm: MdmMenuSource | null) => void;
 
-function Harness() {
-  const dialogs = useDeviceConfirmationDialogs(pendingDevice, { onForceDeleted: spies.onForceDeleted });
+function Harness({ device }: { device: Device }) {
+  const dialogs = useDeviceConfirmationDialogs(device, { onForceDeleted: spies.onForceDeleted });
   useEffect(() => {
     openForceDelete = dialogs.openForceDelete;
     openDelete = dialogs.openDelete;
@@ -59,12 +88,39 @@ const button = (label: string) =>
   Array.from(document.querySelectorAll<HTMLButtonElement>('button')).find(b => b.textContent?.trim() === label);
 const dialogOpen = () => document.body.textContent?.includes('Force Delete Device') ?? false;
 
+function render(device: Device, rows: ReadonlyMap<string, MdmMenuSource> = new Map()) {
+  const environment = new Environment({
+    network: Network.create((_request, variables) => {
+      const machineId = variables.machineId as string;
+      asked.push(machineId);
+      return Observable.create(sink => {
+        answer = mdm => {
+          sink.next({ data: { device: { id: `node-${machineId}`, machineId, mdm } } });
+          sink.complete();
+        };
+      });
+    }),
+    store: new Store(new RecordSource()),
+  });
+  act(() =>
+    root.render(
+      <RelayEnvironmentProvider environment={environment}>
+        <RowMdmContext value={rows}>
+          <Harness device={device} />
+        </RowMdmContext>
+      </RelayEnvironmentProvider>,
+    ),
+  );
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
+  gate.current = 'on';
+  asked = [];
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
-  act(() => root.render(<Harness />));
+  render(pendingDevice);
 });
 
 afterEach(() => {
@@ -134,5 +190,63 @@ describe('useDeviceConfirmationDialogs Delete', () => {
         'it again later, install OpenFrame on it again.',
     );
     expect(document.body.textContent).not.toContain('archive');
+  });
+});
+
+describe('useDeviceConfirmationDialogs on a Windows PC', () => {
+  const windowsPc = { ...pendingDevice, osType: 'WINDOWS' } as Device;
+  const LOCKED_WITH_KEY: MdmMenuSource = {
+    status: MdmStatus.LOCKED,
+    notSupportedReason: null,
+    actions: [{ action: MdmDeviceAction.VIEW_RECOVERY_KEY, available: true, unavailableReason: null }],
+  };
+  const KEY_WARNING =
+    'BitLocker recovery key is deleted from OpenFrame. Save the key first: the drive stays encrypted.';
+  const text = () => document.body.textContent;
+
+  it("Delete says what MDM loses from the table's read of the row, without asking", () => {
+    render(windowsPc, new Map([['machine-4', LOCKED_WITH_KEY]]));
+
+    act(() => openDelete());
+
+    expect(text()).toContain('install OpenFrame on it again.');
+    expect(text()).toContain(`The PC also leaves MDM. Its data isn't erased, but its ${KEY_WARNING}`);
+    expect(asked).toEqual([]);
+  });
+
+  it('Force Delete asks when it opens where nobody read the row, and warns once the answer lands', async () => {
+    render(windowsPc);
+    expect(asked).toEqual([]);
+
+    act(() => openForceDelete());
+    expect(asked).toEqual(['machine-4']);
+    expect(text()).not.toContain('BitLocker');
+
+    await act(async () => answer(LOCKED_WITH_KEY));
+    expect(text()).toContain('The record stays in Trash, read-only.');
+    expect(text()).toContain(`Its ${KEY_WARNING}`);
+    expect(text()).not.toContain('leaves MDM');
+  });
+
+  it('adds nothing for a PC with no MDM record', async () => {
+    render(windowsPc);
+    act(() => openDelete());
+
+    await act(async () => answer(null));
+    expect(text()).toContain('Delete Device');
+    expect(text()).not.toMatch(/MDM|BitLocker/);
+  });
+
+  it.each<[string, Device, FeatureFlagGate]>([
+    ['with Windows MDM off', windowsPc, 'off'],
+    ['for a Mac', { ...pendingDevice, osType: 'MAC_OS' }, 'on'],
+  ])('asks nothing %s', (_case, device, flag) => {
+    gate.current = flag;
+    render(device);
+
+    act(() => openDelete());
+
+    expect(asked).toEqual([]);
+    expect(text()).not.toMatch(/MDM|BitLocker/);
   });
 });

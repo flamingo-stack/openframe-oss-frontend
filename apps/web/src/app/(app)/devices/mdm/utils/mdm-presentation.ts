@@ -144,6 +144,51 @@ export function mdmCommandsBlockedReason(status: string | null | undefined): str
   return null;
 }
 
+/** Whether the PC is in OpenFrame's MDM, which it then leaves when its agent uninstalls. A wiped PC already left it. */
+const IN_MDM = {
+  [MdmStatus.ENROLLED]: true,
+  [MdmStatus.LOCK_PENDING]: true,
+  [MdmStatus.LOCKED]: true,
+  [MdmStatus.WIPE_PENDING]: true,
+  [MdmStatus.WIPED]: false,
+  [MdmStatus.PENDING]: false,
+  [MdmStatus.ENROLLMENT_FAILED]: false,
+  [MdmStatus.NOT_SUPPORTED]: false,
+  [MdmStatus.OTHER_MDM]: false,
+  [MdmStatus.LEAVING]: false,
+  [MdmStatus.REMOVED]: false,
+} satisfies Record<MdmStatus, boolean>;
+
+export type DeviceDeletion = 'DELETE' | 'FORCE_DELETE';
+
+/**
+ * What the Delete Device and Force Delete confirmations add for a Windows PC (CU-17tkuw6gwrn), or null. Leaving MDM is
+ * Delete Device's: Force Delete does not wait for the agent, which is what takes the PC out. Both drop the recovery
+ * key, whatever the MDM status, and VIEW_RECOVERY_KEY is available exactly while OpenFrame holds one (never on a wiped
+ * PC). With a wipe on its way nothing is promised about the PC's data or its drive.
+ */
+export function mdmDeletionWarning(
+  { status, actions }: Pick<MdmMenuSource, 'status' | 'actions'>,
+  deletion: DeviceDeletion,
+): string | null {
+  const leavesMdm = deletion === 'DELETE' && presentationFor(IN_MDM, status) === true;
+  const keyStored = actions.some(entry => entry.action === MdmDeviceAction.VIEW_RECOVERY_KEY && entry.available);
+  const wipeSent = status === MdmStatus.WIPE_PENDING;
+
+  const keyDeleted = 'BitLocker recovery key is deleted from OpenFrame.';
+  const saveKey = wipeSent ? 'Save the key first.' : 'Save the key first: the drive stays encrypted.';
+  if (leavesMdm && !wipeSent) {
+    return keyStored
+      ? `The PC also leaves MDM. Its data isn't erased, but its ${keyDeleted} ${saveKey}`
+      : "The PC also leaves MDM. Its data isn't erased.";
+  }
+  const sentences = [
+    ...(leavesMdm ? ['The PC also leaves MDM.'] : []),
+    ...(keyStored ? [`Its ${keyDeleted}`, saveKey] : []),
+  ];
+  return sentences.length > 0 ? sentences.join(' ') : null;
+}
+
 /** The MDM tab's empty state on a PC that OpenFrame does not enroll. */
 export interface MdmNotice {
   readonly title: string;

@@ -44,14 +44,17 @@ export interface DeviceMdmMenu {
 }
 
 /**
- * The device menu's MDM group and its dialogs, for a Windows device while Windows MDM is on (`windows-mdm`). Read
- * apart from the device so the menu never waits for it: until the answer lands the group is empty.
+ * One Windows device's MDM state while Windows MDM is on (`windows-mdm`), read apart from the device. `source` is null
+ * until the answer lands, after a failed read, for a device with no MDM record and while it is not `wanted`.
  */
-export function useDeviceMdmMenu(device: Device | null | undefined, options: { iconSize: string }): DeviceMdmMenu {
+export function useDeviceMdmSource(
+  device: Device | null | undefined,
+  wanted = true,
+): { source: MdmMenuSource | null; isLoading: boolean } {
   const gate = useWindowsMdmGate();
   const machineId = device?.machineId ?? '';
-  const enabled = gate === 'on' && !!device && isWindowsDevice(device) && machineId !== '';
-  const { data } = useNonSuspendingQuery<UseDeviceMdmMenuQueryType>(
+  const enabled = wanted && gate === 'on' && !!device && isWindowsDevice(device) && machineId !== '';
+  const { data, isLoading } = useNonSuspendingQuery<UseDeviceMdmMenuQueryType>(
     useDeviceMdmMenuQuery,
     { machineId, list: true },
     enabled,
@@ -60,7 +63,15 @@ export function useDeviceMdmMenu(device: Device | null | undefined, options: { i
   // The query keeps showing its last answer until the next one lands (and after a failed one): the page moving to
   // another device must not draw the previous device's lock on it.
   const answer = enabled && data.device?.machineId === machineId ? data.device : null;
-  return useMdmMenu(device, answer ? readDeviceMdmMenu(answer) : null, options);
+  return { source: answer ? readDeviceMdmMenu(answer) : null, isLoading };
+}
+
+/**
+ * The device menu's MDM group and its dialogs, for a Windows device while Windows MDM is on. The menu never waits for
+ * the device's MDM state: until the answer lands the group is empty.
+ */
+export function useDeviceMdmMenu(device: Device | null | undefined, options: { iconSize: string }): DeviceMdmMenu {
+  return useMdmMenu(device, useDeviceMdmSource(device).source, options);
 }
 
 /**
