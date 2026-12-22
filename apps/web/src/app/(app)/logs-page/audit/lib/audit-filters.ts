@@ -3,6 +3,7 @@ import { defineParamSchema } from '@flamingo-stack/openframe-frontend-core/utils
 import { max, min, startOfDay, subDays } from 'date-fns';
 import type { AuditEventFilterInput } from '@/__generated__/auditLogTableQuery.graphql';
 import { AuditActorType, AuditOutcome } from '@/generated/schema-enums';
+import { clipText } from '@/lib/clip-text';
 import { dateRangeFromParams, dateRangeToInstantBounds } from '@/lib/date-filter-params';
 import { knownValues } from '@/lib/exhaustive-map';
 import { formatDate } from '@/lib/format-date';
@@ -276,7 +277,7 @@ export function auditFacetVariables(ask: AuditFacetAsk | null) {
 
 /** The search box's text, cut at what the backend accepts: the 201st character is refused. */
 export function clampAuditSearch(value: string): string {
-  return value.slice(0, AUDIT_SEARCH_MAX_LENGTH);
+  return clipText(value, AUDIT_SEARCH_MAX_LENGTH);
 }
 
 /** The Customer filter's name for the events of no customer. */
