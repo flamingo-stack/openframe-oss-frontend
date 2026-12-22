@@ -90,9 +90,9 @@ type ScheduleRecord = ScheduleDetailQueryType['response']['scriptSchedule'];
  * will become. Three, as an active schedule has (Archive, Edit Devices, Edit Schedule): most schedules are active.
  */
 const LOADING_ACTIONS: PageActionButton[] = [
-  { label: 'Archive', variant: 'outline' },
-  { label: 'Edit Devices', variant: 'outline' },
-  { label: 'Edit Schedule', variant: 'outline' },
+  { label: 'Archive', variant: 'outline', icon: <BoxArchiveIcon className="text-ods-text-secondary" /> },
+  { label: 'Edit Devices', variant: 'outline', icon: <LaptopIcon className="text-ods-text-secondary" /> },
+  { label: 'Edit Schedule', variant: 'outline', icon: <PenEditIcon className="text-ods-text-secondary" /> },
 ];
 
 /**
@@ -168,14 +168,14 @@ function ScheduleHeaderView({ scheduleId, schedule }: ScheduleDetailsViewProps &
     <>
       <TitleBlock
         // The schedule names its own page (design node 1:48789); a missing one is
-        // named by its kind. `while-loading` rather than `always`: the description
-        // line is drawn while the header is loading, but a schedule that has none
-        // settles one line shorter instead of keeping an empty row forever.
+        // named by its kind. The description is optional and a typical schedule has
+        // none, so the loading header draws no line for it (`when-set`): a schedule
+        // with one grows by that line, instead of every other one shrinking by it.
         title={schedule === null ? SCHEDULE_TITLE : (schedule?.name ?? '')}
         loading={loading}
         loadingActions={loading}
         subtitle={schedule?.description ?? undefined}
-        subtitleRow="while-loading"
+        subtitleRow="when-set"
         titleAdornment={isArchived ? <Tag label="Archived" variant="grey" /> : undefined}
         backButton={{ label: 'Back', onClick: handleBack }}
         actions={actions}

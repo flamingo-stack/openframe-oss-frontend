@@ -48,7 +48,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/ui', async importOri
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: () => {}, replace: () => {} }) }));
 vi.mock('react-relay', () => ({ graphql: () => ({}), useLazyLoadQuery: () => relay.data }));
-vi.mock('@/app/components/shared', () => ({ useRetryKey: () => 0 }));
+vi.mock('@/app/components/shared', () => ({ useRetryKey: () => 0, useTitleSkeletonLines: () => undefined }));
 vi.mock('@/app/components/shared/loading-paragraph', () => ({ LoadingParagraph: () => null }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),

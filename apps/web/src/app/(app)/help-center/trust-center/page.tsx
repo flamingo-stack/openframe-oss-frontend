@@ -3,6 +3,14 @@
 import { TrustCenterPage } from '@flamingo-stack/openframe-frontend-core/components/help-center-pages';
 import { EP, HELP_CENTER_BASE } from '../endpoints';
 
+/** The rows our published projection has in these sections, which hold their place while it is read. */
+const PANEL_SKELETON_ROWS = { compliance: 3, documents: 1, ai: 6 } as const;
+/** Our security questions are filed in two categories, each a heading over a few questions. */
+const FAQ_SKELETON_SHAPE = [
+  { heading: true, rows: 5 },
+  { heading: true, rows: 5 },
+] as const;
+
 /**
  * Trust Center — one-line mount of the lib's ready-made `<TrustCenterPage>`
  * (PageLayout chrome + monitoring status + one anchored page of sections with a
@@ -19,6 +27,8 @@ export default function TrustCenterRoute() {
     <TrustCenterPage
       shell={false}
       endpoint={EP.trustCenter}
+      panelSkeletonRows={PANEL_SKELETON_ROWS}
+      faqSkeletonShape={FAQ_SKELETON_SHAPE}
       backButton={{ label: 'Back to Help Center', href: HELP_CENTER_BASE }}
     />
   );

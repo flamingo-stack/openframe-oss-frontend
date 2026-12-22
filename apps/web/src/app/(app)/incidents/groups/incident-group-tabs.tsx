@@ -1,6 +1,6 @@
 'use client';
 
-import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
+import { LoadingSuspense, TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
 import {
   LoadingWhen,
   Tabs,
@@ -70,6 +70,16 @@ function IncidentGroupTabsQuery(props: IncidentGroupTabsProps) {
   );
 }
 
+/** "Affected" with a bar for the count still to come, so the tabs after it stay where they are. */
+function AffectedLabelPending() {
+  return (
+    <span className="flex items-center gap-[var(--spacing-system-xxs)]">
+      Affected
+      <TextLineSkeleton as="span" type="h4" className="w-20" />
+    </span>
+  );
+}
+
 interface TabsGroup {
   insightGroupId: string;
   deviceCount: number;
@@ -105,7 +115,7 @@ function IncidentGroupTabsView({ group, activityRefresh, onResolveDevice }: Inci
   return (
     <Tabs value={tab} onValueChange={selectTab} className="flex flex-col gap-[var(--spacing-system-l)]">
       <TabsList aria-label="Incident details" variant="admin-rail">
-        <TabsTrigger value={AFFECTED} variant="admin-rail">
+        <TabsTrigger value={AFFECTED} variant="admin-rail" loadingLabel={<AffectedLabelPending />}>
           {group ? `Affected · ${pluralize(group.deviceCount, 'device')}` : 'Affected'}
         </TabsTrigger>
         {offered(TIMELINE) && (

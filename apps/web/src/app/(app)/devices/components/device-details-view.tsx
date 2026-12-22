@@ -26,6 +26,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AttentionAlert } from '@/app/components/shared/attention-alert';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
+import { PENDING_PAGE_MENU } from '@/app/components/shared/row-menu-pending';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import { useTrackOpenView } from '../../mingo/context/use-track-open-view';
@@ -276,7 +277,7 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
         subtitleRow={isLoading ? 'always' : undefined}
         backButton={{ label: 'Back', onClick: handleBack }}
         actions={actions}
-        menuActions={normalizedDevice ? menuActions : undefined}
+        menuActions={normalizedDevice ? menuActions : PENDING_PAGE_MENU}
         loadingActions={isLoading}
         actionsVariant="menu-primary"
         titleAdornment={

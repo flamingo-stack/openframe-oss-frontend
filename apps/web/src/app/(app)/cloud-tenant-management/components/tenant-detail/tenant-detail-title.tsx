@@ -2,16 +2,18 @@
 
 import { TitleBlock } from '@flamingo-stack/openframe-frontend-core';
 import type { ActionsMenuGroup, PageActionButton } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useTitleSkeletonLines } from '@/app/components/shared';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 
 export const TENANT_DETAIL_TITLE = 'Tenant';
 
 /**
- * The lines a typical tenant name takes while it loads: a customer's tenant name ("Test Andrii Microsoft") runs past
- * the ~20 characters a phone's title line holds, so two there; one truncated line from `content-md` up.
+ * The lines a typical tenant name takes while it loads: one. A phone's title line beside the "…" button holds about 25
+ * characters (390 wide, measured 2026-12-22: "Google testopenframe" is 241 px), so a "<provider> <organisation>" name
+ * fits it; one truncated line from `content-md` up.
  */
-const TENANT_TITLE_SKELETON_LINES = { phone: 2, md: 1, lg: 1 } as const;
+const TENANT_TITLE_SKELETON_LINES = { phone: 1, md: 1, lg: 1 } as const;
 
 interface TenantDetailTitleProps {
   title: string;
@@ -27,12 +29,13 @@ interface TenantDetailTitleProps {
 
 /** The details page's title and Back, for a page whose title is the record itself (canon `DetailTitle`). */
 export function TenantDetailTitle({ title, loading, actions, menuActions, loadingActions }: TenantDetailTitleProps) {
+  const titleSkeletonLines = useTitleSkeletonLines(TENANT_TITLE_SKELETON_LINES);
   const handleBack = useSafeBack(routes.cloudTenantManagement.list);
   return (
     <TitleBlock
       title={title}
       loading={loading}
-      titleSkeletonLines={TENANT_TITLE_SKELETON_LINES}
+      titleSkeletonLines={titleSkeletonLines}
       actions={actions}
       menuActions={menuActions}
       actionsVariant="menu-primary"

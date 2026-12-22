@@ -226,7 +226,7 @@ function EmployeeCell({ row }: { row: WorkTimeRow }) {
       ) : (
         <SquareAvatar src={row.userImageUrl} fallback={row.userName ?? '?'} size="sm" variant="round" />
       )}
-      <div className="flex min-w-0 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col">
         {/* An entry not read yet (no start) has no name to dash: the empty line draws its bar. */}
         <TruncateText>{row.userName ?? (row.startedAt ? '–' : '')}</TruncateText>
         {/* SELF_DELETED emails are synthetic (`deleted-{id}@deleted.invalid`) — hidden. */}
@@ -359,7 +359,7 @@ function CustomerCell({ row }: { row: WorkTimeRow }) {
   return (
     <div className="flex min-w-0 items-center gap-[var(--spacing-system-xs)]">
       <EntityImage src={organizationImageUrl} alt={organizationName ?? ''} className="size-12 content-md:size-12" />
-      <div className="flex min-w-0 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col">
         <TruncateText>{organizationName ?? ''}</TruncateText>
         {(loading || organizationEmail) && (
           <TruncateText variant="h6" tone="secondary" mono>
@@ -596,10 +596,10 @@ function WorkTimeTableData(props: WorkTimeTableDataProps) {
 }
 
 /** Their own boundary, the whole output of its own component (the loading standard): in its scope the reader draws
- * the table pending. */
+ * the table pending. `contents`: the stat cards and the table stay two children of the frame, its gap between them. */
 function WorkTimeTableDataLoading(props: WorkTimeTableDataProps) {
   return (
-    <LoadingSuspense label="Loading work time">
+    <LoadingSuspense label="Loading work time" className="contents">
       <WorkTimeTableDataReader {...props} />
     </LoadingSuspense>
   );

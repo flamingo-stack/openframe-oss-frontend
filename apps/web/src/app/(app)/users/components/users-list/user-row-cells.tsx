@@ -118,7 +118,7 @@ export function FirstPlusCountCell({ names }: { names: readonly string[] | undef
   const loading = useLoadingScope();
   const { first, more } = firstAndCount(names ?? []);
   return (
-    <div className="flex min-w-0 items-center gap-[var(--spacing-system-xxs)]">
+    <div className="flex w-full min-w-0 items-center gap-[var(--spacing-system-xxs)]">
       <TruncateText loading={loading}>{first}</TruncateText>
       {more > 0 && <span className="shrink-0 text-ods-text-secondary text-h4">+{more}</span>}
     </div>

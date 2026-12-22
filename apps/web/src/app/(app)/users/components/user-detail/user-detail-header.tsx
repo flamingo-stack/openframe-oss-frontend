@@ -18,6 +18,7 @@ import type {
   userDetailHeader_actionAccount$key,
 } from '@/__generated__/userDetailHeader_actionAccount.graphql';
 import type { userDetailHeader_person$key } from '@/__generated__/userDetailHeader_person.graphql';
+import { useTitleSkeletonLines } from '@/app/components/shared';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { OrgUserSource, OrgUserStatus, OrgUserStatusReason } from '@/generated/schema-enums';
@@ -150,6 +151,7 @@ export function UserTitle({
   /** The "…" menu: actions taken rarely, a destructive one among them (a contact's Remove Contact). */
   menuActions?: ActionsMenuGroup[];
 }) {
+  const titleSkeletonLines = useTitleSkeletonLines(USER_TITLE_SKELETON_LINES);
   const handleBack = useSafeBack(routes.users.list);
   return (
     <TitleBlock
@@ -165,7 +167,7 @@ export function UserTitle({
       menuActions={loading ? undefined : menuActions}
       // The job title's line is held while the record is read, so the tabs do not drop when it lands.
       subtitleRow="while-loading"
-      titleSkeletonLines={USER_TITLE_SKELETON_LINES}
+      titleSkeletonLines={titleSkeletonLines}
       backButton={{ label: 'Back', onClick: handleBack }}
     />
   );
