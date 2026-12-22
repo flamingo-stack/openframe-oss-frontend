@@ -8,6 +8,7 @@ import {
   Hierarchy02Icon,
   Logout01Icon,
   MailboxIcon,
+  MonitorShieldIcon,
   PasscodeIcon,
   PiggyBankIcon,
   ShieldCheckIcon,
@@ -17,12 +18,13 @@ import {
 import { Button, LoadingWhen, Tag } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { type ComponentType, useEffect, useState } from 'react';
+import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remote-access-approval-gate';
 import { useAuthStore } from '@/app/(auth)/auth/stores';
 import { useLogoutConfirmStore } from '@/app/(auth)/auth/stores/logout-confirm-store';
 import { useBillingAccessGate } from '@/app/hooks/use-billing-access-gate';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { useIsMobileShell } from '@/app/hooks/use-is-mobile-shell';
-import { isOssTenantMode } from '@/lib/app-mode';
+import { isOssTenantMode, isSaasTenantMode } from '@/lib/app-mode';
 import { authApiClient } from '@/lib/auth-api-client';
 import { handleApiError } from '@/lib/handle-api-error';
 import { routes } from '@/lib/routes';
@@ -44,11 +46,21 @@ interface SettingsNavItem {
 }
 
 const SETTINGS_NAV_ITEMS: readonly SettingsNavItem[] = [
+  // An OSS tenant's AI settings and device guardrails, in one card. A SaaS tenant has Mingo's own pages for the AI
+  // settings (Mingo › Customization, Mingo › Settings) and the next card, in this one's place, for the device ones.
   {
     href: routes.settings.aiSettings(),
     icon: ShieldCheckIcon,
     title: 'Guardrails & AI Settings',
     description: 'Configure AI assistant model and safety policies',
+  },
+  // SaaS, behind `remote-access-approval` as the tab was (CU-17tkuw6h6ep). First, as in the design: the flag is on in
+  // every SaaS environment, so the loading grid draws it and nothing re-flows; with it off the grid loses its first cell.
+  {
+    href: routes.settings.deviceGuardrails(),
+    icon: MonitorShieldIcon,
+    title: 'Device Guardrails',
+    description: 'Default remote access permission for every customer’s devices',
   },
   {
     href: routes.settings.architecture,
@@ -88,7 +100,7 @@ const SETTINGS_NAV_ITEMS: readonly SettingsNavItem[] = [
     description: 'Device logs across every device in your workspace',
     badge: 'Beta',
   },
-  // The two cells whose presence waits on an answer close the grid: drawn while the gates load, they are the cells
+  // The other two cells whose presence waits on an answer close the grid: drawn while the gates load, they are the cells
   // that leave when the gates say no, and nothing before them re-flows. Billing waits on its flag and the caller's role.
   {
     href: routes.settings.billingUsage(),
@@ -126,6 +138,9 @@ export function SettingsHub() {
   // Billing & Usage is the workspace's money — owners and admins, nobody else.
   const billingAccessGate = useBillingAccessGate();
   const emailToTicketGate = useFeatureFlagGate('email-to-ticket');
+  // Device Guardrails is a SaaS tenant's card: an OSS tenant's page neither waits on its flag nor shows it.
+  const saas = isSaasTenantMode();
+  const deviceGuardrailsGate = useRemoteAccessApprovalGate();
   const mobileShell = useIsMobileShell();
   const billingHidden = useIsBillingHidden();
 
@@ -134,6 +149,12 @@ export function SettingsHub() {
   // is why the shell check belongs here and not in `visibleItems` below: a card filtered
   // there alone would hold a placeholder slot it never fills.
   const defaultItems = SETTINGS_NAV_ITEMS.filter(item => {
+    if (item.href === routes.settings.aiSettings()) {
+      return !saas;
+    }
+    if (item.href === routes.settings.deviceGuardrails()) {
+      return saas;
+    }
     if (item.href === routes.settings.architecture) {
       return isOssTenantMode();
     }
@@ -146,8 +167,14 @@ export function SettingsHub() {
     return true;
   });
   const gatesResolved =
-    billingsGate !== 'loading' && billingAccessGate !== 'loading' && emailToTicketGate !== 'loading';
+    billingsGate !== 'loading' &&
+    billingAccessGate !== 'loading' &&
+    emailToTicketGate !== 'loading' &&
+    (!saas || deviceGuardrailsGate !== 'loading');
   const visibleItems = defaultItems.filter(item => {
+    if (item.href === routes.settings.deviceGuardrails()) {
+      return deviceGuardrailsGate === 'on';
+    }
     if (item.href === routes.settings.emailToTicket.list) {
       return emailToTicketGate === 'on';
     }
@@ -207,7 +234,7 @@ export function SettingsHub() {
       </div>
 
       {/* Navigation Cards Grid: until every gate has answered, the full default set this build can show (the app
-          mode and the shell are known synchronously, so only Email to ticket's and Billing's presence is in question), each card drawing
+          mode and the shell are known synchronously, so only Device Guardrails', Email to ticket's and Billing's presence is in question), each card drawing
           itself in the loading scope, rather than a lone cell wedged between real cards. */}
       <LoadingWhen
         loading={!gatesResolved}
