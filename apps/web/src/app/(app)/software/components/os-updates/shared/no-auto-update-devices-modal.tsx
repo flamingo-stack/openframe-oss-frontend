@@ -22,7 +22,7 @@ import { openRowColumn } from '@/app/components/shared/open-row-column';
 import { ValueText } from '@/app/components/shared/value-text';
 import { pluralize } from '@/lib/pluralize';
 import { routes } from '@/lib/routes';
-import { CantManageDevicesTable } from './cant-manage-devices-table';
+import { CANT_MANAGE_COLUMNS_WITH_OPEN, CantManageDevicesTable } from './cant-manage-devices-table';
 import { MachineNameCell } from './machine-name-cell';
 import { LIST_MODAL_WIDTH, ModalTable, OPEN_DEVICE_COLUMN } from './modal-table';
 
@@ -165,7 +165,10 @@ function NoAutoUpdateDevicesList({ organizationIds }: { organizationIds: readonl
       </ModalSection>
       {notManageable > 0 && (
         <ModalSection title="OpenFrame can't manage" count={notManageable}>
-          <CantManageDevicesTable devices={data.osUpdatePolicyTurnOnPreview.notManageableDevices} withOpen />
+          <CantManageDevicesTable
+            devices={data.osUpdatePolicyTurnOnPreview.notManageableDevices}
+            columns={CANT_MANAGE_COLUMNS_WITH_OPEN}
+          />
         </ModalSection>
       )}
     </ModalV2Content>

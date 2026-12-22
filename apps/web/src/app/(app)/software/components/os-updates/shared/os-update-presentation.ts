@@ -73,6 +73,10 @@ export const PRODUCT_TYPE_LABEL = {
   [OsProductType.SERVER]: 'Servers',
 } satisfies Record<OsProductType, string>;
 
+/** "None", a policy of no device type (`osProductType` null): the form's and the Type funnel's value, and its label. */
+export const NO_PRODUCT_TYPE = 'NONE';
+export const NO_PRODUCT_TYPE_LABEL = 'None';
+
 export function productTypeLabel(value: string | null | undefined): string | null {
   return value ? (presentationFor(PRODUCT_TYPE_LABEL, value) ?? value) : null;
 }

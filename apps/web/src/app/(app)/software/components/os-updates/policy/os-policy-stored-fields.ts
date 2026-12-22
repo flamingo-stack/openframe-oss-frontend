@@ -5,7 +5,8 @@ import type {
 } from '@/__generated__/osPolicyStoredFields_policy.graphql';
 import { DayOfWeek, OsProductType } from '@/generated/schema-enums';
 import { readIncidentSettings } from '../shared/incident-settings';
-import { NEW_POLICY_VALUES, NO_PRODUCT_TYPE, type OsPolicyFormValues } from './os-policy-schema';
+import { NO_PRODUCT_TYPE } from '../shared/os-update-presentation';
+import { NEW_POLICY_VALUES, type OsPolicyFormValues } from './os-policy-schema';
 
 /**
  * A stored policy whole: what its form starts from, and restates on Save (the API takes the whole policy). `@inline`,

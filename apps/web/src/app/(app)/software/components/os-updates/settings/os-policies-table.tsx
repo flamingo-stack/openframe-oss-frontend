@@ -26,7 +26,7 @@ import { INCIDENT_GROUPS_FLAG } from '@/lib/feature-flags';
 import { routes } from '@/lib/routes';
 import { multiColumnFilter } from '../../shared/column-filters';
 import { customerFunnel } from '../shared/facet-funnels';
-import { productTypeLabel, restartLabel } from '../shared/os-update-presentation';
+import { NO_PRODUCT_TYPE_LABEL, productTypeLabel, restartLabel } from '../shared/os-update-presentation';
 import { customersLabel } from '../shared/use-os-customers';
 import { OS_POLICIES_SETTINGS_KEY, OS_POLICIES_COLUMNS as COLUMNS } from './os-policies-columns';
 import { type PolicyFacets, policyFilterInput, policyTypeFunnel } from './os-policies-filter';
@@ -92,7 +92,9 @@ export function osPoliciesColumnDefs(facets: PolicyFacets | null, incidentsGroup
       id: COLUMNS.type.id,
       header: COLUMNS.type.header,
       cell: ({ row }: { row: Row<OsPolicyRow> }) => (
-        <TruncateText>{row.original.name ? (productTypeLabel(row.original.osProductType) ?? 'None') : ''}</TruncateText>
+        <TruncateText>
+          {row.original.name ? (productTypeLabel(row.original.osProductType) ?? NO_PRODUCT_TYPE_LABEL) : ''}
+        </TruncateText>
       ),
       size: 150,
       meta: liveColumnMeta(COLUMNS.type, { filter: policyTypeFunnel(facets) }),

@@ -5,10 +5,7 @@ import type {
 } from '@/__generated__/osPoliciesTableQuery.graphql';
 import { OsProductType } from '@/generated/schema-enums';
 import { knownValues } from '@/lib/exhaustive-map';
-import { productTypeLabel } from '../shared/os-update-presentation';
-
-/** The Type funnel's value for a policy of no device type (`osProductType` null), which the TYPE column calls None, as the policy form does. */
-export const NO_TYPE = 'NONE';
+import { NO_PRODUCT_TYPE, NO_PRODUCT_TYPE_LABEL, productTypeLabel } from '../shared/os-update-presentation';
 
 /** What the funnels' ticks ask the backend for; null = every policy. A type the URL made up is dropped. */
 export function policyFilterInput(
@@ -16,7 +13,7 @@ export function policyFilterInput(
   organizationIds: readonly string[],
 ): NonNullable<osPoliciesTableQuery$variables['filter']> | null {
   const osProductTypes = knownValues(OsProductType, types);
-  const withoutOsProductType = types.includes(NO_TYPE);
+  const withoutOsProductType = types.includes(NO_PRODUCT_TYPE);
   if (osProductTypes.length === 0 && !withoutOsProductType && organizationIds.length === 0) return null;
   return {
     ...(osProductTypes.length > 0 && { osProductTypes }),
@@ -38,6 +35,14 @@ export function policyTypeFunnel(facets: Pick<PolicyFacets, 'osProductTypes' | '
     count,
   }));
   return {
-    options: [...options, { id: NO_TYPE, value: NO_TYPE, label: 'None', count: facets.withoutOsProductTypeCount }],
+    options: [
+      ...options,
+      {
+        id: NO_PRODUCT_TYPE,
+        value: NO_PRODUCT_TYPE,
+        label: NO_PRODUCT_TYPE_LABEL,
+        count: facets.withoutOsProductTypeCount,
+      },
+    ],
   };
 }

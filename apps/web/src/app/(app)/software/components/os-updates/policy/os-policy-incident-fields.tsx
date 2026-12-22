@@ -1,8 +1,7 @@
 'use no memo';
 'use client';
 
-import { type Control, Controller, useController, useWatch } from 'react-hook-form';
-import { ProfileTicketFields } from '@/app/(app)/monitoring/profiles/profile-ticket-fields';
+import { type Control, Controller, useWatch } from 'react-hook-form';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { INCIDENT_GROUPS_FLAG } from '@/lib/feature-flags';
 import { INCIDENT_COPY } from '../shared/incident-settings';
@@ -11,6 +10,7 @@ import { SEVERITY_OPTIONS } from './os-policy-options';
 import type { OsPolicyFormValues } from './os-policy-schema';
 import { OsPolicySection } from './os-policy-section';
 import { OsPolicySelect } from './os-policy-select';
+import { OsPolicyTicketFields } from './os-policy-ticket-fields';
 
 const HINT =
   'If a device runs worse after an update (more app crashes, blue screens or unexpected shutdowns), you get an Unstable after update notification, not an incident. Changes here apply to new incidents only.';
@@ -76,21 +76,5 @@ export function OsPolicyIncidentFields({ control, disabled }: OsPolicyIncidentFi
         )}
       </div>
     </OsPolicySection>
-  );
-}
-
-/** Default Status and Default Assignee of the policy's tickets (design P2c), the same two the Windows profiles have. */
-function OsPolicyTicketFields({ control, disabled }: OsPolicyIncidentFieldsProps) {
-  const { field: status } = useController({ control, name: 'ticketStatusId' });
-  const { field: assignee } = useController({ control, name: 'ticketAssigneeId' });
-  return (
-    <ProfileTicketFields
-      rule={{ ticketStatusId: status.value, ticketAssigneeId: assignee.value }}
-      onChange={next => {
-        if (next.ticketStatusId !== status.value) status.onChange(next.ticketStatusId);
-        if (next.ticketAssigneeId !== assignee.value) assignee.onChange(next.ticketAssigneeId);
-      }}
-      disabled={disabled}
-    />
   );
 }

@@ -50,7 +50,8 @@ function DeviceCell({ row }: { row: CantManageRow }) {
 const getRowId = (row: CantManageRow) => row.machineId;
 const rowHref = (row: CantManageRow) => (row.machine ? routes.devices.details(row.machineId, { tab: 'os' }) : null);
 
-const COLUMNS: ColumnDef<CantManageRow>[] = [
+/** Device, Customer, Why: the Turn On preview's columns (design U1d). */
+export const CANT_MANAGE_COLUMNS: ColumnDef<CantManageRow>[] = [
   {
     id: 'device',
     header: 'Device',
@@ -73,9 +74,9 @@ const COLUMNS: ColumnDef<CantManageRow>[] = [
   },
 ];
 
-/** The devices modal's rows carry a ↗ (design P1d), the Turn On preview's do not (U1d). */
-const COLUMNS_WITH_OPEN: ColumnDef<CantManageRow>[] = [
-  ...COLUMNS,
+/** The same with a ↗ that opens the device: the devices modal's columns (design P1d). */
+export const CANT_MANAGE_COLUMNS_WITH_OPEN: ColumnDef<CantManageRow>[] = [
+  ...CANT_MANAGE_COLUMNS,
   openRowColumn<CantManageRow>(OPEN_DEVICE_COLUMN, row => {
     const href = rowHref(row);
     return href ? { label: 'Open device in new tab', href } : null;
@@ -84,13 +85,11 @@ const COLUMNS_WITH_OPEN: ColumnDef<CantManageRow>[] = [
 
 interface CantManageDevicesTableProps {
   devices: cantManageDevicesTable_devices$key | null;
-  withOpen?: boolean;
+  columns: ColumnDef<CantManageRow>[];
 }
 
 /** The devices OpenFrame can't manage (designs P1d, U1d): each with its customer and why, opening its OS tab. */
-export function CantManageDevicesTable({ devices: ref, withOpen = false }: CantManageDevicesTableProps) {
+export function CantManageDevicesTable({ devices: ref, columns }: CantManageDevicesTableProps) {
   const rows = useFragment(cantManageDevicesTableFragment, ref) ?? null;
-  return (
-    <ModalTable rows={rows} columns={withOpen ? COLUMNS_WITH_OPEN : COLUMNS} getRowId={getRowId} rowHref={rowHref} />
-  );
+  return <ModalTable rows={rows} columns={columns} getRowId={getRowId} rowHref={rowHref} />;
 }

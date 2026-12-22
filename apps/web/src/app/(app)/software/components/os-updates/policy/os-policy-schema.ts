@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { DayOfWeek, OsProductType, OsUpdateIncidentSeverity } from '@/generated/schema-enums';
 import { DEFAULT_INCIDENT_SEVERITY, type IncidentSettings, incidentSettingsInput } from '../shared/incident-settings';
+import { NO_PRODUCT_TYPE } from '../shared/os-update-presentation';
 
 /** How long a working user may put the restart off (design P2), in seconds; `none` = when the user restarts. */
 export const RESTART_DEADLINES = [
@@ -22,9 +23,6 @@ export const RESTART_COUNTDOWNS = [
 
 /** Whole hours of the day, the install window's From / To (the device's local time). */
 export const WINDOW_TIMES = Array.from({ length: 24 }, (_, hour) => `${String(hour).padStart(2, '0')}:00`);
-
-/** "None": no device joins the policy by itself. */
-export const NO_PRODUCT_TYPE = 'NONE';
 
 export const osPolicySchema = z
   .object({

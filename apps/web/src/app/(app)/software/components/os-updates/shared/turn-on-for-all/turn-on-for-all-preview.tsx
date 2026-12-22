@@ -5,7 +5,7 @@ import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { turnOnForAllPreviewQuery as TurnOnForAllPreviewQueryType } from '@/__generated__/turnOnForAllPreviewQuery.graphql';
 import { pluralize } from '@/lib/pluralize';
 import { routes } from '@/lib/routes';
-import { CantManageDevicesTable } from '../cant-manage-devices-table';
+import { CANT_MANAGE_COLUMNS, CantManageDevicesTable } from '../cant-manage-devices-table';
 import { ModalConfirmFooter } from '../modal-confirm-footer';
 import { ModalTable } from '../modal-table';
 import { useTurnOnForAll } from '../use-turn-on-for-all';
@@ -89,7 +89,7 @@ export function TurnOnForAllPreview({ organizationIds, onClose, onTurnedOn }: Tu
               {pluralize(notManageable, 'device')} {notManageable === 1 ? 'stays' : 'stay'} out: OpenFrame can&apos;t
               manage {notManageable === 1 ? 'it' : 'them'}
             </h3>
-            <CantManageDevicesTable devices={preview.notManageableDevices} />
+            <CantManageDevicesTable devices={preview.notManageableDevices} columns={CANT_MANAGE_COLUMNS} />
           </>
         )}
         {notReported > 0 && (
