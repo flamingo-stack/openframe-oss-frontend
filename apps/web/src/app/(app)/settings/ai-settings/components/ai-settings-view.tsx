@@ -47,11 +47,6 @@ function isAiSettingsTabId(id: string | null): id is AiSettingsTabId {
   return AI_SETTINGS_TABS.some(tab => tab.id === id);
 }
 
-/** A tab's address on the Settings card's page. */
-function settingsCardTabHref(tab: AiSettingsTabId): string {
-  return routes.settings.aiSettings({ tab });
-}
-
 interface AiSettingsProps {
   /** The page's heading and the line under it; absent: the Settings card's page's ("Guardrails & AI Settings"). */
   title?: string;
@@ -78,7 +73,7 @@ export function AiSettings({
   back = true,
   tabs: fixedTabs,
   urlTab: pageUrlTab,
-  tabHref = settingsCardTabHref,
+  tabHref = tab => routes.settings.aiSettings({ tab }),
 }: AiSettingsProps) {
   const { toast } = useToast();
   const router = useRouter();
