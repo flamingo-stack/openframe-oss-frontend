@@ -633,6 +633,12 @@ export const routes = {
     employeeDetails: (id: string | number) => withQuery('/settings/employees/details', { id }),
     aiSettings: (o?: { tab?: AiSettingsTab; edit?: boolean }) =>
       withQuery('/settings/ai-settings', { tab: o?.tab, edit: o?.edit }),
+    /**
+     * Whether the person at a device must approve remote access, by default for every customer: the Settings card's
+     * Device Guardrails tab as a card and page of its own on a SaaS tenant (an OSS tenant keeps the tab). `edit` opens
+     * its edit form.
+     */
+    deviceGuardrails: (o?: { edit?: boolean }) => withQuery('/settings/device-guardrails', { edit: o?.edit }),
     apiKeys: '/settings/api-keys',
     sso: '/settings/sso',
     architecture: '/settings/architecture',
