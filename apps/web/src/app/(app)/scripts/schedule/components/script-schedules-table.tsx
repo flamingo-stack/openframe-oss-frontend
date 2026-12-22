@@ -68,6 +68,7 @@ import type {
 import { useGenerateWithAiAction } from '@/app/(app)/mingo/hooks/use-generate-with-ai-action';
 import { useMingoCreatedEpoch } from '@/app/(app)/mingo/stores/mingo-created-entities-store';
 import { DIALOG_INTENT } from '@/app/(app)/tickets/constants';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import {
   EmptyState,
   onboardingGuideButton,
@@ -81,6 +82,7 @@ import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-c
 import { ValueText } from '@/app/components/shared/value-text';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useQueuedParamsWrite } from '@/app/hooks/use-queued-params-write';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
@@ -412,6 +414,8 @@ function SchedulesTableContent({
   const environment = useRelayEnvironment();
 
   const { setArchived, isArchiving, isUnarchiving } = useScheduleArchiveMutations();
+  // RBAC: every schedule action needs Manage on Script runs.
+  const requires = usePermissionRequirement('SCRIPT_RUNS_MANAGE');
 
   // Schedule whose archive/restore is awaiting confirmation in the modal (null = closed).
   const [confirmTarget, setConfirmTarget] = useState<UiScheduleEntry | null>(null);
@@ -469,21 +473,24 @@ function SchedulesTableContent({
       // run, and a dropdown holding a single item is a click of pure ceremony.
       if (archived) {
         return (
-          <Button
-            onClick={() => setConfirmTarget(schedule)}
-            variant="outline"
-            size="icon"
-            leftIcon={<InboxArrowUpIcon className="h-5 w-5" />}
-            aria-label="Unarchive Schedule"
-            disabled={mutating}
-            className="bg-ods-card"
-          />
+          <RequirementTooltip requires={requires}>
+            <Button
+              onClick={() => setConfirmTarget(schedule)}
+              variant="outline"
+              size="icon"
+              leftIcon={<InboxArrowUpIcon className="h-5 w-5" />}
+              aria-label="Unarchive Schedule"
+              disabled={mutating || isUnmet(requires)}
+              className="bg-ods-card"
+            />
+          </RequirementTooltip>
         );
       }
 
       // Opens the confirmation modal only; the mutation runs on confirm.
       const groups: ActionsMenuGroup[] = [
         {
+          requires,
           items: [
             {
               id: 'edit-schedule',
@@ -522,7 +529,7 @@ function SchedulesTableContent({
 
       return <ActionsMenuDropdown groups={groups} />;
     },
-    [archived, isArchiving, isUnarchiving],
+    [archived, isArchiving, isUnarchiving, requires],
   );
 
   // Archiving/unarchiving changes the list's MEMBERSHIP, so the platform facet
@@ -966,7 +973,8 @@ export function ScriptSchedulesTable({ archived = false }: ScriptSchedulesTableP
 
   // Archived list has no header actions (back button only); the active list
   // shows Archive (→ archived page) + Add Schedule.
-  const generateWithAi = useGenerateWithAiAction(DIALOG_INTENT.CREATE_SCRIPT_SCHEDULE);
+  const addRequires = usePermissionRequirement('SCRIPT_RUNS_MANAGE');
+  const generateWithAi = useGenerateWithAiAction(DIALOG_INTENT.CREATE_SCRIPT_SCHEDULE, addRequires);
   const actions = useMemo(
     () =>
       archived
@@ -985,10 +993,11 @@ export function ScriptSchedulesTable({ archived = false }: ScriptSchedulesTableP
                 <PlusCircleIcon size={24} className={isEmpty ? 'text-ods-text-on-accent' : 'text-ods-text-secondary'} />
               ),
               onClick: handleNewSchedule,
+              requires: addRequires,
               iconAction: generateWithAi,
             },
           ],
-    [archived, handleOpenArchive, handleNewSchedule, isEmpty, generateWithAi],
+    [archived, handleOpenArchive, handleNewSchedule, isEmpty, generateWithAi, addRequires],
   );
 
   const mobileFilterButton = (

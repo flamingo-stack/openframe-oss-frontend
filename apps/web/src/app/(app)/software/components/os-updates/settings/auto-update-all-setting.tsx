@@ -4,6 +4,7 @@ import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/compone
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { autoUpdateAllSettingQuery as SettingQueryType } from '@/__generated__/autoUpdateAllSettingQuery.graphql';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { SwitchCard } from '../shared/switch-card';
 import { useAddNewDevicesSetting } from './use-add-new-devices-setting';
 
@@ -46,6 +47,8 @@ function AutoUpdateAllReader({ onTurnOn }: { onTurnOn: () => void }) {
 function AutoUpdateAllSwitch({ onTurnOn }: { onTurnOn: () => void }) {
   const data = useLazyLoadQuery<SettingQueryType>(autoUpdateAllSettingQuery, {}, { fetchPolicy: 'store-and-network' });
   const { save, saving } = useAddNewDevicesSetting();
+  // RBAC: the OS update settings need Manage on Software.
+  const requires = usePermissionRequirement('SOFTWARE_MANAGE');
   return (
     <SwitchCard
       label={LABEL}
@@ -53,6 +56,7 @@ function AutoUpdateAllSwitch({ onTurnOn }: { onTurnOn: () => void }) {
       checked={data.osUpdateSettings.addNewDevicesAutomatically}
       onCheckedChange={next => (next ? onTurnOn() : save(false))}
       disabled={saving}
+      requires={requires}
     />
   );
 }

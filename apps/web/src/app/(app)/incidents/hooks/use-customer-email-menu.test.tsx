@@ -1,6 +1,7 @@
 /**
- * Email Customer in the incident's ⋯ menu: only with its own flag, `incident-groups` and `email-to-ticket` all on, and
- * only for an admin or the owner. Without any of them there is no item, and nothing is read.
+ * Email Customer in the incident's ⋯ menu: only with its own flag, `incident-groups` and `email-to-ticket` all on.
+ * With roles off only for an admin or the owner; with roles on (RBAC) for everyone, disabled with the reason without
+ * Manage on Incidents. Without any of them there is no item, and nothing is read.
  */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -14,14 +15,21 @@ import { useCustomerEmailMenu } from './use-customer-email-menu';
 
 const fetchCustomerEmailOptions = vi.hoisted(() => vi.fn());
 const fetchCustomerEmailDraft = vi.hoisted(() => vi.fn());
-const manageGate = vi.hoisted(() => ({ current: 'allowed' as PermissionGate }));
+const manageGate = vi.hoisted(() => ({ current: 'allowed' as PermissionGate, roles: 'off' as 'on' | 'off' }));
 
 vi.mock('../customer-email/customer-email-api', () => ({
   fetchCustomerEmailOptions,
   fetchCustomerEmailDraft,
   sendCustomerEmail: vi.fn(),
 }));
-vi.mock('@/app/hooks/use-permission-gate', () => ({ usePermissionOrAdminGate: () => manageGate.current }));
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionOrAdminGate: () => manageGate.current,
+  useRolesGate: () => manageGate.roles,
+  usePermissionRequirement: (permission: string) => ({
+    met: manageGate.current !== 'denied',
+    reason: `Needs ${permission}`,
+  }),
+}));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({
   useToast: () => ({ toast: vi.fn() }),
   useCopyToClipboard: () => ({ copy: vi.fn(), copied: false }),
@@ -47,11 +55,18 @@ const MENU_LABEL = 'Email Customer';
 
 function CustomerEmailMenu() {
   const { menuActions, dialog } = useCustomerEmailMenu(GROUP, vi.fn());
-  const item = menuActions?.flatMap(group => group.items).find(entry => entry.id === 'customer-email');
+  const group = menuActions?.find(entry => entry.items.some(item => item.id === 'customer-email'));
+  const item = group?.items.find(entry => entry.id === 'customer-email');
+  const unmet = group?.requires?.met === false;
   return (
     <>
       {item && (
-        <button type="button" onClick={item.onClick}>
+        <button
+          type="button"
+          disabled={unmet}
+          title={unmet ? group?.requires?.reason : undefined}
+          onClick={item.onClick}
+        >
           {item.label}
         </button>
       )}
@@ -89,6 +104,7 @@ beforeEach(() => {
   root = createRoot(container);
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   manageGate.current = 'allowed';
+  manageGate.roles = 'off';
   fetchCustomerEmailOptions.mockReturnValue(new Promise(() => undefined));
   fetchCustomerEmailDraft.mockReturnValue(new Promise(() => undefined));
 });
@@ -130,12 +146,24 @@ describe('Email Customer menu item', () => {
     expect(menuItem()).toBeUndefined();
   });
 
-  it.each<PermissionGate>(['denied', 'loading'])('is not offered while Manage on Incidents is %s', async gate => {
+  it.each<PermissionGate>(['denied', 'loading'])(
+    'is not offered with roles off while the admin gate is %s',
+    async gate => {
+      setFlags({});
+      manageGate.current = gate;
+      await show();
+      expect(menuItem()).toBeUndefined();
+      expect(fetchCustomerEmailOptions).not.toHaveBeenCalled();
+    },
+  );
+
+  it('is drawn disabled with the reason with roles on and without Manage on Incidents', async () => {
     setFlags({});
-    manageGate.current = gate;
+    manageGate.roles = 'on';
+    manageGate.current = 'denied';
     await show();
-    expect(menuItem()).toBeUndefined();
-    expect(fetchCustomerEmailOptions).not.toHaveBeenCalled();
+    expect(menuItem()?.disabled).toBe(true);
+    expect(menuItem()?.title).toBe('Needs INCIDENTS_MANAGE');
   });
 
   it('closes an open dialog when a flag turns off', async () => {

@@ -7,6 +7,7 @@ import { EmptyState, oneLineEmptyState } from '@/app/components/shared';
 import { LiveTable } from '@/app/components/shared/live-table';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { usePagedTable } from '@/app/hooks/use-paged-table';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import type { FilterOption } from '@/lib/filter-utils';
 import { type IncidentsTab, routes } from '@/lib/routes';
 import { SnoozeIncidentModal } from '../components/snooze-incident-modal';
@@ -79,6 +80,7 @@ export function GroupsTableView({
   const paged = usePagedTable({ pager, pageInfo, rowCount: rows.length, refetch, isPending });
 
   const actions = useIncidentGroupActions();
+  const requires = usePermissionRequirement('INCIDENTS_MANAGE');
   const [resolveTarget, setResolveTarget] = useState<ResolveIncidentGroupTarget | null>(null);
   const columns = incidentGroupColumns({
     options: {
@@ -97,7 +99,7 @@ export function GroupsTableView({
       if (items.length === 0) return null;
       return (
         <ActionsMenuDropdown
-          groups={[{ items }]}
+          groups={[{ requires, items }]}
           customTrigger={grid ? gridActionsTrigger('Incident actions') : undefined}
         />
       );

@@ -2,7 +2,8 @@
  * The destructive items of the device actions menu: a device pending deletion offers Force Delete and no Delete, any
  * other device the reverse, and on the device's page a completed Force Delete goes to the Trash, where the record
  * now is, while Delete goes to the Devices list. A device MDM locked or wiped greys every command with the reason.
- * RBAC (CU-17tkuw6b73x): a role outside the Owner and Admins greys the MeshCentral tools with the role's reason.
+ * RBAC (CU-17tkuw6b73x): a role outside the Owner and Admins greys the MeshCentral tools with the role's reason, and
+ * Run Script, Edit and the deletes carry the permission the backend checks on them.
  */
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -17,7 +18,7 @@ interface DialogCallbacks {
   onForceDeleted?: () => void;
 }
 
-const { spies, dialogCallbacks, remoteTools } = vi.hoisted(() => ({
+const { spies, dialogCallbacks, remoteTools, denied } = vi.hoisted(() => ({
   spies: {
     push: vi.fn(),
     openDelete: vi.fn(),
@@ -26,11 +27,15 @@ const { spies, dialogCallbacks, remoteTools } = vi.hoisted(() => ({
   },
   dialogCallbacks: { current: {} as DialogCallbacks },
   remoteTools: { access: 'open' as 'loading' | 'open' | 'role' | 'permission' },
+  denied: new Set<string>(),
 }));
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: spies.push }) }));
 vi.mock('@/app/hooks/use-is-mobile-shell', () => ({ useIsMobileShell: () => false }));
-vi.mock('@/app/hooks/use-permission-gate', () => ({ useRemoteToolsAccess: () => remoteTools.access }));
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  useRemoteToolsAccess: () => remoteTools.access,
+  usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
+}));
 vi.mock('../components/edit-display-name-modal', () => ({ EditDisplayNameModal: () => null }));
 vi.mock('./use-remote-access-approval-gate', () => ({ useRemoteAccessApprovalGate: () => 'off' }));
 vi.mock('./use-remote-access-policy', () => ({ useEffectiveDeviceRemoteAccessMode: () => undefined }));
@@ -93,6 +98,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   dialogCallbacks.current = {};
   remoteTools.access = 'open';
+  denied.clear();
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -264,5 +270,31 @@ describe('useDeviceActionsMenu for a role that may not use the remote tools', ()
 
     expect(menu.items.remoteShell).toMatchObject({ disabled: false });
     expect(menu.items.remoteShell.description).toBeUndefined();
+  });
+});
+
+describe('useDeviceActionsMenu for a role without Manage', () => {
+  it('requires Manage on Script runs for Run Script, and Manage on Devices for Edit and Delete', () => {
+    denied.add('SCRIPT_RUNS_MANAGE').add('DEVICES_MANAGE');
+    act(() => root.render(<Harness target={device('MANAGED', 'ONLINE')} onPage />));
+
+    expect(menu.items.runScript.requires).toEqual({ met: false, reason: 'Needs SCRIPT_RUNS_MANAGE' });
+    expect(menu.items.editDisplayName?.requires).toEqual({ met: false, reason: 'Needs DEVICES_MANAGE' });
+    expect(menu.items.delete?.requires).toEqual({ met: false, reason: 'Needs DEVICES_MANAGE' });
+  });
+
+  it('requires Manage on Devices for Force Delete', () => {
+    denied.add('DEVICES_MANAGE');
+    render('PENDING_DELETION');
+
+    expect(menu.items.forceDelete?.requires).toEqual({ met: false, reason: 'Needs DEVICES_MANAGE' });
+  });
+
+  it('leaves every item met for a role with Manage', () => {
+    act(() => root.render(<Harness target={device('MANAGED', 'ONLINE')} onPage />));
+
+    expect(menu.items.runScript.requires?.met).toBe(true);
+    expect(menu.items.editDisplayName?.requires?.met).toBe(true);
+    expect(menu.items.delete?.requires?.met).toBe(true);
   });
 });

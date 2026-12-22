@@ -38,6 +38,7 @@ import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-c
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useNow } from '@/app/hooks/use-now';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useQueuedParamsWrite } from '@/app/hooks/use-queued-params-write';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import type { TableLayout } from '@/app/hooks/use-table-layout';
@@ -192,6 +193,7 @@ function TenantSessionsTable({
   const deleteSession = useDeleteRemoteSession('');
   const [deleteTarget, setDeleteTarget] = useState<TenantSessionRow | null>(null);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const deleteRequires = usePermissionRequirement('REMOTE_SESSIONS_MANAGE');
 
   const columns = useMemo<ColumnDef<TenantSessionRow>[]>(
     () =>
@@ -207,9 +209,10 @@ function TenantSessionsTable({
           if (href) router.push(href);
         },
         onDelete: setDeleteTarget,
+        deleteRequires,
         layout: tableLayout,
       }),
-    [dateFilter, deviceOptions, customerOptions, optionsPending, now, liveRows, router, tableLayout],
+    [dateFilter, deviceOptions, customerOptions, optionsPending, now, liveRows, router, tableLayout, deleteRequires],
   );
 
   // The funnels' selection lives in the URL: every column's picks in, all of

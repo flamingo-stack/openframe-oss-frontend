@@ -13,6 +13,11 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import type { LiveTableProps } from '@/app/components/shared/live-table';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 
+// RBAC (CU-17tkuw6b73x): roles off, every action's requirement met, as before.
+vi.mock('@/app/hooks/use-permission-gate', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  usePermissionRequirement: () => ({ met: true, reason: '' }),
+}));
 const env = vi.hoisted(() => ({ table: null as Record<string, unknown> | null }));
 
 vi.mock('react-relay', async importOriginal => ({

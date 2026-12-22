@@ -5,6 +5,8 @@ import { Button, useLoadingScope } from '@flamingo-stack/openframe-frontend-core
 import type { ReactNode } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { autoUpdateOffSectionQuery as AutoUpdateOffSectionQueryType } from '@/__generated__/autoUpdateOffSectionQuery.graphql';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { routes } from '@/lib/routes';
 import { readStoredPolicy } from '../policy/os-policy-stored-fields';
 import { DeviceOsSection } from './device-os-section';
@@ -71,15 +73,19 @@ function AutoUpdateOffSectionQuery({
     { fetchPolicy: 'store-and-network' },
   );
   const { join, joining } = useJoinOsUpdatePolicy(machineId, deviceName, onChanged);
+  // RBAC: adding a policy and joining one need Manage on Software.
+  const requires = usePermissionRequirement('SOFTWARE_MANAGE');
   const policy = policyToJoin(data.osUpdatePolicies.map(readStoredPolicy), productType, organizationId);
   if (!policy) {
     return (
       <OffSection
         description={NO_POLICY}
         action={
-          <Button variant="outline" href={routes.software.osPolicyNew}>
-            Add Policy
-          </Button>
+          <RequirementTooltip requires={requires}>
+            <Button variant="outline" href={routes.software.osPolicyNew} disabled={isUnmet(requires)}>
+              Add Policy
+            </Button>
+          </RequirementTooltip>
         }
       />
     );
@@ -88,9 +94,11 @@ function AutoUpdateOffSectionQuery({
     <OffSection
       description={OFF}
       action={
-        <Button variant="outline" onClick={() => join(policy)} disabled={joining}>
-          Turn On
-        </Button>
+        <RequirementTooltip requires={requires}>
+          <Button variant="outline" onClick={() => join(policy)} disabled={joining || isUnmet(requires)}>
+            Turn On
+          </Button>
+        </RequirementTooltip>
       }
     />
   );

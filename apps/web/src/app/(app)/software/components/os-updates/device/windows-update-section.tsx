@@ -4,6 +4,8 @@ import { Refresh01RightIcon } from '@flamingo-stack/openframe-frontend-core/comp
 import { Button, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { graphql, useFragment } from 'react-relay';
 import type { windowsUpdateSection_state$key } from '@/__generated__/windowsUpdateSection_state.graphql';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { OsRebootPending, OsUpdateScanState } from '@/generated/schema-enums';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { presentationFor } from '@/lib/exhaustive-map';
@@ -51,21 +53,25 @@ interface WindowsUpdateSectionProps {
 export function WindowsUpdateSection({ state: ref, machineId, deviceName }: WindowsUpdateSectionProps) {
   const state = useFragment(windowsUpdateSectionFragment, useLoadingScope() ? null : ref);
   const { scan, scanning } = useScanDeviceOsUpdates(machineId, deviceName);
+  // RBAC: a scan is a command the backend guards with Manage on Software.
+  const scanRequires = usePermissionRequirement('SOFTWARE_MANAGE');
   const lastScan = state?.lastScanAt ? parseInstant(state.lastScanAt) : null;
   const rebootPending = state?.rebootPending ? presentationFor(REBOOT_PENDING_LABEL, state.rebootPending) : null;
   return (
     <DeviceOsSection
       title="Windows Update"
       actions={
-        <Button
-          variant="outline"
-          onClick={scan}
-          disabled={!state || scanning}
-          loading={scanning}
-          leftIcon={<Refresh01RightIcon size={20} className="text-ods-text-secondary" />}
-        >
-          Scan Now
-        </Button>
+        <RequirementTooltip requires={scanRequires}>
+          <Button
+            variant="outline"
+            onClick={scan}
+            disabled={!state || scanning || isUnmet(scanRequires)}
+            loading={scanning}
+            leftIcon={<Refresh01RightIcon size={20} className="text-ods-text-secondary" />}
+          >
+            Scan Now
+          </Button>
+        </RequirementTooltip>
       }
     >
       <SummaryCard

@@ -34,6 +34,11 @@ const zone = vi.hoisted(() => {
 });
 
 const router = vi.hoisted(() => ({ push: vi.fn() }));
+// RBAC (CU-17tkuw6b73x): roles off, every action's requirement met, as before.
+vi.mock('@/app/hooks/use-permission-gate', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  usePermissionRequirement: () => ({ met: true, reason: '' }),
+}));
 vi.mock('next/navigation', () => ({
   useRouter: () => router,
   usePathname: () => '/devices/details',

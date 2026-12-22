@@ -1,6 +1,11 @@
 'use client';
 
-import { ActionsMenuDropdown, Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import {
+  type ActionRequirement,
+  ActionsMenuDropdown,
+  Button,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { resetDefault } from '../hooks/check-actions';
 import type { CheckMutations } from '../hooks/use-check-mutations';
 import type { Check } from '../utils/check-transform';
@@ -11,23 +16,29 @@ export function DefaultThresholdActions({
   check,
   onDialog,
   mutations,
+  requires,
 }: {
   check: Check;
   onDialog: (dialog: CheckDialog) => void;
   mutations: CheckMutations;
+  /** Manage on Monitoring (RBAC): unmet, Edit and Reset are drawn disabled with the reason. */
+  requires: ActionRequirement;
 }) {
   const changed = check.parameters.some(parameter => parameter.setForAllDevices);
   if (!changed) {
     return (
-      <Button variant="outline" onClick={() => onDialog({ kind: 'edit-default' })}>
-        Edit
-      </Button>
+      <RequirementTooltip requires={requires}>
+        <Button variant="outline" disabled={isUnmet(requires)} onClick={() => onDialog({ kind: 'edit-default' })}>
+          Edit
+        </Button>
+      </RequirementTooltip>
     );
   }
   return (
     <ActionsMenuDropdown
       groups={[
         {
+          requires,
           items: [
             {
               id: 'edit',

@@ -4,10 +4,10 @@ import { AlertTriangleClassicIcon } from '@flamingo-stack/openframe-frontend-cor
 import { Alert, AlertDescription, AlertTitle, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useState } from 'react';
 import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
-import { usePermissionOrAdminGate } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import { toggleCheck } from '../hooks/check-actions';
+import { useCheckEditAccess } from '../hooks/use-check-edit-access';
 import { useCheckMutations } from '../hooks/use-check-mutations';
 import { PRECEDENCE_NOTE } from '../utils/check-messages';
 import type { Check, CheckOverride } from '../utils/check-transform';
@@ -31,10 +31,10 @@ interface CheckPageContentProps {
 /** A built-in check's page: its details, its default threshold and its exceptions, with the dialogs they open. */
 export function CheckPageContent({ check, overrides }: CheckPageContentProps) {
   const handleBack = useSafeBack(routes.monitoring.checks);
-  const canEdit = usePermissionOrAdminGate('MONITORING_MANAGE') === 'allowed';
+  const { shown, requires } = useCheckEditAccess();
   const mutations = useCheckMutations();
   const [dialog, setDialog] = useState<CheckDialog | null>(null);
-  const editable = Boolean(check) && canEdit;
+  const editable = Boolean(check) && shown;
   const hasThreshold = Boolean(check && check.parameters.length > 0);
 
   return (
@@ -47,7 +47,8 @@ export function CheckPageContent({ check, overrides }: CheckPageContentProps) {
       selector={
         <CheckEnabledSwitch
           enabled={check?.enabled}
-          disabled={!check || !canEdit || mutations.isSaving}
+          disabled={!check || !shown || mutations.isSaving}
+          requires={requires}
           onToggle={enabled => {
             if (check) toggleCheck(check, enabled, mutations, setDialog);
           }}
@@ -72,7 +73,7 @@ export function CheckPageContent({ check, overrides }: CheckPageContentProps) {
           title={check && !hasThreshold ? 'Threshold' : 'Default threshold'}
           actions={
             editable && check && hasThreshold ? (
-              <DefaultThresholdActions check={check} onDialog={setDialog} mutations={mutations} />
+              <DefaultThresholdActions check={check} onDialog={setDialog} mutations={mutations} requires={requires} />
             ) : null
           }
         >
@@ -83,7 +84,11 @@ export function CheckPageContent({ check, overrides }: CheckPageContentProps) {
           title="Exceptions"
           actions={
             editable ? (
-              <ExceptionsActions hasExceptions={Boolean(overrides && overrides.length > 0)} onDialog={setDialog} />
+              <ExceptionsActions
+                hasExceptions={Boolean(overrides && overrides.length > 0)}
+                onDialog={setDialog}
+                requires={requires}
+              />
             ) : null
           }
         >
@@ -91,7 +96,9 @@ export function CheckPageContent({ check, overrides }: CheckPageContentProps) {
             <NoExceptions />
           ) : (
             <TableLayoutScope>
-              <OverridesTable rows={check && overrides ? overrideRows(check, overrides, editable, setDialog) : []} />
+              <OverridesTable
+                rows={check && overrides ? overrideRows(check, overrides, editable, setDialog, requires) : []}
+              />
             </TableLayoutScope>
           )}
           <p className="text-ods-text-secondary text-h6">{PRECEDENCE_NOTE}</p>

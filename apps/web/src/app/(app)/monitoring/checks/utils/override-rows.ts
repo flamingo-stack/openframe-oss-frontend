@@ -1,3 +1,4 @@
+import type { ActionRequirement } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { InsightCheckScopeType } from '@/generated/schema-enums';
 import { routes } from '@/lib/routes';
 import type { CheckDialog } from '../components/check-dialogs';
@@ -15,12 +16,16 @@ function devicesTarget(override: CheckOverride): OverrideDevicesTarget | null {
   return null;
 }
 
-/** The exceptions table's rows: each exception with where its devices are and, for an admin, its edit and delete. */
+/**
+ * The exceptions table's rows: each exception with where its devices are and, where its edit and delete are shown,
+ * those, disabled with the reason without Manage on Monitoring (`requires`).
+ */
 export function overrideRows(
   check: Check,
   overrides: readonly CheckOverride[],
   editable: boolean,
   openDialog: (dialog: CheckDialog) => void,
+  requires: ActionRequirement,
 ): OverrideTableRow[] {
   return overrides.map(override => ({
     id: override.id,
@@ -30,6 +35,7 @@ export function overrideRows(
     actions: editable
       ? {
           busy: false,
+          requires,
           edit: () => openDialog({ kind: 'override', editing: override }),
           delete: () => openDialog({ kind: 'delete-override', override }),
         }

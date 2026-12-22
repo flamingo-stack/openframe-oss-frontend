@@ -88,13 +88,19 @@ vi.mock('../hooks/use-fix-with-mingo', () => ({
   }),
 }));
 vi.mock('../hooks/use-incident-dialogs', () => ({ useLatestIncidentDialog: mingo.lookup }));
+// RBAC (CU-17tkuw6b73x): every requirement met unless a test denies its permission.
+const denied = vi.hoisted(() => new Set<string>());
+vi.mock('@/app/hooks/use-permission-gate', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
+}));
 vi.mock('@flamingo-stack/openframe-frontend-core', async importOriginal => ({
   ...(await importOriginal<object>()),
   TitleBlock: ({ actions, loadingActions }: { actions: PageActionButton[]; loadingActions: boolean }) => (
     <header>
       <h1>Incident Details</h1>
       {actions.map(action => (
-        <div key={action.label}>
+        <div key={action.label} data-reason={action.requires?.met === false ? action.requires.reason : undefined}>
           {action.label}
           {!loadingActions &&
             action.submenu?.map(item => (
@@ -231,6 +237,7 @@ async function acknowledgeIncident() {
 }
 
 beforeEach(() => {
+  denied.clear();
   vi.useFakeTimers();
   vi.clearAllMocks();
   requestCount = 0;
@@ -318,6 +325,22 @@ afterEach(() => {
   useFeatureFlagsStore.getState().reset();
   navigation.state.search = '';
   vi.useRealTimers();
+});
+
+describe('Incident Details header for a role without Manage', () => {
+  it('draws Create Ticket and the status button disabled with their reasons', async () => {
+    denied.add('TICKETS_MANAGE');
+    denied.add('INCIDENTS_MANAGE');
+    await openIncident(null);
+    const reasons = [...container.querySelectorAll('header [data-reason]')].map(action => [
+      action.firstChild?.textContent,
+      action.getAttribute('data-reason'),
+    ]);
+    expect(reasons).toEqual([
+      ['Create Ticket', 'Needs TICKETS_MANAGE'],
+      ['Resolve', 'Needs INCIDENTS_MANAGE'],
+    ]);
+  });
 });
 
 describe('ATT&CK technique in Incident Details', () => {

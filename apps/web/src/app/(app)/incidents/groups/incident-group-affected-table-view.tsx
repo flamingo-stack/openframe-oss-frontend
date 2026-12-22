@@ -9,6 +9,7 @@ import { oneLineEmptyState } from '@/app/components/shared';
 import { LiveTable } from '@/app/components/shared/live-table';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { usePagedTable } from '@/app/hooks/use-paged-table';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { routes } from '@/lib/routes';
 import { affectedColumns, COLUMNS_LAYOUT } from './incident-group-affected-columns';
 import { gridActionsTrigger } from './incident-group-menu-items';
@@ -61,6 +62,7 @@ export function AffectedTableView({
   // With `incident-affected` a row may be a user or a cloud tenant: the table stops calling them devices.
   const noun = affected ? 'item' : 'device';
   const tableGrid = useTableGrid(AFFECTED_TABLE_KEY);
+  const resolveRequires = usePermissionRequirement('INCIDENTS_MANAGE');
   const { rows, pageInfo, facets, refetch } = page;
   const paged = usePagedTable({ pager, pageInfo, rowCount: rows.length, prefix: AFFECTED_PREFIX, refetch, isPending });
 
@@ -77,6 +79,7 @@ export function AffectedTableView({
                 id: 'resolve',
                 label: `Resolve This ${kind}…`,
                 icon: <CheckCircleIcon className="size-6 text-ods-text-secondary" />,
+                requires: resolveRequires,
                 onClick: () => onResolveDevice(member),
               },
             ]

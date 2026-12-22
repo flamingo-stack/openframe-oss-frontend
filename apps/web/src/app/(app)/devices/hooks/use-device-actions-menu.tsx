@@ -10,7 +10,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useState } from 'react';
 import { useIsMobileShell } from '@/app/hooks/use-is-mobile-shell';
-import { useRemoteToolsAccess } from '@/app/hooks/use-permission-gate';
+import { usePermissionRequirement, useRemoteToolsAccess } from '@/app/hooks/use-permission-gate';
 import { ADMIN_ROLE_REASON, needsPermissionReason } from '@/lib/access';
 import { routes } from '@/lib/routes';
 import { EditDisplayNameModal } from '../components/edit-display-name-modal';
@@ -140,6 +140,10 @@ export function useDeviceActionsMenu(
   const baseAvailability = device ? getDeviceActionAvailability(device) : null;
 
   const toolsBlockedReason = useRemoteToolsBlockedReason();
+  // RBAC: Run Script needs Manage on Script runs; Edit and the deletes, Manage on Devices. Unmet, the lib greys the item
+  // with the reason (in place of an MDM one: the role is the first thing to ask about).
+  const runScriptRequires = usePermissionRequirement('SCRIPT_RUNS_MANAGE');
+  const devicesRequires = usePermissionRequirement('DEVICES_MANAGE');
 
   // Remote access policy: DENY_ACCESS disables the Remote Control entry point
   // in place - per the design decision, no separate screen. Remote shell and
@@ -196,6 +200,7 @@ export function useDeviceActionsMenu(
     disabled: runScriptDisabled,
     onClick: handleRunScript,
     ...blocked,
+    requires: runScriptRequires,
   };
 
   const editDisplayName: ActionsMenuItem | null = actionAvailability?.editDisplayNameEnabled
@@ -207,6 +212,7 @@ export function useDeviceActionsMenu(
         label: remoteAccessGate === 'on' ? 'Edit Device' : 'Edit Display Name',
         icon: <PenEditIcon className={`${iconSize} text-ods-text-secondary`} />,
         onClick: () => setShowEditDisplayName(true),
+        requires: devicesRequires,
       }
     : null;
 
@@ -231,6 +237,7 @@ export function useDeviceActionsMenu(
         label: 'Delete Device',
         icon: <TrashIcon className={`${iconSize} text-ods-error`} />,
         onClick: openDelete,
+        requires: devicesRequires,
       }
     : null;
 
@@ -240,6 +247,7 @@ export function useDeviceActionsMenu(
         label: 'Force Delete',
         icon: <TrashIcon className={`${iconSize} text-ods-error`} />,
         onClick: openForceDelete,
+        requires: devicesRequires,
       }
     : null;
 

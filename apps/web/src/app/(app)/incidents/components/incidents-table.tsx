@@ -53,6 +53,7 @@ import { OpenRowButton } from '@/app/components/shared/open-row-button';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
@@ -640,6 +641,7 @@ function IncidentsTableContentLive({
 }: IncidentsTableContentProps) {
   const { toast } = useToast();
   const mingoControls = useFixWithMingo();
+  const requires = usePermissionRequirement('INCIDENTS_MANAGE');
 
   // One round-trip per interaction: the filter facets (`insightFilters`) ride the
   // list operation — see the query docstring for the facet semantics.
@@ -732,13 +734,19 @@ function IncidentsTableContentLive({
         renderRowActions: (row: IncidentRow, grid: boolean) => {
           const items = transitionMenuItems(row, transitionTable, transition, isMutating);
           if (items.length === 0) return null;
-          return <ActionsMenuDropdown groups={[{ items }]} customTrigger={grid ? GRID_ACTIONS_TRIGGER : undefined} />;
+          return (
+            <ActionsMenuDropdown
+              groups={[{ requires, items }]}
+              customTrigger={grid ? GRID_ACTIONS_TRIGGER : undefined}
+            />
+          );
         },
       }),
     [
       transition,
       transitionTable,
       isMutating,
+      requires,
       typeOptions,
       customerOptions,
       severityOptions,
@@ -1054,6 +1062,7 @@ export function IncidentsTable({ tab }: { tab: IncidentsTab }) {
   });
 
   const [confirmArchive, setConfirmArchive] = useState(false);
+  const archiveRequires = usePermissionRequirement('INCIDENTS_MANAGE');
   const [commitArchiveResolved, isArchiving] = useMutation<ArchiveResolvedInsightsMutationType>(
     archiveResolvedInsightsMutation,
   );
@@ -1087,7 +1096,9 @@ export function IncidentsTable({ tab }: { tab: IncidentsTab }) {
   return (
     <PageLayout
       title={view.title}
-      actions={view.archiveResolved ? [archiveResolvedAction(() => setConfirmArchive(true))] : undefined}
+      actions={
+        view.archiveResolved ? [archiveResolvedAction(() => setConfirmArchive(true), archiveRequires)] : undefined
+      }
       actionsVariant="icon-buttons"
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
     >

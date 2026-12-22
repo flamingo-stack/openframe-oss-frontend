@@ -1,8 +1,11 @@
+import type { ActionRequirement } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { Check } from '../utils/check-transform';
 
-/** What a row does, for an admin or owner; a reader's rows have none. */
+/** What a row does where its switch and menu are shown; with roles off a reader's rows have none. */
 export interface CheckRowActions {
   busy: boolean;
+  /** Manage on Monitoring (RBAC): unmet, the switch and the menu are drawn disabled with the reason. */
+  requires: ActionRequirement;
   toggle: (enabled: boolean) => void;
   editDefault: () => void;
   addOverride: () => void;

@@ -11,6 +11,7 @@ import {
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { memo, type ReactNode, useState } from 'react';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { InsightStatus } from '@/generated/schema-enums';
 import { markListChanged } from '@/lib/list-refresh';
@@ -151,6 +152,9 @@ function IncidentHeaderLoaded({
   onReportDownloaded,
 }: Required<IncidentHeaderViewProps>) {
   const report = useInsuranceReportMenu(incident.insightGroupId, onReportDownloaded);
+  // RBAC: Create Ticket files a ticket (Manage on Tickets); a status move changes the incident (Manage on Incidents).
+  const ticketsRequires = usePermissionRequirement('TICKETS_MANAGE');
+  const incidentsRequires = usePermissionRequirement('INCIDENTS_MANAGE');
   // Mingo's "open view": this incident rides on every message sent while the page is up.
   useTrackOpenView({ type: OPENFRAME_RECORD_KIND.INSIGHT, id: incident.insightId, label: incident.title });
   // A transition moves the incident between the lists' tabs and their counts: an incidents list mounted elsewhere
@@ -173,6 +177,7 @@ function IncidentHeaderLoaded({
       label: 'Create Ticket',
       variant: 'outline',
       icon: CREATE_TICKET_ICON,
+      requires: ticketsRequires,
       href: routes.tickets.new(ticketPrefillFor(incident)),
     },
     ...(primary
@@ -181,6 +186,7 @@ function IncidentHeaderLoaded({
             label: INCIDENT_TRANSITION_ACTIONS[primary].label,
             variant: 'outline' as const,
             disabled: isMutating,
+            requires: incidentsRequires,
             submenu: transitionMenuItems(incident, transitions, transition, isMutating),
           },
         ]

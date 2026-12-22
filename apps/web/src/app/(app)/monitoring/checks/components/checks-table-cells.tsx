@@ -3,6 +3,7 @@
 import { Switch, TruncateText, type ActionsMenuItem } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { IncidentSeverityTag } from '@/app/(app)/incidents/components/incident-tags';
 import { INCIDENT_SEVERITY_LABELS, labelOf } from '@/app/(app)/incidents/utils/incident-labels';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { OpenRowButton } from '@/app/components/shared/open-row-button';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { formatDefaultThreshold } from '../utils/check-labels';
@@ -47,12 +48,14 @@ export function ExceptionsCell({ check }: { check?: Check }) {
 export function EnabledCell({ check, actions }: { check?: Check; actions?: CheckRowActions | null }) {
   return (
     <div data-no-row-click className="pointer-events-auto flex min-w-0 items-center">
-      <Switch
-        checked={check?.enabled ?? false}
-        onCheckedChange={enabled => actions?.toggle(enabled)}
-        disabled={!check || !actions || actions.busy}
-        aria-label={check ? `${check.name} for all devices` : 'Loading check'}
-      />
+      <RequirementTooltip requires={actions?.requires}>
+        <Switch
+          checked={check?.enabled ?? false}
+          onCheckedChange={enabled => actions?.toggle(enabled)}
+          disabled={!check || !actions || actions.busy || isUnmet(actions.requires)}
+          aria-label={check ? `${check.name} for all devices` : 'Loading check'}
+        />
+      </RequirementTooltip>
     </div>
   );
 }
@@ -83,7 +86,7 @@ export function ActionsCell({
     disabled: actions.busy,
     onClick: actions.addOverride,
   });
-  return <RowMenuCell groups={[{ items }]} grid={grid} />;
+  return <RowMenuCell groups={[{ requires: actions.requires, items }]} grid={grid} />;
 }
 
 /** The row's ↗: the check's page. Bare in the grid's action column, outlined in card rows. */

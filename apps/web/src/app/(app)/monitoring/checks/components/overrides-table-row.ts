@@ -1,8 +1,11 @@
+import type { ActionRequirement } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { Check, CheckOverride } from '../utils/check-transform';
 
-/** What an exception row does, for an admin or owner; a reader's rows have none. */
+/** What an exception row does where its edit and delete are shown; with roles off a reader's rows have none. */
 export interface OverrideRowActions {
   busy: boolean;
+  /** Manage on Monitoring (RBAC): unmet, Edit and Delete are drawn disabled with the reason. */
+  requires: ActionRequirement;
   edit: () => void;
   delete: () => void;
 }

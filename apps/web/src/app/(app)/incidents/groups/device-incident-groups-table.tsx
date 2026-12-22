@@ -28,6 +28,7 @@ import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-c
 import { TableLayoutScope, useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { PAGED_LISTS } from '@/lib/paged-lists';
@@ -231,6 +232,7 @@ function DeviceTableLive({
   );
 
   const actions = useIncidentGroupActions();
+  const resolveRequires = usePermissionRequirement('INCIDENTS_MANAGE');
   const [resolveTarget, setResolveTarget] = useState<ResolveIncidentGroupTarget | null>(null);
 
   const statusOptions = memberStatusOptions(data.insightFilters.statuses);
@@ -248,6 +250,7 @@ function DeviceTableLive({
                       id: 'resolve',
                       label: 'Resolve on This Device…',
                       icon: <CheckCircleIcon className="size-6 text-ods-text-secondary" />,
+                      requires: resolveRequires,
                       onClick: () =>
                         setResolveTarget({
                           id: insightGroupGlobalId(row.insightGroupId ?? ''),

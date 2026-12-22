@@ -10,6 +10,7 @@ import { useReducer, useState } from 'react';
 import { OrganizationFilter } from '@/app/(app)/tickets/components/organization-filter';
 import { ResponsiveActionButton } from '@/app/components/shared/responsive-action-button';
 import { RevealTogether } from '@/app/components/shared/reveal-together';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { routes } from '@/lib/routes';
 import { SoftwareListFrame } from '../../shared/software-list-frame';
 import { SOFTWARE_SECTIONS } from '../../shared/software-sections';
@@ -33,6 +34,8 @@ export function OsUpdatesView({ loading = false }: { loading?: boolean }) {
   const [revision, bump] = useReducer((value: number) => value + 1, 0);
   const [installMode, setInstallMode] = useState<InstallMode | null>(null);
   const modals = useAutoUpdateModals(bump);
+  // RBAC: retrying and sending OS updates need Manage on Software.
+  const manageRequires = usePermissionRequirement('SOFTWARE_MANAGE');
 
   return (
     <PageLayout
@@ -73,12 +76,14 @@ export function OsUpdatesView({ loading = false }: { loading?: boolean }) {
                   disabled={loading}
                   onClick={() => setInstallMode('retry')}
                   icon={<Refresh02HrIcon className="text-ods-text-secondary" />}
+                  requires={manageRequires}
                 />
                 <ResponsiveActionButton
                   label="Update All"
                   disabled={loading}
                   onClick={() => setInstallMode('install')}
                   icon={<Rocket01Icon className="text-ods-text-secondary" />}
+                  requires={manageRequires}
                 />
               </>
             ),

@@ -21,6 +21,7 @@ import { useLazyLoadQuery } from 'react-relay';
 import type { scheduleTriggerRelayQuery as ScheduleTriggerQueryType } from '@/__generated__/scheduleTriggerRelayQuery.graphql';
 import type { scriptScheduleDetailRelayQuery as ScheduleDetailQueryType } from '@/__generated__/scriptScheduleDetailRelayQuery.graphql';
 import { NO_ITEMS, useRetryKey } from '@/app/components/shared';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { scheduleTriggerRelayQuery } from '@/graphql/scripts/schedule-trigger-relay';
 import { scriptScheduleDetailRelayQuery } from '@/graphql/scripts/script-schedule-detail-relay';
@@ -103,6 +104,8 @@ function ScheduleHeaderView({ scheduleId, schedule }: ScheduleDetailsViewProps &
   const loading = useLoadingScope() || schedule === undefined;
   const [confirmArchiveOpen, setConfirmArchiveOpen] = useState(false);
   const { isArchived, isArchiving, isPending, toggleArchive } = useScheduleArchive(loading ? null : schedule);
+  // RBAC: every schedule action needs Manage on Script runs.
+  const requires = usePermissionRequirement('SCRIPT_RUNS_MANAGE');
 
   // Back follows the list the schedule actually belongs to, so Back from an
   // archived schedule doesn't land the user on a list without it.
@@ -136,6 +139,7 @@ function ScheduleHeaderView({ scheduleId, schedule }: ScheduleDetailsViewProps &
             icon: <InboxArrowUpIcon className="text-ods-text-secondary" />,
             disabled: isPending,
             loading: isPending,
+            requires,
           },
         ]
       : [
@@ -148,21 +152,24 @@ function ScheduleHeaderView({ scheduleId, schedule }: ScheduleDetailsViewProps &
             icon: <BoxArchiveIcon className="text-ods-text-secondary" />,
             disabled: isPending,
             loading: isPending,
+            requires,
           },
           {
             label: 'Edit Devices',
             variant: 'outline' as const,
             href: routes.scripts.schedules.devices(scheduleId),
             icon: <LaptopIcon className="text-ods-text-secondary" />,
+            requires,
           },
           {
             label: 'Edit Schedule',
             variant: 'outline' as const,
             href: routes.scripts.schedules.edit(scheduleId),
             icon: <PenEditIcon className="text-ods-text-secondary" />,
+            requires,
           },
         ];
-  }, [loading, schedule, scheduleId, isArchived, handleArchiveToggle, isPending]);
+  }, [loading, schedule, scheduleId, isArchived, handleArchiveToggle, isPending, requires]);
 
   return (
     <>

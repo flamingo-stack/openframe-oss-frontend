@@ -8,6 +8,7 @@ import {
   type PageActionButton,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { InsightStatus } from '@/generated/schema-enums';
 import { routes } from '@/lib/routes';
@@ -90,10 +91,13 @@ function IncidentGroupHeaderLive({
   const customerEmail = useCustomerEmailMenu(group, onCustomerEmailQueued);
   const report = useInsuranceReportMenu(group.insightGroupId, onReportDownloaded);
   const transitions = groupTransitionsFrom(group.status);
+  // RBAC: Create Ticket files a ticket (Manage on Tickets); a status move changes the incident (Manage on Incidents).
+  const ticketsRequires = usePermissionRequirement('TICKETS_MANAGE');
+  const incidentsRequires = usePermissionRequirement('INCIDENTS_MANAGE');
 
   const statusItems = groupStatusMenuItems(group, actions);
   const menuActions: ActionsMenuGroup[] = [
-    ...(statusItems.length > 0 ? [{ items: statusItems }] : []),
+    ...(statusItems.length > 0 ? [{ requires: incidentsRequires, items: statusItems }] : []),
     ...(customerEmail.menuActions ?? []),
     ...(report.menuActions ?? []),
   ];
@@ -103,6 +107,7 @@ function IncidentGroupHeaderLive({
       label: 'Create Ticket',
       variant: 'outline',
       icon: CREATE_TICKET_ICON,
+      requires: ticketsRequires,
       href: routes.tickets.new(groupTicketPrefill(group, lead)),
     },
     ...(transitions.includes(InsightStatus.RESOLVED)
@@ -111,6 +116,7 @@ function IncidentGroupHeaderLive({
             label: 'Resolve',
             variant: 'outline' as const,
             disabled: actions.isMutating,
+            requires: incidentsRequires,
             onClick: () => onResolve(group),
           },
         ]

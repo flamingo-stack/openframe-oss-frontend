@@ -6,6 +6,8 @@ import { useState } from 'react';
 import { graphql, useFragment } from 'react-relay';
 import type { deviceUpdatesSection_state$key } from '@/__generated__/deviceUpdatesSection_state.graphql';
 import type { deviceUpdatesSection_updates$key } from '@/__generated__/deviceUpdatesSection_updates.graphql';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { OsRebootPending, OsUpdateManageabilityState, OsUpdateOnDeviceStatus } from '@/generated/schema-enums';
 import { InstallUpdatesModal } from '../shared/install-updates-modal';
 import { DeviceOsSection } from './device-os-section';
@@ -53,6 +55,9 @@ export function DeviceUpdatesSection(props: DeviceUpdatesSectionProps) {
     setRestartOpen(false);
     onChanged();
   });
+  // RBAC: Install Now sends OS updates (Manage on Software); Restart Now restarts the device (Manage on Devices).
+  const installRequires = usePermissionRequirement('SOFTWARE_MANAGE');
+  const restartRequires = usePermissionRequirement('DEVICES_MANAGE');
   const manageable = state?.manageability?.state !== OsUpdateManageabilityState.NOT_MANAGEABLE;
   const waiting = updates?.some(update => update.status !== OsUpdateOnDeviceStatus.INSTALLED) ?? false;
 
@@ -62,23 +67,27 @@ export function DeviceUpdatesSection(props: DeviceUpdatesSectionProps) {
       actions={
         <>
           {manageable && (
+            <RequirementTooltip requires={installRequires}>
+              <Button
+                variant="outline"
+                onClick={() => setInstallOpen(true)}
+                disabled={!waiting || isUnmet(installRequires)}
+                leftIcon={<Rocket01Icon size={20} className="text-ods-text-secondary" />}
+              >
+                Install Now
+              </Button>
+            </RequirementTooltip>
+          )}
+          <RequirementTooltip requires={restartRequires}>
             <Button
               variant="outline"
-              onClick={() => setInstallOpen(true)}
-              disabled={!waiting}
-              leftIcon={<Rocket01Icon size={20} className="text-ods-text-secondary" />}
+              onClick={() => setRestartOpen(true)}
+              disabled={state?.rebootPending !== OsRebootPending.YES || restarting || isUnmet(restartRequires)}
+              leftIcon={<Refresh01RightIcon size={20} className="text-ods-text-secondary" />}
             >
-              Install Now
+              Restart Now
             </Button>
-          )}
-          <Button
-            variant="outline"
-            onClick={() => setRestartOpen(true)}
-            disabled={state?.rebootPending !== OsRebootPending.YES || restarting}
-            leftIcon={<Refresh01RightIcon size={20} className="text-ods-text-secondary" />}
-          >
-            Restart Now
-          </Button>
+          </RequirementTooltip>
         </>
       }
     >

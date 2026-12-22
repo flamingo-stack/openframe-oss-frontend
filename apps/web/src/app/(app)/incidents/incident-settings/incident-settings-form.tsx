@@ -1,11 +1,17 @@
 'use client';
 
 import { PenEditIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { Button, LoadingWhen, Switch } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import {
+  type ActionRequirement,
+  Button,
+  LoadingWhen,
+  Switch,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter } from 'next/navigation';
 import { useId, useState } from 'react';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
-import { usePermissionOrAdminGate } from '@/app/hooks/use-permission-gate';
+import { usePermissionOrAdminGate, usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { routes } from '@/lib/routes';
 import type { IncidentSettingsValues } from './incident-settings-fields';
 import { type IncidentSettingsSectionId, sectionName, sectionsLine, sectionTitle } from './incident-settings-labels';
@@ -29,11 +35,12 @@ interface IncidentSettingsFormProps {
 
 /**
  * One scope's Incident Settings: the tenant defaults, or a customer's, where each section takes the tenant defaults
- * or its own values (the Use tenant defaults switch). Every change saves at once. Admins and owners change them; the
- * rest see them.
+ * or its own values (the Use tenant defaults switch). Every change saves at once. With roles on, Manage on Incidents
+ * changes them and the rest see them disabled with the reason; with roles off, admins and owners, as before.
  */
 export function IncidentSettingsForm({ settings, organizationId, customerName }: IncidentSettingsFormProps) {
   const canEdit = usePermissionOrAdminGate('INCIDENTS_MANAGE') === 'allowed';
+  const requires = usePermissionRequirement('INCIDENTS_MANAGE');
   const actions = useIncidentSettingsActions(organizationId, customerName);
   const [confirming, setConfirming] = useState<IncidentSettingsSectionId | null>(null);
   const customer = organizationId !== null;
@@ -57,6 +64,7 @@ export function IncidentSettingsForm({ settings, organizationId, customerName }:
         section={section}
         inherits={!own[section]}
         disabled={locked}
+        requires={requires}
         onChange={inherit => (inherit ? setConfirming(section) : makeOwn(section))}
       />
     ) : undefined;
@@ -75,11 +83,17 @@ export function IncidentSettingsForm({ settings, organizationId, customerName }:
           <ResponseTimesRows
             settings={settings}
             readOnly={locked || (customer && !own.responseTimes)}
+            requires={requires}
             actions={actions}
           />
         </SettingsSection>
         <SettingsSection title={sectionTitle('tickets')} description={DESCRIPTIONS.tickets} aside={aside('tickets')}>
-          <TicketsControls settings={settings} readOnly={locked || (customer && !own.tickets)} actions={actions} />
+          <TicketsControls
+            settings={settings}
+            readOnly={locked || (customer && !own.tickets)}
+            requires={requires}
+            actions={actions}
+          />
         </SettingsSection>
       </div>
       <ConfirmDialog
@@ -107,11 +121,12 @@ interface UseDefaultsSwitchProps {
   section: IncidentSettingsSectionId;
   inherits: boolean;
   disabled: boolean;
+  requires: ActionRequirement;
   onChange: (inherit: boolean) => void;
 }
 
 /** A customer's section takes the tenant defaults (on) or its own values (off); Edit Defaults opens the tenant's. */
-function UseDefaultsSwitch({ section, inherits, disabled, onChange }: UseDefaultsSwitchProps) {
+function UseDefaultsSwitch({ section, inherits, disabled, requires, onChange }: UseDefaultsSwitchProps) {
   const router = useRouter();
   const switchId = useId();
   return (
@@ -127,13 +142,15 @@ function UseDefaultsSwitch({ section, inherits, disabled, onChange }: UseDefault
         </Button>
       )}
       <div className="flex items-center gap-[var(--spacing-system-xs)]">
-        <Switch
-          id={switchId}
-          checked={inherits}
-          disabled={disabled}
-          onCheckedChange={onChange}
-          aria-label={`Use tenant defaults for ${sectionName(section)}`}
-        />
+        <RequirementTooltip requires={requires}>
+          <Switch
+            id={switchId}
+            checked={inherits}
+            disabled={disabled || isUnmet(requires)}
+            onCheckedChange={onChange}
+            aria-label={`Use tenant defaults for ${sectionName(section)}`}
+          />
+        </RequirementTooltip>
         <label htmlFor={switchId} className="text-ods-text-primary text-h6">
           Use tenant defaults
         </label>
