@@ -66,6 +66,17 @@ describe('mingo', () => {
   it('has an approvals page', () => {
     expect(routes.approvals).toBe('/approvals');
   });
+
+  it('builds the Customization page, on a tab and in edit mode', () => {
+    expect(routes.mingo.customization()).toBe('/mingo/customization');
+    expect(routes.mingo.customization({ tab: 'fae' })).toBe('/mingo/customization?tab=fae');
+    expect(routes.mingo.customization({ tab: 'mingo', edit: true })).toBe('/mingo/customization?tab=mingo&edit=true');
+  });
+
+  it('builds the Settings page, in edit mode', () => {
+    expect(routes.mingo.settings()).toBe('/mingo/settings');
+    expect(routes.mingo.settings({ edit: true })).toBe('/mingo/settings?edit=true');
+  });
 });
 
 /**
