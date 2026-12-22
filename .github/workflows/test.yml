@@ -107,6 +107,19 @@ jobs:
             type=raw,value=pr-${{ github.event.pull_request.number }}
             type=raw,value=pr-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
 
+      # This pull request's Turbopack cache from its last build, pushed by the last step; a pull request never reads another's
+      - name: Find the build cache
+        id: turbo_cache
+        if: github.event_name == 'pull_request'
+        env:
+          CACHE_REF: ${{ env.REGISTRY }}/${{ env.ORGANISATION }}/${{ env.REPOSITORY }}/${{ env.REPOSITORY }}:pr-${{ github.event.pull_request.number }}-turbo-cache
+        run: |
+          set -euo pipefail
+          echo "ref=${CACHE_REF}" >> "$GITHUB_OUTPUT"
+          if docker buildx imagetools inspect "$CACHE_REF" >/dev/null 2>&1; then
+            echo "context=turbo-cache=docker-image://${CACHE_REF}" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Build image pr-${{ github.event.pull_request.number }}
         id: docker_build
         uses: nick-fields/retry@v4
@@ -114,6 +127,7 @@ jobs:
           META_TAGS: ${{ steps.meta.outputs.tags }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_SHA: ${{ github.event.pull_request.head.sha }}
+          TURBO_CACHE: ${{ steps.turbo_cache.outputs.context }}
         with:
           max_attempts: 3
           retry_wait_seconds: 5
@@ -124,6 +138,7 @@ jobs:
                   --build-arg GITHUB_ACTOR=${{ github.actor }}
                   --build-arg OPENFRAME_BUNDLE_VERSION="pr-${PR_NUMBER}-${PR_SHA::7}"
                   -f "./apps/web/Dockerfile")
+            [ -n "$TURBO_CACHE" ] && args+=(--build-context "$TURBO_CACHE")
             while IFS= read -r t; do [ -n "$t" ] && args+=(--tag "$t"); done <<< "$META_TAGS"
             docker buildx build "${args[@]}" "./apps/web"
 
@@ -137,6 +152,7 @@ jobs:
           name: ${{ env.REPOSITORY }}
           dockerfile: ./apps/web/Dockerfile
           context: ./apps/web
+          build-context: ${{ steps.turbo_cache.outputs.context }}
 
       - name: Push image pr-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }} (pr-${{ github.event.pull_request.number }} tag)
         id: docker_push
@@ -146,6 +162,7 @@ jobs:
           META_TAGS: ${{ steps.meta.outputs.tags }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_SHA: ${{ github.event.pull_request.head.sha }}
+          TURBO_CACHE: ${{ steps.turbo_cache.outputs.context }}
         with:
           max_attempts: 3
           retry_wait_seconds: 5
@@ -156,8 +173,27 @@ jobs:
                   --build-arg GITHUB_ACTOR=${{ github.actor }}
                   --build-arg OPENFRAME_BUNDLE_VERSION="pr-${PR_NUMBER}-${PR_SHA::7}"
                   -f "./apps/web/Dockerfile")
+            [ -n "$TURBO_CACHE" ] && args+=(--build-context "$TURBO_CACHE")
             while IFS= read -r t; do [ -n "$t" ] && args+=(--tag "$t"); done <<< "$META_TAGS"
             docker buildx build "${args[@]}" --push --provenance=false --sbom=true "./apps/web"
+
+      # After the image, so a preview never waits on it (the hub takes the build at the push step); a failure only costs the next build its cache
+      - name: Push the build cache
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_SHA: ${{ github.event.pull_request.head.sha }}
+          TURBO_CACHE: ${{ steps.turbo_cache.outputs.context }}
+          CACHE_REF: ${{ steps.turbo_cache.outputs.ref }}
+        run: |
+          set -euo pipefail
+          args=(--platform linux/amd64
+                --build-arg GITHUB_ACTOR=${{ github.actor }}
+                --build-arg OPENFRAME_BUNDLE_VERSION="pr-${PR_NUMBER}-${PR_SHA::7}"
+                -f "./apps/web/Dockerfile" --target turbo-cache-out --tag "$CACHE_REF")
+          [ -n "$TURBO_CACHE" ] && args+=(--build-context "$TURBO_CACHE")
+          docker buildx build "${args[@]}" --push --provenance=false "./apps/web"
 
   cleanup:
     name: Cleanup
