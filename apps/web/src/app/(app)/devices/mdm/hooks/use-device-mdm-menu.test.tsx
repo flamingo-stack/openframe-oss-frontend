@@ -71,7 +71,7 @@ vi.mock('../components/wipe-device-dialog', () => ({
   },
 }));
 
-import { type DeviceMdmMenu, useDeviceMdmMenu } from './use-device-mdm-menu';
+import { useDeviceMdmMenu } from './use-device-mdm-menu';
 
 type Availability = { action: string; available: boolean; unavailableReason: string | null };
 
@@ -82,8 +82,8 @@ const unavailable = (action: string, reason: string): Availability => ({
   unavailableReason: reason,
 });
 
-function machine(status: string, actions: Availability[], machineId = 'machine-7') {
-  return { id: `node-${machineId}`, machineId, mdm: { status, notSupportedReason: null, actions } };
+function machine(status: string, actions: Availability[], machineId = 'machine-7', otherMdmName: string | null = null) {
+  return { id: `node-${machineId}`, machineId, mdm: { status, notSupportedReason: null, otherMdmName, actions } };
 }
 
 const ENROLLED = machine(MdmStatus.ENROLLED, [
@@ -105,7 +105,7 @@ let container: HTMLDivElement;
 let root: Root;
 let environment: Environment;
 let requests: RequestParameters[];
-let menu: DeviceMdmMenu;
+let menu: ReturnType<typeof useDeviceMdmMenu>;
 
 function createEnvironment(
   answer: ReturnType<typeof machine>,
@@ -175,6 +175,13 @@ describe('useDeviceMdmMenu', () => {
       ['Wipe Device', true, "Commands can't reach a locked device."],
     ]);
     expect(menu.commandsBlockedReason).toBe("Commands can't reach a locked device.");
+  });
+
+  it('hands the state it read to the page, another MDM by its name', async () => {
+    createEnvironment(machine(MdmStatus.OTHER_MDM, [], 'machine-7', 'Microsoft Intune'));
+    await render(device('WINDOWS'));
+
+    expect(menu.source).toMatchObject({ status: MdmStatus.OTHER_MDM, otherMdmName: 'Microsoft Intune' });
   });
 
   it('draws no group for the next device until its own answer lands', async () => {
@@ -266,6 +273,7 @@ describe('useDeviceMdmMenu', () => {
     await render(device(osType));
 
     expect(requests).toHaveLength(0);
+    expect(menu.source).toBeNull();
     expect(menu.items).toEqual([]);
     expect(menu.commandsBlockedReason).toBeNull();
   });
@@ -280,6 +288,7 @@ describe('useDeviceMdmMenu', () => {
     await render(device('WINDOWS'));
 
     expect(requests).toHaveLength(1);
+    expect(menu.source).toBeNull();
     expect(menu.items).toEqual([]);
     expect(menu.commandsBlockedReason).toBeNull();
   });

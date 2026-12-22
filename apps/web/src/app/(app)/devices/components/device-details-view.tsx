@@ -261,7 +261,7 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
   const updated = lastUpdated ? `Updated ${formatRelativeTime(lastUpdated)}` : undefined;
   // A refresh that failed leaves the loaded device on screen; the subtitle says it is not current until one works.
   const freshness = refreshError ? [updated, "Couldn't refresh"].filter(Boolean).join(' · ') : updated;
-  const headerStatus = deviceHeaderStatus(normalizedDevice?.status, statusDisplay, freshness);
+  const headerStatus = deviceHeaderStatus(normalizedDevice?.status, statusDisplay, freshness, mdmMenu.source?.status);
   const subtitle = normalizedDevice ? headerStatus.subtitle : '';
 
   return (
@@ -322,7 +322,7 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
               <TabContent
                 activeTab={tabId}
                 TabComponent={getTabComponent(deviceTabs, tabId) ?? null}
-                componentProps={{ device: normalizedDevice }}
+                componentProps={{ device: normalizedDevice, mdm: mdmMenu.source }}
               />
             )}
           </TabNavigation>

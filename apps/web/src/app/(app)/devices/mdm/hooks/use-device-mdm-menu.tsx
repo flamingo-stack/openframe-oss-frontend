@@ -74,10 +74,15 @@ export function useDeviceMdmSource(
 
 /**
  * The device menu's MDM group and its dialogs, for a Windows device while Windows MDM is on. The menu never waits for
- * the device's MDM state: until the answer lands the group is empty.
+ * the device's MDM state: until the answer lands the group is empty. `source` is that state, for the rest of the page
+ * (its header and tabs).
  */
-export function useDeviceMdmMenu(device: Device | null | undefined, options: { iconSize: string }): DeviceMdmMenu {
-  return useMdmMenu(device, useDeviceMdmSource(device).source, options);
+export function useDeviceMdmMenu(
+  device: Device | null | undefined,
+  options: { iconSize: string },
+): DeviceMdmMenu & { source: MdmMenuSource | null } {
+  const { source } = useDeviceMdmSource(device);
+  return { ...useMdmMenu(device, source, options), source };
 }
 
 /**

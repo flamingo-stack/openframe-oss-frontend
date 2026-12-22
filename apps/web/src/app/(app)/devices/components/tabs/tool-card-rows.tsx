@@ -1,6 +1,9 @@
 /**
- * What every card on the device's Tools tab shares: its row labels and the two ways it states a status.
+ * What every card on the device's Tools tab shares: its row labels and the two ways it states a status. And the Fleet
+ * card's MDM row.
  */
+
+import { InfoHint } from '@flamingo-stack/openframe-frontend-core/components/ui';
 
 /**
  * The labels of a tool card's rows: static copy, read by the loaded card and by its loading form. The first row is
@@ -13,6 +16,7 @@ export const TOOL_ROW_LABELS = {
   id: 'ID',
   version: 'Version',
   updated: 'Updated',
+  mdm: 'MDM',
 } as const;
 
 /**
@@ -40,4 +44,10 @@ export const INSTALLED_STATUS_LABEL = 'Installed';
  */
 export function InstalledStatus() {
   return <span className="text-ods-text-secondary">{INSTALLED_STATUS_LABEL}</span>;
+}
+
+/** The Fleet card's last row on a device that cannot be in MDM, with why behind its ⓘ (Figma 6158:253424). */
+export function mdmNotSupportedRow(hint: string) {
+  const label = TOOL_ROW_LABELS.mdm;
+  return { label, value: 'Not supported', icon: <InfoHint label={label}>{hint}</InfoHint> };
 }
