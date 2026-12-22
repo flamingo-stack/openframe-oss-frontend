@@ -10,7 +10,7 @@ import { DevicesPanel, EmptyState } from '@/app/components/shared';
 import { DEVICES_TRASH_TABLE_SETTINGS } from '@/app/components/shared/devices-panel/devices-table-settings';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
-import { routes } from '@/lib/routes';
+import { routes, TRASH_CUSTOMER_PARAM } from '@/lib/routes';
 import { CustomerTrashCrumbs } from './customer-trash-crumbs';
 
 const ORGANIZATION = ['organization'];
@@ -23,7 +23,7 @@ export default function DevicesTrash() {
   // One customer's Trash when opened from its Devices tab: the customer column and funnel go, as they do there. That
   // tab links here only with `tenant-management-v2` on, so without it the address is ignored, as main ignores it.
   // While the flag is read the page draws as the customer's and holds its rows (the loading scope below).
-  const requestedOrganizationId = useSearchParams().get('organizationId');
+  const requestedOrganizationId = useSearchParams().get(TRASH_CUSTOMER_PARAM);
   const customerTrashGate = useTenantManagementV2Gate();
   const organizationId = customerTrashGate === 'off' ? null : requestedOrganizationId;
   const handleBack = useSafeBack(
