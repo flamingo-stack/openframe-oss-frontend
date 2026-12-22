@@ -1,11 +1,12 @@
 'use client';
 
-import { LoadError, LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { LoadError, LoadingWhen, type TabItem } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useState } from 'react';
 import { loadErrorProps } from '@/lib/query-state';
+import { type MingoCustomizationTab, TAB_IDS } from '@/lib/routes';
 import { useAdminAiConfig, useClientAiConfig, useUpdateClientAiConfig } from '../hooks/use-agent-ai-config';
 import {
   clientViewQueryKeys,
@@ -26,7 +27,13 @@ import type { CustomerAiAssistantSubmit } from '../types/customer-ai-assistant.t
 import { MINGO_AI_CHAT_FORM_ID } from '../types/mingo-ai-chat.types';
 import { useAiSettingsActions } from './ai-settings-actions';
 import { AiSettingsLayout } from './ai-settings-layout';
-import { AI_SETTINGS_TABS, type AiSettingsTabId, AiSettingsTabs, useVisibleAiSettingsTabs } from './ai-settings-tabs';
+import {
+  AI_SETTINGS_TABS,
+  type AiSettingsTabId,
+  AiSettingsTabs,
+  MINGO_CUSTOMIZATION_TABS,
+  useVisibleAiSettingsTabs,
+} from './ai-settings-tabs';
 import { CUSTOMER_AI_ASSISTANT_FORM_ID, CustomerAiAssistantTab } from './customer-ai-assistant-tab';
 import { DEVICE_GUARDRAILS_FORM_ID, DeviceGuardrailsTab } from './device-guardrails/device-guardrails-tab';
 import { GUARDRAILS_FORM_ID, GuardrailsTab } from './guardrails/guardrails-tab';
@@ -42,8 +49,51 @@ const FORM_ID_BY_TAB: Record<AiSettingsTabId, string> = {
 /** The tabs no flag hides: the set the page draws until the flag that shapes it answers. */
 const ALWAYS_VISIBLE_TABS = AI_SETTINGS_TABS.filter(tab => tab.id !== 'device-guardrails');
 
+/** Mingo › Settings: Fae's guardrails alone, with no tab rail. */
+const FAE_GUARDRAILS_TABS = AI_SETTINGS_TABS.filter(tab => tab.id === 'guardrails');
+
+/**
+ * Where the settings are drawn: the Settings card's page with every tab (`/settings/ai-settings`), Mingo › Customization
+ * (Mingo and Fae) or Mingo › Settings (Fae's guardrails). The views inside are the same on each.
+ */
+export type AiSettingsPage = 'settings' | 'mingo-customization' | 'mingo-settings';
+
+/**
+ * A page's heading, the line under it, whether it goes back to Settings (the Settings card's page only), and its tabs:
+ * none means the Settings card's set, which flags shape.
+ */
+const PAGE_FRAMES: Record<AiSettingsPage, { title?: string; subtitle?: string; back: boolean; tabs?: TabItem[] }> = {
+  settings: { back: true },
+  'mingo-customization': {
+    title: 'Customization',
+    subtitle: 'How Mingo answers your technicians and how Fae looks and answers your customers’ people.',
+    back: false,
+    tabs: MINGO_CUSTOMIZATION_TABS,
+  },
+  'mingo-settings': {
+    title: 'Settings',
+    subtitle: 'What Fae may do for your customers’ people, by default.',
+    back: false,
+    tabs: FAE_GUARDRAILS_TABS,
+  },
+};
+
+/** Mingo › Customization's address names Fae's tab `fae`; its view is the customer one. */
+const CUSTOMIZATION_TAB_VIEWS: Record<MingoCustomizationTab, AiSettingsTabId> = { mingo: 'mingo', fae: 'customer' };
+
 function isAiSettingsTabId(id: string | null): id is AiSettingsTabId {
   return AI_SETTINGS_TABS.some(tab => tab.id === id);
+}
+
+function isCustomizationTab(id: string | null): id is MingoCustomizationTab {
+  return TAB_IDS.mingoCustomization.some(tab => tab === id);
+}
+
+/** The view a page's `?tab=` names, or `null` (none, or one the page does not have). */
+function tabOfParam(page: AiSettingsPage, param: string | null): AiSettingsTabId | null {
+  if (page === 'mingo-settings') return 'guardrails';
+  if (page === 'mingo-customization') return isCustomizationTab(param) ? CUSTOMIZATION_TAB_VIEWS[param] : null;
+  return isAiSettingsTabId(param) ? param : null;
 }
 
 /**
@@ -52,20 +102,22 @@ function isAiSettingsTabId(id: string | null): id is AiSettingsTabId {
  * own loading state) and no tab's query starts. The tab a link names is kept from the first render and
  * shown once the set is known, so `?tab=device-guardrails` lands on its tab even though the set starts without it.
  */
-export function AiSettings() {
+export function AiSettings({ page = 'settings' }: { page?: AiSettingsPage }) {
   const { toast } = useToast();
   const searchParams = useSearchParams();
+  const frame = PAGE_FRAMES[page];
+  // The Settings card's set is `null` until the flag that shapes it answers; a Mingo page's set is fixed.
   const visibleTabs = useVisibleAiSettingsTabs();
-  const tabsLoading = visibleTabs == null;
-  const tabs = visibleTabs ?? ALWAYS_VISIBLE_TABS;
+  const pageTabs = frame.tabs ?? visibleTabs;
+  const tabsLoading = pageTabs == null;
+  const tabs = pageTabs ?? ALWAYS_VISIBLE_TABS;
 
   // Tabs are feature-flag gated; default to the first one that's visible.
   const firstTabId = (tabs[0]?.id as AiSettingsTabId | undefined) ?? 'guardrails';
 
   // Deep-link support: `?tab=<id>&edit=true` opens a tab in edit mode
   // (e.g. "Edit Default Appearance" on the customer edit page).
-  const tabParam = searchParams.get('tab');
-  const [activeTab, setActiveTab] = useState<AiSettingsTabId | null>(isAiSettingsTabId(tabParam) ? tabParam : null);
+  const [activeTab, setActiveTab] = useState<AiSettingsTabId | null>(tabOfParam(page, searchParams.get('tab')));
   const [isEditMode, setIsEditMode] = useState(searchParams.get('edit') === 'true');
 
   // Fall back to a visible tab if the active one is hidden by a flag (or not chosen).
@@ -233,53 +285,64 @@ export function AiSettings() {
         : actions;
 
   return (
-    <AiSettingsLayout actions={headerActions} mobileBottomActions={isEditMode}>
+    <AiSettingsLayout
+      actions={headerActions}
+      mobileBottomActions={isEditMode}
+      title={frame.title}
+      subtitle={frame.subtitle}
+      back={frame.back}
+    >
       <LoadingWhen loading={tabsLoading}>
-        <AiSettingsTabs tabs={tabs} activeTab={effectiveTab} onTabChange={handleTabChange}>
-          {activeId => {
-            // Nothing cached: the failure copy instead of editable defaults, so real
-            // settings can't be overwritten on save.
-            if (!isLoading && (isOffline || hasLoadError)) {
+        {page === 'mingo-settings' ? (
+          // Fae's guardrails alone, with no tab rail: they read and fail on their own, as under the rail.
+          <GuardrailsTab isEditMode={isEditMode} onSaved={() => setIsEditMode(false)} />
+        ) : (
+          <AiSettingsTabs tabs={tabs} activeTab={effectiveTab} onTabChange={handleTabChange}>
+            {activeId => {
+              // Nothing cached: the failure copy instead of editable defaults, so real
+              // settings can't be overwritten on save.
+              if (!isLoading && (isOffline || hasLoadError)) {
+                return (
+                  <LoadError
+                    {...loadErrorProps(
+                      isOffline,
+                      "Couldn't load AI settings. The service may be temporarily unavailable.",
+                      refetchActive,
+                    )}
+                  />
+                );
+              }
+
+              if (activeId === 'guardrails') {
+                return <GuardrailsTab isEditMode={isEditMode} onSaved={() => setIsEditMode(false)} />;
+              }
+
+              if (activeId === 'device-guardrails') {
+                return <DeviceGuardrailsTab isEditMode={isEditMode} onSaved={() => setIsEditMode(false)} />;
+              }
+
+              if (activeId === 'customer') {
+                return (
+                  // While the tab's configuration loads (`null`), the tab draws its own skeleton below the tab bar.
+                  <CustomerAiAssistantTab
+                    aiConfig={isLoading ? null : clientAiConfig}
+                    view={isLoading ? null : view}
+                    isEditMode={isEditMode}
+                    onSubmit={handleCustomerSubmit}
+                  />
+                );
+              }
+
               return (
-                <LoadError
-                  {...loadErrorProps(
-                    isOffline,
-                    "Couldn't load AI settings. The service may be temporarily unavailable.",
-                    refetchActive,
-                  )}
-                />
-              );
-            }
-
-            if (activeId === 'guardrails') {
-              return <GuardrailsTab isEditMode={isEditMode} onSaved={() => setIsEditMode(false)} />;
-            }
-
-            if (activeId === 'device-guardrails') {
-              return <DeviceGuardrailsTab isEditMode={isEditMode} onSaved={() => setIsEditMode(false)} />;
-            }
-
-            if (activeId === 'customer') {
-              return (
-                // While the tab's configuration loads (`null`), the tab draws its own skeleton below the tab bar.
-                <CustomerAiAssistantTab
-                  aiConfig={isLoading ? null : clientAiConfig}
-                  view={isLoading ? null : view}
+                <MingoAiChatTab
+                  aiConfig={isLoading ? null : adminAiConfig}
                   isEditMode={isEditMode}
-                  onSubmit={handleCustomerSubmit}
+                  onSubmit={handleMingoSubmit}
                 />
               );
-            }
-
-            return (
-              <MingoAiChatTab
-                aiConfig={isLoading ? null : adminAiConfig}
-                isEditMode={isEditMode}
-                onSubmit={handleMingoSubmit}
-              />
-            );
-          }}
-        </AiSettingsTabs>
+            }}
+          </AiSettingsTabs>
+        )}
       </LoadingWhen>
     </AiSettingsLayout>
   );

@@ -17,7 +17,9 @@ import ApprovalsPage from './approvals/page';
 import Dashboard from './dashboard/page';
 import MingoArchivePage from './mingo/archive/page';
 import MingoChatPage from './mingo/chat/page';
+import MingoCustomizationPage from './mingo/customization/page';
 import MingoHomePage from './mingo/page';
+import MingoSettingsPage from './mingo/settings/page';
 import OnboardingPage from './onboarding/page';
 
 const { replace, mode } = vi.hoisted(() => ({
@@ -45,6 +47,9 @@ vi.mock('@/app/(app)/mingo/archive/mingo-archive-view', () => ({
   MingoArchiveView: () => <p>archive</p>,
 }));
 vi.mock('@/app/(app)/approvals/approvals-view', () => ({ ApprovalsView: () => <p>approvals</p> }));
+vi.mock('@/app/(app)/settings/ai-settings/components/ai-settings-view', () => ({
+  AiSettings: ({ page }: { page: string }) => <p>ai settings {page}</p>,
+}));
 
 const RAW = '6ac4e3a3fb523d620947f238';
 
@@ -126,6 +131,14 @@ describe('a SaaS tenant', () => {
     expect(container.textContent).toBe('chat new');
     expect(replace).not.toHaveBeenCalled();
   });
+
+  it("renders Mingo's Customization and Settings pages over the AI settings", () => {
+    renderAt(routes.mingo.customization({ tab: 'fae' }), MingoCustomizationPage, true);
+    expect(container.textContent).toBe('ai settings mingo-customization');
+    renderAt(routes.mingo.settings(), MingoSettingsPage, true);
+    expect(container.textContent).toBe('ai settings mingo-settings');
+    expect(replace).not.toHaveBeenCalled();
+  });
 });
 
 describe('an OSS tenant', () => {
@@ -143,6 +156,10 @@ describe('an OSS tenant', () => {
     renderAt(`/mingo/chat?id=${RAW}`, MingoChatPage, false);
     expect(replace).toHaveBeenLastCalledWith('/dashboard');
     renderAt('/mingo/archive', MingoArchivePage, false);
+    expect(replace).toHaveBeenLastCalledWith('/dashboard');
+    renderAt('/mingo/customization', MingoCustomizationPage, false);
+    expect(replace).toHaveBeenLastCalledWith('/dashboard');
+    renderAt('/mingo/settings', MingoSettingsPage, false);
     expect(replace).toHaveBeenLastCalledWith('/dashboard');
     renderAt('/approvals', ApprovalsPage, false);
     expect(replace).toHaveBeenLastCalledWith('/notifications');

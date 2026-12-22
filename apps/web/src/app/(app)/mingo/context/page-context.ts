@@ -221,6 +221,15 @@ export function resolvePageContext(
   if (pathname === '/customers/details' && query.get('tab') === 'memory') {
     return { currentPage: pageRef('MEMORY', 'Memory', 'customer') };
   }
+  // Mingo's settings pages are the Settings card's tabs, moved: Mingo is told them as it was there (SETTINGS, the
+  // tab's id as the section), under the name their page has now.
+  if (pathname === routes.mingo.customization()) {
+    const section = query.get('tab') === 'fae' ? 'customer' : 'mingo';
+    return { currentPage: pageRef('SETTINGS', 'Mingo › Customization', section) };
+  }
+  if (pathname === routes.mingo.settings()) {
+    return { currentPage: pageRef('SETTINGS', 'Mingo › Settings', 'guardrails') };
+  }
 
   const named = NAMED_PAGES[pathname];
   if (named) return { currentPage: named };
