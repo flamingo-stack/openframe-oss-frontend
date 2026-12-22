@@ -1,7 +1,8 @@
 /**
  * The MDM tab's banner while Windows MDM is on: a lock or wipe sent, in force or refused, read in an operation of its
  * own, with the button that leads on (How to Unlock, Try Again, Delete Device); a failed enrollment as an empty state
- * with Windows' reason. With the flag off nothing of it is asked and the tab draws as before.
+ * with Windows' reason. A locked or wiped PC has no profiles section. With the flag off nothing of it is asked and the
+ * tab draws as before.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, type ReactNode } from 'react';
@@ -236,10 +237,54 @@ it('draws a lock in force with who sent it, and How to Unlock opens its dialog',
   const banner = container.querySelector('[role="status"]');
   expect(banner?.textContent).toContain(`Locked · ${formatDateTime(lockedAt)} by Kai Novak`);
   expect(banner?.textContent).toContain(`Commands can't reach ${NAME} until someone types its BitLocker recovery key.`);
-  expect(container.textContent).toContain('Profiles on this device');
 
   act(() => button('How to Unlock').click());
   expect(document.querySelector(`[role="dialog"][aria-label="How to unlock ${NAME}"]`)).not.toBeNull();
+});
+
+// Figma 6158:251110 and 6158:251194: the banner and the enrollment card are the whole tab.
+it.each([
+  ['Locked', { status: 'LOCKED' }, { status: 'LOCKED', lock: lockOf({ state: 'LOCKED', lockedAt }) }],
+  [
+    'Wiped',
+    { state: 'WIPED', status: 'WIPED' },
+    { status: 'WIPED', wipe: wipeOf({ state: 'WIPED', wipedAt: lockedAt }) },
+  ],
+])(
+  'draws a %s PC without its profiles and dates its last check-in, on a switch back too',
+  async (label, tab, banner) => {
+    const { reopen } = await renderTab({ tab: { ...tab, lastCheckInAt: lockedAt }, banner });
+    const expectClosed = () => {
+      expect(container.querySelector('[role="status"]')?.textContent).toContain(`${label} · `);
+      expect(container.textContent).toContain(`${formatDateTime(lockedAt)}Last MDM check-in`);
+      expect(container.textContent).not.toContain('Profiles on this device');
+      expect(container.textContent).not.toContain('Manage Profiles');
+    };
+    expectClosed();
+
+    reopen();
+    expectClosed();
+  },
+);
+
+it.each([
+  ['enrolled', {}],
+  ['about to be locked', { status: 'LOCK_PENDING', lock: lockOf({}) }],
+  ['about to be wiped', { status: 'WIPE_PENDING', wipe: wipeOf({}) }],
+])('keeps the profiles and how long ago the check-in was on a PC that is %s', async (_name, banner) => {
+  const lastCheckInAt = new Date(Date.now() - 2 * 60_000).toISOString();
+  await renderTab({ tab: { lastCheckInAt }, banner });
+
+  expect(container.textContent).toContain('2m agoLast MDM check-in');
+  expect(container.textContent).toContain('Profiles on this device');
+});
+
+it('keeps the profiles of a locked PC with Windows MDM off', async () => {
+  gate.current = 'off';
+  await renderTab({ tab: { status: 'LOCKED', lastCheckInAt: new Date(Date.now() - 2 * 60_000).toISOString() } });
+
+  expect(container.textContent).toContain('2m agoLast MDM check-in');
+  expect(container.textContent).toContain('Profiles on this device');
 });
 
 it('waits for the banner before it draws the tab, so the banner never pushes it down', async () => {

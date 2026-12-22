@@ -26,7 +26,13 @@ vi.mock('react-relay', async importOriginal => {
 import { MdmProfilesTab } from './mdm-profiles-tab';
 
 const enrolledAt = '2026-12-01T22:00:00Z';
-const windows = { machineId: 'm-1', osType: 'WINDOWS', osVersion: 'Windows 11 Pro 24H2', osBuild: '26100.2314' };
+// As Fleet sends them: the full version number in `os_version`, the build alone without its revision.
+const windows = {
+  machineId: 'm-1',
+  osType: 'WINDOWS',
+  osVersion: 'Windows 11 Pro 24H2 10.0.26100.2314',
+  osBuild: '26100',
+};
 
 function device(fields: Partial<Device>): Device {
   return { ...windows, ...fields } as Device;
@@ -90,6 +96,30 @@ it('shows enrollment, the Windows build and a link to all configuration profiles
     link => link.textContent === 'Manage Profiles',
   );
   expect(manageProfiles?.getAttribute('href')).toBe(routes.monitoring.profiles);
+});
+
+it.each<[string, Partial<Device>, string]>([
+  [
+    'Fleet, with a release name',
+    { osVersion: 'Windows 11 Pro 26H2 10.0.26300.9457', osBuild: '26300' },
+    'Windows 11 Pro 26H2 · build 26300.9457',
+  ],
+  [
+    'Fleet, without one',
+    { osVersion: 'Windows 10 Enterprise 10.0.17763.2183', osBuild: '17763' },
+    'Windows 10 Enterprise · build 17763.2183',
+  ],
+  [
+    'no version number in the name',
+    { osVersion: 'Windows 11 Pro 24H2', osBuild: '26100.2314' },
+    'Windows 11 Pro 24H2 · build 26100.2314',
+  ],
+  ['no build at all', { osVersion: 'Windows 11 Pro 24H2', osBuild: undefined }, 'Windows 11 Pro 24H2'],
+])('writes the Windows version with its build once: %s', async (_name, os, text) => {
+  await renderTab(device(os), {});
+
+  const line = Array.from(container.querySelectorAll('*')).find(element => element.textContent === text);
+  expect(line).toBeDefined();
 });
 
 it('distinguishes an unavailable enrollment state from a confirmed unenrolled device', async () => {
