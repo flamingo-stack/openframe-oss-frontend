@@ -88,8 +88,10 @@ export function ManhattanStartWork({
             What needs doing across your fleet today?
           </p>
           {/* While the catalog is read the button is its loading form, in its place: the column is centred, so its
-              height must not change when the label lands. No such command: no button. */}
-          {whatToAskPending ? (
+              height must not change when the label lands. No such command: no button. `live` off: its loading form
+              too, as a click there would queue a request no dock takes while the shell holds the page, sent only
+              after a session bound for `/setup` is through the wizard. */}
+          {whatToAskPending || (!live && whatToAsk) ? (
             <InteractiveSkeleton.Button data-what-to-ask-place className="mt-[var(--spacing-system-m)]" />
           ) : (
             whatToAsk && (

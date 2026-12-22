@@ -33,7 +33,7 @@ import { GreetingText, useGreeting } from './mingo-home-greeting';
  * Files dropped anywhere on it join the composer's tray, as on an open chat's thread
  * (`useDockFileDropZone`).
  */
-export function MingoNewChat() {
+export function MingoNewChat({ live = true }: { live?: boolean } = {}) {
   const greeting = useGreeting();
   const { label: whatToAsk, pending: whatToAskPending } = useWhatToAsk();
   const showWhatToAsk = useMingoLauncherStore(state => state.showWhatToAsk);
@@ -69,8 +69,10 @@ export function MingoNewChat() {
         Start with a quick action, or tell Mingo what needs to happen across your devices.
       </p>
       {/* While the catalog is read the button is its loading form, in its place: the block is centred, so its height
-          must not change when the label lands. No such command: no button. */}
-      {whatToAskPending ? (
+          must not change when the label lands. No such command: no button. `live` off (the shell's stand-in,
+          `PageSlot`): its loading form too, as a click there would queue a request no dock takes while the shell
+          holds the page, sent only after a session bound for `/setup` is through the wizard. */}
+      {whatToAskPending || (!live && whatToAsk) ? (
         <InteractiveSkeleton.Button data-what-to-ask-place className="mt-[var(--spacing-system-l)]" />
       ) : (
         whatToAsk && (

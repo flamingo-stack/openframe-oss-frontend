@@ -90,6 +90,19 @@ describe('MingoNewChat', () => {
     expect([...container.querySelectorAll('a, button')].some(el => el.textContent === 'What can you do?')).toBe(true);
   });
 
+  it('draws "What to ask?" in its loading form as the shell\'s stand-in, so a click there queues nothing', () => {
+    useMingoLauncherStore.setState({ dockRequest: null });
+    act(() => root.render(<MingoNewChat live={false} />));
+    expect(container.querySelector('[data-what-to-ask-place]')).not.toBeNull();
+    expect([...container.querySelectorAll('a, button')].some(el => el.textContent === 'What can you do?')).toBe(false);
+    expect(useMingoLauncherStore.getState().dockRequest).toBeNull();
+
+    // No such command: nothing is held for it there either.
+    whatToAskLabel = null;
+    act(() => root.render(<MingoNewChat live={false} />));
+    expect(container.querySelector('[data-what-to-ask-place]')).toBeNull();
+  });
+
   it('greets, and asks "What to ask?" under the label the hub names it, sent by the dock in a new chat', () => {
     act(() => root.render(<MingoNewChat />));
     expect(container.querySelector('h1')?.textContent).toBe('Morning, Ann');

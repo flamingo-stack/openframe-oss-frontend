@@ -160,6 +160,20 @@ describe('ManhattanStartWork', () => {
     expect(container.textContent).not.toContain('intro banner');
     expect(container.textContent).toContain('needs you loading');
   });
+
+  it('draws "What to ask?" in its loading form while held, so a click there queues nothing', () => {
+    act(() => root.render(<ManhattanStartWork live={false} />));
+    expect(container.querySelector('[data-what-to-ask-place]')).not.toBeNull();
+    expect([...container.querySelectorAll('a, button')].some(el => el.textContent === 'What can you do?')).toBe(false);
+
+    act(() => root.render(<ManhattanStartWork variant="column" live={false} onWhatToAsk={() => {}} />));
+    expect([...container.querySelectorAll('a, button')].some(el => el.textContent === 'What can you do?')).toBe(false);
+
+    // No such command: nothing is held for it there either.
+    whatToAskLabel = null;
+    act(() => root.render(<ManhattanStartWork live={false} />));
+    expect(container.querySelector('[data-what-to-ask-place]')).toBeNull();
+  });
 });
 
 describe('the v2 routes', () => {

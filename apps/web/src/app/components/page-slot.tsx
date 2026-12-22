@@ -34,7 +34,8 @@ function pageFallbackFor(pathname: string | null, manhattan: boolean): ReactNode
     // loading-standard-ok(LOADER_COMPONENT): the shell's stand-in for any page, above the page's own loading state
     return <ContentLoader variant="list" label="Loading the page" />;
   }
-  if (composerRouteOf(pathname) === 'home') return manhattan ? <ManhattanStartWork live={false} /> : <MingoNewChat />;
+  if (composerRouteOf(pathname) === 'home')
+    return manhattan ? <ManhattanStartWork live={false} /> : <MingoNewChat live={false} />;
   return (
     <LoadingFallback label="Loading dashboard">
       {isSaasTenantMode() ? <MingoDashboard live={false} /> : <DashboardOverviews />}
