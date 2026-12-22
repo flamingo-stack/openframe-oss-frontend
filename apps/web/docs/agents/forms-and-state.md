@@ -59,7 +59,7 @@ export function MyForm() {
 }
 ```
 
-**Real example:** See `src/app/(app)/scripts/hooks/use-edit-script-form.ts` and `src/app/(app)/scripts/types/edit-script.types.ts`.
+**Real example:** See `src/app/(app)/scripts/script/hooks/use-edit-script-form.ts` and `src/app/(app)/scripts/shared/types/edit-script.types.ts`.
 
 ### State Management with Zustand
 

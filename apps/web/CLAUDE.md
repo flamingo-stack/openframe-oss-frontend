@@ -12,18 +12,18 @@ table says which file to read before you touch what.
 
 ## Core Principles
 
-**MANDATORY REQUIREMENTS:**
-1. ALL UI components MUST use `@flamingo-stack/openframe-frontend-core` — never create custom UI primitives
-2. ALL styling MUST use ODS design tokens (no hardcoded colors)
+**Requirements:**
+1. UI components come from `@flamingo-stack/openframe-frontend-core`; never create custom UI primitives
+2. Styling uses ODS design tokens (no hardcoded colors)
 3. Follow WCAG 2.1 AA accessibility standards
 4. Use `react-hook-form` + `zod` for forms; use `useToast` for all API feedback
-5. Use `react-relay` for GraphQL data fetching wherever possible — the codebase is gradually migrating to Relay. Use `@tanstack/react-query` for REST APIs and for legacy GraphQL code that has not been migrated yet. Do NOT introduce new raw-POST GraphQL calls.
+5. Use `react-relay` for GraphQL data fetching wherever possible — the codebase is gradually migrating to Relay. Use `@tanstack/react-query` for REST APIs and for legacy GraphQL code that has not been migrated yet. Don't introduce new raw-POST GraphQL calls.
 
 ## Topic docs (read the file before you change, review or explain code in its area)
 
 | Touching | Read first |
 |----------|------------|
-| Mingo, its chat dock and sheet, approvals, onboarding v2, the SaaS shell (`(app)/mingo/`, `components/mingo-shell/`, `(app)/approvals/`, `components/approvals/`, `app-layout.tsx`) | `docs/agents/mingo-shell.md` |
+| Mingo, its chat dock and sheet, approvals, onboarding v2, the SaaS shell (`(app)/mingo/`, `components/mingo-shell/`, `components/manhattan-shell/`, `(app)/approvals/`, `components/approvals/`, `app-layout.tsx`) | `docs/agents/mingo-shell.md` |
 | Anything that differs per shell, any payment surface (`lib/platform.ts`, `lib/native-shell.ts`, `lib/billing-visibility.ts`, `settings/billing-usage/`, `checkout/`, `components/subscription-lock/`, `data-shell` CSS) | `docs/agents/native-shells.md` |
 | A query, fragment or mutation against `/api/graphql`, a row mapper, a custom scalar, a schema enum | `docs/agents/relay.md` |
 | A new request of any kind, REST, `/chat/graphql`, polling, gateway headers, 426/410/401 handling, `SubscriptionGuard`, toasts | `docs/agents/data-fetching.md` |
@@ -49,18 +49,21 @@ Avatars") is under that heading in one of them.
 | Command | Purpose |
 |---------|----------|
 | `npm run dev` | Dev server (port 3000, `PORT` env to override) |
-| `npm run build` | Production build (`generate-enums` + `relay-compiler` + `next build`; standalone output in `dist/`) |
+| `npm run build` | Production build (`generate-enums` + `relay-compiler` + `next-styles build`; standalone output in `dist/`) |
 | `npm run build:export` | Static-export build (`OPENFRAME_BUILD_TARGET=export`) — SPA bundle for Capacitor/Tauri native shells |
 | `npm run build:local` | Production build with webpack |
 | `npm run start` | Start production server |
-| `npm run start:standalone` | Serve the standalone build (`dist/standalone/server.js`) |
+| `npm run start:standalone` | Serve the standalone build (`dist/standalone/server-entry.js`) |
 | `npm run type-check` | TypeScript validation (`tsc --noEmit`) |
+| `npm test` | Vitest plus the `node --test` suites |
+| `npm run check:loading` | Checks the loading-state rules (page skeletons, Suspense boundaries) |
+| `npm run css:budget:check` | Fails when the page stylesheet is over its brotli budget |
 | `npm run relay` | Relay compiler — regenerates `src/__generated__/` artifacts |
 | `npm run relay:watch` | Relay compiler in watch mode |
 | `npm run fetch-schema` | Pull `schema.graphql` from a backend via introspection (`-- --endpoint <url> --token <JWT>`) |
 | `npm run generate-enums` | Regenerate `src/generated/schema-enums.ts` (enum const+type) from `schema.graphql` |
 | `npm run lint` | ESLint — the fast pass (`eslint.config.mjs`), cached |
-| `npm run lint:ci` | What CI blocks on: the fast pass minus the `relay/unused-fields` backlog (`eslint.ci.mjs`) |
+| `npm run lint:ci` | What the pre-commit hook runs and a pull request keeps green: the fast pass minus the `relay/unused-fields` backlog (`eslint.ci.mjs`) |
 | `npm run lint:fix` | ESLint autofix (import order, unused imports, type imports) |
 | `npm run lint:types` | ESLint type-aware pass (`eslint.types.mjs`; slow, needs an 8 GB heap) |
 | `npm run lint:cycles` | ESLint `import/no-cycle` pass (`eslint.cycles.mjs`; walks the whole import graph) |
@@ -69,7 +72,7 @@ Avatars") is under that heading in one of them.
 | `npm run core:link` / `core:unlink` | yalc-link/unlink the core library for local lib development |
 
 ### Pre-commit Hooks
-Husky (`.husky/pre-commit`) is **staged-file-scoped**: it runs ESLint (via `eslint.ci.mjs`, the same set CI blocks on) and `prettier --check` on the staged frontend files, plus `tsc --noEmit` with errors filtered to staged files only. A clean commit does not require the whole repo to pass, but today it very nearly does: `npm run lint:ci` — the fast pass minus the `relay/unused-fields` backlog — is green, and CI blocks on it. Keep `npm run type-check` and `npm run format` green too.
+Husky (`.husky/pre-commit`) is **staged-file-scoped**: it runs ESLint (via `eslint.ci.mjs`) and `prettier --check` on the staged frontend files, plus `tsc --noEmit` with errors filtered to staged files only. A clean commit does not require the whole repo to pass, but today it very nearly does: `npm run lint:ci` — the fast pass minus the `relay/unused-fields` backlog — is green. The pull request job that runs tests and checks starts only on request, so run it yourself before you push. Keep `npm run type-check` and `npm run format` green too.
 
 ## Rules every change follows
 
@@ -122,7 +125,7 @@ Short forms of rules whose full text, with its reasons, is in the topic doc name
   `eslint.config.mjs` that states its reason.
 - `error` = autofixable, `warn` = a human decides, `--max-warnings 0`. Import order is ESLint's
   (`perfectionist/sort-imports`), formatting is Prettier's; no `source.organizeImports`.
-- CI and the hook run `lint:ci` (the fast pass minus `relay/unused-fields`); type-aware rules are `lint:types`.
+- The pre-commit hook runs `lint:ci` (the fast pass minus `relay/unused-fields`); type-aware rules are `lint:types`.
 
 ### Dependencies and the core lib (dependencies.md)
 - `package.json` pins exact versions (no `^`/`~`; `.npmrc` has `save-exact=true`). A bump is checked against
@@ -218,7 +221,7 @@ Helper functions: `isOssTenantMode()`, `isSaasTenantMode()`, `isSaasSharedMode()
 
 Flags are **server-loaded**, not env-based. Names defined in `src/lib/feature-flags.ts` (e.g. `billings`, `cancel-subscription`, `insights`, `software-management`, `remote-access-approval`); fetched via the `feFeatureFlags(names:)` GraphQL query (`src/app/hooks/use-feature-flags-query.ts`) into `src/stores/feature-flags-store.ts`. `src/components/feature-flags-loader.tsx` runs that query but does NOT gate render: read a flag through `useFeatureFlagGate` (tri-state `loading | on | off`) wherever a wrong value would be visible or would redirect, and render the loading branch — see `src/app/hooks/use-feature-flag.ts`.
 
-### Route Registry (MANDATORY)
+### Route Registry
 
 All internal navigation URLs are built through the typed registry `src/lib/routes.ts` — never
 hand-write an internal path string in `router.push`/`<Link href>`/`useSafeBack`/`redirect`:
@@ -255,9 +258,9 @@ table, `pathname.startsWith()` active-state checks, external/API URLs):
 4. **Color/Contrast** — Use ODS design tokens only
 5. **Focus Management** — Handle focus in modals and dynamic content
 
-### ODS Design Tokens (MANDATORY)
+### ODS Design Tokens
 
-ALL styling must use ODS design tokens — never hardcode colors, font families, font sizes, or spacing.
+All styling uses ODS design tokens: never hardcode colors, font families, font sizes, or spacing.
 
 The full canonical ODS token rules (colors, spacing, typography, z-index, Figma workflow) are the **single
 source of truth** maintained in `@flamingo-stack/openframe-frontend-core`, installed at

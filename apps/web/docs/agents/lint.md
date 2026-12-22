@@ -15,7 +15,7 @@ library, the same one the library and every other Flamingo frontend loads.
 ```
 eslint.config.mjs   next + relay + tests + prettier-compat  ← the fast pass, what the editor loads
 eslint-rules/       repo-local rules, registered under the `openframe/` prefix
-eslint.ci.mjs       − relay/unused-fields                   ← npm run lint:ci, the PR gate
+eslint.ci.mjs       − relay/unused-fields                   ← npm run lint:ci, the pre-commit gate
 eslint.types.mjs    + type-checked                          ← npm run lint:types
 eslint.cycles.mjs   + cycles (import/no-cycle)              ← npm run lint:cycles
 prettier.config.mjs the shared preset, re-exported unchanged
@@ -50,11 +50,11 @@ of them are now fixed except this rule, which cannot be cleared mechanically —
 decision about whether a query should stop selecting a field or a consumer should start reading it
 through a fragment.
 
-**CI and the pre-commit hook both run `eslint.ci.mjs`** (`npm run lint:ci`;
-`.github/workflows/test.yml`, job `Lint`) — the fast pass with `relay/unused-fields` turned off, so
-neither gate refuses a change over a field somebody else over-fetched. The rule stays ON in
+**The pre-commit hook runs `eslint.ci.mjs`** (`npm run lint:ci`), the fast pass with
+`relay/unused-fields` turned off, so it does not refuse a change over a field somebody else
+over-fetched. The rule stays ON in
 `eslint.config.mjs`, which is what the editor loads, so you still see it in the file you are in.
-Delete `eslint.ci.mjs` and point both at `npm run lint` once the count reaches zero.
+Delete `eslint.ci.mjs` and point the hook at `npm run lint` once the count reaches zero.
 
 There is no suppressions file anywhere, so no count can drift back up: what is not fixed is carried
 by a named `files:`-scoped block that states its reason.
@@ -62,7 +62,7 @@ by a named `files:`-scoped block that states its reason.
 **Run manually:**
 ```bash
 npm run lint         # fast pass — everything, including the backlog rule
-npm run lint:ci      # what CI blocks on
+npm run lint:ci      # what the pre-commit hook runs
 npm run lint:fix     # autofix
 npm run format:fix   # Prettier
 ```

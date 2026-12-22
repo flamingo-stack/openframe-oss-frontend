@@ -1,7 +1,7 @@
 # openframe-mobile
 
 Capacitor 8 **iOS + Android shell** for OpenFrame. **No UI code lives here** — it bundles
-the `openframe-frontend` static export (separate repo: `~/flamingo/openframe-frontend`,
+the static export of `apps/web` in this repository (`scripts/build-web.sh`,
 built with `OPENFRAME_BUILD_TARGET=export`). iOS uses SPM, **no CocoaPods**.
 
 Architecture context: the OpenFrame knowledge graph at
@@ -157,7 +157,7 @@ key), so a gated read shows **one** prompt and writes stay silent.
   wraps silently but can never decrypt — without the reset, re-enable loops
   `BIOMETRIC_INVALIDATED` forever.
 - Frontend settings toggle + cold-start unlock gate: `native-biometrics.ts`,
-  `token-store.ts` in `openframe-frontend`.
+  `token-store.ts` in `apps/web/src/lib/`.
 - Detail: vault `Authentication/Mobile Auth - Token Storage, Biometrics, Passkeys`.
 
 ### Token refresh (shell-owned, both platforms)
@@ -389,7 +389,7 @@ every button opens the app instead (decided per notification at build time).
 ### Native chrome + navigation
 
 `@capacitor/splash-screen` + `@capacitor/status-bar` + `@capacitor/app` +
-`@capacitor/keyboard`, all driven from `openframe-frontend`.
+`@capacitor/keyboard`, all driven from `apps/web`.
 
 - **Splash** — `launchAutoHide:false`, `#161616` bg; `hideSplashScreen()` fires after token
   hydration settles, so it covers a cold-start biometric prompt.

@@ -115,7 +115,7 @@ Rules for one:
   `useApiParams.updateUrl` rebuilds from `useSearchParams()` and preserves it, as does
   the lib's `TabNavigation` urlSync. **Known non-conformers**, all currently unreached
   because every call site passes its own `onTabChange`: the `defaultHandleTabChange`
-  fallbacks in `customers-tabs.tsx`, `monitoring-tabs.tsx` and `scripts-tabs.tsx`,
+  fallbacks in `customers-tabs.tsx` and `monitoring-tabs.tsx`,
   which build `` `${pathname}?tab=${id}` `` from scratch. Wiring one up would drop the
   param — rebase it first.
   `useApiParams.resetParams` drops every param by design (`router.replace(pathname)`);

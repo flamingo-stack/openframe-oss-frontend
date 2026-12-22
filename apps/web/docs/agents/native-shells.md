@@ -52,7 +52,7 @@ actions; `/checkout/*` 404s; the AI spend bar stays off (its only action is the 
 the lock screen is `read-only-lock-content.tsx` — `WorkspaceInactiveScreen` with Manage Billing for
 owners/admins, its default "your workspace administrator can restore access" copy for everyone else.
 
-When hidden: Settings shows a **Usage** card (`billing-usage/components/usage-view.tsx` — device/AI
+When hidden: Settings shows a **Usage** card (`billing-usage/components/usage/usage-view.tsx` — device/AI
 counters and workspace limits over its own price-free query), `/checkout/*` 404s, and the subscription lock screen renders `WorkspaceInactiveScreen`
 instead of the plan picker. The Help Center has no Payment Terms card or page
 (`help-center/legal-documents.ts`): the document sets out plans, the trial and prices. `isRouteAllowedInCurrentMode()` deliberately does NOT gate these: it
@@ -60,9 +60,8 @@ answers from app mode alone, and consulting a server-loaded flag there once thre
 over billing routes for as long as the flags query was in flight.
 
 There is no `/settings/billing-usage/subscription` route. The plan is changed in the **Upgrade Plan
-modal** on the billing page (`billing-usage/components/upgrade-plan-modal.tsx`), and the same picker
-(`subscription/components/device-plan-picker.tsx`) is what the subscription lock screen shows. The
-`subscription/` folder under `billing-usage/` holds those components/hooks and has no page of its own.
+modal** on the billing page (`billing-usage/components/plan/upgrade-plan-modal.tsx`), and the same picker
+(`billing-usage/components/plan/device-plan-picker.tsx`) is what the subscription lock screen shows.
 
 **Any new payment-adjacent UI must pick its tier: figures (price, plan, invoice) are gated on
 `isBillingHidden()`; anything that changes billing (upgrade/pay/cancel CTA, limit control) also on

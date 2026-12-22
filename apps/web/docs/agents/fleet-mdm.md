@@ -18,9 +18,8 @@ OpenFrame integrates device monitoring data from multiple sources with normaliza
 3. **MeshCentral** — Live online/offline status + last-seen
 
 > **Tactical RMM has been fully removed** from the frontend — no `tactical-api-client.ts`,
-> no Tactical types, and no Tactical fields in the device merge. Remaining references are
-> legacy `/scripts` stubs (see `src/app/(app)/scripts/lib/scripts-migration.ts`, all marked
-> `TODO(openframe-rmm)`) that return empty / throw a "migration pending" error, plus mention-chip
+> no Tactical types, and no Tactical fields in the device merge. What remains is a
+> `TODO(openframe-rmm)` in `src/app/(app)/devices/utils/device-action-utils.ts` and mention-chip
 > id-shape handling in Mingo. `runScript` now means a GraphQL mutation via the Scripts module
 > (`src/graphql/scripts/run-script-mutation.ts`), not Tactical REST.
 
@@ -41,7 +40,7 @@ Local IPs:                     dedup [fleet.primary_ip, fleet.public_ip-if-publi
 
 ### Key Types
 
-**Fleet types** — `src/app/devices/types/fleet.types.ts`:
+**Fleet types** — `src/app/(app)/devices/types/fleet.types.ts`:
 ```typescript
 export interface FleetHost {
   cpu_brand: string;
