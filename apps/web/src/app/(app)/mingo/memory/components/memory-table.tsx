@@ -92,7 +92,8 @@ function buildColumns(
       id: COLUMNS.lastUsed.id,
       header: COLUMNS.lastUsed.header,
       cell: ({ row }: CellProps) => <LastUsedCell entry={row.original} />,
-      size: 180,
+      // Wide enough for "Forgotten 12/22/2026" on one line.
+      size: 220,
       meta: liveColumnMeta(COLUMNS.lastUsed),
     },
     {
