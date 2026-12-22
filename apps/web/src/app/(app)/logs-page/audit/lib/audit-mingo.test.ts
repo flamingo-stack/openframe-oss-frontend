@@ -66,6 +66,15 @@ describe('auditEventQuickActions', () => {
     }
   });
 
+  it('takes an outcome this build does not know as no failure: Explain alone, unless something it started failed', () => {
+    expect(labels(auditEventQuickActions('evt-1', event({ outcome: null })))).toEqual(['Explain this event']);
+    expect(labels(auditEventQuickActions('evt-1', event({ outcome: null, hasFailures: true })))).toEqual([
+      'Explain this event',
+      'Why did it fail?',
+      'Retry on failed devices',
+    ]);
+  });
+
   it('offers a retry where something the event started failed, even when the event itself succeeded', () => {
     const actions = auditEventQuickActions('evt-1', event({ hasFailures: true }));
     expect(labels(actions)).toEqual(['Explain this event', 'Why did it fail?', 'Retry on failed devices']);

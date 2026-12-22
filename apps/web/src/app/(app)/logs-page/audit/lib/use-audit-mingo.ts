@@ -45,7 +45,7 @@ export function useShowAuditEventToMingo(onScreen: AuditEventOnScreen | null): v
   const eventId = onScreen?.eventId;
   const found = !!onScreen?.event;
   const actionLabel = onScreen?.event?.actionLabel ?? '';
-  const outcome = onScreen?.event?.outcome ?? '';
+  const outcome = onScreen?.event?.outcome ?? null;
   const hasFailures = onScreen?.event?.hasFailures ?? false;
   useEffect(() => {
     if (!eventId) return undefined;

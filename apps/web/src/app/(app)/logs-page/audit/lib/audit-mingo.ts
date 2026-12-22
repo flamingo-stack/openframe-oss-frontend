@@ -13,7 +13,8 @@ export const AUDIT_EVENT_RECORD_TYPE = 'audit_event';
 export interface AuditEventMingoFacts {
   eventId: string;
   actionLabel: string;
-  outcome: string;
+  /** Null for an outcome this build does not know (a backend ahead of our schema): not taken as a failure. */
+  outcome: AuditOutcome | null;
   /** Something the event started failed or was refused (the list's warning triangle). */
   hasFailures: boolean;
 }

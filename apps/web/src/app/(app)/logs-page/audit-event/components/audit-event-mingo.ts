@@ -1,5 +1,7 @@
 import { graphql, readInlineData } from 'react-relay';
 import type { auditEventMingo_event$key } from '@/__generated__/auditEventMingo_event.graphql';
+import { AuditOutcome } from '@/generated/schema-enums';
+import { knownValue } from '@/lib/exhaustive-map';
 import type { AuditEventMingoFacts } from '../../audit/lib/audit-mingo';
 
 /** What the dock's prompts read of the open event (`useAuditQuickActions`). */
@@ -17,7 +19,7 @@ export function readAuditEventMingo(ref: auditEventMingo_event$key): AuditEventM
   return {
     eventId: event.eventId,
     actionLabel: event.actionLabel,
-    outcome: event.outcome,
+    outcome: knownValue(AuditOutcome, event.outcome),
     hasFailures: event.hasFailures,
   };
 }
