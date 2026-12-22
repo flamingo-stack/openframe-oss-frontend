@@ -81,7 +81,7 @@ export function usePermissionRequirement(permission: Permission): { met: boolean
  * - MeshCentral, the gateway's `/ws/tools/**`: remote desktop, terminal, files, watching a live session, reboot
  *   (`useRemoteToolsAccess` adds the Remote sessions Manage it also needs);
  * - the Fleet proxy, the gateway's `/tools/**`: Monitoring's policies and queries with their live runs;
- * - creating, changing and deleting other people's time entries (`useTimeEntryAccess`).
+ * - creating, changing and deleting other people's time entries (`useTimeEntryRequirements`).
  *
  * The one place the UI reads `/me` `role.id`, so it is easy to replace once the backend gates these on permissions.
  * With roles off it allows: today's UI.
@@ -118,31 +118,4 @@ export function usePermissionOrAdminGate(permission: Permission): PermissionGate
   if (roles === 'on') return allowed;
   if (admin === 'loading') return 'loading';
   return admin === 'admin' ? 'allowed' : 'denied';
-}
-
-/**
- * Whose time entries the signed-in person may add, change and delete (the backend's `TimeEntryAccess`): everyone's
- * for the Owner and Admins, otherwise their own with Time entries Manage. Reading other people's entries needs only
- * Time entries View, which the Worktime page already asks. Nothing is allowed while the answer is pending.
- */
-export interface TimeEntryAccess {
-  /** May add an entry for, or change (edit, reassign within the rule, delete) an entry of, `userId` (a raw user id). */
-  canChange: (userId: string | null | undefined) => boolean;
-  /** May log time of their own: the Add Work Time button where the entry is the signed-in person's. */
-  canAddOwn: boolean;
-  /** May log time for, or move an entry to, someone else: the Employee field of the entry form. */
-  forEveryone: boolean;
-}
-
-export function useTimeEntryAccess(): TimeEntryAccess {
-  const { me } = useAuthSession();
-  const admin = useAdminRoleGate();
-  const manage = usePermissionGate('TIME_ENTRIES_MANAGE');
-  const forEveryone = admin === 'allowed';
-  const self = me?.user?.id ?? me?.user?.userId ?? null;
-  return {
-    forEveryone,
-    canAddOwn: forEveryone || manage === 'allowed',
-    canChange: userId => forEveryone || (manage === 'allowed' && self != null && userId === self),
-  };
 }

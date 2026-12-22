@@ -68,4 +68,12 @@ describe('useTimeEntryRequirements', () => {
     expect(requirements.entryOf('user-me')?.met).toBe(true);
     expect(requirements.entryOf('user-other')?.met).toBe(false);
   });
+
+  it('lets only the Owner and Admins pick the employee of an entry, and nobody while the role is read', () => {
+    expect(read().forEveryone).toBe(true);
+    access.role = 'loading';
+    expect(read().forEveryone).toBe(false);
+    access.role = 'denied';
+    expect(read().forEveryone).toBe(false);
+  });
 });

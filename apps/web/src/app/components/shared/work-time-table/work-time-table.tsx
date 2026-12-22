@@ -57,7 +57,6 @@ import { EmptyState, oneLineEmptyState } from '@/app/components/shared/empty-sta
 import { StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
-import { useTimeEntryAccess } from '@/app/hooks/use-permission-gate';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { useGridTableProps, useTableGridGate } from '@/app/hooks/use-table-layout';
@@ -946,8 +945,7 @@ function LiveWorkTimeTable({
   // RBAC: other people's entries only for the Owner and Admins, one's own with Time entries Manage (`TimeEntryAccess`):
   // a row the person may not change draws its actions disabled with the reason, and only the Owner and Admins pick the
   // employee of an entry.
-  const timeEntryAccess = useTimeEntryAccess();
-  const { entryOf } = useTimeEntryRequirements();
+  const { entryOf, forEveryone } = useTimeEntryRequirements();
   const rowRequirement = (row: WorkTimeRow) => entryOf(row.userId);
 
   // A change to the search, the dates or a funnel drops the pager's cursor in the SAME URL write (one history entry on
@@ -1152,7 +1150,7 @@ function LiveWorkTimeTable({
           isOpen={!!addWorkTimeOpen}
           onClose={() => onAddWorkTimeOpenChange(false)}
           userId={employeeId}
-          selectableUser={!employeeId && timeEntryAccess.forEveryone}
+          selectableUser={!employeeId && forEveryone}
           defaultCustomer={addDefaultCustomer}
           onSuccess={refetchPage}
         />
@@ -1161,7 +1159,7 @@ function LiveWorkTimeTable({
         isOpen={!!editTarget}
         entry={editTarget}
         userId={employeeId}
-        selectableUser={!employeeId && timeEntryAccess.forEveryone}
+        selectableUser={!employeeId && forEveryone}
         onClose={() => setEditTarget(null)}
         onSuccess={refetchPage}
       />

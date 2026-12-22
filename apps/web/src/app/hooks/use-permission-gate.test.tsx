@@ -16,7 +16,6 @@ import {
   usePermissionRequirement,
   useRemoteToolsAccess,
   useRolesGate,
-  useTimeEntryAccess,
 } from './use-permission-gate';
 
 const state = vi.hoisted(() => ({
@@ -256,42 +255,5 @@ describe('usePermissionOrAdminGate (what only the Owner and Admins were offered 
     state.me = withRole('ADMIN', ['INCIDENTS_MANAGE']);
     state.flags.roles = 'loading';
     expect(read(() => usePermissionOrAdminGate('INCIDENTS_MANAGE'))).toBe('loading');
-  });
-});
-
-describe('useTimeEntryAccess (the backend’s TimeEntryAccess)', () => {
-  it('lets the Owner and Admins add and change everyone’s entries and pick the employee', () => {
-    state.me = withRole('ADMIN');
-    const access = read(useTimeEntryAccess);
-    expect(access).toMatchObject({ forEveryone: true, canAddOwn: true });
-    expect(access.canChange('u1')).toBe(true);
-    expect(access.canChange('someone-else')).toBe(true);
-    expect(access.canChange(null)).toBe(true);
-  });
-
-  it('lets any other role with Time entries Manage change only its own entries', () => {
-    state.me = withRole('TECHNICIAN', ['TIME_ENTRIES_MANAGE']);
-    const access = read(useTimeEntryAccess);
-    expect(access).toMatchObject({ forEveryone: false, canAddOwn: true });
-    expect(access.canChange('u1')).toBe(true);
-    expect(access.canChange('someone-else')).toBe(false);
-    expect(access.canChange(null)).toBe(false);
-  });
-
-  it('lets a role with Time entries View alone change nothing', () => {
-    state.me = withRole('custom-1', ['TIME_ENTRIES_VIEW']);
-    const access = read(useTimeEntryAccess);
-    expect(access).toMatchObject({ forEveryone: false, canAddOwn: false });
-    expect(access.canChange('u1')).toBe(false);
-  });
-
-  it('allows everything with roles off, as today, and nothing while the answer is pending', () => {
-    state.me = me({ roles: ['TECHNICIAN'], features: { roles: false } });
-    expect(read(useTimeEntryAccess).canChange('someone-else')).toBe(true);
-    state.me = withRole('ADMIN', ['TIME_ENTRIES_MANAGE']);
-    state.flags.roles = 'loading';
-    const pending = read(useTimeEntryAccess);
-    expect(pending).toMatchObject({ forEveryone: false, canAddOwn: false });
-    expect(pending.canChange('u1')).toBe(false);
   });
 });

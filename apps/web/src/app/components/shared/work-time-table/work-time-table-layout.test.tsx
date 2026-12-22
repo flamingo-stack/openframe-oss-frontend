@@ -131,9 +131,6 @@ vi.mock('@/app/components/manual-entry-modal', () => ({ ManualEntryModal: () => 
 // Who may change which entry (RBAC, CU-17tkuw6b73x): everyone's, as for the Owner, unless a test narrows it; the rule
 // itself is tested with the hook.
 const entryAccess = vi.hoisted(() => ({ ownerOnly: null as string | null }));
-vi.mock('@/app/hooks/use-permission-gate', () => ({
-  useTimeEntryAccess: () => ({ forEveryone: entryAccess.ownerOnly == null }),
-}));
 vi.mock('./use-time-entry-requirements', () => ({
   useTimeEntryRequirements: () => ({
     own: undefined,
@@ -141,6 +138,7 @@ vi.mock('./use-time-entry-requirements', () => ({
       entryAccess.ownerOnly == null || userId === entryAccess.ownerOnly
         ? undefined
         : { met: false, reason: 'Only the Owner and Admins can use this' },
+    forEveryone: entryAccess.ownerOnly == null,
   }),
 }));
 
