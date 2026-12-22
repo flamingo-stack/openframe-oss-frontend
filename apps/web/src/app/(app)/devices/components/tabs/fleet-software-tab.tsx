@@ -23,7 +23,7 @@ import {
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useDebounce } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { formatRelativeTime } from '@flamingo-stack/openframe-frontend-core/utils';
+import { cn, formatRelativeTime } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import { type ComponentType, useMemo, useState } from 'react';
 import { LIVE_ROW_GAP_CLASS, loadingPlaceholderRows } from '@/app/components/shared/live-table';
@@ -137,7 +137,8 @@ function SourceCell({ source }: { source: string | undefined }) {
       ) : (
         <SourceGlyph className="h-4 w-4 shrink-0 content-md:h-6 content-md:w-6" />
       )}
-      <div className="min-w-0">
+      {/* The loading bar is a share of this box, which is as wide as its text: it needs a width of its own. */}
+      <div className={cn('min-w-0', loading && 'w-24')}>
         <TruncateText tone="secondary" loading={loading}>
           {label}
         </TruncateText>

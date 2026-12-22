@@ -43,10 +43,12 @@ interface OsUpdateDetailProps {
   update: osUpdateDetail_osUpdate$key | null;
   /** The update does not exist: the header without a skeleton, no summary. */
   missing?: boolean;
+  /** The pending devices that only wait for a restart, for the exploited notice. */
+  restartPendingCount?: number;
 }
 
 /** The update's title with Update All and Skip / Allow, its notices and its summary. */
-export function OsUpdateDetail({ update: ref, missing = false }: OsUpdateDetailProps) {
+export function OsUpdateDetail({ update: ref, missing = false, restartPendingCount = 0 }: OsUpdateDetailProps) {
   const update = useFragment(osUpdateDetailFragment, ref);
   const inScope = useLoadingScope();
   const handleBack = useSafeBack(routes.software.os);
@@ -99,6 +101,7 @@ export function OsUpdateDetail({ update: ref, missing = false }: OsUpdateDetailP
       {update && (
         <OsUpdateNotices
           update={update}
+          restartPendingCount={restartPendingCount}
           onAllow={allow}
           onSkip={skip}
           busy={busy}

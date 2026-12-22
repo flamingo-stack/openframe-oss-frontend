@@ -27,7 +27,7 @@ export const PAGE_OVERVIEW_PROMPT = 'Give me an overview of this page';
 
 const ASK_HINT = 'Ask Mingo about this page';
 
-/** Mingo's own pages have no sidebar module to take an icon from. */
+/** Mingo's own pages outside the navigation have no module to take an icon from. */
 const NAMED_PAGE_ICONS: Record<string, ReactNode> = {
   [routes.mingo.archive]: <BoxArchiveIcon />,
   [routes.approvals]: <ShieldCheckIcon />,

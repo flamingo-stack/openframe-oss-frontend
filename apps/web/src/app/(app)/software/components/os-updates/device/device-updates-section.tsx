@@ -7,12 +7,21 @@ import { graphql, useFragment } from 'react-relay';
 import type { deviceUpdatesSection_state$key } from '@/__generated__/deviceUpdatesSection_state.graphql';
 import type { deviceUpdatesSection_updates$key } from '@/__generated__/deviceUpdatesSection_updates.graphql';
 import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
+import { ContentErrorBoundary } from '@/app/components/shared';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { OsRebootPending, OsUpdateManageabilityState, OsUpdateOnDeviceStatus } from '@/generated/schema-enums';
+import { SoftwareListFrame } from '../../shared/software-list-frame';
 import { InstallUpdatesModal } from '../shared/install-updates-modal';
 import { DeviceOsSection } from './device-os-section';
+import {
+  DEVICE_UPDATES_FILTER_KEYS,
+  DEVICE_UPDATES_PAGE_SIZE,
+  DEVICE_UPDATES_PARAM_PREFIX,
+  DEVICE_UPDATES_SORTABLE_IDS,
+} from './device-updates-columns';
 import { DeviceUpdatesTable } from './device-updates-table';
 import { RestartDeviceModal } from './restart-device-modal';
+import type { DeviceOsRefresh } from './use-device-os-updates-refresh';
 import { useRestartDevice } from './use-restart-device';
 
 const deviceUpdatesSectionStateFragment = graphql`
@@ -27,7 +36,6 @@ const deviceUpdatesSectionStateFragment = graphql`
 const deviceUpdatesSectionUpdatesFragment = graphql`
   fragment deviceUpdatesSection_updates on DeviceOsUpdate @relay(plural: true) {
     status
-    ...deviceUpdatesTable_updates
   }
 `;
 
@@ -35,6 +43,7 @@ interface DeviceUpdatesSectionProps {
   state: deviceUpdatesSection_state$key | null;
   updates: deviceUpdatesSection_updates$key | null;
   hasPolicy: boolean;
+  refresh: DeviceOsRefresh;
   machineId: string;
   deviceName: string;
   onChanged: () => void;
@@ -45,7 +54,7 @@ interface DeviceUpdatesSectionProps {
  * cannot manage) and Restart Now while Windows waits for a restart.
  */
 export function DeviceUpdatesSection(props: DeviceUpdatesSectionProps) {
-  const { hasPolicy, machineId, deviceName, onChanged } = props;
+  const { hasPolicy, refresh, machineId, deviceName, onChanged } = props;
   const loading = useLoadingScope();
   const state = useFragment(deviceUpdatesSectionStateFragment, loading ? null : props.state);
   const updates = useFragment(deviceUpdatesSectionUpdatesFragment, loading ? null : props.updates);
@@ -91,7 +100,18 @@ export function DeviceUpdatesSection(props: DeviceUpdatesSectionProps) {
         </>
       }
     >
-      <DeviceUpdatesTable updates={updates ?? null} hasPolicy={hasPolicy} />
+      {/* Its own boundary: a page that fails leaves the sections above and the device's actions in place. */}
+      <ContentErrorBoundary message="Couldn't load this device's updates.">
+        <SoftwareListFrame
+          paramPrefix={DEVICE_UPDATES_PARAM_PREFIX}
+          paging={{ pageSize: DEVICE_UPDATES_PAGE_SIZE, list: 'deviceOsUpdates', keepScroll: true }}
+          placeholder={null}
+          sortableIds={DEVICE_UPDATES_SORTABLE_IDS}
+          filterKeys={DEVICE_UPDATES_FILTER_KEYS}
+        >
+          {list => <DeviceUpdatesTable machineId={machineId} hasPolicy={hasPolicy} refresh={refresh} list={list} />}
+        </SoftwareListFrame>
+      </ContentErrorBoundary>
       <InstallUpdatesModal
         mode="install"
         isOpen={installOpen}

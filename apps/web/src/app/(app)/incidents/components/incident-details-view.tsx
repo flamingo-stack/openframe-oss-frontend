@@ -22,7 +22,7 @@ import { useIncident, useIncidentDetail } from '../hooks/use-incident';
 import { useLatestIncidentDialog } from '../hooks/use-incident-dialogs';
 import type { SummaryRefreshRequest } from '../hooks/use-incident-summary-refresh';
 import { useIncidentTransitions } from '../hooks/use-incident-transitions';
-import { useInsuranceReportMenu } from '../hooks/use-insurance-report-menu';
+import { useInsuranceReportMenu, useInsuranceReportMenuPending } from '../hooks/use-insurance-report-menu';
 import { mingoIncidentId } from '../utils/fix-with-mingo-draft';
 import { INCIDENT_TRANSITION_ACTIONS } from '../utils/incident-labels';
 import { type Incident, type IncidentTransitionTable, transitionsFrom } from '../utils/incident-transform';
@@ -111,7 +111,7 @@ function IncidentHeaderView({
   onReportDownloaded,
 }: IncidentHeaderViewProps) {
   const loading = useLoadingScope() || !incident || !transitions || !onStatusTransitioned || !onReportDownloaded;
-  if (loading) return <IncidentTitleBlock actions={LOADING_ACTIONS} loading />;
+  if (loading) return <IncidentHeaderPending />;
   return (
     <IncidentHeaderLoaded
       incident={incident}
@@ -120,6 +120,10 @@ function IncidentHeaderView({
       onReportDownloaded={onReportDownloaded}
     />
   );
+}
+
+function IncidentHeaderPending() {
+  return <IncidentTitleBlock actions={LOADING_ACTIONS} menuActions={useInsuranceReportMenuPending()} loading />;
 }
 
 /** The page's title block, loaded or loading: the static title, Back to the list, the actions given. */
@@ -308,19 +312,11 @@ export const IncidentDetailsView = memo(function IncidentDetailsViewImpl({ incid
   const [summaryRefresh, requestSummaryRefresh] = useState<SummaryRefreshRequest>();
   const [activityRefresh, requestActivityRefresh] = useState<ActivityRefreshRequest>();
   const refreshActivity = (groupId: string) => requestActivityRefresh({ groupId, requestedAt: Date.now() });
-  // In a loading scope (the feature flag still unanswered) nothing may read: every part draws itself without data.
+  // In a loading scope `incident-groups` is still unanswered: a finding's link opens this page or, with it on, the
+  // finding's incident (`FindingToIncidentRedirect`). So only what both pages start with, drawn without data.
   if (useLoadingScope()) {
     return (
-      <IncidentDetailsFrame
-        header={<IncidentHeaderView />}
-        body={
-          <IncidentDetailsTabs incidentId={incidentId}>
-            <IncidentSummaryCard incidentId={incidentId} onAssignmentChanged={refreshActivity} />
-            <IncidentNotes incidentId={incidentId} />
-            <IncidentQueryResults />
-          </IncidentDetailsTabs>
-        }
-      />
+      <IncidentDetailsFrame header={<IncidentHeaderView />} body={<IncidentMingoSummary incidentId={incidentId} />} />
     );
   }
   return (

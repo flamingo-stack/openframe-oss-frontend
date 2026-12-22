@@ -10,6 +10,7 @@ import {
   getDeviceActionsColumn,
   getDeviceFilterColumns,
   offersManagedStatus,
+  TRASH_STATUSES,
   useDeviceStatusDisplay,
   useTagFilterModal,
   joinStatusFilterValue,
@@ -49,7 +50,7 @@ import { RowMdmContext, useRowMdm } from '@/app/(app)/devices/mdm/hooks/use-row-
 import { DEVICES_PAGE_SIZE } from '@/app/(app)/devices/queries/devices-api';
 import type { Device } from '@/app/(app)/devices/types/device.types';
 import { isDeletedDevice } from '@/app/(app)/devices/utils/device-action-utils';
-import { bumpDeviceEpoch, useDeviceEpoch } from '@/app/(app)/devices/utils/device-refresh';
+import { useDeviceEpoch } from '@/app/(app)/devices/utils/device-refresh';
 import type { DeviceListSort } from '@/app/(app)/devices/utils/outdated-client-list';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
@@ -60,14 +61,17 @@ import { routes } from '@/lib/routes';
 import { ContentErrorBoundary } from '../../content-error-boundary';
 import { EMBEDDED_PAGE_OFFSET } from '../../embedded-page';
 import { NO_ITEMS } from '../../no-next-page';
+import { renderRowMenuPending } from '../../row-menu-pending';
 import { readCursor, StaleCursorBoundary } from '../../stale-cursor-boundary';
 import { devicesEmptyView, pendingDeviceCount, refreshWithFacets } from '../devices-empty-view';
 import { useDevicePanelRequirements } from '../devices-panel-requirements';
 import { devicesTableGridProps } from '../devices-table-settings';
 import { devicesViewMode } from '../devices-view-mode';
 
-/** The loaded table's actions column, minus the actions: the loading panel's columns take the same widths. */
-const PENDING_ACTIONS_COLUMN = getDeviceActionsColumn<Device>();
+/** The loaded table's actions column while the rows are read: their "…", inert. */
+const PENDING_ACTIONS_COLUMN = getDeviceActionsColumn<Device>(renderRowMenuPending);
+/** The same width with nothing in it, for the Trash: its rows are mostly read-only records, which have no menu. */
+const PENDING_TRASH_ACTIONS_COLUMN = getDeviceActionsColumn<Device>();
 
 /**
  * The per-row overflow menu; none on a deleted device, a read-only record (the Trash's pending-deletion rows keep
@@ -435,9 +439,6 @@ export function DevicesPanelV1(props: DevicesPanelPropsV1) {
     <ContentErrorBoundary
       resetKey={resetKey}
       label="DevicesPanel"
-      // Relay caches a failed query for five minutes, so clearing the boundary
-      // alone would rethrow; the device epoch is this surface's `fetchKey`.
-      onRetry={bumpDeviceEpoch}
       // The panel's header, back button and view switch are rendered by
       // `DevicesPanelContent`, i.e. inside what just threw — so the fallback
       // redraws that chrome rather than leaving a bare error where a page was.
@@ -606,7 +607,7 @@ function DevicesPanelPending({ panel: props, chrome, viewMode }: DevicesPanelBod
       // The grid's filter row while the facets are out: every column with its static label, holding the row's height.
       filterColumns={getDeviceFilterColumns(null, { statusDisplay, statusOptions: props.statusOptions })}
       // The loaded table always carries a row-actions column, and it takes real width from the others.
-      actionsColumn={PENDING_ACTIONS_COLUMN}
+      actionsColumn={props.statusOptions === TRASH_STATUSES ? PENDING_TRASH_ACTIONS_COLUMN : PENDING_ACTIONS_COLUMN}
       hideColumns={props.hideColumns}
       tableLayout={props.tableLayout}
       {...devicesTableGridProps(props)}

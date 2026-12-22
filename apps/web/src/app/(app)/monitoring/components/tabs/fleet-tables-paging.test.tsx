@@ -40,13 +40,13 @@ vi.mock('react-relay', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown> & { default?: Record<string, unknown> }>()),
   graphql: () => ({}),
 }));
-// The auto-refresh (30s by default) waits for the subscription's answer: no guard is mounted here.
 // RBAC (CU-17tkuw6b73x): roles off unless a test says otherwise, so every area this page reads is open, as before.
 const access = vi.hoisted(() => ({ gate: 'allowed' as 'loading' | 'allowed' | 'denied' }));
 vi.mock('@/app/hooks/use-permission-gate', () => ({
   usePermissionGate: () => access.gate,
   useAdminRoleGate: () => 'allowed',
 }));
+// The auto-refresh (30s by default) waits for the subscription's answer: no guard is mounted here.
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
 vi.mock('@/app/(app)/mingo/hooks/use-generate-with-ai-action', () => ({ useGenerateWithAiAction: () => undefined }));
 vi.mock('../confirm-delete-monitoring-modal', () => ({ ConfirmDeleteMonitoringModal: () => null }));
@@ -287,10 +287,16 @@ describe('the Monitoring page without access', () => {
     expect(container.textContent).not.toContain('Policy 01');
   });
 
-  it('mounts nothing while the answer is pending', async () => {
+  it('draws the tab in its loading form while the answer is pending: no rows and no access message', async () => {
     access.gate = 'loading';
     openAt('?tab=policies');
     await render(<Monitoring />);
-    expect(container.textContent).toBe('');
+    expect(container.textContent).toContain('Policies');
+    expect(container.textContent).not.toContain('Policy 01');
+    expect(container.textContent).not.toContain('No access');
+
+    access.gate = 'allowed';
+    await render(<Monitoring />);
+    expect(container.textContent).toContain('Policy 01');
   });
 });

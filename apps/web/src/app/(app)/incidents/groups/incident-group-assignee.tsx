@@ -113,7 +113,8 @@ export function IncidentGroupAssignee({ incident, onAssignmentChanged }: Inciden
       <InfoCell
         loading={loading}
         value={
-          assignee ? (
+          // Unread is not unassigned: the cell draws its bar.
+          loading ? undefined : assignee ? (
             <span className={assignee.deleted ? 'text-ods-error' : undefined}>{assignee.name}</span>
           ) : (
             <span className="text-ods-text-secondary">Unassigned</span>

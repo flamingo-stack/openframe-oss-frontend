@@ -5,6 +5,7 @@ import { LoadingWhen, TagSearchInput } from '@flamingo-stack/openframe-frontend-
 import { useCursorPager } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { ContentErrorBoundary } from '@/app/components/shared';
 import { ResponsiveActionButton } from '@/app/components/shared/responsive-action-button';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
@@ -143,8 +144,12 @@ export function AssignedArticlesTab({ target }: AssignedArticlesTabProps) {
             </div>
           )}
 
-          {/* The rows: the table places its own boundary and, before they answer, draws its own loading state. */}
-          {rows}
+          {/* The rows, under a boundary of their own: the device's and the customer's pages have none around their
+              tabs, and this one gives each visit to the tab a new retry key (`useRetryKey`). The table places its own
+              stale-cursor boundary and, before the rows answer, draws its own loading state. */}
+          <ContentErrorBoundary label="AssignedArticles" message="Couldn't load the assigned articles.">
+            {rows}
+          </ContentErrorBoundary>
         </div>
 
         {/* Beside the toolbar, not inside it: the bar is a stacking context (`sticky` + `z-20`),

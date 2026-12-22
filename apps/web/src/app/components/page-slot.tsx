@@ -15,8 +15,9 @@ import { PageFallbackProvider } from './page-fallback-context';
 
 /**
  * What the slot draws while the page cannot: the landing page's skeleton (Mingo's home, the dashboard), the setup
- * wizard's first screen on `/setup`, the shell's loader on any other route. Mingo's home is a new chat: its greeting, nothing that loads; in Manhattan v2 it is Start
- * Work, its "Needs you" in its loading form.
+ * wizard's first screen on `/setup`. Mingo's home is a new chat: its greeting, nothing that loads; in Manhattan v2 it
+ * is Start Work, its "Needs you" in its loading form. On any other route nothing on SaaS, where nothing holds the page
+ * and it opens with its own skeleton; on a self-hosted tenant the shell's loader, while the device status gate waits.
  */
 function pageFallbackFor(pathname: string | null, manhattan: boolean): ReactNode {
   // The setup wizard, full screen: its own first screen, as the wizard draws it while it reads. The shell's loader there
@@ -29,8 +30,10 @@ function pageFallbackFor(pathname: string | null, manhattan: boolean): ReactNode
     );
   }
   if (!isLandingRoute(pathname)) {
-    // The shell cannot draw another route's own loading form (it would import every page), and drawing nothing left
-    // the header over an empty centre while the device status gate waited (CU-17tkuw6e5x4).
+    // The shell cannot draw another route's own loading form (it would import every page). On SaaS it does not need to:
+    // a loader there only came before the page's skeleton and was replaced by it (CU-17tkuw6g5tv). Self-hosted, drawing
+    // nothing left the header over an empty centre while the gate waited (CU-17tkuw6e5x4).
+    if (isSaasTenantMode()) return null;
     // loading-standard-ok(LOADER_COMPONENT): the shell's stand-in for any page, above the page's own loading state
     return <ContentLoader variant="list" label="Loading the page" />;
   }
@@ -49,10 +52,10 @@ function pageFallbackFor(pathname: string | null, manhattan: boolean): ReactNode
  * escapes a page from suspending the chrome around it.
  *
  * Until the page can draw itself the slot draws its stand-in (`pageFallbackFor`): as the boundary's fallback (the
- * page's chunk still loading on a cold cache) and through `PageFallbackProvider` for the device status gate above the
- * page (its probe still out in a new tab). On a landing route that is the landing skeleton, also while the shell holds
- * the page (`held`: the onboarding answer is not in); elsewhere the shell's loader. Each drew nothing before, and the
- * centre went empty under the header (CU-17tkuw69uzq, CU-17tkuw6e5x4).
+ * page's chunk still loading on a cold cache) and through `PageFallbackProvider` for a self-hosted tenant's device
+ * status gate above the page (its probe still out in a new tab). On a landing route that is the landing skeleton, also
+ * while the shell holds the page (`held`: the onboarding answer is not in), so the centre never goes empty under the
+ * header (CU-17tkuw69uzq).
  */
 export function PageSlot({
   pathname,
@@ -68,7 +71,7 @@ export function PageSlot({
   const fallback = pageFallbackFor(pathname, manhattan);
   return (
     <PageFallbackProvider value={fallback}>
-      {/* loading-standard-ok(RAW_SUSPENSE): the segment's backstop, not a reader's: a landing route keeps its skeleton, the rest the shell's loader */}
+      {/* loading-standard-ok(RAW_SUSPENSE): the segment's backstop, not a reader's: a landing route keeps its skeleton, a self-hosted page the shell's loader */}
       <Suspense fallback={fallback}>{held ? fallback : children}</Suspense>
     </PageFallbackProvider>
   );

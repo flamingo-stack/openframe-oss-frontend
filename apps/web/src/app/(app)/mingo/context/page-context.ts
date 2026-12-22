@@ -12,6 +12,7 @@ import { clientOutdatedFilter, TRASH_STATUSES } from '@flamingo-stack/openframe-
 import { type NavModuleId, navModuleLabel, navModuleOf } from '@/lib/navigation-config';
 import { routes } from '@/lib/routes';
 import { readDeviceStatusPicks } from '../../devices/utils/device-status-picks';
+import { mingoCustomizationViewOf } from '../../settings/ai-settings/mingo-customization-views';
 import type { ListModule, MessageListRef, MessagePageRef } from '../../tickets/services/ticket-service.types';
 import { MINGO_CONTEXT_ENTITY_TYPES } from './context-sources';
 import {
@@ -220,6 +221,18 @@ export function resolvePageContext(
   }
   if (pathname === '/customers/details' && query.get('tab') === 'memory') {
     return { currentPage: pageRef('MEMORY', 'Memory', 'customer') };
+  }
+  // Mingo's settings pages are the Settings card's tabs, moved: Mingo is told them as it was there (SETTINGS, the
+  // tab's id as the section), under the name their page has now.
+  if (pathname === routes.mingo.customization()) {
+    return { currentPage: pageRef('SETTINGS', 'Mingo › Customization', mingoCustomizationViewOf(query.get('tab'))) };
+  }
+  if (pathname === routes.mingo.settings()) {
+    return { currentPage: pageRef('SETTINGS', 'Mingo › Settings', 'guardrails') };
+  }
+  // So is Settings › Device Guardrails, the tab of that name (CU-17tkuw6h6ep): its chip reads the page's name.
+  if (pathname === routes.settings.deviceGuardrails()) {
+    return { currentPage: pageRef('SETTINGS', 'Device Guardrails', 'device-guardrails') };
   }
 
   const named = NAMED_PAGES[pathname];

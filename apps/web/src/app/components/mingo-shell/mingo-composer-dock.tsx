@@ -74,8 +74,8 @@ import {
 } from '@/app/(app)/monitoring/profiles/use-profile-quick-actions';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { useHydrated } from '@/app/hooks/use-hydrated';
+import { useIsMobileShell } from '@/app/hooks/use-is-mobile-shell';
 import { CHAT_MESSAGE_MAX_LENGTH } from '@/lib/chat-message-limit';
-import { isMobileShell } from '@/lib/platform';
 import { isMingoWhatToAsk, routes } from '@/lib/routes';
 import { ResetInitialSetupDialog, useDevOnboardingMenuItems } from '../dev-onboarding-shortcuts';
 import { effectiveModeOf, useManhattanCentreStore, workAreaModeOf } from '../manhattan-shell/manhattan-centre-store';
@@ -171,6 +171,8 @@ function DockComposerLoading({ route, quickActions = false }: { route: ComposerR
   // model's bar: the row holds that height, also while the flag is still read, so the dock does not grow
   // when the chat lands. Off, the live row is the model's name, the bar's height.
   const modelPicker = useFeatureFlagGate(MINGO_MODEL_FLAG) !== 'off';
+  // The hook, not `isMobileShell()`: this row is in the server's markup, and hydration does not correct a style.
+  const mobileShell = useIsMobileShell();
   return (
     <LoadingRegion label="Loading Mingo">
       {/* The home's quick actions in their loading form (the scope), so the dock is its
@@ -204,7 +206,7 @@ function DockComposerLoading({ route, quickActions = false }: { route: ComposerR
       <div
         className="flex w-full items-center gap-2 px-[var(--spacing-system-m)] pb-[var(--spacing-system-xxs)]"
         style={
-          isMobileShell() ? undefined : { paddingBottom: 'max(var(--spacing-system-xxs), env(safe-area-inset-bottom))' }
+          mobileShell ? undefined : { paddingBottom: 'max(var(--spacing-system-xxs), env(safe-area-inset-bottom))' }
         }
       >
         <div
@@ -303,6 +305,7 @@ function DockChat({ route, chat }: DockChatProps) {
   const router = useRouter();
   const pathname = usePathname();
   const navigate = (href: string) => router.push(href);
+  const mobileShell = useIsMobileShell();
   // Mingo Memory's approval editors and followed rules, while its flag is on.
   const memoryExtensions = useMemoryChatExtensions(navigate);
   const view = dockViewOf(route);
@@ -729,7 +732,7 @@ function DockChat({ route, chat }: DockChatProps) {
             // One bottom inset: in the phone shell the layout root already pads it (and the
             // keyboard's, `.app-shell-root` in globals.css), so the composer must not add it
             // again. On the web (iOS Safari, `viewport-fit=cover`) the composer's is the one.
-            safeAreaBottom={!isMobileShell()}
+            safeAreaBottom={!mobileShell}
             // Mingo's edge light around the input, the hub launcher's: the one place to ask Mingo.
             composerEdgeLight
             openframeAttachments={attachments}

@@ -4,6 +4,7 @@ import { ChatInput } from '@flamingo-stack/openframe-frontend-core';
 import { type ActionRequirement, unmetRequirement } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { type ComponentProps, useState } from 'react';
 import { CHAT_MESSAGE_MAX_LENGTH } from '@/lib/chat-message-limit';
+import { drawsNewForm } from '@/lib/feature-flags';
 import { EmailReplyComposer } from '../email/email-reply-composer';
 import { TICKET_CLOSED_REPLY } from '../email/reply-channels';
 import type { TicketEmailSide } from '../email/use-ticket-email-side';
@@ -40,11 +41,13 @@ export function TicketComposer({
 
   if (!loading && !(isDirectMode && (!isClosed || wasOpen))) return null;
 
-  if (emailSide.gate === 'on') {
+  // Locked until the email-to-ticket flag answers too: where a reply goes is known only then.
+  const locked = loading || emailSide.gate === 'loading';
+  if (drawsNewForm(emailSide.gate)) {
     return (
       <EmailReplyComposer
         reply={emailSide.reply}
-        loading={loading}
+        loading={locked}
         closed={isClosed}
         refusedReason={unmet?.reason}
         onSend={onSend}
@@ -56,8 +59,7 @@ export function TicketComposer({
   return (
     <ChatInput
       placeholder="Enter your Message..."
-      // Locked until the email-to-ticket flag answers too: whether a reply line heads it is decided then.
-      disabled={loading || isClosed || emailSide.gate === 'loading' || !!unmet}
+      disabled={locked || isClosed || !!unmet}
       disabledPlaceholder={unmet?.reason ?? (isClosed ? TICKET_CLOSED_REPLY : 'Enter your Message...')}
       onSend={onSend}
       sending={sending}

@@ -157,13 +157,11 @@ describe('TicketRequesterSection', () => {
     expect(spies.post).not.toHaveBeenCalled();
   });
 
-  it('draws its loading form and asks for nothing while the gate has not answered', async () => {
+  it('draws nothing and asks for nothing while the gate has not answered: where it is off it would go again', async () => {
     serve(PRIYA);
     await render('loading');
 
-    expect(text()).toContain('Requester');
-    expect(text()).toContain('How we know');
-    expect(text()).not.toContain('Priya Raman');
+    expect(container.innerHTML).toBe('');
     expect(spies.post).not.toHaveBeenCalled();
   });
 

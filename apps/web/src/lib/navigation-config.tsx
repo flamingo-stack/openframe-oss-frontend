@@ -10,6 +10,7 @@ import {
   ClockHistoryIcon,
   CloudIcon,
   CodingForkIcon,
+  ColorPaletteIcon,
   CompassIcon,
   FolderShieldIcon,
   HeadsetIcon,
@@ -17,12 +18,14 @@ import {
   LaptopMobileIcon,
   LayersIcon,
   ListCheckIcon,
+  MingoIcon,
   MonitorIcon,
   Parcel02Icon,
   QuestionCircleIcon,
   RadarIcon,
   RouteIcon,
   Settings02Icon,
+  SlidersIcon,
   TagIcon,
   TimerIcon,
   UsersIcon,
@@ -318,6 +321,22 @@ const NAV_MODULES = {
     prefixes: ['/help-center'],
   },
   settings: { label: 'Settings', icon: Settings02Icon, path: routes.settings.root(), prefixes: ['/settings'] },
+  // Mingo's own settings pages (CU-17tkuw6h6en), the Settings card's AI tabs before: how Mingo and Fae look and answer,
+  // and Fae's guardrails. saas-tenant only, like the pages; drawn in the sectioned navigation's Mingo section alone.
+  'mingo-customization': {
+    label: 'Customization',
+    icon: ColorPaletteIcon,
+    path: routes.mingo.customization(),
+    prefixes: ['/mingo/customization'],
+    gates: ['saas-tenant'],
+  },
+  'mingo-settings': {
+    label: 'Settings',
+    icon: SlidersIcon,
+    path: routes.mingo.settings(),
+    prefixes: ['/mingo/settings'],
+    gates: ['saas-tenant'],
+  },
 } as const satisfies Record<string, NavModule>;
 
 export type NavModuleId = keyof typeof NAV_MODULES;
@@ -597,8 +616,8 @@ export const getGroupedNavigationItems = (
 // --------------------------------------------------------------------------
 
 /**
- * The right navigation of the three-column shell: five sections — Service Desk (Tickets,
- * Worktime), Monitoring (Incidents, Checks,
+ * The right navigation of the three-column shell: six sections — Mingo (Customization, Settings),
+ * Service Desk (Tickets, Worktime), Monitoring (Incidents, Checks,
  * Logs), Assets (Devices, Software), Directory (Customers,
  * Users, Cloud Tenants), Automation (Scripts, Scheduled Scripts, Policies, Queries) — then
  * Knowledge Base, Help Center and Settings at the bottom. No Dashboard (Start Work replaces it)
@@ -606,6 +625,8 @@ export const getGroupedNavigationItems = (
  */
 const SECTIONED_LAYOUT: { groups: readonly NavGroup[]; secondary: readonly NavModuleId[] } = {
   groups: [
+    // First (design doc #101, CU-17tkuw6h6en): Mingo's and Fae's settings, out from behind a Settings card.
+    { id: 'mingo', label: 'Mingo', icon: MingoIcon, children: ['mingo-customization', 'mingo-settings'] },
     { id: 'service-desk', label: 'Service Desk', icon: HeadsetIcon, children: ['tickets', 'worktime'] },
     { id: 'monitoring', label: 'Monitoring', icon: ActivityIcon, children: ['incidents', 'checks', 'logs'] },
     { id: 'assets', label: 'Assets', icon: LayersIcon, children: ['devices', 'software'] },
@@ -643,9 +664,13 @@ const ALL_FLAGS_ON: NavigationFlags = {
  */
 export function sectionedNavigationLoadingRows() {
   const shown = (id: NavModuleId) => moduleShown(NAV_MODULES[id], ALL_FLAGS_ON);
+  // A section with no entry is not drawn loaded (Mingo's, on an OSS tenant), so it is not drawn loading either.
+  const sections = SECTIONED_LAYOUT.groups
+    .map(group => ({ id: group.id, rows: group.children.filter(shown).length }))
+    .filter(section => section.rows > 0);
   return {
-    primary: SECTIONED_LAYOUT.groups.length,
-    sections: SECTIONED_LAYOUT.groups.map(group => ({ id: group.id, rows: group.children.filter(shown).length })),
+    primary: sections.length,
+    sections,
     secondary: SECTIONED_LAYOUT.secondary.filter(shown).length,
   };
 }

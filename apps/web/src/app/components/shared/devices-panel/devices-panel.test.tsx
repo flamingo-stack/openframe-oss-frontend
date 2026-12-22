@@ -215,6 +215,7 @@ function render(props: DevicesPanelProps = {}) {
 
 describe('DevicesPanel and the directory gate', () => {
   beforeEach(() => {
+    window.localStorage.clear();
     setAddress('');
     env.listFilters = [];
     env.listsAsked = [];
@@ -337,6 +338,51 @@ describe('DevicesPanel and the directory gate', () => {
     expect(text()).toContain('host-1');
     expect(text()).toContain('USER');
     expect(env.listFilters.at(-1)).toMatchObject({ userLinks: ['SHARED'] });
+  });
+
+  describe('the columns of the loading table', () => {
+    const SHOWN_LAST = 'openframe:devices-directory-columns-v1';
+
+    /** How many columns the table's header holds while its count is out, in a browser that remembers `shownLast`. */
+    const loadingColumns = async (shownLast: 'true' | 'false' | null) => {
+      if (shownLast === null) window.localStorage.removeItem(SHOWN_LAST);
+      else window.localStorage.setItem(SHOWN_LAST, shownLast);
+      countAnswer = () => new Promise(() => undefined);
+      flagsOn();
+      render({ tableLayout: 'grid' });
+      await settle();
+      expect(text()).not.toContain('host-1');
+      const { length } = container.querySelectorAll('[data-grid-header-loading]');
+      act(() => root.render(null));
+      return length;
+    };
+
+    it('are the ones this browser last saw: USER and SOURCES only where it had them', async () => {
+      const without = await loadingColumns('false');
+      expect(without).toBeGreaterThan(0);
+      expect(await loadingColumns('true')).toBe(without + 2);
+      expect(await loadingColumns(null)).toBe(without);
+    });
+
+    it.each([1, 0])('are remembered from the answer (%i synced connections)', async synced => {
+      countAnswer = hasDirectory(synced);
+      flagsOn();
+      render();
+      await settle();
+      expect(window.localStorage.getItem(SHOWN_LAST)).toBe(String(synced > 0));
+    });
+
+    it('keep what this browser remembered when the count fails: a failure says nothing about the tenant', async () => {
+      window.localStorage.setItem(SHOWN_LAST, 'true');
+      countAnswer = async () => {
+        throw new Error('down');
+      };
+      flagsOn();
+      render();
+      await settle();
+      expect(text()).toContain('host-1');
+      expect(window.localStorage.getItem(SHOWN_LAST)).toBe('true');
+    });
   });
 
   it('draws USER and SOURCES only where a connection has synced', async () => {

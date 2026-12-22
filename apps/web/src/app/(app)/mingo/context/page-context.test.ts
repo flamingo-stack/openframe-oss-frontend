@@ -188,6 +188,32 @@ describe('resolvePageContext', () => {
     expect(resolvePageContext('/settings/', null).currentPage).toEqual({ kind: 'SETTINGS', title: 'Settings' });
   });
 
+  it("sends Mingo's settings pages as the Settings card's tabs they show, under their own names", () => {
+    expect(resolvePageContext('/mingo/customization/', null).currentPage).toEqual({
+      kind: 'SETTINGS',
+      title: 'Mingo › Customization',
+      section: 'mingo',
+    });
+    expect(resolvePageContext('/mingo/customization?tab=fae&edit=true', null).currentPage).toEqual({
+      kind: 'SETTINGS',
+      title: 'Mingo › Customization',
+      section: 'customer',
+    });
+    expect(resolvePageContext('/mingo/settings', null).currentPage).toEqual({
+      kind: 'SETTINGS',
+      title: 'Mingo › Settings',
+      section: 'guardrails',
+    });
+  });
+
+  it('sends Settings › Device Guardrails as the tab it shows, under its own name', () => {
+    expect(resolvePageContext('/settings/device-guardrails/?edit=true', null).currentPage).toEqual({
+      kind: 'SETTINGS',
+      title: 'Device Guardrails',
+      section: 'device-guardrails',
+    });
+  });
+
   it('sends Memory context for general and customer Memory pages', () => {
     expect(resolvePageContext('/mingo/memory?tab=notes', null).currentPage).toEqual({
       kind: 'MEMORY',

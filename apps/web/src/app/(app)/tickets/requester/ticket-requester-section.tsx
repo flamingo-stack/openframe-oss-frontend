@@ -23,7 +23,10 @@ const LOADING_ROWS = ['Name', 'Title', 'Email', 'Phone', 'How we know'].map(labe
 
 interface TicketRequesterSectionProps {
   ticketId: string;
-  /** The client identity gate: on draws the section and sends its reads, loading draws its loading form, off nothing. */
+  /**
+   * The client identity gate: on draws the section and sends its reads. Off and unanswered draw nothing: the flag differs
+   * between environments, and a section drawn before the answer would go again where it is off.
+   */
   gate: FeatureFlagGate;
   /** Manage on Tickets (RBAC): unmet, Change Requester / Set Requester is drawn disabled with the reason. */
   requires: ActionRequirement;
@@ -47,7 +50,7 @@ export function TicketRequesterSection({ ticketId, gate, requires }: TicketReque
   const openTickets = useRequesterOpenTickets(personId, { enabled });
   const [changing, setChanging] = useState(false);
 
-  if (gate === 'off') return null;
+  if (!enabled) return null;
 
   if (requester.isError) {
     return (
@@ -64,7 +67,7 @@ export function TicketRequesterSection({ ticketId, gate, requires }: TicketReque
   }
 
   const ticket = requester.data;
-  const loading = gate === 'loading' || requester.isLoading;
+  const loading = requester.isLoading;
   // The ticket page says when the ticket itself is not found.
   if (!loading && !ticket) return null;
   const alsoOpen = openTickets.data

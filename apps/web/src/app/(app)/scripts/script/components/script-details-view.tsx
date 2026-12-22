@@ -207,7 +207,7 @@ function ScriptHeaderView({ scriptId, script }: ScriptDetailsViewProps & { scrip
  */
 function ScriptSummary({ scriptId }: ScriptDetailsViewProps) {
   return (
-    <LoadingSuspense label="Loading script details">
+    <LoadingSuspense label="Loading script details" className="contents">
       <ScriptSummaryReader scriptId={scriptId} />
     </LoadingSuspense>
   );

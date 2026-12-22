@@ -12,6 +12,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { incidentDefaultsSettingQuery as DefaultsQueryType } from '@/__generated__/incidentDefaultsSettingQuery.graphql';
+import { ProfileTicketFields } from '@/app/(app)/monitoring/profiles/profile-ticket-fields';
 import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
@@ -90,7 +91,8 @@ interface IncidentDefaultsCardProps {
   requires?: ActionRequirement;
 }
 
-/** The section: the incident switch, then its severity and the ticket switch once an incident is made. */
+/** The section: the incident switch, then its severity and the ticket switch once an incident is made, then the ticket's
+ * status and assignee. */
 function IncidentDefaultsCard({ value, onChange, disabled, requires }: IncidentDefaultsCardProps) {
   const update = (patch: Partial<IncidentSettings>) => value && onChange({ ...value, ...patch });
   const severity = value?.severity ?? DEFAULT_INCIDENT_SEVERITY;
@@ -130,6 +132,7 @@ function IncidentDefaultsCard({ value, onChange, disabled, requires }: IncidentD
                 </Select>
               </RequirementTooltip>
             </div>
+            <hr className="border-ods-border" />
             <SwitchCard
               checked={value.createTicket}
               onCheckedChange={createTicket => update({ createTicket })}
@@ -138,6 +141,11 @@ function IncidentDefaultsCard({ value, onChange, disabled, requires }: IncidentD
               label={INCIDENT_COPY.createTicket.label}
               description={INCIDENT_COPY.createTicket.description}
             />
+            {value.createTicket && (
+              <RequirementTooltip requires={requires} className="block">
+                <ProfileTicketFields rule={value} onChange={onChange} disabled={disabled || isUnmet(requires)} />
+              </RequirementTooltip>
+            )}
           </>
         )}
       </div>

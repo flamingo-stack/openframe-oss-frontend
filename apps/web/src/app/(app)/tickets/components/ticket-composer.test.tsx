@@ -9,12 +9,19 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TicketComposer } from './ticket-composer';
 
+const mode = vi.hoisted(() => ({ saas: true }));
+vi.mock('@/lib/app-mode', async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  isSaasTenantMode: () => mode.saas,
+}));
+
 type Gate = ComponentProps<typeof TicketComposer>['emailSide']['gate'];
 
 let container: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
+  mode.saas = true;
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -101,5 +108,20 @@ describe.each<Gate>(['on', 'off'])('TicketComposer with email-to-ticket %s, with
     expect(editor()?.getAttribute('contenteditable')).toBe('false');
     expect(sendButton()?.disabled).toBe(true);
     expect(container.textContent).toContain('Needs Manage on Tickets');
+  });
+});
+
+describe('TicketComposer before email-to-ticket answers', () => {
+  it('is the reply composer, locked, on SaaS, where the flag is on everywhere', () => {
+    show('loading');
+    expect(container.innerHTML).toContain('Write your reply...');
+    expect(editor()?.getAttribute('contenteditable')).toBe('false');
+  });
+
+  it('is the plain composer, locked, on a self-hosted tenant, which has no flags', () => {
+    mode.saas = false;
+    show('loading');
+    expect(container.innerHTML).toContain('Enter your Message...');
+    expect(editor()?.getAttribute('contenteditable')).toBe('false');
   });
 });

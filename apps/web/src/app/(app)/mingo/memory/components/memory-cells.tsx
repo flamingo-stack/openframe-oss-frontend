@@ -73,9 +73,10 @@ export function FactCell({ entry, forgotten }: { entry: MemoryEntry; forgotten?:
  * sideways), so the card's caption repeating the hidden ones has no place here.
  */
 export function FactGridCell({ entry, forgotten }: { entry: MemoryEntry; forgotten?: boolean }) {
+  const loading = useLoadingScope();
   return (
     <DataTable.Cell
-      text={entry.text}
+      text={loading ? '' : entry.text}
       tone={forgotten ? 'secondary' : 'primary'}
       tag={
         entry.kind === 'NOTE' && entry.candidate && !forgotten ? (

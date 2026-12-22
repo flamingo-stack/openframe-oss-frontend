@@ -180,6 +180,7 @@ function SetupWizardLive() {
           persisting={persisting}
         />
       )}
+      {/* The two steps that read the first device each carry their own error boundary (a new retry key per visit). */}
       {step === 'device' && (
         <DeployDeviceStep organizationId={customerId} onContinue={handleEnrolled} persisting={persisting} />
       )}

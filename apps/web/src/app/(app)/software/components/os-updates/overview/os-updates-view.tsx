@@ -40,7 +40,7 @@ export function OsUpdatesView({ loading = false }: { loading?: boolean }) {
   return (
     <PageLayout
       title={SOFTWARE_SECTIONS.os.label}
-      subtitle="Windows updates and Windows versions on your devices."
+      subtitle="Windows updates and versions on your devices."
       actions={[
         {
           label: 'Settings',
@@ -49,7 +49,8 @@ export function OsUpdatesView({ loading = false }: { loading?: boolean }) {
           icon: <Settings02Icon size={24} className="text-ods-text-secondary" />,
         },
       ]}
-      actionsVariant="primary-buttons"
+      // `menu-primary`, not `primary-buttons`: that variant draws no selector, and the customer filter is one.
+      actionsVariant="menu-primary"
       selector={<OrganizationFilter value={customers} onChange={setCustomers} className="min-w-[240px]" />}
       contentClassName="flex flex-col gap-[var(--spacing-system-l)]"
     >

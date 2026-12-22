@@ -26,8 +26,7 @@ COPY . .
 # that changes per build would otherwise bust the `npm ci` layer too.
 ARG OPENFRAME_BUNDLE_VERSION
 
-RUN --mount=type=cache,target=/app/dist/cache \
-    npm run build && \
+RUN CI=true npm run build && \
     if node -p "require('./dist/required-server-files.json').config.images.unoptimized" | grep -q true; then \
       rm -rf dist/standalone/node_modules/@img dist/standalone/node_modules/sharp; \
     fi

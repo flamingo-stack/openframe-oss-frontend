@@ -63,6 +63,7 @@ export function OsTab({ device }: OsTabProps) {
   // when something else happened to re-render this tab. Declared before the
   // early return below, because hooks may not be called conditionally.
   const [nowSeconds] = useState(() => Math.floor(Date.now() / 1000));
+  const [noticeSlot, setNoticeSlot] = useState<HTMLElement | null>(null);
 
   if (!loading && !device) {
     return <OsEmptyState />;
@@ -147,6 +148,8 @@ export function OsTab({ device }: OsTabProps) {
 
   return (
     <div className="flex flex-col gap-[var(--spacing-system-l)]">
+      {/* The unstable notice of the OS updates below; no room is held for one, most devices have none. */}
+      <div ref={setNoticeSlot} className="empty:hidden" />
       <div className="grid grid-cols-1 gap-[var(--spacing-system-l)] content-lg:grid-cols-3">
         {showOs && (
           <Section title="Operating System">
@@ -189,7 +192,7 @@ export function OsTab({ device }: OsTabProps) {
         </div>
       )}
 
-      <OsTabUpdates device={loading ? null : device} />
+      <OsTabUpdates device={loading ? null : device} noticeSlot={noticeSlot} />
     </div>
   );
 }

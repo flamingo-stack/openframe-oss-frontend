@@ -75,10 +75,11 @@ export function ManageAiBalanceModal({ isOpen, onClose }: ManageAiBalanceModalPr
   );
 }
 
-/** The modal's form over its read, with its own boundary: in its scope the reader draws its own loading form. */
+/** The modal's form over its read, with its own boundary: in its scope the reader draws its own loading form, its
+ * scrolling content and its footer the modal's own children as once read (`contents`). */
 function ManageAiBalanceContent({ onClose }: { onClose: () => void }) {
   return (
-    <LoadingSuspense label="Loading AI balance settings">
+    <LoadingSuspense label="Loading AI balance settings" className="contents">
       <ManageAiBalanceReader onClose={onClose} />
     </LoadingSuspense>
   );

@@ -12,12 +12,14 @@ import { presentationFor } from '@/lib/exhaustive-map';
 import { formatDate, formatDateTime } from '@/lib/format-date';
 import { parseInstant, parseLocalDate } from '@/lib/graphql-scalars';
 import { SummaryCard } from '../../shared/summary-card';
+import { formatStabilityScore } from '../shared/os-update-stability';
 import { WarningValue } from '../shared/warning-value';
 import { DeviceOsSection } from './device-os-section';
 import { useScanDeviceOsUpdates } from './use-scan-device-os-updates';
 
 const windowsUpdateSectionFragment = graphql`
   fragment windowsUpdateSection_state on DeviceOsState {
+    windowsStabilityIndex
     lastScanAt
     scanState
     rebootPending
@@ -31,6 +33,11 @@ const REBOOT_PENDING_LABEL = {
   [OsRebootPending.NO]: 'No',
   [OsRebootPending.UNKNOWN]: 'Unknown',
 } satisfies Record<OsRebootPending, string>;
+
+/** What the two values the design explains are (the ⓘ of D1). */
+const STABILITY_HINT =
+  "Windows' own reliability score for this device, from 1 to 10: the lower it is, the more crashes and failures. Windows Server keeps none.";
+const LAST_SCAN_HINT = 'When Windows last checked for updates.';
 
 /** Why the last scan is marked: the backend calls it STALE (design D1's ⚠ beside Last scan). */
 const STALE_SCAN_HINT =
@@ -49,7 +56,7 @@ interface WindowsUpdateSectionProps {
   deviceName: string;
 }
 
-/** WINDOWS UPDATE (design D1): when the device last checked (⚠ once that is old), whether it waits for a restart, its end of support. */
+/** WINDOWS UPDATE (design D1): how stable Windows rates the device, when it last checked (⚠ once that is old), whether it waits for a restart, its end of support. */
 export function WindowsUpdateSection({ state: ref, machineId, deviceName }: WindowsUpdateSectionProps) {
   const state = useFragment(windowsUpdateSectionFragment, useLoadingScope() ? null : ref);
   const { scan, scanning } = useScanDeviceOsUpdates(machineId, deviceName);
@@ -75,8 +82,26 @@ export function WindowsUpdateSection({ state: ref, machineId, deviceName }: Wind
       }
     >
       <SummaryCard
-        columns={3}
+        columns={4}
         fields={[
+          {
+            label: 'Overall stability',
+            value: (
+              <WarningValue
+                value={
+                  state
+                    ? {
+                        text:
+                          state.windowsStabilityIndex == null
+                            ? null
+                            : formatStabilityScore(state.windowsStabilityIndex),
+                        info: { label: 'Overall stability', hint: STABILITY_HINT },
+                      }
+                    : null
+                }
+              />
+            ),
+          },
           {
             label: 'Last scan',
             value: state ? (
@@ -84,6 +109,7 @@ export function WindowsUpdateSection({ state: ref, machineId, deviceName }: Wind
                 value={{
                   text: lastScan ? formatDateTime(lastScan) : 'Never',
                   warning: state.scanState === OsUpdateScanState.STALE ? STALE_SCAN_HINT : undefined,
+                  info: { label: 'Last scan', hint: LAST_SCAN_HINT },
                 }}
               />
             ) : null,

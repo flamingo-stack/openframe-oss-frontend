@@ -8,16 +8,18 @@ import type { autoUpdateOffSectionQuery as AutoUpdateOffSectionQueryType } from 
 import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { routes } from '@/lib/routes';
-import { readStoredPolicy } from '../policy/os-policy-stored-fields';
 import { DeviceOsSection } from './device-os-section';
 import { policyToJoin } from './policy-to-join';
 import { useJoinOsUpdatePolicy } from './use-join-os-update-policy';
 
-/** Read only while the section shows: the policy Turn On adds the device to is chosen here, and restated whole. */
+/** Read only while the section shows: the policy Turn On adds the device to is chosen here. */
 const autoUpdateOffSectionQuery = graphql`
   query autoUpdateOffSectionQuery {
     osUpdatePolicies {
-      ...osPolicyStoredFields_policy
+      id
+      name
+      osProductType
+      organizationIds
     }
   }
 `;
@@ -75,7 +77,7 @@ function AutoUpdateOffSectionQuery({
   const { join, joining } = useJoinOsUpdatePolicy(machineId, deviceName, onChanged);
   // RBAC: adding a policy and joining one need Manage on Software.
   const requires = usePermissionRequirement('SOFTWARE_MANAGE');
-  const policy = policyToJoin(data.osUpdatePolicies.map(readStoredPolicy), productType, organizationId);
+  const policy = policyToJoin(data.osUpdatePolicies, productType, organizationId);
   if (!policy) {
     return (
       <OffSection

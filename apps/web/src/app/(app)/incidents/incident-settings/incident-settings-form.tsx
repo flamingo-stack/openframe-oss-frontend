@@ -6,6 +6,7 @@ import {
   Button,
   LoadingWhen,
   Switch,
+  TextHold,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter } from 'next/navigation';
 import { useId, useState } from 'react';
@@ -33,6 +34,9 @@ interface IncidentSettingsFormProps {
   customerName?: string;
 }
 
+/** One section its own and one inherited: the longest form of the customer's sections line. */
+const MIXED_SECTIONS: Record<IncidentSettingsSectionId, boolean> = { responseTimes: true, tickets: false };
+
 /**
  * One scope's Incident Settings: the tenant defaults, or a customer's, where each section takes the tenant defaults
  * or its own values (the Use tenant defaults switch). Every change saves at once. With roles on, Manage on Incidents
@@ -49,6 +53,10 @@ export function IncidentSettingsForm({ settings, organizationId, customerName }:
     responseTimes: settings?.responseTimes.own ?? false,
     tickets: settings?.tickets.own ?? false,
   };
+
+  const customerLine = sectionsLine(customerName ?? 'This customer', own);
+  // Which sections are its own is the answer being waited for, so the bars hold the longest sentence it can make.
+  const heldCustomerLine = sectionsLine(customerName ?? 'This customer', MIXED_SECTIONS);
 
   // Its own values start from what it inherits now.
   const makeOwn = (section: IncidentSettingsSectionId) => {
@@ -72,8 +80,11 @@ export function IncidentSettingsForm({ settings, organizationId, customerName }:
   return (
     <LoadingWhen loading={!settings}>
       <div className="flex flex-col gap-[var(--spacing-system-l)]">
-        {customer && settings && (
-          <p className="text-ods-text-secondary text-h6">{sectionsLine(customerName ?? 'This customer', own)}</p>
+        {customer && (
+          <p className="text-ods-text-secondary text-h6">
+            {/* The line is always there for a customer: while it is read, bars over its longest form. */}
+            {settings ? customerLine : <TextHold>{heldCustomerLine}</TextHold>}
+          </p>
         )}
         <SettingsSection
           title={sectionTitle('responseTimes')}

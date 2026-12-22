@@ -15,6 +15,10 @@ import { NEW_POLICY_VALUES, type OsPolicyFormValues } from './os-policy-schema';
 
 // vitest runs without the Relay transform: the incident fragment's graphql tag must not run.
 vi.mock('react-relay', () => ({ graphql: () => null, readInlineData: (_fragment: unknown, ref: unknown) => ref }));
+// The two pickers read the workspace's statuses and users; what they save is the rule's.
+vi.mock('@/app/(app)/monitoring/profiles/profile-ticket-fields', () => ({
+  ProfileTicketFields: () => <span>Default Status</span>,
+}));
 
 let container: HTMLDivElement;
 let root: Root;
@@ -51,6 +55,16 @@ describe('OsPolicyIncidentFields', () => {
     await render({ createIncident: true });
     expect(offersIncident()).toBe(true);
     expect(offersTicket()).toBe(true);
+  });
+
+  it("offers the ticket's status and assignee only with a ticket", async () => {
+    useFeatureFlagsStore.setState({ flags: { [INCIDENT_GROUPS_FLAG]: true }, isLoaded: true });
+    await render({ createIncident: true, createTicket: true });
+    expect(container.textContent).toContain('Default Status');
+    act(() => root.unmount());
+    root = createRoot(container);
+    await render({ createIncident: true, createTicket: false });
+    expect(container.textContent).not.toContain('Default Status');
   });
 
   it('offers neither the incident nor the ticket where incidents are not grouped', async () => {

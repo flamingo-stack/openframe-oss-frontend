@@ -180,7 +180,7 @@ function EmployeeCell({ row }: { row: RecordingSummary }) {
         alt={name}
         initialsClassName="text-ods-text-secondary"
       />
-      <div className="flex min-w-0 flex-col justify-center">
+      <div className="flex min-w-0 flex-1 flex-col justify-center">
         <TruncateText tone={isRecordingGone(row) ? 'secondary' : 'primary'}>{name}</TruncateText>
         {(loading || role) && (
           <TruncateText variant="h6" tone="secondary">

@@ -6,6 +6,7 @@ import { INCIDENT_SEVERITY_LABELS, labelOf } from '@/app/(app)/incidents/utils/i
 import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { OpenRowButton } from '@/app/components/shared/open-row-button';
 import { EMPTY_VALUE } from '@/lib/empty-value';
+import { useCheckEditAccess } from '../hooks/use-check-edit-access';
 import { formatDefaultThreshold } from '../utils/check-labels';
 import type { Check } from '../utils/check-transform';
 import type { CheckRowActions, CheckTableRow } from './checks-table-row';
@@ -50,10 +51,12 @@ export function EnabledCell({ check, actions }: { check?: Check; actions?: Check
     <div data-no-row-click className="pointer-events-auto flex min-w-0 items-center">
       <RequirementTooltip requires={actions?.requires}>
         <Switch
-          checked={check?.enabled ?? false}
+          // A switch drawn before the check is read would show it as off.
+          loading={!check}
+          checked={check?.enabled}
           onCheckedChange={enabled => actions?.toggle(enabled)}
-          disabled={!check || !actions || actions.busy || isUnmet(actions.requires)}
-          aria-label={check ? `${check.name} for all devices` : 'Loading check'}
+          disabled={!actions || actions.busy || isUnmet(actions.requires)}
+          aria-label={check && `${check.name} for all devices`}
         />
       </RequirementTooltip>
     </div>
@@ -69,7 +72,10 @@ export function ActionsCell({
   actions?: CheckRowActions | null;
   grid?: boolean;
 }) {
-  if (!check || !actions) return null;
+  const { shown } = useCheckEditAccess();
+  // A row still being read: its menu, inert, for a reader who will have one.
+  if (!check) return shown ? <RowMenuCell loading grid={grid} /> : null;
+  if (!actions) return null;
   const items: ActionsMenuItem[] = [];
   // An on/off check has no default threshold to edit: its default is the switch.
   if (check.parameters.length > 0) {

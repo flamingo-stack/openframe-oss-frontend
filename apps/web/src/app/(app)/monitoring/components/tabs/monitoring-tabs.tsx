@@ -35,24 +35,27 @@ export const MONITORING_TABS: TabItem[] = [
 ];
 
 /**
- * The tabs this person sees. Configuration Profiles behind its flag; with roles on (RBAC, CU-17tkuw6b73x) Policies and
- * Queries need View on Monitoring and Configuration Profiles View on Devices, the permissions the backend checks on
- * each tab's reads. Policies and Queries are Fleet's, read through the gateway's `/tools/**`, which the backend opens
- * only to the Owner and Admins whatever the permissions (`useAdminRoleGate`): `fleetDenied` says that is why they are
- * missing. `loadingAccess` until the roles answer: the page waits.
+ * The tabs this person sees. With roles on (RBAC, CU-17tkuw6b73x) Policies and Queries need View on Monitoring and
+ * Configuration Profiles View on Devices, the permissions the backend checks on each tab's reads. Policies and Queries
+ * are Fleet's, read through the gateway's `/tools/**`, which the backend opens only to the Owner and Admins whatever the
+ * permissions (`useAdminRoleGate`): `fleetDenied` says that is why they are missing. While the answer is read
+ * (`loadingAccess`) the tabs are drawn, as most people keep them, and the page draws the open one in a loading scope,
+ * which reads nothing.
+ *
+ * Configuration Profiles are not on everywhere, so while their gate is read (`loadingProfiles`, drawn the same way) only
+ * a link to them (`requested`, the URL's tab) keeps the tab, or the strip would draw one that then goes; so does having
+ * no other tab to draw.
  */
-export function useMonitoringTabs() {
+export function useMonitoringTabs(requested?: string) {
   const gate = useWindowsMdmProfilesGate();
   const monitoring = usePermissionGate('MONITORING_VIEW');
   const devices = usePermissionGate('DEVICES_VIEW');
   const fleet = useAdminRoleGate();
-  const tabs = MONITORING_TABS.filter(tab =>
-    tab.id === PROFILES_TAB_ID
-      ? gate === 'on' && devices === 'allowed'
-      : monitoring === 'allowed' && fleet === 'allowed',
-  );
+  const hasFleetTabs = monitoring !== 'denied' && fleet !== 'denied';
+  const hasProfiles =
+    devices !== 'denied' && (gate === 'on' || (gate === 'loading' && (requested === PROFILES_TAB_ID || !hasFleetTabs)));
   return {
-    tabs,
+    tabs: MONITORING_TABS.filter(tab => (tab.id === PROFILES_TAB_ID ? hasProfiles : hasFleetTabs)),
     loadingProfiles: gate === 'loading',
     loadingAccess: monitoring === 'loading' || devices === 'loading' || fleet === 'loading',
     fleetDenied: monitoring === 'allowed' && fleet === 'denied',
@@ -69,7 +72,7 @@ export function MonitoringTabNavigation({ activeTab, onTabChange }: MonitoringTa
   const router = useRouter();
   const pathname = usePathname();
   const inNavigation = useManhattanDock();
-  const { tabs } = useMonitoringTabs();
+  const { tabs } = useMonitoringTabs(activeTab);
 
   const defaultHandleTabChange = useCallback(
     (tabId: string) => {

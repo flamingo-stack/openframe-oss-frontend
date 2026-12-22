@@ -1,6 +1,7 @@
 'use client';
 
 import { getTabComponent } from '@flamingo-stack/openframe-frontend-core';
+import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { AdminRoleRestrictedScreen, AreaRestrictedScreen } from '@/app/components/access/area-gate';
 import { MonitoringTabNavigation, PROFILES_TAB_ID, useMonitoringTabs } from './components/tabs/monitoring-tabs';
@@ -23,9 +24,7 @@ export default function Monitoring() {
     { resetKeys: TAB_LIST_PARAMS, resetHistory: 'push' },
   );
 
-  const { tabs, loadingProfiles, loadingAccess, fleetDenied } = useMonitoringTabs();
-  if (loadingAccess) return null;
-  if (loadingProfiles && (params.tab === PROFILES_TAB_ID || tabs.length === 0)) return null;
+  const { tabs, loadingProfiles, loadingAccess, fleetDenied } = useMonitoringTabs(params.tab);
   // RBAC: no tab this person may see is an access message: Policies and Queries only for the Owner and Admins (the
   // Fleet proxy), or no View on Monitoring, nor on Devices for the profiles.
   if (tabs.length === 0) {
@@ -39,7 +38,9 @@ export default function Monitoring() {
     <div className="flex w-full flex-col">
       <div className="flex w-full flex-col">
         <MonitoringTabNavigation activeTab={activeTab} onTabChange={tab => setParams({ tab, search: '' })} />
-        {TabComponent ? <TabComponent /> : null}
+        <LoadingWhen loading={loadingAccess || (activeTab === PROFILES_TAB_ID && loadingProfiles)}>
+          {TabComponent ? <TabComponent /> : null}
+        </LoadingWhen>
       </div>
     </div>
   );

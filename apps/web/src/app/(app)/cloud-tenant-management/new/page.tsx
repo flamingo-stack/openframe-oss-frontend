@@ -2,6 +2,7 @@
 
 import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { notFound, useSearchParams } from 'next/navigation';
+import { drawsNewForm } from '@/lib/feature-flags';
 import { routes } from '@/lib/routes';
 import { TenantPageShell } from '../components/shared/tenant-page-shell';
 import { useTenantManagementGate, useTenantManagementV2Gate } from '../components/shared/use-tenant-management-gate';
@@ -18,7 +19,7 @@ export default function NewTenantPage() {
   if (gate === 'off') {
     notFound();
   }
-  const on = v2 === 'on';
+  const on = drawsNewForm(v2);
   return (
     <TenantPageShell
       title="New Tenant Integration"

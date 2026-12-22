@@ -27,8 +27,14 @@ vi.mock('../../profiles/profiles-list', () => ({ WindowsProfiles: () => null }))
 let root: Root;
 let seen: ReturnType<typeof useMonitoringTabs> | undefined;
 
-function Probe({ onRender }: { onRender: (tabs: ReturnType<typeof useMonitoringTabs>) => void }) {
-  onRender(useMonitoringTabs());
+function Probe({
+  requested,
+  onRender,
+}: {
+  requested?: string;
+  onRender: (tabs: ReturnType<typeof useMonitoringTabs>) => void;
+}) {
+  onRender(useMonitoringTabs(requested));
   return null;
 }
 
@@ -36,6 +42,7 @@ function tabsWith(
   gates: typeof access.gates,
   profiles: typeof access.profiles = 'on',
   fleet: typeof access.fleet = 'allowed',
+  requested?: string,
 ) {
   access.gates = gates;
   access.profiles = profiles;
@@ -43,6 +50,7 @@ function tabsWith(
   act(() =>
     root.render(
       <Probe
+        requested={requested}
         onRender={tabs => {
           seen = tabs;
         }}
@@ -91,6 +99,34 @@ describe('useMonitoringTabs by permission', () => {
 
   it('waits while the role is pending', () => {
     expect(tabsWith({ MONITORING_VIEW: 'allowed' }, 'on', 'loading')?.loadingAccess).toBe(true);
+  });
+
+  it('keeps the tabs while the answers are pending, so the strip never fills in late', () => {
+    const pending = tabsWith({ MONITORING_VIEW: 'loading', DEVICES_VIEW: 'loading' }, 'on', 'loading');
+    expect(ids(pending)).toEqual(['policies', 'queries', 'profiles']);
+  });
+});
+
+/** The profiles are not on in every environment: their tab is drawn before its flag answers only where it is needed. */
+describe('useMonitoringTabs while the profiles flag is read', () => {
+  const both = { MONITORING_VIEW: 'allowed', DEVICES_VIEW: 'allowed' } as const;
+
+  it('leaves Configuration Profiles out, unless the link asks for them', () => {
+    expect(ids(tabsWith(both, 'loading'))).toEqual(['policies', 'queries']);
+    expect(ids(tabsWith(both, 'loading', 'allowed', 'policies'))).toEqual(['policies', 'queries']);
+    expect(ids(tabsWith(both, 'loading', 'allowed', 'profiles'))).toEqual(['policies', 'queries', 'profiles']);
+  });
+
+  it('keeps them where no other tab is left, so nobody reads an access message that then goes', () => {
+    expect(ids(tabsWith({ DEVICES_VIEW: 'allowed' }, 'loading'))).toEqual(['profiles']);
+    expect(ids(tabsWith(both, 'loading', 'denied'))).toEqual(['profiles']);
+  });
+
+  it('never keeps them for someone without View on Devices', () => {
+    expect(ids(tabsWith({ MONITORING_VIEW: 'allowed' }, 'loading', 'allowed', 'profiles'))).toEqual([
+      'policies',
+      'queries',
+    ]);
   });
 });
 

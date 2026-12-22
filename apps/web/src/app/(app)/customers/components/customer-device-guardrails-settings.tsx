@@ -12,6 +12,7 @@ import {
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { forwardRef, useImperativeHandle, useState } from 'react';
+import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remote-access-approval-gate';
 import {
   useOrganizationRemoteAccessPolicy,
   useSetOrganizationRemoteAccessMode,
@@ -53,8 +54,12 @@ export const CustomerDeviceGuardrailsSettings = forwardRef<
   CustomerDeviceGuardrailsHandle,
   CustomerDeviceGuardrailsSettingsProps
 >(function CustomerDeviceGuardrailsSettingsInner({ organizationId, requires }, ref) {
-  const tenant = useTenantRemoteAccessPolicy();
-  const organization = useOrganizationRemoteAccessPolicy(organizationId);
+  const inScope = useLoadingScope();
+  // Nothing is asked before the flag answers (the hosts draw this block only where it is not off); the page's own
+  // read runs beside these.
+  const flagAnswered = useRemoteAccessApprovalGate() !== 'loading';
+  const tenant = useTenantRemoteAccessPolicy({ enabled: flagAnswered });
+  const organization = useOrganizationRemoteAccessPolicy(organizationId, { enabled: flagAnswered });
   const { mutateAsync: setOrganizationMode } = useSetOrganizationRemoteAccessMode();
 
   // null until the user touches the controls; the server value renders
@@ -63,7 +68,7 @@ export const CustomerDeviceGuardrailsSettings = forwardRef<
   const readOnly = isUnmet(requires);
 
   // isPending, not isLoading: the queries wait for the feature flags to answer, and that wait is loading too.
-  const isLoading = useLoadingScope() || tenant.isPending || organization.isPending;
+  const isLoading = inScope || tenant.isPending || organization.isPending;
   const savedMode = organization.data?.mode ?? null;
   const tenantMode = tenant.data?.mode ?? 'APPROVAL_REQUIRED';
 

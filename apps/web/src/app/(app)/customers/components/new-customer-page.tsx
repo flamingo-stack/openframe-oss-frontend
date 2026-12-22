@@ -8,6 +8,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
   ImageUploader,
+  LoadingWhen,
   PageLayout,
   type TabItem,
   TabNavigation,
@@ -17,6 +18,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remote-access-approval-gate';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
+import { drawsNewForm } from '@/lib/feature-flags';
 import { routes, TAB_IDS } from '@/lib/routes';
 import { runtimeEnv } from '@/lib/runtime-config';
 import { scrollToFirstInvalidField } from '@/lib/scroll-to-first-invalid-field';
@@ -59,9 +61,10 @@ export function NewCustomerPage({ organizationId }: NewCustomerPageProps) {
   const showAiConfig = !!organizationId && isSaasTenant;
   const showGuardrails = showAiConfig;
   // Remote access policy: not saas-gated - MeshCentral runs in
-  // the OSS tenant too. Tri-state gate; `loading` keeps the tab hidden.
+  // the OSS tenant too. While the gate loads a SaaS tenant keeps the tab (its
+  // flag is on there), its panel in a loading scope: it reads nothing until the gate says on.
   const remoteAccessGate = useRemoteAccessApprovalGate();
-  const showDeviceGuardrails = !!organizationId && remoteAccessGate === 'on';
+  const showDeviceGuardrails = !!organizationId && drawsNewForm(remoteAccessGate);
   const showTabs = showAiConfig || showGuardrails || showDeviceGuardrails;
   // RBAC: the page itself needs Customers Manage (its route's `AreaGate`); the three AI blocks write the customer's
   // Settings overrides, which the backend checks on Settings Manage. Without it they are drawn disabled with the reason
@@ -189,11 +192,13 @@ export function NewCustomerPage({ organizationId }: NewCustomerPageProps) {
               )}
               {showDeviceGuardrails && (
                 <div className={activeId === DEVICE_GUARDRAILS_TAB ? undefined : 'hidden'}>
-                  <CustomerDeviceGuardrailsSettings
-                    ref={refs.deviceGuardrailsRef}
-                    organizationId={organizationId}
-                    requires={manageSettings}
-                  />
+                  <LoadingWhen loading={remoteAccessGate === 'loading'}>
+                    <CustomerDeviceGuardrailsSettings
+                      ref={refs.deviceGuardrailsRef}
+                      organizationId={organizationId}
+                      requires={manageSettings}
+                    />
+                  </LoadingWhen>
                 </div>
               )}
             </div>

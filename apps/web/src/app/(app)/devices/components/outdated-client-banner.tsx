@@ -39,7 +39,7 @@ function OutdatedClientReinstall({ organizationId, platform }: OutdatedClientRei
   const { toast } = useToast();
   // No tags and no remote access mode: a re-install keeps what the device has, and the server
   // would add a tag the command repeats as a second assignment.
-  const { command, secretStatus, retrySecret, rotateMachineId } = useInstallCommand({
+  const { command, loadingCommand, secretStatus, retrySecret, rotateMachineId } = useInstallCommand({
     organizationId,
     platform,
     reinstall: true,
@@ -91,7 +91,7 @@ function OutdatedClientReinstall({ organizationId, platform }: OutdatedClientRei
         <CommandBox
           title="OpenFrame Installation Script"
           command={command}
-          loading={secretStatus === 'loading'}
+          loading={{ active: secretStatus === 'loading', command: loadingCommand }}
           onCopy={() => copyWith(copyBoxCommand)}
           copyAriaLabel="Copy installation script"
           commandClassName="text-ods-accent"
