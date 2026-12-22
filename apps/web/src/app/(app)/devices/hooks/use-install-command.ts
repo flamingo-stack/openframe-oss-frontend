@@ -100,6 +100,9 @@ function currentServerUrl(): string {
 /** Stands in for a key that is still read: every key is this long, and length alone decides a command's lines. */
 const UNREAD_KEY = '0'.repeat(32);
 
+/** Stands in for the customer while their list is read (none chosen yet): a customer's id is a UUID, this long. */
+const UNCHOSEN_ORG_ID = '00000000-0000-0000-0000-000000000000';
+
 /** Nothing here changes mid-session — origin and tenant host are both fixed. */
 function subscribe(): () => void {
   return () => {};
@@ -186,7 +189,7 @@ export function useInstallCommand({
     initialKey: UNREAD_KEY,
     // A key still asked for is stood in for; a tenant with none has no `--logKey` in either command.
     logKey: logKeyAnswer === undefined ? UNREAD_KEY : logKey,
-    orgId: organizationId,
+    orgId: organizationId || UNCHOSEN_ORG_ID,
     userId,
     additionalArgs,
   };
