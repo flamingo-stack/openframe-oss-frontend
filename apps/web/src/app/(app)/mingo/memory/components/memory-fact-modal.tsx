@@ -57,6 +57,12 @@ export type MemoryFactModalMode = 'add' | 'edit' | 'promote';
 
 const TITLES: Record<MemoryFactModalMode, string> = { add: 'Add Rule', edit: 'Edit Fact', promote: 'Make It a Rule' };
 const SUBMIT_LABELS: Record<MemoryFactModalMode, string> = { add: 'Add Rule', edit: 'Save', promote: 'Make It a Rule' };
+/** The toast over a form that did not pass its own check: Add Rule and Make It a Rule write a rule. */
+const INVALID_TITLES: Record<MemoryFactModalMode, string> = {
+  add: 'Check the rule',
+  edit: 'Check the fact',
+  promote: 'Check the rule',
+};
 
 interface MemoryFactModalProps {
   mode: MemoryFactModalMode;
@@ -205,7 +211,7 @@ export function MemoryFactModal(props: MemoryFactModalProps) {
     },
     errors => {
       const messages = [errors.text?.message, errors.organizationIds?.message].filter(Boolean);
-      toast({ title: 'Check the fact', description: messages.join(' '), variant: 'destructive' });
+      toast({ title: INVALID_TITLES[mode], description: messages.join(' '), variant: 'destructive' });
     },
   );
 

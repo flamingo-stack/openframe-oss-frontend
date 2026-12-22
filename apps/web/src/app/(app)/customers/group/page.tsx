@@ -7,10 +7,11 @@ import { GROUP_DETAIL_TITLE, groupPageBackRoute } from '@/app/(app)/users/compon
 import { GroupDetailView } from '@/app/(app)/users/components/group-detail/group-detail-view';
 import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
 import { useRequiredIdParam } from '@/app/hooks/use-required-id-param';
+import { GROUP_CUSTOMER_PARAM } from '@/lib/routes';
 
 export default function CustomerGroupPage() {
   const gate = useTenantManagementV2Gate();
-  const customerId = useSearchParams().get('customerId') ?? undefined;
+  const customerId = useSearchParams().get(GROUP_CUSTOMER_PARAM) ?? undefined;
   // `?id=` missing → where its Back goes. Null while redirecting.
   const id = useRequiredIdParam(groupPageBackRoute(customerId));
   if (gate === 'off') {

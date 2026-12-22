@@ -56,6 +56,7 @@ import type { ScriptExecutionFilterInput, SortInput } from '@/__generated__/scri
 import { ContentErrorBoundary, ValueText } from '@/app/components/shared';
 import { dateColumnHeader, type TableDateFilter } from '@/app/components/shared/date-column-header';
 import { LiveTable } from '@/app/components/shared/live-table';
+import { renderRowMenuPending } from '@/app/components/shared/row-menu-pending';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useLoadingPagedTable } from '@/app/hooks/use-paged-table';
@@ -676,8 +677,12 @@ export function ExecutionsTable({
 // Loading state
 // ----------------------------------------------------------------
 
-/** The columns before the first answer: funnels pending, the calendar inert, no row to act on. */
-const LOADING_COLUMNS = executionColumns({ facetOptions: null, dateFilter: null, renderRowActions: () => null });
+/** The columns before the first answer: funnels pending, the calendar inert, the rows' "…" drawn inert. */
+const LOADING_COLUMNS = executionColumns({
+  facetOptions: null,
+  dateFilter: null,
+  renderRowActions: renderRowMenuPending,
+});
 
 // ----------------------------------------------------------------
 // Outer shell — URL filter state + Suspense boundary

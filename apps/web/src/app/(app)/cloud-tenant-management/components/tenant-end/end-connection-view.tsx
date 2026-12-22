@@ -15,7 +15,7 @@ import { useCopyToClipboard } from '@flamingo-stack/openframe-frontend-core/hook
 import { useRouter } from 'next/navigation';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { endConnectionViewQuery as EndConnectionViewQueryType } from '@/__generated__/endConnectionViewQuery.graphql';
-import { useRetryKey } from '@/app/components/shared';
+import { useRetryKey, useTitleSkeletonLines } from '@/app/components/shared';
 import { LoadingParagraph } from '@/app/components/shared/loading-paragraph';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
@@ -113,6 +113,7 @@ function EndConnectionPage({
   connection,
 }: EndConnectionPageProps & { connection: EndConnectionRecord | null }) {
   const details = routes.cloudTenantManagement.details(id);
+  const titleSkeletonLines = useTitleSkeletonLines(TITLE_SKELETON_LINES);
   const handleBack = useSafeBack(details);
   // The header's breadcrumbs: <module> / <tenant> / Disconnect <tenant>; a bar while the tenant is read.
   useColumnParents([
@@ -127,7 +128,7 @@ function EndConnectionPage({
     <PageLayout
       title={connection ? `${VERB[mode]} ${connection.name}` : VERB[mode]}
       loading={!connection}
-      titleSkeletonLines={TITLE_SKELETON_LINES}
+      titleSkeletonLines={titleSkeletonLines}
       backButton={{ label: 'Back', onClick: handleBack }}
       actionsVariant="primary-buttons"
       actions={[

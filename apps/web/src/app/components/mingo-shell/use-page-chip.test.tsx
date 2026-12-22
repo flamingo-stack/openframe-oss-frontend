@@ -71,6 +71,8 @@ describe('usePageChip', () => {
       ['/settings/', 'tab=api-keys', 'Settings'],
       ['/approvals/', '', 'Needs approval'],
       ['/mingo/archive/', '', 'Chat Archive'],
+      ['/mingo/customization/', 'tab=fae', 'Mingo › Customization'],
+      ['/mingo/settings/', '', 'Mingo › Settings'],
       ['/dashboard/', '', 'Dashboard'],
     ]) {
       render('page', pathname, search);

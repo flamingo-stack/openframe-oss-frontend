@@ -21,7 +21,6 @@ import {
   BoxArchiveIcon,
   Filter02Icon,
   HourglassClockIcon,
-  InboxArrowUpIcon,
   LaptopIcon,
   ListBulletIcon,
   PenEditIcon,
@@ -77,6 +76,7 @@ import {
 } from '@/app/components/shared';
 import { dateColumnHeader } from '@/app/components/shared/date-column-header';
 import { LiveTable } from '@/app/components/shared/live-table';
+import { renderRowMenuPending } from '@/app/components/shared/row-menu-pending';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { ValueText } from '@/app/components/shared/value-text';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
@@ -95,6 +95,7 @@ import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { routes } from '@/lib/routes';
 import { multiSelectFilterFn } from '@/lib/table-filters';
+import { UnarchiveButton } from '../../shared/components/unarchive-button';
 import { type FacetOption, facetFilter, facetToMappedOptions, readFacet } from '../../shared/utils/facet-options';
 import { SCRIPTS_TABLE_SETTINGS, scriptsLiveColumnMeta, scriptsLiveColumnSize } from '../../shared/utils/grid-columns';
 import { platformsToEnums, platformsToIds } from '../../shared/utils/script-mappers';
@@ -104,6 +105,7 @@ import { ArchiveScheduleModal } from './archive-schedule-modal';
 import { RestoreScheduleModal } from './restore-schedule-modal';
 
 const PAGE_SIZE = 20;
+const UNARCHIVE_LABEL = 'Unarchive Schedule';
 
 /**
  * One page of schedules per request, its cursor in the URL (`cursor`; no `@connection`: a cursor from a link must read
@@ -464,20 +466,10 @@ function SchedulesTableContent({
       const newTabIcon = <ArrowRightUpIcon className="h-5 w-5 text-ods-text-secondary" />;
       const mutating = isArchiving || isUnarchiving;
 
-      // An archived schedule has exactly one thing that can be done to it, so it
-      // gets a button rather than a menu — editing belongs to schedules that still
-      // run, and a dropdown holding a single item is a click of pure ceremony.
+      // Editing belongs to schedules that still run.
       if (archived) {
         return (
-          <Button
-            onClick={() => setConfirmTarget(schedule)}
-            variant="outline"
-            size="icon"
-            leftIcon={<InboxArrowUpIcon className="h-5 w-5" />}
-            aria-label="Unarchive Schedule"
-            disabled={mutating}
-            className="bg-ods-card"
-          />
+          <UnarchiveButton label={UNARCHIVE_LABEL} onClick={() => setConfirmTarget(schedule)} disabled={mutating} />
         );
       }
 
@@ -721,8 +713,12 @@ function SchedulesTableContent({
 // The table before its first answer
 // ----------------------------------------------------------------
 
-/** The columns before the first answer: the OS funnel pending, the calendar inert, no row to act on. */
-const LOADING_COLUMNS = scheduleColumns({ options: null, renderRowActions: () => null });
+/** The columns before the first answer: the OS funnel pending, the calendar inert, the rows' own action drawn inert. */
+const LOADING_COLUMNS = scheduleColumns({ options: null, renderRowActions: renderRowMenuPending });
+const ARCHIVED_LOADING_COLUMNS = scheduleColumns({
+  options: null,
+  renderRowActions: () => <UnarchiveButton label={UNARCHIVE_LABEL} />,
+});
 
 /**
  * The table's layout props, the same for the loaded table and its loading form. In the grid layout the table is the
@@ -763,7 +759,7 @@ function SchedulesTableReader(props: SchedulesTableContentProps) {
   if (useLoadingScope())
     return (
       <LiveTable
-        columns={LOADING_COLUMNS}
+        columns={props.archived ? ARCHIVED_LOADING_COLUMNS : LOADING_COLUMNS}
         pageSize={PAGE_SIZE}
         stickyHeaderOffset={props.stickyHeaderOffset}
         {...gridTableProps(props.tableLayout)}
