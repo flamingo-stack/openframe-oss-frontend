@@ -22,10 +22,12 @@ export function customerFunnel(facet: readonly FacetOption[]) {
  * A Status column's `meta.filter`, worded as the tags are. The facet holds every status: the ones nothing has are left
  * out, unless ticked (a poll can empty a ticked status, and it must stay there to untick).
  */
-export function statusFunnel(facet: readonly FacetOption[], ticked: readonly string[]) {
+export function statusFunnel(facet: readonly FacetOption[], ticked: readonly string[], skipped = false) {
   return {
     options: facet.flatMap(({ value, count }): DataTableFilterOption[] =>
-      count > 0 || ticked.includes(value) ? [{ id: value, value, label: deviceStatusTag(value).label, count }] : [],
+      count > 0 || ticked.includes(value)
+        ? [{ id: value, value, label: deviceStatusTag(value, skipped).label, count }]
+        : [],
     ),
   };
 }

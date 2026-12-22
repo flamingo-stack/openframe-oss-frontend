@@ -21,6 +21,7 @@ vi.mock('./use-save-os-policy', () => ({
 vi.mock('./use-delete-os-policy', () => ({
   useDeleteOsPolicy: () => ({ remove: vi.fn(), deleting: false, leaving: false }),
 }));
+vi.mock('@/app/(app)/monitoring/profiles/profile-ticket-fields', () => ({ ProfileTicketFields: () => null }));
 vi.mock('./os-policy-scope-fields', () => ({ OsPolicyScopeFields: () => null }));
 vi.mock('./os-policy-device-picker', () => ({ OsPolicyDevicePicker: () => null }));
 vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => vi.fn() }));
