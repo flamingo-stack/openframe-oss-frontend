@@ -1972,7 +1972,7 @@ exports[`ticket tables, card rows (the flag off) > the table body: loading 1`] =
               class="flex-col overflow-hidden justify-start text-left min-w-0 flex-1 hidden content-lg:flex"
             >
               <div
-                class="flex min-w-0 items-center gap-2"
+                class="flex w-full min-w-0 items-center gap-2"
               >
                 <div
                   aria-hidden="true"
@@ -2121,7 +2121,7 @@ exports[`ticket tables, card rows (the flag off) > the table body: loading 1`] =
               class="flex-col overflow-hidden justify-start text-left min-w-0 flex-1 hidden content-lg:flex"
             >
               <div
-                class="flex min-w-0 items-center gap-2"
+                class="flex w-full min-w-0 items-center gap-2"
               >
                 <div
                   aria-hidden="true"

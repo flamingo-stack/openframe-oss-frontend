@@ -4,6 +4,10 @@ import type {
   insightGroupRowFields_insightGroup$data,
   insightGroupRowFields_insightGroup$key,
 } from '@/__generated__/insightGroupRowFields_insightGroup.graphql';
+import type {
+  insightGroupRowFields_source$data,
+  insightGroupRowFields_source$key,
+} from '@/__generated__/insightGroupRowFields_source.graphql';
 import type { userSummaryFields_user$key } from '@/__generated__/userSummaryFields_user.graphql';
 import { DELETED_EMPLOYEE_LABEL } from '@/app/components/shared/deleted-user';
 import { toUserSummary } from '@/graphql/users/user-summary-fields';
@@ -61,7 +65,20 @@ export const insightGroupRowFieldsAffectedFragment = graphql`
   }
 `;
 
+/**
+ * What opened an incident, beside the row step for the same reason: only the list's and the page's operations for
+ * `incident-source` spread it.
+ */
+export const insightGroupRowFieldsSourceFragment = graphql`
+  fragment insightGroupRowFields_source on InsightGroup @inline {
+    source
+  }
+`;
+
 type RowData = insightGroupRowFields_insightGroup$data;
+
+/** What opened an incident. */
+export type IncidentSource = insightGroupRowFields_source$data['source'];
 
 /** What an incident affects, as the list's Affected column shows it. */
 export interface IncidentAffected {
@@ -99,6 +116,8 @@ export interface IncidentGroupRow {
   assignee: IncidentUser | null;
   /** What it affects; absent where the list did not ask for it (`incident-affected` off). */
   affected?: IncidentAffected;
+  /** What opened it; absent where the list or the page did not ask for it (`incident-source` off). */
+  source?: IncidentSource;
 }
 
 /** The owner by the raw `User.id` the group carries; a user the loader no longer resolves is shown as deleted. */
@@ -115,6 +134,10 @@ function toAffected(ref: insightGroupRowFields_affected$key): IncidentAffected {
     first: first ? { type: first.type, entityId: first.entityId, name: first.name ?? null } : null,
     count: node.affectedCount,
   };
+}
+
+export function toIncidentSource(ref: insightGroupRowFields_source$key): IncidentSource {
+  return readInlineData(insightGroupRowFieldsSourceFragment, ref).source;
 }
 
 /** How many entities the "+N" beside the first one counts: none when the first is the only one, or there is none. */

@@ -21,6 +21,7 @@ import {
 import { useCopyToClipboard } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { type ReactNode, useCallback, useMemo } from 'react';
 import { dateColumnHeader, type TableDateFilter } from '@/app/components/shared/date-column-header';
+import { renderRowMenuPending } from '@/app/components/shared/row-menu-pending';
 import type { TableLayout } from '@/app/hooks/use-table-layout';
 import { openInNewTab } from '@/lib/open-in-new-tab';
 import { routes } from '@/lib/routes';
@@ -314,9 +315,9 @@ function scheduleRunColumns({
   ];
 }
 
-/** The columns before the first answer: the Status funnel pending, the calendar inert, no row to act on. */
+/** The columns before the first answer: the Status funnel pending, the calendar inert, the rows' "…" drawn inert. */
 export const SCHEDULE_RUN_LOADING_COLUMNS = scheduleRunColumns({
   statusOptions: null,
   dateFilter: null,
-  renderRowActions: () => null,
+  renderRowActions: renderRowMenuPending,
 });

@@ -1,4 +1,8 @@
-import { type PageActionButton, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import {
+  LoadingWhen,
+  type PageActionButton,
+  useLoadingScope,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type React from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -809,6 +813,28 @@ describe('Mingo summary in Incident Details', () => {
     } finally {
       visibility.mockRestore();
     }
+  });
+
+  it('draws the whole card while the page waits: real labels, bars for the texts, and no read', () => {
+    act(() => {
+      root?.render(
+        <RelayEnvironmentProvider environment={environment}>
+          <LoadingWhen loading>
+            <IncidentDetailsView incidentId={INCIDENT_ID} />
+          </LoadingWhen>
+        </RelayEnvironmentProvider>,
+      );
+    });
+
+    const card = container.querySelector('[aria-label="Mingo incident summary"]');
+    for (const label of ['Summarized by Mingo', 'What to do', 'Risk of doing it', 'Risk of not doing it']) {
+      expect(card?.textContent).toContain(label);
+    }
+    expect(card?.getAttribute('aria-busy')).toBe('true');
+    expect(card?.querySelector('h2 [aria-hidden="true"]')).not.toBeNull();
+    expect(card?.querySelector('time')).toBeNull();
+    expect(summaryStatusText()).toBe('');
+    expect(requestCount).toBe(0);
   });
 
   it('keeps the previous summary visible if a refresh fails', async () => {

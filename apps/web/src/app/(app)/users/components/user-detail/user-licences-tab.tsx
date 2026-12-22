@@ -97,7 +97,7 @@ function LicenceCell({ row }: { row: LicenceRow }) {
   const loading = useLoadingScope();
   const mark = row.source ? providerMark(row.source) : null;
   return (
-    <div className="flex min-w-0 items-center gap-[var(--spacing-system-xxs)]">
+    <div className="flex w-full min-w-0 items-center gap-[var(--spacing-system-xxs)]">
       {mark && <mark.Logo data-loading-optional size={24} role="img" aria-label={mark.label} />}
       <TruncateText className={loading ? 'w-40' : undefined}>{row.name ?? ''}</TruncateText>
     </div>

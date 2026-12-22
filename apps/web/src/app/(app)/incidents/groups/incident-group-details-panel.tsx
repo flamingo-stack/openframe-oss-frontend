@@ -15,14 +15,16 @@ import { IncidentCheckLinkCell } from '../components/incident-check-link-cell';
 import { SummaryCell } from '../components/incident-summary-cell';
 import { SummaryRow } from '../components/incident-summary-row';
 import { IncidentSeverityTag, IncidentStatusTag } from '../components/incident-tags';
+import { useIncidentSource } from '../hooks/use-incidents-gate';
 import { formatInterval } from '../utils/format-interval';
 import { INCIDENT_TYPE_LABELS, labelOf } from '../utils/incident-labels';
 import { IncidentGroupAssignee } from './incident-group-assignee';
+import { sourceText } from './incident-group-row-labels';
 import type { IncidentGroup } from './insight-group-fields';
 import { useIncidentGroup } from './use-incident-group';
 import { type IncidentLead, useIncidentLead } from './use-incident-lead';
 
-/** How many lines the check's description typically runs to at the card's width. */
+/** How many lines the check's description typically runs to at the card's width, as on the finding's own card. */
 const DESCRIPTION_SKELETON_LINES = 2;
 const DEVICE_ICON_CLASS = 'size-6';
 
@@ -59,8 +61,7 @@ interface DetailsPanelViewProps {
 }
 
 /** One device names it (a link to its page while it resolves); more are counted, and listed in the Affected tab. */
-function AffectedValue({ group, lead }: Pick<DetailsPanelViewProps, 'group' | 'lead'>) {
-  if (!group) return null;
+function AffectedValue({ group, lead }: { group: IncidentGroup; lead?: IncidentLead | null }) {
   const device = lead?.member;
   if (group.deviceCount !== 1 || !device) return <>{pluralize(group.deviceCount, 'device')}</>;
   if (!device.hasDevice) return <>{device.deviceName}</>;
@@ -86,13 +87,15 @@ function StatusValue({ group }: { group?: IncidentGroup }) {
 
 /**
  * The incident's details: its title over what the check looks for, then three strips. What it is about (Affected,
- * Customer, Detected, Assigned), how bad and where it stands (Severity, Category, Status, Last detected), and the
- * check that raised it (Threshold, Applies to, Check, Interval), read from the device that opened it.
+ * Customer, Detected, Assigned), how bad and where it stands (Severity, Category, Status, Last detected; with
+ * `incident-source` also what opened it, beside the Category), and the check that raised it (Threshold, Applies to,
+ * Check, Interval), read from the device that opened it.
  */
 function DetailsPanelView({ group, lead, onAssignmentChanged }: DetailsPanelViewProps) {
   const loading = useLoadingScope() || !group;
   const member = lead?.member;
   const single = group?.deviceCount === 1 && member;
+  const withSource = useIncidentSource();
   return (
     <div className="overflow-hidden rounded-[6px] border border-ods-border bg-ods-card">
       <TitleLines
@@ -114,7 +117,7 @@ function DetailsPanelView({ group, lead, onAssignmentChanged }: DetailsPanelView
                 ? renderDeviceTypeIcon(member.deviceType ?? undefined, `${DEVICE_ICON_CLASS} text-ods-text-secondary`)
                 : undefined
             }
-            value={<AffectedValue group={group} lead={lead} />}
+            value={group && <AffectedValue group={group} lead={lead} />}
             label="Affected"
           />
         </SummaryCell>
@@ -146,6 +149,11 @@ function DetailsPanelView({ group, lead, onAssignmentChanged }: DetailsPanelView
         <SummaryCell>
           <InfoCell loading={loading} value={group ? labelOf(INCIDENT_TYPE_LABELS, group.type) : ''} label="Category" />
         </SummaryCell>
+        {withSource && (
+          <SummaryCell>
+            <InfoCell loading={loading} value={group ? sourceText(group) : ''} label="Source" />
+          </SummaryCell>
+        )}
         <SummaryCell>
           <InfoCell loading={loading} value={<StatusValue group={group} />} label="Status" />
         </SummaryCell>

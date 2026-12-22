@@ -109,7 +109,7 @@ interface ScriptRecordFieldsProps {
  */
 function ScriptRecordFields(props: ScriptRecordFieldsProps) {
   return (
-    <LoadingSuspense label="Loading script">
+    <LoadingSuspense label="Loading script" className="contents">
       <ScriptRecordFieldsReader {...props} />
     </LoadingSuspense>
   );

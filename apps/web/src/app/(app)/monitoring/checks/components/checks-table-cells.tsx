@@ -4,6 +4,7 @@ import { Switch, TruncateText, type ActionsMenuItem } from '@flamingo-stack/open
 import { IncidentSeverityTag } from '@/app/(app)/incidents/components/incident-tags';
 import { INCIDENT_SEVERITY_LABELS, labelOf } from '@/app/(app)/incidents/utils/incident-labels';
 import { OpenRowButton } from '@/app/components/shared/open-row-button';
+import { useAdminGate } from '@/app/hooks/use-admin-gate';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { formatDefaultThreshold } from '../utils/check-labels';
 import type { Check } from '../utils/check-transform';
@@ -48,10 +49,12 @@ export function EnabledCell({ check, actions }: { check?: Check; actions?: Check
   return (
     <div data-no-row-click className="pointer-events-auto flex min-w-0 items-center">
       <Switch
-        checked={check?.enabled ?? false}
+        // A switch drawn before the check is read would show it as off.
+        loading={!check}
+        checked={check?.enabled}
         onCheckedChange={enabled => actions?.toggle(enabled)}
-        disabled={!check || !actions || actions.busy}
-        aria-label={check ? `${check.name} for all devices` : 'Loading check'}
+        disabled={!actions || actions.busy}
+        aria-label={check && `${check.name} for all devices`}
       />
     </div>
   );
@@ -66,7 +69,10 @@ export function ActionsCell({
   actions?: CheckRowActions | null;
   grid?: boolean;
 }) {
-  if (!check || !actions) return null;
+  const canEdit = useAdminGate() !== 'not-admin';
+  // A row still being read: its menu, inert, for a reader who will have one.
+  if (!check) return canEdit ? <RowMenuCell loading grid={grid} /> : null;
+  if (!actions) return null;
   const items: ActionsMenuItem[] = [];
   // An on/off check has no default threshold to edit: its default is the switch.
   if (check.parameters.length > 0) {
