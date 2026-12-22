@@ -2,7 +2,12 @@
 
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { isSaasTenantMode } from '@/lib/app-mode';
-import { type FeatureFlagGate, INCIDENT_AFFECTED_FLAG, INCIDENT_GROUPS_FLAG } from '@/lib/feature-flags';
+import {
+  type FeatureFlagGate,
+  INCIDENT_AFFECTED_FLAG,
+  INCIDENT_GROUPS_FLAG,
+  INCIDENT_SOURCE_FLAG,
+} from '@/lib/feature-flags';
 
 /**
  * Whether the Incidents module exists here: the insights API is saas-api only, so
@@ -21,11 +26,22 @@ export function useIncidentGroupsGate(): FeatureFlagGate {
 }
 
 /**
- * Whether grouped incidents name what they affect (`incident-affected` on top of grouping). Read where the grouped list
- * or an incident's page already renders, so the flags have answered: "not answered" is off there.
+ * Whether grouped incidents name what they affect (`incident-affected` on top of grouping). "Not answered" is off: the
+ * grouped list renders only after the flags answer, and an incident's page draws just its loading form before that.
  */
 export function useIncidentAffected(): boolean {
   const groups = useIncidentGroupsGate();
   const affected = useFeatureFlagGate(INCIDENT_AFFECTED_FLAG);
   return groups === 'on' && affected === 'on';
+}
+
+/**
+ * Whether grouped incidents say what opened them (`incident-source` on top of `incident-affected`: a backend that
+ * serves the source serves what an incident affects too, so the list needs no operation with one and not the other).
+ * "Not answered" is off, as in {@link useIncidentAffected}.
+ */
+export function useIncidentSource(): boolean {
+  const affected = useIncidentAffected();
+  const source = useFeatureFlagGate(INCIDENT_SOURCE_FLAG);
+  return affected && source === 'on';
 }

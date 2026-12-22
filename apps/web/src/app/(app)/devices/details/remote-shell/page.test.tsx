@@ -4,6 +4,11 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { historyOf, noHistory } from '@/lib/history-entries.fixtures';
 import { routes } from '@/lib/routes';
+// Loaded once while the file is collected, where no test timeout runs: `renderPage` imports both again after a
+// module reset, and their first load (the page's graph and the lib transformed cold) took 15 s on a loaded machine.
+// Inside a test that timed out at 5 s and mounted a page no test unmounted, which failed the tests after it.
+import './page';
+import '@/app/components/shared/column-crumbs.fixtures';
 
 const shell = vi.hoisted(() => {
   function gate<T>() {

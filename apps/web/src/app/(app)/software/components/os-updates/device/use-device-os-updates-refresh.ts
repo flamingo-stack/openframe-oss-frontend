@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect } from 'react';
-import { fetchQuery, type GraphQLTaggedNode, useRelayEnvironment } from 'react-relay';
 import { useSubscriptionOpen } from '@/app/components/subscription-lock/subscription-guard';
 import { OsRebootPending, OsUpdateOnDeviceStatus } from '@/generated/schema-enums';
 import { sessionPollsAllowed } from '@/lib/session-poll';
@@ -11,6 +10,17 @@ export const DEVICE_OS_POLL_MS = 15_000;
 
 /** How long after a command from this tab (Install Now, Restart Now) it keeps reading, whatever the statuses say. */
 export const AFTER_COMMAND_MS = 10 * 60_000;
+
+/** When the tab reads itself again: the device's own state, and the last command sent from it. */
+export interface DeviceOsRefresh {
+  /** Counts the changes made from the tab: a query's `fetchKey`, so each one reads again at once. */
+  revision: number;
+  /** Something on the device is under way (`deviceOsUnderWay`). */
+  underWay: boolean;
+  commandSentAt: number | null;
+}
+
+export const NO_REFRESH: DeviceOsRefresh = { revision: 0, underWay: false, commandSentAt: null };
 
 interface DeviceOsActivity {
   statuses: readonly string[];
@@ -32,16 +42,13 @@ export function deviceOsUnderWay({ statuses, rebootPending }: DeviceOsActivity):
 /**
  * The device's OS updates are read again every `DEVICE_OS_POLL_MS` while something is under way on it, and for
  * `AFTER_COMMAND_MS` after a command sent from the tab (the device may not have written it down yet), so Windows
- * Update's "Restart pending" and the statuses follow the device without a reload. The answer lands in the store and
- * every section reading it updates. Only in a visible tab, a healthy session and an open subscription.
+ * Update's "Restart pending" and the statuses follow the device without a reload. Each query of the tab hands its own
+ * `refetch` (`useRefetchPage`): the answer lands in the store and what reads it updates. Only in a visible tab, a healthy session and an open subscription.
  */
 export function useDeviceOsUpdatesRefresh(
-  query: GraphQLTaggedNode,
-  machineId: string,
-  underWay: boolean,
-  commandSentAt: number | null,
+  refetch: () => Promise<unknown>,
+  { underWay, commandSentAt }: Pick<DeviceOsRefresh, 'underWay' | 'commandSentAt'>,
 ): void {
-  const environment = useRelayEnvironment();
   const subscriptionOpen = useSubscriptionOpen();
 
   useEffect(() => {
@@ -53,10 +60,8 @@ export function useDeviceOsUpdatesRefresh(
       }
       if (document.visibilityState !== 'visible' || !sessionPollsAllowed()) return;
       // A failed read leaves the tab as it is; the next one asks again.
-      fetchQuery(environment, query, { machineId }, { fetchPolicy: 'network-only' }).subscribe({
-        error: () => undefined,
-      });
+      refetch().catch(() => undefined);
     }, DEVICE_OS_POLL_MS);
     return () => clearInterval(timer);
-  }, [subscriptionOpen, underWay, commandSentAt, environment, query, machineId]);
+  }, [subscriptionOpen, underWay, commandSentAt, refetch]);
 }

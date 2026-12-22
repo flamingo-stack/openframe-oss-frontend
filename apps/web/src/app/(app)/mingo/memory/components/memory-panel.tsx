@@ -24,6 +24,7 @@ import { SearchToolbar } from '@/app/components/shared/search-toolbar';
 import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
+import { clipText } from '@/lib/clip-text';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { type MingoMemoryTab, TAB_IDS } from '@/lib/routes';
 import type { MemoryScopeKind } from '../api/memory-api';
@@ -183,7 +184,7 @@ export function MemoryPanel({ organization, prefix, storageKey, loading = false,
     resetHistory: 'push',
   });
   const tab = knownTab(params.tab);
-  const urlSearch = params.search.slice(0, MEMORY_SEARCH_MAX_LENGTH);
+  const urlSearch = clipText(params.search, MEMORY_SEARCH_MAX_LENGTH);
   const pager = useCursorPager({
     prefix,
     pageSize: MEMORY_PAGE_SIZE,
