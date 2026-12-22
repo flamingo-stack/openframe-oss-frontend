@@ -100,16 +100,22 @@ export function kbLabel(kbArticleIds: readonly string[]): string | null {
   return first ? `KB${first.replace(/^KB/i, '')}` : null;
 }
 
-const HOUR_SECONDS = 3600;
-const DAY_SECONDS = 24 * HOUR_SECONDS;
+const DURATION_UNITS = [
+  { seconds: 86400, noun: 'day' },
+  { seconds: 3600, noun: 'hour' },
+  { seconds: 60, noun: 'minute' },
+] as const;
+
+/** "2 days", "36 hours", "90 minutes": a policy's duration in the largest unit that divides it evenly. */
+export function durationLabel(seconds: number): string {
+  const unit = DURATION_UNITS.find(item => seconds % item.seconds === 0);
+  return unit ? pluralize(seconds / unit.seconds, unit.noun) : pluralize(seconds, 'second');
+}
 
 /** A policy's restart rule as its table words it. */
 export function restartLabel(deadlineSeconds: number | null | undefined): string {
   if (deadlineSeconds == null) return 'When the user restarts';
-  if (deadlineSeconds % DAY_SECONDS === 0) {
-    return `Within ${pluralize(deadlineSeconds / DAY_SECONDS, 'day')}`;
-  }
-  return `Within ${pluralize(Math.max(1, Math.round(deadlineSeconds / HOUR_SECONDS)), 'hour')}`;
+  return `Within ${durationLabel(deadlineSeconds)}`;
 }
 
 interface InstallWindowLike {

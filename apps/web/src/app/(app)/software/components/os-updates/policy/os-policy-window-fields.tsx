@@ -50,6 +50,7 @@ export function OsPolicyWindowFields({ control, disabled }: OsPolicyWindowFields
               name="fromTime"
               label="From"
               options={WINDOW_TIME_OPTIONS}
+              storedLabel={time => time}
               disabled={disabled}
             />
             <OsPolicySelect
@@ -57,6 +58,7 @@ export function OsPolicyWindowFields({ control, disabled }: OsPolicyWindowFields
               name="toTime"
               label="To"
               options={WINDOW_TIME_OPTIONS}
+              storedLabel={time => time}
               disabled={disabled}
             />
           </div>

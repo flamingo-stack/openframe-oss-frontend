@@ -1,9 +1,7 @@
 'use client';
 'use no memo';
 
-import { AlertTriangleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
-  Alert,
   Autocomplete,
   Button,
   ModalV2,
@@ -34,6 +32,7 @@ import {
 } from '../utils/memory-presentation';
 import { MAX_MEMORY_CUSTOMERS } from './memory-customers-picker';
 import { MemoryHistory } from './memory-history';
+import { MemoryRefusalAlert } from './memory-refusal-alert';
 
 const factSchema = z
   .object({
@@ -150,27 +149,6 @@ function FactTextField({
         </div>
       )}
     />
-  );
-}
-
-/**
- * What the server refused on the last save, inside the dialog: a toast is gone before the text is shortened. The
- * lengths are the server's to decide (a Rule's token cost depends on how it is rendered), so the form does not guess.
- */
-function SaveRefusal({ message }: { message: string }) {
-  return (
-    <Alert
-      // A tall dialog scrolls: bring the refusal into view the moment it appears.
-      ref={node => node?.scrollIntoView({ block: 'nearest' })}
-      variant="error"
-      role="alert"
-      className="flex items-start gap-[var(--spacing-system-xs)] p-[var(--spacing-system-s)]"
-    >
-      <span className="shrink-0">
-        <AlertTriangleIcon size={20} />
-      </span>
-      <p className="break-words text-h6">{message}</p>
-    </Alert>
   );
 }
 
@@ -310,7 +288,7 @@ export function MemoryFactModal(props: MemoryFactModalProps) {
               down with your name, and the workspace is told.
             </p>
           ) : null}
-          {refusal ? <SaveRefusal message={refusal} /> : null}
+          {refusal ? <MemoryRefusalAlert message={refusal} /> : null}
         </form>
 
         {mode === 'edit' && entry ? <MemoryHistory entryId={entry.id} enabled={isOpen} /> : null}
