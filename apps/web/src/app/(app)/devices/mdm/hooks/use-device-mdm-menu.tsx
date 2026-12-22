@@ -3,11 +3,13 @@
 import type { ActionsMenuItem } from '@flamingo-stack/openframe-frontend-core';
 import { EraserIcon, LockIcon, UnlockIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useEffectEvent } from 'react';
 import { graphql } from 'react-relay';
 import type { useDeviceMdmMenuQuery as UseDeviceMdmMenuQueryType } from '@/__generated__/useDeviceMdmMenuQuery.graphql';
+import { useSubscriptionOpen } from '@/app/components/subscription-lock/subscription-guard';
 import { useNonSuspendingQuery } from '@/app/hooks/use-non-suspending-query';
 import { MdmDeviceAction } from '@/generated/schema-enums';
+import { sessionPollsAllowed } from '@/lib/session-poll';
 import type { Device } from '../../types/device.types';
 import { isWindowsDevice } from '../../utils/device-action-utils';
 import { readDeviceMdmMenu } from '../utils/device-mdm-menu-fields';
@@ -20,11 +22,17 @@ import {
 import { useMdmDialogs } from './use-mdm-dialogs';
 import { useWindowsMdmGate } from './use-windows-mdm-gate';
 
+/** How often an open page reads the device's MDM state again: as often as it reads the device (`useDeviceDetails`). */
+export const MDM_STATE_POLL_MS = 10_000;
+
+// The banner's fields come along, as in the Lock and Wipe answers: a new status never stands over an old lock or wipe
+// on the MDM and Security tabs, which read the same record.
 const useDeviceMdmMenuQuery = graphql`
   query useDeviceMdmMenuQuery($machineId: String!, $list: Boolean!) {
     device(machineId: $machineId) @include(if: $list) {
       machineId
       ...deviceMdmMenuFields_machine
+      ...mdmTabBannerFields_machine
     }
   }
 `;
@@ -47,17 +55,21 @@ export interface DeviceMdmMenu {
  * One Windows device's MDM state while Windows MDM is on (`windows-mdm`), read apart from the device. `source` is null
  * until the answer lands; `isLoading` starts with the wait for the flags. `unread`: it was asked for and none came,
  * because the request failed or `mdm` is null, which on a Windows PC says its state could not be read, not that it has
- * none.
+ * none. `refetch` asks again; null while the state is not read at all.
  */
 export function useDeviceMdmSource(
   device: Device | null | undefined,
-  fetchPolicy?: 'store-or-network' | 'network-only',
-): { source: MdmMenuSource | null; isLoading: boolean; unread: boolean } {
+  fetchPolicy?: 'store-or-network' | 'store-and-network' | 'network-only',
+): { source: MdmMenuSource | null; isLoading: boolean; unread: boolean; refetch: (() => Promise<void>) | null } {
   const gate = useWindowsMdmGate();
   const machineId = device?.machineId ?? '';
   const isWindowsPc = !!device && isWindowsDevice(device) && machineId !== '';
   const enabled = gate === 'on' && isWindowsPc;
-  const { data, isLoading: isReading } = useNonSuspendingQuery<UseDeviceMdmMenuQueryType>(
+  const {
+    data,
+    isLoading: isReading,
+    refetch,
+  } = useNonSuspendingQuery<UseDeviceMdmMenuQueryType>(
     useDeviceMdmMenuQuery,
     { machineId, list: true },
     enabled,
@@ -69,7 +81,32 @@ export function useDeviceMdmSource(
   const answer = enabled && data.device?.machineId === machineId ? data.device : null;
   const source = answer ? readDeviceMdmMenu(answer) : null;
   const isLoading = isReading || (gate === 'loading' && isWindowsPc);
-  return { source, isLoading, unread: enabled && !isLoading && !source };
+  return { source, isLoading, unread: enabled && !isLoading && !source, refetch: enabled ? refetch : null };
+}
+
+/**
+ * The MDM state for a page that stays open on the device. It moves without the page: a lock, an unlock or a wipe is in
+ * force once the PC checks in, and anyone can send one. So every mount asks, with the stored answer drawn meanwhile,
+ * and it is read again every `MDM_STATE_POLL_MS`, whatever the status. Only in a visible tab, a healthy session and an
+ * open subscription.
+ */
+export function useLiveDeviceMdmSource(device: Device | null | undefined): MdmMenuSource | null {
+  const { source, refetch } = useDeviceMdmSource(device, 'store-and-network');
+  const subscriptionOpen = useSubscriptionOpen();
+  const polls = subscriptionOpen && refetch !== null;
+
+  const readAgain = useEffectEvent(() => {
+    if (document.visibilityState !== 'visible' || !sessionPollsAllowed()) return;
+    // A failed read leaves the page as it is; the next one asks again.
+    refetch?.().catch(() => undefined);
+  });
+  useEffect(() => {
+    if (!polls) return undefined;
+    const timer = setInterval(() => readAgain(), MDM_STATE_POLL_MS);
+    return () => clearInterval(timer);
+  }, [polls]);
+
+  return source;
 }
 
 /**
@@ -81,7 +118,7 @@ export function useDeviceMdmMenu(
   device: Device | null | undefined,
   options: { iconSize: string },
 ): DeviceMdmMenu & { source: MdmMenuSource | null } {
-  const { source } = useDeviceMdmSource(device);
+  const source = useLiveDeviceMdmSource(device);
   return { ...useMdmMenu(device, source, options), source };
 }
 

@@ -1,6 +1,7 @@
 /**
  * The device menu's MDM group: read only for a Windows device while Windows MDM is on, drawn from `DeviceMdm.actions`,
- * and greyed from the store once a Lock or Wipe answer lands, without asking again.
+ * and greyed from the store once a Lock or Wipe answer lands, without asking again. On an open page the state is read
+ * again on a timer, so an unlock or a finished wipe shows without a reload.
  */
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -40,12 +41,17 @@ vi.mock('react-relay', async importOriginal => {
 type DialogProps = { open: boolean; onClose: () => void };
 type MachineDialogProps = DialogProps & { machineId: string; name: string };
 
-const { gate, dialogs, mounts } = vi.hoisted(() => ({
+const { gate, polls, dialogs, mounts } = vi.hoisted(() => ({
   gate: { current: 'on' as FeatureFlagGate },
+  polls: { subscriptionOpen: true, sessionHealthy: true },
   dialogs: {} as { lock?: DialogProps; unlock?: MachineDialogProps; wipe?: MachineDialogProps },
   mounts: { unlock: 0 },
 }));
 vi.mock('./use-windows-mdm-gate', () => ({ useWindowsMdmGate: () => gate.current }));
+vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({
+  useSubscriptionOpen: () => polls.subscriptionOpen,
+}));
+vi.mock('@/lib/session-poll', () => ({ sessionPollsAllowed: () => polls.sessionHealthy }));
 vi.mock('../components/lock-device-dialog', () => ({
   LockDeviceDialog: (props: DialogProps) => {
     dialogs.lock = props;
@@ -71,7 +77,7 @@ vi.mock('../components/wipe-device-dialog', () => ({
   },
 }));
 
-import { useDeviceMdmMenu } from './use-device-mdm-menu';
+import { MDM_STATE_POLL_MS, useDeviceMdmMenu } from './use-device-mdm-menu';
 
 type Availability = { action: string; available: boolean; unavailableReason: string | null };
 
@@ -83,7 +89,16 @@ const unavailable = (action: string, reason: string): Availability => ({
 });
 
 function machine(status: string, actions: Availability[], machineId = 'machine-7', otherMdmName: string | null = null) {
-  return { id: `node-${machineId}`, machineId, mdm: { status, notSupportedReason: null, otherMdmName, actions } };
+  const mdm = {
+    status,
+    notSupportedReason: null,
+    otherMdmName,
+    actions,
+    enrollmentError: null,
+    lock: null,
+    wipe: null,
+  };
+  return { id: `node-${machineId}`, machineId, mdm };
 }
 
 const ENROLLED = machine(MdmStatus.ENROLLED, [
@@ -143,6 +158,8 @@ async function render(target: Device) {
 
 beforeEach(() => {
   gate.current = 'on';
+  polls.subscriptionOpen = true;
+  polls.sessionHealthy = true;
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -317,5 +334,123 @@ describe('useDeviceMdmMenu', () => {
       ['Lock Device', true, 'NW-LT-007 is about to be wiped.'],
       ['Wipe Device', true, 'Already sent. It resets at its next check-in.'],
     ]);
+  });
+});
+
+describe('the MDM state of an open page', () => {
+  /** What the server says now; null fails the request. */
+  let server: ReturnType<typeof machine> | null;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    requests = [];
+    environment = new Environment({
+      network: Network.create(request => {
+        requests.push(request);
+        if (!server) return Observable.create(sink => sink.error(new Error('unreachable')));
+        return Observable.from({ data: { device: server } });
+      }),
+      store: new Store(new RecordSource()),
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const tick = () => act(async () => vi.advanceTimersByTimeAsync(MDM_STATE_POLL_MS));
+
+  it('gives the commands back once a locked PC is unlocked', async () => {
+    server = LOCKED;
+    await render(device('WINDOWS'));
+    expect(menu.commandsBlockedReason).toBe("Commands can't reach a locked device.");
+
+    server = ENROLLED;
+    await tick();
+
+    expect(menu.commandsBlockedReason).toBeNull();
+    expect(menu.items.map(item => item.label)).toEqual(['Lock Device', 'Wipe Device']);
+  });
+
+  it.each([
+    ['a wipe on its way', machine(MdmStatus.WIPE_PENDING, [])],
+    ['one another technician sent since', ENROLLED],
+  ])('shows a wipe that finished: %s', async (_name, before) => {
+    server = before;
+    await render(device('WINDOWS'));
+    expect(menu.source?.status).toBe(before.mdm.status);
+
+    server = machine(MdmStatus.WIPED, []);
+    await tick();
+
+    expect(menu.source?.status).toBe(MdmStatus.WIPED);
+    expect(menu.commandsBlockedReason).toBe("Can't reach a wiped device.");
+  });
+
+  it('draws the stored state on a return to the page and asks for the one now', async () => {
+    server = LOCKED;
+    await render(device('WINDOWS'));
+    act(() => root.unmount());
+
+    server = ENROLLED;
+    root = createRoot(container);
+    await render(device('WINDOWS'));
+
+    expect(requests).toHaveLength(2);
+    expect(menu.commandsBlockedReason).toBeNull();
+  });
+
+  it('keeps the last state through a failed read and recovers from a failed first one', async () => {
+    server = null;
+    await render(device('WINDOWS'));
+    expect(menu.source).toBeNull();
+
+    server = LOCKED;
+    await tick();
+    expect(menu.source?.status).toBe(MdmStatus.LOCKED);
+
+    server = null;
+    await tick();
+    expect(menu.source?.status).toBe(MdmStatus.LOCKED);
+  });
+
+  it('asks nothing more behind a lock, in an unhealthy session, in a hidden tab or after the page is left', async () => {
+    server = LOCKED;
+    polls.subscriptionOpen = false;
+    await render(device('WINDOWS'));
+    await tick();
+    expect(requests).toHaveLength(1);
+
+    polls.subscriptionOpen = true;
+    polls.sessionHealthy = false;
+    await render(device('WINDOWS'));
+    await tick();
+    expect(requests).toHaveLength(1);
+
+    polls.sessionHealthy = true;
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    await tick();
+    visibility.mockRestore();
+    expect(requests).toHaveLength(1);
+
+    await tick();
+    expect(requests).toHaveLength(2);
+
+    act(() => root.unmount());
+    await tick();
+    expect(requests).toHaveLength(2);
+    root = createRoot(container);
+  });
+
+  it.each<[string, FeatureFlagGate, string]>([
+    ['Windows MDM is off', 'off', 'WINDOWS'],
+    ['the device is a Mac', 'on', 'MACOS'],
+  ])('never asks while %s', async (_case, flag, osType) => {
+    gate.current = flag;
+    server = LOCKED;
+    await render(device(osType));
+    await tick();
+
+    expect(requests).toHaveLength(0);
   });
 });

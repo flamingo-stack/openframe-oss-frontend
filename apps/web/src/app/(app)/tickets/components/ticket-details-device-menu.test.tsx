@@ -1,7 +1,7 @@
 /**
  * The device menu of a ticket's page on a PC MDM locked or wiped: the agent still reads as online there, so the page
- * tells the menu why the remote commands are greyed, as the devices table does. What the menu does with the reason is
- * `use-device-actions-menu.test.tsx`'s. Over the real page view, with the reads mocked.
+ * tells the menu why the remote commands are greyed, as the devices table does, and takes the reason back once the PC
+ * is unlocked with the page open. What the menu does with the reason is `use-device-actions-menu.test.tsx`'s. Over the real page view, with the reads mocked.
  */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -78,15 +78,22 @@ vi.mock('@/app/(app)/devices/hooks/use-device-actions-menu', () => {
   };
 });
 vi.mock('@/app/(app)/devices/mdm/hooks/use-windows-mdm-gate', () => ({ useWindowsMdmGate: () => gate.current }));
-// The device's MDM state, answered only when the page asks for it.
-vi.mock('@/app/hooks/use-non-suspending-query', () => ({
-  useNonSuspendingQuery: (_query: unknown, { machineId }: { machineId: string }, enabled: boolean) => ({
-    data: enabled
-      ? { device: { machineId, mdm: { status: pc.mdmStatus, notSupportedReason: null, actions: [] } } }
-      : {},
-    isLoading: false,
-  }),
-}));
+vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => true }));
+vi.mock('@/lib/session-poll', () => ({ sessionPollsAllowed: () => true }));
+// The device's MDM state, answered only when the page asks for it: on its mount, then by each `refetch`.
+vi.mock('@/app/hooks/use-non-suspending-query', async () => {
+  const { useState } = await import('react');
+  return {
+    useNonSuspendingQuery: (_query: unknown, { machineId }: { machineId: string }, enabled: boolean) => {
+      const [status, setStatus] = useState(pc.mdmStatus);
+      return {
+        data: enabled ? { device: { machineId, mdm: { status, notSupportedReason: null, actions: [] } } } : {},
+        isLoading: false,
+        refetch: async () => setStatus(pc.mdmStatus),
+      };
+    },
+  };
+});
 vi.mock('@/app/(app)/devices/mdm/utils/device-mdm-menu-fields', () => ({
   readDeviceMdmMenu: ({ mdm }: { mdm: unknown }) => mdm,
 }));
@@ -128,6 +135,7 @@ vi.mock('./ticket-attachments-section', () => ({ TicketAttachmentsSection: Nothi
 vi.mock('./ticket-tags-section', () => ({ TicketTagsSection: Nothing }));
 vi.mock('./ticket-description', () => ({ TicketDescription: Nothing }));
 
+import { MDM_STATE_POLL_MS } from '@/app/(app)/devices/mdm/hooks/use-device-mdm-menu';
 import { TicketDetailsView } from './ticket-details-view';
 
 let container: HTMLDivElement;
@@ -175,6 +183,20 @@ it.each([
 ])('tells the menu why the commands of a %s PC are greyed', (status, reason) => {
   render(status);
   expect(seen.commandsBlockedReason).toBe(reason);
+});
+
+it('gives the commands back when the PC is unlocked while the page is open', async () => {
+  vi.useFakeTimers();
+  try {
+    render(MdmStatus.LOCKED);
+    expect(seen.commandsBlockedReason).toBe("Commands can't reach a locked device.");
+
+    pc.mdmStatus = MdmStatus.ENROLLED;
+    await act(async () => vi.advanceTimersByTimeAsync(MDM_STATE_POLL_MS));
+    expect(seen.commandsBlockedReason).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it('blocks nothing on an enrolled PC', () => {

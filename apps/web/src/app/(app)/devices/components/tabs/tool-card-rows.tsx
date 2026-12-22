@@ -49,5 +49,13 @@ export function InstalledStatus() {
 /** The Fleet card's last row on a device that cannot be in MDM, with why behind its ⓘ (Figma 6158:253424). */
 export function mdmNotSupportedRow(hint: string) {
   const label = TOOL_ROW_LABELS.mdm;
-  return { label, value: 'Not supported', icon: <InfoHint label={label}>{hint}</InfoHint> };
+  return {
+    label,
+    value: 'Not supported',
+    icon: (
+      <InfoHint label={label} side="bottom">
+        {hint}
+      </InfoHint>
+    ),
+  };
 }

@@ -56,7 +56,7 @@ import { useAuthStore } from '@/stores';
 import { useClientIdentityGate } from '../../cloud-tenant-management/components/shared/use-tenant-management-gate';
 import { useDeviceActionsMenu } from '../../devices/hooks/use-device-actions-menu';
 import { useDeviceDetails } from '../../devices/hooks/use-device-details';
-import { useDeviceMdmSource } from '../../devices/mdm/hooks/use-device-mdm-menu';
+import { useLiveDeviceMdmSource } from '../../devices/mdm/hooks/use-device-mdm-menu';
 import { mdmCommandsBlockedReason } from '../../devices/mdm/utils/mdm-presentation';
 import { WATCH_LIVE_ITEM_ID } from '../../devices/utils/device-menu-items';
 import { useSentChatFiles } from '../../mingo/attachments/use-sent-chat-files';
@@ -194,7 +194,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
   // resolves to nothing (see above) — the name the ticket itself carries. An ADMIN-owned
   // ticket has no owner.machine, so without the registry it would only ever show hostname.
   const ticketDeviceName = getDeviceName(deviceDetails) || (dialog ? getTicketDeviceName(dialog) : '');
-  const { source: deviceMdm } = useDeviceMdmSource(deviceDetails);
+  const deviceMdm = useLiveDeviceMdmSource(deviceDetails);
   const { items: deviceMenuItems } = useDeviceActionsMenu(deviceDetails, {
     deviceId: machineId,
     commandsBlockedReason: mdmCommandsBlockedReason(deviceMdm?.status),
