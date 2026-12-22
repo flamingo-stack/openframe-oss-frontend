@@ -51,7 +51,8 @@ export const CustomerDeviceGuardrailsSettings = forwardRef<
 >(function CustomerDeviceGuardrailsSettingsInner({ organizationId }, ref) {
   const router = useRouter();
   const inScope = useLoadingScope();
-  // Nothing is asked before the flag says on; the page's own read runs beside these.
+  // Nothing is asked before the flag answers (the hosts draw this block only where it is not off); the page's own
+  // read runs beside these.
   const flagAnswered = useRemoteAccessApprovalGate() !== 'loading';
   const tenant = useTenantRemoteAccessPolicy({ enabled: flagAnswered });
   const organization = useOrganizationRemoteAccessPolicy(organizationId, { enabled: flagAnswered });

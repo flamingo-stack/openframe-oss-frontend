@@ -25,7 +25,8 @@ interface CustomerDeviceGuardrailsTabProps {
 export function CustomerDeviceGuardrailsTab({ organizationId }: CustomerDeviceGuardrailsTabProps) {
   const router = useRouter();
   const inScope = useLoadingScope();
-  // Nothing is asked before the flag says on; the page's own read (the customer) runs beside this one.
+  // Nothing is asked before the flag answers (the page draws this tab only where it is not off); the page's own read
+  // (the customer) runs beside this one.
   const flagAnswered = useRemoteAccessApprovalGate() !== 'loading';
   const organization = useOrganizationRemoteAccessPolicy(organizationId, { enabled: flagAnswered });
 
