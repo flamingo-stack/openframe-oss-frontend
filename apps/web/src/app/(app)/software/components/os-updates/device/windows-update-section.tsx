@@ -10,12 +10,14 @@ import { presentationFor } from '@/lib/exhaustive-map';
 import { formatDate, formatDateTime } from '@/lib/format-date';
 import { parseInstant, parseLocalDate } from '@/lib/graphql-scalars';
 import { SummaryCard } from '../../shared/summary-card';
+import { formatStabilityScore } from '../shared/os-update-stability';
 import { WarningValue } from '../shared/warning-value';
 import { DeviceOsSection } from './device-os-section';
 import { useScanDeviceOsUpdates } from './use-scan-device-os-updates';
 
 const windowsUpdateSectionFragment = graphql`
   fragment windowsUpdateSection_state on DeviceOsState {
+    windowsStabilityIndex
     lastScanAt
     scanState
     rebootPending
@@ -47,7 +49,7 @@ interface WindowsUpdateSectionProps {
   deviceName: string;
 }
 
-/** WINDOWS UPDATE (design D1): when the device last checked (⚠ once that is old), whether it waits for a restart, its end of support. */
+/** WINDOWS UPDATE (design D1): how stable Windows rates the device, when it last checked (⚠ once that is old), whether it waits for a restart, its end of support. */
 export function WindowsUpdateSection({ state: ref, machineId, deviceName }: WindowsUpdateSectionProps) {
   const state = useFragment(windowsUpdateSectionFragment, useLoadingScope() ? null : ref);
   const { scan, scanning } = useScanDeviceOsUpdates(machineId, deviceName);
@@ -69,8 +71,13 @@ export function WindowsUpdateSection({ state: ref, machineId, deviceName }: Wind
       }
     >
       <SummaryCard
-        columns={3}
+        columns={4}
         fields={[
+          {
+            label: 'Overall stability',
+            value:
+              state?.windowsStabilityIndex == null ? EMPTY_VALUE : formatStabilityScore(state.windowsStabilityIndex),
+          },
           {
             label: 'Last scan',
             value: state ? (

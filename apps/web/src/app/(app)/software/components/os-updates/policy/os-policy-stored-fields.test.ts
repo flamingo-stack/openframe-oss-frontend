@@ -144,10 +144,13 @@ describe('the form round trip', () => {
     );
   });
 
-  it('falls back to the default option for a value the form has no option for', () => {
-    const values = toFormValues(storedPolicy({ restartDeadlineSeconds: 7200, restartCountdownSeconds: 42 }));
-    expect(values.restartDeadline).toBe(NEW_POLICY_VALUES.restartDeadline);
-    expect(values.countdown).toBe(NEW_POLICY_VALUES.countdown);
+  it('keeps a deadline and a countdown the form does not offer', () => {
+    const policy = storedPolicy({ restartDeadlineSeconds: 172800, restartCountdownSeconds: 42 });
+    const values = osPolicySchema.parse(toFormValues(policy));
+    expect(toPolicyInput(values, [], true)).toMatchObject({
+      restartDeadlineSeconds: 172800,
+      restartCountdownSeconds: 42,
+    });
   });
 
   it('reads a policy with no deadline as "When the user restarts"', () => {
