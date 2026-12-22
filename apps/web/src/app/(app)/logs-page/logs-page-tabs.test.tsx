@@ -4,7 +4,8 @@
  *
  * What matters:
  * - where the audit log is off the page is the Logs tab as it always was: no tab bar, its search, its unprefixed keys
- * - while the gate is read no Audit log tab is drawn (the bar's loading form) and the audit list reads nothing
+ * - while the gates are read the Logs tab has no bar (one that then goes would move the page), a link to a tab beside it
+ *   keeps the bar's place in its loading form, and the audit list reads nothing
  * - the Audit log tab reads its own `audit…` keys, never the Logs tab's `search` / `cursor`, and says what it can reach
  * - the Audit log tab's note says who sees the log and that viewing it is an event too
  * - a tab switch is a new history entry that drops the other tab's params (the refresh interval stays)
@@ -87,7 +88,12 @@ vi.mock('react-relay', async importOriginal => {
 
 import { ACCESS_CHANGES_SUBTITLE } from './access-changes/components/access-changes-list';
 import { AUDIT_SEARCH_PLACEHOLDER } from './audit/lib/audit-filters';
-import { ACCESS_CHANGES_TAB_TOOLTIP, AUDIT_LOG_SUBTITLE, AUDIT_LOG_TAB_TOOLTIP } from './components/logs-page-tabs';
+import {
+  ACCESS_CHANGES_TAB_TOOLTIP,
+  AUDIT_LOG_SUBTITLE,
+  AUDIT_LOG_TAB_TOOLTIP,
+  LogsPageTabBar,
+} from './components/logs-page-tabs';
 import Logs from './page';
 
 const LOGS_PAGE = {
@@ -306,6 +312,17 @@ describe('the Logs page', () => {
     expect(tab('Audit log')).toBeUndefined();
     expect(container.textContent).not.toContain('Audit log');
     expect(auditReads()).toHaveLength(0);
+  });
+
+  it.each([
+    ['logs', 'draws no bar on the Logs tab'],
+    ['audit', 'keeps the place of the bar for a link to a tab beside Logs'],
+  ] as const)('while the gates are read (?tab=%s) %s', async (open, _what) => {
+    await render(
+      <LogsPageTabBar gates={{ audit: 'loading', accessChanges: 'loading' }} tab={open} onTabChange={() => {}} />,
+    );
+
+    expect(container.innerHTML === '').toBe(open === 'logs');
   });
 
   it('shows Logs and Audit log (New) where it is on, the Logs tab first and open by default', async () => {

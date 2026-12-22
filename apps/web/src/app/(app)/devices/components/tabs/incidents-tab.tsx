@@ -36,13 +36,24 @@ export function IncidentsTab({ device }: IncidentsTabProps) {
     return NO_INCIDENTS;
   }
 
-  const Table = groupsGate === 'on' ? DeviceIncidentGroupsTable : DeviceIncidentsTable;
+  // Keyed by the machine: the table mounts afresh once the device answers, so its deferred filters start from the real
+  // id instead of asking once more with the empty one the loading state held.
+  const machineId = device?.machineId ?? '';
+  const unanswered = groupsGate === 'loading';
   return (
     <ContentErrorBoundary label="IncidentsTab" message="Couldn't load this device's incidents.">
-      <LoadingWhen loading={groupsGate === 'loading'}>
-        {/* Keyed by the machine: the table mounts afresh once the device answers, so its deferred filters start from
-            the real id instead of asking once more with the empty one the loading state held. */}
-        <Table key={device?.machineId ?? ''} machineId={device?.machineId ?? ''} emptyState={NO_INCIDENTS} />
+      {/* The flag is not on everywhere: until it answers the grouped list draws only what the per-finding one has too. */}
+      <LoadingWhen loading={unanswered}>
+        {groupsGate === 'off' ? (
+          <DeviceIncidentsTable key={machineId} machineId={machineId} emptyState={NO_INCIDENTS} />
+        ) : (
+          <DeviceIncidentGroupsTable
+            key={machineId}
+            machineId={machineId}
+            emptyState={NO_INCIDENTS}
+            unanswered={unanswered}
+          />
+        )}
       </LoadingWhen>
     </ContentErrorBoundary>
   );

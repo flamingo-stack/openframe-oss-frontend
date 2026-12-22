@@ -1,5 +1,6 @@
 'use client';
 
+import { MediaSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
 import { renderDeviceTypeIcon } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { MonitorIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
@@ -9,6 +10,7 @@ import {
   type Row,
   Tag,
   TruncateText,
+  useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { ReactNode } from 'react';
 import { liveColumnMeta, type TableSkeletonColumn } from '@/app/components/shared/table-column-layout';
@@ -38,13 +40,14 @@ function memberIcon(member: IncidentGroupMember) {
 }
 
 function DeviceCell({ member }: { member: IncidentGroupMember }) {
+  const loading = useLoadingScope();
   return (
-    <div className="flex min-w-0 items-center gap-[var(--spacing-system-xs)]">
+    <div className="flex w-full min-w-0 items-center gap-[var(--spacing-system-xs)]">
       <span className="flex size-5 shrink-0 items-center justify-center text-ods-text-secondary">
-        {memberIcon(member)}
+        {loading ? <MediaSkeleton.Icon size="sm" /> : memberIcon(member)}
       </span>
       <div className="min-w-0 flex-1">
-        <TruncateText>{memberName(member)}</TruncateText>
+        <TruncateText loading={loading}>{memberName(member)}</TruncateText>
       </div>
     </div>
   );
@@ -53,6 +56,12 @@ function DeviceCell({ member }: { member: IncidentGroupMember }) {
 export function MemberStatusTag({ member }: { member: IncidentGroupMember }) {
   if (!member.state) return <Tag label={member.status ?? ''} variant="grey" loading={!member.status} />;
   return <Tag label={MEMBER_STATE_LABELS[member.state]} variant={MEMBER_STATE_VARIANT[member.state]} />;
+}
+
+/** The threshold the device crossed, or the empty mark; a bar while the row is read (an unread one is not an empty one). */
+function ThresholdCell({ member }: { member: IncidentGroupMember }) {
+  const fallback = useLoadingScope() ? '' : EMPTY_VALUE;
+  return <DataTable.Cell text={member.threshold ?? fallback} secondary={member.appliesTo ?? undefined} />;
 }
 
 export function clearedLine(member: IncidentGroupMember): string | undefined {
@@ -83,9 +92,7 @@ export function affectedColumns({
     {
       id: COLUMNS_LAYOUT.threshold.id,
       header: COLUMNS_LAYOUT.threshold.header,
-      cell: ({ row }: Cell) => (
-        <DataTable.Cell text={row.original.threshold ?? EMPTY_VALUE} secondary={row.original.appliesTo ?? undefined} />
-      ),
+      cell: ({ row }: Cell) => <ThresholdCell member={row.original} />,
       enableSorting: false,
       size: 240,
       meta: liveColumnMeta(COLUMNS_LAYOUT.threshold, { gridSecondLine: true }),

@@ -1,15 +1,19 @@
-/** The grouped Incidents list's funnels, between the URL's params and the table's column filters. */
+/** The grouped Incidents list's funnels and sort, between the URL's params and the table's column filters. */
 import { describe, expect, it } from 'vitest';
 import {
   AFFECTED_TYPE_OPTIONS,
   fromColumnFilters,
   fromFilterGroups,
+  groupFilterSheetGroups,
+  groupSortClick,
+  groupSortField,
   SEVERITY_OPTIONS,
+  SOURCE_OPTIONS,
   toColumnFilters,
   TYPE_OPTIONS,
 } from './incident-groups-filters';
 
-const NONE = { type: [], severity: [], status: [], affectedType: [], organizationId: [] };
+const NONE = { type: [], source: [], severity: [], status: [], affectedType: [], organizationId: [] };
 
 describe('the grouped list funnels', () => {
   it('a funnel with nothing chosen has no column filter', () => {
@@ -26,6 +30,7 @@ describe('the grouped list funnels', () => {
   it('round-trips every funnel', () => {
     const filters = {
       type: ['SECURITY'],
+      source: ['CHECK_FAILED', 'OS_UPDATE_FAILED'],
       severity: ['CRITICAL', 'HIGH'],
       status: ['NEW'],
       affectedType: ['DEVICE', 'USER'],
@@ -55,10 +60,18 @@ describe('the grouped list funnels', () => {
   });
 
   it("reads the narrow layout's filter sheet by the params' names, a missing group empty", () => {
-    expect(fromFilterGroups({ affectedType: ['USER'], organizationId: ['org-1'], severity: undefined })).toEqual({
+    expect(
+      fromFilterGroups({
+        affectedType: ['USER'],
+        organizationId: ['org-1'],
+        source: ['PROFILE_FAILED'],
+        severity: undefined,
+      }),
+    ).toEqual({
       ...NONE,
       affectedType: ['USER'],
       organizationId: ['org-1'],
+      source: ['PROFILE_FAILED'],
     });
   });
 
@@ -66,8 +79,54 @@ describe('the grouped list funnels', () => {
     expect(AFFECTED_TYPE_OPTIONS.map(option => option.label)).toEqual(['Device', 'User', 'Cloud tenant']);
   });
 
+  it('offers the six sources by their labels', () => {
+    expect(SOURCE_OPTIONS.map(option => [option.value, option.label])).toEqual([
+      ['CHECK_FAILED', 'Check'],
+      ['ANOMALY', 'Anomaly'],
+      ['POLICY_FAILED', 'Policy'],
+      ['PROFILE_FAILED', 'MDM'],
+      ['APP_UPDATE_FAILED', 'App update'],
+      ['OS_UPDATE_FAILED', 'OS update'],
+    ]);
+  });
+
+  it('has a Source group in the narrow layout only with incident-source on', () => {
+    const groups = (withSource: boolean) =>
+      groupFilterSheetGroups({ affected: true, withSource, statusOptions: [], customerOptions: [] }).map(g => g.title);
+    expect(groups(true)).toEqual(['Category', 'Affected', 'Source', 'Severity']);
+    expect(groups(false)).toEqual(['Category', 'Affected', 'Severity']);
+  });
+
   it('offers every severity and category with its label and no count', () => {
     expect(SEVERITY_OPTIONS.map(option => option.value)).toEqual(['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO']);
     expect(TYPE_OPTIONS.every(option => option.label.length > 0 && !('count' in option))).toBe(true);
+  });
+});
+
+describe('the grouped list sort', () => {
+  // The columns' ids (`GROUP_COLUMNS`); that module is not imported here, it brings the rows' Relay fragments along.
+  const AFFECTED = 'affected';
+  const DETECTED = 'detectedAt';
+
+  it('orders by the affected count for ?sortBy=affected, only with incident-affected on', () => {
+    expect(groupSortField('affected', true)).toBe('AFFECTED_COUNT');
+    // A backend without the sort refuses the whole request: the flag off never sends it, whatever the URL says.
+    expect(groupSortField('affected', false)).toBe('DETECTED_AT');
+  });
+
+  it('orders by when it was detected for no sortBy or an unknown one', () => {
+    expect(groupSortField('', true)).toBe('DETECTED_AT');
+    expect(groupSortField('severity', true)).toBe('DETECTED_AT');
+  });
+
+  it('flips the sorted column and keeps its sortBy', () => {
+    expect(groupSortClick(AFFECTED, false, AFFECTED)).toEqual({ sortDir: 'asc' });
+    expect(groupSortClick(AFFECTED, true, AFFECTED)).toEqual({ sortDir: 'desc' });
+    expect(groupSortClick(DETECTED, true, DETECTED)).toEqual({ sortDir: 'desc' });
+  });
+
+  it('starts another column descending: Affected at the most affected, Detected at the newest', () => {
+    expect(groupSortClick(DETECTED, true, AFFECTED)).toEqual({ sortBy: 'affected', sortDir: 'desc' });
+    expect(groupSortClick(AFFECTED, true, DETECTED)).toEqual({ sortBy: '', sortDir: 'desc' });
   });
 });

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { DayOfWeek, OsProductType, OsUpdateIncidentSeverity } from '@/generated/schema-enums';
 import { DEFAULT_INCIDENT_SEVERITY, type IncidentSettings, incidentSettingsInput } from '../shared/incident-settings';
+import { NO_PRODUCT_TYPE } from '../shared/os-update-presentation';
 
 /** How long a working user may put the restart off (design P2), in seconds; `none` = when the user restarts. */
 export const RESTART_DEADLINES = [
@@ -23,15 +24,13 @@ export const RESTART_COUNTDOWNS = [
 /** Whole hours of the day, the install window's From / To (the device's local time). */
 export const WINDOW_TIMES = Array.from({ length: 24 }, (_, hour) => `${String(hour).padStart(2, '0')}:00`);
 
-/** "None": no device joins the policy by itself. */
-export const NO_PRODUCT_TYPE = 'NONE';
-
 export const osPolicySchema = z
   .object({
     name: z.string().trim().min(1, 'Policy name is required').max(100, 'Policy name is too long'),
     enabled: z.boolean(),
-    restartDeadline: z.enum(RESTART_DEADLINES.map(option => option.value) as [string, ...string[]]),
-    countdown: z.enum(RESTART_COUNTDOWNS.map(option => option.value) as [string, ...string[]]),
+    // Any number of seconds, not only the offered ones: Mingo and the API set others, and Save must keep them.
+    restartDeadline: z.string().regex(/^(none|\d+)$/),
+    countdown: z.string().regex(/^\d+$/),
     windowEnabled: z.boolean(),
     days: z.array(z.enum(Object.values(DayOfWeek) as [DayOfWeek, ...DayOfWeek[]])),
     fromTime: z.string(),
@@ -46,7 +45,6 @@ export const osPolicySchema = z
       Object.values(OsUpdateIncidentSeverity) as [OsUpdateIncidentSeverity, ...OsUpdateIncidentSeverity[]],
     ),
     createTicket: z.boolean(),
-    // No field shows these two: the form restates them as stored (or as the defaults a new policy starts from).
     ticketStatusId: z.string().nullable(),
     ticketAssigneeId: z.string().nullable(),
     organizationIds: z.array(z.string()),
@@ -94,8 +92,11 @@ export function newPolicyValues(incidentDefaults: IncidentSettings): OsPolicyFor
   };
 }
 
-/** `OsUpdatePolicyInput` from the form and the picked devices. */
-export function toPolicyInput(values: OsPolicyFormValues, machineIds: readonly string[]) {
+/**
+ * `OsUpdatePolicyInput` from the form and the picked devices. Without grouped incidents (`incident-groups` off) the
+ * policy is sent with no incident and no ticket (`incidentSettings: null`), whatever the form holds.
+ */
+export function toPolicyInput(values: OsPolicyFormValues, machineIds: readonly string[], incidentsGrouped: boolean) {
   const deadline = values.restartDeadline === 'none' ? null : Number(values.restartDeadline);
   return {
     name: values.name.trim(),
@@ -106,7 +107,7 @@ export function toPolicyInput(values: OsPolicyFormValues, machineIds: readonly s
       ? { daysOfWeek: values.days, fromTime: values.fromTime, toTime: values.toTime }
       : null,
     daysAfterRelease: values.daysAfterRelease,
-    incidentSettings: incidentSettingsInput(values),
+    incidentSettings: incidentsGrouped ? incidentSettingsInput(values) : null,
     machineIds: [...machineIds],
     organizationIds: values.organizationIds.length > 0 ? values.organizationIds : null,
     osProductType: values.osProductType === NO_PRODUCT_TYPE ? null : values.osProductType,

@@ -13,6 +13,7 @@ import {
   type OnboardingNavState,
   sectionedNavigationLoadingRows,
 } from './navigation-config';
+import { routes } from './routes';
 
 type AppMode = 'oss-tenant' | 'saas-tenant' | 'saas-shared';
 
@@ -397,10 +398,11 @@ describe('grouped navigation (Mingo-first shell)', () => {
 });
 
 describe('sectioned navigation (Manhattan v2 shell)', () => {
-  it('lists the five sections and the bottom three, with their names', () => {
+  it('lists the six sections, Mingo first, and the bottom three, with their names', () => {
     setAppMode('saas-tenant');
     const items = getSectionedNavigationItems(ALL_ON);
     expect(items.map(item => [item.id, item.label, (item.children ?? []).map(child => child.label)])).toEqual([
+      ['mingo', 'Mingo', ['Customization', 'Settings']],
       ['service-desk', 'Service Desk', ['Tickets', 'Worktime']],
       ['monitoring', 'Monitoring', ['Incidents', 'Checks', 'Logs']],
       ['assets', 'Assets', ['Devices', 'Software']],
@@ -425,6 +427,8 @@ describe('sectioned navigation (Manhattan v2 shell)', () => {
     };
     const items = getSectionedNavigationItems(ALL_ON);
     expect(items.map(item => [item.id, iconOf(item), (item.children ?? []).map(iconOf)])).toEqual([
+      // The prototype's (design doc #101): Mingo's mark, the palette, the sliders.
+      ['mingo', 'MingoIcon@20', ['ColorPaletteIcon@20', 'SlidersIcon@20']],
       ['service-desk', 'HeadsetIcon@20', ['TagIcon@20', 'ClockHistoryIcon@20']],
       ['monitoring', 'ActivityIcon@20', ['AlertTriangleIcon@20', 'ListCheckIcon@20', 'ClipboardListIcon@20']],
       ['assets', 'LayersIcon@20', ['MonitorIcon@20', 'Parcel02Icon@20']],
@@ -489,8 +493,78 @@ describe('sectioned navigation (Manhattan v2 shell)', () => {
     expect(rows.sections).toEqual(
       loaded.filter(item => item.children).map(item => ({ id: item.id, rows: item.children?.length ?? 0 })),
     );
-    expect(rows.sections.map(section => section.rows)).toEqual([2, 3, 2, 3, 5]);
+    expect(rows.sections.map(section => section.rows)).toEqual([2, 2, 3, 2, 3, 5]);
     expect(rows.secondary).toBe(loaded.filter(item => item.section === 'secondary').length);
+  });
+
+  // CU-17tkuw6h6en: an entry is lit on its page whatever the page's query (its tab, its edit form).
+  it("lights Mingo's Customization and Settings on their pages, on any tab and in the edit form", () => {
+    setAppMode('saas-tenant');
+    const items = getSectionedNavigationItems(ALL_ON);
+    const activeAt = (currentPath: string) => {
+      const { activeId, groupId } = resolveNavigationActive(items, { currentPath, includeChildren: true });
+      return groupId ? `${groupId}/${activeId}` : (activeId ?? '');
+    };
+    expect(
+      Object.fromEntries(
+        [
+          routes.mingo.customization(),
+          `${routes.mingo.customization()}/`,
+          routes.mingo.customization({ tab: 'fae' }),
+          routes.mingo.customization({ tab: 'fae', edit: true }),
+          routes.mingo.customization({ edit: true }),
+          routes.mingo.settings(),
+          routes.mingo.settings({ edit: true }),
+          routes.mingo.home,
+          routes.mingo.chat('d-1'),
+          routes.mingo.memory(),
+          routes.settings.root(),
+        ].map(path => [path, activeAt(path)]),
+      ),
+    ).toEqual({
+      '/mingo/customization': 'mingo/mingo-customization',
+      '/mingo/customization/': 'mingo/mingo-customization',
+      '/mingo/customization?tab=fae': 'mingo/mingo-customization',
+      '/mingo/customization?tab=fae&edit=true': 'mingo/mingo-customization',
+      '/mingo/customization?edit=true': 'mingo/mingo-customization',
+      '/mingo/settings': 'mingo/mingo-settings',
+      '/mingo/settings?edit=true': 'mingo/mingo-settings',
+      // Start Work, a chat and Memory are no entry of the section; the workspace's Settings stays its own.
+      '/mingo': '',
+      '/mingo/chat?id=d-1': '',
+      '/mingo/memory': '',
+      '/settings': 'settings',
+    });
+  });
+
+  it('has no Mingo section for an OSS tenant, loaded or loading: its pages are a SaaS tenant’s', () => {
+    setAppMode('oss-tenant');
+    const ids = getSectionedNavigationItems(ALL_ON).flatMap(item => [item.id, ...(item.children ?? []).map(c => c.id)]);
+    expect(ids).not.toContain('mingo');
+    expect(ids).not.toContain('mingo-customization');
+    expect(ids).not.toContain('mingo-settings');
+    // The placeholder keeps the loaded shape: no empty Mingo section either.
+    const loaded = getSectionedNavigationItems(ALL_ON).filter(item => item.children);
+    const rows = sectionedNavigationLoadingRows();
+    expect(rows.sections).toEqual(loaded.map(item => ({ id: item.id, rows: item.children?.length ?? 0 })));
+    expect(rows.primary).toBe(loaded.length);
+  });
+
+  it("keeps Mingo's pages out of the classic and the grouped sidebars", () => {
+    for (const mode of ['oss-tenant', 'saas-tenant'] as const) {
+      setAppMode(mode);
+      const flat = getNavigationItems(routes.mingo.customization(), ALL_ON).map(item => item.id);
+      const grouped = getGroupedNavigationItems(ALL_ON).flatMap(item => [
+        item.id,
+        ...(item.children ?? []).map(child => child.id),
+      ]);
+      for (const ids of [flat, grouped]) {
+        expect(
+          ids.filter(id => id.startsWith('mingo')),
+          mode,
+        ).toEqual([]);
+      }
+    }
   });
 
   it("Directory's Users is the directory users page; Settings → Employees lights Settings", () => {

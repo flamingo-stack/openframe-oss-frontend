@@ -3,16 +3,12 @@
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import {
   type ColumnDef,
-  type DataTableFilterOption,
   LoadingWhen,
   type Row,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { graphql, useLazyLoadQuery } from 'react-relay';
-import type {
-  osUpdateDevicesTableQuery as OsUpdateDevicesTableQueryType,
-  osUpdateDevicesTableQuery$data,
-} from '@/__generated__/osUpdateDevicesTableQuery.graphql';
+import type { osUpdateDevicesTableQuery as OsUpdateDevicesTableQueryType } from '@/__generated__/osUpdateDevicesTableQuery.graphql';
 import { liveColumnMeta, useRetryKey } from '@/app/components/shared';
 import { LiveTable } from '@/app/components/shared/live-table';
 import { openRowColumn } from '@/app/components/shared/open-row-column';
@@ -25,11 +21,13 @@ import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { OsUpdateOnDeviceStatus } from '@/generated/schema-enums';
 import { knownValues } from '@/lib/exhaustive-map';
 import type { SoftwareListFrameRenderProps } from '../../shared/software-list-frame';
-import { deviceStatusTag } from '../shared/os-update-presentation';
+import { customerFunnel, type FacetOption, statusFunnel } from '../shared/facet-funnels';
 import { OsUpdateDeviceCustomerCell } from './os-update-device-customer-cell';
 import { type OsUpdateDeviceDate, OsUpdateDeviceDatesCell } from './os-update-device-dates-cell';
+import { OsUpdateDeviceLastScanCell } from './os-update-device-last-scan-cell';
 import { OsUpdateDeviceNameCell } from './os-update-device-name-cell';
 import { type OsUpdateDeviceRow, osUpdateDeviceHref } from './os-update-device-row';
+import { OsUpdateDeviceStabilityCell } from './os-update-device-stability-cell';
 import { OsUpdateDeviceStatusCell } from './os-update-device-status-cell';
 import {
   OS_UPDATE_DEVICE_COLUMNS as COLUMNS,
@@ -59,6 +57,8 @@ const osUpdateDevicesTableQuery = graphql`
           ...osUpdateDeviceCustomerCell_device
           ...osUpdateDeviceStatusCell_device
           ...osUpdateDeviceDatesCell_device
+          ...osUpdateDeviceStabilityCell_device
+          ...osUpdateDeviceLastScanCell_device
         }
       }
       pageInfo {
@@ -68,67 +68,94 @@ const osUpdateDevicesTableQuery = graphql`
         endCursor
       }
     }
-    total: osUpdateDeviceFilters(osUpdateId: $osUpdateId, filter: $filter) {
-      filteredCount
-      notManageableDeviceCount
+    # Skipped: the devices without the update read Skipped, and follow Skip / Allow (the update's own record).
+    osUpdate(id: $osUpdateId) {
+      skippedAt
     }
-    options: osUpdateDeviceFilters(osUpdateId: $osUpdateId) {
+    # The funnels' options: each field's count the devices of the filter without that field.
+    osUpdateDeviceFilters(osUpdateId: $osUpdateId, filter: $filter) {
       statuses {
         value
+        label
         count
       }
+      organizationIds {
+        value
+        label
+        count
+      }
+      filteredCount
+      notManageableDeviceCount
     }
   }
 `;
 
-type StatusFacet = osUpdateDevicesTableQuery$data['options']['statuses'];
-
-/** The Status funnel: the statuses the update's devices have, worded as the tags are. */
-function statusFilterOptions(statuses: StatusFacet): DataTableFilterOption[] {
-  return statuses.flatMap(option =>
-    option.count > 0
-      ? [{ id: option.value, value: option.value, label: deviceStatusTag(option.value).label, count: option.count }]
-      : [],
-  );
-}
-
-function dateColumn(column: (typeof COLUMNS)['pendingSince' | 'installedAt' | 'lastScan'], date: OsUpdateDeviceDate) {
+function dateColumn(column: (typeof COLUMNS)['pendingSince' | 'installedAt'], date: OsUpdateDeviceDate) {
   return {
     id: column.id,
     header: column.header,
     cell: ({ row }: { row: Row<OsUpdateDeviceRow> }) => <OsUpdateDeviceDatesCell device={row.original} date={date} />,
-    size: 150,
+    size: 148,
     meta: liveColumnMeta(column),
   };
 }
 
-/** The columns of an update's devices, the Status funnel offering the statuses its devices have. */
-function osUpdateDeviceColumns(statusOptions: DataTableFilterOption[]): ColumnDef<OsUpdateDeviceRow>[] {
+/** The two funnels' facets, as the backend counts them. */
+interface DeviceFacets {
+  statuses: readonly FacetOption[];
+  organizationIds: readonly FacetOption[];
+}
+
+const NO_FACETS: DeviceFacets = { statuses: [], organizationIds: [] };
+
+/** The columns of an update's devices, their funnels offering what the backend counted. */
+function osUpdateDeviceColumns(
+  facets: DeviceFacets,
+  selections: SoftwareListFrameRenderProps['selections'],
+  skipped: boolean,
+): ColumnDef<OsUpdateDeviceRow>[] {
   return [
     {
       id: COLUMNS.device.id,
       header: COLUMNS.device.header,
       cell: ({ row }: { row: Row<OsUpdateDeviceRow> }) => <OsUpdateDeviceNameCell device={row.original} />,
-      size: 240,
+      size: 190,
       meta: liveColumnMeta(COLUMNS.device),
     },
     {
       id: COLUMNS.customer.id,
       header: COLUMNS.customer.header,
       cell: ({ row }: { row: Row<OsUpdateDeviceRow> }) => <OsUpdateDeviceCustomerCell device={row.original} />,
-      size: 200,
-      meta: liveColumnMeta(COLUMNS.customer),
+      size: 170,
+      meta: liveColumnMeta(COLUMNS.customer, { filter: customerFunnel(facets.organizationIds) }),
     },
     {
       id: COLUMNS.status.id,
       header: COLUMNS.status.header,
-      cell: ({ row }: { row: Row<OsUpdateDeviceRow> }) => <OsUpdateDeviceStatusCell device={row.original} />,
-      size: 260,
-      meta: liveColumnMeta(COLUMNS.status, { filter: { options: statusOptions } }),
+      cell: ({ row }: { row: Row<OsUpdateDeviceRow> }) => (
+        <OsUpdateDeviceStatusCell device={row.original} skipped={skipped} />
+      ),
+      size: 220,
+      meta: liveColumnMeta(COLUMNS.status, {
+        filter: statusFunnel(facets.statuses, selections[COLUMNS.status.id] ?? [], skipped),
+      }),
     },
     dateColumn(COLUMNS.pendingSince, 'pendingSince'),
     dateColumn(COLUMNS.installedAt, 'installedAt'),
-    dateColumn(COLUMNS.lastScan, 'lastScanAt'),
+    {
+      id: COLUMNS.stability.id,
+      header: COLUMNS.stability.header,
+      cell: ({ row }: { row: Row<OsUpdateDeviceRow> }) => <OsUpdateDeviceStabilityCell device={row.original} />,
+      size: 125,
+      meta: liveColumnMeta(COLUMNS.stability),
+    },
+    {
+      id: COLUMNS.lastScan.id,
+      header: COLUMNS.lastScan.header,
+      cell: ({ row }: { row: Row<OsUpdateDeviceRow> }) => <OsUpdateDeviceLastScanCell device={row.original} />,
+      size: 130,
+      meta: liveColumnMeta(COLUMNS.lastScan),
+    },
     openRowColumn<OsUpdateDeviceRow>(COLUMNS.open, row => ({
       label: 'Open device in new tab',
       href: osUpdateDeviceHref(row),
@@ -170,7 +197,7 @@ function LoadingOsUpdateDevicesTable({ list }: Pick<OsUpdateDevicesTableProps, '
   return (
     <LiveTable
       {...tableGrid}
-      columns={osUpdateDeviceColumns([])}
+      columns={osUpdateDeviceColumns(NO_FACETS, list.selections, false)}
       pageSize={PAGE_SIZE}
       stickyHeaderOffset={list.stickyHeaderOffset}
       itemName="device"
@@ -181,10 +208,14 @@ function LoadingOsUpdateDevicesTable({ list }: Pick<OsUpdateDevicesTableProps, '
 
 function OsUpdateDevicesQuery({ osUpdateId, list }: OsUpdateDevicesTableProps) {
   const retryKey = useRetryKey();
-  const statuses = knownValues(OsUpdateOnDeviceStatus, list.deferredSelections.statuses ?? []);
+  const statuses = knownValues(OsUpdateOnDeviceStatus, list.deferredSelections[COLUMNS.status.id] ?? []);
+  const organizationIds = list.deferredSelections[COLUMNS.customer.id] ?? [];
+  const filtered = statuses.length > 0 || organizationIds.length > 0;
   const variables = {
     osUpdateId,
-    filter: statuses.length > 0 ? { statuses } : null,
+    filter: filtered
+      ? { ...(statuses.length > 0 && { statuses }), ...(organizationIds.length > 0 && { organizationIds }) }
+      : null,
     sort: list.sort,
     ...forwardPage(list.pageVariables, PAGE_SIZE),
   };
@@ -194,6 +225,7 @@ function OsUpdateDevicesQuery({ osUpdateId, list }: OsUpdateDevicesTableProps) {
   });
   const refetch = useRefetchPage<OsUpdateDevicesTableQueryType>(osUpdateDevicesTableQuery, variables);
   const rows = data.osUpdateDevices.edges.map(edge => edge.node);
+  const facets = data.osUpdateDeviceFilters;
   const paged = usePagedTable({
     pager: list.pager,
     pageInfo: data.osUpdateDevices.pageInfo,
@@ -217,10 +249,10 @@ function OsUpdateDevicesQuery({ osUpdateId, list }: OsUpdateDevicesTableProps) {
     <OsUpdateDevicesRows
       rows={rows}
       list={list}
-      filtered={statuses.length > 0}
-      totalCount={data.total.filteredCount}
-      notManageableCount={data.total.notManageableDeviceCount}
-      columns={osUpdateDeviceColumns(statusFilterOptions(data.options.statuses))}
+      filtered={filtered}
+      totalCount={facets.filteredCount}
+      notManageableCount={facets.notManageableDeviceCount}
+      columns={osUpdateDeviceColumns(facets, list.selections, Boolean(data.osUpdate?.skippedAt))}
       paged={paged}
     />
   );

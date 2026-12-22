@@ -9,6 +9,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import DashboardPage from '@/app/(app)/dashboard/page';
 import MingoHomePage from '@/app/(app)/mingo/page';
+import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
 import { ManhattanDockContext } from '@/app/components/manhattan-shell/manhattan-dock-context';
 import { useDockFileDropStore } from '@/app/components/mingo-shell/dock-file-drop';
 import { routes } from '@/lib/routes';
@@ -91,11 +92,15 @@ describe('ManhattanStartWork', () => {
     expect([...container.querySelectorAll('a, button')].some(el => el.textContent === 'What can you do?')).toBe(true);
   });
 
-  it('greets, leads to "What to ask?" under the label the hub names it, then "Needs you", without the onboarding banner', () => {
+  it('greets, asks "What to ask?" under the label the hub names it, then "Needs you", without the onboarding banner', () => {
     act(() => root.render(<ManhattanStartWork />));
     expect(container.querySelector('h1')?.textContent).toBe('Morning, Ann');
-    const link = [...container.querySelectorAll('a')].find(a => a.textContent === 'What can you do?');
-    expect(link?.getAttribute('href')).toBe(routes.mingo.whatToAsk);
+    // A request to the dock, never a link to the page: the dock sends it as a prompt, so no empty chat shows first.
+    const button = [...container.querySelectorAll('button')].find(b => b.textContent === 'What can you do?');
+    useMingoLauncherStore.setState({ dockRequest: null });
+    act(() => button?.click());
+    expect(useMingoLauncherStore.getState().dockRequest).toEqual({ kind: 'whatToAsk' });
+    expect([...container.querySelectorAll('a')].some(a => a.textContent === 'What can you do?')).toBe(false);
     expect(container.textContent).not.toContain('intro banner');
     expect(container.textContent).toContain('needs you live');
   });
@@ -154,6 +159,20 @@ describe('ManhattanStartWork', () => {
     act(() => root.render(<ManhattanStartWork live={false} />));
     expect(container.textContent).not.toContain('intro banner');
     expect(container.textContent).toContain('needs you loading');
+  });
+
+  it('draws "What to ask?" in its loading form while held, so a click there queues nothing', () => {
+    act(() => root.render(<ManhattanStartWork live={false} />));
+    expect(container.querySelector('[data-what-to-ask-place]')).not.toBeNull();
+    expect([...container.querySelectorAll('a, button')].some(el => el.textContent === 'What can you do?')).toBe(false);
+
+    act(() => root.render(<ManhattanStartWork variant="column" live={false} onWhatToAsk={() => {}} />));
+    expect([...container.querySelectorAll('a, button')].some(el => el.textContent === 'What can you do?')).toBe(false);
+
+    // No such command: nothing is held for it there either.
+    whatToAskLabel = null;
+    act(() => root.render(<ManhattanStartWork live={false} />));
+    expect(container.querySelector('[data-what-to-ask-place]')).toBeNull();
   });
 });
 

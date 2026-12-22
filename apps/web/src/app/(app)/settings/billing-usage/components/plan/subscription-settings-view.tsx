@@ -88,10 +88,11 @@ export function SubscriptionSettingsView({ loading = false }: { loading?: boolea
   );
 }
 
-/** The paywall's body over the catalog, with its own boundary: in its scope the reader draws its own loading form. */
+/** The paywall's body over the catalog, with its own boundary: in its scope the reader draws its own loading form, its
+ * parts the page's own children as once read (`contents`). */
 function SubscriptionSettingsContent({ copy, loading }: { copy: PaywallCopy; loading: boolean }) {
   return (
-    <LoadingSuspense gated={loading} label="Loading plans">
+    <LoadingSuspense gated={loading} label="Loading plans" className="contents">
       <SubscriptionSettingsReader copy={copy} />
     </LoadingSuspense>
   );

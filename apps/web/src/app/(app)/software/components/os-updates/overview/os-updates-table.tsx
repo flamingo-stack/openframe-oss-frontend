@@ -28,6 +28,7 @@ import { OsUpdateInstalledCell } from './os-update-installed-cell';
 import { OsUpdateKbCell } from './os-update-kb-cell';
 import { OsUpdateNameCell } from './os-update-name-cell';
 import { OsUpdateSeverityCell } from './os-update-severity-cell';
+import { OsUpdateStabilityCell } from './os-update-stability-cell';
 import { OsUpdateTypeCell } from './os-update-type-cell';
 import { OS_UPDATES_PAGE_SIZE, OS_UPDATES_SETTINGS_KEY, OS_UPDATES_COLUMNS } from './os-updates-columns';
 import type { OsUpdatesFilterOptions } from './os-updates-filter-options';
@@ -41,6 +42,7 @@ const osUpdatesTableFragment = graphql`
     ...osUpdateSeverityCell_osUpdate
     ...osUpdateAgeCell_osUpdate
     ...osUpdateInstalledCell_osUpdate
+    ...osUpdateStabilityCell_osUpdate
   }
 `;
 
@@ -97,6 +99,14 @@ export function buildOsUpdatesColumns(options: OsUpdatesFilterOptions, now: numb
       size: 180,
       meta: liveColumnMeta(OS_UPDATES_COLUMNS.installed),
     },
+    {
+      id: OS_UPDATES_COLUMNS.stability.id,
+      header: OS_UPDATES_COLUMNS.stability.header,
+      cell: ({ row }: { row: Row<OsUpdateRow> }) => <OsUpdateStabilityCell osUpdate={row.original} />,
+      enableSorting: false,
+      size: 120,
+      meta: liveColumnMeta(OS_UPDATES_COLUMNS.stability),
+    },
     openRowColumn<OsUpdateRow>(OS_UPDATES_COLUMNS.open, row => ({
       label: 'Open in new tab',
       href: routes.software.osUpdate(row.id),
@@ -126,18 +136,27 @@ interface OsUpdatesTableProps {
   totalCount: number;
   filterOptions: OsUpdatesFilterOptions;
   list: OsUpdatesTableListProps;
+  /** The page is narrowed to some customers: no rows then is a filter with no match, not a tenant with no updates. */
+  customersPicked: boolean;
   paged: { pager: CursorPagerFooterProps | null; refresh?: AutoRefreshControlProps };
 }
 
 /** One page of the tenant's OS updates, or in a loading scope its loading form. */
-export function OsUpdatesTable({ rows: rowRefs, totalCount, filterOptions, list, paged }: OsUpdatesTableProps) {
+export function OsUpdatesTable({
+  rows: rowRefs,
+  totalCount,
+  filterOptions,
+  list,
+  customersPicked,
+  paged,
+}: OsUpdatesTableProps) {
   const tableGrid = useTableGrid(OS_UPDATES_SETTINGS_KEY);
   const loading = useLoadingScope();
   const rows = useFragment(osUpdatesTableFragment, loading ? null : rowRefs) ?? null;
   // The age is a coarse "9 days": sampled once, so a render stays pure.
   const [now] = useState(() => Date.now());
   const { columnFilters, onColumnFiltersChange } = multiColumnFilter(list.selections, list.onSelectionsChange);
-  const filtered = Object.values(list.selections).some(values => values.length > 0);
+  const filtered = customersPicked || Object.values(list.selections).some(values => values.length > 0);
 
   const table = useDataTable<OsUpdateRow>({
     // Relay's own array (or one shared empty one): a new `data` rebuilds every row.

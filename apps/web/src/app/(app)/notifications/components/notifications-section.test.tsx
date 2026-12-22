@@ -64,7 +64,9 @@ vi.mock('next/navigation', () => ({
 }));
 
 const tenant = vi.hoisted(() => ({ host: 'https://acme.openframe.ai' }));
-vi.mock('@/lib/runtime-config', () => ({ runtimeEnv: { tenantHostUrl: () => tenant.host } }));
+vi.mock('@/lib/runtime-config', () => ({
+  runtimeEnv: { tenantHostUrl: () => tenant.host, appMode: () => 'oss-tenant' },
+}));
 vi.mock('@/app/components/notifications/open-mingo-dialog', () => ({
   canOpenMingoDialogOverPage: () => false,
   openMingoDialog: vi.fn(),
@@ -97,6 +99,28 @@ const ROWS: NotificationRow[] = [
     notification: NOTIFICATION,
   },
 ];
+
+const APPROVAL_ROW: NotificationRow = {
+  id: 'n-2',
+  title: 'Approval required',
+  description: '',
+  createdAt: 0,
+  read: false,
+  archived: false,
+  notification: {
+    id: 'n-2',
+    title: 'Approval required',
+    createdAt: 0,
+    read: false,
+    category: 'GENERIC',
+    type: 'Approval',
+    meta: {
+      notificationType: 'MINGO_APPROVAL_REQUEST',
+      approvalRequestId: 'req-1',
+      toolCalls: [{ toolName: 'run_command', toolCallArguments: { command: 'whoami' } }],
+    },
+  },
+};
 
 const settle = async () => {
   await act(async () => {
@@ -171,13 +195,11 @@ describe('the notifications list', () => {
   });
 
   it('hands the approval block to the grid’s sub-row, which keeps it as wide as the visible table', async () => {
-    const loadingList = (
-      <LoadingWhen loading>
-        <SectionTableView rows={[]} rowVariant="unread" searchValue="" stickyHeaderOffset="0px" />
-      </LoadingWhen>
+    const approvals = (
+      <SectionTableView rows={[APPROVAL_ROW]} rowVariant="unread" searchValue="" stickyHeaderOffset="0px" />
     );
     answerTableFlag('on');
-    const grid = mount(loadingList);
+    const grid = mount(approvals);
     await settle();
     expect(gridRoot(grid.container)).not.toBeNull();
     // The table's own sub-row box (the lib's, from 0.0.911): no width of its own, sticky to the visible table.
@@ -190,10 +212,25 @@ describe('the notifications list', () => {
 
     unmountAll();
     answerTableFlag('off');
-    const cards = mount(loadingList);
+    const cards = mount(approvals);
     await settle();
     expect(cards.container.querySelector('[data-grid-sub-row]')).toBeNull();
     expect(cards.container.querySelector('.w-0.min-w-full')).toBeNull();
+    expect(cards.container.textContent).toContain('Approve');
+  });
+
+  it.each(['on', 'off'] as const)('flag %s: loading rows carry no approval block', async flag => {
+    answerTableFlag(flag);
+    const { container } = mount(
+      <LoadingWhen loading>
+        <SectionTableView rows={[]} rowVariant="unread" searchValue="" stickyHeaderOffset="0px" />
+      </LoadingWhen>,
+    );
+    await settle();
+
+    expect(seen.table).not.toBeNull();
+    expect(container.querySelector('[data-grid-sub-row]')).toBeNull();
+    expect(container.textContent).not.toMatch(/Approve|Reject/);
   });
 
   it('flag not answered: loading rows in the card layout, and the list is not read', async () => {

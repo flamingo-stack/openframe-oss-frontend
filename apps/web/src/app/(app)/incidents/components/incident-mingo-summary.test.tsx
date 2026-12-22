@@ -1,4 +1,8 @@
-import { type PageActionButton, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import {
+  LoadingWhen,
+  type PageActionButton,
+  useLoadingScope,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type React from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -442,15 +446,14 @@ describe('Mingo summary in Incident Details', () => {
     await openIncident({ status: 'READY', summary: SUMMARY });
 
     expect(container.querySelector('[role="tablist"]')).not.toBeNull();
-    expect(container.querySelectorAll('[role="tab"]')).toHaveLength(0);
+    const reachableTabs = () =>
+      [...container.querySelectorAll('[role="tab"]:not([inert])')].map(tab => tab.textContent);
+    expect(reachableTabs()).toEqual([]);
     expect(container.textContent).toContain(SUMMARY.whatIsWrong);
 
     act(() => useFeatureFlagsStore.getState().setFlags([{ name: INCIDENT_INSURANCE_PDF_FLAG, enabled: true }]));
 
-    expect([...container.querySelectorAll('[role="tab"]')].map(tab => tab.textContent)).toEqual([
-      'Overview',
-      'What Was Done',
-    ]);
+    expect(reachableTabs()).toEqual(['Overview', 'What Was Done']);
   });
 
   it('keeps a link to What Was Done on its tab, in its loading form, until the insurance flag is known', async () => {
@@ -810,6 +813,31 @@ describe('Mingo summary in Incident Details', () => {
     } finally {
       visibility.mockRestore();
     }
+  });
+
+  it('draws the whole card while the page waits, and nothing only one incident page has: no tabs, no read', () => {
+    act(() => {
+      root?.render(
+        <RelayEnvironmentProvider environment={environment}>
+          <LoadingWhen loading>
+            <IncidentDetailsView incidentId={INCIDENT_ID} />
+          </LoadingWhen>
+        </RelayEnvironmentProvider>,
+      );
+    });
+
+    const card = container.querySelector('[aria-label="Mingo incident summary"]');
+    for (const label of ['Summarized by Mingo', 'What to do', 'Risk of doing it', 'Risk of not doing it']) {
+      expect(card?.textContent).toContain(label);
+    }
+    expect(card?.getAttribute('aria-busy')).toBe('true');
+    expect(card?.querySelector('h2 [aria-hidden="true"]')).not.toBeNull();
+    expect(card?.querySelector('time')).toBeNull();
+    expect(summaryStatusText()).toBe('');
+    // `incident-groups` is unanswered: the finding's own parts below the summary wait for it.
+    expect(container.querySelector('[role="tablist"]')).toBeNull();
+    expect(card?.nextElementSibling).toBeNull();
+    expect(requestCount).toBe(0);
   });
 
   it('keeps the previous summary visible if a refresh fails', async () => {

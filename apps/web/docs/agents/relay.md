@@ -45,7 +45,8 @@ export const myFileNameQuery = graphql`
 // In a component. useLazyLoadQuery suspends: wrap ONLY this component in the lib's LoadingSuspense (the one
 // boundary: `live` keeps plain controls usable through the wait, `gated` holds the query behind a page gate), never a
 // raw <Suspense> and never the whole page. The rules are the lib engine's header (RAW_SUSPENSE, PAGE_BOUNDARY),
-// checked by `npm run check:loading`.
+// checked by `npm run check:loading`. The component owns its boundary: it returns the LoadingSuspense with its reader in the
+// same file, and a parent never wraps it (BOUNDARY_OWNER).
 const data = useLazyLoadQuery<MyFileNameQueryType>(myFileNameQuery, { first: 30 }, { fetchPolicy: 'store-and-network' });
 ```
 - Prefer fragments + `usePaginationFragment` for connections; use `@connection` + `ConnectionHandler` updaters to keep lists consistent after mutations

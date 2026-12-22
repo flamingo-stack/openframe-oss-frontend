@@ -74,8 +74,9 @@ export interface MdmTabBannerState {
 
 /**
  * The MDM tab's banner for a lock or wipe, sent, in force or refused, read apart from the tab (`windows-mdm`): every
- * MDM selection is an operation of its own (`src/lib/feature-flags.ts`). Asked on every mount, not taken from the
- * store, because a PC's lock moves on its own as it checks in. `active` is false where the tab draws an empty state.
+ * MDM selection is an operation of its own (`src/lib/feature-flags.ts`). Asked on every mount, because a PC's lock
+ * moves on its own as it checks in; the last answer is drawn meanwhile, so switching back to the tab does not push it
+ * down. `active` is false where the tab draws an empty state.
  */
 export function useMdmTabBanner(device: Device, active: boolean): MdmTabBannerState {
   const gate = useWindowsMdmGate();
@@ -87,7 +88,7 @@ export function useMdmTabBanner(device: Device, active: boolean): MdmTabBannerSt
     useMdmTabBannerQuery,
     { machineId, list: true },
     enabled,
-    'network-only',
+    'store-and-network',
   );
 
   const read = enabled && data.device ? readMdmTabBanner(data.device) : null;

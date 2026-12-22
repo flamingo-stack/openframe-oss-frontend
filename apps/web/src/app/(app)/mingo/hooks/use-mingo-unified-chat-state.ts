@@ -74,6 +74,7 @@ import { withMingoAppliedRules } from '../memory/chat/use-mingo-applied-rules-li
 import { adoptDraftModel, clearDraftModelIfCurrent, useMingoModelDraftStore } from '../models/mingo-model-draft-store';
 import { MINGO_MODEL_FLAG } from '../models/mingo-model-flag';
 import { type MingoModelSelection, useMingoModelSelection } from '../models/use-mingo-model-selection';
+import { noteApprovalOutcome } from '../stores/mingo-approval-refusal-store';
 import { useMingoCompactionStore } from '../stores/mingo-compaction-store';
 import { useMingoContextStore } from '../stores/mingo-context-store';
 import { noteMingoToolExecuted } from '../stores/mingo-created-entities-store';
@@ -341,10 +342,19 @@ function useMingoTransport(): ChatTransport {
       stop: dialogId => ticketService.stopDialogGeneration(dialogId, CHAT_TYPE.ADMIN),
       approve: async (requestId, options) => {
         // A standing approval and the edited inputs (Mingo Memory's forget / remember) ride along when chosen.
-        await ticketService.resolveApprovalRequest(requestId, true, options);
+        // A refusal is kept by request for the card that edits it (Memory's editors say it under the fields), then
+        // thrown on: the engine puts the card back to waiting and `onActionError` toasts it.
+        noteApprovalOutcome(requestId);
+        try {
+          await ticketService.resolveApprovalRequest(requestId, true, options);
+        } catch (error) {
+          noteApprovalOutcome(requestId, error);
+          throw error;
+        }
         trackDashboardActivity(EVENT_SUBTYPE.APPROVE_MINGO_COMMAND);
       },
       reject: async requestId => {
+        noteApprovalOutcome(requestId);
         await ticketService.resolveApprovalRequest(requestId, false);
         trackDashboardActivity(EVENT_SUBTYPE.REJECT_MINGO_COMMAND);
       },

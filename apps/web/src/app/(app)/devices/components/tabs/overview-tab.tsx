@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'react';
 import { LogsTable, type LogsTableRef } from '@/app/(app)/logs-page/components/logs-table';
 import type { Device } from '../../types/device.types';
 import { DeviceInfoSection } from '../device-info-section';
+import { DevicePrimaryUserSection } from '../device-primary-user-section';
 import { DeviceTagsSection } from '../device-tags-section';
 
 interface OverviewTabProps {
@@ -13,7 +14,7 @@ interface OverviewTabProps {
 }
 
 /**
- * Device Overview tab — the device summary grid, its tags, and the device-scoped
+ * Device Overview tab — the device summary grid, its primary user (client identity), its tags, and the device-scoped
  * logs table. The logs table renders without its own header (`showHeader={false}`)
  * since this tab already provides the page context.
  */
@@ -39,6 +40,8 @@ export function OverviewTab({ device }: OverviewTabProps) {
   return (
     <div className="flex flex-col gap-[var(--spacing-system-l)]">
       <DeviceInfoSection device={device} />
+
+      <DevicePrimaryUserSection machineId={device?.machineId ?? null} />
 
       <DeviceTagsSection device={device} />
 

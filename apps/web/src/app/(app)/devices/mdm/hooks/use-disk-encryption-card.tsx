@@ -121,12 +121,13 @@ export function useDiskEncryptionCard(device: Device | null): {
   if (shownKey && shownKey.machineId !== machineId) setShownKey(null);
   const windows = !!device && isWindowsDevice(device) && machineId !== '';
   const enabled = gate === 'on' && windows;
-  // Asked on every visit: BitLocker moves on its own as the PC checks in (Pending, Encrypting, Encrypted).
+  // Asked on every visit: BitLocker moves on its own as the PC checks in (Pending, Encrypting, Encrypted). The last
+  // answer is drawn meanwhile, so switching back to the tab does not move what is under the card.
   const { data, isLoading, refetch } = useNonSuspendingQuery<UseDiskEncryptionCardQueryType>(
     useDiskEncryptionCardQuery,
     { machineId, list: true },
     enabled,
-    'network-only',
+    'store-and-network',
   );
 
   const showKey = () =>

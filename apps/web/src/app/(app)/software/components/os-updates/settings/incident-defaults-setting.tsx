@@ -11,6 +11,9 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { incidentDefaultsSettingQuery as DefaultsQueryType } from '@/__generated__/incidentDefaultsSettingQuery.graphql';
+import { ProfileTicketFields } from '@/app/(app)/monitoring/profiles/profile-ticket-fields';
+import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
+import { INCIDENT_GROUPS_FLAG } from '@/lib/feature-flags';
 import { SEVERITY_OPTIONS } from '../policy/os-policy-options';
 import { OsPolicySection } from '../policy/os-policy-section';
 import {
@@ -39,9 +42,12 @@ const HINT = 'New policies start with these defaults. Existing policies keep the
 
 /**
  * Incident Defaults (design P1): what happens when an update goes wrong, for the policies made from now on (the New
- * Policy form and Turn On for All). Saved on each change, as "Auto-update all devices" is.
+ * Policy form and Turn On for All). Saved on each change, as "Auto-update all devices" is. Only where incidents are
+ * grouped (`incident-groups`), as the policy form's incident fields: elsewhere no section and no query. Drawn while the
+ * flag is unanswered, as the policy form's section is.
  */
 export function IncidentDefaultsSetting({ loading }: { loading: boolean }) {
+  if (useFeatureFlagGate(INCIDENT_GROUPS_FLAG) === 'off') return null;
   return (
     <LoadingSuspense live gated={loading} label="Loading the incident defaults">
       <IncidentDefaultsReader />
@@ -78,7 +84,8 @@ interface IncidentDefaultsCardProps {
   disabled: boolean;
 }
 
-/** The section: the incident switch, then its severity and the ticket switch once an incident is made. */
+/** The section: the incident switch, then its severity and the ticket switch once an incident is made, then the ticket's
+ * status and assignee. */
 function IncidentDefaultsCard({ value, onChange, disabled }: IncidentDefaultsCardProps) {
   const update = (patch: Partial<IncidentSettings>) => value && onChange({ ...value, ...patch });
   const severity = value?.severity ?? DEFAULT_INCIDENT_SEVERITY;
@@ -115,6 +122,7 @@ function IncidentDefaultsCard({ value, onChange, disabled }: IncidentDefaultsCar
                 </SelectContent>
               </Select>
             </div>
+            <hr className="border-ods-border" />
             <SwitchCard
               checked={value.createTicket}
               onCheckedChange={createTicket => update({ createTicket })}
@@ -122,6 +130,7 @@ function IncidentDefaultsCard({ value, onChange, disabled }: IncidentDefaultsCar
               label={INCIDENT_COPY.createTicket.label}
               description={INCIDENT_COPY.createTicket.description}
             />
+            {value.createTicket && <ProfileTicketFields rule={value} onChange={onChange} disabled={disabled} />}
           </>
         )}
       </div>

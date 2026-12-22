@@ -56,6 +56,10 @@ vi.mock('./details-tabs/customer-tabs', () => ({
   CUSTOM_AI_ASSISTANT_TAB_ID: 'custom-ai-assistant',
   CUSTOMER_GUARDRAILS_TAB_ID: 'customer-ai-guardrails',
   CUSTOMER_DEVICE_GUARDRAILS_TAB_ID: 'customer-device-guardrails',
+  CUSTOMER_USERS_TAB_ID: 'users',
+  CUSTOMER_GROUPS_TAB_ID: 'user-groups',
+  CUSTOMER_MEMORY_TAB_ID: 'memory',
+  CUSTOMER_INCIDENT_SETTINGS_TAB_ID: 'incident-settings',
   getCustomerTabs: () => [],
   getCustomerTabComponent: () => null,
 }));

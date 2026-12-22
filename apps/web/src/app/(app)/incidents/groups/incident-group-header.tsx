@@ -8,6 +8,7 @@ import {
   type PageActionButton,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { PENDING_PAGE_MENU } from '@/app/components/shared/row-menu-pending';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { InsightStatus } from '@/generated/schema-enums';
 import { routes } from '@/lib/routes';
@@ -23,7 +24,10 @@ import { useIncidentLead } from './use-incident-lead';
 
 const CREATE_TICKET_ICON = <TagIcon className="text-ods-text-secondary" />;
 
-/** The loaded header actions, drawn inert while the incident is read. */
+/**
+ * The loaded header actions, drawn inert while the incident is read. Its status is not known yet, so the form is an
+ * open, new incident's: Resolve, and the "…" whose Acknowledge and Snooze it has whatever the flags say.
+ */
 const LOADING_ACTIONS: PageActionButton[] = [
   { label: 'Create Ticket', variant: 'outline', icon: CREATE_TICKET_ICON },
   { label: 'Resolve', variant: 'outline' },
@@ -48,11 +52,12 @@ export function IncidentGroupHeader(props: IncidentGroupHeaderProps) {
 }
 
 function IncidentGroupHeaderReader(props: IncidentGroupHeaderProps) {
-  if (useLoadingScope()) return <IncidentGroupTitleBlock actions={LOADING_ACTIONS} loading />;
+  if (useLoadingScope())
+    return <IncidentGroupTitleBlock actions={LOADING_ACTIONS} menuActions={PENDING_PAGE_MENU} loading />;
   return <IncidentGroupHeaderLive {...props} />;
 }
 
-export function IncidentGroupTitleBlock({
+function IncidentGroupTitleBlock({
   actions,
   menuActions,
   loading = false,

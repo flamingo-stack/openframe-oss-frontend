@@ -920,6 +920,18 @@ type DeviceOsState {
   lastOsInstall: LastOsInstall
 
   """
+  Whether the agent can install OS updates. Null = an agent from before it could: it cannot. A device that
+  cannot gets no install from a policy, joins no policy and is refused Restart Now.
+  """
+  osUpdateInstall: Boolean
+
+  """
+  Windows Reliability Monitor's index of the device now, 1 to 10, from its latest report that has one. Null =
+  the device never reported one (servers keep none).
+  """
+  windowsStabilityIndex: Float
+
+  """
   End of support of the device's Windows version for its edition, the same date as
   `OsVersionDevice.endOfSupportAt`. Read apart from the rest of the state, only when asked for. Null = not a
   Windows device, endoflife.date is off or cannot be read, or has no date for the edition of this version.
@@ -971,6 +983,36 @@ type DeviceOsUpdate {
   refused to install because its clock is wrong: the auto-update no longer sends it, Retry does.
   """
   lastInstallErrorCode: String
+
+  """
+  The device's rating of its latest install of the update. Null = the device has none.
+  """
+  stability: OsUpdateStability
+}
+
+type DeviceOsUpdateConnection {
+  edges: [DeviceOsUpdateEdge!]!
+  pageInfo: PageInfo!
+}
+
+type DeviceOsUpdateEdge {
+  node: DeviceOsUpdate!
+  cursor: String!
+}
+
+input DeviceOsUpdateFilterInput {
+  """Any of these. Omitted or empty = every status."""
+  statuses: [OsUpdateOnDeviceStatus!]
+}
+
+type DeviceOsUpdateFilters {
+  """
+  Every OsUpdateOnDeviceStatus, the ones no update of the device has too.
+  """
+  statuses: [OsUpdateFilterOption!]!
+
+  """The updates of the whole filter."""
+  filteredCount: Int!
 }
 
 type DeviceOsUpdateHistoryConnection {
@@ -1905,6 +1947,9 @@ type Insight {
   The category `kind` belongs to. Derived from the kind, never stored separately.
   """
   type: InsightType!
+
+  """What opened the insight, the incident Source column. Derived from the kind."""
+  source: InsightSource!
   severity: InsightSeverity!
   status: InsightStatus!
 
@@ -2021,6 +2066,9 @@ type InsightGroup {
   """The category `kind` belongs to. Derived from the kind, never stored separately."""
   type: InsightType!
 
+  """What opened the incident. Derived from the kind, never stored separately."""
+  source: InsightSource!
+
   """One line, already rendered for display."""
   title: String!
 
@@ -2095,6 +2143,9 @@ Every field is multi-select; leaving one out means it does not narrow anything (
 input InsightGroupFilter {
   organizationIds: [String!]
   types: [InsightType!]
+
+  """What opened the incident. Combined with types and kinds, only the kinds they share remain."""
+  sources: [InsightSource!]
 
   """Explicit kinds, e.g. DISK_SPACE_LOW. Combined with types, only the kinds of those types remain."""
   kinds: [InsightKind!]
@@ -2239,6 +2290,12 @@ type OsUpdate {
   exploited: Boolean
 
   """
+  The highest CVSS base score of the update's CVEs (0 to 10) for the products the update fixes, from
+  Microsoft's bulletin. Null = the bulletin gives none.
+  """
+  cvssScore: Float
+
+  """
   When the update was last checked against the vendor's bulletin, with or without data. Null = not checked yet.
   """
   enrichedAt: Instant
@@ -2275,6 +2332,11 @@ type OsUpdate {
   KB and name: Microsoft ships one package per edition. A device that reported none adds nothing.
   """
   osProductNames: [String!]!
+
+  """
+  How stable the devices of the tenant were after installing the update. Windows only.
+  """
+  stability: OsUpdateTenantStability!
 }
 
 enum OsUpdateAuthorization {
@@ -2314,6 +2376,12 @@ input OsUpdateDeviceFilterInput {
 type OsUpdateDeviceFilters {
   """Every OsUpdateOnDeviceStatus, the ones no device has too."""
   statuses: [OsUpdateFilterOption!]!
+
+  """
+  The organizations that have a device of the update and the ones of the filter, labelled with their names,
+  by name.
+  """
+  organizationIds: [OsUpdateFilterOption!]!
 
   """The devices of the whole filter."""
   filteredCount: Int!
@@ -2356,7 +2424,7 @@ input OsUpdateFilterInput {
 }
 
 type OsUpdateFilterOption {
-  """What the filter takes back in `classifications` or `severities`."""
+  """What the filter takes back in the field of the same name."""
   value: String!
   label: String!
   count: Int!
@@ -2384,8 +2452,8 @@ type OsUpdateIncidentSettings {
   createTicket: Boolean!
 
   """
-  The TicketStatusDefinition.id of a status of the workspace whose kind is TECH_REQUIRED or CUSTOM. Null uses
-  the workspace's Tech Required status.
+  The TicketStatusDefinition.id of a status of the workspace whose kind is TECH_REQUIRED or CUSTOM. Null uses the
+  workspace's Tech Required status.
   """
   ticketStatusId: ID
 
@@ -2506,6 +2574,18 @@ input OsUpdateInstallWindowInput {
   toTime: String!
 }
 
+type OsUpdateInstalledTogether {
+  identifier: String!
+
+  """Null = no device names it."""
+  title: String
+
+  """
+  Of this update's devices, the share that installed it in the same go, 0 to 1.
+  """
+  share: Float!
+}
+
 enum OsUpdateListConfidence {
   CONFIRMED
   UNCONFIRMED
@@ -2544,6 +2624,21 @@ type OsUpdateNewPolicy {
   osProductType: OsProductType
 }
 
+"""A device we cannot manage the updates of."""
+type OsUpdateNotManageableDevice {
+  machineId: String!
+
+  """
+  As the agent names them (WSUS, GROUP_POLICY, MDM, BITLOCKER_PRE_BOOT_INPUT, ...), and AGENT_CANNOT_INSTALL: the
+  agent of the device cannot install OS updates, it needs an update. The list is open: show an unknown reason as
+  it is. Empty = the agent named none.
+  """
+  reasons: [String!]!
+
+  """Null = the device is no longer in the tenant."""
+  machine: Machine
+}
+
 type OsUpdateOnDevice {
   machineId: String!
   status: OsUpdateOnDeviceStatus!
@@ -2575,6 +2670,15 @@ type OsUpdateOnDevice {
   When the device last looked for updates. Null = it never did or sent no OS report.
   """
   lastScanAt: Instant
+
+  """`DeviceOsState.scanState` of the device. Null = it sent no OS report."""
+  scanState: OsUpdateScanState
+
+  """
+  The device's rating of its latest install of the update, as `DeviceOsUpdate.stability`. Null = the device
+  has none.
+  """
+  stability: OsUpdateStability
 
   """Null = the device is no longer in the tenant."""
   machine: Machine
@@ -2653,8 +2757,8 @@ type OsUpdatePolicy {
   daysAfterRelease: Int!
 
   """
-  What happens when an update goes wrong on a device of the policy. Stored and returned only: no incident
-  and no ticket is created yet.
+  What happens when an update fails twice in a row on a device of the policy: an incident (and a ticket), or
+  the "OS update failed" notification when the policy opens no incidents.
   """
   incidentSettings: OsUpdateIncidentSettings!
 
@@ -2729,6 +2833,46 @@ type OsUpdatePolicyDeviceCounts {
   notManageableDeviceCount: Int!
 }
 
+input OsUpdatePolicyFilterInput {
+  """
+  Any of these. Omitted or empty = every policy; a policy with no `osProductType` matches no value.
+  """
+  osProductTypes: [OsProductType!]
+
+  """
+  true: the policies with no `osProductType` (manual devices only), together with those of `osProductTypes`
+  when given.
+  """
+  withoutOsProductType: Boolean
+
+  """
+  Policies that take devices of any of these organizations: the ones naming one of them in
+  `organizationIds` and the ones of every organization. Omitted or empty = every policy.
+  """
+  organizationIds: [String!]
+}
+
+type OsUpdatePolicyFilters {
+  """
+  Every OsProductType, the ones no policy has too. A policy with no `osProductType` is in no option.
+  """
+  osProductTypes: [OsUpdateFilterOption!]!
+
+  """
+  The policies with no `osProductType`, next to the product types in the same list.
+  """
+  withoutOsProductTypeCount: Int!
+
+  """
+  The organizations a policy names and the ones of the filter, labelled with their names, by name. A policy of
+  every organization is counted in each.
+  """
+  organizationIds: [OsUpdateFilterOption!]!
+
+  """The policies of the whole filter."""
+  filteredCount: Int!
+}
+
 input OsUpdatePolicyInput {
   name: String!
   enabled: Boolean! = false
@@ -2751,9 +2895,9 @@ input OsUpdatePolicyInput {
   incidentSettings: OsUpdateIncidentSettingsInput
 
   """
-  At least one device, counted together with the devices of the mutation's `allAssignableDevices`.
+  Empty or null = no device. In updateOsUpdatePolicy null keeps the devices the policy names.
   """
-  machineIds: [String!]!
+  machineIds: [String!]
 
   """
   Null or empty = of every organization. Refused when another policy of the same `osProductType` takes one
@@ -2766,7 +2910,7 @@ input OsUpdatePolicyInput {
 }
 
 """
-Numbers only: the devices themselves are those of `osUpdatePolicyAssignableDevices`.
+The devices that would join a policy are those of `osUpdatePolicyAssignableDevices`.
 """
 type OsUpdatePolicyTurnOnPreview {
   """
@@ -2778,6 +2922,9 @@ type OsUpdatePolicyTurnOnPreview {
   Devices no policy names that stay without one: we cannot manage their updates.
   """
   notManageableDeviceCount: Int!
+
+  """The devices of `notManageableDeviceCount`, each with why."""
+  notManageableDevices: [OsUpdateNotManageableDevice!]!
 
   """
   Devices no policy names that stay without one: their agent does not report whether they are workstations
@@ -2798,6 +2945,12 @@ type OsUpdatePolicyTurnOnTarget {
   """
   newPolicy: OsUpdateNewPolicy
   addedDeviceCount: Int!
+
+  """
+  The devices of `addedDeviceCount`, paged as devices: `first` 1-100. A device no longer in the tenant is left
+  out.
+  """
+  addedDevices(first: Int = 10, after: String): DeviceConnection!
 }
 
 enum OsUpdateRebootBehavior {
@@ -2852,9 +3005,12 @@ type OsUpdateSettings {
 }
 
 input OsUpdateSettingsInput {
-  addNewDevicesAutomatically: Boolean!
+  """Null keeps the stored value."""
+  addNewDevicesAutomatically: Boolean
 
-  """Refused like the incident settings of a policy. Null keeps the stored ones."""
+  """
+  Refused like the incident settings of a policy. Null keeps the stored ones.
+  """
   incidentDefaults: OsUpdateIncidentSettingsInput
 }
 
@@ -2874,6 +3030,138 @@ enum OsUpdateSeverityFilter {
   MODERATE
   LOW
   NONE
+}
+
+"""
+How stable one device was after installing an update: its failures after the restart that applied it against its
+usual level before the install.
+"""
+type OsUpdateStability {
+  installedAt: Instant!
+
+  """
+  The other updates installed in the same go: Windows applied them with the same restart, so their failures are
+  the same.
+  """
+  installedTogether: [String!]!
+
+  """
+  When the device restarted after the install, which applied it. Null = not restarted yet, or the device cannot
+  tell.
+  """
+  bootedAt: Instant
+  status: OsUpdateStabilityStatus!
+
+  """1 (broke the device) to 10 (stable). Null = COLLECTING or NOT_RATED."""
+  score: Float
+
+  """What lowered the score. Empty = nothing."""
+  reasons: [OsUpdateStabilityReason!]!
+
+  """
+  Hours after the restart in which the device sent a report: the time it was on.
+  """
+  onlineHours: Int!
+
+  """
+  When the install stops being rated: 14 days after it (the first of its go), or the next install.
+  """
+  closesAt: Instant
+
+  """
+  Windows' own rating of the device (1 to 10) at the install and now. Null = Windows keeps none (servers).
+  """
+  windowsIndexBefore: Float
+  windowsIndexAfter: Float
+}
+
+type OsUpdateStabilityReason {
+  type: OsUpdateStabilityReasonType!
+
+  """Failures after the install. Null with ROLLED_BACK."""
+  afterInstall: Int
+
+  """
+  The failures the device usually has in the same time. Null with ROLLED_BACK.
+  """
+  expected: Float
+
+  """
+  Of `afterInstall`, within a day of the install. Null with APP_CRASHES and ROLLED_BACK.
+  """
+  firstDay: Int
+
+  """Points taken off the score of 10."""
+  penalty: Float!
+
+  """
+  With APP_CRASHES: the programs that crashed most after the install, up to 3. Empty with the other types.
+  """
+  programs: [String!]!
+}
+
+enum OsUpdateStabilityReasonType {
+  BLUE_SCREEN
+  UNEXPECTED_SHUTDOWN
+  APP_CRASHES
+
+  """The update was uninstalled after the install."""
+  ROLLED_BACK
+}
+
+enum OsUpdateStabilityStatus {
+  """
+  Not restarted since the install yet, or too little time on the device since: no score yet.
+  """
+  COLLECTING
+
+  """Scored; the score may still change."""
+  PRELIMINARY
+
+  """Scored for good."""
+  FINAL
+
+  """
+  The install stopped being rated before there was enough time to score it.
+  """
+  NOT_RATED
+}
+
+"""
+The stability of one update across the devices that installed it, from their own ratings
+(`DeviceOsUpdate.stability`).
+"""
+type OsUpdateTenantStability {
+  """Devices with a score."""
+  ratedDeviceCount: Int!
+
+  """Devices not scored yet whose window is still open."""
+  collectingDeviceCount: Int!
+
+  """Null = no device is rated."""
+  medianScore: Float
+
+  """
+  Rated devices scored below 7 (openframe.rmm.os-update.stability.worse-than-score).
+  """
+  worseDeviceCount: Int!
+
+  """Devices with a blue screen after the install."""
+  blueScreenDeviceCount: Int!
+
+  """
+  How many of these devices would have one in the same time at their usual level.
+  """
+  expectedBlueScreenDeviceCount: Float!
+
+  """
+  10% or more of the rated devices, and at least 2, got worse; or at least 2 devices had a blue screen, too many
+  to be chance against `expectedBlueScreenDeviceCount`. Each device counts once, by its latest install.
+  """
+  problem: Boolean!
+
+  """Up to 5 updates most often installed in the same go as this one."""
+  installedTogether: [OsUpdateInstalledTogether!]!
 }
 
 enum OsUpdateType {
@@ -3179,6 +3467,11 @@ input InsightFilter {
   types: [InsightType!]
 
   """
+  What opened the insight, the incident Source column. Combined with kinds, only the kinds of those sources remain.
+  """
+  sources: [InsightSource!]
+
+  """
   Explicit kinds, e.g. DISK_SPACE_LOW. Combined with types, only the kinds of those types remain.
   """
   kinds: [InsightKind!]
@@ -3211,6 +3504,9 @@ type InsightFilterOption {
 type InsightFilters {
   organizationIds: [InsightFilterOption!]!
   types: [InsightFilterOption!]!
+
+  """By InsightSource name. Like types, counted without the types, sources and kinds filters."""
+  sources: [InsightFilterOption!]!
   severities: [InsightFilterOption!]!
   statuses: [InsightFilterOption!]!
 
@@ -3336,6 +3632,27 @@ type InsightStatusTransition {
 enum InsightType {
   SECURITY
   IT
+}
+
+"""What opened an insight. The incident Source column; InsightType is its Category."""
+enum InsightSource {
+  """An insight check failed on the device. Shown as Check."""
+  CHECK_FAILED
+
+  """A check found unusual behavior on the device: kind UNSIGNED_BINARY. Shown as Anomaly."""
+  ANOMALY
+
+  """A Fleet policy failed on the device. Shown as Policy. No kind stands for it yet."""
+  POLICY_FAILED
+
+  """The device refused a Windows MDM profile: kind PROFILE_FAILED. Shown as MDM."""
+  PROFILE_FAILED
+
+  """An app update did not install. Shown as App update. No kind stands for it yet."""
+  APP_UPDATE_FAILED
+
+  """An operating system update did not install: kind OS_UPDATE_FAILED. Shown as OS update."""
+  OS_UPDATE_FAILED
 }
 
 """What an incident or a finding is about."""
@@ -3763,6 +4080,15 @@ type Machine implements Node & AssignableTarget {
   Null when MDM details are unavailable, including when Windows enrollment cannot be determined.
   """
   mdm: DeviceMdm
+
+  # Client identity, phase 1, t6 (CONTRACT.md 0.15 Appendix B, schema-identity/devices.graphqls). Only where the
+  # client identity backend flag is on.
+  "A technician's choice, else the person of the directory's primary user. Null: nobody."
+  primaryUser: MachinePrimaryUser
+  "Which of the four states the device is in."
+  use: MachineUse!
+  "Null unless use is SPARE."
+  spareSince: Instant
 }
 
 type MdmDeviceEventEdge {
@@ -4942,6 +5268,28 @@ type Mutation {
   """
   addMdmProfileToDevice(profileId: ID!, machineId: String!): MdmProfile!
 
+  # Client identity, phase 1, t6 (schema-identity/devices.graphqls).
+  """
+  Gives a device to a person. releaseMachineId names the device it replaces for the person; that one becomes a spare in
+  the same step. The same person set again by a technician changes nothing. Refusals, in this order: MACHINE_NOT_FOUND,
+  PROFILE_NOT_FOUND, PROFILE_FOLDED, PRIMARY_USER_NOT_ELIGIBLE, MACHINE_HAS_PRIMARY_USER.
+  """
+  setMachinePrimaryUser(input: SetMachinePrimaryUserInput!): MachinePrimaryUserPayload!
+
+  """
+  Takes a device from its primary user. It becomes a spare, and the directory's user does not come back. Changes nothing
+  on a device with no primary user. Refusal: MACHINE_NOT_FOUND.
+  """
+  clearMachinePrimaryUser(input: MachineIdInput!): MachinePrimaryUserPayload!
+
+  """
+  SPARE: the device waits for a person, and spareMachines offers it first. SHARED: the device is shared on purpose, has
+  no primary user, and spareMachines does not offer it. Both work on a device nobody decided on, and each turns the
+  other one over. The same use again changes nothing. Refusals: MACHINE_NOT_FOUND, and MACHINE_HAS_PRIMARY_USER on a
+  device with a primary user: clear it first.
+  """
+  setMachineUse(input: SetMachineUseInput!): MachinePrimaryUserPayload!
+
   # Client identity, phase 1 (openframe-saas-tenant main, schema-identity/profiles.graphqls).
   """
   Adds a contact: a person with no account, at one customer. A typed address is never verified and never links a
@@ -4954,7 +5302,7 @@ type Mutation {
   Edits a person. An absent field is unchanged; null clears jobTitle, email or notes; a list replaces the stored list.
   Fields outside Profile.editableFields are refused with FIELD_NOT_EDITABLE unless sent back unchanged. Other refusals:
   PROFILE_NOT_FOUND, NAME_REQUIRED, EMAIL_INVALID, EMAIL_TAKEN, PHONE_INVALID, ORGANIZATION_NOT_FOUND,
-  CUSTOMER_REQUIRED.
+  CUSTOMER_REQUIRED, CUSTOMER_IN_USE.
   """
   updateProfile(input: UpdateProfileInput!): ProfilePayload!
 
@@ -4998,7 +5346,7 @@ type Mutation {
   Refused with OS_UPDATE_POLICY_CONFLICT when another policy already names one of the devices; the message
   names the other policy and up to 10 of the devices. Refused with VALIDATION_ERROR when a setting is out of
   range, a device of `machineIds` is not one of osUpdatePolicyAssignableDevices (the message names up to 10 of
-  those devices) or the policy would name no device.
+  those devices) or `allAssignableDevices` matches no device while `machineIds` is empty.
   Fails with OS_UPDATE_POLICY_CONFLICT as well when a device changed while its policy was being saved: the policy
   is saved with a part of its devices, saving it again with updateOsUpdatePolicy finishes it.
   `allAssignableDevices`: Add All Devices. Every device of osUpdatePolicyAssignableDevices that matches its filter
@@ -5007,10 +5355,24 @@ type Mutation {
   createOsUpdatePolicy(input: OsUpdatePolicyInput!, allAssignableDevices: OsUpdatePolicyAllAssignableDevicesInput): OsUpdatePolicy!
 
   """
-  Replaces the policy as a whole. Refused like createOsUpdatePolicy; a device the policy already names is
-  not checked again. `allAssignableDevices`: as in createOsUpdatePolicy.
+  Replaces the policy as a whole; `machineIds` null keeps its devices as they are, a device that joined it by
+  itself meanwhile too. Refused like createOsUpdatePolicy; a device the policy already names is not checked
+  again. `allAssignableDevices`: as in createOsUpdatePolicy.
   """
   updateOsUpdatePolicy(id: ID!, input: OsUpdatePolicyInput!, allAssignableDevices: OsUpdatePolicyAllAssignableDevicesInput): OsUpdatePolicy!
+
+  """
+  Adds the devices to the policy; its settings and other devices are left as they are, a device it names
+  already too. Refused like updateOsUpdatePolicy when another policy names a device or a device is not one of
+  osUpdatePolicyAssignableDevices.
+  """
+  addDevicesToOsUpdatePolicy(id: ID!, machineIds: [String!]!): OsUpdatePolicy!
+
+  """
+  Removes the devices from the policy; its settings and other devices are left as they are. A device it does
+  not name is left as it is.
+  """
+  removeDevicesFromOsUpdatePolicy(id: ID!, machineIds: [String!]!): OsUpdatePolicy!
 
   """
   Fails with OS_UPDATE_POLICY_CONFLICT when a device of the policy changed meanwhile: the policy stays with a
@@ -5024,7 +5386,7 @@ type Mutation {
   2. none: the policy of its product type that takes every organization;
   3. none: a new policy made with the defaults for its product type and every organization, "Workstations"
      (restart within 7 days, 5-minute countdown) or "Servers" (restart when the user does).
-  Several fit = the policy created first. A disabled policy is chosen as an enabled one and stays disabled.
+  Several fit = the policy created first. A disabled policy is chosen as an enabled one and is turned on.
   Not manageable devices and devices whose agent does not report the product type are left out.
   Returns the policies the devices joined, the new ones too; empty = no device to place. Fails with
   OS_UPDATE_POLICY_CONFLICT when a device changed meanwhile: the devices placed before it keep their policies,
@@ -5849,8 +6211,9 @@ type Query {
   """
   Cursor-paginated insight groups for the calling tenant: one open group per (customer, check), each folding
   the findings of that check at that customer. Without `filter.statuses` only open groups are listed (NEW,
-  ACKNOWLEDGED, SNOOZED). `search` matches the incident title and the names of the affected devices, ignoring
-  case. Sortable fields: DETECTED_AT, LAST_DETECTED_AT, SEVERITY, STATUS, KIND, ORGANIZATION_ID, AFFECTED_COUNT
+  ACKNOWLEDGED, SNOOZED). `search` matches the incident title, the names of the affected devices and, from 3
+  characters, the start of a word in the name of the source (Check, Anomaly, Policy, MDM, App update, OS update),
+  ignoring case. Sortable fields: DETECTED_AT, LAST_DETECTED_AT, SEVERITY, STATUS, KIND, ORGANIZATION_ID, AFFECTED_COUNT
   (default: DETECTED_AT DESC).
   """
   insightGroups(filter: InsightGroupFilter, sort: InsightGroupSortInput, search: String, first: Int, after: String, last: Int, before: String): InsightGroupConnection!
@@ -6483,6 +6846,13 @@ type Query {
   # backend serves it: `client-identity` (frontend) needs the backend flag on.
 
   """
+  The customer's devices that have no primary user. Spares (use SPARE) come first, then the devices nobody decided on
+  (use UNASSIGNED), each by name. Without gone and wiped devices and without shared ones (use SHARED). search matches
+  the device's names.
+  """
+  spareMachines(organizationId: ID!, search: String, first: Int, after: String): SpareMachineConnection!
+
+  """
   One row per person: the stored profiles of the tenant. Without organizationId every profile; with it the people that
   customer's rules claim. Deprovisioned profiles (every directory account deprovisioned or gone) are left out unless
   filter.deprovisioned is true, which lists only them. Default order NAME ascending.
@@ -6601,12 +6971,20 @@ type Query {
   """
   organizationLockScreenMessage(organizationId: String!): OrganizationLockScreenMessage!
 
-  """The OS update policies of the tenant, the earliest created first."""
-  osUpdatePolicies: [OsUpdatePolicy!]!
+  """
+  The OS update policies of the tenant of the filter. Sortable field: deviceCount. No sort, or a field the list
+  cannot sort by = the earliest created first, which also orders the policies of the same device count.
+  """
+  osUpdatePolicies(filter: OsUpdatePolicyFilterInput, sort: SortInput): [OsUpdatePolicy!]!
 
   """
-  Fails with OS_UPDATE_POLICY_NOT_FOUND when the tenant has no such policy.
+  The options of the Type and Customer filters of `osUpdatePolicies` with the number of policies behind each.
+  The options of a field count the policies of the filter without that field, so the dropdown keeps every value
+  it can switch to.
   """
+  osUpdatePolicyFilters(filter: OsUpdatePolicyFilterInput): OsUpdatePolicyFilters!
+
+  """Null = the tenant has no such policy."""
   osUpdatePolicy(id: ID!): OsUpdatePolicy
 
   """The policy that names the device. Null = no policy names it."""
@@ -6669,6 +7047,21 @@ type Query {
   deviceOsUpdates(machineId: String!): [DeviceOsUpdate!]!
 
   """
+  The updates of `deviceOsUpdates`, filtered, sorted and paged. Sortable field: date, the time of
+  `lastInstallFailedAt` of a FAILED update and of `installedAt` of the others; default date DESC. Updates that
+  have no date come last, whatever the direction. A cursor belongs to the sort it was given with. `first`:
+  1-100, default 20. Unknown machineId → DEVICE_NOT_FOUND.
+  """
+  deviceOsUpdatesConnection(machineId: String!, filter: DeviceOsUpdateFilterInput, sort: SortInput, first: Int, after: String): DeviceOsUpdateConnection!
+
+  """
+  The options of the Status filter of `deviceOsUpdatesConnection` with the number of updates behind each. The
+  options count the updates of the device without the statuses of the filter, so the dropdown keeps every status
+  it can switch to. Unknown machineId → DEVICE_NOT_FOUND.
+  """
+  deviceOsUpdateFilters(machineId: String!, filter: DeviceOsUpdateFilterInput): DeviceOsUpdateFilters!
+
+  """
   OS updates the device installed or failed to install, newest first. Windows only: a Mac reports no history.
   `first`: 1-100, default 20. Unknown machineId → DEVICE_NOT_FOUND.
   """
@@ -6693,15 +7086,16 @@ type Query {
 
   """
   Devices the OS update is pending on or installed on, one row per device. Sortable fields: pendingSince,
-  installedAt; default pendingSince DESC. Devices that have no value in the sort field come last, whatever the
-  direction. `first`: 1-100, default 20. Unknown osUpdateId → OS_UPDATE_NOT_FOUND.
+  installedAt, lastScanAt, stability (by `stability.score`); default pendingSince DESC. Devices that have no value
+  in the sort field come last, whatever the direction: by stability the ones not rated. A cursor belongs to the
+  sort it was given with. `first`: 1-100, default 20. Unknown osUpdateId → OS_UPDATE_NOT_FOUND.
   """
   osUpdateDevices(osUpdateId: ID!, filter: OsUpdateDeviceFilterInput, sort: SortInput, first: Int, after: String): OsUpdateOnDeviceConnection!
 
   """
-  The options of the Status filter of `osUpdateDevices` with the number of devices behind each. The options
-  count the devices of the filter without its statuses, so the dropdown keeps every status it can switch to.
-  Unknown osUpdateId → OS_UPDATE_NOT_FOUND.
+  The options of the Status and Customer filters of `osUpdateDevices` with the number of devices behind each.
+  The options of a field count the devices of the filter without that field, so the dropdown keeps every value it
+  can switch to. Unknown osUpdateId → OS_UPDATE_NOT_FOUND.
   """
   osUpdateDeviceFilters(osUpdateId: ID!, filter: OsUpdateDeviceFilterInput): OsUpdateDeviceFilters!
 
@@ -11658,6 +12052,48 @@ input UpdatePendingMailboxInput {
 # introspection.
 # The join (CONTRACT.md 0.12, t4) added from the same file at saas-tenant main 2390db3d9 (2026-12-16): joinCandidates,
 # joinPreview, joinProfiles and their types, Profile.otherNames, LinkEvidence.JOIN, AccessChangeAction.PROFILES_JOINED.
+# The primary user of a device (CONTRACT.md 0.15, t6) from openframe-saas-tenant PR 5163 (head 56b10e2f4, 2026-12-21),
+# schema-identity/devices.graphqls and profiles.graphqls: spareMachines, setMachinePrimaryUser, clearMachinePrimaryUser,
+# setMachineUse and their types, Machine.primaryUser/use/spareSince, Profile.devices, the four DEVICE_* access change
+# actions, and AccessChange.personName nullable.
+
+"machineId and releaseMachineId are Machine.machineId, personId is Profile.id."
+input SetMachinePrimaryUserInput { machineId: ID!, personId: ID!, releaseMachineId: ID }
+input MachineIdInput { machineId: ID! }
+input SetMachineUseInput { machineId: ID!, use: FreeMachineUse! }
+
+type MachinePrimaryUserPayload {
+  "Null exactly when userErrors is not empty."
+  machine: Machine
+  "The device of releaseMachineId. Null when none was sent or on an error."
+  released: Machine
+  userErrors: [UserError!]!
+}
+
+"setBy and setAt: the technician and the time. Null for DIRECTORY."
+type MachinePrimaryUser { person: Profile!, source: PrimaryUserSource!, setBy: User, setAt: Instant }
+
+"setBy and setAt: the technician and the time. Null for DIRECTORY."
+type ProfileDevice { machine: Machine!, source: PrimaryUserSource!, setBy: User, setAt: Instant }
+
+enum PrimaryUserSource { TECHNICIAN DIRECTORY JOIN }
+
+enum MachineUse {
+  "primaryUser is not null."
+  PRIMARY_USER
+  "A technician's decision: the device waits for a person."
+  SPARE
+  "A technician's decision: shared on purpose, nobody's."
+  SHARED
+  "No decision, and the directory names nobody."
+  UNASSIGNED
+}
+
+"What setMachineUse takes."
+enum FreeMachineUse { SPARE SHARED }
+
+type SpareMachineConnection { edges: [SpareMachineEdge!]!, pageInfo: CursorPageInfo!, totalCount: Int! }
+type SpareMachineEdge { cursor: String!, node: Machine! }
 
 input JoinProfilesInput { keepId: ID!, foldId: ID!, displayNameFrom: JoinSide!, jobTitleFrom: JoinSide! }
 
@@ -11857,7 +12293,8 @@ type AccessChange {
   actor: User
   "Null once the profile is removed; personName stays."
   person: Profile
-  personName: String!
+  "Null for DEVICE_SPARE_SET and DEVICE_SHARED_SET: the device is in details."
+  personName: String
   customers: [Organization!]!
   details: [AccessChangeDetail!]!
 }
@@ -11877,6 +12314,10 @@ enum AccessChangeAction {
   PROFILE_MARKED_NOT_A_PERSON
   POSSIBLE_DUPLICATE_DISMISSED
   PROFILES_JOINED
+  DEVICE_PRIMARY_USER_SET
+  DEVICE_PRIMARY_USER_CLEARED
+  DEVICE_SPARE_SET
+  DEVICE_SHARED_SET
 }
 
 type Profile {
@@ -11908,6 +12349,8 @@ type Profile {
   deprovisionedSince: Instant
   "True once a technician marked the profile Not a person: it is no longer in profiles."
   notAPerson: Boolean!
+  "The devices this person is the primary user of, by name."
+  devices: [ProfileDevice!]!
 }
 
 type ProfilePhone {

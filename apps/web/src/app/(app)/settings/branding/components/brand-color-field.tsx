@@ -54,7 +54,7 @@ export function BrandColorField({ value, onChange }: BrandColorFieldProps) {
       <FieldNotes
         id={notesId}
         warnings={warnings}
-        hint="Buttons, links and the open chat in the Fae window. The same value as the Accent Color in AI Settings."
+        hint="Buttons, links and the open chat in the Fae window. The same value as the Accent Color on Fae’s tab of Mingo › Customization."
       />
     </div>
   );

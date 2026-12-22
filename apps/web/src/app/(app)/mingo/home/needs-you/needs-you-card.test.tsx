@@ -79,10 +79,12 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 };
 
+const SOURCE_ENTITY = { approvals: 'approval', incidents: 'incident', tickets: 'ticket' } as const;
+
 function row(source: NeedsYouSource, id: string, at: number, href = `/${source}/${id}`): NeedsYouRow {
   return {
     key: `${source}:${id}`,
-    entity: 'incident',
+    entity: SOURCE_ENTITY[source],
     name: `${source} ${id}`,
     detail: `detail ${id}`,
     reason: 'Reason',
@@ -325,7 +327,26 @@ describe('NeedsYouCard queue', () => {
       });
     }
     expect(useMingoLauncherStore.getState().dockRequest).toBeNull();
-    expect(rowNames()).toEqual([]);
+    // The approvals leave the queue; the incident stays while it is NEW.
+    expect(rowNames()).toEqual(['incidents 1']);
+  });
+
+  it('keeps an incident the user opened or asked Mingo about, also on the next visit', async () => {
+    env.reports.incidents = ready(row('incidents', '1', 30), row('incidents', '2', 20));
+    await render();
+    await act(async () => {
+      control('Open incidents 1')?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      queueRows()[1]
+        ?.querySelector('span.text-h4')
+        ?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      control('Fix with Mingo: incidents 1')?.click();
+    });
+    expect(rowNames()).toEqual(['incidents 1', 'incidents 2']);
+
+    act(() => root.unmount());
+    root = createRoot(container);
+    await render();
+    expect(rowNames()).toEqual(['incidents 1', 'incidents 2']);
   });
 
   it('Fix with Mingo sends the row to Mingo in a new chat and takes it out of the queue', async () => {

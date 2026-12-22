@@ -73,6 +73,15 @@ describe('MemoryPanel search', () => {
     expect(list.useEntries).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'q'.repeat(200) }));
   });
 
+  it('drops an emoji that the 200-character limit falls inside, instead of sending half of it', () => {
+    list.params.search = `${'a'.repeat(199)}😀`;
+    renderPanel();
+
+    const input = container.querySelector<HTMLInputElement>('input[placeholder="Search rules"]');
+    expect(input?.value).toBe('a'.repeat(199));
+    expect(list.useEntries).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'a'.repeat(199) }));
+  });
+
   it.each([
     {
       error: Object.assign(new Error('Search text must be 200 characters or fewer.'), {

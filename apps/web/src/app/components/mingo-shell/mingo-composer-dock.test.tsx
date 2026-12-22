@@ -6,6 +6,7 @@
  * holds its place while the chat loads, and its own crash fallback.
  */
 
+import { WHAT_CAN_YOU_DO_MESSAGE } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import type { ModelMenu } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { act, forwardRef, type ReactNode, useEffect, useImperativeHandle } from 'react';
 import { createPortal } from 'react-dom';
@@ -455,14 +456,17 @@ describe('MingoComposerDock', () => {
       expect(useMingoSheetStore.getState().open).toBe(false);
     });
 
-    it('takes "What to ask Mingo?" to its own page, the full chat, which shows it on arrival', () => {
+    it('sends "What to ask Mingo?" at once in a new chat, as a prompt, never by way of an empty chat', () => {
       render('/devices/');
+      startNewDialog.mockClear();
       act(() => useMingoLauncherStore.getState().showWhatToAsk());
-      expect(nav.push).toHaveBeenCalledWith(routes.mingo.whatToAsk);
+      expect(startNewDialog).toHaveBeenCalledExactlyOnceWith({ prompt: WHAT_CAN_YOU_DO_MESSAGE });
+      expect(nav.push).not.toHaveBeenCalledWith(routes.mingo.whatToAsk);
       expect(useMingoLauncherStore.getState().dockRequest).toBeNull();
-      expect(useMingoSheetStore.getState().open).toBe(false);
       expect(panel.showWhatToAsk).not.toHaveBeenCalled();
+    });
 
+    it('shows "What to ask Mingo?" on arrival at its own page, where a link or a reload lands', () => {
       render(routes.mingo.whatToAsk);
       expect(panel.showWhatToAsk).toHaveBeenCalledTimes(1);
       // Once per visit, not once per render.
@@ -482,11 +486,13 @@ describe('MingoComposerDock', () => {
       expect(panel.showWhatToAsk).toHaveBeenCalledTimes(3);
     });
 
-    it('takes "What to ask Mingo?" from a chat page to its own page too', () => {
+    it('sends "What to ask Mingo?" from a chat page in a new chat too', () => {
       setSurface({ activeDialogId: 'a' });
       render(routes.mingo.chat('a'));
+      startNewDialog.mockClear();
       act(() => useMingoLauncherStore.getState().showWhatToAsk());
-      expect(nav.push).toHaveBeenCalledWith(routes.mingo.whatToAsk);
+      expect(startNewDialog).toHaveBeenCalledExactlyOnceWith({ prompt: WHAT_CAN_YOU_DO_MESSAGE });
+      expect(nav.push).not.toHaveBeenCalledWith(routes.mingo.whatToAsk);
       expect(panel.showWhatToAsk).not.toHaveBeenCalled();
     });
 
