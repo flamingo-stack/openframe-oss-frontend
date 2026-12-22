@@ -351,6 +351,49 @@ describe('useDeviceConfirmationDialogs on a Windows PC', () => {
     expect(waiting?.textContent).toBe(`Its ${KEY_WARNING}`);
   });
 
+  it('asks again each time it opens, and does not show the stored answer meanwhile', async () => {
+    render(windowsPc);
+    act(() => openForceDelete());
+    await act(async () => answer({ ...LOCKED_WITH_KEY, actions: [] }));
+    act(() => button('Cancel')?.click());
+    expect(await closed()).toBe(true);
+
+    act(() => openForceDelete());
+    expect(asked).toEqual(['machine-4', 'machine-4']);
+    expect(liveRegion()?.getAttribute('aria-busy')).toBe('true');
+
+    await act(async () => answer(LOCKED_WITH_KEY));
+    expect(liveRegion()?.textContent).toBe(`Its ${KEY_WARNING}`);
+  });
+
+  it('waits while the flags load, then asks once Windows MDM is on', async () => {
+    gate.current = 'loading';
+    render(windowsPc);
+    act(() => openDelete());
+    expect(asked).toEqual([]);
+    expect(liveRegion()?.getAttribute('aria-busy')).toBe('true');
+
+    gate.current = 'on';
+    render(windowsPc);
+    expect(asked).toEqual(['machine-4']);
+    expect(liveRegion()?.getAttribute('aria-busy')).toBe('true');
+
+    await act(async () => answer(LOCKED_WITH_KEY));
+    expect(liveRegion()?.textContent).toBe(`The PC also leaves MDM. Its data isn't erased, but its ${KEY_WARNING}`);
+  });
+
+  it('stops waiting and adds nothing once the flags say Windows MDM is off', () => {
+    gate.current = 'loading';
+    render(windowsPc);
+    act(() => openDelete());
+
+    gate.current = 'off';
+    render(windowsPc);
+
+    expect(asked).toEqual([]);
+    expect(liveRegion()?.childElementCount).toBe(0);
+  });
+
   it('fills the live region it already had when a key turns up that the table did not know of', async () => {
     render(windowsPc, new Map([['machine-4', { ...LOCKED_WITH_KEY, actions: [] }]]));
     act(() => openForceDelete());
@@ -374,13 +417,15 @@ describe('useDeviceConfirmationDialogs on a Windows PC', () => {
   it.each<[string, Device, FeatureFlagGate]>([
     ['with Windows MDM off', windowsPc, 'off'],
     ['for a Mac', { ...pendingDevice, osType: 'MAC_OS' }, 'on'],
-  ])('asks nothing %s', (_case, device, flag) => {
+    ['for a Mac while the flags load', { ...pendingDevice, osType: 'MAC_OS' }, 'loading'],
+  ])('asks nothing and adds nothing %s', (_case, device, flag) => {
     gate.current = flag;
     render(device);
 
     act(() => openDelete());
 
     expect(asked).toEqual([]);
+    expect(liveRegion()?.childElementCount).toBe(0);
     expect(text()).not.toMatch(/MDM|BitLocker/);
   });
 });

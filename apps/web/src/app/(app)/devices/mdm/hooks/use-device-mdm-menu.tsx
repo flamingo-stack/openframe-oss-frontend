@@ -45,8 +45,9 @@ export interface DeviceMdmMenu {
 
 /**
  * One Windows device's MDM state while Windows MDM is on (`windows-mdm`), read apart from the device. `source` is null
- * until the answer lands. `unread`: it was asked for and none came, because the request failed or `mdm` is null, which
- * on a Windows PC says its state could not be read, not that it has none.
+ * until the answer lands; `isLoading` starts with the wait for the flags. `unread`: it was asked for and none came,
+ * because the request failed or `mdm` is null, which on a Windows PC says its state could not be read, not that it has
+ * none.
  */
 export function useDeviceMdmSource(
   device: Device | null | undefined,
@@ -54,8 +55,9 @@ export function useDeviceMdmSource(
 ): { source: MdmMenuSource | null; isLoading: boolean; unread: boolean } {
   const gate = useWindowsMdmGate();
   const machineId = device?.machineId ?? '';
-  const enabled = gate === 'on' && !!device && isWindowsDevice(device) && machineId !== '';
-  const { data, isLoading } = useNonSuspendingQuery<UseDeviceMdmMenuQueryType>(
+  const isWindowsPc = !!device && isWindowsDevice(device) && machineId !== '';
+  const enabled = gate === 'on' && isWindowsPc;
+  const { data, isLoading: isReading } = useNonSuspendingQuery<UseDeviceMdmMenuQueryType>(
     useDeviceMdmMenuQuery,
     { machineId, list: true },
     enabled,
@@ -66,6 +68,7 @@ export function useDeviceMdmSource(
   // another device must not draw the previous device's lock on it.
   const answer = enabled && data.device?.machineId === machineId ? data.device : null;
   const source = answer ? readDeviceMdmMenu(answer) : null;
+  const isLoading = isReading || (gate === 'loading' && isWindowsPc);
   return { source, isLoading, unread: enabled && !isLoading && !source };
 }
 
