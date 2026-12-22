@@ -1,7 +1,8 @@
 'use no memo';
 'use client';
 
-import { type Control, Controller, useWatch } from 'react-hook-form';
+import { type Control, Controller, useController, useWatch } from 'react-hook-form';
+import { ProfileTicketFields } from '@/app/(app)/monitoring/profiles/profile-ticket-fields';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { INCIDENT_GROUPS_FLAG } from '@/lib/feature-flags';
 import { INCIDENT_COPY } from '../shared/incident-settings';
@@ -27,6 +28,7 @@ interface OsPolicyIncidentFieldsProps {
  */
 export function OsPolicyIncidentFields({ control, disabled }: OsPolicyIncidentFieldsProps) {
   const createIncident = useWatch({ control, name: 'createIncident' });
+  const createTicket = useWatch({ control, name: 'createTicket' });
   if (useFeatureFlagGate(INCIDENT_GROUPS_FLAG) === 'off') return null;
   return (
     <OsPolicySection title="When an Update Goes Wrong" hint={HINT}>
@@ -55,6 +57,7 @@ export function OsPolicyIncidentFields({ control, disabled }: OsPolicyIncidentFi
                 disabled={disabled}
               />
             </div>
+            <hr className="border-ods-border" />
             <Controller
               name="createTicket"
               control={control}
@@ -68,9 +71,26 @@ export function OsPolicyIncidentFields({ control, disabled }: OsPolicyIncidentFi
                 />
               )}
             />
+            {createTicket && <OsPolicyTicketFields control={control} disabled={disabled} />}
           </>
         )}
       </div>
     </OsPolicySection>
+  );
+}
+
+/** Default Status and Default Assignee of the policy's tickets (design P2c), the same two the Windows profiles have. */
+function OsPolicyTicketFields({ control, disabled }: OsPolicyIncidentFieldsProps) {
+  const { field: status } = useController({ control, name: 'ticketStatusId' });
+  const { field: assignee } = useController({ control, name: 'ticketAssigneeId' });
+  return (
+    <ProfileTicketFields
+      rule={{ ticketStatusId: status.value, ticketAssigneeId: assignee.value }}
+      onChange={next => {
+        if (next.ticketStatusId !== status.value) status.onChange(next.ticketStatusId);
+        if (next.ticketAssigneeId !== assignee.value) assignee.onChange(next.ticketAssigneeId);
+      }}
+      disabled={disabled}
+    />
   );
 }

@@ -47,7 +47,6 @@ export const osPolicySchema = z
       Object.values(OsUpdateIncidentSeverity) as [OsUpdateIncidentSeverity, ...OsUpdateIncidentSeverity[]],
     ),
     createTicket: z.boolean(),
-    // No field shows these two: the form restates them as stored (or as the defaults a new policy starts from).
     ticketStatusId: z.string().nullable(),
     ticketAssigneeId: z.string().nullable(),
     organizationIds: z.array(z.string()),

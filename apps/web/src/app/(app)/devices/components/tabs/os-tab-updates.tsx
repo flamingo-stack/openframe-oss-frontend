@@ -10,7 +10,7 @@ import type { Device } from '../../types/device.types';
  * The OS update sections under the OS cards (designs D1, D1b, D1c), behind the `os-patching` flag and for a Windows
  * device only: an optional block, so nothing is drawn until the flag and the device have answered.
  */
-export function OsTabUpdates({ device }: { device: Device | null }) {
+export function OsTabUpdates({ device, noticeSlot }: { device: Device | null; noticeSlot: HTMLElement | null }) {
   const gate = useOsPatchingGate();
   if (gate !== 'on' || !device || device.osType?.toUpperCase() !== OsType.WINDOWS) return null;
   return (
@@ -18,6 +18,7 @@ export function OsTabUpdates({ device }: { device: Device | null }) {
       machineId={device.machineId}
       organizationId={device.organizationId ?? null}
       deviceName={getDeviceName(device) || device.machineId}
+      noticeSlot={noticeSlot}
     />
   );
 }

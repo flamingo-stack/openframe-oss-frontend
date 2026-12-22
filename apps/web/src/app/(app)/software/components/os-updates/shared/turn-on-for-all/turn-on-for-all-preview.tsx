@@ -103,7 +103,9 @@ export function TurnOnForAllPreview({ organizationIds, onClose, onTurnedOn }: Tu
           <Button
             variant="link"
             size="compact"
-            className="underline underline-offset-2"
+            noPaddingX
+            // In the sentence's own line, as the coverage line's link is.
+            className="h-auto align-baseline underline underline-offset-2"
             href={routes.software.osSettings}
           >
             Settings

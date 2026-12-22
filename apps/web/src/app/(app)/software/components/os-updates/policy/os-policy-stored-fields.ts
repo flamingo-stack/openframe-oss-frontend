@@ -4,12 +4,12 @@ import type {
   osPolicyStoredFields_policy$key,
 } from '@/__generated__/osPolicyStoredFields_policy.graphql';
 import { DayOfWeek, OsProductType } from '@/generated/schema-enums';
-import { incidentSettingsInput, readIncidentSettings } from '../shared/incident-settings';
+import { readIncidentSettings } from '../shared/incident-settings';
 import { NEW_POLICY_VALUES, NO_PRODUCT_TYPE, type OsPolicyFormValues } from './os-policy-schema';
 
 /**
- * A stored policy whole: what its form starts from, and what `updateOsUpdatePolicy` must restate when only its devices
- * change (the API takes the whole policy). `@inline`, because plain functions read it.
+ * A stored policy whole: what its form starts from, and restates on Save (the API takes the whole policy). `@inline`,
+ * because plain functions read it.
  */
 const osPolicyStoredFieldsFragment = graphql`
   fragment osPolicyStoredFields_policy on OsUpdatePolicy @inline {
@@ -64,27 +64,5 @@ export function toFormValues(policy: StoredOsPolicy): OsPolicyFormValues {
     ticketAssigneeId: incident.ticketAssigneeId,
     organizationIds: [...policy.organizationIds],
     osProductType: knownProductType(policy.osProductType) ?? NO_PRODUCT_TYPE,
-  };
-}
-
-/**
- * The stored policy restated field for field with other devices: what adding one device to it sends.
- * Without grouped incidents (`incident-groups` off) it is sent with no incident and no ticket, as the form's save is.
- */
-export function storedPolicyInput(policy: StoredOsPolicy, machineIds: readonly string[], incidentsGrouped: boolean) {
-  const window = policy.installWindow;
-  return {
-    name: policy.name,
-    enabled: policy.enabled,
-    restartDeadlineSeconds: policy.restartDeadlineSeconds ?? null,
-    restartCountdownSeconds: policy.restartDeadlineSeconds == null ? null : (policy.restartCountdownSeconds ?? null),
-    installWindow: window
-      ? { daysOfWeek: knownDays(window.daysOfWeek), fromTime: window.fromTime, toTime: window.toTime }
-      : null,
-    daysAfterRelease: policy.daysAfterRelease,
-    incidentSettings: incidentsGrouped ? incidentSettingsInput(readIncidentSettings(policy.incidentSettings)) : null,
-    machineIds: [...machineIds],
-    organizationIds: policy.organizationIds.length > 0 ? [...policy.organizationIds] : null,
-    osProductType: knownProductType(policy.osProductType),
   };
 }

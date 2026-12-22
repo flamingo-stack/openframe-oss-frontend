@@ -92,7 +92,7 @@ export function osPoliciesColumnDefs(facets: PolicyFacets | null, incidentsGroup
       id: COLUMNS.type.id,
       header: COLUMNS.type.header,
       cell: ({ row }: { row: Row<OsPolicyRow> }) => (
-        <TruncateText>{row.original.name ? (productTypeLabel(row.original.osProductType) ?? 'Any') : ''}</TruncateText>
+        <TruncateText>{row.original.name ? (productTypeLabel(row.original.osProductType) ?? 'None') : ''}</TruncateText>
       ),
       size: 150,
       meta: liveColumnMeta(COLUMNS.type, { filter: policyTypeFunnel(facets) }),

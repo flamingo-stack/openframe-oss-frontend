@@ -13,11 +13,13 @@ const machineNameCellFragment = graphql`
     displayName
     nickname
     type
+    connectivity
+    lastSeen
   }
 `;
 
-/** The DEVICE column of a modal's list (designs P1d, U1d): the device's name beside its type's tile. */
+/** The DEVICE column of a modal's list (designs P1d, U1d): the device's name beside its online mark. */
 export function MachineNameCell({ device: ref }: { device: machineNameCell_device$key }) {
   const device = useFragment(machineNameCellFragment, useLoadingScope() ? null : ref);
-  return <DeviceNameCell type={device?.type} name={device ? getDeviceName(device) || device.machineId : null} />;
+  return <DeviceNameCell device={device ?? null} name={device ? getDeviceName(device) || device.machineId : null} />;
 }

@@ -15,10 +15,16 @@ interface ModalConfirmFooterProps {
 export function ModalConfirmFooter({ confirmLabel, onClose, onConfirm, disabled, busy }: ModalConfirmFooterProps) {
   return (
     <ModalV2Footer>
-      <Button variant="outline" onClick={onClose}>
+      <Button variant="outline" onClick={onClose} className="flex-1">
         Cancel
       </Button>
-      <Button variant="accent" onClick={onConfirm} disabled={!onConfirm || disabled || busy} loading={busy}>
+      <Button
+        variant="accent"
+        onClick={onConfirm}
+        disabled={!onConfirm || disabled || busy}
+        loading={busy}
+        className="flex-1"
+      >
         {confirmLabel}
       </Button>
     </ModalV2Footer>
