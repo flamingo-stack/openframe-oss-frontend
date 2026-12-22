@@ -198,6 +198,9 @@ function DevicesPanelContent(body: DevicesPanelBodyProps) {
     offersManagedGroups(props),
   );
   const mdmFacet = useMdmFacet(query.filters, urlParams.params.mdmStatuses, offersManagedGroups(props));
+  // Merged here and not in `renderPanel`, which every keystroke in the search box makes again: a fresh object there
+  // rebuilds the table's column defs.
+  const groupFacets = { ...outdatedFacet, ...mdmFacet };
   // The lock and wipe marks and the row menus' MDM group: the table's, where its row menus have commands to send (not
   // the Trash). Its auto-refresh reads them again with the page.
   const { page: list, sources: mdmSources } = useRowMdm(
@@ -238,7 +241,7 @@ function DevicesPanelContent(body: DevicesPanelBodyProps) {
         fleetFacets={fleetFacets}
         fleetScope={fleetScope}
         directoryFacets={directoryFacets}
-        groupFacets={{ ...outdatedFacet, ...mdmFacet }}
+        groupFacets={groupFacets}
       />
     );
 
