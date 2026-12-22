@@ -3,6 +3,7 @@ import { workAreaShareSeedScript } from '@flamingo-stack/openframe-frontend-core
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { PublicEnvScript } from 'next-runtime-env';
+import { setupUnknownSeedScript } from '@/app/(app)/setup/lib/setup-done';
 import { DevTicketObserver } from '@/app/(auth)/auth/components/dev-ticket-observer';
 import { announcementSeedScript } from '@/lib/announcement-cache';
 import { NatsAppProvider } from '@/lib/nats/nats-app-provider';
@@ -140,7 +141,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             // shell; it marks nothing unless the stored session was a super user's. The hub announcement's room
             // (`announcement-cache.ts`), for a stored one that would draw a bar here (CU-17tkuw69v1p). `/auth?email=`
             // leaves the address here, before GTM and the attribution read it (`signup-email-seed.ts`), and so does
-            // the desktop hand-off's `started_in`, kept for the sign-up in this tab (`signup-started-in.ts`).
+            // the desktop hand-off's `started_in`, kept for the sign-up in this tab (`signup-started-in.ts`). A landing
+            // page's skeleton stays off the screen for a user who may owe the setup (`setup-done.ts`, CU-17tkuw6gbbk).
             __html:
               sidebarWidthFoucScript(isSaasTenantMode()) +
               (isSaasTenantMode()
@@ -148,6 +150,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   manhattanChatClosedSeedScript() +
                   mingoChatRestoringSeedScript()
                 : '') +
+              setupUnknownSeedScript() +
               superUserSeedScript() +
               announcementSeedScript(runtimeEnv.libPlatform()) +
               signupEmailSeedScript() +

@@ -12,8 +12,8 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MingoChatProvider } from '@/app/(app)/mingo/providers/mingo-chat-provider';
 import { countCompleted, USER_ONBOARDING_STEPS } from '@/app/(app)/onboarding/onboarding-steps';
+import { useSetupDone } from '@/app/(app)/setup/hooks/use-setup-done';
 import { useSetupPending } from '@/app/(app)/setup/hooks/use-setup-pending';
-import { readSetupDone } from '@/app/(app)/setup/lib/setup-done';
 import { useAuthSession } from '@/app/(auth)/auth/hooks/use-auth-session';
 import { useSessionNeverResolved } from '@/app/(auth)/auth/hooks/use-session-never-resolved';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
@@ -265,8 +265,8 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
   );
   // A held landing page draws its skeleton only for a user this device knows is past the setup. Anyone else may be
   // on the way to the wizard, so the screen stays empty until the answer: no Start Work before it (CU-17tkuw6gbbk).
-  const userId = useAuthStore(state => state.user?.id);
-  const awaitingSetup = dashboardHeld && !readSetupDone(userId);
+  // The server's HTML holds the skeleton for everyone; there the `<head>` mark hides it (`setupUnknownSeedScript`).
+  const awaitingSetup = useSetupDone() === false && dashboardHeld;
   const bareChrome = onWizard || awaitingSetup;
   // Every flag this shell's CHROME depends on, read reactively in one place:
   // the sidebar memo below and the header props both consume these, and a
