@@ -16,7 +16,7 @@ import {
 } from '@/app/(app)/settings/ai-settings/types/ai-settings';
 import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
-import { routes } from '@/lib/routes';
+import { aiSettingsHref } from '@/lib/ai-settings-href';
 
 interface CustomerCustomAiAssistantTabProps {
   organizationId: string;
@@ -112,7 +112,7 @@ export function CustomerCustomAiAssistantTab({ organizationId }: CustomerCustomA
             <RequirementTooltip requires={manageSettings} className="shrink-0 self-start content-md:self-auto">
               <Button
                 variant="outline"
-                onClick={() => router.push(routes.settings.aiSettings({ tab: 'customer', edit: true }))}
+                onClick={() => router.push(aiSettingsHref({ tab: 'customer', edit: true }))}
                 disabled={isUnmet(manageSettings)}
                 leftIcon={<PenEditIcon className="size-5 text-ods-text-secondary" />}
                 className="shrink-0 self-start content-md:self-auto"

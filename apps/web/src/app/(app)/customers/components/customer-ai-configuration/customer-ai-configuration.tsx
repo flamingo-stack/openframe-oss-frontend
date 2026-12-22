@@ -45,8 +45,8 @@ import { getDefaultClientView } from '@/app/(app)/settings/ai-settings/types/ai-
 import { isUnmet } from '@/app/components/access/requirement-tooltip';
 import { NO_ITEMS } from '@/app/components/shared';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
+import { aiSettingsHref } from '@/lib/ai-settings-href';
 import { getFullImageUrl } from '@/lib/image-url';
-import { routes } from '@/lib/routes';
 import { CustomerDefaultToggle } from '../customer-default-toggle';
 import { useCustomerAiConfigurationForm } from './use-customer-ai-configuration-form';
 
@@ -237,7 +237,7 @@ export const CustomerAiConfiguration = forwardRef<CustomerAiConfigurationHandle,
         checked={useDefault}
         onCheckedChange={handleToggle}
         editLabel="Edit Default Configuration"
-        editHref={routes.settings.aiSettings({ tab: 'customer', edit: true })}
+        editHref={aiSettingsHref({ tab: 'customer', edit: true })}
         requires={requires}
       />
     );

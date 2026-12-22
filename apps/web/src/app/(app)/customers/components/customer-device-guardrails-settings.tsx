@@ -25,7 +25,7 @@ import {
 } from '@/app/(app)/devices/types/remote-access';
 import { isUnmet } from '@/app/components/access/requirement-tooltip';
 import { PolicyValueCard } from '@/app/components/shared/policy-value-card';
-import { routes } from '@/lib/routes';
+import { aiSettingsHref } from '@/lib/ai-settings-href';
 import { CustomerDefaultToggle } from './customer-default-toggle';
 
 export interface CustomerDeviceGuardrailsHandle {
@@ -109,7 +109,7 @@ export const CustomerDeviceGuardrailsSettings = forwardRef<
           checked={useDefault}
           onCheckedChange={checked => setChoice({ useDefault: checked, mode: selectedMode })}
           editLabel="Edit Default Guardrails"
-          editHref={routes.settings.aiSettings({ tab: 'device-guardrails', edit: true })}
+          editHref={aiSettingsHref({ tab: 'device-guardrails', edit: true })}
           requires={requires}
         />
 

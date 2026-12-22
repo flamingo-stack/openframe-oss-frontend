@@ -1,22 +1,25 @@
 /**
- * The Guardrails & AI Settings page's edit deep link (`?edit=true`, RBAC): edit mode only changes the tenant's
- * settings, so it opens only with Settings Manage; without it the link shows the read-only message and the page is not
- * mounted. Without the param the page needs nothing beyond the layout's Settings View.
+ * Who opens Guardrails & AI Settings (RBAC, CU-17tkuw6b73x). An OSS tenant's page needs Settings View, and its edit
+ * form by link (`?edit=true`) Settings Manage: it only changes the tenant's settings. On a SaaS tenant the address only
+ * forwards, for anyone: the page it leads to asks for its own permission.
  */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const url = vi.hoisted(() => ({ search: '' }));
-const access = vi.hoisted(() => ({ gate: 'allowed' as 'loading' | 'allowed' | 'denied', asked: [] as string[] }));
+const env = vi.hoisted(() => ({ search: '', saas: false, held: new Set<string>(), replace: vi.fn() }));
 
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search) }));
+vi.mock('next/navigation', () => ({
+  useSearchParams: () => new URLSearchParams(env.search),
+  useRouter: () => ({ replace: env.replace }),
+}));
+vi.mock('@/lib/app-mode', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  isSaasTenantMode: () => env.saas,
+}));
 vi.mock('@/app/hooks/use-permission-gate', () => ({
   useAccessAnswered: () => true,
-  usePermissionGate: (permission: string) => {
-    access.asked.push(permission);
-    return access.gate;
-  },
+  usePermissionGate: (permission: string) => (env.held.has(permission) ? 'allowed' : 'denied'),
 }));
 vi.mock('@/app/(app)/settings/ai-settings/components/ai-settings-view', () => ({
   AiSettings: () => <p>AI settings page</p>,
@@ -28,7 +31,8 @@ let container: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
-  access.asked = [];
+  env.saas = false;
+  env.replace.mockReset();
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
@@ -39,26 +43,31 @@ afterEach(() => {
   container.remove();
 });
 
-function render(search: string, gate: typeof access.gate) {
-  url.search = search;
-  access.gate = gate;
+/** Opens the address for a person holding `held`: the access message's title, or what the page draws. */
+function open(search: string, held: string[]) {
+  env.search = search;
+  env.held = new Set(held);
+  act(() => root.render(null));
   act(() => root.render(<AiSettingsPage />));
-  return container.textContent;
+  return container.querySelector('h1')?.textContent ?? container.textContent;
 }
 
-describe('AI settings page, ?edit=true (RBAC)', () => {
-  it('without Settings Manage: the read-only message, not the editor', () => {
-    expect(render('?tab=customer&edit=true', 'denied')).not.toContain('AI settings page');
-    expect(access.asked).toContain('SETTINGS_MANAGE');
-    expect(container.querySelector('h1')?.textContent).toBe('Read-only access to Settings');
+describe('an OSS tenant', () => {
+  it('needs Settings View', () => {
+    expect(open('?tab=customer', ['DEVICES_VIEW'])).toBe('No access to Settings');
+    expect(open('?tab=customer', ['SETTINGS_VIEW'])).toBe('AI settings page');
   });
 
-  it('with Settings Manage: the page, in its edit mode', () => {
-    expect(render('?tab=customer&edit=true', 'allowed')).toBe('AI settings page');
+  it('opens the edit form by link only with Settings Manage', () => {
+    expect(open('?tab=customer&edit=true', ['SETTINGS_VIEW'])).toBe('Read-only access to Settings');
+    expect(open('?tab=customer&edit=true', ['SETTINGS_VIEW', 'SETTINGS_MANAGE'])).toBe('AI settings page');
   });
+});
 
-  it('without the param: the page, whatever Settings Manage answers', () => {
-    expect(render('?tab=customer', 'denied')).toBe('AI settings page');
-    expect(access.asked).toEqual([]);
+describe('a SaaS tenant', () => {
+  it('forwards an old address for anyone, Settings View or not', () => {
+    env.saas = true;
+    expect(open('?tab=device-guardrails&edit=true', ['REMOTE_SESSIONS_VIEW'])).not.toContain('No access');
+    expect(env.replace).toHaveBeenCalledWith('/settings/device-guardrails?edit=true');
   });
 });

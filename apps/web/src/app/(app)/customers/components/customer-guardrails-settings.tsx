@@ -39,7 +39,7 @@ import {
 } from '@/app/(app)/settings/ai-settings/components/guardrails/use-organization-guardrails';
 import { isUnmet } from '@/app/components/access/requirement-tooltip';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
-import { routes } from '@/lib/routes';
+import { aiSettingsHref } from '@/lib/ai-settings-href';
 import { CustomerDefaultToggle } from './customer-default-toggle';
 
 /** Imperative API the parent ("Save Customer") drives to persist this block. */
@@ -290,7 +290,7 @@ export const CustomerGuardrailsSettings = forwardRef<CustomerGuardrailsHandle, C
             checked={useDefault}
             onCheckedChange={handleToggle}
             editLabel="Edit Default Guardrails"
-            editHref={routes.settings.aiSettings({ tab: 'guardrails', edit: true })}
+            editHref={aiSettingsHref({ tab: 'guardrails', edit: true })}
             requires={requires}
           />
 

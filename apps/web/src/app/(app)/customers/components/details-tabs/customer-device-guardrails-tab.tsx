@@ -10,7 +10,7 @@ import { REMOTE_ACCESS_MODE_META } from '@/app/(app)/devices/types/remote-access
 import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { PolicyValueCard } from '@/app/components/shared/policy-value-card';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
-import { routes } from '@/lib/routes';
+import { aiSettingsHref } from '@/lib/ai-settings-href';
 
 interface CustomerDeviceGuardrailsTabProps {
   organizationId: string;
@@ -72,7 +72,7 @@ export function CustomerDeviceGuardrailsTab({ organizationId }: CustomerDeviceGu
             <RequirementTooltip requires={manageSettings} className="shrink-0">
               <Button
                 variant="outline"
-                onClick={() => router.push(routes.settings.aiSettings({ tab: 'device-guardrails', edit: true }))}
+                onClick={() => router.push(aiSettingsHref({ tab: 'device-guardrails', edit: true }))}
                 disabled={isUnmet(manageSettings)}
                 leftIcon={<PenEditIcon className="size-5 text-ods-text-secondary" />}
                 className="shrink-0"
