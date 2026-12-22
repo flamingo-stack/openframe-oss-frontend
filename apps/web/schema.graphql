@@ -1947,6 +1947,9 @@ type Insight {
   The category `kind` belongs to. Derived from the kind, never stored separately.
   """
   type: InsightType!
+
+  """What opened the insight, the incident Source column. Derived from the kind."""
+  source: InsightSource!
   severity: InsightSeverity!
   status: InsightStatus!
 
@@ -2063,6 +2066,9 @@ type InsightGroup {
   """The category `kind` belongs to. Derived from the kind, never stored separately."""
   type: InsightType!
 
+  """What opened the incident. Derived from the kind, never stored separately."""
+  source: InsightSource!
+
   """One line, already rendered for display."""
   title: String!
 
@@ -2137,6 +2143,9 @@ Every field is multi-select; leaving one out means it does not narrow anything (
 input InsightGroupFilter {
   organizationIds: [String!]
   types: [InsightType!]
+
+  """What opened the incident. Combined with types and kinds, only the kinds they share remain."""
+  sources: [InsightSource!]
 
   """Explicit kinds, e.g. DISK_SPACE_LOW. Combined with types, only the kinds of those types remain."""
   kinds: [InsightKind!]
@@ -3458,6 +3467,11 @@ input InsightFilter {
   types: [InsightType!]
 
   """
+  What opened the insight, the incident Source column. Combined with kinds, only the kinds of those sources remain.
+  """
+  sources: [InsightSource!]
+
+  """
   Explicit kinds, e.g. DISK_SPACE_LOW. Combined with types, only the kinds of those types remain.
   """
   kinds: [InsightKind!]
@@ -3490,6 +3504,9 @@ type InsightFilterOption {
 type InsightFilters {
   organizationIds: [InsightFilterOption!]!
   types: [InsightFilterOption!]!
+
+  """By InsightSource name. Like types, counted without the types, sources and kinds filters."""
+  sources: [InsightFilterOption!]!
   severities: [InsightFilterOption!]!
   statuses: [InsightFilterOption!]!
 
@@ -3615,6 +3632,27 @@ type InsightStatusTransition {
 enum InsightType {
   SECURITY
   IT
+}
+
+"""What opened an insight. The incident Source column; InsightType is its Category."""
+enum InsightSource {
+  """An insight check failed on the device. Shown as Check."""
+  CHECK_FAILED
+
+  """A check found unusual behavior on the device: kind UNSIGNED_BINARY. Shown as Anomaly."""
+  ANOMALY
+
+  """A Fleet policy failed on the device. Shown as Policy. No kind stands for it yet."""
+  POLICY_FAILED
+
+  """The device refused a Windows MDM profile: kind PROFILE_FAILED. Shown as MDM."""
+  PROFILE_FAILED
+
+  """An app update did not install. Shown as App update. No kind stands for it yet."""
+  APP_UPDATE_FAILED
+
+  """An operating system update did not install: kind OS_UPDATE_FAILED. Shown as OS update."""
+  OS_UPDATE_FAILED
 }
 
 """What an incident or a finding is about."""
@@ -6173,8 +6211,9 @@ type Query {
   """
   Cursor-paginated insight groups for the calling tenant: one open group per (customer, check), each folding
   the findings of that check at that customer. Without `filter.statuses` only open groups are listed (NEW,
-  ACKNOWLEDGED, SNOOZED). `search` matches the incident title and the names of the affected devices, ignoring
-  case. Sortable fields: DETECTED_AT, LAST_DETECTED_AT, SEVERITY, STATUS, KIND, ORGANIZATION_ID, AFFECTED_COUNT
+  ACKNOWLEDGED, SNOOZED). `search` matches the incident title, the names of the affected devices and, from 3
+  characters, the start of a word in the name of the source (Check, Anomaly, Policy, MDM, App update, OS update),
+  ignoring case. Sortable fields: DETECTED_AT, LAST_DETECTED_AT, SEVERITY, STATUS, KIND, ORGANIZATION_ID, AFFECTED_COUNT
   (default: DETECTED_AT DESC).
   """
   insightGroups(filter: InsightGroupFilter, sort: InsightGroupSortInput, search: String, first: Int, after: String, last: Int, before: String): InsightGroupConnection!

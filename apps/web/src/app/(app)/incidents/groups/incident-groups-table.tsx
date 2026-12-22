@@ -9,34 +9,27 @@ import {
   PageLayout,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import {
-  CURSOR_PAGER_KEYS,
-  type CursorPagerVariables,
-  useApiParams,
-  useCursorPager,
-} from '@flamingo-stack/openframe-frontend-core/hooks';
+import { CURSOR_PAGER_KEYS, useApiParams, useCursorPager } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
-import { graphql, useLazyLoadQuery } from 'react-relay';
-import type { incidentGroupsTableAffectedQuery as AffectedGroupsQueryType } from '@/__generated__/incidentGroupsTableAffectedQuery.graphql';
-import type {
-  incidentGroupsTableQuery as GroupsQueryType,
-  InsightGroupFilter,
-  InsightGroupSortInput,
-} from '@/__generated__/incidentGroupsTableQuery.graphql';
+import type { InsightGroupFilter, InsightGroupSortInput } from '@/__generated__/incidentGroupsPagesQuery.graphql';
 import { LiveTable } from '@/app/components/shared/live-table';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { TableLayoutScope, useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useLoadingPagedTable } from '@/app/hooks/use-paged-table';
-import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useSearchParam } from '@/app/hooks/use-search-param';
-import { InsightAffectedType, InsightSeverity, InsightStatus, InsightType } from '@/generated/schema-enums';
+import {
+  InsightAffectedType,
+  InsightSeverity,
+  InsightSource,
+  InsightStatus,
+  InsightType,
+} from '@/generated/schema-enums';
 import { knownValues } from '@/lib/exhaustive-map';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { type IncidentsTab, routes } from '@/lib/routes';
-import { useIncidentAffected } from '../hooks/use-incidents-gate';
-import { useInsightsFetchKey } from '../hooks/use-insights-fetch-key';
+import { useIncidentAffected, useIncidentSource } from '../hooks/use-incidents-gate';
 import { INCIDENT_STATUS_LABELS } from '../utils/incident-labels';
 import { incidentSettingsAction } from './incident-group-menu-items';
 import { incidentGroupColumns } from './incident-groups-columns';
@@ -48,88 +41,16 @@ import {
   groupSortField,
   MAX_GROUP_SEARCH_LENGTH,
 } from './incident-groups-filters';
+import { type GroupsTableProps, IncidentGroupsPage } from './incident-groups-pages';
 import { INCIDENT_GROUP_TAB_VIEWS, pendingTabRowActions } from './incident-groups-tab-views';
-import {
-  GROUPS_PAGE_SIZE,
-  GROUPS_TABLE_KEY,
-  GroupsTableView,
-  type GroupsTableViewProps,
-} from './incident-groups-table-view';
-import { toIncidentGroupRow } from './insight-group-row-fields';
+import { GROUPS_PAGE_SIZE, GROUPS_TABLE_KEY } from './incident-groups-table-view';
 import { useIncidentGroupCustomers } from './use-incident-group-customers';
-
-/**
- * One page of incidents, its cursor in the URL. The API has no facets and no count for groups: the funnels offer every
- * value the enum has, and the range shows no total.
- */
-const incidentGroupsTableQuery = graphql`
-  query incidentGroupsTableQuery(
-    $filter: InsightGroupFilter!
-    $sort: InsightGroupSortInput!
-    $first: Int
-    $after: String
-    $last: Int
-    $before: String
-  ) {
-    insightGroups(filter: $filter, sort: $sort, first: $first, after: $after, last: $last, before: $before) {
-      edges {
-        node {
-          ...insightGroupRowFields_insightGroup
-        }
-      }
-      pageInfo {
-        hasNextPage
-        hasPreviousPage
-        startCursor
-        endCursor
-      }
-    }
-  }
-`;
-
-/**
- * {@link incidentGroupsTableQuery} with what each incident affects and the search: only while `incident-affected` is
- * on. A backend before them refuses the whole document, so they are never in the one above.
- */
-const incidentGroupsTableAffectedQuery = graphql`
-  query incidentGroupsTableAffectedQuery(
-    $filter: InsightGroupFilter!
-    $sort: InsightGroupSortInput!
-    $search: String
-    $first: Int
-    $after: String
-    $last: Int
-    $before: String
-  ) {
-    insightGroups(
-      filter: $filter
-      sort: $sort
-      search: $search
-      first: $first
-      after: $after
-      last: $last
-      before: $before
-    ) {
-      edges {
-        node {
-          ...insightGroupRowFields_insightGroup
-          ...insightGroupRowFields_affected
-        }
-      }
-      pageInfo {
-        hasNextPage
-        hasPreviousPage
-        startCursor
-        endCursor
-      }
-    }
-  }
-`;
 
 /**
  * One tab of the grouped Incidents page: one row per incident (a problem at a customer, however many devices have it),
  * narrowed by category, severity and status, ordered by when it was detected. With `incident-affected` it also names
- * what each incident affects, filters by its type and customer, and searches.
+ * what each incident affects, filters by its type and customer, and searches; with `incident-source` it also says what
+ * opened each incident and filters by it.
  */
 export function IncidentGroupsTable({ tab }: { tab: IncidentsTab }) {
   const view = INCIDENT_GROUP_TAB_VIEWS[tab];
@@ -151,24 +72,26 @@ export function IncidentGroupsTable({ tab }: { tab: IncidentsTab }) {
 function IncidentGroupsList({ tab }: { tab: IncidentsTab }) {
   const view = INCIDENT_GROUP_TAB_VIEWS[tab];
   const affected = useIncidentAffected();
+  const withSource = useIncidentSource();
   const { params, setParams } = useApiParams(GROUP_LIST_PARAMS, {
     resetKeys: CURSOR_PAGER_KEYS,
     resetHistory: 'push',
   });
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
-  // Off, the list reads none of what `incident-affected` adds, whatever the URL says: it looks and asks as before.
+  // A flag off, the list reads none of what it adds, whatever the URL says: it looks and asks as before.
   const search = affected ? params.search.slice(0, MAX_GROUP_SEARCH_LENGTH) : '';
   const { search: searchInput, setSearch: setSearchInput } = useSearchParam(search, value =>
     setParams({ search: value }),
   );
   const ascending = params.sortDir === 'asc';
   const sortField = groupSortField(params.sortBy, affected);
-  const { type, severity, status, affectedType, organizationId } = params;
+  const { type, source, severity, status, affectedType, organizationId } = params;
   const pager = useCursorPager({
     pageSize: GROUPS_PAGE_SIZE,
     ...PAGED_LISTS.insightGroups,
     resetOn: JSON.stringify({
       type,
+      source,
       severity,
       status,
       affectedType,
@@ -177,12 +100,14 @@ function IncidentGroupsList({ tab }: { tab: IncidentsTab }) {
       sortField,
       ascending,
       affected,
+      withSource,
     }),
   });
   // URL params are untyped strings: only real enum members reach the query and the funnels, and a status only when
   // the tab lists it.
   const { query, filters } = useMemo(() => {
     const types = knownValues(InsightType, type);
+    const sources = withSource ? knownValues(InsightSource, source) : [];
     const severities = knownValues(InsightSeverity, severity);
     const statuses =
       view.statuses.length > 1 ? knownValues(InsightStatus, status).filter(value => view.statuses.includes(value)) : [];
@@ -191,6 +116,7 @@ function IncidentGroupsList({ tab }: { tab: IncidentsTab }) {
     const filter: InsightGroupFilter = {
       statuses: statuses.length > 0 ? statuses : [...view.statuses],
       ...(types.length > 0 && { types }),
+      ...(sources.length > 0 && { sources }),
       ...(severities.length > 0 && { severities }),
       ...(affectedTypes.length > 0 && { affectedTypes }),
       ...(organizationIds.length > 0 && { organizationIds }),
@@ -200,13 +126,26 @@ function IncidentGroupsList({ tab }: { tab: IncidentsTab }) {
       query: { filter, sort },
       filters: {
         type: types,
+        source: sources,
         severity: severities,
         status: statuses,
         affectedType: affectedTypes,
         organizationId: organizationIds,
       },
     };
-  }, [type, severity, status, affectedType, organizationId, affected, sortField, ascending, view.statuses]);
+  }, [
+    type,
+    source,
+    severity,
+    status,
+    affectedType,
+    organizationId,
+    affected,
+    withSource,
+    sortField,
+    ascending,
+    view.statuses,
+  ]);
   const { deferredFilters, deferredSearch, deferredPage, isPending } = useDeferredQuery(query, search, pager.variables);
   const statusOptions = enumOptions(view.statuses, INCIDENT_STATUS_LABELS);
   const customerOptions = useIncidentGroupCustomers(view.statuses, affected);
@@ -243,6 +182,7 @@ function IncidentGroupsList({ tab }: { tab: IncidentsTab }) {
         <GroupsTableLoading
           tab={tab}
           affected={affected}
+          withSource={withSource}
           query={{ ...deferredFilters, search: deferredSearch }}
           pageVariables={deferredPage}
           isPending={isPending}
@@ -254,18 +194,12 @@ function IncidentGroupsList({ tab }: { tab: IncidentsTab }) {
       <FilterModal
         isOpen={mobileFilterOpen}
         onClose={() => setMobileFilterOpen(false)}
-        filterGroups={groupFilterSheetGroups({ affected, statusOptions, customerOptions })}
+        filterGroups={groupFilterSheetGroups({ affected, withSource, statusOptions, customerOptions })}
         onFilterChange={next => setParams(fromFilterGroups(next))}
         currentFilters={filters}
       />
     </div>
   );
-}
-
-interface GroupsTableProps extends Omit<GroupsTableViewProps, 'page' | 'search'> {
-  /** `search` is empty for none: only the `incident-affected` operation sends it. */
-  query: { filter: InsightGroupFilter; sort: InsightGroupSortInput; search: string };
-  pageVariables: CursorPagerVariables;
 }
 
 /** The rows' loading boundary, the whole output of its own component, under the stale-cursor boundary. */
@@ -289,45 +223,12 @@ function GroupsTableReader(props: GroupsTableProps) {
           statusLocked: props.funnels.statusOptions.length < 2,
           renderRowActions: pendingTabRowActions(props.tab),
           affected: props.affected,
+          withSource: props.withSource,
         })}
         pageSize={GROUPS_PAGE_SIZE}
         {...controls}
       />
     );
   }
-  return props.affected ? <AffectedGroupsPage {...props} /> : <GroupsPage {...props} />;
-}
-
-/** The page as before `incident-affected`: the rows count their devices. */
-function GroupsPage({ query, pageVariables, ...props }: GroupsTableProps) {
-  const variables: GroupsQueryType['variables'] = { filter: query.filter, sort: query.sort, ...pageVariables };
-  const fetchKey = useInsightsFetchKey();
-  const data = useLazyLoadQuery<GroupsQueryType>(incidentGroupsTableQuery, variables, {
-    fetchPolicy: 'store-and-network',
-    fetchKey,
-  });
-  const refetch = useRefetchPage<GroupsQueryType>(incidentGroupsTableQuery, variables);
-  const { edges, pageInfo } = data.insightGroups;
-  // TanStack keys its row model on `data`'s identity: the rows change only with the answer.
-  const rows = useMemo(() => edges.map(edge => toIncidentGroupRow(edge.node)), [edges]);
-  return <GroupsTableView {...props} search="" page={{ rows, pageInfo, refetch }} />;
-}
-
-/** The page with `incident-affected`: each row names what the incident affects, and the search narrows the rows. */
-function AffectedGroupsPage({ query, pageVariables, ...props }: GroupsTableProps) {
-  const variables: AffectedGroupsQueryType['variables'] = {
-    filter: query.filter,
-    sort: query.sort,
-    search: query.search.trim() === '' ? null : query.search,
-    ...pageVariables,
-  };
-  const fetchKey = useInsightsFetchKey();
-  const data = useLazyLoadQuery<AffectedGroupsQueryType>(incidentGroupsTableAffectedQuery, variables, {
-    fetchPolicy: 'store-and-network',
-    fetchKey,
-  });
-  const refetch = useRefetchPage<AffectedGroupsQueryType>(incidentGroupsTableAffectedQuery, variables);
-  const { edges, pageInfo } = data.insightGroups;
-  const rows = useMemo(() => edges.map(edge => toIncidentGroupRow(edge.node, edge.node)), [edges]);
-  return <GroupsTableView {...props} search={query.search} page={{ rows, pageInfo, refetch }} />;
+  return <IncidentGroupsPage {...props} />;
 }

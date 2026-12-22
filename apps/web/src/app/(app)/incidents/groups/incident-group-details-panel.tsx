@@ -15,9 +15,11 @@ import { IncidentCheckLinkCell } from '../components/incident-check-link-cell';
 import { SummaryCell } from '../components/incident-summary-cell';
 import { SummaryRow } from '../components/incident-summary-row';
 import { IncidentSeverityTag, IncidentStatusTag } from '../components/incident-tags';
+import { useIncidentSource } from '../hooks/use-incidents-gate';
 import { formatInterval } from '../utils/format-interval';
 import { INCIDENT_TYPE_LABELS, labelOf } from '../utils/incident-labels';
 import { IncidentGroupAssignee } from './incident-group-assignee';
+import { sourceText } from './incident-group-row-labels';
 import type { IncidentGroup } from './insight-group-fields';
 import { useIncidentGroup } from './use-incident-group';
 import { type IncidentLead, useIncidentLead } from './use-incident-lead';
@@ -85,13 +87,15 @@ function StatusValue({ group }: { group?: IncidentGroup }) {
 
 /**
  * The incident's details: its title over what the check looks for, then three strips. What it is about (Affected,
- * Customer, Detected, Assigned), how bad and where it stands (Severity, Category, Status, Last detected), and the
- * check that raised it (Threshold, Applies to, Check, Interval), read from the device that opened it.
+ * Customer, Detected, Assigned), how bad and where it stands (Severity, Category, Status, Last detected; with
+ * `incident-source` also what opened it, beside the Category), and the check that raised it (Threshold, Applies to,
+ * Check, Interval), read from the device that opened it.
  */
 function DetailsPanelView({ group, lead, onAssignmentChanged }: DetailsPanelViewProps) {
   const loading = useLoadingScope() || !group;
   const member = lead?.member;
   const single = group?.deviceCount === 1 && member;
+  const withSource = useIncidentSource();
   return (
     <div className="overflow-hidden rounded-[6px] border border-ods-border bg-ods-card">
       <TitleLines
@@ -145,6 +149,11 @@ function DetailsPanelView({ group, lead, onAssignmentChanged }: DetailsPanelView
         <SummaryCell>
           <InfoCell loading={loading} value={group ? labelOf(INCIDENT_TYPE_LABELS, group.type) : ''} label="Category" />
         </SummaryCell>
+        {withSource && (
+          <SummaryCell>
+            <InfoCell loading={loading} value={group ? sourceText(group) : ''} label="Source" />
+          </SummaryCell>
+        )}
         <SummaryCell>
           <InfoCell loading={loading} value={<StatusValue group={group} />} label="Status" />
         </SummaryCell>

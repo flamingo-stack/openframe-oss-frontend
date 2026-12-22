@@ -21,6 +21,7 @@ import {
   type GroupSortField,
   type GroupSortParams,
   SEVERITY_OPTIONS,
+  SOURCE_OPTIONS,
   toColumnFilters,
   TYPE_OPTIONS,
 } from './incident-groups-filters';
@@ -53,6 +54,8 @@ export interface GroupsTableViewProps {
   tab: IncidentsTab;
   /** `incident-affected`: the rows name what each incident affects. */
   affected: boolean;
+  /** `incident-source`: the rows say what opened each incident. */
+  withSource: boolean;
   /** The search the page was read with; empty for none. */
   search: string;
   isPending: boolean;
@@ -67,6 +70,7 @@ export interface GroupsTableViewProps {
 export function GroupsTableView({
   tab,
   affected,
+  withSource,
   search,
   isPending,
   pager,
@@ -88,9 +92,11 @@ export function GroupsTableView({
       status: funnels.statusOptions,
       affectedType: AFFECTED_TYPE_OPTIONS,
       customer: funnels.customerOptions,
+      source: SOURCE_OPTIONS,
     },
     statusLocked: funnels.statusOptions.length < 2,
     affected,
+    withSource,
     renderRowActions: (row: IncidentGroupRow, grid: boolean) => {
       const items = groupStatusMenuItems(row, actions, () =>
         setResolveTarget({ id: row.id, title: row.title, insightGroupId: row.insightGroupId }),
