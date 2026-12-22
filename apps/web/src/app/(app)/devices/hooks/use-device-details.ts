@@ -3,6 +3,7 @@
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { skipToken, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
+import { useAdminRoleGate } from '@/app/hooks/use-permission-gate';
 import { featureFlags } from '@/lib/feature-flags';
 import { fleetApiClient } from '@/lib/fleet-api-client';
 import {
@@ -315,8 +316,20 @@ export function createDevice(
   };
 }
 
+interface FetchDeviceDetailsOptions {
+  /**
+   * Whether to read Fleet and MeshCentral at all. The gateway lets only the Owner and Admins through its tool
+   * proxies until 17tkuw6b737 checks them against permissions, so for any other role the reads are refused: they are
+   * left out instead of failing every poll.
+   */
+  tools?: boolean;
+}
+
 /** The device page's read: the GraphQL node merged with Fleet and MeshCentral. Exported for its tests. */
-export async function fetchDeviceDetails(machineId: string): Promise<Device> {
+export async function fetchDeviceDetails(
+  machineId: string,
+  { tools = true }: FetchDeviceDetailsOptions = {},
+): Promise<Device> {
   // 1) Fetch primary device from the shared device query layer, and beside it the agents its OS version does not
   // support (its own request: a backend without the field fails only that one, which reads as none).
   const [node, unsupportedTools] = await Promise.all([
@@ -339,6 +352,8 @@ export async function fetchDeviceDetails(machineId: string): Promise<Device> {
     fleetSource = 'skipped-pending';
   } else if (fleetState === 'disconnected') {
     fleetSource = 'skipped-disconnected';
+  } else if (!tools) {
+    fleetSource = 'skipped-no-access';
   } else {
     // Validate that agentToolId is a valid numeric string before calling Fleet API
     const fleetHostId = Number(fleet?.agentToolId);
@@ -369,7 +384,7 @@ export async function fetchDeviceDetails(machineId: string): Promise<Device> {
   const mesh = node.toolConnections?.find(tc => tc.toolType === 'MESHCENTRAL');
   let meshCentralStatus: 'online' | 'offline' | null = null;
   let meshCentralLastSeen: string | null = null;
-  if (getToolConnectionState(mesh) === 'live') {
+  if (tools && getToolConnectionState(mesh) === 'live') {
     try {
       const meshInfo = await getMeshCentralDeviceInfo(mesh?.agentToolId ?? '');
       meshCentralStatus = parseMeshCentralDeviceStatus(meshInfo);
@@ -398,10 +413,12 @@ export function useDeviceDetails(machineId: string | null | undefined, options?:
   const { toast } = useToast();
   const { polling = true } = options ?? {};
   const toastShownRef = useRef(false);
+  // Not known yet reads as allowed, as today: a refused read only costs that one poll.
+  const tools = useAdminRoleGate() !== 'denied';
 
   const query = useQuery({
     queryKey: deviceQueryKeys.detail(machineId ?? ''),
-    queryFn: machineId ? () => fetchDeviceDetails(machineId) : skipToken,
+    queryFn: machineId ? () => fetchDeviceDetails(machineId, { tools }) : skipToken,
     staleTime: 3_000,
     retry: 1,
     retryDelay: 1_000,

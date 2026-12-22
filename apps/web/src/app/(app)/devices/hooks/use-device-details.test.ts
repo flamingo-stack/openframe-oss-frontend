@@ -1,8 +1,9 @@
 /**
  * Pins how the id of the user who added a device travels from the GraphQL node
  * to the device the page renders, how an OS below Fleet's minimum decides
- * whether Fleet is read at all, and that a failed background refresh keeps the
- * loaded device on screen instead of turning the page into an error.
+ * whether Fleet is read at all, that a role the tool proxies refuse reads neither
+ * Fleet nor MeshCentral, and that a failed background refresh keeps the loaded
+ * device on screen instead of turning the page into an error.
  */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -15,6 +16,8 @@ import { createDevice, fetchDeviceDetails, useDeviceDetails } from './use-device
 const api = vi.hoisted(() => ({ fetchDeviceNode: vi.fn(), fetchDeviceUnsupportedTools: vi.fn() }));
 const fleet = vi.hoisted(() => ({ getHost: vi.fn() }));
 const toast = vi.hoisted(() => vi.fn());
+const mesh = vi.hoisted(() => ({ getMeshCentralDeviceInfo: vi.fn() }));
+const role = vi.hoisted(() => ({ gate: 'allowed' as 'loading' | 'allowed' | 'denied' }));
 
 // The real modules carry graphql tags, which need the Relay babel plugin vitest does not run.
 vi.mock('../queries/devices-api', () => ({ fetchDeviceNode: api.fetchDeviceNode }));
@@ -22,8 +25,9 @@ vi.mock('./device-unsupported-tools', () => ({ fetchDeviceUnsupportedTools: api.
 vi.mock('@/lib/fleet-api-client', () => ({ fleetApiClient: fleet }));
 vi.mock('@/lib/feature-flags', () => ({ featureFlags: { softwareManagement: { enabled: () => false } } }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({ useToast: () => ({ toast }) }));
+vi.mock('@/app/hooks/use-permission-gate', () => ({ useAdminRoleGate: () => role.gate }));
 vi.mock('@/lib/meshcentral/meshcentral-api', () => ({
-  getMeshCentralDeviceInfo: vi.fn(),
+  getMeshCentralDeviceInfo: mesh.getMeshCentralDeviceInfo,
   parseMeshCentralDeviceStatus: vi.fn(),
   parseMeshCentralLastSeen: vi.fn(),
 }));
@@ -108,6 +112,60 @@ describe('fetchDeviceDetails on an OS below the Fleet minimum', () => {
   });
 });
 
+describe('fetchDeviceDetails for a role the tool proxies refuse', () => {
+  const live = (toolType: ToolConnection['toolType'], agentToolId: string): ToolConnection => ({
+    id: `tc-${toolType}`,
+    machineId: 'machine-1',
+    toolType,
+    agentToolId,
+    status: 'CONNECTED',
+  });
+
+  beforeEach(() => {
+    api.fetchDeviceNode.mockReset();
+    api.fetchDeviceUnsupportedTools.mockReset();
+    api.fetchDeviceUnsupportedTools.mockResolvedValue([]);
+    fleet.getHost.mockReset();
+    fleet.getHost.mockResolvedValue({ ok: true, data: { host: { id: 23, hostname: 'workstation-23' } } });
+    mesh.getMeshCentralDeviceInfo.mockReset();
+  });
+
+  it('asks neither Fleet nor MeshCentral, and says why the Fleet tabs are empty', async () => {
+    api.fetchDeviceNode.mockResolvedValue({
+      ...NODE,
+      toolConnections: [live('FLEET_MDM', '23'), live('MESHCENTRAL', 'node//abc')],
+    });
+
+    const device = await fetchDeviceDetails('machine-1', { tools: false });
+
+    expect(fleet.getHost).not.toHaveBeenCalled();
+    expect(mesh.getMeshCentralDeviceInfo).not.toHaveBeenCalled();
+    expect(device.sources).toEqual({ fleet: 'skipped-no-access' });
+    expect(device.hostname).toBe('workstation-23');
+  });
+
+  it('keeps the deploying state while Fleet is not live yet: nothing would be read anyway', async () => {
+    api.fetchDeviceNode.mockResolvedValue({ ...NODE, toolConnections: [] });
+
+    const device = await fetchDeviceDetails('machine-1', { tools: false });
+
+    expect(device.sources).toEqual({ fleet: 'skipped-pending' });
+  });
+
+  it('reads both for a role they let through, as before', async () => {
+    api.fetchDeviceNode.mockResolvedValue({
+      ...NODE,
+      toolConnections: [live('FLEET_MDM', '23'), live('MESHCENTRAL', 'node//abc')],
+    });
+
+    const device = await fetchDeviceDetails('machine-1');
+
+    expect(fleet.getHost).toHaveBeenCalledWith(23, expect.anything());
+    expect(mesh.getMeshCentralDeviceInfo).toHaveBeenCalledWith('node//abc');
+    expect(device.sources).toEqual({ fleet: 'ok' });
+  });
+});
+
 describe('useDeviceDetails when a read fails', () => {
   const LOADED_NODE: DeviceGraphQlNode = { ...NODE, toolConnections: [] };
   // The hook's `retryDelay`: a failed read is retried once, this long after, before the failure is reported.
@@ -149,6 +207,8 @@ describe('useDeviceDetails when a read fails', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
+    role.gate = 'allowed';
+    fleet.getHost.mockReset();
     api.fetchDeviceNode.mockReset();
     api.fetchDeviceUnsupportedTools.mockReset();
     api.fetchDeviceUnsupportedTools.mockResolvedValue([]);
@@ -195,5 +255,20 @@ describe('useDeviceDetails when a read fails', () => {
     expect(read.deviceDetails?.hostname).toBe('workstation-23');
     expect(read.error).toBeNull();
     expect(read.refreshError).toBeNull();
+  });
+
+  it('leaves Fleet out of the read for a role the gate denies', async () => {
+    role.gate = 'denied';
+    api.fetchDeviceNode.mockResolvedValue({
+      ...LOADED_NODE,
+      toolConnections: [
+        { id: 'tc-fleet', machineId: 'machine-1', toolType: 'FLEET_MDM', agentToolId: '23', status: 'CONNECTED' },
+      ],
+    });
+
+    await mount();
+
+    expect(fleet.getHost).not.toHaveBeenCalled();
+    expect(read.deviceDetails?.sources).toEqual({ fleet: 'skipped-no-access' });
   });
 });
