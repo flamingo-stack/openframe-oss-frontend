@@ -11,6 +11,7 @@ import {
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { tenantIntegrationSectionV1Query as TenantIntegrationSectionQueryType } from '@/__generated__/tenantIntegrationSectionV1Query.graphql';
 import { useRetryKey } from '@/app/components/shared';
+import { DirectoryCapability } from '@/generated/schema-enums';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { capabilityLabels, providerPresentation } from '../../../utils/tenant-presentation';
 import { INTEGRATION_LABELS } from '../../tenant-detail/tenant-integration-labels';
@@ -58,15 +59,24 @@ interface TenantIntegrationSectionProps {
 
 const NOT_READ: InfoSectionRow['value'] = { text: '' };
 
+/** The scopes a typical tenant holds: a Microsoft 365 tenant holds these five. */
+const TYPICAL_SCOPES = [
+  DirectoryCapability.USERS,
+  DirectoryCapability.GROUPS,
+  DirectoryCapability.LICENSES,
+  DirectoryCapability.DEVICES,
+  DirectoryCapability.OAUTH_APPS,
+];
+
 /**
- * The scopes a typical tenant holds while they are read: a Microsoft 365 tenant holds these five. Bars as wide
- * as those words, so they wrap as the read ones do at every width.
+ * The typical scopes while they are read, in the labels the read ones take: bars as wide as those words, so they wrap as
+ * the read ones do at every width.
  */
 const SCOPES_NOT_READ: InfoSectionRow['value'] = {
   type: 'custom',
   content: (
     <div className="text-right text-h4">
-      <TextHold>Users, Groups, Licences, Devices, OAuth apps</TextHold>
+      <TextHold>{capabilityLabels(TYPICAL_SCOPES).join(', ')}</TextHold>
     </div>
   ),
 };
