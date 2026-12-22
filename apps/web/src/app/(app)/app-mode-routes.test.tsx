@@ -145,7 +145,7 @@ describe('a SaaS tenant', () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
-  // What `proxy.ts` does not see, the native shells' static export (CU-17tkuw6h6eq).
+  // The only redirect (`proxy.ts` takes none, OFFE-017): a load, an in-app link and the static export (CU-17tkuw6h6eq).
   it("forwards the Settings card's AI settings to each tab's own page, edit mode kept", () => {
     renderAt('/settings/ai-settings/', AiSettingsPage, true);
     expect(replace).toHaveBeenLastCalledWith('/mingo/customization');

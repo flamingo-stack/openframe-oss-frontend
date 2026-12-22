@@ -60,7 +60,7 @@ Routes live under the `(app)` / `(auth)` route groups. **Detail pages use query 
 ### Project Structure
 ```
 src/
-├── proxy.ts               # Next 16 middleware — server-side app-mode route blocking; SaaS /dashboard → /mingo, /settings/ai-settings → its tab's new place
+├── proxy.ts               # Next 16 middleware — server-side app-mode route blocking; SaaS /dashboard → /mingo
 ├── app/                   # Next.js App Router (route groups)
 │   ├── (auth)/auth/       # Authentication (login, signup, invite, password-reset, stores/auth-store.ts)
 │   ├── (app)/             # All app pages, wrapped by AppLayout in (app)/layout.tsx

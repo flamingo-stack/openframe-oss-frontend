@@ -3,8 +3,8 @@ import { type AiSettingsTab, type MingoCustomizationTab, routes, TAB_IDS } from 
 /**
  * Where the Settings card's AI settings live on a SaaS tenant (CU-17tkuw6h6eq): Mingo's and Fae's in Mingo's section
  * (Customization, Settings), the device ones in Settings › Device Guardrails. An OSS tenant keeps the card's page,
- * `/settings/ai-settings`. Imports nothing but `routes`: the Edge proxy (`proxy.ts`) sends an old address here before
- * the page loads, and that runtime has no browser globals.
+ * `/settings/ai-settings`. Imports nothing but `routes`, so the old page's redirect, the links (`aiSettingsHref`) and
+ * what Mingo is told about the page (`mingo-customization-views.ts`) read one table without the app's runtime config.
  */
 
 /**
@@ -43,7 +43,7 @@ export function aiSettingsNewPlace(tab: string | null | undefined, { edit = fals
 
 /**
  * Where an old address of the Settings card's page (`/settings/ai-settings?…`) goes on a SaaS tenant: its `?tab=`'s new
- * place, `?edit=true` kept, every other param riding along as the `/dashboard` redirect carries them.
+ * place, `?edit=true` kept, every other param riding along.
  */
 export function aiSettingsRedirect(search: URLSearchParams): string {
   const place = aiSettingsNewPlace(search.get('tab'), { edit: search.get('edit') === 'true' });
