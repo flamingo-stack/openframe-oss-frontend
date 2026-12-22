@@ -166,8 +166,8 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
     refetch: refetchTicket,
   } = useTicketDetail(ticketId);
   useTicketColumnParents(ticketId, dialog, isLoading);
-  // The ticket's email side (email-to-ticket): its rows, its matched person and where a reply can go.
   const externalRef = useTicketExternalRef(ticketId);
+  // The ticket's email side (email-to-ticket): its rows, its matched person and where a reply can go.
   const emailSide = useTicketEmailSide(ticketId, {
     closed: dialog?.statusKind === TICKET_STATUS_KIND.RESOLVED || dialog?.statusKind === TICKET_STATUS_KIND.ARCHIVED,
   });
