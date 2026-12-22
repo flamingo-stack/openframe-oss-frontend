@@ -1,6 +1,10 @@
 'use client';
 
-import { type PlaybookRequest, WHAT_CAN_YOU_DO_MESSAGE } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
+import {
+  type PlaybookRequest,
+  playbookStartedByChip,
+  WHAT_CAN_YOU_DO_MESSAGE,
+} from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import type { EmbeddableChatHandle } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { type MingoDockRequest, useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
@@ -78,8 +82,8 @@ interface ComposerLauncherDrainOptions {
  *    Mingo greets in it, nothing is sent — and opens it as a prompt does;
  *  - an existing chat (a notification, "Open Mingo Session", the sidebar's history) opens
  *    over the page, home included; from the chat page, and on a phone, on its own page;
- *  - "What to ask Mingo?" sends the hub's `/what-can-you-do` command at once in a new chat,
- *    as a prompt is: the page it was asked on stays until that chat exists, then the chat
+ *  - "What to ask Mingo?" sends its own words, with the hub's `/what-can-you-do` command beside
+ *    them, at once in a new chat, as a prompt is: the page it was asked on stays until that chat exists, then the chat
  *    opens with the command in it, never an empty chat first. Its own page
  *    (`routes.mingo.whatToAsk`) is only where a link or a reload lands: it sends the command
  *    in a new chat each time it is arrived at, and asked for there it asks again. The server
@@ -109,7 +113,9 @@ export function useComposerLauncherDrain({
     if (!dockRequest) return;
     if (dockRequest.kind === 'whatToAsk' && !whatToAskPage) {
       consumeDockRequest();
-      void sendInNewDialog(WHAT_CAN_YOU_DO_MESSAGE);
+      void sendInNewDialog(dockRequest.label, {
+        playbook: playbookStartedByChip({ playbook: WHAT_CAN_YOU_DO_MESSAGE }),
+      });
       return;
     }
     if (dockRequest.kind === 'open') {

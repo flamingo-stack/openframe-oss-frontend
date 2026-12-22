@@ -78,7 +78,7 @@ export function MingoNewChat({ live = true }: { live?: boolean } = {}) {
         whatToAsk && (
           <Button
             variant="outline"
-            onClick={showWhatToAsk}
+            onClick={() => showWhatToAsk(whatToAsk)}
             leftIcon={<AgentMark agent="mingo" className="size-5" />}
             className="mt-[var(--spacing-system-l)]"
           >

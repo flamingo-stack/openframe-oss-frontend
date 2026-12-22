@@ -5,13 +5,19 @@
  * registered at that route is what finds the node. Mounted through the app's own layout, so what is proven is what runs.
  */
 import { useDocumentTree, useDocNavigation } from '@flamingo-stack/openframe-frontend-core/components/docs';
-import { type ChatRuntime, ChatRuntimeContext } from '@flamingo-stack/openframe-frontend-core/contexts';
+import {
+  type AssistantRuntime,
+  AssistantRuntimeContext,
+  type ChatRuntime,
+  ChatRuntimeContext,
+} from '@flamingo-stack/openframe-frontend-core/contexts';
 import { act, type ReactNode, useContext, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ push: vi.fn(), selectNode: vi.fn() }));
 
+import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
 import { useManhattanCentreStore } from './manhattan-shell/manhattan-centre-store';
 
 vi.mock('next/navigation', async importOriginal => ({
@@ -180,5 +186,38 @@ describe('OpenframeChatRuntimeProvider navigate', () => {
     expect(navigate({ href: 'https://www.flamingo.run/blog/openframe-vs-atera', path: null })).toBe(false);
     expect(mocks.push).not.toHaveBeenCalled();
     expect(mocks.selectNode).not.toHaveBeenCalled();
+  });
+});
+
+describe('OpenframeChatRuntimeProvider open', () => {
+  /** What the launcher holds after a page's "ask" surface opened the chat. */
+  async function asked(request: Parameters<NonNullable<AssistantRuntime['open']>>[0]) {
+    const seen: { assistant: AssistantRuntime | null } = { assistant: null };
+    function AssistantProbe() {
+      const assistant = useContext(AssistantRuntimeContext);
+      useEffect(() => {
+        seen.assistant = assistant;
+      });
+      return null;
+    }
+    await mount(<AssistantProbe />);
+    useMingoLauncherStore.setState({ dockRequest: null });
+    seen.assistant?.open?.(request);
+    return useMingoLauncherStore.getState().dockRequest;
+  }
+
+  it('sends a Help Center question with the playbook it starts', async () => {
+    const prompt = 'Where is my data hosted?';
+    expect(await asked({ prompt, playbook: '/faqs where-is-my-data-hosted' })).toEqual({
+      kind: 'prompt',
+      prompt,
+      playbook: { ref: '/faqs where-is-my-data-hosted', start: 'chip' },
+    });
+  });
+
+  it('sends a plain question alone, and only opens the chat with none', async () => {
+    expect(await asked({ prompt: 'How do I start?' })).toEqual({ kind: 'prompt', prompt: 'How do I start?' });
+    await act(async () => root?.unmount());
+    expect(await asked({})).toEqual({ kind: 'newChat' });
   });
 });

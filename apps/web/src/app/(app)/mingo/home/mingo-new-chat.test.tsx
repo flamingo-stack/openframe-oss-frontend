@@ -110,7 +110,7 @@ describe('MingoNewChat', () => {
     const button = [...container.querySelectorAll('button')].find(b => b.textContent === 'What can you do?');
     useMingoLauncherStore.setState({ dockRequest: null });
     act(() => button?.click());
-    expect(useMingoLauncherStore.getState().dockRequest).toEqual({ kind: 'whatToAsk' });
+    expect(useMingoLauncherStore.getState().dockRequest).toEqual({ kind: 'whatToAsk', label: 'What can you do?' });
   });
 
   it("marks the greeting and the button with Mingo's identity, as every Mingo icon", () => {

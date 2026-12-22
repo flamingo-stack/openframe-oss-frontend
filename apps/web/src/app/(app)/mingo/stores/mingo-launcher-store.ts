@@ -14,7 +14,7 @@ export type MingoDockRequest =
   | { kind: 'newChat' }
   | { kind: 'intent'; intent: DialogIntent }
   | { kind: 'open'; dialogId: string }
-  | { kind: 'whatToAsk' };
+  | { kind: 'whatToAsk'; label: string };
 
 /**
  * Lets any page hand Mingo something to do, through the composer dock under every page:
@@ -29,8 +29,9 @@ export type MingoDockRequest =
  *     AI" on a create button): the server greets in it, nothing is sent;
  *   - `openDialog(id)` — an existing chat, over the page it was asked from (a notification,
  *     "Open Mingo Session"), as the classic shell's drawer opened it;
- *   - `showWhatToAsk()` — "What to ask Mingo?" (Start Work, the chat history's ⋯): the hub's
- *     `/what-can-you-do` sent at once in a new chat, as `sendToMingo` sends a prompt.
+ *   - `showWhatToAsk(label)` — "What to ask Mingo?" (Start Work, the chat history's ⋯): the entry's
+ *     words sent at once in a new chat, with the hub's `/what-can-you-do` beside them, as
+ *     `sendToMingo` sends a question with its playbook.
  *
  * Each queues ONE `dockRequest`, replacing a pending one, and the dock drains it
  * (`useComposerLauncherDrain`). A request raised before the dock mounts waits for it.
@@ -56,7 +57,7 @@ interface MingoLauncherStore {
   startNewChat: () => void;
   startIntentChat: (intent: DialogIntent) => void;
   openDialog: (dialogId: string) => void;
-  showWhatToAsk: () => void;
+  showWhatToAsk: (label: string) => void;
 }
 
 export const useMingoLauncherStore = create<MingoLauncherStore>()(
@@ -79,7 +80,7 @@ export const useMingoLauncherStore = create<MingoLauncherStore>()(
       startNewChat: () => set({ dockRequest: { kind: 'newChat' } }, false, 'startNewChat'),
       startIntentChat: intent => set({ dockRequest: { kind: 'intent', intent } }, false, 'startIntentChat'),
       openDialog: dialogId => set({ dockRequest: { kind: 'open', dialogId } }, false, 'openDialog'),
-      showWhatToAsk: () => set({ dockRequest: { kind: 'whatToAsk' } }, false, 'showWhatToAsk'),
+      showWhatToAsk: label => set({ dockRequest: { kind: 'whatToAsk', label } }, false, 'showWhatToAsk'),
     }),
     { name: 'mingo-launcher-store' },
   ),

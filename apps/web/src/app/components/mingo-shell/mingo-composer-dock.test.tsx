@@ -325,6 +325,12 @@ interface HeaderAction {
 /** The sheet's header actions the dock handed the chat. */
 const headerActions = () => (props().threadHeaderActions as HeaderAction[] | undefined) ?? [];
 
+/** What "What to ask?" sends: the entry's words, with the command they start beside them. */
+const WHAT_TO_ASK_SEND = {
+  prompt: 'What can you do?',
+  playbook: { ref: WHAT_CAN_YOU_DO_MESSAGE, start: 'chip' },
+};
+
 describe('MingoComposerDock', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -460,8 +466,8 @@ describe('MingoComposerDock', () => {
     it('sends "What to ask Mingo?" at once in a new chat, as a prompt, never by way of an empty chat', () => {
       render('/devices/');
       startNewDialog.mockClear();
-      act(() => useMingoLauncherStore.getState().showWhatToAsk());
-      expect(startNewDialog).toHaveBeenCalledExactlyOnceWith({ prompt: WHAT_CAN_YOU_DO_MESSAGE });
+      act(() => useMingoLauncherStore.getState().showWhatToAsk('What can you do?'));
+      expect(startNewDialog).toHaveBeenCalledExactlyOnceWith(WHAT_TO_ASK_SEND);
       expect(nav.push).not.toHaveBeenCalledWith(routes.mingo.whatToAsk);
       expect(useMingoLauncherStore.getState().dockRequest).toBeNull();
       expect(panel.showWhatToAsk).not.toHaveBeenCalled();
@@ -477,7 +483,7 @@ describe('MingoComposerDock', () => {
 
     it('shows a fresh set when asked again on its page, and again on every visit', () => {
       render(routes.mingo.whatToAsk);
-      act(() => useMingoLauncherStore.getState().showWhatToAsk());
+      act(() => useMingoLauncherStore.getState().showWhatToAsk('What can you do?'));
       expect(panel.showWhatToAsk).toHaveBeenCalledTimes(2);
       expect(nav.push).not.toHaveBeenCalled();
 
@@ -491,8 +497,8 @@ describe('MingoComposerDock', () => {
       setSurface({ activeDialogId: 'a' });
       render(routes.mingo.chat('a'));
       startNewDialog.mockClear();
-      act(() => useMingoLauncherStore.getState().showWhatToAsk());
-      expect(startNewDialog).toHaveBeenCalledExactlyOnceWith({ prompt: WHAT_CAN_YOU_DO_MESSAGE });
+      act(() => useMingoLauncherStore.getState().showWhatToAsk('What can you do?'));
+      expect(startNewDialog).toHaveBeenCalledExactlyOnceWith(WHAT_TO_ASK_SEND);
       expect(nav.push).not.toHaveBeenCalledWith(routes.mingo.whatToAsk);
       expect(panel.showWhatToAsk).not.toHaveBeenCalled();
     });

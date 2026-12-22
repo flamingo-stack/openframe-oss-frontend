@@ -99,7 +99,7 @@ describe('ManhattanStartWork', () => {
     const button = [...container.querySelectorAll('button')].find(b => b.textContent === 'What can you do?');
     useMingoLauncherStore.setState({ dockRequest: null });
     act(() => button?.click());
-    expect(useMingoLauncherStore.getState().dockRequest).toEqual({ kind: 'whatToAsk' });
+    expect(useMingoLauncherStore.getState().dockRequest).toEqual({ kind: 'whatToAsk', label: 'What can you do?' });
     expect([...container.querySelectorAll('a')].some(a => a.textContent === 'What can you do?')).toBe(false);
     expect(container.textContent).not.toContain('intro banner');
     expect(container.textContent).toContain('needs you live');

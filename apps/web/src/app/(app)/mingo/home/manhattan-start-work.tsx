@@ -97,7 +97,7 @@ export function ManhattanStartWork({
             whatToAsk && (
               <Button
                 variant="outline"
-                onClick={column && onWhatToAsk ? onWhatToAsk : showWhatToAsk}
+                onClick={column && onWhatToAsk ? onWhatToAsk : () => showWhatToAsk(whatToAsk)}
                 leftIcon={<AgentMark agent="mingo" className="size-5" />}
                 className="mt-[var(--spacing-system-m)]"
               >
