@@ -1,6 +1,6 @@
 'use client';
 
-import { sentByChip } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
+import { playbookStartedByChip } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import {
   accentFromIdentityIcon,
   getAgentAccent,
@@ -90,8 +90,11 @@ export function MingoStep({
         accent,
       },
       onSelect: () => {
-        const { text, playbook } = sentByChip(action);
-        useMingoLauncherStore.getState().sendToMingo(text, playbook);
+        // A playbook brings its own instructions: the message is the words tapped.
+        const playbook = playbookStartedByChip(action);
+        useMingoLauncherStore
+          .getState()
+          .sendToMingo(playbook ? action.label : (action.prompt ?? action.label), playbook);
       },
     }));
   }, [config.quickActions, config.icon]);
