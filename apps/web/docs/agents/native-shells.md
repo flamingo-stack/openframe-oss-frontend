@@ -42,8 +42,11 @@ CSS scopes on `html[data-shell="mobile"|"desktop"]`.
 A component that draws by shell reads the hook (`useIsMobileShell()`, `useIsDesktopShell()`), not the bare
 predicate: prerendered markup is made with no shell, so on a phone text that differs makes React throw the markup
 away, and a style or an attribute that differs stays wrong. The hooks answer "web" in that one render; a page that
-must not (billing) reads `useShellKind()`, `null` there, and draws what no shell has to choose. The bare predicates
-stay for effects, events, a request's gate and a page's `notFound()`.
+must not (billing) reads `useShellKind()`, `null` there, and draws what no shell has to choose. A phone has that render
+for the root document only: Capacitor answers every address without an extension with the root `index.html`
+(`apps/mobile/CLAUDE.md`), so every other page is mounted on the client there and knows the shell from its first render;
+markup that names billing never reaches a phone. Loading a page's own address with a fake `window.Capacitor` in a
+browser shows frames no phone draws. The bare predicates stay for effects, events, a request's gate and a page's `notFound()`.
 
 - `isBillingHidden()` — mobile: no payment surface at all
 - `isBillingReadOnly()` — desktop: billing is displayed, never changed

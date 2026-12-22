@@ -39,14 +39,16 @@ vi.mock('@/lib/token-store', () => ({
 const UPGRADE_BODY = { code: 'CLIENT_UPGRADE_REQUIRED', minBundleVersion: '1.0.120', storeUrl: 'itms-apps://x' };
 
 /** The adapter registered as the root layout does it; the lib's requests go through its `embedAuthedFetch`. */
-async function load() {
+async function load({ sessionReady = true }: { sessionReady?: boolean } = {}) {
   vi.resetModules();
   (await import('./embed-auth-adapter')).registerEmbedAuthAdapter();
-  const [{ embedAuthedFetch }, versionCheck] = await Promise.all([
+  const [{ embedAuthedFetch }, versionCheck, { markSessionReady }] = await Promise.all([
     import('@flamingo-stack/openframe-frontend-core/utils'),
     import('@/lib/version-check'),
+    import('@/lib/session-ready'),
   ]);
-  return { embedAuthedFetch, versionCheck };
+  if (sessionReady) markSessionReady();
+  return { embedAuthedFetch, versionCheck, markSessionReady };
 }
 
 let fetchMock: ReturnType<typeof vi.fn>;
@@ -75,6 +77,21 @@ afterEach(async () => {
   const { setEmbedAuthAdapter } = await import('@flamingo-stack/openframe-frontend-core/utils');
   setEmbedAuthAdapter(null);
   vi.unstubAllGlobals();
+});
+
+describe('a read made before the session answered', () => {
+  it('goes out once the session is ready, not before', async () => {
+    const { embedAuthedFetch, markSessionReady } = await load({ sessionReady: false });
+    fetchMock.mockResolvedValue(new Response('{}', { status: 200 }));
+
+    const read = embedAuthedFetch('/content/api/quick-actions');
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    markSessionReady();
+    expect((await read).status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('a request answered 426', () => {
