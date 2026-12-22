@@ -64,6 +64,7 @@ vi.mock('react-relay', async importOriginal => {
   const outdated = (await import('@/__generated__/outdatedClientCountRelayQuery.graphql')).default;
   const scope = (await import('@/__generated__/useDeviceFacetScopeQuery.graphql')).default;
   const rowMdm = (await import('@/__generated__/useRowMdmQuery.graphql')).default;
+  const mdmFacet = (await import('@/__generated__/useMdmFacetQuery.graphql')).default;
   const actual = await importOriginal<Record<string, unknown> & { default?: Record<string, unknown> }>();
   return {
     ...actual.default,
@@ -73,6 +74,7 @@ vi.mock('react-relay', async importOriginal => {
       if (strings[0].includes('outdatedClientCountRelayQuery')) return outdated;
       if (strings[0].includes('useDeviceFacetScopeQuery')) return scope;
       if (strings[0].includes('useRowMdmQuery')) return rowMdm;
+      if (strings[0].includes('useMdmFacetQuery')) return mdmFacet;
       return strings[0].includes('useDirectoryFacetsQuery') ? facets : {};
     },
   };

@@ -9,6 +9,11 @@
  * - a Lock answer landing in the store turns the row's mark, with no new read
  * - the auto-refresh tick reads the marks again with the page
  * - nothing is read with windows-mdm off, in the tiles, or on the Trash
+ *
+ * And the MDM group of the Device funnel (Figma 6158:252565), over the real address:
+ * - Locked and Wiped with the facet's counts, read apart from the other funnels' counts, so a failure costs only them
+ * - a pick narrows the list and lives in the address: a reload keeps it, Reset clears it
+ * - with windows-mdm off, or on the Trash: no group, no request for it, and a pick in the address narrows nothing
  */
 
 import { act, type ReactElement } from 'react';
@@ -84,6 +89,7 @@ vi.mock('react-relay', async importOriginal => {
     'outdatedClientCountRelayQuery',
     'useDeviceFacetScopeQuery',
     'useRowMdmQuery',
+    'useMdmFacetQuery',
     'deviceMdmMenuFields_machine',
   ];
   const loaded = await Promise.all(names.map(name => import(`@/__generated__/${name}.graphql.ts`)));
@@ -151,6 +157,8 @@ function machine({ key, osType }: (typeof ROWS)[number]) {
 
 /** What the server says of each Windows row's MDM. */
 let mdm: Record<string, string>;
+/** Set to fail the MDM group's counts. */
+let mdmFacetFails = false;
 
 function answer(name: string, variables: Record<string, unknown>) {
   if (name === 'useDevicesQuery' || name === 'useDevicesV1Query') {
@@ -178,6 +186,20 @@ function answer(name: string, variables: Record<string, unknown>) {
             mdm: status ? { status, notSupportedReason: null, actions: [] } : null,
           };
         }),
+      },
+    };
+  }
+  if (name === 'useMdmFacetQuery') {
+    if (mdmFacetFails) throw new Error('facet failed');
+    return {
+      data: {
+        deviceFilters: {
+          mdmStatuses: [
+            { value: MdmStatus.ENROLLED, count: 9 },
+            { value: MdmStatus.WIPE_PENDING, count: 8 },
+            { value: MdmStatus.LOCKED, count: 2 },
+          ],
+        },
       },
     };
   }
@@ -214,6 +236,21 @@ async function render(element: ReactElement) {
 
 const openAt = (path: string, search = '') => window.history.replaceState(null, '', `${path}${search}`);
 const mdmReads = () => requests.filter(request => request.name === 'useRowMdmQuery');
+const facetReads = () => requests.filter(request => request.name === 'useMdmFacetQuery');
+/** The filter of each list request, in order. */
+const listFilters = () =>
+  requests
+    .filter(request => request.name === 'useDevicesQuery' || request.name === 'useDevicesV1Query')
+    .map(request => request.variables.filter as Record<string, unknown>);
+const button = (name: RegExp) =>
+  [...document.body.querySelectorAll('button')].find(candidate => name.test(candidate.textContent ?? ''));
+const click = async (target: HTMLElement | null | undefined) => {
+  if (!target) throw new Error('nothing to click');
+  act(() => target.click());
+  await settle();
+};
+const openFunnel = () => click(container.querySelector<HTMLElement>('[aria-label="Filter by Management"]'));
+const groups = () => [...document.body.querySelectorAll('h1,h2,h3,h4,h5,h6')].map(heading => heading.textContent);
 /** The marks after the names, in row order. */
 const marks = () =>
   [...container.querySelectorAll('[data-device-mdm]')].map(mark => mark.getAttribute('data-device-mdm'));
@@ -267,6 +304,7 @@ describe.each([
       enrolled: MdmStatus.ENROLLED,
     };
     env.tick = null;
+    mdmFacetFails = false;
     openAt('/devices');
     requests = [];
     container = document.createElement('div');
@@ -338,6 +376,97 @@ describe.each([
     expect(marks()).toEqual([]);
     expect(Object.values(rowMenus())).toEqual(['none', 'none', 'none', 'none']);
   });
+
+  it('offers Locked and Wiped in the Device funnel, with the counts of its own read', async () => {
+    await render(<DevicesPanel />);
+    await openFunnel();
+
+    expect(groups()).toContain('MDM');
+    expect(button(/^Locked/)?.textContent).toMatch(/^Locked\s*2$/);
+    expect(button(/^Wiped/)?.textContent).toMatch(/^Wiped\s*0$/);
+    expect(facetReads()).toHaveLength(1);
+  });
+
+  it('lists what is picked, through the address, and everything again after Reset', async () => {
+    await render(<DevicesPanel />);
+    expect(listFilters().at(-1)).not.toHaveProperty('mdmStatuses');
+
+    await openFunnel();
+    await click(button(/^Locked/));
+    await click(button(/^Apply$/));
+    expect(window.location.search).toBe('?mdmStatuses=LOCKED');
+    // The mocked router reads the address on a render.
+    await render(<DevicesPanel />);
+    expect(listFilters().at(-1)).toMatchObject({ mdmStatuses: [MdmStatus.LOCKED] });
+
+    const narrowed = listFilters().length;
+    await openFunnel();
+    await click(button(/^Reset$/));
+    expect(window.location.search).toBe('');
+    await render(<DevicesPanel />);
+    for (const filter of listFilters().slice(narrowed)) expect(filter).not.toHaveProperty('mdmStatuses');
+  });
+
+  it('keeps the pick through a reload: the first request already has it', async () => {
+    openAt('/devices', '?mdmStatuses=LOCKED');
+    await render(<DevicesPanel />);
+
+    expect(listFilters().map(filter => filter.mdmStatuses)).toEqual([[MdmStatus.LOCKED]]);
+  });
+
+  it('keeps the other funnels when its counts fail, and the group only to untick a pick', async () => {
+    mdmFacetFails = true;
+    await render(<DevicesPanel />);
+    await openFunnel();
+    expect(groups()).toContain('Management');
+    expect(groups()).not.toContain('MDM');
+    act(() => root.render(null));
+
+    openAt('/devices', '?mdmStatuses=WIPED');
+    await render(<DevicesPanel />);
+    await openFunnel();
+    expect(groups()).toContain('MDM');
+    expect(button(/^Wiped/)?.textContent).toMatch(/^Wiped\s*0$/);
+  });
+
+  it('has no MDM group, asks for none and ignores a pick in the address with Windows MDM off', async () => {
+    setFlags({ v2, windowsMdm: false });
+    openAt('/devices', '?mdmStatuses=LOCKED');
+    await render(<DevicesPanel />);
+    await openFunnel();
+
+    expect(groups()).toContain('Management');
+    expect(groups()).not.toContain('MDM');
+    expect(facetReads()).toHaveLength(0);
+    expect(listFilters().length).toBeGreaterThan(0);
+    for (const filter of listFilters()) expect(filter).not.toHaveProperty('mdmStatuses');
+  });
+
+  it('has none on the Trash either', async () => {
+    openAt('/devices/trash', '?mdmStatuses=LOCKED');
+    await render(<DevicesTrash />);
+
+    expect(facetReads()).toHaveLength(0);
+    for (const filter of listFilters()) expect(filter).not.toHaveProperty('mdmStatuses');
+  });
+
+  // The panel is mounted, in its loading form, while the flags are out: the address's pick must be in the first request.
+  it.each([
+    { windowsMdm: true, expected: MdmStatus.LOCKED },
+    { windowsMdm: false, expected: undefined },
+  ])(
+    'asks once, with what the address narrows to, when windows-mdm answers $windowsMdm late',
+    async ({ windowsMdm, expected }) => {
+      useFeatureFlagsStore.getState().reset();
+      openAt('/devices', '?mdmStatuses=LOCKED');
+      await render(<DevicesPanel />);
+      expect(requests).toEqual([]);
+
+      act(() => setFlags({ v2, windowsMdm }));
+      await settle();
+      expect(listFilters().map(filter => filter.mdmStatuses?.toString())).toEqual([expected]);
+    },
+  );
 
   it('reads nothing for the tiles, which draw no mark', async () => {
     openAt('/devices', '?viewMode=grid');

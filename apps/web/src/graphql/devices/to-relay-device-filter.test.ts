@@ -35,6 +35,11 @@ describe('toRelayDeviceFilter', () => {
     expect(toRelayDeviceFilter({ statuses: ['ONLINE'] })).not.toHaveProperty('clientOutdated');
   });
 
+  it('sends the known MDM statuses, and no key when unset: an OSS backend has no such field', () => {
+    expect(toRelayDeviceFilter({ mdmStatuses: ['LOCKED', 'NOPE', 'WIPED'] })?.mdmStatuses).toEqual(['LOCKED', 'WIPED']);
+    expect(toRelayDeviceFilter({ statuses: ['ONLINE'] })).not.toHaveProperty('mdmStatuses');
+  });
+
   it('drops OUTDATED if it ever reaches statuses: it is not a DeviceStatus', () => {
     expect(toRelayDeviceFilter({ statuses: ['PENDING', 'OUTDATED'] })?.statuses).toEqual(['PENDING']);
   });

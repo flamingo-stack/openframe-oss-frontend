@@ -8,6 +8,7 @@ import {
   DeviceType,
   DirectorySource,
   DirectoryUserLink,
+  MdmStatus,
 } from '@/generated/schema-enums';
 import { isManagedStatusSupported } from '@/lib/device-status-support';
 import { knownValues } from '@/lib/exhaustive-map';
@@ -24,6 +25,7 @@ export interface RelayDeviceFilter {
   directorySources?: DirectorySource[] | null;
   userLinks?: DirectoryUserLink[] | null;
   clientOutdated?: boolean;
+  mdmStatuses?: MdmStatus[] | null;
 }
 
 /** An unset filter stays null; a set one keeps its known values, and stays set (`[]`) when none of them is. */
@@ -71,5 +73,7 @@ export function toRelayDeviceFilter(
     // `false` is Up to date: supported or unknown versions. An absent key keeps every query that does not ask for it
     // valid on a backend without the field.
     ...(filter.clientOutdated != null && { clientOutdated: filter.clientOutdated }),
+    // Absent when unset too: the MDM schema is SaaS only.
+    ...(filter.mdmStatuses != null && { mdmStatuses: knownValues(MdmStatus, filter.mdmStatuses) }),
   };
 }

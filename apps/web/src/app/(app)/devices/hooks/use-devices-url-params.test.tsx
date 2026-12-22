@@ -14,6 +14,7 @@ const url = vi.hoisted(() => ({
     statuses: [] as string[],
     connectivity: [] as string[],
     agentVersion: [] as string[],
+    mdmStatuses: [] as string[],
     osTypes: [] as string[],
     organizationIds: [] as string[],
     userLinks: ['SHARED'],
@@ -23,6 +24,7 @@ const url = vi.hoisted(() => ({
     sort: '',
   },
   statusDisplay: 'lifecycle' as 'lifecycle' | 'legacy',
+  windowsMdm: 'off',
   setParams: (() => undefined) as (next: Record<string, string[]>) => void,
 }));
 
@@ -39,12 +41,14 @@ vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({
     setParams: (next: Record<string, string[]>) => url.setParams(next),
   }),
 }));
+vi.mock('../mdm/hooks/use-windows-mdm-gate', () => ({ useWindowsMdmGate: () => url.windowsMdm }));
 vi.mock('@/app/hooks/use-search-param', () => ({
   useSearchParam: () => ({ search: '', setSearch: vi.fn(), debouncedSearch: '' }),
 }));
 
 import { translateLegacyDeviceStatuses } from '../utils/device-status-picks';
 import { useDevicesUrlParams } from './use-devices-url-params';
+import { useDevicesUrlParamsV1 } from './v1/use-devices-url-params-v1';
 
 let container: HTMLDivElement;
 let root: Root;
@@ -269,5 +273,78 @@ describe('useDevicesUrlParams, the Agent version group and the sort', () => {
     expect(render().sort).toEqual({ field: 'clientOutdated', direction: 'DESC' });
     url.params.sort = 'hostname';
     expect(render().sort).toEqual({ field: 'connectivity', direction: 'DESC' });
+  });
+});
+
+describe.each([
+  ["Tenant Management Phase 2's", useDevicesUrlParams],
+  ["main's", useDevicesUrlParamsV1],
+])('the MDM picks in the address, %s list', (_list, useUrlParams) => {
+  function MdmProbe({ statusOptions }: { statusOptions?: readonly string[] }) {
+    const result = useUrlParams({ statusOptions });
+    useEffect(() => {
+      latest = result as ReturnType<typeof useDevicesUrlParams>;
+    });
+    return null;
+  }
+  const read = (statusOptions?: readonly string[]) => {
+    act(() => root.render(<MdmProbe statusOptions={statusOptions} />));
+    return latest as ReturnType<typeof useDevicesUrlParams>;
+  };
+
+  beforeEach(() => {
+    latest = null;
+    url.windowsMdm = 'on';
+    url.params.mdmStatuses = ['LOCKED'];
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+    url.windowsMdm = 'off';
+    url.params.mdmStatuses = [];
+    url.setParams = () => undefined;
+  });
+
+  it('narrow the list and its Outdated counts, and read as ticked', () => {
+    const { filters, outdatedFacetFilters, params, tableFilters } = read();
+    expect(filters).toMatchObject({ statuses: ['MANAGED'], mdmStatuses: ['LOCKED'] });
+    expect(outdatedFacetFilters).toMatchObject({ mdmStatuses: ['LOCKED'] });
+    expect(params.mdmStatuses).toEqual(['LOCKED']);
+    expect(tableFilters.mdmStatuses).toEqual(['LOCKED']);
+  });
+
+  it.each(['off', 'loading'] as const)('narrow nothing with windows-mdm %s', gate => {
+    url.windowsMdm = gate;
+    const { filters, outdatedFacetFilters, params, tableFilters } = read();
+    expect(filters).not.toHaveProperty('mdmStatuses');
+    expect(outdatedFacetFilters).not.toHaveProperty('mdmStatuses');
+    expect(params.mdmStatuses).toEqual([]);
+    expect(tableFilters.mdmStatuses).toEqual([]);
+  });
+
+  it('narrow nothing on the Trash, whose funnel has no MDM group', () => {
+    const { filters, params } = read(TRASH_STATUSES);
+    expect(filters).not.toHaveProperty('mdmStatuses');
+    expect(params.mdmStatuses).toEqual([]);
+  });
+
+  it('are dropped when the group does not offer them: nothing could untick a sent lock', () => {
+    url.params.mdmStatuses = ['LOCK_PENDING', 'nope'];
+    const { filters, params } = read();
+    expect(filters).not.toHaveProperty('mdmStatuses');
+    expect(params.mdmStatuses).toEqual([]);
+  });
+
+  it('are written from the table funnel, the tiles and the filter window alike, and cleared by Reset', () => {
+    const setParams = vi.fn<typeof url.setParams>();
+    url.setParams = setParams;
+    read().handleFilterChange({ status: ['MANAGED', 'mdmStatuses:LOCKED', 'mdmStatuses:WIPED'] });
+    read().handleFilterChange({ status: [], mdmStatuses: ['WIPED'] });
+    read().handleFilterChange({});
+    expect(setParams.mock.calls.map(([next]) => next.mdmStatuses)).toEqual([['LOCKED', 'WIPED'], ['WIPED'], []]);
   });
 });

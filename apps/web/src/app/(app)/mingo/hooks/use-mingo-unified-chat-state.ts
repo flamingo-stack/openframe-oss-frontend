@@ -45,6 +45,7 @@ import {
 import { useChatRuntime } from '@flamingo-stack/openframe-frontend-core/contexts';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMemo, useState } from 'react';
+import { windowsMdmEnabled } from '@/app/(app)/devices/mdm/hooks/use-windows-mdm-gate';
 import { windowsMdmProfilesEnabled } from '@/app/(app)/monitoring/profiles/use-windows-mdm-profiles-gate';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
 import { useMingoSheetStore } from '@/app/components/mingo-shell/mingo-sheet-store';
@@ -248,6 +249,7 @@ export function snapshotSendContext(
     dialogId,
     openerDialogId,
     windowsMdmProfiles,
+    windowsMdm: windowsMdmEnabled(),
   });
   const isView = (ref: { type: string; id: string }) => view !== null && ref.type === view.type && ref.id === view.id;
   return {

@@ -1,6 +1,7 @@
 import {
   DEFAULT_DEVICES_LIST_STATUSES,
   DEFAULT_VISIBLE_STATUSES,
+  DEVICE_MDM_FILTER_OPTIONS,
   offersManagedStatus,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { readAgentVersionParams } from './outdated-client-list';
@@ -51,16 +52,28 @@ export function normalizeDeviceStatuses(
   return isDefault ? [] : statuses;
 }
 
+/** The picks of a device list's status funnel, by group. */
+export interface DeviceStatusPicks {
+  statuses: string[];
+  connectivity: string[];
+  agentVersion: string[];
+  mdmStatuses: string[];
+}
+
 /**
- * A device list's status, connectivity and agent version picks as it applies them, from what its address holds: old
- * links read in today's terms, statuses within its scope (`statusOptions`, omitted for the Devices list's). A list
- * without Managed (the Trash) draws no Connectivity or Agent version group, so nothing could show or clear those picks
- * and they narrow nothing. The list's URL hooks and the page context Mingo is sent both read the address through it.
+ * A device list's status, connectivity, agent version and MDM picks as it applies them, from what its address holds:
+ * old links read in today's terms, statuses within its scope (`statusOptions`, omitted for the Devices list's), MDM
+ * statuses the funnel offers. A list without Managed (the Trash) draws no Connectivity, Agent version or MDM group, so
+ * nothing could show or clear those picks and they narrow nothing. The list's URL hooks and the page context Mingo is
+ * sent both read the address through it.
+ *
+ * @param windowsMdm the `windows-mdm` gate is on: without it there is no MDM group, so its picks narrow nothing.
  */
 export function readDeviceStatusPicks(
   statusOptions: readonly string[] | undefined,
-  address: { statuses: readonly string[]; connectivity: readonly string[]; agentVersion: readonly string[] },
-): { statuses: string[]; connectivity: string[]; agentVersion: string[] } {
+  address: { [group in keyof DeviceStatusPicks]: readonly string[] },
+  windowsMdm: boolean,
+): DeviceStatusPicks {
   const legacy = translateLegacyDeviceStatuses(address.statuses, address.connectivity);
   const linked = readAgentVersionParams(legacy.statuses, address.agentVersion);
   const offersManaged = offersManagedStatus(statusOptions);
@@ -68,5 +81,9 @@ export function readDeviceStatusPicks(
     statuses: normalizeDeviceStatuses(linked.statuses, statusOptions),
     connectivity: offersManaged ? legacy.connectivity : NOT_APPLIED,
     agentVersion: offersManaged ? linked.agentVersion : NOT_APPLIED,
+    mdmStatuses:
+      offersManaged && windowsMdm
+        ? address.mdmStatuses.filter(value => DEVICE_MDM_FILTER_OPTIONS.some(option => option.value === value))
+        : NOT_APPLIED,
   };
 }

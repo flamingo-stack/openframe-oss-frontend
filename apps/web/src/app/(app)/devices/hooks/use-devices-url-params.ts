@@ -3,6 +3,7 @@
 import {
   DEVICE_AGENT_VERSION_FILTER_SECTION,
   DEVICE_CONNECTIVITY_FILTER_SECTION,
+  DEVICE_MDM_FILTER_SECTION,
   deviceStatusFilterGroups,
   type DeviceFilterInput,
   splitStatusFilterValue,
@@ -13,8 +14,10 @@ import { CURSOR_PAGER_KEYS, useApiParams } from '@flamingo-stack/openframe-front
 import { defineParamSchema } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useCallback, useMemo } from 'react';
 import { useSearchParam } from '@/app/hooks/use-search-param';
+import { useWindowsMdmGate } from '../mdm/hooks/use-windows-mdm-gate';
 import {
   defaultDeviceStatuses,
+  type DeviceStatusPicks,
   normalizeDeviceStatuses,
   NOT_APPLIED,
   readDeviceStatusPicks,
@@ -32,7 +35,8 @@ interface UseDevicesUrlParamsOptions {
    * all. Omitted: the Devices list's, `DEFAULT_VISIBLE_STATUSES` (Managed, Pending), listing
    * `DEFAULT_DEVICES_LIST_STATUSES` (Managed) with none picked. A pick outside them (an old or hand-written
    * `?statuses=PENDING_DELETION`) is ignored: no funnel could show it, so the rows would narrow with no explanation.
-   * Without Managed among them (the Trash), `connectivity` and `agentVersion` in the address narrow nothing either.
+   * Without Managed among them (the Trash), `connectivity`, `agentVersion` and `mdmStatuses` in the address narrow
+   * nothing either; `mdmStatuses` never does with `windows-mdm` off.
    */
   statusOptions?: readonly string[];
   /**
@@ -56,6 +60,7 @@ const DEVICES_LIST_SCHEMA = defineParamSchema({
   statuses: { type: 'array', default: [] },
   connectivity: { type: 'array', default: [] },
   agentVersion: { type: 'array', default: [] },
+  mdmStatuses: { type: 'array', default: [] },
   osTypes: { type: 'array', default: [] },
   organizationIds: { type: 'array', default: [] },
   userLinks: { type: 'array', default: [] },
@@ -100,30 +105,25 @@ export function useNarrowedDeviceFilters(narrowing: AgentVersionNarrowing, other
 }
 
 /**
- * The list's status, connectivity and agent version picks as it applies them (`readDeviceStatusPicks`), within its
+ * The list's status, connectivity, agent version and MDM picks as it applies them (`readDeviceStatusPicks`), within its
  * status scope (`UseDevicesUrlParamsOptions.statusOptions`), and the statuses it lists with none picked.
  * `normalizeStatuses` is the same reading of the statuses for Apply. Shared by both panels' URL hooks.
  */
 export function useDeviceStatusPicks(
   statusOptions: readonly string[] | undefined,
-  { statuses, connectivity, agentVersion }: { statuses: string[]; connectivity: string[]; agentVersion: string[] },
+  { statuses, connectivity, agentVersion, mdmStatuses }: DeviceStatusPicks,
 ) {
+  const windowsMdm = useWindowsMdmGate() === 'on';
   const normalizeStatuses = useCallback(
     (picked: string[]) => normalizeDeviceStatuses(picked, statusOptions),
     [statusOptions],
   );
   const picks = useMemo(
-    () => readDeviceStatusPicks(statusOptions, { statuses, connectivity, agentVersion }),
-    [statusOptions, statuses, connectivity, agentVersion],
+    () => readDeviceStatusPicks(statusOptions, { statuses, connectivity, agentVersion, mdmStatuses }, windowsMdm),
+    [statusOptions, statuses, connectivity, agentVersion, mdmStatuses, windowsMdm],
   );
 
-  return {
-    defaultStatuses: defaultDeviceStatuses(statusOptions),
-    normalizeStatuses,
-    selectedStatuses: picks.statuses,
-    selectedConnectivity: picks.connectivity,
-    selectedAgentVersion: picks.agentVersion,
-  };
+  return { defaultStatuses: defaultDeviceStatuses(statusOptions), normalizeStatuses, picks };
 }
 
 export function useDevicesUrlParams(options: UseDevicesUrlParamsOptions = {}) {
@@ -154,8 +154,7 @@ export function useDevicesUrlParams(options: UseDevicesUrlParamsOptions = {}) {
     [params.tags],
   );
 
-  const { defaultStatuses, normalizeStatuses, selectedStatuses, selectedConnectivity, selectedAgentVersion } =
-    useDeviceStatusPicks(options.statusOptions, params);
+  const { defaultStatuses, normalizeStatuses, picks } = useDeviceStatusPicks(options.statusOptions, params);
 
   const userLinks = options.directoryColumns ? params.userLinks : NOT_APPLIED;
   const directorySources = options.directoryColumns ? params.directorySources : NOT_APPLIED;
@@ -164,13 +163,11 @@ export function useDevicesUrlParams(options: UseDevicesUrlParamsOptions = {}) {
     () => ({
       ...params,
       viewMode,
-      statuses: selectedStatuses,
-      connectivity: selectedConnectivity,
-      agentVersion: selectedAgentVersion,
+      ...picks,
       userLinks,
       directorySources,
     }),
-    [params, viewMode, selectedStatuses, selectedConnectivity, selectedAgentVersion, userLinks, directorySources],
+    [params, viewMode, picks, userLinks, directorySources],
   );
 
   const setParamsNormalized = useCallback(
@@ -181,12 +178,12 @@ export function useDevicesUrlParams(options: UseDevicesUrlParamsOptions = {}) {
 
   // When the user hasn't explicitly picked statuses, the QUERY falls back to the
   // defaults (`defaultStatuses`). This is query-only: the filter UI shows just the
-  // explicit selection (`selectedStatuses`), so nothing looks checked in the
+  // explicit selection (`picks.statuses`), so nothing looks checked in the
   // default state. An agent version pick goes out as `clientOutdated` and leaves out the statuses whose devices never
   // show the outdated mark (`agentVersionNarrowing`).
   const narrowing = useMemo(
-    () => agentVersionNarrowing(selectedStatuses, selectedAgentVersion, defaultStatuses, statusDisplay),
-    [selectedStatuses, selectedAgentVersion, defaultStatuses, statusDisplay],
+    () => agentVersionNarrowing(picks.statuses, picks.agentVersion, defaultStatuses, statusDisplay),
+    [picks, defaultStatuses, statusDisplay],
   );
 
   // Outdated first only when the address asks for it (the outdated-client bar's Manage Devices).
@@ -195,38 +192,36 @@ export function useDevicesUrlParams(options: UseDevicesUrlParamsOptions = {}) {
   // Everything but the statuses and the agent version: the list and its outdated-client counts share it.
   const otherFilters: DeviceFilterInput = useMemo(
     () => ({
-      ...(selectedConnectivity.length > 0 && { connectivity: selectedConnectivity }),
+      ...(picks.connectivity.length > 0 && { connectivity: picks.connectivity }),
+      ...(picks.mdmStatuses.length > 0 && { mdmStatuses: picks.mdmStatuses }),
       osTypes: params.osTypes,
       organizationIds: params.organizationIds,
       ...(userLinks.length > 0 && { userLinks }),
       ...(directorySources.length > 0 && { directorySources }),
       ...(tagValues.length > 0 && { tagValues }),
     }),
-    [selectedConnectivity, params.osTypes, params.organizationIds, userLinks, directorySources, tagValues],
+    [picks, params.osTypes, params.organizationIds, userLinks, directorySources, tagValues],
   );
 
   const { filters, outdatedFacetFilters } = useNarrowedDeviceFilters(narrowing, otherFilters);
 
-  // Keyed by filter: the grid's dropdowns and the filter window have CONNECTIVITY and AGENT VERSION groups of their
-  // own; the table header carries them inside the status funnel (the panel joins them for the table).
+  // Keyed by filter: the grid's dropdowns and the filter window have CONNECTIVITY, AGENT VERSION and MDM groups of
+  // their own; the table header carries them inside the status funnel (the panel joins them for the table).
   const tableFilters = useMemo(
     () => ({
-      ...deviceStatusFilterGroups(selectedStatuses, selectedConnectivity, statusDisplay, selectedAgentVersion),
+      ...deviceStatusFilterGroups(
+        picks.statuses,
+        picks.connectivity,
+        statusDisplay,
+        picks.agentVersion,
+        picks.mdmStatuses,
+      ),
       os: params.osTypes,
       organization: params.organizationIds,
       user: userLinks,
       sources: directorySources,
     }),
-    [
-      selectedStatuses,
-      selectedConnectivity,
-      selectedAgentVersion,
-      params.osTypes,
-      params.organizationIds,
-      userLinks,
-      directorySources,
-      statusDisplay,
-    ],
+    [picks, params.osTypes, params.organizationIds, userLinks, directorySources, statusDisplay],
   );
 
   const tagOptions: TagSearchOption<string>[] = useMemo(
@@ -236,13 +231,15 @@ export function useDevicesUrlParams(options: UseDevicesUrlParamsOptions = {}) {
 
   const handleFilterChange = useCallback(
     (columnFilters: Record<string, string[]>) => {
-      // The table's status funnel holds its Connectivity and Agent version picks as `connectivity:ONLINE` and
-      // `agentVersion:OUTDATED`; the grid and the filter window hand them over under their own keys.
+      // The table's status funnel holds its Connectivity, Agent version and MDM picks as `connectivity:ONLINE`,
+      // `agentVersion:OUTDATED` and `mdmStatuses:LOCKED`; the grid and the filter window hand them over under their
+      // own keys.
       const status = splitStatusFilterValue(columnFilters.status);
       setParamsNormalized({
         statuses: status.statuses,
         connectivity: [...status.connectivity, ...(columnFilters[DEVICE_CONNECTIVITY_FILTER_SECTION] ?? [])],
         agentVersion: [...status.agentVersion, ...(columnFilters[DEVICE_AGENT_VERSION_FILTER_SECTION] ?? [])],
+        mdmStatuses: [...status.mdmStatuses, ...(columnFilters[DEVICE_MDM_FILTER_SECTION] ?? [])],
         osTypes: columnFilters.os || [],
         organizationIds: columnFilters.organization || [],
         userLinks: columnFilters.user || [],

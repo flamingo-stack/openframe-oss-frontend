@@ -42,6 +42,7 @@ import {
   withDeviceFacetScope,
 } from '@/app/(app)/devices/hooks/use-device-facet-scope';
 import { useRefetchDeviceFilters } from '@/app/(app)/devices/hooks/use-device-filters';
+import { useMdmFacet } from '@/app/(app)/devices/hooks/use-mdm-facet';
 import { useOutdatedClientFacet } from '@/app/(app)/devices/hooks/use-outdated-client-facet';
 import { useRowRemoteAccessPolicies } from '@/app/(app)/devices/hooks/use-remote-access-policy';
 import { useDevicesUrlParamsV1 } from '@/app/(app)/devices/hooks/v1/use-devices-url-params-v1';
@@ -83,8 +84,8 @@ function renderDeviceRowActions(device: Device): ReactNode {
 
 const ACTIONS_COLUMN = getDeviceActionsColumn<Device>(renderDeviceRowActions);
 
-/** The Agent version group is offered: the status filter is shown and offers MANAGED (the Trash's does not). */
-function offersAgentVersion(panel: DevicesPanelPropsV1): boolean {
+/** The Agent version and MDM groups are offered: the status filter is shown and offers MANAGED (the Trash's does not). */
+function offersManagedGroups(panel: DevicesPanelPropsV1): boolean {
   return !panel.hideFilters?.includes('status') && offersManagedStatus(panel.statusOptions);
 }
 
@@ -161,8 +162,9 @@ function DevicesPanelContent({ panel: props, urlParams, pager, query, viewMode }
   const outdatedFacet = useOutdatedClientFacet(
     query.outdatedFacetFilters,
     urlParams.params.agentVersion,
-    offersAgentVersion(props),
+    offersManagedGroups(props),
   );
+  const mdmFacet = useMdmFacet(query.filters, urlParams.params.mdmStatuses, offersManagedGroups(props));
   // The lock and wipe marks and the row menus' MDM group: the table's, where its row menus have commands to send (not
   // the Trash). Its auto-refresh reads them again with the page.
   const { page: list, sources: mdmSources } = useRowMdm(
@@ -189,7 +191,9 @@ function DevicesPanelContent({ panel: props, urlParams, pager, query, viewMode }
       list={list}
       paged={paged}
       isNarrowing={query.isPending}
-      deviceFilters={deviceFilters && { ...withDeviceFacetScope(deviceFilters, fleetScope), ...outdatedFacet }}
+      deviceFilters={
+        deviceFilters && { ...withDeviceFacetScope(deviceFilters, fleetScope), ...outdatedFacet, ...mdmFacet }
+      }
     />
   );
 
@@ -264,6 +268,7 @@ function DevicesPanelLoaded({ panel, urlParams, list, paged, isNarrowing, device
     params.statuses.length > 0 ||
     params.connectivity.length > 0 ||
     params.agentVersion.length > 0 ||
+    params.mdmStatuses.length > 0 ||
     params.osTypes.length > 0 ||
     params.organizationIds.length > 0 ||
     params.tags.length > 0;
@@ -297,13 +302,20 @@ function DevicesPanelLoaded({ panel, urlParams, list, paged, isNarrowing, device
   // The status column reflects only the user's explicit selection — the default
   // statuses are a query-side fallback and must not render as checked filters.
   const columnFilters = useMemo<ColumnFiltersState>(() => {
-    const status = joinStatusFilterValue(params.statuses, params.connectivity, params.agentVersion);
+    const status = joinStatusFilterValue(params.statuses, params.connectivity, params.agentVersion, params.mdmStatuses);
     return [
       ...(status.length > 0 ? [{ id: 'status', value: status }] : []),
       ...(params.osTypes.length > 0 ? [{ id: 'os', value: params.osTypes }] : []),
       ...(params.organizationIds.length > 0 ? [{ id: 'organization', value: params.organizationIds }] : []),
     ];
-  }, [params.statuses, params.connectivity, params.agentVersion, params.osTypes, params.organizationIds]);
+  }, [
+    params.statuses,
+    params.connectivity,
+    params.agentVersion,
+    params.mdmStatuses,
+    params.osTypes,
+    params.organizationIds,
+  ]);
 
   const onColumnFiltersChange = useCallback<OnChangeFn<ColumnFiltersState>>(
     updater => {

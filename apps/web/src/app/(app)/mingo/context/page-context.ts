@@ -142,22 +142,32 @@ function entityLabel(kind: string): string | undefined {
 }
 
 /**
- * A device list's statuses, connectivity and agent version as the list itself applies them (`readDeviceStatusPicks`),
- * so Mingo is told only what narrows the rows: an old link in today's terms, no status the list does not offer, and on
- * the Trash no connectivity or agent version. The Agent version picks are the outdated-client flag, not a filter of
- * their own: Mingo is told `clientOutdated` as the server is, for one side alone, and nothing for both or none
- * (`clientOutdatedFilter`).
+ * A device list's statuses, connectivity, agent version and MDM statuses as the list itself applies them
+ * (`readDeviceStatusPicks`), so Mingo is told only what narrows the rows: an old link in today's terms, no status the
+ * list does not offer, on the Trash no connectivity, agent version or MDM status, and no MDM status with `windows-mdm`
+ * off. The Agent version picks are the outdated-client flag, not a filter of their own: Mingo is told `clientOutdated`
+ * as the server is, for one side alone, and nothing for both or none (`clientOutdatedFilter`).
  */
-function foldDeviceStatusPicks(filters: Map<string, string[]>, statusOptions: readonly string[] | undefined): void {
-  const picks = readDeviceStatusPicks(statusOptions, {
-    statuses: filters.get('statuses') ?? [],
-    connectivity: filters.get('connectivity') ?? [],
-    agentVersion: filters.get('agentVersion') ?? [],
-  });
+function foldDeviceStatusPicks(
+  filters: Map<string, string[]>,
+  statusOptions: readonly string[] | undefined,
+  windowsMdm: boolean,
+): void {
+  const picks = readDeviceStatusPicks(
+    statusOptions,
+    {
+      statuses: filters.get('statuses') ?? [],
+      connectivity: filters.get('connectivity') ?? [],
+      agentVersion: filters.get('agentVersion') ?? [],
+      mdmStatuses: filters.get('mdmStatuses') ?? [],
+    },
+    windowsMdm,
+  );
   filters.delete('agentVersion');
   for (const [field, values] of [
     ['statuses', picks.statuses],
     ['connectivity', picks.connectivity],
+    ['mdmStatuses', picks.mdmStatuses],
   ] as const) {
     if (values.length > 0) filters.set(field, values);
     else filters.delete(field);
@@ -166,7 +176,7 @@ function foldDeviceStatusPicks(filters: Map<string, string[]>, statusOptions: re
   if (clientOutdated !== undefined) filters.set('clientOutdated', [String(clientOutdated)]);
 }
 
-function listOf(page: ListPage, query: URLSearchParams): MessageListRef {
+function listOf(page: ListPage, query: URLSearchParams, windowsMdm: boolean): MessageListRef {
   const filters = new Map<string, string[]>();
   let search: string | undefined;
   for (const [key, raw] of query) {
@@ -180,7 +190,7 @@ function listOf(page: ListPage, query: URLSearchParams): MessageListRef {
     values.push(clip(value, PAGE_CONTEXT_LIMITS.value));
     filters.set(key, values);
   }
-  if (page.module === 'DEVICES') foldDeviceStatusPicks(filters, page.statusOptions);
+  if (page.module === 'DEVICES') foldDeviceStatusPicks(filters, page.statusOptions, windowsMdm);
   if (page.tabFilter) filters.set('tab', [query.get('tab') || page.tabFilter]);
 
   const list: MessageListRef = {
@@ -209,6 +219,7 @@ export function resolvePageContext(
   href: string,
   openView: ContextRefWithLabel | null,
   windowsMdmProfiles = false,
+  windowsMdm = false,
 ): PageContext {
   const url = new URL(href, 'http://local');
   const pathname = trimSlash(url.pathname);
@@ -255,12 +266,15 @@ export function resolvePageContext(
       return { currentPage: pageRef('OTHER', navModuleLabel('profiles')) };
     const queries = query.get('tab') === 'queries';
     const list: ListPage = queries ? { module: 'QUERIES', nav: 'queries' } : { module: 'POLICIES', nav: 'policies' };
-    return { currentPage: pageRef('LIST', navModuleLabel(list.nav)), currentList: listOf(list, query) };
+    return { currentPage: pageRef('LIST', navModuleLabel(list.nav)), currentList: listOf(list, query, windowsMdm) };
   }
 
   const list = LIST_PAGES[pathname];
   if (list) {
-    return { currentPage: pageRef('LIST', navModuleLabel(list.nav), list.section), currentList: listOf(list, query) };
+    return {
+      currentPage: pageRef('LIST', navModuleLabel(list.nav), list.section),
+      currentList: listOf(list, query, windowsMdm),
+    };
   }
 
   // An entity page is ENTITY only with its record: the agent's ENTITY guidance promises a `<current_view>`
@@ -352,6 +366,7 @@ export interface MessagePageSources {
   dialogId: string | null;
   openerDialogId: string | null;
   windowsMdmProfiles?: boolean;
+  windowsMdm?: boolean;
 }
 
 export interface MessagePageContext extends PageContext {
@@ -380,6 +395,7 @@ export function messagePageContext(sources: MessagePageSources): MessagePageCont
     dialogId,
     openerDialogId,
     windowsMdmProfiles = false,
+    windowsMdm = false,
   } = sources;
   const href = pageContextHref(location, lastPage, phone);
   const path = trimSlash(location.pathname);
@@ -391,5 +407,5 @@ export function messagePageContext(sources: MessagePageSources): MessagePageCont
     view = openerView(href, openView ? [openView, ...recentViews] : recentViews);
   }
   if (view && !isContextKindAvailable(view.type, windowsMdmProfiles)) view = null;
-  return { ...resolvePageContext(href, view, windowsMdmProfiles), href, view };
+  return { ...resolvePageContext(href, view, windowsMdmProfiles, windowsMdm), href, view };
 }

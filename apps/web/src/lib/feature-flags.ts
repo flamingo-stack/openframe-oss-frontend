@@ -343,6 +343,11 @@ function isDebugChunkLogForced(): boolean {
  * Server-loaded via feFeatureFlags GraphQL query with env-var fallbacks
  */
 export const featureFlags = {
+  windowsMdm: {
+    enabled(): boolean {
+      return getFlagValue('windows-mdm', () => false);
+    },
+  },
   windowsMdmProfiles: {
     enabled(): boolean {
       return getFlagValue('windows-mdm-profiles', () => false);

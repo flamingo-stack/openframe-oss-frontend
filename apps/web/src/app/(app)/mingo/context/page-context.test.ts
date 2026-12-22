@@ -90,6 +90,17 @@ describe('resolvePageContext', () => {
     ]);
   });
 
+  it('tells Mingo the MDM picks only where the Devices list applies them', () => {
+    const filtersOf = (href: string, windowsMdm: boolean) =>
+      resolvePageContext(href, null, false, windowsMdm).currentList?.filters;
+    expect(filtersOf('/devices/?mdmStatuses=LOCKED&mdmStatuses=WIPED', true)).toEqual([
+      { field: 'mdmStatuses', values: ['LOCKED', 'WIPED'] },
+    ]);
+    expect(filtersOf('/devices/?mdmStatuses=LOCK_PENDING', true)).toEqual([]);
+    expect(filtersOf('/devices/trash/?mdmStatuses=LOCKED', true)).toEqual([]);
+    expect(filtersOf('/devices/?mdmStatuses=LOCKED', false)).toEqual([]);
+  });
+
   it('sends an unfiltered list with no filters', () => {
     expect(resolvePageContext('/scripts/schedules/', null)).toEqual({
       currentPage: { kind: 'LIST', title: 'Schedules' },

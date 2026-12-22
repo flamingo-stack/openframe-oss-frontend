@@ -4,6 +4,7 @@
 import {
   DEVICE_AGENT_VERSION_FILTER_SECTION,
   DEVICE_CONNECTIVITY_FILTER_SECTION,
+  DEVICE_MDM_FILTER_SECTION,
   deviceStatusFilterGroups,
   type DeviceFilterInput,
   splitStatusFilterValue,
@@ -26,6 +27,7 @@ const DEVICES_LIST_SCHEMA = defineParamSchema({
   statuses: { type: 'array', default: [] },
   connectivity: { type: 'array', default: [] },
   agentVersion: { type: 'array', default: [] },
+  mdmStatuses: { type: 'array', default: [] },
   osTypes: { type: 'array', default: [] },
   organizationIds: { type: 'array', default: [] },
   tags: { type: 'array', default: [] },
@@ -71,18 +73,15 @@ export function useDevicesUrlParamsV1(options: UseDevicesUrlParamsOptions = {}) 
     [params.tags],
   );
 
-  const { defaultStatuses, normalizeStatuses, selectedStatuses, selectedConnectivity, selectedAgentVersion } =
-    useDeviceStatusPicks(options.statusOptions, params);
+  const { defaultStatuses, normalizeStatuses, picks } = useDeviceStatusPicks(options.statusOptions, params);
 
   const normalizedParams = useMemo(
     () => ({
       ...params,
       viewMode,
-      statuses: selectedStatuses,
-      connectivity: selectedConnectivity,
-      agentVersion: selectedAgentVersion,
+      ...picks,
     }),
-    [params, viewMode, selectedStatuses, selectedConnectivity, selectedAgentVersion],
+    [params, viewMode, picks],
   );
 
   const setParamsNormalized = useCallback(
@@ -93,12 +92,12 @@ export function useDevicesUrlParamsV1(options: UseDevicesUrlParamsOptions = {}) 
 
   // When the user hasn't explicitly picked statuses, the QUERY falls back to the
   // defaults (`defaultStatuses`). This is query-only: the filter UI shows just the
-  // explicit selection (`selectedStatuses`), so nothing looks checked in the
+  // explicit selection (`picks.statuses`), so nothing looks checked in the
   // default state. An agent version pick goes out as `clientOutdated` and leaves out the statuses whose devices never
   // show the outdated mark (`agentVersionNarrowing`).
   const narrowing = useMemo(
-    () => agentVersionNarrowing(selectedStatuses, selectedAgentVersion, defaultStatuses, statusDisplay),
-    [selectedStatuses, selectedAgentVersion, defaultStatuses, statusDisplay],
+    () => agentVersionNarrowing(picks.statuses, picks.agentVersion, defaultStatuses, statusDisplay),
+    [picks, defaultStatuses, statusDisplay],
   );
 
   // Outdated first only when the address asks for it (the outdated-client bar's Manage Devices).
@@ -107,30 +106,30 @@ export function useDevicesUrlParamsV1(options: UseDevicesUrlParamsOptions = {}) 
   // Everything but the statuses and the agent version: the list and its outdated-client counts share it.
   const otherFilters: DeviceFilterInput = useMemo(
     () => ({
-      ...(selectedConnectivity.length > 0 && { connectivity: selectedConnectivity }),
+      ...(picks.connectivity.length > 0 && { connectivity: picks.connectivity }),
+      ...(picks.mdmStatuses.length > 0 && { mdmStatuses: picks.mdmStatuses }),
       osTypes: params.osTypes,
       organizationIds: params.organizationIds,
       ...(tagValues.length > 0 && { tagValues }),
     }),
-    [selectedConnectivity, params.osTypes, params.organizationIds, tagValues],
+    [picks, params.osTypes, params.organizationIds, tagValues],
   );
 
   const { filters, outdatedFacetFilters } = useNarrowedDeviceFilters(narrowing, otherFilters);
 
   const tableFilters = useMemo(
     () => ({
-      ...deviceStatusFilterGroups(selectedStatuses, selectedConnectivity, statusDisplay, selectedAgentVersion),
+      ...deviceStatusFilterGroups(
+        picks.statuses,
+        picks.connectivity,
+        statusDisplay,
+        picks.agentVersion,
+        picks.mdmStatuses,
+      ),
       os: params.osTypes,
       organization: params.organizationIds,
     }),
-    [
-      selectedStatuses,
-      selectedConnectivity,
-      selectedAgentVersion,
-      params.osTypes,
-      params.organizationIds,
-      statusDisplay,
-    ],
+    [picks, params.osTypes, params.organizationIds, statusDisplay],
   );
 
   const tagOptions: TagSearchOption<string>[] = useMemo(
@@ -145,6 +144,7 @@ export function useDevicesUrlParamsV1(options: UseDevicesUrlParamsOptions = {}) 
         statuses: status.statuses,
         connectivity: [...status.connectivity, ...(columnFilters[DEVICE_CONNECTIVITY_FILTER_SECTION] ?? [])],
         agentVersion: [...status.agentVersion, ...(columnFilters[DEVICE_AGENT_VERSION_FILTER_SECTION] ?? [])],
+        mdmStatuses: [...status.mdmStatuses, ...(columnFilters[DEVICE_MDM_FILTER_SECTION] ?? [])],
         osTypes: columnFilters.os || [],
         organizationIds: columnFilters.organization || [],
       });

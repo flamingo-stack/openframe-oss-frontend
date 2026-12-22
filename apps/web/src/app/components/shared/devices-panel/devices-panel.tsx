@@ -5,6 +5,7 @@ import {
   buildDevicePanelActions,
   DEVICE_AGENT_VERSION_FILTER_SECTION,
   DEVICE_CONNECTIVITY_FILTER_SECTION,
+  DEVICE_MDM_FILTER_SECTION,
   type DeviceFilterInput,
   type DeviceFilters,
   DevicesPanelView,
@@ -49,6 +50,7 @@ import { useRefetchDeviceFilters } from '@/app/(app)/devices/hooks/use-device-fi
 import { type UseDevicesResult, useDevices } from '@/app/(app)/devices/hooks/use-devices';
 import { useDevicesUrlParams } from '@/app/(app)/devices/hooks/use-devices-url-params';
 import { useDirectoryFacets } from '@/app/(app)/devices/hooks/use-directory-facets';
+import { useMdmFacet } from '@/app/(app)/devices/hooks/use-mdm-facet';
 import { useOutdatedClientFacet } from '@/app/(app)/devices/hooks/use-outdated-client-facet';
 import { useRowRemoteAccessPolicies } from '@/app/(app)/devices/hooks/use-remote-access-policy';
 import { RowMdmContext, useRowMdm } from '@/app/(app)/devices/mdm/hooks/use-row-mdm';
@@ -91,8 +93,8 @@ function renderDeviceRowActions(device: Device): ReactNode {
 
 const ACTIONS_COLUMN = getDeviceActionsColumn<Device>(renderDeviceRowActions);
 
-/** The Agent version group is offered: the status filter is shown and offers MANAGED (the Trash's does not). */
-function offersAgentVersion(panel: DevicesPanelProps): boolean {
+/** The Agent version and MDM groups are offered: the status filter is shown and offers MANAGED (the Trash's does not). */
+function offersManagedGroups(panel: DevicesPanelProps): boolean {
   return !panel.hideFilters?.includes('status') && offersManagedStatus(panel.statusOptions);
 }
 
@@ -193,8 +195,9 @@ function DevicesPanelContent(body: DevicesPanelBodyProps) {
   const outdatedFacet = useOutdatedClientFacet(
     query.outdatedFacetFilters,
     urlParams.params.agentVersion,
-    offersAgentVersion(props),
+    offersManagedGroups(props),
   );
+  const mdmFacet = useMdmFacet(query.filters, urlParams.params.mdmStatuses, offersManagedGroups(props));
   // The lock and wipe marks and the row menus' MDM group: the table's, where its row menus have commands to send (not
   // the Trash). Its auto-refresh reads them again with the page.
   const { page: list, sources: mdmSources } = useRowMdm(
@@ -235,7 +238,7 @@ function DevicesPanelContent(body: DevicesPanelBodyProps) {
         fleetFacets={fleetFacets}
         fleetScope={fleetScope}
         directoryFacets={directoryFacets}
-        outdatedFacet={outdatedFacet}
+        groupFacets={{ ...outdatedFacet, ...mdmFacet }}
       />
     );
 
@@ -269,8 +272,8 @@ interface DevicesPanelLoadedProps {
   /** The fleet facets' values over the list's whole scope (`useDeviceFacetScope`); absent until it answers. */
   fleetScope: DeviceFacetScope | undefined;
   directoryFacets: Pick<DeviceFilters, 'directorySources' | 'userLinks'>;
-  /** The Agent version group's counts (`useOutdatedClientFacet`); absent: no Agent version group. */
-  outdatedFacet: Pick<DeviceFilters, 'clientOutdated'>;
+  /** The Agent version and MDM groups' counts (`useOutdatedClientFacet`, `useMdmFacet`); one absent: no such group. */
+  groupFacets: Pick<DeviceFilters, 'clientOutdated' | 'mdmStatuses'>;
 }
 
 function DevicesPanelLoaded({
@@ -283,7 +286,7 @@ function DevicesPanelLoaded({
   fleetFacets,
   fleetScope,
   directoryFacets,
-  outdatedFacet,
+  groupFacets,
 }: DevicesPanelLoadedProps) {
   const {
     title = 'Devices',
@@ -306,8 +309,8 @@ function DevicesPanelLoaded({
   } = panel;
   const router = useRouter();
   const deviceFilters = useMemo(
-    () => fleetFacets && { ...withDeviceFacetScope(fleetFacets, fleetScope), ...directoryFacets, ...outdatedFacet },
-    [fleetFacets, fleetScope, directoryFacets, outdatedFacet],
+    () => fleetFacets && { ...withDeviceFacetScope(fleetFacets, fleetScope), ...directoryFacets, ...groupFacets },
+    [fleetFacets, fleetScope, directoryFacets, groupFacets],
   );
 
   const {
@@ -330,16 +333,17 @@ function DevicesPanelLoaded({
 
   // The status column reflects only the user's explicit selection — the default
   // statuses are a query-side fallback and must not render as checked filters.
-  // The table carries the Connectivity and Agent version picks inside the status funnel (`connectivity:ONLINE`,
-  // `agentVersion:OUTDATED`): they have no column of their own.
+  // The table carries the Connectivity, Agent version and MDM picks inside the status funnel (`connectivity:ONLINE`,
+  // `agentVersion:OUTDATED`, `mdmStatuses:LOCKED`): they have no column of their own.
   const columnFilters = useMemo<ColumnFiltersState>(() => {
     const {
       [DEVICE_CONNECTIVITY_FILTER_SECTION]: connectivity = [],
       [DEVICE_AGENT_VERSION_FILTER_SECTION]: agentVersion = [],
+      [DEVICE_MDM_FILTER_SECTION]: mdmStatuses = [],
       status = [],
       ...rest
     } = tableFilters;
-    const statusValue = joinStatusFilterValue(status, connectivity, agentVersion);
+    const statusValue = joinStatusFilterValue(status, connectivity, agentVersion, mdmStatuses);
     return [
       ...(statusValue.length > 0 ? [{ id: 'status', value: statusValue }] : []),
       ...Object.entries(rest).flatMap(([id, value]) => (value.length > 0 ? [{ id, value }] : [])),
@@ -488,8 +492,11 @@ function DevicesPanelLoaded({
  */
 export function DevicesPanel(props: DevicesPanelProps) {
   const gate = useTenantManagementV2Gate();
+  // Deferred like the panel's filters: what the flags make of the address (`mdmStatuses`) reaches those a render after
+  // the answer, and a panel that stopped loading before then would ask for the list without it first.
+  const settledGate = useDeferredValue(gate);
   return (
-    <LoadingWhen loading={gate === 'loading'}>
+    <LoadingWhen loading={settledGate === 'loading'}>
       {drawsNewForm(gate) ? <DevicesPanelV2 {...props} /> : <DevicesPanelV1 {...props} />}
     </LoadingWhen>
   );
