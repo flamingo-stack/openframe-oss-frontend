@@ -1,6 +1,7 @@
 /**
  * While the section loads, "Authorised by" holds the provider's own sentence (it is copy, not read data), so the row
- * takes the lines it will take; before the page's record names the provider, a Microsoft 365 tenant's.
+ * takes the lines it will take; before the page's record names the provider, a Microsoft 365 tenant's. The scopes are
+ * held as a typical tenant's, in the labels the read ones take.
  */
 import { LoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { act } from 'react';
@@ -52,5 +53,9 @@ describe('TenantIntegrationSection while it loads', () => {
   it("holds a Microsoft 365 tenant's sentence before the provider is known", () => {
     const microsoft = providerPresentation(DirectoryProvider.MICROSOFT_365).authorisedBy;
     expect(renderLoading(null)).toContain(microsoft);
+  });
+
+  it("holds a typical tenant's scopes in the labels the read ones take", () => {
+    expect(renderLoading(null)).toContain('Users, Groups, Licences, Devices, OAuth apps');
   });
 });
