@@ -257,6 +257,26 @@ describe('useDeviceDetails when a read fails', () => {
     expect(read.refreshError).toBeNull();
   });
 
+  it('reads the device again at once without Fleet when the role turns out to be refused', async () => {
+    role.gate = 'loading';
+    api.fetchDeviceNode.mockResolvedValue({
+      ...LOADED_NODE,
+      toolConnections: [
+        { id: 'tc-fleet', machineId: 'machine-1', toolType: 'FLEET_MDM', agentToolId: '23', status: 'CONNECTED' },
+      ],
+    });
+    fleet.getHost.mockResolvedValue({ ok: false, error: 'Forbidden', status: 403 });
+    await mount();
+    expect(read.deviceDetails?.sources).toEqual({ fleet: 'error' });
+
+    role.gate = 'denied';
+    await mount();
+
+    expect(fleet.getHost).toHaveBeenCalledOnce();
+    expect(api.fetchDeviceNode).toHaveBeenCalledTimes(2);
+    expect(read.deviceDetails?.sources).toEqual({ fleet: 'skipped-no-access' });
+  });
+
   it('leaves Fleet out of the read for a role the gate denies', async () => {
     role.gate = 'denied';
     api.fetchDeviceNode.mockResolvedValue({

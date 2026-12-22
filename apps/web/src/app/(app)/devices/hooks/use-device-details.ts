@@ -413,12 +413,14 @@ export function useDeviceDetails(machineId: string | null | undefined, options?:
   const { toast } = useToast();
   const { polling = true } = options ?? {};
   const toastShownRef = useRef(false);
-  // Not known yet reads as allowed, as today: a refused read only costs that one poll.
+  // Not known yet reads as allowed, as today. Once the role is known to be refused, the key changes and the device is
+  // read again at once without Fleet; the device already on screen stays until that answers (the same device only).
   const tools = useAdminRoleGate() !== 'denied';
 
   const query = useQuery({
-    queryKey: deviceQueryKeys.detail(machineId ?? ''),
+    queryKey: deviceQueryKeys.detailRead(machineId ?? '', tools),
     queryFn: machineId ? () => fetchDeviceDetails(machineId, { tools }) : skipToken,
+    placeholderData: previous => (previous?.machineId === machineId ? previous : undefined),
     staleTime: 3_000,
     retry: 1,
     retryDelay: 1_000,
