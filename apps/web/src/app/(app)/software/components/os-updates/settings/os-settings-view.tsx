@@ -34,7 +34,7 @@ export function OsSettingsView({ loading }: { loading: boolean }) {
         backButton={{ label: SOFTWARE_SECTIONS.os.label, onClick: handleBack }}
       />
       <div className="flex flex-col gap-[var(--spacing-system-xs)]">
-        <AutoUpdateAllSetting onTurnOn={modals.openTurnOn} loading={loading} />
+        <AutoUpdateAllSetting onTurnOn={modals.openTurnOn} revision={revision} loading={loading} />
         <AutoUpdateCoverage
           surface="settings"
           organizationIds={ALL_CUSTOMERS}
