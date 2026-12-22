@@ -4,6 +4,7 @@ import { PageLayout } from '@flamingo-stack/openframe-frontend-core';
 import {
   ChartDonutIcon,
   ClipboardListIcon,
+  ColorPaletteIcon,
   CompassIcon,
   Hierarchy02Icon,
   Logout01Icon,
@@ -93,6 +94,13 @@ const SETTINGS_NAV_ITEMS: readonly SettingsNavItem[] = [
     description: 'Install OpenFrame on desktop, iOS, and Android',
   },
   {
+    href: routes.settings.branding,
+    icon: ColorPaletteIcon,
+    title: 'Branding',
+    description: 'Your name and icons on the desktop app your customers use',
+    badge: 'Beta',
+  },
+  {
     href: routes.settings.troubleshooting,
     // The same glyph as a device's Device Logs tab: this is that view across the fleet.
     icon: ClipboardListIcon,
@@ -138,6 +146,7 @@ export function SettingsHub() {
   // Billing & Usage is the workspace's money — owners and admins, nobody else.
   const billingAccessGate = useBillingAccessGate();
   const emailToTicketGate = useFeatureFlagGate('email-to-ticket');
+  const brandingGate = useFeatureFlagGate('branding-settings');
   // Device Guardrails is a SaaS tenant's card: an OSS tenant's page neither waits on its flag nor shows it.
   const saas = isSaasTenantMode();
   const deviceGuardrailsGate = useRemoteAccessApprovalGate();
@@ -164,12 +173,18 @@ export function SettingsHub() {
     if (item.href === routes.settings.downloadApps) {
       return !mobileShell;
     }
+    // Not at the end of the grid like the other two gated cells, so it joins once its flag says yes: drawn while
+    // loading, it would shift the cards after it on every environment where the flag is off.
+    if (item.href === routes.settings.branding) {
+      return brandingGate === 'on';
+    }
     return true;
   });
   const gatesResolved =
     billingsGate !== 'loading' &&
     billingAccessGate !== 'loading' &&
     emailToTicketGate !== 'loading' &&
+    brandingGate !== 'loading' &&
     (!saas || deviceGuardrailsGate !== 'loading');
   const visibleItems = defaultItems.filter(item => {
     if (item.href === routes.settings.deviceGuardrails()) {

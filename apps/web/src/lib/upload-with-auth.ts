@@ -6,6 +6,22 @@ import { getAccessTokenSync, isBearerAuthMode } from './token-store';
 import { isUpdateRequired, noteUpgradeRequired, UpdateRequiredError } from './version-check';
 
 /**
+ * What a refused upload says to the person. The backend answers with its `ErrorResponse` (`{ code, message }`), whose
+ * message is written for them ("The icon must be square"); anything else (a proxy's page, an empty body) is named by
+ * its status.
+ */
+async function refusalMessage(action: 'Upload' | 'Delete', response: Response): Promise<string> {
+  const body = await response.text().catch(() => '');
+  try {
+    const message: unknown = (JSON.parse(body) as { message?: unknown } | null)?.message;
+    if (typeof message === 'string' && message.trim()) return message;
+  } catch {
+    // Not JSON: the status line below.
+  }
+  return `${action} failed (${response.status}): ${body || response.statusText}`;
+}
+
+/**
  * Upload a file with authentication (cookies + optional auth headers)
  */
 export async function uploadWithAuth(endpoint: string, file: File, fieldName: string = 'file'): Promise<string> {
@@ -41,8 +57,7 @@ export async function uploadWithAuth(endpoint: string, file: File, fieldName: st
   if (noteGatewayResponse(response)) throw new SessionGoneError();
 
   if (!response.ok) {
-    const errorText = await response.text().catch(() => '');
-    throw new Error(`Upload failed (${response.status}): ${errorText || response.statusText}`);
+    throw new Error(await refusalMessage('Upload', response));
   }
 
   const data = await response.json();
@@ -97,8 +112,7 @@ export async function deleteWithAuth(endpoint: string): Promise<void> {
   if (noteGatewayResponse(response)) throw new SessionGoneError();
 
   if (!response.ok) {
-    const errorText = await response.text().catch(() => '');
-    throw new Error(`Delete failed (${response.status}): ${errorText || response.statusText}`);
+    throw new Error(await refusalMessage('Delete', response));
   }
 }
 

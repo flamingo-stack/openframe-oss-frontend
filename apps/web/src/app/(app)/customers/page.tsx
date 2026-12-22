@@ -25,9 +25,10 @@ export default function Organizations() {
       <div className="flex w-full flex-col">
         <CustomersTabNavigation activeTab={params.tab} onTabChange={tab => setParams({ tab, search: '' })} />
         {/* The list is the page's content, with nothing under it: in the grid layout the table is the page's scroll
-            area (`fill`). `resetKey`: a tab switch is a fresh start, so it clears a failure left by the tab before. */}
+            area (`fill`). Keyed by the tab: a tab switch is a fresh start, so it clears a failure left by the tab
+            before, and the tab's list is read under a new retry key (`useRetryKey`). */}
         <TableLayoutScope fill>
-          <ContentErrorBoundary title="Customers" message="Couldn't load customers." resetKey={params.tab}>
+          <ContentErrorBoundary key={params.tab} title="Customers" message="Couldn't load customers.">
             {TabComponent ? <TabComponent /> : null}
           </ContentErrorBoundary>
         </TableLayoutScope>

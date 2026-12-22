@@ -127,6 +127,20 @@ describe("AiSettingsLayout in the page column's header breadcrumbs (CU-17tkuw6dn
     );
     expect(readCrumbs(container)).toEqual({ title: 'Guardrails & AI Settings', titleLoading: false, parents: [] });
   });
+
+  it('hands it the title of another page built on the frame, which is its heading too', () => {
+    act(() =>
+      root.render(
+        <InColumn>
+          <AiSettingsLayout title="Branding">
+            <p>body</p>
+          </AiSettingsLayout>
+        </InColumn>,
+      ),
+    );
+    expect(readCrumbs(container)).toEqual({ title: 'Branding', titleLoading: false, parents: [] });
+    expect(container.querySelector('h1')?.textContent).toBe('Branding');
+  });
 });
 
 describe("AiSettingsLayout as a Mingo section's page (Customization, Settings)", () => {
