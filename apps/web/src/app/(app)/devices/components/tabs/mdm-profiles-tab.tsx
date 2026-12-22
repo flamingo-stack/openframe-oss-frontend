@@ -132,13 +132,12 @@ function MdmProfilesLive({ device }: { device: Device }) {
     : refetchProfiles;
   const { control } = useAutoRefresh({ prefix: REFRESH_PREFIX, refetch });
   if (unsupported) return <MdmNotice title={unsupported.title} body={unsupported.body} />;
+  // The banner sits above everything else: the tab waits for its first answer, or it would push the drawn tab down.
+  if (mdmState.loading) return <MdmProfilesView device={device} mdm={null} refresh={null} loading />;
   // With Windows MDM on, a failed enrollment is an empty state with the reason Windows gave (Figma 6158:256978).
-  if (status === MdmStatus.ENROLLMENT_FAILED) {
-    if (mdmState.loading) return <MdmProfilesView device={device} mdm={null} refresh={null} loading />;
-    if (mdmState.enabled) {
-      const failed = enrollmentFailedNotice(getDeviceName(device) || 'This device', mdmState.enrollmentError);
-      return <MdmNotice title={failed.title} body={failed.body} alert />;
-    }
+  if (status === MdmStatus.ENROLLMENT_FAILED && mdmState.enabled) {
+    const failed = enrollmentFailedNotice(getDeviceName(device) || 'This device', mdmState.enrollmentError);
+    return <MdmNotice title={failed.title} body={failed.body} alert />;
   }
   return (
     <>
@@ -190,24 +189,27 @@ function MdmProfilesView({
       {banner}
       <section className="flex flex-col gap-[var(--spacing-system-m)]">
         <h2 className="text-h5">Enrollment</h2>
-        {mdm ? (
+        {mdm || loading ? (
           <DetailPanel>
             <DetailRow>
-              <InfoCell value={enrollmentValue(mdm)} label="MDM" />
-              <InfoCell value={hydrated ? formatDate(mdm.enrolledAt) : EMPTY_VALUE} label="Enrolled on" />
+              <InfoCell value={mdm && enrollmentValue(mdm)} label="MDM" loading={loading} />
               <InfoCell
-                value={hydrated && mdm.lastCheckInAt ? formatRelativeTime(mdm.lastCheckInAt) : EMPTY_VALUE}
+                value={hydrated && mdm ? formatDate(mdm.enrolledAt) : EMPTY_VALUE}
+                label="Enrolled on"
+                loading={loading}
+              />
+              <InfoCell
+                value={hydrated && mdm?.lastCheckInAt ? formatRelativeTime(mdm.lastCheckInAt) : EMPTY_VALUE}
                 label="Last MDM check-in"
+                loading={loading}
               />
             </DetailRow>
-            {device && (
-              <DetailRow>
-                <InfoCell value={windowsVersion(device)} label="Windows" />
-              </DetailRow>
-            )}
+            <DetailRow>
+              <InfoCell value={device && windowsVersion(device)} label="Windows" loading={loading} />
+            </DetailRow>
           </DetailPanel>
         ) : (
-          !loading && <p className="text-ods-text-secondary">Windows MDM enrollment status is unavailable.</p>
+          <p className="text-ods-text-secondary">Windows MDM enrollment status is unavailable.</p>
         )}
       </section>
       <section className="flex flex-col gap-[var(--spacing-system-m)]">
