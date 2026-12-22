@@ -111,6 +111,30 @@ describe('stepsBackToAuditList', () => {
     expect(stepsBackToAuditList([recording, event('a'), event('b')], 2)).toBe(2);
   });
 
+  it("goes back to an incident's Timeline, not to its other tabs", () => {
+    const timeline = at('/incidents/details/?id=g-1&tab=timeline');
+    expect(stepsBackToAuditList([at('/incidents/'), timeline, event('a')], 2)).toBe(1);
+    expect(stepsBackToAuditList([timeline, event('a'), event('b')], 2)).toBe(2);
+    expect(stepsBackToAuditList([at('/incidents/details/?id=g-1'), event('a')], 1)).toBeNull();
+    expect(stepsBackToAuditList([at('/incidents/details/?id=g-1&tab=affected'), event('a')], 1)).toBeNull();
+  });
+
+  // The page each `*AuditPlace` builder's list is shown on. A new builder fails the first check until its page is
+  // here and in `AUDIT_LIST_PAGES`: without it, an event opened from that list leads back to Logs.
+  const PLACE_PAGES: Record<string, string> = {
+    deviceAuditPlace: routes.devices.details('m-1', { tab: 'activity' }),
+    incidentAuditPlace: routes.incidents.details('g-1', { tab: 'timeline' }),
+    sessionAuditPlace: routes.devices.remoteSessionRecording('rec-1'),
+  };
+
+  it('knows the page of every place an audit list is shown on', async () => {
+    const builders = Object.keys(await import('./audit-place')).filter(name => name.endsWith('AuditPlace'));
+    expect(builders.sort()).toEqual(Object.keys(PLACE_PAGES).sort());
+    for (const [builder, page] of Object.entries(PLACE_PAGES)) {
+      expect(stepsBackToAuditList([at(page), event('a')], 1), builder).toBe(1);
+    }
+  });
+
   it('is nothing when the page behind has no audit list', () => {
     expect(stepsBackToAuditList([at('/logs-page/'), event('a')], 1)).toBeNull();
     expect(stepsBackToAuditList([list, at('/devices/details/?id=m-1'), event('a')], 2)).toBeNull();
