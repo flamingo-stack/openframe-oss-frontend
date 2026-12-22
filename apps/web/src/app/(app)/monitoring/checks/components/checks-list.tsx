@@ -81,7 +81,7 @@ function ChecksListLive({ search }: { search: string }) {
     { fetchPolicy: 'store-and-network', fetchKey: retryKey },
   );
   const checks = data.insightChecks.map(toCheck);
-  const { shown, requires } = useCheckEditAccess();
+  const { shown, pending, requires } = useCheckEditAccess();
   const [open, setOpen] = useState<{ check: Check; dialog: CheckDialog } | null>(null);
   const mutations = useCheckMutations();
 
@@ -93,7 +93,7 @@ function ChecksListLive({ search }: { search: string }) {
       open: () => router.push(routes.monitoring.check(check.check)),
       actions: shown
         ? {
-            busy: mutations.isSaving,
+            busy: pending || mutations.isSaving,
             requires,
             toggle: (enabled: boolean) => toggleCheck(check, enabled, mutations, dialog => setOpen({ check, dialog })),
             editDefault: () => setOpen({ check, dialog: { kind: 'edit-default' } }),

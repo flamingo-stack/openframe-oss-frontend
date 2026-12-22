@@ -12,10 +12,13 @@ import type { CheckDialog } from './check-dialogs';
 export function ExceptionsActions({
   hasExceptions,
   onDialog,
+  pending,
   requires,
 }: {
   hasExceptions: boolean;
   onDialog: (dialog: CheckDialog) => void;
+  /** Whether they may edit is not known yet: Add Exception and Delete All are drawn disabled, with no reason. */
+  pending: boolean;
   /** Manage on Monitoring (RBAC): unmet, Add Exception and Delete All are drawn disabled with the reason. */
   requires: ActionRequirement;
 }) {
@@ -24,7 +27,7 @@ export function ExceptionsActions({
       <RequirementTooltip requires={requires}>
         <Button
           variant="outline"
-          disabled={isUnmet(requires)}
+          disabled={pending || isUnmet(requires)}
           onClick={() => onDialog({ kind: 'override', editing: null })}
         >
           Add Exception
@@ -36,7 +39,12 @@ export function ExceptionsActions({
             {
               requires,
               items: [
-                { id: 'delete-all', label: 'Delete All Exceptions', onClick: () => onDialog({ kind: 'delete-all' }) },
+                {
+                  id: 'delete-all',
+                  label: 'Delete All Exceptions',
+                  disabled: pending,
+                  onClick: () => onDialog({ kind: 'delete-all' }),
+                },
               ],
             },
           ]}

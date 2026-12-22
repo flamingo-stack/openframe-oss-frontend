@@ -31,7 +31,8 @@ interface CheckPageContentProps {
 /** A built-in check's page: its details, its default threshold and its exceptions, with the dialogs they open. */
 export function CheckPageContent({ check, overrides }: CheckPageContentProps) {
   const handleBack = useSafeBack(routes.monitoring.checks);
-  const { shown, requires } = useCheckEditAccess();
+  const access = useCheckEditAccess();
+  const { shown, pending, requires } = access;
   const mutations = useCheckMutations();
   const [dialog, setDialog] = useState<CheckDialog | null>(null);
   const editable = Boolean(check) && shown;
@@ -47,7 +48,7 @@ export function CheckPageContent({ check, overrides }: CheckPageContentProps) {
       selector={
         <CheckEnabledSwitch
           enabled={check?.enabled}
-          disabled={!check || !shown || mutations.isSaving}
+          disabled={!check || !shown || pending || mutations.isSaving}
           requires={requires}
           onToggle={enabled => {
             if (check) toggleCheck(check, enabled, mutations, setDialog);
@@ -73,7 +74,13 @@ export function CheckPageContent({ check, overrides }: CheckPageContentProps) {
           title={check && !hasThreshold ? 'Threshold' : 'Default threshold'}
           actions={
             editable && check && hasThreshold ? (
-              <DefaultThresholdActions check={check} onDialog={setDialog} mutations={mutations} requires={requires} />
+              <DefaultThresholdActions
+                check={check}
+                onDialog={setDialog}
+                mutations={mutations}
+                pending={pending}
+                requires={requires}
+              />
             ) : null
           }
         >
@@ -87,6 +94,7 @@ export function CheckPageContent({ check, overrides }: CheckPageContentProps) {
               <ExceptionsActions
                 hasExceptions={Boolean(overrides && overrides.length > 0)}
                 onDialog={setDialog}
+                pending={pending}
                 requires={requires}
               />
             ) : null
@@ -96,9 +104,7 @@ export function CheckPageContent({ check, overrides }: CheckPageContentProps) {
             <NoExceptions />
           ) : (
             <TableLayoutScope>
-              <OverridesTable
-                rows={check && overrides ? overrideRows(check, overrides, editable, setDialog, requires) : []}
-              />
+              <OverridesTable rows={check && overrides ? overrideRows(check, overrides, access, setDialog) : []} />
             </TableLayoutScope>
           )}
           <p className="text-ods-text-secondary text-h6">{PRECEDENCE_NOTE}</p>

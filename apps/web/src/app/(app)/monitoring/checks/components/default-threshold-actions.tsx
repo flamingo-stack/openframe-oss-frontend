@@ -16,11 +16,14 @@ export function DefaultThresholdActions({
   check,
   onDialog,
   mutations,
+  pending,
   requires,
 }: {
   check: Check;
   onDialog: (dialog: CheckDialog) => void;
   mutations: CheckMutations;
+  /** Whether they may edit is not known yet: Edit and Reset are drawn disabled, with no reason. */
+  pending: boolean;
   /** Manage on Monitoring (RBAC): unmet, Edit and Reset are drawn disabled with the reason. */
   requires: ActionRequirement;
 }) {
@@ -28,12 +31,17 @@ export function DefaultThresholdActions({
   if (!changed) {
     return (
       <RequirementTooltip requires={requires}>
-        <Button variant="outline" disabled={isUnmet(requires)} onClick={() => onDialog({ kind: 'edit-default' })}>
+        <Button
+          variant="outline"
+          disabled={pending || isUnmet(requires)}
+          onClick={() => onDialog({ kind: 'edit-default' })}
+        >
           Edit
         </Button>
       </RequirementTooltip>
     );
   }
+  const busy = pending || mutations.isSaving;
   return (
     <ActionsMenuDropdown
       groups={[
@@ -43,13 +51,13 @@ export function DefaultThresholdActions({
             {
               id: 'edit',
               label: 'Edit',
-              disabled: mutations.isSaving,
+              disabled: busy,
               onClick: () => onDialog({ kind: 'edit-default' }),
             },
             {
               id: 'reset',
               label: 'Reset to default',
-              disabled: mutations.isSaving,
+              disabled: busy,
               onClick: () => resetDefault(check, mutations),
             },
           ],

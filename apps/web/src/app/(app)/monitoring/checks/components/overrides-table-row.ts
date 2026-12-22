@@ -3,6 +3,7 @@ import type { Check, CheckOverride } from '../utils/check-transform';
 
 /** What an exception row does where its edit and delete are shown; with roles off a reader's rows have none. */
 export interface OverrideRowActions {
+  /** Edit and Delete are drawn disabled with no reason: whether they may edit is not known yet. */
   busy: boolean;
   /** Manage on Monitoring (RBAC): unmet, Edit and Delete are drawn disabled with the reason. */
   requires: ActionRequirement;
