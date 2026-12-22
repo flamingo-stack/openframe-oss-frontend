@@ -146,14 +146,14 @@ function DiskEncryptionContent({
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
     >
       <DetailPanel>
-        <DetailRow columns={2}>
+        <DetailRow columns={2} divided>
           <InfoCell value={DISK_ENCRYPTION_COPY.added} label="Added" />
           <InfoCell
             value={customerIds && <DetailText>{DISK_ENCRYPTION_COPY.whatItDoes}</DetailText>}
             label="What it does"
           />
         </DetailRow>
-        <DetailRow columns={2}>
+        <DetailRow columns={2} divided>
           <InfoCell value={DISK_ENCRYPTION_COPY.whenADeviceFails} label="When a device fails" />
           <InfoCell value={windowsMdm?.text} label="Windows MDM" loading={!windowsMdm || windowsMdm.loading} />
         </DetailRow>

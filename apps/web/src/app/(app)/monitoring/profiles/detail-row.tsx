@@ -4,10 +4,31 @@ import { Children, type ReactNode } from 'react';
 const COLUMNS = { 1: null, 2: 'content-md:grid-cols-2', 3: 'content-md:grid-cols-3' } as const;
 
 /**
- * One row of the panel: up to `columns` cells side by side (three by default) once the content is wide enough. Narrower,
- * each cell is a line of its own, and of three cells the first two share one.
+ * One row of the panel: up to `columns` cells side by side (three by default) once the content is wide enough.
+ * Narrower, each cell is a line of its own. A `divided` row (a three-column one, unless told otherwise) rules those
+ * lines apart, and of three cells the first two share a line.
  */
-export function DetailRow({ children, columns = 3 }: { children: ReactNode; columns?: keyof typeof COLUMNS }) {
+export function DetailRow({
+  children,
+  columns = 3,
+  divided = columns === 3,
+}: {
+  children: ReactNode;
+  columns?: keyof typeof COLUMNS;
+  divided?: boolean;
+}) {
+  if (!divided)
+    return (
+      <div
+        className={cn(
+          'grid grid-cols-1 gap-[var(--spacing-system-m)] border-b border-ods-border px-[var(--spacing-system-m)] py-[var(--spacing-system-s)] last:border-b-0',
+          COLUMNS[columns],
+        )}
+      >
+        {children}
+      </div>
+    );
+
   const paired = Children.count(children) === 3;
   return (
     <div

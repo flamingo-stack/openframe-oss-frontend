@@ -26,8 +26,11 @@ export function profileResultColumns({
   reason,
   incidents,
 }: {
-  /** The Customer column's id and, on a table that filters by customer, the customers it offers. */
-  customer: { id: string; filterOptions?: DataTableFilterOption[] };
+  /**
+   * The Customer column's id, the customers it offers on a table that filters by customer, and whether the name has the
+   * link's colour (`accent`) or the text's.
+   */
+  customer: { id: string; filterOptions?: DataTableFilterOption[]; accent?: boolean };
   status: ColumnDef<ProfileResultRow>;
   reason: ColumnDef<ProfileResultRow>;
   incidents: ReadonlyMap<string, ProfileIncident>;
@@ -57,7 +60,9 @@ export function profileResultColumns({
             data-no-row-click
             className="min-w-0 text-ods-accent underline hover:text-ods-accent-hover"
           >
-            <TruncateText className="text-inherit">{original.customer.name}</TruncateText>
+            <TruncateText className={customer.accent ? 'text-inherit' : undefined}>
+              {original.customer.name}
+            </TruncateText>
           </Link>
         ) : (
           EMPTY_VALUE

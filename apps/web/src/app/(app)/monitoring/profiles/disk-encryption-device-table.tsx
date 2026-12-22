@@ -176,7 +176,8 @@ function DiskEncryptionDevicesQueryReader(props: DevicesPageProps) {
     updatedAt: device.updatedAt ?? null,
     incidentId: device.incidentId ?? null,
   }));
-  // Drawn from here, not by the page: the auto-refresh above keeps running, so the first PC to enroll shows by itself.
+  // Drawn from here, not by the page: the auto-refresh above stays mounted, so unless it is off the first PC to enroll
+  // shows by itself.
   if (filteredCount === 0 && !variables.organizationIds && !variables.states)
     return (
       <EmptyState

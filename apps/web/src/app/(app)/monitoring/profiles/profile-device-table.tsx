@@ -107,6 +107,7 @@ function deviceColumns(
     customer: {
       id: CUSTOMER_COLUMN,
       filterOptions: customers.map(({ value, label }) => ({ id: value, label, value })),
+      accent: true,
     },
     status: {
       id: STATUS_FILTER,
