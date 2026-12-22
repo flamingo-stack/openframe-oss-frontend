@@ -87,8 +87,9 @@ export function toFormValues(policy: StoredOsPolicy): OsPolicyFormValues {
 /**
  * The stored policy restated field for field with other devices: what adding one device to it sends. Unlike the form's
  * `toPolicyInput(toFormValues(...))` it keeps a value the form has no option for (a deadline set through the API).
+ * Without grouped incidents (`incident-groups` off) it is sent with no incident and no ticket, as the form's save is.
  */
-export function storedPolicyInput(policy: StoredOsPolicy, machineIds: readonly string[]) {
+export function storedPolicyInput(policy: StoredOsPolicy, machineIds: readonly string[], incidentsGrouped: boolean) {
   const window = policy.installWindow;
   return {
     name: policy.name,
@@ -99,7 +100,7 @@ export function storedPolicyInput(policy: StoredOsPolicy, machineIds: readonly s
       ? { daysOfWeek: knownDays(window.daysOfWeek), fromTime: window.fromTime, toTime: window.toTime }
       : null,
     daysAfterRelease: policy.daysAfterRelease,
-    incidentSettings: incidentSettingsInput(readIncidentSettings(policy.incidentSettings)),
+    incidentSettings: incidentsGrouped ? incidentSettingsInput(readIncidentSettings(policy.incidentSettings)) : null,
     machineIds: [...machineIds],
     organizationIds: policy.organizationIds.length > 0 ? [...policy.organizationIds] : null,
     osProductType: knownProductType(policy.osProductType),

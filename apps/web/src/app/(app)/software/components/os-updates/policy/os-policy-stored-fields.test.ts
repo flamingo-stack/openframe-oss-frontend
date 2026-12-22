@@ -12,7 +12,7 @@ const unknownValue = <T>(value: string) => value as T;
 
 describe('storedPolicyInput', () => {
   it('restates every stored field and swaps only the devices', () => {
-    expect(storedPolicyInput(storedPolicy(), ['m-1', 'm-2', 'm-3'])).toEqual({
+    expect(storedPolicyInput(storedPolicy(), ['m-1', 'm-2', 'm-3'], true)).toEqual({
       name: 'Workstations',
       enabled: true,
       restartDeadlineSeconds: 604800,
@@ -33,17 +33,19 @@ describe('storedPolicyInput', () => {
   });
 
   it('keeps a deadline the form has no option for', () => {
-    expect(storedPolicyInput(storedPolicy({ restartDeadlineSeconds: 7200 }), []).restartDeadlineSeconds).toBe(7200);
+    expect(storedPolicyInput(storedPolicy({ restartDeadlineSeconds: 7200 }), [], true).restartDeadlineSeconds).toBe(
+      7200,
+    );
   });
 
   it('drops the countdown when there is no deadline', () => {
-    const input = storedPolicyInput(storedPolicy({ restartDeadlineSeconds: null }), []);
+    const input = storedPolicyInput(storedPolicy({ restartDeadlineSeconds: null }), [], true);
     expect(input.restartDeadlineSeconds).toBeNull();
     expect(input.restartCountdownSeconds).toBeNull();
   });
 
   it('sends no organizations as null: every customer', () => {
-    expect(storedPolicyInput(storedPolicy({ organizationIds: [] }), []).organizationIds).toBeNull();
+    expect(storedPolicyInput(storedPolicy({ organizationIds: [] }), [], true).organizationIds).toBeNull();
   });
 
   it('drops values the schema does not know', () => {
@@ -61,10 +63,11 @@ describe('storedPolicyInput', () => {
         osProductType: unknownValue<OsProductType>('TOASTER'),
       }),
       [],
+      true,
     );
     expect(input.installWindow?.daysOfWeek).toEqual([DayOfWeek.MONDAY]);
     // An incident needs a severity: one this build cannot name is sent as the default.
-    expect(input.incidentSettings.severity).toBe(OsUpdateIncidentSeverity.MEDIUM);
+    expect(input.incidentSettings?.severity).toBe(OsUpdateIncidentSeverity.MEDIUM);
     expect(input.osProductType).toBeNull();
   });
 
@@ -74,6 +77,7 @@ describe('storedPolicyInput', () => {
         incidentSettings: incidentSettingsRef({ createIncident: false }),
       }),
       [],
+      true,
     );
     expect(input.incidentSettings).toMatchObject({ createIncident: false, severity: null, createTicket: false });
   });
@@ -81,14 +85,24 @@ describe('storedPolicyInput', () => {
   it("keeps the ticket's status and assignee, which no field shows", () => {
     const settings = incidentSettingsRef({ ticketStatusId: 'status-1', ticketAssigneeId: 'user-1' });
     const policy = storedPolicy({ incidentSettings: settings });
-    expect(storedPolicyInput(policy, []).incidentSettings).toMatchObject({
+    expect(storedPolicyInput(policy, [], true).incidentSettings).toMatchObject({
       ticketStatusId: 'status-1',
       ticketAssigneeId: 'user-1',
     });
-    expect(toPolicyInput(toFormValues(policy), []).incidentSettings).toMatchObject({
+    expect(toPolicyInput(toFormValues(policy), [], true).incidentSettings).toMatchObject({
       ticketStatusId: 'status-1',
       ticketAssigneeId: 'user-1',
     });
+  });
+});
+
+describe('without grouped incidents (incident-groups off)', () => {
+  it('sends no incident and no ticket, whatever the policy or the form holds', () => {
+    const policy = storedPolicy({
+      incidentSettings: incidentSettingsRef({ createIncident: true, createTicket: true }),
+    });
+    expect(storedPolicyInput(policy, [], false).incidentSettings).toBeNull();
+    expect(toPolicyInput(toFormValues(policy), [], false).incidentSettings).toBeNull();
   });
 });
 
@@ -125,8 +139,8 @@ describe('a new policy', () => {
 describe('the form round trip', () => {
   it('writes back what it read', () => {
     const policy = storedPolicy();
-    expect(toPolicyInput(toFormValues(policy), policy.machineIds)).toEqual(
-      storedPolicyInput(policy, policy.machineIds),
+    expect(toPolicyInput(toFormValues(policy), policy.machineIds, true)).toEqual(
+      storedPolicyInput(policy, policy.machineIds, true),
     );
   });
 

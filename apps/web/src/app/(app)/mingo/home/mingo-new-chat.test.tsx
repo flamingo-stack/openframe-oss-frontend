@@ -1,15 +1,15 @@
 /**
- * Mingo's home, a new chat: the greeting, and "What to ask?" (the hub's `/what-can-you-do`) under it, which leads
- * to the full chat with the suggestions (`routes.mingo.whatToAsk`), both in Mingo's colours.
+ * Mingo's home, a new chat: the greeting, and "What to ask?" (the hub's `/what-can-you-do`) under it, which asks the
+ * dock to send it in a new chat (`showWhatToAsk`), both in Mingo's colours.
  * On a phone reached from a page, "Back" leads back to it, the chat list open over it as it was left.
  */
 
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
 import { useDockFileDropStore } from '@/app/components/mingo-shell/dock-file-drop';
 import { useMingoSheetStore } from '@/app/components/mingo-shell/mingo-sheet-store';
-import { routes } from '@/lib/routes';
 import { MingoNewChat } from './mingo-new-chat';
 
 const { router, viewport } = vi.hoisted(() => ({
@@ -90,18 +90,33 @@ describe('MingoNewChat', () => {
     expect([...container.querySelectorAll('a, button')].some(el => el.textContent === 'What can you do?')).toBe(true);
   });
 
-  it('greets, and leads to "What to ask?" under the label the hub names it as the full chat', () => {
+  it('draws "What to ask?" in its loading form as the shell\'s stand-in, so a click there queues nothing', () => {
+    useMingoLauncherStore.setState({ dockRequest: null });
+    act(() => root.render(<MingoNewChat live={false} />));
+    expect(container.querySelector('[data-what-to-ask-place]')).not.toBeNull();
+    expect([...container.querySelectorAll('a, button')].some(el => el.textContent === 'What can you do?')).toBe(false);
+    expect(useMingoLauncherStore.getState().dockRequest).toBeNull();
+
+    // No such command: nothing is held for it there either.
+    whatToAskLabel = null;
+    act(() => root.render(<MingoNewChat live={false} />));
+    expect(container.querySelector('[data-what-to-ask-place]')).toBeNull();
+  });
+
+  it('greets, and asks "What to ask?" under the label the hub names it, sent by the dock in a new chat', () => {
     act(() => root.render(<MingoNewChat />));
     expect(container.querySelector('h1')?.textContent).toBe('Morning, Ann');
 
-    const link = [...container.querySelectorAll('a')].find(a => a.textContent === 'What can you do?');
-    expect(link?.getAttribute('href')).toBe(routes.mingo.whatToAsk);
+    const button = [...container.querySelectorAll('button')].find(b => b.textContent === 'What can you do?');
+    useMingoLauncherStore.setState({ dockRequest: null });
+    act(() => button?.click());
+    expect(useMingoLauncherStore.getState().dockRequest).toEqual({ kind: 'whatToAsk' });
   });
 
   it("marks the greeting and the button with Mingo's identity, as every Mingo icon", () => {
     act(() => root.render(<MingoNewChat />));
     const heading = container.querySelector('h1')?.parentElement;
-    const link = [...container.querySelectorAll('a')].find(a => a.textContent === 'What can you do?');
+    const link = [...container.querySelectorAll('button')].find(a => a.textContent === 'What can you do?');
     expect(heading?.querySelector('[data-agent-mark="mingo"]')).not.toBeNull();
     expect(link?.querySelector('[data-agent-mark="mingo"]')).not.toBeNull();
     // No glyph of its own: the identity is the one icon.
