@@ -88,6 +88,18 @@ function chooseAssigneeAction(label: string, mutation: typeof mutations.assign) 
   return { options: mutation.mock.calls[0][0], onAssignmentChanged };
 }
 
+describe('IncidentAssignee', () => {
+  it('says "Unassigned" only once the incident is read', () => {
+    act(() => root.render(<IncidentAssignee />));
+    expect(container.textContent).not.toContain('Unassigned');
+    expect(container.querySelector('.ods-skeleton')).not.toBeNull();
+
+    act(() => root.render(<IncidentAssignee incident={INCIDENT} />));
+    expect(container.textContent).toContain('Unassigned');
+    expect(container.querySelector('.ods-skeleton')).toBeNull();
+  });
+});
+
 describe.each(PICKER_ACTIONS)('IncidentAssignee $label', ({ label, mutation, field, input, successTitle }) => {
   it('updates the list and activity after a successful mutation', () => {
     const { options, onAssignmentChanged } = chooseAssigneeAction(label, mutation);

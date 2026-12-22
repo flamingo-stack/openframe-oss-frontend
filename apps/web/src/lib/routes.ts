@@ -88,7 +88,8 @@ export const TAB_IDS = {
   employees: ['users', 'invitations'],
   aiSettings: ['mingo', 'customer', 'guardrails', 'device-guardrails'],
   notifications: ['history'],
-  incidents: ['current', 'snoozed', 'archived'],
+  /** `standalone` (findings no incident group holds) only with `incident-groups` on. */
+  incidents: ['current', 'snoozed', 'archived', 'standalone'],
   /**
    * An incident's page (`/incidents/details`): what it is, and What Was Done (gated by `incident-insurance-pdf`).
    * A grouped incident (`incident-groups`) has Affected, Timeline and What Was Done.

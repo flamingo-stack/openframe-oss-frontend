@@ -7,13 +7,13 @@ import type { PayloadError } from 'relay-runtime';
 import type { assignInsightMutation as AssignInsightMutationType } from '@/__generated__/assignInsightMutation.graphql';
 import type { unassignInsightMutation as UnassignInsightMutationType } from '@/__generated__/unassignInsightMutation.graphql';
 import { noop } from '@/app/components/shared';
-import { InfoCell } from '@/app/components/shared/info-cell';
 import { assignInsightMutation } from '@/graphql/insights/assign-insight-mutation';
 import { unassignInsightMutation } from '@/graphql/insights/unassign-insight-mutation';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { markListChanged } from '@/lib/list-refresh';
 import { useAssigneeOptions } from '../../tickets/hooks/use-assignee-options';
 import type { IncidentRow } from '../utils/incident-transform';
+import { IncidentAssigneeName } from './incident-assignee-name';
 
 /**
  * The "Assigned" cell of the summary card and of the Incidents table: the
@@ -24,7 +24,7 @@ import type { IncidentRow } from '../utils/incident-transform';
  * incidents lists changed, and the one on screen reads its page again.
  *
  * Without the incident (or in a loading scope) it draws itself: the picker's
- * compact avatar trigger, inert, its avatar a skeleton, and the name a bar under the same empty label.
+ * compact avatar trigger, inert, its avatar a skeleton, and the name a bar.
  */
 /** The picker's trigger before the incident is read: an avatar with nothing in it yet (drawn as its skeleton). */
 const UNREAD_ASSIGNEE = { id: '', name: '' };
@@ -113,17 +113,7 @@ export function IncidentAssignee({ incident, onAssignmentChanged }: IncidentAssi
           onTriggerClick={loading ? noop : undefined}
         />
       </div>
-      <InfoCell
-        loading={loading}
-        value={
-          assignee ? (
-            <span className={assignee.deleted ? 'text-ods-error' : undefined}>{assignee.name}</span>
-          ) : (
-            <span className="text-ods-text-secondary">Unassigned</span>
-          )
-        }
-        label=""
-      />
+      <IncidentAssigneeName assignee={assignee} loading={loading} />
     </div>
   );
 }

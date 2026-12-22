@@ -8,7 +8,7 @@ import { LiveTable } from '@/app/components/shared/live-table';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { usePagedTable } from '@/app/hooks/use-paged-table';
 import type { FilterOption } from '@/lib/filter-utils';
-import { type IncidentsTab, routes } from '@/lib/routes';
+import { routes } from '@/lib/routes';
 import { SnoozeIncidentModal } from '../components/snooze-incident-modal';
 import { gridActionsTrigger, groupStatusMenuItems } from './incident-group-menu-items';
 import { GROUP_COLUMNS, incidentGroupColumns } from './incident-groups-columns';
@@ -23,7 +23,7 @@ import {
   toColumnFilters,
   TYPE_OPTIONS,
 } from './incident-groups-filters';
-import { INCIDENT_GROUP_TAB_VIEWS } from './incident-groups-tab-views';
+import { INCIDENT_GROUP_TAB_VIEWS, type IncidentGroupsTab } from './incident-groups-tab-views';
 import type { IncidentGroupRow } from './insight-group-row-fields';
 import { ResolveIncidentGroupDialog, type ResolveIncidentGroupTarget } from './resolve-incident-group-dialog';
 import { useIncidentGroupActions } from './use-incident-group-actions';
@@ -49,7 +49,7 @@ interface GroupsPageAnswer {
 }
 
 export interface GroupsTableViewProps {
-  tab: IncidentsTab;
+  tab: IncidentGroupsTab;
   /** `incident-affected`: the rows name what each incident affects. */
   affected: boolean;
   /** The search the page was read with; empty for none. */

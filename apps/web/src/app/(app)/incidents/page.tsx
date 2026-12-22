@@ -5,7 +5,6 @@ import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/
 import { CURSOR_PAGER_KEYS, useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { notFound } from 'next/navigation';
 import { ContentErrorBoundary } from '@/app/components/shared';
-import type { IncidentsTab } from '@/lib/routes';
 import { INCIDENT_FILTER_PARAMS, IncidentsTable, NO_INCIDENT_FILTERS } from './components/incidents-table';
 import { INCIDENT_TAB_VIEWS, INCIDENTS_TABS, isIncidentsTab } from './components/incidents-tabs';
 import { GROUP_ONLY_FILTER_PARAMS, NO_GROUP_ONLY_FILTERS } from './groups/incident-groups-filters';
@@ -31,8 +30,11 @@ export default function IncidentsPage() {
     },
     { resetKeys: CURSOR_PAGER_KEYS, resetHistory: 'push' },
   );
-  const tab: IncidentsTab = isIncidentsTab(params.tab) ? params.tab : 'current';
-  const view = grouped ? INCIDENT_GROUP_TAB_VIEWS[tab] : INCIDENT_TAB_VIEWS[tab];
+  const linkedTab = isIncidentsTab(params.tab) ? params.tab : 'current';
+  // Standalone Findings exists only beside the groups.
+  const tab = linkedTab === 'standalone' && !grouped ? 'current' : linkedTab;
+  const groupsTab = grouped && tab !== 'standalone' ? tab : null;
+  const view = groupsTab ? INCIDENT_GROUP_TAB_VIEWS[groupsTab] : INCIDENT_TAB_VIEWS[tab];
 
   // Only a definitive "off" 404s: `notFound()` throws, and throwing while the
   // flags are merely unanswered is unrecoverable (see `use-feature-flag.ts`).
@@ -54,7 +56,7 @@ export default function IncidentsPage() {
         {/* `resetKey`: a tab switch is a fresh start, so it clears a failure left by the tab before. */}
         <ContentErrorBoundary title={view.title} message="Couldn't load incidents." resetKey={tab}>
           {/* Keyed so a tab switch starts the tab fresh: its search box, confirm dialog and refetch counter. */}
-          {grouped ? <IncidentGroupsTable key={tab} tab={tab} /> : <IncidentsTable key={tab} tab={tab} />}
+          {groupsTab ? <IncidentGroupsTable key={tab} tab={groupsTab} /> : <IncidentsTable key={tab} tab={tab} />}
         </ContentErrorBoundary>
       </div>
     </LoadingWhen>

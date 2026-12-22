@@ -11,9 +11,12 @@ import {
   TruncateText,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { ReactNode } from 'react';
+import type { incidentGroupAffected_attackTechnique$data } from '@/__generated__/incidentGroupAffected_attackTechnique.graphql';
 import { liveColumnMeta, type TableSkeletonColumn } from '@/app/components/shared/table-column-layout';
+import { ValueText } from '@/app/components/shared/value-text';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { formatDateTime } from '@/lib/format-date';
+import { openInNewTab } from '@/lib/open-in-new-tab';
 import { AffectedTypeIcon } from './incident-affected-entity';
 import { MEMBER_STATE_LABELS, MEMBER_STATE_VARIANT, type MemberStatusOption } from './incident-member-labels';
 import { type IncidentGroupMember, isDeviceMember, memberName } from './insight-group-member-fields';
@@ -21,12 +24,17 @@ import { type IncidentGroupMember, isDeviceMember, memberName } from './insight-
 export const COLUMNS_LAYOUT = {
   device: { id: 'device', header: 'Device', width: 'flex-1 min-w-0' },
   threshold: { id: 'threshold', header: 'Threshold', width: 'w-56 shrink-0', hideAt: 'md' },
+  technique: { id: 'technique', header: 'MITRE ATT&CK', width: 'w-64 shrink-0', hideAt: 'xl' },
   joined: { id: 'joined', header: 'Joined', width: 'w-48 shrink-0', hideAt: 'lg' },
   status: { id: 'status', header: 'Status', width: 'w-48 shrink-0' },
   actions: { id: 'actions', width: 'w-14 shrink-0' },
 } satisfies Record<string, TableSkeletonColumn>;
 
-type Cell = { row: Row<IncidentGroupMember> };
+export interface AffectedIncidentMember extends IncidentGroupMember {
+  attackTechnique: incidentGroupAffected_attackTechnique$data['attackTechnique'];
+}
+
+type Cell = { row: Row<AffectedIncidentMember> };
 
 /**
  * The member's icon: a device's own kind (laptop, server) where its machine is read, another entity's type icon. With
@@ -50,6 +58,21 @@ function DeviceCell({ member }: { member: IncidentGroupMember }) {
   );
 }
 
+/** Opens the technique's page in a new tab. A button: the row is itself a link, and an `<a>` cannot sit inside one. */
+function TechniqueCell({ technique }: { technique: AffectedIncidentMember['attackTechnique'] }) {
+  if (!technique) return <ValueText value={null} />;
+  return (
+    <button
+      data-no-row-click
+      type="button"
+      onClick={openInNewTab(technique.url)}
+      className="pointer-events-auto min-w-0 text-left"
+    >
+      <TruncateText className="text-ods-accent underline">{`${technique.id} · ${technique.name}`}</TruncateText>
+    </button>
+  );
+}
+
 export function MemberStatusTag({ member }: { member: IncidentGroupMember }) {
   if (!member.state) return <Tag label={member.status ?? ''} variant="grey" loading={!member.status} />;
   return <Tag label={MEMBER_STATE_LABELS[member.state]} variant={MEMBER_STATE_VARIANT[member.state]} />;
@@ -70,7 +93,7 @@ export function affectedColumns({
   statusOptions,
   affected,
   renderActions,
-}: ColumnsInput): ColumnDef<IncidentGroupMember>[] {
+}: ColumnsInput): ColumnDef<AffectedIncidentMember>[] {
   return [
     {
       id: COLUMNS_LAYOUT.device.id,
@@ -89,6 +112,14 @@ export function affectedColumns({
       enableSorting: false,
       size: 240,
       meta: liveColumnMeta(COLUMNS_LAYOUT.threshold, { gridSecondLine: true }),
+    },
+    {
+      id: COLUMNS_LAYOUT.technique.id,
+      header: COLUMNS_LAYOUT.technique.header,
+      cell: ({ row }: Cell) => <TechniqueCell technique={row.original.attackTechnique} />,
+      enableSorting: false,
+      size: 320,
+      meta: liveColumnMeta(COLUMNS_LAYOUT.technique),
     },
     {
       id: COLUMNS_LAYOUT.joined.id,
