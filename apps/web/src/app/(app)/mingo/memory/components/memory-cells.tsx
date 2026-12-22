@@ -15,6 +15,7 @@ import {
 
 const MENU_ICON = 'size-[var(--icon-size-icon-size)] text-ods-text-secondary';
 import {
+  type ActionRequirement,
   ActionsMenuDropdown,
   type ActionsMenuGroup,
   type ActionsMenuItem,
@@ -129,15 +130,21 @@ export function LastUsedCell({ entry }: { entry: MemoryEntry }) {
 
 export type MemoryRowAction = 'edit' | 'promote' | 'openSource' | 'forget' | 'delete' | 'restore' | 'history';
 
-/** The row's ⋯: every operation the server allows on it (`allowedActions`), in the brief's order. */
+/**
+ * The row's ⋯: every operation the server allows on it (`allowedActions`), in the brief's order. `requires` is what the
+ * writes need (Manage on Mingo, RBAC): unmet, Restore, Edit, Make It a Rule, Forget and Delete are drawn disabled with
+ * the reason; View History and Open Original Chat stay.
+ */
 export function MemoryActionsCell({
   entry,
   canOpenSource,
   onAction,
+  requires,
 }: {
   entry: MemoryEntry;
   canOpenSource: boolean;
   onAction: (action: MemoryRowAction) => void;
+  requires?: ActionRequirement;
 }) {
   const loading = useLoadingScope();
   const allowed = new Set(loading ? [] : entry.allowedActions);
@@ -148,6 +155,7 @@ export function MemoryActionsCell({
       label: 'Restore',
       icon: <Rotate360Icon className={MENU_ICON} />,
       onClick: () => onAction('restore'),
+      requires,
     });
   }
   if (allowed.has('EDIT')) {
@@ -156,6 +164,7 @@ export function MemoryActionsCell({
       label: 'Edit',
       icon: <PenEditIcon className={MENU_ICON} />,
       onClick: () => onAction('edit'),
+      requires,
     });
   }
   if (allowed.has('PROMOTE') && entry.kind === 'NOTE') {
@@ -164,6 +173,7 @@ export function MemoryActionsCell({
       label: 'Make It a Rule',
       icon: <LightbulbIcon className={MENU_ICON} />,
       onClick: () => onAction('promote'),
+      requires,
     });
   }
   if (!loading) {
@@ -189,6 +199,7 @@ export function MemoryActionsCell({
       label: 'Forget',
       icon: <EraserIcon className={MENU_ICON} />,
       onClick: () => onAction('forget'),
+      requires,
     });
   }
   if (allowed.has('DELETE')) {
@@ -197,6 +208,7 @@ export function MemoryActionsCell({
       label: 'Delete',
       icon: <TrashIcon className="size-[var(--icon-size-icon-size)]" />,
       onClick: () => onAction('delete'),
+      requires,
       danger: true,
     });
   }

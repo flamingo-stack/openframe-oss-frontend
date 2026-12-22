@@ -12,6 +12,7 @@ import { useMemo, useState } from 'react';
 import { EMBEDDED_PAGE_OFFSET } from '@/app/components/shared';
 import { SearchToolbar } from '@/app/components/shared/search-toolbar';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { PAGED_LISTS } from '@/lib/paged-lists';
@@ -94,6 +95,9 @@ export function UsersView({ organizationId, embedded = false, loading: flagLoadi
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [addingContact, setAddingContact] = useState(false);
   const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
+  // A person is a Cloud tenants record, on a customer's Users tab too (RBAC): without its Manage, Add Contact is drawn
+  // disabled with the reason.
+  const manage = usePermissionRequirement('CLOUD_TENANTS_MANAGE');
 
   // Memoized for its identity, not for speed: `useDeferredQuery` tells a pending refetch by comparing references.
   const selections = useMemo<UserSelections>(
@@ -125,6 +129,7 @@ export function UsersView({ organizationId, embedded = false, loading: flagLoadi
           variant: 'outline',
           icon: <PlusCircleIcon size={24} className="text-ods-text-secondary" />,
           onClick: addContact,
+          requires: manage,
         },
       ]
     : [];

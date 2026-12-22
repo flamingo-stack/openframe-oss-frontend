@@ -1,9 +1,7 @@
 'use client';
 
-import { PenEditIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
-  Button,
-  CheckboxBlock,
+  type ActionRequirement,
   LoadError,
   LoadingWhen,
   Select,
@@ -13,7 +11,6 @@ import {
   SelectValue,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useRouter } from 'next/navigation';
 import { forwardRef, useImperativeHandle, useState } from 'react';
 import {
   useOrganizationRemoteAccessPolicy,
@@ -25,8 +22,10 @@ import {
   REMOTE_ACCESS_MODES,
   type RemoteAccessMode,
 } from '@/app/(app)/devices/types/remote-access';
+import { isUnmet } from '@/app/components/access/requirement-tooltip';
 import { PolicyValueCard } from '@/app/components/shared/policy-value-card';
 import { routes } from '@/lib/routes';
+import { CustomerDefaultToggle } from './customer-default-toggle';
 
 export interface CustomerDeviceGuardrailsHandle {
   /** Persist the selection; the parent "Save Customer" drives this. */
@@ -35,6 +34,12 @@ export interface CustomerDeviceGuardrailsHandle {
 
 interface CustomerDeviceGuardrailsSettingsProps {
   organizationId: string;
+  /**
+   * What changing the permission needs: Settings Manage, which the backend checks (`usePermissionRequirement`, RBAC).
+   * Unmet, the toggle, "Edit Default Guardrails" and the select are drawn disabled with the reason, and `commit()`
+   * writes nothing.
+   */
+  requires?: ActionRequirement;
 }
 
 /**
@@ -47,8 +52,7 @@ interface CustomerDeviceGuardrailsSettingsProps {
 export const CustomerDeviceGuardrailsSettings = forwardRef<
   CustomerDeviceGuardrailsHandle,
   CustomerDeviceGuardrailsSettingsProps
->(function CustomerDeviceGuardrailsSettingsInner({ organizationId }, ref) {
-  const router = useRouter();
+>(function CustomerDeviceGuardrailsSettingsInner({ organizationId, requires }, ref) {
   const tenant = useTenantRemoteAccessPolicy();
   const organization = useOrganizationRemoteAccessPolicy(organizationId);
   const { mutateAsync: setOrganizationMode } = useSetOrganizationRemoteAccessMode();
@@ -56,6 +60,7 @@ export const CustomerDeviceGuardrailsSettings = forwardRef<
   // null until the user touches the controls; the server value renders
   // underneath so a background refetch can't overwrite an in-progress choice.
   const [choice, setChoice] = useState<{ useDefault: boolean; mode: RemoteAccessMode } | null>(null);
+  const readOnly = isUnmet(requires);
 
   // isPending, not isLoading: the queries wait for the feature flags to answer, and that wait is loading too.
   const isLoading = useLoadingScope() || tenant.isPending || organization.isPending;
@@ -67,7 +72,7 @@ export const CustomerDeviceGuardrailsSettings = forwardRef<
 
   useImperativeHandle(ref, () => ({
     commit: async () => {
-      if (!choice || isLoading) return; // untouched - nothing to persist
+      if (!choice || isLoading || readOnly) return; // untouched or read-only - nothing to persist
       const next = choice.useDefault ? null : choice.mode;
       if (next === savedMode) return;
       await setOrganizationMode({ organizationId, mode: next });
@@ -92,26 +97,15 @@ export const CustomerDeviceGuardrailsSettings = forwardRef<
   return (
     <LoadingWhen loading={isLoading}>
       <div className="flex flex-col gap-[var(--spacing-system-l)]">
-        <CheckboxBlock
+        <CustomerDefaultToggle
           id="use-default-device-guardrails"
           label="Use the default device guardrails"
           description="Inherits all guardrail settings from your global configuration."
           checked={useDefault}
-          onCheckedChange={checked => setChoice({ useDefault: Boolean(checked), mode: selectedMode })}
-          trailing={
-            <Button
-              type="button"
-              variant="outline"
-              onClick={e => {
-                e.preventDefault();
-                router.push(routes.settings.aiSettings({ tab: 'device-guardrails', edit: true }));
-              }}
-              leftIcon={<PenEditIcon className="size-5 text-ods-text-secondary" />}
-              className="w-full content-md:w-auto"
-            >
-              Edit Default Guardrails
-            </Button>
-          }
+          onCheckedChange={checked => setChoice({ useDefault: checked, mode: selectedMode })}
+          editLabel="Edit Default Guardrails"
+          editHref={routes.settings.aiSettings({ tab: 'device-guardrails', edit: true })}
+          requires={requires}
         />
 
         {useDefault ? (
@@ -125,6 +119,7 @@ export const CustomerDeviceGuardrailsSettings = forwardRef<
             <Select
               value={selectedMode}
               onValueChange={value => setChoice({ useDefault: false, mode: value as RemoteAccessMode })}
+              disabled={readOnly}
             >
               <SelectTrigger label="Default Remote Access Permission" labelVariant="large">
                 {/* Children override Radix's item mirror, so the closed trigger

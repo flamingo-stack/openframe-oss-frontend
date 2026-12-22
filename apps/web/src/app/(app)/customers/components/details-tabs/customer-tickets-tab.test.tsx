@@ -13,7 +13,7 @@ import { FIRST_PAGE_FOOTER } from '@/app/hooks/cursor-pager.fixtures';
 import type { Dialog } from '../../../tickets/types/dialog.types';
 import { CustomerTicketsTab } from './customer-tickets-tab';
 
-const hooks = vi.hoisted(() => ({ useTicketsQuery: vi.fn() }));
+const hooks = vi.hoisted(() => ({ useTicketsQuery: vi.fn(), manageTickets: true }));
 
 vi.mock('../../../tickets/hooks/use-tickets-query', () => ({
   TICKETS_PAGE_SIZE: 20,
@@ -32,6 +32,10 @@ vi.mock('@/app/(app)/cloud-tenant-management/components/shared/use-tenant-manage
 }));
 vi.mock('../../../tickets/requester/use-ticket-requester', () => ({
   useTicketRowRequesters: () => ({ requesters: new Map(), isLoading: false }),
+}));
+// New Ticket and the first-assignment picker need Manage on Tickets (RBAC); the role is a test's to set.
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionRequirement: () => ({ met: hooks.manageTickets, reason: 'Needs Manage on Tickets' }),
 }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -83,6 +87,7 @@ const button = (label: string) =>
 beforeAll(stubTableBrowserApis);
 beforeEach(() => {
   openAt('');
+  hooks.manageTickets = true;
   hooks.useTicketsQuery.mockReset();
   hooks.useTicketsQuery.mockReturnValue(answered(TICKETS));
   container = document.createElement('div');
@@ -205,5 +210,23 @@ describe('CustomerTicketsTab while the flag is read', () => {
     expect(lastQueryArgs()).toMatchObject({ enabled: true, withType: true });
     expect(container.textContent).toContain('TYPE');
     expect(container.textContent).toContain('Incident');
+  });
+});
+
+describe('CustomerTicketsTab without Manage on Tickets (RBAC, CU-17tkuw6b73x)', () => {
+  beforeEach(() => answerFeatureFlags({ 'ticket-types': false }));
+
+  it('draws New Ticket disabled with the reason, and the rows as before', () => {
+    hooks.manageTickets = false;
+    render();
+    const newTicket = button('New Ticket');
+    expect(newTicket?.disabled).toBe(true);
+    expect(newTicket?.closest('span[tabindex="0"]')).not.toBeNull();
+    expect(container.textContent).toContain('Ransomware on the file server');
+  });
+
+  it('keeps New Ticket enabled with Manage', () => {
+    render();
+    expect(button('New Ticket')?.disabled).toBe(false);
   });
 });

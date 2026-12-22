@@ -1,8 +1,9 @@
 'use client';
 
 import { UserIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { Button, InfoSection } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { type ActionRequirement, Button, InfoSection } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useState } from 'react';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import type { FeatureFlagGate } from '@/lib/feature-flags';
 import { routes } from '@/lib/routes';
 import { ChangeRequesterModal } from './change-requester-modal';
@@ -24,6 +25,8 @@ interface TicketRequesterSectionProps {
   ticketId: string;
   /** The client identity gate: on draws the section and sends its reads, loading draws its loading form, off nothing. */
   gate: FeatureFlagGate;
+  /** Manage on Tickets (RBAC): unmet, Change Requester / Set Requester is drawn disabled with the reason. */
+  requires: ActionRequirement;
 }
 
 /**
@@ -36,7 +39,7 @@ interface TicketRequesterSectionProps {
  * TODO(17tkuw64b10 open question "The Source row and the Mingo note", PM): default kept, the How we know row yes, the
  * Mingo note no.
  */
-export function TicketRequesterSection({ ticketId, gate }: TicketRequesterSectionProps) {
+export function TicketRequesterSection({ ticketId, gate, requires }: TicketRequesterSectionProps) {
   const enabled = gate === 'on';
   const requester = useTicketRequester(ticketId, { enabled });
   const person = requester.data?.requesterPerson ?? null;
@@ -84,9 +87,11 @@ export function TicketRequesterSection({ ticketId, gate }: TicketRequesterSectio
             Open User
           </Button>
         )}
-        <Button variant="outline" disabled={loading} onClick={() => setChanging(true)}>
-          {person ? 'Change Requester' : 'Set Requester'}
-        </Button>
+        <RequirementTooltip requires={requires}>
+          <Button variant="outline" disabled={loading || isUnmet(requires)} onClick={() => setChanging(true)}>
+            {person ? 'Change Requester' : 'Set Requester'}
+          </Button>
+        </RequirementTooltip>
       </div>
       {changing && ticket && (
         <ChangeRequesterModal

@@ -15,6 +15,7 @@ import {
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remote-access-approval-gate';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes, TAB_IDS } from '@/lib/routes';
 import { runtimeEnv } from '@/lib/runtime-config';
@@ -62,6 +63,10 @@ export function NewCustomerPage({ organizationId }: NewCustomerPageProps) {
   const remoteAccessGate = useRemoteAccessApprovalGate();
   const showDeviceGuardrails = !!organizationId && remoteAccessGate === 'on';
   const showTabs = showAiConfig || showGuardrails || showDeviceGuardrails;
+  // RBAC: the page itself needs Customers Manage (its route's `AreaGate`); the three AI blocks write the customer's
+  // Settings overrides, which the backend checks on Settings Manage. Without it they are drawn disabled with the reason
+  // and "Save Customer" leaves them as they are.
+  const manageSettings = usePermissionRequirement('SETTINGS_MANAGE');
 
   const editTabs = useMemo<TabItem[]>(
     () => [
@@ -166,17 +171,29 @@ export function NewCustomerPage({ organizationId }: NewCustomerPageProps) {
               <div className={activeId === DETAILS_TAB ? undefined : 'hidden'}>{detailsForm}</div>
               {showAiConfig && (
                 <div className={activeId === AI_CONFIGURATION_TAB ? undefined : 'hidden'}>
-                  <CustomerAiConfiguration ref={refs.aiConfigurationRef} organizationId={organizationId} />
+                  <CustomerAiConfiguration
+                    ref={refs.aiConfigurationRef}
+                    organizationId={organizationId}
+                    requires={manageSettings}
+                  />
                 </div>
               )}
               {showGuardrails && (
                 <div className={activeId === GUARDRAILS_TAB ? undefined : 'hidden'}>
-                  <CustomerGuardrailsSettings ref={refs.guardrailsRef} organizationId={organizationId} />
+                  <CustomerGuardrailsSettings
+                    ref={refs.guardrailsRef}
+                    organizationId={organizationId}
+                    requires={manageSettings}
+                  />
                 </div>
               )}
               {showDeviceGuardrails && (
                 <div className={activeId === DEVICE_GUARDRAILS_TAB ? undefined : 'hidden'}>
-                  <CustomerDeviceGuardrailsSettings ref={refs.deviceGuardrailsRef} organizationId={organizationId} />
+                  <CustomerDeviceGuardrailsSettings
+                    ref={refs.deviceGuardrailsRef}
+                    organizationId={organizationId}
+                    requires={manageSettings}
+                  />
                 </div>
               )}
             </div>

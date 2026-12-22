@@ -25,6 +25,7 @@ import { useIncidentGroupsGate } from '@/app/(app)/incidents/hooks/use-incidents
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { getFullImageUrl } from '@/lib/image-url';
 import { markListChanged } from '@/lib/list-refresh';
@@ -122,6 +123,8 @@ export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
     { loading: isLoading },
   );
   const { checkCanArchive, archiveOrganization, restoreOrganization } = useCustomerArchive();
+  // RBAC: archiving, restoring and editing the customer need Manage on Customers; drawn disabled with the reason.
+  const manageCustomers = usePermissionRequirement('CUSTOMERS_MANAGE');
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -197,6 +200,7 @@ export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
           icon: <Refresh01RightIcon className="h-5 w-5 text-ods-text-secondary" />,
           onClick: () => setRestoreModalOpen(true),
           disabled: organization.isDefault,
+          requires: manageCustomers,
         }
       : {
           label: 'Archive Customer',
@@ -205,6 +209,7 @@ export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
           onClick: handleArchiveClick,
           disabled: organization.isDefault || isChecking,
           loading: isChecking,
+          requires: manageCustomers,
         };
 
     // Land on the edit tab matching the currently open details tab; tabs
@@ -220,10 +225,11 @@ export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
       variant: 'outline',
       icon: <PenEditIcon className="h-5 w-5 text-ods-text-secondary" />,
       onClick: () => router.push(editHref),
+      requires: manageCustomers,
     };
 
     return [archiveAction, editAction];
-  }, [organization, isArchived, isChecking, handleArchiveClick, id, activeTab, router]);
+  }, [organization, isArchived, isChecking, handleArchiveClick, id, activeTab, router, manageCustomers]);
 
   // While the customer loads the page draws itself in a loading scope (`LoadingWhen` below): the header its own
   // skeleton, the tab strip for real (static labels), and the open tab its own loading state. A tab that needs only

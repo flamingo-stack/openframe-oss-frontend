@@ -11,6 +11,7 @@ import {
   TrashIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
+  type ActionRequirement,
   actionColumn,
   type AutoRefreshControlProps,
   Button,
@@ -41,13 +42,14 @@ import {
   useToast,
 } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { format, isValid, parseISO } from 'date-fns';
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { graphql, useLazyLoadQuery, useMutation } from 'react-relay';
 import type { deleteTimeEntryMutation as DeleteTimeEntryMutationType } from '@/__generated__/deleteTimeEntryMutation.graphql';
 import type { workTimeTableQuery as WorkTimeTableQueryType } from '@/__generated__/workTimeTableQuery.graphql';
 import { customerContactEmail } from '@/app/(app)/customers/utils/customer-contact-email';
 import { ASSIGNEE_FILTER_PAGE_SIZE, useAssigneeOptions } from '@/app/(app)/tickets/hooks/use-assignee-options';
 import { useOrganizationOptions } from '@/app/(app)/tickets/hooks/use-ticket-options';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { type ManualEntryEditTarget, ManualEntryModal } from '@/app/components/manual-entry-modal';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
 import { DeletedUserAvatar, isDeletedUserStatus, isSelfDeletedUserStatus } from '@/app/components/shared/deleted-user';
@@ -72,8 +74,10 @@ import type { Instant } from '@/lib/graphql-scalars';
 import { getFullImageUrl } from '@/lib/image-url';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { decodeGlobalId, ensureGlobalIdForType } from '@/lib/relay-id';
+import { GridRowActionButton } from '../grid-row-action-button';
 import { LiveTable, loadingPlaceholderRows } from '../live-table';
 import { NO_ITEMS, noop } from '../no-next-page';
+import { useTimeEntryRequirements } from './use-time-entry-requirements';
 
 /**
  * The table's page and the stats above it. One page of entries per request, its cursor in the URL (`cursor`, or
@@ -413,86 +417,60 @@ function TicketNotesCell({ row }: { row: WorkTimeRow }) {
   );
 }
 
-/** Delete and edit. Static chrome: drawn real while the row is read, and inert. */
+/**
+ * Delete and edit. Static chrome: drawn real while the row is read, and inert. A row the person may not change draws
+ * them disabled with the reason.
+ */
 function EntryActionsCell({
   row,
   onEdit,
   onDelete,
-  canChange,
+  requires,
 }: {
   row: WorkTimeRow;
   onEdit: (row: WorkTimeRow) => void;
   onDelete: (row: WorkTimeRow) => void;
-  canChange: (row: WorkTimeRow) => boolean;
+  requires: ActionRequirement | undefined;
 }) {
-  const loading = useLoadingScope();
-  if (!loading && !canChange(row)) return null;
+  const inert = useLoadingScope() || isUnmet(requires);
   return (
     <div className="flex items-center justify-end gap-[var(--spacing-system-xs)]">
-      <Button
-        variant="outline"
-        size="icon"
-        className="bg-ods-card"
-        aria-label="Delete Entry"
-        leftIcon={<TrashIcon className="h-5 w-5 text-ods-error" />}
-        onClick={() => onDelete(row)}
-        disabled={loading}
-      />
-      <Button
-        variant="outline"
-        size="icon"
-        className="bg-ods-card"
-        aria-label="Edit Entry"
-        leftIcon={<PenEditIcon className="h-5 w-5" />}
-        onClick={() => onEdit(row)}
-        disabled={loading}
-      />
+      <RequirementTooltip requires={requires}>
+        <Button
+          variant="outline"
+          size="icon"
+          className="bg-ods-card"
+          aria-label="Delete Entry"
+          leftIcon={<TrashIcon className="h-5 w-5 text-ods-error" />}
+          onClick={() => onDelete(row)}
+          disabled={inert}
+        />
+      </RequirementTooltip>
+      <RequirementTooltip requires={requires}>
+        <Button
+          variant="outline"
+          size="icon"
+          className="bg-ods-card"
+          aria-label="Edit Entry"
+          leftIcon={<PenEditIcon className="h-5 w-5" />}
+          onClick={() => onEdit(row)}
+          disabled={inert}
+        />
+      </RequirementTooltip>
     </div>
   );
 }
 
-/**
- * One entry action in the grid's action column: the 40px button with no border or fill of its own (the column is the
- * box). Static chrome: drawn real while the row is read, and inert.
- */
-function EntryActionButton({
-  label,
-  icon,
-  onClick,
-  allowed,
-}: {
-  label: string;
-  icon: ReactNode;
-  onClick: () => void;
-  allowed: boolean;
-}) {
-  const loading = useLoadingScope();
-  if (!loading && !allowed) return null;
-  return (
-    <div data-no-row-click className="pointer-events-auto flex items-center justify-end">
-      <Button
-        variant="transparent"
-        size="icon"
-        className="size-10 border-0 md:size-10"
-        aria-label={label}
-        leftIcon={icon}
-        onClick={loading ? undefined : onClick}
-        disabled={loading}
-      />
-    </div>
-  );
-}
-
-/** Every row may be changed: the placeholder table's chrome, and roles off. */
-const changeAny = () => true;
+/** Every row may be changed: the placeholder table's chrome. */
+const noRequirement = () => undefined;
 
 function buildColumns(
   showEmployee: boolean,
   showCustomer: boolean,
   onEdit: (row: WorkTimeRow) => void,
   onDelete: (row: WorkTimeRow) => void,
-  /** RBAC: whether the person may change this row's entry (`useTimeEntryAccess`); its actions are left out otherwise. */
-  canChange: (row: WorkTimeRow) => boolean,
+  /** RBAC: what changing this row's entry needs (`useTimeEntryRequirements`); unmet, its actions are drawn disabled. */
+  requirementOf: (row: WorkTimeRow) => ActionRequirement | undefined,
   employeeFilterOptions: DataTableFilterOption[] = [],
   customerFilterOptions: DataTableFilterOption[] = [],
   /** The grid layout: each action is a column of its own. Card rows keep the two buttons in one cell. */
@@ -503,22 +481,22 @@ function buildColumns(
         actionColumn<WorkTimeRow>({
           id: 'delete',
           cell: ({ row }) => (
-            <EntryActionButton
+            <GridRowActionButton
               label="Delete Entry"
               icon={<TrashIcon className="h-5 w-5 text-ods-error" />}
               onClick={() => onDelete(row.original)}
-              allowed={canChange(row.original)}
+              requires={requirementOf(row.original)}
             />
           ),
         }),
         actionColumn<WorkTimeRow>({
           id: 'edit',
           cell: ({ row }) => (
-            <EntryActionButton
+            <GridRowActionButton
               label="Edit Entry"
               icon={<PenEditIcon className="h-5 w-5" />}
               onClick={() => onEdit(row.original)}
-              allowed={canChange(row.original)}
+              requires={requirementOf(row.original)}
             />
           ),
         }),
@@ -528,7 +506,12 @@ function buildColumns(
           id: 'actions',
           header: '',
           cell: ({ row }) => (
-            <EntryActionsCell row={row.original} onEdit={onEdit} onDelete={onDelete} canChange={canChange} />
+            <EntryActionsCell
+              row={row.original}
+              onEdit={onEdit}
+              onDelete={onDelete}
+              requires={requirementOf(row.original)}
+            />
           ),
           enableSorting: false,
           meta: { width: 'w-24 content-md:w-28 shrink-0 flex-none', align: 'right' },
@@ -599,8 +582,8 @@ interface WorkTimeTableDataProps {
   paramPrefix: string | undefined;
   onEdit: (row: WorkTimeRow) => void;
   onDelete: (row: WorkTimeRow) => void;
-  /** RBAC: whether the person may change a row's entry; every row while the table is a placeholder. */
-  canChange?: (row: WorkTimeRow) => boolean;
+  /** RBAC: what changing a row's entry needs; nothing while the table is a placeholder. */
+  requirementOf?: (row: WorkTimeRow) => ActionRequirement | undefined;
   employeeFilterOptions: DataTableFilterOption[];
   customerFilterOptions: DataTableFilterOption[];
   columnFilters: ColumnFiltersState;
@@ -719,7 +702,7 @@ function WorkTimeTableView({
   refresh,
   onEdit,
   onDelete,
-  canChange = changeAny,
+  requirementOf = noRequirement,
   employeeFilterOptions,
   customerFilterOptions,
   columnFilters,
@@ -747,12 +730,12 @@ function WorkTimeTableView({
         showCustomer,
         onEdit,
         onDelete,
-        canChange,
+        requirementOf,
         employeeFilterOptions,
         customerFilterOptions,
         grid,
       ),
-    [showEmployee, showCustomer, onEdit, onDelete, canChange, employeeFilterOptions, customerFilterOptions, grid],
+    [showEmployee, showCustomer, onEdit, onDelete, requirementOf, employeeFilterOptions, customerFilterOptions, grid],
   );
   // In a loading scope the table holds one page of placeholder rows, drawn with the real cells.
   const loadingRows = useMemo(() => (loading ? loadingPlaceholderRows<WorkTimeRow>(PAGE_SIZE) : null), [loading]);
@@ -961,9 +944,11 @@ function LiveWorkTimeTable({
 }: WorkTimeTableProps) {
   const { toast } = useToast();
   // RBAC: other people's entries only for the Owner and Admins, one's own with Time entries Manage (`TimeEntryAccess`):
-  // a row anyone else wrote has no actions, and only the Owner and Admins pick the employee of an entry.
+  // a row the person may not change draws its actions disabled with the reason, and only the Owner and Admins pick the
+  // employee of an entry.
   const timeEntryAccess = useTimeEntryAccess();
-  const canChangeRow = (row: WorkTimeRow) => timeEntryAccess.canChange(row.userId);
+  const { entryOf } = useTimeEntryRequirements();
+  const rowRequirement = (row: WorkTimeRow) => entryOf(row.userId);
 
   // A change to the search, the dates or a funnel drops the pager's cursor in the SAME URL write (one history entry on
   // page 2+, so Back returns to the old view).
@@ -1153,7 +1138,7 @@ function LiveWorkTimeTable({
           paramPrefix={paramPrefix}
           onEdit={setEditTarget}
           onDelete={setDeleteTarget}
-          canChange={canChangeRow}
+          requirementOf={rowRequirement}
           employeeFilterOptions={employeeFilterOptions}
           customerFilterOptions={customerFilterOptions}
           columnFilters={columnFilters}

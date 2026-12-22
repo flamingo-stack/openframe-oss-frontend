@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  type ActionRequirement,
   Button,
   type ColumnDef,
   type DataTableFilterOption,
@@ -8,6 +9,7 @@ import {
   GRID_MIN_WIDTH,
   type Row,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { liveColumnMeta } from '@/app/components/shared';
 import { openRowColumn } from '@/app/components/shared/open-row-column';
 import { multiSelectFilterFn } from '@/lib/table-filters';
@@ -38,6 +40,8 @@ export interface LeftOutAction {
   /** The directory accounts being made a person; each of those rows waits, the others stay open. */
   markingIds: ReadonlySet<string>;
   onMark: (row: UserRow) => void;
+  /** What marking needs (Manage on Cloud tenants, RBAC): unmet, every row's button is disabled with the reason. */
+  requires?: ActionRequirement;
 }
 
 /** The row's button; the row itself still opens the account (`data-no-row-click` keeps a click on the button here). */
@@ -45,16 +49,18 @@ function ThisIsAPersonCell({ row, action }: { row: UserRow; action: LeftOutActio
   const marking = !!row.directoryAccountId && action.markingIds.has(row.directoryAccountId);
   return (
     <div data-no-row-click className="pointer-events-auto flex items-center justify-end">
-      <Button
-        variant="outline"
-        size="small"
-        loading={marking}
-        disabled={!row.directoryAccountId || marking}
-        aria-label={row.name ? `${THIS_IS_A_PERSON_LABEL}: ${row.name}` : THIS_IS_A_PERSON_LABEL}
-        onClick={() => action.onMark(row)}
-      >
-        {THIS_IS_A_PERSON_LABEL}
-      </Button>
+      <RequirementTooltip requires={action.requires}>
+        <Button
+          variant="outline"
+          size="small"
+          loading={marking}
+          disabled={!row.directoryAccountId || marking || isUnmet(action.requires)}
+          aria-label={row.name ? `${THIS_IS_A_PERSON_LABEL}: ${row.name}` : THIS_IS_A_PERSON_LABEL}
+          onClick={() => action.onMark(row)}
+        >
+          {THIS_IS_A_PERSON_LABEL}
+        </Button>
+      </RequirementTooltip>
     </div>
   );
 }

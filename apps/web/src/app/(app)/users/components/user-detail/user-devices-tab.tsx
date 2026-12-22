@@ -13,6 +13,7 @@ import {
   MonitorIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
+  type ActionRequirement,
   type AutoRefreshControlProps,
   Button,
   type ColumnDef,
@@ -32,6 +33,7 @@ import type {
   userDevicesTabQuery$data,
   userDevicesTabQuery as UserDevicesTabQueryType,
 } from '@/__generated__/userDevicesTabQuery.graphql';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { liveColumnMeta, oneLineEmptyState, useRetryKey } from '@/app/components/shared';
 import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-table';
 import { OpenRowButton } from '@/app/components/shared/open-row-button';
@@ -39,6 +41,7 @@ import { openRowColumn } from '@/app/components/shared/open-row-column';
 import type { TableSkeletonColumn } from '@/app/components/shared/table-column-layout';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { useAutoRefresh } from '@/app/hooks/use-auto-refresh';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { toCustomer } from '@/graphql/directory/customer-claim-fields';
 import { toCustomerOption } from '@/graphql/directory/customer-option';
@@ -300,29 +303,51 @@ function OsCell({ row }: { row: DeviceRow }) {
  * `grid`: the button's form in a grid table's action column, the 40px button with no border or fill of its own (the
  * shared `OpenRowButton`'s grid form).
  */
-function LinkButton({ name, onClick, grid = false }: { name: string; onClick: () => void; grid?: boolean }) {
+function LinkButton({
+  name,
+  onClick,
+  requires,
+  grid = false,
+}: {
+  name: string;
+  onClick: () => void;
+  /** What linking needs (Manage on Devices, RBAC): unmet, the button is disabled with the reason. */
+  requires: ActionRequirement;
+  grid?: boolean;
+}) {
   return (
     <div data-no-row-click className="pointer-events-auto flex items-center justify-end">
-      <Button
-        variant={grid ? 'transparent' : 'outline'}
-        size="icon"
-        onClick={onClick}
-        leftIcon={<Link01Icon className="h-5 w-5" />}
-        aria-label={`Link ${name}`}
-        className={grid ? 'size-10 border-0 md:size-10' : 'bg-ods-card'}
-      />
+      <RequirementTooltip requires={requires}>
+        <Button
+          variant={grid ? 'transparent' : 'outline'}
+          size="icon"
+          onClick={onClick}
+          disabled={isUnmet(requires)}
+          leftIcon={<Link01Icon className="h-5 w-5" />}
+          aria-label={`Link ${name}`}
+          className={grid ? 'size-10 border-0 md:size-10' : 'bg-ods-card'}
+        />
+      </RequirementTooltip>
     </div>
   );
 }
 
 /** Link only on a record that can carry an agent; a phone links from Suggested Devices (Figma 1019:35893). */
-function ActionsCell({ row, onLink }: { row: DeviceRow; onLink: (record: LinkRecord) => void }) {
+function ActionsCell({
+  row,
+  onLink,
+  requires,
+}: {
+  row: DeviceRow;
+  onLink: (record: LinkRecord) => void;
+  requires: ActionRequirement;
+}) {
   const { link, machine, name } = row;
   return (
     <div className="flex items-center justify-end gap-[var(--spacing-system-xs)]">
       {link && (
         <div data-loading-optional className="hidden content-md:block">
-          <LinkButton name={link.name} onClick={() => onLink(link)} />
+          <LinkButton name={link.name} onClick={() => onLink(link)} requires={requires} />
         </div>
       )}
       <OpenRowButton
@@ -343,10 +368,10 @@ const SUGGESTED_SKELETON_ROWS = 1;
  * per action, so it gets these two in its place: Link on a record that can carry an agent, and open, inert on a record
  * no machine is linked to.
  */
-function gridActionColumns(onLink: (record: LinkRecord) => void): ColumnDef<DeviceRow>[] {
+function gridActionColumns(onLink: (record: LinkRecord) => void, requires: ActionRequirement): ColumnDef<DeviceRow>[] {
   const linkCell = ({ row }: { row: Row<DeviceRow> }) => {
     const { link } = row.original;
-    return link ? <LinkButton grid name={link.name} onClick={() => onLink(link)} /> : null;
+    return link ? <LinkButton grid name={link.name} onClick={() => onLink(link)} requires={requires} /> : null;
   };
   return [
     {
@@ -367,9 +392,13 @@ function gridActionColumns(onLink: (record: LinkRecord) => void): ColumnDef<Devi
 /**
  * The columns. Each data column also states what the grid layout reads: a `size` (its designed width) and a one-line
  * `gridCell` where the card cell has a second line (the status and the OS are one line already). `grid`: the table
- * draws the grid layout, whose actions are columns of their own (`gridActionColumns`).
+ * draws the grid layout, whose actions are columns of their own (`gridActionColumns`). `requires`: what Link needs.
  */
-function deviceColumns(onLink: (record: LinkRecord) => void, grid: boolean): ColumnDef<DeviceRow>[] {
+function deviceColumns(
+  onLink: (record: LinkRecord) => void,
+  grid: boolean,
+  requires: ActionRequirement,
+): ColumnDef<DeviceRow>[] {
   return [
     {
       id: DEVICE_COLUMNS.device.id,
@@ -415,11 +444,13 @@ function deviceColumns(onLink: (record: LinkRecord) => void, grid: boolean): Col
       }),
     },
     ...(grid
-      ? gridActionColumns(onLink)
+      ? gridActionColumns(onLink, requires)
       : [
           {
             id: DEVICE_COLUMNS.actions.id,
-            cell: ({ row }: { row: Row<DeviceRow> }) => <ActionsCell row={row.original} onLink={onLink} />,
+            cell: ({ row }: { row: Row<DeviceRow> }) => (
+              <ActionsCell row={row.original} onLink={onLink} requires={requires} />
+            ),
             enableSorting: false,
             meta: liveColumnMeta(DEVICE_COLUMNS.actions),
           },
@@ -471,7 +502,10 @@ function PossibleMatchGridCell({ row }: { row: SuggestedRow }) {
  * The columns. Each data column also states what the grid layout reads: a `size` (its designed width), a `label` in
  * sentence case, and a one-line `gridCell` where the card cell has a second line. Link is the grid's action column.
  */
-function suggestedColumns(onLink: (record: LinkRecord) => void): ColumnDef<SuggestedRow>[] {
+function suggestedColumns(
+  onLink: (record: LinkRecord) => void,
+  requires: ActionRequirement,
+): ColumnDef<SuggestedRow>[] {
   return [
     {
       id: SUGGESTED_COLUMNS.device.id,
@@ -507,7 +541,7 @@ function suggestedColumns(onLink: (record: LinkRecord) => void): ColumnDef<Sugge
       id: SUGGESTED_COLUMNS.link.id,
       cell: ({ row }: { row: Row<SuggestedRow> }) => {
         const { link } = row.original;
-        return link ? <LinkButton name={link.name} onClick={() => onLink(link)} /> : null;
+        return link ? <LinkButton name={link.name} onClick={() => onLink(link)} requires={requires} /> : null;
       },
       enableSorting: false,
       size: GRID_ACTION_COLUMN_SIZE,
@@ -516,7 +550,7 @@ function suggestedColumns(onLink: (record: LinkRecord) => void): ColumnDef<Sugge
         gridKind: 'action',
         gridCell: ({ row }: { row: Row<SuggestedRow> }) => {
           const { link } = row.original;
-          return link ? <LinkButton grid name={link.name} onClick={() => onLink(link)} /> : null;
+          return link ? <LinkButton grid name={link.name} onClick={() => onLink(link)} requires={requires} /> : null;
         },
       }),
     },
@@ -526,10 +560,12 @@ function suggestedColumns(onLink: (record: LinkRecord) => void): ColumnDef<Sugge
 function DevicesTable({
   rows,
   onLink,
+  requires,
   refresh,
 }: {
   rows: readonly DeviceRow[] | null;
   onLink: (record: LinkRecord) => void;
+  requires: ActionRequirement;
   refresh?: AutoRefreshControlProps;
 }) {
   const loading = useLoadingScope();
@@ -540,7 +576,7 @@ function DevicesTable({
   );
   const table = useDataTable<DeviceRow>({
     data: placeholderRows ?? ((rows ?? []) as DeviceRow[]),
-    columns: deviceColumns(onLink, tableGrid.layout === 'grid'),
+    columns: deviceColumns(onLink, tableGrid.layout === 'grid', requires),
     getRowId,
     enableSorting: false,
   });
@@ -558,11 +594,19 @@ function DevicesTable({
   );
 }
 
-function SuggestedDevices({ rows, onLink }: { rows: readonly SuggestedRow[]; onLink: (record: LinkRecord) => void }) {
+function SuggestedDevices({
+  rows,
+  onLink,
+  requires,
+}: {
+  rows: readonly SuggestedRow[];
+  onLink: (record: LinkRecord) => void;
+  requires: ActionRequirement;
+}) {
   const tableGrid = useTableGrid('user-device-matches');
   const table = useDataTable<SuggestedRow>({
     data: rows as SuggestedRow[],
-    columns: suggestedColumns(onLink),
+    columns: suggestedColumns(onLink, requires),
     getRowId,
     enableSorting: false,
   });
@@ -598,6 +642,8 @@ function DevicesSections({
   refresh?: AutoRefreshControlProps;
 }) {
   const [linking, setLinking] = useState<LinkRecord | null>(null);
+  // Linking a record to an OpenFrame device writes the device (Manage on Devices, RBAC): Link is drawn disabled without.
+  const manageDevices = usePermissionRequirement('DEVICES_MANAGE');
   const rows = devices ? toDeviceRows(devices) : null;
   const suggested = devices ? toSuggestedRows(devices) : [];
   return (
@@ -608,10 +654,10 @@ function DevicesSections({
         {rows?.length === 0 ? (
           <DataTable.Empty {...oneLineEmptyState('No devices are tied to this user.')} />
         ) : (
-          <DevicesTable rows={rows} onLink={setLinking} refresh={refresh} />
+          <DevicesTable rows={rows} onLink={setLinking} requires={manageDevices} refresh={refresh} />
         )}
       </div>
-      {suggested.length > 0 && <SuggestedDevices rows={suggested} onLink={setLinking} />}
+      {suggested.length > 0 && <SuggestedDevices rows={suggested} onLink={setLinking} requires={manageDevices} />}
       {linking && (
         <LinkDeviceModal
           key={linking.id}

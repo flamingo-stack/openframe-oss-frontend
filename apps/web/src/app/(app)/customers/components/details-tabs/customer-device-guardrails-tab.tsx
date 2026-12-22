@@ -6,7 +6,9 @@ import { Button, LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-
 import { useRouter } from 'next/navigation';
 import { useOrganizationRemoteAccessPolicy } from '@/app/(app)/devices/hooks/use-remote-access-policy';
 import { REMOTE_ACCESS_MODE_META } from '@/app/(app)/devices/types/remote-access';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { PolicyValueCard } from '@/app/components/shared/policy-value-card';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { routes } from '@/lib/routes';
 
 interface CustomerDeviceGuardrailsTabProps {
@@ -23,6 +25,8 @@ interface CustomerDeviceGuardrailsTabProps {
  */
 export function CustomerDeviceGuardrailsTab({ organizationId }: CustomerDeviceGuardrailsTabProps) {
   const router = useRouter();
+  // RBAC: the default lives in Settings, whose edit mode needs Settings Manage; drawn disabled with the reason.
+  const manageSettings = usePermissionRequirement('SETTINGS_MANAGE');
   const organization = useOrganizationRemoteAccessPolicy(organizationId);
 
   // isPending, not isLoading: the query waits for the feature flags to answer, and that wait is loading too.
@@ -60,14 +64,17 @@ export function CustomerDeviceGuardrailsTab({ organizationId }: CustomerDeviceGu
                 <p className="text-ods-text-secondary text-h6">This customer follows guardrails defaults.</p>
               </div>
             </div>
-            <Button
-              variant="outline"
-              onClick={() => router.push(routes.settings.aiSettings({ tab: 'device-guardrails', edit: true }))}
-              leftIcon={<PenEditIcon className="size-5 text-ods-text-secondary" />}
-              className="shrink-0"
-            >
-              Edit Default Guardrails
-            </Button>
+            <RequirementTooltip requires={manageSettings} className="shrink-0">
+              <Button
+                variant="outline"
+                onClick={() => router.push(routes.settings.aiSettings({ tab: 'device-guardrails', edit: true }))}
+                disabled={isUnmet(manageSettings)}
+                leftIcon={<PenEditIcon className="size-5 text-ods-text-secondary" />}
+                className="shrink-0"
+              >
+                Edit Default Guardrails
+              </Button>
+            </RequirementTooltip>
           </div>
         )}
 

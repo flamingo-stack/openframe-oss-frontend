@@ -19,9 +19,11 @@ import type { resumeTimerMutation as ResumeTimerMutationType } from '@/__generat
 import type { startTimerMutation as StartTimerMutationType } from '@/__generated__/startTimerMutation.graphql';
 import type { stopTimerMutation as StopTimerMutationType } from '@/__generated__/stopTimerMutation.graphql';
 import { employeeDetailHref } from '@/app/(app)/settings/employees/routes';
+import { isUnmet } from '@/app/components/access/requirement-tooltip';
 import { type ManualEntryEditTarget, ManualEntryModal } from '@/app/components/manual-entry-modal';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
 import { HydratorBoundary } from '@/app/components/shared/hydrator-boundary';
+import { useTimeEntryRequirements } from '@/app/components/shared/work-time-table/use-time-entry-requirements';
 import { useTicketCustomerSelection } from '@/app/components/use-ticket-customer-selection';
 import { TimerState } from '@/generated/schema-enums';
 import { cancelTimerMutation } from '@/graphql/time-tracker/cancel-timer-mutation';
@@ -68,6 +70,10 @@ function TimeTrackerHost({ enabled, children }: { enabled: boolean; children: Re
   const { toast } = useToast();
   const router = useRouter();
   const currentUserId = useAuthStore(state => state.user?.id);
+  // RBAC: logging one's own time needs Time entries Manage (`useTimeEntryRequirements`). The lib's panel has no place
+  // for the reason, so without it the panel's writes are drawn disabled: start, pause and resume, finish, manual entry
+  // and editing a recent entry. Cancel Entry shows only while a timer runs, which this person could not have started.
+  const canLog = !isUnmet(useTimeEntryRequirements().own);
 
   const [timerNode, setTimerNode] = useState<TimeEntryNodeShape | null>(null);
   const [recentNodes, setRecentNodes] = useState<TimeEntryNodeShape[]>([]);
@@ -264,12 +270,12 @@ function TimeTrackerHost({ enabled, children }: { enabled: boolean; children: Re
       onResume,
       onCancel,
       onSubmit,
-      onManualEntry,
-      onEntryClick,
+      onManualEntry: canLog ? onManualEntry : undefined,
+      onEntryClick: canLog ? onEntryClick : undefined,
       onOpenMyTime,
       onOpenMyTimeMenu,
-      isStarting: isStarting || isPausing || isResuming,
-      isSubmitting,
+      isStarting: isStarting || isPausing || isResuming || !canLog,
+      isSubmitting: isSubmitting || !canLog,
     }),
     [
       clock,
@@ -299,6 +305,7 @@ function TimeTrackerHost({ enabled, children }: { enabled: boolean; children: Re
       isPausing,
       isResuming,
       isSubmitting,
+      canLog,
     ],
   );
 

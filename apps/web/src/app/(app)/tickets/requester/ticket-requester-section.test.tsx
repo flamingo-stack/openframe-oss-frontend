@@ -1,7 +1,8 @@
 /**
  * The ticket page's Requester section (17tkuw6e7w3): with the client identity gate off nothing is drawn and nothing is
  * asked for; on, the person, how we know, Open User and the other open tickets, "Requester unknown" when there is none,
- * no Open User for a removed contact, and Remove Requester clears it through `unlinkRequesterFromTicket`.
+ * no Open User for a removed contact, and Remove Requester clears it through `unlinkRequesterFromTicket`. Without
+ * Manage on Tickets (RBAC) Change Requester is drawn disabled with the reason.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
@@ -101,12 +102,12 @@ function sent(name: string) {
 let container: HTMLDivElement;
 let root: Root;
 
-async function render(gate: 'on' | 'off' | 'loading') {
+async function render(gate: 'on' | 'off' | 'loading', met = true) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await act(async () => {
     root.render(
       <QueryClientProvider client={client}>
-        <TicketRequesterSection ticketId="t-1" gate={gate} />
+        <TicketRequesterSection ticketId="t-1" gate={gate} requires={{ met, reason: 'Needs Manage on Tickets' }} />
       </QueryClientProvider>,
     );
   });
@@ -241,5 +242,16 @@ describe('TicketRequesterSection', () => {
     const [, body] = sent('UnlinkTicketRequester')[0] as [string, { variables: { input: object } }];
     expect(body.variables.input).toEqual({ id: 't-1' });
     expect(spies.toast).toHaveBeenCalledWith(expect.objectContaining({ description: 'Requester removed' }));
+  });
+
+  it('draws Change Requester disabled with the reason without Manage on Tickets', async () => {
+    serve(PRIYA);
+    await render('on', false);
+    await until(() => !!button('Change Requester'));
+
+    expect(button('Change Requester')?.disabled).toBe(true);
+    expect(button('Change Requester')?.closest('span[tabindex="0"]')).not.toBeNull();
+    await act(async () => button('Change Requester')?.click());
+    expect(button('Remove Requester')).toBeUndefined();
   });
 });

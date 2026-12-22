@@ -11,6 +11,11 @@ vi.mock(import('../api/memory-chat-api'), async importOriginal => ({
   fetchChatMemoryContext: vi.fn(),
   setChatRuleExcluded: vi.fn(),
 }));
+/** The permissions the role lacks (RBAC): none unless a test takes one away. */
+const denied = vi.hoisted(() => new Set<string>());
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
+}));
 vi.mock('./keep-session-memory-dialog', () => ({
   KeepSessionMemoryDialog: ({ entry }: { entry: { id: string } }) => <div role="dialog">Keep {entry.id}</div>,
 }));
@@ -157,6 +162,60 @@ it('draws a rule kept for this chat only once, with Keep beside Turn Off', async
     await act(async () => (list?.querySelector('button') as HTMLButtonElement | null)?.click());
     expect(container.querySelector('[role="dialog"]')?.textContent).toBe('Keep session-1');
   } finally {
+    act(() => root.unmount());
+    container.remove();
+    client.clear();
+  }
+});
+
+it('draws Keep disabled with the reason without Manage on Mingo', async () => {
+  denied.add('MINGO_MANAGE');
+  vi.mocked(fetchChatMemoryContext).mockResolvedValue({
+    version: 3,
+    activeRules: [],
+    excludedRules: [],
+    sessionEntries: [
+      {
+        id: 'note-1',
+        currentRevision: { id: 'note-r1' },
+        kind: 'NOTE' as const,
+        text: 'Alice is out Wednesday',
+        createdAt: asInstant('2026-12-02T10:00:00Z'),
+        savedCopy: null,
+      },
+    ],
+    organizations: [],
+    totalEstimatedTokens: 0,
+    maxTokens: 2000,
+  });
+
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  try {
+    await act(async () => {
+      root.render(
+        <QueryClientProvider client={client}>
+          <ChatMemoryStrip dialogId="dialog-1" />
+        </QueryClientProvider>,
+      );
+    });
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 0));
+    });
+    const toggle = Array.from(container.querySelectorAll('button')).find(b =>
+      b.textContent?.includes('Memory in this'),
+    );
+    await act(async () => toggle?.click());
+    const keep = Array.from(container.querySelectorAll('button')).find(b => b.textContent === 'Keep');
+    expect(keep?.disabled).toBe(true);
+    await act(async () => keep?.click());
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+    act(() => (keep?.parentElement as HTMLElement).focus());
+    expect(document.body.textContent).toContain('Needs MINGO_MANAGE');
+  } finally {
+    denied.clear();
     act(() => root.unmount());
     container.remove();
     client.clear();

@@ -3,13 +3,13 @@
 import { PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useState } from 'react';
-import { WorkTimeTable } from '@/app/components/shared/work-time-table';
-import { useTimeEntryAccess } from '@/app/hooks/use-permission-gate';
+import { useTimeEntryRequirements, WorkTimeTable } from '@/app/components/shared/work-time-table';
 
 export function WorktimeView() {
   const [addWorkTimeOpen, setAddWorkTimeOpen] = useState(false);
-  // RBAC: the entry is the person's own (the Owner and Admins also pick the employee), so Time entries Manage.
-  const { canAddOwn } = useTimeEntryAccess();
+  // RBAC: the entry is the person's own (the Owner and Admins also pick the employee), so Time entries Manage; drawn
+  // disabled with the reason without it.
+  const { own: requires } = useTimeEntryRequirements();
 
   const actions = [
     {
@@ -21,13 +21,14 @@ export function WorktimeView() {
       icon: <PlusCircleIcon className="text-ods-text-secondary" />,
       onClick: () => setAddWorkTimeOpen(true),
       variant: 'outline' as const,
+      requires,
     },
   ];
 
   return (
     <PageLayout
       title="Worktime"
-      actions={canAddOwn ? actions : undefined}
+      actions={actions}
       actionsVariant="primary-buttons"
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
     >
