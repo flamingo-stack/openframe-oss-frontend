@@ -42,7 +42,7 @@ import {
   MAX_GROUP_SEARCH_LENGTH,
 } from './incident-groups-filters';
 import { type GroupsTableProps, IncidentGroupsPage } from './incident-groups-pages';
-import { INCIDENT_GROUP_TAB_VIEWS } from './incident-groups-tab-views';
+import { INCIDENT_GROUP_TAB_VIEWS, pendingTabRowActions } from './incident-groups-tab-views';
 import { GROUPS_PAGE_SIZE, GROUPS_TABLE_KEY } from './incident-groups-table-view';
 import { useIncidentGroupCustomers } from './use-incident-group-customers';
 
@@ -221,7 +221,7 @@ function GroupsTableReader(props: GroupsTableProps) {
         columns={incidentGroupColumns({
           options: null,
           statusLocked: props.funnels.statusOptions.length < 2,
-          renderRowActions: () => null,
+          renderRowActions: pendingTabRowActions(props.tab),
           affected: props.affected,
           withSource: props.withSource,
         })}

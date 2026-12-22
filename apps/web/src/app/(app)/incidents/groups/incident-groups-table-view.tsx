@@ -9,8 +9,9 @@ import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { usePagedTable } from '@/app/hooks/use-paged-table';
 import type { FilterOption } from '@/lib/filter-utils';
 import { type IncidentsTab, routes } from '@/lib/routes';
+import { gridActionsTrigger } from '../components/grid-actions-trigger';
 import { SnoozeIncidentModal } from '../components/snooze-incident-modal';
-import { gridActionsTrigger, groupStatusMenuItems } from './incident-group-menu-items';
+import { groupStatusMenuItems } from './incident-group-menu-items';
 import { GROUP_COLUMNS, incidentGroupColumns } from './incident-groups-columns';
 import {
   AFFECTED_TYPE_OPTIONS,

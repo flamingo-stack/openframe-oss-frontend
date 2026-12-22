@@ -289,7 +289,7 @@ function StatusCell({ row }: { row: DeviceRow }) {
 /** The OS mark and the provider's own OS string (Figma 1014:1707); a string the mark does not know keeps the text. */
 function OsCell({ row }: { row: DeviceRow }) {
   return (
-    <div className="flex min-w-0 items-center gap-[var(--spacing-system-xxs)]">
+    <div className="flex w-full min-w-0 items-center gap-[var(--spacing-system-xxs)]">
       <OSTypeBadge osType={row.os ?? undefined} iconOnly iconSize="w-4 h-4 content-md:w-6 content-md:h-6" />
       <TruncateText loading={row.os === undefined}>{row.os ?? EMPTY_VALUE}</TruncateText>
     </div>

@@ -4,6 +4,7 @@ import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/compone
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useWindowsMdmProfilesGate } from '@/app/(app)/monitoring/profiles/use-windows-mdm-profiles-gate';
 import { ContentErrorBoundary } from '@/app/components/shared';
+import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
 import { useIncidentProfile } from '../hooks/use-incident-profile';
 import { IncidentProfileSettingsTable } from './incident-profile-settings-table';
 
@@ -19,7 +20,7 @@ export function IncidentProfileDetails({ incidentId }: { incidentId: string }) {
 
 function IncidentProfileDetailsIsland({ incidentId }: { incidentId: string }) {
   return (
-    <LoadingSuspense label="Loading the profile details">
+    <LoadingSuspense label="Loading the profile details" className="contents">
       <IncidentProfileDetailsReader incidentId={incidentId} />
     </LoadingSuspense>
   );
@@ -33,5 +34,10 @@ function IncidentProfileDetailsReader({ incidentId }: { incidentId: string }) {
 
 function IncidentProfileDetailsQuery({ incidentId }: { incidentId: string }) {
   const profile = useIncidentProfile(incidentId);
-  return profile ? <IncidentProfileSettingsTable profile={profile} /> : null;
+  if (!profile) return null;
+  return (
+    <TableLayoutScope>
+      <IncidentProfileSettingsTable profile={profile} />
+    </TableLayoutScope>
+  );
 }
