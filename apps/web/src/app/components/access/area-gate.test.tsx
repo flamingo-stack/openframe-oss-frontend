@@ -9,7 +9,7 @@ import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ADMIN_ROLE_RESTRICTED_TITLE } from '@/lib/access';
-import { AdminRoleGate, AreaGate, RemoteToolsGate } from './area-gate';
+import { AdminRoleGate, AreaGate, RemoteToolsGate, ViewGate } from './area-gate';
 
 const access = vi.hoisted(() => ({
   gate: 'loading' as 'loading' | 'allowed' | 'denied',
@@ -22,6 +22,10 @@ const access = vi.hoisted(() => ({
 vi.mock('@/app/hooks/use-permission-gate', () => ({
   useAccessAnswered: () => access.answered,
   usePermissionGate: (permission: string) => {
+    access.asked.push(permission);
+    return access.gate;
+  },
+  usePermissionLookup: () => (permission: string) => {
     access.asked.push(permission);
     return access.gate;
   },
@@ -168,5 +172,46 @@ describe('RemoteToolsGate', () => {
     expect(container.textContent).not.toContain('Remote desktop');
     expect(container.querySelector('h1')?.textContent).toBe('Read-only access to Remote sessions');
     expect(container.textContent).toContain('Your role does not include');
+  });
+});
+
+describe("ViewGate: a tab over another area's data", () => {
+  const renderPanel = (gate: typeof access.gate, permission: 'TICKETS_VIEW' | undefined = 'TICKETS_VIEW') => {
+    access.gate = gate;
+    act(() =>
+      root.render(
+        <ViewGate permission={permission}>
+          <Page name="Tickets" />
+        </ViewGate>,
+      ),
+    );
+    return container.textContent;
+  };
+
+  it('draws the panel loading until the answer, then live, mounted once', () => {
+    expect(renderPanel('loading')).toBe('Tickets, loading');
+    access.answered = true;
+    expect(renderPanel('allowed')).toBe('Tickets');
+    expect(access.asked).toContain('TICKETS_VIEW');
+    expect(mounted).toHaveBeenCalledTimes(1);
+  });
+
+  it('draws nothing, and no message either, without the View or while only the roles flag is out', () => {
+    access.answered = true;
+    expect(renderPanel('denied')).toBe('');
+    expect(renderPanel('loading')).toBe('');
+    expect(mounted).not.toHaveBeenCalled();
+  });
+
+  it('asks for nothing where the tab needs no more than its page', () => {
+    act(() =>
+      root.render(
+        <ViewGate permission={undefined}>
+          <Page name="Details" />
+        </ViewGate>,
+      ),
+    );
+    expect(container.textContent).toBe('Details');
+    expect(access.asked).toEqual([]);
   });
 });

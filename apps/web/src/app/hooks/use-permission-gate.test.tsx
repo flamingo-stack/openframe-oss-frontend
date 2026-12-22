@@ -11,8 +11,10 @@ import {
   useAccessAnswered,
   useAdminRoleGate,
   useCustomerScopeGate,
+  useFeatureWithView,
   useHeldPermissions,
   usePermissionGate,
+  usePermissionLookup,
   usePermissionOrAdminGate,
   usePermissionRequirement,
   useRemoteToolsAccess,
@@ -280,5 +282,45 @@ describe('usePermissionOrAdminGate (what only the Owner and Admins were offered 
     state.me = withRole('ADMIN', ['INCIDENTS_MANAGE']);
     state.flags.roles = 'loading';
     expect(read(() => usePermissionOrAdminGate('INCIDENTS_MANAGE'))).toBe('loading');
+  });
+});
+
+describe('usePermissionLookup', () => {
+  it('answers each permission as its own gate does', () => {
+    const both = () => {
+      const access = read(usePermissionLookup);
+      return [access('TICKETS_VIEW'), access('DEVICES_VIEW')];
+    };
+    expect(both()).toEqual(['loading', 'loading']);
+    state.me = me({ permissions: ['TICKETS_VIEW'], features: { roles: true } });
+    expect(both()).toEqual(['allowed', 'denied']);
+    state.flags.roles = 'loading';
+    expect(both()).toEqual(['allowed', 'loading']);
+    state.flags.roles = 'off';
+    expect(both()).toEqual(['allowed', 'allowed']);
+  });
+});
+
+describe("useFeatureWithView: a module's gate for a person", () => {
+  const withView = (feature: FeatureFlagGate) => read(() => useFeatureWithView(feature, 'TICKETS_VIEW'));
+
+  it("is the module's own answer for a person with the View", () => {
+    state.me = me({ permissions: ['TICKETS_VIEW'], features: { roles: true } });
+    expect((['on', 'off', 'loading'] as const).map(withView)).toEqual(['on', 'off', 'loading']);
+  });
+
+  it('is off for a person without it, while the module is still read too', () => {
+    state.me = me({ permissions: [], features: { roles: true } });
+    expect((['on', 'off', 'loading'] as const).map(withView)).toEqual(['off', 'off', 'off']);
+  });
+
+  it('is loading while the View is read, except where the module is off anyway', () => {
+    expect((['on', 'off', 'loading'] as const).map(withView)).toEqual(['loading', 'off', 'loading']);
+  });
+
+  it("is the module's own answer with roles off", () => {
+    state.flags.roles = 'off';
+    state.me = me({ permissions: [], features: { roles: true } });
+    expect((['on', 'off', 'loading'] as const).map(withView)).toEqual(['on', 'off', 'loading']);
   });
 });

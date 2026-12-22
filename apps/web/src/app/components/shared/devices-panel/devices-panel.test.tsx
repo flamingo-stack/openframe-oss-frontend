@@ -40,7 +40,8 @@ const env = vi.hoisted(() => ({
   denied: new Set<string>(),
 }));
 
-vi.mock('@/app/hooks/use-permission-gate', () => ({
+vi.mock('@/app/hooks/use-permission-gate', async () => ({
+  ...(await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
   usePermissionRequirement: (permission: string) => ({
     met: !env.denied.has(permission),
     reason: `Needs ${permission}`,

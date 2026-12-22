@@ -22,10 +22,11 @@ import { useCallback, useMemo, useState } from 'react';
 import { useTenantManagementV2Gate } from '@/app/(app)/cloud-tenant-management/components/shared/use-tenant-management-gate';
 import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remote-access-approval-gate';
 import { useIncidentGroupsGate } from '@/app/(app)/incidents/hooks/use-incidents-gate';
+import { ViewGate } from '@/app/components/access/area-gate';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
-import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
+import { usePermissionLookup, usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { drawsNewForm, type FeatureFlagGate } from '@/lib/feature-flags';
 import { getFullImageUrl } from '@/lib/image-url';
@@ -45,6 +46,7 @@ import {
   CUSTOMER_INCIDENT_SETTINGS_TAB_ID,
   CUSTOMER_MEMORY_TAB_ID,
   CUSTOMER_USERS_TAB_ID,
+  customerTabView,
   getCustomerTabComponent,
   getCustomerTabs,
 } from './details-tabs/customer-tabs';
@@ -119,6 +121,9 @@ export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
     [CUSTOMER_MEMORY_TAB_ID]: memoryGate,
     [CUSTOMER_INCIDENT_SETTINGS_TAB_ID]: incidentGroupsGate,
   };
+  // RBAC (CU-17tkuw6b73x): a tab whose View the person does not have is left out; while the answer is read it stays, as
+  // most people keep it, and `ViewGate` below holds its panel.
+  const access = usePermissionLookup();
   const tabs = useMemo(
     () =>
       getCustomerTabs({
@@ -128,10 +133,12 @@ export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
         showDeviceGuardrails,
         showMemory,
         showIncidentSettings,
+        access,
       }),
-    [showDirectory, isSaasTenant, showDeviceGuardrails, showMemory, showIncidentSettings],
+    [showDirectory, isSaasTenant, showDeviceGuardrails, showMemory, showIncidentSettings, access],
   );
-  const activeTab = (tabs.some(tab => tab.id === requestedTab) ? requestedTab : 'devices') as CustomerDetailTab;
+  // The first tab there is (Devices, unless it is left out) when the link names none, or one that is not here.
+  const activeTab = (tabs.some(tab => tab.id === requestedTab) ? requestedTab : tabs[0].id) as CustomerDetailTab;
 
   // Register this organization as the Mingo "open view".
   useTrackOpenView(
@@ -298,13 +305,15 @@ export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
               // The layout of the tables in the tabs (Tickets, Users, Groups). No `fill`: a tab is one section of the
               // customer's page, so the page scrolls, not the table.
               <TableLayoutScope>
-                <LoadingWhen loading={tabGates[tab] === 'loading'}>
-                  <TabContent
-                    activeTab={tab}
-                    TabComponent={getCustomerTabComponent(tab)}
-                    componentProps={{ organizationId: id, organization }}
-                  />
-                </LoadingWhen>
+                <ViewGate permission={customerTabView(tab)}>
+                  <LoadingWhen loading={tabGates[tab] === 'loading'}>
+                    <TabContent
+                      activeTab={tab}
+                      TabComponent={getCustomerTabComponent(tab)}
+                      componentProps={{ organizationId: id, organization }}
+                    />
+                  </LoadingWhen>
+                </ViewGate>
               </TableLayoutScope>
             )}
           </TabNavigation>

@@ -6,13 +6,20 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { everythingBut, type TestPerson } from '@/app/hooks/permission-gate.fixtures';
 import type { FeatureFlagGate } from '@/lib/feature-flags';
+import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 import { useVisibleAiSettingsTabs } from './ai-settings-tabs';
 
 const { gates } = vi.hoisted(() => ({
   gates: { remoteAccess: 'loading' as FeatureFlagGate, saas: true },
 }));
 
+// The real permission gates over a person whose `/me` the test sets.
+const person = vi.hoisted((): TestPerson => ({ me: null }));
+vi.mock('@/app/(auth)/auth/hooks/use-auth-session', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).sessionOf(person),
+);
 vi.mock('@/lib/app-mode', async importOriginal => ({
   ...(await importOriginal<object>()),
   isSaasTenantMode: () => gates.saas,
@@ -38,12 +45,15 @@ function render() {
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   gates.saas = true;
+  person.me = everythingBut();
+  useFeatureFlagsStore.setState({ flags: { roles: true }, isLoaded: true });
   container = document.createElement('div');
   root = createRoot(container);
 });
 
 afterEach(() => {
   act(() => root.unmount());
+  useFeatureFlagsStore.getState().reset();
 });
 
 describe('useVisibleAiSettingsTabs', () => {
@@ -66,5 +76,13 @@ describe('useVisibleAiSettingsTabs', () => {
   it('leaves out the device guardrails tab when the flag is off', () => {
     gates.remoteAccess = 'off';
     expect(render()).toBe('mingo,customer,guardrails');
+  });
+
+  it('leaves it out for a person without View on Remote sessions, whose policy it is (RBAC, CU-17tkuw6b73x)', () => {
+    gates.remoteAccess = 'on';
+    person.me = everythingBut('REMOTE_SESSIONS_VIEW');
+    expect(render()).toBe('mingo,customer,guardrails');
+    person.me = null;
+    expect(render()).toBe('loading: mingo,customer,guardrails,device-guardrails');
   });
 });

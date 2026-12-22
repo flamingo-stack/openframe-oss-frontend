@@ -45,11 +45,31 @@ export function useCustomerScopeGate(): FeatureFlagGate {
  * `usePermissionRequirement`'s reason. The backend still decides every request.
  */
 export function usePermissionGate(permission: Permission): PermissionGate {
+  return usePermissionLookup()(permission);
+}
+
+/** `usePermissionGate` for a place that asks about several permissions, such as a page's tabs: the same answers. */
+export function usePermissionLookup(): (permission: Permission) => PermissionGate {
   const { me } = useAuthSession();
   const roles = useRolesGate();
-  if (!me) return 'loading';
-  if (roles === 'off' || me.permissions?.includes(permission)) return 'allowed';
-  return roles === 'loading' ? 'loading' : 'denied';
+  return permission => {
+    if (!me) return 'loading';
+    if (roles === 'off' || me.permissions?.includes(permission)) return 'allowed';
+    return roles === 'loading' ? 'loading' : 'denied';
+  };
+}
+
+/**
+ * A module's feature gate for this person: without the View its requests need, the module is `'off'` for them, as where
+ * the tenant does not have it, so its tabs and sections on other pages are not drawn. While the permission is read it is
+ * `'loading'`, which draws the loading form and asks for nothing.
+ *
+ * Not for a module's own page: that one shows an access message (`AreaGate`, above the page that reads this).
+ */
+export function useFeatureWithView(feature: FeatureFlagGate, permission: Permission): FeatureFlagGate {
+  const view = usePermissionGate(permission);
+  if (feature === 'off' || view === 'denied') return 'off';
+  return view === 'loading' ? 'loading' : feature;
 }
 
 /**

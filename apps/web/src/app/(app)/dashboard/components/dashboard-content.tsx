@@ -6,8 +6,11 @@ import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import type { ReactNode } from 'react';
 import { InitialSetupCard } from '@/app/(app)/onboarding/components/initial-setup-card';
 import { useInitialSetupActive } from '@/app/(app)/onboarding/hooks/use-initial-setup-active';
-import { RevealTogether, useRevealPart } from '@/app/components/shared/reveal-together';
+import { EmptyState } from '@/app/components/shared/empty-state';
+import { RevealTogether, useRevealPart, useRevealWait } from '@/app/components/shared/reveal-together';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
+import { usePermissionGate, usePermissionLookup } from '@/app/hooks/use-permission-gate';
+import type { Permission } from '@/lib/access';
 import { isSaasTenantMode } from '@/lib/app-mode';
 import { CustomersOverview, CustomersOverviewSection } from './customers-overview';
 import { DevicesOverview, DevicesOverviewSection } from './devices-overview';
@@ -93,8 +96,29 @@ interface OverviewSectionsProps {
   dimDuringInitialSetup?: boolean;
 }
 
+interface ViewedSectionProps {
+  permission: Permission;
+  /** The section's name in `RevealTogether`. */
+  part: string;
+  /** The section with no data: it draws its own loading state. */
+  skeleton: ReactNode;
+  children: ReactNode;
+}
+
 /**
- * The overview sections: Devices, Tickets (SaaS only), Customers. Shared by the
+ * A section over another area's data, for a person with that area's View (RBAC, CU-17tkuw6b73x): the backend refuses its
+ * read to anyone else. Its loading form until that is known; one that is left out holds nothing back
+ * (`RevealTogether`).
+ */
+function ViewedSection({ permission, part, skeleton, children }: ViewedSectionProps) {
+  const gate = usePermissionGate(permission);
+  useRevealWait(part, gate !== 'denied');
+  if (gate === 'denied') return null;
+  return gate === 'loading' ? skeleton : children;
+}
+
+/**
+ * The overview sections: Devices, Tickets (SaaS only), Customers, each for a person with View on it. Shared by the
  * dashboard and Mingo's home.
  */
 export function OverviewSections({
@@ -116,6 +140,12 @@ export function OverviewSections({
   const setupActive = useInitialSetupActive();
   const dimSections = dimDuringInitialSetup && legacySetup && setupActive;
 
+  const access = usePermissionLookup();
+  const areas: Permission[] = ['DEVICES_VIEW', 'CUSTOMERS_VIEW'];
+  if (showTickets) areas.push('TICKETS_VIEW');
+  if (incidents) areas.push('INCIDENTS_VIEW');
+  const nothingToShow = areas.every(area => access(area) === 'denied');
+
   return (
     <div
       className={cn('transition-opacity duration-300', dimSections && 'pointer-events-none select-none opacity-40')}
@@ -124,10 +154,24 @@ export function OverviewSections({
       {/* Standard page chrome: PageLayout supplies the gap between sections; each
           section renders its own TitleBlock header (with the TitleBlock's own pt/mb). */}
       <PageLayout className={OVERVIEWS_PAGE_CLASS}>
-        {live ? <DevicesOverviewSection /> : <DevicesOverview />}
-        {showTickets && (live ? <TicketsOverviewSection filterLinks={filterTicketLinks} /> : <TicketsOverview />)}
+        <ViewedSection permission="DEVICES_VIEW" part="devices" skeleton={<DevicesOverview />}>
+          {live ? <DevicesOverviewSection /> : <DevicesOverview />}
+        </ViewedSection>
+        {showTickets && (
+          <ViewedSection permission="TICKETS_VIEW" part="tickets" skeleton={<TicketsOverview />}>
+            {live ? <TicketsOverviewSection filterLinks={filterTicketLinks} /> : <TicketsOverview />}
+          </ViewedSection>
+        )}
         {incidents}
-        {live ? <CustomersOverviewSection /> : <CustomersOverview />}
+        <ViewedSection permission="CUSTOMERS_VIEW" part="customers" skeleton={<CustomersOverview />}>
+          {live ? <CustomersOverviewSection /> : <CustomersOverview />}
+        </ViewedSection>
+        {nothingToShow && (
+          <EmptyState
+            title="Nothing to show here"
+            description="Your role does not include the areas this page sums up. Ask your administrator for access."
+          />
+        )}
       </PageLayout>
     </div>
   );

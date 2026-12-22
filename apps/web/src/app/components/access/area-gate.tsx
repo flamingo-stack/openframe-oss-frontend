@@ -8,6 +8,7 @@ import {
   useAccessAnswered,
   useAdminRoleGate,
   usePermissionGate,
+  usePermissionLookup,
   useRemoteToolsAccess,
 } from '@/app/hooks/use-permission-gate';
 import {
@@ -57,6 +58,20 @@ export function PageGate({
   // loading-standard-ok(NOTHING_WHILE_LOADING): `/me` answered without what the page needs and only the `roles` flag is awaited: the session's requests go out now, and this person's would be refused and draw an error for a moment
   if (gate === 'loading' && answered) return null;
   return <LoadingWhen loading={gate === 'loading'}>{children}</LoadingWhen>;
+}
+
+/**
+ * The panel of a tab, or another part of a page, that needs the View of an area other than the page's: nothing without
+ * it. The same permission leaves the tab out of its strip, so this only covers the moment before the answer
+ * (`PageGate`). No `permission`: the part needs no more than its page.
+ */
+export function ViewGate({ permission, children }: { permission: Permission | undefined; children: ReactNode }) {
+  const gateOf = usePermissionLookup();
+  return (
+    <PageGate gate={permission ? gateOf(permission) : 'allowed'} refused={null}>
+      {children}
+    </PageGate>
+  );
 }
 
 /** The access message itself: which area, which level, who can change it, and the way back to the landing page. */
