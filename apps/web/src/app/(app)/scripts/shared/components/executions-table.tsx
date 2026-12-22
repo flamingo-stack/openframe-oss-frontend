@@ -820,7 +820,10 @@ interface ExecutionsTabRowsProps {
   controls: ExecutionsTabControls;
 }
 
-/** The rows of a list with no pager (infinite scroll): the query variables deferred, the boundary below. */
+/**
+ * The rows of a list with no pager (infinite scroll): the query variables deferred, the boundary below. A `clientSearch`
+ * list has columns of its own (the software action log), so it draws its own loading form, in its own boundary.
+ */
 function ExecutionsTabRows({
   queryVars,
   search,
@@ -833,6 +836,17 @@ function ExecutionsTabRows({
   // dropping to the Suspense skeleton. The dropdown state (`tableFilters`) stays
   // live so the checkboxes respond instantly.
   const { deferredFilters: deferredVars, deferredSearch, isPending } = useDeferredQuery(queryVars, search);
+  const state: ExecutionsTabState = {
+    ...controls,
+    backendFilters: deferredVars.filter,
+    sort: deferredVars.sort,
+    // A caller whose `search` is spoken for gets the typed term as
+    // client-side narrowing instead. Everywhere else it is the query's own
+    // term and nothing is narrowed twice.
+    querySearch: clientSearch ? '' : deferredSearch,
+    narrowSearch: clientSearch ? deferredSearch : '',
+    isPending,
+  };
   return (
     // A failed read of the rows is the list's error, not the page's: the toolbar above and whatever the page draws
     // over the shell (a run's summary) stay (CU-17tkuw6fp1x). The filters live in the URL, so Try Again reads the same
@@ -843,21 +857,7 @@ function ExecutionsTabRows({
       message="Couldn't load executions."
       resetKey={JSON.stringify([deferredVars, deferredSearch])}
     >
-      <ExecutionsTabBody
-        state={{
-          ...controls,
-          backendFilters: deferredVars.filter,
-          sort: deferredVars.sort,
-          // A caller whose `search` is spoken for gets the typed term as
-          // client-side narrowing instead. Everywhere else it is the query's own
-          // term and nothing is narrowed twice.
-          querySearch: clientSearch ? '' : deferredSearch,
-          narrowSearch: clientSearch ? deferredSearch : '',
-          isPending,
-        }}
-      >
-        {children}
-      </ExecutionsTabBody>
+      {clientSearch ? children(state) : <ExecutionsTabBody state={state}>{children}</ExecutionsTabBody>}
     </ContentErrorBoundary>
   );
 }

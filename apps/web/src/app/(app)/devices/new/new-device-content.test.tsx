@@ -12,15 +12,19 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { FeatureFlagGate } from '@/lib/feature-flags';
 
 const state = vi.hoisted(() => ({
   secretStatus: 'ready' as 'loading' | 'ready' | 'failed',
   retrySecret: vi.fn(),
   copy: vi.fn(),
   toast: vi.fn<(options: Record<string, unknown>) => void>(),
+  approval: 'off' as FeatureFlagGate,
+  v2: 'off' as FeatureFlagGate,
+  /** Whether the customer's remote access policy is asked for. */
+  policyEnabled: null as boolean | null,
   saas: true,
-  installerFile: 'off' as 'on' | 'off' | 'loading',
-  remoteAccess: false,
+  installerFile: 'off' as FeatureFlagGate,
 }));
 
 const COMMAND = 'sudo ./openframe-client install --serverUrl tenant.example.com --initialKey secret-1 --orgId org-1';
@@ -45,15 +49,15 @@ vi.mock('../hooks/use-install-command', async importOriginal => ({
     rotateMachineId: vi.fn(),
   }),
 }));
-vi.mock('../hooks/use-remote-access-approval-gate', () => ({
-  useRemoteAccessApprovalGate: () => (state.remoteAccess ? 'on' : 'off'),
-}));
+vi.mock('../hooks/use-remote-access-approval-gate', () => ({ useRemoteAccessApprovalGate: () => state.approval }));
 vi.mock('../hooks/use-remote-access-policy', () => ({
-  useOrganizationRemoteAccessPolicy: () => ({ data: undefined }),
+  useOrganizationRemoteAccessPolicy: (_: string, options: { enabled: boolean }) => {
+    state.policyEnabled = options.enabled;
+    return { data: undefined };
+  },
 }));
 vi.mock('@/app/hooks/use-feature-flag', () => ({
-  useFeatureFlag: (name: string) => name === 'remote-access-v2' && state.remoteAccess,
-  useFeatureFlagGate: (name: string) => (name === 'installer-file' ? state.installerFile : 'off'),
+  useFeatureFlagGate: (name: string) => (name === 'installer-file' ? state.installerFile : state.v2),
 }));
 vi.mock('@/lib/app-mode', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -87,9 +91,10 @@ afterEach(() => {
   act(() => root.unmount());
   container.remove();
   state.secretStatus = 'ready';
+  state.approval = 'off';
+  state.v2 = 'off';
   state.saas = true;
   state.installerFile = 'off';
-  state.remoteAccess = false;
   vi.clearAllMocks();
 });
 
@@ -139,6 +144,41 @@ describe('NewDeviceContent install command', () => {
     );
     await click('Try Again');
     expect(state.retrySecret).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('NewDeviceContent remote access permission', () => {
+  const LABEL = 'Remote Access Permission';
+  const gates = (
+    approval: FeatureFlagGate,
+    v2: FeatureFlagGate,
+    mode: 'saas-tenant' | 'oss-tenant' = 'saas-tenant',
+  ) => {
+    state.approval = approval;
+    state.v2 = v2;
+    state.saas = mode === 'saas-tenant';
+  };
+
+  it('keeps the selector in its place on SaaS while the flags load, and asks for no policy', () => {
+    gates('loading', 'loading');
+    render();
+    expect(container.textContent).toContain(LABEL);
+    expect(state.policyEnabled).toBe(false);
+
+    gates('on', 'on');
+    render();
+    expect(container.textContent).toContain(LABEL);
+    expect(state.policyEnabled).toBe(true);
+  });
+
+  it.each([
+    { name: 'one flag is off', approval: 'on', v2: 'off', mode: 'saas-tenant' },
+    { name: 'the flags load on a self-hosted tenant', approval: 'loading', v2: 'loading', mode: 'oss-tenant' },
+  ] as const)('draws no selector while $name', ({ approval, v2, mode }) => {
+    gates(approval, v2, mode);
+    render();
+    expect(container.textContent).not.toContain(LABEL);
+    expect(state.policyEnabled).toBe(false);
   });
 });
 
@@ -239,7 +279,8 @@ describe('NewDeviceContent installer file', () => {
 
   it('keeps Remote Access Permission in the row, disabled at Customer Default, and gives the choice back with Script', () => {
     state.installerFile = 'on';
-    state.remoteAccess = true;
+    state.approval = 'on';
+    state.v2 = 'on';
     render();
     const row = remoteAccessTrigger().closest('.grid');
     const rowClass = row?.className;

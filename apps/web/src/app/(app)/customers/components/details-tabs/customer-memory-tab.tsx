@@ -3,6 +3,7 @@
 import { PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { MemoryPanel } from '@/app/(app)/mingo/memory/components/memory-panel';
 import { ResponsiveActionButton } from '@/app/components/shared/responsive-action-button';
+import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { CustomerTabHeader } from './customer-tab-header';
 
 interface CustomerMemoryTabProps {
@@ -16,8 +17,11 @@ interface CustomerMemoryTabProps {
  * the customer, its params under `memory` beside the page's own `tab`.
  */
 export function CustomerMemoryTab({ organizationId, organizationName }: CustomerMemoryTabProps) {
+  // A link to the tab draws it while the flag is read (`CustomerDetailsView`): the panel then reads nothing.
+  const gate = useFeatureFlagGate('ai-mingo-conversation-memory-management');
   return (
     <MemoryPanel
+      loading={gate === 'loading'}
       organization={{ id: organizationId, name: organizationName }}
       prefix="memory"
       storageKey="customer-memory"

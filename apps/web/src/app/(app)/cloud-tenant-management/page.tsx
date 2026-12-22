@@ -1,6 +1,7 @@
 'use client';
 
 import { notFound } from 'next/navigation';
+import { drawsNewForm } from '@/lib/feature-flags';
 import { TenantPageShell } from './components/shared/tenant-page-shell';
 import { useTenantManagementGate, useTenantManagementV2Gate } from './components/shared/use-tenant-management-gate';
 import { TenantListView } from './components/tenant-list/tenant-list-view';
@@ -16,7 +17,7 @@ export default function TenantManagementPage() {
   const loading = gate === 'loading' || v2 === 'loading';
   return (
     <TenantPageShell title="Cloud Tenant Management" errorMessage="Couldn't load the tenants.">
-      {v2 === 'on' ? <TenantListView loading={loading} /> : <TenantListViewV1 loading={loading} />}
+      {drawsNewForm(v2) ? <TenantListView loading={loading} /> : <TenantListViewV1 loading={loading} />}
     </TenantPageShell>
   );
 }

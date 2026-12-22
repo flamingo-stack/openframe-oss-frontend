@@ -6,6 +6,7 @@ import { useTenantManagementV2Gate } from '@/app/(app)/cloud-tenant-management/c
 import { DevicesPanel } from '@/app/components/shared';
 import { CUSTOMER_DEVICES_TABLE_SETTINGS } from '@/app/components/shared/devices-panel/devices-table-settings';
 import { tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
+import { drawsNewForm } from '@/lib/feature-flags';
 import { routes } from '@/lib/routes';
 
 /** The tab's URL prefix: `devicesSearch`, `devicesStatuses`, `devicesViewMode`, `devicesCursor`, `devicesRefresh`, ... */
@@ -18,7 +19,7 @@ interface CustomerDevicesTabProps {
 export function CustomerDevicesTab({ organizationId }: CustomerDevicesTabProps) {
   const lockedFilters = useMemo(() => ({ organizationIds: [organizationId] }), [organizationId]);
   // The per-customer Trash came with Tenant Management Phase 2's review, so it ships with its flag.
-  const trashHref = useTenantManagementV2Gate() === 'on' ? routes.devices.trash({ organizationId }) : undefined;
+  const trashHref = drawsNewForm(useTenantManagementV2Gate()) ? routes.devices.trash({ organizationId }) : undefined;
 
   // The new grid table, behind the app's one table flag; card rows while it is off. While the flag is read the panel
   // draws its loading form, so the table never draws one layout and swaps to the other.

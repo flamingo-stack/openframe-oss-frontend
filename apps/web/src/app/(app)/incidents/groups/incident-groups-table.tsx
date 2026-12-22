@@ -13,11 +13,9 @@ import { CURSOR_PAGER_KEYS, useApiParams, useCursorPager } from '@flamingo-stack
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import type { InsightGroupFilter, InsightGroupSortInput } from '@/__generated__/incidentGroupsPagesQuery.graphql';
-import { LiveTable } from '@/app/components/shared/live-table';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
-import { TableLayoutScope, useTableGrid } from '@/app/components/shared/table-layout-scope';
+import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
-import { useLoadingPagedTable } from '@/app/hooks/use-paged-table';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import {
   InsightAffectedType,
@@ -29,10 +27,10 @@ import {
 import { knownValues } from '@/lib/exhaustive-map';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { type IncidentsTab, routes } from '@/lib/routes';
+import { INCIDENT_TAB_VIEWS } from '../components/incidents-tabs';
 import { useIncidentAffected, useIncidentSource } from '../hooks/use-incidents-gate';
 import { INCIDENT_STATUS_LABELS } from '../utils/incident-labels';
 import { incidentSettingsAction } from './incident-group-menu-items';
-import { incidentGroupColumns } from './incident-groups-columns';
 import {
   enumOptions,
   fromFilterGroups,
@@ -41,10 +39,20 @@ import {
   groupSortField,
   MAX_GROUP_SEARCH_LENGTH,
 } from './incident-groups-filters';
+import { GroupsLoadingTable } from './incident-groups-loading-table';
 import { type GroupsTableProps, IncidentGroupsPage } from './incident-groups-pages';
-import { INCIDENT_GROUP_TAB_VIEWS, pendingTabRowActions } from './incident-groups-tab-views';
-import { GROUPS_PAGE_SIZE, GROUPS_TABLE_KEY } from './incident-groups-table-view';
+import { INCIDENT_GROUP_TAB_VIEWS } from './incident-groups-tab-views';
+import { GROUPS_PAGE_SIZE } from './incident-groups-table-view';
 import { useIncidentGroupCustomers } from './use-incident-group-customers';
+
+interface IncidentGroupsTableProps {
+  tab: IncidentsTab;
+  /**
+   * `incident-groups` has not answered, so the page may still be the per-finding list. The loading form then draws only
+   * what both lists have: no Settings button, no Detected column, and a bar where their titles differ.
+   */
+  unanswered: boolean;
+}
 
 /**
  * One tab of the grouped Incidents page: one row per incident (a problem at a customer, however many devices have it),
@@ -52,24 +60,25 @@ import { useIncidentGroupCustomers } from './use-incident-group-customers';
  * what each incident affects, filters by its type and customer, and searches; with `incident-source` it also says what
  * opened each incident and filters by it.
  */
-export function IncidentGroupsTable({ tab }: { tab: IncidentsTab }) {
-  const view = INCIDENT_GROUP_TAB_VIEWS[tab];
+export function IncidentGroupsTable({ tab, unanswered }: IncidentGroupsTableProps) {
+  const { title } = INCIDENT_GROUP_TAB_VIEWS[tab];
   const router = useRouter();
   return (
     <PageLayout
-      title={view.title}
-      actions={[incidentSettingsAction(() => router.push(routes.incidents.settings))]}
+      title={title}
+      loading={unanswered && title !== INCIDENT_TAB_VIEWS[tab].title}
+      actions={unanswered ? undefined : [incidentSettingsAction(() => router.push(routes.incidents.settings))]}
       actionsVariant="icon-buttons"
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
     >
       <TableLayoutScope fill>
-        <IncidentGroupsList tab={tab} />
+        <IncidentGroupsList tab={tab} unanswered={unanswered} />
       </TableLayoutScope>
     </PageLayout>
   );
 }
 
-function IncidentGroupsList({ tab }: { tab: IncidentsTab }) {
+function IncidentGroupsList({ tab, unanswered }: IncidentGroupsTableProps) {
   const view = INCIDENT_GROUP_TAB_VIEWS[tab];
   const affected = useIncidentAffected();
   const withSource = useIncidentSource();
@@ -181,6 +190,7 @@ function IncidentGroupsList({ tab }: { tab: IncidentsTab }) {
       <StaleCursorBoundary cursor={readCursor(deferredPage)} onStaleCursor={pager.dropCursor}>
         <GroupsTableLoading
           tab={tab}
+          unanswered={unanswered}
           affected={affected}
           withSource={withSource}
           query={{ ...deferredFilters, search: deferredSearch }}
@@ -202,8 +212,10 @@ function IncidentGroupsList({ tab }: { tab: IncidentsTab }) {
   );
 }
 
+type GroupsListTableProps = GroupsTableProps & Pick<IncidentGroupsTableProps, 'unanswered'>;
+
 /** The rows' loading boundary, the whole output of its own component, under the stale-cursor boundary. */
-function GroupsTableLoading(props: GroupsTableProps) {
+function GroupsTableLoading(props: GroupsListTableProps) {
   return (
     <LoadingSuspense bare label="Loading incidents">
       <GroupsTableReader {...props} />
@@ -211,22 +223,17 @@ function GroupsTableLoading(props: GroupsTableProps) {
   );
 }
 
-function GroupsTableReader(props: GroupsTableProps) {
-  const tableGrid = useTableGrid(GROUPS_TABLE_KEY);
-  const controls = useLoadingPagedTable();
+function GroupsTableReader({ unanswered, ...props }: GroupsListTableProps) {
   if (useLoadingScope()) {
+    const { tab, affected, withSource, funnels } = props;
+    const statusLocked = funnels.statusOptions.length < 2;
     return (
-      <LiveTable
-        {...tableGrid}
-        columns={incidentGroupColumns({
-          options: null,
-          statusLocked: props.funnels.statusOptions.length < 2,
-          renderRowActions: pendingTabRowActions(props.tab),
-          affected: props.affected,
-          withSource: props.withSource,
-        })}
-        pageSize={GROUPS_PAGE_SIZE}
-        {...controls}
+      <GroupsLoadingTable
+        tab={tab}
+        unanswered={unanswered}
+        affected={affected}
+        withSource={withSource}
+        statusLocked={statusLocked}
       />
     );
   }

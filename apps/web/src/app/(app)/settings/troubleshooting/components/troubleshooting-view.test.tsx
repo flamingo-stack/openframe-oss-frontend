@@ -280,6 +280,30 @@ describe('TroubleshootingView', () => {
     expect(container.textContent).not.toContain('org-1');
   });
 
+  it('asks only for the picked customers when the flag answers after the page, never for the whole tenant', async () => {
+    useFeatureFlagsStore.getState().reset();
+    await mount('customer=org-1');
+    await settle();
+    // Not answered: the list is its loading form, and nothing is asked for.
+    expect(spies.lazyLoadQuery).not.toHaveBeenCalled();
+    expect(listLoading()).toBe(true);
+
+    await act(() => Promise.resolve(flags(true)));
+    expect(lastVariables().organizationIds).toEqual(['org-1']);
+    const asked = spies.lazyLoadQuery.mock.calls.map(([, variables]) => variables.organizationIds);
+    expect(asked.every(ids => JSON.stringify(ids) === '["org-1"]')).toBe(true);
+  });
+
+  it('never sends the picked customers when the flag answers off after the page', async () => {
+    useFeatureFlagsStore.getState().reset();
+    await mount('customer=org-1');
+    await act(() => Promise.resolve(flags(false)));
+    await settle();
+
+    expect(lastVariables().organizationIds).toBeNull();
+    expect(spies.lazyLoadQuery.mock.calls.every(([, variables]) => variables.organizationIds === null)).toBe(true);
+  });
+
   it('repaints a level chip on the click, and asks for its lines once the picks settle', async () => {
     await mount('');
     const chip = levelChip('ERROR');

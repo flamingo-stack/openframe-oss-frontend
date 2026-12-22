@@ -26,6 +26,7 @@ import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
+import { drawsNewForm, type FeatureFlagGate } from '@/lib/feature-flags';
 import { getFullImageUrl } from '@/lib/image-url';
 import { markListChanged } from '@/lib/list-refresh';
 import { type CustomerDetailTab, type CustomerEditTab, routes } from '@/lib/routes';
@@ -38,7 +39,11 @@ import { ArchiveCustomerModal } from './archive-customer-modal';
 import {
   CUSTOM_AI_ASSISTANT_TAB_ID,
   CUSTOMER_DEVICE_GUARDRAILS_TAB_ID,
+  CUSTOMER_GROUPS_TAB_ID,
   CUSTOMER_GUARDRAILS_TAB_ID,
+  CUSTOMER_INCIDENT_SETTINGS_TAB_ID,
+  CUSTOMER_MEMORY_TAB_ID,
+  CUSTOMER_USERS_TAB_ID,
   getCustomerTabComponent,
   getCustomerTabs,
 } from './details-tabs/customer-tabs';
@@ -91,17 +96,28 @@ export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
   // the OSS tenant too. Tri-state gate: the tab is kept while the gate reads (its likely answer; a deep link to it
   // draws it in a loading scope below); it hides only on 'off'.
   const deviceGuardrailsGate = useRemoteAccessApprovalGate();
-  const deviceGuardrailsGateLoading = deviceGuardrailsGate === 'loading';
   const showDeviceGuardrails = deviceGuardrailsGate !== 'off';
-  // Directory users and groups (Tenant Management Phase 2, SaaS only): only on a definitive "on". Stage and prod run
-  // the flag off, so drawing them while it reads would flash two tabs main never has.
+  // Directory users and groups (Tenant Management Phase 2, SaaS only): on in every SaaS environment, so kept while the
+  // gate reads, as the guardrails above.
   const directoryGate = useTenantManagementV2Gate();
-  const showDirectory = isSaasTenant && directoryGate === 'on';
-  // Mingo Memory: only on a definitive "on", for the same reason (the flag is off by default everywhere).
+  const showDirectory = isSaasTenant && drawsNewForm(directoryGate);
+  // Mingo Memory and Incident Settings (they come with grouped incidents) are not on everywhere: while their gate reads
+  // only a link to one keeps it, or the strip would draw a tab that then goes.
   const memoryGate = useFeatureFlagGate('ai-mingo-conversation-memory-management');
-  const showMemory = isSaasTenant && memoryGate === 'on';
-  // Incident Settings come with grouped incidents: only on a definitive "on", as the directory tabs.
-  const showIncidentSettings = useIncidentGroupsGate() === 'on';
+  const showMemory =
+    isSaasTenant && (memoryGate === 'on' || (memoryGate === 'loading' && requestedTab === CUSTOMER_MEMORY_TAB_ID));
+  const incidentGroupsGate = useIncidentGroupsGate();
+  const showIncidentSettings =
+    incidentGroupsGate === 'on' ||
+    (incidentGroupsGate === 'loading' && requestedTab === CUSTOMER_INCIDENT_SETTINGS_TAB_ID);
+  // A tab whose gate is still reading draws its loading form and reads nothing.
+  const tabGates: Record<string, FeatureFlagGate> = {
+    [CUSTOMER_DEVICE_GUARDRAILS_TAB_ID]: deviceGuardrailsGate,
+    [CUSTOMER_USERS_TAB_ID]: directoryGate,
+    [CUSTOMER_GROUPS_TAB_ID]: directoryGate,
+    [CUSTOMER_MEMORY_TAB_ID]: memoryGate,
+    [CUSTOMER_INCIDENT_SETTINGS_TAB_ID]: incidentGroupsGate,
+  };
   const tabs = useMemo(
     () =>
       getCustomerTabs({
@@ -276,7 +292,7 @@ export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
               // The layout of the tables in the tabs (Tickets, Users, Groups). No `fill`: a tab is one section of the
               // customer's page, so the page scrolls, not the table.
               <TableLayoutScope>
-                <LoadingWhen loading={tab === CUSTOMER_DEVICE_GUARDRAILS_TAB_ID && deviceGuardrailsGateLoading}>
+                <LoadingWhen loading={tabGates[tab] === 'loading'}>
                   <TabContent
                     activeTab={tab}
                     TabComponent={getCustomerTabComponent(tab)}
