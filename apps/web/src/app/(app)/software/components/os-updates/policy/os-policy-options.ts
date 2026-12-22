@@ -1,6 +1,11 @@
 import { OsProductType } from '@/generated/schema-enums';
-import { INCIDENT_SEVERITY_LABEL, PRODUCT_TYPE_LABEL } from '../shared/os-update-presentation';
-import { NO_PRODUCT_TYPE, WINDOW_TIMES } from './os-policy-schema';
+import {
+  INCIDENT_SEVERITY_LABEL,
+  NO_PRODUCT_TYPE,
+  NO_PRODUCT_TYPE_LABEL,
+  PRODUCT_TYPE_LABEL,
+} from '../shared/os-update-presentation';
+import { WINDOW_TIMES } from './os-policy-schema';
 import type { OsPolicySelectOption } from './os-policy-select';
 
 /** The install window's From / To. */
@@ -17,5 +22,5 @@ export const SEVERITY_OPTIONS: readonly OsPolicySelectOption[] = Object.entries(
 export const PRODUCT_TYPE_OPTIONS: readonly OsPolicySelectOption[] = [
   { value: OsProductType.WORKSTATION, label: PRODUCT_TYPE_LABEL.WORKSTATION },
   { value: OsProductType.SERVER, label: PRODUCT_TYPE_LABEL.SERVER },
-  { value: NO_PRODUCT_TYPE, label: 'None', description: 'No device joins the policy by itself' },
+  { value: NO_PRODUCT_TYPE, label: NO_PRODUCT_TYPE_LABEL, description: 'No device joins the policy by itself' },
 ];

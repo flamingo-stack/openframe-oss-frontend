@@ -104,8 +104,10 @@ function IncidentSettingsTab({ organizationId, organization }: CustomerTabProps)
 export const CUSTOM_AI_ASSISTANT_TAB_ID = 'custom-ai-assistant' satisfies CustomerDetailTab;
 export const CUSTOMER_GUARDRAILS_TAB_ID = 'customer-ai-guardrails' satisfies CustomerDetailTab;
 export const CUSTOMER_DEVICE_GUARDRAILS_TAB_ID = 'customer-device-guardrails' satisfies CustomerDetailTab;
-const CUSTOMER_USERS_TAB_ID = 'users' satisfies CustomerDetailTab;
-const CUSTOMER_GROUPS_TAB_ID = 'user-groups' satisfies CustomerDetailTab;
+export const CUSTOMER_USERS_TAB_ID = 'users' satisfies CustomerDetailTab;
+export const CUSTOMER_GROUPS_TAB_ID = 'user-groups' satisfies CustomerDetailTab;
+export const CUSTOMER_MEMORY_TAB_ID = 'memory' satisfies CustomerDetailTab;
+export const CUSTOMER_INCIDENT_SETTINGS_TAB_ID = 'incident-settings' satisfies CustomerDetailTab;
 
 const DEVICES_TAB: TabItem = { id: 'devices', label: 'Devices', icon: MonitorIcon, component: DevicesTab };
 
@@ -143,7 +145,7 @@ const CUSTOMER_DEVICE_GUARDRAILS_TAB: TabItem = {
 
 // Mingo Memory (SaaS, `ai-mingo-conversation-memory-management`): what Mingo keeps about the customer.
 const MEMORY_TAB: TabItem = {
-  id: 'memory' satisfies CustomerDetailTab,
+  id: CUSTOMER_MEMORY_TAB_ID,
   label: 'Memory',
   icon: BrainIcon,
   component: MemoryTab,
@@ -151,7 +153,7 @@ const MEMORY_TAB: TabItem = {
 
 // With grouped incidents (`incident-groups`): per section, the tenant's Incident Settings or the customer's own.
 const INCIDENT_SETTINGS_TAB: TabItem = {
-  id: 'incident-settings' satisfies CustomerDetailTab,
+  id: CUSTOMER_INCIDENT_SETTINGS_TAB_ID,
   label: 'Incident Settings',
   icon: AlertTriangleIcon,
   component: IncidentSettingsTab,

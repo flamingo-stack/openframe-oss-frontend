@@ -64,7 +64,9 @@ vi.mock('next/navigation', () => ({
 }));
 
 const tenant = vi.hoisted(() => ({ host: 'https://acme.openframe.ai' }));
-vi.mock('@/lib/runtime-config', () => ({ runtimeEnv: { tenantHostUrl: () => tenant.host } }));
+vi.mock('@/lib/runtime-config', () => ({
+  runtimeEnv: { tenantHostUrl: () => tenant.host, appMode: () => 'oss-tenant' },
+}));
 vi.mock('@/app/components/notifications/open-mingo-dialog', () => ({
   canOpenMingoDialogOverPage: () => false,
   openMingoDialog: vi.fn(),

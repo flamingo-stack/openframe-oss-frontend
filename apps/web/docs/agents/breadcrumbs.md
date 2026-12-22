@@ -28,7 +28,8 @@ A page's header reads `<first crumb> / <levels> / <title>`.
   was opened over that customer's page (`customerColumnParents` + `useCustomerOrigin`, `components/shared/`).
 - **Title and Back**: the page's own `PageLayout` back button and title, read by the centre (`ColumnBackSlot`).
 - **Where it is drawn**: Manhattan v2's page header (`ManhattanPageHeader`, `pageCrumbsOf`). A section's main page
-  shows its section's name alone. A chat's page draws no header. Start Work shows its title alone. The OSS shell
+  shows its section's name alone, except Mingo's Customization and Settings, which start at Mingo
+  ("Mingo / Settings", `PAGES_IN_A_GROUP`). A chat's page draws no header. Start Work shows its title alone. The OSS shell
   shows a crumb row above the page's title instead of its Back (`OssPageCrumbs`, `pageTrailOf`, flat navigation).
 
 ## A page is its path and `?id=`
@@ -75,7 +76,7 @@ crumb opens its link, Back opens the page's fallback, and a record keeps its cus
 | List | File | What it controls | Update it when |
 |---|---|---|---|
 | Module `prefixes` (and `match`) | `lib/navigation-config.tsx` | The first crumb (the module), and the sidebar's active entry | A page is added under a path no module covers, or a module's pages move |
-| `PAGES_OUTSIDE_NAV` | `components/manhattan-shell/page-crumbs.ts` | The first crumb of a page the navigation has no entry for (Memory, Chat Archive, Needs approval, Notifications) | Such a page is added or moved |
+| `PAGES_OUTSIDE_NAV` | `components/manhattan-shell/page-crumbs.ts` | The first crumb of a page the navigation has no entry for (Memory, Customization, Settings, Chat Archive, Needs approval, Notifications) | Such a page is added or moved |
 | `CUSTOMER_PAGES` | `components/shared/customer-origin.ts` | Which pages are one customer's, and the param that names it: a device or ticket opened over one shows the customer as a level | A page of one customer's is added (not a tab: a tab is a param of the customer's page), or its customer param changes |
 | `SESSION_PATHS` | `components/manhattan-shell/crumb-click.ts` | The pages whose crumb goes back in history instead of opening a new entry | A page that opens a remote session as it opens is added or moved |
 | `AUDIT_LIST_PAGES` | `(app)/logs-page/audit/lib/audit-event-fields.ts` | Where an audit event's Back and its "Audit log" crumb return to (path and the `?tab=` it needs) | A page that renders an audit list is added or moved |

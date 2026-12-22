@@ -6,16 +6,18 @@ import type { ReactNode } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { autoUpdateOffSectionQuery as AutoUpdateOffSectionQueryType } from '@/__generated__/autoUpdateOffSectionQuery.graphql';
 import { routes } from '@/lib/routes';
-import { readStoredPolicy } from '../policy/os-policy-stored-fields';
 import { DeviceOsSection } from './device-os-section';
 import { policyToJoin } from './policy-to-join';
 import { useJoinOsUpdatePolicy } from './use-join-os-update-policy';
 
-/** Read only while the section shows: the policy Turn On adds the device to is chosen here, and restated whole. */
+/** Read only while the section shows: the policy Turn On adds the device to is chosen here. */
 const autoUpdateOffSectionQuery = graphql`
   query autoUpdateOffSectionQuery {
     osUpdatePolicies {
-      ...osPolicyStoredFields_policy
+      id
+      name
+      osProductType
+      organizationIds
     }
   }
 `;
@@ -71,7 +73,7 @@ function AutoUpdateOffSectionQuery({
     { fetchPolicy: 'store-and-network' },
   );
   const { join, joining } = useJoinOsUpdatePolicy(machineId, deviceName, onChanged);
-  const policy = policyToJoin(data.osUpdatePolicies.map(readStoredPolicy), productType, organizationId);
+  const policy = policyToJoin(data.osUpdatePolicies, productType, organizationId);
   if (!policy) {
     return (
       <OffSection

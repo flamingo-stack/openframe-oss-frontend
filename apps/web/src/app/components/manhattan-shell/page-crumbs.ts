@@ -18,6 +18,8 @@ import { crumbClick, type PushHref } from './crumb-click';
 export interface PageSection {
   label: string;
   href: string;
+  /** The crumb before it on the section's own page: Mingo's, on its settings pages ("Mingo / Settings"). */
+  group?: { label: string; href: string };
 }
 
 /**
@@ -29,6 +31,17 @@ const PAGES_OUTSIDE_NAV: ReadonlyArray<{ prefix: string; title: string }> = [
   { prefix: routes.mingo.archive, title: 'Chat Archive' },
   { prefix: routes.approvals, title: 'Needs approval' },
   { prefix: routes.notifications(), title: 'Notifications' },
+];
+
+/**
+ * Mingo's settings pages start their crumbs at Mingo ("Mingo / Customization"), as the navigation's Mingo section holds
+ * them: "Settings" alone would read as the workspace's Settings. Whichever way the page is named (its module or its
+ * title), by its path.
+ */
+const MINGO_GROUP = { label: 'Mingo', href: routes.mingo.home };
+const PAGES_IN_A_GROUP: ReadonlyArray<{ prefix: string; group: PageSection['group'] }> = [
+  { prefix: routes.mingo.customization(), group: MINGO_GROUP },
+  { prefix: routes.mingo.settings(), group: MINGO_GROUP },
 ];
 
 /** A crumb's plain click: the level's own (after `onLeave`), else its page as the user left it (`crumbClick`). */
@@ -53,6 +66,13 @@ export function sectionOf(
   navigation: 'sectioned' | 'flat' = 'sectioned',
 ): PageSection | null {
   if (!pathname) return null;
+  const section = namedSectionOf(pathname, search, navigation);
+  const group = PAGES_IN_A_GROUP.find(entry => pathname.startsWith(entry.prefix))?.group;
+  return section && group ? { ...section, group } : section;
+}
+
+/** A page's section by name: its module as the shell's navigation names it, else its page outside the navigation. */
+function namedSectionOf(pathname: string, search: string, navigation: 'sectioned' | 'flat'): PageSection | null {
   if (navigation === 'flat') {
     const flatId = navModuleOf(pathname);
     if (flatId) return { label: navModuleFlatLabel(flatId), href: navModulePath(flatId) };
@@ -72,8 +92,9 @@ function levelsOf(section: PageSection | null, page: ColumnCrumbs, push: PushHre
 }
 
 /**
- * The page header's breadcrumbs (CU-17tkuw6dnq7): a section's main page (no Back) its section's name alone; a page
- * with a Back, the section (or the one the page names instead, CU-17tkuw6e71m), the levels the page passes
+ * The page header's breadcrumbs (CU-17tkuw6dnq7): a section's main page (no Back) its section's name alone, after its
+ * group's on Mingo's settings pages ("Mingo / Settings"); a page with a Back, the section (or the one the page names
+ * instead, CU-17tkuw6e71m), the levels the page passes
  * (`useColumnParents`), then its own title. Each crumb opens its page through `push` (the router's), as the user left
  * it when this page was opened over it (`crumbClick`); a level with its own click keeps it, after the page's `onLeave`.
  * A page with a Back and no title has no Back in its place either (CU-17tkuw6e71m): its levels alone, the last one
@@ -84,7 +105,13 @@ export function pageCrumbsOf(
   page: ColumnCrumbs | null,
   push: PushHref,
 ): AppColumnHeaderCrumbs | null {
-  if (!page) return { parents: [], current: section?.label ?? '' };
+  if (!page) {
+    const group = section?.group;
+    return {
+      parents: group ? [{ ...group, onClick: clickOf(group, push, undefined) }] : [],
+      current: section?.label ?? '',
+    };
+  }
   const parents = levelsOf(section, page, push);
   if (!page.title && !page.titleLoading) return parents.length > 0 ? { parents } : null;
   return { parents, current: page.title ?? '', currentLoading: page.titleLoading };

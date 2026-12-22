@@ -306,23 +306,11 @@ export const IncidentDetailsView = memo(function IncidentDetailsViewImpl({ incid
   const [summaryRefresh, requestSummaryRefresh] = useState<SummaryRefreshRequest>();
   const [activityRefresh, requestActivityRefresh] = useState<ActivityRefreshRequest>();
   const refreshActivity = (groupId: string) => requestActivityRefresh({ groupId, requestedAt: Date.now() });
-  // In a loading scope (the feature flag still unanswered) nothing may read: every part draws itself without data.
+  // In a loading scope `incident-groups` is still unanswered: a finding's link opens this page or, with it on, the
+  // finding's incident (`FindingToIncidentRedirect`). So only what both pages start with, drawn without data.
   if (useLoadingScope()) {
     return (
-      <IncidentDetailsFrame
-        header={<IncidentHeaderView />}
-        body={
-          <IncidentDetailsTabs incidentId={incidentId}>
-            <IncidentMingoSummary
-              incidentId={incidentId}
-              action={<IncidentMingoSummaryAction incidentId={incidentId} />}
-            />
-            <IncidentSummaryCard incidentId={incidentId} onAssignmentChanged={refreshActivity} />
-            <IncidentNotes incidentId={incidentId} />
-            <IncidentQueryResults />
-          </IncidentDetailsTabs>
-        }
-      />
+      <IncidentDetailsFrame header={<IncidentHeaderView />} body={<IncidentMingoSummary incidentId={incidentId} />} />
     );
   }
   return (

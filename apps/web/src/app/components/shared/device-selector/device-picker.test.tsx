@@ -24,7 +24,9 @@ import {
 } from '@/app/hooks/use-table-layout.fixtures';
 import { DEVICE_PICKER_TABLE_KEY, DevicePicker } from './device-picker';
 
-vi.mock('@/lib/runtime-config', () => ({ runtimeEnv: { tenantHostUrl: () => 'https://tenant.example' } }));
+vi.mock('@/lib/runtime-config', () => ({
+  runtimeEnv: { tenantHostUrl: () => 'https://tenant.example', appMode: () => 'oss-tenant' },
+}));
 
 const DEVICES: DeviceRow[] = [
   {

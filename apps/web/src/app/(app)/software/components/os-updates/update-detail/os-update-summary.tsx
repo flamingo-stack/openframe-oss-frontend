@@ -71,7 +71,13 @@ function summaryValues(update: osUpdateSummary_osUpdate$data) {
     classificationLabel(update.classification) ?? EMPTY_VALUE,
     severity ? <Tag label={severity.label} variant={severity.variant} size="compact" /> : EMPTY_VALUE,
     kbLabel(update.kbArticleIds) ?? EMPTY_VALUE,
-    published ? formatRelativeTime(published) : EMPTY_VALUE,
+    published ? (
+      <span key="published">
+        {formatDate(published)} <span className="text-ods-text-secondary">· {formatRelativeTime(published)}</span>
+      </span>
+    ) : (
+      EMPTY_VALUE
+    ),
     rebootLabel(update.rebootBehavior) ?? EMPTY_VALUE,
     firstSeen ? formatDate(firstSeen) : EMPTY_VALUE,
     `${formatCount(update.installedDeviceCount)} of ${pluralize(total, 'device')}`,
@@ -81,6 +87,7 @@ function summaryValues(update: osUpdateSummary_osUpdate$data) {
       <Button
         variant="link"
         size="compact"
+        noPaddingX
         className="underline underline-offset-2"
         href={update.releaseNotesUrl}
         openInNewTab
