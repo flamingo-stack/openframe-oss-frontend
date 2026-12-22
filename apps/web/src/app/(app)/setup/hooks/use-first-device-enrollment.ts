@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { fetchQuery, useLazyLoadQuery, useRelayEnvironment } from 'react-relay';
 import type { Environment, FetchPolicy } from 'relay-runtime';
 import type { firstDeviceEnrollmentRelayQuery as EnrollmentQuery } from '@/__generated__/firstDeviceEnrollmentRelayQuery.graphql';
+import { useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { DeviceStatus, SortDirection } from '@/generated/schema-enums';
 import { toRelayDeviceFilter } from '@/graphql/devices/to-relay-device-filter';
 import { firstDeviceEnrollmentRelayQuery } from '@/graphql/onboarding/first-device-enrollment-relay';
@@ -31,8 +32,8 @@ const enrollmentVariables = () => ({
 
 // `store-and-network`: the mount reads whatever the store already holds and asks
 // once; the interval below keeps the store fresh and every reader re-renders
-// from it.
-const ENROLLMENT_OPTIONS = { fetchPolicy: 'store-and-network' as FetchPolicy };
+// from it. The steps' boundary gives each mount a new `fetchKey` (`useRetryKey`).
+const ENROLLMENT_FETCH_POLICY: FetchPolicy = 'store-and-network';
 
 /**
  * The checklist's stages, each a stamp of the machine's `enrollment`:
@@ -128,11 +129,11 @@ export async function fetchFirstDevice(
  */
 export function useFirstDeviceEnrollment(polling: boolean): FirstDevice | null {
   const environment = useRelayEnvironment();
-  const data = useLazyLoadQuery<EnrollmentQuery>(
-    firstDeviceEnrollmentRelayQuery,
-    enrollmentVariables(),
-    ENROLLMENT_OPTIONS,
-  );
+  const retryKey = useRetryKey();
+  const data = useLazyLoadQuery<EnrollmentQuery>(firstDeviceEnrollmentRelayQuery, enrollmentVariables(), {
+    fetchPolicy: ENROLLMENT_FETCH_POLICY,
+    fetchKey: retryKey,
+  });
 
   useEffect(() => {
     if (!polling) return undefined;

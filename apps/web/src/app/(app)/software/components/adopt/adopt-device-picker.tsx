@@ -1,14 +1,14 @@
 'use client';
 
-import { LoadError } from '@flamingo-stack/openframe-frontend-core';
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import { ErrorBoundary, isManagedStatus } from '@flamingo-stack/openframe-frontend-core/components/features';
+import { isManagedStatus } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { adoptDevicePickerQuery as AdoptDevicePickerQueryType } from '@/__generated__/adoptDevicePickerQuery.graphql';
 import type { Device } from '@/app/(app)/devices/types/device.types';
 import { machineSelectorToDevice } from '@/app/(app)/devices/utils/device-transform';
+import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { DEVICE_PICKER_TABLE_KEY, DevicePicker } from '@/app/components/shared/device-selector/device-picker';
 import { NO_ITEMS } from '@/app/components/shared/no-next-page';
 import { pluralize } from '@/lib/pluralize';
@@ -62,20 +62,16 @@ interface AdoptDevicePickerProps {
  * holds the selection, which a failed read must not discard. In a loading scope it draws the picker loading.
  */
 export function AdoptDevicePicker(props: AdoptDevicePickerProps) {
-  const [retryNonce, setRetryNonce] = useState(0);
   if (useLoadingScope()) return <LoadingAdoptDevicePicker />;
   return (
-    <ErrorBoundary
-      key={retryNonce}
-      fallback={<LoadError message="Couldn't load devices." onRetry={() => setRetryNonce(nonce => nonce + 1)} />}
-    >
-      <AdoptDevicePickerBoundary {...props} retryKey={retryNonce} />
-    </ErrorBoundary>
+    <ContentErrorBoundary label="software-adopt-picker" message="Couldn't load devices.">
+      <AdoptDevicePickerBoundary {...props} />
+    </ContentErrorBoundary>
   );
 }
 
 /** The picker's read, with its own boundary: in its scope the reader draws the picker loading. */
-function AdoptDevicePickerBoundary(props: AdoptDevicePickerProps & { retryKey: number }) {
+function AdoptDevicePickerBoundary(props: AdoptDevicePickerProps) {
   return (
     <LoadingSuspense label="Loading devices" className="contents">
       <AdoptDevicePickerReader {...props} />
@@ -95,18 +91,14 @@ function LoadingAdoptDevicePicker() {
   );
 }
 
-function AdoptDevicePickerReader(props: AdoptDevicePickerProps & { retryKey: number }) {
+function AdoptDevicePickerReader(props: AdoptDevicePickerProps) {
   if (useLoadingScope()) return <LoadingAdoptDevicePicker />;
   return <AdoptDevicePickerQuery {...props} />;
 }
 
-function AdoptDevicePickerQuery({
-  softwareId,
-  selected,
-  onSelectionChange,
-  disabled,
-  retryKey,
-}: AdoptDevicePickerProps & { retryKey: number }) {
+function AdoptDevicePickerQuery({ softwareId, selected, onSelectionChange, disabled }: AdoptDevicePickerProps) {
+  // The boundary above gives each visit, and each Retry, a new key (`useRetryKey`).
+  const retryKey = useRetryKey();
   const { softwareDevices } = useLazyLoadQuery<AdoptDevicePickerQueryType>(
     adoptDevicePickerQuery,
     { softwareId, filter: ADOPTABLE_DEVICES_FILTER, first: ADOPT_DEVICE_LIMIT },

@@ -21,6 +21,7 @@ import MingoCustomizationPage from './mingo/customization/page';
 import MingoHomePage from './mingo/page';
 import MingoSettingsPage from './mingo/settings/page';
 import OnboardingPage from './onboarding/page';
+import AiSettingsPage from './settings/ai-settings/page';
 
 const { replace, mode } = vi.hoisted(() => ({
   replace: vi.fn<(href: string) => void>(),
@@ -51,6 +52,9 @@ vi.mock('@/app/(app)/mingo/customization/mingo-customization-view', () => ({
   MingoCustomizationView: () => <p>customization</p>,
 }));
 vi.mock('@/app/(app)/mingo/settings/mingo-settings-view', () => ({ MingoSettingsView: () => <p>mingo settings</p> }));
+vi.mock('@/app/(app)/settings/ai-settings/components/ai-settings-view', () => ({
+  AiSettings: () => <p>ai settings</p>,
+}));
 
 const RAW = '6ac4e3a3fb523d620947f238';
 
@@ -140,6 +144,32 @@ describe('a SaaS tenant', () => {
     expect(container.textContent).toBe('mingo settings');
     expect(replace).not.toHaveBeenCalled();
   });
+
+  // The only redirect (`proxy.ts` takes none, OFFE-017): a load, an in-app link and the static export (CU-17tkuw6h6eq).
+  it("forwards the Settings card's AI settings to each tab's own page, edit mode kept", () => {
+    renderAt('/settings/ai-settings/', AiSettingsPage, true);
+    expect(replace).toHaveBeenLastCalledWith('/mingo/customization');
+    renderAt('/settings/ai-settings/?tab=customer&edit=true', AiSettingsPage, true);
+    expect(replace).toHaveBeenLastCalledWith('/mingo/customization?tab=fae&edit=true');
+    renderAt('/settings/ai-settings/?tab=guardrails&edit=true', AiSettingsPage, true);
+    expect(replace).toHaveBeenLastCalledWith('/mingo/settings?edit=true');
+    renderAt('/settings/ai-settings/?tab=device-guardrails', AiSettingsPage, true);
+    expect(replace).toHaveBeenLastCalledWith('/settings/device-guardrails');
+  });
+
+  it("draws the page slot's stand-in on the way, never the old page", () => {
+    mode.saas = true;
+    window.history.replaceState(null, '', '/settings/ai-settings/?tab=guardrails');
+    act(() =>
+      root.render(
+        <PageFallbackProvider value={<p>shell loader</p>}>
+          <AiSettingsPage />
+        </PageFallbackProvider>,
+      ),
+    );
+    expect(container.textContent).toBe('shell loader');
+    expect(replace).toHaveBeenCalledExactlyOnceWith('/mingo/settings');
+  });
 });
 
 describe('an OSS tenant', () => {
@@ -148,6 +178,14 @@ describe('an OSS tenant', () => {
     expect(container.textContent).toBe('dashboard');
     renderAt('/onboarding', OnboardingPage, false);
     expect(container.textContent).toBe('tour');
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("renders the Settings card's AI settings, every tab and edit mode, as before", () => {
+    renderAt('/settings/ai-settings/', AiSettingsPage, false);
+    expect(container.textContent).toBe('ai settings');
+    renderAt('/settings/ai-settings/?tab=guardrails&edit=true', AiSettingsPage, false);
+    expect(container.textContent).toBe('ai settings');
     expect(replace).not.toHaveBeenCalled();
   });
 
