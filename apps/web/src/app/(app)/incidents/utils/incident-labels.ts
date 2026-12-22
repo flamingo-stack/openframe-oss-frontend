@@ -1,6 +1,7 @@
 import {
   type InsightAffectedType,
   type InsightSeverity,
+  type InsightSource,
   InsightStatus,
   type InsightType,
 } from '@/generated/schema-enums';
@@ -8,6 +9,16 @@ import {
 export const INCIDENT_TYPE_LABELS: Record<InsightType, string> = {
   SECURITY: 'Security',
   IT: 'IT',
+};
+
+/** What opened an incident. The search matches these names on the server, so they are the backend's own. */
+export const INCIDENT_SOURCE_LABELS: Record<InsightSource, string> = {
+  CHECK_FAILED: 'Check',
+  ANOMALY: 'Anomaly',
+  POLICY_FAILED: 'Policy',
+  PROFILE_FAILED: 'MDM',
+  APP_UPDATE_FAILED: 'App update',
+  OS_UPDATE_FAILED: 'OS update',
 };
 
 /** What an incident or a finding is about: the Affected funnel's types. */
