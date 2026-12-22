@@ -37,7 +37,7 @@ import {
   toToolLabel,
 } from '@flamingo-stack/openframe-frontend-core/utils';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { graphql, useLazyLoadQuery } from 'react-relay';
+import { graphql } from 'react-relay';
 import type {
   logsTableRelayQuery$data as LogsQueryData,
   logsTableRelayQuery as LogsQueryType,
@@ -61,6 +61,7 @@ import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table
 import { useQueuedParamsWrite } from '@/app/hooks/use-queued-params-write';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useSearchParam } from '@/app/hooks/use-search-param';
+import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { type TableLayout, tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { LogSortField, SortDirection } from '@/generated/schema-enums';
 import { dateRangeFromParams, dateRangeToInstantBounds, toDayParam } from '@/lib/date-filter-params';
@@ -376,8 +377,7 @@ function LogsTableContentLive({
     sort,
     ...pageVariables,
   };
-  const queryData = useLazyLoadQuery<LogsQueryType>(logsTableRelayQuery, variables, {
-    fetchPolicy: 'store-and-network',
+  const queryData = useStoreAndNetworkQuery<LogsQueryType>(logsTableRelayQuery, variables, {
     fetchKey: retryKey,
   });
   const refetch = useRefetchPage<LogsQueryType>(logsTableRelayQuery, variables);

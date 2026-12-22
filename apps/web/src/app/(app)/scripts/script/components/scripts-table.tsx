@@ -51,7 +51,7 @@ import {
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
-import { fetchQuery, graphql, readInlineData, useLazyLoadQuery, useRelayEnvironment } from 'react-relay';
+import { fetchQuery, graphql, readInlineData, useRelayEnvironment } from 'react-relay';
 import type { RecordSourceSelectorProxy } from 'relay-runtime';
 import type { scriptFiltersRefreshRelayQuery as ScriptFiltersRefreshQueryType } from '@/__generated__/scriptFiltersRefreshRelayQuery.graphql';
 import type {
@@ -76,6 +76,7 @@ import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
+import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { type TableLayout, tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { ScriptStatus } from '@/generated/schema-enums';
 import { scriptFiltersRefreshRelayQuery } from '@/graphql/scripts/script-filters-refresh-relay';
@@ -441,8 +442,7 @@ function ScriptsTableContent({
   // An archive or unarchive (here or on the script's page) marks the list changed: the page is read again.
   const changed = useListRefreshEpoch('scripts');
   const variables = { filter: backendFilters, search: debouncedSearch || null, ...pageVariables };
-  const queryData = useLazyLoadQuery<ScriptsTableQueryType>(scriptsTableQuery, variables, {
-    fetchPolicy: 'store-and-network',
+  const queryData = useStoreAndNetworkQuery<ScriptsTableQueryType>(scriptsTableQuery, variables, {
     fetchKey: `${retryKey}:${mingoCreated}:${changed}`,
   });
   const refetch = useRefetchPage<ScriptsTableQueryType>(scriptsTableQuery, variables);

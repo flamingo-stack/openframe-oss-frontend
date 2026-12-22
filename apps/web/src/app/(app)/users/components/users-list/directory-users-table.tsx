@@ -3,7 +3,7 @@
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useMemo } from 'react';
-import { graphql, useLazyLoadQuery } from 'react-relay';
+import { graphql } from 'react-relay';
 import type {
   DirectoryUserFilterInput,
   directoryUsersTableQuery$data,
@@ -14,6 +14,7 @@ import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-c
 import { forwardPage } from '@/app/hooks/forward-page';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
+import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { DirectoryReadability, TopAdminState } from '@/generated/schema-enums';
 import { toClaimingCustomer } from '@/graphql/directory/customer-claim-fields';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
@@ -188,8 +189,7 @@ function DirectoryUsersTableQuery({ position, ...props }: DirectoryUsersTablePro
     search: debouncedSearch || null,
     ...forwardPage(pageVariables, USERS_PAGE_SIZE),
   };
-  const queryData = useLazyLoadQuery<DirectoryUsersTableQueryType>(directoryUsersTableQuery, variables, {
-    fetchPolicy: 'store-and-network',
+  const queryData = useStoreAndNetworkQuery<DirectoryUsersTableQueryType>(directoryUsersTableQuery, variables, {
     fetchKey: `${retryKey}:${changed}`,
   });
   const refetch = useRefetchPage<DirectoryUsersTableQueryType>(directoryUsersTableQuery, variables);

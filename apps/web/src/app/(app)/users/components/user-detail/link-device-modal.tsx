@@ -18,11 +18,12 @@ import {
 import { useDebounce, useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { formatRelativeTime } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useDeferredValue, useEffect, useState } from 'react';
-import { graphql, useLazyLoadQuery, useMutation } from 'react-relay';
+import { graphql, useMutation } from 'react-relay';
 import type { linkDeviceModalMutation as LinkDeviceMutationType } from '@/__generated__/linkDeviceModalMutation.graphql';
 import type { linkDeviceModalQuery as LinkDeviceQueryType } from '@/__generated__/linkDeviceModalQuery.graphql';
 import { ContentErrorBoundary, SectionLoadError, useRetryKey } from '@/app/components/shared';
 import { SimpleModal } from '@/app/components/shared/simple-modal';
+import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { DeviceStatus } from '@/generated/schema-enums';
 import { toRelayDeviceFilter } from '@/graphql/devices/to-relay-device-filter';
 import { type LinkMachine, toLinkMachine } from '@/graphql/directory/link-machine-fields';
@@ -153,10 +154,10 @@ interface MachineOptionsProps {
 
 function MachineOptions({ suggestions, value, onChange, search }: MachineOptionsProps) {
   const retryKey = useRetryKey();
-  const { devices } = useLazyLoadQuery<LinkDeviceQueryType>(
+  const { devices } = useStoreAndNetworkQuery<LinkDeviceQueryType>(
     linkDeviceModalQuery,
     { search: search || null, first: MACHINES_LIMIT, filter: machineFilter() },
-    { fetchPolicy: 'store-and-network', fetchKey: retryKey },
+    { fetchKey: retryKey },
   );
   const results = devices.edges.map(edge => toLinkMachine(edge.node));
   const suggestedIds = new Set(suggestions.map(machine => machine.machineId));

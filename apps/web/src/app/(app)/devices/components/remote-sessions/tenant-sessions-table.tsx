@@ -28,7 +28,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
-import { graphql, useLazyLoadQuery } from 'react-relay';
+import { graphql } from 'react-relay';
 import type { tenantSessionsTableQuery as TenantSessionsQuery } from '@/__generated__/tenantSessionsTableQuery.graphql';
 import { multiColumnFilter } from '@/app/(app)/software/components/shared/column-filters';
 import { NO_ITEMS, noop, useRetryKey } from '@/app/components/shared';
@@ -40,6 +40,7 @@ import { useNow } from '@/app/hooks/use-now';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useQueuedParamsWrite } from '@/app/hooks/use-queued-params-write';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
+import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import type { TableLayout } from '@/app/hooks/use-table-layout';
 import { dateRangeFromParams, toDayParam } from '@/lib/date-filter-params';
 import { PAGED_LISTS } from '@/lib/paged-lists';
@@ -387,8 +388,7 @@ function TenantSessionsContentQuery({ variables, pager, pageVariables, ...tableP
   const retryKey = useRetryKey();
   // One page per request, its cursor in the URL (`cursor`), read forward or back.
   const queryVariables = { ...variables, ...pageVariables };
-  const queryData = useLazyLoadQuery<TenantSessionsQuery>(tenantSessionsTableQuery, queryVariables, {
-    fetchPolicy: 'store-and-network',
+  const queryData = useStoreAndNetworkQuery<TenantSessionsQuery>(tenantSessionsTableQuery, queryVariables, {
     fetchKey: retryKey,
   });
   // A delete, or a running row that ended, reads the page on screen again: the row goes on the server's word. A failed

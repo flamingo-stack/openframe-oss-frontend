@@ -3,12 +3,13 @@
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { CursorPagerVariables, UseCursorPagerReturn } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { graphql, useLazyLoadQuery } from 'react-relay';
+import { graphql } from 'react-relay';
 import type { usersListTableQuery } from '@/__generated__/usersListTableQuery.graphql';
 import { NO_ITEMS, useRetryKey } from '@/app/components/shared';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
+import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { type TableLayout, tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import {
   type EmployeeSelections,
@@ -149,8 +150,7 @@ function UsersListQuery({
   const retryKey = useRetryKey();
   const filter = toUserFilter(backendSelections);
   const variables = { filter, search: search || null, ...pageVariables };
-  const queryData = useLazyLoadQuery<usersListTableQuery>(usersListTableQueryNode, variables, {
-    fetchPolicy: 'store-and-network',
+  const queryData = useStoreAndNetworkQuery<usersListTableQuery>(usersListTableQueryNode, variables, {
     fetchKey: retryKey,
   });
   const refetch = useRefetchPage<usersListTableQuery>(usersListTableQueryNode, variables);

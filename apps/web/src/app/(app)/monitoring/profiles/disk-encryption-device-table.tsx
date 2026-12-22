@@ -17,7 +17,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
 import { useMemo } from 'react';
-import { graphql, useLazyLoadQuery } from 'react-relay';
+import { graphql } from 'react-relay';
 import type { diskEncryptionDeviceTableQuery as DiskEncryptionDeviceTableQueryType } from '@/__generated__/diskEncryptionDeviceTableQuery.graphql';
 import { multiColumnFilter } from '@/app/(app)/software/components/shared/column-filters';
 import { ContentErrorBoundary, NO_ITEMS, useRetryKey } from '@/app/components/shared';
@@ -28,6 +28,7 @@ import { forwardPage } from '@/app/hooks/forward-page';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
+import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { DiskEncryptionState } from '@/generated/schema-enums';
 import { knownValues } from '@/lib/exhaustive-map';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
@@ -160,8 +161,7 @@ function DiskEncryptionDevicesQueryReader(props: DevicesPageProps) {
     states: filter.states.length ? [...filter.states] : null,
     ...forwardPage(pageVariables, PAGE_SIZE),
   };
-  const data = useLazyLoadQuery<DiskEncryptionDeviceTableQueryType>(diskEncryptionDeviceTableQuery, variables, {
-    fetchPolicy: 'store-and-network',
+  const data = useStoreAndNetworkQuery<DiskEncryptionDeviceTableQueryType>(diskEncryptionDeviceTableQuery, variables, {
     fetchKey: `${retryKey}:${changed}`,
   });
   const refetch = useRefetchPage<DiskEncryptionDeviceTableQueryType>(diskEncryptionDeviceTableQuery, variables);

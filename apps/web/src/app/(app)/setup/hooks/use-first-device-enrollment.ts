@@ -2,9 +2,10 @@
 
 import { isDeviceConnected } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { useEffect, useState } from 'react';
-import { fetchQuery, useLazyLoadQuery, useRelayEnvironment } from 'react-relay';
-import type { Environment, FetchPolicy } from 'relay-runtime';
+import { fetchQuery, useRelayEnvironment } from 'react-relay';
+import type { Environment } from 'relay-runtime';
 import type { firstDeviceEnrollmentRelayQuery as EnrollmentQuery } from '@/__generated__/firstDeviceEnrollmentRelayQuery.graphql';
+import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { DeviceStatus, SortDirection } from '@/generated/schema-enums';
 import { toRelayDeviceFilter } from '@/graphql/devices/to-relay-device-filter';
 import { firstDeviceEnrollmentRelayQuery } from '@/graphql/onboarding/first-device-enrollment-relay';
@@ -28,11 +29,6 @@ const enrollmentVariables = () => ({
   }),
   sort: { field: 'lastSeen', direction: SortDirection.DESC },
 });
-
-// `store-and-network`: the mount reads whatever the store already holds and asks
-// once; the interval below keeps the store fresh and every reader re-renders
-// from it.
-const ENROLLMENT_OPTIONS = { fetchPolicy: 'store-and-network' as FetchPolicy };
 
 /**
  * The checklist's stages, each a stamp of the machine's `enrollment`:
@@ -128,16 +124,14 @@ export async function fetchFirstDevice(
  */
 export function useFirstDeviceEnrollment(polling: boolean): FirstDevice | null {
   const environment = useRelayEnvironment();
-  const data = useLazyLoadQuery<EnrollmentQuery>(
-    firstDeviceEnrollmentRelayQuery,
-    enrollmentVariables(),
-    ENROLLMENT_OPTIONS,
-  );
+  // `store-and-network`: the mount reads whatever the store already holds and asks once; the interval below keeps the
+  // store fresh and every reader re-renders from it.
+  const data = useStoreAndNetworkQuery<EnrollmentQuery>(firstDeviceEnrollmentRelayQuery, enrollmentVariables());
 
   useEffect(() => {
     if (!polling) return undefined;
     const timer = setInterval(() => {
-      // Refresh the store; the `useLazyLoadQuery` above re-renders from it. A
+      // Refresh the store; the read above re-renders from it. A
       // failed poll is retried by the next tick, so its error is not surfaced.
       fetchQuery<EnrollmentQuery>(environment, firstDeviceEnrollmentRelayQuery, enrollmentVariables(), {
         fetchPolicy: 'network-only',

@@ -18,7 +18,7 @@ import {
   useToast,
 } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useEffect, useMemo } from 'react';
-import { graphql, useLazyLoadQuery, useMutation } from 'react-relay';
+import { graphql, useMutation } from 'react-relay';
 import type {
   assignedArticlesTableQuery$data,
   assignedArticlesTableQuery as AssignedArticlesTableQueryType,
@@ -29,6 +29,7 @@ import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
+import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { useGridTableProps } from '@/app/hooks/use-table-layout';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { markListChanged, useListRefreshEpoch } from '@/lib/list-refresh';
@@ -237,8 +238,7 @@ function AssignedArticlesTableQuery({
     search: listing.search || null,
     ...pageVariables,
   };
-  const queryData = useLazyLoadQuery<AssignedArticlesTableQueryType>(assignedArticlesTableQuery, variables, {
-    fetchPolicy: 'store-and-network',
+  const queryData = useStoreAndNetworkQuery<AssignedArticlesTableQueryType>(assignedArticlesTableQuery, variables, {
     fetchKey: `${retryKey}:${changed}`,
   });
   const refetch = useRefetchPage<AssignedArticlesTableQueryType>(assignedArticlesTableQuery, variables);

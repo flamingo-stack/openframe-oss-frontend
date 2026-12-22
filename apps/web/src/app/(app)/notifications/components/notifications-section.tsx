@@ -12,7 +12,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { UseCursorPagerReturn } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useEffect, useMemo, useState } from 'react';
-import { graphql, readInlineData, useLazyLoadQuery } from 'react-relay';
+import { graphql, readInlineData } from 'react-relay';
 import type { notificationFields_notification$key } from '@/__generated__/notificationFields_notification.graphql';
 import type {
   notificationsSectionQuery as NotificationsSectionQueryType,
@@ -22,6 +22,7 @@ import { NO_ITEMS, useRetryKey } from '@/app/components/shared';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { usePagedTable } from '@/app/hooks/use-paged-table';
 import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
+import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { useGridTableProps } from '@/app/hooks/use-table-layout';
 import { NotificationReadStatus } from '@/generated/schema-enums';
 import { notificationFieldsFragment } from '@/graphql/notifications/notification-fields';
@@ -235,8 +236,7 @@ function SectionTableLive({
   stickyHeaderOffset,
 }: SectionTableProps) {
   const retryKey = useRetryKey();
-  const queryData = useLazyLoadQuery<NotificationsSectionQueryType>(notificationsSectionQuery, list.variables, {
-    fetchPolicy: 'store-and-network',
+  const queryData = useStoreAndNetworkQuery<NotificationsSectionQueryType>(notificationsSectionQuery, list.variables, {
     fetchKey: retryKey,
   });
   const { edges, pageInfo, filteredCount } = queryData.notifications;

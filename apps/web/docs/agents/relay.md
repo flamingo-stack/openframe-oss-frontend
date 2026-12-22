@@ -33,7 +33,8 @@ its own, so an operation parked away from its reader hides over-fetching. Check 
 
 **Patterns:**
 ```typescript
-import { graphql, useLazyLoadQuery, useMutation } from 'react-relay';
+import { graphql, useMutation } from 'react-relay';
+import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import type { myFileNameQuery as MyFileNameQueryType } from '@/__generated__/myFileNameQuery.graphql';
 
 export const myFileNameQuery = graphql`
@@ -42,11 +43,14 @@ export const myFileNameQuery = graphql`
   }
 `;
 
-// In a component. useLazyLoadQuery suspends: wrap ONLY this component in the lib's LoadingSuspense (the one
+// In a component. The read suspends (`useLazyLoadQuery` underneath): wrap ONLY this component in the lib's LoadingSuspense (the one
 // boundary: `live` keeps plain controls usable through the wait, `gated` holds the query behind a page gate), never a
 // raw <Suspense> and never the whole page. The rules are the lib engine's header (RAW_SUSPENSE, PAGE_BOUNDARY),
 // checked by `npm run check:loading`.
-const data = useLazyLoadQuery<MyFileNameQueryType>(myFileNameQuery, { first: 30 }, { fetchPolicy: 'store-and-network' });
+// `store-and-network` reads go through `useStoreAndNetworkQuery` (src/app/hooks/use-store-and-network-query.ts), never
+// a bare `useLazyLoadQuery` with that policy: after a background read answers late, react-relay can hand back a page
+// the store dropped, and `data.notifications.edges` then throws (CU-17tkuw6h6m8, CU-17tkuw6h7e7).
+const data = useStoreAndNetworkQuery<MyFileNameQueryType>(myFileNameQuery, { first: 30 }, { fetchKey: retryKey });
 ```
 - Prefer fragments + `usePaginationFragment` for connections; use `@connection` + `ConnectionHandler` updaters to keep lists consistent after mutations
 - Mutations: `useMutation` with `optimisticUpdater`/`updater`; toast feedback via `useToast` in `onError` stays mandatory

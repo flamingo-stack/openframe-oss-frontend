@@ -1,8 +1,9 @@
 'use client';
 
-import { graphql, useLazyLoadQuery } from 'react-relay';
+import { graphql } from 'react-relay';
 import type { useIncidentLeadQuery as UseIncidentLeadQueryType } from '@/__generated__/useIncidentLeadQuery.graphql';
 import { useRetryKey } from '@/app/components/shared';
+import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { type IncidentGroupMember, toIncidentGroupMember } from './insight-group-member-fields';
 
 /**
@@ -33,10 +34,10 @@ export interface IncidentLead {
 /** `insightGroupId` is the RAW group id. Null for an incident whose findings are all gone. */
 export function useIncidentLead(insightGroupId: string): IncidentLead | null {
   const retryKey = useRetryKey();
-  const { insights } = useLazyLoadQuery<UseIncidentLeadQueryType>(
+  const { insights } = useStoreAndNetworkQuery<UseIncidentLeadQueryType>(
     useIncidentLeadQuery,
     { groupId: insightGroupId },
-    { fetchPolicy: 'store-and-network', fetchKey: retryKey },
+    { fetchKey: retryKey },
   );
   const node = insights.edges[0]?.node;
   if (!node) return null;

@@ -11,10 +11,11 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useDebounce } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { type ReactNode, useDeferredValue, useState } from 'react';
-import { graphql, useLazyLoadQuery } from 'react-relay';
+import { graphql } from 'react-relay';
 import type { changeDeviceModalQuery as ChangeDeviceModalQueryType } from '@/__generated__/changeDeviceModalQuery.graphql';
 import { ContentErrorBoundary, SectionLoadError, useRetryKey } from '@/app/components/shared';
 import { SimpleModal } from '@/app/components/shared/simple-modal';
+import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { machineName, spareLine } from '../../utils/primary-user-presentation';
 import type { DeviceChange } from './use-primary-user-device';
 
@@ -91,10 +92,10 @@ interface SpareListProps {
 
 function SpareRows({ organizationId, customerName, search, busy, onAssign }: SpareListProps) {
   const retryKey = useRetryKey();
-  const { spareMachines } = useLazyLoadQuery<ChangeDeviceModalQueryType>(
+  const { spareMachines } = useStoreAndNetworkQuery<ChangeDeviceModalQueryType>(
     changeDeviceModalQuery,
     { organizationId, search: search || null, first: SPARES_LIMIT },
-    { fetchPolicy: 'store-and-network', fetchKey: retryKey },
+    { fetchKey: retryKey },
   );
   if (spareMachines.edges.length === 0) {
     return (

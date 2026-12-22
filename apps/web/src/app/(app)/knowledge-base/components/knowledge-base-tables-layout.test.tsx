@@ -103,6 +103,8 @@ vi.mock('react-relay', () => ({
   commitMutation: () => {},
   commitLocalUpdate: () => {},
 }));
+// The stand-in `useLazyLoadQuery` above answers the lists' reads too (the hook's lost-page reread needs a real store).
+vi.mock('@/app/hooks/use-store-and-network-query', () => import('@/app/hooks/use-store-and-network-query.fixtures'));
 // A table's pager and refresh picker come from its page's pager (`usePagedTable`): here, a first page that never moves.
 vi.mock('@/app/hooks/use-paged-table', async () => {
   const fixtures = await import('@/app/hooks/cursor-pager.fixtures');

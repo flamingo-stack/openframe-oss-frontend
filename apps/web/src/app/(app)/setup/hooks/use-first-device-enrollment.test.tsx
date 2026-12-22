@@ -40,6 +40,8 @@ vi.mock('react-relay', () => ({
   fetchQuery: () => ({ subscribe: () => ({ unsubscribe: () => undefined }), toPromise: () => Promise.resolve(null) }),
   graphql: () => null,
 }));
+// The stand-in `useLazyLoadQuery` above answers the lists' reads too (the hook's lost-page reread needs a real store).
+vi.mock('@/app/hooks/use-store-and-network-query', () => import('@/app/hooks/use-store-and-network-query.fixtures'));
 vi.mock('@/graphql/onboarding/first-device-enrollment-relay', () => ({ firstDeviceEnrollmentRelayQuery: {} }));
 vi.mock('@/graphql/devices/to-relay-device-filter', () => ({ toRelayDeviceFilter: () => ({}) }));
 

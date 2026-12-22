@@ -17,7 +17,7 @@ import {
 import { defineParamSchema } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useMemo, useState } from 'react';
-import { graphql, useLazyLoadQuery } from 'react-relay';
+import { graphql } from 'react-relay';
 import type {
   deviceIncidentGroupsTableQuery as DeviceQueryType,
   InsightFilter,
@@ -29,6 +29,7 @@ import { TableLayoutScope, useTableGrid } from '@/app/components/shared/table-la
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
+import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { routes } from '@/lib/routes';
@@ -217,8 +218,7 @@ function DeviceTableLive({
   const retryKey = useRetryKey();
   const changed = useListRefreshEpoch('insights');
   const variables: DeviceQueryType['variables'] = { ...filters, ...pageVariables };
-  const data = useLazyLoadQuery<DeviceQueryType>(deviceIncidentGroupsTableQuery, variables, {
-    fetchPolicy: 'store-and-network',
+  const data = useStoreAndNetworkQuery<DeviceQueryType>(deviceIncidentGroupsTableQuery, variables, {
     fetchKey: `${retryKey}:${changed}`,
   });
   const refetch = useRefetchPage<DeviceQueryType>(deviceIncidentGroupsTableQuery, variables);

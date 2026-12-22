@@ -1,10 +1,11 @@
 'use client';
 
 import { useLayoutEffect, useMemo } from 'react';
-import { graphql, useLazyLoadQuery } from 'react-relay';
+import { graphql } from 'react-relay';
 import type { needsYouInsightsSourceQuery as NeedsYouInsightsSourceQueryType } from '@/__generated__/needsYouInsightsSourceQuery.graphql';
 import { toIncidentRow } from '@/app/(app)/incidents/utils/incident-transform';
 import { useRetryKey } from '@/app/components/shared/content-error-boundary';
+import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { NEEDS_YOU_CANDIDATES, newIncidentRow, type ReportSource } from './needs-you-rows';
 
 /**
@@ -32,10 +33,10 @@ const needsYouInsightsSourceQuery = graphql`
 /** Reports `incidents` (with the count of NEW incidents); renders nothing. */
 export function NeedsYouInsightsSource({ onReport }: { onReport: ReportSource }) {
   const retryKey = useRetryKey();
-  const data = useLazyLoadQuery<NeedsYouInsightsSourceQueryType>(
+  const data = useStoreAndNetworkQuery<NeedsYouInsightsSourceQueryType>(
     needsYouInsightsSourceQuery,
     { first: NEEDS_YOU_CANDIDATES },
-    { fetchPolicy: 'store-and-network', fetchKey: retryKey },
+    { fetchKey: retryKey },
   );
 
   // Memoized for the effect below, which reports only when the rows actually change.

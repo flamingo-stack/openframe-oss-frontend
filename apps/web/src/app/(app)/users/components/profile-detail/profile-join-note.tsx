@@ -2,9 +2,10 @@
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { graphql, useLazyLoadQuery } from 'react-relay';
+import { graphql } from 'react-relay';
 import type { profileJoinNoteQuery as JoinNoteQueryType } from '@/__generated__/profileJoinNoteQuery.graphql';
 import { ContentErrorBoundary } from '@/app/components/shared';
+import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { formatDate } from '@/lib/format-date';
 import { parseInstant } from '@/lib/graphql-scalars';
 import { latestJoin } from '../link-accounts/join-presentation';
@@ -50,11 +51,10 @@ export function joinNoteText(join: { foldedName: string; at: string; actorName: 
 }
 
 function JoinNoteQuery({ profileId }: { profileId: string }) {
-  const { accessChanges } = useLazyLoadQuery<JoinNoteQueryType>(
-    profileJoinNoteQuery,
-    { personId: profileId, first: JOIN_NOTE_ROWS },
-    { fetchPolicy: 'store-and-network' },
-  );
+  const { accessChanges } = useStoreAndNetworkQuery<JoinNoteQueryType>(profileJoinNoteQuery, {
+    personId: profileId,
+    first: JOIN_NOTE_ROWS,
+  });
   const join = latestJoin(accessChanges.edges.map(edge => edge.node));
   if (!join) return null;
   return <p className="text-ods-text-secondary text-h6">{joinNoteText(join)}</p>;

@@ -6,9 +6,10 @@ import {
   SquareAvatar,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { graphql, useLazyLoadQuery } from 'react-relay';
+import { graphql } from 'react-relay';
 import type { newOwnerCandidatesQuery } from '@/__generated__/newOwnerCandidatesQuery.graphql';
 import { noop, useRetryKey } from '@/app/components/shared';
+import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { toUserSummary } from '@/graphql/users/user-summary-fields';
 import { toGlobalId } from '@/lib/relay-id';
 import { NewOwnerField } from './new-owner-field';
@@ -85,15 +86,11 @@ function NewOwnerCandidatesQuery({
   disabled,
 }: NewOwnerCandidatesProps) {
   const retryKey = useRetryKey();
-  const { others, candidates } = useLazyLoadQuery<newOwnerCandidatesQuery>(
+  const { others, candidates } = useStoreAndNetworkQuery<newOwnerCandidatesQuery>(
     newOwnerCandidatesQueryNode,
     { self: toGlobalId('User', currentUserId), search: search || null, first: CANDIDATES_LIMIT },
     // Deleting an account is open in a locked workspace too, and its owner must hand the workspace over first.
-    {
-      fetchPolicy: 'store-and-network',
-      fetchKey: retryKey,
-      networkCacheConfig: { metadata: { skipSubscriptionGate: true } },
-    },
+    { fetchKey: retryKey, networkCacheConfig: { metadata: { skipSubscriptionGate: true } } },
   );
 
   if (others.filteredCount === 0) {

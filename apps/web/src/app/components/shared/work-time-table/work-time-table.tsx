@@ -42,7 +42,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { format, isValid, parseISO } from 'date-fns';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
-import { graphql, useLazyLoadQuery, useMutation } from 'react-relay';
+import { graphql, useMutation } from 'react-relay';
 import type { deleteTimeEntryMutation as DeleteTimeEntryMutationType } from '@/__generated__/deleteTimeEntryMutation.graphql';
 import type { workTimeTableQuery as WorkTimeTableQueryType } from '@/__generated__/workTimeTableQuery.graphql';
 import { customerContactEmail } from '@/app/(app)/customers/utils/customer-contact-email';
@@ -57,6 +57,7 @@ import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useSearchParam } from '@/app/hooks/use-search-param';
+import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { useGridTableProps, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { deleteTimeEntryMutation } from '@/graphql/time-tracker/delete-time-entry-mutation';
 import {
@@ -623,9 +624,7 @@ function WorkTimeTableDataReader(props: WorkTimeTableDataProps) {
  * its footer and its auto-refresh.
  */
 function WorkTimeTableDataLive({ vars, refetch, pager, paramPrefix, ...viewProps }: WorkTimeTableDataProps) {
-  const queryData = useLazyLoadQuery<WorkTimeTableQueryType>(workTimeTableQuery, vars, {
-    fetchPolicy: 'store-and-network',
-  });
+  const queryData = useStoreAndNetworkQuery<WorkTimeTableQueryType>(workTimeTableQuery, vars);
   const entries = queryData.employeeTimeEntries;
   const paged = usePagedTable({
     pager,

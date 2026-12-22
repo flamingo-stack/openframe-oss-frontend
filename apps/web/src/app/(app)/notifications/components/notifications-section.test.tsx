@@ -52,6 +52,8 @@ vi.mock('react-relay', async importOriginal => ({
     throw new Error('the list was read');
   },
 }));
+// The stand-in `useLazyLoadQuery` above answers the lists' reads too (the hook's lost-page reread needs a real store).
+vi.mock('@/app/hooks/use-store-and-network-query', () => import('@/app/hooks/use-store-and-network-query.fixtures'));
 vi.mock('@/app/components/subscription-lock/subscription-guard', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useSubscriptionOpen: () => subscription.open,

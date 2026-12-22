@@ -4,13 +4,14 @@ import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/compone
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { CursorPagerVariables, UseCursorPagerReturn } from '@flamingo-stack/openframe-frontend-core/hooks';
 import type { ComponentProps } from 'react';
-import { graphql, useLazyLoadQuery } from 'react-relay';
+import { graphql } from 'react-relay';
 import type { mailboxesTableQuery as MailboxesTableQueryType } from '@/__generated__/mailboxesTableQuery.graphql';
 import { NO_ITEMS, useRetryKey } from '@/app/components/shared';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { forwardPage } from '@/app/hooks/forward-page';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
+import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { toMailboxRow } from './mailbox-row';
 import { MAILBOXES_PAGE_SIZE, MailboxesRows } from './mailboxes-rows';
 
@@ -97,8 +98,7 @@ function MailboxesTableQuery({ pager, pageVariables, ...props }: MailboxesTableP
     sort,
     ...forwardPage(pageVariables, MAILBOXES_PAGE_SIZE),
   };
-  const queryData = useLazyLoadQuery<MailboxesTableQueryType>(mailboxesTableQuery, variables, {
-    fetchPolicy: 'store-and-network',
+  const queryData = useStoreAndNetworkQuery<MailboxesTableQueryType>(mailboxesTableQuery, variables, {
     fetchKey: retryKey,
   });
   const refetch = useRefetchPage<MailboxesTableQueryType>(mailboxesTableQuery, variables);

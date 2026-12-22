@@ -10,7 +10,7 @@ import {
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { CursorPagerVariables, UseCursorPagerReturn } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useEffect } from 'react';
-import { graphql, readInlineData, useLazyLoadQuery } from 'react-relay';
+import { graphql, readInlineData } from 'react-relay';
 import type { customersTableList_organization$key } from '@/__generated__/customersTableList_organization.graphql';
 import type {
   OrganizationFilterInput,
@@ -21,6 +21,7 @@ import { EmptyState, NO_ITEMS, onboardingGuideButton, oneLineEmptyState, useRetr
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
+import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { toInstant } from '@/lib/graphql-scalars';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { type CustomerRow, type CustomersDateFilter, CustomersTableBody } from './customers-table-columns';
@@ -190,8 +191,7 @@ function CustomersTableContent({
   // A create, an edit, an archive or a restore (REST, on another page) marks the list changed: the page is read again.
   const changed = useListRefreshEpoch('customers');
   const variables = { ...query, search: search || null, ...pageVariables };
-  const data = useLazyLoadQuery<CustomersTableListQueryType>(customersTableListQuery, variables, {
-    fetchPolicy: 'store-and-network',
+  const data = useStoreAndNetworkQuery<CustomersTableListQueryType>(customersTableListQuery, variables, {
     fetchKey: `${retryKey}:${changed}`,
   });
   const refetch = useRefetchPage<CustomersTableListQueryType>(customersTableListQuery, variables);

@@ -8,7 +8,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { CursorPagerFooterProps, UseCursorPagerReturn } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMemo } from 'react';
-import { graphql, useLazyLoadQuery } from 'react-relay';
+import { graphql } from 'react-relay';
 import type { accessChangesTableQuery as AccessChangesTableQueryType } from '@/__generated__/accessChangesTableQuery.graphql';
 import { NO_ITEMS, oneLineEmptyState, useRetryKey } from '@/app/components/shared';
 import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-table';
@@ -17,6 +17,7 @@ import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { forwardPage } from '@/app/hooks/forward-page';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
+import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { type AccessChangeRow, toAccessChangeRow } from '../lib/access-change-row';
 import { ACCESS_CHANGES_PAGE_SIZE, ACCESS_CHANGES_PARAM_PREFIX } from '../lib/access-changes-params';
 import { accessChangesColumns } from './access-changes-columns';
@@ -93,8 +94,7 @@ function AccessChangesQuery(props: AccessChangesTableProps) {
     organizationId,
     ...forwardPage(pageVariables, ACCESS_CHANGES_PAGE_SIZE),
   };
-  const data = useLazyLoadQuery<AccessChangesTableQueryType>(accessChangesTableQuery, variables, {
-    fetchPolicy: 'store-and-network',
+  const data = useStoreAndNetworkQuery<AccessChangesTableQueryType>(accessChangesTableQuery, variables, {
     fetchKey: `${retryKey}:${refreshKey}`,
   });
   const refetch = useRefetchPage<AccessChangesTableQueryType>(accessChangesTableQuery, variables);

@@ -114,6 +114,8 @@ vi.mock('react-relay', () => ({
   fetchQuery: () => ({ subscribe: () => {} }),
   commitMutation: () => {},
 }));
+// The stand-in `useLazyLoadQuery` above answers the lists' reads too (the hook's lost-page reread needs a real store).
+vi.mock('@/app/hooks/use-store-and-network-query', () => import('@/app/hooks/use-store-and-network-query.fixtures'));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   usePathname: () => '/worktime',

@@ -16,13 +16,14 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { CursorPagerVariables, UseCursorPagerReturn } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useLayoutEffect, useMemo } from 'react';
-import { graphql, useLazyLoadQuery } from 'react-relay';
+import { graphql } from 'react-relay';
 import type { tenantsTableV1Query as TenantsTableQueryType } from '@/__generated__/tenantsTableV1Query.graphql';
 import { EmptyState, NO_ITEMS, useRetryKey } from '@/app/components/shared';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { forwardPage } from '@/app/hooks/forward-page';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
+import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { type TableLayout, tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { getFullImageUrl } from '@/lib/image-url';
 import { routes } from '@/lib/routes';
@@ -179,8 +180,7 @@ function TenantsTableQuery({
     search: search || null,
     ...forwardPage(pageVariables, TENANTS_V1_PAGE_SIZE),
   };
-  const queryData = useLazyLoadQuery<TenantsTableQueryType>(tenantsTableV1Query, variables, {
-    fetchPolicy: 'store-and-network',
+  const queryData = useStoreAndNetworkQuery<TenantsTableQueryType>(tenantsTableV1Query, variables, {
     fetchKey: retryKey,
   });
   const refetch = useRefetchPage<TenantsTableQueryType>(tenantsTableV1Query, variables);

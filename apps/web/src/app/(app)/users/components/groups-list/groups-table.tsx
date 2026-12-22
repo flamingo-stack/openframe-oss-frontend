@@ -9,7 +9,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { CursorPagerFooterProps } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useEffect, useMemo } from 'react';
-import { graphql, useLazyLoadQuery } from 'react-relay';
+import { graphql } from 'react-relay';
 import type {
   DirectoryGroupOrderInput,
   groupsTableQuery as GroupsTableQueryType,
@@ -21,6 +21,7 @@ import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { forwardPage } from '@/app/hooks/forward-page';
 import { type PagedListPosition, useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
+import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { DirectoryGroupSortField, SortDirection } from '@/generated/schema-enums';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { getGroupRowId, type GroupRow, groupColumns, groupRowHref, MEMBERS_COLUMN_ID, toGroupRow } from './group-row';
@@ -124,8 +125,7 @@ function GroupsTableQuery({ position, ...props }: GroupsTableProps) {
     orderBy,
     ...forwardPage(pageVariables, GROUPS_PAGE_SIZE),
   };
-  const queryData = useLazyLoadQuery<GroupsTableQueryType>(groupsTableQuery, variables, {
-    fetchPolicy: 'store-and-network',
+  const queryData = useStoreAndNetworkQuery<GroupsTableQueryType>(groupsTableQuery, variables, {
     fetchKey: `${retryKey}:${changed}`,
   });
   const refetch = useRefetchPage<GroupsTableQueryType>(groupsTableQuery, variables);
