@@ -15,6 +15,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: () => {} }),
 }));
 vi.mock('@/app/hooks/use-permission-gate', () => ({
+  useAccessAnswered: () => true,
   usePermissionGate: (permission: string) => (access.held.has(permission) ? 'allowed' : 'denied'),
 }));
 vi.mock('@/lib/app-mode', async importOriginal => ({

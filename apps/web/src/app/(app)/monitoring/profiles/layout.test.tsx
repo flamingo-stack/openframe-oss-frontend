@@ -8,6 +8,7 @@ import WindowsMdmProfilesLayout from './layout';
 
 // RBAC (CU-17tkuw6b73x): roles off, so every area this page reads is open, as before.
 vi.mock('@/app/hooks/use-permission-gate', () => ({
+  useAccessAnswered: () => true,
   usePermissionGate: () => 'allowed',
   useHeldPermissions: () => 'all',
 }));

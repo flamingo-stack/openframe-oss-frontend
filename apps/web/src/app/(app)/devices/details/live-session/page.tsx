@@ -1,6 +1,6 @@
 'use client';
 
-import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { LiveSessionView } from '@/app/(app)/devices/components/remote-sessions/live-session-view';
@@ -17,8 +17,10 @@ export default function LiveSessionPage() {
     if (gate === 'off') router.replace(routes.devices.list);
   }, [gate, router]);
 
-  // Until the gate is on and the id is read, the view draws its own loading state and asks for nothing.
-  const ready = gate === 'on' && Boolean(sessionId);
+  // Until the gate is on, the id is read and the person is known to be allowed here (`RemoteToolsGate`'s loading scope),
+  // the view draws its own loading state and asks for nothing.
+  const waiting = useLoadingScope();
+  const ready = !waiting && gate === 'on' && Boolean(sessionId);
   return (
     <LoadingWhen loading={!ready}>
       <LiveSessionView sessionId={ready ? sessionId : null} />

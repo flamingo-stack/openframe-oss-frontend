@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const access = vi.hoisted(() => ({ gate: 'allowed' as 'loading' | 'allowed' | 'denied', asked: [] as string[] }));
 vi.mock('@/app/hooks/use-permission-gate', () => ({
+  useAccessAnswered: () => true,
   usePermissionGate: (permission: string) => {
     access.asked.push(permission);
     return access.gate;

@@ -13,6 +13,7 @@ export function rolesOff() {
   return {
     useRolesGate: () => 'off' as const,
     useCustomerScopeGate: () => 'off' as const,
+    useAccessAnswered: () => true,
     usePermissionGate: () => 'allowed' as const,
     useHeldPermissions: () => 'all' as const,
     usePermissionRequirement: () => met,

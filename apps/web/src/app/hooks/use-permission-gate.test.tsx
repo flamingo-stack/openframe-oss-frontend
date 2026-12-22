@@ -8,6 +8,7 @@ import type { MeResponse } from '@/app/(auth)/auth/hooks/use-auth-session';
 import type { FeatureFlagGate } from '@/lib/feature-flags';
 import { useBillingAccessGate } from './use-billing-access-gate';
 import {
+  useAccessAnswered,
   useAdminRoleGate,
   useCustomerScopeGate,
   useHeldPermissions,
@@ -127,6 +128,23 @@ describe('usePermissionGate', () => {
     state.flags.roles = 'loading';
     expect(read(() => usePermissionGate('DEVICES_VIEW'))).toBe('loading');
   });
+
+  it('does not wait for the flag for a permission /me lists: it is allowed whichever way the flag goes', () => {
+    state.me = me({ permissions: ['DEVICES_VIEW'], features: { roles: true } });
+    state.flags.roles = 'loading';
+    expect(read(() => usePermissionGate('DEVICES_VIEW'))).toBe('allowed');
+  });
+});
+
+describe('useAccessAnswered', () => {
+  it('says whether /me has answered, whatever the flag', () => {
+    state.isReady = false;
+    expect(read(useAccessAnswered)).toBe(false);
+    state.isReady = true;
+    state.me = me({ permissions: [], features: { roles: true } });
+    state.flags.roles = 'loading';
+    expect(read(useAccessAnswered)).toBe(true);
+  });
 });
 
 describe('useHeldPermissions', () => {
@@ -201,9 +219,12 @@ describe('useAdminRoleGate (the places the backend still keeps to the Owner and 
   it('allows with roles off, as today, and is loading until /me and the flag answer', () => {
     state.me = me({ roles: ['TECHNICIAN'], features: { roles: false } });
     expect(read(useAdminRoleGate)).toBe('allowed');
-    state.me = withRole('ADMIN');
+    state.me = withRole('TECHNICIAN');
     state.flags.roles = 'loading';
     expect(read(useAdminRoleGate)).toBe('loading');
+    // Allowed whichever way the flag goes, so the Owner and Admins do not wait for it.
+    state.me = withRole('ADMIN');
+    expect(read(useAdminRoleGate)).toBe('allowed');
     state.isReady = false;
     state.me = null;
     expect(read(useAdminRoleGate)).toBe('loading');
@@ -230,9 +251,13 @@ describe('useRemoteToolsAccess (MeshCentral)', () => {
   it('opens with roles off and waits while the answer is pending', () => {
     state.me = me({ roles: ['TECHNICIAN'], features: { roles: false } });
     expect(read(useRemoteToolsAccess)).toBe('open');
-    state.me = withRole('ADMIN', ['REMOTE_SESSIONS_MANAGE']);
     state.flags.roles = 'loading';
-    expect(read(useRemoteToolsAccess)).toBe('loading');
+    for (const waiting of [withRole('TECHNICIAN', ['REMOTE_SESSIONS_MANAGE']), withRole('ADMIN', [])]) {
+      state.me = waiting;
+      expect(read(useRemoteToolsAccess)).toBe('loading');
+    }
+    state.me = withRole('ADMIN', ['REMOTE_SESSIONS_MANAGE']);
+    expect(read(useRemoteToolsAccess)).toBe('open');
   });
 });
 

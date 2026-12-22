@@ -38,7 +38,8 @@ export function useCustomerScopeGate(): FeatureFlagGate {
  * May the signed-in person do what `permission` guards? Read from `/me` `permissions` (Manage includes View), straight
  * from the session query, never from the persisted auth store: nothing is derived from levels or role names.
  *
- * With roles off (`useRolesGate`) every permission is allowed: today's UI, where the backend keeps its own checks.
+ * With roles off (`useRolesGate`) every permission is allowed: today's UI, where the backend keeps its own checks. So a
+ * permission `/me` lists is allowed whichever way the flag goes, and nobody who holds it waits for the flag.
  *
  * Without View on an area, hide its nav entry and page; without Manage, draw the action disabled with
  * `usePermissionRequirement`'s reason. The backend still decides every request.
@@ -46,9 +47,17 @@ export function useCustomerScopeGate(): FeatureFlagGate {
 export function usePermissionGate(permission: Permission): PermissionGate {
   const { me } = useAuthSession();
   const roles = useRolesGate();
-  if (roles === 'loading' || !me) return 'loading';
-  if (roles === 'off') return 'allowed';
-  return me.permissions?.includes(permission) ? 'allowed' : 'denied';
+  if (!me) return 'loading';
+  if (roles === 'off' || me.permissions?.includes(permission)) return 'allowed';
+  return roles === 'loading' ? 'loading' : 'denied';
+}
+
+/**
+ * Whether `/me` has answered. A page gate still `'loading'` after that waits only for the `roles` flag, for a person who
+ * does not hold what the page needs (`AreaGate`).
+ */
+export function useAccessAnswered(): boolean {
+  return useAuthSession().me !== null;
 }
 
 /**
@@ -84,14 +93,14 @@ export function usePermissionRequirement(permission: Permission): { met: boolean
  * - creating, changing and deleting other people's time entries (`useTimeEntryRequirements`).
  *
  * The one place the UI reads `/me` `role.id`, so it is easy to replace once the backend gates these on permissions.
- * With roles off it allows: today's UI.
+ * With roles off it allows: today's UI, so the Owner and Admins never wait for the flag.
  */
 export function useAdminRoleGate(): PermissionGate {
   const { me } = useAuthSession();
   const roles = useRolesGate();
-  if (roles === 'loading' || !me) return 'loading';
-  if (roles === 'off') return 'allowed';
-  return isAdminOrOwnerRole(me.role) ? 'allowed' : 'denied';
+  if (!me) return 'loading';
+  if (roles === 'off' || isAdminOrOwnerRole(me.role)) return 'allowed';
+  return roles === 'loading' ? 'loading' : 'denied';
 }
 
 /** Whether MeshCentral is open to the signed-in person, or what closes it: the role first, then the permission. */

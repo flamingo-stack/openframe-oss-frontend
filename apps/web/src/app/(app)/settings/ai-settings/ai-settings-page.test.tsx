@@ -12,6 +12,7 @@ const access = vi.hoisted(() => ({ gate: 'allowed' as 'loading' | 'allowed' | 'd
 
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search) }));
 vi.mock('@/app/hooks/use-permission-gate', () => ({
+  useAccessAnswered: () => true,
   usePermissionGate: (permission: string) => {
     access.asked.push(permission);
     return access.gate;

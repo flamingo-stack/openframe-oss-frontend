@@ -1,10 +1,11 @@
 /**
  * The page gate of an area (RBAC, CU-17tkuw6b73x): an area's pages for someone with its View, an access message for
- * anyone else (never an error), and nothing while the answer is pending, so the page's refused reads are never sent.
+ * anyone else (never an error), and the page's own loading state until `/me` answers, without mounting it again after.
  * The gates of the pages the backend keeps to the Owner and Admins (Fleet, MeshCentral) work the same way, with the
  * role's own message.
  */
-import { act } from 'react';
+import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ADMIN_ROLE_RESTRICTED_TITLE } from '@/lib/access';
@@ -12,11 +13,14 @@ import { AdminRoleGate, AreaGate, RemoteToolsGate } from './area-gate';
 
 const access = vi.hoisted(() => ({
   gate: 'loading' as 'loading' | 'allowed' | 'denied',
+  /** `/me` has answered: a gate still loading waits for the `roles` flag alone. */
+  answered: false,
   asked: [] as string[],
   role: 'loading' as 'loading' | 'allowed' | 'denied',
   remoteTools: 'loading' as 'loading' | 'open' | 'role' | 'permission',
 }));
 vi.mock('@/app/hooks/use-permission-gate', () => ({
+  useAccessAnswered: () => access.answered,
   usePermissionGate: (permission: string) => {
     access.asked.push(permission);
     return access.gate;
@@ -25,12 +29,23 @@ vi.mock('@/app/hooks/use-permission-gate', () => ({
   useRemoteToolsAccess: () => access.remoteTools,
 }));
 
+/** The gated page: whether it draws in a loading scope, and how often it was mounted. */
+const mounted = vi.fn();
+function Page({ name }: { name: string }) {
+  useEffect(() => {
+    mounted();
+  }, []);
+  return <p>{useLoadingScope() ? `${name}, loading` : name}</p>;
+}
+
 let container: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   access.asked = [];
+  access.answered = false;
+  mounted.mockClear();
   container = document.createElement('div');
   root = createRoot(container);
 });
@@ -42,17 +57,29 @@ function renderGate(gate: typeof access.gate) {
   act(() =>
     root.render(
       <AreaGate permission="DEVICES_VIEW">
-        <p>Devices page</p>
+        <Page name="Devices page" />
       </AreaGate>,
     ),
   );
 }
 
 describe('AreaGate', () => {
-  it('mounts nothing while the answer is pending', () => {
+  it('draws the page in its loading form until /me answers, and does not mount it again once allowed', () => {
     renderGate('loading');
     expect(access.asked).toContain('DEVICES_VIEW');
+    expect(container.textContent).toBe('Devices page, loading');
+
+    access.answered = true;
+    renderGate('allowed');
+    expect(container.textContent).toBe('Devices page');
+    expect(mounted).toHaveBeenCalledOnce();
+  });
+
+  it('draws nothing for someone /me lists without it while the flag is read: the page would send refused requests', () => {
+    access.answered = true;
+    renderGate('loading');
     expect(container.textContent).toBe('');
+    expect(mounted).not.toHaveBeenCalled();
   });
 
   it('shows the area to someone with its View', () => {
@@ -90,15 +117,15 @@ describe('AdminRoleGate', () => {
     act(() =>
       root.render(
         <AdminRoleGate>
-          <p>Policy page</p>
+          <Page name="Policy page" />
         </AdminRoleGate>,
       ),
     );
   }
 
-  it('mounts nothing while the role is pending, then the page for the Owner and Admins', () => {
+  it('draws the page in its loading form until the role is known, then live for the Owner and Admins', () => {
     renderRoleGate('loading');
-    expect(container.textContent).toBe('');
+    expect(container.textContent).toBe('Policy page, loading');
     renderRoleGate('allowed');
     expect(container.textContent).toBe('Policy page');
   });
@@ -117,15 +144,15 @@ describe('RemoteToolsGate', () => {
     act(() =>
       root.render(
         <RemoteToolsGate>
-          <p>Remote desktop</p>
+          <Page name="Remote desktop" />
         </RemoteToolsGate>,
       ),
     );
   }
 
-  it('mounts nothing while pending, so no tunnel is opened, then the page once open', () => {
+  it('tells the page it is still loading, so it opens no tunnel, then draws it once open', () => {
     renderToolsGate('loading');
-    expect(container.textContent).toBe('');
+    expect(container.textContent).toBe('Remote desktop, loading');
     renderToolsGate('open');
     expect(container.textContent).toBe('Remote desktop');
   });

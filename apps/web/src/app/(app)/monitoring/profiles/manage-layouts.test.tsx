@@ -10,6 +10,7 @@ import NewMdmProfileLayout from './new/layout';
 
 const denied = vi.hoisted(() => new Set<string>());
 vi.mock('@/app/hooks/use-permission-gate', () => ({
+  useAccessAnswered: () => true,
   usePermissionGate: (permission: string) => (denied.has(permission) ? 'denied' : 'allowed'),
 }));
 

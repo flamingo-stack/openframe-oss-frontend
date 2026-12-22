@@ -1,10 +1,11 @@
 'use client';
 
-import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { Button, LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { ReactNode } from 'react';
 import { LockedScreen } from '@/app/components/shared/locked-screen';
 import {
   type PermissionGate,
+  useAccessAnswered,
   useAdminRoleGate,
   usePermissionGate,
   useRemoteToolsAccess,
@@ -27,15 +28,27 @@ import { getLandingPath } from '@/lib/app-mode';
  * In the page tree (an area's `layout.tsx`), never in `RouteGuard` or `proxy.ts`: those run before the session and the
  * flags are known, and the static export has no server to run them (`app-mode.ts`).
  *
- * Nothing while the answer is pending, as the flag-gated layouts do: mounting the page first would send the very
- * queries that throw. With roles off it answers at once, so today's pages draw as before.
+ * While `/me` is read the page draws its own loading state (`PageGate`), as every page of the app does.
  */
 export function AreaGate({ permission, children }: { permission: Permission; children: ReactNode }) {
-  const gate = usePermissionGate(permission);
-  // loading-standard-ok(NOTHING_WHILE_LOADING): the page's reads are refused without the permission, so it mounts only once allowed; the page then draws its own loading state
-  if (gate === 'loading') return null;
-  if (gate === 'denied') return <AreaRestrictedScreen permission={permission} />;
-  return children;
+  return (
+    <PageGate gate={usePermissionGate(permission)} refused={<AreaRestrictedScreen permission={permission} />}>
+      {children}
+    </PageGate>
+  );
+}
+
+/**
+ * What every page gate draws. Until `/me` answers, the page itself in a loading scope: its requests wait for the session
+ * anyway (`lib/session-ready.ts`), and a page that opens something else (a tunnel, an access request) waits for the
+ * scope. The scope is always rendered and only switched, so the page is not mounted again once allowed.
+ */
+function PageGate({ gate, refused, children }: { gate: PermissionGate; refused: ReactNode; children: ReactNode }) {
+  const answered = useAccessAnswered();
+  if (gate === 'denied') return refused;
+  // loading-standard-ok(NOTHING_WHILE_LOADING): `/me` answered without what the page needs and only the `roles` flag is awaited: the session's requests go out now, and this person's would be refused and draw an error for a moment
+  if (gate === 'loading' && answered) return null;
+  return <LoadingWhen loading={gate === 'loading'}>{children}</LoadingWhen>;
 }
 
 /** The access message itself: which area, which level, who can change it, and the way back to the landing page. */
@@ -64,7 +77,8 @@ export function AdminRoleGate({ children }: { children: ReactNode }) {
 
 /**
  * The gate of a MeshCentral page (remote desktop, terminal, files, watch live): `useRemoteToolsAccess`. A role outside
- * the Owner and Admins reads the role's message; an Admin's role without Remote sessions Manage, the area's.
+ * the Owner and Admins reads the role's message; an Admin's role without Remote sessions Manage, the area's. These pages
+ * open a tunnel or ask the device's user for access on their own, so each of them also waits for the loading scope.
  */
 export function RemoteToolsGate({ children }: { children: ReactNode }) {
   const access = useRemoteToolsAccess();
@@ -75,10 +89,11 @@ export function RemoteToolsGate({ children }: { children: ReactNode }) {
 }
 
 function RoleGate({ gate, children }: { gate: PermissionGate; children: ReactNode }) {
-  // loading-standard-ok(NOTHING_WHILE_LOADING): the page's tool connection is refused without the role, so it mounts only once allowed; the page then draws its own loading state
-  if (gate === 'loading') return null;
-  if (gate === 'denied') return <AdminRoleRestrictedScreen />;
-  return children;
+  return (
+    <PageGate gate={gate} refused={<AdminRoleRestrictedScreen />}>
+      {children}
+    </PageGate>
+  );
 }
 
 /** The access message of a page only the Owner and Admins may open. */
