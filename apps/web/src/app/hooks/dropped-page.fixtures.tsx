@@ -22,6 +22,7 @@ import { act, type ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { RelayEnvironmentProvider } from 'react-relay';
 import {
+  type CacheConfig,
   type ConcreteRequest,
   createOperationDescriptor,
   type Disposable,
@@ -133,6 +134,8 @@ export function emptyAnswer(name: string, variables: Variables, patch: Data = {}
 export interface SeenRequest {
   name: string;
   variables: Variables;
+  /** What the reader passed to the network beside the query (`networkCacheConfig`). */
+  cacheConfig: CacheConfig;
 }
 
 export interface DroppedPageHarnessOptions {
@@ -237,8 +240,8 @@ export function droppedPageHarness({
       state.held = [];
       state.withoutFields = new Map();
       state.environment = new Environment({
-        network: Network.create(async (request, variables) => {
-          state.requests.push({ name: request.name, variables });
+        network: Network.create(async (request, variables, cacheConfig) => {
+          state.requests.push({ name: request.name, variables, cacheConfig });
           const response = answer(request.name, variables);
           if (!state.holding.has(request.name)) return response;
           return new Promise<GraphQLResponse>(resolve => state.held.push(() => resolve(response)));

@@ -55,6 +55,7 @@ import { NotificationsPageView } from '@/app/(app)/notifications/components/noti
 import ScriptsPage from '@/app/(app)/scripts/page';
 import { ScriptsTable } from '@/app/(app)/scripts/script/components/scripts-table';
 import { EmployeeWorkTime } from '@/app/(app)/settings/components/employee-work-time';
+import { NewOwnerCandidates } from '@/app/(app)/settings/components/new-owner/new-owner-candidates';
 import { CompanyAndUsersTab } from '@/app/(app)/settings/components/tabs/company-and-users';
 import { OsUpdateDevicesSection } from '@/app/(app)/software/components/os-updates/update-detail/os-update-devices';
 import { UsersView } from '@/app/(app)/users/components/users-list/users-view';
@@ -210,5 +211,30 @@ describe('A page still missing after it was read again', () => {
     expect(harness.text()).toContain("Couldn't load scripts.");
     expect(messages(harness.state.errors)).toEqual(['Relay: scriptsTableQuery has no scripts after it was read again']);
     expect(harness.reads('scriptsTableQuery')).toHaveLength(3);
+  });
+});
+
+describe('The New Owner list', () => {
+  beforeEach(() => prepare('/settings'));
+
+  it('still reads past a locked workspace: its read keeps the subscription-gate bypass', async () => {
+    await harness.show(
+      <NewOwnerCandidates
+        currentUserId="user-1"
+        organizationName="Acme"
+        search=""
+        isSearching={false}
+        onSearch={() => undefined}
+        value=""
+        picked={null}
+        onChange={() => undefined}
+        disabled={false}
+      />,
+    );
+    await harness.settleUntil(() => harness.reads('newOwnerCandidatesQuery').length > 0);
+
+    expect(harness.reads('newOwnerCandidatesQuery').map(read => read.cacheConfig.metadata)).toEqual([
+      { skipSubscriptionGate: true },
+    ]);
   });
 });
