@@ -20,9 +20,7 @@ import {
 import {
   type ActionsMenuGroup,
   type ActionsMenuItem,
-  AssigneeDropdown,
   type AssigneeDropdownProps,
-  Button,
   InfoSection,
   type InfoSectionRow,
   LoadingWhen,
@@ -43,8 +41,6 @@ import type { startTimerMutation as StartTimerMutationType } from '@/__generated
 import { useClientView } from '@/app/(app)/settings/ai-settings/hooks/use-client-view';
 import { useOrganizationClientAiConfig } from '@/app/(app)/settings/ai-settings/hooks/use-organization-ai-config';
 import { getProviderModelLabel, useSupportedModels } from '@/app/(app)/settings/ai-settings/hooks/use-supported-models';
-import { RequirementFieldset } from '@/app/components/access/requirement-fieldset';
-import { RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { NotesSection } from '@/app/components/shared';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
@@ -89,7 +85,9 @@ import { getTicketDeviceName } from '../utils/ticket-device-name';
 import { formatTicketRef } from '../utils/ticket-ref';
 import { TICKET_STATUS_KIND } from '../utils/ticket-statistics';
 import { ReopenTicketModal, type ReopenTicketTarget } from './reopen-ticket-modal';
+import { StartDirectChatOffer } from './start-direct-chat-offer';
 import { TakeOverTicketModal, type TakeOverTicketTarget } from './take-over-ticket-modal';
+import { ticketAssigneeValue } from './ticket-assignee-value';
 import { TicketAttachmentsSection } from './ticket-attachments-section';
 import { TicketComposer } from './ticket-composer';
 import { TicketDescription } from './ticket-description';
@@ -341,6 +339,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
     modelsByProvider,
     onTicketChanged: refetchDialog,
     email: emailSide.chat,
+    readOnly: !!ticketsLocked,
   });
   const clientMessages = clientChat.messages;
   const isClientChatTyping = clientChat.streamingPhase !== 'idle';
@@ -641,17 +640,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
     {
       id: 'assigned',
       label: 'Assigned',
-      // The lib's picker takes no `disabled`: without Manage it is drawn in a disabled fieldset, with the reason.
-      value: ticketsLocked
-        ? {
-            type: 'custom',
-            content: (
-              <RequirementFieldset requires={manageTickets}>
-                <AssigneeDropdown variant="compact" {...assigneeProps} />
-              </RequirementFieldset>
-            ),
-          }
-        : { type: 'assignee', ...assigneeProps },
+      value: ticketAssigneeValue(assigneeProps, manageTickets),
     },
     {
       id: 'created',
@@ -759,12 +748,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
           showAvatars={true}
           isLoading={loading || (clientChat.isMessagesLoading && clientMessages.length === 0)}
           isTyping={isClientChatTyping}
-          // An ask's answer and a suggestion's prompt are replies to the client: without Manage the cards are inert.
-          actions={
-            ticketsLocked
-              ? { ...clientChat.actions, selectAsk: undefined, pickSuggestion: undefined }
-              : clientChat.actions
-          }
+          actions={clientChat.actions}
           displayApprovalTypes={DISPLAY_APPROVAL_TYPES}
           assistantType={ASSISTANT_CONFIG.FAE.type}
           // The technician reads this thread: the technicians' turns (`admin`)
@@ -782,28 +766,12 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
         />
       </div>
 
-      {/* The direct-chat offer an open AI-assisted ticket shows in the composer's place. Left out while the ticket
-        loads (the loading form draws the typical ticket's composer below), so it carries `data-loading-optional`. */}
       {!loading && !isClosed && !isDirectMode && (
-        <div
-          data-loading-optional
-          className="mt-[var(--spacing-system-xsf)] flex items-start gap-[var(--spacing-system-m)]"
-        >
-          <p className="min-w-0 flex-1 text-ods-text-secondary text-h6">
-            The AI assistant will be stopped and you will be able to communicate with the user directly.
-          </p>
-          <RequirementTooltip requires={manageTickets} className="shrink-0">
-            <Button
-              variant="outline"
-              onClick={handleStartDirectChat}
-              disabled={isStartingDirectChat || !!ticketsLocked}
-              leftIcon={<ChatsIcon size={24} className="text-ods-text-secondary" />}
-              className="shrink-0"
-            >
-              {isStartingDirectChat ? 'Starting...' : 'Start Direct Chat'}
-            </Button>
-          </RequirementTooltip>
-        </div>
+        <StartDirectChatOffer
+          onStart={handleStartDirectChat}
+          starting={isStartingDirectChat}
+          requires={manageTickets}
+        />
       )}
       <TicketComposer
         // One per ticket: a draft, and a refused reply that answers after the page moved on, stay with their ticket.
