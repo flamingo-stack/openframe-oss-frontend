@@ -25,6 +25,7 @@ import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
 import { HydratorBoundary } from '@/app/components/shared/hydrator-boundary';
 import { useTimeEntryRequirements } from '@/app/components/shared/work-time-table/use-time-entry-requirements';
 import { useTicketCustomerSelection } from '@/app/components/use-ticket-customer-selection';
+import { usePermissionGate } from '@/app/hooks/use-permission-gate';
 import { TimerState } from '@/generated/schema-enums';
 import { cancelTimerMutation } from '@/graphql/time-tracker/cancel-timer-mutation';
 import { currentTimerRelayQuery } from '@/graphql/time-tracker/current-timer-relay';
@@ -52,7 +53,7 @@ import { useAuthStore } from '@/stores';
 /**
  * Host for the global time-tracker panel, mounted around the whole app shell.
  *
- * `enabled` (a resolved session + an unlocked workspace) is passed DOWN, never
+ * `enabled` (a resolved session + an unlocked workspace, and here Time entries View) is passed DOWN, never
  * used to decide whether to mount: this used to return `<>{children}</>` when
  * off, and the moment the answer landed mid-boot the
  * element type at this position changed and React remounted the entire
@@ -63,7 +64,10 @@ import { useAuthStore } from '@/stores';
  * provider supplies NO context, exactly as when it was absent.
  */
 export function TimeTrackerHostProvider({ enabled, children }: { enabled: boolean; children: ReactNode }) {
-  return <TimeTrackerHost enabled={enabled}>{children}</TimeTrackerHost>;
+  // RBAC: the running timer and the recent entries are Time entries reads. While the answer is on its way the host is
+  // off as well, so nothing is asked that the backend may refuse.
+  const mayView = usePermissionGate('TIME_ENTRIES_VIEW') === 'allowed';
+  return <TimeTrackerHost enabled={enabled && mayView}>{children}</TimeTrackerHost>;
 }
 
 function TimeTrackerHost({ enabled, children }: { enabled: boolean; children: ReactNode }) {
