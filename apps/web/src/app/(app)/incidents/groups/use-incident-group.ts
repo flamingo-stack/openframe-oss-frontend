@@ -40,7 +40,7 @@ const useIncidentGroupSourceQuery = graphql`
 export function useIncidentGroup(groupId: string): IncidentGroup {
   const retryKey = useRetryKey();
   const withSource = useIncidentSource();
-  // Typed as the larger of the two operations, so the source is read only where it was asked for.
+  // Typed as the larger operation: the smaller one has no source, so it is read only under `withSource`.
   const { insightGroup } = useLazyLoadQuery<UseIncidentGroupSourceQueryType>(
     withSource ? useIncidentGroupSourceQuery : useIncidentGroupQuery,
     { id: groupId },

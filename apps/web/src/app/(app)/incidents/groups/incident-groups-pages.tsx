@@ -3,7 +3,6 @@
 import type { CursorPagerVariables } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMemo } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
-import type { incidentGroupsPagesAffectedQuery as AffectedGroupsQueryType } from '@/__generated__/incidentGroupsPagesAffectedQuery.graphql';
 import type {
   incidentGroupsPagesQuery as GroupsQueryType,
   InsightGroupFilter,
@@ -131,13 +130,7 @@ export interface GroupsTableProps extends Omit<GroupsTableViewProps, 'page' | 's
 
 /** One page of the grouped list, read by the operation the flags allow. */
 export function IncidentGroupsPage(props: GroupsTableProps) {
-  if (props.withSource) return <SourceGroupsPage {...props} />;
   return props.affected ? <AffectedGroupsPage {...props} /> : <GroupsPage {...props} />;
-}
-
-/** The variables of the operations that search: the affected one and the source one take the same. */
-function searchVariables({ filter, sort, search }: GroupsTableProps['query'], pageVariables: CursorPagerVariables) {
-  return { filter, sort, search: search.trim() === '' ? null : search, ...pageVariables };
 }
 
 /** The page as before `incident-affected`: the rows count their devices. */
@@ -155,33 +148,34 @@ function GroupsPage({ query, pageVariables, ...props }: GroupsTableProps) {
   return <GroupsTableView {...props} search="" page={{ rows, pageInfo, refetch }} />;
 }
 
-/** The page with `incident-affected`: each row names what the incident affects, and the search narrows the rows. */
-function AffectedGroupsPage({ query, pageVariables, ...props }: GroupsTableProps) {
-  const variables: AffectedGroupsQueryType['variables'] = searchVariables(query, pageVariables);
+/**
+ * The page with `incident-affected`: each row names what the incident affects, and the search narrows the rows. With
+ * `incident-source` on top, each row also says what opened the incident.
+ */
+function AffectedGroupsPage({ query: { filter, sort, search }, pageVariables, ...props }: GroupsTableProps) {
+  const { withSource } = props;
+  const operation = withSource ? incidentGroupsPagesSourceQuery : incidentGroupsPagesAffectedQuery;
+  const variables: SourceGroupsQueryType['variables'] = {
+    filter,
+    sort,
+    search: search.trim() === '' ? null : search,
+    ...pageVariables,
+  };
   const fetchKey = useInsightsFetchKey();
-  const data = useLazyLoadQuery<AffectedGroupsQueryType>(incidentGroupsPagesAffectedQuery, variables, {
+  // Typed as the larger operation: the smaller one has no source, so it is read only under `withSource`.
+  const data = useLazyLoadQuery<SourceGroupsQueryType>(operation, variables, {
     fetchPolicy: 'store-and-network',
     fetchKey,
   });
-  const refetch = useRefetchPage<AffectedGroupsQueryType>(incidentGroupsPagesAffectedQuery, variables);
-  const { edges, pageInfo } = data.insightGroups;
-  const rows = useMemo(() => edges.map(edge => toIncidentGroupRow(edge.node, edge.node)), [edges]);
-  return <GroupsTableView {...props} search={query.search} page={{ rows, pageInfo, refetch }} />;
-}
-
-/** The page with `incident-source`: the page above, each row also saying what opened the incident. */
-function SourceGroupsPage({ query, pageVariables, ...props }: GroupsTableProps) {
-  const variables: SourceGroupsQueryType['variables'] = searchVariables(query, pageVariables);
-  const fetchKey = useInsightsFetchKey();
-  const data = useLazyLoadQuery<SourceGroupsQueryType>(incidentGroupsPagesSourceQuery, variables, {
-    fetchPolicy: 'store-and-network',
-    fetchKey,
-  });
-  const refetch = useRefetchPage<SourceGroupsQueryType>(incidentGroupsPagesSourceQuery, variables);
+  const refetch = useRefetchPage<SourceGroupsQueryType>(operation, variables);
   const { edges, pageInfo } = data.insightGroups;
   const rows = useMemo(
-    () => edges.map(({ node }) => ({ ...toIncidentGroupRow(node, node), source: toIncidentSource(node) })),
-    [edges],
+    () =>
+      edges.map(({ node }) => {
+        const row = toIncidentGroupRow(node, node);
+        return withSource ? { ...row, source: toIncidentSource(node) } : row;
+      }),
+    [edges, withSource],
   );
-  return <GroupsTableView {...props} search={query.search} page={{ rows, pageInfo, refetch }} />;
+  return <GroupsTableView {...props} search={search} page={{ rows, pageInfo, refetch }} />;
 }

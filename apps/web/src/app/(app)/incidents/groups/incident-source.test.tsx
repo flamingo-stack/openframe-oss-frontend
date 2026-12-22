@@ -11,7 +11,9 @@ import { createRoot, type Root } from 'react-dom/client';
 import { RelayEnvironmentProvider } from 'react-relay';
 import { Environment, Network, RecordSource, Store } from 'relay-runtime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { answerFeatureFlags } from '@/app/components/shared/feature-flags.fixtures';
 import { stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
+import type { FeatureFlagName } from '@/lib/feature-flags';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 
 const router = vi.hoisted(() => ({ push: () => {}, replace: () => {}, back: () => {} }));
@@ -122,14 +124,13 @@ let requests: SeenRequest[] = [];
 let container: HTMLDivElement;
 let root: Root;
 
-/** The flags as the server answers them: grouping is on, and the named ones on top of it. */
-function answerFlags(...on: string[]) {
-  const names = ['insights', 'incident-groups', 'incident-affected', 'incident-source', 'data-table-grid'];
-  const store = useFeatureFlagsStore.getState();
-  store.reset();
-  store.setFlags(
-    names.map(name => ({ name, enabled: name === 'insights' || name === 'incident-groups' || on.includes(name) })),
-  );
+/** Grouping is on, and the named flags on top of it. */
+function answerFlags(...on: FeatureFlagName[]) {
+  answerFeatureFlags({
+    insights: true,
+    'incident-groups': true,
+    ...Object.fromEntries(on.map(name => [name, true])),
+  });
 }
 
 async function render(element: ReactElement) {
@@ -169,7 +170,7 @@ afterEach(() => {
 
 describe('the grouped list', () => {
   it.each(['cards', 'grid'])('says what opened each incident (%s)', async layout => {
-    answerFlags('incident-affected', 'incident-source', ...(layout === 'grid' ? ['data-table-grid'] : []));
+    answerFlags('incident-affected', 'incident-source', ...(layout === 'grid' ? (['data-table-grid'] as const) : []));
     await render(<IncidentGroupsTable tab="current" />);
 
     expect(requests.map(request => request.name)).toEqual(['incidentGroupsPagesSourceQuery']);
@@ -197,7 +198,7 @@ describe('the grouped list', () => {
     expect(lastFilter()).not.toHaveProperty('sources');
   });
 
-  it.each([
+  it.each<{ on: FeatureFlagName[]; name: string }>([
     { on: ['incident-affected'], name: 'incidentGroupsPagesAffectedQuery' },
     { on: [], name: 'incidentGroupsPagesQuery' },
     // A backend that serves the source serves what an incident affects: one without the other is not a state to ask for.
