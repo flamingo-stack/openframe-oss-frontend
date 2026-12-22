@@ -216,6 +216,48 @@ describe('the details tab', () => {
     expect(text()).not.toContain("Couldn't load");
   });
 
+  it.each([
+    {
+      name: 'a customer on the defaults',
+      flags: BOTH,
+      message: null,
+      held: 'Edit Default Guardrails',
+      label: 'Edit Default Guardrails',
+      target: routes.settings.aiSettings({ tab: 'device-guardrails', edit: true }),
+    },
+    {
+      name: 'a customer with its own message',
+      flags: BOTH,
+      message: 'Call us',
+      held: 'Edit Default Guardrails',
+      label: 'Edit Guardrails',
+      target: routes.customers.edit('org-1', { tab: 'device-guardrails' }),
+    },
+    {
+      name: '`windows-mdm` alone',
+      flags: ['windows-mdm'],
+      message: null,
+      held: 'Edit Guardrails',
+      label: 'Edit Guardrails',
+      target: routes.customers.edit('org-1', { tab: 'device-guardrails' }),
+    },
+  ])('the edit button cannot be used before the values say where it leads: $name', async row => {
+    flagsOn(...row.flags);
+    await open();
+
+    const edit = button(row.held);
+    expect(edit?.closest('[inert]')).not.toBeNull();
+    // Held as a bar: a label that may still change is not shown.
+    expect(edit?.querySelector('[aria-hidden]')?.textContent).toBe(row.held);
+
+    messageIs(row.message);
+    await open();
+    expect(button(row.label)).toBe(edit);
+    expect(edit?.closest('[inert]')).toBeNull();
+    click(row.label);
+    expect(spies.push).toHaveBeenCalledExactlyOnceWith(row.target);
+  });
+
   it('a message that failed to load leaves the permission on screen, and Retry asks for the message alone', async () => {
     flagsOn(...BOTH);
     lock.read = { data: {}, isLoading: false };

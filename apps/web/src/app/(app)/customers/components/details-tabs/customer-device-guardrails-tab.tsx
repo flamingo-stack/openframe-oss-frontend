@@ -1,7 +1,12 @@
 'use client';
 
 import { InfoCircleIcon, PenEditIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { Button, TextHold, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import {
+  Button,
+  InertWhileLoading,
+  TextHold,
+  useLoadingScope,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter } from 'next/navigation';
 import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remote-access-approval-gate';
 import { useOrganizationRemoteAccessPolicy } from '@/app/(app)/devices/hooks/use-remote-access-policy';
@@ -136,7 +141,8 @@ function GuardrailsBanner({
     own.length < total ? ' Other device guardrails follow the defaults.' : ''
   }`;
   // The defaults page holds the permission alone: OpenFrame's lock screen text is fixed.
-  const editsDefaults = !loading && !isCustom && showsPermission;
+  const editsDefaults = !isCustom && showsPermission;
+  const buttonLabel = editsDefaults ? 'Edit Default Guardrails' : 'Edit Guardrails';
 
   return (
     <div className="flex flex-col gap-[var(--spacing-system-m)] rounded-md border border-ods-border bg-ods-panel p-[var(--spacing-system-m)] content-sm:flex-row content-sm:items-center">
@@ -151,20 +157,23 @@ function GuardrailsBanner({
           </p>
         </div>
       </div>
-      <Button
-        variant="outline"
-        onClick={() =>
-          router.push(
-            editsDefaults
-              ? routes.settings.aiSettings({ tab: 'device-guardrails', edit: true })
-              : routes.customers.edit(organizationId, { tab: 'device-guardrails' }),
-          )
-        }
-        leftIcon={editsDefaults ? <PenEditIcon className="size-5 text-ods-text-secondary" /> : undefined}
-        className="w-full shrink-0 content-sm:w-auto"
-      >
-        {editsDefaults ? 'Edit Default Guardrails' : 'Edit Guardrails'}
-      </Button>
+      {/* What it says and where it leads follow from the values, so it is held with them. */}
+      <InertWhileLoading loading={loading} className="contents">
+        <Button
+          variant="outline"
+          onClick={() =>
+            router.push(
+              editsDefaults
+                ? routes.settings.aiSettings({ tab: 'device-guardrails', edit: true })
+                : routes.customers.edit(organizationId, { tab: 'device-guardrails' }),
+            )
+          }
+          leftIcon={editsDefaults ? <PenEditIcon className="size-5 text-ods-text-secondary" /> : undefined}
+          className="w-full shrink-0 content-sm:w-auto"
+        >
+          {loading ? <TextHold>{buttonLabel}</TextHold> : buttonLabel}
+        </Button>
+      </InertWhileLoading>
     </div>
   );
 }
