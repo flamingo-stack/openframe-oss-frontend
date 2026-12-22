@@ -119,6 +119,10 @@ describe('the dashboard sections by permission', () => {
     sectionsOf(me, { incidents: <p>incidents</p> });
     expect(container.textContent).toContain('incidents');
     expect(container.textContent).not.toContain(EMPTY);
+    // And this one may not: its section draws nothing by its own gate, whatever else the person holds.
+    const noIncidents = everythingBut('DEVICES_VIEW', 'TICKETS_VIEW', 'CUSTOMERS_VIEW', 'INCIDENTS_VIEW');
+    sectionsOf(noIncidents, { incidents: <i /> });
+    expect(container.textContent).toContain(EMPTY);
     sectionsOf({ permissions: [] }, { incidents: null });
     expect(container.textContent).toContain(EMPTY);
   });

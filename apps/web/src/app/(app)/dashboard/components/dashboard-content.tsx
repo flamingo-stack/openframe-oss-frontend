@@ -7,15 +7,16 @@ import type { ReactNode } from 'react';
 import { InitialSetupCard } from '@/app/(app)/onboarding/components/initial-setup-card';
 import { useInitialSetupActive } from '@/app/(app)/onboarding/hooks/use-initial-setup-active';
 import { EmptyState } from '@/app/components/shared/empty-state';
-import { RevealTogether, useRevealPart, useRevealWait } from '@/app/components/shared/reveal-together';
+import { RevealTogether, useRevealPart } from '@/app/components/shared/reveal-together';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
-import { usePermissionGate, usePermissionLookup } from '@/app/hooks/use-permission-gate';
+import { usePermissionLookup } from '@/app/hooks/use-permission-gate';
 import type { Permission } from '@/lib/access';
 import { isSaasTenantMode } from '@/lib/app-mode';
 import { CustomersOverview, CustomersOverviewSection } from './customers-overview';
 import { DevicesOverview, DevicesOverviewSection } from './devices-overview';
 import { MingoIntroBanner } from './mingo-intro-banner';
 import { TicketsOverview, TicketsOverviewSection } from './tickets-overview';
+import { ViewedSection } from './viewed-section';
 
 /** Padded wrapper for the onboarding blocks that live OUTSIDE the PageLayout chrome.
  *  `empty:hidden` collapses the wrapper (padding included) when the inner component
@@ -96,26 +97,13 @@ interface OverviewSectionsProps {
   dimDuringInitialSetup?: boolean;
 }
 
-interface ViewedSectionProps {
-  permission: Permission;
-  /** The section's name in `RevealTogether`. */
-  part: string;
-  /** The section with no data: it draws its own loading state. */
-  skeleton: ReactNode;
-  children: ReactNode;
-}
-
-/**
- * A section over another area's data, for a person with that area's View (RBAC, CU-17tkuw6b73x): the backend refuses its
- * read to anyone else. Its loading form until that is known; one that is left out holds nothing back
- * (`RevealTogether`).
- */
-function ViewedSection({ permission, part, skeleton, children }: ViewedSectionProps) {
-  const gate = usePermissionGate(permission);
-  useRevealWait(part, gate !== 'denied');
-  if (gate === 'denied') return null;
-  return gate === 'loading' ? skeleton : children;
-}
+/** The View each section needs (RBAC, CU-17tkuw6b73x): who sees it, and whether a person has any section left. */
+const SECTION_VIEW = {
+  devices: 'DEVICES_VIEW',
+  tickets: 'TICKETS_VIEW',
+  incidents: 'INCIDENTS_VIEW',
+  customers: 'CUSTOMERS_VIEW',
+} as const satisfies Record<string, Permission>;
 
 /**
  * The overview sections: Devices, Tickets (SaaS only), Customers, each for a person with View on it. Shared by the
@@ -141,10 +129,10 @@ export function OverviewSections({
   const dimSections = dimDuringInitialSetup && legacySetup && setupActive;
 
   const access = usePermissionLookup();
-  const areas: Permission[] = ['DEVICES_VIEW', 'CUSTOMERS_VIEW'];
-  if (showTickets) areas.push('TICKETS_VIEW');
-  if (incidents) areas.push('INCIDENTS_VIEW');
-  const nothingToShow = areas.every(area => access(area) === 'denied');
+  const views: Permission[] = [SECTION_VIEW.devices, SECTION_VIEW.customers];
+  if (showTickets) views.push(SECTION_VIEW.tickets);
+  if (incidents) views.push(SECTION_VIEW.incidents);
+  const nothingToShow = views.every(view => access(view) === 'denied');
 
   return (
     <div
@@ -154,16 +142,16 @@ export function OverviewSections({
       {/* Standard page chrome: PageLayout supplies the gap between sections; each
           section renders its own TitleBlock header (with the TitleBlock's own pt/mb). */}
       <PageLayout className={OVERVIEWS_PAGE_CLASS}>
-        <ViewedSection permission="DEVICES_VIEW" part="devices" skeleton={<DevicesOverview />}>
+        <ViewedSection permission={SECTION_VIEW.devices} part="devices" skeleton={<DevicesOverview />}>
           {live ? <DevicesOverviewSection /> : <DevicesOverview />}
         </ViewedSection>
         {showTickets && (
-          <ViewedSection permission="TICKETS_VIEW" part="tickets" skeleton={<TicketsOverview />}>
+          <ViewedSection permission={SECTION_VIEW.tickets} part="tickets" skeleton={<TicketsOverview />}>
             {live ? <TicketsOverviewSection filterLinks={filterTicketLinks} /> : <TicketsOverview />}
           </ViewedSection>
         )}
         {incidents}
-        <ViewedSection permission="CUSTOMERS_VIEW" part="customers" skeleton={<CustomersOverview />}>
+        <ViewedSection permission={SECTION_VIEW.customers} part="customers" skeleton={<CustomersOverview />}>
           {live ? <CustomersOverviewSection /> : <CustomersOverview />}
         </ViewedSection>
         {nothingToShow && (
