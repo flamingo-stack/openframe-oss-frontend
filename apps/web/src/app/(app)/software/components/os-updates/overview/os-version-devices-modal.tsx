@@ -19,6 +19,7 @@ import type {
   osVersionDevicesModalQuery as OsVersionDevicesModalQueryType,
   osVersionDevicesModalQuery$data,
 } from '@/__generated__/osVersionDevicesModalQuery.graphql';
+import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { ValueText } from '@/app/components/shared/value-text';
 import { pluralize } from '@/lib/pluralize';
 import { routes } from '@/lib/routes';
@@ -127,8 +128,17 @@ export function OsVersionDevicesModal({
   );
 }
 
-/** The version's devices, the whole output of its own component: in its scope the reader draws its loading form. */
+/** The version's devices, under a boundary that comes and goes with the modal: each opening is a new read (`useRetryKey`). */
 function OsVersionDevicesContent(props: VersionDevicesProps) {
+  return (
+    <ContentErrorBoundary message="Couldn't load the devices.">
+      <OsVersionDevicesLoading {...props} />
+    </ContentErrorBoundary>
+  );
+}
+
+/** The devices' loading boundary, the whole output of its own component: in its scope the reader draws its loading form. */
+function OsVersionDevicesLoading(props: VersionDevicesProps) {
   return (
     <LoadingSuspense label="Loading the devices">
       <OsVersionDevicesReader {...props} />
@@ -143,6 +153,7 @@ function OsVersionDevicesReader(props: VersionDevicesProps) {
 
 function OsVersionDevicesList(props: VersionDevicesProps) {
   const { version, organizationIds } = props;
+  const retryKey = useRetryKey();
   const data = useLazyLoadQuery<OsVersionDevicesModalQueryType>(
     osVersionDevicesModalQuery,
     {
@@ -150,7 +161,7 @@ function OsVersionDevicesList(props: VersionDevicesProps) {
       organizationIds: organizationIds.length > 0 ? [...organizationIds] : null,
       first: DEVICES_LIMIT,
     },
-    { fetchPolicy: 'store-and-network' },
+    { fetchPolicy: 'store-and-network', fetchKey: retryKey },
   );
   return <OsVersionDevicesBody {...props} rows={data.osVersionDevices.edges.map(edge => edge.node)} />;
 }

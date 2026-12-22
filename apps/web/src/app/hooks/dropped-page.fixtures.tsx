@@ -22,7 +22,6 @@ import { act, type ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { RelayEnvironmentProvider } from 'react-relay';
 import {
-  type CacheConfig,
   type ConcreteRequest,
   createOperationDescriptor,
   type Disposable,
@@ -134,8 +133,6 @@ export function emptyAnswer(name: string, variables: Variables, patch: Data = {}
 export interface SeenRequest {
   name: string;
   variables: Variables;
-  /** What the reader passed to the network beside the query (`networkCacheConfig`). */
-  cacheConfig: CacheConfig;
 }
 
 export interface DroppedPageHarnessOptions {
@@ -156,8 +153,6 @@ export function droppedPageHarness({
     /** Operations whose reads wait for `answerHeldReads` instead of answering at once. */
     holding: new Set<string>(),
     held: [] as (() => void)[],
-    /** Operations answered without these root fields, as a server that never sends them. */
-    withoutFields: new Map<string, string[]>(),
     environment: null as Environment | null,
     /** The REST reads a page makes beside its list: none of them answers (the test stubs `fetch`). */
     queryClient: null as QueryClient | null,
@@ -168,7 +163,6 @@ export function droppedPageHarness({
   function answer(name: string, variables: Variables): GraphQLResponse {
     const given = answers[name];
     const data = emptyAnswer(name, variables, typeof given === 'function' ? given(variables) : given);
-    for (const field of state.withoutFields.get(name) ?? []) delete data[field];
     return { data } as GraphQLResponse;
   }
 
@@ -180,7 +174,7 @@ export function droppedPageHarness({
 
   /**
    * Settles until `done` holds, for at most two seconds: React reveals a boundary whose fallback was shown up to 300ms
-   * later, and a reread suspends the reader twice (its own wait, then its request).
+   * later.
    */
   async function settleUntil(done: () => boolean) {
     for (let waited = 0; waited < 2000 && !done(); waited += 50) await settle(50);
@@ -206,6 +200,10 @@ export function droppedPageHarness({
 
   const reads = (name: string) => state.requests.filter(request => request.name === name);
 
+  /** What a case that went wrong saw: the reads, the errors and the page's text, for its failure message. */
+  const seen = () =>
+    `; read ${JSON.stringify(state.requests.map(request => request.name))}; errors ${JSON.stringify(messages(state.errors))}; drawn "${state.container?.textContent ?? ''}"`;
+
   /** The store holds the reader's page between two visits, as the app's release buffer does; dispose to let it go. */
   function keep(name: string): Disposable {
     const variables = reads(name)[0]?.variables;
@@ -228,20 +226,15 @@ export function droppedPageHarness({
     show,
     reads,
     text: () => state.container?.textContent ?? '',
-    /** Answers the next reads of `name` without these root fields (cleared by `setup`). */
-    answerWithout(name: string, fields: string[]) {
-      state.withoutFields.set(name, fields);
-    },
 
     setup() {
       state.requests = [];
       state.errors = [];
       state.holding = new Set();
       state.held = [];
-      state.withoutFields = new Map();
       state.environment = new Environment({
-        network: Network.create(async (request, variables, cacheConfig) => {
-          state.requests.push({ name: request.name, variables, cacheConfig });
+        network: Network.create(async (request, variables) => {
+          state.requests.push({ name: request.name, variables });
           const response = answer(request.name, variables);
           if (!state.holding.has(request.name)) return response;
           return new Promise<GraphQLResponse>(resolve => state.held.push(() => resolve(response)));
@@ -268,23 +261,25 @@ export function droppedPageHarness({
 
     /**
      * The reader is drawn twice; the second time the user leaves before its background read of `list` answers, and
-     * the store then drops the page. Ends on the page the user went to instead.
+     * the store then drops the page. Ends on what the user went to instead: `leave`'s element, by default another page
+     * (a tab beside the list keeps the page, and whatever boundary sits above the tabs).
      */
-    async loseThePage(render: () => ReactElement, list: string) {
+    async loseThePage(visit: () => ReactElement, list: string, leave: () => ReactElement | null = () => null) {
       // First visit.
-      await show(render());
+      await show(visit());
       await settleUntil(() => reads(list).length > 0 && state.held.length === 0);
-      if (reads(list).length !== 1) throw new Error(`${list}: ${reads(list).length} reads on the first visit`);
+      if (reads(list).length !== 1) throw new Error(`${list}: ${reads(list).length} reads on the first visit${seen()}`);
       const kept = keep(list);
-      await show(null);
+      await show(leave());
 
       // Back on the reader: the stored page is drawn while it is read again behind it, and the user leaves before that
       // read answers.
       state.holding.add(list);
-      await show(render());
+      await show(visit());
       await settleUntil(() => state.held.length > 0);
-      if (state.held.length !== 1) throw new Error(`${list}: ${state.held.length} reads held on the second visit`);
-      await show(null);
+      if (state.held.length !== 1)
+        throw new Error(`${list}: ${state.held.length} reads held on the second visit${seen()}`);
+      await show(leave());
       state.holding.delete(list);
       await answerHeldReads();
 

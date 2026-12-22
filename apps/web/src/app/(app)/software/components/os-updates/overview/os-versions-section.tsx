@@ -5,7 +5,7 @@ import { LoadingWhen, useDataTable, useLoadingScope } from '@flamingo-stack/open
 import { useState } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { osVersionsSectionQuery as OsVersionsSectionQueryType } from '@/__generated__/osVersionsSectionQuery.graphql';
-import { oneLineEmptyState } from '@/app/components/shared';
+import { oneLineEmptyState, useRetryKey } from '@/app/components/shared';
 import { LiveTable } from '@/app/components/shared/live-table';
 import { useRevealHeld, useRevealPart, useRevealWait } from '@/app/components/shared/reveal-together';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
@@ -94,10 +94,12 @@ function LoadingOsVersionsTable() {
 function OsVersionsTable({ organizationIds, revision }: OsVersionsSectionProps) {
   const tableGrid = useTableGrid(OS_VERSIONS_SETTINGS_KEY);
   const ids = organizationIds.length > 0 ? [...organizationIds] : null;
+  // `revision` starts at 0 on every visit; the page boundary's key (`useRetryKey`) makes each visit a new read.
+  const retryKey = useRetryKey();
   const data = useLazyLoadQuery<OsVersionsSectionQueryType>(
     osVersionsSectionQuery,
     { filter: ids ? { organizationIds: ids } : null, first: VERSIONS_LIMIT },
-    { fetchPolicy: 'store-and-network', fetchKey: revision },
+    { fetchPolicy: 'store-and-network', fetchKey: `${retryKey}:${revision}` },
   );
   const [picked, setPicked] = useState<OsVersionRow | null>(null);
   const rows = data.osVersions.edges.map(edge => toOsVersionRow(edge.node));

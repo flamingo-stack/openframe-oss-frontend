@@ -6,7 +6,7 @@ import { useMemo } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { userProfilesTableLeftOutQuery as LeftOutQueryType } from '@/__generated__/userProfilesTableLeftOutQuery.graphql';
 import type { userProfilesTableQuery as ProfilesQueryType } from '@/__generated__/userProfilesTableQuery.graphql';
-import { useRetryKey } from '@/app/components/shared';
+import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { forwardPage } from '@/app/hooks/forward-page';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
@@ -90,16 +90,20 @@ function profilesList({ organizationId, query }: Pick<ProfilesTableProps, 'organ
 
 /**
  * The rows, with their own boundary; in its scope the reader draws placeholder rows and does not fetch. A cursor the
- * server refuses drops to the first page (`StaleCursorBoundary`); any other error goes up unchanged.
+ * server refuses drops to the first page (`StaleCursorBoundary`); any other error shows here. Keyed by the list: the
+ * people and the Left out accounts are two reads, so going back to one is a new visit, read under a new retry key
+ * (`useRetryKey`).
  */
 export function ProfilesTable(props: ProfilesTableProps) {
   return (
-    <StaleCursorBoundary
-      cursor={readCursor(props.position.pageVariables)}
-      onStaleCursor={props.position.pager.dropCursor}
-    >
-      <ProfilesTableLoading {...props} />
-    </StaleCursorBoundary>
+    <ContentErrorBoundary key={props.query?.list ?? 'profiles'} message="Couldn't load the users.">
+      <StaleCursorBoundary
+        cursor={readCursor(props.position.pageVariables)}
+        onStaleCursor={props.position.pager.dropCursor}
+      >
+        <ProfilesTableLoading {...props} />
+      </StaleCursorBoundary>
+    </ContentErrorBoundary>
   );
 }
 
