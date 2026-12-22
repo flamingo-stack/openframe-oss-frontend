@@ -10,11 +10,9 @@ const turnOnTargetsFragment = graphql`
       id
       name
       enabled
-      osProductType
     }
     newPolicy {
       name
-      osProductType
     }
   }
 `;

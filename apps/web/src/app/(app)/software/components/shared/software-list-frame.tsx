@@ -76,9 +76,10 @@ interface SoftwareListFrameProps {
   paramPrefix?: string;
   /**
    * The pager: rows per page, and which list it pages (`PAGED_LISTS`: what the list's API can do for the pager, server
-   * Prev and a reliable `hasPreviousPage`).
+   * Prev and a reliable `hasPreviousPage`). `keepScroll`: a sort, which starts from page 1, leaves the page where it is,
+   * for a list under other sections of its page.
    */
-  paging: { pageSize: number; list: PagedListId };
+  paging: { pageSize: number; list: PagedListId; keepScroll?: boolean };
   /** The search box's placeholder; null for a list whose API takes no search (an OS update's devices): no search bar. */
   placeholder: string | null;
   /** Column ids the surface's connection sorts by — the toggles drawn. Omit for a list with no sort. */
@@ -175,6 +176,7 @@ export function SoftwareListFrame({
     sortBy: readString(params, sortByKey),
     sortDir: readString(params, sortDirKey),
     sortableIds,
+    keepScroll: paging.keepScroll,
     onChange: (sortBy, sortDir) => setParams({ [sortByKey]: sortBy, [sortDirKey]: sortDir }),
   });
 

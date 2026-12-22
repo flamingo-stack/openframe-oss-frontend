@@ -10,12 +10,8 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { ModalConfirmFooter } from './modal-confirm-footer';
 import { ModalTable } from './modal-table';
+import { ADDED_DEVICE_COLUMNS, addedDeviceRowId, TURN_ON_FOR_ALL_LABEL } from './turn-on-for-all/added-device-columns';
 import { TurnOnForAllPreview } from './turn-on-for-all/turn-on-for-all-preview';
-import {
-  TURN_ON_FOR_ALL_LABEL,
-  TURN_ON_TARGET_COLUMNS,
-  turnOnTargetRowId,
-} from './turn-on-for-all/turn-on-target-columns';
 
 interface TurnOnForAllModalProps {
   isOpen: boolean;
@@ -51,7 +47,7 @@ function TurnOnForAllBody(props: Omit<TurnOnForAllModalProps, 'isOpen'>) {
     return (
       <>
         <ModalV2Content className="flex flex-col gap-[var(--spacing-system-m)]">
-          <ModalTable rows={null} columns={TURN_ON_TARGET_COLUMNS} getRowId={turnOnTargetRowId} />
+          <ModalTable rows={null} columns={ADDED_DEVICE_COLUMNS} getRowId={addedDeviceRowId} />
         </ModalV2Content>
         <ModalConfirmFooter confirmLabel={TURN_ON_FOR_ALL_LABEL} onClose={props.onClose} />
       </>
