@@ -93,8 +93,8 @@ export function isLandingRoute(pathname: string | null): boolean {
 }
 
 /**
- * Whether the landing page (the dashboard, or Mingo's home) must stay on its
- * skeleton for now: under onboarding v2 it is where a login lands, and whether this session belongs there
+ * Whether the landing page (the dashboard, or Mingo's home) must not show yet (`AppShell` draws its skeleton for a
+ * user known to be past the setup, an empty screen for anyone else): under onboarding v2 it is where a login lands, and whether this session belongs there
  * or on `/setup` is known only once the flag and the onboarding progress have
  * answered (`useSetupPending`). Until then the page would render in full - stat
  * cards, the Mingo composer - and be torn down a moment later by the redirect.
