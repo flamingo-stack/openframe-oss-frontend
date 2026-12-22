@@ -26,6 +26,7 @@ import { isOssTenantMode } from '@/lib/app-mode';
 import { authApiClient } from '@/lib/auth-api-client';
 import { handleApiError } from '@/lib/handle-api-error';
 import { routes } from '@/lib/routes';
+import { useIsBillingHidden } from '@/lib/use-billing-visibility';
 import { AccountSettingsCard } from './account-settings-card';
 import { BiometricLoginCard } from './biometric-login-card';
 import { EditProfileModal } from './edit-profile-modal';
@@ -126,6 +127,7 @@ export function SettingsHub() {
   const billingAccessGate = useBillingAccessGate();
   const emailToTicketGate = useFeatureFlagGate('email-to-ticket');
   const mobileShell = useIsMobileShell();
+  const billingHidden = useIsBillingHidden();
 
   // The app mode and the shell are build constants, so this list — every card this build
   // can ever show — is known on the first render. It is what the loading grid draws, which
@@ -218,7 +220,7 @@ export function SettingsHub() {
             icon: Icon,
             title,
             description,
-          } = item.href === routes.settings.billingUsage() && mobileShell ? USAGE_MENU_ITEM : item;
+          } = item.href === routes.settings.billingUsage() && billingHidden ? USAGE_MENU_ITEM : item;
           return (
             <SettingMenuItem
               key={item.href}
