@@ -267,6 +267,18 @@ const INCIDENTS_LIST_PATH = '/incidents';
 const PROFILE_DETAILS_PATH = '/monitoring/profiles/details';
 const PROFILE_EDIT_PATH = '/monitoring/profiles/edit';
 
+/*
+ * The params that name the customer whose page this is, on pages that are not the customer's own
+ * (CU-17tkuw6h6dc). The builders below write them; the pages that read them and the walk that finds
+ * the customer a record was opened over (`CUSTOMER_PAGES`, `components/shared/customer-origin.ts`)
+ * import them, so a rename changes every one of them or fails type-check. The customer's own page
+ * names it by `?id=`, as every detail page does.
+ */
+/** One customer's Trash (`devices.trash`): the customer's `organizationId`. */
+export const TRASH_CUSTOMER_PARAM = 'organizationId';
+/** A directory group opened from a customer (`customers.group`): the customer that scopes its members. */
+export const GROUP_CUSTOMER_PARAM = 'customerId';
+
 export const routes = {
   root: '/',
   dashboard: '/dashboard',
@@ -422,7 +434,7 @@ export const routes = {
     edit: (id: string | number, o?: { tab?: CustomerEditTab }) => withQuery('/customers/edit', { id, tab: o?.tab }),
     // A directory group. `customerId`: the customer it was opened from, which scopes its members.
     group: (id: string | number, o?: { customerId?: string | number }) =>
-      withQuery('/customers/group', { id, customerId: o?.customerId }),
+      withQuery('/customers/group', { id, [GROUP_CUSTOMER_PARAM]: o?.customerId }),
   },
 
   devices: {
@@ -453,7 +465,7 @@ export const routes = {
      * Devices tab (the same id its list locks).
      */
     trash: (o?: { organizationId?: string | number }) =>
-      withQuery('/devices/trash', { organizationId: o?.organizationId }),
+      withQuery('/devices/trash', { [TRASH_CUSTOMER_PARAM]: o?.organizationId }),
     /** The tenant's remote sessions on every device - a page tab beside the Devices list. */
     remoteSessions: '/devices/remote-sessions',
     new: (o?: { organizationId?: string }) => withQuery('/devices/new', { organizationId: o?.organizationId }),
