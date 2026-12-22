@@ -8,7 +8,7 @@ import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remot
 import { useOrganizationRemoteAccessPolicy } from '@/app/(app)/devices/hooks/use-remote-access-policy';
 import { REMOTE_ACCESS_MODE_META } from '@/app/(app)/devices/types/remote-access';
 import { PolicyValueCard } from '@/app/components/shared/policy-value-card';
-import { routes } from '@/lib/routes';
+import { aiSettingsHref } from '@/lib/ai-settings-href';
 
 interface CustomerDeviceGuardrailsTabProps {
   organizationId: string;
@@ -67,7 +67,7 @@ export function CustomerDeviceGuardrailsTab({ organizationId }: CustomerDeviceGu
             </div>
             <Button
               variant="outline"
-              onClick={() => router.push(routes.settings.aiSettings({ tab: 'device-guardrails', edit: true }))}
+              onClick={() => router.push(aiSettingsHref({ tab: 'device-guardrails', edit: true }))}
               leftIcon={<PenEditIcon className="size-5 text-ods-text-secondary" />}
               className="shrink-0"
             >

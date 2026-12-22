@@ -14,7 +14,7 @@ import {
   getDefaultAgentAiConfig,
   getDefaultClientView,
 } from '@/app/(app)/settings/ai-settings/types/ai-settings';
-import { routes } from '@/lib/routes';
+import { aiSettingsHref } from '@/lib/ai-settings-href';
 
 interface CustomerCustomAiAssistantTabProps {
   organizationId: string;
@@ -107,7 +107,7 @@ export function CustomerCustomAiAssistantTab({ organizationId }: CustomerCustomA
             </div>
             <Button
               variant="outline"
-              onClick={() => router.push(routes.settings.aiSettings({ tab: 'customer', edit: true }))}
+              onClick={() => router.push(aiSettingsHref({ tab: 'customer', edit: true }))}
               leftIcon={<PenEditIcon className="size-5 text-ods-text-secondary" />}
               className="shrink-0 self-start content-md:self-auto"
             >
