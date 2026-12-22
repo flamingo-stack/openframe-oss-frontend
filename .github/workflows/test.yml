@@ -71,6 +71,9 @@ jobs:
       contents: read
       packages: write
       statuses: write
+    env:
+      # A PR image runs only on the dev tenant cluster, whose nodes are amd64
+      PLATFORMS: ${{ github.event_name == 'pull_request' && 'linux/amd64' || 'linux/amd64,linux/arm64' }}
 
     steps:
       - name: Checkout
@@ -87,6 +90,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up QEMU
+        if: github.event_name != 'pull_request'
         uses: docker/setup-qemu-action@v3
         with:
           platforms: linux/amd64,linux/arm64
@@ -116,7 +120,7 @@ jobs:
           timeout_minutes: 12
           shell: bash
           command: |
-            args=(--platform linux/amd64,linux/arm64
+            args=(--platform "$PLATFORMS"
                   --build-arg GITHUB_ACTOR=${{ github.actor }}
                   --build-arg OPENFRAME_BUNDLE_VERSION="pr-${PR_NUMBER}-${PR_SHA::7}"
                   -f "./apps/web/Dockerfile")
@@ -148,7 +152,7 @@ jobs:
           timeout_minutes: 12
           shell: bash
           command: |
-            args=(--platform linux/amd64,linux/arm64
+            args=(--platform "$PLATFORMS"
                   --build-arg GITHUB_ACTOR=${{ github.actor }}
                   --build-arg OPENFRAME_BUNDLE_VERSION="pr-${PR_NUMBER}-${PR_SHA::7}"
                   -f "./apps/web/Dockerfile")

@@ -4,6 +4,12 @@ import { type ColumnDef, useDataTable } from '@flamingo-stack/openframe-frontend
 import { LiveTable } from '@/app/components/shared/live-table';
 import { NO_ITEMS } from '@/app/components/shared/no-next-page';
 
+/** The width of an OS & Updates modal that lists rows (designs U1c, U1d, P1d); its height is its content's. */
+export const LIST_MODAL_WIDTH = 'md:max-w-[880px]';
+
+/** The column of a modal list's ↗, which opens the row's device in a new tab (design P1d). */
+export const OPEN_DEVICE_COLUMN = { id: 'open', width: 'w-12 shrink-0 flex-none', align: 'right' } as const;
+
 /** Rows a modal's list draws while it is read: a modal list is short. */
 export const MODAL_TABLE_SKELETON_ROWS = 3;
 

@@ -11,6 +11,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { incidentDefaultsSettingQuery as DefaultsQueryType } from '@/__generated__/incidentDefaultsSettingQuery.graphql';
+import { ProfileTicketFields } from '@/app/(app)/monitoring/profiles/profile-ticket-fields';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { INCIDENT_GROUPS_FLAG } from '@/lib/feature-flags';
 import { SEVERITY_OPTIONS } from '../policy/os-policy-options';
@@ -83,7 +84,8 @@ interface IncidentDefaultsCardProps {
   disabled: boolean;
 }
 
-/** The section: the incident switch, then its severity and the ticket switch once an incident is made. */
+/** The section: the incident switch, then its severity and the ticket switch once an incident is made, then the ticket's
+ * status and assignee. */
 function IncidentDefaultsCard({ value, onChange, disabled }: IncidentDefaultsCardProps) {
   const update = (patch: Partial<IncidentSettings>) => value && onChange({ ...value, ...patch });
   const severity = value?.severity ?? DEFAULT_INCIDENT_SEVERITY;
@@ -120,6 +122,7 @@ function IncidentDefaultsCard({ value, onChange, disabled }: IncidentDefaultsCar
                 </SelectContent>
               </Select>
             </div>
+            <hr className="border-ods-border" />
             <SwitchCard
               checked={value.createTicket}
               onCheckedChange={createTicket => update({ createTicket })}
@@ -127,6 +130,7 @@ function IncidentDefaultsCard({ value, onChange, disabled }: IncidentDefaultsCar
               label={INCIDENT_COPY.createTicket.label}
               description={INCIDENT_COPY.createTicket.description}
             />
+            {value.createTicket && <ProfileTicketFields rule={value} onChange={onChange} disabled={disabled} />}
           </>
         )}
       </div>
