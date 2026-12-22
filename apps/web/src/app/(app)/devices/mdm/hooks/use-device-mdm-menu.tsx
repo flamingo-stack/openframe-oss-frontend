@@ -45,25 +45,28 @@ export interface DeviceMdmMenu {
 
 /**
  * One Windows device's MDM state while Windows MDM is on (`windows-mdm`), read apart from the device. `source` is null
- * until the answer lands, after a failed read, for a device with no MDM record and while it is not `wanted`.
+ * until the answer lands. `unread`: it was asked for and none came, because the request failed or `mdm` is null, which
+ * on a Windows PC says its state could not be read, not that it has none.
  */
 export function useDeviceMdmSource(
   device: Device | null | undefined,
-  wanted = true,
-): { source: MdmMenuSource | null; isLoading: boolean } {
+  fetchPolicy?: 'store-or-network' | 'network-only',
+): { source: MdmMenuSource | null; isLoading: boolean; unread: boolean } {
   const gate = useWindowsMdmGate();
   const machineId = device?.machineId ?? '';
-  const enabled = wanted && gate === 'on' && !!device && isWindowsDevice(device) && machineId !== '';
+  const enabled = gate === 'on' && !!device && isWindowsDevice(device) && machineId !== '';
   const { data, isLoading } = useNonSuspendingQuery<UseDeviceMdmMenuQueryType>(
     useDeviceMdmMenuQuery,
     { machineId, list: true },
     enabled,
+    fetchPolicy,
   );
 
   // The query keeps showing its last answer until the next one lands (and after a failed one): the page moving to
   // another device must not draw the previous device's lock on it.
   const answer = enabled && data.device?.machineId === machineId ? data.device : null;
-  return { source: answer ? readDeviceMdmMenu(answer) : null, isLoading };
+  const source = answer ? readDeviceMdmMenu(answer) : null;
+  return { source, isLoading, unread: enabled && !isLoading && !source };
 }
 
 /**

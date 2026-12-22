@@ -226,7 +226,7 @@ describe('mdmDeletionWarning', () => {
     expect(mdmDeletionWarning(pc('WIPE_PENDING', true), 'FORCE_DELETE')).toBe(`Its ${KEY} Save the key first.`);
   });
 
-  it.each(['PENDING', 'ENROLLMENT_FAILED', 'NOT_SUPPORTED', 'OTHER_MDM', 'SUSPENDED', null])(
+  it.each(['PENDING', 'ENROLLMENT_FAILED', 'NOT_SUPPORTED', 'OTHER_MDM', 'LEAVING', 'REMOVED', 'SUSPENDED', null])(
     'a PC not in MDM (%s) only loses a key OpenFrame still holds',
     status => {
       expect(mdmDeletionWarning(pc(status, false), 'DELETE')).toBeNull();

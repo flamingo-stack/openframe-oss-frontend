@@ -92,7 +92,7 @@ export function useDeviceConfirmationDialogs(
             its agent the next time the device comes online. To manage it again later, install OpenFrame on it again.
           </>
         }
-        extraContent={device && <MdmDeletionWarning device={device} deletion="DELETE" />}
+        extraContent={device && <MdmDeletionWarning key={device.machineId} device={device} deletion="DELETE" />}
         confirmLabel="Delete Device"
         variant="destructive"
         isPending={isDeleting}
@@ -110,7 +110,7 @@ export function useDeviceConfirmationDialogs(
             stays in Trash, read-only.
           </>
         }
-        extraContent={device && <MdmDeletionWarning device={device} deletion="FORCE_DELETE" />}
+        extraContent={device && <MdmDeletionWarning key={device.machineId} device={device} deletion="FORCE_DELETE" />}
         confirmLabel="Force Delete"
         variant="destructive"
         isPending={isForceDeleting}
