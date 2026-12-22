@@ -21,10 +21,10 @@ export const deviceMdmMenuFieldsFragment = graphql`
   }
 `;
 
-/** Null for a device with no MDM record. */
+/** Null for a device with no MDM record, or one only the MDM tab has filled, whose query asks for no actions. */
 export function readDeviceMdmMenu(ref: deviceMdmMenuFields_machine$key): MdmMenuSource | null {
   const { mdm } = readInlineData(deviceMdmMenuFieldsFragment, ref);
-  if (!mdm) return null;
+  if (!mdm?.actions) return null;
   // Field by field, not `mdm` itself: relay/unused-fields counts a field as read only where this file names it.
   return {
     status: mdm.status,

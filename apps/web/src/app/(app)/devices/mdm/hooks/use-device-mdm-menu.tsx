@@ -19,14 +19,15 @@ import {
   mdmMenuItems,
   type MdmMenuSource,
 } from '../utils/mdm-presentation';
+import { useLastKnown } from './use-last-known';
 import { useMdmDialogs } from './use-mdm-dialogs';
 import { useWindowsMdmGate } from './use-windows-mdm-gate';
 
 /** How often an open page reads the device's MDM state again: as often as it reads the device (`useDeviceDetails`). */
 export const MDM_STATE_POLL_MS = 10_000;
 
-// The banner's fields come along, as in the Lock and Wipe answers: a new status never stands over an old lock or wipe
-// on the MDM and Security tabs, which read the same record.
+// The banner's fields come along, as in the Lock and Wipe answers: the MDM and Security tabs read the same record, and a
+// new status never stands there over an old lock or wipe, or beside the check-in before it.
 const useDeviceMdmMenuQuery = graphql`
   query useDeviceMdmMenuQuery($machineId: String!, $list: Boolean!) {
     device(machineId: $machineId) @include(if: $list) {
@@ -53,9 +54,9 @@ export interface DeviceMdmMenu {
 
 /**
  * One Windows device's MDM state while Windows MDM is on (`windows-mdm`), read apart from the device. `source` is null
- * until the answer lands; `isLoading` starts with the wait for the flags. `unread`: it was asked for and none came,
- * because the request failed or `mdm` is null, which on a Windows PC says its state could not be read, not that it has
- * none. `refetch` asks again; null while the state is not read at all.
+ * until the answer lands, and stays through a later one without the state (`useLastKnown`); `isLoading` starts with the
+ * wait for the flags. `unread`: it was asked for and none came yet, because the request failed or `mdm` is null.
+ * `refetch` asks again; null while the state is not read at all.
  */
 export function useDeviceMdmSource(
   device: Device | null | undefined,
@@ -79,7 +80,8 @@ export function useDeviceMdmSource(
   // The query keeps showing its last answer until the next one lands (and after a failed one): the page moving to
   // another device must not draw the previous device's lock on it.
   const answer = enabled && data.device?.machineId === machineId ? data.device : null;
-  const source = answer ? readDeviceMdmMenu(answer) : null;
+  const known = useLastKnown(machineId, answer && readDeviceMdmMenu(answer) ? answer : null);
+  const source = enabled && known ? readDeviceMdmMenu(known) : null;
   const isLoading = isReading || (gate === 'loading' && isWindowsPc);
   return { source, isLoading, unread: enabled && !isLoading && !source, refetch: enabled ? refetch : null };
 }

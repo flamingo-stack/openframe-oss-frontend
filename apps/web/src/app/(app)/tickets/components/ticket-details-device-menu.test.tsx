@@ -80,17 +80,18 @@ vi.mock('@/app/(app)/devices/hooks/use-device-actions-menu', () => {
 vi.mock('@/app/(app)/devices/mdm/hooks/use-windows-mdm-gate', () => ({ useWindowsMdmGate: () => gate.current }));
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => true }));
 vi.mock('@/lib/session-poll', () => ({ sessionPollsAllowed: () => true }));
-// The device's MDM state, answered only when the page asks for it: on its mount, then by each `refetch`.
+// The device's MDM state, answered only when the page asks for it: on its mount, then by each `refetch`. One object per
+// answer, as Relay hands it out.
 vi.mock('@/app/hooks/use-non-suspending-query', async () => {
   const { useState } = await import('react');
+  const NOT_ASKED = {};
   return {
     useNonSuspendingQuery: (_query: unknown, { machineId }: { machineId: string }, enabled: boolean) => {
-      const [status, setStatus] = useState(pc.mdmStatus);
-      return {
-        data: enabled ? { device: { machineId, mdm: { status, notSupportedReason: null, actions: [] } } } : {},
-        isLoading: false,
-        refetch: async () => setStatus(pc.mdmStatus),
-      };
+      const answer = () => ({
+        device: { machineId, mdm: { status: pc.mdmStatus, notSupportedReason: null, actions: [] } },
+      });
+      const [data, setData] = useState(answer);
+      return { data: enabled ? data : NOT_ASKED, isLoading: false, refetch: async () => setData(answer()) };
     },
   };
 });

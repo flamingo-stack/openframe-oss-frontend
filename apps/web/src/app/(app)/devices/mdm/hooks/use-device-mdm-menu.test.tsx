@@ -16,6 +16,7 @@ import {
   Store,
 } from 'relay-runtime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import mdmProfilesTabQuery from '@/__generated__/mdmProfilesTabQuery.graphql';
 import wipeDeviceDialogMutation from '@/__generated__/wipeDeviceDialogMutation.graphql';
 import { MdmActionUnavailableReason, MdmDeviceAction, MdmStatus } from '@/generated/schema-enums';
 import type { FeatureFlagGate } from '@/lib/feature-flags';
@@ -95,6 +96,7 @@ function machine(status: string, actions: Availability[], machineId = 'machine-7
     otherMdmName,
     actions,
     enrollmentError: null,
+    lastCheckInAt: null,
     lock: null,
     wipe: null,
   };
@@ -338,8 +340,8 @@ describe('useDeviceMdmMenu', () => {
 });
 
 describe('the MDM state of an open page', () => {
-  /** What the server says now; null fails the request. */
-  let server: ReturnType<typeof machine> | null;
+  /** What the server says now: a device, an HTTP 200 whose device or its `mdm` failed, or null for a failed request. */
+  let server: ReturnType<typeof machine> | { device: null } | { id: string; machineId: string; mdm: null } | null;
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -348,7 +350,7 @@ describe('the MDM state of an open page', () => {
       network: Network.create(request => {
         requests.push(request);
         if (!server) return Observable.create(sink => sink.error(new Error('unreachable')));
-        return Observable.from({ data: { device: server } });
+        return Observable.from({ data: { device: 'device' in server ? null : server } });
       }),
       store: new Store(new RecordSource()),
     });
@@ -410,6 +412,63 @@ describe('the MDM state of an open page', () => {
     expect(menu.source?.status).toBe(MdmStatus.LOCKED);
 
     server = null;
+    await tick();
+    expect(menu.source?.status).toBe(MdmStatus.LOCKED);
+  });
+
+  it.each([
+    ['device', { device: null }],
+    ['MDM state', { id: 'node-machine-7', machineId: 'machine-7', mdm: null }],
+  ])('keeps the state and an open dialog through an answer without the %s', async (_name, failed) => {
+    server = LOCKED;
+    await render(device('WINDOWS'));
+    await act(async () => menu.items[0]?.onClick?.());
+    expect(dialogs.unlock?.open).toBe(true);
+    const mounted = mounts.unlock;
+
+    server = failed;
+    await tick();
+
+    expect(menu.source?.status).toBe(MdmStatus.LOCKED);
+    expect(menu.commandsBlockedReason).toBe("Commands can't reach a locked device.");
+    expect(menu.items.map(item => item.label)).toEqual(['How to Unlock', 'Wipe Device']);
+
+    server = LOCKED;
+    await tick();
+    // The same dialog all along: a new one would have lost the key it shows.
+    expect(dialogs.unlock?.open).toBe(true);
+    expect(mounts.unlock).toBe(mounted);
+
+    // The next device never gets the state kept for this one.
+    server = null;
+    await render(device('WINDOWS', 'machine-8'));
+    expect(menu.source).toBeNull();
+  });
+
+  // The MDM tab's query reads the same record and does not ask for the actions.
+  it('reads nothing from a record only the MDM tab has filled', async () => {
+    server = { id: 'node-machine-7', machineId: 'machine-7', mdm: null };
+    await render(device('WINDOWS'));
+
+    await act(async () => {
+      environment.commitPayload(createOperationDescriptor(mdmProfilesTabQuery, { machineId: 'machine-7' }), {
+        device: {
+          id: 'node-machine-7',
+          mdm: {
+            state: 'MANAGED',
+            status: MdmStatus.LOCKED,
+            notSupportedReason: null,
+            otherMdmName: null,
+            enrolledAt: null,
+            lastCheckInAt: null,
+            profiles: [],
+          },
+        },
+      });
+    });
+    expect(menu.source).toBeNull();
+
+    server = LOCKED;
     await tick();
     expect(menu.source?.status).toBe(MdmStatus.LOCKED);
   });

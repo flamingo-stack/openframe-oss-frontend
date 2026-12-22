@@ -114,6 +114,9 @@ it.each<[string, Partial<Device>, string]>([
     { osVersion: 'Windows 11 Pro 24H2', osBuild: '26100.2314' },
     'Windows 11 Pro 24H2 · build 26100.2314',
   ],
+  // The agent, on a PC Fleet knows nothing about.
+  ['the version number alone', { osVersion: '10.0.22631', osBuild: '22631.3007' }, 'Windows · build 22631.3007'],
+  ['the version number alone, no build', { osVersion: '10.0.22631', osBuild: undefined }, 'Windows · build 22631'],
   ['no build at all', { osVersion: 'Windows 11 Pro 24H2', osBuild: undefined }, 'Windows 11 Pro 24H2'],
 ])('writes the Windows version with its build once: %s', async (_name, os, text) => {
   await renderTab(device(os), {});

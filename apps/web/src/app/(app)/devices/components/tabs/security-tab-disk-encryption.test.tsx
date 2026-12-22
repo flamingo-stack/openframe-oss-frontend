@@ -1,13 +1,23 @@
 /**
  * The Security tab's encryption section on a Windows PC while Windows MDM is on: the MDM Disk Encryption card replaces
  * the device's own encryption row (never both), and its Show reveals the recovery key in its dialog. Off Windows, with
- * the flag off, or for a PC MDM does not manage, the row stays and nothing is asked.
+ * the flag off, or for a PC MDM does not manage, the row stays and nothing is asked. The page's own read of the MDM
+ * state (`useDeviceMdmMenuQuery`) moves the same record under the card.
  */
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { RelayEnvironmentProvider } from 'react-relay';
-import { Environment, Network, Observable, RecordSource, type RequestParameters, Store } from 'relay-runtime';
+import {
+  createOperationDescriptor,
+  Environment,
+  Network,
+  Observable,
+  RecordSource,
+  type RequestParameters,
+  Store,
+} from 'relay-runtime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import useDeviceMdmMenuQuery from '@/__generated__/useDeviceMdmMenuQuery.graphql';
 import type { FeatureFlagGate } from '@/lib/feature-flags';
 import type { Device } from '../../types/device.types';
 
@@ -143,6 +153,26 @@ async function render(target: Device) {
   });
 }
 
+/** The device page's own read of the MDM state landing in the store: `mdm` null came back without it. */
+async function pageReads(status: string | null) {
+  const mdm = status && {
+    status,
+    notSupportedReason: null,
+    otherMdmName: null,
+    enrollmentError: null,
+    lastCheckInAt: null,
+    actions: [],
+    lock: null,
+    wipe: null,
+  };
+  await act(async () => {
+    environment.commitPayload(
+      createOperationDescriptor(useDeviceMdmMenuQuery, { machineId: 'machine-7', list: true }),
+      { device: { id: 'node-machine-7', machineId: 'machine-7', mdm } },
+    );
+  });
+}
+
 const text = () => container.textContent ?? '';
 const showButton = () =>
   [...container.querySelectorAll('button')].find(button => button.textContent === 'Show') as HTMLButtonElement;
@@ -175,6 +205,28 @@ describe('SecurityTab disk encryption on a Windows PC in MDM', () => {
     );
     expect(text()).not.toContain('Not Encrypted');
     expect(container.querySelectorAll('h3')[0]?.textContent).toBe('Encryption');
+  });
+
+  it('keeps the card when the page’s own read comes back without the MDM state', async () => {
+    createEnvironment(machine(encryption()));
+    await render(device('WINDOWS'));
+    const drawn = text();
+
+    await pageReads(null);
+
+    expect(text()).toBe(drawn);
+  });
+
+  // The page's read has no encryption: a card drawn from it would say nothing was reported.
+  it('keeps the device’s own row when only the page has read the MDM state', async () => {
+    createEnvironment({ ...machine(encryption()), mdm: null } as never);
+    await render(device('WINDOWS'));
+    expect(text()).toContain('Not Encrypted');
+
+    await pageReads('ENROLLED');
+
+    expect(text()).toContain('Not Encrypted');
+    expect(text()).not.toContain('Required by');
   });
 
   it('draws the card in its loading form until the answer lands', async () => {
