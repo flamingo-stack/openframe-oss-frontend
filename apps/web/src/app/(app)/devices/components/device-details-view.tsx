@@ -108,10 +108,10 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
   // would pass validation but render a blank panel (no component).
   const directoryGate = useDirectoryGate();
   const { deviceDetails, isLoading, error, refreshError } = useDeviceDetails(deviceId);
-  const deviceTabs = useDeviceTabs(directoryGate, deviceDetails?.osType);
+  const requestedTab = searchParams.get('tab') ?? DEFAULT_DEVICE_TAB;
+  const deviceTabs = useDeviceTabs(directoryGate, { osType: deviceDetails?.osType, requested: requestedTab });
   const deviceTabIds = deviceTabs.map(tab => tab.id);
 
-  const requestedTab = searchParams.get('tab') ?? DEFAULT_DEVICE_TAB;
   const activeTab = resolveDeviceTab(requestedTab, deviceTabIds, DEFAULT_DEVICE_TAB);
 
   // Controlled mode for TabNavigation: URL is the single source of truth.

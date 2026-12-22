@@ -28,16 +28,15 @@ export interface PageSection {
  */
 const PAGES_OUTSIDE_NAV: ReadonlyArray<{ prefix: string; title: string }> = [
   { prefix: routes.mingo.memory(), title: 'Memory' },
-  { prefix: routes.mingo.customization(), title: 'Customization' },
-  { prefix: routes.mingo.settings(), title: 'Settings' },
   { prefix: routes.mingo.archive, title: 'Chat Archive' },
   { prefix: routes.approvals, title: 'Needs approval' },
   { prefix: routes.notifications(), title: 'Notifications' },
 ];
 
 /**
- * Mingo's settings pages start their crumbs at Mingo ("Mingo / Customization"): "Settings" alone would read as the
- * workspace's Settings. Whichever way the page is named (its module or its title), by its path.
+ * Mingo's settings pages start their crumbs at Mingo ("Mingo / Customization"), as the navigation's Mingo section holds
+ * them: "Settings" alone would read as the workspace's Settings. Whichever way the page is named (its module or its
+ * title), by its path.
  */
 const MINGO_GROUP = { label: 'Mingo', href: routes.mingo.home };
 const PAGES_IN_A_GROUP: ReadonlyArray<{ prefix: string; group: PageSection['group'] }> = [

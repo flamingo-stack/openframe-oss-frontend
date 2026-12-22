@@ -156,12 +156,12 @@ describe('useRequesterColumn', () => {
     expect(spies.post).not.toHaveBeenCalled();
   });
 
-  it('is the REQUESTER column, read nothing yet, while the gate has not answered', async () => {
+  it('is no column, and reads nothing, while the gate has not answered: where it is off it would go again', async () => {
     gate.value = 'loading';
     const result = await renderHook(() => useRequesterColumn(ROWS));
     await settle();
 
-    expect(result.current?.id).toBe('requester');
+    expect(result.current).toBeNull();
     expect(spies.post).not.toHaveBeenCalled();
   });
 

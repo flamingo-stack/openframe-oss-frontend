@@ -7,9 +7,9 @@ describe('policyFilterInput', () => {
     expect(policyFilterInput(['TOASTER'], [])).toBeNull();
   });
 
-  it('asks for the policies of no device type as Any, beside the picked types', () => {
-    expect(policyFilterInput(['ANY'], [])).toEqual({ withoutOsProductType: true });
-    expect(policyFilterInput(['SERVER', 'ANY'], [])).toEqual({
+  it('asks for the policies of no device type as None, beside the picked types', () => {
+    expect(policyFilterInput(['NONE'], [])).toEqual({ withoutOsProductType: true });
+    expect(policyFilterInput(['SERVER', 'NONE'], [])).toEqual({
       osProductTypes: ['SERVER'],
       withoutOsProductType: true,
     });
@@ -21,14 +21,14 @@ describe('policyFilterInput', () => {
 });
 
 describe('policyTypeFunnel', () => {
-  it('offers the device types and Any, counted by the backend', () => {
+  it('offers the device types and None, counted by the backend', () => {
     const facets = {
       osProductTypes: [{ value: 'WORKSTATION', label: 'WORKSTATION', count: 2 }],
       withoutOsProductTypeCount: 1,
     };
     expect(policyTypeFunnel(facets).options).toEqual([
       { id: 'WORKSTATION', value: 'WORKSTATION', label: 'Workstations', count: 2 },
-      { id: 'ANY', value: 'ANY', label: 'Any', count: 1 },
+      { id: 'NONE', value: 'NONE', label: 'None', count: 1 },
     ]);
   });
 });

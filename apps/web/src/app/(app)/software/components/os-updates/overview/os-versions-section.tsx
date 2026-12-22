@@ -7,8 +7,9 @@ import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { osVersionsSectionQuery as OsVersionsSectionQueryType } from '@/__generated__/osVersionsSectionQuery.graphql';
 import { oneLineEmptyState, useRetryKey } from '@/app/components/shared';
 import { LiveTable } from '@/app/components/shared/live-table';
-import { useRevealHeld, useRevealPart, useRevealWait } from '@/app/components/shared/reveal-together';
+import { useRevealHeld, useRevealPart } from '@/app/components/shared/reveal-together';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
+import { RevealErrorBoundary } from '../shared/reveal-error-boundary';
 import { OsVersionDevicesModal } from './os-version-devices-modal';
 import { newestSupportedVersion, type OsVersionRow, toOsVersionRow } from './os-version-row';
 import { buildOsVersionsColumns } from './os-versions-column-defs';
@@ -46,7 +47,6 @@ const OS_VERSIONS_REVEAL = 'os-versions';
  * one. A row opens its devices. OpenFrame does not upgrade a version: the note under the table says so.
  */
 export function OsVersionsSection(props: OsVersionsSectionProps) {
-  useRevealWait(OS_VERSIONS_REVEAL, true);
   return (
     <section className="flex flex-col gap-[var(--spacing-system-m)]">
       <div className="flex flex-col gap-[var(--spacing-system-xxs)]">
@@ -55,7 +55,13 @@ export function OsVersionsSection(props: OsVersionsSectionProps) {
           Windows versions on your devices and when Microsoft stops updating each one.
         </p>
       </div>
-      <OsVersionsBoundary {...props} />
+      <RevealErrorBoundary
+        revealId={OS_VERSIONS_REVEAL}
+        message="Couldn't load the OS versions."
+        resetKey={props.organizationIds.join()}
+      >
+        <OsVersionsBoundary {...props} />
+      </RevealErrorBoundary>
       <p className="text-ods-text-secondary text-h6">
         OpenFrame doesn&apos;t upgrade devices to a newer Windows version: you do that yourself.
       </p>
@@ -93,9 +99,8 @@ function LoadingOsVersionsTable() {
 
 function OsVersionsTable({ organizationIds, revision }: OsVersionsSectionProps) {
   const tableGrid = useTableGrid(OS_VERSIONS_SETTINGS_KEY);
-  const ids = organizationIds.length > 0 ? [...organizationIds] : null;
-  // `revision` starts at 0 on every visit; the page boundary's key (`useRetryKey`) makes each visit a new read.
   const retryKey = useRetryKey();
+  const ids = organizationIds.length > 0 ? [...organizationIds] : null;
   const data = useLazyLoadQuery<OsVersionsSectionQueryType>(
     osVersionsSectionQuery,
     { filter: ids ? { organizationIds: ids } : null, first: VERSIONS_LIMIT },

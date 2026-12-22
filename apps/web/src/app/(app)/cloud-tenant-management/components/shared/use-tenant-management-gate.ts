@@ -16,9 +16,10 @@ export function useTenantManagementGate(): FeatureFlagGate {
 /**
  * Tenant Management Phase 2: `'on'` only while both `tenant-management` and
  * `tenant-management-v2` are. The backend serves the phase-2 schema under the
- * same key, so `'off'` means main's screens and operations (the `v1/` copies),
- * and `'loading'` draws those in their loading scope: stage and prod run off.
- * Both flags come from one answer, so they never resolve apart.
+ * same key, so `'off'` means main's screens and operations (the `v1/` copies).
+ * `'loading'` draws the screens the answer keeps in their loading scope, with
+ * nothing asked for (`drawsNewForm`: phase 2's on SaaS, which every environment
+ * runs). Both flags come from one answer, so they never resolve apart.
  */
 export function useTenantManagementV2Gate(): FeatureFlagGate {
   const phase1 = useFeatureFlagGate('tenant-management');

@@ -1,12 +1,14 @@
 'use no memo';
 /**
- * New ticket's Requester (17tkuw6e7w3): drawn only with the client identity gate on, and its hint gives way to a
+ * New ticket's Requester (17tkuw6e7w3): drawn only with the client identity gate on (unanswered, only for a person the
+ * page was opened for), and its hint gives way to a
  * refusal, which the picker draws in the hint's place (both at once overlapped, seen live on 18 Dec).
  */
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { type UseFormReturn, useForm } from 'react-hook-form';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { TicketPrefill } from '@/lib/routes';
 import type { CreateTicketFormData } from '../types/create-ticket.types';
 import { RequesterField, useRequesterPick } from './requester-field';
 import type { PersonOption } from './requester-form';
@@ -35,11 +37,11 @@ let formHandle: UseFormReturn<CreateTicketFormData> | null = null;
 /** The ticket the form starts as: a customer, or (an incident's prefill) only a device. */
 let start: { organizationId: string | null; deviceId: string | null } = { organizationId: 'o-1', deviceId: null };
 
-function Harness() {
+function Harness({ prefill }: { prefill?: TicketPrefill }) {
   const form = useForm<CreateTicketFormData>({
     defaultValues: { title: '', requesterId: null, deviceId: start.deviceId },
   });
-  const requester = useRequesterPick(form, undefined);
+  const requester = useRequesterPick(form, prefill);
   useEffect(() => {
     formHandle = form;
   }, [form]);
@@ -54,9 +56,9 @@ function Harness() {
   );
 }
 
-async function render() {
+async function render(prefill?: TicketPrefill) {
   await act(async () => {
-    root.render(<Harness />);
+    root.render(<Harness prefill={prefill} />);
   });
 }
 
@@ -90,9 +92,16 @@ describe('RequesterField', () => {
     expect(container.textContent).toBe('');
   });
 
-  it('keeps its place, in a loading scope, while the gate has not answered', async () => {
+  it('draws nothing while the gate has not answered: where it is off the field would go again', async () => {
     gate.value = 'loading';
     await render();
+
+    expect(container.innerHTML).toBe('');
+  });
+
+  it('keeps its place, in a loading scope, for a person the page was opened for', async () => {
+    gate.value = 'loading';
+    await render({ requesterId: 'p-1', requesterName: 'Priya Raman' });
 
     expect(container.querySelector('[data-testid="picker"]')).not.toBeNull();
     expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();

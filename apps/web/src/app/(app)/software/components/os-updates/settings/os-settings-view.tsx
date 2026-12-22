@@ -19,8 +19,7 @@ const ALL_CUSTOMERS: readonly string[] = [];
 
 /**
  * `/software/os/settings` (designs P1, P1e, U1f): "Auto-update all devices" and how many devices it covers, the
- * policies, then the Incident Defaults new policies start with. The subtitle stops before the design's "…and what
- * happens when one goes wrong": the frozen `TitleBlock` cuts that sentence off in the middle in the split view.
+ * policies, then the Incident Defaults new policies start with.
  */
 export function OsSettingsView({ loading }: { loading: boolean }) {
   const handleBack = useSafeBack(routes.software.os);
@@ -31,7 +30,7 @@ export function OsSettingsView({ loading }: { loading: boolean }) {
     <div className="flex w-full flex-col gap-[var(--spacing-system-l)]">
       <TitleBlock
         title={OS_SETTINGS_TITLE}
-        subtitle="How OpenFrame installs Windows updates on your devices."
+        subtitle="How OpenFrame installs Windows updates on your devices and what happens when one goes wrong."
         backButton={{ label: SOFTWARE_SECTIONS.os.label, onClick: handleBack }}
       />
       <div className="flex flex-col gap-[var(--spacing-system-xs)]">

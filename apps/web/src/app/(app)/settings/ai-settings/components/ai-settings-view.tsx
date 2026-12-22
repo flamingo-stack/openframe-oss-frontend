@@ -3,9 +3,10 @@
 import { LoadError, LoadingWhen, type TabItem } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useQueryClient } from '@tanstack/react-query';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useState } from 'react';
 import { loadErrorProps } from '@/lib/query-state';
+import { routes } from '@/lib/routes';
 import { useAdminAiConfig, useClientAiConfig, useUpdateClientAiConfig } from '../hooks/use-agent-ai-config';
 import {
   clientViewQueryKeys,
@@ -39,9 +40,6 @@ const FORM_ID_BY_TAB: Record<AiSettingsTabId, string> = {
   'device-guardrails': DEVICE_GUARDRAILS_FORM_ID,
 };
 
-/** The tabs no flag hides: the set the page draws until the flag that shapes it answers. */
-const ALWAYS_VISIBLE_TABS = AI_SETTINGS_TABS.filter(tab => tab.id !== 'device-guardrails');
-
 function isAiSettingsTabId(id: string | null): id is AiSettingsTabId {
   return AI_SETTINGS_TABS.some(tab => tab.id === id);
 }
@@ -54,24 +52,33 @@ interface AiSettingsProps {
   back?: boolean;
   /** A fixed set of tabs; absent: the Settings card's, which a flag shapes. */
   tabs?: TabItem[];
-  /** The tab it opens on; absent: the one `?tab=` names, else the first. */
-  initialTab?: AiSettingsTabId;
+  /** The tab the address names now; absent: the one `?tab=` names, else the first. */
+  urlTab?: AiSettingsTabId;
+  /** A tab's address, which a switch to it writes; absent: the Settings card's page's. */
+  tabHref?: (tab: AiSettingsTabId) => string;
 }
 
 /**
- * The page waits for the flags that shape its tab set before showing a tab other than the two every set has: until
- * then it renders itself in its loading scope (the tab bar and the tab a link names, else `mingo`, each drawing its
- * own loading state) and no tab's query starts. The tab a link names is kept from the first render and
- * shown once the set is known, so `?tab=device-guardrails` lands on its tab even though the set starts without it.
+ * The page waits for the flag that shapes its tab set before showing a tab: until then it renders itself in its loading
+ * scope (the set this tenant will have, and the tab a link names, else the first, each drawing its own loading state)
+ * and no tab's query starts. A link to `device-guardrails` opens the first tab while the set has no such tab, and its
+ * own once the flag answers on: `activeTab` keeps what the link named. A fixed set (`tabs`) waits for nothing.
  */
-export function AiSettings({ title, subtitle, back = true, tabs: fixedTabs, initialTab }: AiSettingsProps) {
+export function AiSettings({
+  title,
+  subtitle,
+  back = true,
+  tabs: fixedTabs,
+  urlTab: pageUrlTab,
+  tabHref = tab => routes.settings.aiSettings({ tab }),
+}: AiSettingsProps) {
   const { toast } = useToast();
+  const router = useRouter();
   const searchParams = useSearchParams();
-  // The Settings card's set is `null` until the flag that shapes it answers; a fixed set is known at once.
-  const visibleTabs = useVisibleAiSettingsTabs();
-  const pageTabs = fixedTabs ?? visibleTabs;
-  const tabsLoading = pageTabs == null;
-  const tabs = pageTabs ?? ALWAYS_VISIBLE_TABS;
+  // A fixed set (Mingo › Customization's) is known at once; the Settings card's waits for the flag that shapes it.
+  const visible = useVisibleAiSettingsTabs();
+  const tabs = fixedTabs ?? visible.tabs;
+  const tabsLoading = !fixedTabs && visible.loading;
 
   // Tabs are feature-flag gated; default to the first one that's visible.
   const firstTabId = (tabs[0]?.id as AiSettingsTabId | undefined) ?? 'guardrails';
@@ -79,18 +86,25 @@ export function AiSettings({ title, subtitle, back = true, tabs: fixedTabs, init
   // Deep-link support: `?tab=<id>&edit=true` opens a tab in edit mode
   // (e.g. "Edit Default Appearance" on the customer edit page).
   const tabParam = searchParams.get('tab');
-  const [activeTab, setActiveTab] = useState<AiSettingsTabId | null>(
-    initialTab ?? (isAiSettingsTabId(tabParam) ? tabParam : null),
-  );
-  const [isEditMode, setIsEditMode] = useState(searchParams.get('edit') === 'true');
+  const urlTab = pageUrlTab ?? (isAiSettingsTabId(tabParam) ? tabParam : null);
+  const urlEdit = searchParams.get('edit') === 'true';
+  const [activeTab, setActiveTab] = useState<AiSettingsTabId | null>(urlTab);
+  const [isEditMode, setIsEditMode] = useState(urlEdit);
+
+  // The address names the tab; the state only shows a click before the router lands it. A tab the address changed to
+  // by itself (back/forward, a link) is followed during render, so the old one is not drawn once more. Our own write
+  // landing changes nothing: the tab is already open, and Edit may have been pressed since.
+  const [lastUrlTab, setLastUrlTab] = useState(urlTab);
+  if (urlTab !== lastUrlTab) {
+    setLastUrlTab(urlTab);
+    if (urlTab !== activeTab) {
+      setActiveTab(urlTab);
+      setIsEditMode(urlEdit);
+    }
+  }
 
   // Fall back to a visible tab if the active one is hidden by a flag (or not chosen).
-  // While the set is read, the tab a link names is kept (it draws its own loading state), else `mingo`.
-  const effectiveTab: AiSettingsTabId = tabsLoading
-    ? (activeTab ?? 'mingo')
-    : activeTab && tabs.some(tab => tab.id === activeTab)
-      ? activeTab
-      : firstTabId;
+  const effectiveTab: AiSettingsTabId = activeTab && tabs.some(tab => tab.id === activeTab) ? activeTab : firstTabId;
   const isCustomer = effectiveTab === 'customer';
   const isMingo = effectiveTab === 'mingo';
 
@@ -143,11 +157,15 @@ export function AiSettings({ title, subtitle, back = true, tabs: fixedTabs, init
 
   const handleEdit = useCallback(() => setIsEditMode(true), []);
 
-  // Switching tabs drops any in-progress edit back to the read-only view.
-  const handleTabChange = useCallback((id: AiSettingsTabId) => {
-    setActiveTab(id);
-    setIsEditMode(false);
-  }, []);
+  // Switching tabs drops any in-progress edit back to the read-only view, and `?edit=` with it.
+  const handleTabChange = useCallback(
+    (id: AiSettingsTabId) => {
+      setActiveTab(id);
+      setIsEditMode(false);
+      router.replace(tabHref(id), { scroll: false });
+    },
+    [router, tabHref],
+  );
 
   const handleSave = useCallback(() => {
     const form = document.getElementById(FORM_ID_BY_TAB[effectiveTab]);
