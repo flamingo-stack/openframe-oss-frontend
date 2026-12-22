@@ -53,7 +53,7 @@ Avatars") is under that heading in one of them.
 | `npm run build` | Production build (`generate-enums` + `relay-compiler` + `next-styles build`; standalone output in `dist/`) |
 | `npm run build:export` | Static-export build (`OPENFRAME_BUILD_TARGET=export`) — SPA bundle for Capacitor/Tauri native shells |
 | `npm run build:local` | Production build with webpack |
-| `npm run start` | Start production server |
+| `npm run start` | `next start`; Next warns that it does not support the standalone output, so use `start:standalone` |
 | `npm run start:standalone` | Serve the standalone build (`dist/standalone/server-entry.js`) |
 | `npm run type-check` | TypeScript validation (`tsc --noEmit`) |
 | `npm test` | Vitest plus the `node --test` suites |
