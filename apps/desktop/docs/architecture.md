@@ -80,8 +80,9 @@ server would have:
 - **`window.__OPENFRAME_SHELL__.nativeAuth`** — the auth bridge, backed by the
   `native_auth_*` Tauri commands. Its method names match openframe-mobile's
   `NativeAuthPlugin`, so the frontend keeps one interface with two
-  implementations and desktop gets the same treatment as mobile — bearer auth,
-  shell-held tokens — with no desktop-specific frontend code.
+  implementations and desktop gets the same treatment as mobile: bearer auth,
+  shell-held tokens. The methods only one shell has (`cancel`, `pendingSignup`,
+  `completeSignup` and `revokeSession` here) are optional in it.
 
   This used to be injected as a **fake `window.Capacitor`** whose
   `isNativePlatform()` returned true, because the frontend had a single
@@ -216,11 +217,11 @@ and `write_atomic`, which the crate already has.
   user opening it. So the setting covers a manual launch too — the tray icon, a
   notification click or a second launch brings the window up. Two things still
   win over it: an update's `autostart_show_window_next_start`, and on Windows a
-  toast click that cold-started the app, whose payload setup has just stashed
-  for a window only setup builds. When the hidden copy started first and our
-  registration starts a second one, the single-instance plugin forwards that
-  launch's `--autostart`, and a forwarded flag raises nothing. The opposite
-  order is not covered — see Known gaps.
+  toast click, an "Open the app" link or a playbook link that cold-started the
+  app, whose payload setup has just stashed for a window only setup builds. When
+  the hidden copy started first and our registration starts a second one, the
+  single-instance plugin forwards that launch's `--autostart`, and a forwarded
+  flag raises nothing. The opposite order is not covered — see Known gaps.
 
 ## Local agent install
 
@@ -376,8 +377,7 @@ logs a boot marker with the injected `window.__ENV` and the page origin.
   (the notification APIs require a bundle identifier). Windows dev builds do,
   including the action buttons — the shell registers its own AUMID and toast
   activator under `HKCU` rather than depending on the installer.
-- CI signing and notarization are out of scope for this repo's build tooling; they
-  run against the produced artifact.
+
 - **A user can overrule a pinned start-at-login policy, and the shell reports
   that rather than fighting it.** Windows keeps its own switch in
   `StartupApproved\Run` (Task Manager → Startup) and macOS keeps one in a
@@ -391,10 +391,10 @@ logs a boot marker with the injected `window.__ENV` and the page origin.
   invisible to the shell. Windows and Linux have no such gap: their switches
   (`StartupApproved\Run`, and `Hidden` / `X-GNOME-Autostart-enabled` in the entry
   itself) are both readable and are read.
-- **Neither uninstaller removes the registration.** Both the Run value and the
-  plist are written at runtime. On Windows the leftover is a silent no-op; on
-  macOS launchd logs a failure each login. Windows could be fixed with an NSIS
-  uninstall hook; macOS has no uninstaller to hook.
+- **On macOS, deleting the app leaves the launchd plist**, and launchd logs a
+  failure at each login: there is no uninstaller to hook. The Windows
+  uninstaller removes the Run value (Tauri's NSIS template deletes the one named
+  after the product).
 - **Always Start Hidden cannot hold back a flagless launch that reaches a
   running copy.** When our registration's copy starts first and a login item
   added by hand starts second, the second arrives as a forwarded launch without

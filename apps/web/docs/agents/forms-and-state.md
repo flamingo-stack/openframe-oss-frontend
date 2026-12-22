@@ -87,8 +87,9 @@ export const useMyStore = create<MyState>()(
 **Existing stores:**
 - `useAuthStore` — authentication state (`src/app/(auth)/auth/stores/auth-store.ts`; persist key `auth-storage`)
 - `useFeatureFlagsStore` — server-loaded feature flags (`src/stores/feature-flags-store.ts`)
-- `useDevicesStore` — `src/stores/devices-store.ts` (persist key `devices-store`; mostly unused — devices flow through react-query)
-- Domain stores live in their modules (tickets, mingo, scripts); central re-exports from `src/stores/index.ts`
+- `useDevicesStore` — `src/stores/devices-store.ts` (unused, not persisted; devices flow through Relay and react-query)
+- `onboarding-store.ts` and `desktop-update-store.ts` in `src/stores/`
+- Other stores live with their module (`(app)/mingo/stores/`, `components/mingo-shell/`, `components/manhattan-shell/`); `src/stores/index.ts` re-exports only auth, devices and feature flags
 
 ## URL State Management (useApiParams)
 
@@ -104,4 +105,4 @@ const { params, setParam, setParams } = useApiParams({
 });
 ```
 
-**Used in:** LogsTable, DevicesView, ScriptsTable, customers/monitoring/tickets tables (~22 files).
+**Used in:** nearly every table and tabbed page.

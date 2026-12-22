@@ -23,7 +23,7 @@ table says which file to read before you touch what.
 
 | Touching | Read first |
 |----------|------------|
-| Mingo, its chat dock and sheet, approvals, onboarding v2, the SaaS shell (`(app)/mingo/`, `components/mingo-shell/`, `components/manhattan-shell/`, `(app)/approvals/`, `components/approvals/`, `app-layout.tsx`) | `docs/agents/mingo-shell.md` |
+| Mingo, its chat dock and column, approvals, onboarding v2, the SaaS shell (`(app)/mingo/`, `components/mingo-shell/`, `components/manhattan-shell/`, `(app)/approvals/`, `components/approvals/`, `app-layout.tsx`) | `docs/agents/mingo-shell.md` |
 | Anything that differs per shell, any payment surface (`lib/platform.ts`, `lib/native-shell.ts`, `lib/billing-visibility.ts`, `settings/billing-usage/`, `checkout/`, `components/subscription-lock/`, `data-shell` CSS) | `docs/agents/native-shells.md` |
 | A query, fragment or mutation against `/api/graphql`, a row mapper, a custom scalar, a schema enum | `docs/agents/relay.md` |
 | A new request of any kind, REST, `/chat/graphql`, polling, gateway headers, 426/410/401 handling, `SubscriptionGuard`, toasts | `docs/agents/data-fetching.md` |
@@ -125,7 +125,7 @@ Short forms of rules whose full text, with its reasons, is in the topic doc name
 ### Lint and format (lint.md)
 - No inline suppressions (`noInlineConfig`): fix the finding, or carry it in a named, `files:`-scoped block in
   `eslint.config.mjs` that states its reason.
-- `error` = autofixable, `warn` = a human decides, `--max-warnings 0`. Import order is ESLint's
+- `error` = a rule of the shared config, `warn` = one of this repo's structure rules; `--max-warnings 0`, so both fail. Import order is ESLint's
   (`perfectionist/sort-imports`), formatting is Prettier's; no `source.organizeImports`.
 - The pre-commit hook runs `lint:ci` (the fast pass minus `relay/unused-fields`); type-aware rules are `lint:types`.
 
@@ -151,7 +151,8 @@ Short forms of rules whose full text, with its reasons, is in the topic doc name
   (forms-and-state.md).
 
 ### SaaS shell (mingo-shell.md)
-- A SaaS tenant runs the Mingo-first shell, an OSS tenant the dashboard shell; `AppShell` picks by
+- A SaaS tenant runs the Manhattan v2 shell (`components/manhattan-shell/`: chats, the chat column beside the page,
+  navigation), an OSS tenant the dashboard shell; `AppShell` picks by
   `isSaasTenantMode()`, so nothing waits on a flag.
 - Open a chat only through `openMingoDialog(id)` and link one with `mingoDialogLink(id)`; a new chat, a prompt or
   a draft goes through the launcher store (`mingo-launcher-store.ts`).
@@ -161,7 +162,7 @@ Short forms of rules whose full text, with its reasons, is in the topic doc name
 
 ### Shells and billing (native-shells.md)
 - Ask the axis that owns the feature (`isAppShell()`, `isMobileShell()`, `isDesktopShell()` from
-  `src/lib/platform.ts`, the only module that reads the injected globals, Tauri first), never "is this native?".
+  `src/lib/platform.ts`, the only module that identifies the shell from the injected globals, Tauri first), never "is this native?".
 - `src/lib/billing-visibility.ts`: web shows and changes billing, desktop shows it read-only, mobile shows none of
   it. **Any new payment-adjacent UI must pick its tier: figures (price, plan, invoice) are gated on
   `isBillingHidden()`; anything that changes billing (upgrade/pay/cancel CTA, limit control) also on
@@ -289,23 +290,24 @@ module that re-exports the one component (`components/shared/lazy-markdown.tsx`)
 
 ### Content Area Breakpoints (page content follows its own width)
 
-The Mingo-first shell's composer dock makes `<main>` a content area: page content lays out by the
-width of `<main>`, not the window. The full rule is "Content area breakpoints" in the ODS rules
+The SaaS shell makes `<main>` a content area, and the chat column beside the page narrows it: page content
+lays out by the width of `<main>`, not the window. The full rule is "Content area breakpoints" in the ODS rules
 above; what it means here:
 
 - **Page content uses `content-md:` / `content-lg:`** (720 / 1024px of content; also `content-sm/xl/2xl`,
   `content-max-md/lg`), never `md:` / `lg:`. Outside the content area (an OSS tenant, overlays portalled to
   `<body>`) they fall back to the viewport's 800 / 1280px, so they are always safe in page content.
 - **Window chrome keeps `md:` / `lg:`**: header, navigation, modals, sheets, drawers, dropdowns,
-  toasts, fixed bars. Never mix `md:` and `content-md:` on one property of one element.
+  toasts, fixed bars. Never mix `md:` and `content-md:` in one class string (`flamingo/no-mixed-layout-variants`);
+  stacked, `md:content-max-md:`, is allowed.
 - **JS layout decisions use `useContentMdUp()` / `useContentLgUp()` / `useContentBreakpoint()`**, not
   `useMdUp()` / `useLgUp()`.
 - **Do not measure the window** (`vw`, `w-screen`, a `resize` listener on `window`) for page layout:
   it does not see the panel. Measure the element (`ResizeObserver`, see `remote-shell/page.tsx`).
 - **Tokens need nothing:** under 720px of content the mobile `text-h*` / `--spacing-system-*` values
-  apply by themselves (`ods-content-area.css` in the core lib).
+  apply by themselves (`ods-content-area-tokens.css` in the core lib).
 - A "cleanup" of `content-md:` back to `md:` is a regression, not a simplification: it only shows with
-  Mingo docked.
+  the chat beside the page.
 
 ---
 

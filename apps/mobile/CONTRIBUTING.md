@@ -4,14 +4,14 @@ Thanks for your interest in contributing to `openframe-mobile`, the native Capac
 
 ## Before You Start
 
-This repository contains **no UI source code**. All screens, routing, and application logic live in the separate `openframe-frontend` codebase. `openframe-mobile` only contains:
+`apps/mobile` contains **no UI source code**. All screens, routing, and application logic live in `apps/web` of this same repository. `apps/mobile` only contains:
 
 - The Capacitor configuration (`capacitor.config.ts`)
 - Native platform projects (`ios/`, `android/`)
 - Native plugin code (Swift on iOS, Java on Android) for features the web can't do: authentication, secure token storage, push notifications, and native file I/O
 - Build glue scripts (`scripts/`) that stage the frontend's static export into a native app bundle
 
-If your change is about UI, screens, or application behavior, it likely belongs in `openframe-frontend`, not here.
+If your change is about UI, screens, or application behavior, it likely belongs in `apps/web`, not here.
 
 ## Community & Support
 
@@ -58,7 +58,7 @@ This app ships in `prod`, `stage`, and `dev` variants on both platforms, each wi
 
 - Keep changes focused — native shell changes (auth, push, file I/O, build pipeline) should be separate from frontend-facing concerns.
 - Test on both the iOS Simulator and, where the change touches device-only behavior (push tokens, biometrics, camera), a physical device.
-- If your change affects the contract consumed by `openframe-frontend` (e.g. a `NativeAuth` or `NativeFiles` plugin method signature), call this out clearly in the PR description so the frontend side can be updated in lockstep.
+- A change to a plugin method the web app calls (`NativeAuth`, `NativeFiles`) changes `apps/web/src/lib/native-shell.ts` in the same pull request.
 - Reference the relevant `docs/` file(s) you updated or relied on.
 
 ## Documentation

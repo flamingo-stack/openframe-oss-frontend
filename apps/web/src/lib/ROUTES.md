@@ -63,10 +63,10 @@ path constant. Each builder writes only params its page already reads from the U
 (verify in the page's `useApiParams` schema when adding one).
 
 **App-mode routes.** `routes.mingo.*` and `routes.approvals` exist on a SaaS tenant
-(Mingo-first shell); an OSS tenant has no Mingo, and its pages redirect — `/mingo/*`
+(the SaaS shell); an OSS tenant has no Mingo, and its pages redirect — `/mingo/*`
 → `/dashboard`, `/approvals` → `/notifications`. On a SaaS tenant `/mingo` is a new chat and
-where a session starts (`getLandingPath`), `/dashboard` the Mingo-first shell's dashboard (the
-sidebar's Dashboard), and `/onboarding` forwards to `/mingo`. App mode is synchronous, so nothing waits.
+where a session starts (`getLandingPath`), `/dashboard` redirects to `/mingo` (in `proxy.ts`
+and in the page), and `/onboarding` forwards to `/mingo`. App mode is synchronous, so nothing waits.
 A SaaS `/onboarding` (where the saas-gateway lands a login whose user has not finished the tour) is Mingo's home
 and a landing route for the shell (`isSaasOnboardingRoute` in `app-shell-chrome.ts`), so it draws Start Work on the
 way and a session that owes its setup goes straight to `/setup`.
@@ -163,6 +163,8 @@ These mirror the app-router constraints (static-export build):
   placeholder and nothing else.
   A dynamic segment is allowed *only* when its params are fully enumerable at
   build time — `/help-center/legal/[docType]` prerenders every legal document type.
+  One existing exception, not to copy: `/help-center/knowledge-base/[...path]` prerenders a placeholder only, so its
+  deep links are served by the web build's server.
   The Help Center content routes are the one naming variation:
   `/help-center/onboarding-guides/detail?slug=…` and
   `/help-center/releases/detail?slug=…` use `slug`, not `id`, because the content

@@ -9,7 +9,7 @@
 ### Quick Setup
 ```bash
 npm install
-cp .env.local.example .env.local   # or create manually:
+cp .env.example .env.local   # or create manually:
 echo "NEXT_PUBLIC_TENANT_HOST_URL=http://localhost" >> .env.local
 echo "NEXT_PUBLIC_APP_MODE=oss-tenant" >> .env.local
 npm run dev
@@ -21,7 +21,7 @@ Access: http://localhost:3000
 **Required:**
 ```bash
 NEXT_PUBLIC_TENANT_HOST_URL=http://localhost   # Backend API host
-NEXT_PUBLIC_APP_MODE=oss-tenant                # App mode (see below)
+NEXT_PUBLIC_APP_MODE=oss-tenant                # App mode (CLAUDE.md, "App Modes")
 ```
 
 **SaaS deployment:**
@@ -35,7 +35,7 @@ NEXT_PUBLIC_GTM_CONTAINER_ID=GTM-XXXXXXX                # Google Tag Manager
 NEXT_PUBLIC_ENABLE_DEV_TICKET_OBSERVER=true   # Dev ticket auth mode (Bearer tokens instead of cookies)
 ```
 
-Feature flags are **not** env vars — they are server-loaded via GraphQL (see Feature Flags below). Native-shell env split is documented in `.env.export.example`.
+Feature flags are **not** env vars — they are server-loaded via GraphQL (`CLAUDE.md`, "Feature Flags"). Native-shell env split is documented in `.env.export.example`.
 
 ## Testing & Deployment
 
@@ -54,9 +54,8 @@ npm run start       # Serve production build
 ```
 
 **Deployment Targets:**
-- Container deployment with nginx
-- Static hosting (Vercel, Netlify, AWS S3)
-- CDN distribution
+- Docker image: the standalone Node server (`server-entry.js`)
+- Static export: bundled into the desktop and mobile shells, and the mobile over-the-air bundle
 
 ## Troubleshooting
 
@@ -85,7 +84,7 @@ npm run lint:fix          # Auto-fix most issues
 npm run format:fix        # Fix formatting
 ```
 An `// eslint-disable` comment will not silence anything — `noInlineConfig` is on. See
-Code Quality above for what to do instead.
+`docs/agents/lint.md` for what to do instead.
 
 **API Connection:**
 - Verify `NEXT_PUBLIC_TENANT_HOST_URL` matches backend
@@ -95,6 +94,5 @@ Code Quality above for what to do instead.
 **State Management:**
 ```javascript
 // Clear corrupted localStorage
-localStorage.removeItem('devices-store');
 localStorage.removeItem('auth-storage');
 ```
