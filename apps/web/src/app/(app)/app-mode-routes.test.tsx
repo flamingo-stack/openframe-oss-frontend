@@ -47,9 +47,10 @@ vi.mock('@/app/(app)/mingo/archive/mingo-archive-view', () => ({
   MingoArchiveView: () => <p>archive</p>,
 }));
 vi.mock('@/app/(app)/approvals/approvals-view', () => ({ ApprovalsView: () => <p>approvals</p> }));
-vi.mock('@/app/(app)/settings/ai-settings/components/ai-settings-view', () => ({
-  AiSettings: ({ page }: { page: string }) => <p>ai settings {page}</p>,
+vi.mock('@/app/(app)/mingo/customization/mingo-customization-view', () => ({
+  MingoCustomizationView: () => <p>customization</p>,
 }));
+vi.mock('@/app/(app)/mingo/settings/mingo-settings-view', () => ({ MingoSettingsView: () => <p>mingo settings</p> }));
 
 const RAW = '6ac4e3a3fb523d620947f238';
 
@@ -132,11 +133,11 @@ describe('a SaaS tenant', () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
-  it("renders Mingo's Customization and Settings pages over the AI settings", () => {
+  it("renders Mingo's Customization and Settings pages", () => {
     renderAt(routes.mingo.customization({ tab: 'fae' }), MingoCustomizationPage, true);
-    expect(container.textContent).toBe('ai settings mingo-customization');
+    expect(container.textContent).toBe('customization');
     renderAt(routes.mingo.settings(), MingoSettingsPage, true);
-    expect(container.textContent).toBe('ai settings mingo-settings');
+    expect(container.textContent).toBe('mingo settings');
     expect(replace).not.toHaveBeenCalled();
   });
 });

@@ -1,7 +1,7 @@
 /**
- * The AI settings drawn on Mingo's own pages (CU-17tkuw6h6em): Customization offers the Mingo and Fae tabs, unchanged
- * inside; Settings shows Fae's guardrails with no tab rail. The Settings card's page keeps every tab. The views are
- * stubs that show which one is drawn and whether it is in edit mode; the reads are mocked.
+ * The AI settings on the pages that draw them (CU-17tkuw6h6em): Mingo › Customization offers the Mingo and Fae tabs,
+ * unchanged inside; the Settings card's page keeps every tab. The views are stubs that show which one is drawn and
+ * whether it is in edit mode; the reads are mocked.
  */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -74,7 +74,8 @@ vi.mock('./device-guardrails/device-guardrails-tab', () => ({
   DeviceGuardrailsTab: stubView('device-guardrails'),
 }));
 
-import { type AiSettingsPage, AiSettings } from './ai-settings-view';
+import { MingoCustomizationView } from '@/app/(app)/mingo/customization/mingo-customization-view';
+import { AiSettings } from './ai-settings-view';
 
 let container: HTMLDivElement;
 let root: Root;
@@ -90,12 +91,15 @@ afterEach(() => {
   container.remove();
 });
 
-function render(page: AiSettingsPage, search = '') {
+const PAGES = { customization: MingoCustomizationView, settingsCard: AiSettings };
+
+function render(page: keyof typeof PAGES, search = '') {
+  const Page = PAGES[page];
   url.search = search;
   act(() =>
     root.render(
       <QueryClientProvider client={new QueryClient()}>
-        <AiSettings page={page} />
+        <Page />
       </QueryClientProvider>,
     ),
   );
@@ -114,7 +118,7 @@ const tabLabels = () =>
 
 describe('Mingo › Customization', () => {
   it('is headed Customization, with its line, and offers the Mingo and Fae tabs, Mingo first', () => {
-    render('mingo-customization');
+    render('customization');
     expect(heading()).toBe('Customization');
     expect(subtitle()).toBe('How Mingo answers your technicians and how Fae looks and answers your customers’ people.');
     expect(tabLabels()).toEqual(['Mingo', 'Fae']);
@@ -122,55 +126,35 @@ describe('Mingo › Customization', () => {
   });
 
   it("opens Fae's tab, the customer view, from `?tab=fae`", () => {
-    render('mingo-customization', 'tab=fae');
+    render('customization', 'tab=fae');
     expect(shown()).toBe('customer');
   });
 
   it("opens Mingo's tab for a tab it does not have", () => {
-    render('mingo-customization', 'tab=guardrails');
+    render('customization', 'tab=guardrails');
     expect(shown()).toBe('mingo');
   });
 
   it('switches to Fae on a click', () => {
-    render('mingo-customization');
+    render('customization');
     act(() => button('Fae')?.click());
     expect(shown()).toBe('customer');
   });
 
   it('opens the form in edit mode from Edit Settings, and from `?edit=true`', () => {
-    render('mingo-customization', 'tab=fae');
+    render('customization', 'tab=fae');
     act(() => button('Edit Settings')?.click());
     expect(shown()).toBe('customer editing');
     act(() => root.unmount());
     root = createRoot(container);
-    render('mingo-customization', 'tab=mingo&edit=true');
+    render('customization', 'tab=mingo&edit=true');
     expect(shown()).toBe('mingo editing');
-  });
-});
-
-describe('Mingo › Settings', () => {
-  it("is headed Settings, with its line, and shows Fae's guardrails with no tab rail", () => {
-    render('mingo-settings', 'tab=mingo');
-    expect(heading()).toBe('Settings');
-    expect(subtitle()).toBe('What Fae may do for your customers’ people, by default.');
-    expect(tabLabels()).toEqual([]);
-    expect(shown()).toBe('guardrails');
-  });
-
-  it('opens the form in edit mode from Edit Settings, and from `?edit=true`', () => {
-    render('mingo-settings');
-    act(() => button('Edit Settings')?.click());
-    expect(shown()).toBe('guardrails editing');
-    act(() => root.unmount());
-    root = createRoot(container);
-    render('mingo-settings', 'edit=true');
-    expect(shown()).toBe('guardrails editing');
   });
 });
 
 describe("the Settings card's page", () => {
   it('keeps its heading, its Back and every tab', () => {
-    render('settings', 'tab=device-guardrails');
+    render('settingsCard', 'tab=device-guardrails');
     expect(heading()).toBe('Guardrails & AI Settings');
     expect(subtitle()).toBeUndefined();
     expect(button('Back')).toBeDefined();
