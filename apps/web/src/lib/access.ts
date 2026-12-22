@@ -112,6 +112,25 @@ export function pageRestrictedTitle(permission: Permission): string {
   return parsed ? `No access to ${AREA_LABELS[parsed.area]}` : 'No access';
 }
 
+/**
+ * The roles the backend lets into a few places whatever the permissions: MeshCentral (`/ws/tools/**`), the Fleet proxy
+ * (`/tools/**`) and changes to other people's time entries (`TimeEntryAccess`). The catalogue has no level for them.
+ */
+const ADMIN_ROLE_IDS: ReadonlySet<string> = new Set(['OWNER', 'ADMIN']);
+
+/** Is `/me` `role` the built-in Owner or Admin? A custom role, even with Manage everywhere, is not. */
+export function isAdminOrOwnerRole(role: MeRole | null | undefined): boolean {
+  return role != null && ADMIN_ROLE_IDS.has(role.id);
+}
+
+/** The reason on an action only the Owner and Admins may use (remote tools, other people's time entries). */
+export const ADMIN_ROLE_REASON = 'Only the Owner and Admins can use this';
+
+/** The title and message of a page only the Owner and Admins may open. */
+export const ADMIN_ROLE_RESTRICTED_TITLE = 'Owner and Admins only';
+export const ADMIN_ROLE_RESTRICTED_MESSAGE =
+  'Only the Owner and Admins can open this page, whatever the role allows. Ask your administrator if you need it.';
+
 /** The backend's `/me` role: a built-in one (`OWNER`, `ADMIN`, `TECHNICIAN`, `READ_ONLY`) or a custom one's id. */
 export interface MeRole {
   id: string;

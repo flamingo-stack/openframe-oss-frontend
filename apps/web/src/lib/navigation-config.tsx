@@ -90,6 +90,11 @@ export interface NavigationFlags {
    * (`chromeLoading` in `app-layout.tsx`), so the absent value is not looked at then.
    */
   permissions?: ReadonlySet<string>;
+  /**
+   * RBAC: whether the person holds the Owner or Admin role (`useAdminRoleGate`), with roles on; absent with roles off.
+   * An entry marked `adminRole` shows only when this is not false.
+   */
+  adminRole?: boolean;
 }
 
 // --------------------------------------------------------------------------
@@ -124,6 +129,11 @@ interface NavModule {
    * (`AreaGate`). The permission the backend checks on the page's own query.
    */
   view?: Permission;
+  /**
+   * RBAC: the entry's pages read through a gateway proxy the backend opens only to the Owner and Admins, whatever the
+   * permissions (Fleet's Policies and Queries, `/tools/**`): it shows only when `NavigationFlags.adminRole` is not false.
+   */
+  adminRole?: true;
   /** The unread-notification category counted on the entry. */
   category?: NotificationCategory;
   /** Shipped, still behind its flag: the "Beta" stamp. */
@@ -206,6 +216,7 @@ const NAV_MODULES = {
     match: [{ path: '/monitoring', exact: true, query: { tab: ['policies', null] } }, '/monitoring/policy'],
     category: NotificationCategory.MONITORING,
     view: 'MONITORING_VIEW',
+    adminRole: true,
   },
   queries: {
     label: 'Queries',
@@ -214,6 +225,7 @@ const NAV_MODULES = {
     prefixes: ['/monitoring/query'],
     match: [{ path: '/monitoring', exact: true, query: { tab: ['queries'] } }, '/monitoring/query'],
     view: 'MONITORING_VIEW',
+    adminRole: true,
   },
   profiles: {
     label: 'Configuration Profiles',
@@ -443,6 +455,7 @@ export const NAVIGATION_LOADING_ROWS = {
 
 function moduleShown(entry: NavModule, flags: NavigationFlags): boolean {
   if (entry.view && flags.permissions && !flags.permissions.has(entry.view)) return false;
+  if (entry.adminRole && flags.adminRole === false) return false;
   return (entry.gates ?? []).every(gate => (gate === 'saas-tenant' ? isSaasTenantMode() : flags[gate]));
 }
 

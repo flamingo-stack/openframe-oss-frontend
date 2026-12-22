@@ -1,8 +1,9 @@
 'use client';
 
 import { backendRunsRoles, useAuthSession } from '@/app/(auth)/auth/hooks/use-auth-session';
-import { needsPermissionReason, type Permission } from '@/lib/access';
+import { isAdminOrOwnerRole, needsPermissionReason, type Permission } from '@/lib/access';
 import type { FeatureFlagGate } from '@/lib/feature-flags';
+import { useAdminGate } from './use-admin-gate';
 import { useFeatureFlagGate } from './use-feature-flag';
 
 /** Three states, like the flag gates: "not answered yet" is not "no". */
@@ -72,4 +73,76 @@ export function useHeldPermissions(): HeldPermissions {
 export function usePermissionRequirement(permission: Permission): { met: boolean; reason: string } {
   const gate = usePermissionGate(permission);
   return { met: gate !== 'denied', reason: needsPermissionReason(permission) };
+}
+
+/**
+ * May the signed-in person use what the backend opens only to the Owner and Admin roles, whatever the permissions
+ * (frontend spec, sections 6 and 10; Aliaska's answer of 22 Dec):
+ * - MeshCentral, the gateway's `/ws/tools/**`: remote desktop, terminal, files, watching a live session, reboot
+ *   (`useRemoteToolsAccess` adds the Remote sessions Manage it also needs);
+ * - the Fleet proxy, the gateway's `/tools/**`: Monitoring's policies and queries with their live runs;
+ * - creating, changing and deleting other people's time entries (`useTimeEntryAccess`).
+ *
+ * The one place the UI reads `/me` `role.id`, so it is easy to replace once the backend gates these on permissions.
+ * With roles off it allows: today's UI.
+ */
+export function useAdminRoleGate(): PermissionGate {
+  const { me } = useAuthSession();
+  const roles = useRolesGate();
+  if (roles === 'loading' || !me) return 'loading';
+  if (roles === 'off') return 'allowed';
+  return isAdminOrOwnerRole(me.role) ? 'allowed' : 'denied';
+}
+
+/** Whether MeshCentral is open to the signed-in person, or what closes it: the role first, then the permission. */
+export type RemoteToolsAccess = 'loading' | 'open' | 'role' | 'permission';
+
+/** MeshCentral (remote desktop, terminal, files, watch live, reboot): the Owner or an Admin, with Remote sessions Manage. */
+export function useRemoteToolsAccess(): RemoteToolsAccess {
+  const role = useAdminRoleGate();
+  const remote = usePermissionGate('REMOTE_SESSIONS_MANAGE');
+  if (role === 'denied') return 'role';
+  if (role === 'loading' || remote === 'loading') return 'loading';
+  return remote === 'allowed' ? 'open' : 'permission';
+}
+
+/**
+ * An action the backend guards with `permission` that, before roles, only the Owner and Admins were offered (the
+ * admin gate): with roles on, the permission; with roles off, today's rule.
+ */
+export function usePermissionOrAdminGate(permission: Permission): PermissionGate {
+  const roles = useRolesGate();
+  const allowed = usePermissionGate(permission);
+  const admin = useAdminGate();
+  if (roles === 'loading') return 'loading';
+  if (roles === 'on') return allowed;
+  if (admin === 'loading') return 'loading';
+  return admin === 'admin' ? 'allowed' : 'denied';
+}
+
+/**
+ * Whose time entries the signed-in person may add, change and delete (the backend's `TimeEntryAccess`): everyone's
+ * for the Owner and Admins, otherwise their own with Time entries Manage. Reading other people's entries needs only
+ * Time entries View, which the Worktime page already asks. Nothing is allowed while the answer is pending.
+ */
+export interface TimeEntryAccess {
+  /** May add an entry for, or change (edit, reassign within the rule, delete) an entry of, `userId` (a raw user id). */
+  canChange: (userId: string | null | undefined) => boolean;
+  /** May log time of their own: the Add Work Time button where the entry is the signed-in person's. */
+  canAddOwn: boolean;
+  /** May log time for, or move an entry to, someone else: the Employee field of the entry form. */
+  forEveryone: boolean;
+}
+
+export function useTimeEntryAccess(): TimeEntryAccess {
+  const { me } = useAuthSession();
+  const admin = useAdminRoleGate();
+  const manage = usePermissionGate('TIME_ENTRIES_MANAGE');
+  const forEveryone = admin === 'allowed';
+  const self = me?.user?.id ?? me?.user?.userId ?? null;
+  return {
+    forEveryone,
+    canAddOwn: forEveryone || manage === 'allowed',
+    canChange: userId => forEveryone || (manage === 'allowed' && self != null && userId === self),
+  };
 }

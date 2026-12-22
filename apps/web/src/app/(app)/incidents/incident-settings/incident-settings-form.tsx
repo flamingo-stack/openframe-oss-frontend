@@ -5,7 +5,7 @@ import { Button, LoadingWhen, Switch } from '@flamingo-stack/openframe-frontend-
 import { useRouter } from 'next/navigation';
 import { useId, useState } from 'react';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
-import { useAdminGate } from '@/app/hooks/use-admin-gate';
+import { usePermissionOrAdminGate } from '@/app/hooks/use-permission-gate';
 import { routes } from '@/lib/routes';
 import type { IncidentSettingsValues } from './incident-settings-fields';
 import { type IncidentSettingsSectionId, sectionName, sectionsLine, sectionTitle } from './incident-settings-labels';
@@ -33,7 +33,7 @@ interface IncidentSettingsFormProps {
  * rest see them.
  */
 export function IncidentSettingsForm({ settings, organizationId, customerName }: IncidentSettingsFormProps) {
-  const canEdit = useAdminGate() === 'admin';
+  const canEdit = usePermissionOrAdminGate('INCIDENTS_MANAGE') === 'allowed';
   const actions = useIncidentSettingsActions(organizationId, customerName);
   const [confirming, setConfirming] = useState<IncidentSettingsSectionId | null>(null);
   const customer = organizationId !== null;

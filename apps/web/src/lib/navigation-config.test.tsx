@@ -566,6 +566,17 @@ describe('navigation by permission', () => {
     ]);
   });
 
+  it('leaves out Policies and Queries for a role outside the Owner and Admins, which Fleet refuses whatever it holds', () => {
+    setAppMode('saas-tenant');
+    const views = new Set(['MONITORING_VIEW', 'DEVICES_VIEW']);
+    const notAdmin = every({ ...ALL_ON, permissions: views, adminRole: false });
+    expect(notAdmin).toEqual(expect.arrayContaining(['monitoring', 'checks', 'profiles']));
+    expect(notAdmin).not.toContain('policies');
+    expect(notAdmin).not.toContain('queries');
+    // Unknown (the role not answered yet) and an Owner or Admin keep them.
+    expect(every({ ...ALL_ON, permissions: views, adminRole: true })).toEqual(every({ ...ALL_ON, permissions: views }));
+  });
+
   it('shows every entry with roles off, as before', () => {
     setAppMode('saas-tenant');
     expect(every({ ...ALL_ON })).toEqual(every(ALL_ON));

@@ -1,6 +1,8 @@
 /**
  * RBAC (CU-17tkuw6b73x): Policies and Queries need View on Monitoring, Configuration Profiles View on Devices (and its
  * flag), the permissions the backend checks on each tab's reads. With none left the page is an access message.
+ * Policies and Queries read Fleet, which only the Owner and Admins reach (the gateway's `/tools/**`), whatever the
+ * role allows.
  */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -10,9 +12,11 @@ import { useMonitoringTabs } from './monitoring-tabs';
 const access = vi.hoisted(() => ({
   gates: {} as Record<string, 'loading' | 'allowed' | 'denied'>,
   profiles: 'on' as 'loading' | 'on' | 'off',
+  fleet: 'allowed' as 'loading' | 'allowed' | 'denied',
 }));
 vi.mock('@/app/hooks/use-permission-gate', () => ({
   usePermissionGate: (permission: string) => access.gates[permission] ?? 'denied',
+  useAdminRoleGate: () => access.fleet,
 }));
 vi.mock('../../profiles/use-windows-mdm-profiles-gate', () => ({ useWindowsMdmProfilesGate: () => access.profiles }));
 vi.mock('next/navigation', () => ({ usePathname: () => '/monitoring', useRouter: () => ({ replace: vi.fn() }) }));
@@ -28,9 +32,14 @@ function Probe({ onRender }: { onRender: (tabs: ReturnType<typeof useMonitoringT
   return null;
 }
 
-function tabsWith(gates: typeof access.gates, profiles: typeof access.profiles = 'on') {
+function tabsWith(
+  gates: typeof access.gates,
+  profiles: typeof access.profiles = 'on',
+  fleet: typeof access.fleet = 'allowed',
+) {
   access.gates = gates;
   access.profiles = profiles;
+  access.fleet = fleet;
   act(() =>
     root.render(
       <Probe
@@ -78,5 +87,30 @@ describe('useMonitoringTabs by permission', () => {
   it('says it is waiting while either answer is pending', () => {
     expect(tabsWith({ MONITORING_VIEW: 'loading', DEVICES_VIEW: 'allowed' })?.loadingAccess).toBe(true);
     expect(tabsWith({ MONITORING_VIEW: 'allowed', DEVICES_VIEW: 'allowed' })?.loadingAccess).toBe(false);
+  });
+
+  it('waits while the role is pending', () => {
+    expect(tabsWith({ MONITORING_VIEW: 'allowed' }, 'on', 'loading')?.loadingAccess).toBe(true);
+  });
+});
+
+describe('useMonitoringTabs by role', () => {
+  it('drops Policies and Queries for a role outside the Owner and Admins, and keeps Configuration Profiles', () => {
+    const tabs = tabsWith({ MONITORING_VIEW: 'allowed', DEVICES_VIEW: 'allowed' }, 'on', 'denied');
+
+    expect(ids(tabs)).toEqual(['profiles']);
+    expect(tabs?.fleetDenied).toBe(true);
+  });
+
+  it('says the role is what keeps Monitoring View out, so the page can name it', () => {
+    const tabs = tabsWith({ MONITORING_VIEW: 'allowed' }, 'on', 'denied');
+
+    expect(ids(tabs)).toEqual([]);
+    expect(tabs?.fleetDenied).toBe(true);
+  });
+
+  it('does not blame the role when Monitoring View is missing too', () => {
+    expect(tabsWith({}, 'on', 'denied')?.fleetDenied).toBe(false);
+    expect(tabsWith({ MONITORING_VIEW: 'allowed' })?.fleetDenied).toBe(false);
   });
 });

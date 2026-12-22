@@ -128,6 +128,16 @@ vi.mock('@/app/(app)/tickets/hooks/use-ticket-options', () => ({
   useOrganizationOptions: () => ({ options: [{ value: 'org-1', label: 'Acme Corp' }] }),
 }));
 vi.mock('@/app/components/manual-entry-modal', () => ({ ManualEntryModal: () => null }));
+// Who may change which entry (RBAC, CU-17tkuw6b73x): everyone's, as for the Owner, unless a test narrows it; the rule
+// itself is tested with the hook.
+const entryAccess = vi.hoisted(() => ({ ownerOnly: null as string | null }));
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  useTimeEntryAccess: () => ({
+    canChange: (userId: string | null | undefined) => entryAccess.ownerOnly == null || userId === entryAccess.ownerOnly,
+    canAddOwn: true,
+    forEveryone: entryAccess.ownerOnly == null,
+  }),
+}));
 
 const worktimePage = () => <WorkTimeTable showEmployee showCustomer />;
 const customerTab = () => <WorkTimeTable showEmployee organizationGlobalId="T3JnYW5pemF0aW9uOm9yZy0x" />;
@@ -138,6 +148,7 @@ afterEach(() => {
   unmountAll();
   window.localStorage.clear();
   setTableGridFlag('loading');
+  entryAccess.ownerOnly = null;
 });
 
 describe('work time table, card rows (the flag off)', () => {
@@ -216,6 +227,20 @@ describe('work time table, the grid (the flag on)', () => {
     expect(actionButtons(container, 'Edit Entry')).toHaveLength(2);
     // The stat cards stay above the table.
     expect(container.textContent).toContain('TODAY TOTAL');
+  });
+
+  it('leaves the actions out of a row the person may not change: another employee’s, for a role outside the Owner and Admins', () => {
+    setTableGridFlag('on');
+    entryAccess.ownerOnly = 'user-1';
+    const { container } = mount(worktimePage());
+
+    expect(gridColumnLines(container, 'employee')).toEqual([
+      ['Maya Chen', 'maya@msp.test'],
+      ['Sam Reed', 'sam@msp.test'],
+    ]);
+    // Maya's entry (user-1) keeps both; Sam's has neither.
+    expect(actionButtons(container, 'Delete Entry')).toHaveLength(1);
+    expect(actionButtons(container, 'Edit Entry')).toHaveLength(1);
   });
 
   it('draws only the host’s columns: a customer’s tab, an employee’s page', () => {

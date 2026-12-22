@@ -19,6 +19,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/app/hooks/use-permission-gate', () => ({
   usePermissionGate: () => 'allowed',
   useHeldPermissions: () => 'all',
+  useAdminRoleGate: () => 'allowed',
 }));
 vi.mock('@/app/(app)/monitoring/components/tabs/policies', () => ({ Policies: () => null }));
 vi.mock('@/app/(app)/monitoring/components/tabs/queries', () => ({ Queries: () => null }));

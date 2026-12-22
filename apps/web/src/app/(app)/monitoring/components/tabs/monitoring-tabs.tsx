@@ -9,7 +9,7 @@ import {
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback } from 'react';
 import { useManhattanDock } from '@/app/components/manhattan-shell/manhattan-dock-context';
-import { usePermissionGate } from '@/app/hooks/use-permission-gate';
+import { useAdminRoleGate, usePermissionGate } from '@/app/hooks/use-permission-gate';
 import type { MonitoringTab } from '@/lib/routes';
 import { WindowsProfiles } from '../../profiles/profiles-list';
 import { useWindowsMdmProfilesGate } from '../../profiles/use-windows-mdm-profiles-gate';
@@ -36,20 +36,26 @@ export const MONITORING_TABS: TabItem[] = [
 
 /**
  * The tabs this person sees. Configuration Profiles behind its flag; with roles on (RBAC, CU-17tkuw6b73x) Policies and
- * Queries need View on Monitoring (Fleet's policies and queries) and Configuration Profiles View on Devices, the
- * permissions the backend checks on each tab's reads. `loadingAccess` until the roles answer: the page waits.
+ * Queries need View on Monitoring and Configuration Profiles View on Devices, the permissions the backend checks on
+ * each tab's reads. Policies and Queries are Fleet's, read through the gateway's `/tools/**`, which the backend opens
+ * only to the Owner and Admins whatever the permissions (`useAdminRoleGate`): `fleetDenied` says that is why they are
+ * missing. `loadingAccess` until the roles answer: the page waits.
  */
 export function useMonitoringTabs() {
   const gate = useWindowsMdmProfilesGate();
   const monitoring = usePermissionGate('MONITORING_VIEW');
   const devices = usePermissionGate('DEVICES_VIEW');
+  const fleet = useAdminRoleGate();
   const tabs = MONITORING_TABS.filter(tab =>
-    tab.id === PROFILES_TAB_ID ? gate === 'on' && devices === 'allowed' : monitoring === 'allowed',
+    tab.id === PROFILES_TAB_ID
+      ? gate === 'on' && devices === 'allowed'
+      : monitoring === 'allowed' && fleet === 'allowed',
   );
   return {
     tabs,
     loadingProfiles: gate === 'loading',
-    loadingAccess: monitoring === 'loading' || devices === 'loading',
+    loadingAccess: monitoring === 'loading' || devices === 'loading' || fleet === 'loading',
+    fleetDenied: monitoring === 'allowed' && fleet === 'denied',
   };
 }
 

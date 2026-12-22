@@ -4,7 +4,7 @@ import { AlertTriangleClassicIcon } from '@flamingo-stack/openframe-frontend-cor
 import { Alert, AlertDescription, AlertTitle, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useState } from 'react';
 import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
-import { useAdminGate } from '@/app/hooks/use-admin-gate';
+import { usePermissionOrAdminGate } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import { toggleCheck } from '../hooks/check-actions';
@@ -31,7 +31,7 @@ interface CheckPageContentProps {
 /** A built-in check's page: its details, its default threshold and its exceptions, with the dialogs they open. */
 export function CheckPageContent({ check, overrides }: CheckPageContentProps) {
   const handleBack = useSafeBack(routes.monitoring.checks);
-  const canEdit = useAdminGate() === 'admin';
+  const canEdit = usePermissionOrAdminGate('MONITORING_MANAGE') === 'allowed';
   const mutations = useCheckMutations();
   const [dialog, setDialog] = useState<CheckDialog | null>(null);
   const editable = Boolean(check) && canEdit;

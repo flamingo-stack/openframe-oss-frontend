@@ -9,7 +9,7 @@ import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { checksListQuery as ChecksListQueryType } from '@/__generated__/checksListQuery.graphql';
 import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared';
 import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
-import { useAdminGate } from '@/app/hooks/use-admin-gate';
+import { usePermissionOrAdminGate } from '@/app/hooks/use-permission-gate';
 import { routes } from '@/lib/routes';
 import { toggleCheck } from '../hooks/check-actions';
 import { useCheckMutations } from '../hooks/use-check-mutations';
@@ -81,7 +81,7 @@ function ChecksListLive({ search }: { search: string }) {
     { fetchPolicy: 'store-and-network', fetchKey: retryKey },
   );
   const checks = data.insightChecks.map(toCheck);
-  const canEdit = useAdminGate() === 'admin';
+  const canEdit = usePermissionOrAdminGate('MONITORING_MANAGE') === 'allowed';
   const [open, setOpen] = useState<{ check: Check; dialog: CheckDialog } | null>(null);
   const mutations = useCheckMutations();
 

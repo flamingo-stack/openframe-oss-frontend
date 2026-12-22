@@ -7,21 +7,21 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AdminGate } from '@/app/hooks/use-admin-gate';
+import type { PermissionGate } from '@/app/hooks/use-permission-gate';
 import { INCIDENT_CUSTOMER_EMAIL_FLAG, INCIDENT_GROUPS_FLAG } from '@/lib/feature-flags';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 import { useCustomerEmailMenu } from './use-customer-email-menu';
 
 const fetchCustomerEmailOptions = vi.hoisted(() => vi.fn());
 const fetchCustomerEmailDraft = vi.hoisted(() => vi.fn());
-const adminGate = vi.hoisted(() => ({ current: 'admin' as AdminGate }));
+const manageGate = vi.hoisted(() => ({ current: 'allowed' as PermissionGate }));
 
 vi.mock('../customer-email/customer-email-api', () => ({
   fetchCustomerEmailOptions,
   fetchCustomerEmailDraft,
   sendCustomerEmail: vi.fn(),
 }));
-vi.mock('@/app/hooks/use-admin-gate', () => ({ useAdminGate: () => adminGate.current }));
+vi.mock('@/app/hooks/use-permission-gate', () => ({ usePermissionOrAdminGate: () => manageGate.current }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({
   useToast: () => ({ toast: vi.fn() }),
   useCopyToClipboard: () => ({ copy: vi.fn(), copied: false }),
@@ -88,7 +88,7 @@ beforeEach(() => {
   document.body.appendChild(container);
   root = createRoot(container);
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  adminGate.current = 'admin';
+  manageGate.current = 'allowed';
   fetchCustomerEmailOptions.mockReturnValue(new Promise(() => undefined));
   fetchCustomerEmailDraft.mockReturnValue(new Promise(() => undefined));
 });
@@ -130,9 +130,9 @@ describe('Email Customer menu item', () => {
     expect(menuItem()).toBeUndefined();
   });
 
-  it.each<AdminGate>(['not-admin', 'loading'])('is not offered while the admin gate is %s', async gate => {
+  it.each<PermissionGate>(['denied', 'loading'])('is not offered while Manage on Incidents is %s', async gate => {
     setFlags({});
-    adminGate.current = gate;
+    manageGate.current = gate;
     await show();
     expect(menuItem()).toBeUndefined();
     expect(fetchCustomerEmailOptions).not.toHaveBeenCalled();

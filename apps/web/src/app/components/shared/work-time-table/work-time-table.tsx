@@ -55,6 +55,7 @@ import { EmptyState, oneLineEmptyState } from '@/app/components/shared/empty-sta
 import { StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
+import { useTimeEntryAccess } from '@/app/hooks/use-permission-gate';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { useGridTableProps, useTableGridGate } from '@/app/hooks/use-table-layout';
@@ -417,12 +418,15 @@ function EntryActionsCell({
   row,
   onEdit,
   onDelete,
+  canChange,
 }: {
   row: WorkTimeRow;
   onEdit: (row: WorkTimeRow) => void;
   onDelete: (row: WorkTimeRow) => void;
+  canChange: (row: WorkTimeRow) => boolean;
 }) {
   const loading = useLoadingScope();
+  if (!loading && !canChange(row)) return null;
   return (
     <div className="flex items-center justify-end gap-[var(--spacing-system-xs)]">
       <Button
@@ -451,8 +455,19 @@ function EntryActionsCell({
  * One entry action in the grid's action column: the 40px button with no border or fill of its own (the column is the
  * box). Static chrome: drawn real while the row is read, and inert.
  */
-function EntryActionButton({ label, icon, onClick }: { label: string; icon: ReactNode; onClick: () => void }) {
+function EntryActionButton({
+  label,
+  icon,
+  onClick,
+  allowed,
+}: {
+  label: string;
+  icon: ReactNode;
+  onClick: () => void;
+  allowed: boolean;
+}) {
   const loading = useLoadingScope();
+  if (!loading && !allowed) return null;
   return (
     <div data-no-row-click className="pointer-events-auto flex items-center justify-end">
       <Button
@@ -468,11 +483,16 @@ function EntryActionButton({ label, icon, onClick }: { label: string; icon: Reac
   );
 }
 
+/** Every row may be changed: the placeholder table's chrome, and roles off. */
+const changeAny = () => true;
+
 function buildColumns(
   showEmployee: boolean,
   showCustomer: boolean,
   onEdit: (row: WorkTimeRow) => void,
   onDelete: (row: WorkTimeRow) => void,
+  /** RBAC: whether the person may change this row's entry (`useTimeEntryAccess`); its actions are left out otherwise. */
+  canChange: (row: WorkTimeRow) => boolean,
   employeeFilterOptions: DataTableFilterOption[] = [],
   customerFilterOptions: DataTableFilterOption[] = [],
   /** The grid layout: each action is a column of its own. Card rows keep the two buttons in one cell. */
@@ -487,6 +507,7 @@ function buildColumns(
               label="Delete Entry"
               icon={<TrashIcon className="h-5 w-5 text-ods-error" />}
               onClick={() => onDelete(row.original)}
+              allowed={canChange(row.original)}
             />
           ),
         }),
@@ -497,6 +518,7 @@ function buildColumns(
               label="Edit Entry"
               icon={<PenEditIcon className="h-5 w-5" />}
               onClick={() => onEdit(row.original)}
+              allowed={canChange(row.original)}
             />
           ),
         }),
@@ -505,7 +527,9 @@ function buildColumns(
         {
           id: 'actions',
           header: '',
-          cell: ({ row }) => <EntryActionsCell row={row.original} onEdit={onEdit} onDelete={onDelete} />,
+          cell: ({ row }) => (
+            <EntryActionsCell row={row.original} onEdit={onEdit} onDelete={onDelete} canChange={canChange} />
+          ),
           enableSorting: false,
           meta: { width: 'w-24 content-md:w-28 shrink-0 flex-none', align: 'right' },
         },
@@ -575,6 +599,8 @@ interface WorkTimeTableDataProps {
   paramPrefix: string | undefined;
   onEdit: (row: WorkTimeRow) => void;
   onDelete: (row: WorkTimeRow) => void;
+  /** RBAC: whether the person may change a row's entry; every row while the table is a placeholder. */
+  canChange?: (row: WorkTimeRow) => boolean;
   employeeFilterOptions: DataTableFilterOption[];
   customerFilterOptions: DataTableFilterOption[];
   columnFilters: ColumnFiltersState;
@@ -693,6 +719,7 @@ function WorkTimeTableView({
   refresh,
   onEdit,
   onDelete,
+  canChange = changeAny,
   employeeFilterOptions,
   customerFilterOptions,
   columnFilters,
@@ -715,8 +742,17 @@ function WorkTimeTableView({
   const grid = tableGrid.layout === 'grid';
   const columns = useMemo(
     () =>
-      buildColumns(showEmployee, showCustomer, onEdit, onDelete, employeeFilterOptions, customerFilterOptions, grid),
-    [showEmployee, showCustomer, onEdit, onDelete, employeeFilterOptions, customerFilterOptions, grid],
+      buildColumns(
+        showEmployee,
+        showCustomer,
+        onEdit,
+        onDelete,
+        canChange,
+        employeeFilterOptions,
+        customerFilterOptions,
+        grid,
+      ),
+    [showEmployee, showCustomer, onEdit, onDelete, canChange, employeeFilterOptions, customerFilterOptions, grid],
   );
   // In a loading scope the table holds one page of placeholder rows, drawn with the real cells.
   const loadingRows = useMemo(() => (loading ? loadingPlaceholderRows<WorkTimeRow>(PAGE_SIZE) : null), [loading]);
@@ -924,6 +960,10 @@ function LiveWorkTimeTable({
   paramPrefix,
 }: WorkTimeTableProps) {
   const { toast } = useToast();
+  // RBAC: other people's entries only for the Owner and Admins, one's own with Time entries Manage (`TimeEntryAccess`):
+  // a row anyone else wrote has no actions, and only the Owner and Admins pick the employee of an entry.
+  const timeEntryAccess = useTimeEntryAccess();
+  const canChangeRow = (row: WorkTimeRow) => timeEntryAccess.canChange(row.userId);
 
   // A change to the search, the dates or a funnel drops the pager's cursor in the SAME URL write (one history entry on
   // page 2+, so Back returns to the old view).
@@ -1113,6 +1153,7 @@ function LiveWorkTimeTable({
           paramPrefix={paramPrefix}
           onEdit={setEditTarget}
           onDelete={setDeleteTarget}
+          canChange={canChangeRow}
           employeeFilterOptions={employeeFilterOptions}
           customerFilterOptions={customerFilterOptions}
           columnFilters={columnFilters}
@@ -1126,7 +1167,7 @@ function LiveWorkTimeTable({
           isOpen={!!addWorkTimeOpen}
           onClose={() => onAddWorkTimeOpenChange(false)}
           userId={employeeId}
-          selectableUser={!employeeId}
+          selectableUser={!employeeId && timeEntryAccess.forEveryone}
           defaultCustomer={addDefaultCustomer}
           onSuccess={refetchPage}
         />
@@ -1135,7 +1176,7 @@ function LiveWorkTimeTable({
         isOpen={!!editTarget}
         entry={editTarget}
         userId={employeeId}
-        selectableUser={!employeeId}
+        selectableUser={!employeeId && timeEntryAccess.forEveryone}
         onClose={() => setEditTarget(null)}
         onSuccess={refetchPage}
       />

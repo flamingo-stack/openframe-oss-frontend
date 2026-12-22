@@ -1,18 +1,28 @@
 /**
  * The page gate of an area (RBAC, CU-17tkuw6b73x): an area's pages for someone with its View, an access message for
  * anyone else (never an error), and nothing while the answer is pending, so the page's refused reads are never sent.
+ * The gates of the pages the backend keeps to the Owner and Admins (Fleet, MeshCentral) work the same way, with the
+ * role's own message.
  */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AreaGate } from './area-gate';
+import { ADMIN_ROLE_RESTRICTED_TITLE } from '@/lib/access';
+import { AdminRoleGate, AreaGate, RemoteToolsGate } from './area-gate';
 
-const access = vi.hoisted(() => ({ gate: 'loading' as 'loading' | 'allowed' | 'denied', asked: [] as string[] }));
+const access = vi.hoisted(() => ({
+  gate: 'loading' as 'loading' | 'allowed' | 'denied',
+  asked: [] as string[],
+  role: 'loading' as 'loading' | 'allowed' | 'denied',
+  remoteTools: 'loading' as 'loading' | 'open' | 'role' | 'permission',
+}));
 vi.mock('@/app/hooks/use-permission-gate', () => ({
   usePermissionGate: (permission: string) => {
     access.asked.push(permission);
     return access.gate;
   },
+  useAdminRoleGate: () => access.role,
+  useRemoteToolsAccess: () => access.remoteTools,
 }));
 
 let container: HTMLDivElement;
@@ -56,5 +66,65 @@ describe('AreaGate', () => {
     expect(container.querySelector('h1')?.textContent).toBe('No access to Devices');
     expect(container.textContent).toContain('Your role does not include View on Devices. Ask your administrator');
     expect(container.querySelector('a')?.textContent).toBe('Go to home');
+  });
+});
+
+describe('AdminRoleGate', () => {
+  function renderRoleGate(role: typeof access.role) {
+    access.role = role;
+    act(() =>
+      root.render(
+        <AdminRoleGate>
+          <p>Policy page</p>
+        </AdminRoleGate>,
+      ),
+    );
+  }
+
+  it('mounts nothing while the role is pending, then the page for the Owner and Admins', () => {
+    renderRoleGate('loading');
+    expect(container.textContent).toBe('');
+    renderRoleGate('allowed');
+    expect(container.textContent).toBe('Policy page');
+  });
+
+  it('tells any other role the page is for the Owner and Admins', () => {
+    renderRoleGate('denied');
+    expect(container.textContent).not.toContain('Policy page');
+    expect(container.querySelector('h1')?.textContent).toBe(ADMIN_ROLE_RESTRICTED_TITLE);
+    expect(container.querySelector('a')?.textContent).toBe('Go to home');
+  });
+});
+
+describe('RemoteToolsGate', () => {
+  function renderToolsGate(remoteTools: typeof access.remoteTools) {
+    access.remoteTools = remoteTools;
+    act(() =>
+      root.render(
+        <RemoteToolsGate>
+          <p>Remote desktop</p>
+        </RemoteToolsGate>,
+      ),
+    );
+  }
+
+  it('mounts nothing while pending, so no tunnel is opened, then the page once open', () => {
+    renderToolsGate('loading');
+    expect(container.textContent).toBe('');
+    renderToolsGate('open');
+    expect(container.textContent).toBe('Remote desktop');
+  });
+
+  it('names the role for a role outside the Owner and Admins', () => {
+    renderToolsGate('role');
+    expect(container.textContent).not.toContain('Remote desktop');
+    expect(container.querySelector('h1')?.textContent).toBe(ADMIN_ROLE_RESTRICTED_TITLE);
+  });
+
+  it('names Remote sessions Manage for an Admin role without it', () => {
+    renderToolsGate('permission');
+    expect(container.textContent).not.toContain('Remote desktop');
+    expect(container.querySelector('h1')?.textContent).toBe('No access to Remote sessions');
+    expect(container.textContent).toContain('Your role does not include');
   });
 });

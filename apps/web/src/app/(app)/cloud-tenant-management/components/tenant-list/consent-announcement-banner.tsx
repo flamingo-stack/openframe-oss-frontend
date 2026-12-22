@@ -6,7 +6,7 @@ import { Alert, Button, useLoadingScope } from '@flamingo-stack/openframe-fronte
 import { fetchQuery, graphql, useLazyLoadQuery, useRelayEnvironment } from 'react-relay';
 import type { consentAnnouncementBannerQuery as BannerQueryType } from '@/__generated__/consentAnnouncementBannerQuery.graphql';
 import { ContentErrorBoundary, SectionLoadError, useRetryKey } from '@/app/components/shared';
-import { useAdminGate } from '@/app/hooks/use-admin-gate';
+import { usePermissionOrAdminGate } from '@/app/hooks/use-permission-gate';
 import { loadErrorProps } from '@/lib/query-state';
 import { useDismissConsentAnnouncement } from './use-dismiss-consent-announcement';
 
@@ -85,12 +85,12 @@ function AnnouncementAlertQuery(props: OptionalMarkProps) {
 /**
  * The tenant-wide re-consent notice over the tenant list: a release started asking for permissions
  * the connected tenants have not granted (`directoryConsentAnnouncement`). One banner for both
- * providers; each connection re-authorizes through its own Reconnect. Owners and admins only — the
- * query refuses everyone else — and a failure here is a strip, never the page.
+ * providers; each connection re-authorizes through its own Reconnect. Only for those who may dismiss it: Manage on
+ * Cloud tenants with roles on (RBAC), the Owner and Admins before; a failure here is a strip, never the page.
  */
 export function ConsentAnnouncementBanner(props: OptionalMarkProps) {
-  const gate = useAdminGate();
-  if (gate !== 'admin') return null;
+  const gate = usePermissionOrAdminGate('CLOUD_TENANTS_MANAGE');
+  if (gate !== 'allowed') return null;
 
   return (
     <ContentErrorBoundary

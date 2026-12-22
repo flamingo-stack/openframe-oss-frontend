@@ -3,8 +3,19 @@
 import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { ReactNode } from 'react';
 import { LockedScreen } from '@/app/components/shared/locked-screen';
-import { usePermissionGate } from '@/app/hooks/use-permission-gate';
-import { type Permission, pageRestrictedMessage, pageRestrictedTitle } from '@/lib/access';
+import {
+  type PermissionGate,
+  useAdminRoleGate,
+  usePermissionGate,
+  useRemoteToolsAccess,
+} from '@/app/hooks/use-permission-gate';
+import {
+  ADMIN_ROLE_RESTRICTED_MESSAGE,
+  ADMIN_ROLE_RESTRICTED_TITLE,
+  type Permission,
+  pageRestrictedMessage,
+  pageRestrictedTitle,
+} from '@/lib/access';
 import { getLandingPath } from '@/lib/app-mode';
 
 /**
@@ -33,6 +44,49 @@ export function AreaRestrictedScreen({ permission }: { permission: Permission })
     <LockedScreen
       title={pageRestrictedTitle(permission)}
       description={pageRestrictedMessage(permission)}
+      actions={
+        <Button variant="outline" href={getLandingPath()}>
+          Go to home
+        </Button>
+      }
+    />
+  );
+}
+
+/**
+ * The gate of a page the backend opens only to the Owner and Admins, whatever the permissions (`useAdminRoleGate`): the
+ * Fleet-backed Monitoring pages. Inside the area's own `AreaGate`, so a person without the area's View still reads
+ * that message first.
+ */
+export function AdminRoleGate({ children }: { children: ReactNode }) {
+  return <RoleGate gate={useAdminRoleGate()}>{children}</RoleGate>;
+}
+
+/**
+ * The gate of a MeshCentral page (remote desktop, terminal, files, watch live): `useRemoteToolsAccess`. A role outside
+ * the Owner and Admins reads the role's message; an Admin's role without Remote sessions Manage, the area's.
+ */
+export function RemoteToolsGate({ children }: { children: ReactNode }) {
+  const access = useRemoteToolsAccess();
+  if (access === 'permission') return <AreaRestrictedScreen permission="REMOTE_SESSIONS_MANAGE" />;
+  return (
+    <RoleGate gate={access === 'loading' ? 'loading' : access === 'role' ? 'denied' : 'allowed'}>{children}</RoleGate>
+  );
+}
+
+function RoleGate({ gate, children }: { gate: PermissionGate; children: ReactNode }) {
+  // loading-standard-ok(NOTHING_WHILE_LOADING): the page's tool connection is refused without the role, so it mounts only once allowed; the page then draws its own loading state
+  if (gate === 'loading') return null;
+  if (gate === 'denied') return <AdminRoleRestrictedScreen />;
+  return children;
+}
+
+/** The access message of a page only the Owner and Admins may open. */
+export function AdminRoleRestrictedScreen() {
+  return (
+    <LockedScreen
+      title={ADMIN_ROLE_RESTRICTED_TITLE}
+      description={ADMIN_ROLE_RESTRICTED_MESSAGE}
       actions={
         <Button variant="outline" href={getLandingPath()}>
           Go to home

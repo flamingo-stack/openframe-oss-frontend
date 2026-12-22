@@ -8,11 +8,15 @@ import type { MeResponse } from '@/app/(auth)/auth/hooks/use-auth-session';
 import type { FeatureFlagGate } from '@/lib/feature-flags';
 import { useBillingAccessGate } from './use-billing-access-gate';
 import {
+  useAdminRoleGate,
   useCustomerScopeGate,
   useHeldPermissions,
   usePermissionGate,
+  usePermissionOrAdminGate,
   usePermissionRequirement,
+  useRemoteToolsAccess,
   useRolesGate,
+  useTimeEntryAccess,
 } from './use-permission-gate';
 
 const state = vi.hoisted(() => ({
@@ -171,5 +175,123 @@ describe('useBillingAccessGate', () => {
     expect(read(useBillingAccessGate)).toBe('allowed');
     state.me = me({ roles: ['TECHNICIAN'], features: { roles: false } });
     expect(read(useBillingAccessGate)).toBe('denied');
+  });
+});
+
+/** A `/me` of a role, with roles on: the built-in ones by their id, a custom one by its own. */
+const withRole = (id: string, permissions: string[] = []) =>
+  me({ role: { id, name: id, builtIn: id !== 'custom-1' }, permissions, features: { roles: true } });
+
+describe('useAdminRoleGate (the places the backend still keeps to the Owner and Admins)', () => {
+  it('allows the Owner and Admins, whatever their permissions', () => {
+    state.me = withRole('OWNER');
+    expect(read(useAdminRoleGate)).toBe('allowed');
+    state.me = withRole('ADMIN');
+    expect(read(useAdminRoleGate)).toBe('allowed');
+  });
+
+  it('denies every other role, a custom one holding every permission included, and no role at all', () => {
+    state.me = withRole('TECHNICIAN', ['MONITORING_MANAGE', 'REMOTE_SESSIONS_MANAGE']);
+    expect(read(useAdminRoleGate)).toBe('denied');
+    state.me = withRole('custom-1', ['MONITORING_MANAGE', 'REMOTE_SESSIONS_MANAGE', 'TIME_ENTRIES_MANAGE']);
+    expect(read(useAdminRoleGate)).toBe('denied');
+    state.me = me({ role: null, features: { roles: true } });
+    expect(read(useAdminRoleGate)).toBe('denied');
+  });
+
+  it('allows with roles off, as today, and is loading until /me and the flag answer', () => {
+    state.me = me({ roles: ['TECHNICIAN'], features: { roles: false } });
+    expect(read(useAdminRoleGate)).toBe('allowed');
+    state.me = withRole('ADMIN');
+    state.flags.roles = 'loading';
+    expect(read(useAdminRoleGate)).toBe('loading');
+    state.isReady = false;
+    state.me = null;
+    expect(read(useAdminRoleGate)).toBe('loading');
+  });
+});
+
+describe('useRemoteToolsAccess (MeshCentral)', () => {
+  it('opens to the Owner or an Admin with Remote sessions Manage', () => {
+    state.me = withRole('ADMIN', ['REMOTE_SESSIONS_MANAGE']);
+    expect(read(useRemoteToolsAccess)).toBe('open');
+    state.me = withRole('OWNER', ['REMOTE_SESSIONS_MANAGE']);
+    expect(read(useRemoteToolsAccess)).toBe('open');
+  });
+
+  it('names the role first, then the permission', () => {
+    state.me = withRole('TECHNICIAN', ['REMOTE_SESSIONS_MANAGE']);
+    expect(read(useRemoteToolsAccess)).toBe('role');
+    state.me = withRole('custom-1', []);
+    expect(read(useRemoteToolsAccess)).toBe('role');
+    state.me = withRole('ADMIN', ['REMOTE_SESSIONS_VIEW']);
+    expect(read(useRemoteToolsAccess)).toBe('permission');
+  });
+
+  it('opens with roles off and waits while the answer is pending', () => {
+    state.me = me({ roles: ['TECHNICIAN'], features: { roles: false } });
+    expect(read(useRemoteToolsAccess)).toBe('open');
+    state.me = withRole('ADMIN', ['REMOTE_SESSIONS_MANAGE']);
+    state.flags.roles = 'loading';
+    expect(read(useRemoteToolsAccess)).toBe('loading');
+  });
+});
+
+describe('usePermissionOrAdminGate (what only the Owner and Admins were offered before roles)', () => {
+  it('follows the permission with roles on, for any role', () => {
+    state.me = withRole('TECHNICIAN', ['INCIDENTS_MANAGE']);
+    expect(read(() => usePermissionOrAdminGate('INCIDENTS_MANAGE'))).toBe('allowed');
+    state.me = withRole('ADMIN', ['INCIDENTS_VIEW']);
+    expect(read(() => usePermissionOrAdminGate('INCIDENTS_MANAGE'))).toBe('denied');
+  });
+
+  it('keeps the owners-and-admins rule with roles off', () => {
+    state.me = me({ roles: ['OWNER'], features: { roles: false } });
+    expect(read(() => usePermissionOrAdminGate('INCIDENTS_MANAGE'))).toBe('allowed');
+    state.me = me({ roles: ['TECHNICIAN'], features: { roles: false } });
+    expect(read(() => usePermissionOrAdminGate('INCIDENTS_MANAGE'))).toBe('denied');
+  });
+
+  it('is loading until the flag answers', () => {
+    state.me = withRole('ADMIN', ['INCIDENTS_MANAGE']);
+    state.flags.roles = 'loading';
+    expect(read(() => usePermissionOrAdminGate('INCIDENTS_MANAGE'))).toBe('loading');
+  });
+});
+
+describe('useTimeEntryAccess (the backend’s TimeEntryAccess)', () => {
+  it('lets the Owner and Admins add and change everyone’s entries and pick the employee', () => {
+    state.me = withRole('ADMIN');
+    const access = read(useTimeEntryAccess);
+    expect(access).toMatchObject({ forEveryone: true, canAddOwn: true });
+    expect(access.canChange('u1')).toBe(true);
+    expect(access.canChange('someone-else')).toBe(true);
+    expect(access.canChange(null)).toBe(true);
+  });
+
+  it('lets any other role with Time entries Manage change only its own entries', () => {
+    state.me = withRole('TECHNICIAN', ['TIME_ENTRIES_MANAGE']);
+    const access = read(useTimeEntryAccess);
+    expect(access).toMatchObject({ forEveryone: false, canAddOwn: true });
+    expect(access.canChange('u1')).toBe(true);
+    expect(access.canChange('someone-else')).toBe(false);
+    expect(access.canChange(null)).toBe(false);
+  });
+
+  it('lets a role with Time entries View alone change nothing', () => {
+    state.me = withRole('custom-1', ['TIME_ENTRIES_VIEW']);
+    const access = read(useTimeEntryAccess);
+    expect(access).toMatchObject({ forEveryone: false, canAddOwn: false });
+    expect(access.canChange('u1')).toBe(false);
+  });
+
+  it('allows everything with roles off, as today, and nothing while the answer is pending', () => {
+    state.me = me({ roles: ['TECHNICIAN'], features: { roles: false } });
+    expect(read(useTimeEntryAccess).canChange('someone-else')).toBe(true);
+    state.me = withRole('ADMIN', ['TIME_ENTRIES_MANAGE']);
+    state.flags.roles = 'loading';
+    const pending = read(useTimeEntryAccess);
+    expect(pending).toMatchObject({ forEveryone: false, canAddOwn: false });
+    expect(pending.canChange('u1')).toBe(false);
   });
 });

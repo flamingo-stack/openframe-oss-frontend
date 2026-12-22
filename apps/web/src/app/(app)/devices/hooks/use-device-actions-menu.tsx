@@ -10,6 +10,8 @@ import {
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useState } from 'react';
 import { useIsMobileShell } from '@/app/hooks/use-is-mobile-shell';
+import { useRemoteToolsAccess } from '@/app/hooks/use-permission-gate';
+import { ADMIN_ROLE_REASON, needsPermissionReason } from '@/lib/access';
 import { routes } from '@/lib/routes';
 import { EditDisplayNameModal } from '../components/edit-display-name-modal';
 import type { Device } from '../types/device.types';
@@ -74,6 +76,33 @@ export interface UseDeviceActionsMenuResult {
   actionAvailability: DeviceActionAvailability | null;
 }
 
+/**
+ * RBAC: MeshCentral (shell, desktop, files, reboot, watch live) only for the Owner and Admins with Remote sessions
+ * Manage, whatever else the role allows (the gateway's `/ws/tools/**`). Why the tools are greyed, or `null`.
+ */
+function useRemoteToolsBlockedReason(): string | null {
+  const access = useRemoteToolsAccess();
+  if (access === 'role') return ADMIN_ROLE_REASON;
+  if (access === 'permission') return needsPermissionReason('REMOTE_SESSIONS_MANAGE');
+  return null;
+}
+
+/** The availability with the MeshCentral tools off (`tools`), or every command off, Run Script included (`all`). */
+function withCommandsOff(
+  availability: DeviceActionAvailability | null,
+  { tools, all }: { tools: boolean; all: boolean },
+): DeviceActionAvailability | null {
+  if (!availability || !(tools || all)) return availability;
+  return {
+    ...availability,
+    remoteShellEnabled: false,
+    remoteControlEnabled: false,
+    manageFilesEnabled: false,
+    rebootEnabled: false,
+    runScriptEnabled: all ? false : availability.runScriptEnabled,
+  };
+}
+
 export function useDeviceActionsMenu(
   device: Device | null | undefined,
   {
@@ -110,6 +139,8 @@ export function useDeviceActionsMenu(
 
   const baseAvailability = device ? getDeviceActionAvailability(device) : null;
 
+  const toolsBlockedReason = useRemoteToolsBlockedReason();
+
   // Remote access policy: DENY_ACCESS disables the Remote Control entry point
   // in place - per the design decision, no separate screen. Remote shell and
   // file manager are outside the epic's scope and stay available. `undefined`
@@ -119,18 +150,13 @@ export function useDeviceActionsMenu(
   const remoteAccessDenied = effectiveRemoteAccessMode === 'DENY_ACCESS';
   const policyAvailability =
     baseAvailability && remoteAccessDenied ? { ...baseAvailability, remoteControlEnabled: false } : baseAvailability;
-  const actionAvailability =
-    policyAvailability && commandsBlockedReason
-      ? {
-          ...policyAvailability,
-          remoteShellEnabled: false,
-          remoteControlEnabled: false,
-          manageFilesEnabled: false,
-          runScriptEnabled: false,
-          rebootEnabled: false,
-        }
-      : policyAvailability;
+  const actionAvailability = withCommandsOff(policyAvailability, {
+    tools: !!toolsBlockedReason,
+    all: !!commandsBlockedReason,
+  });
   const blocked = commandsBlockedReason ? { description: commandsBlockedReason } : {};
+  const toolsReason = commandsBlockedReason ?? toolsBlockedReason;
+  const toolsBlocked = toolsReason ? { description: toolsReason } : {};
 
   const isWindows = device ? isWindowsDevice(device) : undefined;
 
@@ -184,18 +210,18 @@ export function useDeviceActionsMenu(
       }
     : null;
 
-  // A blocked device keeps the item, greyed with the reason (its icon takes the row's disabled tone).
+  // A blocked device keeps the item, greyed with the reason (its icon takes the row's disabled tone); so does a device
+  // the person could reboot but for their role.
+  const rebootBlocked = !!commandsBlockedReason || (!!toolsBlockedReason && !!policyAvailability?.rebootEnabled);
   const reboot: ActionsMenuItem | null =
-    actionAvailability?.rebootEnabled || commandsBlockedReason
+    actionAvailability?.rebootEnabled || rebootBlocked
       ? {
           id: 'reboot',
           label: 'Reboot Device',
-          icon: (
-            <Refresh01LeftIcon className={commandsBlockedReason ? iconSize : `${iconSize} text-ods-text-secondary`} />
-          ),
-          disabled: isRebooting || !!commandsBlockedReason,
+          icon: <Refresh01LeftIcon className={rebootBlocked ? iconSize : `${iconSize} text-ods-text-secondary`} />,
+          disabled: isRebooting || rebootBlocked,
           onClick: openReboot,
-          ...blocked,
+          ...toolsBlocked,
         }
       : null;
 
@@ -223,8 +249,8 @@ export function useDeviceActionsMenu(
     // the button into the menu as its shells.
     remoteShell: {
       ...base.remoteShell,
-      ...blocked,
-      submenu: base.remoteShell.submenu?.map(shell => ({ ...shell, ...blocked })),
+      ...toolsBlocked,
+      submenu: base.remoteShell.submenu?.map(shell => ({ ...shell, ...toolsBlocked })),
     },
     // The MeshCentral canvas is pointer-and-keyboard software — a remote desktop
     // scaled into a phone viewport, with no mouse, no modifier keys and no
@@ -233,8 +259,8 @@ export function useDeviceActionsMenu(
     // dropdown, the device-details header buttons and the ticket-details menu.
     // The route itself redirects, for a restored URL that never passed through
     // a menu.
-    remoteControl: isMobileShell ? null : { ...base.remoteControl, ...blocked },
-    manageFiles: { ...base.manageFiles, ...blocked },
+    remoteControl: isMobileShell ? null : { ...base.remoteControl, ...toolsBlocked },
+    manageFiles: { ...base.manageFiles, ...toolsBlocked },
     runScript,
     editDisplayName,
     reboot,

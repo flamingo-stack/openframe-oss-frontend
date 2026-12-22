@@ -1,7 +1,6 @@
 'use client';
 
-import { useAdminGate } from '@/app/hooks/use-admin-gate';
-import { usePermissionGate, useRolesGate } from '@/app/hooks/use-permission-gate';
+import { usePermissionOrAdminGate } from '@/app/hooks/use-permission-gate';
 
 /**
  * Three states, for the same reason feature flags have three: "we don't know yet" is
@@ -26,11 +25,5 @@ export type BillingAccessGate = 'loading' | 'allowed' | 'denied';
  * about billing, not about ownership.
  */
 export function useBillingAccessGate(): BillingAccessGate {
-  const roles = useRolesGate();
-  const billingView = usePermissionGate('BILLING_VIEW');
-  const admin = useAdminGate();
-  if (roles === 'loading') return 'loading';
-  if (roles === 'on') return billingView;
-  if (admin === 'loading') return 'loading';
-  return admin === 'admin' ? 'allowed' : 'denied';
+  return usePermissionOrAdminGate('BILLING_VIEW');
 }

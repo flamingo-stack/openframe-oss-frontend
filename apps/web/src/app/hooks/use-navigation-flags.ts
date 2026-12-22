@@ -3,14 +3,15 @@
 import { useMemo } from 'react';
 import type { NavigationFlags } from '@/lib/navigation-config';
 import { useFeatureFlag } from './use-feature-flag';
-import { useHeldPermissions } from './use-permission-gate';
+import { useAdminRoleGate, useHeldPermissions } from './use-permission-gate';
 
 /**
  * The flags the sidebars gate their modules on, read reactively: each reads `false` until the flags answer, so a
  * gated entry appears when they do. One object per answer, because the navigation items are memoized on it.
  *
- * With roles on, also the permissions `/me` lists, so an entry the person has no View on is left out; absent with
- * roles off and while unanswered (the shell then draws its placeholder: `useNavigationPermissionsLoading`).
+ * With roles on, also the permissions `/me` lists, so an entry the person has no View on is left out, and whether they
+ * hold the Owner or Admin role, for the entries only those roles may open; both absent with roles off and while
+ * unanswered (the shell then draws its placeholder: `useNavigationPermissionsLoading`).
  */
 export function useNavigationFlags(): NavigationFlags {
   const insights = useFeatureFlag('insights');
@@ -21,6 +22,9 @@ export function useNavigationFlags(): NavigationFlags {
   const tenantManagementV2 = useFeatureFlag('tenant-management-v2');
   const held = useHeldPermissions();
   const permissions = typeof held === 'string' ? undefined : held;
+  const adminRoleGate = useAdminRoleGate();
+  // Only beside the permissions (roles on): with roles off every entry shows as before.
+  const adminRole = permissions && adminRoleGate !== 'loading' ? adminRoleGate === 'allowed' : undefined;
   return useMemo(
     () => ({
       insights,
@@ -30,6 +34,7 @@ export function useNavigationFlags(): NavigationFlags {
       tenantManagement,
       tenantManagementV2,
       ...(permissions ? { permissions } : {}),
+      ...(adminRole === undefined ? {} : { adminRole }),
     }),
     [
       insights,
@@ -39,6 +44,7 @@ export function useNavigationFlags(): NavigationFlags {
       tenantManagement,
       tenantManagementV2,
       permissions,
+      adminRole,
     ],
   );
 }

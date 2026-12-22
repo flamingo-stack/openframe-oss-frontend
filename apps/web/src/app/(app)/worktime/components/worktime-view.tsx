@@ -4,9 +4,12 @@ import { PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/componen
 import { PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useState } from 'react';
 import { WorkTimeTable } from '@/app/components/shared/work-time-table';
+import { useTimeEntryAccess } from '@/app/hooks/use-permission-gate';
 
 export function WorktimeView() {
   const [addWorkTimeOpen, setAddWorkTimeOpen] = useState(false);
+  // RBAC: the entry is the person's own (the Owner and Admins also pick the employee), so Time entries Manage.
+  const { canAddOwn } = useTimeEntryAccess();
 
   const actions = [
     {
@@ -24,7 +27,7 @@ export function WorktimeView() {
   return (
     <PageLayout
       title="Worktime"
-      actions={actions}
+      actions={canAddOwn ? actions : undefined}
       actionsVariant="primary-buttons"
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
     >

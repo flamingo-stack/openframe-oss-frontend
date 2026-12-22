@@ -43,7 +43,10 @@ vi.mock('react-relay', async importOriginal => ({
 // The auto-refresh (30s by default) waits for the subscription's answer: no guard is mounted here.
 // RBAC (CU-17tkuw6b73x): roles off unless a test says otherwise, so every area this page reads is open, as before.
 const access = vi.hoisted(() => ({ gate: 'allowed' as 'loading' | 'allowed' | 'denied' }));
-vi.mock('@/app/hooks/use-permission-gate', () => ({ usePermissionGate: () => access.gate }));
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionGate: () => access.gate,
+  useAdminRoleGate: () => 'allowed',
+}));
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
 vi.mock('@/app/(app)/mingo/hooks/use-generate-with-ai-action', () => ({ useGenerateWithAiAction: () => undefined }));
 vi.mock('../confirm-delete-monitoring-modal', () => ({ ConfirmDeleteMonitoringModal: () => null }));
