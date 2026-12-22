@@ -7,6 +7,7 @@ import { toClaimingCustomer, toCustomer } from '@/graphql/directory/customer-cla
 import { toCustomerOption } from '@/graphql/directory/customer-option';
 import { parseInstant } from '@/lib/graphql-scalars';
 import { routes } from '@/lib/routes';
+import { machineName } from '../../utils/primary-user-presentation';
 import {
   CONTACT_TAG,
   deprovisionedSinceLabel,
@@ -28,7 +29,8 @@ import type { UserRow } from './user-row-cells';
 
 /**
  * One row of the profiles list (CONTRACT.md 0.12 §2, "Users list"): a person, whatever directories they are in. The
- * columns of Tenant Management's list read the person's directory accounts; Customer and Phone read the profile.
+ * columns of Tenant Management's list read the person's directory accounts; Customer, Devices and Phone read the
+ * profile (Devices: the devices the person is the primary user of, CONTRACT.md 0.15 t6).
  */
 const profileRowFragment = graphql`
   fragment profileRows_profile on Profile @inline {
@@ -43,6 +45,14 @@ const profileRowFragment = graphql`
     phones {
       number
       type
+    }
+    devices {
+      machine {
+        machineId
+        nickname
+        displayName
+        hostname
+      }
     }
     directoryAccounts {
       id
@@ -61,9 +71,6 @@ const profileRowFragment = graphql`
       licenses {
         skuId
         name
-      }
-      devices {
-        ...deviceNames_devices
       }
     }
   }
@@ -128,7 +135,8 @@ export function toProfileRow(ref: profileRows_profile$key): UserRow {
     tenant: firstAccount?.connection
       ? { name: firstAccount.connection.name, provider: firstAccount.connection.provider }
       : null,
-    devices: accounts.flatMap(account => deviceNames(account.devices)),
+    // F136: the devices the person is the primary user of (17tkuw6e7w4), the first shown and the rest counted.
+    devices: profile.devices.map(device => machineName(device.machine)),
     licenses: [...new Map(accounts.flatMap(account => account.licenses).map(l => [l.skuId, l.name])).values()],
     phone: phone ? { number: phone.number, type: phoneTypeLabel(phone.type) } : null,
   };

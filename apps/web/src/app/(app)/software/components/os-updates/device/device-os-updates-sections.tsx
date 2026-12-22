@@ -4,6 +4,7 @@ import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/compone
 import { graphql, useFragment } from 'react-relay';
 import type { deviceOsUpdatesSections_query$key } from '@/__generated__/deviceOsUpdatesSections_query.graphql';
 import { AutoUpdateSection } from './auto-update-section';
+import { DeviceUnstableNotice } from './device-unstable-notice';
 import { DeviceUpdatesSection } from './device-updates-section';
 import { WindowsUpdateSection } from './windows-update-section';
 
@@ -19,6 +20,7 @@ const deviceOsUpdatesSectionsFragment = graphql`
     }
     deviceOsUpdates(machineId: $machineId) {
       ...deviceUpdatesSection_updates
+      ...deviceUnstableNotice_updates
     }
   }
 `;
@@ -36,13 +38,17 @@ interface DeviceOsUpdatesSectionsProps extends DeviceOsUpdatesTarget {
   onChanged: () => void;
 }
 
-/** The three OS update sections of the device's OS tab (designs D1, D1b, D1c), loaded or as their loading forms. */
+/**
+ * The three OS update sections of the device's OS tab (designs D1, D1b, D1c), loaded or as their loading forms, under
+ * the notice of an update the device became unstable after.
+ */
 export function DeviceOsUpdatesSections({ query: ref, onChanged, ...target }: DeviceOsUpdatesSectionsProps) {
   const data = useFragment(deviceOsUpdatesSectionsFragment, useLoadingScope() ? null : ref);
   const state = data?.deviceOsState ?? null;
   const policy = data?.deviceOsUpdatePolicy ?? null;
   return (
     <div className="flex flex-col gap-[var(--spacing-system-l)]">
+      <DeviceUnstableNotice updates={data?.deviceOsUpdates ?? null} />
       <WindowsUpdateSection state={state} machineId={target.machineId} deviceName={target.deviceName} />
       <AutoUpdateSection state={state} policy={policy} {...target} onChanged={onChanged} />
       <DeviceUpdatesSection

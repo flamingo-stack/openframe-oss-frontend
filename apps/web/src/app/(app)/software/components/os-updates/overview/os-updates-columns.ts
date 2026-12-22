@@ -1,9 +1,6 @@
 import type { TableSkeletonColumn } from '@/app/components/shared/table-column-layout';
 
-/**
- * Column layout of the OS updates table (design 6489:155548) — data only, see `table-column-layout.ts`. No STABILITY
- * column yet: `OsUpdate.stability` is in oss-lib main, not in the schema the tenants serve.
- */
+/** Column layout of the OS updates table (design 6489:155548) — data only, see `table-column-layout.ts`. */
 export const OS_UPDATES_COLUMNS = {
   name: { id: 'name', header: 'Update', width: 'flex-1 min-w-0' },
   kb: { id: 'kb', header: 'KB', width: 'w-[120px]', hideAt: 'lg' },
@@ -13,6 +10,8 @@ export const OS_UPDATES_COLUMNS = {
   age: { id: 'publishedAt', header: 'Age', width: 'w-[96px]', hideAt: 'md', sortable: true },
   // Shed below a tablet's width with KB, Type and Age: a narrow column keeps the update's name and its severity.
   installed: { id: 'installed', header: 'Installed', width: 'w-[160px]', hideAt: 'md' },
+  // The median score of the devices that installed it; shed with KB below a laptop's width.
+  stability: { id: 'stability', header: 'Stability', width: 'w-[120px]', hideAt: 'lg' },
   open: { id: 'open', width: 'w-12 shrink-0 flex-none', align: 'right' },
 } satisfies Record<string, TableSkeletonColumn>;
 

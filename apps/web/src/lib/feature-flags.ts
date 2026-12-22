@@ -81,6 +81,11 @@ export const FEATURE_FLAG_NAMES = [
   // their own, sent only while this is on. Off = the list and the tab as before. Absent everywhere until that backend is
   // deployed, which reads as off.
   INCIDENT_AFFECTED_FLAG,
+  // New Device's "Installer File" method (CU-17tkuw6ddrx), SaaS tenants only: download a per-customer installer, send
+  // the client a link to the public `/install/?token=` page, revoke a customer's files. saas-api serves the
+  // `/api/installer/*` endpoints only where `openframe.installer.file.url-template` is set (dev and qa today);
+  // elsewhere every one of them is a 404. Off = the method is not offered and nothing is sent.
+  'installer-file',
   'insight-check-settings',
   'windows-mdm-profiles',
   // Cloud Tenant Management (`/cloud-tenant-management/*`, the sidebar's

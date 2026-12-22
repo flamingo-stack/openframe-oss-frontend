@@ -94,8 +94,11 @@ export function newPolicyValues(incidentDefaults: IncidentSettings): OsPolicyFor
   };
 }
 
-/** `OsUpdatePolicyInput` from the form and the picked devices. */
-export function toPolicyInput(values: OsPolicyFormValues, machineIds: readonly string[]) {
+/**
+ * `OsUpdatePolicyInput` from the form and the picked devices. Without grouped incidents (`incident-groups` off) the
+ * policy is sent with no incident and no ticket (`incidentSettings: null`), whatever the form holds.
+ */
+export function toPolicyInput(values: OsPolicyFormValues, machineIds: readonly string[], incidentsGrouped: boolean) {
   const deadline = values.restartDeadline === 'none' ? null : Number(values.restartDeadline);
   return {
     name: values.name.trim(),
@@ -106,7 +109,7 @@ export function toPolicyInput(values: OsPolicyFormValues, machineIds: readonly s
       ? { daysOfWeek: values.days, fromTime: values.fromTime, toTime: values.toTime }
       : null,
     daysAfterRelease: values.daysAfterRelease,
-    incidentSettings: incidentSettingsInput(values),
+    incidentSettings: incidentsGrouped ? incidentSettingsInput(values) : null,
     machineIds: [...machineIds],
     organizationIds: values.organizationIds.length > 0 ? values.organizationIds : null,
     osProductType: values.osProductType === NO_PRODUCT_TYPE ? null : values.osProductType,

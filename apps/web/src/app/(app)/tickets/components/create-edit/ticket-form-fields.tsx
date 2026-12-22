@@ -366,6 +366,7 @@ export function TicketFormFields({
             setPickedOrg({ value: customer.organizationId, label: customer.name });
             setPickedDevice(null);
           }}
+          onDevicePicked={setPickedDevice}
         />
       )}
 
