@@ -1,4 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server';
+import { aiSettingsRedirect } from '@/lib/ai-settings-new-place';
+import { routes } from '@/lib/routes';
 
 type AppMode = 'oss-tenant' | 'saas-tenant' | 'saas-shared';
 
@@ -58,28 +60,42 @@ function defaultRedirect(): string {
   return '/auth';
 }
 
+/** The Settings card's AI settings page: an OSS tenant's; on a SaaS tenant each tab has moved. */
+const AI_SETTINGS_PATH = routes.settings.aiSettings();
+
 /**
- * A SaaS tenant's shell (Manhattan v2) has no dashboard: `app/(app)/dashboard/page.tsx`
- * sends `/dashboard` to Start Work, but only in the browser, after the page has drawn the
- * old dashboard's skeleton and an empty page. Sent here first, a load of `/dashboard` (a
- * bookmark, a reload, an old link) lands on Start Work without drawing a page it leaves.
- * The client redirect stays for what this does not see (the native shells' static export,
- * a navigation inside the app).
+ * Pages a SaaS tenant's shell (Manhattan v2) does not have, sent to their place before they load. Each page's own client
+ * redirect stays for what this does not see (the native shells' static export).
+ *
+ * - `/dashboard`: `app/(app)/dashboard/page.tsx` sends it to Start Work, but only in the browser, after the page has
+ *   drawn the old dashboard's skeleton and an empty page. Sent here first, a load of `/dashboard` (a bookmark, a
+ *   reload, an old link) lands on Start Work without drawing a page it leaves. The query string rides along, as below.
+ * - `/settings/ai-settings`: each tab lives in Mingo's section or Settings › Device Guardrails
+ *   (`aiSettingsRedirect`, CU-17tkuw6h6eq), its edit form open when the address asked for it.
+ *
+ * Both forms of each path: `trailingSlash` redirects to the slash form before this runs, and a request may come either
+ * way. A temporary redirect (307): a browser does not keep it, so a revert reaches everyone.
  */
-function shellRedirect(pathname: string): string | null {
+function shellRedirect(url: NextRequest['nextUrl']): NextRequest['nextUrl'] | URL | null {
   if (getMode() !== 'saas-tenant') return null;
-  return pathname === '/dashboard' || pathname === '/dashboard/' ? '/mingo' : null;
+  const { pathname } = url;
+  if (pathname === '/dashboard' || pathname === '/dashboard/') {
+    const target = url.clone();
+    target.pathname = '/mingo';
+    return target;
+  }
+  if (pathname === AI_SETTINGS_PATH || pathname === `${AI_SETTINGS_PATH}/`) {
+    return new URL(aiSettingsRedirect(url.searchParams), url.href);
+  }
+  return null;
 }
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  const shellTarget = shellRedirect(pathname);
+  const shellTarget = shellRedirect(request.nextUrl);
   if (shellTarget) {
-    // The query string rides along, as below.
-    const url = request.nextUrl.clone();
-    url.pathname = shellTarget;
-    return NextResponse.redirect(url);
+    return NextResponse.redirect(shellTarget, 307);
   }
 
   if (!isAllowed(pathname)) {

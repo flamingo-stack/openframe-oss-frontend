@@ -35,7 +35,7 @@ import {
   useUpdateOrganizationGuardrails,
 } from '@/app/(app)/settings/ai-settings/components/guardrails/use-organization-guardrails';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
-import { routes } from '@/lib/routes';
+import { aiSettingsHref } from '@/lib/ai-settings-href';
 
 /** Imperative API the parent ("Save Customer") drives to persist this block. */
 export interface CustomerGuardrailsHandle {
@@ -284,7 +284,7 @@ export const CustomerGuardrailsSettings = forwardRef<CustomerGuardrailsHandle, C
                 variant="outline"
                 onClick={e => {
                   e.preventDefault();
-                  router.push(routes.settings.aiSettings({ tab: 'guardrails', edit: true }));
+                  router.push(aiSettingsHref({ tab: 'guardrails', edit: true }));
                 }}
                 leftIcon={<PenEditIcon className="size-5 text-ods-text-secondary" />}
                 className="w-full content-md:w-auto"

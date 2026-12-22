@@ -27,7 +27,7 @@ import {
   type RemoteAccessMode,
 } from '@/app/(app)/devices/types/remote-access';
 import { PolicyValueCard } from '@/app/components/shared/policy-value-card';
-import { routes } from '@/lib/routes';
+import { aiSettingsHref } from '@/lib/ai-settings-href';
 
 export interface CustomerDeviceGuardrailsHandle {
   /** Persist the selection; the parent "Save Customer" drives this. */
@@ -109,7 +109,7 @@ export const CustomerDeviceGuardrailsSettings = forwardRef<
               variant="outline"
               onClick={e => {
                 e.preventDefault();
-                router.push(routes.settings.aiSettings({ tab: 'device-guardrails', edit: true }));
+                router.push(aiSettingsHref({ tab: 'device-guardrails', edit: true }));
               }}
               leftIcon={<PenEditIcon className="size-5 text-ods-text-secondary" />}
               className="w-full content-md:w-auto"

@@ -79,3 +79,41 @@ describe("Manhattan v2's dashboard", () => {
     expect(redirectedTo('/devices', 'saas-tenant')).toBeNull();
   });
 });
+
+describe("the Settings card's AI settings on a SaaS tenant (CU-17tkuw6h6eq)", () => {
+  /** The redirect's status and where it points, as a path with its query. */
+  function sent(pathAndQuery: string, mode = 'saas-tenant'): { status: number; to: string | null } {
+    const response = run(pathAndQuery, mode);
+    const location = response.headers.get('location');
+    return { status: response.status, to: location ? new URL(location).pathname + new URL(location).search : null };
+  }
+
+  it("sends each tab to its own page before the old one loads, in both forms of the path, with a 307 browsers don't keep", () => {
+    for (const path of ['/settings/ai-settings', '/settings/ai-settings/']) {
+      expect(sent(path)).toEqual({ status: 307, to: '/mingo/customization' });
+      expect(sent(`${path}?tab=mingo`)).toEqual({ status: 307, to: '/mingo/customization' });
+      expect(sent(`${path}?tab=customer`)).toEqual({ status: 307, to: '/mingo/customization?tab=fae' });
+      expect(sent(`${path}?tab=guardrails`)).toEqual({ status: 307, to: '/mingo/settings' });
+      expect(sent(`${path}?tab=device-guardrails`)).toEqual({ status: 307, to: '/settings/device-guardrails' });
+    }
+  });
+
+  it('keeps edit mode and the params it does not know', () => {
+    expect(sent('/settings/ai-settings/?tab=customer&edit=true').to).toBe('/mingo/customization?tab=fae&edit=true');
+    expect(sent('/settings/ai-settings/?tab=guardrails&edit=true').to).toBe('/mingo/settings?edit=true');
+    expect(sent('/settings/ai-settings?tab=device-guardrails&edit=true').to).toBe(
+      '/settings/device-guardrails?edit=true',
+    );
+    expect(sent('/settings/ai-settings?edit=true&utm_source=mail').to).toBe(
+      '/mingo/customization?edit=true&utm_source=mail',
+    );
+  });
+
+  it("keeps an OSS tenant's page, and the SaaS tenant's pages beside it", () => {
+    expect(redirectedTo('/settings/ai-settings?tab=guardrails&edit=true', 'oss-tenant')).toBeNull();
+    expect(redirectedTo('/settings/ai-settings/', 'oss-tenant')).toBeNull();
+    expect(redirectedTo('/settings/device-guardrails/', 'saas-tenant')).toBeNull();
+    expect(redirectedTo('/settings/', 'saas-tenant')).toBeNull();
+    expect(redirectedTo('/settings/ai-settings-other/', 'saas-tenant')).toBeNull();
+  });
+});
