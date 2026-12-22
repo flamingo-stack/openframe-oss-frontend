@@ -66,7 +66,6 @@ function render(value: Device) {
   act(() => root?.render(<OutdatedClientBanner device={value} />));
 }
 
-/** The command as the box draws it: the element whose own text is the whole command. */
 /** The command a person reads: the loading box's held text (transparent, hidden from assistive technology) is not one. */
 function shownCommand(): string {
   const box = [...container.querySelectorAll('*')].find(

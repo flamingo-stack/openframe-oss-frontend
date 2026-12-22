@@ -53,6 +53,8 @@ const TABLE_KEY = 'device-incident-groups';
 const DEVICE_PARAMS = defineParamSchema({ status: { type: 'array', default: [] } });
 /** With nothing chosen the tab lists the incidents still open on the device. */
 const ACTIVE: readonly MemberStatusFilter[] = ['OPEN'];
+/** The row menu's accessible name, the loading row's trigger and the loaded one's. */
+const ROW_ACTIONS_LABEL = 'Incident actions';
 
 /**
  * One page of the device's findings, newest first, each the device's own part in an incident. The facets ride the
@@ -189,7 +191,7 @@ function DeviceTableReader(props: DeviceTableProps) {
         {...tableGrid}
         columns={deviceIncidentColumns({
           statusOptions: null,
-          renderActions: pendingRowActions('Incident actions'),
+          renderActions: pendingRowActions(ROW_ACTIONS_LABEL),
         })}
         pageSize={PAGE_SIZE}
         stickyHeader={false}
@@ -242,7 +244,7 @@ function DeviceTableLive({
     statusOptions,
     renderActions: (row, grid) => (
       <ActionsMenuDropdown
-        customTrigger={grid ? gridActionsTrigger('Incident actions') : undefined}
+        customTrigger={grid ? gridActionsTrigger(ROW_ACTIONS_LABEL) : undefined}
         groups={[
           {
             items: [
