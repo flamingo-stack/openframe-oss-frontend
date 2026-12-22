@@ -11,6 +11,7 @@ import type { ReactNode } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { tenantIntegrationSectionQuery as TenantIntegrationSectionQueryType } from '@/__generated__/tenantIntegrationSectionQuery.graphql';
 import { useRetryKey } from '@/app/components/shared';
+import { DirectoryProvider } from '@/generated/schema-enums';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { providerPresentation, scopesHeldLabels } from '../../utils/tenant-presentation';
 import { INTEGRATION_LABELS } from './tenant-integration-labels';
@@ -84,6 +85,23 @@ const SCOPES_NOT_READ: InfoSectionRow['value'] = {
   ),
 };
 
+/**
+ * "Authorised by" is the provider's own sentence, not read data: while the row loads it is held as itself, so it takes the
+ * lines it will take (two in a desktop column, three on a phone for Google). Before the page's record names the provider,
+ * a typical tenant's: Microsoft 365, as the scopes above.
+ */
+function authorisedByHeld(provider: string | null): InfoSectionRow['value'] {
+  const text = providerPresentation(provider ?? DirectoryProvider.MICROSOFT_365).authorisedBy;
+  return {
+    type: 'custom',
+    content: (
+      <div className="text-right text-h4">
+        <TextHold>{text}</TextHold>
+      </div>
+    ),
+  };
+}
+
 type IntegrationData = NonNullable<TenantIntegrationSectionQueryType['response']['directoryConnection']>;
 
 /**
@@ -111,7 +129,11 @@ function integrationRows(data: IntegrationData | null, provider: string | null):
       label: INTEGRATION_LABELS.scopes,
       value: data ? wrapping(scopes.length > 0 ? scopes.join(', ') : EMPTY_VALUE) : SCOPES_NOT_READ,
     },
-    { id: 'authorised-by', label: INTEGRATION_LABELS.authorisedBy, value: read(() => wrapping(authorisedBy)) },
+    {
+      id: 'authorised-by',
+      label: INTEGRATION_LABELS.authorisedBy,
+      value: data ? wrapping(authorisedBy) : authorisedByHeld(provider),
+    },
     {
       id: 'domains',
       label: INTEGRATION_LABELS.domains,

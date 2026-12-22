@@ -119,6 +119,17 @@ describe('useInstallCommand while the keys are read', () => {
     expect(loadingRegisterCommand).not.toContain('--logKey');
     expect(loadingCommand.replace(/0{32}/, 'secret-1')).toBe(command);
   });
+
+  it('holds a customer id as long as a chosen one while the customers are read (none chosen yet)', () => {
+    const chosenId = '28d053ad-6938-46ea-abe1-476bd60ba2de';
+    const unchosen = renderOnce({ organizationId: '' });
+    unmountOnce();
+    const chosen = renderOnce({ organizationId: chosenId });
+
+    expect(unchosen.loadingCommand).toHaveLength(chosen.loadingCommand.length);
+    expect(unchosen.loadingRegisterCommand).toHaveLength(chosen.loadingRegisterCommand.length);
+    expect(unchosen.loadingCommand).toContain('--orgId 00000000-0000-0000-0000-000000000000');
+  });
 });
 
 describe('useInstallCommand machine id', () => {
