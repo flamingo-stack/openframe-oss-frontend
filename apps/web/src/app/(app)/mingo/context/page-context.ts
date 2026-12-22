@@ -230,6 +230,10 @@ export function resolvePageContext(
   if (pathname === routes.mingo.settings()) {
     return { currentPage: pageRef('SETTINGS', 'Mingo › Settings', 'guardrails') };
   }
+  // So is Settings › Device Guardrails, the tab of that name (CU-17tkuw6h6ep): its chip reads the page's name.
+  if (pathname === routes.settings.deviceGuardrails()) {
+    return { currentPage: pageRef('SETTINGS', 'Device Guardrails', 'device-guardrails') };
+  }
 
   const named = NAMED_PAGES[pathname];
   if (named) return { currentPage: named };

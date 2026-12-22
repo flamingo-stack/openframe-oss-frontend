@@ -195,6 +195,13 @@ describe('ending a connection', () => {
   });
 });
 
+describe('settings.deviceGuardrails', () => {
+  it('builds the Device Guardrails page, in edit mode', () => {
+    expect(routes.settings.deviceGuardrails()).toBe('/settings/device-guardrails');
+    expect(routes.settings.deviceGuardrails({ edit: true })).toBe('/settings/device-guardrails?edit=true');
+  });
+});
+
 describe('emailToTicket.new', () => {
   it("carries the send-only sign-in's answer on to the setup page only when there is one", () => {
     expect(routes.settings.emailToTicket.new()).toBe('/settings/email-to-ticket/new');

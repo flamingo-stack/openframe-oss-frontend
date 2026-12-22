@@ -30,11 +30,11 @@ export function OsSettingsView({ loading }: { loading: boolean }) {
     <div className="flex w-full flex-col gap-[var(--spacing-system-l)]">
       <TitleBlock
         title={OS_SETTINGS_TITLE}
-        subtitle="How OpenFrame installs Windows updates on your devices and what happens when one goes wrong."
+        subtitle="How Windows updates install and what happens if one fails."
         backButton={{ label: SOFTWARE_SECTIONS.os.label, onClick: handleBack }}
       />
       <div className="flex flex-col gap-[var(--spacing-system-xs)]">
-        <AutoUpdateAllSetting onTurnOn={modals.openTurnOn} loading={loading} />
+        <AutoUpdateAllSetting onTurnOn={modals.openTurnOn} revision={revision} loading={loading} />
         <AutoUpdateCoverage
           surface="settings"
           organizationIds={ALL_CUSTOMERS}

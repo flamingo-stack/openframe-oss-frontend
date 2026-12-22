@@ -13,7 +13,7 @@ cannot load, a picture loaded without the bearer in a native shell, or a fallbac
 
 - **Draw every picture with the core lib**: `SquareAvatar` (people), `EntityImage` (organizations, logos),
   `PersonCell` / `PeopleCell` / `AvatarStack`, or the boxed `Image` (`embed-shims`). Never a raw `<img>`
-  (`@next/next/no-img-element`) and never `next/image` directly (`openframe-frontend/pictures-through-the-lib`):
+  (`@next/next/no-img-element`) and never `next/image` directly (`no-restricted-imports`, block `openframe-frontend/restricted-imports`):
   only the lib's picture resolves and authenticates (`useAuthedAsset`).
 - **Resolve backend image URLs at the data boundary with `getFullImageUrl(imageUrl, hash)`** (`src/lib/image-url.ts`),
   in the mapper or transform that reads the field. The backend stores `/images/{type}/{id}` with no `/api`
@@ -38,4 +38,5 @@ cannot load, a picture loaded without the bearer in a native shell, or a fallbac
   URL, nothing retries it. Never hide a picture or show its fallback by writing to the DOM in `onError`: the write
   outlives the src it was about.
 - **`RemoteAccessOrganization.logoUrl` is always null** (the backend never sets it on the session's customer copy).
-  The customer's logo is `RemoteSession.device.organization.image`.
+  The customer's logo comes from `customerLogoUrl()` (`devices/services/session-recordings-api-service.ts`):
+  `RemoteSession.device.organization.image`, only while the device still belongs to the session's customer.

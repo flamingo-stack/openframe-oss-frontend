@@ -12,6 +12,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { runtimeEnv } from '@/lib/runtime-config';
+import { markSessionReady } from '@/lib/session-ready';
 import { AppAgentIdentityProvider } from './agent-identity-root';
 // The root layout renders this ahead of the provider tree: its module registers the app's auth adapter.
 import './embed-shim-registration';
@@ -83,6 +84,8 @@ describe('AppAgentIdentityProvider', () => {
   it('reads the identities with the bearer, with nothing under (app) loaded', async () => {
     session.isReady = true;
     session.isAuthenticated = true;
+    // As the root layout's FeatureFlagsLoader does on this answer: a read waits for it.
+    markSessionReady();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')

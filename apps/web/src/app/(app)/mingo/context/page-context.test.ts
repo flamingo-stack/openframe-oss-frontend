@@ -206,6 +206,14 @@ describe('resolvePageContext', () => {
     });
   });
 
+  it('sends Settings › Device Guardrails as the tab it shows, under its own name', () => {
+    expect(resolvePageContext('/settings/device-guardrails/?edit=true', null).currentPage).toEqual({
+      kind: 'SETTINGS',
+      title: 'Device Guardrails',
+      section: 'device-guardrails',
+    });
+  });
+
   it('sends Memory context for general and customer Memory pages', () => {
     expect(resolvePageContext('/mingo/memory?tab=notes', null).currentPage).toEqual({
       kind: 'MEMORY',

@@ -53,7 +53,7 @@ function outdatedClientCountVariables(display: DeviceStatusDisplay, managed: boo
 export function useOutdatedClientCount(enabled: boolean): number {
   const environment = useRelayEnvironment();
   const open = useSubscriptionOpen();
-  const statusesReady = useDeviceStatusReady('outdated client bar');
+  const statusesReady = useDeviceStatusReady();
   const display = useDeviceStatusDisplay();
   const asking = enabled && open && statusesReady;
   const inDevices = usePathname()?.startsWith(routes.devices.list) ?? false;

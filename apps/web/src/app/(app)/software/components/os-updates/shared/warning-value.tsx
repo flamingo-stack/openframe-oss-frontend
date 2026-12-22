@@ -1,10 +1,15 @@
 'use client';
 
 import { TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
-import { AlertTriangleIcon, InfoCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { FloatingTooltip, TruncateText, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { AlertTriangleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import {
+  Button,
+  FloatingTooltip,
+  InfoHint,
+  TruncateText,
+  useLoadingScope,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
-import type { ReactNode } from 'react';
 import { EmptyValue } from '@/app/components/shared/empty-value';
 
 /** What a value with a mark shows: its text, or a word in place of one; the ⚠ and what it means. */
@@ -15,8 +20,8 @@ export interface WarningValueContent {
   muted?: boolean;
   /** The ⚠ beside the text, with what it means. */
   warning?: string;
-  /** The ⓘ beside the text, with what the value is. */
-  info?: string;
+  /** The ⓘ beside the text: what the value is called, and what it is. */
+  info?: { label: string; hint: string };
 }
 
 /**
@@ -41,23 +46,22 @@ export function WarningValue({ value }: { value: WarningValueContent | null }) {
       ) : (
         <EmptyValue />
       )}
-      {value.warning && (
-        <ValueMark hint={value.warning} icon={<AlertTriangleIcon size={16} className="text-ods-warning" />} />
-      )}
-      {value.info && (
-        <ValueMark hint={value.info} icon={<InfoCircleIcon size={16} className="text-ods-text-secondary" />} />
-      )}
+      {value.warning && <WarningMark hint={value.warning} />}
+      {value.info && <InfoHint label={value.info.label}>{value.info.hint}</InfoHint>}
     </span>
   );
 }
 
-/** A mark beside a value, its meaning in a tooltip and as its accessible name. */
-function ValueMark({ hint, icon }: { hint: string; icon: ReactNode }) {
+/**
+ * The ⚠ beside a value, its meaning in a tooltip (hover or keyboard focus) and as its accessible name. A press on it asks
+ * what it means, so it does not open the row it sits in.
+ */
+function WarningMark({ hint }: { hint: string }) {
   return (
     <FloatingTooltip as="span" content={hint} triggerClassName="flex shrink-0">
-      <span role="img" aria-label={hint} className="flex">
-        {icon}
-      </span>
+      <Button type="button" variant="transparent" size="icon-inline" aria-label={hint} data-no-row-click>
+        <AlertTriangleIcon size={16} className="text-ods-warning" />
+      </Button>
     </FloatingTooltip>
   );
 }

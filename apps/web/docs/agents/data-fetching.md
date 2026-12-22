@@ -20,7 +20,8 @@ The app is **gradually migrating GraphQL data fetching to react-relay**. The rul
 contract in `src/lib/client-identity.ts`), so the backend can tell which frozen shell bundles are still
 live before a schema field is removed. `apiClient`, Relay, the upload helpers and the embedded chat already add it; a
 new raw `fetch` to the gateway spreads `clientIdentityHeaders()`. Never send it to the shared auth host (it would
-make CORS-simple login calls preflight), presigned storage URLs, or third parties. The bundle version is inlined
+make CORS-simple login calls preflight), presigned storage URLs, or third parties, nor to a gateway URL that redirects to storage (`fetchRecordingBytes`: the header
+would follow the redirect and force a preflight). The bundle version is inlined
 at build time from `OPENFRAME_BUNDLE_VERSION` (`next.config.mjs`) — the Docker build gets it as a build-arg.
 The gateway answers a mobile bundle below the policy's `minBundleVersion` with **426**, and every place that sends the
 header handles it (`src/lib/version-check.ts`): bail out with `UpdateRequiredError` while `isUpdateRequired()`, and run
@@ -35,7 +36,7 @@ on the tool proxies (`/tools/*`), where a 401 is the tool's own answer.
 `sessionPollsAllowed()` first in an interval function) **and** `meta: sessionPollMeta` (`src/lib/session-poll.ts`):
 without the meta it stops on a pause and never restarts.
 
-**Every request goes out BELOW `SubscriptionGuard`.** The guard (`src/app/components/subscription-lock/subscription-guard.tsx`) wraps the whole app tree in `app-layout.tsx`, and the network gate it feeds (`src/lib/subscription-gate.ts`) holds app *queries* until the subscription answers and while it locks. **Mutations bypass that gate by design** — they are user actions, and the paywall's own are what a locked workspace needs (`useMutation` takes no `cacheConfig`, so there is no per-call opt-out either). So a mutation fired by a timer/effect rather than by a click goes straight out on a locked workspace and fails on every interval — which `recordPresence` did, once every ten seconds behind the lock screen.
+**Every request goes out BELOW `SubscriptionGuard`.** The guard (`src/app/components/subscription-lock/subscription-guard.tsx`) wraps the whole app tree in `app-layout.tsx`, and the network gate it feeds (`src/lib/subscription-gate.ts`) holds app *queries* until the subscription answers (at most 10 s, then it opens) and while it locks. **Mutations bypass that gate by design** — they are user actions, and the paywall's own are what a locked workspace needs (`useMutation` takes no `cacheConfig`, so there is no per-call opt-out either). So a mutation fired by a timer/effect rather than by a click goes straight out on a locked workspace and fails on every interval — which `recordPresence` did, once every ten seconds behind the lock screen.
 
 Rules for anything automatic (heartbeats, registrations, telemetry, hydrators):
 - Mount it **under** `SubscriptionGuard` — do not add siblings beside it in `AppLayoutInner`.
@@ -96,7 +97,7 @@ export function useDeleteDevice() {
 }
 ```
 
-**QueryClient configuration** (in `src/lib/query-client-provider.tsx`):
+**QueryClient configuration** (`makeQueryClient` in `src/lib/query-client.ts`):
 ```typescript
 new QueryClient({
   defaultOptions: {
@@ -119,7 +120,7 @@ const response = await apiClient.post('/api/graphql', {
 ```
 This style is being migrated to react-relay. Don't write new code like this; when substantially reworking a feature that uses it, migrate it to Relay. The exception is the `/chat/graphql` domain (tickets/mingo/AI settings) — permanently raw-POST, see Data Fetching Strategy.
 
-The GraphQL endpoint is determined at runtime: `${NEXT_PUBLIC_TENANT_HOST_URL || window.location.origin}/api/graphql` (the Relay environment resolves the same endpoint).
+The GraphQL endpoint is determined at runtime: `${NEXT_PUBLIC_TENANT_HOST_URL || window.location.origin}/api/graphql` (the Relay environment resolves the same endpoint); with the `graphql-router` flag on, both use `/api/router/graphql`.
 
 ### API Error Handling with useToast
 

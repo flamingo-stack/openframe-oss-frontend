@@ -110,6 +110,18 @@ describe('useInstallCommand while the keys are read', () => {
     expect(loadingCommand).toMatch(/--initialKey 0{32} --logKey /);
   });
 
+  it.each(['windows', 'darwin'] as const)('holds the place of the machine id in the server HTML too (%s)', platform => {
+    function ServerProbe() {
+      return <pre>{useInstallCommand({ organizationId: 'org-1', platform }).loadingCommand}</pre>;
+    }
+    const page = document.createElement('div');
+    page.innerHTML = renderToString(<ServerProbe />);
+    const served = page.textContent;
+
+    const { loadingCommand } = renderOnce({ platform });
+    expect(machineIdOf(served, platform)).toHaveLength(machineIdOf(loadingCommand, platform).length);
+  });
+
   it('holds no --logKey for a tenant that has none, as the real commands will not have one', () => {
     logKey.value = null;
     const { command, loadingCommand, loadingRegisterCommand } = renderOnce();
