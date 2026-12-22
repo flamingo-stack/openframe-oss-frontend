@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { OsUpdateIncidentSeverity } from '@/generated/schema-enums';
+import { toGlobalId } from '@/lib/relay-id';
 import { incidentSettingsInput, knownSeverity } from './incident-settings';
 import { editionsLabel } from './os-update-presentation';
 
@@ -25,6 +26,15 @@ describe('incidentSettingsInput', () => {
       severity: null,
       createTicket: false,
     });
+  });
+
+  it('sends the ticket fields only with a ticket, as raw ids', () => {
+    expect(incidentSettingsInput({ ...settings, createTicket: false })).toMatchObject({
+      ticketStatusId: null,
+      ticketAssigneeId: null,
+    });
+    const picked = { ...settings, ticketAssigneeId: toGlobalId('User', 'user-1') };
+    expect(incidentSettingsInput(picked).ticketAssigneeId).toBe('user-1');
   });
 
   it('gives an incident with no stored severity the default one', () => {

@@ -4,9 +4,11 @@ import { LoadingSuspense, TextLinesByBreakpointSkeleton } from '@flamingo-stack/
 import { Button, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { autoUpdateCoverageQuery as AutoUpdateCoverageQueryType } from '@/__generated__/autoUpdateCoverageQuery.graphql';
-import { useRevealHeld, useRevealPart, useRevealWait } from '@/app/components/shared/reveal-together';
+import { useRetryKey } from '@/app/components/shared';
+import { useRevealHeld, useRevealPart } from '@/app/components/shared/reveal-together';
 import { routes } from '@/lib/routes';
 import { type CoverageSurface, coverageCopy } from './auto-update-coverage/coverage-copy';
+import { RevealErrorBoundary } from './reveal-error-boundary';
 
 const autoUpdateCoverageQuery = graphql`
   query autoUpdateCoverageQuery($organizationIds: [String!]) {
@@ -40,7 +42,19 @@ interface AutoUpdateCoverageProps {
  * device OpenFrame can manage.
  */
 export function AutoUpdateCoverage({ loading = false, ...props }: AutoUpdateCoverageProps) {
-  useRevealWait(COVERAGE_REVEAL, true);
+  return (
+    <RevealErrorBoundary
+      revealId={COVERAGE_REVEAL}
+      message="Couldn't load how many devices have auto-update."
+      resetKey={props.organizationIds.join()}
+    >
+      <AutoUpdateCoverageLoading loading={loading} {...props} />
+    </RevealErrorBoundary>
+  );
+}
+
+/** The line's read, the whole output of its own component. */
+function AutoUpdateCoverageLoading({ loading, ...props }: AutoUpdateCoverageProps) {
   return (
     <LoadingSuspense label="Loading auto-update" gated={loading}>
       <AutoUpdateCoverageReader {...props} />
@@ -70,11 +84,12 @@ function AutoUpdateCoverageLine({
   revision,
   onOpenDevices,
 }: Omit<AutoUpdateCoverageProps, 'loading'>) {
+  const retryKey = useRetryKey();
   const ids = organizationIds.length > 0 ? [...organizationIds] : null;
   const data = useLazyLoadQuery<AutoUpdateCoverageQueryType>(
     autoUpdateCoverageQuery,
     { organizationIds: ids },
-    { fetchPolicy: 'store-and-network', fetchKey: revision },
+    { fetchPolicy: 'store-and-network', fetchKey: `${retryKey}:${revision}` },
   );
   useRevealPart(COVERAGE_REVEAL, true);
   const held = useRevealHeld();

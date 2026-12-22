@@ -68,6 +68,10 @@ const osUpdateDevicesTableQuery = graphql`
         endCursor
       }
     }
+    # Skipped: the devices without the update read Skipped, and follow Skip / Allow (the update's own record).
+    osUpdate(id: $osUpdateId) {
+      skippedAt
+    }
     # The funnels' options: each field's count the devices of the filter without that field.
     osUpdateDeviceFilters(osUpdateId: $osUpdateId, filter: $filter) {
       statuses {
@@ -108,6 +112,7 @@ const NO_FACETS: DeviceFacets = { statuses: [], organizationIds: [] };
 function osUpdateDeviceColumns(
   facets: DeviceFacets,
   selections: SoftwareListFrameRenderProps['selections'],
+  skipped: boolean,
 ): ColumnDef<OsUpdateDeviceRow>[] {
   return [
     {
@@ -127,10 +132,12 @@ function osUpdateDeviceColumns(
     {
       id: COLUMNS.status.id,
       header: COLUMNS.status.header,
-      cell: ({ row }: { row: Row<OsUpdateDeviceRow> }) => <OsUpdateDeviceStatusCell device={row.original} />,
+      cell: ({ row }: { row: Row<OsUpdateDeviceRow> }) => (
+        <OsUpdateDeviceStatusCell device={row.original} skipped={skipped} />
+      ),
       size: 220,
       meta: liveColumnMeta(COLUMNS.status, {
-        filter: statusFunnel(facets.statuses, selections[COLUMNS.status.id] ?? []),
+        filter: statusFunnel(facets.statuses, selections[COLUMNS.status.id] ?? [], skipped),
       }),
     },
     dateColumn(COLUMNS.pendingSince, 'pendingSince'),
@@ -190,7 +197,7 @@ function LoadingOsUpdateDevicesTable({ list }: Pick<OsUpdateDevicesTableProps, '
   return (
     <LiveTable
       {...tableGrid}
-      columns={osUpdateDeviceColumns(NO_FACETS, list.selections)}
+      columns={osUpdateDeviceColumns(NO_FACETS, list.selections, false)}
       pageSize={PAGE_SIZE}
       stickyHeaderOffset={list.stickyHeaderOffset}
       itemName="device"
@@ -245,7 +252,7 @@ function OsUpdateDevicesQuery({ osUpdateId, list }: OsUpdateDevicesTableProps) {
       filtered={filtered}
       totalCount={facets.filteredCount}
       notManageableCount={facets.notManageableDeviceCount}
-      columns={osUpdateDeviceColumns(facets, list.selections)}
+      columns={osUpdateDeviceColumns(facets, list.selections, Boolean(data.osUpdate?.skippedAt))}
       paged={paged}
     />
   );
