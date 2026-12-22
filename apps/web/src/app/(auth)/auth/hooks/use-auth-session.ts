@@ -1,6 +1,6 @@
 'use client';
 
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { type MeAccess, onAccessRefused } from '@/lib/access';
@@ -96,6 +96,33 @@ export function recheckAccessAfterRefusal(queryClient: ReturnType<typeof useQuer
   if (now - lastAccessRecheckAt < ACCESS_RECHECK_MIN_GAP_MS) return;
   lastAccessRecheckAt = now;
   void queryClient.invalidateQueries({ queryKey: authSessionQueryKey });
+}
+
+/** One refusal subscription per client, however many readers of the session are mounted. */
+const refusalWatchers = new WeakMap<QueryClient, { readers: number; stop: () => void }>();
+
+/**
+ * Has `client` ask `/me` again after a refused request ({@link recheckAccessAfterRefusal}) while at least one reader of
+ * the session is mounted; returns the reader's release. Every reader calls it, and they share one subscription, so a
+ * refusal is answered once rather than once per mounted reader.
+ */
+export function watchAccessRefusals(client: QueryClient): () => void {
+  let watcher = refusalWatchers.get(client);
+  if (!watcher) {
+    watcher = { readers: 0, stop: onAccessRefused(() => recheckAccessAfterRefusal(client)) };
+    refusalWatchers.set(client, watcher);
+  }
+  watcher.readers += 1;
+  const shared = watcher;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    shared.readers -= 1;
+    if (shared.readers > 0) return;
+    shared.stop();
+    refusalWatchers.delete(client);
+  };
 }
 
 /** `/api/me`: who is signed in, and (RBAC, `MeAccess`) what they may do. */
@@ -231,8 +258,8 @@ export function useAuthSession() {
     retryDelay: 1000,
   });
 
-  // A refused request may mean the person's access changed: ask `/me` again (throttled, see the function).
-  useEffect(() => onAccessRefused(() => recheckAccessAfterRefusal(queryClient)), [queryClient]);
+  // A refused request may mean the person's access changed: ask `/me` again (one subscription for all readers).
+  useEffect(() => watchAccessRefusals(queryClient), [queryClient]);
 
   // Sync React Query data to Zustand auth store
   useEffect(() => {

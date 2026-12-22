@@ -28,6 +28,11 @@ function Reader() {
   return null;
 }
 
+function Probe({ onRender }: { onRender: (notices: unknown) => void }) {
+  onRender(useBillingNotices());
+  return null;
+}
+
 let root: Root;
 let visibility: DocumentVisibilityState;
 
@@ -54,21 +59,48 @@ afterEach(() => {
 });
 
 describe('useBillingNotices, back in the tab', () => {
-  it('reads nothing while the tab stays in front', () => {
-    expect(relay.fetchQuery).not.toHaveBeenCalled();
+  it('asks once on mount, and not again while the tab stays in front', () => {
+    expect(relay.fetchQuery).toHaveBeenCalledOnce();
+    expect(relay.fetchQuery.mock.calls[0]?.[2]).toEqual({ withNotices: true });
   });
 
   it('reads the notices from the network when the tab comes back', () => {
+    relay.fetchQuery.mockClear();
     comeBack();
     expect(relay.fetchQuery).toHaveBeenCalledOnce();
     expect(relay.fetchQuery.mock.calls[0]?.[3]).toMatchObject({ fetchPolicy: 'network-only' });
   });
 
   it('asks nothing for a hidden tab or a paused session', () => {
+    relay.fetchQuery.mockClear();
     comeBack('hidden');
     session.healthy = false;
     comeBack();
     expect(relay.fetchQuery).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * A refused or failed read must never reach the page's boundary (CU-17tkuw6b73x): access taken away while the page is
+ * open is refused (`FORBIDDEN`, the non-null field leaves the answer `null`) before `/me` says so. The readers never
+ * fetch themselves, and a failed `fetchQuery` is dropped.
+ */
+describe('useBillingNotices, when the read fails', () => {
+  it('reads the store only, never the network itself', () => {
+    expect(relay.useLazyLoadQuery.mock.lastCall?.[2]).toMatchObject({ fetchPolicy: 'store-only' });
+  });
+
+  it('drops a refused read', () => {
+    const [observer] = relay.fetchQuery.mock.results[0]?.value.subscribe.mock.calls[0] ?? [];
+    expect(observer?.error).toBeTypeOf('function');
+    expect(() => observer.error(new Error('FORBIDDEN'))).not.toThrow();
+  });
+
+  it('reads no notices while the store has none', () => {
+    relay.useLazyLoadQuery.mockReturnValue({});
+    const onRender = vi.fn();
+    act(() => root.render(<Probe onRender={onRender} />));
+    expect(onRender).toHaveBeenLastCalledWith([]);
   });
 });
 
@@ -93,12 +125,24 @@ describe('useBillingNotices, without access to billing', () => {
   it('asks nothing while access is unanswered, nor when the tab comes back', () => {
     renderWithout('loading');
     expect(relay.useLazyLoadQuery.mock.lastCall?.[1]).toEqual({ withNotices: false });
+    relay.fetchQuery.mockClear();
     comeBack();
     expect(relay.fetchQuery).not.toHaveBeenCalled();
   });
 
-  it('asks the network with access', () => {
+  it('asks nothing on mount without access', () => {
+    relay.fetchQuery.mockClear();
+    renderWithout('denied');
+    expect(relay.fetchQuery).not.toHaveBeenCalled();
+  });
+
+  it('asks the network once access is answered', () => {
+    renderWithout('loading');
+    relay.fetchQuery.mockClear();
+    billing.access = 'allowed';
+    relay.useLazyLoadQuery.mockReturnValue({ billingNotices: [] });
+    act(() => root.render(<Reader key="loading" />));
     expect(relay.useLazyLoadQuery.mock.lastCall?.[1]).toEqual({ withNotices: true });
-    expect(relay.useLazyLoadQuery.mock.lastCall?.[2]).toMatchObject({ fetchPolicy: 'store-and-network' });
+    expect(relay.fetchQuery).toHaveBeenCalledOnce();
   });
 });

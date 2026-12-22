@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { fetchQuery, graphql, readInlineData, useLazyLoadQuery, useRelayEnvironment } from 'react-relay';
 import type { Environment } from 'relay-runtime';
 import type { useBillingNotices_notice$key } from '@/__generated__/useBillingNotices_notice.graphql';
@@ -26,8 +27,11 @@ import { sessionPollsAllowed } from '@/lib/session-poll';
  * screen or the bars it sits beside.
  *
  * Asked only of someone who may see billing (`useBillingAccessGate`, Billing View with roles on): for anyone else the
- * backend refuses it (`FORBIDDEN`), and a refused query throws into the reader's boundary, which on /setup and the lock
- * screens is the page's. For them the list is empty: no billing info, never an error.
+ * backend refuses it (`FORBIDDEN`). The field is non-null, so a refusal leaves the whole answer `null`, and a reader that
+ * fetched it itself would throw into its boundary, which on /setup and the lock screens is the page's. So the readers
+ * only ever read the store, and the network is asked through `fetchQuery`, whose failure is dropped: a refusal that
+ * still gets through (access taken away while the page was open, before `/me` says so) or any other failed read costs
+ * the notices, never the page.
  */
 const useBillingNoticesQuery = graphql`
   query useBillingNoticesQuery($withNotices: Boolean!) {
@@ -105,11 +109,10 @@ function toBillingNotice(ref: useBillingNotices_notice$key): BillingNotice | nul
 const NOTICES_CACHE_CONFIG = { metadata: { skipSubscriptionGate: true } };
 
 /**
- * Asks the network for the notices again; the answer lands in the store, so every reader follows. Relay sends one
- * request for readers asking at once. Nothing while the session is paused; a failed read leaves the notices as they are.
+ * Asks the network for the notices; the answer lands in the store, so every reader follows. Relay sends one request for
+ * readers asking at once. A failed read leaves the notices as they are and throws nowhere (see the query).
  */
-function rereadBillingNotices(environment: Environment): void {
-  if (!sessionPollsAllowed()) return;
+function fetchBillingNotices(environment: Environment): void {
   fetchQuery<UseBillingNoticesQueryType>(
     environment,
     useBillingNoticesQuery,
@@ -122,10 +125,11 @@ function rereadBillingNotices(environment: Environment): void {
 }
 
 /**
- * Suspends. Skips the subscription gate (see `NOTICES_CACHE_CONFIG`). Read again when the user comes back to the tab:
- * an invoice paid on Stripe's page (opened from the declined-payment bar) clears its bar, and a charge declined
- * while the app sat in the background raises one, without a reload. Not with a `fetchKey`: a failed refetch would
- * throw into the readers' boundary and take every billing bar down until the next load.
+ * Reads the store and never suspends on the network: until the first answer lands, the list is empty, as it is when
+ * there is nothing to say. Asked when a reader mounts with access (or gains it), and again when the user comes back to
+ * the tab: an invoice paid on Stripe's page (opened from the declined-payment bar) clears its bar, and a charge
+ * declined while the app sat in the background raises one, without a reload. Not on the tab return while the session
+ * is paused.
  */
 export function useBillingNotices(): BillingNotice[] {
   const environment = useRelayEnvironment();
@@ -133,12 +137,16 @@ export function useBillingNotices(): BillingNotice[] {
   const allowed = useBillingAccessGate() === 'allowed';
   const data = useLazyLoadQuery<UseBillingNoticesQueryType>(
     useBillingNoticesQuery,
+    // Without access the field is left out, so the store answers with nothing missing.
     { withNotices: allowed },
-    // Without access nothing is sent: the store answers, with the field left out.
-    { fetchPolicy: allowed ? 'store-and-network' : 'store-only', networkCacheConfig: NOTICES_CACHE_CONFIG },
+    // Retains the answer for as long as a reader is mounted; the network is `fetchBillingNotices`'s.
+    { fetchPolicy: 'store-only', networkCacheConfig: NOTICES_CACHE_CONFIG },
   );
+  useEffect(() => {
+    if (allowed) fetchBillingNotices(environment);
+  }, [allowed, environment]);
   useOnTabReturn(() => {
-    if (allowed) rereadBillingNotices(environment);
+    if (allowed && sessionPollsAllowed()) fetchBillingNotices(environment);
   });
   return (data.billingNotices ?? []).map(toBillingNotice).filter(notice => notice != null);
 }

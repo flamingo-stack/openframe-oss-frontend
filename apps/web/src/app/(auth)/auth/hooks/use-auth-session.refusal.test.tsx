@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { onAccessRefused } from '@/lib/access';
 import { useAuthSession } from './use-auth-session';
 
 const api = vi.hoisted(() => ({ me: vi.fn() }));
@@ -12,6 +13,10 @@ vi.mock('@/lib/api-client', () => ({
   apiClient: { me: api.me },
   AUTH_UNAVAILABLE_MESSAGE: 'Authentication temporarily unavailable',
 }));
+vi.mock('@/lib/access', async importOriginal => {
+  const actual = await importOriginal<{ onAccessRefused: typeof onAccessRefused }>();
+  return { ...actual, onAccessRefused: vi.fn(actual.onAccessRefused) };
+});
 vi.mock('../stores/auth-store', () => {
   const store = { login: vi.fn(), logout: vi.fn(), setTenantId: vi.fn(), fetchFullProfile: vi.fn() };
   const useAuthStore = (select: (s: typeof store) => unknown) => select(store);
@@ -76,5 +81,21 @@ describe('useAuthSession and a refused /me', () => {
     const me = { authenticated: true, user: { id: 'u1' }, permissions: ['DEVICES_VIEW'], features: { roles: true } };
     await renderWith(200, me);
     expect(session?.me).toEqual(me);
+  });
+
+  it('answers a refusal once, however many readers are mounted', async () => {
+    vi.mocked(onAccessRefused).mockClear();
+    queryClient = new QueryClient();
+    api.me.mockResolvedValue({ ok: true, status: 200, data: { authenticated: true, user: { id: 'u1' } } });
+    await act(async () => {
+      root.render(
+        <QueryClientProvider client={queryClient}>
+          <Probe onRender={seeSession} />
+          <Probe onRender={seeSession} />
+          <Probe onRender={seeSession} />
+        </QueryClientProvider>,
+      );
+    });
+    expect(onAccessRefused).toHaveBeenCalledOnce();
   });
 });
