@@ -1,26 +1,32 @@
-// Pins what the device status gate draws while it waits: the shell's stand-in for the page (a landing route's skeleton,
-// CU-17tkuw69uzq, the shell's loader elsewhere) or nothing outside a shell, and the page itself once the flags and the
-// MANAGED answer are in. The probe gets as long as the flags (10 s), and a probe that answers MANAGED after the page went
-// on without it remounts the page once, so its device queries ask for MANAGED (CU-17tkuw6e5x4).
+// Pins what the device status gate does with the page. On SaaS it never holds it: the page is drawn at once, in the
+// server's HTML too, and the backend is not asked (CU-17tkuw6g5tv). On a self-hosted tenant it draws the shell's
+// stand-in for the page (a landing route's skeleton, CU-17tkuw69uzq, the shell's loader elsewhere), or nothing outside a
+// shell, until the MANAGED answer is in. The probe gets 10 s, and a probe that answers MANAGED after the page went on
+// without it remounts the page once, so its device queries ask for MANAGED (CU-17tkuw6e5x4).
 
 import { act, type ReactNode, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DeviceStatusSupportGate as GateComponent } from './device-status-support-gate';
+import type {
+  DeviceStatusSupportGate as GateComponent,
+  useDeviceStatusReady as UseDeviceStatusReady,
+  useManagedStatusSupported as UseManagedStatusSupported,
+} from './device-status-support-gate';
 import type { PageFallbackProvider as FallbackProviderComponent } from './page-fallback-context';
 
 const { state } = vi.hoisted(() => ({
   state: {
-    flagsReady: false,
+    saas: false,
     managed: null as boolean | null,
     probe: null as null | { promise: Promise<boolean>; resolve: (supported: boolean) => void },
   },
 }));
 
-vi.mock('@/app/hooks/use-feature-flag', () => ({ useFeatureFlagsReady: () => state.flagsReady }));
+vi.mock('@/lib/app-mode', () => ({ isSaasTenantMode: () => state.saas }));
 vi.mock('@/lib/device-status-support', () => ({
-  isManagedStatusSupported: () => state.managed === true,
-  isManagedStatusSupportKnown: () => state.managed !== null,
+  isManagedStatusSupported: () => state.managed ?? state.saas,
+  isManagedStatusSupportKnown: () => state.managed !== null || state.saas,
   readStoredManagedStatusSupport: () => null,
   setManagedStatusSupported: (value: boolean | null) => {
     state.managed = value;
@@ -45,6 +51,8 @@ vi.mock('@/lib/device-status-probe', () => ({
 }));
 
 let Gate: typeof GateComponent;
+let useDeviceStatusReady: typeof UseDeviceStatusReady;
+let useManagedStatusSupported: typeof UseManagedStatusSupported;
 let FallbackProvider: typeof FallbackProviderComponent;
 let container: HTMLDivElement;
 let root: Root;
@@ -52,13 +60,17 @@ let mounts: number;
 
 beforeEach(async () => {
   vi.useFakeTimers();
-  state.flagsReady = false;
+  state.saas = false;
   state.managed = null;
   state.probe = null;
   mounts = 0;
   // The gate asks once per tab (a module-level promise): each test is a new tab.
   vi.resetModules();
-  ({ DeviceStatusSupportGate: Gate } = await import('./device-status-support-gate'));
+  ({
+    DeviceStatusSupportGate: Gate,
+    useDeviceStatusReady,
+    useManagedStatusSupported,
+  } = await import('./device-status-support-gate'));
   ({ PageFallbackProvider: FallbackProvider } = await import('./page-fallback-context'));
   container = document.createElement('div');
   root = createRoot(container);
@@ -100,7 +112,45 @@ async function answer(supported: boolean) {
   });
 }
 
-describe('DeviceStatusSupportGate', () => {
+describe('DeviceStatusSupportGate on SaaS', () => {
+  /** What renders above the gate and asks for devices reads the same two answers. */
+  function Answers() {
+    return <p>{`ready=${useDeviceStatusReady()} managed=${useManagedStatusSupported()}`}</p>;
+  }
+
+  beforeEach(() => {
+    state.saas = true;
+  });
+
+  it('draws the page at once, never the stand-in, and does not ask the backend (CU-17tkuw6g5tv)', () => {
+    renderGate();
+    expect(drawsPage()).toBe(true);
+    expect(drawsStandIn()).toBe(false);
+    act(() => vi.advanceTimersByTime(20_000));
+    expect(state.probe).toBeNull();
+    expect(mounts).toBe(1);
+  });
+
+  it('has the page in the server’s HTML (CU-17tkuw6g5tv)', () => {
+    const html = renderToString(
+      <FallbackProvider value={skeleton}>
+        <Gate>
+          <Page />
+        </Gate>
+      </FallbackProvider>,
+    );
+    expect(html).toContain('data-page');
+    expect(html).not.toContain('data-skeleton');
+  });
+
+  it('knows on the server and in the first render that the backend has MANAGED', () => {
+    expect(renderToString(<Answers />)).toContain('ready=true managed=true');
+    act(() => root.render(<Answers />));
+    expect(container.textContent).toBe('ready=true managed=true');
+  });
+});
+
+describe('DeviceStatusSupportGate on a self-hosted tenant', () => {
   it('draws the shell’s stand-in while it waits', () => {
     renderGate();
     expect(drawsStandIn()).toBe(true);
@@ -112,29 +162,27 @@ describe('DeviceStatusSupportGate', () => {
     expect(container.innerHTML).toBe('');
   });
 
-  it('draws the page once the flags and the answer are in', () => {
-    state.flagsReady = true;
+  it('keeps the stand-in in the server’s HTML, which cannot know the tab’s answer', () => {
+    state.managed = true;
+    const html = renderToString(
+      <FallbackProvider value={skeleton}>
+        <Gate>
+          <Page />
+        </Gate>
+      </FallbackProvider>,
+    );
+    expect(html).toContain('data-skeleton');
+    expect(html).not.toContain('data-page');
+  });
+
+  it('draws the page once the answer is in, without waiting for the feature flags (CU-17tkuw6g5tv)', () => {
     state.managed = true;
     renderGate();
     expect(drawsPage()).toBe(true);
     expect(drawsStandIn()).toBe(false);
   });
 
-  it('draws the page when the flags never answer, once the fail-open window has passed (CU-17tkuw69v8q)', () => {
-    state.managed = true;
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    renderGate();
-    act(() => vi.advanceTimersByTime(9_999));
-    expect(drawsStandIn()).toBe(true);
-    act(() => vi.advanceTimersByTime(1));
-    expect(drawsPage()).toBe(true);
-    expect(drawsStandIn()).toBe(false);
-    expect(warn).toHaveBeenCalledTimes(1);
-    warn.mockRestore();
-  });
-
-  it('waits for the probe as long as for the flags, not 3 s, and builds the page with its answer', async () => {
-    state.flagsReady = true;
+  it('waits for the probe, not for 3 s only, and builds the page with its answer', async () => {
     renderGate();
     act(() => vi.advanceTimersByTime(5_000));
     expect(drawsStandIn()).toBe(true);
@@ -146,7 +194,6 @@ describe('DeviceStatusSupportGate', () => {
   });
 
   it('goes on without MANAGED when the probe has not answered in 10 s', () => {
-    state.flagsReady = true;
     renderGate();
     act(() => vi.advanceTimersByTime(9_999));
     expect(drawsStandIn()).toBe(true);
@@ -156,7 +203,6 @@ describe('DeviceStatusSupportGate', () => {
   });
 
   it('remounts the page once when the probe answers MANAGED after the page went on without it (CU-17tkuw6e5x4)', async () => {
-    state.flagsReady = true;
     renderGate();
     act(() => vi.advanceTimersByTime(10_000));
     expect(mounts).toBe(1);
@@ -172,7 +218,6 @@ describe('DeviceStatusSupportGate', () => {
   });
 
   it('keeps the page when a late answer agrees with what the page went on with', async () => {
-    state.flagsReady = true;
     renderGate();
     act(() => vi.advanceTimersByTime(10_000));
     await answer(false);

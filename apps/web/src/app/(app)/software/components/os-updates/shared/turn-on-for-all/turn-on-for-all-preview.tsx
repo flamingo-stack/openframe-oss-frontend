@@ -5,7 +5,7 @@ import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { turnOnForAllPreviewQuery as TurnOnForAllPreviewQueryType } from '@/__generated__/turnOnForAllPreviewQuery.graphql';
 import { pluralize } from '@/lib/pluralize';
 import { routes } from '@/lib/routes';
-import { CantManageDevicesTable } from '../cant-manage-devices-table';
+import { CANT_MANAGE_COLUMNS, CantManageDevicesTable } from '../cant-manage-devices-table';
 import { ModalConfirmFooter } from '../modal-confirm-footer';
 import { ModalTable } from '../modal-table';
 import { useTurnOnForAll } from '../use-turn-on-for-all';
@@ -16,7 +16,7 @@ import {
   addedDeviceRows,
   TURN_ON_FOR_ALL_LABEL,
 } from './added-device-columns';
-import { readTurnOnTarget, turnOnIntro, turnOnSummary } from './turn-on-targets';
+import { nothingToAddNote, readTurnOnTarget, turnOnIntro, turnOnSummary } from './turn-on-targets';
 
 /**
  * What Turn On for All would do: the devices that join, each with the policy that takes it (new ones made with the
@@ -34,6 +34,12 @@ const turnOnForAllPreviewQuery = graphql`
         ...cantManageDevicesTable_devices
       }
       productTypeNotReportedDeviceCount
+    }
+    osUpdateSettings {
+      addNewDevicesAutomatically
+    }
+    osUpdatePolicies {
+      id
     }
   }
 `;
@@ -58,6 +64,9 @@ export function TurnOnForAllPreview({ organizationIds, onClose, onTurnedOn }: Tu
     onTurnedOn();
     onClose();
   });
+  // No device to add, but new ones do not join yet: confirming turns that on. With no policy there is none to join.
+  const hasPolicies = data.osUpdatePolicies.length > 0;
+  const settingOnly = targets.length === 0 && hasPolicies && !data.osUpdateSettings.addNewDevicesAutomatically;
   const notManageable = preview.notManageableDeviceCount;
   const notReported = preview.productTypeNotReportedDeviceCount;
 
@@ -65,7 +74,7 @@ export function TurnOnForAllPreview({ organizationIds, onClose, onTurnedOn }: Tu
     <>
       <ModalV2Content className="flex flex-col gap-[var(--spacing-system-m)]">
         {targets.length === 0 ? (
-          <p className="text-ods-text-secondary text-h6">Every device OpenFrame can manage already has auto-update.</p>
+          <p className="text-ods-text-secondary text-h6">{nothingToAddNote(hasPolicies, settingOnly)}</p>
         ) : (
           <>
             <p className="text-ods-text-secondary text-h6">{turnOnIntro(targets)}</p>
@@ -89,7 +98,7 @@ export function TurnOnForAllPreview({ organizationIds, onClose, onTurnedOn }: Tu
               {pluralize(notManageable, 'device')} {notManageable === 1 ? 'stays' : 'stay'} out: OpenFrame can&apos;t
               manage {notManageable === 1 ? 'it' : 'them'}
             </h3>
-            <CantManageDevicesTable devices={preview.notManageableDevices} />
+            <CantManageDevicesTable devices={preview.notManageableDevices} columns={CANT_MANAGE_COLUMNS} />
           </>
         )}
         {notReported > 0 && (
@@ -103,7 +112,9 @@ export function TurnOnForAllPreview({ organizationIds, onClose, onTurnedOn }: Tu
           <Button
             variant="link"
             size="compact"
-            className="underline underline-offset-2"
+            noPaddingX
+            // In the sentence's own line, as the coverage line's link is.
+            className="h-auto align-baseline underline underline-offset-2"
             href={routes.software.osSettings}
           >
             Settings
@@ -114,7 +125,7 @@ export function TurnOnForAllPreview({ organizationIds, onClose, onTurnedOn }: Tu
       <ModalConfirmFooter
         confirmLabel={TURN_ON_FOR_ALL_LABEL}
         onClose={onClose}
-        disabled={targets.length === 0}
+        disabled={targets.length === 0 && !settingOnly}
         busy={isTurningOn}
         onConfirm={() => turnOn(organizationIds, { description: turnOnSummary(targets) })}
       />

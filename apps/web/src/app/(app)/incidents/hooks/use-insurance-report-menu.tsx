@@ -4,13 +4,14 @@ import type { ActionsMenuGroup } from '@flamingo-stack/openframe-frontend-core/c
 import { useState } from 'react';
 import { PENDING_PAGE_MENU } from '@/app/components/shared/row-menu-pending';
 import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
+import { useIsMobileShell } from '@/app/hooks/use-is-mobile-shell';
 import { INCIDENT_INSURANCE_PDF_FLAG } from '@/lib/feature-flags';
-import { isMobileShell } from '@/lib/platform';
 import { IncidentInsuranceReportDialog } from '../components/incident-insurance-report-dialog';
 
 /** Whether the report is offered here at all, which no incident has to answer. */
 function useInsuranceReportOffered(): boolean {
-  return useFeatureFlag(INCIDENT_INSURANCE_PDF_FLAG) && !isMobileShell();
+  const mobileShell = useIsMobileShell();
+  return useFeatureFlag(INCIDENT_INSURANCE_PDF_FLAG) && !mobileShell;
 }
 
 /** The menu while the incident is read: its "…" is in its place, inert, where the report is offered. */

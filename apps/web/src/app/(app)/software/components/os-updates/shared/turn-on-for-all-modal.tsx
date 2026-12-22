@@ -9,7 +9,7 @@ import {
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { ModalConfirmFooter } from './modal-confirm-footer';
-import { ModalTable } from './modal-table';
+import { LIST_MODAL_WIDTH, ModalTable } from './modal-table';
 import { ADDED_DEVICE_COLUMNS, addedDeviceRowId, TURN_ON_FOR_ALL_LABEL } from './turn-on-for-all/added-device-columns';
 import { TurnOnForAllPreview } from './turn-on-for-all/turn-on-for-all-preview';
 
@@ -24,7 +24,7 @@ interface TurnOnForAllModalProps {
 /** Turn On for All, with a preview of where the devices go; read each time the modal opens. */
 export function TurnOnForAllModal({ isOpen, ...props }: TurnOnForAllModalProps) {
   return (
-    <ModalV2 isOpen={isOpen} onClose={props.onClose} size="wide">
+    <ModalV2 isOpen={isOpen} onClose={props.onClose} className={LIST_MODAL_WIDTH}>
       <ModalV2Header>
         <ModalV2Title>Turn On Auto-Update for All</ModalV2Title>
       </ModalV2Header>

@@ -65,7 +65,7 @@ What it changes about how you write code here:
   invisible unless the lint rules catch it.
 - **Escape hatch:** the `'use no memo'` directive opts a function — or, at the top of a file,
   the whole module (`hasModuleScopeOptOut`) — out of compilation. Adding one needs a stated
-  reason, because it is a silent, permanent de-optimization otherwise. The only ones in `src/`
+  reason, because it is a silent, permanent de-optimization otherwise. The only ones in app code
   today are the react-hook-form opt-outs below.
 
 **react-hook-form files are opted out, and `openframe/react-hook-form-needs-no-memo`
@@ -75,7 +75,7 @@ What it changes about how you write code here:
 ([discussion](https://github.com/orgs/react-hook-form/discussions/12524)) — and the compiler's own
 diagnostics cannot see it. The rule requires a module-level `'use no memo'` in any file importing
 react-hook-form at runtime, or importing one of its live-form handle types (`UseFormReturn`,
-`Control`, …). 34 files, 41 functions' worth of memoization. The compiler knows only about
+`Control`, …). The compiler knows only about
 `useForm().watch` itself, plus `@tanstack/react-table`, which only the core lib calls (its
 `react-virtual` entry matches nothing — neither repo depends on it). Delete the rule and its
 directives on react-hook-form 7.75 + React 19.2.5.

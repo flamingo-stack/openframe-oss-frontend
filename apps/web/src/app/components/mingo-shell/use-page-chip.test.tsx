@@ -1,5 +1,7 @@
+import { ColorPaletteIcon, SlidersIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { act, type ReactNode, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useMingoContextStore } from '@/app/(app)/mingo/stores/mingo-context-store';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
@@ -71,11 +73,23 @@ describe('usePageChip', () => {
       ['/settings/', 'tab=api-keys', 'Settings'],
       ['/approvals/', '', 'Needs approval'],
       ['/mingo/archive/', '', 'Chat Archive'],
+      ['/mingo/customization/', 'tab=fae', 'Mingo › Customization'],
+      ['/mingo/settings/', '', 'Mingo › Settings'],
       ['/dashboard/', '', 'Dashboard'],
     ]) {
       render('page', pathname, search);
       expect(container.textContent).toBe(title);
       expect(named(`Ask Mingo about this page: ${title}`)).not.toBeNull();
+    }
+  });
+
+  it("draws Mingo's settings pages with their navigation entry's icon", () => {
+    for (const [pathname, Icon] of [
+      ['/mingo/customization/', ColorPaletteIcon],
+      ['/mingo/settings/', SlidersIcon],
+    ] as const) {
+      render('page', pathname);
+      expect(container.querySelector('svg')?.outerHTML).toBe(renderToStaticMarkup(<Icon />));
     }
   });
 

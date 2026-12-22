@@ -52,19 +52,19 @@ export const ADDED_DEVICE_COLUMNS: ColumnDef<AddedDeviceRow>[] = [
     id: 'device',
     header: 'Device',
     cell: ({ row }: { row: Row<AddedDeviceRow> }) => <MachineNameCell device={row.original.device} />,
-    meta: { width: 'flex-1 min-w-0' },
+    size: 260,
   },
   {
     id: 'customer',
     header: 'Customer',
     cell: ({ row }: { row: Row<AddedDeviceRow> }) => <ValueText value={row.original.device?.organization?.name} />,
-    meta: { width: 'flex-1 min-w-0' },
+    size: 220,
   },
   {
     id: 'policy',
     header: 'Policy',
     cell: ({ row }: { row: Row<AddedDeviceRow> }) => <ValueText value={row.original.policy} />,
-    meta: { width: 'flex-1 min-w-0' },
+    size: 260,
   },
 ];
 

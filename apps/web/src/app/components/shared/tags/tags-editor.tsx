@@ -4,7 +4,6 @@ import { Button } from '@flamingo-stack/openframe-frontend-core';
 import { PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { useCallback } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
-import type { tagsEditor_keySuggestions$key as KeySuggestionsFragmentKey } from '@/__generated__/tagsEditor_keySuggestions.graphql';
 import type { tagsEditorQuery as TagsEditorQueryType } from '@/__generated__/tagsEditorQuery.graphql';
 import { TagRow } from './tag-row';
 import type { TagEntry, TagEntryWithId } from './types';
@@ -13,20 +12,7 @@ const SUGGESTIONS_LIMIT = 20;
 
 const tagsEditorRootQuery = graphql`
   query tagsEditorQuery($limit: Int) {
-    ...tagsEditor_keySuggestions @arguments(limit: $limit)
-  }
-`;
-
-// Exported so useTagKeySuggestions can import the fragment
-export const keySuggestionsFragment = graphql`
-  fragment tagsEditor_keySuggestions on Query
-  @refetchable(queryName: "tagsEditorKeySuggestionsRefetchQuery")
-  @argumentDefinitions(search: { type: "String" }, limit: { type: "Int" }) {
-    tagKeySuggestions(search: $search, limit: $limit) {
-      id
-      key
-      values
-    }
+    ...tagRow_query @arguments(limit: $limit)
   }
 `;
 
@@ -73,7 +59,7 @@ export function TagsEditor({ tags, onTagsChange, addLabel = 'Add Tag' }: TagsEdi
             onChange={updated => updateTag(tag.id, updated)}
             onDelete={() => deleteTag(tag.id)}
             existingKeys={existingKeys}
-            keySuggestionsRef={queryData as KeySuggestionsFragmentKey}
+            queryRef={queryData}
             isFirst={index === 0}
           />
         ))}

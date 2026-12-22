@@ -32,6 +32,11 @@ const REBOOT_PENDING_LABEL = {
   [OsRebootPending.UNKNOWN]: 'Unknown',
 } satisfies Record<OsRebootPending, string>;
 
+/** What the two values the design explains are (the ⓘ of D1). */
+const STABILITY_HINT =
+  "Windows' own reliability score for this device, from 1 to 10: the lower it is, the more crashes and failures. Windows Server keeps none.";
+const LAST_SCAN_HINT = 'When Windows last checked for updates.';
+
 /** Why the last scan is marked: the backend calls it STALE (design D1's ⚠ beside Last scan). */
 const STALE_SCAN_HINT =
   "Windows hasn't checked for updates in a while, so the updates below may be out of date. Scan Now asks it to check.";
@@ -75,8 +80,21 @@ export function WindowsUpdateSection({ state: ref, machineId, deviceName }: Wind
         fields={[
           {
             label: 'Overall stability',
-            value:
-              state?.windowsStabilityIndex == null ? EMPTY_VALUE : formatStabilityScore(state.windowsStabilityIndex),
+            value: (
+              <WarningValue
+                value={
+                  state
+                    ? {
+                        text:
+                          state.windowsStabilityIndex == null
+                            ? null
+                            : formatStabilityScore(state.windowsStabilityIndex),
+                        info: { label: 'Overall stability', hint: STABILITY_HINT },
+                      }
+                    : null
+                }
+              />
+            ),
           },
           {
             label: 'Last scan',
@@ -85,6 +103,7 @@ export function WindowsUpdateSection({ state: ref, machineId, deviceName }: Wind
                 value={{
                   text: lastScan ? formatDateTime(lastScan) : 'Never',
                   warning: state.scanState === OsUpdateScanState.STALE ? STALE_SCAN_HINT : undefined,
+                  info: { label: 'Last scan', hint: LAST_SCAN_HINT },
                 }}
               />
             ) : null,

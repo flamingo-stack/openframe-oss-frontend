@@ -171,7 +171,7 @@ afterEach(() => {
 describe('the grouped list', () => {
   it.each(['cards', 'grid'])('says what opened each incident (%s)', async layout => {
     answerFlags('incident-affected', 'incident-source', ...(layout === 'grid' ? (['data-table-grid'] as const) : []));
-    await render(<IncidentGroupsTable tab="current" />);
+    await render(<IncidentGroupsTable tab="current" unanswered={false} />);
 
     expect(requests.map(request => request.name)).toEqual(['incidentGroupsPagesSourceQuery']);
     expect(container.textContent).toContain('Source');
@@ -182,7 +182,7 @@ describe('the grouped list', () => {
   it("filters by the URL's sources together with the other funnels, unknown ones left out", async () => {
     answerFlags('incident-affected', 'incident-source');
     openAt('?source=OS_UPDATE_FAILED&source=CHECK_FAILED&source=NOPE&severity=HIGH');
-    await render(<IncidentGroupsTable tab="current" />);
+    await render(<IncidentGroupsTable tab="current" unanswered={false} />);
 
     expect(lastFilter()).toEqual({
       statuses: ['NEW', 'ACKNOWLEDGED'],
@@ -193,7 +193,7 @@ describe('the grouped list', () => {
 
   it('sends no sources for an empty funnel', async () => {
     answerFlags('incident-affected', 'incident-source');
-    await render(<IncidentGroupsTable tab="current" />);
+    await render(<IncidentGroupsTable tab="current" unanswered={false} />);
 
     expect(lastFilter()).not.toHaveProperty('sources');
   });
@@ -206,7 +206,7 @@ describe('the grouped list', () => {
   ])('asks for no source and draws no column with $on on', async ({ on, name }) => {
     answerFlags(...on);
     openAt('?source=CHECK_FAILED');
-    await render(<IncidentGroupsTable tab="current" />);
+    await render(<IncidentGroupsTable tab="current" unanswered={false} />);
 
     expect(requests.map(request => request.name)).toEqual([name]);
     expect(requests[0].text).not.toMatch(/\bsources?\b/);

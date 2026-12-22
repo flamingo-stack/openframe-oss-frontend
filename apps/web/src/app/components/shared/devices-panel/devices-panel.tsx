@@ -55,11 +55,12 @@ import { RowMdmContext, useRowMdm } from '@/app/(app)/devices/mdm/hooks/use-row-
 import { DEVICES_PAGE_SIZE } from '@/app/(app)/devices/queries/devices-api';
 import type { Device } from '@/app/(app)/devices/types/device.types';
 import { isDeletedDevice } from '@/app/(app)/devices/utils/device-action-utils';
-import { bumpDeviceEpoch, useDeviceEpoch } from '@/app/(app)/devices/utils/device-refresh';
+import { useDeviceEpoch } from '@/app/(app)/devices/utils/device-refresh';
 import type { DeviceListSort } from '@/app/(app)/devices/utils/outdated-client-list';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import type { TableLayout } from '@/app/hooks/use-table-layout';
+import { drawsNewForm } from '@/lib/feature-flags';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { loadErrorProps } from '@/lib/query-state';
 import { routes } from '@/lib/routes';
@@ -482,15 +483,14 @@ function DevicesPanelLoaded({
  *
  * Tenant Management Phase 2's list (USER and SOURCES) only while
  * `tenant-management-v2` is on: its list query selects fields main's schema has
- * not. Off, and while the flags are out, main's panel, which draws its loading
- * state in that scope.
+ * not. While the flags are out, the panel the answer keeps (`drawsNewForm`), in a
+ * loading scope: it draws its loading state and asks for nothing.
  */
 export function DevicesPanel(props: DevicesPanelProps) {
   const gate = useTenantManagementV2Gate();
-  if (gate === 'on') return <DevicesPanelV2 {...props} />;
   return (
     <LoadingWhen loading={gate === 'loading'}>
-      <DevicesPanelV1 {...props} />
+      {drawsNewForm(gate) ? <DevicesPanelV2 {...props} /> : <DevicesPanelV1 {...props} />}
     </LoadingWhen>
   );
 }
@@ -520,9 +520,6 @@ function DevicesPanelV2(props: DevicesPanelProps) {
     <ContentErrorBoundary
       resetKey={resetKey}
       label="DevicesPanel"
-      // Relay caches a failed query for five minutes, so clearing the boundary
-      // alone would rethrow; the device epoch is this surface's `fetchKey`.
-      onRetry={bumpDeviceEpoch}
       // The panel's header, back button and view switch are rendered by
       // `DevicesPanelContent`, i.e. inside what just threw — so the fallback
       // redraws that chrome rather than leaving a bare error where a page was.
