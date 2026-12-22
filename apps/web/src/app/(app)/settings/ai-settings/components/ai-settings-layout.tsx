@@ -21,14 +21,33 @@ interface AiSettingsLayoutProps {
    * action; leave false when there's a single Edit action.
    */
   mobileBottomActions?: boolean;
+  /** The page's heading. Absent: the Settings card's page, "Guardrails & AI Settings" ("AI Settings" below md). */
+  title?: string;
+  /** The line under the heading. */
+  subtitle?: string;
+  /**
+   * The page goes back to Settings, the page it is opened from (the Settings card's). A Mingo page is its section's own
+   * page, opened from the navigation: it has no Back, as no section's page has.
+   */
+  back?: boolean;
 }
 
-export function AiSettingsLayout({ children, actions, selector, mobileBottomActions = false }: AiSettingsLayoutProps) {
+export function AiSettingsLayout({
+  children,
+  actions,
+  selector,
+  mobileBottomActions = false,
+  title,
+  subtitle,
+  back = true,
+}: AiSettingsLayoutProps) {
   const handleBack = useSafeBack(routes.settings.root());
   // Beside the chat the page column's header draws this Back (CU-17tkuw67ep4), as it does a
   // `PageLayout` title's; the page draws its own only where no header takes it (one column).
   // The title goes with it: the header's breadcrumbs end on it (CU-17tkuw6dnq7).
-  const backInHeader = useHandColumnBack({ label: 'Back', onClick: handleBack }, { title: AI_SETTINGS_TITLE });
+  const backInHeader = useHandColumnBack(back ? { label: 'Back', onClick: handleBack } : undefined, {
+    title: title ?? AI_SETTINGS_TITLE,
+  });
   const hasActions = !!actions && actions.length > 0;
   const useMobileBottomBar = mobileBottomActions && hasActions;
 
@@ -51,7 +70,7 @@ export function AiSettingsLayout({ children, actions, selector, mobileBottomActi
     >
       <header className="mb-[var(--spacing-system-l)] flex items-end justify-between gap-[var(--spacing-system-m)] pt-[var(--spacing-system-l)]">
         <div className="flex min-w-0 flex-1 flex-col gap-[var(--spacing-system-xs)]">
-          {!backInHeader && (
+          {back && !backInHeader && (
             <button
               type="button"
               onClick={handleBack}
@@ -62,8 +81,13 @@ export function AiSettingsLayout({ children, actions, selector, mobileBottomActi
             </button>
           )}
           <h1 className="truncate text-ods-text-primary text-h2">
-            <span className="hidden md:inline">Guardrails &amp; </span>AI Settings
+            {title ?? (
+              <>
+                <span className="hidden md:inline">Guardrails &amp; </span>AI Settings
+              </>
+            )}
           </h1>
+          {subtitle && <p className="text-ods-text-secondary text-h6">{subtitle}</p>}
         </div>
         {/* Below md the slot keeps an icon button's height (the lib Button's `icon` size, h-11) whether
             or not one is in it: view mode's Edit is one, edit mode's Save goes to the bottom bar, and

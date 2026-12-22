@@ -29,6 +29,15 @@ export const AI_SETTINGS_TABS: TabItem[] = [
 ];
 
 /**
+ * Mingo › Customization's tabs: the same two views as the Settings card's first two, named so that people see Fae can
+ * be customised. Their ids are the views' own; the address names Fae's `fae` (`routes.mingo.customization`).
+ */
+export const MINGO_CUSTOMIZATION_TABS: TabItem[] = [
+  { id: 'mingo', label: 'Mingo', icon: MingoTabIcon },
+  { id: 'customer', label: 'Fae', icon: ChatsIcon },
+];
+
+/**
  * Tabs visible for the current feature-flag state (server-driven), or `null`
  * until `remote-access-approval`, the one flag that shapes the set, has answered.
  *

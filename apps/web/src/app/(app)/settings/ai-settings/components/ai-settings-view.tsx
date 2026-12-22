@@ -1,6 +1,6 @@
 'use client';
 
-import { LoadError, LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { LoadError, LoadingWhen, type TabItem } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'next/navigation';
@@ -46,18 +46,32 @@ function isAiSettingsTabId(id: string | null): id is AiSettingsTabId {
   return AI_SETTINGS_TABS.some(tab => tab.id === id);
 }
 
+interface AiSettingsProps {
+  /** The page's heading and the line under it; absent: the Settings card's page's ("Guardrails & AI Settings"). */
+  title?: string;
+  subtitle?: string;
+  /** Whether the page goes back to Settings: the Settings card's page does; a section's own page does not. */
+  back?: boolean;
+  /** A fixed set of tabs; absent: the Settings card's, which a flag shapes. */
+  tabs?: TabItem[];
+  /** The tab it opens on; absent: the one `?tab=` names, else the first. */
+  initialTab?: AiSettingsTabId;
+}
+
 /**
  * The page waits for the flags that shape its tab set before showing a tab other than the two every set has: until
  * then it renders itself in its loading scope (the tab bar and the tab a link names, else `mingo`, each drawing its
  * own loading state) and no tab's query starts. The tab a link names is kept from the first render and
  * shown once the set is known, so `?tab=device-guardrails` lands on its tab even though the set starts without it.
  */
-export function AiSettings() {
+export function AiSettings({ title, subtitle, back = true, tabs: fixedTabs, initialTab }: AiSettingsProps) {
   const { toast } = useToast();
   const searchParams = useSearchParams();
+  // The Settings card's set is `null` until the flag that shapes it answers; a fixed set is known at once.
   const visibleTabs = useVisibleAiSettingsTabs();
-  const tabsLoading = visibleTabs == null;
-  const tabs = visibleTabs ?? ALWAYS_VISIBLE_TABS;
+  const pageTabs = fixedTabs ?? visibleTabs;
+  const tabsLoading = pageTabs == null;
+  const tabs = pageTabs ?? ALWAYS_VISIBLE_TABS;
 
   // Tabs are feature-flag gated; default to the first one that's visible.
   const firstTabId = (tabs[0]?.id as AiSettingsTabId | undefined) ?? 'guardrails';
@@ -65,7 +79,9 @@ export function AiSettings() {
   // Deep-link support: `?tab=<id>&edit=true` opens a tab in edit mode
   // (e.g. "Edit Default Appearance" on the customer edit page).
   const tabParam = searchParams.get('tab');
-  const [activeTab, setActiveTab] = useState<AiSettingsTabId | null>(isAiSettingsTabId(tabParam) ? tabParam : null);
+  const [activeTab, setActiveTab] = useState<AiSettingsTabId | null>(
+    initialTab ?? (isAiSettingsTabId(tabParam) ? tabParam : null),
+  );
   const [isEditMode, setIsEditMode] = useState(searchParams.get('edit') === 'true');
 
   // Fall back to a visible tab if the active one is hidden by a flag (or not chosen).
@@ -233,7 +249,13 @@ export function AiSettings() {
         : actions;
 
   return (
-    <AiSettingsLayout actions={headerActions} mobileBottomActions={isEditMode}>
+    <AiSettingsLayout
+      actions={headerActions}
+      mobileBottomActions={isEditMode}
+      title={title}
+      subtitle={subtitle}
+      back={back}
+    >
       <LoadingWhen loading={tabsLoading}>
         <AiSettingsTabs tabs={tabs} activeTab={effectiveTab} onTabChange={handleTabChange}>
           {activeId => {
