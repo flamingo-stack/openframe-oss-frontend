@@ -6,6 +6,8 @@ import { useState } from 'react';
 import { graphql, useMutation } from 'react-relay';
 import type { useSaveOsPolicyCreateMutation as CreateMutationType } from '@/__generated__/useSaveOsPolicyCreateMutation.graphql';
 import type { useSaveOsPolicyUpdateMutation as UpdateMutationType } from '@/__generated__/useSaveOsPolicyUpdateMutation.graphql';
+import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
+import { INCIDENT_GROUPS_FLAG } from '@/lib/feature-flags';
 import { getRelayErrorMessage, getRelayGraphqlErrors } from '@/lib/handle-api-error';
 import { routes } from '@/lib/routes';
 import { type OsPolicyFormValues, toPolicyInput } from './os-policy-schema';
@@ -38,6 +40,7 @@ const CONFLICT_CODE = 'OS_UPDATE_POLICY_CONFLICT';
 export function useSaveOsPolicy(policyId: string | null) {
   const router = useRouter();
   const { toast } = useToast();
+  const incidentsGrouped = useFeatureFlag(INCIDENT_GROUPS_FLAG);
   const [commitCreate, creating] = useMutation<CreateMutationType>(createMutation);
   const [commitUpdate, updating] = useMutation<UpdateMutationType>(updateMutation);
   const [conflict, setConflict] = useState<string | null>(null);
@@ -61,7 +64,7 @@ export function useSaveOsPolicy(policyId: string | null) {
 
   const save = (values: OsPolicyFormValues, machineIds: readonly string[]) => {
     setConflict(null);
-    const input = toPolicyInput(values, machineIds);
+    const input = toPolicyInput(values, machineIds, incidentsGrouped);
     if (policyId) {
       commitUpdate({
         variables: { id: policyId, input },

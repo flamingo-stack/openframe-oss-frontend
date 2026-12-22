@@ -1,8 +1,8 @@
 'use no memo';
 
 /**
- * The policy form's "When an Update Goes Wrong": the ticket switch is offered only where incidents are grouped
- * (`incident-groups`), and never before the flags answer.
+ * The policy form's "When an Update Goes Wrong": the incident and ticket switches are offered only where incidents are
+ * grouped (`incident-groups`); before the flags answer the section keeps its place.
  */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -30,6 +30,7 @@ async function render(values: Partial<OsPolicyFormValues>) {
   });
 }
 
+const offersIncident = () => container.textContent?.includes('Create an incident') ?? false;
 const offersTicket = () => container.textContent?.includes('Create a ticket') ?? false;
 
 beforeEach(() => {
@@ -45,29 +46,30 @@ afterEach(() => {
 });
 
 describe('OsPolicyIncidentFields', () => {
-  it('offers a ticket with an incident where incidents are grouped', async () => {
+  it('offers the incident and a ticket with it where incidents are grouped', async () => {
     useFeatureFlagsStore.setState({ flags: { [INCIDENT_GROUPS_FLAG]: true }, isLoaded: true });
     await render({ createIncident: true });
-    expect(container.textContent).toContain('Create an incident');
+    expect(offersIncident()).toBe(true);
     expect(offersTicket()).toBe(true);
   });
 
-  it('does not offer it where incidents are not grouped', async () => {
+  it('offers neither the incident nor the ticket where incidents are not grouped', async () => {
     useFeatureFlagsStore.setState({ flags: { [INCIDENT_GROUPS_FLAG]: false }, isLoaded: true });
     await render({ createIncident: true });
-    expect(container.textContent).toContain('Create an incident');
+    expect(offersIncident()).toBe(false);
     expect(offersTicket()).toBe(false);
   });
 
-  it('does not offer it before the flags answer', async () => {
+  it('keeps the section before the flags answer', async () => {
     useFeatureFlagsStore.setState({ flags: {}, isLoaded: false });
     await render({ createIncident: true });
-    expect(offersTicket()).toBe(false);
+    expect(offersIncident()).toBe(true);
   });
 
-  it('does not offer it without an incident', async () => {
+  it('offers no ticket without an incident', async () => {
     useFeatureFlagsStore.setState({ flags: { [INCIDENT_GROUPS_FLAG]: true }, isLoaded: true });
     await render({ createIncident: false });
+    expect(offersIncident()).toBe(true);
     expect(offersTicket()).toBe(false);
   });
 });

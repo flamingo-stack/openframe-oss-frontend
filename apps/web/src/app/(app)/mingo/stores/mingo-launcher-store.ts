@@ -27,8 +27,8 @@ export type MingoDockRequest =
  *     AI" on a create button): the server greets in it, nothing is sent;
  *   - `openDialog(id)` — an existing chat, over the page it was asked from (a notification,
  *     "Open Mingo Session"), as the classic shell's drawer opened it;
- *   - `showWhatToAsk()` — "What to ask Mingo?" (the chat history's ⋯): the suggestions in
- *     a new chat, on its own page, the full chat (`routes.mingo.whatToAsk`).
+ *   - `showWhatToAsk()` — "What to ask Mingo?" (Start Work, the chat history's ⋯): the hub's
+ *     `/what-can-you-do` sent at once in a new chat, as `sendToMingo` sends a prompt.
  *
  * Each queues ONE `dockRequest`, replacing a pending one, and the dock drains it
  * (`useComposerLauncherDrain`). A request raised before the dock mounts waits for it.
