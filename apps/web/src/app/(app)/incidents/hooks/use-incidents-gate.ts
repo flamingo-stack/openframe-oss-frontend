@@ -2,7 +2,12 @@
 
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { isSaasTenantMode } from '@/lib/app-mode';
-import { type FeatureFlagGate, INCIDENT_AFFECTED_FLAG, INCIDENT_GROUPS_FLAG } from '@/lib/feature-flags';
+import {
+  type FeatureFlagGate,
+  INCIDENT_AFFECTED_FLAG,
+  INCIDENT_GROUPS_FLAG,
+  INCIDENT_SOURCE_FLAG,
+} from '@/lib/feature-flags';
 
 /**
  * Whether the Incidents module exists here: the insights API is saas-api only, so
@@ -28,4 +33,15 @@ export function useIncidentAffected(): boolean {
   const groups = useIncidentGroupsGate();
   const affected = useFeatureFlagGate(INCIDENT_AFFECTED_FLAG);
   return groups === 'on' && affected === 'on';
+}
+
+/**
+ * Whether grouped incidents say what opened them (`incident-source` on top of `incident-affected`: a backend that
+ * serves the source serves what an incident affects too, so the list needs no operation with one and not the other).
+ * Read where {@link useIncidentAffected} is.
+ */
+export function useIncidentSource(): boolean {
+  const affected = useIncidentAffected();
+  const source = useFeatureFlagGate(INCIDENT_SOURCE_FLAG);
+  return affected && source === 'on';
 }

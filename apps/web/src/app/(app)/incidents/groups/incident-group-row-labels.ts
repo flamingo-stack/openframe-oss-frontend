@@ -1,6 +1,7 @@
 import { InsightStatus } from '@/generated/schema-enums';
 import { formatDateTime } from '@/lib/format-date';
 import { parseInstant } from '@/lib/graphql-scalars';
+import { INCIDENT_SOURCE_LABELS, labelOf } from '../utils/incident-labels';
 import type { IncidentGroupRow } from './insight-group-row-fields';
 
 const MINUTE_MS = 60_000;
@@ -32,4 +33,9 @@ export function groupStatusTime(row: IncidentGroupRow, now: Date = new Date()): 
     return 'By OpenFrame';
   }
   return '';
+}
+
+/** What opened the incident, by its label; empty for a row still being read. */
+export function sourceText(row: Pick<IncidentGroupRow, 'source'>): string {
+  return row.source ? labelOf(INCIDENT_SOURCE_LABELS, row.source) : '';
 }
