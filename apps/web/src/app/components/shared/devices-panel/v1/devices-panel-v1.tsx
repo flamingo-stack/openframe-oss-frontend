@@ -62,7 +62,7 @@ import { EMBEDDED_PAGE_OFFSET } from '../../embedded-page';
 import { NO_ITEMS } from '../../no-next-page';
 import { readCursor, StaleCursorBoundary } from '../../stale-cursor-boundary';
 import { devicesEmptyView, pendingDeviceCount, refreshWithFacets } from '../devices-empty-view';
-import { useDevicePanelRequirements, withDevicePanelRequirements } from '../devices-panel-requirements';
+import { useDevicePanelRequirements } from '../devices-panel-requirements';
 import { devicesTableGridProps } from '../devices-table-settings';
 import { devicesViewMode } from '../devices-view-mode';
 
@@ -332,18 +332,16 @@ function DevicesPanelLoaded({ panel, urlParams, list, paged, isNarrowing, device
   const requirements = useDevicePanelRequirements();
   const actions = useMemo<PageActionButton[]>(
     () =>
-      withDevicePanelRequirements(
-        buildDevicePanelActions({
-          trashHref,
-          showAddDevice,
-          noOrganizations,
-          addCustomerHref: routes.customers.new,
-          isCheckingOrganizations,
-          accent: showEmptyState && !noOrganizations,
-          onAddDevice: () => router.push(addDeviceHref),
-        }),
-        requirements,
-      ),
+      buildDevicePanelActions({
+        trashHref,
+        showAddDevice,
+        noOrganizations,
+        addCustomerHref: routes.customers.new,
+        isCheckingOrganizations,
+        accent: showEmptyState && !noOrganizations,
+        onAddDevice: () => router.push(addDeviceHref),
+        ...requirements,
+      }),
     [
       trashHref,
       showAddDevice,
@@ -595,17 +593,15 @@ function DevicesPanelPending({ panel: props, chrome, viewMode }: DevicesPanelBod
       backButton={chrome.backButton}
       className={cn(chrome.offsetClassName, chrome.className)}
       viewMode={viewMode}
-      actions={withDevicePanelRequirements(
-        buildDevicePanelActions({
-          trashHref: props.trashHref,
-          showAddDevice: props.showAddDevice,
-          noOrganizations: props.noOrganizations,
-          isCheckingOrganizations: props.isCheckingOrganizations,
-          addCustomerHref: routes.customers.new,
-          disabled: true,
-        }),
-        requirements,
-      )}
+      actions={buildDevicePanelActions({
+        trashHref: props.trashHref,
+        showAddDevice: props.showAddDevice,
+        noOrganizations: props.noOrganizations,
+        isCheckingOrganizations: props.isCheckingOrganizations,
+        addCustomerHref: routes.customers.new,
+        disabled: true,
+        ...requirements,
+      })}
       devices={NO_ITEMS}
       // The grid's filter row while the facets are out: every column with its static label, holding the row's height.
       filterColumns={getDeviceFilterColumns(null, { statusDisplay, statusOptions: props.statusOptions })}
