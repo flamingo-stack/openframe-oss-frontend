@@ -37,7 +37,7 @@ export function OsUpdatesView({ loading = false }: { loading?: boolean }) {
   return (
     <PageLayout
       title={SOFTWARE_SECTIONS.os.label}
-      subtitle="Windows updates and Windows versions on your devices."
+      subtitle="Windows updates and versions on your devices."
       actions={[
         {
           label: 'Settings',

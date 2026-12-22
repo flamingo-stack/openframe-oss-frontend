@@ -33,6 +33,7 @@ export function targetName(target: TurnOnTarget): string {
 
 /** The toast after the turn-on, worded from the preview the person agreed to. */
 export function turnOnSummary(targets: readonly TurnOnTarget[]): string {
+  if (targets.length === 0) return 'New devices join a policy by themselves.';
   const created = targets.filter(target => target.newPolicy).length;
   const joined = targets
     .map(
@@ -42,6 +43,17 @@ export function turnOnSummary(targets: readonly TurnOnTarget[]): string {
     .join(', ');
   if (created === 0) return `${joined}.`;
   return `${created === 1 ? 'One policy' : `${created} policies`} created: ${joined}.`;
+}
+
+/**
+ * The sentence in place of the list when no device would join: no policy and no device to make one for, every device in
+ * already and only the setting to turn on (`settingOnly`), or nothing left to do.
+ */
+export function nothingToAddNote(hasPolicies: boolean, settingOnly: boolean): string {
+  if (!hasPolicies)
+    return 'There are no devices to put in a policy yet. Add a policy, or come back when there are some.';
+  const covered = 'Every device OpenFrame can manage already has auto-update.';
+  return settingOnly ? `${covered} New devices will join a policy by themselves.` : covered;
 }
 
 /** The sentence above the list: what is made, what is turned on, or where the devices go. */
