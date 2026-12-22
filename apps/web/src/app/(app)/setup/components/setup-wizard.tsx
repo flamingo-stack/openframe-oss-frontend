@@ -7,7 +7,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { ensureGettingStartedView } from '@/app/(app)/mingo/tour/getting-started-view';
 import { useTenantOnboardingAutoDetect } from '@/app/(app)/onboarding/hooks/use-tenant-onboarding-auto-detect';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
-import { ContentErrorBoundary } from '@/app/components/shared/content-error-boundary';
 import { TenantOnboardingStep } from '@/generated/schema-enums';
 import { useOnboardingMutations } from '@/graphql/onboarding/use-onboarding-mutations';
 import { isSaasTenantMode } from '@/lib/app-mode';
@@ -181,18 +180,11 @@ function SetupWizardLive() {
           persisting={persisting}
         />
       )}
-      {/* The two steps that read the first device, each under its own boundary: each step is a new visit, read under
-          a new retry key (`useRetryKey`). */}
+      {/* The two steps that read the first device each carry their own error boundary (a new retry key per visit). */}
       {step === 'device' && (
-        <ContentErrorBoundary message="Couldn't check for your device.">
-          <DeployDeviceStep organizationId={customerId} onContinue={handleEnrolled} persisting={persisting} />
-        </ContentErrorBoundary>
+        <DeployDeviceStep organizationId={customerId} onContinue={handleEnrolled} persisting={persisting} />
       )}
-      {step === 'ready' && (
-        <ContentErrorBoundary message="Couldn't check for your device.">
-          <ReadyStep device={device} onStart={handleStart} starting={starting} />
-        </ContentErrorBoundary>
-      )}
+      {step === 'ready' && <ReadyStep device={device} onStart={handleStart} starting={starting} />}
       {step === 'all-set' && <AllSetStep onStart={handleStart} starting={starting} />}
     </SetupFrame>
   );

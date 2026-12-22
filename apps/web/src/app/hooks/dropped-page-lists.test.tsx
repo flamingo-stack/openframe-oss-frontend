@@ -38,6 +38,11 @@ vi.mock('@/lib/runtime-config', async importOriginal => {
 });
 // The auto-refresh and the hydrators wait for the subscription's answer: no guard is mounted here.
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
+// The setup's device step lists the customers through a REST read, which never answers here: none.
+vi.mock('@/app/(app)/devices/hooks/use-device-organizations', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  useDeviceOrganizations: () => [],
+}));
 // The agents' marks are drawn from their server identities, provided at the app's root: a stand-in here.
 vi.mock('@flamingo-stack/openframe-frontend-core/components', async importOriginal => ({
   ...(await importOriginal<object>()),
@@ -67,6 +72,8 @@ import { EmployeeWorkTime } from '@/app/(app)/settings/components/employee-work-
 import { MailboxDetailTabs } from '@/app/(app)/settings/email-to-ticket/components/details/mailbox-detail-tabs';
 import { EmailToTicketPageShell } from '@/app/(app)/settings/email-to-ticket/components/shared/email-to-ticket-page-shell';
 import EmployeesPage from '@/app/(app)/settings/employees/page';
+import { DeployDeviceStep } from '@/app/(app)/setup/steps/deploy-device-step';
+import { ReadyStep } from '@/app/(app)/setup/steps/ready-step';
 import { AdoptDevicePicker } from '@/app/(app)/software/components/adopt/adopt-device-picker';
 import { OsVersionDevicesModal } from '@/app/(app)/software/components/os-updates/overview/os-version-devices-modal';
 import { OsVersionsSection } from '@/app/(app)/software/components/os-updates/overview/os-versions-section';
@@ -172,6 +179,15 @@ const LISTS: ListCase[] = [
     away: { url: '/settings/email-to-ticket/details?id=mailbox-1&tab=block-list' },
   },
   {
+    // Left out is a Status option, not a tab: it reads another list in the same table, keyed by which.
+    name: 'Users, Left out and back',
+    url: '/users',
+    list: 'userProfilesTableQuery',
+    render: () => <UsersPage />,
+    flags: { 'client-identity': true },
+    away: { url: '/users?status=LEFT_OUT' },
+  },
+  {
     name: 'A knowledge base folder, another and back',
     url: '/knowledge-base/folders?id=folder-1',
     list: 'knowledgeBaseItemsTableQuery',
@@ -269,6 +285,20 @@ const LISTS: ListCase[] = [
     url: '/users/profile?id=profile-1',
     list: 'profileJoinNoteQuery',
     render: () => <ProfileJoinNote profileId="profile-1" />,
+  },
+  // The setup wizard's two steps that read the first device, each with its own boundary; a return to the wizard
+  // walks to them again.
+  {
+    name: 'Setup, the device step',
+    url: '/setup',
+    list: 'firstDeviceEnrollmentRelayQuery',
+    render: () => <DeployDeviceStep organizationId={null} onContinue={noop} persisting={false} />,
+  },
+  {
+    name: 'Setup, the ready step',
+    url: '/setup',
+    list: 'firstDeviceEnrollmentRelayQuery',
+    render: () => <ReadyStep device={null} onStart={noop} starting={false} />,
   },
   {
     name: 'Work time',
