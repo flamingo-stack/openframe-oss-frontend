@@ -64,6 +64,7 @@ Avatars") is under that heading in one of them.
 | `npm run lint:fix` | ESLint autofix (import order, unused imports, type imports) |
 | `npm run lint:types` | ESLint type-aware pass (`eslint.types.mjs`; slow, needs an 8 GB heap) |
 | `npm run lint:cycles` | ESLint `import/no-cycle` pass (`eslint.cycles.mjs`; walks the whole import graph) |
+| `npm run check:loading-geometry -- <step>` | Measures skeleton vs loaded page on a running build (multi-platform-hub's script; steps in the file's header) |
 | `npm run format` | Prettier check |
 | `npm run format:fix` | Prettier write |
 | `npm run core:link` / `core:unlink` | yalc-link/unlink the core library for local lib development |
