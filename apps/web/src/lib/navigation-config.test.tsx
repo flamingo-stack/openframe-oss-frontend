@@ -610,6 +610,8 @@ describe('navigation by permission', () => {
       'users',
       'worktime',
       'integrations',
+      'mingo-customization',
+      'mingo-settings',
     ]) {
       expect(allowed).not.toContain(hidden);
     }
@@ -630,6 +632,15 @@ describe('navigation by permission', () => {
     expect([...shownWith('INCIDENTS_VIEW')]).toEqual(['incidents']);
     expect([...shownWith('SOFTWARE_VIEW')]).toEqual(['software']);
     expect([...shownWith('TIME_ENTRIES_VIEW')]).toEqual(['worktime']);
+    expect([...shownWith('SETTINGS_VIEW')].sort()).toEqual(['mingo-customization', 'mingo-settings']);
+  });
+
+  it('has no Mingo section without View on Settings: both of its pages read the settings', () => {
+    setAppMode('saas-tenant');
+    const sections = (permissions: string[]) =>
+      getSectionedNavigationItems({ ...ALL_ON, permissions: new Set(permissions) }).map(item => item.label);
+    expect(sections(['TICKETS_VIEW'])).not.toContain('Mingo');
+    expect(sections(['TICKETS_VIEW', 'SETTINGS_VIEW'])).toContain('Mingo');
   });
 
   it('drops a group none of whose children are left', () => {

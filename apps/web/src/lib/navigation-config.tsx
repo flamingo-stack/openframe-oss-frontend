@@ -329,6 +329,7 @@ const NAV_MODULES = {
     path: routes.mingo.customization(),
     prefixes: ['/mingo/customization'],
     gates: ['saas-tenant'],
+    view: 'SETTINGS_VIEW',
   },
   'mingo-settings': {
     label: 'Settings',
@@ -336,6 +337,7 @@ const NAV_MODULES = {
     path: routes.mingo.settings(),
     prefixes: ['/mingo/settings'],
     gates: ['saas-tenant'],
+    view: 'SETTINGS_VIEW',
   },
 } as const satisfies Record<string, NavModule>;
 
