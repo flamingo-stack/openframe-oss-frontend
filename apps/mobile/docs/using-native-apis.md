@@ -13,7 +13,7 @@ custom plugin) — the case for push and camera. **Biometric login + token stora
 exception:** they're hand-rolled in the `NativeAuth` plugin (access-control-bound Keychain
 / Keystore), because the maintained biometric plugins do the insecure "boolean gate"
 (`authenticate()` → `true` → read an *unprotected* token) instead of binding the token to
-the biometric at the OS layer. See vault *Mobile Auth - Token Storage, Biometrics, Passkeys*.
+the biometric at the OS layer.
 
 ---
 

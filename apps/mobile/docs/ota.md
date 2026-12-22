@@ -4,7 +4,7 @@ The mobile shells update their web bundle without a store release, the way the d
 `updater.json`: every release publishes a signed bundle, the shared gateway says which release an
 environment runs, and each shell's `NativeUpdate` downloads it, verifies it and boots it at the
 next launch. This page covers the release side, the phone side, the format both are held to, and
-the runbooks. Design and rationale: vault `OpenFrame/Mobile - OTA Web Bundle Updates (plan)`.
+the runbooks.
 
 ## What a release publishes
 

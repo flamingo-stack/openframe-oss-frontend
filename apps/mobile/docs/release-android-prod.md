@@ -75,8 +75,7 @@ Variants → `prodDebug`).
 Same list as iOS: account deletion (in-app **and** the public URL above), and
 removing every purchase path from the mobile build. Play is less strict than
 Apple about the sign-in provider, but the deletion policy is enforced on the
-Data safety declaration. Full analysis: vault note
-`Releases/Mobile App - Store Review Readiness Plan`.
+Data safety declaration.
 
 ## Gotchas
 

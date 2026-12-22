@@ -87,8 +87,7 @@ The shell is submittable long before the bundle it wraps is. Still open in
 deletion, and removing every purchase path from the mobile build — note that
 route-gating `settings/billing-usage` does **not** remove the paywall, because
 `subscription-lock-content.tsx` imports the plan picker directly and
-`app-layout.tsx` swaps the whole app for it when a tenant is locked. Full
-analysis: vault note `Releases/Mobile App - Store Review Readiness Plan`.
+`app-layout.tsx` swaps the whole app for it when a tenant is locked.
 
 ## Gotchas
 

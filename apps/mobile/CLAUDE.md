@@ -4,9 +4,7 @@ Capacitor 8 **iOS + Android shell** for OpenFrame. **No UI code lives here** —
 the static export of `apps/web` in this repository (`scripts/build-web.sh`,
 built with `OPENFRAME_BUILD_TARGET=export`). iOS uses SPM, **no CocoaPods**.
 
-Architecture context: the OpenFrame knowledge graph at
-`~/Documents/Obsidian Vault/OpenFrame/` — start at `OpenFrame Map.md`, then `openframe-mobile.md`.
-Strategy: `~/flamingo/openframe-desktop/docs/mobile-app-plan.md` + `native-apps-strategy.md`.
+How the shell is put together: `docs/project-structure.md`. The repository as a whole: the root `CLAUDE.md`.
 
 ## Commands
 
@@ -158,7 +156,6 @@ key), so a gated read shows **one** prompt and writes stay silent.
   `BIOMETRIC_INVALIDATED` forever.
 - Frontend settings toggle + cold-start unlock gate: `native-biometrics.ts`,
   `token-store.ts` in `apps/web/src/lib/`.
-- Detail: vault `Authentication/Mobile Auth - Token Storage, Biometrics, Passkeys`.
 
 ### Token refresh (shell-owned, both platforms)
 
@@ -420,7 +417,7 @@ standard events, where they are accurate.
 
 This is **link** reachability, not gateway reachability — a captive portal reports
 connected. Request outcomes stay the source of truth; this only answers "is there a link,
-and did it just come back". Detail: vault `OpenFrame/Frontend - Offline and Error Handling`.
+and did it just come back".
 
 ## Auth flow (prototype — dev-ticket path)
 
@@ -438,8 +435,7 @@ a WebView: Google blocks embedded-webview OAuth with `403 disallowed_useragent`.
 The scheme callback carries no host — the tenant gateway host comes from discovery `domain`
 (backend guarantees the exact canonical host; format `test-dev.openframe.build`). Custom
 scheme rather than `Callback.https` because claimed-https needs an Associated Domains
-entitlement + AASA the infra doesn't have. Hardening backlog (PKCE, POST exchange,
-rotation): vault `Authentication/Mobile Auth - Client Follow-ups After Backend Hardening.md`.
+entitlement + AASA the infra doesn't have.
 
 ## Per-env builds (prod / stage / dev)
 
@@ -749,4 +745,4 @@ rebuild instead. WebView inspector: Safari → Develop.
 bundles: what a release publishes, how the shells take it, the shared cases, runbooks, signing keys).
 
 **After structural changes** (new plugin, auth change, pipeline change, new platform), update
-the Obsidian note `OpenFrame/openframe-mobile.md` and bump its `updated` field.
+`docs/project-structure.md` and the matching section of this file in the same pull request.
