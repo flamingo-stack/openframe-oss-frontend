@@ -83,8 +83,8 @@ function GuardrailsTab({ organizationId }: CustomerTabProps) {
   return <CustomerGuardrailsTab organizationId={organizationId} />;
 }
 
-function DeviceGuardrailsTab({ organizationId }: CustomerTabProps) {
-  return <CustomerDeviceGuardrailsTab organizationId={organizationId} />;
+function DeviceGuardrailsTab({ organizationId, organization }: CustomerTabProps) {
+  return <CustomerDeviceGuardrailsTab organizationId={organizationId} customerName={organization?.name || undefined} />;
 }
 
 function MemoryTab({ organizationId, organization }: CustomerTabProps) {
@@ -187,7 +187,7 @@ interface CustomerTabsVisibility {
   showCustomAiAssistant: boolean;
   /** Read-only guardrails view (saas-tenant, same reason). */
   showGuardrails: boolean;
-  /** Remote access policy view (`remote-access-approval` gate). */
+  /** Remote access permission and lock screen message (`useCustomerDeviceGuardrailsGate`). */
   showDeviceGuardrails: boolean;
   /** Mingo Memory (saas-tenant, `ai-mingo-conversation-memory-management` on). */
   showMemory: boolean;

@@ -25,7 +25,12 @@ vi.mock('@/app/(app)/devices/hooks/use-remote-access-approval-gate', () => ({
 vi.mock('react-relay', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown> & { default?: Record<string, unknown> }>()),
   graphql: () => ({}),
+  useMutation: () => [vi.fn(), false],
 }));
+vi.mock('@/app/hooks/use-non-suspending-query', () => ({
+  useNonSuspendingQuery: () => ({ data: {}, isLoading: false, refetch: vi.fn() }),
+}));
+vi.mock('@/app/hooks/use-admin-gate', () => ({ useAdminGate: () => 'admin' }));
 vi.mock('@/app/(app)/devices/services/remote-access-policy-api-service', () => ({
   remoteAccessPolicyApiService: service,
 }));
@@ -69,7 +74,7 @@ describe.each([
 ])('$name', ({ panel }) => {
   it('draws its form and asks nothing while the flag is read, then reads the policy', async () => {
     await render(true, panel);
-    expect(container.textContent).toContain('Default Remote Access Permission');
+    expect(container.textContent).toContain('Remote Access Permission');
     expect(service.getTenantPolicy).not.toHaveBeenCalled();
     expect(service.getOrganizationPolicy).not.toHaveBeenCalled();
 
@@ -82,7 +87,7 @@ describe.each([
   it('asks for the policy while the page around it still reads its customer', async () => {
     flag.gate = 'on';
     await render(true, panel);
-    expect(container.textContent).toContain('Default Remote Access Permission');
+    expect(container.textContent).toContain('Remote Access Permission');
     expect(service.getOrganizationPolicy).toHaveBeenCalledExactlyOnceWith('org-1');
   });
 });

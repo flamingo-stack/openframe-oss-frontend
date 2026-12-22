@@ -250,6 +250,48 @@ describe('useCustomerForm in edit mode', () => {
   });
 });
 
+describe('the device guardrails block in the Save chain', () => {
+  const mountBlock = (block: { validate?: () => Promise<boolean>; commit?: () => Promise<void> }) => {
+    const handle = { validate: vi.fn(async () => true), commit: vi.fn(async () => undefined), ...block };
+    current().refs.deviceGuardrailsRef.current = handle;
+    return handle;
+  };
+
+  it('stops before any write while the lock screen message is invalid', async () => {
+    render('org-1');
+    await settle();
+    const block = mountBlock({ validate: async () => false });
+
+    await save();
+
+    expect(spies.put).not.toHaveBeenCalled();
+    expect(block.commit).not.toHaveBeenCalled();
+    expect(spies.safeBack).not.toHaveBeenCalled();
+    expect(lastToast()).toMatchObject({ title: 'Check device guardrails', variant: 'destructive' });
+  });
+
+  it('saves the block after the customer, and a failure of the block leaves the customer saved', async () => {
+    render('org-1');
+    await settle();
+    const block = mountBlock({
+      commit: vi.fn(async () => {
+        expect(spies.put).toHaveBeenCalledTimes(1);
+        throw new Error('Lock Screen Message: changed while you were saving');
+      }),
+    });
+
+    await save();
+
+    expect(block.commit).toHaveBeenCalledTimes(1);
+    expect(spies.toast).toHaveBeenCalledWith({
+      title: 'Customer saved, device guardrails not updated',
+      description: 'Lock Screen Message: changed while you were saving',
+      variant: 'warning',
+    });
+    expect(spies.safeBack).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('useCustomerForm in create mode', () => {
   it('refuses an invalid submit: toast, scroll, nothing sent', async () => {
     render(null);

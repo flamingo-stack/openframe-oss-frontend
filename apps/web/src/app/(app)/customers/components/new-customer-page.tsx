@@ -15,12 +15,12 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
-import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remote-access-approval-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { drawsNewForm } from '@/lib/feature-flags';
 import { routes, TAB_IDS } from '@/lib/routes';
 import { runtimeEnv } from '@/lib/runtime-config';
 import { scrollToFirstInvalidField } from '@/lib/scroll-to-first-invalid-field';
+import { useCustomerDeviceGuardrailsGate } from '../hooks/use-customer-device-guardrails-gate';
 import { useCustomerForm } from '../hooks/use-customer-form';
 import { useCustomerLogo } from '../hooks/use-customer-logo';
 import { CustomerAiConfiguration } from './customer-ai-configuration/customer-ai-configuration';
@@ -59,11 +59,11 @@ export function NewCustomerPage({ organizationId }: NewCustomerPageProps) {
   // (Details / AI Configuration / Guardrails).
   const showAiConfig = !!organizationId && isSaasTenant;
   const showGuardrails = showAiConfig;
-  // Remote access policy: not saas-gated - MeshCentral runs in
-  // the OSS tenant too. While the gate loads a SaaS tenant keeps the tab (its
-  // flag is on there), its panel in a loading scope: it reads nothing until the gate says on.
-  const remoteAccessGate = useRemoteAccessApprovalGate();
-  const showDeviceGuardrails = !!organizationId && drawsNewForm(remoteAccessGate);
+  // Not saas-gated: the remote access permission is in the OSS tenant too (MeshCentral runs there). While the gate
+  // loads a SaaS tenant keeps the tab (`remote-access-approval`, which opens it, is on there), its panel in a loading
+  // scope: it reads nothing until the gate says on.
+  const deviceGuardrailsGate = useCustomerDeviceGuardrailsGate();
+  const showDeviceGuardrails = !!organizationId && drawsNewForm(deviceGuardrailsGate);
   const showTabs = showAiConfig || showGuardrails || showDeviceGuardrails;
 
   const editTabs = useMemo<TabItem[]>(
@@ -179,7 +179,7 @@ export function NewCustomerPage({ organizationId }: NewCustomerPageProps) {
               )}
               {showDeviceGuardrails && (
                 <div className={activeId === DEVICE_GUARDRAILS_TAB ? undefined : 'hidden'}>
-                  <LoadingWhen loading={remoteAccessGate === 'loading'}>
+                  <LoadingWhen loading={deviceGuardrailsGate === 'loading'}>
                     <CustomerDeviceGuardrailsSettings ref={refs.deviceGuardrailsRef} organizationId={organizationId} />
                   </LoadingWhen>
                 </div>

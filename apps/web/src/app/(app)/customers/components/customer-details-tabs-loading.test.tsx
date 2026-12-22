@@ -123,6 +123,8 @@ describe("a customer's tabs while the flags are read", () => {
   it.each([
     { tab: 'users', flags: EVERY_SAAS_ENVIRONMENT },
     { tab: 'customer-device-guardrails', flags: EVERY_SAAS_ENVIRONMENT },
+    // Either half opens it: the lock screen message alone, without the remote access permission.
+    { tab: 'customer-device-guardrails', flags: ['windows-mdm'] },
     { tab: 'memory', flags: ['ai-mingo-conversation-memory-management'] },
     { tab: 'incident-settings', flags: ['insights', INCIDENT_GROUPS_FLAG] },
   ])('opens a link to $tab on that tab, loading, then live', ({ tab, flags }) => {
@@ -130,6 +132,13 @@ describe("a customer's tabs while the flags are read", () => {
     expect(openTab()).toBe(`${tab}, loading`);
     answer(...flags);
     expect(openTab()).toBe(tab);
+  });
+
+  it('drops Device Guardrails when neither of its flags is on', () => {
+    open('customer-device-guardrails');
+    answer('tenant-management', 'tenant-management-v2');
+    expect(openTab()).toBe('devices');
+    expect(strip()).not.toContain('Customer Device Guardrails');
   });
 
   it.each(['memory', 'incident-settings'])('falls back to Devices for a link to %s where it is off', tab => {

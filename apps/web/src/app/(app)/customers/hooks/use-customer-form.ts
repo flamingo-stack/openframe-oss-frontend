@@ -103,6 +103,16 @@ export function useCustomerForm({ organizationId, flushPendingLogo, onInvalid }:
           return;
         }
 
+        const deviceGuardrailsHandle = deviceGuardrailsRef.current;
+        if (deviceGuardrailsHandle && !(await deviceGuardrailsHandle.validate())) {
+          toast({
+            title: 'Check device guardrails',
+            description: 'Fix the lock screen message in Customer Device Guardrails before saving',
+            variant: 'destructive',
+          });
+          return;
+        }
+
         const payload = formToWriteInput(
           data,
           organization ? toPreservedFields(organization) : DEFAULT_PRESERVED_FIELDS,
@@ -151,10 +161,10 @@ export function useCustomerForm({ organizationId, flushPendingLogo, onInvalid }:
           }
         }
 
-        // Persist the per-customer remote access permission (edit mode only).
-        if (organizationId && deviceGuardrailsRef.current) {
+        // Persist the per-customer remote access permission and lock screen message (edit mode only).
+        if (organizationId && deviceGuardrailsHandle) {
           try {
-            await deviceGuardrailsRef.current.commit();
+            await deviceGuardrailsHandle.commit();
           } catch (e) {
             toast({
               title: 'Customer saved, device guardrails not updated',
