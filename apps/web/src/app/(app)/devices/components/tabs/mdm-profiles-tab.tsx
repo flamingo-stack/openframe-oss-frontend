@@ -240,7 +240,7 @@ function MdmProfilesView({
                 loading={loading}
               />
             </DetailRow>
-            <DetailRow>
+            <DetailRow columns={1}>
               <InfoCell value={device && windowsVersion(device)} label="Windows" loading={loading} />
             </DetailRow>
           </DetailPanel>
