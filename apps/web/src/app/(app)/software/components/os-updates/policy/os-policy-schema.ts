@@ -30,8 +30,9 @@ export const osPolicySchema = z
   .object({
     name: z.string().trim().min(1, 'Policy name is required').max(100, 'Policy name is too long'),
     enabled: z.boolean(),
-    restartDeadline: z.enum(RESTART_DEADLINES.map(option => option.value) as [string, ...string[]]),
-    countdown: z.enum(RESTART_COUNTDOWNS.map(option => option.value) as [string, ...string[]]),
+    // Any number of seconds, not only the offered ones: Mingo and the API set others, and Save must keep them.
+    restartDeadline: z.string().regex(/^(none|\d+)$/),
+    countdown: z.string().regex(/^\d+$/),
     windowEnabled: z.boolean(),
     days: z.array(z.enum(Object.values(DayOfWeek) as [DayOfWeek, ...DayOfWeek[]])),
     fromTime: z.string(),
