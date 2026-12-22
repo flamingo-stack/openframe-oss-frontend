@@ -11,7 +11,11 @@ import type { Check } from '../utils/check-transform';
 import { EnabledCell } from './checks-table-cells';
 import { ExceptionsActions } from './exceptions-actions';
 
-const gates = vi.hoisted(() => ({ roles: 'on' as 'on' | 'off', admin: 'allowed' as 'allowed' | 'denied', met: true }));
+const gates = vi.hoisted(() => ({
+  roles: 'on' as 'loading' | 'on' | 'off',
+  admin: 'allowed' as 'loading' | 'allowed' | 'denied',
+  met: true,
+}));
 
 vi.mock('@/app/hooks/use-permission-gate', () => ({
   useRolesGate: () => gates.roles,
@@ -52,6 +56,12 @@ describe('useCheckEditAccess', () => {
   it('hides them from a non-admin with roles off, as before', () => {
     Object.assign(gates, { roles: 'off', admin: 'denied' });
     expect(renderAccess().shown).toBe('false');
+  });
+  it('shows them while the answer is pending, as before: hidden only on a definite no', () => {
+    Object.assign(gates, { roles: 'loading', admin: 'loading' });
+    expect(renderAccess().shown).toBe('true');
+    Object.assign(gates, { roles: 'off', admin: 'loading' });
+    expect(renderAccess().shown).toBe('true');
   });
 });
 
