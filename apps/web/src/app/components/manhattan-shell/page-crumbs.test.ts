@@ -62,6 +62,23 @@ describe('sectionOf', () => {
     expect(sectionOf(`${routes.mingo.archive}/`)).toEqual({ label: 'Chat Archive', href: routes.mingo.archive });
   });
 
+  it('starts Mingo\'s settings pages at Mingo ("Mingo / Settings"), on any tab', () => {
+    const MINGO = { label: 'Mingo', href: routes.mingo.home };
+    expect(sectionOf(routes.mingo.customization())).toEqual({
+      label: 'Customization',
+      href: routes.mingo.customization(),
+      group: MINGO,
+    });
+    expect(sectionOf(routes.mingo.customization(), 'tab=fae')).toMatchObject({ label: 'Customization', group: MINGO });
+    expect(sectionOf(routes.mingo.settings())).toEqual({
+      label: 'Settings',
+      href: routes.mingo.settings(),
+      group: MINGO,
+    });
+    expect(sectionOf(routes.mingo.settings(), '', 'flat')).toMatchObject({ label: 'Settings', group: MINGO });
+    expect(sectionOf(routes.mingo.memory())).not.toHaveProperty('group');
+  });
+
   it('has none for no path', () => {
     expect(sectionOf(null)).toBeNull();
   });
@@ -177,6 +194,14 @@ describe('pageCrumbsOf', () => {
   it("draws a section's main page (no Back) as its section's name alone", () => {
     expect(pageCrumbsOf(DEVICES, null)).toEqual({ parents: [], current: DEVICES.label });
     expect(pageCrumbsOf(null, null)).toEqual({ parents: [], current: '' });
+  });
+
+  it("draws Mingo's settings pages as Mingo, a link to its page, then the page", () => {
+    const crumbs = pageCrumbsOf(known(sectionOf(routes.mingo.customization())), null);
+    expect(crumbs).toEqual({
+      parents: [{ label: 'Mingo', href: routes.mingo.home, onClick: expect.any(Function) }],
+      current: 'Customization',
+    });
   });
 
   it('puts the section, then the levels the page passes, before its title', () => {

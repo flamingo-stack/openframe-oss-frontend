@@ -29,6 +29,15 @@ export const AI_SETTINGS_TABS: TabItem[] = [
   { id: 'device-guardrails', label: 'Device Guardrails', icon: MonitorShieldIcon },
 ];
 
+/**
+ * Mingo › Customization's tabs: the same two views as the Settings card's first two, named so that people see Fae can
+ * be customised. Their ids are the views' own; the address names Fae's `fae` (`routes.mingo.customization`).
+ */
+export const MINGO_CUSTOMIZATION_TABS: TabItem[] = [
+  { id: 'mingo', label: 'Mingo', icon: MingoTabIcon },
+  { id: 'customer', label: 'Fae', icon: ChatsIcon },
+];
+
 interface VisibleAiSettingsTabs {
   tabs: TabItem[];
   /** `remote-access-approval`, the one flag that shapes the set, has not answered: the set is drawn, nothing reads yet. */
