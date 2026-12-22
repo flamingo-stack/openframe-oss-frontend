@@ -2,7 +2,7 @@
 
 import type { DataTableSettings } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useMemo } from 'react';
-import type { FeatureFlagGate } from '@/lib/feature-flags';
+import { drawsNewForm, type FeatureFlagGate } from '@/lib/feature-flags';
 import { useFeatureFlagGate } from './use-feature-flag';
 
 /** The layout a screen's table draws: the lib's `DataTableLayout`. */
@@ -29,9 +29,12 @@ export function useTableGridGate(): FeatureFlagGate {
   return LOCAL_ON ? 'on' : gate;
 }
 
-/** The layout for a gate's answer. Not answered yet draws the card rows' loading state: the layout every screen has. */
+/**
+ * The layout for a gate's answer. Not answered yet: the layout the answer keeps, so the loading table is the loaded
+ * one's (`drawsNewForm`: the grid on SaaS, card rows on a self-hosted tenant).
+ */
 export function tableLayoutFor(gate: FeatureFlagGate): TableLayout {
-  return gate === 'on' ? 'grid' : 'cards';
+  return drawsNewForm(gate) ? 'grid' : 'cards';
 }
 
 /** What a table hands its `LiveTable` (or `DataTable`) to draw the layout the app's table flag gives. */
@@ -58,7 +61,7 @@ export function useGridTableProps(storageKey: string, { fill = false }: { fill?:
   const gate = useTableGridGate();
   // A stable object: the table keys the saved layout on it.
   const settings = useMemo(() => ({ storageKey }), [storageKey]);
-  const grid = gate === 'on';
+  const grid = drawsNewForm(gate);
   return {
     loading: gate === 'loading',
     layout: tableLayoutFor(gate),

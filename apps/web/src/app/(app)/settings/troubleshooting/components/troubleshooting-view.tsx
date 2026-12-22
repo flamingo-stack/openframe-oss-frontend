@@ -5,7 +5,7 @@ import {
   MonitorOffIcon,
   Refresh01RightIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { type PageActionButton, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { LoadingWhen, type PageActionButton, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { defineParamSchema } from '@flamingo-stack/openframe-frontend-core/utils';
 import { type ReactNode, useMemo, useState } from 'react';
@@ -80,9 +80,11 @@ export function TroubleshootingView() {
   const { filter, anchor } = filters;
 
   const machineIds = useMemo(() => pickedIdsFromParams(pendingParams.device), [pendingParams.device]);
-  // Off = the param is ignored, not sent: a link from an environment with the filter must still open here.
+  // Off = the param is ignored, not sent: a link from an environment with the filter must still open here. Unanswered,
+  // the list is already the filtered one, held below: with the answer it is asked for as it is, and the whole tenant's
+  // logs never are.
   const organizationIds = useMemo(
-    () => (customerFilter === 'on' ? pickedIdsFromParams(pendingParams.customer) : undefined),
+    () => (customerFilter !== 'off' ? pickedIdsFromParams(pendingParams.customer) : undefined),
     [customerFilter, pendingParams.customer],
   );
   // The anchor is part of the key: a custom range does not depend on it, and Refresh must still make a new list.
@@ -96,6 +98,9 @@ export function TroubleshootingView() {
     [machineIds, organizationIds, anchor, filter],
   );
   const { deferredList, isPending } = useDeferredLogList(list);
+  // Held until the flag answered, and after an "off" until the list without the customers replaced the one with them.
+  const listHeld =
+    customerFilter === 'loading' || (customerFilter === 'off' && deferredList.organizationIds !== undefined);
 
   // The list's auto-refresh, as on every table: the picker beside the range, its interval in the URL (`logRefresh`).
   const { control: refresh, intervalMs } = useAutoRefresh({ prefix: 'log' });
@@ -177,7 +182,7 @@ export function TroubleshootingView() {
         resetKey={deferredList.key}
         fallback={unknownPickFallback}
       >
-        {logsList}
+        <LoadingWhen loading={listHeld}>{logsList}</LoadingWhen>
       </ContentErrorBoundary>
       <DeviceLogDrawer entry={selected?.entry ?? null} onClose={() => setSelected(null)} />
     </PageLayout>

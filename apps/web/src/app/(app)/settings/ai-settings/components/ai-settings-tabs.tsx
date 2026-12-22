@@ -9,6 +9,7 @@ import {
 import { type TabItem, TabNavigation } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { type ReactNode, useMemo } from 'react';
 import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remote-access-approval-gate';
+import { drawsNewForm } from '@/lib/feature-flags';
 
 export const AI_SETTINGS_TAB_IDS = ['mingo', 'customer', 'guardrails', 'device-guardrails'] as const;
 export type AiSettingsTabId = (typeof AI_SETTINGS_TAB_IDS)[number];
@@ -37,24 +38,26 @@ export const MINGO_CUSTOMIZATION_TABS: TabItem[] = [
   { id: 'customer', label: 'Fae', icon: ChatsIcon },
 ];
 
-/**
- * Tabs visible for the current feature-flag state (server-driven), or `null`
- * until `remote-access-approval`, the one flag that shapes the set, has answered.
- *
- * `null` rather than a partial set: the page picks its starting tab from this
- * once, so a set read before the flag answers (device-guardrails tab missing) would
- * send a `?tab=device-guardrails` link to the wrong tab for good.
- */
-export function useVisibleAiSettingsTabs(): TabItem[] | null {
-  // Dev builds bypass this flag; see the gate.
-  const remoteAccessApproval = useRemoteAccessApprovalGate();
+interface VisibleAiSettingsTabs {
+  tabs: TabItem[];
+  /** `remote-access-approval`, the one flag that shapes the set, has not answered: the set is drawn, nothing reads yet. */
+  loading: boolean;
+}
 
-  return useMemo(() => {
-    if (remoteAccessApproval === 'loading') return null;
-    // Remote access policy ships dark with the approval flow flag.
-    if (remoteAccessApproval === 'on') return AI_SETTINGS_TABS;
-    return AI_SETTINGS_TABS.filter(tab => tab.id !== 'device-guardrails');
-  }, [remoteAccessApproval]);
+/**
+ * Tabs visible for the current feature-flag state (server-driven). Before the flag answers it is the set the loaded page
+ * keeps (`drawsNewForm`): all of them on SaaS, the set without Device Guardrails on a self-hosted tenant.
+ */
+export function useVisibleAiSettingsTabs(): VisibleAiSettingsTabs {
+  const remoteAccessApproval = useRemoteAccessApprovalGate();
+  // Remote access policy ships dark with the approval flow flag.
+  const withDeviceGuardrails = drawsNewForm(remoteAccessApproval);
+
+  const tabs = useMemo(
+    () => (withDeviceGuardrails ? AI_SETTINGS_TABS : AI_SETTINGS_TABS.filter(tab => tab.id !== 'device-guardrails')),
+    [withDeviceGuardrails],
+  );
+  return { tabs, loading: remoteAccessApproval === 'loading' };
 }
 
 interface AiSettingsTabsProps {

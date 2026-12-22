@@ -32,15 +32,18 @@ const { PAUSED, nothing } = vi.hoisted(() => {
 
 const state = vi.hoisted(() => ({
   readOnly: false,
-  hidden: false,
+  mobile: false,
   action: '',
   onManageAiBalance: undefined as (() => void) | null | undefined,
 }));
 
 vi.mock('react-relay', () => ({ graphql: () => ({}), readInlineData: () => ({}), useLazyLoadQuery: vi.fn() }));
-vi.mock('@/lib/billing-visibility', () => ({
-  isBillingReadOnly: () => state.readOnly,
-  isBillingHidden: () => state.hidden,
+// The read-only build is the desktop shell (`isBillingReadOnly()`), the one with no billing the phone's (`isBillingHidden()`).
+vi.mock('@/lib/platform', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  isDesktopShell: () => state.readOnly,
+  isMobileShell: () => state.mobile,
+  shellKind: () => (state.mobile ? 'mobile' : state.readOnly ? 'desktop' : 'web'),
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
   ...(await importOriginal<object>()),
@@ -94,7 +97,7 @@ const text = () => container.textContent ?? '';
 const modalOpen = () => container.querySelector('[data-testid="ai-modal"]') != null;
 
 beforeEach(() => {
-  Object.assign(state, { readOnly: false, hidden: false, action: '', onManageAiBalance: undefined });
+  Object.assign(state, { readOnly: false, mobile: false, action: '', onManageAiBalance: undefined });
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -148,7 +151,7 @@ describe('plans with no balance to refill', () => {
 
 describe('mobile', () => {
   it('never loads the billing page: usage only', () => {
-    state.hidden = true;
+    state.mobile = true;
     render(<BillingUsageView />);
     expect(container.querySelector('[data-testid="usage-view"]')).not.toBeNull();
     expect(container.querySelector('[data-testid="billing-page"]')).toBeNull();

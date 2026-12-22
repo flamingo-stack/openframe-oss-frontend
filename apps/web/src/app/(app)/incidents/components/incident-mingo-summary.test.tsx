@@ -815,7 +815,7 @@ describe('Mingo summary in Incident Details', () => {
     }
   });
 
-  it('draws the whole card while the page waits: real labels, bars for the texts, and no read', () => {
+  it('draws the whole card while the page waits, and nothing only one incident page has: no tabs, no read', () => {
     act(() => {
       root?.render(
         <RelayEnvironmentProvider environment={environment}>
@@ -834,6 +834,9 @@ describe('Mingo summary in Incident Details', () => {
     expect(card?.querySelector('h2 [aria-hidden="true"]')).not.toBeNull();
     expect(card?.querySelector('time')).toBeNull();
     expect(summaryStatusText()).toBe('');
+    // `incident-groups` is unanswered: the finding's own parts below the summary wait for it.
+    expect(container.querySelector('[role="tablist"]')).toBeNull();
+    expect(card?.nextElementSibling).toBeNull();
     expect(requestCount).toBe(0);
   });
 
