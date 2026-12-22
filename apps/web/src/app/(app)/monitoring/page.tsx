@@ -3,7 +3,7 @@
 import { getTabComponent } from '@flamingo-stack/openframe-frontend-core';
 import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { AdminRoleRestrictedScreen, AreaRestrictedScreen } from '@/app/components/access/area-gate';
+import { AdminRoleRestrictedScreen, AreaRestrictedScreen, PageGate } from '@/app/components/access/area-gate';
 import { MonitoringTabNavigation, PROFILES_TAB_ID, useMonitoringTabs } from './components/tabs/monitoring-tabs';
 import { POLICIES_PAGER_PARAMS } from './components/tabs/policies';
 import { QUERIES_PAGER_PARAMS } from './components/tabs/queries';
@@ -24,7 +24,7 @@ export default function Monitoring() {
     { resetKeys: TAB_LIST_PARAMS, resetHistory: 'push' },
   );
 
-  const { tabs, loadingProfiles, loadingAccess, fleetDenied } = useMonitoringTabs(params.tab);
+  const { tabs, loadingProfiles, accessTo, fleetDenied } = useMonitoringTabs(params.tab);
   // RBAC: no tab this person may see is an access message: Policies and Queries only for the Owner and Admins (the
   // Fleet proxy), or no View on Monitoring, nor on Devices for the profiles.
   if (tabs.length === 0) {
@@ -38,9 +38,12 @@ export default function Monitoring() {
     <div className="flex w-full flex-col">
       <div className="flex w-full flex-col">
         <MonitoringTabNavigation activeTab={activeTab} onTabChange={tab => setParams({ tab, search: '' })} />
-        <LoadingWhen loading={loadingAccess || (activeTab === PROFILES_TAB_ID && loadingProfiles)}>
-          {TabComponent ? <TabComponent /> : null}
-        </LoadingWhen>
+        {/* A refused tab is not in `tabs`, so `refused` is never drawn: the open tab is one the person has, or waits. */}
+        <PageGate gate={accessTo(activeTab)} refused={null}>
+          <LoadingWhen loading={activeTab === PROFILES_TAB_ID && loadingProfiles}>
+            {TabComponent ? <TabComponent /> : null}
+          </LoadingWhen>
+        </PageGate>
       </div>
     </div>
   );

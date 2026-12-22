@@ -43,6 +43,7 @@ vi.mock('react-relay', async importOriginal => ({
 // RBAC (CU-17tkuw6b73x): roles off unless a test says otherwise, so every area this page reads is open, as before.
 const access = vi.hoisted(() => ({ gate: 'allowed' as 'loading' | 'allowed' | 'denied' }));
 vi.mock('@/app/hooks/use-permission-gate', () => ({
+  useAccessAnswered: () => access.gate !== 'loading',
   usePermissionGate: () => access.gate,
   useAdminRoleGate: () => 'allowed',
 }));

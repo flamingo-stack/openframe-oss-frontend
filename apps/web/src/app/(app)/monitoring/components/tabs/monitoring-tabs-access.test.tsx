@@ -92,13 +92,21 @@ describe('useMonitoringTabs by permission', () => {
     expect(ids(tabsWith({}))).toEqual([]);
   });
 
-  it('says it is waiting while either answer is pending', () => {
-    expect(tabsWith({ MONITORING_VIEW: 'loading', DEVICES_VIEW: 'allowed' })?.loadingAccess).toBe(true);
-    expect(tabsWith({ MONITORING_VIEW: 'allowed', DEVICES_VIEW: 'allowed' })?.loadingAccess).toBe(false);
+  it('has each tab wait for its own permission only', () => {
+    const pendingMonitoring = tabsWith({ MONITORING_VIEW: 'loading', DEVICES_VIEW: 'allowed' });
+    expect(pendingMonitoring?.accessTo('policies')).toBe('loading');
+    expect(pendingMonitoring?.accessTo('queries')).toBe('loading');
+    expect(pendingMonitoring?.accessTo('profiles')).toBe('allowed');
+
+    const pendingDevices = tabsWith({ MONITORING_VIEW: 'allowed', DEVICES_VIEW: 'loading' });
+    expect(pendingDevices?.accessTo('policies')).toBe('allowed');
+    expect(pendingDevices?.accessTo('profiles')).toBe('loading');
   });
 
-  it('waits while the role is pending', () => {
-    expect(tabsWith({ MONITORING_VIEW: 'allowed' }, 'on', 'loading')?.loadingAccess).toBe(true);
+  it('has Policies and Queries wait for the role too, and a refusal of either wins over the wait', () => {
+    expect(tabsWith({ MONITORING_VIEW: 'allowed' }, 'on', 'loading')?.accessTo('policies')).toBe('loading');
+    expect(tabsWith({ MONITORING_VIEW: 'loading' }, 'on', 'denied')?.accessTo('policies')).toBe('denied');
+    expect(tabsWith({ MONITORING_VIEW: 'denied' }, 'on', 'loading')?.accessTo('policies')).toBe('denied');
   });
 
   it('keeps the tabs while the answers are pending, so the strip never fills in late', () => {
