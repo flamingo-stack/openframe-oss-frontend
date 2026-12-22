@@ -35,6 +35,7 @@
     "lint:cycles": "eslint . --config eslint.cycles.mjs --no-cache --max-warnings 0",
     "lint:ci": "eslint . --no-cache --config eslint.ci.mjs --max-warnings 0",
     "check:loading": "node scripts/check-page-skeletons.mjs",
+    "check:loading-geometry": "node scripts/check-loading-geometry.mjs",
     "css:budget:check": "next-styles budget --budget 36000"
   },
   "dependencies": {

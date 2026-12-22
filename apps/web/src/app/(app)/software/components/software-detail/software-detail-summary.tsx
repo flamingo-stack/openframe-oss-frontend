@@ -29,18 +29,17 @@ const SOFTWARE_TYPE_LABEL: Record<SoftwareType, string> = {
 const OS_ICON_SIZE = 'size-5';
 
 /**
- * The summary card: publisher, type, OS and latest version (design 1100:444). Fleet knows the publisher of few titles,
- * so the card starts at the type when there is none, and while it loads. No OS is a kind several systems have (a
- * browser extension, an npm package): the empty mark. Null before the record answers (a loading scope: values are bars).
+ * The summary card: publisher, type, OS and latest version (design 1100:444), always all four, so the card loads in the
+ * shape it has. The empty mark stands for a publisher Fleet does not know (it knows few) and for no OS, a kind several
+ * systems have (a browser extension, an npm package). Null before the record answers (a loading scope: values are bars).
  */
 export function SoftwareDetailSummary({ software }: { software: softwareDetailSummary_software$key | null }) {
   const data = useFragment(softwareDetailSummaryFragment, software);
-  const publisher = data?.publisher;
   return (
     <SummaryCard
-      columns={publisher ? 4 : 3}
+      columns={4}
       fields={[
-        ...(publisher ? [{ label: LABELS.publisher, value: publisher }] : []),
+        { label: LABELS.publisher, value: data?.publisher },
         {
           label: LABELS.type,
           value: data?.type ? (presentationFor(SOFTWARE_TYPE_LABEL, data.type) ?? data.type) : null,
