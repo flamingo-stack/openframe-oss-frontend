@@ -1,6 +1,7 @@
 /**
  * The customer's Devices tab links to that customer's Trash, which came with Tenant Management Phase 2: without
- * `tenant-management-v2` (and while the flags are out) the tab is main's, with no Trash action.
+ * `tenant-management-v2` the tab has no Trash action. While the flags are out a SaaS tenant keeps its place (the flag
+ * is on there), a self-hosted one has none.
  */
 
 import { act } from 'react';
@@ -52,6 +53,7 @@ describe("a customer's Devices tab", () => {
   afterEach(() => {
     act(() => root.unmount());
     container.remove();
+    window.__ENV = { NODE_ENV: 'test' };
   });
 
   it("links to the customer's own Trash with tenant-management-v2 on", () => {
@@ -66,7 +68,12 @@ describe("a customer's Devices tab", () => {
     expect(panel.lockedFilters).toEqual({ organizationIds: ['org-1'] });
   });
 
-  it('offers no Trash while the flags are out', () => {
+  it('keeps the Trash on SaaS while the flags are out, and offers none self-hosted', () => {
+    window.__ENV = { NODE_ENV: 'test', NEXT_PUBLIC_APP_MODE: 'saas-tenant' };
+    expect(render().trashHref).toBe('/devices/trash?organizationId=org-1');
+
+    window.__ENV = { NODE_ENV: 'test', NEXT_PUBLIC_APP_MODE: 'oss-tenant' };
+    act(() => root.render(null));
     expect(render().trashHref).toBeUndefined();
   });
 

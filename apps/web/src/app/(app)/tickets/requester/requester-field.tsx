@@ -56,9 +56,11 @@ interface RequesterFieldProps {
 
 /**
  * New ticket's Requester (17tkuw6e7w3, prototype tab 9): anyone in the Users list of the ticket's customer. Drawn while
- * the client identity gate is on, in its loading form (reading nothing) while the gate is unanswered, not at all once it
- * answered off; editing changes the requester on the ticket page instead. Under it, the suggestions from the primary
- * user of a device (17tkuw6e7w4): the person's devices, the device's primary user, or a mismatch warning.
+ * the client identity gate is on. The flag differs between environments, so an unanswered gate draws nothing (a field
+ * that may then go would move the form), except for a person the page was opened for: their link came from a screen the
+ * gate had shown, and the field keeps its place in its loading form. Editing changes the requester on the ticket page
+ * instead. Under it, the suggestions from the primary user of a device (17tkuw6e7w4): the person's devices, the
+ * device's primary user, or a mismatch warning.
  */
 export function RequesterField({
   form,
@@ -69,7 +71,8 @@ export function RequesterField({
 }: RequesterFieldProps) {
   const gate = useClientIdentityGate();
   const deviceId = useWatch({ control: form.control, name: 'deviceId' });
-  if (gate === 'off') return null;
+  // loading-standard-ok(NOTHING_WHILE_LOADING): optional by a flag that differs between environments, no place to keep
+  if (gate === 'off' || (gate === 'loading' && !requester.picked)) return null;
   // `keepDevice`: the person came from the picked device (its primary user), so the device stays even when the person
   // brings the ticket its customer (a prefill with a device and no customer).
   const choosePerson = (person: PersonOption | null, { keepDevice = false } = {}) => {

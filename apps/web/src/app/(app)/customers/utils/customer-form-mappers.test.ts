@@ -7,11 +7,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import {
-  CUSTOMER_FORM_CREATE_DEFAULTS,
-  CUSTOMER_FORM_DEFAULT_VALUES,
-  EMPTY_CONTACT_ROW,
-} from '../types/customer-form.types';
+import { CUSTOMER_FORM_DEFAULT_VALUES, EMPTY_CONTACT_ROW } from '../types/customer-form.types';
 import { DEFAULT_PRESERVED_FIELDS, formToWriteInput, recordToForm, toPreservedFields } from './customer-form-mappers';
 import type { CustomerDetails } from './map-organization';
 
@@ -74,9 +70,9 @@ describe('recordToForm', () => {
     expect(form.contacts).toEqual([contact(1), contact(2), contact(3), contact(4)]);
   });
 
-  it('seeds one empty contact row when the record has none, like a new customer', () => {
+  it('seeds one empty contact row when the record has none, like a blank form', () => {
     expect(recordToForm(customer({ contacts: [] })).contacts).toEqual([EMPTY_CONTACT_ROW]);
-    expect(CUSTOMER_FORM_CREATE_DEFAULTS.contacts).toEqual([EMPTY_CONTACT_ROW]);
+    expect(CUSTOMER_FORM_DEFAULT_VALUES.contacts).toEqual([EMPTY_CONTACT_ROW]);
   });
 });
 
@@ -120,7 +116,7 @@ describe('formToWriteInput', () => {
   });
 
   it('drops the seeded empty row from a new customer and keeps the list an array', () => {
-    const payload = formToWriteInput({ ...CUSTOMER_FORM_CREATE_DEFAULTS, name: 'Acme' }, DEFAULT_PRESERVED_FIELDS);
+    const payload = formToWriteInput({ ...CUSTOMER_FORM_DEFAULT_VALUES, name: 'Acme' }, DEFAULT_PRESERVED_FIELDS);
 
     expect(payload.contactInformation.contacts).toEqual([]);
   });

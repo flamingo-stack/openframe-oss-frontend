@@ -16,6 +16,9 @@ import { routes } from '@/lib/routes';
 
 const page = vi.hoisted(() => ({
   gate: 'off' as 'off' | 'on' | 'loading',
+  approval: 'awaiting' as 'awaiting' | 'idle',
+  subscriptionOpen: true,
+  requestAccess: vi.fn(),
   phone: false,
   deviceLoading: false,
   fullscreen: false,
@@ -131,13 +134,13 @@ vi.mock('@/app/(app)/devices/hooks/use-remote-access-approval-gate', () => ({
   useRemoteAccessApprovalGate: () => page.gate,
 }));
 vi.mock('@/app/(app)/devices/hooks/use-remote-access-approval', () => ({
-  // Waiting for the end user: the gate draws its own page and sends nothing.
+  // Waiting for the end user: the gate draws its own page and sends nothing. Idle: nothing was asked yet.
   useRemoteAccessApproval: () => ({
-    state: 'awaiting',
+    state: page.approval,
     request: null,
     errorCode: null,
     error: null,
-    requestAccess: () => {},
+    requestAccess: page.requestAccess,
     cancel: () => {},
     reset: () => {},
   }),
@@ -179,6 +182,9 @@ vi.mock('@/app/(app)/devices/hooks/use-remote-session-chat', () => ({
     markRead: () => {},
   }),
   useRemoteSessionDialogId: () => null,
+}));
+vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({
+  useSubscriptionOpen: () => page.subscriptionOpen,
 }));
 vi.mock('@/app/(app)/mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => {} }));
 vi.mock('@/app/components/shared', () => ({ NO_ITEMS: [] }));
@@ -230,6 +236,9 @@ let root: Root;
 
 beforeEach(() => {
   page.gate = 'off';
+  page.approval = 'awaiting';
+  page.subscriptionOpen = true;
+  page.requestAccess.mockClear();
   page.phone = false;
   page.deviceLoading = false;
   page.fullscreen = false;
@@ -320,6 +329,20 @@ describe('RemoteDesktopPage header breadcrumbs (CU-17tkuw6dnq7)', () => {
     page.phone = true;
     render();
     expect(readCrumbs(container)).toEqual({ title: 'Remote Desktop', titleLoading: false, parents: LEVELS });
+  });
+});
+
+describe('RemoteDesktopPage access request', () => {
+  it('asks for access only once the subscription answered open: a locked workspace never prompts the end user', () => {
+    page.gate = 'on';
+    page.approval = 'idle';
+    page.subscriptionOpen = false;
+    render();
+    expect(page.requestAccess).not.toHaveBeenCalled();
+
+    page.subscriptionOpen = true;
+    render();
+    expect(page.requestAccess).toHaveBeenCalledTimes(1);
   });
 });
 

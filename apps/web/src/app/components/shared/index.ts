@@ -27,5 +27,6 @@ export { type SelectableTag, SelectableTagsRow } from './selectable-tags-row';
 export { liveColumnMeta, type TableSkeletonColumn } from './table-column-layout';
 export { TagFilterBar } from './tag-filter-bar';
 export { TitleLines, type TitleLinesProps } from './title-lines';
+export { useTitleSkeletonLines } from './use-title-skeleton-lines';
 export { ValueText } from './value-text';
 export * from './tags';

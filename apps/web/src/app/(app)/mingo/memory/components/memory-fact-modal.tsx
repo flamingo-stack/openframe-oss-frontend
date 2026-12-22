@@ -1,9 +1,7 @@
 'use client';
 'use no memo';
 
-import { AlertTriangleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
-  Alert,
   Autocomplete,
   Button,
   ModalV2,
@@ -34,6 +32,7 @@ import {
 } from '../utils/memory-presentation';
 import { MAX_MEMORY_CUSTOMERS } from './memory-customers-picker';
 import { MemoryHistory } from './memory-history';
+import { MemoryRefusalAlert } from './memory-refusal-alert';
 
 const factSchema = z
   .object({
@@ -58,6 +57,12 @@ export type MemoryFactModalMode = 'add' | 'edit' | 'promote';
 
 const TITLES: Record<MemoryFactModalMode, string> = { add: 'Add Rule', edit: 'Edit Fact', promote: 'Make It a Rule' };
 const SUBMIT_LABELS: Record<MemoryFactModalMode, string> = { add: 'Add Rule', edit: 'Save', promote: 'Make It a Rule' };
+/** The toast over a form that did not pass its own check: Add Rule and Make It a Rule write a rule. */
+const INVALID_TITLES: Record<MemoryFactModalMode, string> = {
+  add: 'Check the rule',
+  edit: 'Check the fact',
+  promote: 'Check the rule',
+};
 
 interface MemoryFactModalProps {
   mode: MemoryFactModalMode;
@@ -154,27 +159,6 @@ function FactTextField({
 }
 
 /**
- * What the server refused on the last save, inside the dialog: a toast is gone before the text is shortened. The
- * lengths are the server's to decide (a Rule's token cost depends on how it is rendered), so the form does not guess.
- */
-function SaveRefusal({ message }: { message: string }) {
-  return (
-    <Alert
-      // A tall dialog scrolls: bring the refusal into view the moment it appears.
-      ref={node => node?.scrollIntoView({ block: 'nearest' })}
-      variant="error"
-      role="alert"
-      className="flex items-start gap-[var(--spacing-system-xs)] p-[var(--spacing-system-s)]"
-    >
-      <span className="shrink-0">
-        <AlertTriangleIcon size={20} />
-      </span>
-      <p className="break-words text-h6">{message}</p>
-    </Alert>
-  );
-}
-
-/**
  * Add Rule, Edit and Make It a Rule (brief 5.2): the wording, who recalls it (Personal · Customers · Workspace, with the
  * customers it names), and on an existing fact its history. A person adds rules only: notes are Mingo's. Saving a shared
  * fact says whose Mingo it changes. The page is the deliberate act, so there is no approval step.
@@ -227,7 +211,7 @@ export function MemoryFactModal(props: MemoryFactModalProps) {
     },
     errors => {
       const messages = [errors.text?.message, errors.organizationIds?.message].filter(Boolean);
-      toast({ title: 'Check the fact', description: messages.join(' '), variant: 'destructive' });
+      toast({ title: INVALID_TITLES[mode], description: messages.join(' '), variant: 'destructive' });
     },
   );
 
@@ -310,7 +294,7 @@ export function MemoryFactModal(props: MemoryFactModalProps) {
               down with your name, and the workspace is told.
             </p>
           ) : null}
-          {refusal ? <SaveRefusal message={refusal} /> : null}
+          {refusal ? <MemoryRefusalAlert message={refusal} /> : null}
         </form>
 
         {mode === 'edit' && entry ? <MemoryHistory entryId={entry.id} enabled={isOpen} /> : null}

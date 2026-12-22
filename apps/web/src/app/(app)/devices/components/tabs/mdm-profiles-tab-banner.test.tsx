@@ -123,15 +123,21 @@ let mutations: Array<{ name: string; variables: Variables }>;
 let container: HTMLDivElement;
 let root: Root;
 
-/** The tab over a fake network: the tab's own MDM (`tab`), the banner's (`banner`), and a wipe's answer (`wiped`). */
+/**
+ * The tab over a fake network: the tab's own MDM (`tab`), the banner's (`banner`), and a wipe's answer (`wiped`).
+ * `bannerGate` is awaited before each of the banner's answers; one that rejects fails the request. Returns `reopen`:
+ * the tab closed and opened again.
+ */
 async function renderTab({
   tab,
   banner,
   wiped,
+  bannerGate,
 }: {
   tab: Record<string, unknown>;
   banner?: Record<string, unknown>;
   wiped?: Record<string, unknown>;
+  bannerGate?: () => Promise<void>;
 }) {
   const machine = (mdm: Record<string, unknown> | undefined) => ({
     id: 'device-1',
@@ -149,7 +155,10 @@ async function renderTab({
   const environment = new Environment({
     network: Network.create(async (request: RequestParameters, variables: Variables) => {
       requests.push(request.name);
-      if (request.name === 'useMdmTabBannerQuery') return { data: { device: machine(banner) } as never };
+      if (request.name === 'useMdmTabBannerQuery') {
+        await bannerGate?.();
+        return { data: { device: machine(banner) } as never };
+      }
       if (request.name === 'wipeDeviceDialogMutation') {
         mutations.push({ name: request.name, variables });
         return { data: { wipeWindowsDevice: machine(wiped) } as never };
@@ -161,16 +170,25 @@ async function renderTab({
     }),
     store: new Store(new RecordSource()),
   });
-  act(() =>
-    root.render(
-      <QueryClientProvider client={new QueryClient()}>
-        <RelayEnvironmentProvider environment={environment}>
-          <MdmProfilesTab device={tabDevice} />
-        </RelayEnvironmentProvider>
-      </QueryClientProvider>,
-    ),
-  );
+  const open = () =>
+    act(() =>
+      root.render(
+        <QueryClientProvider client={new QueryClient()}>
+          <RelayEnvironmentProvider environment={environment}>
+            <MdmProfilesTab device={tabDevice} />
+          </RelayEnvironmentProvider>
+        </QueryClientProvider>,
+      ),
+    );
+  open();
   await settle();
+  return {
+    reopen: () => {
+      act(() => root.unmount());
+      root = createRoot(container);
+      open();
+    },
+  };
 }
 
 async function settle() {
@@ -222,6 +240,47 @@ it('draws a lock in force with who sent it, and How to Unlock opens its dialog',
 
   act(() => button('How to Unlock').click());
   expect(document.querySelector(`[role="dialog"][aria-label="How to unlock ${NAME}"]`)).not.toBeNull();
+});
+
+it('waits for the banner before it draws the tab, so the banner never pushes it down', async () => {
+  let answer = () => {};
+  await renderTab({
+    tab: {},
+    banner: { status: 'WIPE_PENDING', wipe: wipeOf({}) },
+    bannerGate: () => new Promise(resolve => (answer = resolve)),
+  });
+  // The loading form: the enrollment card is there, its values are not.
+  expect(container.textContent).toContain('Last MDM check-in');
+  expect(container.textContent).not.toContain('Windows 11 Pro 24H2');
+
+  answer();
+  await settle();
+  expect(container.querySelector('[role="status"]')?.textContent).toContain('Wipe sent');
+  expect(container.textContent).toContain('Windows 11 Pro 24H2');
+});
+
+it('draws the last banner at once when the tab is opened again, and asks for it again', async () => {
+  let held = Promise.resolve();
+  const { reopen } = await renderTab({
+    tab: {},
+    banner: { status: 'WIPE_PENDING', wipe: wipeOf({}) },
+    bannerGate: () => held,
+  });
+  expect(container.querySelector('[role="status"]')?.textContent).toContain('Wipe sent');
+
+  held = new Promise(() => {});
+  reopen();
+  expect(container.querySelector('[role="status"]')?.textContent).toContain('Wipe sent');
+  expect(container.textContent).toContain('Windows 11 Pro 24H2');
+  expect(requests.filter(name => name === 'useMdmTabBannerQuery')).toHaveLength(2);
+});
+
+it('draws the tab without a banner when the banner cannot be read', async () => {
+  await renderTab({ tab: {}, bannerGate: () => Promise.reject(new Error('unreachable')) });
+
+  expect(requests).toContain('useMdmTabBannerQuery');
+  expect(container.querySelector('[role="status"]')).toBeNull();
+  expect(container.textContent).toContain('Windows 11 Pro 24H2');
 });
 
 it('sends a refused wipe again from Try Again and shows it sent from the answer, without asking again', async () => {

@@ -7,7 +7,7 @@ import { isOfflineError, loadErrorProps } from '@/lib/query-state';
 import { PageLoadFailure } from './page-load-failure';
 
 /**
- * The retry counter a tripped `ContentErrorBoundary` publishes to its subtree.
+ * The key a `ContentErrorBoundary` publishes to its subtree: new on every mount and on every retry.
  *
  * Relay is the reason this exists rather than a plain "clear the error" button.
  * `QueryResource` keys its cache on the query's `cacheIdentifier`, which includes
@@ -24,19 +24,26 @@ import { PageLoadFailure } from './page-load-failure';
 const RetryKeyContext = createContext(0);
 
 /**
- * The newest key any boundary has committed. A boundary starts from it (or from its parent's, if that is newer), and
+ * The newest key any boundary has committed. A boundary starts past it (and past its parent's, if that is newer), and
  * every retry and every committed failure moves past it, so no boundary reads a key a failed read is retained under.
  * Counted per instance from zero, a boundary nested under one that retried, or one remounted after its own retry (a tab
  * shown again), went back to the key that failed and rethrew it; one remounted after a failure it never retried (a tab
  * switched away and back) started on that key and tripped with no request. Written only on commit and in event
  * handlers, never during render.
+ *
+ * Past it on every mount, not only after a failure, because of a react-relay bug (20.1.1): a `store-and-network` read
+ * that answers after its reader unmounted puts back the cache entry the unmount removed, and nothing retains it. The
+ * next visit under the same key takes that entry with no request: the old page, the late failure or, once the store has
+ * collected the page, `undefined` (CU-17tkuw6h6m8: a customer's Devices tab crashed on `data.devices`). The fix in
+ * Relay is https://github.com/facebook/relay/pull/5317, not released yet. A new key per visit is also what Relay's
+ * maintainers advise (https://github.com/facebook/relay/issues/3502).
  */
 let latestRetryKey = 0;
 
 /**
- * Read the enclosing boundary's retry counter. Compose it into a Relay
- * `fetchKey` (see `devices/hooks/use-device-list.ts` for the established shape)
- * so pressing Retry actually re-issues the request.
+ * Read the enclosing boundary's key. Compose it into a Relay `fetchKey` (see
+ * `devices/hooks/use-device-list.ts` for the established shape) so pressing Retry
+ * actually re-issues the request, and so does coming back to the page.
  */
 export function useRetryKey(): number {
   return useContext(RetryKeyContext);
@@ -162,7 +169,7 @@ export class ContentErrorBoundary extends Component<ContentErrorBoundaryProps, C
     failed: false,
     error: null,
     resetKey: this.props.resetKey,
-    retryKey: Math.max(latestRetryKey, this.context),
+    retryKey: Math.max(latestRetryKey, this.context) + 1,
   };
 
   private unsubscribeConnectivity: (() => void) | undefined;

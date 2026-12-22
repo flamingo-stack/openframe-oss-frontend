@@ -1,9 +1,11 @@
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
+import { isSaasTenantMode } from './app-mode';
 
 export const INCIDENT_INSURANCE_PDF_FLAG = 'incident-insurance-pdf';
 export const INCIDENT_GROUPS_FLAG = 'incident-groups';
 export const INCIDENT_CUSTOMER_EMAIL_FLAG = 'incident-customer-email';
 export const INCIDENT_AFFECTED_FLAG = 'incident-affected';
+export const INCIDENT_SOURCE_FLAG = 'incident-source';
 
 /**
  * Server-known flag names. Must be passed to `feFeatureFlags(names: ...)`;
@@ -81,11 +83,21 @@ export const FEATURE_FLAG_NAMES = [
   // their own, sent only while this is on. Off = the list and the tab as before. Absent everywhere until that backend is
   // deployed, which reads as off.
   INCIDENT_AFFECTED_FLAG,
+  // What opened a grouped incident (CU-17tkuw6h6hq), on top of `incident-affected`: the list's Source column and its
+  // funnel, and the Source on the incident's page. saas-api serves `InsightGroup.source` and `sources` from
+  // openframe-saas-tenant #5224 on (1.7.204): an older one refuses the whole list or page, so they are asked for in
+  // operations of their own, sent only while this is on. Off = the list and the page as before. Absent = off.
+  INCIDENT_SOURCE_FLAG,
   // New Device's "Installer File" method (CU-17tkuw6ddrx), SaaS tenants only: download a per-customer installer, send
   // the client a link to the public `/install/?token=` page, revoke a customer's files. saas-api serves the
   // `/api/installer/*` endpoints only where `openframe.installer.file.url-template` is set (dev and qa today);
   // elsewhere every one of them is a 404. Off = the method is not offered and nothing is sent.
   'installer-file',
+  // TEMPORARY - remove once Send to Client is back everywhere. "Send to Client" on that panel, on top of
+  // `installer-file`: a link to the installer, emailed or copied. Off = Download Installer and Revoke All Files only, and
+  // no Installer File in the mobile app, which cannot download one. The public `/install` page ignores it: links already
+  // sent keep working. Absent everywhere today, which reads as off.
+  'installer-file-send-to-client',
   'insight-check-settings',
   'windows-mdm-profiles',
   // Cloud Tenant Management (`/cloud-tenant-management/*`, the sidebar's
@@ -238,6 +250,11 @@ export const FEATURE_FLAG_NAMES = [
   // Management, and no identity operation is sent. On for the feature environment of saas-tenant #5017; absent
   // elsewhere, which reads as off.
   'client-identity',
+  // Settings → Branding (CU-17tkuw6c9qe): the product name, color and icons the Fae desktop app shows instead of
+  // OpenFrame's. Needs a saas-ai-agent with `branding` (openframe-saas-tenant #5137). Off = no Settings card and
+  // `/settings/branding` 404s; a brand already saved stays on the devices, so clear it before turning this off. Absent
+  // on stage / prod until Fae's clean-up of old Windows notifications is released there.
+  'branding-settings',
 ] as const;
 
 export type FeatureFlagName = (typeof FEATURE_FLAG_NAMES)[number];
@@ -250,6 +267,22 @@ export type FeatureFlagName = (typeof FEATURE_FLAG_NAMES)[number];
  * See `use-feature-flag.ts` for why the distinction is load-bearing.
  */
 export type FeatureFlagGate = 'loading' | 'on' | 'off';
+
+/**
+ * Which of two forms a gate that picks between them draws: the new one (`true`) or the one before it. An answered gate
+ * says so itself. Before the answer the form is drawn in a loading scope, and this names it: the new one on SaaS, where
+ * every environment has the flag on, the old one on a self-hosted tenant, which has none. So the loading form is the one
+ * the loaded page keeps.
+ *
+ * Only for a flag that is on in every SaaS environment (`data-table-grid`, `tenant-management-v2`,
+ * `device-managed-status`, `remote-access-approval`, `remote-access-v2`, `email-to-ticket`, `software-update-settings`,
+ * `script-schedule-device-time`; `configs/<env>/application.yml` of openframe-saas-tenant). For a flag that differs between them it would draw the wrong form somewhere: draw what both
+ * forms share, and keep a gated tab only for a link to it. It picks a drawing, never a request: nothing is asked for
+ * before the answer.
+ */
+export function drawsNewForm(gate: FeatureFlagGate): boolean {
+  return gate === 'on' || (gate === 'loading' && isSaasTenantMode());
+}
 
 /**
  * Read a feature flag value from the server-loaded store,

@@ -14,28 +14,28 @@
 
 `openframe-mobile` is the **native mobile shell** for the OpenFrame MSP platform, built with [Capacitor](https://capacitorjs.com/). It wraps the `openframe-frontend` static web export in a thin native host for iOS and Android, adding only what the web can't do on its own — push notifications, biometric-gated authentication, secure token storage, and native file pickers.
 
-There is **no UI source code in this repository**. All screens, routing, and application logic live in the `openframe-frontend` codebase; this repo consumes a *built static bundle* of that frontend and ships it inside a native app container.
+There is **no UI source code in `apps/mobile`**. All screens, routing, and application logic live in `apps/web` of this same repository; the shell takes a *built static bundle* of it and ships it inside a native app container.
 
 ## Features
 
 - **Thin native shell** — the shared `openframe-frontend` UI is bundled as a static export (`www/`) and loaded inside a Capacitor `WKWebView` (iOS) / WebView (Android). No duplicated UI logic between web and mobile.
 - **Native authentication** — hand-rolled `NativeAuth` Capacitor plugin (Swift on iOS, Java on Android) drives OAuth login via Custom Tabs/`ASWebAuthenticationSession`, dev-ticket-to-token exchange, and biometric-gated token access bound at the OS layer (Keychain on iOS, Android Keystore on Android) rather than an insecure "boolean gate" pattern.
-- **Secure token storage & lifecycle** — `SecureTokenStore` encrypts the access/refresh token pair as a single combined blob using AES-256-GCM (Android Keystore) or Keychain (iOS), with an optional biometric-gated hybrid envelope mode. `TokenLifecycle` is a process singleton that manages single-flight token refresh, foreground/background polling, and propagates token state to the web view.
-- **Push notifications** — data-only FCM/APNs push payloads are rendered as native tray notifications with action buttons (approve/reject/reply), backed by `PushNotifications`, `OpenFrameMessagingService`, `NotificationActionReceiver`, and `NotificationActionWorker`. All push is brokered through Firebase/FCM.
+- **Secure token storage & lifecycle** — `SecureTokenStore` (Android) / `TokenStore` (iOS) keeps the access/refresh token pair as a single combined blob using AES-256-GCM (Android Keystore) or Keychain (iOS), with an optional biometric-gated hybrid envelope mode. `TokenLifecycle` is a process singleton that manages single-flight token refresh, foreground/background polling, and propagates token state to the web view.
+- **Push notifications** — notifications with action buttons (approve/reject/reply). Android gets data-only pushes and draws them itself (`OpenFrameMessagingService`, `PushNotifications`, `NotificationActionReceiver`, `NotificationActionWorker`); iOS gets alert pushes, whose buttons `NotificationActions.swift` handles. All push is brokered through Firebase/FCM.
 - **Native file I/O** — `NativeFiles` Capacitor plugin picks, uploads, and downloads files natively (via `HttpURLConnection`/`ContentResolver` on Android), working around WebView limitations where browser-native download/upload patterns silently fail.
 - **Multi-environment builds** — separate `prod`/`stage`/`dev` app identities on both platforms (distinct bundle IDs/application IDs, Firebase projects, and OAuth schemes) so multiple environments can be installed side by side on the same device.
-- **Runtime-configured bundle** — the static web bundle is tenant-agnostic; gateway host, app mode, and OAuth scheme are injected into `window.__ENV` at build time via `scripts/inject-env.mjs`, so the same bundle can target dev/stage/prod gateways without a rebuild of the frontend itself.
+- **Runtime-configured bundle** — the static web bundle is tenant-agnostic; gateway host, app mode, and OAuth scheme are injected into `window.__ENV` at build time via `scripts/inject-env.mjs`, when the bundle is staged. Changing one means running `npm run build:web` again.
 
 ## Technology Stack
 
 - **Capacitor 8** — native runtime bridge (`@capacitor/core`, `@capacitor/ios`, `@capacitor/android`)
-- **Swift** (iOS) — `AppDelegate`, `NativeAuthPlugin`, `TokenLifecycle`, `SecureTokenStore`, notification handling
+- **Swift** (iOS) — `AppDelegate`, `NativeAuthPlugin`, `TokenLifecycle`, `TokenStore`, `NotificationActions`
 - **Java** (Android) — `MainActivity`, `NativeAuthPlugin`, `NativeFilesPlugin`, `TokenLifecycle`, `SecureTokenStore`, `PushNotifications`, `OpenFrameMessagingService`
 - **Swift Package Manager** — resolves the Capacitor native runtime on iOS (no CocoaPods)
 - **Gradle** with product flavors (`prod`/`stage`/`dev`) — Android multi-environment builds
 - **@capacitor-firebase/messaging** — push notification transport (FCM brokers APNs on iOS)
 - **TypeScript / Node.js** — build glue scripts (`scripts/build-web.sh`, `scripts/inject-env.mjs`, `scripts/make-placeholder-web.mjs`)
-- **openframe-frontend** (external, Next.js) — the actual UI, built as a static export and staged into `www/`
+- **`apps/web`** (this repository, Next.js) — the actual UI, built as a static export and staged into `www/`
 
 ## Architecture
 
@@ -64,7 +64,7 @@ flowchart TD
 
 ```bash
 npm install
-npm run web:placeholder        # or: npm run build:web   (real frontend export)
+npm run web:placeholder        # or the real web app, see "On a physical iPhone"
 npx cap sync ios
 npx cap run ios                # choose an iPhone simulator from the list
 ```
@@ -74,8 +74,8 @@ npx cap run ios                # choose an iPhone simulator from the list
 ```bash
 npm install
 npm run web:placeholder        # dev stub — proves the device pipeline
-# — or — the real openframe-frontend export:
-# NEXT_PUBLIC_TENANT_HOST_URL=https://<your-tenant> \
+# — or — the real web app's export:
+# NEXT_PUBLIC_SHARED_HOST_URL=https://<shared host> NEXT_PUBLIC_APP_MODE=saas-tenant \
 #   npm run build:web
 
 npx cap sync ios

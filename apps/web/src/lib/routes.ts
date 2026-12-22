@@ -99,6 +99,8 @@ export const TAB_IDS = {
   userDetails: ['details', 'devices', 'user-groups', 'licences', 'overview', 'accounts', 'tickets'],
   /** Mingo › Memory (`/mingo/memory`) and a customer's Memory tab: the rules, the notes, the forgotten facts. */
   mingoMemory: ['rules', 'notes', 'forgotten'],
+  /** Mingo › Customization (`/mingo/customization`): how Mingo answers, and how Fae looks and answers. */
+  mingoCustomization: ['mingo', 'fae'],
   /** An email-to-ticket mailbox's page (`/settings/email-to-ticket/details`): its held emails, its Block list. */
   mailboxDetails: ['held', 'block-list'],
 } as const;
@@ -119,6 +121,7 @@ export type SettingsTab = (typeof TAB_IDS.settings)[number];
 export type EmployeesTab = (typeof TAB_IDS.employees)[number];
 export type AiSettingsTab = (typeof TAB_IDS.aiSettings)[number];
 export type MingoMemoryTab = (typeof TAB_IDS.mingoMemory)[number];
+export type MingoCustomizationTab = (typeof TAB_IDS.mingoCustomization)[number];
 
 /**
  * What `/settings/billing-usage` can be asked to open on arrival. The app-wide
@@ -265,6 +268,18 @@ const PROFILE_DETAILS_PATH = '/monitoring/profiles/details';
 const PROFILE_EDIT_PATH = '/monitoring/profiles/edit';
 const AUDIT_EVENT_PATH = '/logs-page/audit-event';
 
+/*
+ * The params that name the customer whose page this is, on pages that are not the customer's own
+ * (CU-17tkuw6h6dc). The builders below write them; the pages that read them and the walk that finds
+ * the customer a record was opened over (`CUSTOMER_PAGES`, `components/shared/customer-origin.ts`)
+ * import them, so a rename changes every one of them or fails type-check. The customer's own page
+ * names it by `?id=`, as every detail page does.
+ */
+/** One customer's Trash (`devices.trash`): the customer's `organizationId`. */
+export const TRASH_CUSTOMER_PARAM = 'organizationId';
+/** A directory group opened from a customer (`customers.group`): the customer that scopes its members. */
+export const GROUP_CUSTOMER_PARAM = 'customerId';
+
 export const routes = {
   root: '/',
   dashboard: '/dashboard',
@@ -294,6 +309,15 @@ export const routes = {
      */
     memory: (o?: { tab?: MingoMemoryTab; entry?: string }) =>
       withQuery('/mingo/memory', { tab: o?.tab, entry: o?.entry }),
+    /**
+     * How Mingo answers the technicians (`mingo`, the default tab) and how Fae looks and answers the customers' people
+     * (`fae`): the Settings card's Mingo AI Chat and Default Customer AI Configuration tabs, as a page of their own.
+     * `edit` opens the tab's edit form.
+     */
+    customization: (o?: { tab?: MingoCustomizationTab; edit?: boolean }) =>
+      withQuery('/mingo/customization', { tab: o?.tab, edit: o?.edit }),
+    /** What Fae may do for the customers' people, by default: Fae's guardrails. `edit` opens their edit form. */
+    settings: (o?: { edit?: boolean }) => withQuery('/mingo/settings', { edit: o?.edit }),
   },
 
   /** What needs a person's approval. SaaS only; an OSS tenant redirects it to `/notifications`. */
@@ -411,7 +435,7 @@ export const routes = {
     edit: (id: string | number, o?: { tab?: CustomerEditTab }) => withQuery('/customers/edit', { id, tab: o?.tab }),
     // A directory group. `customerId`: the customer it was opened from, which scopes its members.
     group: (id: string | number, o?: { customerId?: string | number }) =>
-      withQuery('/customers/group', { id, customerId: o?.customerId }),
+      withQuery('/customers/group', { id, [GROUP_CUSTOMER_PARAM]: o?.customerId }),
   },
 
   devices: {
@@ -442,7 +466,7 @@ export const routes = {
      * Devices tab (the same id its list locks).
      */
     trash: (o?: { organizationId?: string | number }) =>
-      withQuery('/devices/trash', { organizationId: o?.organizationId }),
+      withQuery('/devices/trash', { [TRASH_CUSTOMER_PARAM]: o?.organizationId }),
     /** The tenant's remote sessions on every device - a page tab beside the Devices list. */
     remoteSessions: '/devices/remote-sessions',
     new: (o?: { organizationId?: string }) => withQuery('/devices/new', { organizationId: o?.organizationId }),
@@ -612,10 +636,18 @@ export const routes = {
     employeeDetails: (id: string | number) => withQuery('/settings/employees/details', { id }),
     aiSettings: (o?: { tab?: AiSettingsTab; edit?: boolean }) =>
       withQuery('/settings/ai-settings', { tab: o?.tab, edit: o?.edit }),
+    /**
+     * Whether the person at a device must approve remote access, by default for every customer: the Settings card's
+     * Device Guardrails tab as a card and page of its own on a SaaS tenant (an OSS tenant keeps the tab). `edit` opens
+     * its edit form.
+     */
+    deviceGuardrails: (o?: { edit?: boolean }) => withQuery('/settings/device-guardrails', { edit: o?.edit }),
     apiKeys: '/settings/api-keys',
     sso: '/settings/sso',
     architecture: '/settings/architecture',
     downloadApps: '/settings/download-apps',
+    /** The MSP's brand on the Fae desktop app: product name, color and icons. */
+    branding: '/settings/branding',
     billingUsage: (o?: { action?: BillingUsageAction }) => withQuery('/settings/billing-usage', { action: o?.action }),
     /** Tenant-wide device logs (the per-device ones are the device's `device-logs` tab). */
     troubleshooting: '/settings/troubleshooting',

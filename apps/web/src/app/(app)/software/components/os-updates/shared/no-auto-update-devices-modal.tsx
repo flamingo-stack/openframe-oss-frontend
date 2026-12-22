@@ -1,7 +1,6 @@
 'use client';
 
 import { LoadingSuspense, TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
-import { getDeviceName } from '@flamingo-stack/openframe-frontend-core/components/features';
 import {
   Button,
   type ColumnDef,
@@ -19,12 +18,13 @@ import type {
   noAutoUpdateDevicesModalQuery as NoAutoUpdateDevicesModalQueryType,
   noAutoUpdateDevicesModalQuery$data,
 } from '@/__generated__/noAutoUpdateDevicesModalQuery.graphql';
+import { openRowColumn } from '@/app/components/shared/open-row-column';
 import { ValueText } from '@/app/components/shared/value-text';
 import { pluralize } from '@/lib/pluralize';
 import { routes } from '@/lib/routes';
-import { CantManageDevicesTable } from './cant-manage-devices-table';
-import { DeviceNameCell } from './device-name-cell';
-import { ModalTable } from './modal-table';
+import { CANT_MANAGE_COLUMNS_WITH_OPEN, CantManageDevicesTable } from './cant-manage-devices-table';
+import { MachineNameCell } from './machine-name-cell';
+import { LIST_MODAL_WIDTH, ModalTable, OPEN_DEVICE_COLUMN } from './modal-table';
 
 /** The most devices the list reads; the heading says how many there are in all, and a note says when it stops short. */
 const DEVICES_LIMIT = 100;
@@ -41,13 +41,10 @@ const noAutoUpdateDevicesModalQuery = graphql`
         node {
           id
           machineId
-          hostname
-          displayName
-          nickname
-          type
           organization {
             name
           }
+          ...machineNameCell_device
         }
       }
     }
@@ -62,30 +59,24 @@ const noAutoUpdateDevicesModalQuery = graphql`
 
 type DeviceRow = noAutoUpdateDevicesModalQuery$data['osUpdatePolicyAssignableDevices']['edges'][number]['node'];
 
-/** A loading row holds its id only. */
-function DeviceCell({ device }: { device: DeviceRow }) {
-  return (
-    <DeviceNameCell type={device.type} name={device.machineId ? getDeviceName(device) || device.machineId : null} />
-  );
-}
+const getRowId = (row: DeviceRow) => row.id;
+const rowHref = (row: DeviceRow) => (row.machineId ? routes.devices.details(row.machineId) : null);
 
 const COLUMNS: ColumnDef<DeviceRow>[] = [
   {
     id: 'device',
     header: 'Device',
-    cell: ({ row }: { row: Row<DeviceRow> }) => <DeviceCell device={row.original} />,
-    meta: { width: 'flex-1 min-w-0' },
+    cell: ({ row }: { row: Row<DeviceRow> }) => <MachineNameCell device={row.original} />,
+    size: 320,
   },
   {
     id: 'customer',
     header: 'Customer',
     cell: ({ row }: { row: Row<DeviceRow> }) => <ValueText value={row.original.organization?.name} />,
-    meta: { width: 'flex-1 min-w-0' },
+    size: 320,
   },
+  openRowColumn<DeviceRow>(OPEN_DEVICE_COLUMN, row => ({ label: 'Open device in new tab', href: rowHref(row) })),
 ];
-
-const getRowId = (row: DeviceRow) => row.id;
-const rowHref = (row: DeviceRow) => routes.devices.details(row.machineId);
 
 interface NoAutoUpdateDevicesModalProps {
   isOpen: boolean;
@@ -102,16 +93,16 @@ export function NoAutoUpdateDevicesModal({
   onTurnOn,
 }: NoAutoUpdateDevicesModalProps) {
   return (
-    <ModalV2 isOpen={isOpen} onClose={onClose} size="wide">
+    <ModalV2 isOpen={isOpen} onClose={onClose} className={LIST_MODAL_WIDTH}>
       <ModalV2Header>
         <ModalV2Title>Devices with no auto-update</ModalV2Title>
       </ModalV2Header>
       {isOpen && <NoAutoUpdateDevicesContent organizationIds={organizationIds} />}
       <ModalV2Footer>
-        <Button variant="outline" onClick={onClose}>
+        <Button variant="outline" onClick={onClose} className="flex-1">
           Close
         </Button>
-        <Button variant="accent" onClick={onTurnOn}>
+        <Button variant="accent" onClick={onTurnOn} className="flex-1">
           Turn On for All
         </Button>
       </ModalV2Footer>
@@ -174,7 +165,10 @@ function NoAutoUpdateDevicesList({ organizationIds }: { organizationIds: readonl
       </ModalSection>
       {notManageable > 0 && (
         <ModalSection title="OpenFrame can't manage" count={notManageable}>
-          <CantManageDevicesTable devices={data.osUpdatePolicyTurnOnPreview.notManageableDevices} />
+          <CantManageDevicesTable
+            devices={data.osUpdatePolicyTurnOnPreview.notManageableDevices}
+            columns={CANT_MANAGE_COLUMNS_WITH_OPEN}
+          />
         </ModalSection>
       )}
     </ModalV2Content>

@@ -109,13 +109,13 @@ let requests: RequestParameters[];
 /** The answers in flight: a test lands one with `land`. */
 let pending: Array<{ name: string; land: (data: unknown) => void }>;
 
-function createEnvironment(answer: ReturnType<typeof machine> | null, { hold = false } = {}) {
+function createEnvironment(answer: ReturnType<typeof machine> | null, { hold = false, holdAfterFirst = false } = {}) {
   requests = [];
   pending = [];
   environment = new Environment({
     network: Network.create(request => {
       requests.push(request);
-      if (request.name === 'recoveryKeyDialogRevealMutation') {
+      if (request.name === 'recoveryKeyDialogRevealMutation' || (holdAfterFirst && requests.length > 1)) {
         return Observable.create(sink => {
           pending.push({
             name: request.name,
@@ -215,14 +215,20 @@ describe('SecurityTab disk encryption on a Windows PC in MDM', () => {
     ]);
   });
 
-  it('reads the card again on every visit, not from the store', async () => {
-    createEnvironment(machine(encryption()));
+  it('reads the card again on every visit, drawing the last answer until the new one lands', async () => {
+    createEnvironment(machine(encryption()), { holdAfterFirst: true });
     await render(device('WINDOWS'));
     act(() => root.unmount());
     root = createRoot(container);
     await render(device('WINDOWS'));
 
     expect(requests.map(request => request.name)).toEqual(['useDiskEncryptionCardQuery', 'useDiskEncryptionCardQuery']);
+    expect(text()).toContain('3F2A9C1D-7B44-4E1A-9D0C-2B8E61F05A77');
+
+    await act(async () =>
+      pending[0]?.land({ device: machine(encryption({ state: 'FAILED', error: 'No TPM found' })) }),
+    );
+    expect(text()).toContain('No TPM found');
   });
 
   it('never shows a key on the device the page moved to before it landed', async () => {

@@ -12,6 +12,7 @@ import {
   getDeviceFilterColumns,
   joinStatusFilterValue,
   offersManagedStatus,
+  TRASH_STATUSES,
   useDeviceStatusDisplay,
   useTagFilterModal,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
@@ -35,10 +36,7 @@ import {
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { type ReactNode, useCallback, useDeferredValue, useMemo, useState } from 'react';
-import {
-  useTenantManagementGate,
-  useTenantManagementV2Gate,
-} from '@/app/(app)/cloud-tenant-management/components/shared/use-tenant-management-gate';
+import { useTenantManagementV2Gate } from '@/app/(app)/cloud-tenant-management/components/shared/use-tenant-management-gate';
 import { DeviceActionsDropdown } from '@/app/(app)/devices/components/device-actions-dropdown';
 import { DeviceFacets } from '@/app/(app)/devices/components/device-facets';
 import {
@@ -51,50 +49,36 @@ import { useRefetchDeviceFilters } from '@/app/(app)/devices/hooks/use-device-fi
 import { type UseDevicesResult, useDevices } from '@/app/(app)/devices/hooks/use-devices';
 import { useDevicesUrlParams } from '@/app/(app)/devices/hooks/use-devices-url-params';
 import { useDirectoryFacets } from '@/app/(app)/devices/hooks/use-directory-facets';
-import { useDirectoryGate } from '@/app/(app)/devices/hooks/use-directory-gate';
 import { useOutdatedClientFacet } from '@/app/(app)/devices/hooks/use-outdated-client-facet';
 import { useRowRemoteAccessPolicies } from '@/app/(app)/devices/hooks/use-remote-access-policy';
 import { RowMdmContext, useRowMdm } from '@/app/(app)/devices/mdm/hooks/use-row-mdm';
 import { DEVICES_PAGE_SIZE } from '@/app/(app)/devices/queries/devices-api';
 import type { Device } from '@/app/(app)/devices/types/device.types';
 import { isDeletedDevice } from '@/app/(app)/devices/utils/device-action-utils';
-import { bumpDeviceEpoch, useDeviceEpoch } from '@/app/(app)/devices/utils/device-refresh';
+import { useDeviceEpoch } from '@/app/(app)/devices/utils/device-refresh';
 import type { DeviceListSort } from '@/app/(app)/devices/utils/outdated-client-list';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import type { TableLayout } from '@/app/hooks/use-table-layout';
+import { drawsNewForm } from '@/lib/feature-flags';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { loadErrorProps } from '@/lib/query-state';
 import { routes } from '@/lib/routes';
 import { ContentErrorBoundary } from '../content-error-boundary';
 import { EMBEDDED_PAGE_OFFSET } from '../embedded-page';
 import { NO_ITEMS } from '../no-next-page';
+import { renderRowMenuPending } from '../row-menu-pending';
 import { readCursor, StaleCursorBoundary } from '../stale-cursor-boundary';
 import { devicesEmptyView, pendingDeviceCount, refreshWithFacets } from './devices-empty-view';
 import { devicesTableGridProps } from './devices-table-settings';
 import { devicesViewMode } from './devices-view-mode';
+import { type DirectoryPanelState, useDirectoryPanelState } from './use-directory-panel-state';
 import { DevicesPanelV1 } from './v1/devices-panel-v1';
 
-/** The loaded table's actions column, minus the actions: the loading panel's columns take the same widths. */
-const PENDING_ACTIONS_COLUMN = getDeviceActionsColumn<Device>();
-
-interface DirectoryPanelState {
-  /** USER and SOURCES are drawn (Figma 865:55733, 187:61663), and those filters in the address apply. */
-  columns: boolean;
-  /** The count is out: the answer that would add two columns is on its way. */
-  countOut: boolean;
-}
-
-/**
- * The panel's one read of the directory gate. Only the drawing of the rows waits for it (`DevicesPanelContent`): the
- * list is asked for at once, so the count costs a list that fails no extra time.
- */
-function useDirectoryPanelState(panel: DevicesPanelProps): DirectoryPanelState {
-  const gate = useDirectoryGate();
-  const flag = useTenantManagementGate();
-  if (panel.withoutDirectory) return { columns: false, countOut: false };
-  return { columns: gate === 'on', countOut: flag === 'on' && gate === 'loading' };
-}
+/** The loaded table's actions column while the rows are read: their "…", inert. */
+const PENDING_ACTIONS_COLUMN = getDeviceActionsColumn<Device>(renderRowMenuPending);
+/** The same width with nothing in it, for the Trash: its rows are mostly read-only records, which have no menu. */
+const PENDING_TRASH_ACTIONS_COLUMN = getDeviceActionsColumn<Device>();
 
 /**
  * The per-row overflow menu; none on a deleted device, a read-only record (the Trash's pending-deletion rows keep
@@ -499,15 +483,14 @@ function DevicesPanelLoaded({
  *
  * Tenant Management Phase 2's list (USER and SOURCES) only while
  * `tenant-management-v2` is on: its list query selects fields main's schema has
- * not. Off, and while the flags are out, main's panel, which draws its loading
- * state in that scope.
+ * not. While the flags are out, the panel the answer keeps (`drawsNewForm`), in a
+ * loading scope: it draws its loading state and asks for nothing.
  */
 export function DevicesPanel(props: DevicesPanelProps) {
   const gate = useTenantManagementV2Gate();
-  if (gate === 'on') return <DevicesPanelV2 {...props} />;
   return (
     <LoadingWhen loading={gate === 'loading'}>
-      <DevicesPanelV1 {...props} />
+      {drawsNewForm(gate) ? <DevicesPanelV2 {...props} /> : <DevicesPanelV1 {...props} />}
     </LoadingWhen>
   );
 }
@@ -537,9 +520,6 @@ function DevicesPanelV2(props: DevicesPanelProps) {
     <ContentErrorBoundary
       resetKey={resetKey}
       label="DevicesPanel"
-      // Relay caches a failed query for five minutes, so clearing the boundary
-      // alone would rethrow; the device epoch is this surface's `fetchKey`.
-      onRetry={bumpDeviceEpoch}
       // The panel's header, back button and view switch are rendered by
       // `DevicesPanelContent`, i.e. inside what just threw — so the fallback
       // redraws that chrome rather than leaving a bare error where a page was.
@@ -604,7 +584,7 @@ interface DevicesPanelBodyProps {
  * (`StaleCursorBoundary`); any other error goes up to the panel's own boundary unchanged.
  */
 function DevicesPanelBody({ panel, chrome }: Pick<DevicesPanelBodyProps, 'panel' | 'chrome'>) {
-  const directory = useDirectoryPanelState(panel);
+  const directory = useDirectoryPanelState(panel.withoutDirectory);
   const prefix = panel.paramPrefix;
   const urlParams = useDevicesUrlParams({
     statusOptions: panel.statusOptions,
@@ -687,7 +667,7 @@ function DevicesPanelBodyReader(props: DevicesPanelBodyProps) {
  * with empty tags. Only what the request answers draws its loading form: the rows.
  */
 function DevicesPanelPending({ panel: props, chrome, viewMode, directory }: DevicesPanelBodyProps) {
-  const directoryColumns = directory.columns;
+  const directoryColumns = directory.pendingColumns;
   const statusDisplay = useDeviceStatusDisplay();
   // The loaded panel's row above the rows: the pager waiting and the auto-refresh picker.
   const { refresh } = useLoadingPagedTable(props.paramPrefix);
@@ -716,7 +696,7 @@ function DevicesPanelPending({ panel: props, chrome, viewMode, directory }: Devi
         statusOptions: props.statusOptions,
       })}
       // The loaded table always carries a row-actions column, and it takes real width from the others.
-      actionsColumn={PENDING_ACTIONS_COLUMN}
+      actionsColumn={props.statusOptions === TRASH_STATUSES ? PENDING_TRASH_ACTIONS_COLUMN : PENDING_ACTIONS_COLUMN}
       hideColumns={props.hideColumns}
       tableLayout={props.tableLayout}
       {...devicesTableGridProps(props)}

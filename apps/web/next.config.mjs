@@ -66,6 +66,8 @@ const nextConfig = {
   // file filter is SWC. Defaults: `infer` mode, `panicThreshold: 'none'` (a function
   // it cannot compile is skipped, never a build failure).
   reactCompiler: true,
+  // CI runners are thrown away, so nothing reads the cache back.
+  experimental: { turbopackFileSystemCacheForBuild: !process.env.CI },
   compiler: {
     relay: {
       src: './src',

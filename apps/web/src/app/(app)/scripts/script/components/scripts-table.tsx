@@ -21,7 +21,6 @@ import {
   BoxArchiveIcon,
   BracketCurlyIcon,
   Filter02Icon,
-  InboxArrowUpIcon,
   PenEditIcon,
   PlayIcon,
   PlusCircleIcon,
@@ -68,6 +67,7 @@ import { DIALOG_INTENT } from '@/app/(app)/tickets/constants';
 import { EmptyState, onboardingGuideButton, oneLineEmptyState, useRetryKey } from '@/app/components/shared';
 import { DeletedUserAvatar, isDeletedUserStatus } from '@/app/components/shared/deleted-user';
 import { LiveTable } from '@/app/components/shared/live-table';
+import { renderRowMenuPending } from '@/app/components/shared/row-menu-pending';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { ValueText } from '@/app/components/shared/value-text';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
@@ -89,6 +89,7 @@ import { PAGED_LISTS } from '@/lib/paged-lists';
 import { decodeGlobalId } from '@/lib/relay-id';
 import { routes } from '@/lib/routes';
 import { multiSelectFilterFn } from '@/lib/table-filters';
+import { UnarchiveButton } from '../../shared/components/unarchive-button';
 import { initiatorInitials, initiatorName } from '../../shared/utils/execution-helpers';
 import {
   type FacetOption,
@@ -105,6 +106,7 @@ import { RestoreScriptModal } from './restore-script-modal';
 import { ScriptsTagFilter } from './scripts-tag-filter';
 
 const PAGE_SIZE = 20;
+const UNARCHIVE_LABEL = 'Unarchive Script';
 
 /**
  * One page of scripts per request, its cursor in the URL (`cursor`; no `@connection`: a cursor from a link must read
@@ -499,21 +501,9 @@ function ScriptsTableContent({
       const newTabIcon = <ArrowRightUpIcon className="h-5 w-5 text-ods-text-secondary" />;
       const mutating = isArchiving || isUnarchiving;
 
-      // An archived script has exactly one thing that can be done to it, so it gets
-      // a button rather than a menu — Run and Edit belong to scripts that are live,
-      // and a dropdown holding a single item is a click of pure ceremony.
+      // Run and Edit belong to scripts that are live.
       if (archived) {
-        return (
-          <Button
-            onClick={() => setConfirmTarget(script)}
-            variant="outline"
-            size="icon"
-            leftIcon={<InboxArrowUpIcon className="h-5 w-5" />}
-            aria-label="Unarchive Script"
-            disabled={mutating}
-            className="bg-ods-card"
-          />
-        );
+        return <UnarchiveButton label={UNARCHIVE_LABEL} onClick={() => setConfirmTarget(script)} disabled={mutating} />;
       }
 
       // Opens the confirmation modal only; the mutation runs on confirm (see
@@ -763,8 +753,12 @@ function ScriptsTableContent({
 // The table before its first answer
 // ----------------------------------------------------------------
 
-/** The columns before the first answer: the funnels pending, no row to act on. */
-const LOADING_COLUMNS = scriptColumns({ options: null, renderRowActions: () => null });
+/** The columns before the first answer: the funnels pending, the rows' own action drawn inert. */
+const LOADING_COLUMNS = scriptColumns({ options: null, renderRowActions: renderRowMenuPending });
+const ARCHIVED_LOADING_COLUMNS = scriptColumns({
+  options: null,
+  renderRowActions: () => <UnarchiveButton label={UNARCHIVE_LABEL} />,
+});
 
 /**
  * The table's layout props, the same for the loaded table and its loading form. In the grid layout the table is the
@@ -805,7 +799,7 @@ function ScriptsTableListReader(props: ScriptsTableContentProps) {
   if (useLoadingScope())
     return (
       <LiveTable
-        columns={LOADING_COLUMNS}
+        columns={props.archived ? ARCHIVED_LOADING_COLUMNS : LOADING_COLUMNS}
         pageSize={PAGE_SIZE}
         stickyHeaderOffset={props.stickyHeaderOffset}
         {...gridTableProps(props.tableLayout)}

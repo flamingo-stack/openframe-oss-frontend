@@ -199,10 +199,11 @@ function SectionTable(props: SectionTableProps) {
   );
 }
 
-/** The rows' loading boundary, the whole output of its own component: in its scope the reader draws its loading form. */
+/** The rows' loading boundary, the whole output of its own component: in its scope the reader draws its loading form,
+ * the table and the note under it two children of the page's column as once read (`contents`). */
 function SectionTableLoadingBoundary(props: SectionTableProps) {
   return (
-    <LoadingSuspense label={sectionLoadingLabel(props.rowVariant)}>
+    <LoadingSuspense label={sectionLoadingLabel(props.rowVariant)} className="contents">
       <SectionTableReader {...props} />
     </LoadingSuspense>
   );

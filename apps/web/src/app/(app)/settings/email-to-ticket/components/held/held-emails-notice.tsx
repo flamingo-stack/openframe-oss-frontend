@@ -1,7 +1,7 @@
 'use client';
 
-import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import { Button, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { Suspense } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { heldEmailsNoticeQuery as HeldEmailsNoticeQueryType } from '@/__generated__/heldEmailsNoticeQuery.graphql';
 import { AttentionAlert } from '@/app/components/shared/attention-alert';
@@ -25,15 +25,11 @@ const heldEmailsNoticeQuery = graphql`
 export function HeldEmailsNotice({ className }: { className?: string }) {
   if (useFeatureFlagGate('email-to-ticket') !== 'on') return null;
   return (
-    <LoadingSuspense label="Loading held emails">
-      <HeldEmailsNoticeReader className={className} />
-    </LoadingSuspense>
+    // loading-standard-ok(SUSPENSE_FALLBACK): nothing until the count answers; a loading wrapper would take a gap
+    <Suspense fallback={null}>
+      <HeldEmailsNoticeQuery className={className} />
+    </Suspense>
   );
-}
-
-function HeldEmailsNoticeReader({ className }: { className?: string }) {
-  if (useLoadingScope()) return null;
-  return <HeldEmailsNoticeQuery className={className} />;
 }
 
 function HeldEmailsNoticeQuery({ className }: { className?: string }) {

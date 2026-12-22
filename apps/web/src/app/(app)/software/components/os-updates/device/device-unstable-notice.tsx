@@ -68,7 +68,7 @@ function nameOf(row: UpdateRow): string {
 }
 
 /**
- * The device's notice above its Windows Update card (design D1): "Unstable after KB…", why, and Open Update. Nothing
+ * The device's notice at the top of its OS tab (design D1): "Unstable after KB…", why, and Open Update. Nothing
  * while the updates are read: most devices have no notice, so the wait holds no room for one.
  */
 export function DeviceUnstableNotice({ updates: ref }: { updates: deviceUnstableNotice_updates$key | null }) {

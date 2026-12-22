@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { DayOfWeek, OsProductType, OsUpdateIncidentSeverity } from '@/generated/schema-enums';
 import { incidentSettingsRef, storedPolicy } from './os-policy-fixture';
 import { NEW_POLICY_VALUES, newPolicyValues, osPolicySchema, toPolicyInput } from './os-policy-schema';
-import { storedPolicyInput, toFormValues } from './os-policy-stored-fields';
+import { type StoredOsPolicy, toFormValues } from './os-policy-stored-fields';
 
 // vitest runs without the Relay transform: the module's graphql tag must not run.
 vi.mock('react-relay', () => ({ graphql: () => null, readInlineData: (_fragment: unknown, ref: unknown) => ref }));
@@ -10,9 +10,13 @@ vi.mock('react-relay', () => ({ graphql: () => null, readInlineData: (_fragment:
 /** A value a newer server may send that this build's schema does not list. */
 const unknownValue = <T>(value: string) => value as T;
 
-describe('storedPolicyInput', () => {
+/** What Save sends for a stored policy nobody edited. */
+const savedInput = (policy: StoredOsPolicy, machineIds: readonly string[] = [], incidentsGrouped = true) =>
+  toPolicyInput(toFormValues(policy), machineIds, incidentsGrouped);
+
+describe('saving a stored policy', () => {
   it('restates every stored field and swaps only the devices', () => {
-    expect(storedPolicyInput(storedPolicy(), ['m-1', 'm-2', 'm-3'], true)).toEqual({
+    expect(savedInput(storedPolicy(), ['m-1', 'm-2', 'm-3'], true)).toEqual({
       name: 'Workstations',
       enabled: true,
       restartDeadlineSeconds: 604800,
@@ -33,23 +37,21 @@ describe('storedPolicyInput', () => {
   });
 
   it('keeps a deadline the form has no option for', () => {
-    expect(storedPolicyInput(storedPolicy({ restartDeadlineSeconds: 7200 }), [], true).restartDeadlineSeconds).toBe(
-      7200,
-    );
+    expect(savedInput(storedPolicy({ restartDeadlineSeconds: 7200 }), [], true).restartDeadlineSeconds).toBe(7200);
   });
 
   it('drops the countdown when there is no deadline', () => {
-    const input = storedPolicyInput(storedPolicy({ restartDeadlineSeconds: null }), [], true);
+    const input = savedInput(storedPolicy({ restartDeadlineSeconds: null }), [], true);
     expect(input.restartDeadlineSeconds).toBeNull();
     expect(input.restartCountdownSeconds).toBeNull();
   });
 
   it('sends no organizations as null: every customer', () => {
-    expect(storedPolicyInput(storedPolicy({ organizationIds: [] }), [], true).organizationIds).toBeNull();
+    expect(savedInput(storedPolicy({ organizationIds: [] }), [], true).organizationIds).toBeNull();
   });
 
   it('drops values the schema does not know', () => {
-    const input = storedPolicyInput(
+    const input = savedInput(
       storedPolicy({
         installWindow: {
           daysOfWeek: [DayOfWeek.MONDAY, unknownValue<DayOfWeek>('FUNDAY')],
@@ -72,7 +74,7 @@ describe('storedPolicyInput', () => {
   });
 
   it('sends no severity and no ticket without an incident', () => {
-    const input = storedPolicyInput(
+    const input = savedInput(
       storedPolicy({
         incidentSettings: incidentSettingsRef({ createIncident: false }),
       }),
@@ -82,13 +84,9 @@ describe('storedPolicyInput', () => {
     expect(input.incidentSettings).toMatchObject({ createIncident: false, severity: null, createTicket: false });
   });
 
-  it("keeps the ticket's status and assignee, which no field shows", () => {
+  it("keeps the ticket's status and assignee", () => {
     const settings = incidentSettingsRef({ ticketStatusId: 'status-1', ticketAssigneeId: 'user-1' });
     const policy = storedPolicy({ incidentSettings: settings });
-    expect(storedPolicyInput(policy, [], true).incidentSettings).toMatchObject({
-      ticketStatusId: 'status-1',
-      ticketAssigneeId: 'user-1',
-    });
     expect(toPolicyInput(toFormValues(policy), [], true).incidentSettings).toMatchObject({
       ticketStatusId: 'status-1',
       ticketAssigneeId: 'user-1',
@@ -101,7 +99,6 @@ describe('without grouped incidents (incident-groups off)', () => {
     const policy = storedPolicy({
       incidentSettings: incidentSettingsRef({ createIncident: true, createTicket: true }),
     });
-    expect(storedPolicyInput(policy, [], false).incidentSettings).toBeNull();
     expect(toPolicyInput(toFormValues(policy), [], false).incidentSettings).toBeNull();
   });
 });
@@ -137,17 +134,13 @@ describe('a new policy', () => {
 });
 
 describe('the form round trip', () => {
-  it('writes back what it read', () => {
-    const policy = storedPolicy();
-    expect(toPolicyInput(toFormValues(policy), policy.machineIds, true)).toEqual(
-      storedPolicyInput(policy, policy.machineIds, true),
-    );
-  });
-
-  it('falls back to the default option for a value the form has no option for', () => {
-    const values = toFormValues(storedPolicy({ restartDeadlineSeconds: 7200, restartCountdownSeconds: 42 }));
-    expect(values.restartDeadline).toBe(NEW_POLICY_VALUES.restartDeadline);
-    expect(values.countdown).toBe(NEW_POLICY_VALUES.countdown);
+  it('keeps a deadline and a countdown the form does not offer', () => {
+    const policy = storedPolicy({ restartDeadlineSeconds: 172800, restartCountdownSeconds: 42 });
+    const values = osPolicySchema.parse(toFormValues(policy));
+    expect(toPolicyInput(values, [], true)).toMatchObject({
+      restartDeadlineSeconds: 172800,
+      restartCountdownSeconds: 42,
+    });
   });
 
   it('reads a policy with no deadline as "When the user restarts"', () => {

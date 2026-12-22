@@ -6,6 +6,7 @@ import { Loading01Icon, ScanXmarkIcon } from '@flamingo-stack/openframe-frontend
 import { LIVE_PULSE_CLASS, LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { useSubscriptionOpen } from '@/app/components/subscription-lock/subscription-guard';
 import { useBusyDeviceLiveSession } from '../../hooks/use-busy-device-live-session';
 import { useRemoteAccessApproval } from '../../hooks/use-remote-access-approval';
 import { useRemoteAccessApprovalGate } from '../../hooks/use-remote-access-approval-gate';
@@ -59,6 +60,7 @@ function formatRemaining(expiresAt: string, nowMs: number): string {
 export function RemoteAccessGate({ deviceId, deviceName, reason, title, onBack, children }: RemoteAccessGateProps) {
   const gate = useRemoteAccessApprovalGate();
   const approval = useRemoteAccessApproval(deviceId);
+  const subscriptionOpen = useSubscriptionOpen();
 
   // The policy decides the flow shape on the server: DENY_ACCESS answers
   // DENIED with the mode recorded, NOTIFY_ONLY / SILENT_ACCESS approve at
@@ -71,7 +73,8 @@ export function RemoteAccessGate({ deviceId, deviceName, reason, title, onBack, 
     gate === 'on' && approval.state === 'busy' && approval.errorCode === 'DEVICE_HAS_ACTIVE_SESSION',
   );
 
-  // Nothing to type - fire the request as soon as the gate is on. Keyed
+  // Nothing to type - fire the request as soon as the gate is on and the
+  // subscription answered open (a mutation passes the request gate). Keyed
   // off `state === 'idle'` rather than a one-shot flag: StrictMode's dev
   // effect replay aborts the first in-flight create (the hook's attempt
   // guard), and a flag would then block the retry forever. The
@@ -80,10 +83,10 @@ export function RemoteAccessGate({ deviceId, deviceName, reason, title, onBack, 
   // (the awaiting screen navigates back right after).
   const suppressAutoRef = useRef(false);
   useEffect(() => {
-    if (gate !== 'on' || policyDenied) return;
+    if (gate !== 'on' || !subscriptionOpen || policyDenied) return;
     if (approval.state !== 'idle' || suppressAutoRef.current) return;
     approval.requestAccess(reason);
-  }, [gate, policyDenied, reason, approval]);
+  }, [gate, subscriptionOpen, policyDenied, reason, approval]);
 
   // One ticking clock for the awaiting countdown.
   const [nowMs, setNowMs] = useState(() => Date.now());

@@ -26,6 +26,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AttentionAlert } from '@/app/components/shared/attention-alert';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
+import { PENDING_PAGE_MENU } from '@/app/components/shared/row-menu-pending';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import { useTrackOpenView } from '../../mingo/context/use-track-open-view';
@@ -107,10 +108,10 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
   // would pass validation but render a blank panel (no component).
   const directoryGate = useDirectoryGate();
   const { deviceDetails, isLoading, error, refreshError } = useDeviceDetails(deviceId);
-  const deviceTabs = useDeviceTabs(directoryGate, deviceDetails?.osType);
+  const requestedTab = searchParams.get('tab') ?? DEFAULT_DEVICE_TAB;
+  const deviceTabs = useDeviceTabs(directoryGate, { osType: deviceDetails?.osType, requested: requestedTab });
   const deviceTabIds = deviceTabs.map(tab => tab.id);
 
-  const requestedTab = searchParams.get('tab') ?? DEFAULT_DEVICE_TAB;
   const activeTab = resolveDeviceTab(requestedTab, deviceTabIds, DEFAULT_DEVICE_TAB);
 
   // Controlled mode for TabNavigation: URL is the single source of truth.
@@ -276,7 +277,7 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
         subtitleRow={isLoading ? 'always' : undefined}
         backButton={{ label: 'Back', onClick: handleBack }}
         actions={actions}
-        menuActions={normalizedDevice ? menuActions : undefined}
+        menuActions={normalizedDevice ? menuActions : PENDING_PAGE_MENU}
         loadingActions={isLoading}
         actionsVariant="menu-primary"
         titleAdornment={

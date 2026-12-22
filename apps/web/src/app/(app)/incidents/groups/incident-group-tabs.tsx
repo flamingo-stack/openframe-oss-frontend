@@ -1,6 +1,6 @@
 'use client';
 
-import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
+import { LoadingSuspense, TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
 import {
   LoadingWhen,
   Tabs,
@@ -12,6 +12,7 @@ import {
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { AuditLogList } from '@/app/(app)/logs-page/audit/components/audit-log-list';
 import { incidentAuditPlace } from '@/app/(app)/logs-page/audit/lib/audit-place';
+import { ContentErrorBoundary } from '@/app/components/shared/content-error-boundary';
 import { noop } from '@/app/components/shared/no-next-page';
 import { useAuditLogGate } from '@/app/hooks/use-audit-log-gate';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
@@ -70,6 +71,16 @@ function IncidentGroupTabsQuery(props: IncidentGroupTabsProps) {
   );
 }
 
+/** "Affected" with a bar for the count still to come, so the tabs after it stay where they are. */
+function AffectedLabelPending() {
+  return (
+    <span className="flex items-center gap-[var(--spacing-system-xxs)]">
+      Affected
+      <TextLineSkeleton as="span" type="h4" className="w-20" />
+    </span>
+  );
+}
+
 interface TabsGroup {
   insightGroupId: string;
   deviceCount: number;
@@ -105,7 +116,7 @@ function IncidentGroupTabsView({ group, activityRefresh, onResolveDevice }: Inci
   return (
     <Tabs value={tab} onValueChange={selectTab} className="flex flex-col gap-[var(--spacing-system-l)]">
       <TabsList aria-label="Incident details" variant="admin-rail">
-        <TabsTrigger value={AFFECTED} variant="admin-rail">
+        <TabsTrigger value={AFFECTED} variant="admin-rail" loadingLabel={<AffectedLabelPending />}>
           {group ? `Affected · ${pluralize(group.deviceCount, 'device')}` : 'Affected'}
         </TabsTrigger>
         {offered(TIMELINE) && (
@@ -120,14 +131,17 @@ function IncidentGroupTabsView({ group, activityRefresh, onResolveDevice }: Inci
         )}
       </TabsList>
       <TabsContent value={AFFECTED} className="mt-0">
-        {/* Without the incident the table draws its loading form: nothing is read with the empty id. */}
-        <LoadingWhen loading={!group}>
-          <IncidentGroupAffected
-            insightGroupId={group?.insightGroupId ?? ''}
-            open={group?.open ?? false}
-            onResolveDevice={onResolveDevice ?? noop}
-          />
-        </LoadingWhen>
+        {/* Without the incident the table draws its loading form: nothing is read with the empty id. The boundary
+            comes and goes with the tab, so each visit reads the devices under a new retry key (`useRetryKey`). */}
+        <ContentErrorBoundary message="Couldn't load the incident's devices.">
+          <LoadingWhen loading={!group}>
+            <IncidentGroupAffected
+              insightGroupId={group?.insightGroupId ?? ''}
+              open={group?.open ?? false}
+              onResolveDevice={onResolveDevice ?? noop}
+            />
+          </LoadingWhen>
+        </ContentErrorBoundary>
       </TabsContent>
       {group && timelineGate === 'on' && (
         <TabsContent value={TIMELINE} className="mt-0">
