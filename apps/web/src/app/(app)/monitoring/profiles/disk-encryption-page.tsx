@@ -1,8 +1,9 @@
 'use client';
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import { ShieldIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { Pen01Icon, ShieldIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { LoadingWhen, PageLayout, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useContentMdUp } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useState } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { diskEncryptionPagePlatformsQuery as DiskEncryptionPagePlatformsQueryType } from '@/__generated__/diskEncryptionPagePlatformsQuery.graphql';
@@ -18,6 +19,7 @@ import { pluralize } from '@/lib/pluralize';
 import { routes } from '@/lib/routes';
 import { DetailPanel } from './detail-panel';
 import { DetailRow } from './detail-row';
+import { DetailText } from './detail-text';
 import { DISK_ENCRYPTION_COPY, DISK_ENCRYPTION_NAME } from './disk-encryption-contract';
 import { DiskEncryptionCustomersDialog } from './disk-encryption-customers-dialog';
 import { DiskEncryptionDeviceTable } from './disk-encryption-device-table';
@@ -133,18 +135,23 @@ function DiskEncryptionContent({
 }) {
   const back = useSafeBack(BACK.href);
   const [editing, setEditing] = useState(false);
+  // The one action of a narrow page is its icon alone; wider, the button is its label.
+  const editIcon = useContentMdUp() === false ? <Pen01Icon /> : undefined;
   return (
     <PageLayout
       title={DISK_ENCRYPTION_NAME}
       backButton={{ label: BACK.label, onClick: back }}
       loadingActions={!customerIds}
-      actions={[{ label: 'Edit Customers', variant: 'outline', onClick: () => setEditing(true) }]}
+      actions={[{ label: 'Edit Customers', variant: 'outline', icon: editIcon, onClick: () => setEditing(true) }]}
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
     >
       <DetailPanel>
         <DetailRow columns={2}>
           <InfoCell value={DISK_ENCRYPTION_COPY.added} label="Added" />
-          <InfoCell value={DISK_ENCRYPTION_COPY.whatItDoes} label="What it does" />
+          <InfoCell
+            value={customerIds && <DetailText>{DISK_ENCRYPTION_COPY.whatItDoes}</DetailText>}
+            label="What it does"
+          />
         </DetailRow>
         <DetailRow columns={2}>
           <InfoCell value={DISK_ENCRYPTION_COPY.whenADeviceFails} label="When a device fails" />

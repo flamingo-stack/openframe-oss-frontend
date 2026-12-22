@@ -13,7 +13,9 @@ import { answerTableFlag, stubLayoutApis } from '@/app/hooks/use-table-layout.fi
 import type { FeatureFlagGate } from '@/lib/feature-flags';
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }));
-const { gate, subscription, notFound, toast } = vi.hoisted(() => ({
+const { gate, subscription, content, notFound, toast } = vi.hoisted(() => ({
+  /** Whether the page has the width of a tablet or more. */
+  content: { mdUp: true },
   /** The auto-refresh runs only while it is open. */
   subscription: { open: false },
   gate: { current: 'on' as FeatureFlagGate },
@@ -24,6 +26,7 @@ const { gate, subscription, notFound, toast } = vi.hoisted(() => ({
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useToast: () => ({ toast }),
+  useContentMdUp: () => content.mdUp,
 }));
 vi.mock('next/navigation', () => ({
   useRouter: () => router,
@@ -213,6 +216,7 @@ beforeEach(() => {
   stubLayoutApis();
   answerTableFlag('off');
   gate.current = 'on';
+  content.mdUp = true;
   subscription.open = false;
   requests = [];
   devices = DEVICES;
@@ -330,6 +334,17 @@ describe('the Disk encryption page', () => {
     expect(text()).not.toContain('No devices yet');
     expect(text()).toContain('NW-LT-012');
     expect(text()).toContain('Not required');
+  });
+
+  it('gives Edit Customers an icon where a narrow page shows no label', async () => {
+    const icons = () => container.querySelectorAll('button[aria-label="Edit Customers"] svg').length;
+    openAt();
+    await render();
+    expect(icons()).toBe(0);
+
+    content.mdUp = false;
+    await render();
+    expect(icons()).toBe(1);
   });
 
   it('saves the customers and reads the PCs again', async () => {

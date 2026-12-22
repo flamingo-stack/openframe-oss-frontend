@@ -16,7 +16,7 @@ export function ProfileDeviceResults({
 }) {
   return (
     <section className="flex flex-col gap-[var(--spacing-system-m)]">
-      <h2 className="text-h5">Devices</h2>
+      <h2 className="text-ods-text-secondary text-h5">Devices</h2>
       {deviceTotal ? (
         <ProfileDeviceTable profileId={profileId} customerIds={customerIds} />
       ) : (

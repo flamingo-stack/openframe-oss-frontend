@@ -57,7 +57,7 @@ export function profileResultColumns({
             data-no-row-click
             className="min-w-0 text-ods-accent underline hover:text-ods-accent-hover"
           >
-            <TruncateText>{original.customer.name}</TruncateText>
+            <TruncateText className="text-inherit">{original.customer.name}</TruncateText>
           </Link>
         ) : (
           EMPTY_VALUE
