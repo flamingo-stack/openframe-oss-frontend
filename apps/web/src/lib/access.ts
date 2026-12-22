@@ -106,10 +106,16 @@ export function pageRestrictedMessage(permission: Permission): string {
   return `Your role does not include ${permissionLabel(permission)}. Ask your administrator for access.`;
 }
 
-/** The title of that message: "No access to Devices". */
+/**
+ * The title of that message: "No access to Devices" on a page that needs View. A page that only changes things (a new
+ * or edit form) needs Manage, and its area's own gate has already let the person in with View: "Read-only access to
+ * Devices".
+ */
 export function pageRestrictedTitle(permission: Permission): string {
   const parsed = parsePermission(permission);
-  return parsed ? `No access to ${AREA_LABELS[parsed.area]}` : 'No access';
+  if (!parsed) return 'No access';
+  const area = AREA_LABELS[parsed.area];
+  return parsed.level === 'MANAGE' ? `Read-only access to ${area}` : `No access to ${area}`;
 }
 
 /**

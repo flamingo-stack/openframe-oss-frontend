@@ -67,6 +67,21 @@ describe('AreaGate', () => {
     expect(container.textContent).toContain('Your role does not include View on Devices. Ask your administrator');
     expect(container.querySelector('a')?.textContent).toBe('Go to home');
   });
+
+  it('on a page that only changes things, tells someone with View that the area is read-only for them', () => {
+    access.gate = 'denied';
+    act(() =>
+      root.render(
+        <AreaGate permission="DEVICES_MANAGE">
+          <p>Add Device</p>
+        </AreaGate>,
+      ),
+    );
+    expect(access.asked).toContain('DEVICES_MANAGE');
+    expect(container.textContent).not.toContain('Add Device');
+    expect(container.querySelector('h1')?.textContent).toBe('Read-only access to Devices');
+    expect(container.textContent).toContain('Your role does not include Manage on Devices.');
+  });
 });
 
 describe('AdminRoleGate', () => {
@@ -124,7 +139,7 @@ describe('RemoteToolsGate', () => {
   it('names Remote sessions Manage for an Admin role without it', () => {
     renderToolsGate('permission');
     expect(container.textContent).not.toContain('Remote desktop');
-    expect(container.querySelector('h1')?.textContent).toBe('No access to Remote sessions');
+    expect(container.querySelector('h1')?.textContent).toBe('Read-only access to Remote sessions');
     expect(container.textContent).toContain('Your role does not include');
   });
 });
