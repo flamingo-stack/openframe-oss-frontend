@@ -18,7 +18,9 @@ vi.mock('@/lib/app-mode', async importOriginal => ({
 vi.mock('@/app/(app)/mingo/home/manhattan-start-work', () => ({
   ManhattanStartWork: ({ live }: { live?: boolean }) => <p data-skeleton="start-work">{`live=${String(live)}`}</p>,
 }));
-vi.mock('@/app/(app)/mingo/home/mingo-new-chat', () => ({ MingoNewChat: () => <p data-skeleton="new-chat" /> }));
+vi.mock('@/app/(app)/mingo/home/mingo-new-chat', () => ({
+  MingoNewChat: ({ live }: { live?: boolean }) => <p data-skeleton="new-chat">{`live=${String(live)}`}</p>,
+}));
 vi.mock('@/app/(app)/mingo/home/mingo-dashboard', () => ({
   MingoDashboard: () => <p data-skeleton="dashboard" />,
 }));
@@ -100,6 +102,7 @@ describe('PageSlot', () => {
   it('draws the new chat outside Manhattan v2', () => {
     render('/mingo', false, <LoadingPage />, false);
     expect(skeleton()?.getAttribute('data-skeleton')).toBe('new-chat');
+    expect(skeleton()?.textContent).toBe('live=false');
   });
 
   it('draws the SaaS dashboard skeleton on the dashboard', () => {

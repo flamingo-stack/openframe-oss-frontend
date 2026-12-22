@@ -22,6 +22,8 @@ import { LiveTable } from '@/app/components/shared/live-table';
 import { openRowColumn } from '@/app/components/shared/open-row-column';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { ValueText } from '@/app/components/shared/value-text';
+import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
+import { INCIDENT_GROUPS_FLAG } from '@/lib/feature-flags';
 import { routes } from '@/lib/routes';
 import { multiColumnFilter } from '../../shared/column-filters';
 import { nextSortState } from '../shared/next-sort-state';
@@ -60,10 +62,12 @@ type OsPolicyRow = osPoliciesTable_policy$data[number];
 /**
  * The policies columns: plain fields read from the table's own row, the composite cells from their fragments. A loading
  * row (`loadingPlaceholderRows`) holds an id only, so a plain cell reads its field as possibly absent. Type and
- * Customers carry their funnels, Devices its sort (design P1).
+ * Customers carry their funnels, Devices its sort (design P1). Incidents only where incidents are grouped
+ * (`incident-groups`), as the policy form's incident fields; kept while the flag is unanswered, so the loading table
+ * has the loaded one's columns.
  */
-export function osPoliciesColumnDefs(customers: CustomerFunnel): ColumnDef<OsPolicyRow>[] {
-  return [
+export function osPoliciesColumnDefs(customers: CustomerFunnel, incidentsGrouped: boolean): ColumnDef<OsPolicyRow>[] {
+  const columns: ColumnDef<OsPolicyRow>[] = [
     {
       id: COLUMNS.name.id,
       header: COLUMNS.name.header,
@@ -133,6 +137,7 @@ export function osPoliciesColumnDefs(customers: CustomerFunnel): ColumnDef<OsPol
       href: routes.software.osPolicy(row.id),
     })),
   ];
+  return incidentsGrouped ? columns : columns.filter(column => column.id !== COLUMNS.incidents.id);
 }
 
 const getRowId = (row: OsPolicyRow) => row.id;
@@ -144,6 +149,7 @@ const NO_FILTERS: Record<PolicyFilterKey, string[]> = { [COLUMNS.type.id]: [], [
 /** The table's funnels and sort, held above its boundary. */
 interface PoliciesView {
   customers: CustomerFunnel;
+  incidentsGrouped: boolean;
   filters: Record<PolicyFilterKey, string[]>;
   setFilters: (next: Record<PolicyFilterKey, string[]>) => void;
   sort: DataTableSortState | null;
@@ -154,9 +160,10 @@ interface PoliciesView {
 export function OsPoliciesTable({ revision, loading }: { revision: number; loading: boolean }) {
   // Above the boundary: the funnel's customers and the picks outlive a refetch after a save.
   const customers = useCustomerFunnel();
+  const incidentsGrouped = useFeatureFlagGate(INCIDENT_GROUPS_FLAG) !== 'off';
   const [filters, setFilters] = useState<Record<PolicyFilterKey, string[]>>(NO_FILTERS);
   const [sort, setSort] = useState<DataTableSortState | null>(null);
-  const view: PoliciesView = { customers, filters, setFilters, sort, setSort };
+  const view: PoliciesView = { customers, incidentsGrouped, filters, setFilters, sort, setSort };
   return (
     <LoadingSuspense label="Loading policies" gated={loading}>
       <OsPoliciesReader revision={revision} view={view} />
@@ -170,7 +177,7 @@ function OsPoliciesReader({ revision, view }: { revision: number; view: Policies
     return (
       <LiveTable
         {...tableGrid}
-        columns={osPoliciesColumnDefs(view.customers)}
+        columns={osPoliciesColumnDefs(view.customers, view.incidentsGrouped)}
         pageSize={3}
         itemName="policy"
         itemNamePlural="policies"
@@ -194,7 +201,7 @@ function OsPoliciesList({ revision, view }: { revision: number; view: PoliciesVi
   const filtered = view.filters.type.length > 0 || view.filters.customers.length > 0;
   const table = useDataTable<OsPolicyRow>({
     data: visible,
-    columns: osPoliciesColumnDefs(view.customers),
+    columns: osPoliciesColumnDefs(view.customers, view.incidentsGrouped),
     getRowId,
     enableSorting: false,
     manualPagination: true,
