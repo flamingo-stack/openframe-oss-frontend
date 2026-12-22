@@ -104,8 +104,8 @@ paint, so nothing waits for a flag and no page shows a loader on the way.
   the page's `PageActions` bar (the lib's `ComposerSheet` covers it), and `AppLayout` pads `<main>` by its height.
 - **Onboarding is v2's (flag `onboarding-v2`)**: no Initial Setup card, no `/onboarding`
   entry. A session that owes its setup lands on the bare `/setup` wizard instead of
-  `/mingo` (`OnboardingV2Redirect`, `holdsDashboard` keeps the home and the dock on a
-  skeleton until the answer); "Start with Mingo" goes home, where the dock creates the
+  `/mingo` (`OnboardingV2Redirect`, `holdsDashboard` keeps the home and the dock from showing until the answer: their
+  skeleton for a user this device knows is past the setup, an empty screen for anyone else); "Start with Mingo" goes home, where the dock creates the
   tour's conversation and follows it. The dock runs `useMingoTour` UNDER
   `useComposerTarget`: its Getting Started block stays above the composer on every page
   while the tour's chat is open, except on home with the sheet down (`followsToChatPage`: home
