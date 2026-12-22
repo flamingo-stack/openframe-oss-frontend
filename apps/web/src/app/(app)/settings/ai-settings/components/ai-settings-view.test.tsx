@@ -1,13 +1,14 @@
 /**
  * The AI settings on the pages that draw them (CU-17tkuw6h6em): Mingo › Customization offers the Mingo and Fae tabs,
- * unchanged inside; the Settings card's page keeps every tab. The views are stubs that show which one is drawn and
- * whether it is in edit mode; the reads are mocked.
+ * unchanged inside; the Settings card's page keeps every tab. On both, a tab switch writes `?tab=` and the tab follows
+ * the address. The views are stubs that show which one is drawn and whether it is in edit mode; the reads are mocked.
  */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { routes } from '@/lib/routes';
 
 // The lib tab rail measures itself for its scroll shadows; jsdom has no `ResizeObserver`, and nothing here needs it.
 class ResizeObserverStub {
@@ -17,13 +18,28 @@ class ResizeObserverStub {
 }
 globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObserver;
 
-const url = vi.hoisted(() => ({ search: '' }));
+/** The address: its query, who reads it, and the one `router.replace` whose navigation has not landed yet. */
+const url = vi.hoisted(() => ({ search: '', written: null as string | null, readers: new Set<() => void>() }));
 
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: () => {}, replace: () => {}, back: () => {} }),
-  usePathname: () => '/',
-  useSearchParams: () => new URLSearchParams(url.search),
-}));
+vi.mock('next/navigation', async () => {
+  const { useSyncExternalStore } = await import('react');
+  const router = {
+    push: () => {},
+    replace: (href: string) => {
+      url.written = href;
+    },
+    back: () => {},
+  };
+  const subscribe = (reader: () => void) => {
+    url.readers.add(reader);
+    return () => url.readers.delete(reader);
+  };
+  return {
+    useRouter: () => router,
+    usePathname: () => '/',
+    useSearchParams: () => new URLSearchParams(useSyncExternalStore(subscribe, () => url.search)),
+  };
+});
 vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
 vi.mock('@/app/(app)/devices/hooks/use-remote-access-approval-gate', () => ({
   useRemoteAccessApprovalGate: () => 'on',
@@ -81,6 +97,7 @@ let container: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
+  url.written = null;
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -103,6 +120,19 @@ function render(page: keyof typeof PAGES, search = '') {
       </QueryClientProvider>,
     ),
   );
+}
+
+/** The address changes under the open page: Back, Forward, a link to the page. */
+function goTo(search: string) {
+  act(() => {
+    url.search = search;
+    for (const reader of url.readers) reader();
+  });
+}
+
+/** The page's own `router.replace` lands: the address is the one it wrote. */
+function land() {
+  goTo(new URL(url.written ?? '', 'http://local').search.slice(1));
 }
 
 const shown = () => container.querySelector('[data-testid="view"]')?.textContent;
@@ -135,10 +165,37 @@ describe('Mingo › Customization', () => {
     expect(shown()).toBe('mingo');
   });
 
-  it('switches to Fae on a click', () => {
-    render('customization');
+  it("switches to Fae on a click and writes its tab to the address, without the last tab's `edit`", () => {
+    render('customization', 'tab=mingo&edit=true');
     act(() => button('Fae')?.click());
     expect(shown()).toBe('customer');
+    expect(url.written).toBe(routes.mingo.customization({ tab: 'fae' }));
+    land();
+    expect(shown()).toBe('customer');
+    act(() => button('Mingo')?.click());
+    expect(url.written).toBe(routes.mingo.customization({ tab: 'mingo' }));
+    land();
+    expect(shown()).toBe('mingo');
+  });
+
+  it('follows the address on Back and Forward, and leaves the edit form of the tab it left', () => {
+    render('customization');
+    act(() => button('Edit Settings')?.click());
+    goTo('tab=fae');
+    expect(shown()).toBe('customer');
+    goTo('');
+    expect(shown()).toBe('mingo');
+    goTo('tab=fae&edit=true');
+    expect(shown()).toBe('customer editing');
+    expect(url.written).toBeNull();
+  });
+
+  it('keeps the edit form opened between a click on a tab and its address landing', () => {
+    render('customization');
+    act(() => button('Fae')?.click());
+    act(() => button('Edit Settings')?.click());
+    land();
+    expect(shown()).toBe('customer editing');
   });
 
   it('opens the form in edit mode from Edit Settings, and from `?edit=true`', () => {
@@ -159,5 +216,17 @@ describe("the Settings card's page", () => {
     expect(subtitle()).toBeUndefined();
     expect(button('Back')).toBeDefined();
     expect(shown()).toBe('device-guardrails');
+  });
+
+  it('writes a tab switch to its own address, and follows the address', () => {
+    render('settingsCard');
+    act(() => button('Default Customer AI Configuration')?.click());
+    expect(shown()).toBe('customer');
+    expect(url.written).toBe(routes.settings.aiSettings({ tab: 'customer' }));
+    land();
+    goTo('tab=guardrails');
+    expect(shown()).toBe('guardrails');
+    goTo('');
+    expect(shown()).toBe('mingo');
   });
 });

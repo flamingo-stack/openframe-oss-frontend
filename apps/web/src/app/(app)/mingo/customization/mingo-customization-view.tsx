@@ -3,7 +3,10 @@
 import { useSearchParams } from 'next/navigation';
 import { MINGO_CUSTOMIZATION_TABS } from '@/app/(app)/settings/ai-settings/components/ai-settings-tabs';
 import { AiSettings } from '@/app/(app)/settings/ai-settings/components/ai-settings-view';
-import { mingoCustomizationViewOf } from '@/app/(app)/settings/ai-settings/mingo-customization-views';
+import {
+  mingoCustomizationHrefOf,
+  mingoCustomizationViewOf,
+} from '@/app/(app)/settings/ai-settings/mingo-customization-views';
 
 /**
  * Mingo › Customization: how Mingo answers the technicians (its tab) and how Fae looks and answers the customers'
@@ -18,7 +21,8 @@ export function MingoCustomizationView() {
       subtitle="How Mingo answers your technicians and how Fae looks and answers your customers’ people."
       back={false}
       tabs={MINGO_CUSTOMIZATION_TABS}
-      initialTab={mingoCustomizationViewOf(searchParams.get('tab'))}
+      urlTab={mingoCustomizationViewOf(searchParams.get('tab'))}
+      tabHref={mingoCustomizationHrefOf}
     />
   );
 }
