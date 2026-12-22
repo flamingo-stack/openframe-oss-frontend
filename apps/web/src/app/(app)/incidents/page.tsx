@@ -18,7 +18,9 @@ export default function IncidentsPage() {
   // With `incident-groups` on, a row is an incident (a problem at a customer), not one device's finding.
   // Its answer comes with the incidents gate's (one flags query) and covers it: loading while either is.
   const groupsGate = useIncidentGroupsGate();
-  const grouped = groupsGate === 'on';
+  // The flag is not on everywhere: until it answers the grouped list draws only what the per-finding one has too.
+  const unanswered = groupsGate === 'loading';
+  const grouped = groupsGate !== 'off';
   // The filter params are declared here too (owned by IncidentsTable) so a tab
   // switch can clear them — each tab starts unfiltered, and a status chosen on
   // Current means nothing on Snoozed. The switch drops the table's cursor in the
@@ -41,7 +43,7 @@ export default function IncidentsPage() {
   }
   // While the flag is unanswered the page draws itself in a loading scope: each part its own skeleton.
   return (
-    <LoadingWhen loading={groupsGate === 'loading'}>
+    <LoadingWhen loading={unanswered}>
       <div className="flex w-full flex-col">
         <div className="px-[var(--spacing-system-l)]">
           <TabNavigation
@@ -54,7 +56,11 @@ export default function IncidentsPage() {
         {/* `resetKey`: a tab switch is a fresh start, so it clears a failure left by the tab before. */}
         <ContentErrorBoundary title={view.title} message="Couldn't load incidents." resetKey={tab}>
           {/* Keyed so a tab switch starts the tab fresh: its search box, confirm dialog and refetch counter. */}
-          {grouped ? <IncidentGroupsTable key={tab} tab={tab} /> : <IncidentsTable key={tab} tab={tab} />}
+          {grouped ? (
+            <IncidentGroupsTable key={tab} tab={tab} unanswered={unanswered} />
+          ) : (
+            <IncidentsTable key={tab} tab={tab} />
+          )}
         </ContentErrorBoundary>
       </div>
     </LoadingWhen>

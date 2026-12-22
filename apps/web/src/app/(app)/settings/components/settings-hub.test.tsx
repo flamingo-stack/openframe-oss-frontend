@@ -1,7 +1,8 @@
 /**
  * The settings hub's "Log Out": an OSS tenant's only one on a desktop (no user cell in the
  * header, the burger menu is the phone's), so it stays there; the Mingo-first shell logs out
- * from its account menu, and its settings page has none.
+ * from its account menu, and its settings page has none. And the Billing card names no billing
+ * where billing is hidden (the tier is `billing-visibility.ts`'s).
  *
  * Its first card (CU-17tkuw6h6ep): a SaaS tenant's is Device Guardrails, behind
  * `remote-access-approval`, in the place of "Guardrails & AI Settings", whose AI settings are
@@ -15,17 +16,21 @@ import type { FeatureFlagGate } from '@/lib/feature-flags';
 import { SettingsHub } from './settings-hub';
 
 const mode = vi.hoisted(() => ({ oss: true, remoteAccessApproval: 'off' as FeatureFlagGate }));
+const billing = vi.hoisted(() => ({ flag: 'off', access: 'denied', hidden: false }));
 
 vi.mock('@/lib/app-mode', async importOriginal => ({
   ...(await importOriginal<object>()),
   isOssTenantMode: () => mode.oss,
   isSaasTenantMode: () => !mode.oss,
 }));
-vi.mock('@/app/hooks/use-feature-flag', () => ({ useFeatureFlagGate: () => 'off' }));
+vi.mock('@/app/hooks/use-feature-flag', () => ({
+  useFeatureFlagGate: (name: string) => (name === 'billings' ? billing.flag : 'off'),
+}));
+vi.mock('@/app/hooks/use-billing-access-gate', () => ({ useBillingAccessGate: () => billing.access }));
+vi.mock('@/lib/use-billing-visibility', () => ({ useIsBillingHidden: () => billing.hidden }));
 vi.mock('@/app/(app)/devices/hooks/use-remote-access-approval-gate', () => ({
   useRemoteAccessApprovalGate: () => mode.remoteAccessApproval,
 }));
-vi.mock('@/app/hooks/use-billing-access-gate', () => ({ useBillingAccessGate: () => 'denied' }));
 vi.mock('@/app/hooks/use-is-mobile-shell', () => ({ useIsMobileShell: () => false }));
 vi.mock('@/app/(auth)/auth/stores', () => ({
   useAuthStore: (selector: (state: { user: null; fetchFullProfile: () => void }) => unknown) =>
@@ -71,6 +76,23 @@ describe('SettingsHub Log Out', () => {
     act(() => root.render(<SettingsHub />));
     expect(container.textContent).toContain('Settings');
     expect(logOutButton()).toBeUndefined();
+  });
+});
+
+describe('SettingsHub Billing card', () => {
+  afterEach(() => Object.assign(billing, { flag: 'off', access: 'denied', hidden: false }));
+
+  it('is "Billing & Usage" where billing is shown', () => {
+    Object.assign(billing, { flag: 'on', access: 'allowed' });
+    act(() => root.render(<SettingsHub />));
+    expect(container.textContent).toContain('Billing & Usage');
+  });
+
+  it('is "Usage" where billing is hidden', () => {
+    Object.assign(billing, { flag: 'on', access: 'allowed', hidden: true });
+    act(() => root.render(<SettingsHub />));
+    expect(container.textContent).not.toContain('Billing & Usage');
+    expect(container.textContent).toContain('Usage');
   });
 });
 

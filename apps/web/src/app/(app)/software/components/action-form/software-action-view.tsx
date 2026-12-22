@@ -21,6 +21,7 @@ import type { Device } from '@/app/(app)/devices/types/device.types';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { ScheduleTimeReference } from '@/generated/schema-enums';
+import { drawsNewForm } from '@/lib/feature-flags';
 import { routes } from '@/lib/routes';
 import { BundleDevicePicker } from './bundle-device-picker';
 import { PackageSearchField } from './package-search-field';
@@ -103,9 +104,11 @@ export function SoftwareActionView({
   loading?: boolean;
 }) {
   const handleBack = useSafeBack(software ? routes.software.details(software.id) : routes.software.actions);
-  // Unanswered, the block stays out and nothing submits: a submit then could leave without the settings it shows.
+  // Unanswered, the block keeps its place on SaaS (the flag is on in every environment) and nothing submits: a submit
+  // then could leave without the settings it shows.
   const updateSettingsGate = useFeatureFlagGate('software-update-settings');
-  // One flags answer for both: by the time the block shows, this one has answered too.
+  // Which defaults Update Settings open on. The form is drawn before the flags answer, and settings the user has not
+  // changed follow a late answer: nothing filled in by then is lost.
   const updateNotificationsGate = useFeatureFlagGate('software-update-notifications');
   const { bundleId, deviceCount, createError, retryCreate, markSubmitted } = useDraftBundle({ enabled: !loading });
   const { submit, isSubmitting } = useSoftwareActionSubmit(action, { onSubmitted: markSubmitted });
@@ -140,7 +143,7 @@ export function SoftwareActionView({
       renderDevicePicker={renderDevicePicker}
       // The submit sends them as updateSettings + autoUpdate (use-software-action-submit); hidden, the form leaves
       // them undefined and the submit sends neither.
-      showUpdateSettings={updateSettingsGate === 'on'}
+      showUpdateSettings={drawsNewForm(updateSettingsGate)}
       updateUserNotifications={updateNotificationsGate === 'on'}
       // Auto-update is set per title on its own page (design 1569:1890) and the update form has none (1572:2004): an
       // update from rows carries no softwareId, so an auto-update it turned on never showed on the title anyway.

@@ -4,6 +4,7 @@ import { LoadError } from '@flamingo-stack/openframe-frontend-core';
 import { InfoCircleIcon, PenEditIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button, LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter } from 'next/navigation';
+import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remote-access-approval-gate';
 import { useOrganizationRemoteAccessPolicy } from '@/app/(app)/devices/hooks/use-remote-access-policy';
 import { REMOTE_ACCESS_MODE_META } from '@/app/(app)/devices/types/remote-access';
 import { PolicyValueCard } from '@/app/components/shared/policy-value-card';
@@ -23,12 +24,16 @@ interface CustomerDeviceGuardrailsTabProps {
  */
 export function CustomerDeviceGuardrailsTab({ organizationId }: CustomerDeviceGuardrailsTabProps) {
   const router = useRouter();
-  const organization = useOrganizationRemoteAccessPolicy(organizationId);
+  const inScope = useLoadingScope();
+  // Nothing is asked before the flag answers (the page draws this tab only where it is not off); the page's own read
+  // (the customer) runs beside this one.
+  const flagAnswered = useRemoteAccessApprovalGate() !== 'loading';
+  const organization = useOrganizationRemoteAccessPolicy(organizationId, { enabled: flagAnswered });
 
   // isPending, not isLoading: the query waits for the feature flags to answer, and that wait is loading too.
   // While it loads (or the page around it does) the tab draws itself: the static banner for real (most customers
   // inherit the default), the permission card with its label and the mode as a bar.
-  const loading = useLoadingScope() || organization.isPending;
+  const loading = inScope || organization.isPending;
 
   if (!loading && (organization.error || !organization.data)) {
     return (

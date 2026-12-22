@@ -39,9 +39,6 @@ const FORM_ID_BY_TAB: Record<AiSettingsTabId, string> = {
   'device-guardrails': DEVICE_GUARDRAILS_FORM_ID,
 };
 
-/** The tabs no flag hides: the set the page draws until the flag that shapes it answers. */
-const ALWAYS_VISIBLE_TABS = AI_SETTINGS_TABS.filter(tab => tab.id !== 'device-guardrails');
-
 function isAiSettingsTabId(id: string | null): id is AiSettingsTabId {
   return AI_SETTINGS_TABS.some(tab => tab.id === id);
 }
@@ -59,19 +56,18 @@ interface AiSettingsProps {
 }
 
 /**
- * The page waits for the flags that shape its tab set before showing a tab other than the two every set has: until
- * then it renders itself in its loading scope (the tab bar and the tab a link names, else `mingo`, each drawing its
- * own loading state) and no tab's query starts. The tab a link names is kept from the first render and
- * shown once the set is known, so `?tab=device-guardrails` lands on its tab even though the set starts without it.
+ * The page waits for the flag that shapes its tab set before showing a tab: until then it renders itself in its loading
+ * scope (the set this tenant will have, and the tab a link names, else the first, each drawing its own loading state)
+ * and no tab's query starts. A link to `device-guardrails` opens the first tab while the set has no such tab, and its
+ * own once the flag answers on: `activeTab` keeps what the link named. A fixed set (`tabs`) waits for nothing.
  */
 export function AiSettings({ title, subtitle, back = true, tabs: fixedTabs, initialTab }: AiSettingsProps) {
   const { toast } = useToast();
   const searchParams = useSearchParams();
-  // The Settings card's set is `null` until the flag that shapes it answers; a fixed set is known at once.
-  const visibleTabs = useVisibleAiSettingsTabs();
-  const pageTabs = fixedTabs ?? visibleTabs;
-  const tabsLoading = pageTabs == null;
-  const tabs = pageTabs ?? ALWAYS_VISIBLE_TABS;
+  // A fixed set (Mingo › Customization's) is known at once; the Settings card's waits for the flag that shapes it.
+  const visible = useVisibleAiSettingsTabs();
+  const tabs = fixedTabs ?? visible.tabs;
+  const tabsLoading = !fixedTabs && visible.loading;
 
   // Tabs are feature-flag gated; default to the first one that's visible.
   const firstTabId = (tabs[0]?.id as AiSettingsTabId | undefined) ?? 'guardrails';
@@ -85,12 +81,7 @@ export function AiSettings({ title, subtitle, back = true, tabs: fixedTabs, init
   const [isEditMode, setIsEditMode] = useState(searchParams.get('edit') === 'true');
 
   // Fall back to a visible tab if the active one is hidden by a flag (or not chosen).
-  // While the set is read, the tab a link names is kept (it draws its own loading state), else `mingo`.
-  const effectiveTab: AiSettingsTabId = tabsLoading
-    ? (activeTab ?? 'mingo')
-    : activeTab && tabs.some(tab => tab.id === activeTab)
-      ? activeTab
-      : firstTabId;
+  const effectiveTab: AiSettingsTabId = activeTab && tabs.some(tab => tab.id === activeTab) ? activeTab : firstTabId;
   const isCustomer = effectiveTab === 'customer';
   const isMingo = effectiveTab === 'mingo';
 

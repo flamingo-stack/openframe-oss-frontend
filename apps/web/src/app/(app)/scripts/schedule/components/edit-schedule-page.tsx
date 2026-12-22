@@ -16,6 +16,7 @@ import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useSeedForm } from '@/app/hooks/use-seed-form';
 import { scriptScheduleDetailRelayQuery } from '@/graphql/scripts/script-schedule-detail-relay';
+import { drawsNewForm } from '@/lib/feature-flags';
 import { AVAILABLE_PLATFORMS, DISABLED_PLATFORMS } from '../../shared/utils/script-utils';
 import { useEditScheduleForm } from '../hooks/use-edit-schedule-form';
 import { type EditScheduleFormData, scheduleToFormValues } from '../types/edit-schedule.types';
@@ -140,8 +141,10 @@ function ScheduleRecordFieldsReader({
 function ScheduleFormPage({ scheduleId }: { scheduleId: string | null }) {
   const { methods, showErrors, handleSave, isSaving, isEditMode, backFallback } = useEditScheduleForm({ scheduleId });
   const handleBack = useSafeBack(backFallback);
-  // The Timezone picker's flag, handed to the fields as a GATE: they lock the
-  // timing row while it is unanswered instead of guessing a layout.
+  // The Timezone picker's flag. On SaaS it is on in every environment, so the
+  // picker has its place from the first frame (`drawsNewForm`) and Save waits for
+  // the answer. Elsewhere the fields get the GATE: they lock the timing row while
+  // it is unanswered instead of guessing a layout.
   const deviceTimeGate = useFeatureFlagGate('script-schedule-device-time');
 
   // Nothing to wait for when creating. When editing, the loader below reports in
@@ -149,7 +152,7 @@ function ScheduleFormPage({ scheduleId }: { scheduleId: string | null }) {
   // Save — it would otherwise act on an empty form and answer a page that is
   // still loading with complaints about fields nobody has seen.
   const [record, setRecord] = useState<ScheduleRecordState>(isEditMode ? RECORD_LOADING : RECORD_NOT_NEEDED);
-  const isRecordReady = record.status === 'ready';
+  const canSave = record.status === 'ready' && deviceTimeGate !== 'loading';
 
   // Seeded HERE rather than in the island that fetched it: this is the component
   // that owns the form, so its layout effect runs after every field below has
@@ -166,11 +169,11 @@ function ScheduleFormPage({ scheduleId }: { scheduleId: string | null }) {
         label: isEditMode ? 'Update Schedule' : 'Save & Continue',
         onClick: handleSave,
         variant: 'accent' as const,
-        disabled: !isRecordReady || isSaving,
+        disabled: !canSave || isSaving,
         loading: isSaving,
       },
     ],
-    [isEditMode, handleSave, isSaving, handleBack, isRecordReady],
+    [isEditMode, handleSave, isSaving, handleBack, canSave],
   );
 
   return (
@@ -187,7 +190,7 @@ function ScheduleFormPage({ scheduleId }: { scheduleId: string | null }) {
           record={record}
           onResolved={setRecord}
           showErrors={showErrors}
-          timeReferenceGate={deviceTimeGate}
+          timeReferenceGate={drawsNewForm(deviceTimeGate) ? 'on' : deviceTimeGate}
         />
       </PageLayout>
     </FormProvider>

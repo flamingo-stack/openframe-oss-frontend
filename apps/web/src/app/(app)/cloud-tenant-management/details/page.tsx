@@ -2,6 +2,7 @@
 
 import { notFound } from 'next/navigation';
 import { useRequiredIdParam } from '@/app/hooks/use-required-id-param';
+import { drawsNewForm } from '@/lib/feature-flags';
 import { routes } from '@/lib/routes';
 import { TenantPageShell } from '../components/shared/tenant-page-shell';
 import { useTenantManagementGate, useTenantManagementV2Gate } from '../components/shared/use-tenant-management-gate';
@@ -29,7 +30,7 @@ export default function TenantDetailsPage() {
       listHref={routes.cloudTenantManagement.list}
     >
       {/* Keyed by id: the router reuses this segment when only `?id=` changes. */}
-      {v2 === 'on' ? (
+      {drawsNewForm(v2) ? (
         <TenantDetailView key={id} id={id} loading={loading} />
       ) : (
         <TenantDetailViewV1 key={id} id={id} loading={loading} />
