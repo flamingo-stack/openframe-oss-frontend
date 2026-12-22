@@ -89,10 +89,11 @@ import {
 } from '../utils/incident-labels';
 import { type IncidentRow, toIncidentRow, toTransitionTable } from '../utils/incident-transform';
 import { IncidentAssignee } from './incident-assignee';
+import { IncidentAssigneeName } from './incident-assignee-name';
 import { IncidentSeverityTag, IncidentStatusTag } from './incident-tags';
 import { INCIDENT_COLUMNS, INCIDENT_GRID_SIZES } from './incidents-table-columns';
 import { type IncidentsTablePlace, incidentsTableSettings } from './incidents-table-settings';
-import { archiveResolvedAction, INCIDENT_TAB_VIEWS, STANDALONE_FINDINGS_VIEW } from './incidents-tabs';
+import { archiveResolvedAction, INCIDENT_TAB_VIEWS } from './incidents-tabs';
 import { SnoozeIncidentModal } from './snooze-incident-modal';
 import { transitionMenuItems } from './transition-menu-items';
 
@@ -325,7 +326,7 @@ function incidentColumns({
       cell: ({ row }: { row: Row<IncidentTableRow> }) => (
         <div className="flex min-w-0 items-center">
           {readOnly ? (
-            <TruncateText>{row.original.assignee?.name ?? 'Unassigned'}</TruncateText>
+            <IncidentAssigneeName assignee={row.original.assignee} />
           ) : (
             <IncidentAssignee incident={row.original} />
           )}
@@ -343,7 +344,7 @@ function incidentColumns({
       }),
     },
     {
-      id: 'actions',
+      id: INCIDENT_COLUMNS.actions.id,
       cell: ({ row }: { row: Row<IncidentTableRow> }) => (
         <div data-no-row-click className="pointer-events-auto flex items-center justify-end">
           {renderRowActions(row.original, false)}
@@ -363,7 +364,7 @@ function incidentColumns({
     {
       // The Mingo button, as `mingoActionFor` decides it (see `IncidentTableRow`
       // for why the cell reads nothing but the row).
-      id: 'mingo',
+      id: INCIDENT_COLUMNS.mingo.id,
       cell: ({ row }: { row: Row<IncidentTableRow> }) => <IncidentMingoCell row={row.original} />,
       enableSorting: false,
       size: GRID_ACTION_COLUMN_SIZE,
@@ -389,7 +390,9 @@ function incidentColumns({
       }),
     },
   ];
-  return readOnly ? columns.filter(column => column.id !== 'actions' && column.id !== 'mingo') : columns;
+  return readOnly
+    ? columns.filter(column => column.id !== INCIDENT_COLUMNS.actions.id && column.id !== INCIDENT_COLUMNS.mingo.id)
+    : columns;
 }
 
 /** The viewer's unread notifications about the incident, opening them on the notifications page. Nothing at 0. */
@@ -506,6 +509,7 @@ function IncidentOpenCell({ row }: { row: IncidentTableRow }) {
 
 interface IncidentsTableContentProps {
   backendFilters: InsightFilter;
+  /** The rows only open: no assignee picker, no row menu, no Mingo button. */
   readOnly: boolean;
   /** Deferred — the URL's search (never the box's: see `IncidentsList`). */
   search: string;
@@ -531,8 +535,9 @@ interface IncidentsTableContentProps {
   deviceScoped: boolean;
   /**
    * The statuses this list covers — a status tab's, or every status for the
-   * device tab. The Status filter offers only these, and none at all for a
-   * single-status tab (Snoozed, Archived), where every row has the same one.
+   * device tab and Standalone Findings. The Status filter offers only these, and
+   * none at all for a single-status tab (Snoozed, Archived), where every row has
+   * the same one.
    */
   statuses: readonly InsightStatus[];
   /** What a list with no incidents at all shows in place of the table. */
@@ -701,9 +706,9 @@ function IncidentsTableContentLive({
   const assigneeOptions = facetToSortedOptions(facets.assigneeIds);
   const filteredCount = facets.filteredCount ?? undefined;
   // The status facet is narrowed by every filter EXCEPT status, so it counts the
-  // list's statuses even where the default leaves some out — the device tab's
-  // ARCHIVED: a device whose incidents are all filed away has "no rows" but is
-  // not empty, and keeps the filters. Counting only the list's own statuses is
+  // list's statuses even where the default leaves some out — ARCHIVED on the
+  // device tab and Standalone Findings: a device whose incidents are all filed
+  // away has "no rows" but is not empty, and keeps the filters. Counting only the list's own statuses is
   // what makes a status tab empty when that status is.
   const hasAnyIncident = scopedStatusFacet.some(option => option.count > 0);
 
@@ -875,6 +880,7 @@ interface IncidentsListProps {
   onSearchChange: (value: string) => void;
   onSelectionsChange: (selections: IncidentSelections) => void;
   machineId?: string;
+  /** Only the findings no incident group holds. */
   standaloneOnly?: boolean;
   /** The statuses the list covers (see `IncidentsTableContent`) — a module constant: the filter memo keys on it. */
   statuses: readonly InsightStatus[];
@@ -934,7 +940,7 @@ function IncidentsList({
     prefix: paramPrefix,
     pageSize: PAGE_SIZE,
     ...PAGED_LISTS.insights,
-    resetOn: JSON.stringify({ search, type, organizationId, severity, status, assigneeId, standaloneOnly }),
+    resetOn: JSON.stringify({ search, type, organizationId, severity, status, assigneeId }),
   });
   const { backendFilters, tableFilters } = useMemo(() => {
     const types = knownValues(InsightType, type);
@@ -1060,9 +1066,9 @@ export const NO_INCIDENT_FILTERS = {
  * `refresh`), unprefixed: a change to the search or a funnel drops the cursor in the SAME URL write (one history entry
  * on page 2+, so Back returns to the old view).
  */
-export function IncidentsTable({ tab, standaloneOnly = false }: { tab: IncidentsTab; standaloneOnly?: boolean }) {
+export function IncidentsTable({ tab }: { tab: IncidentsTab }) {
   const { toast } = useToast();
-  const view = standaloneOnly ? STANDALONE_FINDINGS_VIEW : INCIDENT_TAB_VIEWS[tab];
+  const view = INCIDENT_TAB_VIEWS[tab];
   const EmptyIcon = view.icon;
   const { params, setParam, setParams } = useApiParams(INCIDENT_FILTER_PARAMS, {
     resetKeys: CURSOR_PAGER_KEYS,
@@ -1113,7 +1119,8 @@ export function IncidentsTable({ tab, standaloneOnly = false }: { tab: Incidents
         onSearchChange={value => setParam('search', value)}
         onSelectionsChange={setParams}
         statuses={view.statuses}
-        standaloneOnly={standaloneOnly}
+        defaultStatuses={view.defaultStatuses}
+        standaloneOnly={tab === 'standalone'}
         emptyState={<EmptyState icon={<EmptyIcon />} title={view.empty.title} description={view.empty.description} />}
       />
       <ConfirmDialog

@@ -54,7 +54,7 @@ function toAffectedMember(
   affectedRef?: insightGroupMemberFields_affected$key,
 ): AffectedIncidentMember {
   const { attackTechnique } = readInlineData(attackTechniqueFragment, node);
-  return { ...toIncidentGroupMember(node, affectedRef), attackTechnique: attackTechnique ?? null };
+  return { ...toIncidentGroupMember(node, affectedRef), attackTechnique };
 }
 
 /**
@@ -149,8 +149,9 @@ interface IncidentGroupAffectedProps {
 
 /**
  * The Affected tab: the incident's devices, one page at a time, each with its own state (Open, Cleared, Resolved,
- * Archived), the threshold it was measured against and when it joined. Status narrows to Open or Resolved. With
- * `incident-affected` each row is named by what its finding is about, and only a device opens the device page.
+ * Archived), the threshold it was measured against, the ATT&CK technique saved on its finding and when it joined.
+ * Status narrows to Open or Resolved. With `incident-affected` each row is named by what its finding is about, and only
+ * a device opens the device page.
  */
 export function IncidentGroupAffected(props: IncidentGroupAffectedProps) {
   return (

@@ -10,6 +10,7 @@
  * - a transition reads the page on screen again (its cursor, one page), and Archive Resolved marks the list changed
  */
 
+import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { act, type ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { RelayEnvironmentProvider } from 'react-relay';
@@ -20,6 +21,8 @@ import { answerTableFlag, stubLayoutApis } from '@/app/hooks/use-table-layout.fi
 const router = vi.hoisted(() => ({ push: () => {}, replace: () => {}, back: () => {} }));
 const groupsGate = vi.hoisted(() => ({ value: 'on' }));
 const affectedGate = vi.hoisted(() => ({ enabled: false }));
+/** The incident ids each render asks the Mingo chats of. */
+const dialogLookups = vi.hoisted(() => [] as string[][]);
 
 // The page's own router. The core library's hooks (the URL params, the pager, the auto-refresh) read and write the
 // document's location through the library's navigation shim, so a test puts the URL there (`openAt`) and reads it back.
@@ -63,9 +66,14 @@ vi.mock('./hooks/use-fix-with-mingo', () => {
 });
 vi.mock('./hooks/use-incident-dialogs', () => {
   const sessions = {};
-  return { useLatestIncidentDialogs: () => sessions };
+  return {
+    useLatestIncidentDialogs: (ids: string[]) => {
+      dialogLookups.push(ids);
+      return sessions;
+    },
+  };
 });
-vi.mock('./components/incident-assignee', () => ({ IncidentAssignee: () => <span>Unassigned</span> }));
+vi.mock('./components/incident-assignee', () => ({ IncidentAssignee: () => <span data-assignee-picker /> }));
 vi.mock('./components/snooze-incident-modal', () => ({ SnoozeIncidentModal: () => null }));
 vi.mock('./hooks/use-incidents-gate', () => ({
   useIncidentsGate: () => 'on',
@@ -176,7 +184,13 @@ const STANDALONE_PAGE = {
   ...PAGE,
   insights: {
     edges: [
-      { node: incident('rdp-finding', 'Successful Windows RDP logon') },
+      {
+        node: {
+          ...incident('rdp-finding', 'Successful Windows RDP logon'),
+          assigneeId: 'user-1',
+          assignee: { id: 'user-1', firstName: 'Dana', lastName: 'Reed', email: 'dana@example.com', status: 'ACTIVE' },
+        },
+      },
       { node: incident('task-finding', 'Windows scheduled task created') },
     ],
     pageInfo: PAGE_INFO,
@@ -303,6 +317,7 @@ const click = async (element: Element | null | undefined) => {
   act(() => (element as HTMLElement).click());
   await settle();
 };
+const heading = () => container.querySelector('h1')?.textContent;
 const buttons = (label: string) =>
   [...document.querySelectorAll('button')].filter(
     element => element.getAttribute('aria-label') === label || element.textContent === label,
@@ -334,6 +349,7 @@ beforeEach(() => {
   answerTableFlag('off');
   groupsGate.value = 'on';
   affectedGate.enabled = false;
+  dialogLookups.length = 0;
   openAt('/incidents');
   requests = [];
   container = document.createElement('div');
@@ -342,6 +358,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   act(() => root.unmount());
   container.remove();
   answerTableFlag('loading');
@@ -354,6 +371,8 @@ describe('the Incidents page', () => {
     await render(page());
 
     expect(container.textContent).toContain('Disk almost full');
+    expect(container.querySelectorAll('[data-assignee-picker]')).toHaveLength(2);
+    expect(dialogLookups.at(-1)).toHaveLength(2);
     expect(reads('incidentsTableQuery')[0]?.variables).toMatchObject({ first: 20, after: null });
     expect(pagerRow()).toContain('1–2 of 42');
   });
@@ -410,7 +429,7 @@ describe('incidents with grouping enabled', () => {
     openAt('/incidents', '?tab=standalone&cursor=c-40&page=3&status=NEW&search=Windows');
     await render(<IncidentsPage />);
 
-    expect(container.textContent).toContain('Standalone Findings');
+    expect(heading()).toBe('Standalone Findings');
     expect(container.querySelector('[data-grouped-list]')).toBeNull();
     expect(reads('incidentsTableQuery')[0]?.variables).toMatchObject({
       first: 20,
@@ -425,6 +444,10 @@ describe('incidents with grouping enabled', () => {
     expect(buttons('Archive Resolved')).toHaveLength(0);
     expect(buttons('Resolve')).toHaveLength(0);
     expect(buttons('Fix with Mingo')).toHaveLength(0);
+    expect(container.querySelector('[data-assignee-picker]')).toBeNull();
+    expect(container.textContent).toContain('Dana Reed');
+    expect(container.textContent).toContain('Unassigned');
+    expect(dialogLookups.flat()).toHaveLength(0);
     expect(pagerRow()).toContain('41–42 of 42');
   });
 
@@ -438,8 +461,20 @@ describe('incidents with grouping enabled', () => {
     expect(reads('incidentsTableQuery')[0]?.variables).toMatchObject({
       after: null,
       search: null,
-      filter: { ungroupedOnly: true },
+      // Archived findings are listed only when the Status funnel asks for them.
+      filter: { ungroupedOnly: true, statuses: ['NEW', 'ACKNOWLEDGED', 'SNOOZED', 'RESOLVED'] },
     });
+  });
+
+  it('says nobody is assigned only once the standalone findings are read', async () => {
+    answerTableFlag('loading');
+    openAt('/incidents', '?tab=standalone');
+    await render(<IncidentsPage />);
+
+    expect(heading()).toBe('Standalone Findings');
+    expect(reads('incidentsTableQuery')).toHaveLength(0);
+    expect(container.querySelectorAll('.ods-skeleton').length).toBeGreaterThan(0);
+    expect(container.textContent).not.toContain('Unassigned');
   });
 
   it('keeps the normal group tab and falls back to current incidents when grouping is off', async () => {
@@ -451,6 +486,7 @@ describe('incidents with grouping enabled', () => {
     groupsGate.value = 'off';
     openAt('/incidents', '?tab=standalone');
     await render(<IncidentsPage />);
+    expect(heading()).toBe('Current Incidents');
     expect(reads('incidentsTableQuery')[0]?.variables.filter).not.toHaveProperty('ungroupedOnly');
     expect(container.textContent).not.toContain('Standalone Findings');
   });
@@ -461,7 +497,7 @@ describe('incidents with grouping enabled', () => {
     { grid: 'off', affected: true },
     { grid: 'on', affected: true },
   ] as const)(
-    'shows each affected finding’s saved MITRE link (grid $grid, affected entities $affected)',
+    'shows each affected finding’s saved MITRE technique in its own column (grid $grid, affected entities $affected)',
     async ({ grid, affected }) => {
       answerTableFlag(grid);
       affectedGate.enabled = affected;
@@ -471,17 +507,39 @@ describe('incidents with grouping enabled', () => {
       expect(reads(operation)[0]?.variables).toMatchObject({
         filter: { insightGroupIds: ['group-1'] },
       });
-      const links = [...container.querySelectorAll<HTMLAnchorElement>('a[href*="attack.mitre.org"]')];
-      expect(links).toHaveLength(1);
-      expect(links[0]?.href).toBe('https://attack.mitre.org/techniques/T1547/001');
-      expect(links[0]?.textContent).toContain('T1547.001 · Registry Run Keys / Startup Folder');
-      expect(links[0]?.parentElement?.closest('a')).toBeNull();
+      expect(container.textContent).toContain('MITRE ATT&CK');
+      expect(container.querySelector('[data-grid-sub-row]')).toBeNull();
+      const techniques = buttons('T1547.001 · Registry Run Keys / Startup Folder');
+      expect(techniques).toHaveLength(1);
+      const open = vi.spyOn(window, 'open').mockReturnValue(null);
+      const followed = vi.fn();
+      container.addEventListener('click', event => followed(event.defaultPrevented));
+      await click(techniques[0]);
+      expect(open).toHaveBeenCalledTimes(1);
+      expect(open.mock.calls[0]?.[0]).toBe('https://attack.mitre.org/techniques/T1547/001');
+      expect(followed).toHaveBeenCalledWith(true);
       const firstDevice = container.querySelector('a[href="/devices/details?id=m-1"]');
       expect(container.textContent).toContain(affected ? 'Local technician' : 'reception-01');
       expect(firstDevice?.getAttribute('href') ?? null).toBe(affected ? null : '/devices/details?id=m-1');
       expect(container.querySelector('a[href="/devices/details?id=m-2"]')?.textContent).toContain('warehouse-01');
     },
   );
+});
+
+describe("a grouped incident's Affected tab", () => {
+  it('draws the technique as a bar while the page is read, never as the empty mark', async () => {
+    answerTableFlag('on');
+    await render(
+      <LoadingWhen loading>
+        <IncidentGroupAffected insightGroupId="group-1" open={false} onResolveDevice={() => {}} />
+      </LoadingWhen>,
+    );
+
+    const cells = [...container.querySelectorAll('[data-grid-body] [data-grid-col="technique"]')];
+    expect(cells.length).toBeGreaterThan(0);
+    expect(cells.map(cell => cell.textContent).join('')).toBe('');
+    expect(cells.every(cell => cell.querySelector('.ods-skeleton'))).toBe(true);
+  });
 });
 
 describe("a device's Incidents tab", () => {

@@ -5,7 +5,7 @@ import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/compone
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { incidentAttackTechniqueRowQuery as IncidentAttackTechniqueRowQueryType } from '@/__generated__/incidentAttackTechniqueRowQuery.graphql';
 import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared';
-import { IncidentAttackTechniqueLink } from './incident-attack-technique-link';
+import { InfoCell } from '@/app/components/shared/info-cell';
 import { SummaryCell } from './incident-summary-cell';
 import { SummaryRow } from './incident-summary-row';
 
@@ -59,7 +59,7 @@ function IncidentAttackTechniqueQuery({ incidentId }: { incidentId: string }) {
   return (
     <SummaryRow>
       <SummaryCell>
-        <IncidentAttackTechniqueLink technique={{ id: technique.id, name: technique.name, url: technique.url }} />
+        <InfoCell label="MITRE ATT&CK" value={`${technique.id} · ${technique.name}`} href={technique.url} />
       </SummaryCell>
     </SummaryRow>
   );

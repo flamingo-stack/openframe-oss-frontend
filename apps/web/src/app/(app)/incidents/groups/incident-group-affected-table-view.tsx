@@ -10,7 +10,6 @@ import { LiveTable } from '@/app/components/shared/live-table';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { usePagedTable } from '@/app/hooks/use-paged-table';
 import { routes } from '@/lib/routes';
-import { IncidentAttackTechniqueLink } from '../components/incident-attack-technique-link';
 import { affectedColumns, type AffectedIncidentMember, COLUMNS_LAYOUT } from './incident-group-affected-columns';
 import { gridActionsTrigger } from './incident-group-menu-items';
 import { type MemberStatusFilter, memberStatusOptions } from './incident-member-labels';
@@ -137,13 +136,6 @@ export function AffectedTableView({
         const deviceId = memberDeviceId(member);
         return deviceId ? routes.devices.details(deviceId) : null;
       }}
-      renderSubRow={member =>
-        member.attackTechnique && (
-          <div className="px-[var(--spacing-system-m)] py-[var(--spacing-system-xs)]">
-            <IncidentAttackTechniqueLink technique={member.attackTechnique} />
-          </div>
-        )
-      }
       pager={paged.pager}
       refresh={paged.refresh}
     />

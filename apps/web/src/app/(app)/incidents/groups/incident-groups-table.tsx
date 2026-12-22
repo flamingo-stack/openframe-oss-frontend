@@ -34,7 +34,7 @@ import { useSearchParam } from '@/app/hooks/use-search-param';
 import { InsightAffectedType, InsightSeverity, InsightStatus, InsightType } from '@/generated/schema-enums';
 import { knownValues } from '@/lib/exhaustive-map';
 import { PAGED_LISTS } from '@/lib/paged-lists';
-import { type IncidentsTab, routes } from '@/lib/routes';
+import { routes } from '@/lib/routes';
 import { useIncidentAffected } from '../hooks/use-incidents-gate';
 import { useInsightsFetchKey } from '../hooks/use-insights-fetch-key';
 import { INCIDENT_STATUS_LABELS } from '../utils/incident-labels';
@@ -48,7 +48,7 @@ import {
   groupSortField,
   MAX_GROUP_SEARCH_LENGTH,
 } from './incident-groups-filters';
-import { INCIDENT_GROUP_TAB_VIEWS } from './incident-groups-tab-views';
+import { INCIDENT_GROUP_TAB_VIEWS, type IncidentGroupsTab } from './incident-groups-tab-views';
 import {
   GROUPS_PAGE_SIZE,
   GROUPS_TABLE_KEY,
@@ -131,7 +131,7 @@ const incidentGroupsTableAffectedQuery = graphql`
  * narrowed by category, severity and status, ordered by when it was detected. With `incident-affected` it also names
  * what each incident affects, filters by its type and customer, and searches.
  */
-export function IncidentGroupsTable({ tab }: { tab: IncidentsTab }) {
+export function IncidentGroupsTable({ tab }: { tab: IncidentGroupsTab }) {
   const view = INCIDENT_GROUP_TAB_VIEWS[tab];
   const router = useRouter();
   return (
@@ -148,7 +148,7 @@ export function IncidentGroupsTable({ tab }: { tab: IncidentsTab }) {
   );
 }
 
-function IncidentGroupsList({ tab }: { tab: IncidentsTab }) {
+function IncidentGroupsList({ tab }: { tab: IncidentGroupsTab }) {
   const view = INCIDENT_GROUP_TAB_VIEWS[tab];
   const affected = useIncidentAffected();
   const { params, setParams } = useApiParams(GROUP_LIST_PARAMS, {
