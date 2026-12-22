@@ -89,7 +89,7 @@ export function WindowsUpdateSection({ state: ref, machineId, deviceName }: Wind
                           state.windowsStabilityIndex == null
                             ? null
                             : formatStabilityScore(state.windowsStabilityIndex),
-                        info: STABILITY_HINT,
+                        info: { label: 'Overall stability', hint: STABILITY_HINT },
                       }
                     : null
                 }
@@ -103,7 +103,7 @@ export function WindowsUpdateSection({ state: ref, machineId, deviceName }: Wind
                 value={{
                   text: lastScan ? formatDateTime(lastScan) : 'Never',
                   warning: state.scanState === OsUpdateScanState.STALE ? STALE_SCAN_HINT : undefined,
-                  info: LAST_SCAN_HINT,
+                  info: { label: 'Last scan', hint: LAST_SCAN_HINT },
                 }}
               />
             ) : null,
