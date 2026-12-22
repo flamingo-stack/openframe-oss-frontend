@@ -6,7 +6,8 @@
  *
  * Its first card (CU-17tkuw6h6ep): a SaaS tenant's is Device Guardrails, behind
  * `remote-access-approval`, in the place of "Guardrails & AI Settings", whose AI settings are
- * Mingo's own pages there; an OSS tenant keeps "Guardrails & AI Settings".
+ * Mingo's own pages there; an OSS tenant keeps "Guardrails & AI Settings". The Branding card
+ * (CU-17tkuw6c9qe) follows Download Apps once `branding-settings` is on.
  */
 
 import { act } from 'react';
@@ -15,7 +16,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FeatureFlagGate } from '@/lib/feature-flags';
 import { SettingsHub } from './settings-hub';
 
-const mode = vi.hoisted(() => ({ oss: true, remoteAccessApproval: 'off' as FeatureFlagGate }));
+const mode = vi.hoisted(() => ({
+  oss: true,
+  remoteAccessApproval: 'off' as FeatureFlagGate,
+  flags: {} as Record<string, 'on' | 'loading'>,
+}));
 const billing = vi.hoisted(() => ({ flag: 'off', access: 'denied', hidden: false }));
 
 vi.mock('@/lib/app-mode', async importOriginal => ({
@@ -24,7 +29,7 @@ vi.mock('@/lib/app-mode', async importOriginal => ({
   isSaasTenantMode: () => !mode.oss,
 }));
 vi.mock('@/app/hooks/use-feature-flag', () => ({
-  useFeatureFlagGate: (name: string) => (name === 'billings' ? billing.flag : 'off'),
+  useFeatureFlagGate: (name: string) => (name === 'billings' ? billing.flag : (mode.flags[name] ?? 'off')),
 }));
 vi.mock('@/app/hooks/use-billing-access-gate', () => ({ useBillingAccessGate: () => billing.access }));
 vi.mock('@/lib/use-billing-visibility', () => ({ useIsBillingHidden: () => billing.hidden }));
@@ -55,6 +60,7 @@ beforeEach(() => {
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
+  mode.flags = {};
 });
 
 afterEach(() => {
@@ -124,5 +130,24 @@ describe('SettingsHub first card', () => {
       expect(cards()[0]).toBe('Guardrails & AI Settings /settings/ai-settings');
       expect(cards().join()).not.toContain('Device Guardrails');
     }
+  });
+});
+
+describe('SettingsHub Branding card', () => {
+  const titles = () => [...container.querySelectorAll('a')].map(card => card.textContent);
+
+  it('follows Download Apps once its flag is on', () => {
+    mode.flags = { 'branding-settings': 'on' };
+    act(() => root.render(<SettingsHub />));
+    expect(titles()[titles().indexOf('Download Apps') + 1]).toBe('Branding');
+  });
+
+  it('is not there while the flag is off or not answered yet', () => {
+    act(() => root.render(<SettingsHub />));
+    expect(titles()).toContain('Download Apps');
+    expect(titles()).not.toContain('Branding');
+    mode.flags = { 'branding-settings': 'loading' };
+    act(() => root.render(<SettingsHub />));
+    expect(titles()).not.toContain('Branding');
   });
 });
