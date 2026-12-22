@@ -21,7 +21,7 @@ function deleteDescription(devices: number): string {
   const removal = devices
     ? `OpenFrame asks ${pluralize(devices, 'device')} to delete the setting at their next check-in.`
     : 'No devices are currently listed for this profile. Previously assigned devices may still be waiting to remove the setting.';
-  return `${removal} Windows removes the setting where it can. Some settings keep their last value after enforcement ends.`;
+  return `${removal} Windows removes it where it can; some settings keep their last value but are no longer enforced.`;
 }
 
 /** The profile's page; while the profile is read (`profile` null) the same page is drawn in the loading scope. */
@@ -65,7 +65,13 @@ export function ProfileDetailContent({ id, profile }: { id: string; profile: Pro
         className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
       >
         <ProfileMetadata profile={profile} />
-        {profile && <ProfileDeviceResults profileId={id} deviceTotal={profileDeviceTotal(profile)} />}
+        {profile && (
+          <ProfileDeviceResults
+            profileId={id}
+            customerIds={profile.organizationIds}
+            deviceTotal={profileDeviceTotal(profile)}
+          />
+        )}
         {profile && confirmDelete && (
           <ConfirmDialog
             open

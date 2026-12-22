@@ -1,6 +1,7 @@
 'use client';
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
+import { MonitorIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
   type AutoRefreshControlProps,
   useDataTable,
@@ -20,7 +21,7 @@ import { useMemo } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { diskEncryptionDeviceTableQuery as DiskEncryptionDeviceTableQueryType } from '@/__generated__/diskEncryptionDeviceTableQuery.graphql';
 import { multiColumnFilter } from '@/app/(app)/software/components/shared/column-filters';
-import { ContentErrorBoundary, NO_ITEMS, useRetryKey } from '@/app/components/shared';
+import { ContentErrorBoundary, EmptyState, NO_ITEMS, useRetryKey } from '@/app/components/shared';
 import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-table';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
@@ -175,6 +176,15 @@ function DiskEncryptionDevicesQueryReader(props: DevicesPageProps) {
     updatedAt: device.updatedAt ?? null,
     incidentId: device.incidentId ?? null,
   }));
+  // Drawn from here, not by the page: the auto-refresh above keeps running, so the first PC to enroll shows by itself.
+  if (filteredCount === 0 && !variables.organizationIds && !variables.states)
+    return (
+      <EmptyState
+        icon={<MonitorIcon className="size-6 text-ods-text-secondary" />}
+        title="No devices yet"
+        description="None of these customers has a Windows device in MDM yet."
+      />
+    );
   return (
     <DiskEncryptionDevicesRows
       {...props}

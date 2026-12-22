@@ -21,7 +21,8 @@ import { useRouter } from 'next/navigation';
 import { useMemo } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { profileDeviceTableQuery as ProfileDeviceTableQueryType } from '@/__generated__/profileDeviceTableQuery.graphql';
-import { singleColumnFilter } from '@/app/(app)/software/components/shared/column-filters';
+import { multiColumnFilter } from '@/app/(app)/software/components/shared/column-filters';
+import type { AvatarOption } from '@/app/(app)/tickets/hooks/use-ticket-options';
 import { ContentErrorBoundary, NO_ITEMS, useRetryKey } from '@/app/components/shared';
 import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-table';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
@@ -38,17 +39,31 @@ import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { routes } from '@/lib/routes';
 import { PROFILE_STATUS_FILTER_OPTIONS } from './profile-contract';
+import { CUSTOMERS_FILTER, STATUS_FILTER } from './profile-list-columns';
 import { profileResultColumns } from './profile-result-columns';
 import { type ProfileResultRow, readProfileResultMachine } from './profile-result-row';
 import { ProfileStatusTag } from './profile-status-tag';
+import { useProfileCustomers } from './use-profile-customers';
 import { type ProfileIncident, useProfileIncidents } from './use-profile-incidents';
 
 const PROFILE_DEVICES_PAGE_SIZE = 20;
 
 /** One page of the profile's devices, forward only; the cursor is in the URL. */
 const profileDeviceTableQuery = graphql`
-  query profileDeviceTableQuery($id: ID!, $statuses: [MdmProfileStatus!], $first: Int!, $after: String) {
-    mdmProfileDevices(profileId: $id, statuses: $statuses, first: $first, after: $after) {
+  query profileDeviceTableQuery(
+    $id: ID!
+    $organizationIds: [String!]
+    $statuses: [MdmProfileStatus!]
+    $first: Int!
+    $after: String
+  ) {
+    mdmProfileDevices(
+      profileId: $id
+      organizationIds: $organizationIds
+      statuses: $statuses
+      first: $first
+      after: $after
+    ) {
       edges {
         node {
           machine {
@@ -64,17 +79,19 @@ const profileDeviceTableQuery = graphql`
         endCursor
         hasNextPage
       }
+      filteredCount
     }
   }
 `;
 
 /**
- * The device table's pager keys (`devicesCursor`, …) and its refresh key. Its status filter stays `status`, the param
- * a link to a profile's failed devices carries (`routes.monitoring.profile(id, { status })`).
+ * The device table's pager keys (`devicesCursor`, …) and its refresh key. Its filters stay `customers` and `status`:
+ * `status` is the param a link to a profile's failed devices carries (`routes.monitoring.profile(id, { status })`).
  */
 const PAGER_PREFIX = 'devices';
 const DEVICES_PAGER_PARAMS = CURSOR_PAGER_KEYS.map(key => prefixedParamName(PAGER_PREFIX, key));
-const STATUS_FILTER = 'status';
+// Not the param's name (`customers`): a viewer's saved column layout knows the column by this id.
+const CUSTOMER_COLUMN = 'customer';
 
 const defaultResults = {
   VERIFIED: 'Applied and checked',
@@ -82,9 +99,15 @@ const defaultResults = {
   PENDING: 'Waiting for the device',
 } satisfies Partial<Record<MdmProfileStatus, string>>;
 
-function deviceColumns(incidents: ReadonlyMap<string, ProfileIncident>): ColumnDef<ProfileResultRow>[] {
+function deviceColumns(
+  customers: readonly AvatarOption[],
+  incidents: ReadonlyMap<string, ProfileIncident>,
+): ColumnDef<ProfileResultRow>[] {
   return profileResultColumns({
-    customer: { id: 'customer' },
+    customer: {
+      id: CUSTOMER_COLUMN,
+      filterOptions: customers.map(({ value, label }) => ({ id: value, label, value })),
+    },
     status: {
       id: STATUS_FILTER,
       header: 'Status',
@@ -109,51 +132,68 @@ function deviceColumns(incidents: ReadonlyMap<string, ProfileIncident>): ColumnD
   });
 }
 
+interface DevicesFilter {
+  organizationIds: readonly string[];
+  statuses: readonly MdmProfileStatus[];
+}
+
 interface DevicesPageProps {
   profileId: string;
-  statuses: readonly MdmProfileStatus[];
-  /** The URL's statuses, live: the funnel shows them at once, while the page on screen is still the deferred one's. */
-  liveStatuses: readonly MdmProfileStatus[];
-  onStatusesChange: (next: string[]) => void;
+  /** The profile's customers: the Customer filter's options. */
+  customerIds: readonly string[];
+  filter: DevicesFilter;
+  /** The URL's filter, live: the funnels show it at once, while the page on screen is still the deferred one's. */
+  liveFilter: DevicesFilter;
+  onFilterChange: (next: DevicesFilter) => void;
   pager: UseCursorPagerReturn;
   pageVariables: CursorPagerVariables;
   isPending: boolean;
 }
 
-/** The profile page's devices, one page at a time, filtered by their status with the profile. */
-export function ProfileDeviceTable({ profileId }: { profileId: string }) {
+/** The profile page's devices, one page at a time, filtered by their customer and their status with the profile. */
+export function ProfileDeviceTable({ profileId, customerIds }: { profileId: string; customerIds: readonly string[] }) {
   const { params, setParams } = useApiParams(
-    { [STATUS_FILTER]: { type: 'array', default: [] } },
+    {
+      [CUSTOMERS_FILTER]: { type: 'array', default: [] },
+      [STATUS_FILTER]: { type: 'array', default: [] },
+    },
     { resetKeys: DEVICES_PAGER_PARAMS, resetHistory: 'push' },
   );
-  const selected = params[STATUS_FILTER];
+  const customers = params[CUSTOMERS_FILTER];
+  const statuses = params[STATUS_FILTER];
   // Memoized for its identity, not for speed: `useDeferredQuery` tells a pending refetch by comparing references.
-  const statuses = useMemo(() => knownValues(MdmProfileStatus, selected), [selected]);
+  const filter = useMemo<DevicesFilter>(
+    () => ({ organizationIds: customers, statuses: knownValues(MdmProfileStatus, statuses) }),
+    [customers, statuses],
+  );
   const pager = useCursorPager({
     prefix: PAGER_PREFIX,
     pageSize: PROFILE_DEVICES_PAGE_SIZE,
     ...PAGED_LISTS.mdmProfileDevices,
-    resetOn: statuses.join(),
+    resetOn: JSON.stringify(filter),
   });
-  const { deferredFilters, deferredPage, isPending } = useDeferredQuery(statuses, '', pager.variables);
+  const { deferredFilters, deferredPage, isPending } = useDeferredQuery(filter, '', pager.variables);
 
   return (
-    <section className="flex flex-col gap-[var(--spacing-system-m)]">
-      <h2 className="text-h5">Devices</h2>
-      <ContentErrorBoundary message="Couldn't load device results." resetKey={`${profileId}:${deferredFilters.join()}`}>
-        <StaleCursorBoundary cursor={readCursor(deferredPage)} onStaleCursor={pager.dropCursor}>
-          <ProfileDevicesLoading
-            profileId={profileId}
-            statuses={deferredFilters}
-            liveStatuses={statuses}
-            onStatusesChange={next => setParams({ [STATUS_FILTER]: next })}
-            pager={pager}
-            pageVariables={deferredPage}
-            isPending={isPending}
-          />
-        </StaleCursorBoundary>
-      </ContentErrorBoundary>
-    </section>
+    <ContentErrorBoundary
+      message="Couldn't load device results."
+      resetKey={`${profileId}:${JSON.stringify(deferredFilters)}`}
+    >
+      <StaleCursorBoundary cursor={readCursor(deferredPage)} onStaleCursor={pager.dropCursor}>
+        <ProfileDevicesLoading
+          profileId={profileId}
+          customerIds={customerIds}
+          filter={deferredFilters}
+          liveFilter={filter}
+          onFilterChange={next =>
+            setParams({ [CUSTOMERS_FILTER]: [...next.organizationIds], [STATUS_FILTER]: [...next.statuses] })
+          }
+          pager={pager}
+          pageVariables={deferredPage}
+          isPending={isPending}
+        />
+      </StaleCursorBoundary>
+    </ContentErrorBoundary>
   );
 }
 
@@ -169,27 +209,19 @@ function ProfileDevicesLoading(props: DevicesPageProps) {
 function ProfileDevicesReader(props: DevicesPageProps) {
   const controls = useLoadingPagedTable(PAGER_PREFIX);
   if (useLoadingScope())
-    return (
-      <ProfileDevicesRows
-        liveStatuses={props.liveStatuses}
-        onStatusesChange={props.onStatusesChange}
-        rows={NO_ITEMS}
-        {...controls}
-        isPending={false}
-        loading
-      />
-    );
+    return <ProfileDevicesRows {...props} rows={NO_ITEMS} totalCount={0} {...controls} isPending={false} loading />;
   return <ProfileDevicesQueryReader {...props} />;
 }
 
 function ProfileDevicesQueryReader(props: DevicesPageProps) {
-  const { profileId, statuses, pager, pageVariables, isPending } = props;
+  const { profileId, filter, pager, pageVariables, isPending } = props;
   const retryKey = useRetryKey();
   // A retry here or on the device's page, or Mingo's change to the profile: the page is read again.
   const changed = useListRefreshEpoch('mdmProfiles');
   const variables = {
     id: profileId,
-    statuses: statuses.length ? [...statuses] : null,
+    organizationIds: filter.organizationIds.length ? [...filter.organizationIds] : null,
+    statuses: filter.statuses.length ? [...filter.statuses] : null,
     ...forwardPage(pageVariables, PROFILE_DEVICES_PAGE_SIZE),
   };
   const data = useLazyLoadQuery<ProfileDeviceTableQueryType>(profileDeviceTableQuery, variables, {
@@ -197,7 +229,7 @@ function ProfileDevicesQueryReader(props: DevicesPageProps) {
     fetchKey: `${retryKey}:${changed}`,
   });
   const refetch = useRefetchPage<ProfileDeviceTableQueryType>(profileDeviceTableQuery, variables);
-  const { edges, pageInfo } = data.mdmProfileDevices;
+  const { edges, pageInfo, filteredCount } = data.mdmProfileDevices;
   const paged = usePagedTable({ pager, pageInfo, rowCount: edges.length, prefix: PAGER_PREFIX, refetch, isPending });
   const rows = edges.map(({ node: { machine, ...result } }): ProfileResultRow => ({
     ...readProfileResultMachine(machine),
@@ -209,9 +241,9 @@ function ProfileDevicesQueryReader(props: DevicesPageProps) {
   }));
   return (
     <ProfileDevicesRows
-      liveStatuses={props.liveStatuses}
-      onStatusesChange={props.onStatusesChange}
+      {...props}
       rows={rows}
+      totalCount={filteredCount}
       {...paged}
       isPending={isPending}
       loading={false}
@@ -220,22 +252,33 @@ function ProfileDevicesQueryReader(props: DevicesPageProps) {
 }
 
 function ProfileDevicesRows({
-  liveStatuses,
-  onStatusesChange,
+  customerIds,
+  liveFilter,
+  onFilterChange,
   rows,
+  totalCount,
   pager,
   refresh,
   isPending,
   loading,
-}: Pick<DevicesPageProps, 'liveStatuses' | 'onStatusesChange' | 'isPending'> & {
+}: Pick<DevicesPageProps, 'customerIds' | 'liveFilter' | 'onFilterChange' | 'isPending'> & {
   rows: readonly ProfileResultRow[];
+  totalCount: number;
   pager: CursorPagerFooterProps | null;
   refresh: AutoRefreshControlProps | null;
   loading: boolean;
 }) {
   const router = useRouter();
   const incidents = useProfileIncidents(rows.filter(row => row.incidentId).map(row => row.machineId));
-  const { columnFilters, onColumnFiltersChange } = singleColumnFilter(STATUS_FILTER, liveStatuses, onStatusesChange);
+  const customers = useProfileCustomers(customerIds);
+  const { columnFilters, onColumnFiltersChange } = multiColumnFilter(
+    { [CUSTOMER_COLUMN]: liveFilter.organizationIds, [STATUS_FILTER]: liveFilter.statuses },
+    next =>
+      onFilterChange({
+        organizationIds: next[CUSTOMER_COLUMN],
+        statuses: knownValues(MdmProfileStatus, next[STATUS_FILTER]),
+      }),
+  );
   const grid = useTableGrid('mdm-profile-devices');
   // Memoized for its identity, not for speed: the table resets on new data, and this component redraws on its own.
   const data = useMemo(
@@ -244,7 +287,7 @@ function ProfileDevicesRows({
   );
   const table = useDataTable<ProfileResultRow>({
     data,
-    columns: deviceColumns(incidents),
+    columns: deviceColumns(customers.options, incidents),
     // A loading row has no key yet (`loadingPlaceholderRows`).
     getRowId: (row, index) => row.key ?? `loading-${index}`,
     enableSorting: false,
@@ -259,6 +302,7 @@ function ProfileDevicesRows({
       pageSize={PROFILE_DEVICES_PAGE_SIZE}
       loadingCells={loading}
       itemName="result"
+      totalCount={totalCount}
       pager={pager}
       refresh={refresh}
       isPending={isPending}

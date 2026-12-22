@@ -1,7 +1,7 @@
 'use client';
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import { MonitorIcon, ShieldIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { ShieldIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { LoadingWhen, PageLayout, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useState } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
@@ -18,16 +18,15 @@ import { pluralize } from '@/lib/pluralize';
 import { routes } from '@/lib/routes';
 import { DetailPanel } from './detail-panel';
 import { DetailRow } from './detail-row';
-import { DISK_ENCRYPTION_COPY, DISK_ENCRYPTION_NAME, type DiskEncryptionCounts } from './disk-encryption-contract';
+import { DISK_ENCRYPTION_COPY, DISK_ENCRYPTION_NAME } from './disk-encryption-contract';
 import { DiskEncryptionCustomersDialog } from './disk-encryption-customers-dialog';
 import { DiskEncryptionDeviceTable } from './disk-encryption-device-table';
-import { toDiskEncryptionCounts } from './disk-encryption-summary';
 import { ProfilePageBoundary } from './profile-page-boundary';
 
 const diskEncryptionPageQuery = graphql`
   query diskEncryptionPageQuery {
     windowsDiskEncryption {
-      ...diskEncryptionSummary_counts
+      organizationIds
     }
   }
 `;
@@ -91,7 +90,7 @@ function DiskEncryptionIsland() {
 }
 
 function DiskEncryptionReader() {
-  if (useLoadingScope()) return <DiskEncryptionContent summary={null} windowsMdm={null} />;
+  if (useLoadingScope()) return <DiskEncryptionContent customerIds={null} windowsMdm={null} />;
   return <DiskEncryptionLive />;
 }
 
@@ -105,12 +104,15 @@ function DiskEncryptionLive() {
     { fetchPolicy: 'store-and-network', fetchKey: `${retryKey}:${changed}` },
   );
   const windowsMdm = useWindowsMdmStatus();
-  return <DiskEncryptionContent summary={toDiskEncryptionCounts(windowsDiskEncryption)} windowsMdm={windowsMdm} />;
+  return <DiskEncryptionContent customerIds={windowsDiskEncryption.organizationIds} windowsMdm={windowsMdm} />;
 }
 
-/** Its PCs: the table, or why there is none. Null counts are not read yet: the table says what it finds. */
-function DiskEncryptionDevices({ summary }: { summary: DiskEncryptionCounts }) {
-  if (!summary.organizationIds.length)
+/**
+ * Its PCs: the table, once a customer must encrypt. Whether these customers have a PC is the table's to say: the counts
+ * of `windowsDiskEncryption` leave out the PCs of a customer added a moment ago, NOT_REQUIRED until Fleet reports back.
+ */
+function DiskEncryptionDevices({ customerIds }: { customerIds: readonly string[] }) {
+  if (!customerIds.length)
     return (
       <EmptyState
         icon={<ShieldIcon className="size-6 text-ods-text-secondary" />}
@@ -118,24 +120,15 @@ function DiskEncryptionDevices({ summary }: { summary: DiskEncryptionCounts }) {
         description="Add customers with Edit Customers: BitLocker turns on at their devices in MDM."
       />
     );
-  const counts = [summary.encrypted, summary.encrypting, summary.verifying, summary.pending, summary.failed];
-  if (counts.every(count => count === 0))
-    return (
-      <EmptyState
-        icon={<MonitorIcon className="size-6 text-ods-text-secondary" />}
-        title="No devices yet"
-        description="None of these customers has a Windows device in MDM yet."
-      />
-    );
-  return <DiskEncryptionDeviceTable customerIds={summary.organizationIds} />;
+  return <DiskEncryptionDeviceTable customerIds={customerIds} />;
 }
 
-/** The page; while it is read (`summary` null) its devices are drawn in the loading scope. */
+/** The page; while it is read (`customerIds` null) its devices are drawn in the loading scope. */
 function DiskEncryptionContent({
-  summary,
+  customerIds,
   windowsMdm,
 }: {
-  summary: DiskEncryptionCounts | null;
+  customerIds: readonly string[] | null;
   windowsMdm: WindowsMdmStatus | null;
 }) {
   const back = useSafeBack(BACK.href);
@@ -144,7 +137,7 @@ function DiskEncryptionContent({
     <PageLayout
       title={DISK_ENCRYPTION_NAME}
       backButton={{ label: BACK.label, onClick: back }}
-      loadingActions={!summary}
+      loadingActions={!customerIds}
       actions={[{ label: 'Edit Customers', variant: 'outline', onClick: () => setEditing(true) }]}
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
     >
@@ -159,15 +152,15 @@ function DiskEncryptionContent({
         </DetailRow>
       </DetailPanel>
       <AttentionAlert variant="info" title={DISK_ENCRYPTION_COPY.keepsKeys} />
-      {summary ? (
-        <DiskEncryptionDevices summary={summary} />
+      {customerIds ? (
+        <DiskEncryptionDevices customerIds={customerIds} />
       ) : (
         <LoadingWhen loading>
           <DiskEncryptionDeviceTable customerIds={[]} />
         </LoadingWhen>
       )}
-      {summary && editing && (
-        <DiskEncryptionCustomersDialog organizationIds={summary.organizationIds} onClose={() => setEditing(false)} />
+      {customerIds && editing && (
+        <DiskEncryptionCustomersDialog organizationIds={customerIds} onClose={() => setEditing(false)} />
       )}
     </PageLayout>
   );

@@ -13,7 +13,9 @@ import { answerTableFlag, stubLayoutApis } from '@/app/hooks/use-table-layout.fi
 import type { FeatureFlagGate } from '@/lib/feature-flags';
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }));
-const { gate, notFound, toast } = vi.hoisted(() => ({
+const { gate, subscription, notFound, toast } = vi.hoisted(() => ({
+  /** The auto-refresh runs only while it is open. */
+  subscription: { open: false },
   gate: { current: 'on' as FeatureFlagGate },
   notFound: vi.fn(),
   toast: vi.fn(),
@@ -29,7 +31,9 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
   notFound,
 }));
-vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
+vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({
+  useSubscriptionOpen: () => subscription.open,
+}));
 vi.mock('@/app/(app)/devices/mdm/hooks/use-windows-mdm-gate', () => ({ useWindowsMdmGate: () => gate.current }));
 // The customer picker's search goes over REST: the chosen customers' names come from the Relay read below.
 vi.mock('@/app/(app)/tickets/hooks/use-ticket-options', () => ({
@@ -84,7 +88,13 @@ const machine = (machineId: string, hostname: string, organization: typeof NORTH
   organization,
 });
 
-const DEVICES = {
+type DevicesPage = {
+  edges: { node: { machine: ReturnType<typeof machine>; state: string } & Record<string, unknown> }[];
+  pageInfo: { endCursor: string | null; hasNextPage: boolean };
+  filteredCount: number;
+};
+
+const DEVICES: DevicesPage = {
   edges: [
     {
       node: {
@@ -109,7 +119,18 @@ const DEVICES = {
   filteredCount: 2,
 };
 
+const NO_DEVICES: DevicesPage = { edges: [], pageInfo: { endCursor: null, hasNextPage: false }, filteredCount: 0 };
+
+/** The same PCs before Fleet reports back on a customer added a moment ago: none of the five counts holds them. */
+const NOT_REQUIRED_DEVICES: DevicesPage = {
+  ...DEVICES,
+  edges: DEVICES.edges.map(({ node }) => ({ node: { ...node, state: 'NOT_REQUIRED', error: null } })),
+};
+const NO_COUNTS = { encrypted: 0, encrypting: 0, verifying: 0, pending: 0, failed: 0 };
+
 let summary: Record<string, unknown>;
+/** The page `windowsDiskEncryptionDevices` answers. */
+let devices: DevicesPage;
 /** What `mdmPlatforms` answers: the Windows entry, or a GraphQL error (Fleet's config could not be read). */
 let platforms: { connected: boolean; enrolledDevices: number } | 'fleet-error';
 let requests: { name: string; variables: Record<string, unknown> }[];
@@ -139,7 +160,7 @@ async function render({ reuse = false } = {}) {
           return { data: { mdmPlatforms: [{ platform: 'WINDOWS', ...platforms }] } };
         }
         if (request.name === 'diskEncryptionDeviceTableQuery')
-          return { data: { windowsDiskEncryptionDevices: DEVICES } };
+          return { data: { windowsDiskEncryptionDevices: devices } };
         if (request.name === 'diskEncryptionCustomersDialogMutation') {
           summary = { ...summary, organizationIds: (variables.input as { organizationIds: string[] }).organizationIds };
           return { data: { updateWindowsDiskEncryption: summary } };
@@ -192,7 +213,9 @@ beforeEach(() => {
   stubLayoutApis();
   answerTableFlag('off');
   gate.current = 'on';
+  subscription.open = false;
   requests = [];
+  devices = DEVICES;
   platforms = { connected: true, enrolledDevices: 24 };
   summary = {
     organizationIds: ['org-n', 'org-h'],
@@ -252,9 +275,61 @@ describe('the Disk encryption page', () => {
 
     act(() => root.unmount());
     root = createRoot(container);
-    summary = { organizationIds: ['org-n'], encrypted: 0, encrypting: 0, verifying: 0, pending: 0, failed: 0 };
+    summary = { organizationIds: ['org-n'], ...NO_COUNTS };
+    devices = NO_DEVICES;
     await render();
     expect(text()).toContain('No devices yet');
+  });
+
+  it('shows the first PC to enroll by itself, in place of the empty state', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      subscription.open = true;
+      devices = NO_DEVICES;
+      openAt();
+      await render();
+      expect(text()).toContain('No devices yet');
+
+      devices = NOT_REQUIRED_DEVICES;
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(30_000);
+      });
+      expect(text()).not.toContain('No devices yet');
+      expect(text()).toContain('NW-LT-012');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('says a filter found nothing, not that there are no devices, and keeps the filter to change', async () => {
+    devices = NO_DEVICES;
+    openAt('?states=NOT_REQUIRED');
+    await render();
+
+    expect(named('diskEncryptionDeviceTableQuery')[0]?.variables).toMatchObject({ states: ['NOT_REQUIRED'] });
+    expect(text()).not.toContain('No devices yet');
+    expect(button('Filter by BitLocker')).toBeTruthy();
+  });
+
+  it('filters by Not required, the state of a PC Fleet has not reported on', async () => {
+    openAt();
+    await render();
+    await click(button('Filter by BitLocker'));
+    await click(button('Not required'));
+    await click(button('Apply'));
+
+    expect(named('diskEncryptionDeviceTableQuery').at(-1)?.variables).toMatchObject({ states: ['NOT_REQUIRED'] });
+  });
+
+  it('lists the PCs of a customer added a moment ago, before Fleet reports back on them', async () => {
+    summary = { organizationIds: ['org-n', 'org-h'], ...NO_COUNTS };
+    devices = NOT_REQUIRED_DEVICES;
+    openAt();
+    await render();
+
+    expect(text()).not.toContain('No devices yet');
+    expect(text()).toContain('NW-LT-012');
+    expect(text()).toContain('Not required');
   });
 
   it('saves the customers and reads the PCs again', async () => {
