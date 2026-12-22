@@ -18,6 +18,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { answerTableFlag, stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
 
 const router = vi.hoisted(() => ({ push: () => {}, replace: () => {}, back: () => {} }));
+const groupsGate = vi.hoisted(() => ({ value: 'on' }));
+const affectedGate = vi.hoisted(() => ({ enabled: false }));
 
 // The page's own router. The core library's hooks (the URL params, the pager, the auto-refresh) read and write the
 // document's location through the library's navigation shim, so a test puts the URL there (`openAt`) and reads it back.
@@ -65,6 +67,12 @@ vi.mock('./hooks/use-incident-dialogs', () => {
 });
 vi.mock('./components/incident-assignee', () => ({ IncidentAssignee: () => <span>Unassigned</span> }));
 vi.mock('./components/snooze-incident-modal', () => ({ SnoozeIncidentModal: () => null }));
+vi.mock('./hooks/use-incidents-gate', () => ({
+  useIncidentsGate: () => 'on',
+  useIncidentGroupsGate: () => groupsGate.value,
+  useIncidentAffected: () => affectedGate.enabled,
+}));
+vi.mock('./groups/incident-groups-table', () => ({ IncidentGroupsTable: () => <div data-grouped-list /> }));
 
 // Vitest runs no Relay Babel transform, so the tags resolve to their compiled artifacts, as the transform makes them.
 vi.mock('react-relay', async importOriginal => {
@@ -81,6 +89,12 @@ vi.mock('react-relay', async importOriginal => {
     import('@/__generated__/archiveInsightMutation.graphql'),
     import('@/__generated__/reopenInsightMutation.graphql'),
     import('@/__generated__/snoozeInsightMutation.graphql'),
+    import('@/__generated__/incidentGroupAffectedQuery.graphql'),
+    import('@/__generated__/incidentGroupAffectedEntitiesQuery.graphql'),
+    import('@/__generated__/incidentGroupAffected_attackTechnique.graphql'),
+    import('@/__generated__/insightGroupMemberFields_insight.graphql'),
+    import('@/__generated__/insightGroupMemberFields_affected.graphql'),
+    import('@/__generated__/incidentMemberLabels_statusFacet.graphql'),
   ]);
   const names = [
     'incidentsTableQuery',
@@ -94,6 +108,12 @@ vi.mock('react-relay', async importOriginal => {
     'archiveInsightMutation',
     'reopenInsightMutation',
     'snoozeInsightMutation',
+    'incidentGroupAffectedQuery',
+    'incidentGroupAffectedEntitiesQuery',
+    'incidentGroupAffected_attackTechnique',
+    'insightGroupMemberFields_insight',
+    'insightGroupMemberFields_affected',
+    'incidentMemberLabels_statusFacet',
   ];
   const artifacts = Object.fromEntries(names.map((name, index) => [name, loaded[index]]));
   const actual = await importOriginal<Record<string, unknown> & { default?: Record<string, unknown> }>();
@@ -109,6 +129,8 @@ vi.mock('react-relay', async importOriginal => {
 });
 
 import { DeviceIncidentsTable, IncidentsTable } from './components/incidents-table';
+import { IncidentGroupAffected } from './groups/incident-group-affected';
+import IncidentsPage from './page';
 
 const PAGE_INFO = { startCursor: 'c-1', endCursor: 'c-2', hasNextPage: false, hasPreviousPage: false };
 
@@ -150,9 +172,77 @@ const PAGE = {
   insightStatusTransitions: [{ from: 'ACKNOWLEDGED', to: ['RESOLVED'] }],
 };
 
+const STANDALONE_PAGE = {
+  ...PAGE,
+  insights: {
+    edges: [
+      { node: incident('rdp-finding', 'Successful Windows RDP logon') },
+      { node: incident('task-finding', 'Windows scheduled task created') },
+    ],
+    pageInfo: PAGE_INFO,
+  },
+};
+
+const AFFECTED_PAGE = {
+  insights: {
+    edges: [
+      {
+        node: {
+          id: 'SW5zaWdodDpzdGFydHVwLTE',
+          status: 'NEW',
+          cleared: false,
+          clearedAt: null,
+          joinedAt: '2026-12-19T12:00:00Z',
+          machineId: 'm-1',
+          machine: { id: 'm-1', nickname: null, hostname: 'reception-01', displayName: null, type: 'DESKTOP' },
+          thresholds: [],
+          attackTechnique: {
+            id: 'T1547.001',
+            name: 'Registry Run Keys / Startup Folder',
+            url: 'https://attack.mitre.org/techniques/T1547/001',
+          },
+        },
+      },
+      {
+        node: {
+          id: 'SW5zaWdodDpzdGFydHVwLTI',
+          status: 'NEW',
+          cleared: false,
+          clearedAt: null,
+          joinedAt: '2026-12-19T12:00:00Z',
+          machineId: 'm-2',
+          machine: { id: 'm-2', nickname: null, hostname: 'warehouse-01', displayName: null, type: 'DESKTOP' },
+          thresholds: [],
+          attackTechnique: null,
+        },
+      },
+    ],
+    pageInfo: PAGE_INFO,
+  },
+  insightFilters: { statuses: facet('NEW', 2), filteredCount: 2 },
+};
+
+const AFFECTED_ENTITIES_PAGE = {
+  ...AFFECTED_PAGE,
+  insights: {
+    ...AFFECTED_PAGE.insights,
+    edges: AFFECTED_PAGE.insights.edges.map(({ node }, index) => ({
+      node: {
+        ...node,
+        affected:
+          index === 0
+            ? { type: 'USER', entityId: 'user-1', name: 'Local technician' }
+            : { type: 'DEVICE', entityId: 'm-2', name: 'warehouse-01' },
+      },
+    })),
+  },
+};
+
 /** What the fake server answers, by operation. */
 const ANSWERS: Record<string, unknown> = {
   incidentsTableQuery: PAGE,
+  incidentGroupAffectedQuery: AFFECTED_PAGE,
+  incidentGroupAffectedEntitiesQuery: AFFECTED_ENTITIES_PAGE,
   resolveInsightMutation: { resolveInsight: { id: 'insight-1', status: 'RESOLVED', snoozedUntil: null } },
   archiveResolvedInsightsMutation: { archiveResolvedInsights: 3 },
 };
@@ -177,6 +267,9 @@ async function render(element: ReactElement) {
   const environment = new Environment({
     network: Network.create(async (request, variables) => {
       requests.push({ name: request.name, variables });
+      if (request.name === 'incidentsTableQuery' && variables.filter?.ungroupedOnly) {
+        return { data: STANDALONE_PAGE };
+      }
       return { data: ANSWERS[request.name] as never };
     }),
     store: new Store(new RecordSource()),
@@ -239,6 +332,8 @@ afterAll(() => vi.unstubAllGlobals());
 beforeEach(() => {
   stubLayoutApis();
   answerTableFlag('off');
+  groupsGate.value = 'on';
+  affectedGate.enabled = false;
   openAt('/incidents');
   requests = [];
   container = document.createElement('div');
@@ -308,6 +403,85 @@ describe('the Incidents page', () => {
     expect(reads('incidentsTableQuery')).toHaveLength(before + 1);
     expect(reads('incidentsTableQuery').at(-1)?.variables).toMatchObject({ first: 20, after: 'c-40' });
   });
+});
+
+describe('incidents with grouping enabled', () => {
+  it('opens the read-only list of standalone findings with its server filter and cursor', async () => {
+    openAt('/incidents', '?tab=standalone&cursor=c-40&page=3&status=NEW&search=Windows');
+    await render(<IncidentsPage />);
+
+    expect(container.textContent).toContain('Standalone Findings');
+    expect(container.querySelector('[data-grouped-list]')).toBeNull();
+    expect(reads('incidentsTableQuery')[0]?.variables).toMatchObject({
+      first: 20,
+      after: 'c-40',
+      search: 'Windows',
+      filter: { ungroupedOnly: true, statuses: ['NEW'] },
+    });
+    expect(container.querySelector('a[href*="/incidents/details?id=rdp-finding"]')).not.toBeNull();
+    expect(container.querySelector('a[href*="/incidents/details?id=task-finding"]')).not.toBeNull();
+    expect(container.textContent).toContain('Successful Windows RDP logon');
+    expect(container.textContent).toContain('Windows scheduled task created');
+    expect(buttons('Archive Resolved')).toHaveLength(0);
+    expect(buttons('Resolve')).toHaveLength(0);
+    expect(buttons('Fix with Mingo')).toHaveLength(0);
+    expect(pagerRow()).toContain('41–42 of 42');
+  });
+
+  it('resets the group cursor and filters when opening standalone findings from the tab bar', async () => {
+    openAt('/incidents', '?cursor=group-cursor&page=2&status=NEW&search=old&affectedType=USER');
+    await render(<IncidentsPage />);
+
+    await click(buttons('Standalone Findings')[0]);
+
+    expect(urlParams().toString()).toBe('tab=standalone');
+    expect(reads('incidentsTableQuery')[0]?.variables).toMatchObject({
+      after: null,
+      search: null,
+      filter: { ungroupedOnly: true },
+    });
+  });
+
+  it('keeps the normal group tab and falls back to current incidents when grouping is off', async () => {
+    await render(<IncidentsPage />);
+    expect(container.querySelector('[data-grouped-list]')).not.toBeNull();
+    expect(reads('incidentsTableQuery')).toHaveLength(0);
+    expect(container.textContent).toContain('Standalone Findings');
+
+    groupsGate.value = 'off';
+    openAt('/incidents', '?tab=standalone');
+    await render(<IncidentsPage />);
+    expect(reads('incidentsTableQuery')[0]?.variables.filter).not.toHaveProperty('ungroupedOnly');
+    expect(container.textContent).not.toContain('Standalone Findings');
+  });
+
+  it.each([
+    { grid: 'off', affected: false },
+    { grid: 'on', affected: false },
+    { grid: 'off', affected: true },
+    { grid: 'on', affected: true },
+  ] as const)(
+    'shows each affected finding’s saved MITRE link (grid $grid, affected entities $affected)',
+    async ({ grid, affected }) => {
+      answerTableFlag(grid);
+      affectedGate.enabled = affected;
+      await render(<IncidentGroupAffected insightGroupId="group-1" open={false} onResolveDevice={() => {}} />);
+
+      const operation = affected ? 'incidentGroupAffectedEntitiesQuery' : 'incidentGroupAffectedQuery';
+      expect(reads(operation)[0]?.variables).toMatchObject({
+        filter: { insightGroupIds: ['group-1'] },
+      });
+      const links = [...container.querySelectorAll<HTMLAnchorElement>('a[href*="attack.mitre.org"]')];
+      expect(links).toHaveLength(1);
+      expect(links[0]?.href).toBe('https://attack.mitre.org/techniques/T1547/001');
+      expect(links[0]?.textContent).toContain('T1547.001 · Registry Run Keys / Startup Folder');
+      expect(links[0]?.parentElement?.closest('a')).toBeNull();
+      const firstDevice = container.querySelector('a[href="/devices/details?id=m-1"]');
+      expect(container.textContent).toContain(affected ? 'Local technician' : 'reception-01');
+      expect(firstDevice?.getAttribute('href') ?? null).toBe(affected ? null : '/devices/details?id=m-1');
+      expect(container.querySelector('a[href="/devices/details?id=m-2"]')?.textContent).toContain('warehouse-01');
+    },
+  );
 });
 
 describe("a device's Incidents tab", () => {

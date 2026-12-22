@@ -14,6 +14,7 @@ import type { ReactNode } from 'react';
 import { liveColumnMeta, type TableSkeletonColumn } from '@/app/components/shared/table-column-layout';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { formatDateTime } from '@/lib/format-date';
+import type { IncidentAttackTechnique } from '../components/incident-attack-technique-link';
 import { AffectedTypeIcon } from './incident-affected-entity';
 import { MEMBER_STATE_LABELS, MEMBER_STATE_VARIANT, type MemberStatusOption } from './incident-member-labels';
 import { type IncidentGroupMember, isDeviceMember, memberName } from './insight-group-member-fields';
@@ -26,7 +27,11 @@ export const COLUMNS_LAYOUT = {
   actions: { id: 'actions', width: 'w-14 shrink-0' },
 } satisfies Record<string, TableSkeletonColumn>;
 
-type Cell = { row: Row<IncidentGroupMember> };
+export interface AffectedIncidentMember extends IncidentGroupMember {
+  attackTechnique: IncidentAttackTechnique | null;
+}
+
+type Cell = { row: Row<AffectedIncidentMember> };
 
 /**
  * The member's icon: a device's own kind (laptop, server) where its machine is read, another entity's type icon. With
@@ -70,7 +75,7 @@ export function affectedColumns({
   statusOptions,
   affected,
   renderActions,
-}: ColumnsInput): ColumnDef<IncidentGroupMember>[] {
+}: ColumnsInput): ColumnDef<AffectedIncidentMember>[] {
   return [
     {
       id: COLUMNS_LAYOUT.device.id,

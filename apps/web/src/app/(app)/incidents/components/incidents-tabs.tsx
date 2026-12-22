@@ -3,12 +3,14 @@ import {
   AlertTriangleIcon,
   BellSnoozeIcon,
   BoxArchiveIcon,
+  ClipboardListIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import type { PageActionButton } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { InsightStatus } from '@/generated/schema-enums';
 import { type IncidentsTab, TAB_IDS } from '@/lib/routes';
 import {
   ARCHIVED_INCIDENT_STATUSES,
+  ALL_INCIDENT_STATUSES,
   CURRENT_INCIDENT_STATUSES,
   SNOOZED_INCIDENT_STATUSES,
 } from '../utils/incident-labels';
@@ -52,6 +54,16 @@ export const INCIDENTS_TABS: TabItem[] = TAB_IDS.incidents.map(id => ({
   label: INCIDENT_TAB_VIEWS[id].title,
   icon: INCIDENT_TAB_VIEWS[id].icon,
 }));
+
+export const STANDALONE_FINDINGS_TAB = 'standalone';
+
+export const STANDALONE_FINDINGS_VIEW: IncidentTabView = {
+  title: 'Standalone Findings',
+  icon: ClipboardListIcon,
+  statuses: ALL_INCIDENT_STATUSES,
+  archiveResolved: false,
+  empty: { title: 'No standalone findings', description: 'Findings outside incident groups appear here' },
+};
 
 export function isIncidentsTab(value: string): value is IncidentsTab {
   return TAB_IDS.incidents.some(tab => tab === value);

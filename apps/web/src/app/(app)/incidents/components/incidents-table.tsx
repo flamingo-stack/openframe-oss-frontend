@@ -92,7 +92,7 @@ import { IncidentAssignee } from './incident-assignee';
 import { IncidentSeverityTag, IncidentStatusTag } from './incident-tags';
 import { INCIDENT_COLUMNS, INCIDENT_GRID_SIZES } from './incidents-table-columns';
 import { type IncidentsTablePlace, incidentsTableSettings } from './incidents-table-settings';
-import { archiveResolvedAction, INCIDENT_TAB_VIEWS } from './incidents-tabs';
+import { archiveResolvedAction, INCIDENT_TAB_VIEWS, STANDALONE_FINDINGS_VIEW } from './incidents-tabs';
 import { SnoozeIncidentModal } from './snooze-incident-modal';
 import { transitionMenuItems } from './transition-menu-items';
 
@@ -199,6 +199,7 @@ interface IncidentColumnsInput {
   options: IncidentColumnOptions | null;
   deviceScoped: boolean;
   statusLocked: boolean;
+  readOnly: boolean;
   /** The row's transitions menu; `grid`: with the bare trigger of a grid table's action column. */
   renderRowActions: (row: IncidentRow, grid: boolean) => ReactNode;
 }
@@ -214,6 +215,7 @@ function incidentColumns({
   options,
   deviceScoped,
   statusLocked,
+  readOnly,
   renderRowActions,
 }: IncidentColumnsInput): ColumnDef<IncidentTableRow>[] {
   // The Device column filters by CUSTOMER (its second line): the API has no
@@ -232,7 +234,7 @@ function incidentColumns({
       gridCell: ({ row }: { row: Row<IncidentTableRow> }) => <IncidentDeviceGridCell row={row.original} />,
     }),
   };
-  return [
+  const columns: ColumnDef<IncidentTableRow>[] = [
     {
       accessorKey: 'type',
       header: INCIDENT_COLUMNS.incident.header,
@@ -322,7 +324,11 @@ function incidentColumns({
       header: INCIDENT_COLUMNS.assignee.header,
       cell: ({ row }: { row: Row<IncidentTableRow> }) => (
         <div className="flex min-w-0 items-center">
-          <IncidentAssignee incident={row.original} />
+          {readOnly ? (
+            <TruncateText>{row.original.assignee?.name ?? 'Unassigned'}</TruncateText>
+          ) : (
+            <IncidentAssignee incident={row.original} />
+          )}
         </div>
       ),
       enableSorting: false,
@@ -383,6 +389,7 @@ function incidentColumns({
       }),
     },
   ];
+  return readOnly ? columns.filter(column => column.id !== 'actions' && column.id !== 'mingo') : columns;
 }
 
 /** The viewer's unread notifications about the incident, opening them on the notifications page. Nothing at 0. */
@@ -499,6 +506,7 @@ function IncidentOpenCell({ row }: { row: IncidentTableRow }) {
 
 interface IncidentsTableContentProps {
   backendFilters: InsightFilter;
+  readOnly: boolean;
   /** Deferred — the URL's search (never the box's: see `IncidentsList`). */
   search: string;
   tableFilters: Record<string, string[]>;
@@ -601,6 +609,7 @@ function IncidentsTableContentReader(props: IncidentsTableContentProps) {
           options: null,
           deviceScoped: props.deviceScoped,
           statusLocked: props.statuses.length === 1,
+          readOnly: props.readOnly,
           renderRowActions: () => null,
         })}
         pageSize={PAGE_SIZE}
@@ -620,6 +629,7 @@ function IncidentsTableContentReader(props: IncidentsTableContentProps) {
  */
 function IncidentsTableContentLive({
   backendFilters,
+  readOnly,
   search,
   tableFilters,
   isPending,
@@ -670,7 +680,7 @@ function IncidentsTableContentLive({
     [edges],
   );
   // Which rows already have a chat: their button reopens it instead of starting one.
-  const mingoSessions = useLatestIncidentDialogs(incidents.map(mingoIncidentId));
+  const mingoSessions = useLatestIncidentDialogs(readOnly ? [] : incidents.map(mingoIncidentId));
   const rows = useMemo<IncidentTableRow[]>(
     () =>
       incidents.map(row => ({
@@ -729,6 +739,7 @@ function IncidentsTableContentLive({
         },
         deviceScoped,
         statusLocked,
+        readOnly,
         renderRowActions: (row: IncidentRow, grid: boolean) => {
           const items = transitionMenuItems(row, transitionTable, transition, isMutating);
           if (items.length === 0) return null;
@@ -746,6 +757,7 @@ function IncidentsTableContentLive({
       assigneeOptions,
       deviceScoped,
       statusLocked,
+      readOnly,
     ],
   );
 
@@ -863,6 +875,7 @@ interface IncidentsListProps {
   onSearchChange: (value: string) => void;
   onSelectionsChange: (selections: IncidentSelections) => void;
   machineId?: string;
+  standaloneOnly?: boolean;
   /** The statuses the list covers (see `IncidentsTableContent`) — a module constant: the filter memo keys on it. */
   statuses: readonly InsightStatus[];
   /** The statuses listed while none is chosen; all of `statuses` when omitted. A module constant too. */
@@ -885,6 +898,7 @@ function IncidentsList({
   onSearchChange,
   onSelectionsChange,
   machineId,
+  standaloneOnly = false,
   statuses,
   defaultStatuses = statuses,
   emptyState,
@@ -920,7 +934,7 @@ function IncidentsList({
     prefix: paramPrefix,
     pageSize: PAGE_SIZE,
     ...PAGED_LISTS.insights,
-    resetOn: JSON.stringify({ search, type, organizationId, severity, status, assigneeId }),
+    resetOn: JSON.stringify({ search, type, organizationId, severity, status, assigneeId, standaloneOnly }),
   });
   const { backendFilters, tableFilters } = useMemo(() => {
     const types = knownValues(InsightType, type);
@@ -934,12 +948,13 @@ function IncidentsList({
       ...(organizationId.length > 0 && { organizationIds: organizationId }),
       ...(assigneeId.length > 0 && { assigneeIds: assigneeId }),
       ...(machineId !== undefined && { machineIds: [machineId] }),
+      ...(standaloneOnly && { ungroupedOnly: true }),
     };
     return {
       backendFilters: filter,
       tableFilters: { type: types, organizationId, severity: severities, status: chosenStatuses, assigneeId },
     };
-  }, [type, organizationId, severity, status, assigneeId, machineId, statuses, defaultStatuses]);
+  }, [type, organizationId, severity, status, assigneeId, machineId, standaloneOnly, statuses, defaultStatuses]);
 
   // Deferred query variables, page included: on a filter/search/page interaction the table keeps
   // rendering the current rows while the refetch is in flight, instead of
@@ -995,6 +1010,7 @@ function IncidentsList({
       <LoadingWhen loading={gateLoading}>
         <IncidentsTableContent
           scoped={scoped}
+          readOnly={standaloneOnly}
           backendFilters={deferredFilters}
           search={deferredSearch}
           tableFilters={tableFilters}
@@ -1044,9 +1060,9 @@ export const NO_INCIDENT_FILTERS = {
  * `refresh`), unprefixed: a change to the search or a funnel drops the cursor in the SAME URL write (one history entry
  * on page 2+, so Back returns to the old view).
  */
-export function IncidentsTable({ tab }: { tab: IncidentsTab }) {
+export function IncidentsTable({ tab, standaloneOnly = false }: { tab: IncidentsTab; standaloneOnly?: boolean }) {
   const { toast } = useToast();
-  const view = INCIDENT_TAB_VIEWS[tab];
+  const view = standaloneOnly ? STANDALONE_FINDINGS_VIEW : INCIDENT_TAB_VIEWS[tab];
   const EmptyIcon = view.icon;
   const { params, setParam, setParams } = useApiParams(INCIDENT_FILTER_PARAMS, {
     resetKeys: CURSOR_PAGER_KEYS,
@@ -1097,6 +1113,7 @@ export function IncidentsTable({ tab }: { tab: IncidentsTab }) {
         onSearchChange={value => setParam('search', value)}
         onSelectionsChange={setParams}
         statuses={view.statuses}
+        standaloneOnly={standaloneOnly}
         emptyState={<EmptyState icon={<EmptyIcon />} title={view.empty.title} description={view.empty.description} />}
       />
       <ConfirmDialog

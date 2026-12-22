@@ -10,7 +10,8 @@ import { LiveTable } from '@/app/components/shared/live-table';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { usePagedTable } from '@/app/hooks/use-paged-table';
 import { routes } from '@/lib/routes';
-import { affectedColumns, COLUMNS_LAYOUT } from './incident-group-affected-columns';
+import { IncidentAttackTechniqueLink } from '../components/incident-attack-technique-link';
+import { affectedColumns, type AffectedIncidentMember, COLUMNS_LAYOUT } from './incident-group-affected-columns';
 import { gridActionsTrigger } from './incident-group-menu-items';
 import { type MemberStatusFilter, memberStatusOptions } from './incident-member-labels';
 import { type IncidentGroupMember, isDeviceMember, isOpenMember, memberDeviceId } from './insight-group-member-fields';
@@ -22,7 +23,7 @@ export const AFFECTED_TABLE_KEY = 'incident-affected';
 
 /** One answer of the tab's operation, whichever operation it was. */
 interface AffectedPageAnswer {
-  rows: IncidentGroupMember[];
+  rows: AffectedIncidentMember[];
   pageInfo: CursorPageInfo;
   /** The Status funnel's counts and the range's total. */
   facets: {
@@ -103,7 +104,7 @@ export function AffectedTableView({
     },
   });
   const columnFilters = chosen.length > 0 ? [{ id: COLUMNS_LAYOUT.status.id, value: chosen }] : [];
-  const table = useDataTable<IncidentGroupMember>({
+  const table = useDataTable<AffectedIncidentMember>({
     data: rows,
     columns,
     getRowId: member => member.id,
@@ -136,6 +137,13 @@ export function AffectedTableView({
         const deviceId = memberDeviceId(member);
         return deviceId ? routes.devices.details(deviceId) : null;
       }}
+      renderSubRow={member =>
+        member.attackTechnique && (
+          <div className="px-[var(--spacing-system-m)] py-[var(--spacing-system-xs)]">
+            <IncidentAttackTechniqueLink technique={member.attackTechnique} />
+          </div>
+        )
+      }
       pager={paged.pager}
       refresh={paged.refresh}
     />
