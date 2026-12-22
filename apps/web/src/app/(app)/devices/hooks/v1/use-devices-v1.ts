@@ -4,9 +4,10 @@
 import type { DeviceFilterInput } from '@flamingo-stack/openframe-frontend-core/components/features';
 import type { CursorPageInfo, CursorPagerVariables } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMemo } from 'react';
-import { graphql, useLazyLoadQuery } from 'react-relay';
+import { graphql } from 'react-relay';
 import type { useDevicesV1Query as UseDevicesV1QueryType } from '@/__generated__/useDevicesV1Query.graphql';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
+import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { toRelayDeviceFilter } from '@/graphql/devices/to-relay-device-filter';
 import type { Device } from '../../types/device.types';
 import { useDeviceEpoch } from '../../utils/device-refresh';
@@ -83,10 +84,8 @@ export function useDevicesV1(
 ): UseDevicesResultV1 {
   const fetchKey = useDeviceEpoch();
   const variables = { filter: toRelayDeviceFilter(filters), search: search || null, sort, ...page };
-  const data = useLazyLoadQuery<UseDevicesV1QueryType>(useDevicesV1Query, variables, {
-    fetchPolicy: 'store-and-network',
-    fetchKey,
-  });
+  // Never a page the store has lost: a later visit after a background read that answered once the list was gone.
+  const data = useStoreAndNetworkQuery<UseDevicesV1QueryType>(useDevicesV1Query, variables, { fetchKey });
   const refetch = useRefetchPage<UseDevicesV1QueryType>(useDevicesV1Query, variables);
 
   const { edges, pageInfo, filteredCount } = data.devices;
