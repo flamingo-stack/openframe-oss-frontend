@@ -125,7 +125,8 @@ let root: Root;
 
 /**
  * The tab over a fake network: the tab's own MDM (`tab`), the banner's (`banner`), and a wipe's answer (`wiped`).
- * `bannerGate` is awaited before each of the banner's answers. Returns `reopen`: the tab closed and opened again.
+ * `bannerGate` is awaited before each of the banner's answers; one that rejects fails the request. Returns `reopen`:
+ * the tab closed and opened again.
  */
 async function renderTab({
   tab,
@@ -272,6 +273,14 @@ it('draws the last banner at once when the tab is opened again, and asks for it 
   expect(container.querySelector('[role="status"]')?.textContent).toContain('Wipe sent');
   expect(container.textContent).toContain('Windows 11 Pro 24H2');
   expect(requests.filter(name => name === 'useMdmTabBannerQuery')).toHaveLength(2);
+});
+
+it('draws the tab without a banner when the banner cannot be read', async () => {
+  await renderTab({ tab: {}, bannerGate: () => Promise.reject(new Error('unreachable')) });
+
+  expect(requests).toContain('useMdmTabBannerQuery');
+  expect(container.querySelector('[role="status"]')).toBeNull();
+  expect(container.textContent).toContain('Windows 11 Pro 24H2');
 });
 
 it('sends a refused wipe again from Try Again and shows it sent from the answer, without asking again', async () => {
