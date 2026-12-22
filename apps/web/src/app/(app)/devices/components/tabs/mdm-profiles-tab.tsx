@@ -185,10 +185,10 @@ function MdmProfilesView({
   }));
 
   return (
-    <div className="flex flex-col gap-[var(--spacing-system-l)] px-[var(--spacing-system-l)]">
+    <div className="flex flex-col gap-[var(--spacing-system-l)]">
       {banner}
-      <section className="flex flex-col gap-[var(--spacing-system-m)]">
-        <h2 className="text-h5">Enrollment</h2>
+      <section className="flex flex-col gap-[var(--spacing-system-xxs)]">
+        <h3 className="uppercase text-ods-text-secondary text-h5">Enrollment</h3>
         {mdm || loading ? (
           <DetailPanel>
             <DetailRow>
@@ -212,9 +212,9 @@ function MdmProfilesView({
           <p className="text-ods-text-secondary">Windows MDM enrollment status is unavailable.</p>
         )}
       </section>
-      <section className="flex flex-col gap-[var(--spacing-system-m)]">
+      <section className="flex flex-col gap-[var(--spacing-system-s)]">
         <div className="flex flex-wrap items-center justify-between gap-[var(--spacing-system-s)]">
-          <h2 className="text-h5">Profiles on this device</h2>
+          <h3 className="uppercase text-ods-text-secondary text-h5">Profiles on this device</h3>
           <Button href={routes.monitoring.profiles} variant="outline" size="small">
             Manage Profiles
           </Button>
