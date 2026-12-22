@@ -17,7 +17,6 @@ eslint.config.mjs   next + relay + tests + prettier-compat  ← the fast pass, w
 eslint-rules/       repo-local rules, registered under the `openframe/` prefix
 eslint.ci.mjs       − relay/unused-fields                   ← npm run lint:ci, the PR gate
 eslint.types.mjs    + type-checked                          ← npm run lint:types
-eslint.cycles.mjs   + cycles (import/no-cycle)              ← npm run lint:cycles
 prettier.config.mjs the shared preset, re-exported unchanged
 ```
 
@@ -55,6 +54,10 @@ through a fragment.
 neither gate refuses a change over a field somebody else over-fetched. The rule stays ON in
 `eslint.config.mjs`, which is what the editor loads, so you still see it in the file you are in.
 Delete `eslint.ci.mjs` and point both at `npm run lint` once the count reaches zero.
+
+**Circular imports are not an ESLint pass here.** `npm run lint:cycles` (`scripts/check-import-cycles.mjs`) reads the
+import graph of `src/` in about a second and runs at the start of `lint:ci`. The shared config's `import/no-cycle` layer
+asks the same question in many minutes, so nobody ran it and a cycle got in.
 
 There is no suppressions file anywhere, so no count can drift back up: what is not fixed is carried
 by a named `files:`-scoped block that states its reason.
