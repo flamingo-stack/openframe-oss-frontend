@@ -9,18 +9,20 @@
 ### Quick Setup
 ```bash
 npm install
-cp .env.example .env.local   # or create manually:
-echo "NEXT_PUBLIC_TENANT_HOST_URL=http://localhost" >> .env.local
-echo "NEXT_PUBLIC_APP_MODE=oss-tenant" >> .env.local
+npm run generate-enums && npm run relay   # generated files are not in git; run again after schema.graphql or a query changes
 npm run dev
 ```
 Access: http://localhost:3000
+
+`.env.local` is tracked in git and already points at a backend on `https://localhost`. For another backend, change
+`NEXT_PUBLIC_TENANT_HOST_URL` (and `NEXT_PUBLIC_APP_MODE`) in it and leave that change out of your commits: the shells'
+bundles are built with the committed file. `.env.example` lists the variables with their meaning.
 
 ### Environment Variables
 
 **Required:**
 ```bash
-NEXT_PUBLIC_TENANT_HOST_URL=http://localhost   # Backend API host
+NEXT_PUBLIC_TENANT_HOST_URL=https://localhost  # Backend API host
 NEXT_PUBLIC_APP_MODE=oss-tenant                # App mode (CLAUDE.md, "App Modes")
 ```
 
@@ -50,7 +52,7 @@ Feature flags are **not** env vars — they are server-loaded via GraphQL (`CLAU
 ### Build & Deployment
 ```bash
 npm run build       # Output: dist/ directory
-npm run start       # Serve production build
+npm run start:standalone   # Serve it
 ```
 
 **Deployment Targets:**
