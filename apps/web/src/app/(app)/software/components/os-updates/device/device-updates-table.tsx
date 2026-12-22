@@ -8,7 +8,7 @@ import {
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { ReactNode } from 'react';
-import { graphql } from 'react-relay';
+import { graphql, useLazyLoadQuery } from 'react-relay';
 import type {
   deviceUpdatesTableQuery as DeviceUpdatesTableQueryType,
   deviceUpdatesTableQuery$data,
@@ -22,7 +22,6 @@ import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { forwardPage } from '@/app/hooks/forward-page';
 import { usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
-import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { OsUpdateOnDeviceStatus } from '@/generated/schema-enums';
 import { knownValues } from '@/lib/exhaustive-map';
 import { routes } from '@/lib/routes';
@@ -180,7 +179,8 @@ function DeviceUpdatesQuery({ machineId, hasPolicy, refresh, list }: DeviceUpdat
     sort: list.sort,
     ...forwardPage(list.pageVariables, PAGE_SIZE),
   };
-  const data = useStoreAndNetworkQuery<DeviceUpdatesTableQueryType>(deviceUpdatesTableQuery, variables, {
+  const data = useLazyLoadQuery<DeviceUpdatesTableQueryType>(deviceUpdatesTableQuery, variables, {
+    fetchPolicy: 'store-and-network',
     fetchKey: `${retryKey}:${refresh.revision}`,
   });
   const refetch = useRefetchPage<DeviceUpdatesTableQueryType>(deviceUpdatesTableQuery, variables);

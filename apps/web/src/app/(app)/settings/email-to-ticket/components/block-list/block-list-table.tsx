@@ -12,7 +12,7 @@ import {
   useCursorPager,
   type UseCursorPagerReturn,
 } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { graphql } from 'react-relay';
+import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { blockListTableQuery as BlockListTableQueryType } from '@/__generated__/blockListTableQuery.graphql';
 import { NO_ITEMS, oneLineEmptyState, useRetryKey } from '@/app/components/shared';
 import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-table';
@@ -22,7 +22,6 @@ import { forwardPage } from '@/app/hooks/forward-page';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
-import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { BLOCK_LIST_TABLE_COLUMNS } from './block-list-columns';
@@ -121,7 +120,8 @@ function BlockListTableQuery({ mailboxId, pager, pageVariables, isPending }: Blo
   // Edit Mailbox's save adds and removes entries (on another page): it marks the list changed, the page is read again.
   const changed = useListRefreshEpoch('emailBlockList');
   const variables = { mailboxId, ...forwardPage(pageVariables, BLOCK_LIST_PAGE_SIZE) };
-  const queryData = useStoreAndNetworkQuery<BlockListTableQueryType>(blockListTableQuery, variables, {
+  const queryData = useLazyLoadQuery<BlockListTableQueryType>(blockListTableQuery, variables, {
+    fetchPolicy: 'store-and-network',
     fetchKey: `${retryKey}:${changed}`,
   });
   const refetch = useRefetchPage<BlockListTableQueryType>(blockListTableQuery, variables);

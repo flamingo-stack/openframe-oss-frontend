@@ -15,7 +15,7 @@ import type {
   UseCursorPagerReturn,
 } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMemo } from 'react';
-import { graphql } from 'react-relay';
+import { graphql, useLazyLoadQuery } from 'react-relay';
 import type {
   archivedArticlesTableQuery$data,
   archivedArticlesTableQuery as ArchivedArticlesTableQueryType,
@@ -26,7 +26,6 @@ import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-c
 import { useRowDialog } from '@/app/components/shared/use-row-dialog';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
-import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { useGridTableProps } from '@/app/hooks/use-table-layout';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { routes } from '@/lib/routes';
@@ -187,7 +186,8 @@ function ArchivedArticlesTableQuery({ pager, pageVariables, ...props }: Archived
     tagIds: tagIds.length > 0 ? [...tagIds] : null,
     ...pageVariables,
   };
-  const queryData = useStoreAndNetworkQuery<ArchivedArticlesTableQueryType>(archivedArticlesTableQuery, variables, {
+  const queryData = useLazyLoadQuery<ArchivedArticlesTableQueryType>(archivedArticlesTableQuery, variables, {
+    fetchPolicy: 'store-and-network',
     fetchKey: `${retryKey}:${changed}`,
   });
   const refetch = useRefetchPage<ArchivedArticlesTableQueryType>(archivedArticlesTableQuery, variables);

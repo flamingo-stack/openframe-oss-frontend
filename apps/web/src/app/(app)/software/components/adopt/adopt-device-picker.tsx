@@ -5,13 +5,12 @@ import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/compone
 import { ErrorBoundary, isManagedStatus } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useMemo, useState } from 'react';
-import { graphql } from 'react-relay';
+import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { adoptDevicePickerQuery as AdoptDevicePickerQueryType } from '@/__generated__/adoptDevicePickerQuery.graphql';
 import type { Device } from '@/app/(app)/devices/types/device.types';
 import { machineSelectorToDevice } from '@/app/(app)/devices/utils/device-transform';
 import { DEVICE_PICKER_TABLE_KEY, DevicePicker } from '@/app/components/shared/device-selector/device-picker';
 import { NO_ITEMS } from '@/app/components/shared/no-next-page';
-import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { pluralize } from '@/lib/pluralize';
 import { ADOPT_DEVICE_LIMIT, ADOPTABLE_DEVICES_FILTER, isAdopting } from './adoptable-devices';
 
@@ -108,12 +107,12 @@ function AdoptDevicePickerQuery({
   disabled,
   retryKey,
 }: AdoptDevicePickerProps & { retryKey: number }) {
-  const { softwareDevices } = useStoreAndNetworkQuery<AdoptDevicePickerQueryType>(
+  const { softwareDevices } = useLazyLoadQuery<AdoptDevicePickerQueryType>(
     adoptDevicePickerQuery,
     { softwareId, filter: ADOPTABLE_DEVICES_FILTER, first: ADOPT_DEVICE_LIMIT },
     // Refreshed on every visit; after an adoption the store is stale (`useAdoptSoftware`), so the list is never
     // drawn from before it.
-    { fetchKey: retryKey },
+    { fetchPolicy: 'store-and-network', fetchKey: retryKey },
   );
   const rows = useMemo(
     () =>

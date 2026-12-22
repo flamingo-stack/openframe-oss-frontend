@@ -2,10 +2,9 @@
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { graphql } from 'react-relay';
+import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { softwareAdoptionBannerQuery as SoftwareAdoptionBannerQueryType } from '@/__generated__/softwareAdoptionBannerQuery.graphql';
 import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared';
-import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { pluralNoun } from '@/lib/pluralize';
 import { routes } from '@/lib/routes';
 import { SoftwareNoticeBanner } from '../shared/software-notice-banner';
@@ -69,10 +68,10 @@ function SoftwareAdoptionBannerReader({ softwareId }: { softwareId: string }) {
 
 function SoftwareAdoptionBannerQuery({ softwareId }: { softwareId: string }) {
   const retryKey = useRetryKey();
-  const { software, softwareDevices } = useStoreAndNetworkQuery<SoftwareAdoptionBannerQueryType>(
+  const { software, softwareDevices } = useLazyLoadQuery<SoftwareAdoptionBannerQueryType>(
     softwareAdoptionBannerQuery,
     { id: softwareId, filter: ADOPTABLE_DEVICES_FILTER, first: ADOPT_DEVICE_LIMIT },
-    { fetchKey: retryKey },
+    { fetchPolicy: 'store-and-network', fetchKey: retryKey },
   );
   const manager = software?.adoptionPackage?.packageManager;
   // The server counts the devices an order would reach, a running adoption's included: those are taken off, from the

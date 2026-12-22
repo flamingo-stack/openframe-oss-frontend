@@ -2,7 +2,7 @@
 
 import type { CursorPagerVariables } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMemo } from 'react';
-import { graphql } from 'react-relay';
+import { graphql, useLazyLoadQuery } from 'react-relay';
 import type {
   incidentGroupsPagesQuery as GroupsQueryType,
   InsightGroupFilter,
@@ -10,7 +10,6 @@ import type {
 } from '@/__generated__/incidentGroupsPagesQuery.graphql';
 import type { incidentGroupsPagesSourceQuery as SourceGroupsQueryType } from '@/__generated__/incidentGroupsPagesSourceQuery.graphql';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
-import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { useInsightsFetchKey } from '../hooks/use-insights-fetch-key';
 import { GroupsTableView, type GroupsTableViewProps } from './incident-groups-table-view';
 import { toIncidentGroupRow, toIncidentSource } from './insight-group-row-fields';
@@ -138,7 +137,8 @@ export function IncidentGroupsPage(props: GroupsTableProps) {
 function GroupsPage({ query, pageVariables, ...props }: GroupsTableProps) {
   const variables: GroupsQueryType['variables'] = { filter: query.filter, sort: query.sort, ...pageVariables };
   const fetchKey = useInsightsFetchKey();
-  const data = useStoreAndNetworkQuery<GroupsQueryType>(incidentGroupsPagesQuery, variables, {
+  const data = useLazyLoadQuery<GroupsQueryType>(incidentGroupsPagesQuery, variables, {
+    fetchPolicy: 'store-and-network',
     fetchKey,
   });
   const refetch = useRefetchPage<GroupsQueryType>(incidentGroupsPagesQuery, variables);
@@ -163,7 +163,8 @@ function AffectedGroupsPage({ query: { filter, sort, search }, pageVariables, ..
   };
   const fetchKey = useInsightsFetchKey();
   // Typed as the larger operation: the smaller one has no source, so it is read only under `withSource`.
-  const data = useStoreAndNetworkQuery<SourceGroupsQueryType>(operation, variables, {
+  const data = useLazyLoadQuery<SourceGroupsQueryType>(operation, variables, {
+    fetchPolicy: 'store-and-network',
     fetchKey,
   });
   const refetch = useRefetchPage<SourceGroupsQueryType>(operation, variables);

@@ -56,7 +56,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
-import { fetchQuery, graphql, useRelayEnvironment } from 'react-relay';
+import { fetchQuery, graphql, useLazyLoadQuery, useRelayEnvironment } from 'react-relay';
 import type { RecordSourceSelectorProxy } from 'relay-runtime';
 import type { scriptScheduleFiltersRefreshRelayQuery as ScheduleFiltersRefreshQueryType } from '@/__generated__/scriptScheduleFiltersRefreshRelayQuery.graphql';
 import type {
@@ -86,7 +86,6 @@ import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
-import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { type TableLayout, tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { ScriptStatus } from '@/generated/schema-enums';
 import { scriptScheduleFiltersRefreshRelayQuery } from '@/graphql/scripts/script-schedule-filters-refresh-relay';
@@ -427,7 +426,8 @@ function SchedulesTableContent({
   // An archive or unarchive (here or on the schedule's page) marks the list changed: the page is read again.
   const changed = useListRefreshEpoch('scriptSchedules');
   const variables = { filter: backendFilters, search: debouncedSearch || null, sort, ...pageVariables };
-  const queryData = useStoreAndNetworkQuery<SchedulesTableQueryType>(scriptSchedulesTableQuery, variables, {
+  const queryData = useLazyLoadQuery<SchedulesTableQueryType>(scriptSchedulesTableQuery, variables, {
+    fetchPolicy: 'store-and-network',
     fetchKey: `${retryKey}:${mingoCreated}:${changed}`,
   });
   const refetch = useRefetchPage<SchedulesTableQueryType>(scriptSchedulesTableQuery, variables);

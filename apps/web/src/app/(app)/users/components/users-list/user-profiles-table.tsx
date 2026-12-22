@@ -3,7 +3,7 @@
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useMemo } from 'react';
-import { graphql } from 'react-relay';
+import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { userProfilesTableLeftOutQuery as LeftOutQueryType } from '@/__generated__/userProfilesTableLeftOutQuery.graphql';
 import type { userProfilesTableQuery as ProfilesQueryType } from '@/__generated__/userProfilesTableQuery.graphql';
 import { useRetryKey } from '@/app/components/shared';
@@ -11,7 +11,6 @@ import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-c
 import { forwardPage } from '@/app/hooks/forward-page';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
-import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { toLeftOutRow, toProfileRow } from './profile-rows';
 import type { ProfileListQuery } from './profiles-filter';
@@ -135,7 +134,8 @@ function ProfileRowsQuery({ position, ...props }: ProfilesTableProps) {
     search: debouncedSearch || null,
     ...forwardPage(pageVariables, USERS_PAGE_SIZE),
   };
-  const data = useStoreAndNetworkQuery<ProfilesQueryType>(userProfilesTableQuery, variables, {
+  const data = useLazyLoadQuery<ProfilesQueryType>(userProfilesTableQuery, variables, {
+    fetchPolicy: 'store-and-network',
     fetchKey: `${retryKey}:${changed}`,
   });
   const refetch = useRefetchPage<ProfilesQueryType>(userProfilesTableQuery, variables);
@@ -164,7 +164,8 @@ function LeftOutRowsQuery({ position, ...props }: ProfilesTableProps) {
     search: debouncedSearch || null,
     ...forwardPage(pageVariables, USERS_PAGE_SIZE),
   };
-  const data = useStoreAndNetworkQuery<LeftOutQueryType>(userProfilesTableLeftOutQuery, variables, {
+  const data = useLazyLoadQuery<LeftOutQueryType>(userProfilesTableLeftOutQuery, variables, {
+    fetchPolicy: 'store-and-network',
     fetchKey: `${retryKey}:${changed}`,
   });
   const refetch = useRefetchPage<LeftOutQueryType>(userProfilesTableLeftOutQuery, variables);

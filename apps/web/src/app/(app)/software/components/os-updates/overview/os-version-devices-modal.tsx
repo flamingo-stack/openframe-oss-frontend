@@ -14,13 +14,12 @@ import {
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { formatRelativeTime } from '@flamingo-stack/openframe-frontend-core/utils';
-import { graphql } from 'react-relay';
+import { graphql, useLazyLoadQuery } from 'react-relay';
 import type {
   osVersionDevicesModalQuery as OsVersionDevicesModalQueryType,
   osVersionDevicesModalQuery$data,
 } from '@/__generated__/osVersionDevicesModalQuery.graphql';
 import { ValueText } from '@/app/components/shared/value-text';
-import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { pluralize } from '@/lib/pluralize';
 import { routes } from '@/lib/routes';
 import { ModalTable } from '../shared/modal-table';
@@ -144,11 +143,15 @@ function OsVersionDevicesReader(props: VersionDevicesProps) {
 
 function OsVersionDevicesList(props: VersionDevicesProps) {
   const { version, organizationIds } = props;
-  const data = useStoreAndNetworkQuery<OsVersionDevicesModalQueryType>(osVersionDevicesModalQuery, {
-    osVersion: version.osVersion,
-    organizationIds: organizationIds.length > 0 ? [...organizationIds] : null,
-    first: DEVICES_LIMIT,
-  });
+  const data = useLazyLoadQuery<OsVersionDevicesModalQueryType>(
+    osVersionDevicesModalQuery,
+    {
+      osVersion: version.osVersion,
+      organizationIds: organizationIds.length > 0 ? [...organizationIds] : null,
+      first: DEVICES_LIMIT,
+    },
+    { fetchPolicy: 'store-and-network' },
+  );
   return <OsVersionDevicesBody {...props} rows={data.osVersionDevices.edges.map(edge => edge.node)} />;
 }
 

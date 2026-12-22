@@ -3,13 +3,12 @@
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { LoadingWhen, useDataTable, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useState } from 'react';
-import { graphql } from 'react-relay';
+import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { osVersionsSectionQuery as OsVersionsSectionQueryType } from '@/__generated__/osVersionsSectionQuery.graphql';
 import { oneLineEmptyState } from '@/app/components/shared';
 import { LiveTable } from '@/app/components/shared/live-table';
 import { useRevealHeld, useRevealPart, useRevealWait } from '@/app/components/shared/reveal-together';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
-import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { OsVersionDevicesModal } from './os-version-devices-modal';
 import { newestSupportedVersion, type OsVersionRow, toOsVersionRow } from './os-version-row';
 import { buildOsVersionsColumns } from './os-versions-column-defs';
@@ -95,10 +94,10 @@ function LoadingOsVersionsTable() {
 function OsVersionsTable({ organizationIds, revision }: OsVersionsSectionProps) {
   const tableGrid = useTableGrid(OS_VERSIONS_SETTINGS_KEY);
   const ids = organizationIds.length > 0 ? [...organizationIds] : null;
-  const data = useStoreAndNetworkQuery<OsVersionsSectionQueryType>(
+  const data = useLazyLoadQuery<OsVersionsSectionQueryType>(
     osVersionsSectionQuery,
     { filter: ids ? { organizationIds: ids } : null, first: VERSIONS_LIMIT },
-    { fetchKey: revision },
+    { fetchPolicy: 'store-and-network', fetchKey: revision },
   );
   const [picked, setPicked] = useState<OsVersionRow | null>(null);
   const rows = data.osVersions.edges.map(edge => toOsVersionRow(edge.node));

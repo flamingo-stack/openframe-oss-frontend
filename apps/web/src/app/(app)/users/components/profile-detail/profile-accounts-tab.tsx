@@ -5,7 +5,7 @@ import { providerMark } from '@flamingo-stack/openframe-frontend-core/components
 import { Link01BreakIcon, Link01Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button, Tag, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter } from 'next/navigation';
-import { graphql, useFragment } from 'react-relay';
+import { graphql, useFragment, useLazyLoadQuery } from 'react-relay';
 import type {
   profileAccountsTab_profile$data,
   profileAccountsTab_profile$key,
@@ -16,7 +16,6 @@ import type {
 } from '@/__generated__/profileAccountsTabConnectionsQuery.graphql';
 import { EmptyState, useRetryKey } from '@/app/components/shared';
 import { InfoCell } from '@/app/components/shared/info-cell';
-import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { formatDate } from '@/lib/format-date';
 import { parseInstant } from '@/lib/graphql-scalars';
 import { routes } from '@/lib/routes';
@@ -250,10 +249,10 @@ function AccountsReader({ profile }: { profile: profileAccountsTab_profile$data 
 function AccountsQuery({ profile }: { profile: profileAccountsTab_profile$data }) {
   const retryKey = useRetryKey();
   const organizationIds = profile.customers.map(customer => customer.organizationId);
-  const data = useStoreAndNetworkQuery<ConnectionsQueryType>(
+  const data = useLazyLoadQuery<ConnectionsQueryType>(
     profileAccountsTabConnectionsQuery,
     { organizationIds },
-    { fetchKey: retryKey },
+    { fetchPolicy: 'store-and-network', fetchKey: retryKey },
   );
   // Only the connections that serve one of the person's customers, whatever else the filter lets through.
   const connections = data.directoryConnections.edges

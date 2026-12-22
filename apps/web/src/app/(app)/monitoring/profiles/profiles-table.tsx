@@ -13,7 +13,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
 import { useMemo } from 'react';
-import { graphql } from 'react-relay';
+import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { profilesTableQuery as ProfilesTableQueryType } from '@/__generated__/profilesTableQuery.graphql';
 import { ContentErrorBoundary, NO_ITEMS, useRetryKey } from '@/app/components/shared';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
@@ -21,7 +21,6 @@ import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useSearchParam } from '@/app/hooks/use-search-param';
-import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { MdmProfileStatus } from '@/generated/schema-enums';
 import { knownValues } from '@/lib/exhaustive-map';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
@@ -215,7 +214,8 @@ function ProfilesQueryReader({
     filter: { organizationIds: [...query.filter.organizationIds], statuses: [...query.filter.statuses] },
     ...pageVariables,
   };
-  const data = useStoreAndNetworkQuery<ProfilesTableQueryType>(profilesTableQuery, variables, {
+  const data = useLazyLoadQuery<ProfilesTableQueryType>(profilesTableQuery, variables, {
+    fetchPolicy: 'store-and-network',
     fetchKey: `${retryKey}:${changed}`,
   });
   const refetchPage = useRefetchPage<ProfilesTableQueryType>(profilesTableQuery, variables);

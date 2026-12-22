@@ -8,7 +8,9 @@
  * it. When that read answers after the tab is gone, react-relay's `QueryResource` keeps the answer in a cache entry
  * that nothing retains. The store's garbage collection then drops the page, and the next visit with the same
  * variables takes that entry as it is, without checking the store: `devices` read `undefined`, and
- * `data.devices.edges` threw into the panel's boundary (CU-17tkuw6h6dc's live check, 2026-12-22).
+ * `data.devices.edges` threw into the panel's boundary (CU-17tkuw6h6dc's live check, 2026-12-22). A read that failed
+ * after the tab was gone came back the same way, as an error nobody had asked for. The panel's boundary now gives every
+ * visit its own `fetchKey` (`content-error-boundary.tsx`), so no visit finds the entry an earlier one left behind.
  *
  * In the app the store keeps the last 20 released queries (`lib/relay/environment.ts`), so the page survives a quick
  * look elsewhere and goes after a few more pages. Here the store keeps none (`gcReleaseBufferSize: 0`) and the test
@@ -184,6 +186,8 @@ interface SeenRequest {
 let requests: SeenRequest[] = [];
 /** While set, a list read waits here for `answerHeldReads` instead of answering at once. */
 let holdListReads = false;
+/** While set, a held list read fails when it is let go. */
+let failHeldReads = false;
 let heldReads: (() => void)[] = [];
 let environment: Environment;
 let container: HTMLDivElement;
@@ -260,13 +264,16 @@ describe.each(PANELS)('$name', ({ v2, artifact }) => {
     requests = [];
     holdListReads = false;
     heldReads = [];
+    failHeldReads = false;
     listAnswersWithoutDevices = false;
     environment = new Environment({
       network: Network.create(async (request, variables) => {
         requests.push({ name: request.name, variables });
         const response = answer(request.name);
         if (!holdListReads || !isListRead(request.name)) return response;
-        return new Promise<GraphQLResponse>(resolve => heldReads.push(() => resolve(response)));
+        return new Promise<GraphQLResponse>((resolve, reject) =>
+          heldReads.push(() => (failHeldReads ? reject(new Error('Bad gateway')) : resolve(response))),
+        );
       }),
       // Nothing released is kept: what leaves the screen goes at the next collection (see the file's comment).
       store: new Store(new RecordSource(), { gcReleaseBufferSize: 0 }),
@@ -285,30 +292,32 @@ describe.each(PANELS)('$name', ({ v2, artifact }) => {
   });
 
   /**
-   * The customer's Devices tab is drawn twice; the second time the user leaves before its background read answers, and
-   * the store then drops the page. Ends on the page the user went to instead.
+   * The customer's Devices tab is drawn twice; the second time the user leaves (the Devices crumb) before its
+   * background read answers. Ends on the page the user went to instead, the read answered, the tab's page held.
    */
-  async function loseTheTabsPage() {
-    // First visit.
+  async function leaveDuringTheBackgroundRead(): Promise<Disposable> {
     await show(<CustomerDevicesTab organizationId="org-1" />);
     expect(text()).toContain('host-a');
     const kept = keepListPage();
     await show(null);
 
-    // Back on the tab: the stored page is drawn while it is read again behind it, and the user leaves (the Devices
-    // crumb) before that read answers.
     holdListReads = true;
     await show(<CustomerDevicesTab organizationId="org-1" />);
+    // The stored page is drawn at once, while it is read again behind it.
     expect(text()).toContain('host-a');
     expect(heldReads).toHaveLength(1);
     await show(null);
     holdListReads = false;
     await answerHeldReads();
+    expect(listReads()).toHaveLength(2);
+    return kept;
+  }
 
-    // A few pages later the store has dropped the tab's page.
+  /** The same, and a few pages later the store has dropped the tab's page. */
+  async function loseTheTabsPage() {
+    const kept = await leaveDuringTheBackgroundRead();
     kept.dispose();
     await settle();
-    expect(listReads()).toHaveLength(2);
   }
 
   it("draws the customer's devices when the tab is shown again after the store dropped its page", async () => {
@@ -332,6 +341,36 @@ describe.each(PANELS)('$name', ({ v2, artifact }) => {
     await settleUntil(() => text().includes("Couldn't load devices."));
 
     expect(text()).toContain("Couldn't load devices.");
+    expect(listReads()).toHaveLength(3);
+
+    // Try Again asks once more, and draws the devices once the server answers with them.
+    listAnswersWithoutDevices = false;
+    const tryAgain = [...container.querySelectorAll('button')].find(button => button.textContent === 'Try Again');
+    act(() => tryAgain?.click());
+    await settleUntil(() => text().includes('host-a'));
+    expect(text()).toContain('host-a');
+    expect(listReads()).toHaveLength(4);
+  });
+
+  it('reads the list again on the next visit while the store still has its page', async () => {
+    await leaveDuringTheBackgroundRead();
+
+    await show(<CustomerDevicesTab organizationId="org-1" />);
+    await settleUntil(() => listReads().length === 3);
+
+    expect(text()).toContain('host-a');
+    expect(listReads()).toHaveLength(3);
+  });
+
+  it('does not show a background read that failed after the tab was left', async () => {
+    failHeldReads = true;
+    await leaveDuringTheBackgroundRead();
+
+    await show(<CustomerDevicesTab organizationId="org-1" />);
+    await settleUntil(() => text().includes('host-a'));
+
+    expect(text()).not.toContain("Couldn't load devices.");
+    expect(text()).toContain('host-a');
     expect(listReads()).toHaveLength(3);
   });
 });

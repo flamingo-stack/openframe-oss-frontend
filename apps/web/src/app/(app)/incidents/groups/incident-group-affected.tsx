@@ -10,7 +10,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { defineParamSchema } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useMemo } from 'react';
-import { graphql } from 'react-relay';
+import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { incidentGroupAffectedEntitiesQuery as EntitiesQueryType } from '@/__generated__/incidentGroupAffectedEntitiesQuery.graphql';
 import type {
   incidentGroupAffectedQuery as AffectedQueryType,
@@ -22,7 +22,6 @@ import { TableLayoutScope, useTableGrid } from '@/app/components/shared/table-la
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useLoadingPagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
-import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { pendingRowActions } from '../components/pending-row-actions';
 import { useIncidentAffected } from '../hooks/use-incidents-gate';
@@ -218,7 +217,8 @@ function AffectedTableReader(props: AffectedTableProps) {
 function MembersPage({ filter, pageVariables, ...props }: AffectedTableProps) {
   const variables: AffectedQueryType['variables'] = { filter, ...pageVariables };
   const fetchKey = useInsightsFetchKey();
-  const data = useStoreAndNetworkQuery<AffectedQueryType>(incidentGroupAffectedQuery, variables, {
+  const data = useLazyLoadQuery<AffectedQueryType>(incidentGroupAffectedQuery, variables, {
+    fetchPolicy: 'store-and-network',
     fetchKey,
   });
   const refetch = useRefetchPage<AffectedQueryType>(incidentGroupAffectedQuery, variables);
@@ -232,7 +232,8 @@ function MembersPage({ filter, pageVariables, ...props }: AffectedTableProps) {
 function EntitiesPage({ filter, pageVariables, ...props }: AffectedTableProps) {
   const variables: EntitiesQueryType['variables'] = { filter, ...pageVariables };
   const fetchKey = useInsightsFetchKey();
-  const data = useStoreAndNetworkQuery<EntitiesQueryType>(incidentGroupAffectedEntitiesQuery, variables, {
+  const data = useLazyLoadQuery<EntitiesQueryType>(incidentGroupAffectedEntitiesQuery, variables, {
+    fetchPolicy: 'store-and-network',
     fetchKey,
   });
   const refetch = useRefetchPage<EntitiesQueryType>(incidentGroupAffectedEntitiesQuery, variables);

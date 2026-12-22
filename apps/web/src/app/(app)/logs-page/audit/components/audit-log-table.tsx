@@ -4,7 +4,7 @@ import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/compone
 import { useDataTable, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { UseCursorPagerReturn } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useEffect, useMemo } from 'react';
-import { graphql } from 'react-relay';
+import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { auditLogTableQuery as AuditLogTableQueryType } from '@/__generated__/auditLogTableQuery.graphql';
 import type { auditRow_event$key } from '@/__generated__/auditRow_event.graphql';
 import { multiColumnFilter } from '@/app/(app)/software/components/shared/column-filters';
@@ -13,7 +13,6 @@ import { LiveTable } from '@/app/components/shared/live-table';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
-import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { routes } from '@/lib/routes';
 import {
   AUDIT_PAGE_SIZE,
@@ -136,7 +135,8 @@ function AuditLogLive({
   place,
 }: AuditLogTableProps) {
   const retryKey = useRetryKey();
-  const data = useStoreAndNetworkQuery<AuditLogTableQueryType>(auditLogTableQuery, query.variables, {
+  const data = useLazyLoadQuery<AuditLogTableQueryType>(auditLogTableQuery, query.variables, {
+    fetchPolicy: 'store-and-network',
     fetchKey: `${retryKey}:${query.refresh}`,
   });
   const refetch = useRefetchPage<AuditLogTableQueryType>(auditLogTableQuery, query.variables);

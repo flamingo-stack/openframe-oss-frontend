@@ -3,13 +3,12 @@
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { CursorPagerVariables, UseCursorPagerReturn } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { graphql } from 'react-relay';
+import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { invitationsListTableQuery } from '@/__generated__/invitationsListTableQuery.graphql';
 import { NO_ITEMS, useRetryKey } from '@/app/components/shared';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
-import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { type TableLayout, tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
 import {
@@ -156,7 +155,8 @@ function InvitationsListQuery({
   const changed = useListRefreshEpoch('invitations');
   const filter = toInvitationFilter(backendSelections);
   const variables = { filter, search: search || null, ...pageVariables };
-  const queryData = useStoreAndNetworkQuery<invitationsListTableQuery>(invitationsListTableQueryNode, variables, {
+  const queryData = useLazyLoadQuery<invitationsListTableQuery>(invitationsListTableQueryNode, variables, {
+    fetchPolicy: 'store-and-network',
     fetchKey: `${retryKey}:${changed}`,
   });
   const refetch = useRefetchPage<invitationsListTableQuery>(invitationsListTableQueryNode, variables);

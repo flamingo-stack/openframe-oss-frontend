@@ -55,7 +55,7 @@ import { RowMdmContext, useRowMdm } from '@/app/(app)/devices/mdm/hooks/use-row-
 import { DEVICES_PAGE_SIZE } from '@/app/(app)/devices/queries/devices-api';
 import type { Device } from '@/app/(app)/devices/types/device.types';
 import { isDeletedDevice } from '@/app/(app)/devices/utils/device-action-utils';
-import { bumpDeviceEpoch, useDeviceEpoch } from '@/app/(app)/devices/utils/device-refresh';
+import { useDeviceEpoch } from '@/app/(app)/devices/utils/device-refresh';
 import type { DeviceListSort } from '@/app/(app)/devices/utils/outdated-client-list';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
@@ -520,9 +520,6 @@ function DevicesPanelV2(props: DevicesPanelProps) {
     <ContentErrorBoundary
       resetKey={resetKey}
       label="DevicesPanel"
-      // Relay caches a failed query for five minutes, so clearing the boundary
-      // alone would rethrow; the device epoch is this surface's `fetchKey`.
-      onRetry={bumpDeviceEpoch}
       // The panel's header, back button and view switch are rendered by
       // `DevicesPanelContent`, i.e. inside what just threw — so the fallback
       // redraws that chrome rather than leaving a bare error where a page was.

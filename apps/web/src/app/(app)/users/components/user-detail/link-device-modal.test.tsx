@@ -41,8 +41,6 @@ vi.mock('react-relay', async importOriginal => ({
   },
   useMutation: () => [commit, false],
 }));
-// The stand-in `useLazyLoadQuery` above answers the lists' reads too (the hook's lost-page reread needs a real store).
-vi.mock('@/app/hooks/use-store-and-network-query', () => import('@/app/hooks/use-store-and-network-query.fixtures'));
 vi.mock('@/graphql/directory/link-machine-fields', () => ({ toLinkMachine: (node: LinkMachine) => node }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),

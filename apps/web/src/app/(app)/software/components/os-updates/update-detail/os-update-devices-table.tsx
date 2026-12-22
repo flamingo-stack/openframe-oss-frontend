@@ -7,7 +7,7 @@ import {
   type Row,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { graphql } from 'react-relay';
+import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { osUpdateDevicesTableQuery as OsUpdateDevicesTableQueryType } from '@/__generated__/osUpdateDevicesTableQuery.graphql';
 import { liveColumnMeta, useRetryKey } from '@/app/components/shared';
 import { LiveTable } from '@/app/components/shared/live-table';
@@ -18,7 +18,6 @@ import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { forwardPage } from '@/app/hooks/forward-page';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
-import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { OsUpdateOnDeviceStatus } from '@/generated/schema-enums';
 import { knownValues } from '@/lib/exhaustive-map';
 import type { SoftwareListFrameRenderProps } from '../../shared/software-list-frame';
@@ -213,7 +212,8 @@ function OsUpdateDevicesQuery({ osUpdateId, list }: OsUpdateDevicesTableProps) {
     sort: list.sort,
     ...forwardPage(list.pageVariables, PAGE_SIZE),
   };
-  const data = useStoreAndNetworkQuery<OsUpdateDevicesTableQueryType>(osUpdateDevicesTableQuery, variables, {
+  const data = useLazyLoadQuery<OsUpdateDevicesTableQueryType>(osUpdateDevicesTableQuery, variables, {
+    fetchPolicy: 'store-and-network',
     fetchKey: retryKey,
   });
   const refetch = useRefetchPage<OsUpdateDevicesTableQueryType>(osUpdateDevicesTableQuery, variables);

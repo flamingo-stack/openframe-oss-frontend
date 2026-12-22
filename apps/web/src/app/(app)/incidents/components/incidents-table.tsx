@@ -37,7 +37,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { defineParamSchema, formatRelativeTime } from '@flamingo-stack/openframe-frontend-core/utils';
 import { type ReactNode, useCallback, useLayoutEffect, useMemo, useState } from 'react';
-import { graphql, readInlineData, useMutation } from 'react-relay';
+import { graphql, readInlineData, useLazyLoadQuery, useMutation } from 'react-relay';
 import type { archiveResolvedInsightsMutation as ArchiveResolvedInsightsMutationType } from '@/__generated__/archiveResolvedInsightsMutation.graphql';
 import type {
   incidentsTableQuery as IncidentsTableQueryType,
@@ -55,7 +55,6 @@ import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
-import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { type TableLayout, tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { InsightSeverity, InsightStatus, InsightType, NotificationEntityType } from '@/generated/schema-enums';
 import { archiveResolvedInsightsMutation } from '@/graphql/insights/archive-resolved-insights-mutation';
@@ -646,7 +645,8 @@ function IncidentsTableContentLive({
     search: search || null,
     ...pageVariables,
   };
-  const queryData = useStoreAndNetworkQuery<IncidentsTableQueryType>(incidentsTableQuery, variables, {
+  const queryData = useLazyLoadQuery<IncidentsTableQueryType>(incidentsTableQuery, variables, {
+    fetchPolicy: 'store-and-network',
     fetchKey: `${retryKey}:${changed}`,
   });
   const refetch = useRefetchPage<IncidentsTableQueryType>(incidentsTableQuery, variables);

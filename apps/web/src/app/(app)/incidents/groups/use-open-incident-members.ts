@@ -1,9 +1,8 @@
 'use client';
 
-import { graphql } from 'react-relay';
+import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { useOpenIncidentMembersQuery as UseOpenIncidentMembersQueryType } from '@/__generated__/useOpenIncidentMembersQuery.graphql';
 import { useRetryKey } from '@/app/components/shared';
-import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { OPEN_INSIGHT_STATUSES } from './incident-group-transitions';
 import { type IncidentGroupMember, toIncidentGroupMember } from './insight-group-member-fields';
@@ -46,10 +45,10 @@ export function useOpenIncidentMembers(insightGroupId: string): OpenIncidentMemb
   const retryKey = useRetryKey();
   // A resolve marks the incidents lists changed: a device it resolved leaves the open ones.
   const changed = useListRefreshEpoch('insights');
-  const { insights } = useStoreAndNetworkQuery<UseOpenIncidentMembersQueryType>(
+  const { insights } = useLazyLoadQuery<UseOpenIncidentMembersQueryType>(
     useOpenIncidentMembersQuery,
     { groupId: insightGroupId, statuses: OPEN_INSIGHT_STATUSES, first: OPEN_MEMBERS_PAGE_SIZE },
-    { fetchKey: `${retryKey}:${changed}` },
+    { fetchPolicy: 'store-and-network', fetchKey: `${retryKey}:${changed}` },
   );
   return {
     members: insights.edges.map(edge => toIncidentGroupMember(edge.node)),

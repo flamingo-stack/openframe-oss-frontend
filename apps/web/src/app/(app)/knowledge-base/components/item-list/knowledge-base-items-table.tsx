@@ -16,7 +16,7 @@ import type {
   UseCursorPagerReturn,
 } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useEffect, useMemo } from 'react';
-import { graphql } from 'react-relay';
+import { graphql, useLazyLoadQuery } from 'react-relay';
 import type {
   knowledgeBaseItemsTableQuery$data,
   knowledgeBaseItemsTableQuery as KnowledgeBaseItemsTableQueryType,
@@ -28,7 +28,6 @@ import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-c
 import { useRowDialog } from '@/app/components/shared/use-row-dialog';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
-import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { useGridTableProps } from '@/app/hooks/use-table-layout';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { ROOT_FOLDER } from '../shared/folder-tree';
@@ -216,7 +215,8 @@ function KnowledgeBaseItemsTableQuery({ pager, pageVariables, ...props }: Knowle
     ...knowledgeBaseListingArgs(listing),
     ...pageVariables,
   };
-  const queryData = useStoreAndNetworkQuery<KnowledgeBaseItemsTableQueryType>(knowledgeBaseItemsTableQuery, variables, {
+  const queryData = useLazyLoadQuery<KnowledgeBaseItemsTableQueryType>(knowledgeBaseItemsTableQuery, variables, {
+    fetchPolicy: 'store-and-network',
     fetchKey: `${retryKey}:${mingoCreated}:${changed}`,
   });
   const refetch = useRefetchPage<KnowledgeBaseItemsTableQueryType>(knowledgeBaseItemsTableQuery, variables);

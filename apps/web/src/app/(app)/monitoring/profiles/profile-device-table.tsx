@@ -19,7 +19,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
 import { useMemo } from 'react';
-import { graphql } from 'react-relay';
+import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { profileDeviceTableQuery as ProfileDeviceTableQueryType } from '@/__generated__/profileDeviceTableQuery.graphql';
 import { singleColumnFilter } from '@/app/(app)/software/components/shared/column-filters';
 import { ContentErrorBoundary, NO_ITEMS, useRetryKey } from '@/app/components/shared';
@@ -31,7 +31,6 @@ import { forwardPage } from '@/app/hooks/forward-page';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
-import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { MdmProfileStatus } from '@/generated/schema-enums';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { knownValues, presentationFor } from '@/lib/exhaustive-map';
@@ -193,7 +192,8 @@ function ProfileDevicesQueryReader(props: DevicesPageProps) {
     statuses: statuses.length ? [...statuses] : null,
     ...forwardPage(pageVariables, PROFILE_DEVICES_PAGE_SIZE),
   };
-  const data = useStoreAndNetworkQuery<ProfileDeviceTableQueryType>(profileDeviceTableQuery, variables, {
+  const data = useLazyLoadQuery<ProfileDeviceTableQueryType>(profileDeviceTableQuery, variables, {
+    fetchPolicy: 'store-and-network',
     fetchKey: `${retryKey}:${changed}`,
   });
   const refetch = useRefetchPage<ProfileDeviceTableQueryType>(profileDeviceTableQuery, variables);

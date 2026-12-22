@@ -13,7 +13,7 @@ import {
   type UseCursorPagerReturn,
 } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMemo, useState } from 'react';
-import { graphql } from 'react-relay';
+import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { heldEmailsTableQuery as HeldEmailsTableQueryType } from '@/__generated__/heldEmailsTableQuery.graphql';
 import { singleColumnFilter } from '@/app/(app)/software/components/shared/column-filters';
 import { NO_ITEMS, oneLineEmptyState, useRetryKey } from '@/app/components/shared';
@@ -25,7 +25,6 @@ import { forwardPage } from '@/app/hooks/forward-page';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
-import { useStoreAndNetworkQuery } from '@/app/hooks/use-store-and-network-query';
 import { HeldEmailReason } from '@/generated/schema-enums';
 import { knownValues } from '@/lib/exhaustive-map';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
@@ -149,7 +148,8 @@ function HeldEmailsQueryReader(props: HeldEmailsPageProps) {
     reason,
     ...forwardPage(pageVariables, HELD_EMAILS_PAGE_SIZE),
   };
-  const queryData = useStoreAndNetworkQuery<HeldEmailsTableQueryType>(heldEmailsTableQuery, variables, {
+  const queryData = useLazyLoadQuery<HeldEmailsTableQueryType>(heldEmailsTableQuery, variables, {
+    fetchPolicy: 'store-and-network',
     fetchKey: `${retryKey}:${changed}`,
   });
   const refetch = useRefetchPage<HeldEmailsTableQueryType>(heldEmailsTableQuery, variables);
