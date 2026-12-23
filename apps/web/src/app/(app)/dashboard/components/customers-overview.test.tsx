@@ -24,6 +24,10 @@ const row = (organizationId: string, active: number, inactive: number) => ({
   inactivePct: 0,
 });
 
+// RBAC (CU-17tkuw6b73x): roles off, as before; who may see what is not under test here.
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
 vi.mock('@/app/components/shared', () => ({ EmptyState: () => null }));
 // The device cards' definitions live with the devices overview, whose counts read is not
 // this test's (and pulls in a Relay query the test transform does not compile).

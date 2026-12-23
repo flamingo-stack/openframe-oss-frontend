@@ -10,6 +10,7 @@ import { formatDateTimeOnDevice } from '@/lib/format-date';
 import type { Device } from '../../types/device.types';
 import { type DeviceInfoRow, deviceInfoItems, hasDeviceInfo } from '../../utils/device-info-rows';
 import { OsTabUpdates } from './os-tab-updates';
+import { TabAdminOnlyEmptyState } from './tab-admin-only-empty-state';
 import { TabDeployingEmptyState, TabEmptyState } from './tab-empty-state';
 import { TabUnsupportedEmptyState } from './tab-unsupported-empty-state';
 
@@ -136,6 +137,9 @@ export function OsTab({ device }: OsTabProps) {
   const showManagement = loading || hasManagement;
 
   if (!loading && !hasOs && !hasBoot && !hasManagement) {
+    if (device?.sources?.fleet === 'skipped-no-access') {
+      return <TabAdminOnlyEmptyState icon={<TerminalMonitorIcon />} />;
+    }
     if (device?.sources?.fleet === 'skipped-pending') {
       return <TabDeployingEmptyState icon={<TerminalMonitorIcon />} section="OS" />;
     }

@@ -16,8 +16,10 @@ import {
   machineUseTag,
   spareLine,
 } from '@/app/(app)/users/utils/primary-user-presentation';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { ContentErrorBoundary, SectionLoadError, useRetryKey } from '@/app/components/shared';
 import { InfoCell } from '@/app/components/shared/info-cell';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { FreeMachineUse, MachineUse } from '@/generated/schema-enums';
 import { presentationFor } from '@/lib/exhaustive-map';
 import { routes } from '@/lib/routes';
@@ -91,21 +93,27 @@ function Frame({
   );
 }
 
-/** Spare / Shared: the other one of the two, and both on a device nobody decided on. */
+/** Spare / Shared: the other one of the two, and both on a device nobody decided on. Manage on Devices (RBAC). */
 function UseActions({ machine }: { machine: Machine }) {
   const { setUse, setting } = useSetMachineUse({ machineId: machine.machineId, name: machineName(machine) });
+  const requires = usePermissionRequirement('DEVICES_MANAGE');
   if (!canSetMachineUse(machine.use)) return null;
+  const disabled = setting || isUnmet(requires);
   return (
     <>
       {machine.use !== MachineUse.SPARE && (
-        <Button variant="outline" size="small" disabled={setting} onClick={() => setUse(FreeMachineUse.SPARE)}>
-          Mark as Spare
-        </Button>
+        <RequirementTooltip requires={requires}>
+          <Button variant="outline" size="small" disabled={disabled} onClick={() => setUse(FreeMachineUse.SPARE)}>
+            Mark as Spare
+          </Button>
+        </RequirementTooltip>
       )}
       {machine.use !== MachineUse.SHARED && (
-        <Button variant="outline" size="small" disabled={setting} onClick={() => setUse(FreeMachineUse.SHARED)}>
-          Mark as Shared
-        </Button>
+        <RequirementTooltip requires={requires}>
+          <Button variant="outline" size="small" disabled={disabled} onClick={() => setUse(FreeMachineUse.SHARED)}>
+            Mark as Shared
+          </Button>
+        </RequirementTooltip>
       )}
     </>
   );

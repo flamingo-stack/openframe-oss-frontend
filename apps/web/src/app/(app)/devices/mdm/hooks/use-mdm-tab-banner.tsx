@@ -1,13 +1,15 @@
 'use client';
 
 import { getDeviceName } from '@flamingo-stack/openframe-frontend-core/components/features';
-import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { type ActionRequirement, Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { graphql } from 'react-relay';
 import type { useMdmTabBannerQuery as UseMdmTabBannerQueryType } from '@/__generated__/useMdmTabBannerQuery.graphql';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { AttentionAlert } from '@/app/components/shared/attention-alert';
 import { useNonSuspendingQuery } from '@/app/hooks/use-non-suspending-query';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { formatDateTime } from '@/lib/format-date';
 import { routes } from '@/lib/routes';
 import { useDeviceConfirmationDialogs } from '../../hooks/use-device-confirmation-dialogs';
@@ -35,25 +37,39 @@ function BannerButton({
   action: { kind: MdmBannerAction; label: string };
   open: (kind: MdmDialogKind) => void;
 }) {
-  if (kind === 'DELETE') return <DeleteDeviceButton device={device} label={label} />;
+  // RBAC: every banner action (Try Again, How to Unlock, Delete Device) needs Manage on Devices.
+  const requires = usePermissionRequirement('DEVICES_MANAGE');
+  if (kind === 'DELETE') return <DeleteDeviceButton device={device} label={label} requires={requires} />;
   return (
-    <Button type="button" variant="outline" onClick={() => open(kind)}>
-      {label}
-    </Button>
+    <RequirementTooltip requires={requires}>
+      <Button type="button" variant="outline" onClick={() => open(kind)} disabled={isUnmet(requires)}>
+        {label}
+      </Button>
+    </RequirementTooltip>
   );
 }
 
 /** Delete Device on a wiped PC's banner, as the header's: the device then waits in the Trash, so the page leaves it. */
-function DeleteDeviceButton({ device, label }: { device: Device; label: string }) {
+function DeleteDeviceButton({
+  device,
+  label,
+  requires,
+}: {
+  device: Device;
+  label: string;
+  requires: ActionRequirement;
+}) {
   const router = useRouter();
   const { openDelete, dialogs } = useDeviceConfirmationDialogs(device, {
     onDeleted: () => router.push(routes.devices.list),
   });
   return (
     <>
-      <Button type="button" variant="outline" onClick={openDelete}>
-        {label}
-      </Button>
+      <RequirementTooltip requires={requires}>
+        <Button type="button" variant="outline" onClick={openDelete} disabled={isUnmet(requires)}>
+          {label}
+        </Button>
+      </RequirementTooltip>
       {dialogs}
     </>
   );

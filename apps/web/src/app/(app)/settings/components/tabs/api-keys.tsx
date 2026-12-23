@@ -31,6 +31,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { EmptyState, oneLineEmptyState } from '@/app/components/shared/empty-state';
 import { loadingPlaceholderRows } from '@/app/components/shared/live-table';
 import { useAutoRefresh } from '@/app/hooks/use-auto-refresh';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { EMPTY_VALUE } from '@/lib/empty-value';
@@ -117,6 +118,9 @@ export function ApiKeysTab() {
   const [selectedKey, setSelectedKey] = useState<ApiKeyRecord | null>(null);
   const [isRegenOpen, setIsRegenOpen] = useState(false);
   const [isDisableOpen, setIsDisableOpen] = useState(false);
+  // Creating, editing, regenerating, disabling and enabling a key all need API keys Manage (RBAC): drawn disabled with
+  // the reason without it; Details stays open to anyone on the page.
+  const manage = usePermissionRequirement('API_KEYS_MANAGE');
 
   useEffect(() => {
     // The hook rethrows; the failure is surfaced through `error` in the table's empty state.
@@ -153,6 +157,11 @@ export function ApiKeysTab() {
               icon: <EyeIcon className={MENU_ICON} />,
               onClick: () => openDetails(apiKey),
             },
+          ],
+        },
+        {
+          requires: manage,
+          items: [
             {
               id: 'edit',
               label: 'Edit',
@@ -195,7 +204,7 @@ export function ApiKeysTab() {
 
       return <ActionsMenuDropdown groups={groups} />;
     },
-    [openDetails, enableApiKey],
+    [openDetails, enableApiKey, manage],
   );
 
   // Card rows: mobile keeps only name/description, status and the actions menu; the rest fold in at tablet (expires),
@@ -325,6 +334,7 @@ export function ApiKeysTab() {
       icon: <PlusCircleIcon size={20} />,
       variant: 'outline',
       onClick: () => setIsCreateOpen(true),
+      requires: manage,
     },
   ];
 

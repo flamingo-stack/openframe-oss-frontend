@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { graphql } from 'react-relay';
 import type { useDeviceMdmMenuQuery as UseDeviceMdmMenuQueryType } from '@/__generated__/useDeviceMdmMenuQuery.graphql';
 import { useNonSuspendingQuery } from '@/app/hooks/use-non-suspending-query';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { MdmDeviceAction } from '@/generated/schema-enums';
 import type { Device } from '../../types/device.types';
 import { isWindowsDevice } from '../../utils/device-action-utils';
@@ -83,6 +84,7 @@ export function useDeviceMdmMenu(device: Device | null | undefined, options: { i
 /**
  * The MDM group and its dialogs from a device's MDM state read elsewhere: the device page's own query
  * (`useDeviceMdmMenu`), or a device table's read of its rows (`useRowMdmSource`). Empty while `source` is null.
+ * Lock, Wipe and How to Unlock (it reveals the recovery key) need Manage on Devices (RBAC).
  */
 export function useMdmMenu(
   device: Device | null | undefined,
@@ -90,6 +92,7 @@ export function useMdmMenu(
   { iconSize }: { iconSize: string },
 ): DeviceMdmMenu {
   const { open, dialogs, name } = useMdmDialogs(device);
+  const requires = usePermissionRequirement('DEVICES_MANAGE');
   if (!device || !source) return { items: [], commandsBlockedReason: null, dialogs: null };
 
   const items = mdmMenuItems(source, name).map((item): ActionsMenuItem => {
@@ -101,8 +104,9 @@ export function useMdmMenu(
       label: item.label,
       description: item.description,
       disabled: item.disabled,
-      icon: <Icon className={cn(iconSize, !item.disabled && tone)} />,
+      icon: <Icon className={cn(iconSize, !item.disabled && requires.met && tone)} />,
       onClick: () => open(item.action),
+      requires,
     };
   });
 

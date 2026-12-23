@@ -2,7 +2,8 @@
  * The board applies `?status=` (the status ids the table filters by): only the named
  * lanes render, subscribe and load, and the filter shows as an applied control — inline
  * and in the mobile modal — that clears it. With no filter (or one naming no lane) the
- * board is the board it always was: every lane, no status control.
+ * board is the board it always was: every lane, no status control. Without Manage on Tickets (RBAC) no lane lets a
+ * card lift: a move is a status change.
  */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -22,6 +23,7 @@ const STATUSES = [
 const probe = vi.hoisted(() => ({
   subscribed: [] as string[],
   modalStatus: undefined as { value: string[] } | undefined,
+  manage: { met: true, reason: 'Needs Manage on Tickets' },
 }));
 
 // The held-emails notice reads its count through Relay, which vitest does not transform; the board's own tests draw
@@ -31,10 +33,10 @@ vi.mock('@/app/(app)/settings/email-to-ticket/components/held/held-emails-notice
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/components/features', async importOriginal => ({
   ...(await importOriginal<object>()),
-  Board: ({ columns }: { columns: Array<{ id: string; label: string }> }) => (
+  Board: ({ columns }: { columns: Array<{ id: string; label: string; dragDisabled?: boolean }> }) => (
     <ul>
       {columns.map(column => (
-        <li key={column.id} data-lane={column.id}>
+        <li key={column.id} data-lane={column.id} data-drag-disabled={String(!!column.dragDisabled)}>
           {column.label}
         </li>
       ))}
@@ -66,6 +68,7 @@ vi.mock('../hooks/use-tickets-actions', () => ({
     dialog: null,
     canArchiveResolved: false,
     openArchiveResolvedConfirm: vi.fn(),
+    manageTickets: probe.manage,
   }),
   emphasizeNewTicketAction: (actions: unknown[]) => actions,
 }));
@@ -128,6 +131,7 @@ let root: Root;
 beforeEach(() => {
   probe.subscribed = [];
   probe.modalStatus = undefined;
+  probe.manage = { met: true, reason: 'Needs Manage on Tickets' };
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -182,5 +186,21 @@ describe('TicketsBoard ?status=', () => {
     renderBoard(['deleted-status']);
     expect(lanes()).toEqual(['s-ai', 's-tech', 's-waiting', 's-resolved']);
     expect(statusFilter()).toBeNull();
+  });
+});
+
+describe('TicketsBoard without Manage on Tickets', () => {
+  const dragDisabled = () =>
+    Array.from(container.querySelectorAll('[data-lane]')).map(li => li.getAttribute('data-drag-disabled'));
+
+  it('lets no card lift from any lane', () => {
+    probe.manage = { met: false, reason: 'Needs Manage on Tickets' };
+    renderBoard(undefined);
+    expect(dragDisabled()).toEqual(['true', 'true', 'true', 'true']);
+  });
+
+  it('lets cards lift with Manage', () => {
+    renderBoard(undefined);
+    expect(dragDisabled()).toEqual(['false', 'false', 'false', 'false']);
   });
 });

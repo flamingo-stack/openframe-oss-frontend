@@ -14,7 +14,10 @@ import { useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
 import type { ComponentType, ReactNode } from 'react';
 import { graphql, useFragment } from 'react-relay';
 import type { profilePage_profile$key } from '@/__generated__/profilePage_profile.graphql';
+import { ViewGate } from '@/app/components/access/view-gate';
 import { ContentErrorBoundary } from '@/app/components/shared';
+import { usePermissionGate } from '@/app/hooks/use-permission-gate';
+import type { Permission } from '@/lib/access';
 import type { UserDetailTab } from '@/lib/routes';
 import { toActionAccount } from '../user-detail/user-detail-header';
 import { DetailsTabBody } from '../user-detail/user-detail-view';
@@ -58,6 +61,7 @@ const PROFILE_TABS: TabItem[] = [
 
 /** The tickets this person raised (17tkuw6e7w3, prototype tab 2): last, after the account's tabs. */
 const TICKETS_TAB: TabItem = { id: 'tickets' satisfies UserDetailTab, label: 'Tickets', icon: TagIcon };
+const TICKETS_TAB_VIEW: Permission = 'TICKETS_VIEW';
 
 const ACCOUNT_TABS: TabItem[] = [
   { id: 'details' satisfies UserDetailTab, label: 'Details', icon: FileContentIcon, component: DetailsTabBody },
@@ -82,11 +86,19 @@ export function ProfilePage({ profile: profileKey }: { profile: profilePage_prof
   const { params, setParam } = useApiParams({ account: { type: 'string', default: '' } });
   const accounts = profile.directoryAccounts;
   const selected = accounts.find(account => account.id === params.account) ?? accounts[0] ?? null;
-  const tabs = [...PROFILE_TABS, ...(selected ? ACCOUNT_TABS : []), TICKETS_TAB];
+  // RBAC (CU-17tkuw6b73x): the tickets need View on Tickets; the rest needs no more than the page.
+  const ticketsHidden = usePermissionGate(TICKETS_TAB_VIEW) === 'denied';
+  const tabs = [...PROFILE_TABS, ...(selected ? ACCOUNT_TABS : []), ...(ticketsHidden ? [] : [TICKETS_TAB])];
 
   const body = (tabId: string): ReactNode => {
     if (tabId === 'accounts') return <ProfileAccountsTab profile={profile} />;
-    if (tabId === 'tickets') return <ProfileTicketsTab profile={profile} />;
+    if (tabId === 'tickets') {
+      return (
+        <ViewGate permission={TICKETS_TAB_VIEW}>
+          <ProfileTicketsTab profile={profile} />
+        </ViewGate>
+      );
+    }
     const accountTab = selected && ACCOUNT_TABS.find(tab => tab.id === tabId);
     if (!accountTab || !selected) return <ProfileOverviewTab profile={profile} />;
     const TabBody = accountTab.component as ComponentType<{ id: string }>;

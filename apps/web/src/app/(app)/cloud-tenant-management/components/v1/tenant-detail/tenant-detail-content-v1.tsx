@@ -3,6 +3,7 @@
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import {
+  type ActionRequirement,
   LoadingScope,
   NotFoundError,
   type PageActionButton,
@@ -45,6 +46,8 @@ const tenantDetailContentV1Query = graphql`
 interface TenantDetailContentProps {
   id: string;
   actions: PageActionButton[];
+  /** What Check Connection needs (Cloud tenants Manage, RBAC). */
+  requires?: ActionRequirement;
   /** The module's flag has not answered yet: the content draws in a loading scope and nothing fetches. */
   loading?: boolean;
 }
@@ -87,7 +90,7 @@ function TenantDetailContentReader(props: TenantDetailContentProps) {
   return <TenantDetailContentQuery {...props} />;
 }
 
-function TenantDetailContentQuery({ id, actions }: TenantDetailContentProps) {
+function TenantDetailContentQuery({ id, actions, requires }: TenantDetailContentProps) {
   const router = useRouter();
   const retryKey = useRetryKey();
   const { directoryConnection: connection } = useLazyLoadQuery<TenantDetailContentQueryType>(
@@ -132,6 +135,7 @@ function TenantDetailContentQuery({ id, actions }: TenantDetailContentProps) {
             checking={isChecking}
             verdict={verdict}
             onCheck={check}
+            requires={requires}
           />
         )}
       </div>

@@ -4,6 +4,8 @@ import { TitleBlock } from '@flamingo-stack/openframe-frontend-core';
 import { PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useReducer } from 'react';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import { SOFTWARE_SECTIONS } from '../../shared/software-sections';
@@ -25,6 +27,8 @@ export function OsSettingsView({ loading }: { loading: boolean }) {
   const handleBack = useSafeBack(routes.software.os);
   const [revision, bump] = useReducer((value: number) => value + 1, 0);
   const modals = useAutoUpdateModals(bump);
+  // RBAC: a new policy needs Manage on Software.
+  const requires = usePermissionRequirement('SOFTWARE_MANAGE');
 
   return (
     <div className="flex w-full flex-col gap-[var(--spacing-system-l)]">
@@ -46,13 +50,16 @@ export function OsSettingsView({ loading }: { loading: boolean }) {
       <section className="flex flex-col gap-[var(--spacing-system-m)]">
         <div className="flex items-center justify-between gap-[var(--spacing-system-m)]">
           <h2 className="text-ods-text-primary text-h2">Policies</h2>
-          <Button
-            variant="accent"
-            href={routes.software.osPolicyNew}
-            leftIcon={<PlusCircleIcon className="text-ods-text-on-accent" />}
-          >
-            Add Policy
-          </Button>
+          <RequirementTooltip requires={requires}>
+            <Button
+              variant="accent"
+              href={routes.software.osPolicyNew}
+              disabled={isUnmet(requires)}
+              leftIcon={<PlusCircleIcon className="text-ods-text-on-accent" />}
+            >
+              Add Policy
+            </Button>
+          </RequirementTooltip>
         </div>
         <OsPoliciesTable revision={revision} loading={loading} />
       </section>

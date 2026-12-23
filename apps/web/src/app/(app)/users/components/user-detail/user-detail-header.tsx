@@ -20,6 +20,7 @@ import type {
 import type { userDetailHeader_person$key } from '@/__generated__/userDetailHeader_person.graphql';
 import { useTitleSkeletonLines } from '@/app/components/shared';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { OrgUserSource, OrgUserStatus, OrgUserStatusReason } from '@/generated/schema-enums';
 import { routes } from '@/lib/routes';
@@ -214,6 +215,9 @@ export function useAccountActions(
   const router = useRouter();
   const { setSuspended, isSaving } = useSuspendUser();
   const [confirmingSuspend, setConfirmingSuspend] = useState(false);
+  // Both write the directory account (Manage on Cloud tenants, RBAC): an action the account allows is drawn disabled
+  // with that reason without it; one the account itself refuses keeps its own reason.
+  const manage = usePermissionRequirement('CLOUD_TENANTS_MANAGE');
   const organizationId = account?.organizationId;
 
   const selector: ReactNode[] = [];
@@ -249,6 +253,7 @@ export function useAccountActions(
         loading: isSaving,
         disabled: isSaving,
         onClick: () => (suspended ? setSuspended(target, false) : setConfirmingSuspend(true)),
+        requires: manage,
       });
       confirmation = (
         <ConfirmDialog
@@ -274,6 +279,7 @@ export function useAccountActions(
       // A client-side push, not `href`: the save returns with `router.back()`, and only an in-document navigation
       // keeps this page on the store the save has just updated (canon `customer-details-view`).
       onClick: () => router.push(routes.users.edit(account.id)),
+      requires: manage,
     });
   }
 
