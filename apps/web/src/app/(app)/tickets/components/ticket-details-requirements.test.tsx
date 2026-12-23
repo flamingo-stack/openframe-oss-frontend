@@ -54,6 +54,11 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams('id=ticket-1'),
 }));
 vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
+// The shell's time tracker, with no timer running: without one the page can't tell, and keeps Track Time disabled.
+vi.mock('@flamingo-stack/openframe-frontend-core/components/features', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  useOptionalTimeTracker: () => ({ status: 'ready' }),
+}));
 // Tests run without the Relay compiler's transform: a `graphql` tag the page's modules hold is an object here, and the
 // page's one Relay hook (start a timer) is idle.
 vi.mock('react-relay', () => ({ graphql: () => ({}), useMutation: () => [() => {}, false] }));

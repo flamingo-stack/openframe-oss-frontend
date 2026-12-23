@@ -337,6 +337,11 @@ export const routes = {
     roadmap: '/help-center/roadmap',
     releases: '/help-center/releases',
     release: (slug: string) => withQuery('/help-center/releases/detail', { slug }),
+    // OpenSec's stories and CVE pages (flag `opensec`). `/stories` is the path the hub's page has too, so the page's
+    // topic (its path under the Help Center) is the hub's.
+    securityStories: '/help-center/stories',
+    securityStory: (slug: string) => withQuery('/help-center/stories/detail', { slug }),
+    securityCve: (cveId: string) => withQuery('/help-center/stories/cve', { id: cveId }),
     bugFixesAndEnhancements: '/help-center/bug-fixes-and-enhancements',
     tickets: '/help-center/tickets',
     faqs: '/help-center/faqs',
@@ -643,8 +648,6 @@ export const routes = {
     /** Outbound webhooks: the addresses that get OpenFrame events, a tab beside API Keys. */
     webhooks: {
       list: '/settings/webhooks',
-      /** The workspace's limits and retry schedule for every webhook. */
-      deliverySettings: '/settings/webhooks/delivery-settings',
     },
     sso: '/settings/sso',
     architecture: '/settings/architecture',
