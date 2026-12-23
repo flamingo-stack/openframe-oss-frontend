@@ -15,7 +15,7 @@ sidebar, desktop header, onboarding). `AppShell` picks by `isSaasTenantMode()`, 
 nothing waits for a flag and no page shows a loader on the way.
 
 A session lands on Mingo's home, Start Work (`/mingo`, `ManhattanStartWork`; `getLandingPath()` in `lib/app-mode.ts`: `/`, a
-login, an authenticated `/auth`): the greeting, "What to ask Mingo?" and "Needs you", over the composer and its quick
+login, an authenticated `/auth`): the greeting, the hub's pinned commands ("What can you do?") and "Needs you", over the composer and its quick
 actions. `/dashboard` redirects there.
 
 Code left from the shell before it is still in the tree and not reached on a SaaS tenant: `MingoNewChat`, `MingoDashboard`,
