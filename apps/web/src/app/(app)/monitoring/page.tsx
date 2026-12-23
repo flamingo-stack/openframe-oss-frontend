@@ -3,7 +3,9 @@
 import { getTabComponent } from '@flamingo-stack/openframe-frontend-core';
 import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { AdminRoleRestrictedScreen, AreaRestrictedScreen, PageGate } from '@/app/components/access/area-gate';
+import { AdminRoleRestrictedScreen } from '@/app/components/access/admin-role-restricted-screen';
+import { AreaRestrictedScreen } from '@/app/components/access/area-restricted-screen';
+import { PageGate } from '@/app/components/access/page-gate';
 import { MonitoringTabNavigation, PROFILES_TAB_ID, useMonitoringTabs } from './components/tabs/monitoring-tabs';
 import { POLICIES_PAGER_PARAMS } from './components/tabs/policies';
 import { QUERIES_PAGER_PARAMS } from './components/tabs/queries';

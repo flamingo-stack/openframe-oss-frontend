@@ -2,8 +2,10 @@ import { resolveNavigationActive } from '@flamingo-stack/openframe-frontend-core
 import type { NavigationSidebarItem } from '@flamingo-stack/openframe-frontend-core/types/navigation';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { areaOfPage } from '@/app/components/access/page-area.fixtures';
 import type { UnreadCountsByCategory } from '@/app/components/notifications/unread-counts-hydrator';
 import { NotificationCategory } from '@/generated/schema-enums';
+import { ACCESS_AREAS } from './access';
 import {
   getGroupedNavigationItems,
   getNavigationItems,
@@ -634,6 +636,28 @@ describe('navigation by permission', () => {
     expect([...shownWith('SOFTWARE_VIEW')]).toEqual(['software']);
     expect([...shownWith('TIME_ENTRIES_VIEW')]).toEqual(['worktime']);
     expect([...shownWith('SETTINGS_VIEW')].sort()).toEqual(['mingo-customization', 'mingo-settings']);
+  });
+
+  it('names the permission its page asks for', () => {
+    setAppMode('saas-tenant');
+    const pages = (permissions: ReadonlySet<string>) =>
+      [
+        ...getNavigationItems('/', { ...ALL_ON, permissions }),
+        ...getGroupedNavigationItems({ ...ALL_ON, permissions }),
+        ...getSectionedNavigationItems({ ...ALL_ON, permissions }),
+      ].flatMap(item => (item.children ?? [item]).flatMap(({ path }) => path ?? []));
+    const open = new Set(pages(new Set()));
+    const checked = new Set<string>();
+    for (const area of ACCESS_AREAS) {
+      const view = `${area}_VIEW`;
+      for (const path of new Set(pages(new Set([view])))) {
+        // Monitoring's page gates each of its tabs itself (`monitoring/page-access.test.tsx`).
+        if (open.has(path) || path.split('?')[0] === routes.monitoring.root()) continue;
+        expect([path, areaOfPage(path)]).toEqual([path, view]);
+        checked.add(path);
+      }
+    }
+    expect(checked.size).toBeGreaterThan(12);
   });
 
   it('has no Mingo section without View on Settings: both of its pages read the settings', () => {

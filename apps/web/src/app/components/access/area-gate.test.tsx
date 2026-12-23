@@ -9,7 +9,10 @@ import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ADMIN_ROLE_RESTRICTED_TITLE } from '@/lib/access';
-import { AdminRoleGate, AreaGate, RemoteToolsGate, ViewGate } from './area-gate';
+import { AdminRoleGate } from './admin-role-gate';
+import { AreaGate } from './area-gate';
+import { RemoteToolsGate } from './remote-tools-gate';
+import { ViewGate } from './view-gate';
 
 const access = vi.hoisted(() => ({
   gate: 'loading' as 'loading' | 'allowed' | 'denied',

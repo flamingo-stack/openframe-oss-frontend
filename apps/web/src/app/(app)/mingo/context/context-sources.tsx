@@ -34,7 +34,12 @@ import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
 import { useAdminRoleGate } from '@/app/hooks/use-permission-gate';
 import { KnowledgeBaseItemType } from '@/generated/schema-enums';
 import type { FeatureFlagName } from '@/lib/feature-flags';
-import { isContextKindAvailable, MDM_PROFILE_CONTEXT_KIND, MDM_PROFILE_RECORD_TYPE } from './context-types';
+import {
+  FLEET_RECORD_KINDS,
+  isContextKindAvailable,
+  MDM_PROFILE_CONTEXT_KIND,
+  MDM_PROFILE_RECORD_TYPE,
+} from './context-types';
 
 const KbArticleIcon = KB_ITEM_ICON[KnowledgeBaseItemType.ARTICLE];
 const KbFolderIcon = KB_ITEM_ICON[KnowledgeBaseItemType.FOLDER];
@@ -152,12 +157,6 @@ const KIND_FLAG: Partial<Record<OpenFrameRecordKind, ModuleFlag>> = {
 };
 
 /**
- * The kinds read from Fleet. Only the Owner and Admins pass the gateway's Fleet proxy until 17tkuw6b737 checks it
- * against permissions, so they are offered only to a role it lets through.
- */
-const FLEET_KINDS: ReadonlySet<string> = new Set([OPENFRAME_RECORD_KIND.POLICY, OPENFRAME_RECORD_KIND.QUERY]);
-
-/**
  * The picker's list, shaped by the flags and, for Fleet's kinds, the role. Its identity is held while the flags hold still: the lib's picker
  * configuration compares it by reference. Existing mentions render through `renderMingoRecordChip` regardless.
  */
@@ -171,7 +170,7 @@ export function useMingoContextEntityTypes(): ChatContextEntityType[] {
     const enabled: Record<ModuleFlag, boolean> = { insights, 'software-management': softwareManagement };
     return MINGO_CONTEXT_ENTITY_TYPES.filter(({ type }) => {
       if (!isContextKindAvailable(type, windowsMdmProfiles)) return false;
-      if (!fleet && FLEET_KINDS.has(type)) return false;
+      if (!fleet && FLEET_RECORD_KINDS.some(kind => kind === type)) return false;
       const flag = KIND_FLAG[type as OpenFrameRecordKind];
       return flag === undefined || enabled[flag];
     });

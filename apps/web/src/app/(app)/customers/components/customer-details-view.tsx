@@ -22,7 +22,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useTenantManagementV2Gate } from '@/app/(app)/cloud-tenant-management/components/shared/use-tenant-management-gate';
 import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remote-access-approval-gate';
 import { useIncidentGroupsGate } from '@/app/(app)/incidents/hooks/use-incidents-gate';
-import { ViewGate } from '@/app/components/access/area-gate';
+import { ViewGate } from '@/app/components/access/view-gate';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';

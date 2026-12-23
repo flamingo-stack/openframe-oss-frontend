@@ -16,7 +16,7 @@ import {
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remote-access-approval-gate';
-import { ViewGate } from '@/app/components/access/area-gate';
+import { ViewGate } from '@/app/components/access/view-gate';
 import { usePermissionLookup, usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { drawsNewForm } from '@/lib/feature-flags';

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { RemoteToolsGate } from '@/app/components/access/area-gate';
+import { RemoteToolsGate } from '@/app/components/access/remote-tools-gate';
 import { routeTitle } from '@/lib/route-title';
 
 export const metadata: Metadata = { title: routeTitle('Remote Desktop') };

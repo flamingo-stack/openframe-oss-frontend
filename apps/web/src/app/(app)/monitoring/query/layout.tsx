@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { AdminRoleGate, AreaGate } from '@/app/components/access/area-gate';
+import { AdminRoleGate } from '@/app/components/access/admin-role-gate';
+import { AreaGate } from '@/app/components/access/area-gate';
 
 /**
  * RBAC (CU-17tkuw6b73x): a query's pages need View on Monitoring, and they read Fleet through the gateway's

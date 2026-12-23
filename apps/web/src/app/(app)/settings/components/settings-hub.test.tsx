@@ -13,6 +13,8 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { areaOfPage } from '@/app/components/access/page-area.fixtures';
+import { ACCESS_AREAS } from '@/lib/access';
 import type { FeatureFlagGate } from '@/lib/feature-flags';
 import { SettingsHub } from './settings-hub';
 
@@ -126,6 +128,24 @@ describe('SettingsHub cards by permission', () => {
       'Branding',
     ]);
     expect(shownWith('USERS_AND_ROLES_VIEW')).toEqual(['Employees']);
+  });
+
+  it.each(['an OSS', 'a SaaS'])("on %s tenant names the permission each card's page asks for", tenant => {
+    Object.assign(mode, { oss: tenant === 'an OSS', remoteAccessApproval: 'on' });
+    mode.flags = { 'branding-settings': 'on', 'troubleshooting-page': 'on', 'email-to-ticket': 'on' };
+    let checked = 0;
+    for (const area of ACCESS_AREAS) {
+      shownWith(`${area}_VIEW`);
+      for (const card of container.querySelectorAll('a')) {
+        if (card.textContent === 'Download Apps') continue;
+        expect([card.textContent, areaOfPage(card.getAttribute('href') ?? '')]).toEqual([
+          card.textContent,
+          `${area}_VIEW`,
+        ]);
+        checked += 1;
+      }
+    }
+    expect(checked).toBeGreaterThan(5);
   });
 
   it('on a SaaS tenant gives Device Guardrails the permission its policy is read with', () => {

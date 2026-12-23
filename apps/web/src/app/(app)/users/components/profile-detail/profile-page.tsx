@@ -14,7 +14,7 @@ import { useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
 import type { ComponentType, ReactNode } from 'react';
 import { graphql, useFragment } from 'react-relay';
 import type { profilePage_profile$key } from '@/__generated__/profilePage_profile.graphql';
-import { ViewGate } from '@/app/components/access/area-gate';
+import { ViewGate } from '@/app/components/access/view-gate';
 import { ContentErrorBoundary } from '@/app/components/shared';
 import { usePermissionGate } from '@/app/hooks/use-permission-gate';
 import type { Permission } from '@/lib/access';

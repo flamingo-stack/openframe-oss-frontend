@@ -24,7 +24,7 @@ import { LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend
 import { formatRelativeTime } from '@flamingo-stack/openframe-frontend-core/utils';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ViewGate } from '@/app/components/access/area-gate';
+import { ViewGate } from '@/app/components/access/view-gate';
 import { AttentionAlert } from '@/app/components/shared/attention-alert';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { PENDING_PAGE_MENU } from '@/app/components/shared/row-menu-pending';
