@@ -3,6 +3,7 @@
 import { type TabItem, TabNavigation } from '@flamingo-stack/openframe-frontend-core';
 import { BellIcon, ClockHistoryIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { CURSOR_PAGER_KEYS, useApiParams, useCursorPager } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { ContentErrorBoundary } from '@/app/components/shared';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { parseNotificationEntityScope } from '@/graphql/notifications/notifications-helpers';
 import { PAGED_LISTS } from '@/lib/paged-lists';
@@ -59,16 +60,19 @@ export function NotificationsPageView() {
         <TabNavigation tabs={NOTIFICATIONS_TABS} activeTab={activeTab} urlSync={false} onTabChange={handleTabChange} />
       </div>
 
-      <NotificationsTab
-        key={activeTab}
-        tab={activeTab}
-        urlSearch={params.search}
-        searchValue={search}
-        onSearchChange={setSearch}
-        entity={entity}
-        scope={scope}
-        pager={pager}
-      />
+      {/* Keyed by the tab: a tab switch is a new visit, so the tab's list is read under a new retry key
+          (`useRetryKey`), and a failure stays below the tabs. */}
+      <ContentErrorBoundary key={activeTab} message="Couldn't load notifications.">
+        <NotificationsTab
+          tab={activeTab}
+          urlSearch={params.search}
+          searchValue={search}
+          onSearchChange={setSearch}
+          entity={entity}
+          scope={scope}
+          pager={pager}
+        />
+      </ContentErrorBoundary>
     </div>
   );
 }

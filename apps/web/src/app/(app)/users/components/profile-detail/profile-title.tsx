@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Fragment, type ReactNode } from 'react';
 import { graphql, useFragment } from 'react-relay';
 import type { profileTitle_profile$data, profileTitle_profile$key } from '@/__generated__/profileTitle_profile.graphql';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { routes } from '@/lib/routes';
 import { deprovisionedSinceLabel, deprovisionedTag, NOT_A_PERSON_TAG } from '../../utils/profile-presentation';
 import { type ActionAccount, readOnlyAdornment, UserTitle } from '../user-detail/user-detail-header';
@@ -69,6 +70,8 @@ export function ProfileTitle({
 }) {
   const router = useRouter();
   const profile = useFragment(profileTitleFragment, profileKey);
+  // Every action here writes the person, a Cloud tenants record (RBAC): drawn disabled with the reason without its Manage.
+  const manage = usePermissionRequirement('CLOUD_TENANTS_MANAGE');
   const person = { id: profile.id, name: profile.displayName };
   const removeContact = useRemoveContact(person, profile.linkedAccounts.length === 0);
   const notAPerson = useMarkNotAPerson(
@@ -78,7 +81,10 @@ export function ProfileTitle({
       profile.linkedAccounts.map(link => link.state),
     ),
   );
-  const menuActions = [...removeContact.menuActions, ...notAPerson.menuActions];
+  const menuActions = [...removeContact.menuActions, ...notAPerson.menuActions].map(group => ({
+    ...group,
+    requires: manage,
+  }));
   const confirmation = (
     <>
       {removeContact.confirmation}
@@ -93,12 +99,14 @@ export function ProfileTitle({
     icon: <PenEditIcon className="h-5 w-5" />,
     // A client-side push, not `href`: the save returns with `router.back()` onto the store it has just updated.
     onClick: () => router.push(routes.users.edit(profile.id)),
+    requires: manage,
   };
   const linkAccounts: PageActionButton = {
     label: LINK_ACCOUNTS_LABEL,
     variant: 'outline',
     icon: <Link01Icon className="h-5 w-5" />,
     onClick: () => router.push(routes.users.link(profile.id)),
+    requires: manage,
   };
   const profileActions = profile.notAPerson ? [editProfile] : [editProfile, linkAccounts];
   if (account) {

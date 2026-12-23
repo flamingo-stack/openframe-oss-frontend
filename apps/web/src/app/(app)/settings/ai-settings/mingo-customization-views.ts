@@ -1,10 +1,11 @@
-import { type AiSettingsTab, type MingoCustomizationTab, routes, TAB_IDS } from '@/lib/routes';
+import { MINGO_CUSTOMIZATION_VIEWS as VIEW_OF_TAB } from '@/lib/ai-settings-new-place';
+import { type AiSettingsTab, routes, TAB_IDS } from '@/lib/routes';
 
 /**
- * The AI settings view each Mingo › Customization tab shows: the address names Fae's tab `fae`, and its view is the
- * customer one. The one table for the page and for what Mingo is told about it (`resolvePageContext`).
+ * The AI settings view each Mingo › Customization tab shows, read through the one table (`MINGO_CUSTOMIZATION_VIEWS`):
+ * the address names Fae's tab `fae`, and its view is the customer one. For the page and for what Mingo is told about it
+ * (`resolvePageContext`).
  */
-const VIEW_OF_TAB: Record<MingoCustomizationTab, AiSettingsTab> = { mingo: 'mingo', fae: 'customer' };
 
 /** The view Mingo › Customization shows for its `?tab=`: Mingo's for none, or for a tab it does not have. */
 export function mingoCustomizationViewOf(tab: string | null): AiSettingsTab {

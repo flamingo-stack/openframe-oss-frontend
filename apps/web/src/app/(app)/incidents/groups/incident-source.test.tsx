@@ -27,6 +27,10 @@ vi.mock('@/lib/app-mode', async importOriginal => ({
   ...(await importOriginal<object>()),
   isSaasTenantMode: () => true,
 }));
+// Who may see and change this is not what this file is about: roles off, as every environment is today.
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
 // The auto-refresh (30s by default) waits for the subscription's answer: no guard is mounted here.
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
 vi.mock('./incident-group-assignee', () => ({ IncidentGroupAssignee: () => <span>Unassigned</span> }));

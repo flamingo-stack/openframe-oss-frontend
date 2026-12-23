@@ -43,4 +43,32 @@ describe('GridRowActionButton', () => {
     button(container)?.click();
     expect(onClick).not.toHaveBeenCalled();
   });
+
+  it('is drawn disabled with the reason when the role lacks what the action needs, and as before when it has it', () => {
+    const onClick = vi.fn();
+    const { container } = mount(
+      <GridRowActionButton
+        requires={{ met: false, reason: 'Needs Manage on Remote sessions' }}
+        label="Delete session"
+        icon={<span />}
+        onClick={onClick}
+      />,
+    );
+    expect(button(container)?.disabled).toBe(true);
+    button(container)?.click();
+    expect(onClick).not.toHaveBeenCalled();
+    // A disabled button takes no focus: the reason is read from the focusable box around it.
+    expect(container.querySelector('span[tabindex="0"] > button')).not.toBeNull();
+
+    const met = mount(
+      <GridRowActionButton
+        requires={{ met: true, reason: 'Needs Manage on Remote sessions' }}
+        label="Delete session"
+        icon={<span />}
+        onClick={onClick}
+      />,
+    );
+    expect(button(met.container)?.disabled).toBe(false);
+    expect(met.container.querySelector('span[tabindex="0"]')).toBeNull();
+  });
 });

@@ -2,8 +2,10 @@ import { resolveNavigationActive } from '@flamingo-stack/openframe-frontend-core
 import type { NavigationSidebarItem } from '@flamingo-stack/openframe-frontend-core/types/navigation';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { areaOfPage } from '@/app/components/access/page-area.fixtures';
 import type { UnreadCountsByCategory } from '@/app/components/notifications/unread-counts-hydrator';
 import { NotificationCategory } from '@/generated/schema-enums';
+import { ACCESS_AREAS } from './access';
 import {
   getGroupedNavigationItems,
   getNavigationItems,
@@ -574,5 +576,120 @@ describe('sectioned navigation (Manhattan v2 shell)', () => {
     expect(resolveNavigationActive(items, { currentPath: '/settings/employees', includeChildren: true }).activeId).toBe(
       'settings',
     );
+  });
+});
+
+/**
+ * RBAC (CU-17tkuw6b73x): with roles on, an entry the person has no View on is left out of every sidebar; with roles off
+ * (`permissions` absent) every entry shows as before. Dashboard, Logs, Help Center and Settings need no permission.
+ */
+describe('navigation by permission', () => {
+  /** The entries, not the groups or sections that hold them. */
+  const ids = (items: NavigationSidebarItem[]) =>
+    items.flatMap(item => (item.children ? item.children.map(child => child.id) : [item.id]));
+  const every = (flags: NavigationFlags) => [
+    ...ids(getNavigationItems('/', flags)),
+    ...ids(getGroupedNavigationItems(flags)),
+    ...ids(getSectionedNavigationItems(flags)),
+  ];
+
+  it('leaves out each entry whose View the person lacks, in all three sidebars', () => {
+    setAppMode('saas-tenant');
+    const allowed = every({ ...ALL_ON, permissions: new Set(['TICKETS_VIEW', 'KNOWLEDGE_BASE_VIEW']) });
+    expect(allowed).toEqual(expect.arrayContaining(['tickets', 'knowledge-base', 'logs', 'settings', 'dashboard']));
+    for (const hidden of [
+      'incidents',
+      'organizations',
+      'devices',
+      'scripts',
+      'schedules',
+      'monitoring',
+      'policies',
+      'queries',
+      'profiles',
+      'checks',
+      'software',
+      'users',
+      'worktime',
+      'integrations',
+      'mingo-customization',
+      'mingo-settings',
+    ]) {
+      expect(allowed).not.toContain(hidden);
+    }
+  });
+
+  it('names the permission each entry needs', () => {
+    setAppMode('saas-tenant');
+    const shownWith = (permission: string) =>
+      new Set(every({ ...ALL_ON, permissions: new Set([permission]) })).difference(
+        new Set(every({ ...ALL_ON, permissions: new Set() })),
+      );
+    expect([...shownWith('DEVICES_VIEW')].sort()).toEqual(['devices', 'profiles']);
+    expect([...shownWith('MONITORING_VIEW')].sort()).toEqual(['checks', 'monitoring', 'policies', 'queries']);
+    expect([...shownWith('SCRIPT_LIBRARY_VIEW')]).toEqual(['scripts']);
+    expect([...shownWith('SCRIPT_RUNS_VIEW')]).toEqual(['schedules']);
+    expect([...shownWith('CLOUD_TENANTS_VIEW')]).toEqual(['integrations']);
+    // The directory's users are the customers' people, which the backend reads under Customers.
+    expect([...shownWith('CUSTOMERS_VIEW')].sort()).toEqual(['organizations', 'users']);
+    expect([...shownWith('INCIDENTS_VIEW')]).toEqual(['incidents']);
+    expect([...shownWith('SOFTWARE_VIEW')]).toEqual(['software']);
+    expect([...shownWith('TIME_ENTRIES_VIEW')]).toEqual(['worktime']);
+    expect([...shownWith('SETTINGS_VIEW')].sort()).toEqual(['mingo-customization', 'mingo-settings']);
+  });
+
+  it('names the permission its page asks for', () => {
+    setAppMode('saas-tenant');
+    const pages = (permissions: ReadonlySet<string>) =>
+      [
+        ...getNavigationItems('/', { ...ALL_ON, permissions }),
+        ...getGroupedNavigationItems({ ...ALL_ON, permissions }),
+        ...getSectionedNavigationItems({ ...ALL_ON, permissions }),
+      ].flatMap(item => (item.children ?? [item]).flatMap(({ path }) => path ?? []));
+    const open = new Set(pages(new Set()));
+    const checked = new Set<string>();
+    for (const area of ACCESS_AREAS) {
+      const view = `${area}_VIEW`;
+      for (const path of new Set(pages(new Set([view])))) {
+        // Monitoring's page gates each of its tabs itself (`monitoring/page-access.test.tsx`).
+        if (open.has(path) || path.split('?')[0] === routes.monitoring.root()) continue;
+        expect([path, areaOfPage(path)]).toEqual([path, view]);
+        checked.add(path);
+      }
+    }
+    expect(checked.size).toBeGreaterThan(12);
+  });
+
+  it('has no Mingo section without View on Settings: both of its pages read the settings', () => {
+    setAppMode('saas-tenant');
+    const sections = (permissions: string[]) =>
+      getSectionedNavigationItems({ ...ALL_ON, permissions: new Set(permissions) }).map(item => item.label);
+    expect(sections(['TICKETS_VIEW'])).not.toContain('Mingo');
+    expect(sections(['TICKETS_VIEW', 'SETTINGS_VIEW'])).toContain('Mingo');
+  });
+
+  it('drops a group none of whose children are left', () => {
+    setAppMode('saas-tenant');
+    expect(outline(getGroupedNavigationItems({ ...ALL_ON, permissions: new Set(['TICKETS_VIEW']) }))).toEqual([
+      'service-desk: tickets',
+      'monitor: logs',
+    ]);
+  });
+
+  it('leaves out Policies and Queries for a role outside the Owner and Admins, which Fleet refuses whatever it holds', () => {
+    setAppMode('saas-tenant');
+    const views = new Set(['MONITORING_VIEW', 'DEVICES_VIEW']);
+    const notAdmin = every({ ...ALL_ON, permissions: views, adminRole: false });
+    expect(notAdmin).toEqual(expect.arrayContaining(['monitoring', 'checks', 'profiles']));
+    expect(notAdmin).not.toContain('policies');
+    expect(notAdmin).not.toContain('queries');
+    // Unknown (the role not answered yet) and an Owner or Admin keep them.
+    expect(every({ ...ALL_ON, permissions: views, adminRole: true })).toEqual(every({ ...ALL_ON, permissions: views }));
+  });
+
+  it('shows every entry with roles off, as before', () => {
+    setAppMode('saas-tenant');
+    expect(every({ ...ALL_ON })).toEqual(every(ALL_ON));
+    expect(outline(getGroupedNavigationItems(ALL_ON))).toContain('knowledge-base');
   });
 });

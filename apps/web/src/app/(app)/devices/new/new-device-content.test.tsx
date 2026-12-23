@@ -6,7 +6,8 @@
  * And its Installer File method (CU-17tkuw6ddrx): offered first on Windows and macOS only on a SaaS tenant with the
  * `installer-file` flag on (the field waits for the flag there), and when chosen it puts the download, send and revoke
  * panel where the command was. The Remote Access Permission selector stays in its place, disabled at Customer Default,
- * so the row does not reflow.
+ * so the row does not reflow. Send to Client has a flag of its own: with it off the mobile app, which cannot download,
+ * is not offered the method.
  */
 
 import { act } from 'react';
@@ -25,6 +26,8 @@ const state = vi.hoisted(() => ({
   policyEnabled: null as boolean | null,
   saas: true,
   installerFile: 'off' as FeatureFlagGate,
+  sendToClient: 'off' as FeatureFlagGate,
+  mobile: false,
 }));
 
 const COMMAND = 'sudo ./openframe-client install --serverUrl tenant.example.com --initialKey secret-1 --orgId org-1';
@@ -57,16 +60,22 @@ vi.mock('../hooks/use-remote-access-policy', () => ({
   },
 }));
 vi.mock('@/app/hooks/use-feature-flag', () => ({
-  useFeatureFlagGate: (name: string) => (name === 'installer-file' ? state.installerFile : state.v2),
+  useFeatureFlagGate: (name: string) => {
+    if (name === 'installer-file') return state.installerFile;
+    return name === 'installer-file-send-to-client' ? state.sendToClient : state.v2;
+  },
 }));
+vi.mock('@/app/hooks/use-is-mobile-shell', () => ({ useIsMobileShell: () => state.mobile }));
 vi.mock('@/lib/app-mode', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   isSaasTenantMode: () => state.saas,
 }));
 // The panel's own requests are its tests' business: here only what the page hands it.
 vi.mock('../components/installer-file-panel', () => ({
-  InstallerFilePanel: (props: { organizationId: string; customerName: string; platform: string }) => (
-    <div data-testid="installer-panel">{`panel ${props.organizationId} ${props.customerName} ${props.platform}`}</div>
+  InstallerFilePanel: (props: { organizationId: string; customerName: string; platform: string; canSend: boolean }) => (
+    <div data-testid="installer-panel" data-can-send={props.canSend}>
+      {`panel ${props.organizationId} ${props.customerName} ${props.platform}`}
+    </div>
   ),
 }));
 vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => vi.fn() }));
@@ -95,6 +104,8 @@ afterEach(() => {
   state.v2 = 'off';
   state.saas = true;
   state.installerFile = 'off';
+  state.sendToClient = 'off';
+  state.mobile = false;
   vi.clearAllMocks();
 });
 
@@ -236,6 +247,30 @@ describe('NewDeviceContent installer file', () => {
     state.installerFile = flag;
     render();
     expect(openInstallMethods().map(option => option.textContent)).not.toContain('Installer File');
+  });
+
+  it.each(['on', 'off'] as const)('hands the panel Send to Client as its own flag says: %s', flag => {
+    state.installerFile = 'on';
+    state.sendToClient = flag;
+    render();
+    choose(openInstallMethods(), 'Installer File');
+    const panel = container.querySelector<HTMLElement>('[data-testid="installer-panel"]');
+    expect(panel?.dataset.canSend).toBe(String(flag === 'on'));
+  });
+
+  it.each([
+    { flag: 'on' as const, offered: true },
+    { flag: 'off' as const, offered: false },
+  ])('offers Installer File in the mobile app only with Send to Client: $flag', ({ flag, offered }) => {
+    state.mobile = true;
+    state.installerFile = 'on';
+    state.sendToClient = flag;
+    render();
+    expect(
+      openInstallMethods()
+        .map(option => option.textContent)
+        .includes('Installer File'),
+    ).toBe(offered);
   });
 
   it('draws Install Method as loading, with nothing to choose, until the flag answers on a SaaS tenant', () => {

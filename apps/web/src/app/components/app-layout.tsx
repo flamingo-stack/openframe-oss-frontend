@@ -22,8 +22,10 @@ import { DesktopUpdateModal } from '@/app/components/desktop-update-modal';
 import { HydratorBoundary } from '@/app/components/shared/hydrator-boundary';
 import { LogoutConfirmModal } from '@/app/components/shared/logout-confirm-modal';
 import { SidebarUpdateButton } from '@/app/components/sidebar-update-button';
+import { useBillingAccessGate } from '@/app/hooks/use-billing-access-gate';
+import { useChromeLoading } from '@/app/hooks/use-chrome-loading';
 import { FAIL_OPEN_AFTER_MS, useFailOpen } from '@/app/hooks/use-fail-open';
-import { useFeatureFlag, useFeatureFlagGate, useFeatureFlagsReady } from '@/app/hooks/use-feature-flag';
+import { useFeatureFlag, useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { useNavigationFlags } from '@/app/hooks/use-navigation-flags';
 import { BillingNoticeType } from '@/generated/schema-enums';
 import { isBillingHidden, isBillingReadOnly } from '@/lib/billing-visibility';
@@ -298,9 +300,18 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
    * subscription — so they need a build that can do it: the mobile builds hide
    * every payment surface (App Store Guideline 3.1.1) and the desktop build
    * shows billing read-only — see `billing-visibility.ts`. Neither page these
-   * bars would send you to has a top-up or a checkout on them.
+   * bars would send you to has a top-up or a checkout on them. And only for
+   * someone who may see billing (`useBillingAccessGate`): to anyone else the
+   * backend strips the money and refuses the notices, and the bars are not theirs.
    */
-  const showBillingBars = billingsEnabled && !isBillingHidden() && !isBillingReadOnly() && sessionReady && !isLocked;
+  const billingAccess = useBillingAccessGate();
+  const showBillingBars =
+    billingsEnabled &&
+    billingAccess === 'allowed' &&
+    !isBillingHidden() &&
+    !isBillingReadOnly() &&
+    sessionReady &&
+    !isLocked;
   /**
    * Devices on an OpenFrame client too old to update itself (the server's verdict). Their bar fills the `topBar`
    * slot only after the hub announcement: it is reported here whether the announcement shows.
@@ -367,9 +378,7 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
   const withOnboarding = !mingoShell;
   // Asked for beside the flags, not after them: a held landing page waits for both.
   const loadsOnboardingProgress = withOnboarding || onboardingV2 !== 'off';
-  const flagsReady = useFeatureFlagsReady();
-  const chromeIncomplete = !flagsReady || (withOnboarding && sessionReady && !isLocked && !onboardingLoaded);
-  const chromeLoading = useFailOpen(chromeIncomplete, FAIL_OPEN_AFTER_MS);
+  const chromeLoading = useChromeLoading(withOnboarding && sessionReady && !isLocked && !onboardingLoaded);
 
   const userDone = countCompleted(USER_ONBOARDING_STEPS, userProgress?.completedSteps ?? []);
   const userRemaining = USER_ONBOARDING_STEPS.length - userDone;

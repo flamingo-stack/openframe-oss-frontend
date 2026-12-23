@@ -14,7 +14,9 @@ import {
   getDefaultAgentAiConfig,
   getDefaultClientView,
 } from '@/app/(app)/settings/ai-settings/types/ai-settings';
-import { routes } from '@/lib/routes';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
+import { aiSettingsHref } from '@/lib/ai-settings-href';
 
 interface CustomerCustomAiAssistantTabProps {
   organizationId: string;
@@ -30,6 +32,8 @@ interface CustomerCustomAiAssistantTabProps {
  */
 export function CustomerCustomAiAssistantTab({ organizationId }: CustomerCustomAiAssistantTabProps) {
   const router = useRouter();
+  // RBAC: the default lives in Settings, whose edit mode needs Settings Manage; drawn disabled with the reason.
+  const manageSettings = usePermissionRequirement('SETTINGS_MANAGE');
   const { view: orgView, isLoading: isViewLoading } = useClientView(organizationId);
   const { view: defaultView } = useClientView(null);
   const {
@@ -105,14 +109,17 @@ export function CustomerCustomAiAssistantTab({ organizationId }: CustomerCustomA
                 </p>
               </div>
             </div>
-            <Button
-              variant="outline"
-              onClick={() => router.push(routes.settings.aiSettings({ tab: 'customer', edit: true }))}
-              leftIcon={<PenEditIcon className="size-5 text-ods-text-secondary" />}
-              className="shrink-0 self-start content-md:self-auto"
-            >
-              Edit Default Configuration
-            </Button>
+            <RequirementTooltip requires={manageSettings} className="shrink-0 self-start content-md:self-auto">
+              <Button
+                variant="outline"
+                onClick={() => router.push(aiSettingsHref({ tab: 'customer', edit: true }))}
+                disabled={isUnmet(manageSettings)}
+                leftIcon={<PenEditIcon className="size-5 text-ods-text-secondary" />}
+                className="shrink-0 self-start content-md:self-auto"
+              >
+                Edit Default Configuration
+              </Button>
+            </RequirementTooltip>
           </div>
         )}
 

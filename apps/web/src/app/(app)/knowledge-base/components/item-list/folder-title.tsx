@@ -4,6 +4,7 @@ import type { PageActionButton } from '@flamingo-stack/openframe-frontend-core/c
 import { useState } from 'react';
 import { graphql, useFragment } from 'react-relay';
 import type { folderTitle_folder$key } from '@/__generated__/folderTitle_folder.graphql';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import { DeleteFolderModal } from '../dialogs/delete-folder-modal';
@@ -37,6 +38,7 @@ export function FolderTitle({ folder, actions }: FolderTitleProps) {
   const leave = useSafeBack(parentUrl);
   const [dialog, setDialog] = useState<FolderDialogKind | null>(null);
   const closeDialog = () => setDialog(null);
+  const manageKnowledgeBase = usePermissionRequirement('KNOWLEDGE_BASE_MANAGE');
 
   return (
     <>
@@ -44,7 +46,7 @@ export function FolderTitle({ folder, actions }: FolderTitleProps) {
         title={data.name}
         backTo={parentUrl}
         actions={actions}
-        menuActions={folderMenuGroups(setDialog)}
+        menuActions={folderMenuGroups(setDialog, manageKnowledgeBase)}
       />
       <RenameFolderModal folder={data} isOpen={dialog === 'rename'} onClose={closeDialog} />
       <MoveToFolderModal item={data} isOpen={dialog === 'move'} onClose={closeDialog} />
