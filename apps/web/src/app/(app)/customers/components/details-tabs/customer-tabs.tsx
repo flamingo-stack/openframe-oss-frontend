@@ -85,8 +85,8 @@ function GuardrailsTab({ organizationId }: CustomerTabProps) {
   return <CustomerGuardrailsTab organizationId={organizationId} />;
 }
 
-function DeviceGuardrailsTab({ organizationId }: CustomerTabProps) {
-  return <CustomerDeviceGuardrailsTab organizationId={organizationId} />;
+function DeviceGuardrailsTab({ organizationId, organization }: CustomerTabProps) {
+  return <CustomerDeviceGuardrailsTab organizationId={organizationId} customerName={organization?.name || undefined} />;
 }
 
 function MemoryTab({ organizationId, organization }: CustomerTabProps) {
@@ -184,7 +184,8 @@ const ALL_CUSTOMER_TABS: TabItem[] = [
 
 /**
  * The View each tab's own requests need, as the backend checks them (RBAC, CU-17tkuw6b73x). Users and Details need no
- * more than the page (Customers), and Logs is open to every staff member.
+ * more than the page (Customers), and Logs is open to every staff member. Device Guardrails holds two settings with a
+ * View each, so its own gate reads them (`useCustomerDeviceGuardrailsGate`).
  */
 const CUSTOMER_TAB_VIEW: Partial<Record<CustomerDetailTab, Permission>> = {
   devices: 'DEVICES_VIEW',
@@ -193,7 +194,6 @@ const CUSTOMER_TAB_VIEW: Partial<Record<CustomerDetailTab, Permission>> = {
   worktime: 'TIME_ENTRIES_VIEW',
   [CUSTOM_AI_ASSISTANT_TAB_ID]: 'SETTINGS_VIEW',
   [CUSTOMER_GUARDRAILS_TAB_ID]: 'SETTINGS_VIEW',
-  [CUSTOMER_DEVICE_GUARDRAILS_TAB_ID]: 'REMOTE_SESSIONS_VIEW',
   [CUSTOMER_MEMORY_TAB_ID]: 'MINGO_VIEW',
   [CUSTOMER_INCIDENT_SETTINGS_TAB_ID]: 'INCIDENTS_VIEW',
   'assigned-articles': 'KNOWLEDGE_BASE_VIEW',
@@ -209,7 +209,7 @@ interface CustomerTabsVisibility {
   showCustomAiAssistant: boolean;
   /** Read-only guardrails view (saas-tenant, same reason). */
   showGuardrails: boolean;
-  /** Remote access policy view (`remote-access-approval` gate). */
+  /** Remote access permission and lock screen message (`useCustomerDeviceGuardrailsGate`). */
   showDeviceGuardrails: boolean;
   /** Mingo Memory (saas-tenant, `ai-mingo-conversation-memory-management` on). */
   showMemory: boolean;
