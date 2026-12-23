@@ -1,6 +1,7 @@
 'use client';
 
 import { type QueryClient, queryOptions, useQuery } from '@tanstack/react-query';
+import { extractGraphQlData } from '@/app/(app)/tickets/utils/graphql';
 import { apiClient } from '@/lib/api-client';
 import { queryState } from '@/lib/query-state';
 import type { GraphqlResponse } from '../../ai-settings/hooks/chat-graphql';
@@ -29,9 +30,7 @@ async function readBranding(): Promise<Branding | null> {
   const response = await apiClient.post<GraphqlResponse<{ branding: BrandingGql | null }>>('/chat/graphql', {
     query: GET_BRANDING_QUERY,
   });
-  if (!response.ok || !response.data) throw new Error(response.error || 'Failed to load branding');
-  if (response.data.errors?.length) throw new Error(response.data.errors.map(e => e.message).join(', '));
-  const raw = response.data.data?.branding;
+  const raw = extractGraphQlData(response).branding;
   return raw ? toBranding(raw) : null;
 }
 

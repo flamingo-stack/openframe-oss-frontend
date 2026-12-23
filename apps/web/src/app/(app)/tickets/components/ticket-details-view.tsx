@@ -42,7 +42,7 @@ import { useClientView } from '@/app/(app)/settings/ai-settings/hooks/use-client
 import { useOrganizationClientAiConfig } from '@/app/(app)/settings/ai-settings/hooks/use-organization-ai-config';
 import { getProviderModelLabel, useSupportedModels } from '@/app/(app)/settings/ai-settings/hooks/use-supported-models';
 import { NotesSection, useTitleSkeletonLines } from '@/app/components/shared';
-import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
+import { usePermissionGate, usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useUserStatusMap } from '@/app/hooks/use-user-status-map';
 import { AssignedItemsView, useAssignedItems } from '@/components/assignments';
@@ -318,15 +318,18 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
   // Client identity (17tkuw6e7w3): the ticket's Requester section. Off, the page is as it was.
   const requesterGate = useClientIdentityGate();
 
+  // The assistant's model and look are settings (RBAC): without View on Settings the backend refuses them, so they are
+  // not asked for, and the chat names the assistant Fae.
+  const readsSettings = usePermissionGate('SETTINGS_VIEW') === 'allowed';
   const { config: orgAiConfig } = useOrganizationClientAiConfig(dialog?.organizationId ?? '', {
-    enabled: !!dialog?.organizationId,
+    enabled: readsSettings && !!dialog?.organizationId,
   });
   // The assistant's name and face as the end user's Fae client shows them: the customer's
   // own view, else the tenant-wide one, else Fae.
   const { view: orgClientView } = useClientView(dialog?.organizationId ?? null, {
-    enabled: !!dialog?.organizationId,
+    enabled: readsSettings && !!dialog?.organizationId,
   });
-  const { view: defaultClientView } = useClientView(null);
+  const { view: defaultClientView } = useClientView(null, { enabled: readsSettings });
   const { name: assistantName, avatar: assistantAvatar } = clientChatAssistant(orgClientView, defaultClientView);
   const orgClientModel = useMemo(
     () =>

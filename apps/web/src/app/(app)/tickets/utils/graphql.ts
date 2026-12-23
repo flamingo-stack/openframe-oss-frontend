@@ -34,12 +34,14 @@ function graphqlErrorExtension(
   return typeof value === 'string' ? value : undefined;
 }
 
-export function extractGraphQlData<T>(response: {
+interface GraphQlHttpResponse<T> {
   ok: boolean;
   data?: GraphQlResponse<T>;
   error?: string;
   status?: number;
-}): T {
+}
+
+export function extractGraphQlData<T>(response: GraphQlHttpResponse<T>): T {
   if (!response.ok) {
     throw graphQlError(response.error || `Request failed with status ${response.status}`, response.data?.errors?.[0]);
   }
@@ -56,4 +58,15 @@ export function extractGraphQlData<T>(response: {
   }
 
   return gql.data;
+}
+
+/**
+ * One field of the answer, kept when an error came beside it: only without the field is the error the answer. For a read
+ * that shows what it got (the dashboard's figures). A refusal beside it still has the session ask `/me` again.
+ */
+export function extractGraphQlField<T, K extends keyof T>(response: GraphQlHttpResponse<T>, field: K): T[K] {
+  const value = response.ok ? response.data?.data?.[field] : undefined;
+  if (value === undefined || value === null) return extractGraphQlData(response)[field];
+  nameRefusedPermissions(response.data?.errors);
+  return value;
 }

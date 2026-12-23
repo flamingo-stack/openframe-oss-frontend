@@ -1,6 +1,7 @@
 'use client';
 
-import { onlineManager, QueryClient } from '@tanstack/react-query';
+import { type FetchQueryOptions, isServer, onlineManager, QueryClient, type QueryKey } from '@tanstack/react-query';
+import { retryUnlessRefused } from './access';
 import { subscribeConnectivity } from './connectivity';
 
 /**
@@ -22,6 +23,26 @@ import { subscribeConnectivity } from './connectivity';
  */
 onlineManager.setEventListener(setOnline => subscribeConnectivity(setOnline));
 
+/** React Query's own default, which `retry` below replaces: three in the browser, none in a server render. */
+const DEFAULT_RETRIES = isServer ? 0 : 3;
+
+/**
+ * A read made by hand (`fetchQuery`, and `prefetchQuery` and `ensureQueryData` through it) is one try unless it asks
+ * for more. That is React Query's own rule, but it holds only while the client has no default `retry`: with one, a
+ * failed read before a save would wait through three retries.
+ */
+class AppQueryClient extends QueryClient {
+  override fetchQuery<
+    TQueryFnData = unknown,
+    TError = Error,
+    TData = TQueryFnData,
+    TQueryKey extends QueryKey = QueryKey,
+    TPageParam = never,
+  >(options: FetchQueryOptions<TQueryFnData, TError, TData, TQueryKey, TPageParam>): Promise<TData> {
+    return super.fetchQuery({ ...options, retry: options.retry ?? false });
+  }
+}
+
 /**
  * The app's single React Query client, reachable from outside the component
  * tree.
@@ -40,11 +61,14 @@ onlineManager.setEventListener(setOnline => subscribeConnectivity(setOnline));
  * same breath as the stores.
  */
 function makeQueryClient(): QueryClient {
-  return new QueryClient({
+  return new AppQueryClient({
     defaultOptions: {
       queries: {
         staleTime: 60 * 1000,
         refetchOnWindowFocus: false,
+        // A refusal (RBAC) stays one, and the retries held the page on its skeleton for up to 18 seconds before it
+        // could say so.
+        retry: retryUnlessRefused(DEFAULT_RETRIES),
       },
     },
   });
