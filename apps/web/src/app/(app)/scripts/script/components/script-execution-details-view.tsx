@@ -13,14 +13,16 @@ import { type ColumnParent, useColumnParents } from '@flamingo-stack/openframe-f
 import { type PageActionButton, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useCopyToClipboard } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
-import { type ReactNode, useEffect, useMemo } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { fetchQuery, useLazyLoadQuery, useRelayEnvironment } from 'react-relay';
 import type { scriptExecutionDetailRelayQuery as ScriptExecutionDetailQueryType } from '@/__generated__/scriptExecutionDetailRelayQuery.graphql';
 import { noop, useRetryKey } from '@/app/components/shared';
 import { DETAIL_CELL_CLASS, DETAIL_CELL_GAP_CLASS } from '@/app/components/shared/detail-cell';
 import { InfoCell } from '@/app/components/shared/info-cell';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
+import { ExecutionSource, ScriptExecutionStatus } from '@/generated/schema-enums';
 import { scriptExecutionDetailRelayQuery } from '@/graphql/scripts/script-execution-detail-relay';
 import { displayValue, EMPTY_VALUE, isEmptyValue } from '@/lib/empty-value';
 import { formatDateTime, formatDateTimeInZone, formatTimeZone, viewerTimeZone } from '@/lib/format-date';
@@ -28,6 +30,7 @@ import { formatCount } from '@/lib/format-number';
 import { ensureGlobalIdForType } from '@/lib/relay-id';
 import { routes } from '@/lib/routes';
 import { InitiatorIdentity, toInitiator } from '../../shared/components/initiator-identity';
+import { useCancelExecution } from '../../shared/hooks/use-cancel-execution';
 import {
   executionFailureReasonLabel,
   executionOutput,
@@ -248,14 +251,15 @@ function ExecutionDetailsPage({
 
 function ScriptExecutionDetailsContent({ executionId }: ScriptExecutionDetailsViewProps) {
   const { copy } = useCopyToClipboard();
+  const cancelRequires = usePermissionRequirement('SCRIPT_RUNS_MANAGE');
+  const { cancelExecution, isCancelling } = useCancelExecution();
   const environment = useRelayEnvironment();
   const retryKey = useRetryKey();
-  const data = useLazyLoadQuery<ScriptExecutionDetailQueryType>(
+  const { node: execution } = useLazyLoadQuery<ScriptExecutionDetailQueryType>(
     scriptExecutionDetailRelayQuery,
     { id: executionId },
     { fetchPolicy: 'store-and-network', fetchKey: retryKey },
   );
-  const execution = data.node;
 
   // Live view of an in-flight run: while the execution is QUEUED or RUNNING, poll
   // the node so the status flips and the output streams in without a manual
@@ -265,58 +269,12 @@ function ScriptExecutionDetailsContent({ executionId }: ScriptExecutionDetailsVi
   useEffect(() => {
     if (!isInFlight) return undefined;
     const interval = setInterval(() => {
-      fetchQuery(
-        environment,
-        scriptExecutionDetailRelayQuery,
-        { id: executionId },
-        {
-          fetchPolicy: 'network-only',
-        },
-      ).subscribe({});
+      fetchQuery(environment, scriptExecutionDetailRelayQuery, { id: executionId }).subscribe({});
     }, IN_FLIGHT_POLL_INTERVAL_MS);
     return () => clearInterval(interval);
   }, [isInFlight, environment, executionId]);
 
   const handleBack = useSafeBack(execution?.scriptId ? scriptExecutionsRoute(execution.scriptId) : routes.scripts.list);
-
-  const actions = useMemo<PageActionButton[]>(() => {
-    if (!execution) return [];
-    const copyDetails = () => {
-      const zone = execution.machine?.timezone;
-      const zoneLabel = formatTimeZone(zone, execution.dispatchedAt);
-      const lines = [
-        `Execution ID: ${execution.executionId}`,
-        `Script Name: ${displayValue(execution.scriptName)}`,
-        `Machine ID: ${displayValue(execution.machine?.machineId)}`,
-        `Customer: ${displayValue(execution.machine?.organization?.name)}`,
-        `Executed by: ${initiatorName(execution.initiator)}`,
-        `Status: ${[executionStatusLabel(execution.status), executionFailureReasonLabel(execution.failureReason)].filter(Boolean).join(' · ')}`,
-        `Exit Code: ${displayValue(execution.exitCode)}`,
-        `Privilege Level: ${privilegeLevelLabel(execution.privilegeLevel)}`,
-        ...(isEmptyValue(zoneLabel)
-          ? []
-          : [
-              `Device Timezone: ${zoneLabel}`,
-              `Device Start Time: ${formatDateTimeInZone(execution.dispatchedAt, zone)}`,
-              `Device Finish Time: ${formatDateTimeInZone(execution.finishedAt, zone)}`,
-            ]),
-        `Your Timezone: ${formatTimeZone(viewerTimeZone(), execution.dispatchedAt)}`,
-        `Start Time: ${formatDateTime(execution.dispatchedAt)}`,
-        `Finish Time: ${formatDateTime(execution.finishedAt)}`,
-        `Execution Time (ms): ${displayValue(execution.executionTimeMs)}`,
-        `Result: ${displayValue(executionOutput(execution))}`,
-      ];
-      void copy(lines.join('\n'), { successDescription: 'Execution details copied' });
-    };
-    return [
-      {
-        label: 'Copy Execution Details',
-        variant: 'outline' as const,
-        icon: <Copy01Icon className="h-6 w-6 text-ods-text-secondary" />,
-        onClick: copyDetails,
-      },
-    ];
-  }, [copy, execution]);
 
   // An execution that is not there: the error under the page's title, so the header keeps its section and crumb
   // (CU-17tkuw6egnj). Its script is not known, so Back's way out is the scripts list, as the page's own Back's.
@@ -326,6 +284,54 @@ function ScriptExecutionDetailsContent({ executionId }: ScriptExecutionDetailsVi
         <NotFoundError message="Execution not found" />
       </PageLoadFailure>
     );
+  }
+
+  const copyDetails = () => {
+    const zone = execution.machine?.timezone;
+    const zoneLabel = formatTimeZone(zone, execution.dispatchedAt);
+    const lines = [
+      `Execution ID: ${execution.executionId}`,
+      `Script Name: ${displayValue(execution.scriptName)}`,
+      `Machine ID: ${displayValue(execution.machine?.machineId)}`,
+      `Customer: ${displayValue(execution.machine?.organization?.name)}`,
+      `Executed by: ${initiatorName(execution.initiator)}`,
+      `Status: ${[executionStatusLabel(execution.status), executionFailureReasonLabel(execution.failureReason)].filter(Boolean).join(' · ')}`,
+      `Exit Code: ${displayValue(execution.exitCode)}`,
+      `Privilege Level: ${privilegeLevelLabel(execution.privilegeLevel)}`,
+      ...(isEmptyValue(zoneLabel)
+        ? []
+        : [
+            `Device Timezone: ${zoneLabel}`,
+            `Device Start Time: ${formatDateTimeInZone(execution.dispatchedAt, zone)}`,
+            `Device Finish Time: ${formatDateTimeInZone(execution.finishedAt, zone)}`,
+          ]),
+      `Your Timezone: ${formatTimeZone(viewerTimeZone(), execution.dispatchedAt)}`,
+      `Start Time: ${formatDateTime(execution.dispatchedAt)}`,
+      `Finish Time: ${formatDateTime(execution.finishedAt)}`,
+      `Execution Time (ms): ${displayValue(execution.executionTimeMs)}`,
+      `Result: ${displayValue(executionOutput(execution))}`,
+    ];
+    void copy(lines.join('\n'), { successDescription: 'Execution details copied' });
+  };
+  const actions: PageActionButton[] = [
+    {
+      label: 'Copy Execution Details',
+      variant: 'outline',
+      icon: <Copy01Icon className="h-6 w-6 text-ods-text-secondary" />,
+      onClick: copyDetails,
+    },
+  ];
+  const machineId = execution.machine?.machineId;
+  const nativeExecutionId = execution.executionId;
+  const isManualRun = execution.source === ExecutionSource.MANUAL && execution.status === ScriptExecutionStatus.RUNNING;
+  if (machineId && nativeExecutionId && isManualRun) {
+    actions.push({
+      label: 'Cancel execution',
+      variant: 'outline',
+      onClick: () => cancelExecution(machineId, nativeExecutionId),
+      loading: isCancelling,
+      requires: cancelRequires,
+    });
   }
 
   return <ExecutionDetailsPage execution={execution} isInFlight={isInFlight} onBack={handleBack} actions={actions} />;

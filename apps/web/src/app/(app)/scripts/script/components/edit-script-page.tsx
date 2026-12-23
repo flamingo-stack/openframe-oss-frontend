@@ -8,8 +8,8 @@ import { type PageActionButton, useLoadingScope } from '@flamingo-stack/openfram
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import { Controller, type UseFormReturn } from 'react-hook-form';
-import { useLazyLoadQuery, useMutation } from 'react-relay';
-import type { runCommandMutation as RunCommandMutationType } from '@/__generated__/runCommandMutation.graphql';
+import { graphql, useLazyLoadQuery, useMutation } from 'react-relay';
+import type { editScriptPageRunTestMutation } from '@/__generated__/editScriptPageRunTestMutation.graphql';
 import type { scriptDetailRelayQuery as ScriptDetailQueryType } from '@/__generated__/scriptDetailRelayQuery.graphql';
 import { ContentErrorBoundary, NO_ITEMS, useRetryKey } from '@/app/components/shared';
 import { EntityTagPicker } from '@/app/components/shared/tags';
@@ -17,7 +17,6 @@ import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useSeedForm } from '@/app/hooks/use-seed-form';
 import { TagEntityType } from '@/generated/schema-enums';
-import { runCommandMutation } from '@/graphql/scripts/run-command-mutation';
 import { scriptDetailRelayQuery } from '@/graphql/scripts/script-detail-relay';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { routes } from '@/lib/routes';
@@ -25,9 +24,17 @@ import type { EditScriptFormData } from '../../shared/types/edit-script.types';
 import { relayScriptToForm, shellToEnum } from '../../shared/utils/script-mappers';
 import { useEditScriptForm } from '../hooks/use-edit-script-form';
 import type { ScriptDetailData } from '../types/script-detail.types';
-import { ExecutionStartedModal } from './execution-started-modal';
 import { ScriptFormFields } from './script-form-fields';
+import { type TestScriptExecution, TestScriptExecutionModal } from './test-script-execution-modal';
 import { type SelectedTestDevice, TestScriptModal } from './test-script-modal';
+
+const runTestMutation = graphql`
+  mutation editScriptPageRunTestMutation($input: BatchRunCommandInput!) {
+    batchRunCommand(input: $input) {
+      executionId
+    }
+  }
+`;
 
 interface ScriptTag {
   id: string;
@@ -182,6 +189,10 @@ function ScriptRecordLoader({ scriptId, onResolved }: ScriptRecordLoaderProps) {
   return null;
 }
 
+function openExecutionLogs() {
+  window.open(routes.logs.page, '_blank', 'noopener,noreferrer');
+}
+
 /**
  * The page around the fields: the title, the Back button, the action bar and the
  * form instance itself. None of it reads the script, so all of it paints on the
@@ -219,8 +230,8 @@ function EditScriptForm({ scriptId }: { scriptId: string | null }) {
   // rather than watched: a `watch` at this level would re-render the whole page
   // on every platform toggle.
   const [testPlatforms, setTestPlatforms] = useState<string[] | null>(null);
-  const [testDispatched, setTestDispatched] = useState(false);
-  const [commitRunCommand] = useMutation<RunCommandMutationType>(runCommandMutation);
+  const [testExecution, setTestExecution] = useState<TestScriptExecution | null>(null);
+  const [commitRunTest, isDispatchingTest] = useMutation<editScriptPageRunTestMutation>(runTestMutation);
 
   const handleSaveClick = useCallback(() => {
     setShowErrors(true);
@@ -229,21 +240,14 @@ function EditScriptForm({ scriptId }: { scriptId: string | null }) {
 
   const closeTestModal = useCallback(() => setTestPlatforms(null), []);
 
-  // The test (runCommand) only needs a shell, a non-empty body and at least one
-  // platform (so the device picker has candidates). timeout / privilege have
-  // defaults. Validate these BEFORE opening the device picker so the user is
-  // never sent through device selection only to hit a dead-end.
-  //
-  // `shell` and `script_body` are validated via the resolver (`trigger`) so their
-  // errors and clearing are fully owned by RHF — the form runs in `onChange`
-  // mode, so the red state disappears the moment the field becomes valid.
   const validateTestPrereqs = useCallback(async () => {
     // Trigger every runnable prerequisite (incl. platforms) so each sets/clears its
     // own inline error via the resolver — Save's full-schema validation is a superset.
-    const [shellOk, bodyOk, platformsOk] = await Promise.all([
+    const [shellOk, bodyOk, platformsOk, timeoutOk] = await Promise.all([
       form.trigger('shell'),
       form.trigger('script_body'),
       form.trigger('supported_platforms'),
+      form.trigger('default_timeout'),
     ]);
 
     const missing: string[] = [];
@@ -255,6 +259,9 @@ function EditScriptForm({ scriptId }: { scriptId: string | null }) {
     }
     if (!platformsOk) {
       missing.push('a supported platform');
+    }
+    if (!timeoutOk) {
+      missing.push('a valid timeout');
     }
 
     if (missing.length > 0) {
@@ -287,37 +294,43 @@ function EditScriptForm({ scriptId }: { scriptId: string | null }) {
       }
       const values = form.getValues();
 
-      commitRunCommand({
+      const showError = (error: unknown) => {
+        toast({
+          title: 'Test failed',
+          description: getRelayErrorMessage(error, 'Failed to dispatch test'),
+          variant: 'destructive',
+        });
+      };
+
+      commitRunTest({
         variables: {
           input: {
-            machineId: device.machineId,
+            machineIds: [device.machineId],
             shell: shellToEnum(values.shell),
             command: values.script_body,
             privilegeLevel: values.run_as_user ? 'USER' : 'ADMIN',
             timeoutSeconds: values.default_timeout,
           },
         },
-        onCompleted: () => setTestDispatched(true),
-        onError: err => {
-          toast({
-            title: 'Test failed',
-            description: getRelayErrorMessage(err, 'Failed to dispatch test'),
-            variant: 'destructive',
+        onCompleted: (response, errors) => {
+          const executionId = response.batchRunCommand?.executionId;
+          if (errors?.length || !executionId) {
+            showError({ source: { errors } });
+            return;
+          }
+          setTestExecution({
+            machineId: device.machineId,
+            deviceName: device.deviceName,
+            executionId,
+            scriptName: values.name || 'Script',
+            timeoutSeconds: values.default_timeout,
           });
         },
+        onError: showError,
       });
     },
-    [form, commitRunCommand, toast, validateTestPrereqs],
+    [form, commitRunTest, toast, validateTestPrereqs],
   );
-
-  // Test always dispatches `runCommand` (the current editor body may be unsaved),
-  // so it carries no scriptId and never shows in `scriptExecutions(scriptId)` — the
-  // results live in the activity logs, NOT the script's Execution History. Open in a
-  // new tab so the user doesn't lose in-progress script edits.
-  const handleViewLogs = useCallback(() => {
-    setTestDispatched(false);
-    window.open('/logs-page', '_blank', 'noopener,noreferrer');
-  }, []);
 
   const actions = useMemo<PageActionButton[]>(
     () => [
@@ -325,7 +338,7 @@ function EditScriptForm({ scriptId }: { scriptId: string | null }) {
         label: 'Test Script',
         onClick: handleOpenTest,
         variant: 'outline' as const,
-        disabled: !isRecordReady,
+        disabled: !isRecordReady || isDispatchingTest,
         requires: testRequires,
       },
       {
@@ -336,7 +349,7 @@ function EditScriptForm({ scriptId }: { scriptId: string | null }) {
         loading: isSubmitting,
       },
     ],
-    [handleSaveClick, isSubmitting, handleOpenTest, isRecordReady, testRequires],
+    [handleSaveClick, isSubmitting, handleOpenTest, isRecordReady, isDispatchingTest, testRequires],
   );
 
   return (
@@ -367,14 +380,14 @@ function EditScriptForm({ scriptId }: { scriptId: string | null }) {
         supportedPlatforms={testPlatforms ?? NO_ITEMS}
       />
 
-      <ExecutionStartedModal
-        isOpen={testDispatched}
-        onClose={() => setTestDispatched(false)}
-        scriptName={form.getValues('name') || 'Script'}
-        onViewResults={handleViewLogs}
-        viewLabel="View Logs"
-        resultsLocation="activity logs section"
-      />
+      {testExecution && (
+        <TestScriptExecutionModal
+          key={testExecution.executionId}
+          execution={testExecution}
+          onClose={() => setTestExecution(null)}
+          onViewLogs={openExecutionLogs}
+        />
+      )}
     </>
   );
 }

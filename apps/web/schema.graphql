@@ -1520,6 +1520,14 @@ enum DiskEncryptionState {
   NOT_MANAGED
 }
 
+type CommandExecution {
+  status: ScriptExecutionStatus!
+  stdout: String
+  stderr: String
+  error: String
+  exitCode: Int
+}
+
 type DispatchResponse {
   executionId: ID!
 }
@@ -6474,6 +6482,7 @@ type Query {
   Throws (not null) if the id is absent or in another tenant.
   """
   scriptExecution(id: ID!): ScriptExecution!
+  commandExecution(machineId: String!, executionId: ID!): CommandExecution
   scriptExecutions(scriptId: ID!, filter: ScriptExecutionFilterInput, search: String, sort: SortInput, first: Int, after: String, last: Int, before: String): ScriptExecutionConnection!
   scriptExecutionFilters(scriptId: ID!, filter: ScriptExecutionFilterInput, search: String): ScriptExecutionFilters!
 
@@ -8691,6 +8700,7 @@ enum ScriptExecutionStatus {
   OpenFrame could not run the script to completion; failureReason says why.
   """
   FAILED
+  CANCELLED
 }
 
 """
