@@ -280,6 +280,10 @@ describe('mdmNotice', () => {
   });
 
   it('has the Mac its own', () => {
-    expect(MAC_OS_MDM_NOTICE.title).toBe("macOS can't enroll in MDM yet");
+    expect(MAC_OS_MDM_NOTICE).toEqual({
+      title: "macOS can't enroll in MDM yet",
+      body: "Apple MDM comes later: profiles, disk encryption, Lock and Wipe aren't available on Macs.",
+      hint: "macOS can't enroll in MDM yet. Apple MDM comes later: profiles, disk encryption, Lock and Wipe aren't available on Macs.",
+    });
   });
 });

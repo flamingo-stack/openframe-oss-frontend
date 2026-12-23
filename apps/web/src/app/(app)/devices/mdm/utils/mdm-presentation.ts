@@ -204,23 +204,29 @@ export interface MdmNotEnrolledNotice extends MdmNotice {
   readonly hint: string;
 }
 
+/** The hint runs on from the title in one sentence, so the body's first letter is lowered there. */
+function windowsNotice(title: string, body: string): MdmNotEnrolledNotice {
+  return { title, body, hint: `${title}: ${body.charAt(0).toLowerCase()}${body.slice(1)}` };
+}
+
 const NOT_SUPPORTED_NOTICE = {
-  [MdmNotSupportedReason.WINDOWS_HOME]: {
-    title: "Windows Home can't enroll in MDM",
-    body: 'Profiles, disk encryption, Lock and Wipe need Windows Pro, Enterprise or Education.',
-    hint: "Windows Home can't enroll in MDM: profiles, disk encryption, Lock and Wipe need Windows Pro, Enterprise or Education.",
-  },
-  [MdmNotSupportedReason.WINDOWS_SERVER]: {
-    title: "Windows Server can't enroll in MDM",
-    body: "Profiles, disk encryption, Lock and Wipe aren't available.",
-    hint: "Windows Server can't enroll in MDM: profiles, disk encryption, Lock and Wipe aren't available.",
-  },
+  [MdmNotSupportedReason.WINDOWS_HOME]: windowsNotice(
+    "Windows Home can't enroll in MDM",
+    'Profiles, disk encryption, Lock and Wipe need Windows Pro, Enterprise or Education.',
+  ),
+  [MdmNotSupportedReason.WINDOWS_SERVER]: windowsNotice(
+    "Windows Server can't enroll in MDM",
+    "Profiles, disk encryption, Lock and Wipe aren't available.",
+  ),
 } satisfies Record<MdmNotSupportedReason, MdmNotEnrolledNotice>;
 
-export const MAC_OS_MDM_NOTICE: MdmNotEnrolledNotice = {
+const MAC_OS_NOTICE: MdmNotice = {
   title: "macOS can't enroll in MDM yet",
   body: "Apple MDM comes later: profiles, disk encryption, Lock and Wipe aren't available on Macs.",
-  hint: "macOS can't enroll in MDM yet. Apple MDM comes later: profiles, disk encryption, Lock and Wipe aren't available on Macs.",
+};
+export const MAC_OS_MDM_NOTICE: MdmNotEnrolledNotice = {
+  ...MAC_OS_NOTICE,
+  hint: `${MAC_OS_NOTICE.title}. ${MAC_OS_NOTICE.body}`,
 };
 
 /**
