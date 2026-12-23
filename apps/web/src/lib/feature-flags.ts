@@ -93,6 +93,11 @@ export const FEATURE_FLAG_NAMES = [
   // `/api/installer/*` endpoints only where `openframe.installer.file.url-template` is set (dev and qa today);
   // elsewhere every one of them is a 404. Off = the method is not offered and nothing is sent.
   'installer-file',
+  // TEMPORARY - remove once Send to Client is back everywhere. "Send to Client" on that panel, on top of
+  // `installer-file`: a link to the installer, emailed or copied. Off = Download Installer and Revoke All Files only, and
+  // no Installer File in the mobile app, which cannot download one. The public `/install` page ignores it: links already
+  // sent keep working. Absent everywhere today, which reads as off.
+  'installer-file-send-to-client',
   'insight-check-settings',
   'windows-mdm-profiles',
   // Cloud Tenant Management (`/cloud-tenant-management/*`, the sidebar's
@@ -245,6 +250,11 @@ export const FEATURE_FLAG_NAMES = [
   // Management, and no identity operation is sent. On for the feature environment of saas-tenant #5017; absent
   // elsewhere, which reads as off.
   'client-identity',
+  // Settings → Branding (CU-17tkuw6c9qe): the product name, color and icons the Fae desktop app shows instead of
+  // OpenFrame's. Needs a saas-ai-agent with `branding` (openframe-saas-tenant #5137). Off = no Settings card and
+  // `/settings/branding` 404s; a brand already saved stays on the devices, so clear it before turning this off. Absent
+  // on stage / prod until Fae's clean-up of old Windows notifications is released there.
+  'branding-settings',
 ] as const;
 
 export type FeatureFlagName = (typeof FEATURE_FLAG_NAMES)[number];

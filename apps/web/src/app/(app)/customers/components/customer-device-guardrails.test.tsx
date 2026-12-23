@@ -160,9 +160,7 @@ describe('the details tab', () => {
     expect(text()).toContain(`${DEFAULT_TEXT} (default)Lock Screen Message`);
 
     click('Edit Default Guardrails');
-    expect(spies.push).toHaveBeenCalledExactlyOnceWith(
-      routes.settings.aiSettings({ tab: 'device-guardrails', edit: true }),
-    );
+    expect(spies.push).toHaveBeenCalledExactlyOnceWith('/settings/device-guardrails?edit=true');
   });
 
   it('with `remote-access-approval` alone: the permission, and the message is not asked for', async () => {
@@ -216,7 +214,7 @@ describe('the details tab', () => {
       message: null,
       held: 'Edit Default Guardrails',
       label: 'Edit Default Guardrails',
-      target: routes.settings.aiSettings({ tab: 'device-guardrails', edit: true }),
+      target: '/settings/device-guardrails?edit=true',
     },
     {
       name: 'a customer with its own message',

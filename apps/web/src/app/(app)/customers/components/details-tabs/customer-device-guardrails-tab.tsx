@@ -12,6 +12,7 @@ import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remot
 import { useOrganizationRemoteAccessPolicy } from '@/app/(app)/devices/hooks/use-remote-access-policy';
 import { REMOTE_ACCESS_MODE_META } from '@/app/(app)/devices/types/remote-access';
 import { InfoCell } from '@/app/components/shared/info-cell';
+import { aiSettingsHref } from '@/lib/ai-settings-href';
 import { routes } from '@/lib/routes';
 import { useCustomerLockScreenMessage } from '../../hooks/use-customer-lock-screen-message';
 import { DEVICE_GUARDRAIL_LABEL, DEVICE_GUARDRAIL_NAME } from '../../types/customer-device-guardrails.types';
@@ -165,7 +166,7 @@ function GuardrailsBanner({
           onClick={() =>
             router.push(
               editsDefaults
-                ? routes.settings.aiSettings({ tab: 'device-guardrails', edit: true })
+                ? aiSettingsHref({ tab: 'device-guardrails', edit: true })
                 : routes.customers.edit(organizationId, { tab: 'device-guardrails' }),
             )
           }

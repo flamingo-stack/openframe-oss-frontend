@@ -14,7 +14,7 @@ import { GuardrailsPolicyGroups } from '@/app/(app)/settings/ai-settings/compone
 import { GuardrailsPresetCard } from '@/app/(app)/settings/ai-settings/components/guardrails/guardrails-preset-card';
 import { useGuardrailsTemplates } from '@/app/(app)/settings/ai-settings/components/guardrails/use-guardrails-policies';
 import { useOrganizationGuardrails } from '@/app/(app)/settings/ai-settings/components/guardrails/use-organization-guardrails';
-import { routes } from '@/lib/routes';
+import { aiSettingsHref } from '@/lib/ai-settings-href';
 
 interface CustomerGuardrailsTabProps {
   organizationId: string;
@@ -75,7 +75,7 @@ export function CustomerGuardrailsTab({ organizationId }: CustomerGuardrailsTabP
             </div>
             <Button
               variant="outline"
-              onClick={() => router.push(routes.settings.aiSettings({ tab: 'guardrails', edit: true }))}
+              onClick={() => router.push(aiSettingsHref({ tab: 'guardrails', edit: true }))}
               leftIcon={<PenEditIcon className="size-5 text-ods-text-secondary" />}
               className="shrink-0 self-start content-md:self-auto"
             >
