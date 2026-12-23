@@ -1,61 +1,96 @@
 'use client';
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import { AlertTriangleIcon, CheckCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import {
-  ActionsMenuDropdown,
-  useDataTable,
-  useLoadingScope,
-} from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import {
   CURSOR_PAGER_KEYS,
   type CursorPagerVariables,
   useApiParams,
   useCursorPager,
-  type UseCursorPagerReturn,
 } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { defineParamSchema } from '@flamingo-stack/openframe-frontend-core/utils';
-import { useRouter } from 'next/navigation';
-import { type ReactNode, useMemo, useState } from 'react';
-import { graphql, useLazyLoadQuery } from 'react-relay';
+import { type ReactNode, useMemo } from 'react';
+import { graphql, readInlineData, useLazyLoadQuery } from 'react-relay';
+import type { deviceIncidentGroupsTable_incident$key } from '@/__generated__/deviceIncidentGroupsTable_incident.graphql';
+import type { deviceIncidentGroupsTable_source$key } from '@/__generated__/deviceIncidentGroupsTable_source.graphql';
 import type {
-  deviceIncidentGroupsTableQuery as DeviceQueryType,
+  deviceIncidentGroupsTableSourceQuery as SourceQueryType,
   InsightFilter,
-} from '@/__generated__/deviceIncidentGroupsTableQuery.graphql';
-import { oneLineEmptyState, useRetryKey } from '@/app/components/shared';
+} from '@/__generated__/deviceIncidentGroupsTableSourceQuery.graphql';
 import { LiveTable } from '@/app/components/shared/live-table';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { TableLayoutScope, useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
-import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
-import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
+import { useLoadingPagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
-import { useListRefreshEpoch } from '@/lib/list-refresh';
+import { InsightSource } from '@/generated/schema-enums';
+import { knownValues } from '@/lib/exhaustive-map';
 import { PAGED_LISTS } from '@/lib/paged-lists';
-import { routes } from '@/lib/routes';
-import { gridActionsTrigger } from '../components/grid-actions-trigger';
 import { pendingRowActions } from '../components/pending-row-actions';
-import { type DeviceIncidentRow, DEVICE_COLUMNS, deviceIncidentColumns } from './device-incident-groups-columns';
+import { useIncidentSource } from '../hooks/use-incidents-gate';
+import { useInsightsFetchKey } from '../hooks/use-insights-fetch-key';
+import { type DeviceIncident, DEVICE_COLUMNS, deviceIncidentColumns } from './device-incident-groups-columns';
 import {
+  DEVICE_PAGE_SIZE,
+  DEVICE_PREFIX,
+  DEVICE_TABLE_KEY,
+  DeviceTableView,
+  type DeviceTableViewProps,
+  ROW_ACTIONS_LABEL,
+} from './device-incident-groups-table-view';
+import { SOURCE_OPTIONS } from './incident-groups-filters';
+import {
+  type CountedOption,
   isMemberStatusFilter,
   MEMBER_STATUS_FILTERS,
   type MemberStatusFilter,
   memberStatusOptions,
 } from './incident-member-labels';
-import { isOpenMember, toIncidentGroupMember } from './insight-group-member-fields';
-import { insightGroupGlobalId } from './insight-group-route';
-import { ResolveIncidentGroupDialog, type ResolveIncidentGroupTarget } from './resolve-incident-group-dialog';
-import { useIncidentGroupActions } from './use-incident-group-actions';
+import { toIncidentGroupMember } from './insight-group-member-fields';
 
-const PAGE_SIZE = 20;
-/** The device page's prefix for this tab's params, as the per-finding table has it: `incidentsStatus`, the pager's. */
-const DEVICE_PREFIX = 'incidents';
-const TABLE_KEY = 'device-incident-groups';
-const DEVICE_PARAMS = defineParamSchema({ status: { type: 'array', default: [] } });
+const DEVICE_PARAMS = defineParamSchema({
+  status: { type: 'array', default: [] },
+  source: { type: 'array', default: [] },
+});
 /** With nothing chosen the tab lists the incidents still open on the device. */
 const ACTIVE: readonly MemberStatusFilter[] = ['OPEN'];
-/** The row menu's accessible name, the loading row's trigger and the loaded one's. */
-const ROW_ACTIONS_LABEL = 'Incident actions';
+
+/** A row of the tab: the device's own finding and what the incident is. */
+const deviceIncidentGroupsTableIncidentFragment = graphql`
+  fragment deviceIncidentGroupsTable_incident on Insight @inline {
+    ...insightGroupMemberFields_insight
+    title
+    type
+    severity
+    insightGroupId
+  }
+`;
+
+/**
+ * What opened the incident, beside the row step: only the operation for `incident-source` spreads it. A backend before
+ * the field refuses the whole document.
+ */
+const deviceIncidentGroupsTableSourceFragment = graphql`
+  fragment deviceIncidentGroupsTable_source on Insight @inline {
+    source
+  }
+`;
+
+/** The row; `sourceRef` from the operation that asks what opened each incident. */
+function toDeviceIncident(
+  ref: deviceIncidentGroupsTable_incident$key,
+  sourceRef?: deviceIncidentGroupsTable_source$key,
+): DeviceIncident {
+  const node = readInlineData(deviceIncidentGroupsTableIncidentFragment, ref);
+  return {
+    member: toIncidentGroupMember(node),
+    title: node.title,
+    type: node.type,
+    severity: node.severity,
+    insightGroupId: node.insightGroupId ?? null,
+    ...(sourceRef && { source: readInlineData(deviceIncidentGroupsTableSourceFragment, sourceRef).source }),
+  };
+}
 
 /**
  * One page of the device's findings, newest first, each the device's own part in an incident. The facets ride the
@@ -80,11 +115,7 @@ const deviceIncidentGroupsTableQuery = graphql`
     ) {
       edges {
         node {
-          ...insightGroupMemberFields_insight
-          title
-          type
-          severity
-          insightGroupId
+          ...deviceIncidentGroupsTable_incident
         }
       }
       pageInfo {
@@ -102,9 +133,58 @@ const deviceIncidentGroupsTableQuery = graphql`
   }
 `;
 
-/** Where a row leads: the incident the finding is part of, or the finding itself when no incident took it in. */
-function incidentHref(row: DeviceIncidentRow): string {
-  return routes.incidents.details(row.insightGroupId ? insightGroupGlobalId(row.insightGroupId) : row.member.id);
+/**
+ * {@link deviceIncidentGroupsTableQuery} with what opened each incident and the Source funnel's counts: only while
+ * `incident-source` is on. A backend before them refuses the whole document, so they are never in the one above.
+ */
+const deviceIncidentGroupsTableSourceQuery = graphql`
+  query deviceIncidentGroupsTableSourceQuery(
+    $filter: InsightFilter!
+    $facetFilter: InsightFilter!
+    $first: Int
+    $after: String
+    $last: Int
+    $before: String
+  ) {
+    insights(
+      filter: $filter
+      sort: { field: DETECTED_AT, direction: DESC }
+      first: $first
+      after: $after
+      last: $last
+      before: $before
+    ) {
+      edges {
+        node {
+          ...deviceIncidentGroupsTable_incident
+          ...deviceIncidentGroupsTable_source
+        }
+      }
+      pageInfo {
+        hasNextPage
+        hasPreviousPage
+        startCursor
+        endCursor
+      }
+    }
+    insightFilters(filter: $facetFilter) {
+      statuses {
+        ...incidentMemberLabels_statusFacet
+      }
+      sources {
+        value
+        count
+      }
+    }
+  }
+`;
+
+/** The Source funnel: every source, as the Incidents page offers them, each counted from the findings' facet. */
+function sourceOptions(facet: ReadonlyArray<{ value: string; count: number }>): CountedOption[] {
+  return SOURCE_OPTIONS.map(option => ({
+    ...option,
+    count: facet.find(entry => entry.value === option.value)?.count ?? 0,
+  }));
 }
 
 interface DeviceIncidentGroupsTableProps {
@@ -121,62 +201,76 @@ interface DeviceIncidentGroupsTableProps {
 
 /**
  * Device → Incidents with grouped incidents: each incident the device is part of, with the device's own state in it
- * (Open, Cleared, Resolved). The incidents still open on the device by default; Resolved lists the past ones.
+ * (Open, Cleared, Resolved). The incidents still open on the device by default; Resolved lists the past ones. With
+ * `incident-source` each row also says what opened the incident, and Source narrows the list by it.
  */
 export function DeviceIncidentGroupsTable(props: DeviceIncidentGroupsTableProps) {
+  const withSource = useIncidentSource();
   return (
     <TableLayoutScope>
-      <DeviceIncidentsList {...props} />
+      {/* Keyed by the flag: the list mounts afresh once it answers, so its deferred filters start from the URL's sources
+          instead of asking once more without them. */}
+      <DeviceIncidentsList key={String(withSource)} {...props} withSource={withSource} />
     </TableLayoutScope>
   );
 }
 
-function DeviceIncidentsList(props: DeviceIncidentGroupsTableProps) {
+interface DeviceIncidentsListProps extends DeviceIncidentGroupsTableProps {
+  withSource: boolean;
+}
+
+function DeviceIncidentsList({ machineId, emptyState, unanswered, withSource }: DeviceIncidentsListProps) {
   const { params, setParams } = useApiParams(DEVICE_PARAMS, {
     prefix: DEVICE_PREFIX,
     resetKeys: CURSOR_PAGER_KEYS,
     resetHistory: 'push',
   });
-  const chosen = params.status.filter(isMemberStatusFilter);
+  const { status, source } = params;
   const pager = useCursorPager({
     prefix: DEVICE_PREFIX,
-    pageSize: PAGE_SIZE,
+    pageSize: DEVICE_PAGE_SIZE,
     ...PAGED_LISTS.insights,
-    resetOn: JSON.stringify(chosen),
+    resetOn: JSON.stringify({ status, source }),
   });
-  const chosenKey = chosen.join(',');
-  const filters = useMemo(() => {
-    const picked = chosenKey ? (chosenKey.split(',') as MemberStatusFilter[]) : ACTIVE;
-    const facetFilter: InsightFilter = { machineIds: [props.machineId] };
-    return {
-      facetFilter,
-      filter: { ...facetFilter, statuses: picked.flatMap(key => MEMBER_STATUS_FILTERS[key].statuses) },
+  const { chosen, filters } = useMemo(() => {
+    const statuses = status.filter(isMemberStatusFilter);
+    // The flag off, the list reads no source, whatever the URL says: a backend without it refuses the request.
+    const sources = withSource ? knownValues(InsightSource, source) : [];
+    const device: InsightFilter = { machineIds: [machineId] };
+    const filter: InsightFilter = {
+      ...device,
+      statuses: (statuses.length > 0 ? statuses : ACTIVE).flatMap(key => MEMBER_STATUS_FILTERS[key].statuses),
+      ...(sources.length > 0 && { sources }),
     };
-  }, [chosenKey, props.machineId]);
+    return {
+      chosen: { status: statuses, source: sources },
+      // Two funnels, each counted under the other's choice: the server leaves a facet's own filter out of its counts.
+      filters: { filter, facetFilter: withSource ? filter : device },
+    };
+  }, [status, source, withSource, machineId]);
   const { deferredFilters, deferredPage, isPending } = useDeferredQuery(filters, '', pager.variables);
 
   return (
     <StaleCursorBoundary cursor={readCursor(deferredPage)} onStaleCursor={pager.dropCursor}>
       <DeviceTableLoading
-        {...props}
+        emptyState={emptyState}
+        unanswered={unanswered}
+        withSource={withSource}
         filters={deferredFilters}
         pageVariables={deferredPage}
         isPending={isPending}
         pager={pager}
         chosen={chosen}
-        onChosenChange={status => setParams({ status })}
+        onChosenChange={next => setParams(next)}
       />
     </StaleCursorBoundary>
   );
 }
 
-interface DeviceTableProps extends DeviceIncidentGroupsTableProps {
+interface DeviceTableProps
+  extends Omit<DeviceTableViewProps, 'page'>, Pick<DeviceIncidentGroupsTableProps, 'unanswered'> {
   filters: { filter: InsightFilter; facetFilter: InsightFilter };
   pageVariables: CursorPagerVariables;
-  isPending: boolean;
-  pager: UseCursorPagerReturn;
-  chosen: MemberStatusFilter[];
-  onChosenChange: (status: string[]) => void;
 }
 
 /** The rows' loading boundary, the whole output of its own component, under the stale-cursor boundary. */
@@ -189,146 +283,47 @@ function DeviceTableLoading(props: DeviceTableProps) {
 }
 
 function DeviceTableReader(props: DeviceTableProps) {
-  const tableGrid = useTableGrid(TABLE_KEY);
+  const tableGrid = useTableGrid(DEVICE_TABLE_KEY);
   const controls = useLoadingPagedTable(DEVICE_PREFIX);
   if (useLoadingScope()) {
     const columns = deviceIncidentColumns({
-      statusOptions: null,
+      options: null,
+      withSource: props.withSource,
       renderActions: pendingRowActions(ROW_ACTIONS_LABEL),
     });
     return (
       <LiveTable
         {...tableGrid}
         columns={props.unanswered ? columns.filter(column => column.id !== DEVICE_COLUMNS.joined.id) : columns}
-        pageSize={PAGE_SIZE}
+        pageSize={DEVICE_PAGE_SIZE}
         stickyHeader={false}
         itemName="incident"
         {...controls}
       />
     );
   }
-  return <DeviceTableLive {...props} />;
+  return <DeviceTablePage {...props} />;
 }
 
-function DeviceTableLive({
-  filters,
-  pageVariables,
-  isPending,
-  pager,
-  chosen,
-  onChosenChange,
-  emptyState,
-}: DeviceTableProps) {
-  const router = useRouter();
-  const tableGrid = useTableGrid(TABLE_KEY);
-  const retryKey = useRetryKey();
-  const changed = useListRefreshEpoch('insights');
-  const variables: DeviceQueryType['variables'] = { ...filters, ...pageVariables };
-  const data = useLazyLoadQuery<DeviceQueryType>(deviceIncidentGroupsTableQuery, variables, {
+/** One page of the device's findings, read by the operation the flag allows. */
+function DeviceTablePage({ withSource, filters, pageVariables, ...props }: DeviceTableProps) {
+  const operation = withSource ? deviceIncidentGroupsTableSourceQuery : deviceIncidentGroupsTableQuery;
+  const variables: SourceQueryType['variables'] = { ...filters, ...pageVariables };
+  const fetchKey = useInsightsFetchKey();
+  // Typed as the larger operation: the smaller one has no source, so it is read only under `withSource`.
+  const data = useLazyLoadQuery<SourceQueryType>(operation, variables, {
     fetchPolicy: 'store-and-network',
-    fetchKey: `${retryKey}:${changed}`,
+    fetchKey,
   });
-  const refetch = useRefetchPage<DeviceQueryType>(deviceIncidentGroupsTableQuery, variables);
+  const refetch = useRefetchPage<SourceQueryType>(operation, variables);
   const { edges, pageInfo } = data.insights;
-  const paged = usePagedTable({ pager, pageInfo, rowCount: edges.length, prefix: DEVICE_PREFIX, refetch, isPending });
-  const rows = useMemo<DeviceIncidentRow[]>(
-    () =>
-      edges.map(({ node }) => ({
-        member: toIncidentGroupMember(node),
-        title: node.title,
-        type: node.type,
-        severity: node.severity,
-        insightGroupId: node.insightGroupId ?? null,
-      })),
-    [edges],
+  const incidents = useMemo<DeviceIncident[]>(
+    () => edges.map(({ node }) => toDeviceIncident(node, withSource ? node : undefined)),
+    [edges, withSource],
   );
-
-  const actions = useIncidentGroupActions();
-  const resolveRequires = usePermissionRequirement('INCIDENTS_MANAGE');
-  const [resolveTarget, setResolveTarget] = useState<ResolveIncidentGroupTarget | null>(null);
-
-  const statusOptions = memberStatusOptions(data.insightFilters.statuses);
-  const columns = deviceIncidentColumns({
-    statusOptions,
-    renderActions: (row, grid) => (
-      <ActionsMenuDropdown
-        customTrigger={grid ? gridActionsTrigger(ROW_ACTIONS_LABEL) : undefined}
-        groups={[
-          {
-            items: [
-              ...(row.insightGroupId && isOpenMember(row.member)
-                ? [
-                    {
-                      id: 'resolve',
-                      label: 'Resolve on This Device…',
-                      icon: <CheckCircleIcon className="size-6 text-ods-text-secondary" />,
-                      requires: resolveRequires,
-                      onClick: () =>
-                        setResolveTarget({
-                          id: insightGroupGlobalId(row.insightGroupId ?? ''),
-                          title: row.title,
-                          insightGroupId: row.insightGroupId ?? '',
-                          insightIds: [row.member.id],
-                        }),
-                    },
-                  ]
-                : []),
-              {
-                id: 'open-incident',
-                label: 'Open Incident',
-                icon: <AlertTriangleIcon className="size-6 text-ods-text-secondary" />,
-                onClick: () => router.push(incidentHref(row)),
-              },
-            ],
-          },
-        ]}
-      />
-    ),
-  });
-  const columnFilters = chosen.length > 0 ? [{ id: DEVICE_COLUMNS.status.id, value: chosen }] : [];
-  const table = useDataTable<DeviceIncidentRow>({
-    data: rows,
-    columns,
-    getRowId: row => row.member.id,
-    enableSorting: false,
-    manualPagination: true,
-    manualFiltering: true,
-    state: { columnFilters },
-    onColumnFiltersChange: updater => {
-      const next = typeof updater === 'function' ? updater(columnFilters) : updater;
-      const value = next.find(entry => entry.id === DEVICE_COLUMNS.status.id)?.value;
-      onChosenChange(Array.isArray(value) ? value.map(String) : []);
-    },
-  });
-
-  // The facet counts every status: a device with none at all has never had an incident.
-  if (!isPending && statusOptions.every(option => option.count === 0)) return emptyState;
-
-  return (
-    <>
-      <LiveTable
-        {...tableGrid}
-        table={table}
-        pageSize={PAGE_SIZE}
-        stickyHeader={false}
-        itemName="incident"
-        isPending={isPending}
-        emptyState={oneLineEmptyState(
-          chosen.length > 0
-            ? 'No incident has this status on this device.'
-            : 'No incident is open on this device. Choose Resolved in the status filter to see past ones.',
-        )}
-        rowHref={incidentHref}
-        pager={paged.pager}
-        refresh={paged.refresh}
-      />
-      <ResolveIncidentGroupDialog
-        key={resolveTarget ? `resolve:${resolveTarget.id}:${resolveTarget.insightIds?.join(',')}` : 'resolve-closed'}
-        target={resolveTarget}
-        onClose={() => setResolveTarget(null)}
-        onResolve={(target, insightIds) => actions.resolve(target, insightIds, () => setResolveTarget(null))}
-        isPending={actions.isResolving}
-      />
-    </>
-  );
+  const options = {
+    status: memberStatusOptions(data.insightFilters.statuses),
+    source: withSource ? sourceOptions(data.insightFilters.sources) : [],
+  };
+  return <DeviceTableView {...props} withSource={withSource} page={{ incidents, pageInfo, options, refetch }} />;
 }

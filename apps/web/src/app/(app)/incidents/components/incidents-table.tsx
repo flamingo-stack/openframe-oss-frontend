@@ -1,10 +1,7 @@
 'use client';
 
-import { AgentMark, UnifiedSkeleton, LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import {
-  GRID_ACTION_BUTTON_CLASS,
-  renderDeviceTypeIcon,
-} from '@flamingo-stack/openframe-frontend-core/components/features';
+import { UnifiedSkeleton, LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
+import { renderDeviceTypeIcon } from '@flamingo-stack/openframe-frontend-core/components/features';
 import {
   ArrowRightUpIcon,
   Filter02Icon,
@@ -90,6 +87,7 @@ import {
 import { type IncidentRow, toIncidentRow, toTransitionTable } from '../utils/incident-transform';
 import { gridActionsTrigger } from './grid-actions-trigger';
 import { IncidentAssignee } from './incident-assignee';
+import { IncidentMingoCell } from './incident-mingo-cell';
 import { IncidentSeverityTag, IncidentStatusTag } from './incident-tags';
 import { INCIDENT_COLUMNS, INCIDENT_GRID_SIZES } from './incidents-table-columns';
 import { type IncidentsTablePlace, incidentsTableSettings } from './incidents-table-settings';
@@ -450,30 +448,6 @@ function IncidentTitleGridCell({ row }: { row: IncidentTableRow }) {
 function IncidentDeviceGridCell({ row }: { row: IncidentTableRow }) {
   return (
     <DeviceGridCell name={row.deviceName} deviceType={row.deviceType} detail={row.organizationName || undefined} />
-  );
-}
-
-/**
- * The Mingo button, as `mingoActionFor` decides it. While the row is read it is drawn real, and inert. `grid`: the
- * bare 40px button of a grid table's action column, where a card row draws the outlined one.
- */
-function IncidentMingoCell({ row, grid = false }: { row: IncidentTableRow; grid?: boolean }) {
-  const inScope = useLoadingScope();
-  const action = inScope ? undefined : row.mingoAction;
-  return (
-    <div data-no-row-click className="pointer-events-auto flex items-center justify-end">
-      <Button
-        onClick={action?.onClick}
-        variant={grid ? 'transparent' : 'outline'}
-        size="icon"
-        leftIcon={<AgentMark agent="mingo" className="size-5" />}
-        aria-label={action?.label ?? 'Mingo'}
-        title={action?.label}
-        disabled={action ? action.disabled : true}
-        loading={action?.loading}
-        className={grid ? GRID_ACTION_BUTTON_CLASS : 'bg-ods-card'}
-      />
-    </div>
   );
 }
 
