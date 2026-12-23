@@ -41,10 +41,11 @@ export function mdmCardStatus(status: string): string | null {
   return known === undefined ? status : known;
 }
 
-/** What `DeviceMdm.actions` and the fields beside it give the menu. */
+/** What `DeviceMdm.actions` and the fields beside it give the menu and the device page around it. */
 export interface MdmMenuSource {
   readonly status: string | null | undefined;
   readonly notSupportedReason: string | null | undefined;
+  readonly otherMdmName?: string | null;
   readonly actions: ReadonlyArray<{
     readonly action: string;
     readonly available: boolean;
@@ -191,26 +192,41 @@ export function mdmDeletionWarning(
 export const MDM_UNREAD_DELETION_WARNING =
   "OpenFrame couldn't check whether it holds this PC's BitLocker recovery key. If it does, the key is deleted too.";
 
-/** The MDM tab's empty state on a PC that OpenFrame does not enroll. */
+/** An empty state of the MDM tab. */
 export interface MdmNotice {
   readonly title: string;
   readonly body: string;
 }
 
-const NOT_SUPPORTED_NOTICE = {
-  [MdmNotSupportedReason.WINDOWS_HOME]: {
-    title: "Windows Home can't enroll in MDM",
-    body: 'Profiles, disk encryption, Lock and Wipe need Windows Pro, Enterprise or Education.',
-  },
-  [MdmNotSupportedReason.WINDOWS_SERVER]: {
-    title: "Windows Server can't enroll in MDM",
-    body: "Profiles, disk encryption, Lock and Wipe aren't available.",
-  },
-} satisfies Record<MdmNotSupportedReason, MdmNotice>;
+/** Why OpenFrame does not enroll a device: the MDM tab's empty state, and the ⓘ of the Fleet card's MDM row. */
+export interface MdmNotEnrolledNotice extends MdmNotice {
+  /** Title and body in one text. Only Windows Server's is drawn (Figma 6158:253424). */
+  readonly hint: string;
+}
 
-export const MAC_OS_MDM_NOTICE: MdmNotice = {
+/** The hint runs on from the title in one sentence, so the body's first letter is lowered there. */
+function windowsNotice(title: string, body: string): MdmNotEnrolledNotice {
+  return { title, body, hint: `${title}: ${body.charAt(0).toLowerCase()}${body.slice(1)}` };
+}
+
+const NOT_SUPPORTED_NOTICE = {
+  [MdmNotSupportedReason.WINDOWS_HOME]: windowsNotice(
+    "Windows Home can't enroll in MDM",
+    'Profiles, disk encryption, Lock and Wipe need Windows Pro, Enterprise or Education.',
+  ),
+  [MdmNotSupportedReason.WINDOWS_SERVER]: windowsNotice(
+    "Windows Server can't enroll in MDM",
+    "Profiles, disk encryption, Lock and Wipe aren't available.",
+  ),
+} satisfies Record<MdmNotSupportedReason, MdmNotEnrolledNotice>;
+
+const MAC_OS_NOTICE: MdmNotice = {
   title: "macOS can't enroll in MDM yet",
   body: "Apple MDM comes later: profiles, disk encryption, Lock and Wipe aren't available on Macs.",
+};
+export const MAC_OS_MDM_NOTICE: MdmNotEnrolledNotice = {
+  ...MAC_OS_NOTICE,
+  hint: `${MAC_OS_NOTICE.title}. ${MAC_OS_NOTICE.body}`,
 };
 
 /**
@@ -224,13 +240,11 @@ export function mdmNotice({
 }: {
   readonly status: string | null | undefined;
   readonly notSupportedReason: string | null | undefined;
-  readonly otherMdmName: string | null | undefined;
-}): MdmNotice | null {
+  readonly otherMdmName?: string | null;
+}): MdmNotEnrolledNotice | null {
   if (status === MdmStatus.OTHER_MDM) {
-    return {
-      title: 'Another MDM manages this device',
-      body: `${otherMdmName || 'Another MDM'} manages this device, so OpenFrame doesn't enroll it: profiles, Lock and Wipe aren't available.`,
-    };
+    const body = `${otherMdmName || 'Another MDM'} manages this device, so OpenFrame doesn't enroll it: profiles, Lock and Wipe aren't available.`;
+    return { title: 'Another MDM manages this device', body, hint: body };
   }
   if (status === MdmStatus.NOT_SUPPORTED) return presentationFor(NOT_SUPPORTED_NOTICE, notSupportedReason) ?? null;
   return null;

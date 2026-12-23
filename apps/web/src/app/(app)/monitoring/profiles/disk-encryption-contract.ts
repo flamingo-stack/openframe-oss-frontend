@@ -15,13 +15,17 @@ export const DISK_ENCRYPTION_COPY = {
   customersIntro: 'BitLocker is required on every device in MDM of these customers.',
 } as const;
 
-/** The states of a PC of a customer that must encrypt: the only ones `windowsDiskEncryptionDevices` lists. */
+/**
+ * The states `windowsDiskEncryptionDevices` lists and filters by: every one but NOT_MANAGED. A PC of a customer added a
+ * moment ago is NOT_REQUIRED until Fleet reports back.
+ */
 export const DISK_ENCRYPTION_DEVICE_STATES = [
   DiskEncryptionState.FAILED,
   DiskEncryptionState.PENDING,
   DiskEncryptionState.ENCRYPTING,
   DiskEncryptionState.VERIFYING,
   DiskEncryptionState.ENCRYPTED,
+  DiskEncryptionState.NOT_REQUIRED,
 ] as const;
 
 export const DISK_ENCRYPTION_STATE_FILTER_OPTIONS = DISK_ENCRYPTION_DEVICE_STATES.map(state => ({

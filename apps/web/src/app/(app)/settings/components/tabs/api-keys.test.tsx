@@ -46,7 +46,10 @@ vi.mock('react-relay', async importOriginal => ({
 
 /** The signed-in person's API keys Manage (RBAC): met unless a test takes it away. */
 const access = vi.hoisted(() => ({ manage: true, asked: [] as string[] }));
+// The tab bar shared with Webhooks asks who may see both pages; the flag is off here, so there are no tabs.
 vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionGate: () => 'allowed',
+  usePermissionOrAdminGate: () => 'allowed',
   usePermissionRequirement: (permission: string) => {
     access.asked.push(permission);
     return { met: access.manage, reason: 'Needs Manage on API keys' };

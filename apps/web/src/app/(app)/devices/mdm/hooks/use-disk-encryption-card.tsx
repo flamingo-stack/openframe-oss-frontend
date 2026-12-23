@@ -22,6 +22,7 @@ import {
   diskEncryptionCard,
   type DiskEncryptionTone,
 } from '../utils/disk-encryption-card';
+import { useLastKnown } from './use-last-known';
 import { useWindowsMdmGate } from './use-windows-mdm-gate';
 
 const useDiskEncryptionCardQuery = graphql`
@@ -143,6 +144,10 @@ export function useDiskEncryptionCard(device: Device | null): {
     enabled,
     'store-and-network',
   );
+  // The query keeps its last answer until the next lands: another device's answer is never drawn on this one.
+  const answer = data.device?.machineId === machineId ? (data.device.mdm ?? null) : null;
+  // Undefined, not null: a record only another query has filled says nothing of the encryption.
+  const mdm = useLastKnown(machineId, answer?.diskEncryption === undefined ? null : answer);
 
   const showKey = () =>
     reveal(machineId, key => {
@@ -160,8 +165,6 @@ export function useDiskEncryptionCard(device: Device | null): {
 
   if (!device || !windows || gate === 'off') return { card: null, dialogs };
   if (gate === 'loading' || isLoading) return { card: LOADING_CARD, dialogs };
-  // The query keeps its last answer until the next lands: another device's answer is never drawn on this one.
-  const mdm = data.device?.machineId === machineId ? data.device.mdm : null;
   const card =
     mdm &&
     diskEncryptionCard(

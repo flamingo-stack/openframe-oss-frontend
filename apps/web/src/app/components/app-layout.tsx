@@ -1,6 +1,7 @@
 'use client';
 
 import { useOptionalNotifications } from '@flamingo-stack/openframe-frontend-core';
+import { LoadingStatus } from '@flamingo-stack/openframe-frontend-core/components';
 import { ErrorBoundary } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { AppLayout as CoreAppLayout } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { TicketLiveProvider } from '@flamingo-stack/openframe-frontend-core/components/tickets';
@@ -11,6 +12,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MingoChatProvider } from '@/app/(app)/mingo/providers/mingo-chat-provider';
 import { countCompleted, USER_ONBOARDING_STEPS } from '@/app/(app)/onboarding/onboarding-steps';
+import { useSetupDone } from '@/app/(app)/setup/hooks/use-setup-done';
 import { useSetupPending } from '@/app/(app)/setup/hooks/use-setup-pending';
 import { useAuthSession } from '@/app/(auth)/auth/hooks/use-auth-session';
 import { useSessionNeverResolved } from '@/app/(auth)/auth/hooks/use-session-never-resolved';
@@ -254,7 +256,7 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
   // which case the lock screen takes `<main>` inside the usual (disabled) chrome.
   // Bare while the flag is read too: the route exists only for v2, and the chrome's
   // skeleton around it was a whole app that never came.
-  const bareChrome = onboardingV2 !== 'off' && !showLockContent && isBareChromeRoute(pathname);
+  const onWizard = onboardingV2 !== 'off' && !showLockContent && isBareChromeRoute(pathname);
   // The landing pages (the dashboard, Mingo's home) wait for the same answer the
   // redirect acts on, so a session bound for `/setup` never sees a frame of it.
   // Bounded like the chrome's own wait: a progress request that never settles
@@ -264,6 +266,11 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
     holdsDashboard(pathname, onboardingV2, setupPending, showLockContent),
     FAIL_OPEN_AFTER_MS,
   );
+  // A held landing page draws its skeleton only for a user this device knows is past the setup. Anyone else may be
+  // on the way to the wizard, so the screen stays empty until the answer: no Start Work before it (CU-17tkuw6gbbk).
+  // The server's HTML holds the skeleton for everyone; there the `<head>` mark hides it (`setupUnknownSeedScript`).
+  const awaitingSetup = useSetupDone() === false && dashboardHeld;
+  const bareChrome = onWizard || awaitingSetup;
   // Every flag this shell's CHROME depends on, read reactively in one place:
   // the sidebar memo below and the header props both consume these, and a
   // `featureFlags.*` snapshot taken before the flags query answers would leave
@@ -370,7 +377,8 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
   // no Initial Setup card), so it never waits for the progress. It loads it only for
   // onboarding v2: the `/setup` redirect and the Getting Started tour read it.
   const withOnboarding = !mingoShell;
-  const loadsOnboardingProgress = withOnboarding || onboardingV2 === 'on';
+  // Asked for beside the flags, not after them: a held landing page waits for both.
+  const loadsOnboardingProgress = withOnboarding || onboardingV2 !== 'off';
   const chromeLoading = useChromeLoading(withOnboarding && sessionReady && !isLocked && !onboardingLoaded);
 
   const userDone = countCompleted(USER_ONBOARDING_STEPS, userProgress?.completedSteps ?? []);
@@ -979,7 +987,7 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
             >
               {centre =>
                 bareChrome ? (
-                  <BareAppShell>{pageContent}</BareAppShell>
+                  <BareAppShell>{awaitingSetup ? <LoadingStatus label="Loading" /> : pageContent}</BareAppShell>
                 ) : (
                   <CoreAppLayout
                     // Hook for the native-shell safe-area CSS in globals.css: the layout
@@ -1100,8 +1108,8 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
           + coach-mark (shows only when a page was reached from an onboarding step
           via the `setupHint` query param). Gated on the session so the queries
           never fire before `/me` has answered, and on the lock because a locked
-          workspace shows no onboarding — and its request would be held by the
-          subscription gate rather than answered (see `chromeLoading`). */}
+          workspace shows no onboarding — and the gateway refuses its request (which
+          does not wait for the subscription, see `fetchOnboardingProgress`). */}
       {sessionReady && !isLocked && (
         <>
           {loadsOnboardingProgress && <OnboardingProgressHydrator />}

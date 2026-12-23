@@ -1,6 +1,6 @@
 /**
- * The profiles on a device's MDM tab: a failed profile's row menu sends it to the device again (Figma 6311:310751).
- * The tab is on the device already, so the menu has no Open Device, and a row with nothing to offer has no menu. The
+ * The profiles on a device's MDM tab: a failed profile's row menu sends it to the device again and opens its incident
+ * (Figma 6311:310751). The tab is on the device already, so the menu has no Open Device, and a row with nothing to offer has no menu. The
  * built-in Disk encryption row opens the Disk encryption page, which is there only with Windows MDM on.
  */
 import { act } from 'react';
@@ -9,6 +9,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { answerTableFlag, stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
 import type { FeatureFlagGate } from '@/lib/feature-flags';
 import type { Instant } from '@/lib/graphql-scalars';
+import { toGlobalId } from '@/lib/relay-id';
 import { routes } from '@/lib/routes';
 import type { ProfileResultRow } from './profile-result-row';
 
@@ -18,8 +19,9 @@ vi.mock('@/app/hooks/use-permission-gate', async importOriginal => ({
   ...(await importOriginal<object>()),
   usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
 }));
-const { commit, toast, gate, opened } = vi.hoisted(() => ({
+const { commit, push, toast, gate, opened } = vi.hoisted(() => ({
   commit: vi.fn(async () => {}),
+  push: vi.fn(),
   toast: vi.fn(),
   gate: { current: 'on' as FeatureFlagGate },
   opened: [] as string[],
@@ -29,7 +31,7 @@ vi.mock('@/app/(app)/devices/mdm/hooks/use-windows-mdm-gate', () => ({ useWindow
 vi.mock('./use-profile-mutations', () => ({ useRetryProfile: () => ({ isPending: false, commit }) }));
 vi.mock('./use-profile-incidents', () => ({ useProfileIncidents: () => new Map() }));
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push, replace: vi.fn() }),
   usePathname: () => window.location.pathname,
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
@@ -86,6 +88,7 @@ beforeEach(() => {
   stubLayoutApis();
   answerTableFlag('off');
   commit.mockClear();
+  push.mockClear();
   gate.current = 'on';
   opened.length = 0;
   container = document.createElement('div');
@@ -111,6 +114,18 @@ it('offers Retry Profile on a failed profile only, and sends it to this device',
   await act(async () => buttons('Retry Profile')[0]?.click());
   expect(commit).toHaveBeenCalledWith('p-2', 'm-1');
   expect(toast).toHaveBeenCalledWith({ title: 'Profile retry requested', variant: 'success' });
+});
+
+it('offers Open Incident on a failed profile that has one, the built-in one included, and on no other', async () => {
+  const withIncidents = rows.map(({ key, ...fields }) => ({ ...fields, key, incidentId: `insight-${key}` }));
+  act(() => root.render(<MachineProfileResults rows={withIncidents} loading={false} refresh={null} />));
+
+  // The profile still verifying has an incident too, and no menu.
+  expect(buttons('Open Incident')).toHaveLength(2);
+  for (const button of buttons('Open Incident')) await act(async () => button.click());
+  expect(push.mock.calls).toEqual(
+    ['built-in', 'p-2'].map(key => [routes.incidents.details(toGlobalId('Insight', `insight-${key}`))]),
+  );
 });
 
 it('disables Retry Profile with the reason without Manage on Devices', () => {

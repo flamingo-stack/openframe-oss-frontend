@@ -172,11 +172,14 @@ function customerSection(options: FilterOption[]): DataTableFilterSection[] {
   return options.length > 0 ? [{ id: CUSTOMER_SECTION_ID, title: 'Customer', options }] : [];
 }
 
-function sourceColumn(options: FilterOption[] | undefined): ColumnDef<IncidentGroupRow> {
+/** The Source column with its funnel, for any row that says what opened its incident. `options` undefined: pending. */
+export function sourceColumn<TRow extends Pick<IncidentGroupRow, 'source'>>(
+  options: FilterOption[] | undefined,
+): ColumnDef<TRow> {
   return {
-    accessorKey: 'source',
+    id: GROUP_COLUMNS.source.id,
     header: GROUP_COLUMNS.source.header,
-    cell: ({ row }: Cell) => (
+    cell: ({ row }: { row: Row<TRow> }) => (
       <div className="flex min-w-0 items-center">
         <TruncateText>{sourceText(row.original)}</TruncateText>
       </div>
@@ -186,7 +189,7 @@ function sourceColumn(options: FilterOption[] | undefined): ColumnDef<IncidentGr
     meta: liveColumnMeta(GROUP_COLUMNS.source, {
       label: 'Source',
       filter: pending(options),
-      gridCell: ({ row }: Cell) => <DataTable.Cell text={sourceText(row.original)} />,
+      gridCell: ({ row }: { row: Row<TRow> }) => <DataTable.Cell text={sourceText(row.original)} />,
     }),
   };
 }
@@ -238,7 +241,7 @@ export function incidentGroupColumns({
           ),
       }),
     },
-    ...(withSource ? [sourceColumn(options?.source)] : []),
+    ...(withSource ? [sourceColumn<IncidentGroupRow>(options?.source)] : []),
     {
       id: GROUP_COLUMNS.detected.id,
       header: GROUP_COLUMNS.detected.header,

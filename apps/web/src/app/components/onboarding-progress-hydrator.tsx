@@ -27,18 +27,22 @@ import { useOnboardingStore } from '@/stores/onboarding-store';
  * makes ANY future reset self-healing rather than terminal, which is the property
  * worth having: hydration is idempotent, so re-running it costs one query.
  *
- * The effect cannot spin. It re-runs only when `isLoaded` flips, an in-flight
- * fetch leaves it false without re-triggering, and every terminal outcome of
- * `refreshOnboardingProgress` sets it true.
+ * A store marked loaded with no progress in it is a failed request (a locked workspace
+ * refuses it): it is asked once more, and again on the next mount, which is the shell's
+ * once the lock is gone.
+ *
+ * The effect cannot spin. It re-runs only when `isLoaded` or `hasProgress` flips, an
+ * in-flight fetch leaves both false without re-triggering, and a second failure flips neither.
  */
 export function OnboardingProgressHydrator() {
   const environment = useRelayEnvironment();
   const isLoaded = useOnboardingStore(state => state.isLoaded);
+  const hasProgress = useOnboardingStore(state => state.tenant !== null);
 
   useEffect(() => {
-    if (isLoaded) return;
+    if (isLoaded && hasProgress) return;
     refreshOnboardingProgress(environment);
-  }, [environment, isLoaded]);
+  }, [environment, isLoaded, hasProgress]);
 
   return null;
 }

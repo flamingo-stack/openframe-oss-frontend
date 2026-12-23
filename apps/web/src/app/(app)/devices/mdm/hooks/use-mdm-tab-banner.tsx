@@ -11,12 +11,14 @@ import { AttentionAlert } from '@/app/components/shared/attention-alert';
 import { useNonSuspendingQuery } from '@/app/hooks/use-non-suspending-query';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { formatDateTime } from '@/lib/format-date';
+import type { Instant } from '@/lib/graphql-scalars';
 import { routes } from '@/lib/routes';
 import { useDeviceConfirmationDialogs } from '../../hooks/use-device-confirmation-dialogs';
 import type { Device } from '../../types/device.types';
 import { getDeviceActionAvailability } from '../../utils/device-action-utils';
 import { type MdmBannerAction, mdmTabBanner } from '../utils/mdm-tab-banner';
 import { readMdmTabBanner } from '../utils/mdm-tab-banner-fields';
+import { useLastKnown } from './use-last-known';
 import { type MdmDialogKind, useMdmDialogs } from './use-mdm-dialogs';
 import { useWindowsMdmGate } from './use-windows-mdm-gate';
 
@@ -81,6 +83,8 @@ export interface MdmTabBannerState {
   /** The `windows-mdm` flag or, enabled, the banner's first answer has not landed. */
   readonly loading: boolean;
   readonly banner: ReactNode;
+  /** The PC's last check-in as read with the banner's status; null while it is not read. */
+  readonly lastCheckInAt: Instant | null;
   /** Why the PC's enrollment failed, as Windows put it; null without an answer or a reason. */
   readonly enrollmentError: string | null;
   /** Reads the banner again, for the tab's auto-refresh; null while it is not read. */
@@ -109,7 +113,10 @@ export function useMdmTabBanner(device: Device, active: boolean): MdmTabBannerSt
 
   const read = enabled && data.device ? readMdmTabBanner(data.device) : null;
   // The answer for the device asked: a late one for the page's previous device is never drawn here.
-  const source = read?.machineId === machineId ? read.source : null;
+  const answer = read?.machineId === machineId && read.source ? (data.device ?? null) : null;
+  const known = useLastKnown(machineId, answer);
+  const current = enabled && known ? readMdmTabBanner(known) : null;
+  const source = current?.source ?? null;
   const banner =
     source &&
     mdmTabBanner(source, {
@@ -129,6 +136,7 @@ export function useMdmTabBanner(device: Device, active: boolean): MdmTabBannerSt
         action={banner.action && <BannerButton device={device} action={banner.action} open={open} />}
       />
     ),
+    lastCheckInAt: current?.lastCheckInAt ?? null,
     enrollmentError: source?.enrollmentError ?? null,
     refetch: enabled ? refetch : null,
     dialogs,

@@ -2,20 +2,29 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
-import { getDefaultRedirectPath } from '../lib/app-mode';
+import { useRootTarget } from '@/app/(app)/setup/hooks/use-root-target';
+import { OnboardingProgressHydrator } from '@/app/components/onboarding-progress-hydrator';
+import { getLandingPath } from '@/lib/app-mode';
+import { routes } from '@/lib/routes';
 
 export default function Home() {
   const router = useRouter();
-  const isAuthenticated = useAuthStore(s => s.isAuthenticated);
+  const { path, asksProgress } = useRootTarget();
+
+  // The code of both pages the answer may lead to, fetched while it is out.
+  useEffect(() => {
+    if (path !== null) return;
+    router.prefetch(routes.setup);
+    router.prefetch(getLandingPath());
+  }, [router, path]);
 
   useEffect(() => {
-    if (isAuthenticated === null) return undefined;
+    if (path === null) return undefined;
 
     // Carry the query string and hash over: ad traffic lands on the bare root as
     // `/?fbclid=…&utm_source=…&__hstc=…#distinct_id=…`, and GTM (HubSpot, Meta,
     // GA) and the PostHog bootstrap only read them after this redirect — on /auth.
-    const target = () => `${getDefaultRedirectPath(isAuthenticated)}${window.location.search}${window.location.hash}`;
+    const target = () => `${path}${window.location.search}${window.location.hash}`;
     router.replace(target());
 
     // The GTM PostHog tag used to strip `#distinct_id` with `history.replaceState({}, …)`;
@@ -27,13 +36,13 @@ export default function Home() {
       if (window.location.pathname === '/') window.location.replace(target());
     }, 1500);
     return () => window.clearTimeout(fallback);
-  }, [router, isAuthenticated]);
+  }, [router, path]);
 
   // This route only ever redirects — it holds until the effect above lands on the
-  // dashboard or on /auth. A bare app-background screen for both branches, matching
+  // landing page, the setup wizard or /auth. A bare app-background screen for both branches, matching
   // the native splash so the handoff doesn't flash anything. It used to draw the
   // full app-shell placeholder on the authenticated branch; that guessed chrome for
   // a page the user never stays on, and the live shell draws its own loading state
   // the moment it mounts.
-  return <div className="min-h-screen bg-ods-bg" />;
+  return <div className="min-h-screen bg-ods-bg">{asksProgress && <OnboardingProgressHydrator />}</div>;
 }
