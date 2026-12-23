@@ -22,6 +22,8 @@ const useCustomerLockScreenMessageMutation = graphql`
   mutation useCustomerLockScreenMessageMutation($organizationId: String!, $message: String) {
     setOrganizationLockScreenMessage(organizationId: $organizationId, message: $message) {
       organizationId
+      message
+      effectiveMessage
     }
   }
 `;
@@ -71,13 +73,21 @@ export function useCustomerLockScreenMessage(organizationId: string): {
   };
 }
 
-/** Saves the customer's message; `null` returns it to the default. Admins and owners only. The caller owns the toast. */
+/**
+ * Saves the customer's message; `null` returns it to the default. Admins and owners only. The caller owns the toast.
+ * The answer has no `id`, so it is filed under the customer's read by hand: the edit page can stay open after a save,
+ * and compares the next one with it.
+ */
 export async function setCustomerLockScreenMessage(organizationId: string, message: string | null): Promise<void> {
   try {
-    await commitMutationPromise<UseCustomerLockScreenMessageMutationType>(useCustomerLockScreenMessageMutation, {
-      organizationId,
-      message,
-    });
+    await commitMutationPromise<UseCustomerLockScreenMessageMutationType>(
+      useCustomerLockScreenMessageMutation,
+      { organizationId, message },
+      store => {
+        const saved = store.getRootField('setOrganizationLockScreenMessage');
+        if (saved) store.getRoot().setLinkedRecord(saved, 'organizationLockScreenMessage', { organizationId });
+      },
+    );
   } catch (error) {
     throw new Error(getRelayErrorMessage(error, 'The message was not saved.'), { cause: error });
   }

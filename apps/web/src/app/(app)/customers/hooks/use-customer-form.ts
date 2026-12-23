@@ -161,6 +161,8 @@ export function useCustomerForm({ organizationId, flushPendingLogo, onInvalid }:
           }
         }
 
+        await invalidateCustomerQueries(queryClient, organizationId);
+
         // Persist the per-customer remote access permission and lock screen message (edit mode only).
         if (organizationId && deviceGuardrailsHandle) {
           try {
@@ -171,10 +173,10 @@ export function useCustomerForm({ organizationId, flushPendingLogo, onInvalid }:
               description: e instanceof Error ? e.message : 'Failed to save customer device guardrails',
               variant: 'warning',
             });
+            // The page stays open on the typed lock screen message: leaving would lose it. Save can be pressed again.
+            return;
           }
         }
-
-        await invalidateCustomerQueries(queryClient, organizationId);
 
         toast({
           title: organizationId ? 'Customer updated' : 'Customer created',

@@ -10,7 +10,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { routes } from '@/lib/routes';
 import { CONTACT_EMAIL_ERROR } from '../types/customer-form.types';
 import { useCustomerForm } from './use-customer-form';
@@ -251,7 +251,7 @@ describe('useCustomerForm in edit mode', () => {
 });
 
 describe('the device guardrails block in the Save chain', () => {
-  const mountBlock = (block: { validate?: () => Promise<boolean>; commit?: () => Promise<void> }) => {
+  const mountBlock = (block: { validate?: () => Promise<boolean>; commit?: Mock<() => Promise<void>> }) => {
     const handle = { validate: vi.fn(async () => true), commit: vi.fn(async () => undefined), ...block };
     current().refs.deviceGuardrailsRef.current = handle;
     return handle;
@@ -270,9 +270,11 @@ describe('the device guardrails block in the Save chain', () => {
     expect(lastToast()).toMatchObject({ title: 'Check device guardrails', variant: 'destructive' });
   });
 
-  it('saves the block after the customer, and a failure of the block leaves the customer saved', async () => {
+  it('saves the block after the customer, and a failure of the block keeps the page open to save again', async () => {
     render('org-1');
     await settle();
+    const customerReads = () => spies.post.mock.calls.filter(([, body]) => body?.query).length;
+    const readsBefore = customerReads();
     const block = mountBlock({
       commit: vi.fn(async () => {
         expect(spies.put).toHaveBeenCalledTimes(1);
@@ -283,12 +285,22 @@ describe('the device guardrails block in the Save chain', () => {
     await save();
 
     expect(block.commit).toHaveBeenCalledTimes(1);
-    expect(spies.toast).toHaveBeenCalledWith({
+    expect(spies.toast).toHaveBeenCalledExactlyOnceWith({
       title: 'Customer saved, device guardrails not updated',
       description: 'Lock Screen Message: changed while you were saving',
       variant: 'warning',
     });
-    expect(spies.safeBack).toHaveBeenCalledTimes(1);
+    expect(spies.safeBack).not.toHaveBeenCalled();
+    // The customer itself is saved, so what shows it is read again.
+    expect(customerReads()).toBeGreaterThan(readsBefore);
+    expect(current().isSubmitting).toBe(false);
+
+    block.commit.mockResolvedValue(undefined);
+    await save();
+
+    expect(block.commit).toHaveBeenCalledTimes(2);
+    expect(lastToast()).toMatchObject({ title: 'Customer updated' });
+    expect(spies.safeBack).toHaveBeenCalledExactlyOnceWith(expect.anything(), routes.customers.details('org-1'));
   });
 });
 
