@@ -20,7 +20,7 @@ import { NO_ITEMS } from '@/app/components/shared/no-next-page';
 import { toRelayDeviceFilter } from '@/graphql/devices/to-relay-device-filter';
 import { OsPolicyPickerFacets } from './os-policy-picker-facets';
 import { toPolicyDevices } from './policy-device';
-import { POLICY_DEVICE_COLUMNS } from './policy-device-columns';
+import { POLICY_DEVICE_COLUMNS, POLICY_PICKER_HIDDEN_COLUMNS } from './policy-device-columns';
 import { policyPickerRows } from './policy-picker-rows';
 import { policyDeviceKey, type PolicyDeviceSelection } from './use-policy-device-selection';
 import { usePolicyPickerBulk } from './use-policy-picker-bulk';
@@ -140,6 +140,7 @@ function PolicyPickerListsReader(props: PolicyPickerListsProps) {
         showSelectionModeRadio={false}
         getDeviceKey={policyDeviceKey}
         extraColumns={POLICY_DEVICE_COLUMNS}
+        hideColumns={POLICY_PICKER_HIDDEN_COLUMNS}
       />
     );
   }
@@ -201,6 +202,7 @@ function PolicyPickerListsQuery(props: PolicyPickerListsProps) {
           showSelectionModeRadio={false}
           getDeviceKey={policyDeviceKey}
           extraColumns={POLICY_DEVICE_COLUMNS}
+          hideColumns={POLICY_PICKER_HIDDEN_COLUMNS}
           selectedIds={isAvailable ? (selection.machineIds as Set<string>) : undefined}
           infiniteScroll={{
             hasNextPage: half.hasNext,

@@ -13,3 +13,6 @@ export const POLICY_DEVICE_COLUMNS: ColumnDef<PolicyDevice>[] = [
     meta: { label: 'Current Policy', width: 'w-[200px]', hideAt: 'lg' },
   },
 ];
+
+/** The picker's own columns the design leaves out: without Status, Current Policy fits beside the rest. */
+export const POLICY_PICKER_HIDDEN_COLUMNS = ['status'];
