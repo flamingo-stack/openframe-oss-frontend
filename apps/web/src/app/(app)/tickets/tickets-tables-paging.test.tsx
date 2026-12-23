@@ -36,7 +36,7 @@ vi.mock('next/navigation', () => ({
   usePathname: () => window.location.pathname,
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
-vi.mock('@/lib/api-client', () => ({ apiClient: { post: network.post } }));
+vi.mock('@/lib/api-client', () => ({ apiClient: { post: network.post }, REQUEST_TIMEOUT_MS: 30_000 }));
 // The archive is a SaaS page.
 vi.mock('@/lib/app-mode', async importOriginal => ({
   ...(await importOriginal<object>()),

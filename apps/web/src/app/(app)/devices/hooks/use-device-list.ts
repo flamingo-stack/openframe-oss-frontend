@@ -4,6 +4,7 @@ import type { DeviceFilterInput } from '@flamingo-stack/openframe-frontend-core/
 import { useMemo } from 'react';
 import { useLazyLoadQuery } from 'react-relay';
 import type { devicesPageRelayQuery as DevicesPageRelayQueryType } from '@/__generated__/devicesPageRelayQuery.graphql';
+import { useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { devicesPageRelayQuery } from '@/graphql/devices/devices-page-relay';
 import { toRelayDeviceFilter } from '@/graphql/devices/to-relay-device-filter';
 import type { Device } from '../types/device.types';
@@ -17,15 +18,6 @@ export interface UseDeviceListOptions {
   filter?: DeviceFilterInput;
   search?: string;
   first?: number;
-  /**
-   * Extra cache-breaker, for a retry after this query threw.
-   *
-   * Remounting the error boundary is NOT enough: Relay caches the thrown Error
-   * under a key built from `forceUpdateKey-fetchKey`, and a remount resets
-   * `forceUpdateKey` to 0, so the same entry is found and re-thrown. Only a
-   * different fetch key produces a real refetch.
-   */
-  retryKey?: number;
 }
 
 export interface DeviceListResult {
@@ -45,19 +37,16 @@ export interface DeviceListResult {
  * **Suspends.** There is no `enabled` flag — a Relay query either runs or its
  * component isn't rendered. Callers gate by not mounting: render this hook's
  * component inside `{isOpen && <Suspense fallback={…}>…</Suspense>}`, which is
- * what the modals were already doing structurally with `enabled: isOpen`.
+ * what the modals were already doing structurally with `enabled: isOpen`. Its
+ * `ContentErrorBoundary` comes and goes with it too: each opening of a modal reads
+ * under a new key.
  *
  * Devices arrive as `Machine` records in the Relay store, shared by `id` with
  * the Devices list and the schedule tables — so a picker cannot show a different
  * hostname or status than the page the user opened it from.
  */
-export function useDeviceList({
-  filter,
-  search = '',
-  first = DEVICE_LIST_LIMIT,
-  retryKey = 0,
-}: UseDeviceListOptions = {}) {
-  const fetchKey = `${useDeviceEpoch()}-${retryKey}`;
+export function useDeviceList({ filter, search = '', first = DEVICE_LIST_LIMIT }: UseDeviceListOptions = {}) {
+  const fetchKey = `${useDeviceEpoch()}-${useRetryKey()}`;
 
   const data = useLazyLoadQuery<DevicesPageRelayQueryType>(
     devicesPageRelayQuery,

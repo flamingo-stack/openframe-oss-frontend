@@ -5,7 +5,7 @@ import { BuildingsIcon, IdCardIcon, MonitorIcon } from '@flamingo-stack/openfram
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { NO_ITEMS } from '@/app/components/shared';
+import { ContentErrorBoundary, NO_ITEMS } from '@/app/components/shared';
 import { noop } from '@/app/components/shared/no-next-page';
 import { TenantOnboardingStep } from '@/generated/schema-enums';
 import { useOnboardingMutations } from '@/graphql/onboarding/use-onboarding-mutations';
@@ -84,6 +84,7 @@ const STEP_META: readonly StepMeta[] = [
  * permanently hidden once Initial Setup is complete (a one-time surface). When active, it renders
  * {@link InitialSetupCardContent} inside its own boundary, which suspends on its step counts while the reader draws
  * {@link InitialSetupCardView} in the boundary's loading scope, so the whole load shows one loading state, not two.
+ * Its counts failing costs the card, not the dashboard under it.
  */
 export function InitialSetupCard() {
   const inScope = useLoadingScope();
@@ -105,6 +106,14 @@ export function InitialSetupCard() {
     return null;
   }
 
+  return (
+    <ContentErrorBoundary label="InitialSetupCard" message="Couldn't load your setup steps.">
+      <InitialSetupCardBody inScope={inScope} />
+    </ContentErrorBoundary>
+  );
+}
+
+function InitialSetupCardBody({ inScope }: { inScope: boolean }) {
   return (
     <LoadingSuspense bare gated={inScope} label="Loading setup steps">
       <InitialSetupCardReader />

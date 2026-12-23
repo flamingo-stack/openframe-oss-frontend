@@ -372,18 +372,19 @@ type SchedulePickerProps = { selectionMode: DeviceSelectionMode } & ComponentPro
  * boundary suspends `selectionMode` already names the half being loaded.
  *
  * No enter animation on the swap. The radio is a control, not a navigation: the answer belongs under the finger that
- * asked for it, and a fade — however light — is time between the click and the readable half. Each branch is its own
- * component type, so React replaces the subtree on its own; there is no wrapper to key.
+ * asked for it, and a fade — however light — is time between the click and the readable half.
  */
 function SchedulePicker(props: SchedulePickerProps) {
   return (
     // A failed read of the devices is this half's error, not the page's: the header, the info bar and the mode radio
     // stay, and the search and narrowing live above it, so Try Again brings the lists back with them (CU-17tkuw6fp1x).
-    // Another mode, search or narrowing is a new ask and clears the error on its own.
+    // Another search or narrowing is a new ask and clears the error on its own. Another mode gets its own boundary: each
+    // half reads under a new key per visit, so coming back to one never takes what its last visit left behind.
     <ContentErrorBoundary
+      key={props.selectionMode}
       label="ScheduleDevicePicker"
       message="Couldn't load devices."
-      resetKey={JSON.stringify([props.selectionMode, props.deferredSearch, props.deferredFilter])}
+      resetKey={JSON.stringify([props.deferredSearch, props.deferredFilter])}
     >
       <SchedulePickerBody {...props} />
     </ContentErrorBoundary>

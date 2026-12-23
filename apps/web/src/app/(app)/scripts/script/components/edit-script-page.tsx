@@ -11,7 +11,7 @@ import { Controller, type UseFormReturn } from 'react-hook-form';
 import { useLazyLoadQuery, useMutation } from 'react-relay';
 import type { runCommandMutation as RunCommandMutationType } from '@/__generated__/runCommandMutation.graphql';
 import type { scriptDetailRelayQuery as ScriptDetailQueryType } from '@/__generated__/scriptDetailRelayQuery.graphql';
-import { NO_ITEMS } from '@/app/components/shared';
+import { ContentErrorBoundary, NO_ITEMS, useRetryKey } from '@/app/components/shared';
 import { EntityTagPicker } from '@/app/components/shared/tags';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
@@ -106,9 +106,18 @@ interface ScriptRecordFieldsProps {
  * The form's fields with the record they edit, with their own boundary. The
  * loader suspends on the record; until it lands the reader draws the form in the
  * loading scope (each field its own skeleton), and once the record is seeded the
- * same fields unlock.
+ * same fields unlock. A script that could not be read is an error in the
+ * fields' place: the title, Back and what the form holds stay.
  */
 function ScriptRecordFields(props: ScriptRecordFieldsProps) {
+  return (
+    <ContentErrorBoundary label="EditScript" message="Couldn't load this script.">
+      <ScriptRecordFieldsBody {...props} />
+    </ContentErrorBoundary>
+  );
+}
+
+function ScriptRecordFieldsBody(props: ScriptRecordFieldsProps) {
   return (
     <LoadingSuspense label="Loading script" className="contents">
       <ScriptRecordFieldsReader {...props} />
@@ -157,7 +166,7 @@ function ScriptRecordLoader({ scriptId, onResolved }: ScriptRecordLoaderProps) {
   const data = useLazyLoadQuery<ScriptDetailQueryType>(
     scriptDetailRelayQuery,
     { id: scriptId },
-    { fetchPolicy: 'store-and-network' },
+    { fetchPolicy: 'store-and-network', fetchKey: useRetryKey() },
   );
   const script: ScriptDetailData | null = data.script;
 
