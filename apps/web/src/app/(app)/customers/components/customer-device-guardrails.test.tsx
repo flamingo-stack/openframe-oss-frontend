@@ -45,7 +45,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: spies.push }) }));
 vi.mock('react-relay', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown> & { default?: Record<string, unknown> }>()),
   graphql: () => ({}),
-  commitMutation: (_environment: unknown, config: Commit) => lock.commits.push(config),
+  useMutation: () => [(config: Commit) => lock.commits.push(config), false],
 }));
 vi.mock('@/app/hooks/use-non-suspending-query', () => ({
   useNonSuspendingQuery: (_query: unknown, _variables: unknown, enabled: boolean) => {

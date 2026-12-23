@@ -22,7 +22,6 @@ const server = vi.hoisted(() => ({
   refuses: null as 'message' | 'permission' | null,
   written: [] as [name: string, value: string | null][],
 }));
-const relay = vi.hoisted(() => ({ environment: null as unknown }));
 const spies = vi.hoisted(() => ({
   toast: vi.fn<(options: { title: string; description?: string }) => void>(),
   safeBack: vi.fn<() => void>(),
@@ -32,7 +31,6 @@ vi.mock('react-relay', async importOriginal => {
   const { withArtifacts } = await import('@/app/hooks/relay-artifacts.fixtures');
   return withArtifacts(await importOriginal<object>());
 });
-vi.mock('@/lib/relay', () => ({ getRelayEnvironment: () => relay.environment }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }) }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -123,7 +121,6 @@ beforeEach(async () => {
   Object.assign(server, { message: 'Call us', mode: null, refuses: null, written: [] });
   answerFeatureFlags({ 'remote-access-approval': true, 'windows-mdm': true });
   const environment = new Environment({ network, store: new Store(new RecordSource()) });
-  relay.environment = environment;
   client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   container = document.createElement('div');
   document.body.append(container);

@@ -1,12 +1,11 @@
 'use client';
 
-import { graphql } from 'react-relay';
+import { graphql, useMutation } from 'react-relay';
 import type { useCustomerLockScreenMessageMutation as UseCustomerLockScreenMessageMutationType } from '@/__generated__/useCustomerLockScreenMessageMutation.graphql';
 import type { useCustomerLockScreenMessageQuery as UseCustomerLockScreenMessageQueryType } from '@/__generated__/useCustomerLockScreenMessageQuery.graphql';
 import { useWindowsMdmGate } from '@/app/(app)/devices/mdm/hooks/use-windows-mdm-gate';
 import { useNonSuspendingQuery } from '@/app/hooks/use-non-suspending-query';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
-import { commitMutationPromise } from '@/lib/relay/commit-mutation';
 
 const useCustomerLockScreenMessageQuery = graphql`
   query useCustomerLockScreenMessageQuery($organizationId: String!, $list: Boolean!) {
@@ -74,21 +73,28 @@ export function useCustomerLockScreenMessage(organizationId: string): {
 }
 
 /**
- * Saves the customer's message; `null` returns it to the default. Needs Customers Manage. The caller owns the toast.
- * The answer has no `id`, so it is filed under the customer's read by hand: the edit page can stay open after a save,
- * and compares the next one with it.
+ * Saves the customer's message; `null` returns it to the default. Needs Customers Manage. A promise of its outcome,
+ * because Save Customer waits for it beside the permission. The caller owns the toast.
  */
-export async function setCustomerLockScreenMessage(organizationId: string, message: string | null): Promise<void> {
-  try {
-    await commitMutationPromise<UseCustomerLockScreenMessageMutationType>(
-      useCustomerLockScreenMessageMutation,
-      { organizationId, message },
-      store => {
-        const saved = store.getRootField('setOrganizationLockScreenMessage');
-        if (saved) store.getRoot().setLinkedRecord(saved, 'organizationLockScreenMessage', { organizationId });
-      },
-    );
-  } catch (error) {
-    throw new Error(getRelayErrorMessage(error, 'The message was not saved.'), { cause: error });
-  }
+export function useSetCustomerLockScreenMessage(): (organizationId: string, message: string | null) => Promise<void> {
+  const [commit] = useMutation<UseCustomerLockScreenMessageMutationType>(useCustomerLockScreenMessageMutation);
+
+  return (organizationId, message) =>
+    new Promise((resolve, reject) => {
+      commit({
+        variables: { organizationId, message },
+        // The answer has no `id`, so it is filed under the customer's read by hand: the edit page can stay open after a
+        // save, and compares the next one with it.
+        updater: store => {
+          const saved = store.getRootField('setOrganizationLockScreenMessage');
+          if (saved) store.getRoot().setLinkedRecord(saved, 'organizationLockScreenMessage', { organizationId });
+        },
+        onCompleted: (_response, errors) => {
+          if (errors?.length) reject(new Error(errors[0].message));
+          else resolve();
+        },
+        onError: error =>
+          reject(new Error(getRelayErrorMessage(error, 'The message was not saved.'), { cause: error })),
+      });
+    });
 }

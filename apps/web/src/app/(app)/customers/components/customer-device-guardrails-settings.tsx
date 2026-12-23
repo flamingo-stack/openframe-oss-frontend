@@ -24,7 +24,10 @@ import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement
 import { usePermissionOrAdminGate } from '@/app/hooks/use-permission-gate';
 import { getErrorMessage } from '@/lib/handle-api-error';
 import { usePermissionGuardrailGate } from '../hooks/use-customer-device-guardrails-gate';
-import { setCustomerLockScreenMessage, useCustomerLockScreenMessage } from '../hooks/use-customer-lock-screen-message';
+import {
+  useCustomerLockScreenMessage,
+  useSetCustomerLockScreenMessage,
+} from '../hooks/use-customer-lock-screen-message';
 import {
   CUSTOMER_PERMISSION_CHOICES,
   type CustomerDeviceGuardrailsFormValues,
@@ -76,6 +79,7 @@ export const CustomerDeviceGuardrailsSettings = forwardRef<
   const { mutateAsync: setOrganizationMode } = useSetOrganizationRemoteAccessMode();
 
   const { lockScreen, ...messageRead } = useCustomerLockScreenMessage(organizationId);
+  const setMessage = useSetCustomerLockScreenMessage();
   const canEditPermission = !isUnmet(requires);
   const canEditMessage = usePermissionOrAdminGate('CUSTOMERS_MANAGE') === 'allowed';
 
@@ -114,7 +118,7 @@ export const CustomerDeviceGuardrailsSettings = forwardRef<
         const message = values.lockScreenMessage.trim() === '' ? null : values.lockScreenMessage;
         saves.push({
           label: DEVICE_GUARDRAIL_LABEL.lockScreenMessage,
-          done: setCustomerLockScreenMessage(organizationId, message),
+          done: setMessage(organizationId, message),
         });
       }
 

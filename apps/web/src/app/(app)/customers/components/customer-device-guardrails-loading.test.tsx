@@ -25,6 +25,7 @@ vi.mock('@/app/(app)/devices/hooks/use-remote-access-approval-gate', () => ({
 vi.mock('react-relay', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown> & { default?: Record<string, unknown> }>()),
   graphql: () => ({}),
+  useMutation: () => [vi.fn(), false],
 }));
 vi.mock('@/app/hooks/use-non-suspending-query', () => ({
   useNonSuspendingQuery: () => ({ data: {}, isLoading: false, refetch: vi.fn() }),
