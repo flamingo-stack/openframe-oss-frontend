@@ -54,6 +54,7 @@ import { useAiModelStatus } from '@/app/hooks/use-ai-model';
 import { useCopyAppLink } from '@/app/hooks/use-copy-app-link';
 import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
 import { isMobileViewportNow } from '@/app/hooks/use-is-mobile-viewport';
+import { useAdminRoleGate } from '@/app/hooks/use-permission-gate';
 import { EVENT_SUBTYPE, trackDashboardActivity } from '@/lib/analytics';
 import { apiClient } from '@/lib/api-client';
 import { DISPLAY_APPROVAL_TYPES } from '@/lib/chat-approval-tiers';
@@ -191,6 +192,13 @@ export const mingoDialogs = createMingoGraphqlDialogs(postMingoGraphql, {
   // `mingo-chat-attachments` is on: a backend without the field refuses the whole record.
   attachments: () => featureFlags.mingoChatAttachments.enabled(),
 });
+
+/**
+ * A page of the chat list. A read that names no scope asks for the person's own chats: the engine names none for a role
+ * without the My / All Chats switch, and the backend's own default adds the incident chats colleagues started.
+ */
+const fetchMingoDialogs: typeof mingoDialogs.fetchDialogs = params =>
+  mingoDialogs.fetchDialogs({ scope: 'my', ...params });
 
 const readMingoHistory = createMingoHistoryReader(postMingoGraphql, ADMIN_CHAT_TYPE);
 
@@ -384,7 +392,7 @@ function useMingoHistory(): ChatHistoryBackend {
       throw error;
     };
     return {
-      fetchDialogs: mingoDialogs.fetchDialogs,
+      fetchDialogs: fetchMingoDialogs,
       fetchArchivedDialogs: mingoDialogs.fetchArchivedDialogs,
       fetchDialog: fetchMingoDialog,
       fetchDialogMessages: fetchMingoHistory,
@@ -463,6 +471,8 @@ export function useMingoUnifiedChatState({ onScreen }: { onScreen: boolean }): M
   const transport = useMingoTransport();
   const history = useMingoHistory();
   const copyDialogLink = useCopyDialogLink();
+  // My / All Chats is for the Owner and Admins, who read everyone's chats (RBAC); any other role has its own list only.
+  const everyonesChats = useAdminRoleGate();
   // The slash-command catalog (the same react-query entry `EmbeddableChat` reads): what a card's Display runs.
   const commandsUrl = useChatRuntime()?.endpoints.commandsUrl ?? '';
   const { commands: slashCommands } = useSlashCommandRegistry(commandsUrl, { enabled: Boolean(commandsUrl) });
@@ -471,7 +481,7 @@ export function useMingoUnifiedChatState({ onScreen }: { onScreen: boolean }): M
     transport,
     history,
     store: mingoThreadStore,
-    dialogScopes: true,
+    dialogScopes: everyonesChats !== 'denied',
     ...(currentUserId ? { currentUserId } : {}),
     displayApprovalTypes: DISPLAY_APPROVAL_TYPES,
     chatTypeFilter: ADMIN_CHAT_TYPE,

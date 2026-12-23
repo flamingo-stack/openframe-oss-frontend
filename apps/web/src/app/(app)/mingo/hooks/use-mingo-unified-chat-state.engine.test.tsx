@@ -131,6 +131,37 @@ describe('useMingoUnifiedChatState: the engine config', () => {
     expect(config().refresh?.allowed).toEqual(expect.any(Function));
   });
 
+  describe('My / All Chats', () => {
+    it.each([
+      { gate: 'allowed', offered: true },
+      { gate: 'loading', offered: true },
+      { gate: 'denied', offered: false },
+    ] as const)('offers the switch: $offered, for the Owner and Admin gate $gate', ({ gate, offered }) => {
+      adminRole.gate = gate;
+      render();
+      expect(config().dialogScopes).toBe(offered);
+    });
+
+    it.each([
+      { asked: undefined, sent: 'MY' },
+      { asked: 'my', sent: 'MY' },
+      { asked: 'all', sent: 'ALL' },
+    ] as const)('reads the list as $sent when the engine names $asked', async ({ asked, sent }) => {
+      const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ ok: true, status: 200, data: { data: null } });
+      render();
+      // The answer is not the subject: an empty one rejects.
+      await config()
+        .history?.fetchDialogs?.({ limit: 20, ...(asked ? { scope: asked } : {}) })
+        .catch(() => undefined);
+      expect(post).toHaveBeenCalledWith(
+        '/chat/graphql',
+        expect.objectContaining({
+          variables: expect.objectContaining({ filter: expect.objectContaining({ scope: sent }) }),
+        }),
+      );
+    });
+  });
+
   it('says why an approval or a rejection the server refused did not go through', () => {
     render();
     config().onActionError?.('approve', new Error('AI budget exhausted'));

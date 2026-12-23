@@ -39,7 +39,7 @@ vi.mock('react-relay', () => ({
   useLazyLoadQuery: vi.fn(),
   usePaginationFragment: vi.fn(),
 }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/dashboard', useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useToast: () => ({ toast: vi.fn(), dismiss: vi.fn() }),
