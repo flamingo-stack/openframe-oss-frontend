@@ -60,6 +60,9 @@ const KEY = {
   expiresAt: null,
 };
 
+// The tab bar shared with Webhooks asks it who may see webhooks; the flag is off here, so there are no tabs.
+vi.mock('@/app/hooks/use-admin-gate', () => ({ useAdminGate: () => 'admin' }));
+
 vi.mock('../../hooks/use-api-keys', () => ({
   useApiKeys: () => ({
     items: [KEY],

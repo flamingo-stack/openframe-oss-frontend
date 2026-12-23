@@ -2,7 +2,6 @@
 
 import { TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
 import {
-  DocumentIcon,
   PlusCircleIcon,
   BannedIcon,
   CheckCircleIcon,
@@ -39,7 +38,8 @@ import { formatDate, formatTime } from '@/lib/format-date';
 import { formatCount } from '@/lib/format-number';
 import { getErrorMessage } from '@/lib/handle-api-error';
 import { routes } from '@/lib/routes';
-import { runtimeEnv } from '@/lib/runtime-config';
+import { ApiAccessTabs } from '../../components/api-access-tabs';
+import { API_DOCUMENTATION_ACTION } from '../../components/api-documentation-action';
 import { ApiKeyCreatedModal } from '../../components/api-key-created-modal';
 import { ApiKeyDetailsModal } from '../../components/api-key-details-modal';
 import { CreateApiKeyModal } from '../../components/create-api-key-modal';
@@ -319,21 +319,7 @@ export function ApiKeysTab() {
   const showEmptyState = !isLoading && !error && items.length === 0;
 
   const actions: PageActionButton[] = [
-    {
-      label: 'API Documentation',
-      // `currentColor`: the icon's own default is the primary text colour, which would override the button's icon tone.
-      icon: <DocumentIcon className="h-5 w-5" color="currentColor" />,
-      variant: 'outline',
-      // Swagger UI is served by the tenant gateway, not the app bundle. Relative, it resolves against the desktop
-      // shell's own origin (`tauri://localhost`), which the shell opens as an in-app window that falls back to the
-      // dashboard; on the gateway origin it is off-app, so the shell hands it to the system browser.
-      onClick: () =>
-        window.open(
-          `${runtimeEnv.tenantHostUrl().replace(/\/+$/, '')}/swagger-ui/index.html#/`,
-          '_blank',
-          'noopener,noreferrer',
-        ),
-    },
+    API_DOCUMENTATION_ACTION,
     {
       label: 'Create API Key',
       icon: <PlusCircleIcon size={20} />,
@@ -343,128 +329,131 @@ export function ApiKeysTab() {
   ];
 
   return (
-    <PageLayout
-      title="API Keys"
-      actions={actions}
-      className="bg-ods-bg px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
-      backButton={{ label: 'Back', onClick: handleBack }}
-    >
-      {showEmptyState ? (
-        <EmptyState
-          icon={<KeyIcon />}
-          title="No API keys yet"
-          description="Keys that let your scripts and integrations call the OpenFrame API will be listed here."
-        />
-      ) : (
-        // The grid table is the page's main content: it fills the height under the title, and the page does not
-        // scroll. Card rows read neither the height nor the settings.
-        <DataTable table={table} layout={layout} maxHeight="fill" settings={API_KEYS_TABLE_SETTINGS}>
-          {/* The row above the table, in both layouts: the count and the auto-refresh picker. */}
-          <DataTable.Meta actions={<AutoRefreshControl {...refresh} />}>
-            <DataTable.RowCount itemName="API key" loading={loadingRows} />
-          </DataTable.Meta>
-          <DataTable.Header loading={loadingRows} />
-          <DataTable.Body
-            loading={isLoading || gateLoading}
-            loadingCells={loadingRows}
-            skeletonRows={API_KEYS_SKELETON_ROWS}
-            emptyState={oneLineEmptyState(error || 'No API keys found.')}
-            onRowClick={openDetails}
+    <>
+      <ApiAccessTabs activeTab="api-keys" />
+      <PageLayout
+        title="API Keys"
+        actions={actions}
+        className="bg-ods-bg px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
+        backButton={{ label: 'Back', onClick: handleBack }}
+      >
+        {showEmptyState ? (
+          <EmptyState
+            icon={<KeyIcon />}
+            title="No API keys yet"
+            description="Keys that let your scripts and integrations call the OpenFrame API will be listed here."
           />
-        </DataTable>
-      )}
-      <CreateApiKeyModal
-        isOpen={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
-        create={createApiKey}
-        onCreated={async ({ fullKey }) => {
-          setIsCreateOpen(false);
-          setCreatedFullKey(fullKey);
-          setIsCreatedOpen(true);
-          await fetchApiKeys();
-        }}
-      />
-      <ApiKeyCreatedModal
-        isOpen={isCreatedOpen}
-        fullKey={createdFullKey}
-        onClose={() => {
-          setIsCreatedOpen(false);
-          setCreatedFullKey(null);
-        }}
-      />
-      {/* Edit API Key reuse create modal */}
-      <CreateApiKeyModal
-        isOpen={isEditOpen}
-        onClose={() => {
-          setIsEditOpen(false);
-          setSelectedKey(null);
-        }}
-        mode="edit"
-        initial={
-          selectedKey
-            ? {
-                id: selectedKey.id,
-                name: selectedKey.name,
-                description: selectedKey.description,
-                expiresAt: selectedKey.expiresAt,
-              }
-            : undefined
-        }
-        update={updateApiKey}
-        onUpdated={async () => {
-          setIsEditOpen(false);
-          await fetchApiKeys();
-        }}
-      />
-      <ApiKeyDetailsModal
-        isOpen={detailsOpen}
-        onClose={() => {
-          setDetailsOpen(false);
-          setSelectedKey(null);
-        }}
-        apiKey={selectedKey}
-      />
-      <RegenerateApiKeyModal
-        isOpen={isRegenOpen}
-        onClose={() => {
-          setIsRegenOpen(false);
-        }}
-        apiKeyName={selectedKey?.name}
-        onConfirm={async () => {
-          if (!selectedKey) return;
-          try {
-            const result = await regenerateApiKey(selectedKey.id);
-            await fetchApiKeys();
-            setIsRegenOpen(false);
-            setCreatedFullKey(result.fullKey);
+        ) : (
+          // The grid table is the page's main content: it fills the height under the title, and the page does not
+          // scroll. Card rows read neither the height nor the settings.
+          <DataTable table={table} layout={layout} maxHeight="fill" settings={API_KEYS_TABLE_SETTINGS}>
+            {/* The row above the table, in both layouts: the count and the auto-refresh picker. */}
+            <DataTable.Meta actions={<AutoRefreshControl {...refresh} />}>
+              <DataTable.RowCount itemName="API key" loading={loadingRows} />
+            </DataTable.Meta>
+            <DataTable.Header loading={loadingRows} />
+            <DataTable.Body
+              loading={isLoading || gateLoading}
+              loadingCells={loadingRows}
+              skeletonRows={API_KEYS_SKELETON_ROWS}
+              emptyState={oneLineEmptyState(error || 'No API keys found.')}
+              onRowClick={openDetails}
+            />
+          </DataTable>
+        )}
+        <CreateApiKeyModal
+          isOpen={isCreateOpen}
+          onClose={() => setIsCreateOpen(false)}
+          create={createApiKey}
+          onCreated={async ({ fullKey }) => {
+            setIsCreateOpen(false);
+            setCreatedFullKey(fullKey);
             setIsCreatedOpen(true);
-          } catch (err) {
-            toast({ title: 'Error', description: getErrorMessage(err), variant: 'destructive' });
-          }
-        }}
-      />
-      <DisableApiKeyModal
-        isOpen={isDisableOpen}
-        onClose={() => {
-          setIsDisableOpen(false);
-        }}
-        apiKeyName={selectedKey?.name}
-        onConfirm={async () => {
-          if (!selectedKey) return;
-          try {
-            await setApiKeyEnabled(selectedKey.id, false);
             await fetchApiKeys();
-            setIsDisableOpen(false);
-            toast({
-              title: 'API Key Disabled',
-              description: `${selectedKey.name} will stop working until you re-enable it.`,
-              variant: 'success',
-            });
-          } catch (err) {
-            toast({ title: 'Error', description: getErrorMessage(err), variant: 'destructive' });
+          }}
+        />
+        <ApiKeyCreatedModal
+          isOpen={isCreatedOpen}
+          fullKey={createdFullKey}
+          onClose={() => {
+            setIsCreatedOpen(false);
+            setCreatedFullKey(null);
+          }}
+        />
+        {/* Edit API Key reuse create modal */}
+        <CreateApiKeyModal
+          isOpen={isEditOpen}
+          onClose={() => {
+            setIsEditOpen(false);
+            setSelectedKey(null);
+          }}
+          mode="edit"
+          initial={
+            selectedKey
+              ? {
+                  id: selectedKey.id,
+                  name: selectedKey.name,
+                  description: selectedKey.description,
+                  expiresAt: selectedKey.expiresAt,
+                }
+              : undefined
           }
-        }}
-      />
-    </PageLayout>
+          update={updateApiKey}
+          onUpdated={async () => {
+            setIsEditOpen(false);
+            await fetchApiKeys();
+          }}
+        />
+        <ApiKeyDetailsModal
+          isOpen={detailsOpen}
+          onClose={() => {
+            setDetailsOpen(false);
+            setSelectedKey(null);
+          }}
+          apiKey={selectedKey}
+        />
+        <RegenerateApiKeyModal
+          isOpen={isRegenOpen}
+          onClose={() => {
+            setIsRegenOpen(false);
+          }}
+          apiKeyName={selectedKey?.name}
+          onConfirm={async () => {
+            if (!selectedKey) return;
+            try {
+              const result = await regenerateApiKey(selectedKey.id);
+              await fetchApiKeys();
+              setIsRegenOpen(false);
+              setCreatedFullKey(result.fullKey);
+              setIsCreatedOpen(true);
+            } catch (err) {
+              toast({ title: 'Error', description: getErrorMessage(err), variant: 'destructive' });
+            }
+          }}
+        />
+        <DisableApiKeyModal
+          isOpen={isDisableOpen}
+          onClose={() => {
+            setIsDisableOpen(false);
+          }}
+          apiKeyName={selectedKey?.name}
+          onConfirm={async () => {
+            if (!selectedKey) return;
+            try {
+              await setApiKeyEnabled(selectedKey.id, false);
+              await fetchApiKeys();
+              setIsDisableOpen(false);
+              toast({
+                title: 'API Key Disabled',
+                description: `${selectedKey.name} will stop working until you re-enable it.`,
+                variant: 'success',
+              });
+            } catch (err) {
+              toast({ title: 'Error', description: getErrorMessage(err), variant: 'destructive' });
+            }
+          }}
+        />
+      </PageLayout>
+    </>
   );
 }

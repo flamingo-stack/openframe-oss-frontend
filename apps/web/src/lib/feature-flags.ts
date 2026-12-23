@@ -255,6 +255,7 @@ export const FEATURE_FLAG_NAMES = [
   // `/settings/branding` 404s; a brand already saved stays on the devices, so clear it before turning this off. Absent
   // on stage / prod until Fae's clean-up of old Windows notifications is released there.
   'branding-settings',
+  'webhooks-settings',
 ] as const;
 
 export type FeatureFlagName = (typeof FEATURE_FLAG_NAMES)[number];
