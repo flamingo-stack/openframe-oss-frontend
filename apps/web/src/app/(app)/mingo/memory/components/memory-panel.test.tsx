@@ -10,11 +10,17 @@ const list = vi.hoisted(() => ({
   params: { search: '' },
   setParam: vi.fn(),
   gate: 'disabled',
+  clicked: 'rules',
 }));
 
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
   ...(await importOriginal<object>()),
-  useApiParams: () => ({ params: { tab: 'rules', ...list.params }, setParam: list.setParam, setParams: vi.fn() }),
+  useApiParams: () => ({
+    params: { tab: 'rules', ...list.params },
+    pendingParams: { tab: list.clicked },
+    setParam: list.setParam,
+    setParams: vi.fn(),
+  }),
   useCursorPager: () => ({}),
 }));
 vi.mock('@/app/(app)/tickets/hooks/use-ticket-options', () => ({
@@ -55,6 +61,7 @@ describe('MemoryPanel search', () => {
     vi.clearAllMocks();
     list.params.search = '';
     list.gate = 'disabled';
+    list.clicked = 'rules';
     list.useEntries.mockReturnValue({ refetch: list.refetch });
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     vi.stubGlobal(
@@ -145,5 +152,14 @@ describe('MemoryPanel search', () => {
     const notes = Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'Notes');
     act(() => notes?.click());
     expect(list.setParam).toHaveBeenCalledWith('tab', 'notes');
+  });
+
+  it('lights the clicked list at once, before the URL and the table follow', () => {
+    list.clicked = 'notes';
+    renderPanel();
+
+    const pressed = Array.from(container.querySelectorAll('button[aria-pressed="true"]'), button => button.textContent);
+    expect(new Set(pressed)).toEqual(new Set(['Notes']));
+    expect(list.useEntries).toHaveBeenLastCalledWith(expect.objectContaining({ tab: 'rules' }));
   });
 });

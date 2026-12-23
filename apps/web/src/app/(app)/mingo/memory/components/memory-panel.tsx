@@ -44,6 +44,18 @@ const SCHEMA = {
   entry: { type: 'string', default: '' },
 } as const;
 
+/** What the open list keeps and for how long, under the table; on a customer's page, whose facts it leaves out. */
+function MemoryFooter({ tab, scoped }: { tab: MingoMemoryTab; scoped: boolean }) {
+  return (
+    <p className="text-ods-text-secondary text-h6">
+      {FOOTERS[tab]}
+      {scoped
+        ? ' Nothing here is recalled in a chat about another customer. Private facts technicians keep about this customer are theirs and are not shown.'
+        : ''}
+    </p>
+  );
+}
+
 interface MemoryPanelProps {
   /**
    * The customer whose memory this is (the customer page's tab): the list shows that customer's facts only, and Add Rule
@@ -70,7 +82,7 @@ interface MemoryPanelProps {
  * get the window, with the switch, the search and the column header pinned over them (as a device's Vulnerabilities).
  */
 export function MemoryPanel({ organization, prefix, storageKey, loading = false, frame }: MemoryPanelProps) {
-  const { params, setParam, setParams } = useApiParams(SCHEMA, {
+  const { params, pendingParams, setParam, setParams } = useApiParams(SCHEMA, {
     prefix,
     resetKeys: CURSOR_PAGER_KEYS,
     resetHistory: 'push',
@@ -113,7 +125,11 @@ export function MemoryPanel({ organization, prefix, storageKey, loading = false,
     (!scoped && (layer !== null || !!params.customer));
 
   const listSwitch = (className: string) => (
-    <MemoryListSwitch value={tab} onChange={value => setParam('tab', value)} className={className} />
+    <MemoryListSwitch
+      value={knownTab(pendingParams.tab)}
+      onChange={value => setParam('tab', value)}
+      className={className}
+    />
   );
 
   const filters = (narrow: boolean) => (
@@ -199,12 +215,7 @@ export function MemoryPanel({ organization, prefix, storageKey, loading = false,
           </div>
         </TableLayoutScope>
 
-        <p className="text-ods-text-secondary text-h6">
-          {FOOTERS[tab]}
-          {scoped
-            ? ' Nothing here is recalled in a chat about another customer. Private facts technicians keep about this customer are theirs and are not shown.'
-            : ''}
-        </p>
+        <MemoryFooter tab={tab} scoped={scoped} />
       </div>
     </LoadingWhen>
   );

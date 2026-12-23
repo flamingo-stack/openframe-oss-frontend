@@ -47,7 +47,7 @@ export function SearchToolbar({
         onChange={e => onChange(e.target.value)}
         disabled={disabled}
         // min-w-0: the search gives way to the actions on a phone instead of pushing the last one off the edge.
-        className={cn('min-w-0', leading ? 'grow basis-52' : 'flex-1')}
+        className={cn('min-w-0', leading ? 'grow basis-40' : 'flex-1')}
         startAdornment={<SearchIcon className="h-4 w-4 content-md:h-6 content-md:w-6" />}
       />
       {actions}

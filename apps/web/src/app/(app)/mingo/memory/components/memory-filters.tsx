@@ -33,7 +33,11 @@ export function knownLayer(value: string): MemoryScopeKind | null {
   return PICKABLE_SCOPES.find(scope => scope === value) ?? null;
 }
 
-/** Rules · Notes · Forgotten: which list the table shows. A switch beside the search (the prototype's), not a tab bar. */
+/**
+ * Rules · Notes · Forgotten: which list the table shows. A switch beside the search (the prototype's), not a tab bar.
+ * The accent moves at once: with the segments' own color transition the old and the new one are both half lit for 200ms,
+ * which reads as a flicker. The value is the click's (`pendingParams`), not the URL's, which lands a transition later.
+ */
 export function MemoryListSwitch({
   value,
   onChange,
@@ -44,7 +48,12 @@ export function MemoryListSwitch({
   className?: string;
 }) {
   return (
-    <TabSelector value={value} onValueChange={next => onChange(knownTab(next))} items={LISTS} className={className} />
+    <TabSelector
+      value={value}
+      onValueChange={next => onChange(knownTab(next))}
+      items={LISTS}
+      className={cn('[&_button]:transition-none', className)}
+    />
   );
 }
 
