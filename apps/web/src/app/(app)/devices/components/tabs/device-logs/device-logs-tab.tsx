@@ -11,6 +11,7 @@ import { DEVICE_LOG_PARAM_SCHEMA, useDeviceLogFilters } from '../../../hooks/use
 import type { Device } from '../../../types/device.types';
 import { DeviceLogDrawer } from './device-log-drawer';
 import type { DeviceLogEntry } from './device-log-entry';
+import { DeviceLogWindowLine } from './device-log-window-line';
 import { DeviceLogsList } from './device-logs-list';
 import { DeviceLogsToolbar } from './device-logs-toolbar';
 
@@ -34,53 +35,50 @@ export function DeviceLogsTab({ device }: DeviceLogsTabProps) {
   );
   const { deferredList, isPending } = useDeferredLogList(list);
 
-  // The list's auto-refresh, as on every table: the picker beside the range, its interval in the URL (`logRefresh`). The
+  // The list's auto-refresh, as on every table: the picker beside the search, its interval in the URL (`logRefresh`). The
   // list re-reads its head at it; a range that ended before now has nothing new to read.
   const { control: refresh, intervalMs } = useAutoRefresh({ prefix: 'log' });
-  // Kept here, above the list: the list remounts per filter, and an open drawer should not close with it.
+  // Kept here, above the list: an open drawer does not close with a line that leaves it.
   const [selected, setSelected] = useState<{ key: string; entry: DeviceLogEntry } | null>(null);
 
   return (
     // The toolbar pins, and the table's column header pins flush under it (`DataTable.Frame`).
     <DataTable.Frame className="flex flex-col gap-[var(--spacing-system-l)]">
       <DeviceLogsToolbar
-        search={filters.search}
-        onSearchChange={filters.setSearch}
-        searchError={filters.searchError}
-        selectedLevels={filters.selectedLevels}
-        onToggleLevel={filters.toggleLevel}
-        range={filters.range}
-        onRangeChange={filters.changeRange}
-        customRange={filters.customRange}
-        onCustomRangeChange={filters.changeCustomRange}
-        pickerBounds={filters.pickerBounds}
+        filters={filters}
+        onApply={picks => filters.applyPicks(picks)}
+        onResetFilters={filters.resetFilters}
         refresh={refresh}
         disabled={loading}
       />
-      {/* The list's layout follows the app's table flag; a section of the device's page, so the page scrolls. The
+      <div className="flex flex-col gap-[var(--spacing-system-s)]">
+        <DeviceLogWindowLine text={filters.timeWindow.text} />
+        {/* The list's layout follows the app's table flag; a section of the device's page, so the page scrolls. The
           deferred key: the live one would remount a failed list and re-send it. */}
-      <TableLayoutScope>
-        <ContentErrorBoundary label="DeviceLogsTab" message="Couldn't load device logs." resetKey={deferredList.key}>
-          {/* The deferred list trails the live one by the debounce: right after the device answers it still holds the
-            empty machine id the loading state was built with. The list stays in its loading form (and asks for
-            nothing) until the deferred list carries the real one. */}
-          <LoadingWhen loading={!deferredList.machineIds[0]}>
-            <DeviceLogsList
-              listKey={deferredList.key}
-              machineIds={deferredList.machineIds}
-              filter={deferredList.filter}
-              // '' while the device is read: one device's columns from the first frame, never the tenant-wide set.
-              deviceHostname={device?.hostname ?? ''}
-              isPending={isPending}
-              refreshMs={filters.rangeClosed ? null : intervalMs}
-              hasFilters={filters.hasFilters}
-              onResetFilters={filters.resetFilters}
-              selectedKey={selected?.key ?? null}
-              onSelect={(key, entry) => setSelected({ key, entry })}
-            />
-          </LoadingWhen>
-        </ContentErrorBoundary>
-      </TableLayoutScope>
+        <TableLayoutScope>
+          <ContentErrorBoundary label="DeviceLogsTab" message="Couldn't load device logs." resetKey={deferredList.key}>
+            {/* The deferred list trails the live one by the debounce: right after the device answers it still holds the
+              empty machine id the loading state was built with. The list stays in its loading form (and asks for
+              nothing) until the deferred list carries the real one. */}
+            <LoadingWhen loading={!deferredList.machineIds[0]}>
+              <DeviceLogsList
+                listKey={deferredList.key}
+                machineIds={deferredList.machineIds}
+                filter={deferredList.filter}
+                // '' while the device is read: one device's columns from the first frame, never the tenant-wide set.
+                deviceHostname={device?.hostname ?? ''}
+                isPending={isPending}
+                levelFilter={{ levels: filters.levels, onChange: filters.changeLevels }}
+                refreshMs={filters.rangeClosed ? null : intervalMs}
+                hasFilters={filters.hasFilters}
+                onResetFilters={filters.resetFilters}
+                selectedKey={selected?.key ?? null}
+                onSelect={(key, entry) => setSelected({ key, entry })}
+              />
+            </LoadingWhen>
+          </ContentErrorBoundary>
+        </TableLayoutScope>
+      </div>
       {device && (
         <DeviceLogDrawer entry={selected?.entry ?? null} onClose={() => setSelected(null)} deviceId={machineId} />
       )}

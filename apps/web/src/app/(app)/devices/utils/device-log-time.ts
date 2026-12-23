@@ -1,6 +1,7 @@
 import type { DateRange } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { startOfDay, subDays } from 'date-fns';
 import { dateRangeToInstantBounds } from '@/lib/date-filter-params';
+import { formatDate } from '@/lib/format-date';
 import { type Instant, parseInstant, toInstant } from '@/lib/graphql-scalars';
 
 // --- The range control ---
@@ -60,6 +61,29 @@ function clampToMaxRange(bounds: InstantBounds): InstantBounds {
 
 function presetBounds(preset: DeviceLogPreset, anchorMs: number): { from: Instant } {
   return { from: toInstant(new Date(anchorMs - PRESET_MS[preset])) };
+}
+
+const WINDOW_TEXT: Record<DeviceLogPreset, string> = {
+  '1h': 'Logs from the last hour',
+  '24h': 'Logs from the last 24 hours',
+  '7d': 'Logs from the last 7 days',
+};
+
+/**
+ * The time window in words, from the bounds that are asked for (`deviceLogRangeBounds`), so days the API's limit cut
+ * off are not named: `label` for the filter chip, `text` for the line over the table.
+ */
+export function deviceLogWindow(
+  range: DeviceLogRange,
+  bounds: { from?: Instant | null; to?: Instant | null },
+): { label: string; text: string } {
+  if (range !== 'custom') return { label: DEVICE_LOG_RANGE_LABELS[range], text: WINDOW_TEXT[range] };
+  const to = formatDate(bounds.to);
+  // Only a hand-written link has an end and no start.
+  if (bounds.from == null) return { label: `Up to ${to}`, text: `Logs up to ${to}` };
+  const from = formatDate(bounds.from);
+  if (from === to) return { label: from, text: `Logs for ${from}` };
+  return { label: `${from} – ${to}`, text: `Logs from ${from} to ${to}` };
 }
 
 /** The custom picker's selectable days: the 30 ending on the anchor's. */

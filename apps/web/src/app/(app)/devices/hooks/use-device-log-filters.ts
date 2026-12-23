@@ -10,14 +10,14 @@ import type { DeviceLogLevel } from '@/generated/schema-enums';
 import { dateRangeFromParams, toDayParam } from '@/lib/date-filter-params';
 import { parseInstant } from '@/lib/graphql-scalars';
 import type { DeviceLogsFilter } from '../components/tabs/device-logs/device-logs-list';
-import { DEVICE_LOG_LEVELS, isDeviceLogLevel } from '../utils/device-log-level';
+import { deviceLogLevelPicks } from '../utils/device-log-level';
 import { parseDeviceLogSearch } from '../utils/device-log-search';
 import {
   DEFAULT_DEVICE_LOG_RANGE,
   type DeviceLogPreset,
   type DeviceLogRange,
-  deviceLogPickerBounds,
   deviceLogRangeBounds,
+  deviceLogWindow,
   isDeviceLogRange,
 } from '../utils/device-log-time';
 
@@ -76,20 +76,40 @@ export interface DeviceLogFiltersOptions {
   defaultRange?: DeviceLogPreset;
 }
 
-export interface DeviceLogFilters {
+/** What the filter modal picks on every list: the time range and the levels. */
+export interface DeviceLogPicks {
+  /** Empty = every level. */
+  levels: readonly DeviceLogLevel[];
+  range: DeviceLogRange;
+  /** The days of a `custom` range. */
+  customRange: DateRange | undefined;
+}
+
+/** The log params a set of picks is written as. */
+export interface DeviceLogPickParams {
+  logLevels: string[];
+  logRange: DeviceLogRange;
+  logFrom: string;
+  logTo: string;
+}
+
+export interface DeviceLogFilters extends DeviceLogPicks {
   /** The search box, live; `filter` carries the parsed, debounced terms. */
   search: string;
   setSearch: (value: string) => void;
   /** Why the typed text is not applied; shown under the box. */
   searchError: string | null;
-  /** Empty = every level. */
-  selectedLevels: readonly DeviceLogLevel[];
-  toggleLevel: (level: DeviceLogLevel) => void;
-  range: DeviceLogRange;
-  changeRange: (range: DeviceLogRange) => void;
-  customRange: DateRange | undefined;
-  changeCustomRange: (range: DateRange | undefined) => void;
-  pickerBounds: { fromDate: Date; toDate: Date };
+  /** The Level column's funnel: one write of its own. */
+  changeLevels: (levels: readonly string[]) => void;
+  /**
+   * The filter modal's Apply, one URL write. A surface with params of its own passes `write` and puts them in the same
+   * one.
+   */
+  applyPicks: (picks: DeviceLogPicks, write?: (params: DeviceLogPickParams) => void) => void;
+  /** The preset an untouched list reads: no chip, not counted as a filter. */
+  defaultRange: DeviceLogPreset;
+  /** The window in words, for its chip and for the line over the table. */
+  timeWindow: { label: string; text: string };
   /** The `DeviceLogFilterInput` for the query; a new object only when a value changes. */
   filter: DeviceLogsFilter;
   /** "Now" for the presets, fixed per list; part of the list key so Refresh makes a new list. */
@@ -103,9 +123,20 @@ export interface DeviceLogFilters {
   refresh: () => void;
 }
 
-/** The levels a URL names, each once, in the order given. */
-function levelsOf(values: readonly string[]): DeviceLogLevel[] {
-  return [...new Set(values.filter(isDeviceLogLevel))];
+/** A custom range with no days picked is no range: it is written as the default. */
+function pickParams(
+  { levels, range, customRange }: DeviceLogPicks,
+  defaultRange: DeviceLogPreset,
+): DeviceLogPickParams {
+  const days = range === 'custom' ? customRange : undefined;
+  const from = days?.from ? toDayParam(days.from) : '';
+  const to = days?.to ? toDayParam(days.to) : '';
+  return {
+    logLevels: deviceLogLevelPicks(levels),
+    logRange: range === 'custom' && !from && !to ? defaultRange : range,
+    logFrom: from,
+    logTo: to,
+  };
 }
 
 /**
@@ -137,9 +168,11 @@ export function useDeviceLogFilters(
 
   // Memoized for identity: `useDeferredQuery` tells a pending refetch apart by reference.
   const parsedSearch = useMemo(() => parseDeviceLogSearch(params.logSearch), [params.logSearch]);
-  const selectedLevels = useMemo(() => levelsOf(params.logLevels), [params.logLevels]);
-  const range: DeviceLogRange = isDeviceLogRange(params.logRange) ? params.logRange : defaultRange;
-  const customRange = useMemo(() => dateRangeFromParams(params.logFrom, params.logTo), [params.logFrom, params.logTo]);
+  const levels = useMemo(() => deviceLogLevelPicks(params.logLevels), [params.logLevels]);
+  const days = useMemo(() => dateRangeFromParams(params.logFrom, params.logTo), [params.logFrom, params.logTo]);
+  const asked: DeviceLogRange = isDeviceLogRange(params.logRange) ? params.logRange : defaultRange;
+  const range = asked === 'custom' && !days ? defaultRange : asked;
+  const customRange = range === 'custom' ? days : undefined;
 
   // "Now" is fixed per list and read in events only, so a preset's window does not slide on every render.
   // Refresh moves it, and so does the `refresh` stamp "View Device Logs" sets after a script run.
@@ -148,35 +181,30 @@ export function useDeviceLogFilters(
 
   const filter = useMemo<DeviceLogsFilter>(() => {
     const next: DeviceLogsFilter = deviceLogRangeBounds(range, customRange, anchor, defaultRange);
-    // Every level on and every level off both mean "send no levels".
-    if (selectedLevels.length > 0 && selectedLevels.length < DEVICE_LOG_LEVELS.length) next.levels = selectedLevels;
+    if (levels.length > 0) next.levels = levels;
     if (parsedSearch.error === null) {
       if (parsedSearch.contains.length > 0) next.contains = parsedSearch.contains;
       if (parsedSearch.excludes.length > 0) next.excludes = parsedSearch.excludes;
     }
     return next;
-  }, [range, customRange, anchor, defaultRange, selectedLevels, parsedSearch]);
+  }, [range, customRange, anchor, defaultRange, levels, parsedSearch]);
 
   // A range that ended before this list was made cannot grow, so there is nothing to tail.
   const rangeClosed = filter.to != null && (parseInstant(filter.to)?.getTime() ?? Infinity) <= anchor;
-  const hasFilters = selectedLevels.length > 0 || search !== '' || range !== defaultRange;
+  const hasFilters = levels.length > 0 || search !== '' || range !== defaultRange;
 
-  const toggleLevel = (level: DeviceLogLevel) => {
-    const on = selectedLevels.length === 0 ? [...DEVICE_LOG_LEVELS] : selectedLevels;
-    const next = on.includes(level) ? on.filter(item => item !== level) : [...on, level];
-    setParam('logLevels', next.length === DEVICE_LOG_LEVELS.length ? [] : next);
-  };
-  const changeRange = (next: DeviceLogRange) => {
-    // The window counts back from the pick; both updates land in one render, so the change is one request.
-    setRefreshedAt(Date.now());
-    setParams({ logRange: next, ...(next === 'custom' ? {} : { logFrom: '', logTo: '' }) });
-  };
-  const changeCustomRange = (next: DateRange | undefined) => {
-    setParams({
-      logRange: 'custom',
-      logFrom: next?.from ? toDayParam(next.from) : '',
-      logTo: next?.to ? toDayParam(next.to) : '',
-    });
+  const applyPicks = (
+    picks: DeviceLogPicks,
+    write: (params: DeviceLogPickParams) => void = next => setParams(next),
+  ) => {
+    const next = pickParams(picks, defaultRange);
+    const current = pickParams({ levels, range, customRange }, defaultRange);
+    // A new window counts back from the pick; both updates land in one render, so the change is one request. The same
+    // window keeps its "now": other picks must not slide it.
+    if (next.logRange !== current.logRange || next.logFrom !== current.logFrom || next.logTo !== current.logTo) {
+      setRefreshedAt(Date.now());
+    }
+    write(next);
   };
   const resetFilters = () => {
     setSearch('');
@@ -187,13 +215,13 @@ export function useDeviceLogFilters(
     search,
     setSearch,
     searchError: parsedSearch.error,
-    selectedLevels,
-    toggleLevel,
+    levels,
+    changeLevels: next => setParam('logLevels', deviceLogLevelPicks(next)),
     range,
-    changeRange,
     customRange,
-    changeCustomRange,
-    pickerBounds: deviceLogPickerBounds(anchor),
+    applyPicks,
+    defaultRange,
+    timeWindow: deviceLogWindow(range, filter),
     filter,
     anchor,
     rangeClosed,
