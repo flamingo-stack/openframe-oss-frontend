@@ -18,6 +18,8 @@ const page = vi.hoisted(() => ({
   gate: 'off' as 'off' | 'on' | 'loading',
   approval: 'awaiting' as 'awaiting' | 'idle',
   subscriptionOpen: true,
+  /** In a loading scope: not known yet whether this person may open the page (`RemoteToolsGate`). */
+  waiting: false,
   requestAccess: vi.fn(),
   phone: false,
   deviceLoading: false,
@@ -102,7 +104,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/features', () => ({
 vi.mock('@flamingo-stack/openframe-frontend-core/components/ui', () => ({
   LIVE_PULSE_CLASS: '',
   LoadingWhen: ({ children }: { children?: ReactNode }) => <>{children}</>,
-  useLoadingScope: () => false,
+  useLoadingScope: () => page.waiting,
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({
   useLocalStorage: <T,>(key: string, initial: T) => [
@@ -238,6 +240,7 @@ beforeEach(() => {
   page.gate = 'off';
   page.approval = 'awaiting';
   page.subscriptionOpen = true;
+  page.waiting = false;
   page.requestAccess.mockClear();
   page.phone = false;
   page.deviceLoading = false;
@@ -343,6 +346,30 @@ describe('RemoteDesktopPage access request', () => {
     page.subscriptionOpen = true;
     render();
     expect(page.requestAccess).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks nobody in a loading scope (RBAC): a role that may not connect never prompts the end user', () => {
+    page.gate = 'on';
+    page.approval = 'idle';
+    page.waiting = true;
+    render();
+    expect(page.requestAccess).not.toHaveBeenCalled();
+
+    page.waiting = false;
+    render();
+    expect(page.requestAccess).toHaveBeenCalledTimes(1);
+  });
+
+  it('mounts no session in a loading scope, the approval flow off too', () => {
+    page.waiting = true;
+    render();
+    leaveByCrumb(container);
+    expect(page.endSession).not.toHaveBeenCalled();
+
+    page.waiting = false;
+    render();
+    leaveByCrumb(container);
+    expect(page.endSession).toHaveBeenCalledOnce();
   });
 });
 

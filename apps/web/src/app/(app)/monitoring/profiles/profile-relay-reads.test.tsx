@@ -1,7 +1,8 @@
 /**
  * The Windows profile reads that run on Relay, over a fake network:
  * - a profile's page draws "unavailable" for a profile that is gone, keeping its back button
- * - a profile's devices: the URL's status filter reaches the server, and a retry reads the page again
+ * - a profile's devices: the URL's customer and status filters reach the server, a new filter reads the first page, the
+ *   total is the server's, a retry reads the page again, and Open Incident leads where the Incident cell does
  * - Mingo's profile picker searches on the server and asks for the next page there
  */
 
@@ -11,9 +12,17 @@ import { RelayEnvironmentProvider } from 'react-relay';
 import { Environment, Network, RecordSource, Store } from 'relay-runtime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answerTableFlag, stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
+import { toGlobalId } from '@/lib/relay-id';
+import { routes } from '@/lib/routes';
 
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }));
+// RBAC (CU-17tkuw6b73x): roles off, every action's requirement met, as before.
+vi.mock('@/app/hooks/use-permission-gate', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  usePermissionRequirement: () => ({ met: true, reason: '' }),
+}));
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  useRouter: () => router,
   usePathname: () => window.location.pathname,
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
@@ -51,6 +60,7 @@ vi.mock('react-relay', async importOriginal => {
     'profileRecord_rule',
     'profileDeviceTableQuery',
     'profileResultRow_machine',
+    'useProfileCustomersQuery',
     'useProfileIncidentsQuery',
     'useProfileMutationsRetryMutation',
     'mdmProfileItemsList_query',
@@ -62,6 +72,7 @@ vi.mock('react-relay', async importOriginal => {
     import('@/__generated__/profileRecord_rule.graphql'),
     import('@/__generated__/profileDeviceTableQuery.graphql'),
     import('@/__generated__/profileResultRow_machine.graphql'),
+    import('@/__generated__/useProfileCustomersQuery.graphql'),
     import('@/__generated__/useProfileIncidentsQuery.graphql'),
     import('@/__generated__/useProfileMutationsRetryMutation.graphql'),
     import('@/__generated__/mdmProfileItemsList_query.graphql'),
@@ -82,6 +93,7 @@ vi.mock('react-relay', async importOriginal => {
 
 import { MdmProfileItemsList } from '@/app/(app)/mingo/context/mdm-profile-items-list';
 import { ProfileDetail } from './profile-detail';
+import { ProfileDeviceResults } from './profile-device-results';
 import { ProfileDeviceTable } from './profile-device-table';
 
 const failedDevice = {
@@ -99,6 +111,28 @@ const failedDevice = {
   incidentId: null,
 };
 
+const CUSTOMERS = [
+  { __typename: 'Organization', id: 'org-global-1', organizationId: 'customer-1', name: 'Alpha', image: null },
+  { __typename: 'Organization', id: 'org-global-2', organizationId: 'customer-2', name: 'Beta', image: null },
+];
+
+const deviceOf = (index: number) => ({
+  ...failedDevice,
+  machine: { ...failedDevice.machine, id: `machine-global-${index}`, machineId: `PC-${index}` },
+});
+
+/** 45 devices, 20 a page; Beta has one of them. */
+function devicesPage({ organizationIds, after }: Record<string, unknown>) {
+  if (organizationIds)
+    return { edges: [{ node: deviceOf(45) }], pageInfo: { endCursor: 'b-1', hasNextPage: false }, filteredCount: 1 };
+  const first = after ? 21 : 1;
+  return {
+    edges: Array.from({ length: 20 }, (_, index) => ({ node: deviceOf(first + index) })),
+    pageInfo: { endCursor: after ? 'c-40' : 'c-20', hasNextPage: true },
+    filteredCount: 45,
+  };
+}
+
 const pickerPage = (search: unknown, after: unknown) => ({
   mdmProfilesConnection: {
     edges: [
@@ -115,6 +149,9 @@ const pickerPage = (search: unknown, after: unknown) => ({
   },
 });
 
+/** The devices of every profile but `profile-many`. */
+let devices: (typeof failedDevice | (Omit<typeof failedDevice, 'incidentId'> & { incidentId: string }))[];
+
 /** What the fake server answers, by operation and variables. */
 function answer(name: string, variables: Record<string, unknown>): unknown {
   switch (name) {
@@ -122,8 +159,20 @@ function answer(name: string, variables: Record<string, unknown>): unknown {
       return { mdmProfile: null };
     case 'profileDeviceTableQuery':
       return {
-        mdmProfileDevices: { edges: [{ node: failedDevice }], pageInfo: { endCursor: 'c-1', hasNextPage: false } },
+        mdmProfileDevices:
+          variables.id === 'profile-many'
+            ? devicesPage(variables)
+            : {
+                edges: devices.map(node => ({ node })),
+                pageInfo: { endCursor: 'c-1', hasNextPage: false },
+                filteredCount: devices.length,
+              },
       };
+    case 'useProfileCustomersQuery':
+      return { nodes: CUSTOMERS };
+    // The incidents' status is not under test: without it the cell reads "Open".
+    case 'useProfileIncidentsQuery':
+      return { insights: { edges: [] } };
     case 'useProfileMutationsRetryMutation':
       return { retryMdmProfile: { status: 'PENDING' } };
     case 'mdmProfileItemsListQuery':
@@ -158,14 +207,22 @@ async function render(element: ReactElement) {
 
 const reads = (name: string) => requests.filter(request => request.name === name);
 const button = (label: string) =>
-  [...container.querySelectorAll('button')].find(
+  [...document.querySelectorAll('button')].find(
     element => element.getAttribute('aria-label') === label || element.textContent?.trim() === label,
   );
+const click = async (label: string) => {
+  const element = button(label);
+  expect(element, label).toBeTruthy();
+  act(() => element?.click());
+  await settle();
+};
 
 beforeEach(() => {
   stubLayoutApis();
   answerTableFlag('off');
   requests = [];
+  devices = [failedDevice];
+  router.push.mockClear();
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -189,12 +246,17 @@ describe("a profile's page", () => {
 });
 
 describe("a profile's devices", () => {
-  it('sends the profile ID and the selected status filter to the server', async () => {
-    window.history.replaceState(null, '', '/monitoring/profiles/details?id=profile-1&status=FAILED');
-    await render(<ProfileDeviceTable profileId="profile-1" />);
+  it("sends the profile ID and the URL's customer and status filters to the server", async () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/monitoring/profiles/details?id=profile-1&customers=customer-1&status=FAILED',
+    );
+    await render(<ProfileDeviceTable profileId="profile-1" customerIds={['customer-1']} />);
 
     expect(reads('profileDeviceTableQuery')[0]?.variables).toEqual({
       id: 'profile-1',
+      organizationIds: ['customer-1'],
       statuses: ['FAILED'],
       first: 20,
       after: null,
@@ -203,9 +265,71 @@ describe("a profile's devices", () => {
     expect(container.textContent).toContain('Alpha');
   });
 
+  it('reads the first page of a chosen customer from any page, and counts what the server counts', async () => {
+    window.history.replaceState(null, '', '/monitoring/profiles/details?id=profile-many');
+    await render(<ProfileDeviceTable profileId="profile-many" customerIds={['customer-1', 'customer-2']} />);
+    expect(container.textContent).toContain('1–20 of 45 results');
+
+    await click('Go to next page');
+    expect(reads('profileDeviceTableQuery').at(-1)?.variables).toMatchObject({ organizationIds: null, after: 'c-20' });
+    expect(container.textContent).toContain('21–40 of 45 results');
+
+    await click('Filter by Customer');
+    await click('Beta');
+    await click('Apply');
+
+    expect(reads('profileDeviceTableQuery').at(-1)?.variables).toEqual({
+      id: 'profile-many',
+      organizationIds: ['customer-2'],
+      statuses: null,
+      first: 20,
+      after: null,
+    });
+    expect(container.textContent).toContain('1–1 of 1 result');
+    const url = new URLSearchParams(window.location.search);
+    expect(url.getAll('customers')).toEqual(['customer-2']);
+    expect(url.has('devicesCursor')).toBe(false);
+  });
+
+  it('opens the incident of a row that has one, where its Incident cell leads', async () => {
+    window.history.replaceState(null, '', '/monitoring/profiles/details?id=profile-1');
+    devices = [{ ...failedDevice, incidentId: 'insight-1' }];
+    await render(<ProfileDeviceTable profileId="profile-1" customerIds={['customer-1']} />);
+
+    const href = routes.incidents.details(toGlobalId('Insight', 'insight-1'));
+    expect(container.querySelector(`a[href="${href}"]`)?.textContent).toBe('Open');
+    expect(['Retry Profile', 'Open Device', 'Open Incident'].map(label => Boolean(button(label)))).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    await click('Open Incident');
+    expect(router.push).toHaveBeenCalledExactlyOnceWith(href);
+  });
+
+  it('offers no Open Incident on a row without one', async () => {
+    window.history.replaceState(null, '', '/monitoring/profiles/details?id=profile-1');
+    await render(<ProfileDeviceTable profileId="profile-1" customerIds={['customer-1']} />);
+
+    expect(button('Open Device')).toBeTruthy();
+    expect(button('Open Incident')).toBeUndefined();
+  });
+
+  it('keeps the Devices heading above the table and above the empty state', async () => {
+    window.history.replaceState(null, '', '/monitoring/profiles/details?id=profile-1');
+    await render(<ProfileDeviceResults profileId="profile-1" customerIds={['customer-1']} deviceTotal={0} />);
+    expect(container.querySelector('h2')?.textContent).toBe('Devices');
+    expect(container.textContent).toContain('No devices yet');
+    expect(reads('profileDeviceTableQuery')).toHaveLength(0);
+
+    await render(<ProfileDeviceResults profileId="profile-1" customerIds={['customer-1']} deviceTotal={1} />);
+    expect([...container.querySelectorAll('h2')].map(heading => heading.textContent)).toEqual(['Devices']);
+    expect(container.textContent).toContain('Reception PC');
+  });
+
   it('sends a failed profile to the device again, and reads the page again', async () => {
     window.history.replaceState(null, '', '/monitoring/profiles/details?id=profile-1');
-    await render(<ProfileDeviceTable profileId="profile-1" />);
+    await render(<ProfileDeviceTable profileId="profile-1" customerIds={['customer-1']} />);
     const before = reads('profileDeviceTableQuery').length;
 
     act(() => button('Retry Profile')?.click());

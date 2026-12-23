@@ -26,6 +26,10 @@ const env = vi.hoisted(() => ({
   appMode: 'saas-tenant' as 'saas-tenant' | 'oss-tenant',
 }));
 
+// RBAC (CU-17tkuw6b73x): roles off, as before; who may see what is not under test here.
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
 // The page's own router. The core library's hooks (the URL params, the pager, the auto-refresh) read and write the
 // document's location through the library's navigation shim, so a test puts the URL there (`openAt`) and reads it back.
 vi.mock('next/navigation', () => ({

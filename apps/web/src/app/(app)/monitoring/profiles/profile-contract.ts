@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { INCIDENT_SEVERITY_LABELS, labelOf } from '@/app/(app)/incidents/utils/incident-labels';
 import { TICKET_STATUS_KIND } from '@/app/(app)/tickets/utils/ticket-statistics';
 import { MdmProfileSeverity, MdmProfileStatus } from '@/generated/schema-enums';
-import { rawIdOfType } from '@/lib/relay-id';
+import { ensureGlobalIdForType, rawIdOfType } from '@/lib/relay-id';
+import { routes } from '@/lib/routes';
 
 const MAX_PROFILE_NAME_LENGTH = 255;
 /** The API's cap on a profile's SyncML, in UTF-8 bytes (1.5 MiB). */
@@ -99,6 +100,11 @@ export function opensTickets(rule: { createIncident: boolean; createTicket: bool
 
 export function isProfileRetryAvailable(status: string, profileId: string | null | undefined): boolean {
   return status === MdmProfileStatus.FAILED && Boolean(profileId);
+}
+
+/** A result row's incident: its page reads the global id, and a row may carry the stored one. */
+export function profileIncidentHref(incidentId: string): string {
+  return routes.incidents.details(ensureGlobalIdForType('Insight', incidentId));
 }
 
 /** The status with this id, whether the id is the stored one or the global one. */

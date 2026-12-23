@@ -16,6 +16,10 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(url.search),
 }));
 vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
+// Who may see and change this is not what this file is about: roles off, as every environment is today.
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
 vi.mock('@/app/(app)/settings/ai-settings/components/guardrails/guardrails-tab', () => ({
   GUARDRAILS_FORM_ID: 'guardrails-form',
   GuardrailsTab: ({ isEditMode, onSaved }: { isEditMode: boolean; onSaved: () => void }) => (

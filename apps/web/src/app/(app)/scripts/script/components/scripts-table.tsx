@@ -64,6 +64,7 @@ import { useGenerateWithAiAction } from '@/app/(app)/mingo/hooks/use-generate-wi
 import { useMingoCreatedEpoch } from '@/app/(app)/mingo/stores/mingo-created-entities-store';
 import { employeeDetailHref } from '@/app/(app)/settings/employees/routes';
 import { DIALOG_INTENT } from '@/app/(app)/tickets/constants';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { EmptyState, onboardingGuideButton, oneLineEmptyState, useRetryKey } from '@/app/components/shared';
 import { DeletedUserAvatar, isDeletedUserStatus } from '@/app/components/shared/deleted-user';
 import { LiveTable } from '@/app/components/shared/live-table';
@@ -72,6 +73,7 @@ import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-c
 import { ValueText } from '@/app/components/shared/value-text';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useSearchParam } from '@/app/hooks/use-search-param';
@@ -429,6 +431,9 @@ function ScriptsTableContent({
   const environment = useRelayEnvironment();
 
   const { setArchived, isArchiving, isUnarchiving } = useScriptArchive();
+  // RBAC: running needs Manage on Script runs; editing, archiving and unarchiving need Manage on Script library.
+  const runRequires = usePermissionRequirement('SCRIPT_RUNS_MANAGE');
+  const libraryRequires = usePermissionRequirement('SCRIPT_LIBRARY_MANAGE');
 
   // Script whose archive/restore is awaiting confirmation in the modal (null = closed).
   const [confirmTarget, setConfirmTarget] = useState<UiScriptEntry | null>(null);
@@ -503,7 +508,15 @@ function ScriptsTableContent({
 
       // Run and Edit belong to scripts that are live.
       if (archived) {
-        return <UnarchiveButton label={UNARCHIVE_LABEL} onClick={() => setConfirmTarget(script)} disabled={mutating} />;
+        return (
+          <RequirementTooltip requires={libraryRequires}>
+            <UnarchiveButton
+              label={UNARCHIVE_LABEL}
+              onClick={() => setConfirmTarget(script)}
+              disabled={mutating || isUnmet(libraryRequires)}
+            />
+          </RequirementTooltip>
+        );
       }
 
       // Opens the confirmation modal only; the mutation runs on confirm (see
@@ -513,6 +526,7 @@ function ScriptsTableContent({
         label: 'Archive Script',
         icon: <BoxArchiveIcon className="h-6 w-6 text-ods-text-secondary" />,
         disabled: mutating,
+        requires: libraryRequires,
         onClick: () => setConfirmTarget(script),
       };
 
@@ -524,6 +538,7 @@ function ScriptsTableContent({
               label: 'Run Script',
               icon: <TerminalIcon className="h-6 w-6 text-ods-text-secondary" />,
               href: runHref,
+              requires: runRequires,
               iconAction: {
                 icon: newTabIcon,
                 'aria-label': 'Open Run Script in new tab',
@@ -536,6 +551,7 @@ function ScriptsTableContent({
               label: 'Edit Script',
               icon: <PenEditIcon className="h-6 w-6 text-ods-text-secondary" />,
               href: editHref,
+              requires: libraryRequires,
               iconAction: {
                 icon: newTabIcon,
                 'aria-label': 'Open Edit Script in new tab',
@@ -550,7 +566,7 @@ function ScriptsTableContent({
 
       return <ActionsMenuDropdown groups={groups} />;
     },
-    [archived, isArchiving, isUnarchiving],
+    [archived, isArchiving, isUnarchiving, runRequires, libraryRequires],
   );
 
   // Archiving/unarchiving changes the list's MEMBERSHIP, so the derived filter
@@ -907,7 +923,8 @@ export function ScriptsTable({ archived = false }: ScriptsTableProps = {}) {
 
   // Archived list has no header actions (back button only); the active list shows
   // Archive (→ archived page) + Add Script. "Edit Categories" is intentionally omitted.
-  const generateWithAi = useGenerateWithAiAction(DIALOG_INTENT.CREATE_SCRIPT);
+  const addRequires = usePermissionRequirement('SCRIPT_LIBRARY_MANAGE');
+  const generateWithAi = useGenerateWithAiAction(DIALOG_INTENT.CREATE_SCRIPT, addRequires);
   const actions = useMemo(
     () =>
       archived
@@ -926,10 +943,11 @@ export function ScriptsTable({ archived = false }: ScriptsTableProps = {}) {
                 <PlusCircleIcon size={24} className={isEmpty ? 'text-ods-text-on-accent' : 'text-ods-text-secondary'} />
               ),
               onClick: handleNewScript,
+              requires: addRequires,
               iconAction: generateWithAi,
             },
           ],
-    [archived, handleNewScript, handleOpenArchive, isEmpty, generateWithAi],
+    [archived, handleNewScript, handleOpenArchive, isEmpty, generateWithAi, addRequires],
   );
 
   const mobileFilterButton = (

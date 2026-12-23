@@ -5,6 +5,7 @@ import { PageLayout } from '@flamingo-stack/openframe-frontend-core/components/u
 import { useRef } from 'react';
 import { ContentErrorBoundary } from '@/app/components/shared';
 import { useAuditLogGate } from '@/app/hooks/use-audit-log-gate';
+import { useFeatureWithView } from '@/app/hooks/use-permission-gate';
 import { useClientIdentityGate } from '../cloud-tenant-management/components/shared/use-tenant-management-gate';
 import {
   ACCESS_CHANGES_SUBTITLE,
@@ -17,11 +18,15 @@ import { LogsTable, type LogsTableRef } from './components/logs-table';
 
 /**
  * The Logs page: the log lines, and beside them the Audit log tab where the audit log is on (`useAuditLogGate`) and
- * the Access changes tab where client identity is (`useClientIdentityGate`). The header is the page's, its Refresh
+ * the Access changes tab where client identity is (`useClientIdentityGate`), each for a person with the View its
+ * requests need. The header is the page's, its Refresh
  * acting on the open tab; each tab's table keeps its own search and filters below the tab bar.
  */
 export default function Logs() {
-  const gates: LogsPageGates = { audit: useAuditLogGate(), accessChanges: useClientIdentityGate() };
+  const gates: LogsPageGates = {
+    audit: useAuditLogGate(),
+    accessChanges: useFeatureWithView(useClientIdentityGate(), 'CLOUD_TENANTS_VIEW'),
+  };
   const { tab, setTab } = useLogsPageTab(gates);
   const logsRef = useRef<LogsTableRef>(null);
   const auditRef = useRef<AuditLogListRef>(null);
