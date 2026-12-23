@@ -208,11 +208,8 @@ describe('OpenframeChatRuntimeProvider open', () => {
 
   it('sends a Help Center question with the playbook it starts', async () => {
     const prompt = 'Where is my data hosted?';
-    expect(await asked({ prompt, playbook: '/faqs where-is-my-data-hosted' })).toEqual({
-      kind: 'prompt',
-      prompt,
-      playbook: { ref: '/faqs where-is-my-data-hosted', start: 'chip' },
-    });
+    const playbook = { ref: '/faqs where-is-my-data-hosted', start: 'chip' } as const;
+    expect(await asked({ prompt, playbook })).toEqual({ kind: 'prompt', prompt, playbook });
   });
 
   it('sends a plain question alone, and only opens the chat with none', async () => {
