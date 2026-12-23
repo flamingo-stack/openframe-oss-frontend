@@ -12,7 +12,7 @@ import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useCallback, useMemo } from 'react';
 import { fetchQuery, graphql, useLazyLoadQuery, usePaginationFragment, useRelayEnvironment } from 'react-relay';
-import type { deviceLogsList_query$key } from '@/__generated__/deviceLogsList_query.graphql';
+import type { deviceLogsList_query$data, deviceLogsList_query$key } from '@/__generated__/deviceLogsList_query.graphql';
 import type { deviceLogsListPaginationQuery } from '@/__generated__/deviceLogsListPaginationQuery.graphql';
 import type { deviceLogsListQuery, deviceLogsListQuery$variables } from '@/__generated__/deviceLogsListQuery.graphql';
 import { SectionLoadError, useRetryKey } from '@/app/components/shared';
@@ -108,6 +108,22 @@ interface DeviceLogsListProps {
 }
 
 const NO_ROWS: DeviceLogRow[] = [];
+
+type DeviceLogNode = deviceLogsList_query$data['deviceLogs']['edges'][number]['node'];
+
+const rowsByNode = new WeakMap<DeviceLogNode, DeviceLogRow>();
+
+/**
+ * The line's row, the same object while its node is: Relay keeps an unchanged node's identity when a page arrives,
+ * and the table draws again only the rows whose object changed. Without it each older page redrew every line read.
+ */
+function deviceLogRow(node: DeviceLogNode, id: string): DeviceLogRow {
+  const known = rowsByNode.get(node);
+  if (known?.id === id) return known;
+  const row = { ...toDeviceLogEntry(node), id };
+  rowsByNode.set(node, row);
+  return row;
+}
 
 /**
  * The list, newest first, as a table; older pages on scroll, the head re-read by the live tail. Remounted per filter
@@ -210,7 +226,7 @@ function DeviceLogsListQuery({
   // line's timestamp, so lines sharing one get a suffix to stay unique as row ids.
   const rows = useMemo<DeviceLogRow[]>(() => {
     const keys = uniqueRowKeys(edges.map(edge => edge.cursor));
-    return edges.map((edge, index) => ({ ...toDeviceLogEntry(edge.node), id: keys[index] }));
+    return edges.map((edge, index) => deviceLogRow(edge.node, keys[index]));
   }, [edges]);
 
   return (

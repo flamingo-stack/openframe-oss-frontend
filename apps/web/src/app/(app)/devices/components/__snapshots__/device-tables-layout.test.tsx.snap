@@ -18,7 +18,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
             class="flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left content-max-lg:justify-start"
           >
             <button
-              aria-controls="radix-_r_39_"
+              aria-controls="radix-_r_27_"
               aria-expanded="false"
               aria-haspopup="dialog"
               class="group flex w-full items-center gap-[var(--spacing-system-xsf)] select-none cursor-pointer"
@@ -4120,7 +4120,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > R
             class="flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left content-max-lg:justify-start"
           >
             <button
-              aria-controls="radix-_r_5s_"
+              aria-controls="radix-_r_3v_"
               aria-expanded="false"
               aria-haspopup="dialog"
               class="group flex w-full items-center gap-[var(--spacing-system-xsf)] select-none cursor-pointer"
