@@ -265,6 +265,26 @@ function logEdge(cursor: string) {
   };
 }
 
+/** Holds the lines asked for with a level in the filter; the returned call lets them land. */
+function holdLevelLines() {
+  let release = () => {};
+  const inFlight = new Promise<void>(resolve => {
+    release = resolve;
+  });
+  let answered = false;
+  spies.lazyLoadQuery.mockImplementation((_node, variables) => {
+    const { levels } = variables.filter as { levels?: string[] };
+    if (levels && !answered) throw inFlight;
+    return {};
+  });
+  return () =>
+    act(async () => {
+      answered = true;
+      release();
+      await inFlight;
+    });
+}
+
 async function settle() {
   await act(async () => {
     vi.advanceTimersByTime(DEVICE_LOG_LIST_DEBOUNCE_MS);
@@ -455,16 +475,7 @@ describe('TroubleshootingView', () => {
 
   it('keeps the list on screen as loading while the picked lines are in flight', async () => {
     await mount('');
-    let release = () => {};
-    const inFlight = new Promise<void>(resolve => {
-      release = resolve;
-    });
-    let answered = false;
-    spies.lazyLoadQuery.mockImplementation((_node, variables) => {
-      const { levels } = variables.filter as { levels?: string[] };
-      if (levels && !answered) throw inFlight;
-      return {};
-    });
+    const land = holdLevelLines();
 
     const funnel = levelFunnel();
     await pickLevels('ERROR');
@@ -483,16 +494,51 @@ describe('TroubleshootingView', () => {
     expect(document.activeElement).toBe(funnel);
     expect(refreshButton()?.disabled).toBe(true);
 
-    await act(async () => {
-      answered = true;
-      release();
-      await inFlight;
-    });
+    await land();
     expect(container.textContent).toContain('No logs in this range');
     expect(listLoading()).toBe(false);
     expect(refreshButton()?.disabled).toBe(false);
     expect(levelFunnel()).toBe(funnel);
     expect(document.activeElement).toBe(funnel);
+  });
+
+  it('keeps the Level filter open, with its ticks, when the lines of an earlier pick land', async () => {
+    await mount('');
+    const land = holdLevelLines();
+    await pickLevels('ERROR');
+    await settle();
+    expect(listLoading()).toBe(true);
+
+    // Opened again before the lines are there, with one more level ticked and not applied.
+    await press(levelFunnel());
+    const dropdown = document.querySelector('[data-portaled-layer]');
+    await press(Array.from(dropdown?.querySelectorAll('button') ?? []).find(b => b.textContent?.trim() === 'WARN'));
+
+    await land();
+    expect(listLoading()).toBe(false);
+    expect(document.querySelector('[data-portaled-layer]')).toBe(dropdown);
+    expect(spies.replace).toHaveBeenCalledTimes(1);
+    await press(Array.from(dropdown?.querySelectorAll('button') ?? []).find(b => b.textContent?.trim() === 'Apply'));
+    expect(written().getAll('logLevels')).toEqual(['ERROR', 'WARN']);
+  });
+
+  it('leaves the focus and the text in the search box when the picked lines land', async () => {
+    await mount('');
+    const land = holdLevelLines();
+    await pickLevels('ERROR');
+    await settle();
+    expect(listLoading()).toBe(true);
+
+    const input = searchInput();
+    await act(async () => {
+      input.focus();
+      typeInto(input, 'dis');
+    });
+    await land();
+    expect(listLoading()).toBe(false);
+    expect(searchInput()).toBe(input);
+    expect(document.activeElement).toBe(input);
+    expect(input.value).toBe('dis');
   });
 
   it('answers an unknown customer with "Customer not found" and clears just that id from the URL', async () => {
