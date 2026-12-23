@@ -1,7 +1,12 @@
 'use client';
 
 import { PenEditIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { LoadError, LoadingWhen, type PageActionButton } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import {
+  type ActionRequirement,
+  LoadError,
+  LoadingWhen,
+  type PageActionButton,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { notFound } from 'next/navigation';
 import { type EditAccess, useEditAccess } from '@/app/hooks/use-edit-access';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
@@ -58,6 +63,9 @@ export function BrandingView() {
   );
 }
 
+/** A requirement, not a `tooltip`: that one never opens on a disabled button. */
+const SOMETHING_CHANGED: ActionRequirement = { met: false, reason: 'Nothing changed, so there is nothing to save' };
+
 function brandingActions(draft: BrandingDraft, loading: boolean, edit: EditAccess): PageActionButton[] {
   if (!draft.isEditing) {
     return [
@@ -79,7 +87,7 @@ function brandingActions(draft: BrandingDraft, loading: boolean, edit: EditAcces
       onClick: () => void draft.submit(),
       disabled: !draft.canSave,
       loading: draft.isSaving,
-      requires: edit.requires,
+      requires: edit.requires.met && draft.hasNothingToSave ? SOMETHING_CHANGED : edit.requires,
     },
   ];
 }
