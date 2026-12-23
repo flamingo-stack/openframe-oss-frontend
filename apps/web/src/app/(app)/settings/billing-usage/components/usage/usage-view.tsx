@@ -2,13 +2,21 @@
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { AlertTriangleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { DashboardInfoCard, PageLayout, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import {
+  DashboardInfoCard,
+  LoadError,
+  PageLayout,
+  useLoadingScope,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { usageViewQuery as UsageViewQueryType, usageViewQuery$data } from '@/__generated__/usageViewQuery.graphql';
+import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared/content-error-boundary';
+import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { OpenframeProduct } from '@/generated/schema-enums';
 import { formatCount } from '@/lib/format-number';
+import { loadErrorProps } from '@/lib/query-state';
 import { routes } from '@/lib/routes';
 import { BillingRow, SectionBlock } from '../shared/billing-section';
 import { deviceAllocation } from '../shared/device-allocation';
@@ -42,6 +50,9 @@ const usageViewQuery = graphql`
   }
 `;
 
+const PAGE_TITLE = 'Usage';
+const PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
+
 /**
  * Payment-free variant of the Billing & Usage page, rendered when the payment UI
  * is hidden for this build.
@@ -58,7 +69,23 @@ const usageViewQuery = graphql`
  *        "Pay as you go" labels, and every Update/Activate/Pay/Cancel action.
  */
 export function UsageView({ loading = false }: { loading?: boolean }) {
-  // Every wait (the page's gates: `loading`; the query: the Suspense boundary) is the same page in a loading scope.
+  // Every wait (the page's gates: `loading`; the query: the Suspense boundary) is the same page in a loading scope,
+  // and a failed read keeps the page's title and Back above the error.
+  return (
+    <ContentErrorBoundary
+      label="Usage"
+      fallback={(retry, { isOffline }) => (
+        <PageLoadFailure title={PAGE_TITLE} listHref={routes.settings.root()} className={PAGE_CLASS}>
+          <LoadError {...loadErrorProps(isOffline, "Couldn't load usage.", retry)} />
+        </PageLoadFailure>
+      )}
+    >
+      <UsageBody loading={loading} />
+    </ContentErrorBoundary>
+  );
+}
+
+function UsageBody({ loading }: { loading: boolean }) {
   return (
     <LoadingSuspense gated={loading} label="Loading usage">
       <UsageReader />
@@ -73,11 +100,13 @@ function UsageReader() {
 }
 
 function UsageQuery() {
+  const retryKey = useRetryKey();
   const data = useLazyLoadQuery<UsageViewQueryType>(
     usageViewQuery,
     {},
     {
       fetchPolicy: 'store-and-network',
+      fetchKey: retryKey,
       // PAST_DUE leaves this page open while the subscription gate stays shut
       // for the rest of the app — see `subscription-gate.ts`.
       networkCacheConfig: { metadata: { skipSubscriptionGate: true } },
@@ -121,11 +150,7 @@ function UsageScreen({ data }: { data: usageViewQuery$data | null }) {
   const showLimits = showDeviceLimit;
 
   return (
-    <PageLayout
-      title="Usage"
-      className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
-      backButton={{ label: 'Back', onClick: handleBack }}
-    >
+    <PageLayout title={PAGE_TITLE} className={PAGE_CLASS} backButton={{ label: 'Back', onClick: handleBack }}>
       <div
         className={cn(
           'grid gap-[var(--spacing-system-m)]',

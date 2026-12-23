@@ -2,7 +2,7 @@
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { AlertTriangleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { LoadError, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useState } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
@@ -10,11 +10,14 @@ import type {
   billingUsageContentQuery as BillingUsageContentQueryType,
   billingUsageContentQuery$data,
 } from '@/__generated__/billingUsageContentQuery.graphql';
+import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { LockedScreen } from '@/app/components/shared/locked-screen';
 import { noop } from '@/app/components/shared/no-next-page';
+import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { resolveSubscriptionStatus, SubscriptionStatus } from '@/app/components/subscription-lock/subscription-status';
 import { OpenframeProduct } from '@/generated/schema-enums';
-import { MANAGE_AI_BALANCE_ACTION } from '@/lib/routes';
+import { loadErrorProps } from '@/lib/query-state';
+import { MANAGE_AI_BALANCE_ACTION, routes } from '@/lib/routes';
 import { useIsBillingReadOnly } from '@/lib/use-billing-visibility';
 import { AutoTopUpIsland } from '../ai-balance/auto-top-up-island';
 import { AutoTopUpNotice } from '../ai-balance/auto-top-up-notice';
@@ -24,7 +27,7 @@ import { ActivateSubscriptionModal } from '../plan/activate-subscription-modal';
 import { UpgradePlanModal } from '../plan/upgrade-plan-modal';
 import { AiBalanceAlert } from './ai-balance-alert';
 import { AutoTopUpSection } from './auto-top-up-section';
-import { BillingPageFrame } from './billing-page-frame';
+import { BILLING_PAGE_CLASS, BILLING_PAGE_TITLE, BillingPageFrame } from './billing-page-frame';
 import { BillingSections } from './billing-sections';
 import { DeviceOverageBlock } from './device-overage-block';
 import { PaidAiTokensCard } from './paid-ai-tokens-card';
@@ -65,9 +68,24 @@ const billingUsageContentQuery = graphql`
 /**
  * The billing page. While anything it waits on has not answered (the page's flag and role gates: `loading`; the
  * query: the Suspense boundary), it is the same page drawn in a loading scope, where every part draws its own
- * skeleton.
+ * skeleton. A failed read keeps the page's title and Back above the error.
  */
 export function BillingUsageContent({ loading = false }: { loading?: boolean }) {
+  return (
+    <ContentErrorBoundary
+      label="BillingUsage"
+      fallback={(retry, { isOffline }) => (
+        <PageLoadFailure title={BILLING_PAGE_TITLE} listHref={routes.settings.root()} className={BILLING_PAGE_CLASS}>
+          <LoadError {...loadErrorProps(isOffline, "Couldn't load billing and usage.", retry)} />
+        </PageLoadFailure>
+      )}
+    >
+      <BillingUsageBody loading={loading} />
+    </ContentErrorBoundary>
+  );
+}
+
+function BillingUsageBody({ loading }: { loading: boolean }) {
   return (
     <LoadingSuspense gated={loading} label="Loading billing and usage">
       <BillingUsageReader />
@@ -87,12 +105,13 @@ function BillingUsageQuery() {
   // answer with a bare Boolean, a plan change does not return the packages it
   // altered, and the test clock rewrites everything server-side.
   const [refreshKey, setRefreshKey] = useState(0);
+  const retryKey = useRetryKey();
   const data = useLazyLoadQuery<BillingUsageContentQueryType>(
     billingUsageContentQuery,
     {},
     {
       fetchPolicy: 'store-and-network',
-      fetchKey: refreshKey,
+      fetchKey: `${retryKey}:${refreshKey}`,
       // PAST_DUE leaves this page open while the subscription gate stays shut
       // for the rest of the app — see `subscription-gate.ts`.
       networkCacheConfig: { metadata: { skipSubscriptionGate: true } },

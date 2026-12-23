@@ -8,6 +8,7 @@ import { useId, useState } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { testClockPanelQuery as TestClockPanelQueryType } from '@/__generated__/testClockPanelQuery.graphql';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
+import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { LoadingLine } from '@/app/components/shared/loading-line';
 import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
 import { type BillingMetricType, BillingProvisioningState } from '@/generated/schema-enums';
@@ -34,7 +35,7 @@ interface TestClockPanelProps {
  * which strips these fields from the schema when off, so an ungated render would fire
  * requests that fail GraphQL validation on prod.
  *
- * It has its own boundary: in a loading scope (the boundary's own, or the billing page drawn while it loads) the
+ * It has its own boundaries: a failed read costs the panel, not the billing page; in a loading scope (the boundary's own, or the billing page drawn while it loads) the
  * reader draws the panel without its query, like every other part of the page.
  */
 export function TestClockPanel({ onClockChanged }: TestClockPanelProps) {
@@ -42,6 +43,14 @@ export function TestClockPanel({ onClockChanged }: TestClockPanelProps) {
 
   if (!testClockEnabled) return null;
 
+  return (
+    <ContentErrorBoundary label="TestClock" message="Couldn't load the test clock.">
+      <TestClockPanelBody onClockChanged={onClockChanged} />
+    </ContentErrorBoundary>
+  );
+}
+
+function TestClockPanelBody({ onClockChanged }: TestClockPanelProps) {
   return (
     <LoadingSuspense label="Loading the test clock">
       <TestClockPanelReader onClockChanged={onClockChanged} />
@@ -79,11 +88,13 @@ function TestClockPanelHeader() {
 
 /** The panel's query; everything it draws is `TestClockPanelView`'s. */
 function TestClockPanelContent({ onClockChanged }: TestClockPanelProps) {
+  const retryKey = useRetryKey();
   const data = useLazyLoadQuery<TestClockPanelQueryType>(
     testClockPanelQuery,
     {},
     {
       fetchPolicy: 'store-and-network',
+      fetchKey: retryKey,
       // On Billing & Usage, which PAST_DUE leaves open while the subscription
       // gate stays shut — see `subscription-gate.ts`. QA resets the clock here.
       networkCacheConfig: { metadata: { skipSubscriptionGate: true } },

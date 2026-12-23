@@ -49,6 +49,12 @@ export function useRetryKey(): number {
   return useContext(RetryKeyContext);
 }
 
+/**
+ * The `fallback` of a read whose failure is nothing to show (a badge, a banner, a hydrator). An empty element, because a
+ * fallback that returns `null` gets the default error card, which here would land in the app's shell.
+ */
+export const drawNothing = (): ReactNode => <></>;
+
 interface ContentErrorBoundaryProps {
   children: ReactNode;
   /**

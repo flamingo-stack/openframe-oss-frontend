@@ -31,6 +31,12 @@ export const MANAGE_AI_BALANCE_LABEL = 'Manage AI Balance';
 /** A paid plan's header, the typical one, drawn inert until the subscription says which actions it has. */
 const PENDING_BILLING_ACTIONS: PageActionButton[] = [{ label: MANAGE_AI_BALANCE_LABEL, variant: 'outline' }];
 
+/** The page's own layout class, for its failed state too, which `PageLoadFailure` draws. */
+export const BILLING_PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
+
+/** The page's title, for its failed state too. */
+export const BILLING_PAGE_TITLE = 'Billing & Usage';
+
 interface BillingPageFrameProps {
   actions?: PageActionButton[];
   menuActions?: ActionsMenuGroup[];
@@ -47,8 +53,8 @@ export function BillingPageFrame({ actions, menuActions, loadingActions = false,
   const handleBack = useSafeBack(routes.settings.root());
   return (
     <PageLayout
-      title="Billing & Usage"
-      className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
+      title={BILLING_PAGE_TITLE}
+      className={BILLING_PAGE_CLASS}
       backButton={{ label: 'Back to Settings', onClick: handleBack }}
       actionsVariant="menu-primary"
       actions={loadingActions ? PENDING_BILLING_ACTIONS : actions}

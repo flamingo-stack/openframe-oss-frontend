@@ -12,6 +12,7 @@ import {
   isOutstandingInvoice,
   toInvoiceRow,
 } from '@/app/(app)/settings/billing-usage/components/shared/invoice-row';
+import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { SubscriptionStatus } from '@/generated/schema-enums';
 import { routes } from '@/lib/routes';
 import { BillingDeadlineNotice } from './billing-deadline-notice';
@@ -106,19 +107,25 @@ export function UnpaidInvoicesScreen({ status, loading = false }: UnpaidInvoices
     // gets instead of the app, so a throw here would land on the root error page
     // and leave the user with no way out at all. The degraded screen still
     // carries the sign-out, the self-deletion and the support form.
-    <ErrorBoundary
-      fallback={
-        <WorkspaceInactiveScreen
-          title={DEBT_COPY[status].title}
-          description={INVOICES_UNAVAILABLE_DESCRIPTION}
-          action={<ContactSupportButton />}
-        />
-      }
-    >
-      <UnpaidInvoicesShell>
-        <UnpaidInvoicesContent status={status} loading={loading} />
-      </UnpaidInvoicesShell>
-    </ErrorBoundary>
+    //
+    // The outer boundary only gives each visit its own key (`useRetryKey`). The
+    // plain one inside is what catches: `ContentErrorBoundary` retries on its own
+    // when the network comes back, which would close a support form being filled in.
+    <ContentErrorBoundary label="UnpaidInvoices">
+      <ErrorBoundary
+        fallback={
+          <WorkspaceInactiveScreen
+            title={DEBT_COPY[status].title}
+            description={INVOICES_UNAVAILABLE_DESCRIPTION}
+            action={<ContactSupportButton />}
+          />
+        }
+      >
+        <UnpaidInvoicesShell>
+          <UnpaidInvoicesContent status={status} loading={loading} />
+        </UnpaidInvoicesShell>
+      </ErrorBoundary>
+    </ContentErrorBoundary>
   );
 }
 
@@ -160,11 +167,13 @@ function UnpaidInvoicesContentReader(props: UnpaidInvoicesScreenProps) {
 }
 
 function UnpaidInvoicesContentLive({ status }: UnpaidInvoicesScreenProps) {
+  const retryKey = useRetryKey();
   const data = useLazyLoadQuery<UnpaidInvoicesScreenQueryType>(
     unpaidInvoicesScreenQuery,
     {},
     {
       fetchPolicy: 'store-and-network',
+      fetchKey: retryKey,
       // This IS the lock screen. Gating it behind the subscription gate would
       // park the one query that shows the way out of the lock.
       networkCacheConfig: { metadata: { skipSubscriptionGate: true } },
