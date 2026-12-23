@@ -41,7 +41,7 @@ export function TestEventModal({ webhook, delivery, onClose }: TestEventModalPro
       header={
         <>
           <ModalV2Title>Send Test Event</ModalV2Title>
-          <p className="mt-1 break-all text-ods-text-secondary text-h6">{webhook.name}</p>
+          <p className="mt-[var(--spacing-system-xxs)] break-all text-ods-text-secondary text-h6">{webhook.name}</p>
         </>
       }
       contentClassName="flex flex-col gap-[var(--spacing-system-mf)]"

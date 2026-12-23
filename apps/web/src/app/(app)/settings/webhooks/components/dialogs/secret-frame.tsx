@@ -30,7 +30,7 @@ export function SecretFrame({ title, webhookName, secret, onClose, children }: S
       header={
         <>
           <ModalV2Title>{title}</ModalV2Title>
-          <p className="mt-1 break-all text-ods-text-secondary text-h6">{webhookName}</p>
+          <p className="mt-[var(--spacing-system-xxs)] break-all text-ods-text-secondary text-h6">{webhookName}</p>
         </>
       }
       footer={
