@@ -69,10 +69,7 @@ const availableFragment = graphql`
         node {
           id
           machineId
-          osUpdatePolicy {
-            id
-            name
-          }
+          ...policyDevice_machine
           ...deviceSelectorFields_machine
         }
       }
@@ -99,10 +96,7 @@ const assignedFragment = graphql`
           node {
             id
             machineId
-            osUpdatePolicy {
-              id
-              name
-            }
+            ...policyDevice_machine
             ...deviceSelectorFields_machine
           }
         }

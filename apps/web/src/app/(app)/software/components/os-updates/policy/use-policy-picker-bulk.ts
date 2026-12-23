@@ -30,10 +30,7 @@ const assignableQuery = graphql`
     ) {
       edges {
         node {
-          osUpdatePolicy {
-            id
-            name
-          }
+          ...policyDevice_machine
           ...deviceSelectorFields_machine
         }
       }
@@ -58,10 +55,7 @@ const assignedQuery = graphql`
       assignedDevices(filter: $filter, search: $search, first: $first, after: $after) {
         edges {
           node {
-            osUpdatePolicy {
-              id
-              name
-            }
+            ...policyDevice_machine
             ...deviceSelectorFields_machine
           }
         }
