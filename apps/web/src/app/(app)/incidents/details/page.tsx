@@ -29,8 +29,15 @@ export default function IncidentDetailsPage() {
   }
 
   // While a flag is unanswered the page draws itself in a loading scope: each part its own skeleton.
+  // Keyed by id: a finding's link lands on this page again (and may send the user on to its incident), so each record is
+  // a visit of its own, read under a new retry key (`useRetryKey`).
   return (
-    <ContentErrorBoundary title="Incident" message="Couldn't load this incident." listHref={routes.incidents.list}>
+    <ContentErrorBoundary
+      key={id}
+      title="Incident"
+      message="Couldn't load this incident."
+      listHref={routes.incidents.list}
+    >
       <LoadingWhen loading={groupsGate === 'loading'}>
         {grouped ? (
           <IncidentGroupDetailsView groupId={id} />

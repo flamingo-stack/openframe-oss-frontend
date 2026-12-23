@@ -10,9 +10,10 @@ export default function ArticleDetailsPage() {
     notFound();
   }
   return (
-    <KnowledgeBasePageShell errorMessage="Couldn't load this article." resetKey={id}>
-      {/* Keyed by id: the router reuses this segment when only `?id=` changes. */}
-      <ArticleDetailView key={id} articleId={id} />
+    // Keyed by id: the router reuses this segment when only `?id=` changes. The shell holds the boundary, so going back
+    // to an article is a new visit, read under a new retry key (`useRetryKey`).
+    <KnowledgeBasePageShell key={id} errorMessage="Couldn't load this article.">
+      <ArticleDetailView articleId={id} />
     </KnowledgeBasePageShell>
   );
 }

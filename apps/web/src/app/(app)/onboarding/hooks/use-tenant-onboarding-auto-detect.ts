@@ -3,9 +3,9 @@
 import { DEVICE_STATUS } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { useEffect, useMemo, useRef } from 'react';
 import { useLazyLoadQuery } from 'react-relay';
-import type { FetchPolicy } from 'relay-runtime';
 import type { tenantOnboardingAutoDetectRelayQuery as AutoDetectQuery } from '@/__generated__/tenantOnboardingAutoDetectRelayQuery.graphql';
 import { TENANT_ONBOARDING_STEPS } from '@/app/(app)/onboarding/onboarding-steps';
+import { useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { TenantOnboardingStep } from '@/generated/schema-enums';
 import { toRelayDeviceFilter } from '@/graphql/devices/to-relay-device-filter';
 import { tenantOnboardingAutoDetectRelayQuery } from '@/graphql/onboarding/tenant-onboarding-auto-detect-relay';
@@ -18,11 +18,6 @@ import { useOnboardingStore } from '@/stores/onboarding-store';
 const autoDetectVariables = () => ({
   deviceFilter: toRelayDeviceFilter({ statuses: [DEVICE_STATUS.MANAGED] }),
 });
-
-// `store-and-network`: fresh on every mount (each dashboard visit), then store-served on
-// re-render WITHOUT re-suspending. `network-only` can thrash when a component keeps
-// suspending before it commits.
-const AUTO_DETECT_OPTIONS = { fetchPolicy: 'store-and-network' as FetchPolicy };
 
 /**
  * The steps this hook has a rule for — i.e. the only ones whose completion is a FACT
@@ -53,7 +48,8 @@ export type DataDetectableStep =
  * workspace's data and never absorb what the user merely checked off.
  *
  * MUST be called from a component mounted only while onboarding is active and wrapped in
- * a Suspense boundary — the read suspends and has no mount gate of its own. See
+ * a Suspense boundary, with a `ContentErrorBoundary` around it that mounts with the reader:
+ * the read suspends, throws when it fails, and has no mount gate of its own. See
  * InitialSetupCard.
  *
  * Criteria:
@@ -65,12 +61,15 @@ export type DataDetectableStep =
 export function useTenantOnboardingAutoDetect(): Set<TenantOnboardingStep> {
   const tenant = useOnboardingStore(state => state.tenant);
   const { completeTenantStepInBackground } = useOnboardingMutations();
+  const retryKey = useRetryKey();
 
-  const data = useLazyLoadQuery<AutoDetectQuery>(
-    tenantOnboardingAutoDetectRelayQuery,
-    autoDetectVariables(),
-    AUTO_DETECT_OPTIONS,
-  );
+  // `store-and-network`: fresh on every mount (each dashboard visit), then store-served on
+  // re-render WITHOUT re-suspending. `network-only` can thrash when a component keeps
+  // suspending before it commits.
+  const data = useLazyLoadQuery<AutoDetectQuery>(tenantOnboardingAutoDetectRelayQuery, autoDetectVariables(), {
+    fetchPolicy: 'store-and-network',
+    fetchKey: retryKey,
+  });
   const mspComplete = Boolean(
     data.tenantInfo?.name?.trim() && data.tenantInfo?.website?.trim() && data.tenantInfo?.image?.imageUrl?.trim(),
   );

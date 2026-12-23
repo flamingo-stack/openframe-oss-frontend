@@ -12,7 +12,7 @@ import type {
 } from '@/__generated__/directoryTabQuery.graphql';
 import { UserTabHeading } from '@/app/(app)/users/components/user-detail/user-tab-heading';
 import { groupRefName, lastSignInLabel } from '@/app/(app)/users/utils/user-presentation';
-import { useRetryKey } from '@/app/components/shared';
+import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared';
 import { DirectoryReadability } from '@/generated/schema-enums';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { formatDate } from '@/lib/format-date';
@@ -219,9 +219,16 @@ function DirectoryReader({ machineId }: { machineId: string | null }) {
   return <DirectoryQuery machineId={machineId} />;
 }
 
-/** Device page → Directory (Figma 891:85438). */
+/** Device page → Directory (Figma 891:85438). Its boundary comes and goes with the tab, and the page stays when it fails. */
 export function DirectoryTab({ device }: { device: Device | null }) {
-  const machineId = device?.machineId ?? null;
+  return (
+    <ContentErrorBoundary label="DirectoryTab" message="Couldn't load the directory.">
+      <DirectoryTabBody machineId={device?.machineId ?? null} />
+    </ContentErrorBoundary>
+  );
+}
+
+function DirectoryTabBody({ machineId }: { machineId: string | null }) {
   return (
     <LoadingSuspense live label="Loading directory" gated={!machineId}>
       <DirectoryReader machineId={machineId} />
