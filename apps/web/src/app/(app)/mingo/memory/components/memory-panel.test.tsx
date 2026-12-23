@@ -8,7 +8,7 @@ const list = vi.hoisted(() => ({
   useEntries: vi.fn(),
   refetch: vi.fn(),
   params: { search: '' },
-  setParam: vi.fn(),
+  setParams: vi.fn(),
   gate: 'disabled',
   clicked: 'rules',
 }));
@@ -18,8 +18,8 @@ vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal =>
   useApiParams: () => ({
     params: { tab: 'rules', ...list.params },
     pendingParams: { tab: list.clicked },
-    setParam: list.setParam,
-    setParams: vi.fn(),
+    setParam: vi.fn(),
+    setParams: list.setParams,
   }),
   useCursorPager: () => ({}),
 }));
@@ -151,7 +151,21 @@ describe('MemoryPanel search', () => {
     expect(new Set(pressed)).toEqual(new Set(['Rules']));
     const notes = Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'Notes');
     act(() => notes?.click());
-    expect(list.setParam).toHaveBeenCalledWith('tab', 'notes');
+    expect(list.setParams).toHaveBeenCalledWith({ tab: 'notes' });
+  });
+
+  it('opens the other list at its first row, wherever the page was scrolled', () => {
+    const page = document.createElement('main');
+    const scrollTo = vi.fn();
+    page.scrollTo = scrollTo;
+    document.body.appendChild(page);
+    renderPanel();
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    const notes = Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'Notes');
+    act(() => notes?.click());
+    expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ top: 0, behavior: 'instant' });
+    page.remove();
   });
 
   it('lights the clicked list at once, before the URL and the table follow', () => {

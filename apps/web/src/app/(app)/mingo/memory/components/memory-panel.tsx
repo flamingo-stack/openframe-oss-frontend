@@ -4,6 +4,7 @@ import { LoadingWhen, PageError } from '@flamingo-stack/openframe-frontend-core/
 import { CURSOR_PAGER_KEYS, useApiParams, useCursorPager } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { type ReactNode, useState } from 'react';
+import { scrollListToTop } from '@/app/components/shared/scroll-list-to-top';
 import { SearchToolbar } from '@/app/components/shared/search-toolbar';
 import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
 import { useSearchParam } from '@/app/hooks/use-search-param';
@@ -80,6 +81,7 @@ interface MemoryPanelProps {
  * and the filters, the table and the dialogs its rows open. Its state lives in the URL, under `prefix` when given.
  * The page scrolls, not the table (`TableLayoutScope` without `fill`): the title and the banner scroll away and the rows
  * get the window, with the switch, the search and the column header pinned over them (as a device's Vulnerabilities).
+ * So another list, search or filter takes the page back to the top (`change`): the page would keep its place.
  */
 export function MemoryPanel({ organization, prefix, storageKey, loading = false, frame }: MemoryPanelProps) {
   const { params, pendingParams, setParam, setParams } = useApiParams(SCHEMA, {
@@ -87,6 +89,10 @@ export function MemoryPanel({ organization, prefix, storageKey, loading = false,
     resetKeys: CURSOR_PAGER_KEYS,
     resetHistory: 'push',
   });
+  const change = (updates: Parameters<typeof setParams>[0]) => {
+    setParams(updates);
+    scrollListToTop(null);
+  };
   const tab = knownTab(params.tab);
   const urlSearch = clipText(params.search, MEMORY_SEARCH_MAX_LENGTH);
   const pager = useCursorPager({
@@ -96,10 +102,9 @@ export function MemoryPanel({ organization, prefix, storageKey, loading = false,
     // The list's own params: a fact's history opened over it keeps the page.
     resetOn: JSON.stringify({ ...params, search: urlSearch, entry: undefined }),
   });
-  const { search, setSearch } = useSearchParam(urlSearch, value => setParam('search', value), 300);
+  const { search, setSearch } = useSearchParam(urlSearch, value => change({ search: value }), 300);
   const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
-  // Add Rule: open, and which opening it is. A new opening is a new dialog (a new `requestId`); closing keeps it mounted
-  // so it animates out.
+  // A new opening of Add Rule is a new dialog (a new `requestId`); closing keeps it mounted so it animates out.
   const [adding, setAdding] = useState<{ open: boolean; key: number } | null>(null);
 
   // A customer's page lists that customer's facts: the layer and the customer are fixed.
@@ -127,28 +132,20 @@ export function MemoryPanel({ organization, prefix, storageKey, loading = false,
   const listSwitch = (className: string) => (
     <MemoryListSwitch
       value={knownTab(pendingParams.tab)}
-      onChange={value => setParam('tab', value)}
+      onChange={value => change({ tab: value })}
       className={className}
     />
   );
 
   const filters = (narrow: boolean) => (
-    <MemoryFilters
-      narrow={narrow}
-      layer={layer}
-      customer={params.customer || null}
-      onLayer={value => setParam('layer', value ?? ALL_LAYERS)}
-      // A customer narrows the list to the facts that name it: the layer follows.
-      onCustomer={value => setParams({ customer: value ?? '', ...(value ? { layer: 'CUSTOMER' } : {}) })}
-      enabled={!loading}
-    />
+    <MemoryFilters narrow={narrow} layer={layer} customer={params.customer} onChange={change} enabled={!loading} />
   );
 
   const candidates = (narrow: boolean) => (
     <CandidateFilter
       narrow={narrow}
       selected={params.candidates === 'only'}
-      onChange={value => setParam('candidates', value)}
+      onChange={value => change({ candidates: value })}
     />
   );
 

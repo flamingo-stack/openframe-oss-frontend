@@ -85,15 +85,13 @@ export function MemoryFilters({
   narrow,
   layer,
   customer,
-  onLayer,
-  onCustomer,
+  onChange,
   enabled,
 }: {
   narrow: boolean;
   layer: MemoryScopeKind | null;
-  customer: string | null;
-  onLayer: (layer: MemoryScopeKind | null) => void;
-  onCustomer: (customer: string | null) => void;
+  customer: string;
+  onChange: (params: { layer?: string; customer?: string }) => void;
   enabled: boolean;
 }) {
   const [search, setSearch] = useState('');
@@ -101,7 +99,7 @@ export function MemoryFilters({
   const { options, isLoading } = useOrganizationOptions(debouncedSearch, enabled);
   return (
     <>
-      <Select value={layer ?? ALL_LAYERS} onValueChange={value => onLayer(knownLayer(value))}>
+      <Select value={layer ?? ALL_LAYERS} onValueChange={value => onChange({ layer: value })}>
         <SelectTrigger className={cn('bg-ods-card', narrow ? 'min-w-0 flex-1' : 'w-40 shrink-0')} aria-label="Layer">
           <SelectValue />
         </SelectTrigger>
@@ -117,8 +115,9 @@ export function MemoryFilters({
       <div className={narrow ? 'min-w-0 flex-1' : 'w-52 shrink-0'}>
         <Autocomplete
           options={options}
-          value={customer}
-          onChange={onCustomer}
+          value={customer || null}
+          // A customer narrows the list to the facts that name it: the layer follows.
+          onChange={value => onChange({ customer: value ?? '', ...(value ? { layer: 'CUSTOMER' } : {}) })}
           onInputChange={setSearch}
           disableClientFilter
           loading={isLoading}
