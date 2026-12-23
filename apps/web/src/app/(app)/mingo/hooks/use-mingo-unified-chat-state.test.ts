@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { authSessionQueryKey, type MeResponse } from '@/app/(auth)/auth/hooks/use-auth-session';
 import { useMingoSheetStore } from '@/app/components/mingo-shell/mingo-sheet-store';
+import { getQueryClient } from '@/lib/query-client';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 import { AUDIT_EVENT_CONTEXT_KIND, MDM_PROFILE_CONTEXT_KIND } from '../context/context-types';
 import { useMingoContextStore } from '../stores/mingo-context-store';
@@ -24,7 +26,14 @@ describe('snapshotSendContext', () => {
     useMingoContextStore.setState({ openView: null, recentViews: [] });
     useMingoSheetStore.setState({ lastPage: null, openerDialogId: null });
     useFeatureFlagsStore.getState().reset();
+    getQueryClient().removeQueries({ queryKey: authSessionQueryKey });
   });
+
+  /** `/me` of a person on a backend that runs roles. */
+  const signIn = (permissions: string[]) => {
+    const me: MeResponse = { authenticated: true, features: { roles: true }, permissions };
+    getQueryClient().setQueryData(authSessionQueryKey, me);
+  };
 
   it('omits saved profile context until Windows MDM profiles are enabled', () => {
     const profile = { type: MDM_PROFILE_CONTEXT_KIND, id: 'profile-1', label: 'Camera' } as const;
@@ -79,6 +88,7 @@ describe('snapshotSendContext', () => {
   it("carries an audit event as its page's current view, and none anywhere while the audit log is off", () => {
     const auditEvent = { type: AUDIT_EVENT_CONTEXT_KIND, id: 'ev-1', label: 'Script run' } as const;
     const earlier = { type: AUDIT_EVENT_CONTEXT_KIND, id: 'ev-0', label: 'Login' } as const;
+    signIn(['AUDIT_LOG_VIEW']);
     window.history.replaceState(null, '', '/logs-page/audit-event/?id=ev-1');
     useMingoContextStore.setState({ openView: auditEvent, recentViews: [earlier] });
 
@@ -97,6 +107,23 @@ describe('snapshotSendContext', () => {
       openView: { type: 'AUDIT_EVENT', id: 'ev-1' },
       recentViews: [{ type: 'AUDIT_EVENT', id: 'ev-0' }],
     });
+  });
+
+  it('carries no audit event for a person without View on the audit log, once roles are on', () => {
+    const earlier = { type: AUDIT_EVENT_CONTEXT_KIND, id: 'ev-0', label: 'Login' } as const;
+    const flags = [
+      { name: 'audit-log', enabled: true },
+      { name: 'data-table-grid', enabled: true },
+    ];
+    window.history.replaceState(null, '', '/devices/');
+    useMingoContextStore.setState({ recentViews: [earlier] });
+    signIn(['DEVICES_VIEW']);
+
+    useFeatureFlagsStore.getState().setFlags([...flags, { name: 'roles', enabled: true }]);
+    expect(snapshotSendContext()).toMatchObject({ recentViews: [] });
+
+    useFeatureFlagsStore.getState().setFlags(flags);
+    expect(snapshotSendContext()).toMatchObject({ recentViews: [{ type: 'AUDIT_EVENT', id: 'ev-0' }] });
   });
 
   it('carries the page on screen and the filters in its URL', () => {
