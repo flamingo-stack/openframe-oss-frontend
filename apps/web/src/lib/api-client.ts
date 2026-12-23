@@ -52,6 +52,9 @@ interface ApiRequestOptions extends Omit<RequestInit, 'headers'> {
  */
 export const REQUEST_TIMEOUT_MS = 30_000;
 
+/** What `error` says when the answer carries no reason of its own (a proxy's page, an empty body). */
+export const requestFailedMessage = (status: number) => `Request failed with status ${status}`;
+
 interface ApiResponse<T = unknown> {
   data?: T;
   headers?: Headers;
@@ -381,10 +384,7 @@ class ApiClient {
       if (!response.ok) {
         const errorData = data as { message?: string; error?: string; detail?: string } | undefined;
         errorMessage =
-          errorData?.message ||
-          errorData?.error ||
-          errorData?.detail ||
-          `Request failed with status ${response.status}`;
+          errorData?.message || errorData?.error || errorData?.detail || requestFailedMessage(response.status);
       }
 
       // A refused permission check (RBAC): the message names the permission the backend did, and the session asks
