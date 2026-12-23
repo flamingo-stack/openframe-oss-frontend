@@ -67,7 +67,7 @@ import { CONTENT_ORIGIN, IMAGE_PROXY_SKIP_DOMAINS, STORAGE_ORIGIN } from '@/app/
  * case-study / …) still opens OUT to its RAG-authoritative `externalUrl` on
  * the content hub.
  */
-import { composeOpenframeInAppContentUrl } from '@/app/(app)/help-center/help-center-content-href';
+import { useOpenframeContentUrl } from '@/app/(app)/help-center/help-center-content-href';
 import { OpenPageRecord } from '@/app/(app)/mingo/context/open-page-record';
 import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
 import { useAuthSession } from '@/app/(auth)/auth/hooks/use-auth-session';
@@ -160,6 +160,7 @@ export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode
   // Synchronous, as the runtime requires — a deferred `window.open` is a blocked
   // popup on Safari.
   const sameWindow = useSameWindowLinks();
+  const composeContentUrl = useOpenframeContentUrl();
   const openExternal = useCallback<NonNullable<ChatRuntime['navigation']['openExternal']>>(
     href => {
       if (sameWindow) window.location.assign(href);
@@ -274,15 +275,15 @@ export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode
       // Unified content-href seam (shared with Help Center pages): the hosted
       // types and the Help Center overrides soft-nav into `/help-center/...`;
       // every other type opens OUT to its hub home. See
-      // `composeOpenframeInAppContentUrl`.
-      composeContentUrl: composeOpenframeInAppContentUrl,
+      // `useOpenframeContentUrl`.
+      composeContentUrl,
       source: CHAT_SOURCE,
     };
-    // `navigate` / `decideNewTab` / `openExternal` / `sameWindow` are the only reactive deps.
-    // The first two are stable `useCallback`s; the last two change only on a
-    // resize across the md breakpoint, so the runtime object is rebuilt about as
-    // often as never.
-  }, [navigate, decideNewTab, openExternal, sameWindow]);
+    // `navigate` / `decideNewTab` / `openExternal` / `sameWindow` / `composeContentUrl` are the only reactive deps.
+    // The first two are stable `useCallback`s; the next two change only on a
+    // resize across the md breakpoint and the last once, when the flags answer, so the runtime object is rebuilt
+    // about as often as never.
+  }, [navigate, decideNewTab, openExternal, sameWindow, composeContentUrl]);
 
   // The lib's "ask" surfaces (the "Ask Mingo" card beside a FAQ) read the SAME
   // runtime configuration through its assistant context: whether this app's chat

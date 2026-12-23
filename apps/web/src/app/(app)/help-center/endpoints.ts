@@ -100,6 +100,9 @@ export const EP = {
   // product releases
   productReleases: `${CONTENT}/releases`,
   productReleaseBySlug: (slug: string) => `${CONTENT}/releases/${slug}`,
+  // OpenSec's security stories: the list, one story (`/<slug>`) and one CVE (`/cves/<CVE id>`); the lib's pages build the
+  // last two from the base.
+  securityStories: `${CONTENT}/stories`,
   // legal: one document, and the hub's list of them (one Help Center card per published document)
   legal: (docType: string) => `${CONTENT}/legal/${docType}`,
   legalDocuments: `${CONTENT}/legal`,
