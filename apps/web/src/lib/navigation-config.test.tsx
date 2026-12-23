@@ -465,11 +465,11 @@ describe('sectioned navigation (Manhattan v2 shell)', () => {
     expect(((integrations?.icon as ReactElement).type as { name?: string }).name).toBe('CodingForkIcon');
   });
 
-  it('has no Dashboard, no Needs approval and no Beta stamps', () => {
+  it('has no Dashboard and no Needs approval, and stamps Memory alone Beta', () => {
     setAppMode('saas-tenant');
     const all = getSectionedNavigationItems(ALL_ON).flatMap(item => [item, ...(item.children ?? [])]);
     expect(all.map(item => item.id)).not.toContain('dashboard');
-    expect(all.some(item => item.badge)).toBe(false);
+    expect(all.filter(item => item.badge).map(item => [item.id, item.badge])).toEqual([['mingo-memory', 'Beta']]);
   });
 
   it('applies the same gates as the other shells', () => {

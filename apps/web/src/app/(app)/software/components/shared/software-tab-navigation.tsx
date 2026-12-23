@@ -10,6 +10,7 @@ const SOFTWARE_TABS: TabItem[] = Object.entries(SOFTWARE_SECTIONS).map(([id, sec
   id,
   label: section.label,
   icon: section.icon,
+  badge: section.badge,
 }));
 
 /** The tabs without OS & Updates, for a tenant without OS patching. */
