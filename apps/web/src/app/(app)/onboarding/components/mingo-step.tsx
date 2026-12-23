@@ -1,6 +1,5 @@
 'use client';
 
-import { sentByChip } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import {
   accentFromIdentityIcon,
   getAgentAccent,
@@ -14,7 +13,7 @@ import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useChatRuntime } from '@flamingo-stack/openframe-frontend-core/contexts';
 import Link from 'next/link';
 import { useCallback, useMemo } from 'react';
-import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
+import { startChip, useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
 import { aiSettingsHref } from '@/lib/ai-settings-href';
 
 const DEMO_VIDEO_ID = '_wHKKuw1Ai0';
@@ -88,10 +87,7 @@ export function MingoStep({
         props: action.iconProps ?? undefined,
         accent,
       },
-      onSelect: () => {
-        const { text, playbook } = sentByChip(action);
-        useMingoLauncherStore.getState().sendToMingo(text, playbook);
-      },
+      onSelect: () => startChip(action),
     }));
   }, [config.quickActions, config.icon]);
 

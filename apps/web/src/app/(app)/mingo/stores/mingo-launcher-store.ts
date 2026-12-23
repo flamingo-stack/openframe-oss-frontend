@@ -1,4 +1,4 @@
-import type { PlaybookRequest } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
+import { type PlaybookRequest, sentByChip } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import type { ChatPrefillDraft } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
@@ -79,3 +79,9 @@ export const useMingoLauncherStore = create<MingoLauncherStore>()(
     { name: 'mingo-launcher-store' },
   ),
 );
+
+/** A chip tapped outside the chat: what its tap sends, in a new chat. */
+export function startChip(chip: Parameters<typeof sentByChip>[0]): void {
+  const { text, playbook } = sentByChip(chip);
+  useMingoLauncherStore.getState().sendToMingo(text, playbook);
+}
