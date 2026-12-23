@@ -291,7 +291,11 @@ describe('the /tickets table', () => {
     openAt('/tickets', '?viewMode=table&cursor=c-40&page=3');
     await render(page());
 
-    expect(container.textContent).toContain('Offline');
+    // The error shows once the read's own retries are spent, however long a busy machine takes over them.
+    await vi.waitFor(async () => {
+      await settle();
+      expect(container.textContent).toContain('Offline');
+    });
     expect(urlParams().toString()).toBe('viewMode=table&cursor=c-40&page=3');
     expect(ticketReads.every(read => read.after === 'c-40')).toBe(true);
 
