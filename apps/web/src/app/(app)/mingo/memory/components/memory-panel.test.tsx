@@ -1,9 +1,10 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { MemoryPanel } from './memory-panel';
 
-const list = vi.hoisted(() => ({ useEntries: vi.fn(), refetch: vi.fn(), params: { search: '' } }));
+const list = vi.hoisted(() => ({ useEntries: vi.fn(), refetch: vi.fn(), params: { search: '' }, gate: 'disabled' }));
 
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
   ...(await importOriginal<object>()),
@@ -15,13 +16,18 @@ vi.mock('@/app/(app)/tickets/hooks/use-ticket-options', () => ({
 }));
 vi.mock('@/app/hooks/use-table-layout', async importOriginal => ({
   ...(await importOriginal<object>()),
-  useTableGridGate: () => 'disabled',
+  useTableGridGate: () => list.gate,
 }));
 vi.mock('../hooks/use-memory-entries', () => ({ MEMORY_PAGE_SIZE: 20, useMemoryEntries: list.useEntries }));
 vi.mock('./loaded-rules-banner', () => ({ LoadedRulesBanner: () => null }));
 vi.mock('./memory-fact-modal', () => ({ MemoryFactModal: () => null }));
 vi.mock('./memory-history-dialog', () => ({ MemoryHistoryDialog: () => null }));
-vi.mock('./memory-table', () => ({ MemoryTable: () => null }));
+vi.mock('./memory-table', () => ({
+  MemoryTable: () => {
+    const { layout, maxHeight } = useTableGrid('memory-panel-test');
+    return <output data-testid="table">{`${layout} ${maxHeight ?? 'page scroll'}`}</output>;
+  },
+}));
 
 let container: HTMLDivElement;
 let root: Root;
@@ -42,6 +48,7 @@ describe('MemoryPanel search', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     list.params.search = '';
+    list.gate = 'disabled';
     list.useEntries.mockReturnValue({ refetch: list.refetch });
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     vi.stubGlobal(
@@ -114,5 +121,12 @@ describe('MemoryPanel search', () => {
     expect(retry).toBeDefined();
     act(() => retry?.click());
     expect(list.refetch).toHaveBeenCalledOnce();
+  });
+
+  it('scrolls with the page on Mingo › Memory too, instead of keeping the rows in what the page leaves', () => {
+    list.gate = 'on';
+    act(() => root.render(<MemoryPanel storageKey="memory-panel-test" frame={({ content }) => content} />));
+
+    expect(container.querySelector('[data-testid="table"]')?.textContent).toBe('grid page scroll');
   });
 });

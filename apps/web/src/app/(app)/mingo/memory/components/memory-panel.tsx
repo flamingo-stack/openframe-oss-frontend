@@ -176,6 +176,8 @@ interface MemoryPanelProps {
 /**
  * The list of Mingo Memory (brief 5.1 and 5.6): Rules · Notes · Forgotten, what is loaded into every chat, the search
  * and the filters, the table and the dialogs its rows open. Its state lives in the URL, under `prefix` when given.
+ * The page scrolls, not the table (`TableLayoutScope` without `fill`): the title, the banner and the tabs scroll away
+ * and the rows get the window, with the search and the column header pinned over them, as on a device's Vulnerabilities.
  */
 export function MemoryPanel({ organization, prefix, storageKey, loading = false, frame }: MemoryPanelProps) {
   const { params, setParam, setParams } = useApiParams(SCHEMA, {
@@ -253,7 +255,7 @@ export function MemoryPanel({ organization, prefix, storageKey, loading = false,
           staticLabels
         />
 
-        <TableLayoutScope fill={!scoped}>
+        <TableLayoutScope>
           <div className="flex flex-col" style={containerStyle}>
             <SearchToolbar
               toolbarRef={toolbarRef}
