@@ -1,4 +1,5 @@
 import { graphqlErrorCode } from '@/app/components/shared/stale-cursor-boundary';
+import { nameRefusedPermissions } from '@/lib/access';
 
 export interface GraphQlResponse<T> {
   data?: T;
@@ -7,20 +8,30 @@ export interface GraphQlResponse<T> {
 
 /**
  * An Error that keeps the code the server refused with (`extensions.code`), and the argument it refused
- * (`extensions.field`) when it names one: a paged list tells a refused cursor (`INVALID_CURSOR`,
- * `isCursorRefusalError`) from a failure worth a retry by it, and an invalid argument from the rest.
+ * (`extensions.field`) or the permission it wanted (`extensions.permission`) when it names one: a paged list tells a
+ * refused cursor (`INVALID_CURSOR`, `isCursorRefusalError`) from a failure worth a retry by it, and an invalid argument
+ * from the rest.
  */
 function graphQlError(message: string, error: { extensions?: unknown } | undefined): Error {
   const code = graphqlErrorCode(error);
-  const field = graphqlErrorField(error);
-  return Object.assign(new Error(message), code ? { code } : {}, field ? { field } : {});
+  const field = graphqlErrorExtension(error, 'field');
+  const permission = graphqlErrorExtension(error, 'permission');
+  return Object.assign(
+    new Error(message),
+    code ? { code } : {},
+    field ? { field } : {},
+    permission ? { permission } : {},
+  );
 }
 
-function graphqlErrorField(error: { extensions?: unknown } | undefined): string | undefined {
+function graphqlErrorExtension(
+  error: { extensions?: unknown } | undefined,
+  name: 'field' | 'permission',
+): string | undefined {
   const extensions = error?.extensions;
   if (!extensions || typeof extensions !== 'object') return undefined;
-  const { field } = extensions as { field?: unknown };
-  return typeof field === 'string' ? field : undefined;
+  const value = (extensions as Record<string, unknown>)[name];
+  return typeof value === 'string' ? value : undefined;
 }
 
 export function extractGraphQlData<T>(response: {
@@ -35,6 +46,8 @@ export function extractGraphQlData<T>(response: {
 
   const gql = response.data;
   if (gql?.errors && gql.errors.length > 0) {
+    // A refused permission check reads as the permission it needed and has the session ask `/me` again, as in Relay.
+    nameRefusedPermissions(gql.errors);
     throw graphQlError(gql.errors[0].message || 'GraphQL error occurred', gql.errors[0]);
   }
 

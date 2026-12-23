@@ -230,7 +230,7 @@ exports[`ticket tables, card rows (the flag off) > the /tickets list 1`] = `
               class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
             >
               <a
-                class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+                class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
                 data-loading-item="true"
                 href="/tickets/dialog?id=t-1"
               >
@@ -345,7 +345,7 @@ exports[`ticket tables, card rows (the flag off) > the /tickets list 1`] = `
                 </div>
               </a>
               <a
-                class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+                class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
                 data-loading-item="true"
                 href="/tickets/dialog?id=t-2"
               >
@@ -466,7 +466,7 @@ exports[`ticket tables, card rows (the flag off) > the /tickets list 1`] = `
                 </div>
               </a>
               <a
-                class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+                class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
                 data-loading-item="true"
                 href="/tickets/dialog?id=t-3"
               >
@@ -844,7 +844,7 @@ exports[`ticket tables, card rows (the flag off) > the archive 1`] = `
               class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
             >
               <a
-                class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+                class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
                 data-loading-item="true"
                 href="/tickets/dialog?id=t-1"
               >
@@ -959,7 +959,7 @@ exports[`ticket tables, card rows (the flag off) > the archive 1`] = `
                 </div>
               </a>
               <a
-                class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+                class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
                 data-loading-item="true"
                 href="/tickets/dialog?id=t-2"
               >
@@ -1080,7 +1080,7 @@ exports[`ticket tables, card rows (the flag off) > the archive 1`] = `
                 </div>
               </a>
               <a
-                class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+                class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
                 data-loading-item="true"
                 href="/tickets/dialog?id=t-3"
               >
@@ -1349,7 +1349,7 @@ exports[`ticket tables, card rows (the flag off) > the table body: loaded, as a 
         class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
       >
         <a
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
           data-loading-item="true"
           href="/tickets/dialog?id=t-1"
         >
@@ -1493,7 +1493,7 @@ exports[`ticket tables, card rows (the flag off) > the table body: loaded, as a 
           </div>
         </a>
         <a
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
           data-loading-item="true"
           href="/tickets/dialog?id=t-2"
         >
@@ -1614,7 +1614,7 @@ exports[`ticket tables, card rows (the flag off) > the table body: loaded, as a 
           </div>
         </a>
         <a
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
           data-loading-item="true"
           href="/tickets/dialog?id=t-3"
         >
@@ -1894,7 +1894,7 @@ exports[`ticket tables, card rows (the flag off) > the table body: loading 1`] =
         inert=""
       >
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -2043,7 +2043,7 @@ exports[`ticket tables, card rows (the flag off) > the table body: loading 1`] =
           </div>
         </div>
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div

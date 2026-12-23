@@ -383,7 +383,7 @@ function NotificationsDataInner({
     router.push(NOTIFICATIONS_HISTORY_HREF);
   }, [router]);
 
-  const approveRequest = useApproveRequest();
+  const approveRequest = useApproveRequest({ fromTile: true });
 
   const decideApproval = useCallback(
     async (approvalRequestId: string, approve: boolean, options?: ChatApprovalOptions) => {

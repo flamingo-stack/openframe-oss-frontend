@@ -9,6 +9,7 @@ import type { UseChatEngineConfig } from '@flamingo-stack/openframe-frontend-cor
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { APPROVAL_NEEDED_TEXT } from '@/app/components/approvals/use-approval-failure-toast';
 import type { PermissionGate } from '@/app/hooks/use-permission-gate';
 import { apiClient } from '@/lib/api-client';
 import { getQueryClient } from '@/lib/query-client';
@@ -171,6 +172,16 @@ describe('useMingoUnifiedChatState: the engine config', () => {
     );
     expect(toast).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'Rejection Failed', description: 'Unable to resolve request' }),
+    );
+  });
+
+  it('says who has to approve what the person’s role does not allow', () => {
+    adminRole.gate = 'denied';
+    render();
+    config().onActionError?.('approve', Object.assign(new Error('Access denied'), { code: 'FORBIDDEN' }));
+
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ description: APPROVAL_NEEDED_TEXT, variant: 'warning' }),
     );
   });
 
