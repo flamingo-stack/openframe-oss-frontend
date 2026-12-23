@@ -304,37 +304,26 @@ describe('the Mailboxes list', () => {
   });
 });
 
-describe('the Mailboxes list and RBAC (the backend keeps mailboxes in Settings)', () => {
+describe('the Mailboxes list and RBAC (mailboxes belong to Tickets)', () => {
   const PATH = '/settings/email-to-ticket';
   /** Connect mailbox: a link, drawn disabled with `aria-disabled`. */
   const connect = () =>
     [...container.querySelectorAll('a')].find(link => link.textContent?.trim() === 'Connect mailbox') ?? null;
 
-  it('with Settings Manage: Connect mailbox leads to the new mailbox page', async () => {
+  it('with Tickets Manage: Connect mailbox leads to the new mailbox page', async () => {
     openAt(PATH);
     await render(<MailboxesView />);
 
     expect(connect()?.getAttribute('aria-disabled')).toBeNull();
   });
 
-  it('without Settings Manage: the list is read, Connect mailbox is disabled', async () => {
-    access.missing = new Set(['SETTINGS_MANAGE']);
+  it('with Tickets View only: the list is read, Connect mailbox is disabled', async () => {
+    access.missing = new Set(['TICKETS_MANAGE']);
     openAt(PATH);
     await render(<MailboxesView />);
 
     expect(container.textContent).toContain('support-1@acme.test');
     expect(connect()?.getAttribute('aria-disabled')).toBe('true');
-  });
-
-  it('without Settings View: the mailboxes are never asked for, the access message stands in their place', async () => {
-    access.missing = new Set(['SETTINGS_VIEW', 'SETTINGS_MANAGE']);
-    openAt(PATH);
-    await render(<MailboxesView />);
-
-    expect(reads('mailboxesTableQuery')).toHaveLength(0);
-    expect(container.textContent).toContain('No access to Settings');
-    expect(container.textContent).toContain('Your role does not include View on Settings');
-    expect(container.querySelector('input[placeholder="Search for Mailbox"]')).toBeNull();
   });
 });
 

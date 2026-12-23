@@ -1,6 +1,6 @@
 /**
- * A mailbox's page actions (RBAC): Disconnect, Edit Mailbox, Check Forwarding and Sign In each change the mailbox, which
- * the backend keeps in Settings, so each carries the page's Settings Manage requirement for the lib to draw.
+ * A mailbox's page actions (RBAC): Disconnect, Edit Mailbox, Check Forwarding and Sign In each change the mailbox, so
+ * each carries the page's Manage on Tickets requirement for the lib to draw.
  */
 import { describe, expect, it, vi } from 'vitest';
 
@@ -16,7 +16,7 @@ const RUNNING = { onClick: () => {}, running: false };
 
 describe('mailboxDetailActions', () => {
   it('puts the requirement on every action', () => {
-    const requires = { met: false, reason: 'Needs Manage on Settings' };
+    const requires = { met: false, reason: 'Needs Manage on Tickets' };
     const actions = mailboxDetailActions('mailbox-1', () => {}, RUNNING, RUNNING, requires);
     expect(actions.map(action => [action.label, action.requires])).toEqual([
       ['Disconnect', requires],

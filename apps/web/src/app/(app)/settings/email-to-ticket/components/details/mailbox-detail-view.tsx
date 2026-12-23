@@ -78,8 +78,8 @@ function runningButton(label: string, icon: ReactNode, action: RunningAction): P
 }
 
 /**
- * The mailbox's actions. Each changes the mailbox, which the backend keeps in Settings (`disconnectMailbox`,
- * `updateMailbox`, `runForwardingTest`, `startSendAsSignIn`): `requires` is Settings Manage (RBAC), on all of them.
+ * The mailbox's actions. Each changes the mailbox (`disconnectMailbox`, `updateMailbox`, `runForwardingTest`,
+ * `startSendAsSignIn`), and mailboxes belong to Tickets: `requires` is its Manage (RBAC), on all of them.
  */
 export function mailboxDetailActions(
   id: string,
@@ -148,7 +148,7 @@ function MailboxDetailQuery({ id }: { id: string }) {
   const retryKey = useRetryKey();
   const [disconnectOpen, setDisconnectOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const manage = usePermissionRequirement('SETTINGS_MANAGE');
+  const manage = usePermissionRequirement('TICKETS_MANAGE');
   const { mailbox } = useLazyLoadQuery<MailboxDetailViewQueryType>(
     mailboxDetailViewQuery,
     { id },

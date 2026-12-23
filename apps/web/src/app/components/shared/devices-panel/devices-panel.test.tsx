@@ -262,7 +262,7 @@ describe('DevicesPanel and the directory gate', () => {
     container.remove();
   });
 
-  it('disables Add Device for a role without Manage on Settings, and Add Customer without Manage on Customers', async () => {
+  it('disables Add Device for a role without Manage on Devices, whatever it has on Settings, and Add Customer without Manage on Customers', async () => {
     const addDevice = () =>
       [...container.querySelectorAll('button')].find(each => each.textContent?.trim() === 'Add Device');
     // A link: the lib draws it disabled as `aria-disabled`, out of the tab order and the pointer's reach.
@@ -273,7 +273,12 @@ describe('DevicesPanel and the directory gate', () => {
     await settle();
     expect(addDevice()?.disabled).toBe(false);
 
-    env.denied.add('SETTINGS_MANAGE').add('CUSTOMERS_MANAGE');
+    env.denied.add('SETTINGS_MANAGE');
+    render({ isCheckingOrganizations: false });
+    await settle();
+    expect(addDevice()?.disabled).toBe(false);
+
+    env.denied.add('DEVICES_MANAGE').add('CUSTOMERS_MANAGE');
     render({ isCheckingOrganizations: false });
     await settle();
     expect(addDevice()?.disabled).toBe(true);

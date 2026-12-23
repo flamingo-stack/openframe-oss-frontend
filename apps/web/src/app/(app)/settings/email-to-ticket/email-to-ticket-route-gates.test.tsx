@@ -1,7 +1,7 @@
 /**
- * The Email to ticket routes the backend keeps in Settings (RBAC), inside the area's own Tickets View gate: a mailbox's
- * page needs Settings View, connecting and editing one Settings Manage. Denied, each shows the access message and does
- * not mount its page, so no refused read or write is sent.
+ * The Email to ticket routes (RBAC), all of them in the Tickets area: every page needs its View, and connecting or
+ * editing a mailbox its Manage. Denied, each shows the access message and does not mount its page, so no refused read
+ * or write is sent.
  */
 import { act, type ComponentType, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -16,8 +16,8 @@ vi.mock('@/app/hooks/use-permission-gate', () => ({
   },
 }));
 
-import MailboxDetailsLayout from './details/layout';
 import EditMailboxLayout from './edit/layout';
+import EmailToTicketLayout from './layout';
 import NewMailboxLayout from './new/layout';
 
 let container: HTMLDivElement;
@@ -48,9 +48,9 @@ function render(Layout: ComponentType<{ children: ReactNode }>, gate: typeof acc
 }
 
 describe.each([
-  ['a mailbox (details)', MailboxDetailsLayout, 'SETTINGS_VIEW', 'No access to Settings'],
-  ['Connect mailbox (new)', NewMailboxLayout, 'SETTINGS_MANAGE', 'Read-only access to Settings'],
-  ['Edit Mailbox (edit)', EditMailboxLayout, 'SETTINGS_MANAGE', 'Read-only access to Settings'],
+  ['every page', EmailToTicketLayout, 'TICKETS_VIEW', 'No access to Tickets'],
+  ['Connect mailbox (new)', NewMailboxLayout, 'TICKETS_MANAGE', 'Read-only access to Tickets'],
+  ['Edit Mailbox (edit)', EditMailboxLayout, 'TICKETS_MANAGE', 'Read-only access to Tickets'],
 ] as const)('%s', (_, Layout, permission, title) => {
   it(`denied without ${permission}: the access message, the page not mounted`, () => {
     expect(render(Layout, 'denied')).not.toContain('the page');

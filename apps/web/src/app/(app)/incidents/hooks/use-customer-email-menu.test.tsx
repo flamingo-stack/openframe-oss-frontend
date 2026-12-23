@@ -1,7 +1,7 @@
 /**
  * Email Customer in the incident's ⋯ menu: only with its own flag, `incident-groups` and `email-to-ticket` all on.
  * With roles off only for an admin or the owner; with roles on (RBAC) for everyone, disabled with the reason without
- * Manage on Incidents. Without any of them there is no item, and nothing is read.
+ * Manage on Incidents or View on Tickets (its mailboxes). Without any of them there is no item, and nothing is read.
  */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -15,7 +15,11 @@ import { useCustomerEmailMenu } from './use-customer-email-menu';
 
 const fetchCustomerEmailOptions = vi.hoisted(() => vi.fn());
 const fetchCustomerEmailDraft = vi.hoisted(() => vi.fn());
-const manageGate = vi.hoisted(() => ({ current: 'allowed' as PermissionGate, roles: 'off' as 'on' | 'off' }));
+const manageGate = vi.hoisted(() => ({
+  current: 'allowed' as PermissionGate,
+  roles: 'off' as 'on' | 'off',
+  ticketsView: true,
+}));
 
 vi.mock('../customer-email/customer-email-api', () => ({
   fetchCustomerEmailOptions,
@@ -26,7 +30,7 @@ vi.mock('@/app/hooks/use-permission-gate', () => ({
   usePermissionOrAdminGate: () => manageGate.current,
   useRolesGate: () => manageGate.roles,
   usePermissionRequirement: (permission: string) => ({
-    met: manageGate.current !== 'denied',
+    met: permission === 'TICKETS_VIEW' ? manageGate.ticketsView : manageGate.current !== 'denied',
     reason: `Needs ${permission}`,
   }),
 }));
@@ -105,6 +109,7 @@ beforeEach(() => {
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   manageGate.current = 'allowed';
   manageGate.roles = 'off';
+  manageGate.ticketsView = true;
   fetchCustomerEmailOptions.mockReturnValue(new Promise(() => undefined));
   fetchCustomerEmailDraft.mockReturnValue(new Promise(() => undefined));
 });
@@ -164,6 +169,22 @@ describe('Email Customer menu item', () => {
     await show();
     expect(menuItem()?.disabled).toBe(true);
     expect(menuItem()?.title).toBe('Needs INCIDENTS_MANAGE');
+  });
+
+  it('is drawn disabled with the reason with roles on and without View on Tickets, whose mailboxes it offers', async () => {
+    setFlags({});
+    manageGate.roles = 'on';
+    manageGate.ticketsView = false;
+    await show();
+    expect(menuItem()?.disabled).toBe(true);
+    expect(menuItem()?.title).toBe('Needs TICKETS_VIEW');
+  });
+
+  it('is enabled with roles on for someone with both', async () => {
+    setFlags({});
+    manageGate.roles = 'on';
+    await show();
+    expect(menuItem()?.disabled).toBe(false);
   });
 
   it('closes an open dialog when a flag turns off', async () => {
