@@ -51,9 +51,9 @@ vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal =>
 import { InstallerFilePanel } from './installer-file-panel';
 
 const LINK = 'https://acme.openframe.ai/install/?token=Xq7KpL2mXq7KpL2mXq7KpL2mXq7KpL2m';
-const SUPPORT = { id: 'mailbox-1', address: 'support@msp.com', canSend: true, suggested: true };
-const HELPDESK = { id: 'mailbox-2', address: 'helpdesk@msp.com', canSend: true, suggested: false };
-const SIGNED_OUT = { id: 'mailbox-3', address: 'old@msp.com', canSend: false, suggested: false };
+const SUPPORT = { id: 'mailbox-1', address: 'support@msp.com', canSend: true, suggested: true, otherCustomer: null };
+const HELPDESK = { ...SUPPORT, id: 'mailbox-2', address: 'helpdesk@msp.com', suggested: false };
+const SIGNED_OUT = { ...HELPDESK, id: 'mailbox-3', address: 'old@msp.com', canSend: false };
 /** The customer has no contacts, so the read says no email can go: any address is allowed here. */
 const optionsWith = (...mailboxes: object[]) => ({
   available: false,
@@ -332,6 +332,34 @@ describe('Send to Client', () => {
     await pressEnter(choices[1]);
     await click('Send');
     expect(emailsSent()[1]).toMatchObject({ mailboxId: 'mailbox-2' });
+  });
+
+  /** The line under From; null when the dialog keeps no place for it. */
+  const mailboxNotice = () => document.querySelector('[role="dialog"] p[role="status"]')?.textContent ?? null;
+
+  it('says the mailbox is set up for another customer, and still emails from it', async () => {
+    serve({ emails: [delivery('SENT')] });
+    state.mailboxes.mockResolvedValue(optionsWith({ ...SUPPORT, otherCustomer: 'Globex' }));
+    await openAndSend();
+    expect(mailboxNotice()).toBe('This mailbox is set up for another customer, Globex.');
+    expect(emailsSent()).toHaveLength(1);
+  });
+
+  it('says so of the mailbox picked, and keeps the place of that line for the others', async () => {
+    Element.prototype.scrollIntoView = () => {};
+    state.mailboxes.mockResolvedValue(optionsWith(SUPPORT, { ...HELPDESK, otherCustomer: 'Globex' }));
+    await openDialog();
+    expect(mailboxNotice()).toBe('');
+
+    await pressEnter(document.querySelector<HTMLElement>('[role="combobox"][aria-label="From"]'));
+    await pressEnter(document.querySelectorAll<HTMLElement>('[role="option"]')[1]);
+    expect(mailboxNotice()).toBe('This mailbox is set up for another customer, Globex.');
+  });
+
+  it('keeps no place for that line when no mailbox that can send is set up for another customer', async () => {
+    state.mailboxes.mockResolvedValue(optionsWith(SUPPORT, { ...SIGNED_OUT, otherCustomer: 'Globex' }));
+    await openDialog();
+    expect(mailboxNotice()).toBeNull();
   });
 
   it.each([

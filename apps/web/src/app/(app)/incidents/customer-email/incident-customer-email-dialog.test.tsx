@@ -52,18 +52,26 @@ globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObse
 const GROUP_ID = 'SW5zaWdodEdyb3VwOmdyb3VwLTE';
 const ORGANIZATION_ID = 'customer-1';
 
-const MAILBOX: CustomerEmailMailbox = { id: 'mailbox-1', address: 'help@msp.test', canSend: true, suggested: true };
+const MAILBOX: CustomerEmailMailbox = {
+  id: 'mailbox-1',
+  address: 'help@msp.test',
+  canSend: true,
+  suggested: true,
+  otherCustomer: null,
+};
 const SECOND_MAILBOX: CustomerEmailMailbox = {
   id: 'mailbox-2',
   address: 'alerts@msp.test',
   canSend: true,
   suggested: false,
+  otherCustomer: null,
 };
 const SIGNED_OUT_MAILBOX: CustomerEmailMailbox = {
   id: 'mailbox-3',
   address: 'old@msp.test',
   canSend: false,
   suggested: false,
+  otherCustomer: null,
 };
 
 function optionsWith(overrides: Partial<CustomerEmailOptions> = {}): CustomerEmailOptions {
