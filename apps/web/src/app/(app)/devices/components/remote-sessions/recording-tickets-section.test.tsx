@@ -1,7 +1,7 @@
 /**
  * The Assigned Tickets table: one row per linked ticket with its number,
  * assignee and status, the search narrowing it by title or number, and the
- * row's buttons unassigning or opening the ticket.
+ * row's buttons unassigning or opening the ticket. Unassign needs Manage on Remote sessions (RBAC).
  */
 
 import { act } from 'react';
@@ -10,9 +10,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RecordingTicket } from './recording-tickets';
 import { RecordingTicketsSection } from './recording-tickets-section';
 
-const router = vi.hoisted(() => ({ push: vi.fn() }));
+const { router, denied } = vi.hoisted(() => ({ router: { push: vi.fn() }, denied: new Set<string>() }));
 
 vi.mock('react-relay', () => ({ graphql: () => ({}) }));
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
+}));
 vi.mock('next/navigation', () => ({
   useRouter: () => router,
   usePathname: () => '/devices/details/remote-session',
@@ -65,6 +68,7 @@ const button = (label: string) => Array.from(container.querySelectorAll<HTMLButt
 
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  denied.clear();
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -119,6 +123,16 @@ describe('RecordingTicketsSection', () => {
     render();
     act(() => button('Unassign ticket')[1].click());
     expect(onUnassign).toHaveBeenCalledWith(TICKETS[1]);
+    act(() => button('Open ticket')[0].click());
+    expect(router.push).toHaveBeenCalledWith('/tickets/dialog?id=t-1');
+  });
+
+  it('disables Unassign with the reason for a role without Manage on Remote sessions, and still opens', () => {
+    denied.add('REMOTE_SESSIONS_MANAGE');
+    render();
+    expect(button('Unassign ticket').every(each => each.disabled)).toBe(true);
+    act(() => button('Unassign ticket')[1].click());
+    expect(onUnassign).not.toHaveBeenCalled();
     act(() => button('Open ticket')[0].click());
     expect(router.push).toHaveBeenCalledWith('/tickets/dialog?id=t-1');
   });

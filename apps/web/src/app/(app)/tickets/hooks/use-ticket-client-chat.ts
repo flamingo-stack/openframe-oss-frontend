@@ -123,6 +123,8 @@ interface UseTicketClientChatOptions {
    * out as a reply by email (`sendTicketReply`) instead of a chat message.
    */
   email: TicketChatEmail;
+  /** The person may not reply to the client (no Manage on Tickets, RBAC). */
+  readOnly?: boolean;
 }
 
 export function useTicketClientChat({
@@ -133,6 +135,7 @@ export function useTicketClientChat({
   modelsByProvider,
   onTicketChanged,
   email,
+  readOnly = false,
 }: UseTicketClientChatOptions): UnifiedChatState {
   const { toast } = useToast();
   const { getWsUrl, onBeforeReconnect } = useNatsAppConfig();
@@ -246,9 +249,10 @@ export function useTicketClientChat({
   useEffect(() => {
     reloadThread.current = chat.reloadHistory;
   });
-  // An ask card's answer and a suggestion's prompt are sends of the engine too, so on email they would reach the
-  // requester as a reply by email. The lib has no read-only form for them: without its action an ask card is locked
-  // under its "already answered" hint, and a suggestion chip is still drawn but does nothing.
-  if (!email.replyRoute) return chat;
+  // An ask card's answer and a suggestion's prompt are sends of the engine too: on email they would reach the requester
+  // as a reply by email, and a person who may not reply may not send them. The lib has no read-only form for them:
+  // without its action an ask card is locked under its "already answered" hint, and a suggestion chip is still drawn
+  // but does nothing.
+  if (!email.replyRoute && !readOnly) return chat;
   return { ...chat, actions: { ...chat.actions, selectAsk: undefined, pickSuggestion: undefined } };
 }

@@ -11,6 +11,7 @@ import { EmptyState, useRetryKey } from '@/app/components/shared';
 import { AttentionAlert } from '@/app/components/shared/attention-alert';
 import { InfoCell } from '@/app/components/shared/info-cell';
 import { useNonSuspendingQuery } from '@/app/hooks/use-non-suspending-query';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { MdmPlatform } from '@/generated/schema-enums';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
@@ -140,12 +141,13 @@ function DiskEncryptionContent({
 }) {
   const back = useSafeBack(BACK.href);
   const [editing, setEditing] = useState(false);
+  const requires = usePermissionRequirement('DEVICES_MANAGE');
   return (
     <PageLayout
       title={DISK_ENCRYPTION_NAME}
       backButton={{ label: BACK.label, onClick: back }}
       loadingActions={!summary}
-      actions={[{ label: 'Edit Customers', variant: 'outline', onClick: () => setEditing(true) }]}
+      actions={[{ label: 'Edit Customers', variant: 'outline', requires, onClick: () => setEditing(true) }]}
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
     >
       <DetailPanel>

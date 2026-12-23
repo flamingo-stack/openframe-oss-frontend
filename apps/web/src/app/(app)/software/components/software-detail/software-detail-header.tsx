@@ -4,6 +4,7 @@ import { SOFTWARE_ACTION_COPY } from '@flamingo-stack/openframe-frontend-core/co
 import { Refresh02HrIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { graphql, useFragment } from 'react-relay';
 import type { softwareDetailHeader_software$key } from '@/__generated__/softwareDetailHeader_software.graphql';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { routes } from '@/lib/routes';
 import { DetailTitle } from '../shared/detail-title';
 import { isManagedTitle } from './software-auto-update-state';
@@ -25,6 +26,8 @@ const softwareDetailHeaderFragment = graphql`
  */
 export function SoftwareDetailHeader({ software }: { software: softwareDetailHeader_software$key | null | undefined }) {
   const data = useFragment(softwareDetailHeaderFragment, software);
+  // RBAC: Update Software opens a form that writes a draft bundle on mount: Manage on Software.
+  const requires = usePermissionRequirement('SOFTWARE_MANAGE');
   return (
     <DetailTitle
       title={data?.name ?? SOFTWARE_DETAIL_TITLE}
@@ -37,6 +40,7 @@ export function SoftwareDetailHeader({ software }: { software: softwareDetailHea
                 variant: 'outline',
                 href: routes.software.updateSoftware(data.id),
                 icon: <Refresh02HrIcon size={24} className="text-ods-text-secondary" />,
+                requires,
               },
             ]
           : undefined

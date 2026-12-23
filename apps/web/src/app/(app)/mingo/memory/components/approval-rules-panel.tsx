@@ -3,6 +3,8 @@
 import { Button, PageError, StackedRowsPanel } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import {
   type ApprovalRule,
   approvalRulesQueryKey,
@@ -17,6 +19,8 @@ const APPROVAL_RULES_SKELETON_ROWS = 2;
 export function ApprovalRulesPanel() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  // Disabling a standing approval is a Mingo write (`disableToolApprovalRule`, Manage on Mingo, RBAC).
+  const manage = usePermissionRequirement('MINGO_MANAGE');
   const rules = useQuery({
     queryKey: approvalRulesQueryKey,
     queryFn: ({ signal }) => fetchApprovalRules(signal),
@@ -67,16 +71,18 @@ export function ApprovalRulesPanel() {
                   width: 'shrink-0',
                   align: 'right',
                   content: (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="compact"
-                      disabled={disable.isPending}
-                      aria-label={`Disable approval for ${tool} at ${customer}`}
-                      onClick={() => disable.mutate(rule.id)}
-                    >
-                      Disable
-                    </Button>
+                    <RequirementTooltip requires={manage}>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="compact"
+                        disabled={disable.isPending || isUnmet(manage)}
+                        aria-label={`Disable approval for ${tool} at ${customer}`}
+                        onClick={() => disable.mutate(rule.id)}
+                      >
+                        Disable
+                      </Button>
+                    </RequirementTooltip>
                   ),
                 },
               ],

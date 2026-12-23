@@ -8,6 +8,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
 import { NO_ITEMS } from '@/app/components/shared';
+import { usePermissionGate } from '@/app/hooks/use-permission-gate';
 import { apiClient } from '@/lib/api-client';
 import { queryState } from '@/lib/query-state';
 import { fetchDeviceOrganizationCounts } from '../../devices/queries/devices-api';
@@ -132,7 +133,10 @@ async function fetchOrganizations(): Promise<{
   };
 }
 
-async function fetchCustomersOverview(limit: number): Promise<{
+async function fetchCustomersOverview(
+  limit: number,
+  withDeviceCounts: boolean,
+): Promise<{
   rows: OrganizationOverviewRow[];
   totalOrganizations: number;
 }> {
@@ -147,8 +151,12 @@ async function fetchCustomersOverview(limit: number): Promise<{
   // total === active + inactive by construction. Summing locally is not an approximation.
   const [orgs, onlineCounts, offlineCounts] = await Promise.all([
     fetchOrganizations(),
-    organizationCountsFor({ statuses: [DEVICE_STATUS.MANAGED], connectivity: [DEVICE_CONNECTIVITY.ONLINE] }),
-    organizationCountsFor({ statuses: [DEVICE_STATUS.MANAGED], connectivity: [DEVICE_CONNECTIVITY.OFFLINE] }),
+    withDeviceCounts
+      ? organizationCountsFor({ statuses: [DEVICE_STATUS.MANAGED], connectivity: [DEVICE_CONNECTIVITY.ONLINE] })
+      : NO_COUNTS,
+    withDeviceCounts
+      ? organizationCountsFor({ statuses: [DEVICE_STATUS.MANAGED], connectivity: [DEVICE_CONNECTIVITY.OFFLINE] })
+      : NO_COUNTS,
   ]);
 
   const { organizations, totalOrganizations } = orgs;
@@ -189,13 +197,19 @@ async function fetchCustomersOverview(limit: number): Promise<{
 /** How many customers the dashboard section lists: the hook's default limit, so its skeleton draws the same count. */
 export const CUSTOMERS_OVERVIEW_LIMIT = 10;
 
+/**
+ * The device counts are read only for a person with View on Devices (RBAC, CU-17tkuw6b73x): for anyone else the backend
+ * refuses them, and the section draws the customers alone.
+ */
 export function useCustomersOverview(limit: number = CUSTOMERS_OVERVIEW_LIMIT) {
   const isAuthenticated = useAuthStore(s => s.isAuthenticated);
+  const devices = usePermissionGate('DEVICES_VIEW');
+  const withDeviceCounts = devices === 'allowed';
 
   const query = useQuery({
-    queryKey: dashboardQueryKeys.orgStats(limit),
-    queryFn: () => fetchCustomersOverview(limit),
-    enabled: isAuthenticated,
+    queryKey: dashboardQueryKeys.orgStats(limit, withDeviceCounts),
+    queryFn: () => fetchCustomersOverview(limit, withDeviceCounts),
+    enabled: isAuthenticated && devices !== 'loading',
     staleTime: 3 * 60 * 1000,
     // Read again on every return to the dashboard, drawn over the last answer: no skeleton.
     refetchOnMount: 'always',
@@ -206,8 +220,8 @@ export function useCustomersOverview(limit: number = CUSTOMERS_OVERVIEW_LIMIT) {
     refetchOnWindowFocus: false,
   });
 
-  // Default `'open'` gate: `enabled: isAuthenticated` is false only until the
-  // session resolves, and that gate WILL open — so the section keeps its skeleton
+  // Default `'open'` gate: `enabled` is false only until the session and the
+  // person's access resolve, and that gate WILL open — so the section keeps its skeleton
   // meanwhile instead of falling into the "No Customers added yet" empty state.
   // `isLoading` also excludes paused, which `isPending` did not: offline, the
   // section used to skeleton forever.

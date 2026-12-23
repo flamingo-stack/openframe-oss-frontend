@@ -28,9 +28,9 @@ function extensionsWhen(value: string): ChatHostExtensions {
 
 const CALL = {} as PendingToolCallData;
 
-it.each(['on', 'loading'])('says a standing approval is for one customer while the flag is %s', value => {
+it.each(['on', 'loading'])('uses the approved scope labels while the flag is %s', value => {
   const { approvalRuleScopeLabel } = extensionsWhen(value);
-  expect(approvalRuleScopeLabel?.('ALWAYS', CALL)).toBe('Always approve for this customer');
+  expect(approvalRuleScopeLabel?.('ALWAYS', CALL)).toBe('Always approve');
   expect(approvalRuleScopeLabel?.('SESSION', CALL)).toBe('Approve for this chat');
 });
 

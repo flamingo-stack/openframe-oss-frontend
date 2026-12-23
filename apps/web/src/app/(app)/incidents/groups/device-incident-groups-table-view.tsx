@@ -9,6 +9,7 @@ import { oneLineEmptyState } from '@/app/components/shared';
 import { LiveTable } from '@/app/components/shared/live-table';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { usePagedTable } from '@/app/hooks/use-paged-table';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import type { InsightSource } from '@/generated/schema-enums';
 import { gridActionsTrigger } from '../components/grid-actions-trigger';
 import { mingoActionFor, useFixWithMingo } from '../hooks/use-fix-with-mingo';
@@ -114,6 +115,7 @@ export function DeviceTableView({
   });
   const rows = useMingoRows(incidents);
   const actions = useIncidentGroupActions();
+  const resolveRequires = usePermissionRequirement('INCIDENTS_MANAGE');
   const [resolveTarget, setResolveTarget] = useState<ResolveIncidentGroupTarget | null>(null);
 
   const columns = deviceIncidentColumns({
@@ -131,6 +133,7 @@ export function DeviceTableView({
                       id: 'resolve',
                       label: 'Resolve on This Device…',
                       icon: <CheckCircleIcon className="size-6 text-ods-text-secondary" />,
+                      requires: resolveRequires,
                       onClick: () =>
                         setResolveTarget({
                           id: insightGroupGlobalId(row.insightGroupId ?? ''),

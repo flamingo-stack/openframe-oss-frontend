@@ -7,6 +7,7 @@
  *   variables may name it, whatever the URL says
  * - each funnel's counts follow the other's choice, and a choice starts the list at its first page
  * - "this device has never had an incident" is never said because of a chosen source
+ * - without Manage on Incidents (RBAC) only Resolve closes: the rows still open, and Mingo stays as on the Incidents page
  */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -25,6 +26,7 @@ const mocks = vi.hoisted(() => ({
   router: { push: () => {}, replace: () => {}, back: () => {} },
   post: vi.fn(),
   openMingoDialog: vi.fn(),
+  denied: new Set<string>(),
 }));
 
 vi.mock('next/navigation', () => ({
@@ -35,6 +37,14 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/lib/app-mode', async importOriginal => ({
   ...(await importOriginal<object>()),
   isSaasTenantMode: () => true,
+}));
+// Roles off, as every environment is today, unless a test denies a permission.
+vi.mock('@/app/hooks/use-permission-gate', async () => ({
+  ...(await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+  usePermissionRequirement: (permission: string) => ({
+    met: !mocks.denied.has(permission),
+    reason: `Needs ${permission}`,
+  }),
 }));
 // The chat API: which incidents have a chat already.
 vi.mock('@/lib/api-client', async importOriginal => ({
@@ -210,6 +220,7 @@ beforeEach(() => {
   answer = TWO_INCIDENTS;
   mocks.post.mockReset().mockResolvedValue({ ok: true, data: { data: { activeIncidentDialog: null } } });
   mocks.openMingoDialog.mockReset();
+  mocks.denied.clear();
   useMingoLauncherStore.setState({ dockMounted: true });
   container = document.createElement('div');
   document.body.appendChild(container);
@@ -416,6 +427,44 @@ describe("a row's buttons", () => {
     expect(opened).toEqual([
       expect.stringContaining(`/incidents/details?id=${toGlobalId('InsightGroup', 'g-1')}`),
       expect.stringContaining(`/incidents/details?id=${toGlobalId('Insight', 'i-2')}`),
+    ]);
+  });
+});
+
+describe("a row's actions for a role without Manage on Incidents", () => {
+  /** Opens the first row's ⋯ menu the way a keyboard does, and returns its rows: what each says, and whether it is off. */
+  function firstRowMenu() {
+    const trigger = container.querySelector<HTMLButtonElement>('[data-grid-body] button[aria-haspopup="menu"]');
+    act(() => {
+      trigger?.focus();
+      trigger?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    return [...document.querySelectorAll('[role="menuitem"]')].map(item => [
+      item.textContent,
+      item.getAttribute('aria-disabled') === 'true',
+    ]);
+  }
+
+  it('Resolve is off with the reason; the incident still opens, and Mingo stays', async () => {
+    mocks.denied.add('INCIDENTS_MANAGE');
+    answerFlags(...SOURCE_ON);
+    await render();
+
+    expect(button('Fix with Mingo').map(element => element.disabled)).toEqual([false, false]);
+    expect(button('Open in new tab').map(element => element.disabled)).toEqual([false, false]);
+    expect(firstRowMenu()).toEqual([
+      ['Resolve on This Device…Needs INCIDENTS_MANAGE', true],
+      ['Open Incident', false],
+    ]);
+  });
+
+  it('with it, both are on', async () => {
+    answerFlags(...SOURCE_ON);
+    await render();
+
+    expect(firstRowMenu()).toEqual([
+      ['Resolve on This Device…', false],
+      ['Open Incident', false],
     ]);
   });
 });

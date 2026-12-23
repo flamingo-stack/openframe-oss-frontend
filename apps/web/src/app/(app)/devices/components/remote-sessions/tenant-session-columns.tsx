@@ -2,6 +2,7 @@
 
 import { MonitorIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
+  type ActionRequirement,
   type ColumnDef,
   DataTable,
   type DateRange,
@@ -148,6 +149,8 @@ export interface TenantSessionColumnsOptions {
   liveRows: LiveRows | null;
   onOpen: (row: TenantSessionRow) => void;
   onDelete: (row: TenantSessionRow) => void;
+  /** What deleting a session needs (the device tab's own option). */
+  deleteRequires?: ActionRequirement;
   /** The table's layout (the device tab's own option): `grid` gives Delete and Open a column each. Default `cards`. */
   layout?: TableLayout;
 }
@@ -238,6 +241,7 @@ export function tenantSessionColumns({
   liveRows,
   onOpen,
   onDelete,
+  deleteRequires,
   layout = 'cards',
 }: TenantSessionColumnsOptions): ColumnDef<TenantSessionRow>[] {
   const shared = remoteSessionColumns<TenantSessionRow>({
@@ -247,6 +251,7 @@ export function tenantSessionColumns({
     liveRows,
     onOpen,
     onDelete,
+    deleteRequires,
     layout,
   });
   const pick = (id: string): ColumnDef<TenantSessionRow> => {

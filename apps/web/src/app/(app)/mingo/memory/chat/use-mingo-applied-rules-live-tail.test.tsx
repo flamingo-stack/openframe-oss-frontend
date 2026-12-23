@@ -8,6 +8,7 @@ import type { ChatLiveTailOptions } from '@flamingo-stack/openframe-frontend-cor
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { toGlobalId } from '@/lib/relay-id';
 import { withMingoAppliedRules } from './use-mingo-applied-rules-live-tail';
 
 const mocks = vi.hoisted(() => ({ graphql: vi.fn(), enabled: vi.fn(), waitForFlags: vi.fn() }));
@@ -67,13 +68,16 @@ describe('Applied Rules live tail', () => {
   afterEach(() => act(() => root.unmount()));
 
   it('fetches the authorized snapshot once and attaches it to the earlier answer on replay', async () => {
-    mocks.graphql.mockResolvedValue({ node: MESSAGE });
+    const globalId = toGlobalId('Message', MARKER.messageId);
+    mocks.graphql.mockImplementation(async (_query, variables) => ({
+      node: variables.id === globalId ? MESSAGE : null,
+    }));
     mount();
     await emit({ ...MARKER, appliedMingoRules: [{ text: 'stale payload from an old gateway' }] });
 
     expect(mocks.graphql).toHaveBeenCalledExactlyOnceWith(
       expect.stringContaining('lastChunkStreamSeq'),
-      { id: MARKER.messageId },
+      { id: globalId },
       expect.any(AbortSignal),
     );
     expect(onEvent).toHaveBeenCalledExactlyOnceWith(
@@ -164,4 +168,26 @@ describe('Applied Rules live tail', () => {
 
     expect(onEvent).not.toHaveBeenCalled();
   });
+
+  it('accepts a global response ID for the same streamed message', async () => {
+    mocks.graphql.mockResolvedValue({ node: { ...MESSAGE, id: toGlobalId('Message', MARKER.messageId) } });
+    mount();
+    await emit();
+
+    expect(onEvent).toHaveBeenCalledExactlyOnceWith(
+      { type: MARKER.type, messageId: MARKER.messageId, lastChunkStreamSeq: 20, appliedMingoRules: [RULE] },
+      'admin-message',
+    );
+  });
+
+  it.each([toGlobalId('Message', 'different-message'), toGlobalId('Dialog', MARKER.messageId)])(
+    'does not attach a returned node with the wrong identity (%s)',
+    async id => {
+      mocks.graphql.mockResolvedValue({ node: { ...MESSAGE, id } });
+      mount();
+      await emit();
+
+      expect(onEvent).not.toHaveBeenCalled();
+    },
+  );
 });

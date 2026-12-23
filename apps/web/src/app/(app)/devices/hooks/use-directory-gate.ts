@@ -4,6 +4,7 @@ import { graphql } from 'react-relay';
 import type { useDirectoryGateQuery } from '@/__generated__/useDirectoryGateQuery.graphql';
 import { useTenantManagementV2Gate } from '@/app/(app)/cloud-tenant-management/components/shared/use-tenant-management-gate';
 import { useNonSuspendingQuery } from '@/app/hooks/use-non-suspending-query';
+import { useFeatureWithView } from '@/app/hooks/use-permission-gate';
 import type { FeatureFlagGate } from '@/lib/feature-flags';
 import { runtimeEnv } from '@/lib/runtime-config';
 
@@ -22,7 +23,8 @@ const directoryGateQuery = graphql`
  * The tenant's directories on the device screens: SaaS only, behind Tenant Management Phase 2 (`tenant-management` and
  * `tenant-management-v2`, whose `'loading'` and `'off'` it returns as they are), and only once a connection has synced
  * (D30). The flags say the module exists, which is every tenant; a tenant with no synced directory has no directory
- * users, USER or SOURCES to show, and keeps the machine's local accounts.
+ * users, USER or SOURCES to show, and keeps the machine's local accounts. With roles on, only for a person with View on
+ * Cloud tenants, which the count and the directory's own reads need (RBAC, CU-17tkuw6b73x).
  *
  * A failed count reads as `off`: the screens as they are without the module, which lose nothing a tenant relies on. A
  * first sync shows at the store's expiry.
@@ -39,14 +41,14 @@ export interface DirectoryGateAnswer {
   /**
    * The gate is the count's own answer: what this tenant has, which can be kept past the visit. `false` while it
    * waits, after a failed count (it reads `off` but says nothing about the tenant's directories), and when the app
-   * mode or the flags answered instead: a flag is read on every visit, never kept.
+   * mode, the flags or the person's access answered instead: those are read on every visit, never kept.
    */
   counted: boolean;
 }
 
 /** `useDirectoryGate` with whether its answer can be kept (only the count's can). */
 export function useDirectoryGateAnswer(): DirectoryGateAnswer {
-  const flag = useTenantManagementV2Gate();
+  const flag = useFeatureWithView(useTenantManagementV2Gate(), 'CLOUD_TENANTS_VIEW');
   const isSaas = runtimeEnv.appMode() === 'saas-tenant';
   const { data, isLoading } = useNonSuspendingQuery<useDirectoryGateQuery>(
     directoryGateQuery,

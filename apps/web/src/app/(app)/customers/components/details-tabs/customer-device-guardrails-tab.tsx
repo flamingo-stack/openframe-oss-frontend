@@ -7,8 +7,10 @@ import { useRouter } from 'next/navigation';
 import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remote-access-approval-gate';
 import { useOrganizationRemoteAccessPolicy } from '@/app/(app)/devices/hooks/use-remote-access-policy';
 import { REMOTE_ACCESS_MODE_META } from '@/app/(app)/devices/types/remote-access';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { PolicyValueCard } from '@/app/components/shared/policy-value-card';
-import { routes } from '@/lib/routes';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
+import { aiSettingsHref } from '@/lib/ai-settings-href';
 
 interface CustomerDeviceGuardrailsTabProps {
   organizationId: string;
@@ -24,6 +26,8 @@ interface CustomerDeviceGuardrailsTabProps {
  */
 export function CustomerDeviceGuardrailsTab({ organizationId }: CustomerDeviceGuardrailsTabProps) {
   const router = useRouter();
+  // RBAC: the default lives in Settings, whose edit mode needs Settings Manage; drawn disabled with the reason.
+  const manageSettings = usePermissionRequirement('SETTINGS_MANAGE');
   const inScope = useLoadingScope();
   // Nothing is asked before the flag answers (the page draws this tab only where it is not off); the page's own read
   // (the customer) runs beside this one.
@@ -65,14 +69,17 @@ export function CustomerDeviceGuardrailsTab({ organizationId }: CustomerDeviceGu
                 <p className="text-ods-text-secondary text-h6">This customer follows guardrails defaults.</p>
               </div>
             </div>
-            <Button
-              variant="outline"
-              onClick={() => router.push(routes.settings.aiSettings({ tab: 'device-guardrails', edit: true }))}
-              leftIcon={<PenEditIcon className="size-5 text-ods-text-secondary" />}
-              className="shrink-0"
-            >
-              Edit Default Guardrails
-            </Button>
+            <RequirementTooltip requires={manageSettings} className="shrink-0">
+              <Button
+                variant="outline"
+                onClick={() => router.push(aiSettingsHref({ tab: 'device-guardrails', edit: true }))}
+                disabled={isUnmet(manageSettings)}
+                leftIcon={<PenEditIcon className="size-5 text-ods-text-secondary" />}
+                className="shrink-0"
+              >
+                Edit Default Guardrails
+              </Button>
+            </RequirementTooltip>
           </div>
         )}
 

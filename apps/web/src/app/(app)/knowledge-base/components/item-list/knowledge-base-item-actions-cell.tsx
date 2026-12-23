@@ -6,6 +6,7 @@ import {
   PenEditIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
+  type ActionRequirement,
   ActionsMenuDropdown,
   type ActionsMenuGroup,
   useLoadingScope,
@@ -28,10 +29,15 @@ const ICON_CLASS = 'size-[var(--icon-size-icon-size)] text-ods-text-secondary';
 /** The dialogs a row's menu opens — a folder's, or an article's. */
 export type ItemDialogKind = FolderDialogKind | 'archive';
 
-/** An article is edited on its own page; moving and archiving are dialogs. */
-function articleMenuGroups(articleId: string, onOpen: (dialog: ItemDialogKind) => void): ActionsMenuGroup[] {
+/** An article is edited on its own page; moving and archiving are dialogs. Each needs Manage (`requires`). */
+export function articleMenuGroups(
+  articleId: string,
+  onOpen: (dialog: ItemDialogKind) => void,
+  requires: ActionRequirement,
+): ActionsMenuGroup[] {
   return [
     {
+      requires,
       items: [
         {
           id: 'edit',
@@ -60,21 +66,23 @@ interface KnowledgeBaseItemActionsCellProps {
   item: knowledgeBaseItemActionsCell_item$key;
   /** The table opens the dialog — see `useRowDialog` for why it is not the row's. */
   onOpen: (dialog: ItemDialogKind) => void;
+  /** Manage on the knowledge base (RBAC), read once by the table: unmet, every row of the menu is drawn disabled. */
+  requires: ActionRequirement;
 }
 
 /**
  * The row's ⋯ menu — a folder's or an article's. `data-no-row-click` keeps the
  * row's own link from firing underneath it.
  */
-export function KnowledgeBaseItemActionsCell({ item, onOpen }: KnowledgeBaseItemActionsCellProps) {
+export function KnowledgeBaseItemActionsCell({ item, onOpen, requires }: KnowledgeBaseItemActionsCellProps) {
   // A row still being read (a loading scope) has no fragment to read: the trigger is drawn for real and inert (the
   // menu's own loading form), with nothing in it.
   const data = useFragment(knowledgeBaseItemActionsCellFragment, useLoadingScope() ? null : item);
   const groups = !data
     ? []
     : data.type === KnowledgeBaseItemType.FOLDER
-      ? folderMenuGroups(onOpen)
-      : articleMenuGroups(data.id, onOpen);
+      ? folderMenuGroups(onOpen, requires)
+      : articleMenuGroups(data.id, onOpen, requires);
 
   return (
     <div data-no-row-click className="pointer-events-auto flex justify-end">

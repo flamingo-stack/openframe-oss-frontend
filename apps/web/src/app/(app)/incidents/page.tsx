@@ -53,14 +53,10 @@ export default function IncidentsPage() {
             onTabChange={next => setParams({ tab: next, ...NO_INCIDENT_FILTERS, ...NO_GROUP_ONLY_FILTERS })}
           />
         </div>
-        {/* `resetKey`: a tab switch is a fresh start, so it clears a failure left by the tab before. */}
-        <ContentErrorBoundary title={view.title} message="Couldn't load incidents." resetKey={tab}>
-          {/* Keyed so a tab switch starts the tab fresh: its search box, confirm dialog and refetch counter. */}
-          {grouped ? (
-            <IncidentGroupsTable key={tab} tab={tab} unanswered={unanswered} />
-          ) : (
-            <IncidentsTable key={tab} tab={tab} />
-          )}
+        {/* Keyed so a tab switch starts the tab fresh: it clears a failure left by the tab before, resets the tab's
+            search box, confirm dialog and refetch counter, and reads its list under a new retry key (`useRetryKey`). */}
+        <ContentErrorBoundary key={tab} title={view.title} message="Couldn't load incidents.">
+          {grouped ? <IncidentGroupsTable tab={tab} unanswered={unanswered} /> : <IncidentsTable tab={tab} />}
         </ContentErrorBoundary>
       </div>
     </LoadingWhen>

@@ -4,6 +4,7 @@ import { PageLayout } from '@flamingo-stack/openframe-frontend-core';
 import {
   ChartDonutIcon,
   ClipboardListIcon,
+  ColorPaletteIcon,
   CompassIcon,
   Hierarchy02Icon,
   Logout01Icon,
@@ -24,6 +25,8 @@ import { useLogoutConfirmStore } from '@/app/(auth)/auth/stores/logout-confirm-s
 import { useBillingAccessGate } from '@/app/hooks/use-billing-access-gate';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { useIsMobileShell } from '@/app/hooks/use-is-mobile-shell';
+import { useHeldPermissions } from '@/app/hooks/use-permission-gate';
+import type { Permission } from '@/lib/access';
 import { isOssTenantMode, isSaasTenantMode } from '@/lib/app-mode';
 import { authApiClient } from '@/lib/auth-api-client';
 import { handleApiError } from '@/lib/handle-api-error';
@@ -43,6 +46,11 @@ interface SettingsNavItem {
   description: string;
   /** Stamp after the title — "Beta" while a section is behind a flag. */
   badge?: string;
+  /**
+   * RBAC (CU-17tkuw6b73x): the View the card needs, with roles on; its page shows an access message without it
+   * (`AreaGate`). The permission the backend checks on the page's own reads. Billing has its own gate.
+   */
+  view?: Permission;
 }
 
 const SETTINGS_NAV_ITEMS: readonly SettingsNavItem[] = [
@@ -53,6 +61,7 @@ const SETTINGS_NAV_ITEMS: readonly SettingsNavItem[] = [
     icon: ShieldCheckIcon,
     title: 'Guardrails & AI Settings',
     description: 'Configure AI assistant model and safety policies',
+    view: 'SETTINGS_VIEW',
   },
   // SaaS, behind `remote-access-approval` as the tab was (CU-17tkuw6h6ep). First, as in the design: the flag is on in
   // every SaaS environment, so the loading grid draws it and nothing re-flows; with it off the grid loses its first cell.
@@ -61,30 +70,35 @@ const SETTINGS_NAV_ITEMS: readonly SettingsNavItem[] = [
     icon: MonitorShieldIcon,
     title: 'Device Guardrails',
     description: 'Default remote access permission for every customer’s devices',
+    view: 'REMOTE_SESSIONS_VIEW',
   },
   {
     href: routes.settings.architecture,
     icon: Hierarchy02Icon,
     title: 'Architecture Overview',
     description: 'Configure system architecture and infrastructure settings',
+    view: 'SETTINGS_VIEW',
   },
   {
     href: routes.settings.employees,
     icon: UsersGroupIcon,
     title: 'Employees',
     description: 'Manage employee accounts, roles, and permissions',
+    view: 'USERS_AND_ROLES_VIEW',
   },
   {
     href: routes.settings.apiKeys,
     icon: ShieldKeyholeIcon,
     title: 'API Keys Management',
     description: 'Generate and manage API access tokens',
+    view: 'API_KEYS_VIEW',
   },
   {
     href: routes.settings.sso,
     icon: PasscodeIcon,
     title: 'SSO Configuration',
     description: 'Set up single sign-on providers and authentication',
+    view: 'SETTINGS_VIEW',
   },
   {
     href: routes.settings.downloadApps,
@@ -93,12 +107,21 @@ const SETTINGS_NAV_ITEMS: readonly SettingsNavItem[] = [
     description: 'Install OpenFrame on desktop, iOS, and Android',
   },
   {
+    href: routes.settings.branding,
+    icon: ColorPaletteIcon,
+    title: 'Branding',
+    description: 'Your name and icons on the desktop app your customers use',
+    badge: 'Beta',
+    view: 'SETTINGS_VIEW',
+  },
+  {
     href: routes.settings.troubleshooting,
     // The same glyph as a device's Device Logs tab: this is that view across the fleet.
     icon: ClipboardListIcon,
     title: 'Troubleshooting',
     description: 'Device logs across every device in your workspace',
     badge: 'Beta',
+    view: 'DEVICES_VIEW',
   },
   // The other two cells whose presence waits on an answer close the grid: drawn while the gates load, they are the cells
   // that leave when the gates say no, and nothing before them re-flows. Billing waits on its flag and the caller's role.
@@ -115,6 +138,7 @@ const SETTINGS_NAV_ITEMS: readonly SettingsNavItem[] = [
     title: 'Email to ticket',
     description: 'Turn emails to your support mailboxes into tickets',
     badge: 'Beta',
+    view: 'TICKETS_VIEW',
   },
 ];
 
@@ -138,9 +162,12 @@ export function SettingsHub() {
   // Billing & Usage is the workspace's money — owners and admins, nobody else.
   const billingAccessGate = useBillingAccessGate();
   const emailToTicketGate = useFeatureFlagGate('email-to-ticket');
+  const brandingGate = useFeatureFlagGate('branding-settings');
   // Device Guardrails is a SaaS tenant's card: an OSS tenant's page neither waits on its flag nor shows it.
   const saas = isSaasTenantMode();
   const deviceGuardrailsGate = useRemoteAccessApprovalGate();
+  // What the person may see, with roles on ('all' with roles off): a card for an area they have no View on leaves.
+  const held = useHeldPermissions();
   const mobileShell = useIsMobileShell();
   const billingHidden = useIsBillingHidden();
 
@@ -164,14 +191,24 @@ export function SettingsHub() {
     if (item.href === routes.settings.downloadApps) {
       return !mobileShell;
     }
+    // Not at the end of the grid like the other two gated cells, so it joins once its flag says yes: drawn while
+    // loading, it would shift the cards after it on every environment where the flag is off.
+    if (item.href === routes.settings.branding) {
+      return brandingGate === 'on';
+    }
     return true;
   });
   const gatesResolved =
     billingsGate !== 'loading' &&
     billingAccessGate !== 'loading' &&
     emailToTicketGate !== 'loading' &&
-    (!saas || deviceGuardrailsGate !== 'loading');
+    brandingGate !== 'loading' &&
+    (!saas || deviceGuardrailsGate !== 'loading') &&
+    held !== 'loading';
   const visibleItems = defaultItems.filter(item => {
+    if (item.view && typeof held !== 'string' && !held.has(item.view)) {
+      return false;
+    }
     if (item.href === routes.settings.deviceGuardrails()) {
       return deviceGuardrailsGate === 'on';
     }
@@ -234,7 +271,8 @@ export function SettingsHub() {
       </div>
 
       {/* Navigation Cards Grid: until every gate has answered, the full default set this build can show (the app
-          mode and the shell are known synchronously, so only Device Guardrails', Email to ticket's and Billing's presence is in question), each card drawing
+          mode and the shell are known synchronously, so only Device Guardrails', Email to ticket's and Billing's
+          presence and, with roles on, each card's View are in question), each card drawing
           itself in the loading scope, rather than a lone cell wedged between real cards. */}
       <LoadingWhen
         loading={!gatesResolved}

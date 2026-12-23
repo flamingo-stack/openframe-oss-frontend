@@ -2,7 +2,8 @@
  * Pins New Device's Installer File panel against the `/api/installer/*` endpoints (CU-17tkuw6ddrx): Download Installer
  * saves the file under the name the server gave it, Send to Client emails or copies a link and shows it, Revoke All
  * Files asks first and then revokes every file and link of the customer. A tenant whose name looks like a brand gets
- * no file or link (409 INSTALLER_NOT_AVAILABLE), and the panel says so and stops offering them.
+ * no file or link (409 INSTALLER_NOT_AVAILABLE), and the panel says so and stops offering them. Without `canSend` there
+ * is no Send to Client, and the panel names no link.
  */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -81,11 +82,11 @@ async function settle() {
   }
 }
 
-async function render(organizationId = 'org-1') {
+async function render(organizationId = 'org-1', canSend = true) {
   act(() =>
     root.render(
       <QueryClientProvider client={client}>
-        <InstallerFilePanel organizationId={organizationId} customerName="Acme" platform="windows" />
+        <InstallerFilePanel organizationId={organizationId} customerName="Acme" platform="windows" canSend={canSend} />
       </QueryClientProvider>,
     ),
   );
@@ -179,6 +180,18 @@ describe('Download Installer', () => {
 });
 
 describe('Send to Client', () => {
+  it('is offered only with canSend, and the panel names a link only then', async () => {
+    await render('org-1', false);
+    expect(button('Send to Client')).toBeUndefined();
+    expect(button('Download Installer')?.disabled).toBe(false);
+    expect(button('Revoke All Files')?.disabled).toBe(false);
+    expect(container.textContent).toContain('Anyone with this file can add devices to Acme until');
+
+    await render('org-1', true);
+    expect(button('Send to Client')?.disabled).toBe(false);
+    expect(container.textContent).toContain('Anyone with this file or link can add devices to Acme until');
+  });
+
   function emailInput() {
     const input = document.querySelector<HTMLInputElement>('input[type="email"]');
     if (!input) throw new Error('no email field');

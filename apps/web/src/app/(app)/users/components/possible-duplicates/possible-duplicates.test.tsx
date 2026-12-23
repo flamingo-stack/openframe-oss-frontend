@@ -5,6 +5,7 @@
  *   Link accounts wizard at the review of the pair
  * - Not the Same Person takes the pair off for good, and the count down with it
  * - a pair someone else decided first leaves too, read as already decided
+ * - without Manage on Cloud tenants (RBAC) both actions are drawn disabled with the reason, and nothing is sent
  */
 
 import { act } from 'react';
@@ -15,6 +16,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
 
 const { toast } = vi.hoisted(() => ({ toast: vi.fn() }));
+/** The permissions the role lacks (RBAC): none unless a test takes one away. */
+const denied = vi.hoisted(() => new Set<string>());
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
+}));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: () => {}, replace: () => {}, back: () => {}, prefetch: () => {} }),
@@ -157,6 +163,7 @@ beforeEach(() => {
   listAnswer = TWO_PAIRS;
   dismissAnswer = null;
   toast.mockReset();
+  denied.clear();
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -244,6 +251,22 @@ describe('PossibleDuplicates', () => {
       description: 'Someone already decided this.',
       variant: 'info',
     });
+  });
+
+  it('draws Not the Same Person and Join disabled with the reason without Manage on Cloud tenants', async () => {
+    denied.add('CLOUD_TENANTS_MANAGE');
+    await render();
+    await click(button('Review Them'));
+
+    const [first] = notTheSame();
+    expect(first?.disabled).toBe(true);
+    act(() => first?.click());
+    await settle();
+    expect(requests.map(request => request.name)).not.toContain('useDismissDuplicateMutation');
+    const join = [...container.querySelectorAll('a')].find(element => element.textContent?.trim() === 'Join');
+    expect(join?.getAttribute('aria-disabled')).toBe('true');
+    act(() => (first?.closest('span[tabindex="0"]') as HTMLElement).focus());
+    expect(document.body.textContent).toContain('Needs CLOUD_TENANTS_MANAGE');
   });
 
   it('is gone once the last pair is decided', async () => {

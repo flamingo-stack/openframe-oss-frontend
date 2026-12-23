@@ -31,6 +31,7 @@ describe('getVulnerabilitiesEmptyReason', () => {
     expect(getVulnerabilitiesEmptyReason(device({ fleet: 'error' }))).toBe('error');
     expect(getVulnerabilitiesEmptyReason(device({ fleet: 'skipped-disconnected' }))).toBe('disconnected');
     expect(getVulnerabilitiesEmptyReason(device({ fleet: 'skipped-unsupported' }))).toBe('unsupported');
+    expect(getVulnerabilitiesEmptyReason(device({ fleet: 'skipped-no-access' }))).toBe('no-access');
     expect(getVulnerabilitiesEmptyReason(device({ fleet: 'skipped-pending' }))).toBe('collecting');
   });
 
@@ -114,6 +115,16 @@ describe('isVulnerabilityScanPending', () => {
     expect(isVulnerabilityScanPending(device({ fleet: 'skipped-disconnected' }))).toBe(false);
     expect(isVulnerabilityScanPending(device({ fleet: 'skipped-pending' }))).toBe(false);
     expect(isVulnerabilityScanPending(device({ fleet: 'skipped-unsupported' }))).toBe(false);
+    // A role that may not read Fleet: whatever the connection carries, there is no sync window to report.
+    expect(
+      isVulnerabilityScanPending(
+        device({
+          fleet: 'skipped-no-access',
+          software_updated_at: '2026-12-01T10:00:00Z',
+          toolConnections: [fleetConn(null)],
+        }),
+      ),
+    ).toBe(false);
     // Inventory never scanned (missing or Fleet sentinel) → collecting, not syncing.
     expect(isVulnerabilityScanPending(device({ fleet: 'ok' }))).toBe(false);
     expect(isVulnerabilityScanPending(device({ fleet: 'ok', software_updated_at: '0001-01-01T00:00:00Z' }))).toBe(
