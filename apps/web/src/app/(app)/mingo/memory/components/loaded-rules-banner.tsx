@@ -6,7 +6,18 @@ import { useQuery } from '@tanstack/react-query';
 import { formatCount } from '@/lib/format-number';
 import { pluralize } from '@/lib/pluralize';
 import { memoryQueryKeys } from '../api/memory-api';
-import { fetchLoadedRulesSummary } from '../api/memory-loaded-rules-api';
+import { fetchLoadedRulesSummary, type LoadedRulesSummary } from '../api/memory-loaded-rules-api';
+
+type SummaryOrganization = { id: string; name: string | null };
+
+function loadedRulesLabel(summary: LoadedRulesSummary, organization?: SummaryOrganization): string {
+  const workspaceRules = pluralize(summary.workspaceRuleCount, 'workspace rule');
+  if (!organization) return `${workspaceRules} loaded into every chat`;
+
+  const customerName = organization.name?.trim() || 'customer';
+  const customerRules = pluralize(summary.customerRuleCount, `${customerName} rule`);
+  return `${workspaceRules} + ${customerRules} loaded into every chat about this customer`;
+}
 
 /**
  * What Mingo loads into every chat (brief 5.1): the workspace's rules, and on a customer's page that customer's, with
@@ -17,7 +28,7 @@ export function LoadedRulesBanner({
   organization,
   enabled = true,
 }: {
-  organization?: { id: string; name: string | null };
+  organization?: SummaryOrganization;
   enabled?: boolean;
 }) {
   const scopeLoading = useLoadingScope();
@@ -34,9 +45,7 @@ export function LoadedRulesBanner({
       <div className="flex items-baseline justify-between gap-[var(--spacing-system-s)]">
         {ready ? (
           <p className="text-ods-text-primary text-h6">
-            {data
-              ? `${pluralize(data.ruleCount, 'rule')} loaded into every chat${organization ? ' about this customer' : ''}`
-              : 'Rules are loaded into every chat they apply to'}
+            {data ? loadedRulesLabel(data, organization) : 'Rules are loaded into every chat they apply to'}
           </p>
         ) : (
           <TextLineSkeleton type="h6" as="span" className="w-56 max-w-full" />

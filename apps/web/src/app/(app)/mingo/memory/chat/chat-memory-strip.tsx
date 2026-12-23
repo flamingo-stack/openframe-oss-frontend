@@ -19,6 +19,7 @@ import {
   setChatRuleExcluded,
 } from '../api/memory-chat-api';
 import { actorName, scopeLabel, scopeSubject } from '../utils/memory-presentation';
+import { chatMemorySummary } from './chat-memory-summary';
 import { KeepSessionMemoryAction } from './keep-session-memory-action';
 import { KeepSessionMemoryDialog } from './keep-session-memory-dialog';
 import { useChatMemoryContext } from './use-chat-memory-context';
@@ -181,11 +182,10 @@ export function ChatMemoryStrip({ dialogId }: { dialogId: string }) {
         aria-expanded={expanded}
         aria-controls={id}
         onClick={() => setExpanded(value => !value)}
-        className="w-fit"
+        className="h-auto min-h-6 w-fit max-w-full"
       >
         <BrainIcon className="h-4 w-4 shrink-0" />
-        Memory in this chat · {activeRules.length} {activeRules.length === 1 ? 'rule' : 'rules'} in use
-        {excludedRules.length > 0 ? ` · ${excludedRules.length} turned off` : ''}
+        <span className="min-w-0 whitespace-normal text-left">Memory in this chat · {chatMemorySummary(context)}</span>
         <ExpandChevron expanded={expanded} />
       </Button>
       <div id={id} hidden={!expanded}>
