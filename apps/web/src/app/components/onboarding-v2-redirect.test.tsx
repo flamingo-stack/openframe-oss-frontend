@@ -7,19 +7,23 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readSetupDone, storeSetupDone } from '@/app/(app)/setup/lib/setup-done';
+import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
 import { routes } from '@/lib/routes';
+import { useOnboardingStore } from '@/stores/onboarding-store';
 import { OnboardingV2Redirect } from './onboarding-v2-redirect';
 
 type Pending = 'unknown' | 'setup' | 'none';
 
-const { replace, state, mode } = vi.hoisted(() => ({
+const { replace, prefetch, state, mode } = vi.hoisted(() => ({
   replace: vi.fn(),
+  prefetch: vi.fn(),
   state: { pathname: '/dashboard', pending: 'unknown' as 'unknown' | 'setup' | 'none' },
   mode: { saas: false },
 }));
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ replace, push: vi.fn() }),
+  useRouter: () => ({ replace, prefetch, push: vi.fn() }),
   usePathname: () => state.pathname,
 }));
 vi.mock('@/lib/app-mode', async importOriginal => ({
@@ -40,6 +44,10 @@ function at(pathname: string, pending: Pending) {
 
 beforeEach(() => {
   replace.mockReset();
+  prefetch.mockReset();
+  window.localStorage.clear();
+  useOnboardingStore.getState().reset();
+  useAuthStore.setState({ user: { id: 'u-1', email: 'u@example.com' } });
   mode.saas = false;
   container = document.createElement('div');
   root = createRoot(container);
@@ -131,5 +139,31 @@ describe('OnboardingV2Redirect', () => {
     at('/dashboard', 'none');
     at('/dashboard', 'setup');
     expect(replace).toHaveBeenCalledWith(routes.setup);
+  });
+
+  it('fetches the wizard while the answer is out, on a landing page only', () => {
+    at('/devices', 'unknown');
+    at('/dashboard', 'none');
+    expect(prefetch).not.toHaveBeenCalled();
+    at('/dashboard', 'unknown');
+    expect(prefetch).toHaveBeenCalledWith(routes.setup);
+  });
+
+  it('remembers a user past the setup, and forgets one who owes it again', () => {
+    useOnboardingStore.getState().setTenant({ completedSteps: [], completed: true, completedAt: null });
+    at('/dashboard', 'none');
+    expect(readSetupDone('u-1')).toBe(true);
+    expect(readSetupDone('u-2')).toBe(false);
+    at('/dashboard', 'setup');
+    expect(readSetupDone('u-1')).toBe(false);
+  });
+
+  it('remembers nothing from a failed progress request, and keeps what it knew while the answer is out', () => {
+    useOnboardingStore.getState().setLoaded();
+    at('/dashboard', 'none');
+    expect(readSetupDone('u-1')).toBe(false);
+    storeSetupDone('u-1', true);
+    at('/dashboard', 'unknown');
+    expect(readSetupDone('u-1')).toBe(true);
   });
 });

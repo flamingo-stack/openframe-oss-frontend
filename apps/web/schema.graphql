@@ -4391,6 +4391,18 @@ enum MdmPlatform {
 }
 
 type Mutation {
+  createWebhookEndpoint(input: WebhookEndpointInput!): CreateWebhookEndpointPayload!
+  updateWebhookEndpoint(id: ID!, input: WebhookEndpointInput!): WebhookEndpointPayload!
+  deleteWebhookEndpoint(id: ID!): DeleteWebhookEndpointPayload!
+  enableWebhookEndpoint(id: ID!): WebhookEndpointPayload!
+  disableWebhookEndpoint(id: ID!): WebhookEndpointPayload!
+  """The old secret keeps signing for oldSecretValidForSeconds (0 to 86400, default 86400)."""
+  rotateWebhookEndpointSecret(id: ID!, oldSecretValidForSeconds: Int): RotateWebhookEndpointSecretPayload!
+  updateWebhookSettings(input: WebhookSettingsInput!): WebhookSettingsPayload!
+  resendWebhookEvent(eventId: ID!, endpointId: ID!): ResendWebhookEventPayload!
+  """Resends the endpoint's failed deliveries of events that occurred in [from, to)."""
+  resendFailedWebhookEvents(endpointId: ID!, from: Instant!, to: Instant!): ResendFailedWebhookEventsPayload!
+  sendTestWebhook(endpointId: ID!): SendTestWebhookPayload!
   """
   Drops the customer's own section, so it inherits the tenant defaults again. Admins and owners only.
   """
@@ -6061,6 +6073,15 @@ enum PushPlatform {
 }
 
 type Query {
+  webhookEventTypes: [WebhookEventType!]!
+  webhookEndpoints: [WebhookEndpoint!]!
+  webhookEndpoint(id: ID!): WebhookEndpoint
+  """Members only, audited."""
+  webhookEndpointSecret(id: ID!): String!
+  webhookSettings: WebhookSettings!
+  """Newest first, 30 days back."""
+  webhookDeliveries(filter: WebhookDeliveryFilter, first: Int = 50, after: String): WebhookDeliveryPage!
+  webhookEvent(eventId: ID!): WebhookEvent
   """The calling tenant's incident defaults: what every customer without its own section gets."""
   incidentSettings: IncidentSettings!
   """
@@ -10670,6 +10691,188 @@ input WipeWindowsDeviceInput {
   rejected otherwise.
   """
   confirmation: String!
+}
+
+enum WebhookEndpointStatus {
+  ENABLED
+  DISABLED
+}
+
+enum WebhookDisableReason {
+  USER
+  FAILING
+  GONE
+}
+
+enum WebhookDeliveryStatus {
+  PENDING
+  CLAIMED
+  DELIVERED
+  FAILED
+}
+
+type WebhookEventType {
+  name: String!
+  description: String!
+}
+
+type WebhookEndpoint {
+  id: ID!
+  url: String!
+  description: String
+  """Event type names; "*" receives every type."""
+  eventTypes: [String!]!
+  status: WebhookEndpointStatus!
+  disabledReason: WebhookDisableReason
+  disabledAt: Instant
+  createdAt: Instant!
+  updatedAt: Instant
+  lastSuccessAt: Instant
+  lastFailureAt: Instant
+  failingSince: Instant
+  """While set, deliveries carry a second signature made with the secret before the last rotation."""
+  previousSecretExpiresAt: Instant
+}
+
+input WebhookEndpointInput {
+  url: String!
+  description: String
+  eventTypes: [String!]!
+}
+
+type WebhookEndpointPayload {
+  endpoint: WebhookEndpoint
+  userErrors: [UserError!]!
+}
+
+type CreateWebhookEndpointPayload {
+  endpoint: WebhookEndpoint
+  """Shown once; webhookEndpointSecret reads it again."""
+  signingSecret: String
+  userErrors: [UserError!]!
+}
+
+type DeleteWebhookEndpointPayload {
+  deletedId: ID
+  userErrors: [UserError!]!
+}
+
+type RotateWebhookEndpointSecretPayload {
+  signingSecret: String
+  previousSecretExpiresAt: Instant
+  userErrors: [UserError!]!
+}
+
+"""One shape for the effective values, the tenant's overrides (null = default) and both bounds."""
+type WebhookSettingsValues {
+  rateLimitPerSecond: Int
+  maxConcurrent: Int
+  maxConcurrentPerEndpoint: Int
+  timeoutSeconds: Int
+  initialDelaySeconds: Long
+  multiplier: Float
+  maxDelaySeconds: Long
+  maxAttempts: Int
+  deadlineSeconds: Long
+  breakerThreshold: Int
+  autoDisableAfterSeconds: Long
+}
+
+type WebhookSettings {
+  """Off holds every delivery of the tenant; the deadline still runs."""
+  enabled: Boolean!
+  effective: WebhookSettingsValues!
+  overrides: WebhookSettingsValues!
+  minimum: WebhookSettingsValues!
+  maximum: WebhookSettingsValues!
+}
+
+"""Replaces the tenant's overrides; a null field goes back to the default."""
+input WebhookSettingsInput {
+  enabled: Boolean
+  rateLimitPerSecond: Int
+  maxConcurrent: Int
+  maxConcurrentPerEndpoint: Int
+  timeoutSeconds: Int
+  initialDelaySeconds: Long
+  multiplier: Float
+  maxDelaySeconds: Long
+  maxAttempts: Int
+  deadlineSeconds: Long
+  breakerThreshold: Int
+  autoDisableAfterSeconds: Long
+}
+
+type WebhookSettingsPayload {
+  settings: WebhookSettings
+  userErrors: [UserError!]!
+}
+
+type WebhookDelivery {
+  eventId: ID!
+  endpointId: ID!
+  eventType: String!
+  status: WebhookDeliveryStatus!
+  attempts: Int!
+  occurredAt: Instant!
+  resentAt: Instant
+  lastAttemptAt: Instant
+  nextAttemptAt: Instant
+  deliveredAt: Instant
+  lastStatusCode: Int
+  lastError: String
+}
+
+input WebhookDeliveryFilter {
+  endpointId: ID
+  status: WebhookDeliveryStatus
+  eventType: String
+  """Inclusive."""
+  from: Instant
+  """Exclusive."""
+  to: Instant
+}
+
+type WebhookDeliveryPage {
+  items: [WebhookDelivery!]!
+  nextCursor: String
+}
+
+"""One HTTP attempt, read from the attempt log (kept 30 days)."""
+type WebhookAttempt {
+  endpointId: ID!
+  attempt: Int!
+  outcome: String!
+  at: Instant!
+  statusCode: Int
+  durationMs: Long
+  error: String
+  response: String
+}
+
+type WebhookEvent {
+  eventId: ID!
+  eventType: String!
+  occurredAt: Instant!
+  """The JSON body as sent."""
+  payload: String!
+  deliveries: [WebhookDelivery!]!
+  attempts: [WebhookAttempt!]!
+}
+
+type ResendWebhookEventPayload {
+  resent: Boolean!
+  userErrors: [UserError!]!
+}
+
+type ResendFailedWebhookEventsPayload {
+  resentCount: Long!
+  userErrors: [UserError!]!
+}
+
+type SendTestWebhookPayload {
+  eventId: ID
+  userErrors: [UserError!]!
 }
 
 """"""

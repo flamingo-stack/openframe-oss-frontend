@@ -1,13 +1,24 @@
 /**
  * The Security tab's encryption section on a Windows PC while Windows MDM is on: the MDM Disk Encryption card replaces
  * the device's own encryption row (never both), and its Show reveals the recovery key in its dialog. Off Windows, with
- * the flag off, or for a PC MDM does not manage, the row stays and nothing is asked.
+ * the flag off, or for a PC MDM does not manage, the row stays and nothing is asked. The page's own read of the MDM
+ * state (`useDeviceMdmMenuQuery`) moves the same record under the card. Show needs Manage on Devices (RBAC): without
+ * it, it is disabled with the reason.
  */
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { RelayEnvironmentProvider } from 'react-relay';
-import { Environment, Network, Observable, RecordSource, type RequestParameters, Store } from 'relay-runtime';
+import {
+  createOperationDescriptor,
+  Environment,
+  Network,
+  Observable,
+  RecordSource,
+  type RequestParameters,
+  Store,
+} from 'relay-runtime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import useDeviceMdmMenuQuery from '@/__generated__/useDeviceMdmMenuQuery.graphql';
 import type { FeatureFlagGate } from '@/lib/feature-flags';
 import type { Device } from '../../types/device.types';
 
@@ -28,7 +39,14 @@ vi.mock('react-relay', async importOriginal => {
   };
 });
 
-const { gate, toast } = vi.hoisted(() => ({ gate: { current: 'on' as FeatureFlagGate }, toast: vi.fn() }));
+const { gate, toast, denied } = vi.hoisted(() => ({
+  gate: { current: 'on' as FeatureFlagGate },
+  toast: vi.fn(),
+  denied: new Set<string>(),
+}));
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
+}));
 vi.mock('../../mdm/hooks/use-windows-mdm-gate', () => ({ useWindowsMdmGate: () => gate.current }));
 vi.mock('@/app/(app)/monitoring/profiles/use-windows-mdm-profiles-gate', () => ({
   useWindowsMdmProfilesGate: () => 'on',
@@ -143,12 +161,33 @@ async function render(target: Device) {
   });
 }
 
+/** The device page's own read of the MDM state landing in the store: `mdm` null came back without it. */
+async function pageReads(status: string | null) {
+  const mdm = status && {
+    status,
+    notSupportedReason: null,
+    otherMdmName: null,
+    enrollmentError: null,
+    lastCheckInAt: null,
+    actions: [],
+    lock: null,
+    wipe: null,
+  };
+  await act(async () => {
+    environment.commitPayload(
+      createOperationDescriptor(useDeviceMdmMenuQuery, { machineId: 'machine-7', list: true }),
+      { device: { id: 'node-machine-7', machineId: 'machine-7', mdm } },
+    );
+  });
+}
+
 const text = () => container.textContent ?? '';
 const showButton = () =>
   [...container.querySelectorAll('button')].find(button => button.textContent === 'Show') as HTMLButtonElement;
 
 beforeEach(() => {
   gate.current = 'on';
+  denied.clear();
   toast.mockReset();
   globalThis.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserver;
   container = document.createElement('div');
@@ -175,6 +214,28 @@ describe('SecurityTab disk encryption on a Windows PC in MDM', () => {
     );
     expect(text()).not.toContain('Not Encrypted');
     expect(container.querySelectorAll('h3')[0]?.textContent).toBe('Encryption');
+  });
+
+  it('keeps the card when the page’s own read comes back without the MDM state', async () => {
+    createEnvironment(machine(encryption()));
+    await render(device('WINDOWS'));
+    const drawn = text();
+
+    await pageReads(null);
+
+    expect(text()).toBe(drawn);
+  });
+
+  // The page's read has no encryption: a card drawn from it would say nothing was reported.
+  it('keeps the device’s own row when only the page has read the MDM state', async () => {
+    createEnvironment({ ...machine(encryption()), mdm: null } as never);
+    await render(device('WINDOWS'));
+    expect(text()).toContain('Not Encrypted');
+
+    await pageReads('ENROLLED');
+
+    expect(text()).toContain('Not Encrypted');
+    expect(text()).not.toContain('Required by');
   });
 
   it('draws the card in its loading form until the answer lands', async () => {
@@ -213,6 +274,17 @@ describe('SecurityTab disk encryption on a Windows PC in MDM', () => {
       'recoveryKeyDialogRevealMutation',
       'useDiskEncryptionCardQuery',
     ]);
+  });
+
+  it('disables Show with the reason for a role without Manage on Devices', async () => {
+    denied.add('DEVICES_MANAGE');
+    createEnvironment(machine(encryption()));
+    await render(device('WINDOWS'));
+
+    expect(showButton().disabled).toBe(true);
+    await act(async () => showButton().click());
+    expect(requests.map(request => request.name)).toEqual(['useDiskEncryptionCardQuery']);
+    expect(showButton().closest('span[tabindex="0"]')).not.toBeNull();
   });
 
   it('reads the card again on every visit, drawing the last answer until the new one lands', async () => {

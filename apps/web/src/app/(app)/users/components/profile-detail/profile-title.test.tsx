@@ -14,6 +14,9 @@ vi.mock('react-relay', async importOriginal => ({
   useFragment: (_fragment: unknown, key: unknown) => key,
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionRequirement: () => ({ met: true, reason: 'Needs Manage on Cloud tenants' }),
+}));
 vi.mock('./use-remove-contact', () => ({ useRemoveContact: () => ({ menuActions: [], confirmation: null }) }));
 vi.mock('./use-mark-not-a-person', () => ({
   canMarkNotAPerson: () => false,

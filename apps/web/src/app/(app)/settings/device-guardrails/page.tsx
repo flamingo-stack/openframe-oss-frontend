@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remote-access-approval-gate';
+import { EditLinkGate } from '@/app/components/access/edit-link-gate';
 import { isSaasTenantMode } from '@/lib/app-mode';
 import { routes } from '@/lib/routes';
 import { DeviceGuardrailsView } from './device-guardrails-view';
@@ -14,7 +15,7 @@ import { DeviceGuardrailsView } from './device-guardrails-view';
  * would send it away for good.
  *
  * An OSS tenant keeps the Settings card's Device Guardrails tab: the address opens that tab, in its edit form when
- * asked (`?edit=true`).
+ * asked (`?edit=true`). That form needs Settings Manage (RBAC, `EditLinkGate`).
  */
 export default function DeviceGuardrailsPage() {
   const router = useRouter();
@@ -32,5 +33,9 @@ export default function DeviceGuardrailsPage() {
   }, [away, router]);
 
   if (away) return null;
-  return <DeviceGuardrailsView loading={gate === 'loading'} />;
+  return (
+    <EditLinkGate permission="SETTINGS_MANAGE">
+      <DeviceGuardrailsView loading={gate === 'loading'} />
+    </EditLinkGate>
+  );
 }

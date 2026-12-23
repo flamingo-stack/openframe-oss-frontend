@@ -106,8 +106,9 @@ build on it. A comment that says a chat opens "over the page" or "in the sheet" 
   (`pageContextHref` with `newChatPage`: its chip, what is sent).
 - **Onboarding is v2's (flag `onboarding-v2`)**: no Initial Setup card, no `/onboarding`
   entry. A session that owes its setup lands on the bare `/setup` wizard instead of
-  `/mingo` (`OnboardingV2Redirect`, `holdsDashboard` keeps the home and the dock on a
-  skeleton until the answer); "Start with Mingo" goes home, where the dock creates the
+  `/mingo` (`OnboardingV2Redirect`, `holdsDashboard` keeps the home and the dock from showing until the answer: their
+  skeleton for a user this device knows is past the setup, an empty screen for anyone else). `/` waits for the answer itself for a user this device does not know, and goes
+  straight to `/setup` or `/mingo` (`useRootTarget`). "Start with Mingo" goes home, where the dock creates the
   tour's conversation and follows it. The dock runs `useMingoTour` UNDER
   `useComposerTarget`: its Getting Started block stays above the composer on every page
   while the tour's chat is open, except on home (`followsToChatPage`: home

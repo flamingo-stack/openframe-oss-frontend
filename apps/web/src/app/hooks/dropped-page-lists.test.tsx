@@ -37,6 +37,10 @@ vi.mock('@/lib/runtime-config', async importOriginal => {
   return { ...actual, runtimeEnv: { ...actual.runtimeEnv, appMode: () => 'saas-tenant' } };
 });
 // The auto-refresh and the hydrators wait for the subscription's answer: no guard is mounted here.
+// Who may see and change this is not what this file is about: roles off, as every environment is today.
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
 // The setup's device step lists the customers through a REST read, which never answers here: none.
 vi.mock('@/app/(app)/devices/hooks/use-device-organizations', async importOriginal => ({

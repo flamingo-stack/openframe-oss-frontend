@@ -3,6 +3,7 @@
 import { UsersIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useId, useState } from 'react';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { DuplicatePairCard } from './duplicate-pair-card';
 import { type DuplicatePair, duplicatesCountLabel } from './possible-duplicate-pair';
 import { useDismissDuplicate } from './use-dismiss-duplicate';
@@ -35,6 +36,8 @@ export function PossibleDuplicatesBlock({
 }: PossibleDuplicatesBlockProps) {
   const [open, setOpen] = useState(false);
   const { dismiss, dismissingId } = useDismissDuplicate(connectionId);
+  // Not the Same Person and Join write the people (Manage on Cloud tenants, RBAC); the pairs stay readable without it.
+  const manage = usePermissionRequirement('CLOUD_TENANTS_MANAGE');
   const titleId = useId();
   const listId = useId();
   return (
@@ -61,7 +64,12 @@ export function PossibleDuplicatesBlock({
           <ul className="flex flex-col gap-[var(--spacing-system-s)]">
             {pairs.map(pair => (
               <li key={pair.id}>
-                <DuplicatePairCard pair={pair} dismissing={dismissingId === pair.id} onDismiss={() => dismiss(pair)} />
+                <DuplicatePairCard
+                  pair={pair}
+                  dismissing={dismissingId === pair.id}
+                  onDismiss={() => dismiss(pair)}
+                  requires={manage}
+                />
               </li>
             ))}
           </ul>

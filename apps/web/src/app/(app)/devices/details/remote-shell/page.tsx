@@ -4,7 +4,7 @@ import { Button, PageLayout } from '@flamingo-stack/openframe-frontend-core';
 import { OPENFRAME_RECORD_KIND } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { getDeviceName } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
-import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import type { FitAddon } from '@xterm/addon-fit';
 import type { Terminal } from '@xterm/xterm';
@@ -46,18 +46,18 @@ function RemoteShellSession() {
     return shellTypeParam === 'powershell' ? 'powershell' : 'cmd';
   }, [shellTypeParam]);
 
-  const {
-    deviceDetails,
-    isLoading: isDeviceLoading,
-    error: deviceError,
-  } = useDeviceDetails(deviceId, { polling: false });
+  // In a loading scope it is not known yet whether this person may open the page (`RemoteToolsGate`): the device counts
+  // as still read, so no tunnel opens, however soon it answers.
+  const waiting = useLoadingScope();
+  const { deviceDetails, isLoading, error: deviceError } = useDeviceDetails(deviceId, { polling: false });
+  const isDeviceLoading = waiting || isLoading;
 
   const meshcentralConnection = useMemo(
     () => deviceDetails?.toolConnections?.find(tc => tc.toolType === 'MESHCENTRAL'),
     [deviceDetails],
   );
   const meshcentralState = getToolConnectionState(meshcentralConnection);
-  const meshcentralAgentId = meshcentralState === 'live' ? meshcentralConnection?.agentToolId : undefined;
+  const meshcentralAgentId = !waiting && meshcentralState === 'live' ? meshcentralConnection?.agentToolId : undefined;
 
   const deviceName = getDeviceName(deviceDetails);
 

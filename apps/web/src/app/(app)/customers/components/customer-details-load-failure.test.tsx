@@ -22,6 +22,10 @@ function Nothing() {
   return null;
 }
 
+// RBAC (CU-17tkuw6b73x): roles off, as before; who may see what is not under test here.
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: () => {}, replace: () => {}, back: () => {} }),
   usePathname: () => '/customers/details',
@@ -60,7 +64,8 @@ vi.mock('./details-tabs/customer-tabs', () => ({
   CUSTOMER_GROUPS_TAB_ID: 'user-groups',
   CUSTOMER_MEMORY_TAB_ID: 'memory',
   CUSTOMER_INCIDENT_SETTINGS_TAB_ID: 'incident-settings',
-  getCustomerTabs: () => [],
+  customerTabView: () => undefined,
+  getCustomerTabs: () => [{ id: 'devices' }],
   getCustomerTabComponent: () => null,
 }));
 vi.mock('./archive-customer-modal', () => ({ ArchiveCustomerModal: Nothing }));

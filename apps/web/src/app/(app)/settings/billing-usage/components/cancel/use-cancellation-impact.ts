@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { useAdminRoleGate } from '@/app/hooks/use-permission-gate';
 import { apiClient } from '@/lib/api-client';
 import { fleetApiClient } from '@/lib/fleet-api-client';
 
@@ -48,24 +49,26 @@ async function fetchTicketsTotal(): Promise<number> {
  * reach: the ai-agent's GraphQL (tickets) and Fleet's REST (policies, queries).
  * Each is settled independently so one failing source still shows the rest.
  * Read-only ancillary data, so failures degrade to 0 silently rather than
- * toasting. `undefined` until all three have answered.
+ * toasting. `undefined` until all three have answered. Fleet is not asked for a role it refuses (only the Owner
+ * and Admins pass its proxy until 17tkuw6b737): those counts read 0, which hides their rows.
  */
 export function useCancellationImpact(): ExternalCancellationImpact | undefined {
+  const fleet = useAdminRoleGate() !== 'denied';
   const query = useQuery<ExternalCancellationImpact>({
-    queryKey: ['cancellation-impact'],
+    queryKey: ['cancellation-impact', fleet],
     staleTime: 60_000,
     queryFn: async () => {
       const [tickets, policies, queries] = await Promise.allSettled([
         fetchTicketsTotal(),
-        fleetApiClient.getPoliciesCount(),
-        fleetApiClient.getQueriesCount(),
+        fleet ? fleetApiClient.getPoliciesCount() : undefined,
+        fleet ? fleetApiClient.getQueriesCount() : undefined,
       ]);
 
       return {
         tickets: tickets.status === 'fulfilled' ? tickets.value : 0,
         monitoringPolicies:
-          policies.status === 'fulfilled' && policies.value.ok ? (policies.value.data?.count ?? 0) : 0,
-        savedQueries: queries.status === 'fulfilled' && queries.value.ok ? (queries.value.data?.count ?? 0) : 0,
+          policies.status === 'fulfilled' && policies.value?.ok ? (policies.value.data?.count ?? 0) : 0,
+        savedQueries: queries.status === 'fulfilled' && queries.value?.ok ? (queries.value.data?.count ?? 0) : 0,
       };
     },
   });

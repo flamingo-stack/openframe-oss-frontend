@@ -1,14 +1,18 @@
 import { OPENFRAME_RECORD_KIND } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 // Pins which picker entries a module's flag brings: an Incident is offered only
 // while `insights` holds, Software/Vulnerability only while `software-management`
-// does, and "not answered yet" reads as absent, never as present.
+// does, and "not answered yet" reads as absent, never as present. Fleet's kinds
+// (Policy, Query) go for a role the Fleet proxy refuses.
 import type { ChatContextEntityType } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 import { MINGO_CONTEXT_ENTITY_TYPES, useMingoContextEntityTypes } from './context-sources';
 import { MDM_PROFILE_CONTEXT_KIND } from './context-types';
+
+const role = vi.hoisted(() => ({ gate: 'allowed' as 'loading' | 'allowed' | 'denied' }));
+vi.mock('@/app/hooks/use-permission-gate', () => ({ useAdminRoleGate: () => role.gate }));
 
 let container: HTMLDivElement;
 let root: Root;
@@ -36,6 +40,7 @@ const ALWAYS_ON = MINGO_CONTEXT_ENTITY_TYPES.map(t => t.type).filter(kind => !GA
 
 describe('useMingoContextEntityTypes', () => {
   beforeEach(() => {
+    role.gate = 'allowed';
     window.__ENV = { NODE_ENV: 'test', NEXT_PUBLIC_APP_MODE: 'oss-tenant' } as typeof window.__ENV;
     useFeatureFlagsStore.getState().reset();
     container = document.createElement('div');
@@ -100,6 +105,17 @@ describe('useMingoContextEntityTypes', () => {
 
     act(() => useFeatureFlagsStore.getState().setFlags([{ name: 'windows-mdm-profiles', enabled: false }]));
     expect(kinds()).not.toContain(MDM_PROFILE_CONTEXT_KIND);
+  });
+
+  it('drops Policy and Query for a role the Fleet proxy refuses, and only those', () => {
+    const fleetKinds: string[] = [OPENFRAME_RECORD_KIND.POLICY, OPENFRAME_RECORD_KIND.QUERY];
+    role.gate = 'denied';
+    act(() => root.render(<Probe />));
+    expect(kinds()).toEqual(ALWAYS_ON.filter(kind => !fleetKinds.includes(kind)));
+
+    role.gate = 'loading';
+    act(() => root.render(<Probe />));
+    expect(kinds()).toEqual(ALWAYS_ON);
   });
 
   it('drops Incident again on an explicit server "off"', () => {
