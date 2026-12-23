@@ -4,10 +4,17 @@ import {
   DEVICE_MDM_FILTER_OPTIONS,
   offersManagedStatus,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
+import type { MdmStatus } from '@/generated/schema-enums';
 import { readAgentVersionParams } from './outdated-client-list';
 
 /** A filter in the address the list does not apply: one stable empty value, so the memos over it hold. */
 export const NOT_APPLIED: string[] = [];
+
+// The library's MDM options restate values of the schema's MdmStatus, on purpose only some of them, so the check runs
+// from the library's side: an option the schema does not have fails to type-check here. At run time
+// `toRelayDeviceFilter` would drop it without an error.
+type SchemaMdmStatus<Option extends MdmStatus> = Option;
+export type MdmFilterOptionsInSchema = SchemaMdmStatus<(typeof DEVICE_MDM_FILTER_OPTIONS)[number]['value']>;
 
 /**
  * A link from before the lifecycle / connectivity split (`?statuses=ONLINE`, from a bookmark, a dashboard card or a
