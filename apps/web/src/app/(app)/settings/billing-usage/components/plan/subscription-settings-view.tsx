@@ -18,7 +18,9 @@ import {
 } from '@/app/components/subscription-lock/subscription-lock-copy';
 import { WorkspaceInactiveScreen } from '@/app/components/subscription-lock/workspace-inactive-screen';
 import { usePaywallOpened } from './paywall-analytics';
-import { PaywallPayButton, type PaywallView, PlanCheckoutBody } from './plan-checkout-body';
+import type { PaywallView } from './paywall-pay-block';
+import { PaywallPayButton } from './paywall-pay-button';
+import { PlanCheckoutBody } from './plan-checkout-body';
 import { usePlanCheckout } from './use-plan-checkout';
 
 const subscriptionSettingsViewQuery = graphql`

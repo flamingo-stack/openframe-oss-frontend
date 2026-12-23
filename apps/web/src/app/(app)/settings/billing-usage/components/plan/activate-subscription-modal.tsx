@@ -16,7 +16,9 @@ import {
 } from '@/app/components/subscription-lock/subscription-lock-copy';
 import type { SubscriptionStatus } from '@/generated/schema-enums';
 import { usePaywallOpened } from './paywall-analytics';
-import { PaywallPayButton, type PaywallView, PlanCheckoutBody } from './plan-checkout-body';
+import type { PaywallView } from './paywall-pay-block';
+import { PaywallPayButton } from './paywall-pay-button';
+import { PlanCheckoutBody } from './plan-checkout-body';
 import { usePlanCheckout } from './use-plan-checkout';
 
 const activateSubscriptionModalQuery = graphql`
