@@ -73,10 +73,11 @@ interface MemoryPanelProps {
   /** The flag is still being read: the panel is drawn in its loading scope and reads nothing. */
   loading?: boolean;
   /**
-   * The frame around the panel (the page's layout, or a tab's header above it), given the open tab, Add Rule (offered
-   * on the Rules tab only) and the panel itself.
+   * The frame around the panel (the page's layout, or a tab's header above it), given Add Rule (`null` while the flag is
+   * read: drawn disabled) and the panel itself. Add Rule stands in the header on every list: a button that came and
+   * went with the list changed the header's height and moved everything under it.
    */
-  frame: (props: { tab: MingoMemoryTab; addRule: (() => void) | null; content: ReactNode }) => ReactNode;
+  frame: (props: { addRule: (() => void) | null; content: ReactNode }) => ReactNode;
 }
 
 /**
@@ -223,11 +224,7 @@ export function MemoryPanel({ organization, prefix, storageKey, loading = false,
   return (
     <>
       {frame({
-        tab,
-        addRule:
-          tab === 'rules' && !loading
-            ? () => setAdding(current => ({ open: true, key: (current?.key ?? 0) + 1 }))
-            : null,
+        addRule: loading ? null : () => setAdding(current => ({ open: true, key: (current?.key ?? 0) + 1 })),
         content,
       })}
 

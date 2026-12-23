@@ -1,4 +1,4 @@
-import { act } from 'react';
+import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
@@ -7,7 +7,7 @@ import { MemoryPanel } from './memory-panel';
 const list = vi.hoisted(() => ({
   useEntries: vi.fn(),
   refetch: vi.fn(),
-  params: { search: '' },
+  params: { search: '', tab: 'rules' },
   setParams: vi.fn(),
   gate: 'disabled',
   clicked: 'rules',
@@ -16,7 +16,7 @@ const list = vi.hoisted(() => ({
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
   ...(await importOriginal<object>()),
   useApiParams: () => ({
-    params: { tab: 'rules', ...list.params },
+    params: { ...list.params },
     pendingParams: { tab: list.clicked },
     setParam: vi.fn(),
     setParams: list.setParams,
@@ -60,6 +60,7 @@ describe('MemoryPanel search', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     list.params.search = '';
+    list.params.tab = 'rules';
     list.gate = 'disabled';
     list.clicked = 'rules';
     list.useEntries.mockReturnValue({ refetch: list.refetch });
@@ -152,6 +153,16 @@ describe('MemoryPanel search', () => {
     const notes = Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'Notes');
     act(() => notes?.click());
     expect(list.setParams).toHaveBeenCalledWith({ tab: 'notes' });
+  });
+
+  it.each(['rules', 'notes', 'forgotten'])('offers Add Rule on %s, so the header keeps its height', tab => {
+    list.params.tab = tab;
+    const frame = vi.fn(({ content }: { content: ReactNode }) => content);
+    act(() => root.render(<MemoryPanel storageKey="memory-panel-test" frame={frame} />));
+    expect(frame).toHaveBeenLastCalledWith(expect.objectContaining({ addRule: expect.any(Function) as unknown }));
+
+    act(() => root.render(<MemoryPanel storageKey="memory-panel-test" loading frame={frame} />));
+    expect(frame).toHaveBeenLastCalledWith(expect.objectContaining({ addRule: null }));
   });
 
   it('opens the other list at its first row, wherever the page was scrolled', () => {
