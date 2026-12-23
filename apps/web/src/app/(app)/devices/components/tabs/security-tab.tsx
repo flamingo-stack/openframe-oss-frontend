@@ -15,8 +15,11 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import type { ReactNode } from 'react';
+import { MdmStatus } from '@/generated/schema-enums';
+import { EMPTY_VALUE } from '@/lib/empty-value';
 import { formatDateTime } from '@/lib/format-date';
 import { type MdmDiskEncryptionCard, useDiskEncryptionCard } from '../../mdm/hooks/use-disk-encryption-card';
+import type { MdmMenuSource } from '../../mdm/utils/mdm-presentation';
 import type { Device } from '../../types/device.types';
 import { getUnsupportedTool } from '../../utils/tool-connection-status';
 import { TabAdminOnlyEmptyState } from './tab-admin-only-empty-state';
@@ -25,6 +28,8 @@ import { TabUnsupportedEmptyState } from './tab-unsupported-empty-state';
 
 interface SecurityTabProps {
   device: Device | null;
+  /** A Windows PC's MDM state as the page reads it; null off Windows, not read yet or with Windows MDM off. */
+  mdm?: MdmMenuSource | null;
 }
 
 /**
@@ -167,9 +172,10 @@ function normalizeVersion(version: string | undefined): string | undefined {
  * Build the posture sections from the data we actually have on the normalized device.
  * Sections with no real data are omitted entirely (no "Unknown/N/A" filler), so the
  * design's Firewall / Defender / per-drive BitLocker / SIP blocks simply don't render
- * until the backend surfaces those osquery tables.
+ * until the backend surfaces those osquery tables. A PC wiped through MDM keeps its rows without a reading (Figma
+ * 6158:253144): Fleet's last answer is about the Windows the wipe erased.
  */
-function buildSections(device: Device): SecuritySection[] {
+function buildSections(device: Device, wiped: boolean): SecuritySection[] {
   const sections: SecuritySection[] = [];
 
   // Encryption — the BitLocker/FileVault analog we can populate (single boolean).
@@ -209,9 +215,11 @@ function buildSections(device: Device): SecuritySection[] {
   }
   // Orbit and the osquery it starts do not run on an OS below Fleet's minimum: say so, as the Tools tab does,
   // instead of "Active" for an agent that is installed but never starts there.
-  const fleetStatus: SecurityRow = getUnsupportedTool(device, 'FLEET_MDM')
-    ? { label: ROW.status, value: 'Not supported', status: 'error' }
-    : { label: ROW.status, value: 'Active', status: 'success' };
+  const fleetStatus: SecurityRow = wiped
+    ? { label: ROW.status, value: EMPTY_VALUE }
+    : getUnsupportedTool(device, 'FLEET_MDM')
+      ? { label: ROW.status, value: 'Not supported', status: 'error' }
+      : { label: ROW.status, value: 'Active', status: 'success' };
   if (device.osquery_version) {
     agentCards.push({
       title: AGENT_CARD.osquery.title,
@@ -237,19 +245,13 @@ function buildSections(device: Device): SecuritySection[] {
 
   // Posture — Fleet policy/issue summary (from the host payload `issues`).
   const postureRows: SecurityRow[] = [];
+  const countRow = (label: string, count: number, found: SecurityStatus): SecurityRow =>
+    wiped ? { label, value: EMPTY_VALUE } : { label, value: String(count), status: count > 0 ? found : 'success' };
   if (device.failingPoliciesCount !== undefined) {
-    postureRows.push({
-      label: ROW.failingPolicies,
-      value: String(device.failingPoliciesCount),
-      status: device.failingPoliciesCount > 0 ? 'error' : 'success',
-    });
+    postureRows.push(countRow(ROW.failingPolicies, device.failingPoliciesCount, 'error'));
   }
   if (device.totalIssuesCount !== undefined) {
-    postureRows.push({
-      label: ROW.totalIssues,
-      value: String(device.totalIssuesCount),
-      status: device.totalIssuesCount > 0 ? 'warning' : 'success',
-    });
+    postureRows.push(countRow(ROW.totalIssues, device.totalIssuesCount, 'warning'));
   }
   if (postureRows.length > 0) {
     sections.push({
@@ -294,7 +296,7 @@ const LOADING_SECTIONS: SecuritySection[] = [
   },
 ];
 
-export function SecurityTab({ device }: SecurityTabProps) {
+export function SecurityTab({ device, mdm = null }: SecurityTabProps) {
   const loading = useLoadingScope();
   const mdmEncryption = useDiskEncryptionCard(device);
 
@@ -308,7 +310,9 @@ export function SecurityTab({ device }: SecurityTabProps) {
     );
   }
 
-  const sections = device ? withMdmEncryption(buildSections(device), mdmEncryption.card) : LOADING_SECTIONS;
+  const sections = device
+    ? withMdmEncryption(buildSections(device, mdm?.status === MdmStatus.WIPED), mdmEncryption.card)
+    : LOADING_SECTIONS;
 
   if (!loading && sections.length === 0) {
     if (device?.sources?.fleet === 'skipped-no-access') {
