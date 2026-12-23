@@ -7,6 +7,7 @@ import { useMemoryChatExtensions } from './use-memory-chat-extensions';
 const { gate } = vi.hoisted(() => ({ gate: { value: 'on' } }));
 
 vi.mock('@/app/hooks/use-feature-flag', () => ({ useFeatureFlagGate: () => gate.value }));
+vi.mock('@/app/hooks/use-users-by-id', () => ({ useUsersById: () => ({ users: new Map(), isLoading: false }) }));
 vi.mock('@/app/(app)/monitoring/profiles/use-profile-customers', () => ({
   useProfileCustomers: () => ({ options: [] }),
 }));

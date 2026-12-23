@@ -1,11 +1,33 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
+import { toGlobalId } from '@/lib/relay-id';
 import { MEMORY_TOOL_CALL } from './memory-tool-calls';
 
 vi.mock('@/app/(app)/monitoring/profiles/use-profile-customers', () => ({
   useProfileCustomers: () => ({ options: [{ value: 'org-1', label: 'Northwind' }], isLoading: false }),
 }));
+
+const userQuery = vi.hoisted(() =>
+  vi.fn((_query: unknown, _variables: unknown, _enabled: boolean) => ({
+    data: { nodes: [] as unknown[] },
+    isLoading: false,
+  })),
+);
+
+vi.mock('@/app/hooks/use-non-suspending-query', () => ({ useNonSuspendingQuery: userQuery }));
+
+vi.mock('react-relay', async importOriginal => {
+  const actual = await importOriginal<Record<string, unknown> & { default?: Record<string, unknown> }>();
+  return {
+    ...actual.default,
+    ...actual,
+    graphql: (strings: TemplateStringsArray) => ({
+      kind: 'InlineDataFragment',
+      name: /(?:fragment|query)\s+(\w+)/.exec(strings.join(''))?.[1],
+    }),
+  };
+});
 
 function renderDetails(node: React.ReactNode): string {
   const container = document.createElement('div');
@@ -161,6 +183,56 @@ it('renders facts nested inside the read tool response, including pagination', (
   expect(body).toContain('Mingo can read more on request');
   expect(body).not.toContain('Nothing on this topic');
 });
+
+it('batches contributors across facts and omits the label when no display name is resolved', () => {
+  const alexId = toGlobalId('User', 'alex');
+  const missingId = toGlobalId('User', 'missing');
+  const unnamedId = toGlobalId('User', 'unnamed');
+  userQuery.mockClear();
+  userQuery.mockReturnValueOnce({
+    data: {
+      nodes: [
+        contributor(alexId, 'Alex', 'Morgan', 'alex@example.test'),
+        null,
+        contributor(unnamedId, '', '', 'unnamed@example.test'),
+      ],
+    },
+    isLoading: false,
+  });
+
+  const body = renderDetails(
+    details?.({
+      toolName: 'readConversationMemoryFacts',
+      success: true,
+      result: JSON.stringify({
+        facts: [
+          { factId: 'f-1', text: 'First note', contributorUserId: 'alex' },
+          { factId: 'f-2', text: 'Second note', contributorUserId: alexId },
+          { factId: 'f-3', text: 'Missing contributor', contributorUserId: missingId },
+          { factId: 'f-4', text: 'Unnamed contributor', contributorUserId: unnamedId },
+          { factId: 'f-5', text: 'No contributor' },
+        ],
+      }),
+    }),
+  );
+
+  expect(userQuery).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ name: 'useUsersByIdQuery' }),
+    { ids: [alexId, missingId, unnamedId], list: true },
+    true,
+  );
+  expect(body.match(/Contributor · Alex Morgan/g)).toHaveLength(2);
+  expect(body.match(/Contributor · /g)).toHaveLength(2);
+  expect(body).toContain('No contributor');
+  expect(body).not.toContain('unnamed@example.test');
+});
+
+function contributor(id: string, firstName: string, lastName: string, email: string) {
+  return {
+    __typename: 'User',
+    __fragments: { userSummaryFields_user: { id, firstName, lastName, email, status: 'ACTIVE', image: null } },
+  };
+}
 
 it('reports an empty result from a read with no matching topics', () => {
   const call = { toolName: 'readConversationMemoryFacts', success: true, result: '{"matches":[]}' };

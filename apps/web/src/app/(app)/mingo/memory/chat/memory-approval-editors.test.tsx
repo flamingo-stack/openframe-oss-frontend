@@ -22,6 +22,7 @@ const spies = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/api-client', () => ({ apiClient: { post: spies.post } }));
+vi.mock('@/app/hooks/use-users-by-id', () => ({ useUsersById: () => ({ users: new Map(), isLoading: false }) }));
 vi.mock('@/app/(app)/monitoring/profiles/use-profile-customers', () => ({
   useProfileCustomers: () => ({ options: [{ value: 'org-1', label: 'First customer' }], isLoading: false }),
 }));
