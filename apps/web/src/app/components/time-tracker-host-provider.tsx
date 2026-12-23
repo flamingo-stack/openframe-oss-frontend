@@ -6,7 +6,7 @@ import {
   TimeTrackerProvider,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { useLazyLoadQuery, useMutation, usePaginationFragment } from 'react-relay';
 import type { cancelTimerMutation as CancelTimerMutationType } from '@/__generated__/cancelTimerMutation.graphql';
@@ -74,6 +74,7 @@ export function TimeTrackerHostProvider({ enabled, children }: { enabled: boolea
 function TimeTrackerHost({ enabled, children }: { enabled: boolean; children: ReactNode }) {
   const { toast } = useToast();
   const router = useRouter();
+  const pathname = usePathname();
   const currentUserId = useAuthStore(state => state.user?.id);
   // RBAC: logging one's own time needs Time entries Manage (`useTimeEntryRequirements`). The lib's panel has no place
   // for the reason, so without it the panel's writes are drawn disabled: start, pause and resume, finish, manual entry
@@ -330,13 +331,19 @@ function TimeTrackerHost({ enabled, children }: { enabled: boolean; children: Re
     <TimeTrackerProvider enabled={enabled && !timerFailed} {...trackerData}>
       {enabled && (
         <>
-          {/* One boundary each: the timer failing leaves no tracker to offer, the recent entries failing costs their list. */}
-          <ContentErrorBoundary label="CurrentTimer" fallback={drawNothing} onError={() => setTimerFailed(true)}>
+          {/* One boundary each: the timer failing leaves no tracker to offer, the recent entries failing costs their
+              list. Neither has a place for a Retry, so a failed one is read again on the next page. */}
+          <ContentErrorBoundary
+            label="CurrentTimer"
+            resetKey={pathname}
+            fallback={drawNothing}
+            onError={() => setTimerFailed(true)}
+          >
             <HydratorBoundary>
               <CurrentTimerHydrator onTimer={onTimer} />
             </HydratorBoundary>
           </ContentErrorBoundary>
-          <ContentErrorBoundary label="RecentTimeEntries" fallback={drawNothing}>
+          <ContentErrorBoundary label="RecentTimeEntries" resetKey={pathname} fallback={drawNothing}>
             <HydratorBoundary>
               <RecentEntriesHydrator onEntries={setRecentNodes} />
             </HydratorBoundary>
