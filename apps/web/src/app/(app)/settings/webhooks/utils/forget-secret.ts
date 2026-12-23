@@ -1,4 +1,4 @@
-import { commitLocalUpdate, type IEnvironment } from 'relay-runtime';
+import { commitLocalUpdate, type IEnvironment, type RecordProxy } from 'relay-runtime';
 
 /**
  * Takes a signing secret out of the Relay store once its answer has been read: the dialog that shows it holds the only
@@ -10,12 +10,12 @@ export function forgetQueriedSecret(environment: IEnvironment, endpointId: strin
   });
 }
 
-export function forgetAnsweredSecret(
-  environment: IEnvironment,
-  mutationField: 'createWebhookEndpoint' | 'rotateWebhookEndpointSecret',
-  args: Record<string, unknown>,
-): void {
-  commitLocalUpdate(environment, store => {
-    store.getRoot().getLinkedRecord(mutationField, args)?.setValue(undefined, 'signingSecret');
-  });
+/**
+ * Reads a mutation's new secret and takes it out of the store in one go, for the mutation's `updater`: Relay keeps an
+ * answer under a root of its own, which only `getRootField` there reaches. `onCompleted` then finds no secret in it.
+ */
+export function takeAnsweredSecret(answer: RecordProxy | null | undefined): string | null {
+  const secret = answer?.getValue('signingSecret');
+  answer?.setValue(null, 'signingSecret');
+  return typeof secret === 'string' ? secret : null;
 }

@@ -182,9 +182,13 @@ export function toFieldText({ unit }: DeliveryField, value: number | null): stri
   return String(unit.kind === 'period' ? Number((value / unit.seconds).toFixed(2)) : value);
 }
 
-/** The stored value for what was typed; `NaN` when it is no number. */
+/** "1,000": the comma may stand for thousands, so the text is no number rather than 1. */
+const GROUPED = /^[1-9]\d{0,2}(,\d{3})+$/;
+
+/** The stored value for what was typed, with a point or a comma for decimals; `NaN` when it is no number. */
 export function fromFieldText({ unit }: DeliveryField, text: string): number {
-  const typed = Number(text.trim().replace(',', '.'));
+  const trimmed = text.trim();
+  const typed = GROUPED.test(trimmed) ? Number.NaN : Number(trimmed.replace(',', '.'));
   return unit.kind === 'period' ? Math.round(typed * unit.seconds) : typed;
 }
 

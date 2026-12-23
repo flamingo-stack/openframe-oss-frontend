@@ -4,12 +4,12 @@
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { graphql, useMutation, useRelayEnvironment } from 'react-relay';
+import { graphql, useMutation } from 'react-relay';
 import type { useWebhookFormCreateMutation as CreateMutationType } from '@/__generated__/useWebhookFormCreateMutation.graphql';
 import type { useWebhookFormUpdateMutation as UpdateMutationType } from '@/__generated__/useWebhookFormUpdateMutation.graphql';
 import { useGuardedSubmit } from '@/lib/form-save';
 import { scrollToFirstInvalidField } from '@/lib/scroll-to-first-invalid-field';
-import { forgetAnsweredSecret } from '../../utils/forget-secret';
+import { takeAnsweredSecret } from '../../utils/forget-secret';
 import type { IssuedSecret } from '../../utils/webhook-dialog';
 import { webhookRequestErrorMessage, type WebhookUserError, webhookUserErrorMessage } from '../../utils/webhook-errors';
 import {
@@ -62,7 +62,6 @@ interface UseWebhookFormArgs {
 /** The Add and Edit Webhook form. A new webhook's secret goes to `onCreated`; an edit closes the window. */
 export function useWebhookForm({ webhook, onClose, onCreated }: UseWebhookFormArgs) {
   const { toast } = useToast();
-  const environment = useRelayEnvironment();
   const [commitCreate, isCreating] = useMutation<CreateMutationType>(createMutation);
   const [commitUpdate, isUpdating] = useMutation<UpdateMutationType>(updateMutation);
   const submit = useGuardedSubmit();
@@ -94,26 +93,28 @@ export function useWebhookForm({ webhook, onClose, onCreated }: UseWebhookFormAr
 
   const create = (values: WebhookFormData, reveal: (issued: IssuedSecret) => void) => {
     const variables = { input: toWebhookInput(values) };
+    let secret: string | null = null;
     commitCreate({
       variables,
       // The list is read whole and has no connection: the new webhook joins its end, where the API lists it.
       updater: store => {
-        const endpoint = store.getRootField('createWebhookEndpoint')?.getLinkedRecord('endpoint');
+        const answer = store.getRootField('createWebhookEndpoint');
+        secret = takeAnsweredSecret(answer);
+        const endpoint = answer?.getLinkedRecord('endpoint');
         const root = store.getRoot();
         const listed = root.getLinkedRecords('webhookEndpoints');
         if (endpoint && listed) root.setLinkedRecords([...listed, endpoint], 'webhookEndpoints');
       },
-      onCompleted: ({ createWebhookEndpoint: { signingSecret, userErrors } }) => {
-        forgetAnsweredSecret(environment, 'createWebhookEndpoint', variables);
+      onCompleted: ({ createWebhookEndpoint: { userErrors } }) => {
         if (userErrors.length > 0) {
           refuse(userErrors);
           return;
         }
-        if (!signingSecret) {
+        if (!secret) {
           onClose();
           return;
         }
-        reveal({ title: 'Webhook Added', webhookName: variables.input.description, secret: signingSecret });
+        reveal({ title: 'Webhook Added', webhookName: variables.input.description, secret });
       },
       onError: error => fail(webhookRequestErrorMessage(error)),
     });

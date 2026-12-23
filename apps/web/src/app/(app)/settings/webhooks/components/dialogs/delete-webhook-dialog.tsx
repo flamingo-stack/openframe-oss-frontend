@@ -62,7 +62,7 @@ export function DeleteWebhookDialog({ webhook, onClose }: DeleteWebhookDialogPro
     <ConfirmDialog
       open
       onOpenChange={open => {
-        if (!open) onClose();
+        if (!open && !isPending) onClose();
       }}
       title="Confirm Deleting"
       description={

@@ -34,12 +34,16 @@ export function WebhookFormModal({ webhook, delivery, onClose, onCreated }: Webh
   const eventsLabelId = useId();
   const url = useWatch({ control, name: 'url' });
   const eventsMode = useWatch({ control, name: 'eventsMode' });
+  // Escape, the X and the backdrop too: a refusal would have no form to show it.
+  const close = () => {
+    if (!isSaving) onClose();
+  };
   const notice = webhook ? webhookNotice(webhook, delivery?.autoDisableAfterSeconds) : null;
 
   return (
     <SimpleModal
       isOpen
-      onClose={onClose}
+      onClose={close}
       className="max-w-2xl"
       title={webhook ? 'Edit Webhook' : 'Add Webhook'}
       contentClassName=""

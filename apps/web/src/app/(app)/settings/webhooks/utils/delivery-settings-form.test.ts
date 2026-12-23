@@ -90,6 +90,8 @@ describe('the delivery settings form', () => {
 
   it('refuses what is no number, and a fraction of a count', () => {
     expect(typed('maxAttempts', 'many').errors).toEqual(['Enter a number']);
+    expect(typed('rateLimitPerSecond', '1,000').errors).toEqual(['Enter a number']);
+    expect(typed('deadlineSeconds', '1,000').errors).toEqual(['Enter a number']);
     expect(typed('maxAttempts', '2.5').errors).toEqual(['Enter a whole number']);
     expect(typed('multiplier', '2.5').errors).toBeUndefined();
   });

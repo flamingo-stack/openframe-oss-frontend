@@ -58,7 +58,7 @@ export function DisableWebhookDialog({ webhook, onClose }: DisableWebhookDialogP
     <ConfirmDialog
       open
       onOpenChange={open => {
-        if (!open) onClose();
+        if (!open && !isPending) onClose();
       }}
       title="Confirm Disabling"
       description={

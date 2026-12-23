@@ -3,11 +3,11 @@
 import { Button, Label, RadioGroupBlock } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useId, useState } from 'react';
-import { graphql, useMutation, useRelayEnvironment } from 'react-relay';
+import { graphql, useMutation } from 'react-relay';
 import type { regenerateSecretModalMutation as RotateMutationType } from '@/__generated__/regenerateSecretModalMutation.graphql';
 import { SimpleModal } from '@/app/components/shared/simple-modal';
 import { formatDateTime } from '@/lib/format-date';
-import { forgetAnsweredSecret } from '../../utils/forget-secret';
+import { takeAnsweredSecret } from '../../utils/forget-secret';
 import type { IssuedSecret } from '../../utils/webhook-dialog';
 import { webhookRequestErrorMessage, webhookUserErrorMessage } from '../../utils/webhook-errors';
 import type { WebhookRow } from '../../utils/webhook-row';
@@ -46,7 +46,6 @@ interface RegenerateSecretModalProps {
 /** Gives a webhook a new signing secret, after asking how long the old one still works beside it. */
 export function RegenerateSecretModal({ webhook, onClose, onRegenerated }: RegenerateSecretModalProps) {
   const { toast } = useToast();
-  const environment = useRelayEnvironment();
   const labelId = useId();
   const [overlap, setOverlap] = useState(OVERLAPS[0].value);
   const [commit, isPending] = useMutation<RotateMutationType>(rotateMutation);
@@ -54,26 +53,31 @@ export function RegenerateSecretModal({ webhook, onClose, onRegenerated }: Regen
     toast({ title: 'Could not regenerate the secret', description, variant: 'destructive' });
   };
 
+  const close = () => {
+    if (!isPending) onClose();
+  };
+
   const regenerate = () => {
+    let secret: string | null = null;
     const variables = { id: webhook.id, oldSecretValidForSeconds: Number(overlap) };
     commit({
       variables,
       // The answer holds no webhook: its row learns here until when the old secret works.
       updater: store => {
         const answer = store.getRootField('rotateWebhookEndpointSecret');
-        if (!answer?.getValue('signingSecret')) return;
+        secret = takeAnsweredSecret(answer);
+        if (!answer || !secret) return;
         store.get(webhook.id)?.setValue(answer.getValue('previousSecretExpiresAt'), 'previousSecretExpiresAt');
       },
-      onCompleted: ({ rotateWebhookEndpointSecret: { signingSecret, previousSecretExpiresAt, userErrors } }) => {
-        forgetAnsweredSecret(environment, 'rotateWebhookEndpointSecret', variables);
-        if (!signingSecret) {
+      onCompleted: ({ rotateWebhookEndpointSecret: { previousSecretExpiresAt, userErrors } }) => {
+        if (!secret) {
           fail(userErrors.length > 0 ? webhookUserErrorMessage(userErrors[0]) : 'Try again in a moment.');
           return;
         }
         onRegenerated({
           title: 'Secret Regenerated',
           webhookName: webhook.name,
-          secret: signingSecret,
+          secret,
           note: previousSecretExpiresAt
             ? `The old secret keeps working until ${formatDateTime(previousSecretExpiresAt)}.`
             : 'The old secret no longer works.',
@@ -86,7 +90,7 @@ export function RegenerateSecretModal({ webhook, onClose, onRegenerated }: Regen
   return (
     <SimpleModal
       isOpen
-      onClose={onClose}
+      onClose={close}
       className="max-w-2xl"
       title="Regenerate Secret"
       contentClassName="flex flex-col gap-[var(--spacing-system-mf)]"
