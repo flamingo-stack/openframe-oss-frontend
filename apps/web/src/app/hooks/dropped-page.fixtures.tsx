@@ -153,6 +153,8 @@ export function droppedPageHarness({
     /** Operations whose reads wait for `answerHeldReads` instead of answering at once. */
     holding: new Set<string>(),
     held: [] as (() => void)[],
+    /** Operations whose reads fail with no data, as a server that is down answers them. */
+    failing: new Set<string>(),
     environment: null as Environment | null,
     /** The REST reads a page makes beside its list: none of them answers (the test stubs `fetch`). */
     queryClient: null as QueryClient | null,
@@ -232,9 +234,11 @@ export function droppedPageHarness({
       state.errors = [];
       state.holding = new Set();
       state.held = [];
+      state.failing = new Set();
       state.environment = new Environment({
         network: Network.create(async (request, variables) => {
           state.requests.push({ name: request.name, variables });
+          if (state.failing.has(request.name)) throw new Error(`${request.name} failed`);
           const response = answer(request.name, variables);
           if (!state.holding.has(request.name)) return response;
           return new Promise<GraphQLResponse>(resolve => state.held.push(() => resolve(response)));
