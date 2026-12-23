@@ -18,8 +18,9 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button, LoadingWhen, Tag } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { type ComponentType, useEffect, useState } from 'react';
+import { type ComponentType, useState } from 'react';
 import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remote-access-approval-gate';
+import { useRefreshOwnProfile } from '@/app/(auth)/auth/hooks/use-refresh-own-profile';
 import { useAuthStore } from '@/app/(auth)/auth/stores';
 import { useLogoutConfirmStore } from '@/app/(auth)/auth/stores/logout-confirm-store';
 import { useBillingAccessGate } from '@/app/hooks/use-billing-access-gate';
@@ -48,7 +49,7 @@ interface SettingsNavItem {
   /** Stamp after the title — "Beta" while a section is behind a flag. */
   badge?: string;
   /**
-   * RBAC (CU-17tkuw6b73x): the View the card needs, with roles on; its page shows an access message without it
+   * RBAC (CU-17tkuw6b73x): what the card needs, with roles on; its page shows an access message without it
    * (`AreaGate`). The permission the backend checks on the page's own reads. Billing has its own gate.
    */
   view?: Permission;
@@ -99,7 +100,8 @@ const SETTINGS_NAV_ITEMS: readonly SettingsNavItem[] = [
     icon: PasscodeIcon,
     title: 'SSO Configuration',
     description: 'Set up single sign-on providers and authentication',
-    view: 'SETTINGS_VIEW',
+    // The page's own read needs Manage: a provider's configuration comes with its client secret.
+    view: 'SETTINGS_MANAGE',
   },
   {
     href: routes.settings.downloadApps,
@@ -223,7 +225,6 @@ export function SettingsHub() {
   });
   const openLogoutConfirm = useLogoutConfirmStore(state => state.open);
   const user = useAuthStore(state => state.user);
-  const fetchFullProfile = useAuthStore(state => state.fetchFullProfile);
 
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isSendingVerification, setIsSendingVerification] = useState(false);
@@ -251,9 +252,7 @@ export function SettingsHub() {
     }
   };
 
-  useEffect(() => {
-    fetchFullProfile();
-  }, [fetchFullProfile]);
+  useRefreshOwnProfile();
 
   return (
     <PageLayout

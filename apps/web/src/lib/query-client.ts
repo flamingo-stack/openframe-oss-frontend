@@ -1,6 +1,7 @@
 'use client';
 
-import { onlineManager, QueryClient } from '@tanstack/react-query';
+import { isServer, onlineManager, QueryClient } from '@tanstack/react-query';
+import { isAccessRefusal } from './access';
 import { subscribeConnectivity } from './connectivity';
 
 /**
@@ -21,6 +22,17 @@ import { subscribeConnectivity } from './connectivity';
  * no-ops during a server render.
  */
 onlineManager.setEventListener(setOnline => subscribeConnectivity(setOnline));
+
+/** React Query's own default, which `retry` below replaces: three in the browser, none in a server render. */
+const DEFAULT_RETRIES = isServer ? 0 : 3;
+
+/**
+ * A failed query is asked again, but not one the backend refused (RBAC): the answer stays the same, and the retries
+ * held the page on its skeleton for up to 18 seconds before it could say so.
+ */
+export function retryUnlessRefused(failureCount: number, error: Error): boolean {
+  return failureCount < DEFAULT_RETRIES && !isAccessRefusal(error);
+}
 
 /**
  * The app's single React Query client, reachable from outside the component
@@ -45,6 +57,7 @@ function makeQueryClient(): QueryClient {
       queries: {
         staleTime: 60 * 1000,
         refetchOnWindowFocus: false,
+        retry: retryUnlessRefused,
       },
     },
   });
