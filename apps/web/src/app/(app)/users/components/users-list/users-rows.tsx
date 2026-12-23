@@ -3,16 +3,19 @@
 import { UsersIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
   type AutoRefreshControlProps,
+  Button,
   FilterModal,
   useDataTable,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { CursorPagerFooterProps } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useEffect, useMemo } from 'react';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { EmptyState, NO_ITEMS, oneLineEmptyState } from '@/app/components/shared';
 import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-table';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import type { PagedListPosition } from '@/app/hooks/use-paged-table';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { multiColumnFilter } from '../../../software/components/shared/column-filters';
 import { ADD_CONTACT_TITLE } from './add-contact-form';
 import { useMarkAccountAsPerson } from './use-mark-account-as-person';
@@ -80,6 +83,7 @@ export function unreadPage(controls: Pick<UsersRowsPage, 'pager' | 'refresh'>): 
 }
 
 const getRowId = (row: UserRow) => row.id;
+const EMPTY_STATE_BUTTON_WIDTH = 'w-full content-md:w-auto';
 const rowHref = (row: UserRow) => row.href ?? null;
 
 /**
@@ -108,9 +112,12 @@ export function UsersRows({
   const loading = useLoadingScope();
   const tableGrid = useTableGrid(settingsKey(!!organizationId, profiles, leftOut));
   const { markAsPerson, markingIds } = useMarkAccountAsPerson();
+  // Add Contact and This is a person write a person, a Cloud tenants record (RBAC): drawn disabled without its Manage.
+  const manage = usePermissionRequirement('CLOUD_TENANTS_MANAGE');
   const leftOutAction: LeftOutAction | null = leftOut
     ? {
         markingIds,
+        requires: manage,
         onMark: row => {
           if (row.directoryAccountId) {
             markAsPerson({ directoryAccountId: row.directoryAccountId, name: row.name ?? row.email ?? 'The account' });
@@ -150,8 +157,21 @@ export function UsersRows({
               'This customer’s users will appear here.'
             : 'Users of your connected Microsoft 365 and Google Workspace tenants will be listed here.'
         }
-        buttonLabel={onAddContact ? ADD_CONTACT_TITLE : undefined}
-        onButtonClick={onAddContact}
+        button={
+          onAddContact && (
+            // The empty state's own footer button (`NoData`), drawn here to carry the reason; full width on a phone.
+            <RequirementTooltip requires={manage} className={EMPTY_STATE_BUTTON_WIDTH}>
+              <Button
+                variant="outline"
+                className={EMPTY_STATE_BUTTON_WIDTH}
+                disabled={isUnmet(manage)}
+                onClick={onAddContact}
+              >
+                {ADD_CONTACT_TITLE}
+              </Button>
+            </RequirementTooltip>
+          )
+        }
       />
     );
   }

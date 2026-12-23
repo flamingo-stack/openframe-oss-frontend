@@ -1,4 +1,4 @@
-import type { OpenFrameRecordKind } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
+import { OPENFRAME_RECORD_KIND, type OpenFrameRecordKind } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 
 /**
  * Mingo entity-context types shared across the host's context layer (the
@@ -56,6 +56,15 @@ export type ContextEntityKind = OpenFrameRecordKind | typeof MDM_PROFILE_CONTEXT
 export function isContextKindAvailable(type: string, windowsMdmProfiles: boolean): boolean {
   return windowsMdmProfiles || type !== MDM_PROFILE_CONTEXT_KIND;
 }
+
+/**
+ * The kinds read from Fleet. Only the Owner and Admins pass the gateway's Fleet proxy until 17tkuw6b737 checks it
+ * against permissions, so the picker offers them, and a chip reads them, only for a role it lets through.
+ */
+export const FLEET_RECORD_KINDS: readonly OpenFrameRecordKind[] = [
+  OPENFRAME_RECORD_KIND.POLICY,
+  OPENFRAME_RECORD_KIND.QUERY,
+];
 
 /** Minimal wire shape for `contextItems` / `currentView` / `recentViews`. */
 export interface ContextRef {

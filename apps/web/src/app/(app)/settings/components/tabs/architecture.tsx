@@ -31,7 +31,11 @@ export function ArchitectureTab({ title = 'Architecture Overview' }: Architectur
   const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
-    fetchIntegratedTools({ enabled: true, category: null }).catch(() => {});
+    // Cancelled with the page: the request waits for `/me`, and that answer takes the page of someone without Settings
+    // away (`AreaGate`); sent anyway, it would be refused and its toast would cover the access message.
+    const page = new AbortController();
+    fetchIntegratedTools({ enabled: true, category: null }, '', page.signal).catch(() => {});
+    return () => page.abort();
   }, [fetchIntegratedTools]);
 
   const filteredTools = useMemo(() => {

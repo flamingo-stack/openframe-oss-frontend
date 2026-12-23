@@ -84,14 +84,20 @@ export function useIntegratedTools() {
   const [error, setError] = useState<string | null>(null);
 
   const fetchIntegratedTools = useCallback(
-    async (filter: Record<string, unknown> = { enabled: true, category: null }, search: string = '') => {
+    async (
+      filter: Record<string, unknown> = { enabled: true, category: null },
+      search: string = '',
+      signal?: AbortSignal,
+    ) => {
       setIsLoading(true);
       setError(null);
       try {
-        const response = await apiClient.post<GraphQlResponse<IntegratedToolsResponse>>('/api/graphql', {
-          query: GET_INTEGRATED_TOOLS_QUERY,
-          variables: { filter, search },
-        });
+        const response = await apiClient.post<GraphQlResponse<IntegratedToolsResponse>>(
+          '/api/graphql',
+          { query: GET_INTEGRATED_TOOLS_QUERY, variables: { filter, search } },
+          { signal },
+        );
+        if (signal?.aborted) return [];
 
         if (!response.ok) {
           throw new Error(response.error || `Request failed with status ${response.status}`);
@@ -111,7 +117,7 @@ export function useIntegratedTools() {
         toast({ title: 'Error fetching tools', description: message, variant: 'destructive' });
         throw err;
       } finally {
-        setIsLoading(false);
+        if (!signal?.aborted) setIsLoading(false);
       }
     },
     [toast],

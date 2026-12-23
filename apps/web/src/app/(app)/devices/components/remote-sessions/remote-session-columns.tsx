@@ -4,6 +4,7 @@ import { TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/compon
 import { RemoteSessionStatusTag } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { ArrowRightUpIcon, LockIcon, TrashIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
+  type ActionRequirement,
   actionColumn,
   Button,
   type ColumnDef,
@@ -16,6 +17,7 @@ import {
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { DateColumnHeader, type TableDateFilter } from '@/app/components/shared/date-column-header';
 import { GridRowActionButton } from '@/app/components/shared/grid-row-action-button';
 import { OpenRowButton } from '@/app/components/shared/open-row-button';
@@ -58,6 +60,8 @@ export interface RemoteSessionColumnsOptions<T extends RecordingSummary = Record
   liveRows: LiveRows | null;
   onOpen: (row: T) => void;
   onDelete: (row: T) => void;
+  /** What deleting a session needs: Manage on Remote sessions (`usePermissionRequirement`, RBAC). */
+  deleteRequires?: ActionRequirement;
   /**
    * The table's layout. `grid`: Delete and Open are a column each (the grid's action columns, pinned right); `cards`
    * (the default) keeps the one actions column of the card rows.
@@ -224,14 +228,16 @@ function SessionActions<T extends RecordingSummary>({
   liveRows,
   onOpen,
   onDelete,
+  deleteRequires,
 }: {
   row: T;
   liveRows: LiveRows | null;
   onOpen: (row: T) => void;
   onDelete: (row: T) => void;
+  deleteRequires?: ActionRequirement;
 }) {
   const loading = useLoadingScope();
-  const deletable = !loading && canDeleteSession(row);
+  const deletable = !loading && canDeleteSession(row) && !isUnmet(deleteRequires);
   const openLabel = isLiveRow(row, liveRows) ? 'Watch live' : 'Open session recording';
   const openHint = loading ? null : openDisabledHint(row, liveRows);
   // onClick, not `href`: the row itself is a link (rowHref), and an anchor nested in an anchor is invalid HTML
@@ -249,16 +255,18 @@ function SessionActions<T extends RecordingSummary>({
   );
   return (
     <div data-no-row-click className="pointer-events-auto flex items-center justify-end gap-[var(--spacing-system-mf)]">
-      <Button
-        variant="outline"
-        size="icon"
-        // The glyph carries its own colour, so the disabled one dims to the
-        // design's dark red itself - the button's disabled tone does not reach it.
-        leftIcon={<TrashIcon className={cn('h-6 w-6', deletable ? 'text-ods-error' : 'text-ods-error-secondary')} />}
-        aria-label="Delete session"
-        disabled={!deletable}
-        onClick={() => onDelete(row)}
-      />
+      <RequirementTooltip requires={deleteRequires}>
+        <Button
+          variant="outline"
+          size="icon"
+          // The glyph carries its own colour, so the disabled one dims to the
+          // design's dark red itself - the button's disabled tone does not reach it.
+          leftIcon={<TrashIcon className={cn('h-6 w-6', deletable ? 'text-ods-error' : 'text-ods-error-secondary')} />}
+          aria-label="Delete session"
+          disabled={!deletable}
+          onClick={() => onDelete(row)}
+        />
+      </RequirementTooltip>
       {openHint ? (
         <TouchFriendlyTooltip content={openHint} side="top">
           {/* WebKit (the desktop shell) sends no pointer events to a disabled button: the wrapper takes the hover. */}
@@ -387,6 +395,7 @@ export function remoteSessionColumns<T extends RecordingSummary = RecordingSumma
   liveRows,
   onOpen,
   onDelete,
+  deleteRequires,
   layout = 'cards',
 }: RemoteSessionColumnsOptions<T>): ColumnDef<T>[] {
   // The card rows hold both buttons in one cell; the grid gives each action a column of its own.
@@ -396,7 +405,7 @@ export function remoteSessionColumns<T extends RecordingSummary = RecordingSumma
           actionColumn<T>({
             id: REMOTE_SESSION_GRID_ACTIONS.delete,
             cell: ({ row }) => {
-              const deletable = canDeleteSession(row.original);
+              const deletable = canDeleteSession(row.original) && !isUnmet(deleteRequires);
               return (
                 <GridRowActionButton
                   label="Delete session"
@@ -406,6 +415,7 @@ export function remoteSessionColumns<T extends RecordingSummary = RecordingSumma
                   }
                   disabled={!deletable}
                   onClick={() => onDelete(row.original)}
+                  requires={deleteRequires}
                 />
               );
             },
@@ -419,7 +429,13 @@ export function remoteSessionColumns<T extends RecordingSummary = RecordingSumma
           {
             id: REMOTE_SESSION_COLUMNS.actions.id,
             cell: ({ row }: { row: Row<T> }) => (
-              <SessionActions row={row.original} liveRows={liveRows} onOpen={onOpen} onDelete={onDelete} />
+              <SessionActions
+                row={row.original}
+                liveRows={liveRows}
+                onOpen={onOpen}
+                onDelete={onDelete}
+                deleteRequires={deleteRequires}
+              />
             ),
             enableSorting: false,
             meta: liveColumnMeta(REMOTE_SESSION_COLUMNS.actions),

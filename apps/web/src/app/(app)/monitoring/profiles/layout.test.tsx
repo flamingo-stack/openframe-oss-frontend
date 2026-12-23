@@ -6,6 +6,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 import WindowsMdmProfilesLayout from './layout';
 
+// RBAC (CU-17tkuw6b73x): roles off, so every area this page reads is open, as before.
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  useAccessAnswered: () => true,
+  usePermissionGate: () => 'allowed',
+  useHeldPermissions: () => 'all',
+}));
 vi.mock('next/navigation', () => ({ notFound: vi.fn() }));
 
 /** The page under the layout: whether it is asked for its loading form (which reads nothing) or the live page. */

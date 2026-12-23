@@ -39,6 +39,7 @@ import type { Device, Software, Vulnerability } from '../../types/device.types';
 import { deviceQueryKeys } from '../../utils/query-keys';
 import { getVulnerabilitiesEmptyReason, isVulnerabilityScanPending } from '../../utils/vulnerabilities-empty-state';
 import { DataSyncBanner } from '../data-sync-banner';
+import { TabAdminOnlyEmptyState } from './tab-admin-only-empty-state';
 import { TabDeployingEmptyState, TabEmptyState } from './tab-empty-state';
 import { TabUnsupportedEmptyState } from './tab-unsupported-empty-state';
 
@@ -369,6 +370,10 @@ export function FleetVulnerabilitiesTab({ device, tableLayout = 'cards' }: Fleet
             onButtonClick={() => queryClient.invalidateQueries({ queryKey: deviceQueryKeys.detail(device.machineId) })}
           />
         );
+      }
+
+      if (reason === 'no-access') {
+        return <TabAdminOnlyEmptyState icon={<BracketSquareCheckIcon />} />;
       }
 
       if (reason === 'unsupported') {

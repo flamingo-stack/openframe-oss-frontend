@@ -17,17 +17,28 @@ vi.mock('react-relay', async importOriginal => {
     ],
   };
 });
+// RBAC (CU-17tkuw6b73x): every requirement met unless a test denies its permission.
+const denied = vi.hoisted(() => new Set<string>());
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
+}));
 vi.mock('@flamingo-stack/openframe-frontend-core/components/ui', async importOriginal => ({
   ...(await importOriginal<object>()),
-  AssigneeDropdown: ({ onAssign }: { onAssign: (userId: string | null) => void }) => (
-    <>
+  AssigneeDropdown: ({
+    onAssign,
+    onTriggerClick,
+  }: {
+    onAssign: (userId: string | null) => void;
+    onTriggerClick?: () => void;
+  }) => (
+    <span data-inert={onTriggerClick ? 'true' : 'false'}>
       <button type="button" onClick={() => onAssign('technician')}>
         Assign
       </button>
       <button type="button" onClick={() => onAssign(null)}>
         Unassign
       </button>
-    </>
+    </span>
   ),
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
@@ -47,6 +58,7 @@ let root: Root;
 let container: HTMLDivElement;
 
 beforeEach(() => {
+  denied.clear();
   vi.clearAllMocks();
   container = document.createElement('div');
   document.body.appendChild(container);
@@ -130,5 +142,22 @@ describe.each(PICKER_ACTIONS)('IncidentAssignee $label', ({ label, mutation, fie
     });
     expect(markListChanged).not.toHaveBeenCalled();
     expect(onAssignmentChanged).not.toHaveBeenCalled();
+  });
+});
+
+describe('IncidentAssignee for a role without Manage on Incidents', () => {
+  it('draws the picker disabled, with the reason on the box around it', () => {
+    denied.add('INCIDENTS_MANAGE');
+    act(() => root.render(<IncidentAssignee incident={INCIDENT} />));
+    const fieldset = container.querySelector('fieldset');
+    expect(fieldset?.disabled).toBe(true);
+    expect(fieldset?.closest('span[tabindex="0"]')).not.toBeNull();
+    expect(fieldset?.querySelector('button')?.matches(':disabled')).toBe(true);
+  });
+
+  it('keeps the picker live with it', () => {
+    act(() => root.render(<IncidentAssignee incident={INCIDENT} />));
+    expect(container.querySelector('fieldset')).toBeNull();
+    expect(container.querySelector('span[tabindex="0"]')).toBeNull();
   });
 });

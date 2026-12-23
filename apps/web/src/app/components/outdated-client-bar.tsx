@@ -13,6 +13,7 @@ import { useEffect, useMemo } from 'react';
 import { fetchQuery, useRelayEnvironment } from 'react-relay';
 import type { outdatedClientCountRelayQuery } from '@/__generated__/outdatedClientCountRelayQuery.graphql';
 import { useNonSuspendingQuery } from '@/app/hooks/use-non-suspending-query';
+import { usePermissionGate } from '@/app/hooks/use-permission-gate';
 import { outdatedClientCountRelayQuery as query } from '@/graphql/devices/outdated-client-count-relay';
 import { toRelayDeviceFilter } from '@/graphql/devices/to-relay-device-filter';
 import { routes } from '@/lib/routes';
@@ -55,7 +56,9 @@ export function useOutdatedClientCount(enabled: boolean): number {
   const open = useSubscriptionOpen();
   const statusesReady = useDeviceStatusReady();
   const display = useDeviceStatusDisplay();
-  const asking = enabled && open && statusesReady;
+  // RBAC: the count and the list it opens are the Devices area's, so without its View there is no bar.
+  const mayView = usePermissionGate('DEVICES_VIEW') === 'allowed';
+  const asking = enabled && open && statusesReady && mayView;
   const inDevices = usePathname()?.startsWith(routes.devices.list) ?? false;
   // A memo the effect below needs: it asks again whenever `variables` changes identity.
   const managed = useManagedStatusSupported();

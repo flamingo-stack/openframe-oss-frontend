@@ -26,6 +26,10 @@ vi.mock('@/lib/app-mode', async importOriginal => ({
 vi.mock('@/app/(app)/devices/hooks/use-remote-access-approval-gate', () => ({
   useRemoteAccessApprovalGate: () => state.gate,
 }));
+// Who may open and edit it is not what this file is about: roles off, as every environment is today.
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
 vi.mock('./device-guardrails-view', () => ({
   DeviceGuardrailsView: ({ loading }: { loading?: boolean }) => <p>device guardrails{loading ? ' loading' : ''}</p>,
 }));

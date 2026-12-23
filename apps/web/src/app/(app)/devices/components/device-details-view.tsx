@@ -24,6 +24,7 @@ import { LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend
 import { formatRelativeTime } from '@flamingo-stack/openframe-frontend-core/utils';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ViewGate } from '@/app/components/access/view-gate';
 import { AttentionAlert } from '@/app/components/shared/attention-alert';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { PENDING_PAGE_MENU } from '@/app/components/shared/row-menu-pending';
@@ -42,6 +43,7 @@ import { CopyDeviceLinkButton } from './copy-device-link-button';
 import { OutdatedClientBanner } from './outdated-client-banner';
 import { RecordingStorageBanner } from './remote-sessions/recording-storage-banner';
 import { RunScriptModal } from './run-script/run-script-modal';
+import { deviceTabView } from './tabs/device-tab-view';
 import { DeviceDirectoryGateContext, resolveDeviceTab, useDeviceTabs } from './tabs/device-tabs';
 
 // Icon size for the "…" dropdown items only. The same registry feeds the header
@@ -319,11 +321,13 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
         <DeviceDirectoryGateContext.Provider value={directoryGate}>
           <TabNavigation tabs={deviceTabs} activeTab={activeTab} onTabChange={handleTabChange} staticLabels>
             {tabId => (
-              <TabContent
-                activeTab={tabId}
-                TabComponent={getTabComponent(deviceTabs, tabId) ?? null}
-                componentProps={{ device: normalizedDevice }}
-              />
+              <ViewGate permission={deviceTabView(tabId)}>
+                <TabContent
+                  activeTab={tabId}
+                  TabComponent={getTabComponent(deviceTabs, tabId) ?? null}
+                  componentProps={{ device: normalizedDevice }}
+                />
+              </ViewGate>
             )}
           </TabNavigation>
         </DeviceDirectoryGateContext.Provider>

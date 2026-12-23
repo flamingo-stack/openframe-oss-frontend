@@ -2,7 +2,8 @@
  * The user page's title (Figma 1014:1222, 1019:38344): the person's initials, and a READ ONLY tag when the provider
  * will not take a change to this account. Edit User stays either way, for the fields OpenFrame keeps itself.
  * Suspend sits beside it (the brief's "Suspend and Offboard in the header"): asked before it is done, Unsuspend one click;
- * off with its reason where the account cannot be written, absent on an account no provider holds.
+ * off with its reason where the account cannot be written, absent on an account no provider holds. Without Manage on
+ * Cloud tenants (RBAC) both are drawn disabled with that reason.
  */
 
 import { act } from 'react';
@@ -10,6 +11,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const relay = vi.hoisted(() => ({ commit: vi.fn(), inFlight: false }));
+/** The permissions the role lacks (RBAC): none unless a test takes one away. */
+const denied = vi.hoisted(() => new Set<string>());
 
 vi.mock('react-relay', () => ({
   graphql: () => null,
@@ -23,6 +26,9 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => undefined }));
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
+}));
 // Radix measures an open tooltip's trigger; jsdom has no ResizeObserver.
 vi.stubGlobal(
   'ResizeObserver',
@@ -118,6 +124,7 @@ describe('UserDetailHeader', () => {
   beforeEach(() => {
     relay.commit.mockReset();
     relay.inFlight = false;
+    denied.clear();
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
@@ -295,5 +302,17 @@ describe('UserDetailHeader', () => {
     const suspend = [...container.querySelectorAll('button')].find(button => button.textContent?.includes('Suspend'));
     expect(suspend?.disabled).toBe(true);
     expect(phoneMenuRow('Suspend')?.getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('draws Suspend and Edit User disabled with the reason without Manage on Cloud tenants, and sends nothing', () => {
+    denied.add('CLOUD_TENANTS_MANAGE');
+    act(() => root.render(<UserDetailHeader person={person()} />));
+    const suspend = buttonNamed('Suspend');
+    expect(suspend?.disabled).toBe(true);
+    expect(buttonNamed('Edit User')?.disabled).toBe(true);
+    act(() => suspend?.click());
+    expect(dialog()).toBeNull();
+    act(() => (suspend?.parentElement as HTMLElement).focus());
+    expect(document.querySelector('[role="tooltip"]')?.textContent).toContain('Needs CLOUD_TENANTS_MANAGE');
   });
 });

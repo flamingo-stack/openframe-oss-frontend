@@ -3,7 +3,7 @@
 import { PenEditIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { LoadError, LoadingWhen, type PageActionButton } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { notFound } from 'next/navigation';
-import { useAdminGate } from '@/app/hooks/use-admin-gate';
+import { type EditAccess, useEditAccess } from '@/app/hooks/use-edit-access';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { loadErrorProps } from '@/lib/query-state';
 import { AiSettingsLayout } from '../../ai-settings/components/ai-settings-layout';
@@ -13,7 +13,10 @@ import { type BrandingDraft, useBrandingDraft } from '../hooks/use-branding-draf
 import { BrandingEditor } from './branding-editor';
 import { BrandingOverview } from './branding-overview';
 
-/** Settings › Branding: the MSP's name, color and icons on the Fae desktop app of every customer. */
+/**
+ * Settings › Branding: the MSP's name, color and icons on the Fae desktop app of every customer. Changing them needs
+ * Settings Manage (RBAC): without it Edit Settings is disabled with the reason; with roles off only an admin has it.
+ */
 export function BrandingView() {
   const gate = useFeatureFlagGate('branding-settings');
   if (gate === 'off') notFound();
@@ -21,7 +24,7 @@ export function BrandingView() {
   const { branding, ...brandingQuery } = useBranding({ enabled: gate === 'on' });
   const { view, ...viewQuery } = useClientView(null, { enabled: gate === 'on' });
   const draft = useBrandingDraft(branding, view);
-  const isAdmin = useAdminGate() === 'admin';
+  const edit = useEditAccess('SETTINGS_MANAGE');
 
   // Both reads or no form: one seeded from a missing answer would save OpenFrame's values over the tenant's own.
   const loading = !brandingQuery.hasData || !viewQuery.hasData;
@@ -41,7 +44,7 @@ export function BrandingView() {
   return (
     <AiSettingsLayout
       title="Branding"
-      actions={isAdmin ? brandingActions(draft, loading) : undefined}
+      actions={edit.shown ? brandingActions(draft, loading, edit) : undefined}
       mobileBottomActions={draft.isEditing}
     >
       <LoadingWhen loading={loading}>
@@ -55,7 +58,7 @@ export function BrandingView() {
   );
 }
 
-function brandingActions(draft: BrandingDraft, loading: boolean): PageActionButton[] {
+function brandingActions(draft: BrandingDraft, loading: boolean, edit: EditAccess): PageActionButton[] {
   if (!draft.isEditing) {
     return [
       {
@@ -63,7 +66,8 @@ function brandingActions(draft: BrandingDraft, loading: boolean): PageActionButt
         variant: 'outline',
         icon: <PenEditIcon className="size-5 text-ods-text-secondary" />,
         onClick: draft.startEditing,
-        disabled: loading,
+        disabled: loading || edit.pending,
+        requires: edit.requires,
       },
     ];
   }
@@ -75,6 +79,7 @@ function brandingActions(draft: BrandingDraft, loading: boolean): PageActionButt
       onClick: () => void draft.submit(),
       disabled: !draft.canSave,
       loading: draft.isSaving,
+      requires: edit.requires,
     },
   ];
 }

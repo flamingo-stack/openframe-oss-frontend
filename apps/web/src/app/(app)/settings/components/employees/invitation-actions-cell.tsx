@@ -7,6 +7,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { graphql, useFragment } from 'react-relay';
 import type { invitationActionsCell_invitation$key } from '@/__generated__/invitationActionsCell_invitation.graphql';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { InvitationStatus } from '@/generated/schema-enums';
 
 const invitationActionsCellFragment = graphql`
@@ -23,8 +24,12 @@ interface InvitationActionsCellProps {
   onAction: (action: InvitationAction) => void;
 }
 
-/** A pending invitation can be revoked; an expired one resent or removed. */
+/**
+ * A pending invitation can be revoked; an expired one resent or removed. Each needs Users and roles Manage (RBAC):
+ * without it the rows are drawn disabled with the reason.
+ */
 export function InvitationActionsCell({ invitation, onAction }: InvitationActionsCellProps) {
+  const manage = usePermissionRequirement('USERS_AND_ROLES_MANAGE');
   // A row still being read (a loading scope) has no fragment to read: the trigger is drawn for real and inert (the
   // menu's own loading form), with nothing in it.
   const data = useFragment(invitationActionsCellFragment, useLoadingScope() ? null : invitation);
@@ -32,6 +37,7 @@ export function InvitationActionsCell({ invitation, onAction }: InvitationAction
     ? []
     : [
         {
+          requires: manage,
           items:
             data.status === InvitationStatus.EXPIRED
               ? [

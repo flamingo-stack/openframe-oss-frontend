@@ -128,6 +128,19 @@ vi.mock('@/app/(app)/tickets/hooks/use-ticket-options', () => ({
   useOrganizationOptions: () => ({ options: [{ value: 'org-1', label: 'Acme Corp' }] }),
 }));
 vi.mock('@/app/components/manual-entry-modal', () => ({ ManualEntryModal: () => null }));
+// Who may change which entry (RBAC, CU-17tkuw6b73x): everyone's, as for the Owner, unless a test narrows it; the rule
+// itself is tested with the hook.
+const entryAccess = vi.hoisted(() => ({ ownerOnly: null as string | null }));
+vi.mock('./use-time-entry-requirements', () => ({
+  useTimeEntryRequirements: () => ({
+    own: undefined,
+    entryOf: (userId: string | null | undefined) =>
+      entryAccess.ownerOnly == null || userId === entryAccess.ownerOnly
+        ? undefined
+        : { met: false, reason: 'Only the Owner and Admins can use this' },
+    forEveryone: entryAccess.ownerOnly == null,
+  }),
+}));
 
 const worktimePage = () => <WorkTimeTable showEmployee showCustomer />;
 const customerTab = () => <WorkTimeTable showEmployee organizationGlobalId="T3JnYW5pemF0aW9uOm9yZy0x" />;
@@ -138,6 +151,7 @@ afterEach(() => {
   unmountAll();
   window.localStorage.clear();
   setTableGridFlag('loading');
+  entryAccess.ownerOnly = null;
 });
 
 describe('work time table, card rows (the flag off)', () => {
@@ -216,6 +230,34 @@ describe('work time table, the grid (the flag on)', () => {
     expect(actionButtons(container, 'Edit Entry')).toHaveLength(2);
     // The stat cards stay above the table.
     expect(container.textContent).toContain('TODAY TOTAL');
+  });
+
+  it('draws the actions of a row the person may not change disabled, with the reason: another employee’s, for a role outside the Owner and Admins', () => {
+    setTableGridFlag('on');
+    entryAccess.ownerOnly = 'user-1';
+    const { container } = mount(worktimePage());
+
+    expect(gridColumnLines(container, 'employee')).toEqual([
+      ['Maya Chen', 'maya@msp.test'],
+      ['Sam Reed', 'sam@msp.test'],
+    ]);
+    // Maya's entry (user-1) keeps both for real; Sam's draws both, disabled, each in the box that carries the reason.
+    const disabled = (label: string) =>
+      Array.from(actionButtons(container, label), button => (button as HTMLButtonElement).disabled);
+    expect(disabled('Delete Entry')).toEqual([false, true]);
+    expect(disabled('Edit Entry')).toEqual([false, true]);
+    expect(container.querySelectorAll('[data-grid-body] span[tabindex="0"] > button')).toHaveLength(2);
+  });
+
+  it('draws the actions of a card row the person may not change disabled, not left out', () => {
+    setTableGridFlag('off');
+    entryAccess.ownerOnly = 'user-1';
+    const { container } = mount(worktimePage());
+
+    const disabled = (label: string) =>
+      Array.from(container.querySelectorAll<HTMLButtonElement>(`button[aria-label="${label}"]`), b => b.disabled);
+    expect(disabled('Delete Entry')).toEqual([false, true]);
+    expect(disabled('Edit Entry')).toEqual([false, true]);
   });
 
   it('draws only the host’s columns: a customer’s tab, an employee’s page', () => {
