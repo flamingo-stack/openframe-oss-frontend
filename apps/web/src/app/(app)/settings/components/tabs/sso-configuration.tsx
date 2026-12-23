@@ -1,12 +1,7 @@
 'use client';
 
 import { TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
-import {
-  PasscodeIcon,
-  PenEditIcon,
-  PlusCircleIcon,
-  SearchIcon,
-} from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { PasscodeIcon, PenEditIcon, PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
   type ActionRequirement,
   Button,
@@ -16,7 +11,6 @@ import {
   DataTable,
   type DataTableSettings,
   GRID_ACTION_COLUMN_SIZE,
-  Input,
   PageError,
   PageLayout,
   type Row,
@@ -31,6 +25,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
 import { loadingPlaceholderRows } from '@/app/components/shared/live-table';
+import { SearchToolbar } from '@/app/components/shared/search-toolbar';
 import { usePermissionGate, usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
@@ -572,17 +567,8 @@ export function SsoConfigurationTab() {
       />
 
       {/* The search pins with the column header under it while the page scrolls. */}
-      <DataTable.Frame className="flex flex-col gap-[var(--spacing-system-l)]">
-        <DataTable.Frame.Toolbar className="-my-[var(--spacing-system-l)] py-[var(--spacing-system-l)]">
-          <Input
-            userValue
-            startAdornment={<SearchIcon />}
-            placeholder="Search for SSO"
-            value={searchTerm}
-            onChange={e => setSearchTerm(e.target.value)}
-            className="w-full"
-          />
-        </DataTable.Frame.Toolbar>
+      <DataTable.Frame className="flex flex-col">
+        <SearchToolbar placeholder="Search for SSO" value={searchTerm} onChange={setSearchTerm} />
 
         {/* A handful of rows under the sign-in card and the search: the grid keeps its natural height and the page
             scrolls. Card rows do not read the settings. */}

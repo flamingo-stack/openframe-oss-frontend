@@ -321,7 +321,7 @@ function DeviceLogsTable({
   });
 
   return (
-    <div className="flex flex-col gap-[var(--spacing-system-s)]">
+    <div className="grid grid-cols-1 gap-[var(--spacing-system-s)]">
       {tailFailed && <SectionLoadError message="Auto-update failed. Retrying in 30 seconds." />}
       <div
         aria-busy={isPending || footer?.isFetchingNextPage}

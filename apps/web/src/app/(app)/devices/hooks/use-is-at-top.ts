@@ -32,8 +32,9 @@ const SLACK_PX = 1;
  * `IntersectionObserver` measures against the scroll area's edge, and cannot tell that the first row has slid under a
  * sticky toolbar and header INSIDE the area, whose height changes as the toolbar wraps and with the page's own pinned
  * chrome. Re-measured on any scroll (captured: a scroll does not bubble, and the list may scroll in `<main>`, a
- * table's own viewport or the document) and resize, at most once a frame. A callback ref, so a re-rendered node is
- * re-measured.
+ * table's own viewport or the document), window resize and resize of the table's frame (the chat column beside the page
+ * narrows it and wraps the toolbar with no window resize), at most once a frame. A callback ref, so a re-rendered node
+ * is re-measured.
  */
 export function useIsAtTop<T extends HTMLElement>(): { ref: (node: T | null) => void; atTop: boolean } {
   const [node, setNode] = useState<T | null>(null);
@@ -52,8 +53,12 @@ export function useIsAtTop<T extends HTMLElement>(): { ref: (node: T | null) => 
     measure();
     document.addEventListener('scroll', schedule, { capture: true, passive: true });
     window.addEventListener('resize', schedule);
+    const area = node.closest('[data-table-frame]') ?? node.closest('main');
+    const resizeObserver = new ResizeObserver(schedule);
+    if (area) resizeObserver.observe(area);
     return () => {
       cancelAnimationFrame(frame);
+      resizeObserver.disconnect();
       document.removeEventListener('scroll', schedule, { capture: true });
       window.removeEventListener('resize', schedule);
     };
