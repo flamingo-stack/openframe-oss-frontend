@@ -413,7 +413,7 @@ exports[`work time table, card rows (the flag off) > a customer’s tab: no cust
           </div>
         </div>
         <div
-          class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
+          class="flex w-full flex-col gap-[var(--spacing-system-xsf)] [&_:is(a,button,input,[tabindex])]:scroll-mt-[calc(var(--table-pin-top,0px)+var(--sticky-toolbar-h,0px)+3.25rem)]"
         >
           <div
             class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
@@ -1156,7 +1156,7 @@ exports[`work time table, card rows (the flag off) > an employee’s page: no em
           </div>
         </div>
         <div
-          class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
+          class="flex w-full flex-col gap-[var(--spacing-system-xsf)] [&_:is(a,button,input,[tabindex])]:scroll-mt-[calc(var(--table-pin-top,0px)+var(--sticky-toolbar-h,0px)+3.25rem)]"
         >
           <div
             class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
@@ -6855,7 +6855,7 @@ exports[`work time table, card rows (the flag off) > the Worktime page: employee
           </div>
         </div>
         <div
-          class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
+          class="flex w-full flex-col gap-[var(--spacing-system-xsf)] [&_:is(a,button,input,[tabindex])]:scroll-mt-[calc(var(--table-pin-top,0px)+var(--sticky-toolbar-h,0px)+3.25rem)]"
         >
           <div
             class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"

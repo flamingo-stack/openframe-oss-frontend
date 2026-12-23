@@ -98,7 +98,7 @@ exports[`assignments tables, card rows (the flag off) > assigned articles 1`] = 
         </div>
       </div>
       <div
-        class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
+        class="flex w-full flex-col gap-[var(--spacing-system-xsf)] [&_:is(a,button,input,[tabindex])]:scroll-mt-[calc(var(--table-pin-top,0px)+var(--sticky-toolbar-h,0px)+3.25rem)]"
       >
         <a
           class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active"
@@ -1097,7 +1097,7 @@ exports[`assignments tables, card rows (the flag off) > assigned tickets 1`] = `
           </div>
         </div>
         <div
-          class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
+          class="flex w-full flex-col gap-[var(--spacing-system-xsf)] [&_:is(a,button,input,[tabindex])]:scroll-mt-[calc(var(--table-pin-top,0px)+var(--sticky-toolbar-h,0px)+3.25rem)]"
         >
           <a
             class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
