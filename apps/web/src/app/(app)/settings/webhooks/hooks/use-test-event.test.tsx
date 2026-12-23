@@ -11,7 +11,7 @@ const relay = vi.hoisted(() => ({
   environment: {},
   commit: vi.fn(),
   delivery: null as Record<string, unknown> | null,
-  attempts: [] as Record<string, unknown>[],
+  attempts: [] as Record<string, unknown>[] | null,
   fail: false,
   reads: { delivery: 0, log: 0 },
 }));
@@ -99,6 +99,20 @@ describe('useTestEvent', () => {
     act(() => current.send());
     await advance(1_000);
     expect(current.state).toMatchObject({ status: 'answered', delivered: false, statusCode: null, durationMs: null });
+  });
+
+  it('shows the answer without its time when the attempt log cannot be read', async () => {
+    relay.delivery = delivery({ status: 'DELIVERED', attempts: 1, lastStatusCode: 200 });
+    relay.attempts = null;
+    act(() => current.send());
+    await advance(1_000);
+    expect(current.state).toEqual({
+      status: 'answered',
+      delivered: true,
+      statusCode: 200,
+      error: null,
+      durationMs: null,
+    });
   });
 
   it("gives up after the workspace's timeout and the grace, asking less often after 5 s", async () => {

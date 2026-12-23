@@ -99,7 +99,8 @@ export function useTestEvent(endpointId: string, timeoutSeconds: number | undefi
         .toPromise()
         .then(
           data =>
-            data?.webhookEvent?.attempts.find(entry => entry.endpointId === endpointId && entry.attempt === attempt)
+            // `null` when the attempt log cannot be read.
+            data?.webhookEvent?.attempts?.find(entry => entry.endpointId === endpointId && entry.attempt === attempt)
               ?.durationMs ?? null,
           // The answer is known without it.
           () => null,
