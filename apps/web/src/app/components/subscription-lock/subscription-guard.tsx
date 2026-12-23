@@ -3,7 +3,7 @@
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { subscriptionGuardQuery as SubscriptionGuardQueryType } from '@/__generated__/subscriptionGuardQuery.graphql';
-import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared/content-error-boundary';
+import { ContentErrorBoundary, rethrow, useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { HydratorBoundary } from '@/app/components/shared/hydrator-boundary';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { markSubscriptionLocked, markSubscriptionOpen } from '@/lib/subscription-gate';
@@ -175,11 +175,6 @@ export function useSubscriptionOpen(): boolean {
   }
 
   return state != null && state.isResolved && !state.isLocked;
-}
-
-/** A boundary's fallback that shows nothing of its own: the failure goes to the boundary above, the app's error page. */
-function rethrow(_retry: () => void, { error }: { error: unknown }): never {
-  throw error;
 }
 
 /**

@@ -55,8 +55,11 @@ function concreteTypeOf(field: Selection): string {
   return field.concreteType ?? field.selections?.find(child => child.kind === 'InlineFragment')?.type ?? 'Node';
 }
 
-/** The data an empty tenant answers to `selections`: the fields of one object meet on it, whichever selection asked. */
-function emptyData(selections: readonly Selection[], variables: Variables): Data {
+/**
+ * The data an empty tenant answers to `selections`: the fields of one object meet on it, whichever selection asked.
+ * What `given` already says stays, and what it leaves out of an object, one in a list included, is filled the same way.
+ */
+function emptyData(selections: readonly Selection[], variables: Variables, given: Data): Data {
   let lastId = 0;
   const scalar = (name: string, typename: string): unknown => {
     if (name === '__typename') return typename;
@@ -76,12 +79,14 @@ function emptyData(selections: readonly Selection[], variables: Variables): Data
           if (!(key in out)) out[key] = scalar(selection.name ?? key, typename);
           break;
         case 'LinkedField': {
-          if (selection.plural) {
-            out[key] ??= [];
-            break;
-          }
-          const type = concreteTypeOf(selection);
-          out[key] = fill(inner, type, (out[key] as Data | undefined) ?? { __typename: type });
+          const fillOne = (item: Data | null) => {
+            if (item === null) return null;
+            const type = String(item.__typename ?? concreteTypeOf(selection));
+            return fill(inner, type, { __typename: type, ...item });
+          };
+          out[key] = selection.plural
+            ? ((out[key] as (Data | null)[] | undefined) ?? []).map(fillOne)
+            : fillOne(key in out ? (out[key] as Data | null) : {});
           break;
         }
         case 'Condition':
@@ -107,27 +112,14 @@ function emptyData(selections: readonly Selection[], variables: Variables): Data
     return out;
   };
 
-  return fill(selections, 'Query', {});
+  return fill(selections, 'Query', given);
 }
 
-/** `patch` laid over `base`: objects merge key by key, anything else replaces. */
-function overlay(base: Data, patch: Data): Data {
-  const out: Data = { ...base };
-  for (const [key, value] of Object.entries(patch)) {
-    const below = out[key];
-    out[key] =
-      value && below && typeof value === 'object' && typeof below === 'object' && !Array.isArray(value)
-        ? overlay(below as Data, value as Data)
-        : value;
-  }
-  return out;
-}
-
-/** The answer an empty tenant gives to `name`, from its artifact, with `patch` laid over it. */
+/** The answer an empty tenant gives to `name`, from its artifact, around what `patch` says. */
 export function emptyAnswer(name: string, variables: Variables, patch: Data = {}): Data {
   const artifact = artifactsByName.get(name) as ConcreteRequest | undefined;
   if (!artifact?.operation) throw new Error(`No compiled operation named ${name}`);
-  return overlay(emptyData(artifact.operation.selections as readonly Selection[], variables), patch);
+  return emptyData(artifact.operation.selections as readonly Selection[], variables, patch);
 }
 
 export interface SeenRequest {
@@ -200,15 +192,19 @@ export function droppedPageHarness({
     await settle();
   }
 
-  const reads = (name: string) => state.requests.filter(request => request.name === name);
+  /** The reads of `name`; `which` tells apart two readers of the page that send the same query. */
+  const reads = (name: string, which: (variables: Variables) => boolean = () => true) =>
+    state.requests.filter(request => request.name === name && which(request.variables));
 
   /** What a case that went wrong saw: the reads, the errors and the page's text, for its failure message. */
   const seen = () =>
     `; read ${JSON.stringify(state.requests.map(request => request.name))}; errors ${JSON.stringify(messages(state.errors))}; drawn "${state.container?.textContent ?? ''}"`;
 
-  /** The store holds the reader's page between two visits, as the app's release buffer does; dispose to let it go. */
-  function keep(name: string): Disposable {
-    const variables = reads(name)[0]?.variables;
+  /**
+   * The store holds a page `name` read (its first, by default) while it is off screen, as the app's release buffer does;
+   * dispose to let it go.
+   */
+  function keep(name: string, variables = reads(name)[0]?.variables): Disposable {
     if (!variables) throw new Error(`${name} was never read`);
     const artifact = artifactsByName.get(name) as ConcreteRequest;
     return environment().retain(createOperationDescriptor(artifact, variables));
@@ -221,12 +217,50 @@ export function droppedPageHarness({
     await settle();
   }
 
+  /**
+   * The reader is drawn twice; the second time the user leaves before its background read of `list` answers, and
+   * the store then drops the page. Ends on what the user went to instead. Both ways are the caller's: a control on the
+   * page that swaps the reader (a mode, a step, a filter) is one the test presses.
+   */
+  async function loseTheAnswer(
+    visit: () => Promise<void>,
+    list: string,
+    leave: () => Promise<void>,
+    which?: (variables: Variables) => boolean,
+  ) {
+    // First visit.
+    await visit();
+    await settleUntil(() => reads(list, which).length > 0 && state.held.length === 0);
+    const first = reads(list, which);
+    if (first.length !== 1) throw new Error(`${list}: ${first.length} reads on the first visit${seen()}`);
+    const kept = keep(list, first[0].variables);
+    await leave();
+
+    // Back on the reader: the stored page is drawn while it is read again behind it, and the user leaves before that
+    // read answers.
+    state.holding.add(list);
+    await visit();
+    await settleUntil(() => state.held.length > 0);
+    if (state.held.length !== 1)
+      throw new Error(`${list}: ${state.held.length} reads held on the second visit${seen()}`);
+    await leave();
+    state.holding.delete(list);
+    await answerHeldReads();
+
+    // A few pages later the store has dropped the reader's page.
+    kept.dispose();
+    await settle();
+  }
+
   return {
     state,
     settle,
     settleUntil,
     show,
     reads,
+    keep,
+    answerHeldReads,
+    loseTheAnswer,
     text: () => state.container?.textContent ?? '',
 
     setup() {
@@ -264,33 +298,15 @@ export function droppedPageHarness({
     },
 
     /**
-     * The reader is drawn twice; the second time the user leaves before its background read of `list` answers, and
-     * the store then drops the page. Ends on what the user went to instead: `leave`'s element, by default another page
+     * {@link loseTheAnswer} where the ways are what is drawn: `visit`'s element, then `leave`'s, by default another page
      * (a tab beside the list keeps the page, and whatever boundary sits above the tabs).
      */
-    async loseThePage(visit: () => ReactElement, list: string, leave: () => ReactElement | null = () => null) {
-      // First visit.
-      await show(visit());
-      await settleUntil(() => reads(list).length > 0 && state.held.length === 0);
-      if (reads(list).length !== 1) throw new Error(`${list}: ${reads(list).length} reads on the first visit${seen()}`);
-      const kept = keep(list);
-      await show(leave());
-
-      // Back on the reader: the stored page is drawn while it is read again behind it, and the user leaves before that
-      // read answers.
-      state.holding.add(list);
-      await show(visit());
-      await settleUntil(() => state.held.length > 0);
-      if (state.held.length !== 1)
-        throw new Error(`${list}: ${state.held.length} reads held on the second visit${seen()}`);
-      await show(leave());
-      state.holding.delete(list);
-      await answerHeldReads();
-
-      // A few pages later the store has dropped the reader's page.
-      kept.dispose();
-      await settle();
-    },
+    loseThePage: (visit: () => ReactElement, list: string, leave: () => ReactElement | null = () => null) =>
+      loseTheAnswer(
+        () => show(visit()),
+        list,
+        () => show(leave()),
+      ),
   };
 }
 

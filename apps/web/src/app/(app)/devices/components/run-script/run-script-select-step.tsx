@@ -9,7 +9,7 @@ import type { scriptsRunPickerRelay_query$key } from '@/__generated__/scriptsRun
 import type { scriptsRunPickerRelayPaginationQuery } from '@/__generated__/scriptsRunPickerRelayPaginationQuery.graphql';
 import type { scriptsRunPickerRelayQuery as ScriptsRunPickerQueryType } from '@/__generated__/scriptsRunPickerRelayQuery.graphql';
 import { platformsToIds } from '@/app/(app)/scripts/shared/utils/script-mappers';
-import { NO_ITEMS, noop, TitleLines } from '@/app/components/shared';
+import { NO_ITEMS, noop, TitleLines, useRetryKey } from '@/app/components/shared';
 import { scriptsRunPickerRelayFragment, scriptsRunPickerRelayQuery } from '@/graphql/scripts/scripts-run-picker-relay';
 import { ScriptsTagFilter } from '../../../scripts/script/components/scripts-tag-filter';
 
@@ -94,7 +94,7 @@ function PickerListQuery({ search, tagIds, onSelect }: PickerListProps) {
   const root = useLazyLoadQuery<ScriptsRunPickerQueryType>(
     scriptsRunPickerRelayQuery,
     { search: search || null, tagIds: tagIds.length > 0 ? tagIds : null, first: PICKER_PAGE_SIZE },
-    { fetchPolicy: 'store-and-network' },
+    { fetchPolicy: 'store-and-network', fetchKey: useRetryKey() },
   );
   const { data, loadNext, hasNext, isLoadingNext } = usePaginationFragment<
     scriptsRunPickerRelayPaginationQuery,

@@ -22,7 +22,9 @@ vi.mock('react-relay', () => ({
 vi.mock('@/graphql/directory/account-row-fields', () => ({ toAccountRow: (account: object) => account }));
 vi.mock('@/app/components/shared', async () => {
   const layout = await import('@/app/components/shared/table-column-layout');
+  const { ContentErrorBoundary } = await import('@/app/components/shared/content-error-boundary');
   return {
+    ContentErrorBoundary,
     liveColumnMeta: layout.liveColumnMeta,
     oneLineEmptyState: (description: string) => ({ description }),
     useRetryKey: () => 0,

@@ -1,13 +1,16 @@
 'use client';
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import { FilterModal, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { NO_ITEMS, type SelectableTag } from '@/app/components/shared';
+import { FilterModal, LoadError, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { ContentErrorBoundary, NO_ITEMS, type SelectableTag } from '@/app/components/shared';
+import { SimpleModal } from '@/app/components/shared/simple-modal';
+import { loadErrorProps } from '@/lib/query-state';
 import type { AssignedArticlesTarget } from '../assigned-articles/assigned-articles-target';
 import { useKnowledgeBaseTags } from './use-knowledge-base-tags';
 
 // Knowledge base tags are flat (no key:value), so the modal has one group.
 const TAGS_GROUP_ID = 'tags';
+const TITLE = 'Filter by Tags';
 
 interface KnowledgeBaseTagsFilterModalProps {
   isOpen: boolean;
@@ -27,9 +30,25 @@ interface KnowledgeBaseTagsFilterModalProps {
 /**
  * The tag filter as a modal — a phone's, where the tag row has no room, and the
  * Assigned Articles tab's at every width: every tag as a checkbox. Suspends on the tags; in a loading scope (its
- * Suspense fallback) the modal draws its own loading state and reads nothing.
+ * Suspense fallback) the modal draws its own loading state and reads nothing. The tags are read while the modal is
+ * closed too, so its own boundary keeps a failed read off the page: the error waits in the modal.
  */
 export function KnowledgeBaseTagsFilterModal(props: KnowledgeBaseTagsFilterModalProps) {
+  return (
+    <ContentErrorBoundary
+      label="KnowledgeBaseTagsFilterModal"
+      fallback={(retry, { isOffline }) => (
+        <SimpleModal isOpen={props.isOpen} onClose={props.onClose} title={TITLE} className="max-w-[600px]">
+          <LoadError {...loadErrorProps(isOffline, "Couldn't load the tags.", retry)} />
+        </SimpleModal>
+      )}
+    >
+      <KnowledgeBaseTagsFilterModalBoundary {...props} />
+    </ContentErrorBoundary>
+  );
+}
+
+function KnowledgeBaseTagsFilterModalBoundary(props: KnowledgeBaseTagsFilterModalProps) {
   return (
     <LoadingSuspense label="Loading tags">
       <KnowledgeBaseTagsFilterModalReader {...props} />
@@ -83,7 +102,7 @@ function TagsFilterModalView({
     <FilterModal
       isOpen={isOpen}
       onClose={onClose}
-      title="Filter by Tags"
+      title={TITLE}
       filterGroups={[{ id: TAGS_GROUP_ID, title: 'Tags', options: tags.map(tag => ({ id: tag.id, label: tag.key })) }]}
       // With no tags the group has no options, and `FilterModal` draws this empty state instead.
       emptyStateTitle="No tags to filter by"

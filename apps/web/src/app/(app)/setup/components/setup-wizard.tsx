@@ -1,15 +1,17 @@
 'use client';
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import { LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { LoadError, LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { ensureGettingStartedView } from '@/app/(app)/mingo/tour/getting-started-view';
 import { useTenantOnboardingAutoDetect } from '@/app/(app)/onboarding/hooks/use-tenant-onboarding-auto-detect';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
+import { ContentErrorBoundary } from '@/app/components/shared/content-error-boundary';
 import { TenantOnboardingStep } from '@/generated/schema-enums';
 import { useOnboardingMutations } from '@/graphql/onboarding/use-onboarding-mutations';
 import { isSaasTenantMode } from '@/lib/app-mode';
+import { loadErrorProps } from '@/lib/query-state';
 import { routes } from '@/lib/routes';
 import { useOnboardingStore } from '@/stores/onboarding-store';
 import type { FirstDevice } from '../hooks/use-first-device-enrollment';
@@ -44,9 +46,25 @@ const START_FAIL_OPEN_MS = 8_000;
  *
  * With its own boundary: in its scope the reader draws the screen the wizard opens on (`SetupLoadingFrame`). The
  * boundary is the one element between the bare shell's column and the frame: it has to be a filling column too, or
- * the frame's `flex-1` has nothing to fill and the screen sits at the top until the wizard loads.
+ * the frame's `flex-1` has nothing to fill and the screen sits at the top until the wizard loads. A failed read keeps
+ * the frame, with its help menu, around the error.
  */
 export function SetupWizard() {
+  return (
+    <ContentErrorBoundary
+      label="SetupWizard"
+      fallback={(retry, { isOffline }) => (
+        <SetupFrame step="welcome">
+          <LoadError {...loadErrorProps(isOffline, "Couldn't load your setup.", retry)} />
+        </SetupFrame>
+      )}
+    >
+      <SetupWizardBody />
+    </ContentErrorBoundary>
+  );
+}
+
+function SetupWizardBody() {
   return (
     <LoadingSuspense label="Loading setup" className="flex flex-1 flex-col">
       <SetupWizardReader />

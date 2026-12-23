@@ -7,7 +7,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { entityTagPickerQuery as EntityTagPickerQueryType } from '@/__generated__/entityTagPickerQuery.graphql';
 import type { TagEntityType } from '@/generated/schema-enums';
+import { loadErrorProps } from '@/lib/query-state';
+import { ContentErrorBoundary, useRetryKey } from '../content-error-boundary';
 import { noop } from '../no-next-page';
+import { SectionLoadError } from '../section-load-error';
 import { OPTIMISTIC_TAG_ID_PREFIX } from './optimistic-tag-id';
 import { TagDeleteConfirmDialog } from './tag-delete-confirm-dialog';
 import { useCreateTagMutation, useDeleteTagMutation } from './use-tag-mutations';
@@ -102,10 +105,27 @@ interface EntityTagPickerProps {
  * new name and confirming creates the tag immediately and swaps the optimistic
  * entry for the persisted id. Shared by the script and article editors.
  *
- * With its own boundary over the vocabulary query: in its scope the reader draws its field
- * disabled and runs no query.
+ * With its own boundaries over the vocabulary query: in the loading scope the reader draws its field
+ * disabled and runs no query, and a failed read is that field with the reason and a Retry under it, so the
+ * form around it stays.
  */
 export function EntityTagPicker(props: EntityTagPickerProps) {
+  return (
+    <ContentErrorBoundary
+      label="EntityTagPicker"
+      fallback={(retry, { isOffline }) => (
+        <div className="flex flex-col gap-[var(--spacing-system-xs)]">
+          <LockedPickerField {...props} />
+          <SectionLoadError {...loadErrorProps(isOffline, "Couldn't load tags.", retry)} />
+        </div>
+      )}
+    >
+      <EntityTagPickerBoundary {...props} />
+    </ContentErrorBoundary>
+  );
+}
+
+function EntityTagPickerBoundary(props: EntityTagPickerProps) {
   return (
     <LoadingSuspense label="Loading tags">
       <EntityTagPickerReader {...props} />
@@ -115,23 +135,30 @@ export function EntityTagPicker(props: EntityTagPickerProps) {
 
 function EntityTagPickerReader(props: EntityTagPickerProps) {
   if (useLoadingScope()) {
-    // The vocabulary is not read yet: the same field, disabled, with the chips of the tags already selected (an
-    // edit form shows them from the entity it read).
-    const { initialTags = [], selectedIds } = props;
     return (
       <LoadingRegion className="contents" label="Loading tags">
-        <PickerField
-          disabled
-          label={props.label ?? DEFAULT_LABEL}
-          emptyPlaceholder={props.emptyPlaceholder ?? DEFAULT_EMPTY_PLACEHOLDER}
-          options={initialTags.map(tag => ({ label: tag.key, value: tag.id }))}
-          selectedIds={selectedIds.filter(id => initialTags.some(tag => tag.id === id))}
-          onChange={noop}
-        />
+        <LockedPickerField {...props} />
       </LoadingRegion>
     );
   }
   return <LiveEntityTagPicker {...props} />;
+}
+
+/**
+ * The field without its vocabulary (not read yet, or it could not be): the same field, disabled, with the chips of the
+ * tags already selected (an edit form shows them from the entity it read).
+ */
+function LockedPickerField({ initialTags = [], selectedIds, label, emptyPlaceholder }: EntityTagPickerProps) {
+  return (
+    <PickerField
+      disabled
+      label={label ?? DEFAULT_LABEL}
+      emptyPlaceholder={emptyPlaceholder ?? DEFAULT_EMPTY_PLACEHOLDER}
+      options={initialTags.map(tag => ({ label: tag.key, value: tag.id }))}
+      selectedIds={selectedIds.filter(id => initialTags.some(tag => tag.id === id))}
+      onChange={noop}
+    />
+  );
 }
 
 function LiveEntityTagPicker({
@@ -152,7 +179,7 @@ function LiveEntityTagPicker({
   const data = useLazyLoadQuery<EntityTagPickerQueryType>(
     entityTagPickerQuery,
     { entityType },
-    { fetchPolicy: 'store-and-network' },
+    { fetchPolicy: 'store-and-network', fetchKey: useRetryKey() },
   );
 
   const { createTag, isInFlight: isCreating } = useCreateTagMutation();
