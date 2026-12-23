@@ -26,6 +26,8 @@ import { RecordChip } from '@flamingo-stack/openframe-frontend-core/components/c
 import { ErrorBoundary } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
+import { extractGraphQlData, type GraphQlResponse } from '@/app/(app)/tickets/utils/graphql';
+import { retryUnlessRefused } from '@/lib/access';
 import { apiClient } from '@/lib/api-client';
 import { mingoDialogLink } from '@/lib/routes';
 
@@ -41,9 +43,8 @@ const UNAVAILABLE_CHAT = 'Chat unavailable';
 const CHAT_REFERENCE_QUERY =
   'query MingoChatReference($id: ID!) { conversationMemoryChatReference(id: $id) { id title } }';
 
-interface ChatReferenceEnvelope {
-  data?: { conversationMemoryChatReference?: { id: string; title: string | null } | null };
-  errors?: { message?: string }[];
+interface ChatReferenceData {
+  conversationMemoryChatReference?: { id: string; title: string | null } | null;
 }
 
 export interface ChatReference {
@@ -56,16 +57,11 @@ export interface ChatReference {
  * Throws when it did not answer — the boundary below tells the two apart.
  */
 export async function resolveChatReference(id: string): Promise<ChatReference | null> {
-  const response = await apiClient.post<ChatReferenceEnvelope>('/chat/graphql', {
+  const response = await apiClient.post<GraphQlResponse<ChatReferenceData>>('/chat/graphql', {
     query: CHAT_REFERENCE_QUERY,
     variables: { id },
   });
-  if (!response.ok) throw new Error(response.error || 'Chat reference lookup failed');
-  const body = response.data;
-  if (!body?.data || body.errors?.length) {
-    throw new Error(body?.errors?.[0]?.message || 'Chat reference lookup failed');
-  }
-  const reference = body.data.conversationMemoryChatReference;
+  const reference = extractGraphQlData(response).conversationMemoryChatReference;
   return reference ? { id: reference.id, title: reference.title?.trim() || UNTITLED_CHAT } : null;
 }
 
@@ -107,7 +103,7 @@ function ChatReferenceInner({ id }: ChatReferenceChipProps) {
     // One retry, not the default three: this chip sits inline in a sentence, and
     // a dead endpoint should settle into the linked fallback within a second,
     // not hold a skeleton in the prose for the whole backoff ladder.
-    retry: 1,
+    retry: retryUnlessRefused(1),
   });
   if (!data) return <RecordChip type={OPENFRAME_CHAT_RECORD_TYPE} id={id} label={UNAVAILABLE_CHAT} href={null} />;
   return <LinkedChatTag id={data.id} label={data.title} />;

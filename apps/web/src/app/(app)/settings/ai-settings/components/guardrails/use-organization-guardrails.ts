@@ -2,6 +2,7 @@
 
 import type { ApprovalLevel } from '@flamingo-stack/openframe-frontend-core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { extractGraphQlData } from '@/app/(app)/tickets/utils/graphql';
 import { apiClient } from '@/lib/api-client';
 import { type GraphqlResponse, type MutationPayloadGql, throwOnErrors } from '../../hooks/chat-graphql';
 import type { PolicyRule } from './guardrails.types';
@@ -96,14 +97,7 @@ export function useOrganizationGuardrails(organizationId: string, { enabled = tr
         { query: GET_ORGANIZATION_GUARDRAILS_QUERY, variables: { organizationId } },
       );
 
-      if (!response.ok || !response.data) {
-        throw new Error(response.error || 'Failed to load organization guardrails');
-      }
-      if (response.data.errors?.length) {
-        throw new Error(response.data.errors.map(e => e.message).join(', '));
-      }
-
-      const raw = response.data.data?.organizationGuardrails;
+      const raw = extractGraphQlData(response).organizationGuardrails;
       if (!raw) {
         throw new Error('Failed to load organization guardrails');
       }

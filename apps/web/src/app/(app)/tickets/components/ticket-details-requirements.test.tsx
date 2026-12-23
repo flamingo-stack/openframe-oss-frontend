@@ -31,6 +31,8 @@ const seen = vi.hoisted(() => ({
   tags: undefined as Requirement | undefined,
   requester: undefined as Requirement | undefined,
   chatReadOnly: undefined as boolean | undefined,
+  // Whether each read of the assistant's settings was let out.
+  assistantReads: [] as boolean[],
 }));
 
 function Nothing() {
@@ -47,6 +49,7 @@ vi.mock('@/app/hooks/use-permission-gate', async importOriginal => ({
     met: !access.missing.has(permission),
     reason: `Needs ${permission}`,
   }),
+  usePermissionGate: (permission: string) => (access.missing.has(permission) ? 'denied' : 'allowed'),
 }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: () => {}, replace: () => {}, back: () => {} }),
@@ -69,9 +72,17 @@ vi.mock('@/app/(app)/settings/ai-settings/hooks/use-supported-models', () => ({
   useSupportedModels: () => ({ modelsByProvider: {} }),
 }));
 vi.mock('@/app/(app)/settings/ai-settings/hooks/use-organization-ai-config', () => ({
-  useOrganizationClientAiConfig: () => ({ config: null }),
+  useOrganizationClientAiConfig: (_id: string, { enabled = true }: { enabled?: boolean } = {}) => {
+    seen.assistantReads.push(enabled);
+    return { config: null };
+  },
 }));
-vi.mock('@/app/(app)/settings/ai-settings/hooks/use-client-view', () => ({ useClientView: () => ({ view: null }) }));
+vi.mock('@/app/(app)/settings/ai-settings/hooks/use-client-view', () => ({
+  useClientView: (_id: string | null, { enabled = true }: { enabled?: boolean } = {}) => {
+    seen.assistantReads.push(enabled);
+    return { view: null };
+  },
+}));
 vi.mock('@/app/(app)/devices/hooks/use-device-details', () => ({
   useDeviceDetails: () => ({ deviceDetails: null, isLoading: false }),
 }));
@@ -174,6 +185,7 @@ beforeEach(() => {
   access.missing = new Set();
   Object.assign(seen, { composer: undefined, attachments: undefined, tags: undefined, requester: undefined });
   seen.chatReadOnly = undefined;
+  seen.assistantReads = [];
   record.current = { ...record.current, ticket: TICKET, isLoading: false };
   // The note's author: its Edit and Delete are drawn.
   useAuthStore.setState({ user: { id: 'user-1' } } as never);
@@ -240,6 +252,23 @@ function menuRows(trigger: string): Record<string, boolean> {
   }
   return rows;
 }
+
+describe("the assistant's settings on a ticket (RBAC)", () => {
+  const CUSTOMER_TICKET = { ...TICKET, organizationId: 'org-1' };
+
+  it('are not asked for without View on Settings', () => {
+    access.missing = new Set(['SETTINGS_VIEW']);
+    render(CUSTOMER_TICKET);
+    expect(seen.assistantReads.length).toBeGreaterThan(0);
+    expect(seen.assistantReads).not.toContain(true);
+  });
+
+  it("are read with it: the customer's and the tenant's", () => {
+    render(CUSTOMER_TICKET);
+    expect(seen.assistantReads.length).toBeGreaterThan(0);
+    expect(seen.assistantReads).not.toContain(false);
+  });
+});
 
 describe('a ticket for a role without Manage on Tickets (RBAC)', () => {
   it('draws every change disabled with the reason, and the client chat read-only', () => {

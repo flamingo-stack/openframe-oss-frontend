@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  isAccessRefusal,
   nameRefusedPermissions,
   needsPermissionReason,
   onAccessRefused,
   parsePermission,
   permissionDeniedMessage,
   permissionLabel,
+  retryUnlessRefused,
 } from './access';
 
 describe('permissionLabel', () => {
@@ -66,5 +68,31 @@ describe('nameRefusedPermissions', () => {
     nameRefusedPermissions([{ message: 'Boom', extensions: { code: 'INTERNAL_ERROR' } }, null]);
     nameRefusedPermissions(undefined);
     expect(listener).not.toHaveBeenCalled();
+  });
+});
+
+describe('isAccessRefusal', () => {
+  it('is an error that carries the code FORBIDDEN, from a raw-POST read or from Relay', () => {
+    expect(isAccessRefusal(Object.assign(new Error('Access denied'), { code: 'FORBIDDEN' }))).toBe(true);
+    const relay = Object.assign(new Error('No data returned'), {
+      source: { errors: [{ message: 'Access denied', extensions: { code: 'FORBIDDEN' } }] },
+    });
+    expect(isAccessRefusal(relay)).toBe(true);
+  });
+
+  it('is not any other failure, whatever its message says', () => {
+    expect(isAccessRefusal(new Error('FORBIDDEN'))).toBe(false);
+    expect(isAccessRefusal(Object.assign(new Error('Not found'), { code: 'NOT_FOUND' }))).toBe(false);
+    expect(isAccessRefusal({ code: 'FORBIDDEN' })).toBe(false);
+    expect(isAccessRefusal(undefined)).toBe(false);
+  });
+});
+
+describe('retryUnlessRefused', () => {
+  it('asks again up to the limit, and never after a refusal', () => {
+    const retry = retryUnlessRefused(2);
+    const failure = new Error('Request failed with status 500');
+    expect([0, 1, 2].map(failures => retry(failures, failure))).toEqual([true, true, false]);
+    expect(retry(0, Object.assign(new Error('Access denied'), { code: 'FORBIDDEN' }))).toBe(false);
   });
 });
