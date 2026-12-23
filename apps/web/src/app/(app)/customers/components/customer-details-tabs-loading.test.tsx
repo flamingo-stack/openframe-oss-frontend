@@ -99,7 +99,9 @@ function open(tab?: string) {
 /** The tab strip's labels, in order (the page's other buttons are its Back and its actions). */
 const strip = () => {
   const labels = new Set(ALL_TABS.map(tab => tab.label));
-  return [...container.querySelectorAll('button')].map(b => b.textContent?.trim() ?? '').filter(l => labels.has(l));
+  return [...container.querySelectorAll('button')]
+    .map(b => (b.textContent?.trim() ?? '').replace(/Beta$/, ''))
+    .filter(l => labels.has(l));
 };
 const openTab = () => container.querySelector('output')?.textContent;
 /** The server's answer: these flags on, every other one off. */

@@ -150,6 +150,7 @@ const MEMORY_TAB: TabItem = {
   id: CUSTOMER_MEMORY_TAB_ID,
   label: 'Memory',
   icon: BrainIcon,
+  badge: 'Beta',
   component: MemoryTab,
 };
 

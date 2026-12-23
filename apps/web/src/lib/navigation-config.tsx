@@ -705,7 +705,7 @@ const SECTIONED_LABELS: Partial<Record<NavModuleId, string>> = { schedules: 'Sch
  * The entries the sectioned navigation stamps "Beta". Its own list, not each module's `beta`: the design draws no
  * stamp on the modules the older sidebars stamp (Incidents, Software, Users, Cloud Tenants).
  */
-const SECTIONED_BETA: ReadonlySet<NavModuleId> = new Set(['mingo-memory']);
+const SECTIONED_BETA: ReadonlySet<NavModuleId> = new Set(['mingo-memory', 'checks']);
 
 /** A module's name as Manhattan v2's right navigation shows it (the page column's title too). */
 export function navModuleSectionedLabel(id: NavModuleId): string {
