@@ -52,7 +52,10 @@ export const composeOpenframeInAppContentUrlWithStories: ComposeContentUrl = mak
   routes: { ...HOSTED_ROUTES, securityStory: routes.helpCenter.securityStory },
 });
 
-/** The composer for this workspace. Until the flags answer, a story opens on its own site, which always works. */
+/**
+ * The composer for this workspace. A link in a chat's answer needs an address before the flags answer too: a story then
+ * opens on its own site, which has the same story. The in-app address would be a 404 on a workspace without the pages.
+ */
 export function useOpenframeContentUrl(): ComposeContentUrl {
   return useFeatureFlag('opensec') ? composeOpenframeInAppContentUrlWithStories : composeOpenframeInAppContentUrl;
 }
